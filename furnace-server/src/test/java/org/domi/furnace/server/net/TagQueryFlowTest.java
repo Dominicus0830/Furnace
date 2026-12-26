@@ -12,6 +12,7 @@ import org.domi.furnace.server.players.GameProfile;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,10 +38,10 @@ class TagQueryFlowTest {
                 for (int i = 0; i < 500 && core.profilePermissions(ServerCore.profileOf(p)) < 2; i++) Thread.sleep(20);
                 assertTrue(core.profilePermissions(ServerCore.profileOf(p)) >= 2, "op 적용");
                 for (int i = 0; i < 20; i++) {   // 소유 region 에 자리 잡기 전 질의는 버려진다 — 몇 번 보낸다(응답은 처리 번호로 고른다)
-                    c.write(0x15, b -> { Types.writeVarInt(b, 7); Types.writeVarInt(b, p.entityId()); });   // entity_tag_query
+                    c.write(PacketIds.PLAY_SERVERBOUND_ENTITY_TAG_QUERY, b -> { Types.writeVarInt(b, 7); Types.writeVarInt(b, p.entityId()); });   // entity_tag_query
                     Thread.sleep(100);
                 }
-                ByteBuf r = c.await(0x6E, b -> Types.readVarInt(b) == 7);
+                ByteBuf r = c.await(PacketIds.PLAY_CLIENTBOUND_TAG_QUERY, b -> Types.readVarInt(b) == 7);
                 Types.readVarInt(r);
                 assertEquals(0x0A, r.readByte(), "null 이 아닌 compound 로 답한다");
             }

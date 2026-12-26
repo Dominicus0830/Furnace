@@ -15,13 +15,14 @@ import org.domi.furnace.server.block.LevelServices;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.gen.SuperflatWorldSource;
 import org.junit.jupiter.api.Test;
 
 class SpectatorsGenerateChunksTest {
 
-    private static final int LEVEL_CHUNK = 0x27;
+    private static final int LEVEL_CHUNK = PacketIds.PLAY_CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT;
 
     private record Rig(FurnaceSchedulerImpl sched, World w, EmbeddedChannel ch, Player p, java.util.concurrent.ExecutorService io) {
         void close() { io.shutdown(); sched.close(); }

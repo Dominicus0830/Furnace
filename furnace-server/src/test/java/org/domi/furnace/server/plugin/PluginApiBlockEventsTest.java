@@ -412,6 +412,17 @@ class PluginApiBlockEventsTest {
         assertEquals(HopperBlockEntity.MOVE_ITEM_SPEED, after[2], "취소된 깔때기는 쉰다");
     }
 
+    /** 칸 전체를 그 자리에서 변환한 스냅샷(늦은 변환의 기대값). */
+    private static org.domi.furnace.api.inventory.InventorySnapshot eagerSnapshot(String type, org.domi.furnace.server.entity.ItemStack[] slots,
+                                                                                   org.domi.furnace.server.world.ItemRegistry items) {
+        List<org.domi.furnace.api.item.ItemStack> out = new java.util.ArrayList<>();
+        for (var s : slots) {
+            out.add(s == null || s.isEmpty() ? org.domi.furnace.api.item.ItemStack.EMPTY : new org.domi.furnace.api.item.ItemStack(items.nameOf(s.itemId()), s.count(),
+                    s.tag().present() ? org.domi.furnace.api.item.ItemTag.parse(org.domi.furnace.server.item.Snbt.write(s.tag().nbt())) : org.domi.furnace.api.item.ItemTag.NONE));
+        }
+        return new org.domi.furnace.api.inventory.InventorySnapshot(type, out);
+    }
+
     /**
      * T-033: 깔때기 이벤트의 용기 스냅샷은 칸 참조만 잡고 칸을 처음 읽을 때 변환한다. 처리기가 칸을 읽지 않으면 변환하지 않고,
      * 이벤트가 끝나 용기가 바뀐 뒤에 읽어도 이벤트 시점의 내용(옛 즉시 변환과 같은 값)이다.
@@ -427,8 +438,8 @@ class PluginApiBlockEventsTest {
             // 칸은 읽지 않는다 — 이벤트 시점의 기대값은 서버 배열에서 옛 즉시 변환으로 만든다
             seen.add(e);
             expected.add(new org.domi.furnace.api.inventory.InventorySnapshot[] {
-                    org.domi.furnace.server.identity.legacy.plugin.LegacyApiConvert.snapshot(e.source().type(), hopperRef.get().items.clone(), reg),
-                    org.domi.furnace.server.identity.legacy.plugin.LegacyApiConvert.snapshot(e.destination().type(), chestRef.get().items.clone(), reg)});
+                    eagerSnapshot(e.source().type(), hopperRef.get().items.clone(), reg),
+                    eagerSnapshot(e.destination().type(), chestRef.get().items.clone(), reg)});
         });
         at(r -> {
             var l = r.level();

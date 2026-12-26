@@ -16,6 +16,7 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ class ConnectionGapsTest {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched);
         core.world().startTicking();
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "A Furnace",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "A Furnace",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -110,54 +111,9 @@ class ConnectionGapsTest {
     @Test
     void modernStatusStillWorksAfterLegacyHandler() throws Exception {
         try (TestClient c = TestClient.open(port)) {
-            c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); });
-            c.write(0x00, null);
-            assertTrue(Types.readString(c.await(0x00), 32767).contains("\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL));
-        }
-    }
-
-    // ------------------------------------------------------------ A01-02 play ping
-
-    @Test
-    void playPingRequest_isAnsweredWithPong() throws Exception {
-        try (TestClient c = TestClient.join(port, "Pinger")) {
-            c.write(0x21, b -> b.writeLong(0x1234_5678_9ABCL));
-            ByteBuf pong = c.await(0x36);
-            assertEquals(0x1234_5678_9ABCL, pong.readLong());
-        }
-    }
-
-    // ------------------------------------------------------------ A01-03 debug_sample
-
-    @Test
-    void debugSample_onlyOpsGetIt_andOnlyWhileOp() throws Exception {
-        try (TestClient c = TestClient.join(port, "DebugOp"); TestClient n = TestClient.join(port, "DebugNo")) {
-            Player op = awaitPlayer("DebugOp");
-            awaitPlayer("DebugNo");
-            core.lists().op(ServerCore.profileOf(op), 4);
-            c.write(0x13, b -> Types.writeVarInt(b, 0));
-            n.write(0x13, b -> Types.writeVarInt(b, 0));
-            for (int i = 0; i < 250 && core.debugSamples().size() < 1; i++) Thread.sleep(20);
-            Thread.sleep(200);
-            assertEquals(1, core.debugSamples().size(), "비 OP 의 요청은 조용히 무시");
-
-            core.debugSamples().tick(50_100_000L, 12_345_678L);
-            ByteBuf s = c.await(0x1B);
-            assertEquals(4, Types.readVarInt(s));
-            assertEquals(50_100_000L, s.readLong());
-            assertEquals(12_345_678L, s.readLong());
-            assertEquals(0L, s.readLong());
-            assertEquals(50_100_000L - 12_345_678L, s.readLong());
-            assertEquals(0, Types.readVarInt(s));
-
-            core.lists().deop(ServerCore.profileOf(op));
-            core.debugSamples().tick(50_000_000L, 1L);
-            c.socketTimeout(600);
-            assertThrows(java.net.SocketTimeoutException.class, () -> c.await(0x1B), "OP 가 풀리면 받지 못한다");
-            core.lists().op(ServerCore.profileOf(op), 4);   // 바닐라: 새 요청 없이도 다시 구독된다
-            core.debugSamples().tick(50_000_000L, 2L);
-            c.socketTimeout(0);
-            assertEquals(4, Types.readVarInt(c.await(0x1B)));
+            c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); });
+            c.write(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, null);
+            assertTrue(Types.readString(c.await(PacketIds.STATUS_CLIENTBOUND_STATUS_RESPONSE), 32767).contains("\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL));
         }
     }
 
@@ -166,8 +122,8 @@ class ConnectionGapsTest {
     @Test
     void unsolicitedKeepAliveId_kicksWithTimeout() throws Exception {
         try (TestClient c = TestClient.join(port, "BadKa")) {
-            c.write(0x18, b -> b.writeLong(42L));
-            ByteBuf d = c.await(0x1D);   // 플레이 Disconnect
+            c.write(PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(42L));
+            ByteBuf d = c.await(PacketIds.PLAY_CLIENTBOUND_DISCONNECT);   // 플레이 Disconnect
             assertTrue(new String(ByteBufUtil2.bytes(d), StandardCharsets.UTF_8).contains("disconnect.timeout"));
         }
     }
@@ -185,13 +141,13 @@ class ConnectionGapsTest {
             assertTrue(k.pending());
             assertEquals(k.challenge(), challenge);
             assertEquals(k.time(), challenge);
-            c.write(0x18, b -> b.writeLong(challenge));
+            c.write(PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(challenge));
             for (int i = 0; i < 100 && k.pending(); i++) Thread.sleep(20);
             assertFalse(k.pending(), "맞는 답이면 기다림이 풀린다");
             // 기다리는 중 한도(Paper 기본 30초)를 넘긴 시각을 쓰면 시간 초과로 끊는다
             k.pending(true);
             k.time(KeepAliveState.millis() - KeepAliveState.LIMIT_MS);
-            ByteBuf d = c.await(0x1D);
+            ByteBuf d = c.await(PacketIds.PLAY_CLIENTBOUND_DISCONNECT);
             assertTrue(new String(ByteBufUtil2.bytes(d), StandardCharsets.UTF_8).contains("disconnect.timeout"));
         }
     }
@@ -215,8 +171,8 @@ class ConnectionGapsTest {
         try (TestClient c = TestClient.join(port, "BadInfo")) {
             Player p = awaitPlayer("BadInfo");
             String before = p.locale();
-            c.write(0x0A, b -> { Types.writeString(b, "xx_yy"); b.writeByte(5); });   // 렌더 거리까지만
-            ByteBuf d = c.await(0x1D);
+            c.write(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, b -> { Types.writeString(b, "xx_yy"); b.writeByte(5); });   // 렌더 거리까지만
+            ByteBuf d = c.await(PacketIds.PLAY_CLIENTBOUND_DISCONNECT);
             assertTrue(new String(ByteBufUtil2.bytes(d), StandardCharsets.UTF_8).contains("Internal Exception"));
             assertEquals(before, p.locale());
         }
@@ -226,7 +182,7 @@ class ConnectionGapsTest {
     void completeClientInformation_isApplied() throws Exception {
         try (TestClient c = TestClient.join(port, "GoodInfo")) {
             Player p = awaitPlayer("GoodInfo");
-            c.write(0x0A, b -> {
+            c.write(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, b -> {
                 Types.writeString(b, "ko_kr"); b.writeByte(6); Types.writeVarInt(b, 1); b.writeBoolean(true);
                 b.writeByte(0x7F); Types.writeVarInt(b, 0); b.writeBoolean(false); b.writeBoolean(true);
             });

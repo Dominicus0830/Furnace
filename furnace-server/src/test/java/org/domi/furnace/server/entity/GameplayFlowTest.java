@@ -15,6 +15,7 @@ import org.domi.furnace.server.net.NetworkServer;
 import org.domi.furnace.server.net.ServerLoginContext;
 import org.domi.furnace.server.net.TestClient;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.GameMode;
 import org.junit.jupiter.api.BeforeAll;
@@ -49,27 +50,27 @@ class GameplayFlowTest {
             server = new NetworkServer(0, -1, ctx, sched, core.world(), new EntityIdAllocator());
             int port = server.start();
             try (TestClient c = TestClient.join(port, "Tester")) {
-                ByteBuf abilities = c.await(0x38);
+                ByteBuf abilities = c.await(PacketIds.PLAY_CLIENTBOUND_PLAYER_ABILITIES);
                 assertEquals(0, abilities.readByte(), "level.dat 기본 서바이벌: 능력 플래그 없음");
 
                 for (int i = 0; i < 500 && core.playerByName("Tester") == null; i++) Thread.sleep(20);   // 접속 처리 완료 대기(부하 시 최대 10초)
                 assertNotNull(core.playerByName("Tester"), "접속 처리가 10초 안에 끝났다");
                 CommandSource console = CommandSource.console(core);
                 core.commands().performPrefixedCommandAsync(console, "gamemode creative Tester").join();
-                ByteBuf ev = c.await(0x22, b -> b.readByte() == 3);
+                ByteBuf ev = c.await(PacketIds.PLAY_CLIENTBOUND_GAME_EVENT, b -> b.readByte() == 3);
                 ev.readByte();
                 assertEquals(1.0f, ev.readFloat(), "CHANGE_GAME_MODE → creative(1)");
-                assertNotNull(c.await(0x6C, b -> text(b).contains("gameMode.changed")), "대상에게 알림");   // 접속 알림 등 다른 채팅이 먼저 올 수 있어 내용으로 고른다
+                assertNotNull(c.await(PacketIds.PLAY_CLIENTBOUND_SYSTEM_CHAT, b -> text(b).contains("gameMode.changed")), "대상에게 알림");   // 접속 알림 등 다른 채팅이 먼저 올 수 있어 내용으로 고른다
                 Player p = core.playerByName("Tester");
                 assertEquals(GameMode.CREATIVE, p.gameMode());
                 assertEquals(GameMode.SURVIVAL, p.vitals().previousGameMode());
 
                 core.commands().performPrefixedCommandAsync(console, "xp add Tester 5 levels").join();
-                ByteBuf xp = c.await(0x5C, b -> { b.readFloat(); return Types.readVarInt(b) == 5; });
+                ByteBuf xp = c.await(PacketIds.PLAY_CLIENTBOUND_SET_EXPERIENCE, b -> { b.readFloat(); return Types.readVarInt(b) == 5; });
                 assertNotNull(xp, "다음 틱에 SetExperience(레벨 5)");
 
                 core.commands().performPrefixedCommandAsync(console, "kill Tester").join();
-                ByteBuf kill = c.await(0x3C);
+                ByteBuf kill = c.await(PacketIds.PLAY_CLIENTBOUND_PLAYER_COMBAT_KILL);
                 assertEquals(p.entityId(), Types.readVarInt(kill));
                 assertTrue(text(kill).contains("death.attack.genericKill"), "사망 화면 메시지");
                 assertTrue(p.vitals().isDeadOrDying());
@@ -82,16 +83,16 @@ class GameplayFlowTest {
                 }
                 assertTrue(orbsRemoved, "플레이어가 죽으면 경험치 구슬이 떨어진다");
 
-                c.write(0x09, b -> Types.writeVarInt(b, 0));   // client_command: 리스폰
-                ByteBuf respawn = c.await(0x47);
+                c.write(PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> Types.writeVarInt(b, 0));   // client_command: 리스폰
+                ByteBuf respawn = c.await(PacketIds.PLAY_CLIENTBOUND_RESPAWN);
                 Types.readVarInt(respawn);                              // 차원 종류
                 assertEquals("minecraft:overworld", Types.readString(respawn, 32767));
                 respawn.readLong();
                 assertEquals(1, respawn.readByte(), "게임 모드 유지");
-                ByteBuf xpAfter = c.await(0x5C);
+                ByteBuf xpAfter = c.await(PacketIds.PLAY_CLIENTBOUND_SET_EXPERIENCE);
                 xpAfter.readFloat();
                 assertEquals(0, Types.readVarInt(xpAfter), "keepInventory 꺼짐 → 경험치 잃음");
-                ByteBuf health = c.await(0x5D);
+                ByteBuf health = c.await(PacketIds.PLAY_CLIENTBOUND_SET_HEALTH);
                 assertEquals(20.0f, health.readFloat(), "리스폰 후 체력 회복");
                 assertFalse(p.vitals().isDeadOrDying());
             }

@@ -61,7 +61,7 @@ class AnvilMenuTest {
         menu.setItemName("Foo");
         assertEquals("\"Foo\"", ItemTools.customName(result()));
         assertEquals(1, menu.cost());
-        assertEquals(0, ItemTools.repairCost(result()) instanceof Number n ? n.intValue() - 0 : -1, "이름만 바꾸면 수리 비용은 오르지 않는다");
+        assertEquals(0, ItemTools.repairCost(result()), "이름만 바꾸면 수리 비용은 오르지 않는다");
         menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
         assertEquals("minecraft:iron_sword", ItemTools.itemName(menu.getCarried()));
         assertEquals(4, player.level);

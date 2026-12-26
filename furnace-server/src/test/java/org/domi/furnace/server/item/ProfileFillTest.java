@@ -1,10 +1,9 @@
-// E11d: 이름·UUID 만 있는 플레이어 머리의 스킨 채우기(바닐라 PlayerHeadItem.verifyComponentsAfterLoad · ResolvableProfile.resolve · SkullBlockEntity.setOwner).
+// 이름만 적힌 플레이어 머리의 스킨 채우기(바닐라 1.20.1 PlayerHeadItem.verifyTagAfterLoad · SkullBlockEntity.updateGameprofile · setOwner).
 // 바깥 조회(사용자 캐시·세션 서버)는 가짜 Backend 로 바꾸고, 조회 풀은 곧바로 도는 실행기로 둔다. 조회가 끝나는 때는 Future 로 시험이 정한다.
 package org.domi.furnace.server.item;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,7 +29,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @ExtendWith(ItemContextExtension.class)
 class ProfileFillTest {
 
-    private static final UUID NIL = new UUID(0L, 0L);
     private static final UUID NOTCH = UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5");
     private static final GameProfile.Property TEXTURES = new GameProfile.Property("textures", "VALUE", "SIG");
 
@@ -67,106 +65,90 @@ class ProfileFillTest {
     @AfterEach
     void uninstall() { ProfileFill.uninstall(svc); }
 
-    private static ItemStack head(Object profile) {
-        return ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "minecraft:player_head"), 1), "minecraft:profile", profile);
+    /** SkullOwner 에 이름 글자를 적은 머리. */
+    private static ItemStack head(String name) { return tagged("{SkullOwner:\"" + name + "\"}"); }
+
+    private static ItemStack tagged(String snbt) {
+        return TagItems.with(new ItemStack(ItemContext.id("minecraft:item", "minecraft:player_head"), 1), snbt);
     }
 
-    private static Map<String, Object> profileOf(ItemStack s) {
-        @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) s.patch().entries().get("minecraft:profile");
-        return m;
+    /** 머리의 SkullOwner 를 프로필로(이름 글자면 이름만 있는 프로필). */
+    private static GameProfile profileOf(ItemStack s) {
+        Object o = s.tag().get("SkullOwner");
+        return o instanceof String n ? new GameProfile(null, n) : o instanceof NbtCompound c ? ProfileFill.read(c) : null;
     }
 
-    private static String name(Map<String, Object> p) { return (String) p.get("name"); }
+    private static String name(GameProfile p) { return p.name(); }
 
-    private static UUID id(Map<String, Object> p) {
-        int[] a = (int[]) p.get("id");
-        return new UUID(((long) a[0] << 32) | (a[1] & 0xFFFFFFFFL), ((long) a[2] << 32) | (a[3] & 0xFFFFFFFFL));
-    }
+    private static UUID id(GameProfile p) { return p.id(); }
 
-    private static boolean hasTextures(Map<String, Object> p) { return p.get("properties") instanceof List<?> l && !l.isEmpty(); }
+    private static boolean hasTextures(GameProfile p) { return !p.properties().isEmpty(); }
 
-    // ------------------------------------------------------------------ isResolved
+    // ------------------------------------------------------------------ 물어볼 프로필인가
 
     @Test
-    void isResolvedFollowsVanilla() {
-        assertFalse(ProfileFill.isResolved(profileOf(head("Notch"))), "이름만 = 확인 안 됨");
-        assertFalse(ProfileFill.isResolved(profileOf(head(Map.of("id", List.of(0, 0, 0, 1))))), "UUID 만 = 확인 안 됨");
-        assertTrue(ProfileFill.isResolved(profileOf(head(Map.of("name", "Notch", "id", List.of(0, 0, 0, 1))))), "이름과 UUID 둘 다 = 확인됨(setOwner(name) 의 UUID 0 도 그렇다)");
-        assertTrue(ProfileFill.isResolved(profileOf(head(Map.of("name", "Notch", "properties", List.of(Map.of("name", "textures", "value", "v")))))), "속성이 있으면 확인됨");
-        assertTrue(ProfileFill.isResolved(profileOf(head(Map.of()))), "둘 다 없으면 확인됨(할 것이 없다)");
-        assertNull(ProfileFill.unresolvedProfile(ItemStack.EMPTY));
-        assertNull(ProfileFill.unresolvedProfile(B_STONE()), "머리가 아니면 대상이 아니다");
-        assertNotNull(ProfileFill.unresolvedProfile(head("Notch")));
+    void needsUpdateFollowsVanilla() {
+        assertTrue(ProfileFill.needsUpdate(new GameProfile(null, "Notch")), "이름만");
+        assertTrue(ProfileFill.needsUpdate(new GameProfile(NOTCH, "Notch")), "스킨이 없으면 묻는다");
+        assertFalse(ProfileFill.needsUpdate(new GameProfile(NOTCH, "Notch", List.of(TEXTURES))), "다 있다");
+        assertTrue(ProfileFill.needsUpdate(new GameProfile(null, "Notch", List.of(TEXTURES))), "UUID 가 없으면 묻는다");
+        assertFalse(ProfileFill.needsUpdate(new GameProfile(NOTCH, null)), "이름이 없으면 묻지 않는다");
+        assertFalse(ProfileFill.needsUpdate(null));
+        assertNull(ProfileFill.unresolvedName(ItemStack.EMPTY));
+        assertNull(ProfileFill.unresolvedName(B_STONE()), "머리가 아니면 대상이 아니다");
+        assertNull(ProfileFill.unresolvedName(tagged("{SkullOwner:{Name:\"Notch\"}}")), "묶음이면 아이템 쪽에서는 묻지 않는다(verifyTagAfterLoad 는 글자만 본다)");
+        assertNull(ProfileFill.unresolvedName(head(" ")), "빈 이름");
+        assertEquals("Notch", ProfileFill.unresolvedName(head("Notch")));
     }
 
     private static ItemStack B_STONE() { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:stone"), 1); }
+
+    @Test
+    void profileTagRoundTrip() {
+        GameProfile p = new GameProfile(NOTCH, "Notch", List.of(TEXTURES));
+        NbtCompound c = ProfileFill.write(p);
+        assertEquals("{Id:[I;110787060,1156138790,-1514210135,238594805],Name:\"Notch\",Properties:{textures:[{Signature:\"SIG\",Value:\"VALUE\"}]}}", TagItems.sorted(c));
+        assertEquals(p, ProfileFill.read(c));
+        assertNull(ProfileFill.read(new NbtCompound()), "이름도 UUID 도 없다");
+    }
 
     // ------------------------------------------------------------------ resolve
 
     @Test
     void nameIsLookedUpInTheCacheThenTheSessionServerGivesTextures() {
         backend.names.put("Notch", new GameProfile(NOTCH, "Notch"));
-        var f = svc.resolve(profileOf(head("Notch")));
+        var f = svc.resolve(new GameProfile(null, "Notch"));
         assertFalse(f.isDone(), "세션 서버 답을 기다린다");
         backend.sessionDone(NOTCH, new GameProfile(NOTCH, "Notch", List.of(TEXTURES)));
-        Map<String, Object> r = f.join();
+        GameProfile r = f.join();
         assertEquals("Notch", name(r));
         assertEquals(NOTCH, id(r));
         assertTrue(hasTextures(r));
-        assertTrue(ProfileFill.isResolved(r));
+        assertFalse(ProfileFill.needsUpdate(r));
     }
 
     @Test
     void sessionServerFailureFallsBackToTheNameLookupProfile() {
         backend.names.put("Notch", new GameProfile(NOTCH, "Notch"));
         backend.sessionDone(NOTCH, null);
-        Map<String, Object> r = svc.resolve(profileOf(head("Notch"))).join();
+        GameProfile r = svc.resolve(new GameProfile(null, "Notch")).join();
         assertEquals(NOTCH, id(r));
-        assertFalse(hasTextures(r), "스킨은 못 얻었지만 이름 조회의 UUID 는 남는다(authlib .or(() -> 이름 조회 결과))");
+        assertFalse(hasTextures(r), "스킨은 못 얻었지만 이름 조회의 UUID 는 남는다");
     }
 
     @Test
-    void unknownNameBecomesNilUuidPlusName() {
-        Map<String, Object> r = svc.resolve(profileOf(head("Nobody"))).join();
+    void unknownNameKeepsTheProfileAsItWas() {
+        GameProfile r = svc.resolve(new GameProfile(null, "Nobody")).join();
         assertEquals("Nobody", name(r));
-        assertEquals(NIL, id(r));
+        assertNull(id(r));
         assertEquals(0, backend.sessionCalls.get());
-        assertTrue(ProfileFill.isResolved(r), "한 번 시도하면 확인된 것이 되어 다시 시작되지 않는다");
-    }
-
-    @Test
-    void invalidPlayerNameIsNeverLookedUp() {
-        // 17자: 올바른 이름이 아니다(코덱은 이런 이름을 받지 않으니 서비스의 이름 조회를 직접 부른다 — 바닐라 fetchGameProfile(String) 의 isValidPlayerName 검사)
-        assertTrue(svc.fetchByName("abcdefghijklmnopq").join().isEmpty());
-        assertTrue(svc.fetchByName("with space").join().isEmpty());
-        assertEquals(0, backend.nameCalls.get());
-    }
-
-    @Test
-    void uuidOnlyProfileAsksTheSessionServerByUuid() {
-        int[] ints = Codecs.uuidInts(NOTCH);
-        var f = svc.resolve(profileOf(head(Map.of("id", List.of(ints[0], ints[1], ints[2], ints[3])))));
-        backend.sessionDone(NOTCH, new GameProfile(NOTCH, "Notch", List.of(TEXTURES)));
-        Map<String, Object> r = f.join();
-        assertEquals("Notch", name(r));
-        assertTrue(hasTextures(r));
-        assertEquals(0, backend.nameCalls.get());
-    }
-
-    @Test
-    void uuidOnlyProfileNotFoundKeepsTheUuidWithAnEmptyName() {
-        int[] ints = Codecs.uuidInts(NOTCH);
-        backend.sessionDone(NOTCH, null);
-        Map<String, Object> r = svc.resolve(profileOf(head(Map.of("id", List.of(ints[0], ints[1], ints[2], ints[3]))))).join();
-        assertEquals(NOTCH, id(r));
-        assertEquals("", name(r));
     }
 
     @Test
     void sameNameIsLookedUpOnce() {
         backend.names.put("Notch", new GameProfile(NOTCH, "Notch"));
-        var a = svc.resolve(profileOf(head("Notch")));
-        var b = svc.resolve(profileOf(head("Notch")));
+        var a = svc.resolve(new GameProfile(null, "Notch"));
+        var b = svc.resolve(new GameProfile(null, "Notch"));
         backend.sessionDone(NOTCH, new GameProfile(NOTCH, "Notch", List.of(TEXTURES)));
         assertTrue(a.isDone() && b.isDone());
         assertEquals(1, backend.nameCalls.get());
@@ -229,16 +211,16 @@ class ProfileFillTest {
         inv.set(36, head("Notch"));
         inv.set(36, head("Dinnerbone"));
         notchSessionDone();
-        Map<String, Object> p = profileOf(inv.get(36));
+        GameProfile p = profileOf(inv.get(36));
         assertEquals("Dinnerbone", name(p), "그 칸은 다른 프로필 머리가 되었으니 Notch 의 결과로 덮지 않는다");
         assertNotEquals(NOTCH, id(p));
         assertFalse(hasTextures(p));
     }
 
     @Test
-    void anAlreadyResolvedHeadStartsNoLookup() {
+    void aHeadWithAnOwnerCompoundStartsNoLookup() {
         var inv = new PlayerInventory();
-        inv.set(36, head(Map.of("name", "Notch", "id", List.of(0, 0, 0, 1))));
+        inv.set(36, tagged("{SkullOwner:{Name:\"Notch\",Id:[I;0,0,0,1]}}"));
         inv.set(37, B_STONE());
         assertEquals(0, backend.nameCalls.get());
         assertEquals(0, backend.sessionCalls.get());
@@ -257,13 +239,13 @@ class ProfileFillTest {
     }
 
     @Test
-    void failedLookupLeavesTheNilUuidProfileAndNeverLoopsBack() {
+    void unknownNameBecomesANameOnlyCompoundAndNeverLoopsBack() {
         var inv = new PlayerInventory();
         inv.set(36, head("Nobody"));   // 사용자 캐시에 없고 세션 서버에도 없다
-        Map<String, Object> p = profileOf(inv.get(36));
-        assertEquals(NIL, id(p));
-        assertEquals("Nobody", name(p));
-        inv.set(36, inv.get(36));      // 확인된 것을 다시 써도 조회는 더 없다
+        GameProfile p = profileOf(inv.get(36));
+        assertEquals("{Name:\"Nobody\"}", TagItems.at(inv.get(36), "SkullOwner"));
+        assertNull(id(p));
+        inv.set(36, inv.get(36));      // 묶음이 된 것을 다시 써도 조회는 더 없다
         assertEquals(1, backend.nameCalls.get());
     }
 
@@ -275,7 +257,7 @@ class ProfileFillTest {
         inv.set(36, head("Notch"));
         backend.sessions.computeIfAbsent(NOTCH, k -> new CompletableFuture<>()).completeExceptionally(new java.io.IOException("429"));
         assertFalse(hasTextures(profileOf(inv.get(36))));
-        assertNotNull(ProfileFill.unresolvedProfile(inv.get(36)), "아직 확인 안 됨 — 다음에 놓일 때 다시 시도된다");
+        assertEquals("Notch", ProfileFill.unresolvedName(inv.get(36)), "아직 확인 안 됨 — 다음에 놓일 때 다시 시도된다");
     }
 
     @Test
@@ -331,7 +313,7 @@ class ProfileFillTest {
     }
 
     @Test
-    void containerReadFromNbtStartsTheFillThroughLoadWithComponentsInLevel() {
+    void containerReadFromNbtStartsTheFillThroughLoadInLevel() {
         notchAnswers();
         var level = new BlockPlacementTest.TestLevel();
         level.setBlock(AT, Blocks.get().defaultState("minecraft:shulker_box"), 3);
@@ -339,10 +321,10 @@ class ProfileFillTest {
         NbtCompound item = new NbtCompound();
         item.putByte("Slot", (byte) 4);
         item.putString("id", "minecraft:player_head");
-        item.putInt("count", 1);
-        NbtCompound comps = new NbtCompound();
-        comps.putString("minecraft:profile", "Notch");
-        item.putCompound("components", comps);
+        item.putByte("Count", (byte) 1);
+        NbtCompound itemTag = new NbtCompound();
+        itemTag.putString("SkullOwner", "Notch");
+        item.putCompound("tag", itemTag);
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         list.add(item);
         NbtCompound tag = new NbtCompound();
@@ -359,7 +341,7 @@ class ProfileFillTest {
         level.setBlock(AT, Blocks.get().defaultState("minecraft:player_head"), 3);
         var skull = (SkullBlockEntity) level.getBlockEntity(AT);
         NbtCompound tag = new NbtCompound();
-        tag.putString("profile", "Notch");
+        tag.put("SkullOwner", TagItems.nbt("{Name:\"Notch\"}"));
         skull.loadInLevel(level, tag);
         assertFalse(hasTextures(skullProfile(skull)));
         notchSessionDone();
@@ -374,23 +356,14 @@ class ProfileFillTest {
         level.setBlock(AT, Blocks.get().defaultState("minecraft:player_head"), 3);
         var skull = (SkullBlockEntity) level.getBlockEntity(AT);
         NbtCompound tag = new NbtCompound();
-        tag.putString("profile", "Notch");
+        tag.put("SkullOwner", TagItems.nbt("{Name:\"Notch\"}"));
         skull.loadInLevel(level, tag);
         NbtCompound other = new NbtCompound();
-        other.putString("profile", "Dinnerbone");
+        other.put("SkullOwner", TagItems.nbt("{Name:\"Dinnerbone\"}"));
         skull.loadInLevel(level, other);
         notchSessionDone();
         assertEquals("Dinnerbone", name(skullProfile(skull)), "뒤에 온 소유자를 덮지 않는다");
     }
 
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> skullProfile(SkullBlockEntity s) { return (Map<String, Object>) s.profile(); }
-
-    @Test
-    void everyResultingProfileIsAlreadyResolved() {
-        List<String> names = new ArrayList<>(List.of("Notch", "Nobody"));
-        backend.names.put("Notch", new GameProfile(NOTCH, "Notch"));
-        backend.sessionDone(NOTCH, null);
-        for (String n : names) assertTrue(ProfileFill.isResolved(svc.resolve(profileOf(head(n))).join()), n);
-    }
+    private static GameProfile skullProfile(SkullBlockEntity s) { return s.owner(); }
 }

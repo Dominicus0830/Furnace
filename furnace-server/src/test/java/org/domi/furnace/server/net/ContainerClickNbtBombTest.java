@@ -16,6 +16,7 @@ import java.util.function.Consumer;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.SpawnPoint;
@@ -64,18 +65,15 @@ class ContainerClickNbtBombTest {
         world.setRegistries(reg, org.domi.furnace.server.world.ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
         handler = new ConnectionHandler("t", -1, sched, world, new EntityIdAllocator());
         ch = new ConcurrentEmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        ch.writeInbound(frame(0x03, null));
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
         long deadline = System.nanoTime() + 10_000_000_000L;
         while (!(boolean) field("spawnChunksDelivered")) {
             ch.runPendingTasks();
             assertTrue(System.nanoTime() < deadline);
             Thread.sleep(20);
         }
-        ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 1)));
         ch.runPendingTasks();
     }
 
@@ -95,7 +93,7 @@ class ContainerClickNbtBombTest {
     void survivalContainerClickWithNegativeListDoesNotAllocate() throws Exception {
         join();
         int stone = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:stone");
-        ByteBuf pkt = frame(0x0E, b -> {
+        ByteBuf pkt = frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-999); b.writeByte(0);   // 창 0, 상태 0, 칸 -999, 버튼 0
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);                                      // PICKUP, 바뀐 칸 0개
             b.writeBoolean(true); Types.writeVarInt(b, stone); b.writeByte(1);                     // 들고 있는 아이템: 돌 1개

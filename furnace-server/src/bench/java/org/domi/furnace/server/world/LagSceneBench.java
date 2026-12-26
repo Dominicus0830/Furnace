@@ -112,7 +112,7 @@ class LagSceneBench {
         var sent = new java.util.zip.CRC32[nPlayers];   // 플레이어끼리 보기 패킷(생성·제거·움직임)만 연결마다 차례대로
         java.util.Set<Integer> seenIds = java.util.Set.of(org.domi.furnace.server.net.protocol.play.MoveEntityPosRot.ID, org.domi.furnace.server.net.protocol.play.MoveEntityRot.ID,
                 org.domi.furnace.server.net.protocol.play.TeleportEntity.ID, org.domi.furnace.server.net.protocol.play.SetHeadRotation.ID,
-                org.domi.furnace.server.net.protocol.play.RemoveEntities.ID, org.domi.furnace.server.net.protocol.play.SpawnEntity.ID,
+                org.domi.furnace.server.net.protocol.play.RemoveEntities.ID, org.domi.furnace.server.net.protocol.play.AddPlayer.ID,
                 org.domi.furnace.server.net.protocol.play.MapItemData.ID);
         long[] sentCount = new long[1];
         boolean wire = Boolean.getBoolean("furnace.bench.wire");   // 나간 것 모두(개수·바이트·차례대로 해시)

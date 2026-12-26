@@ -3,6 +3,7 @@
 package org.domi.furnace.server.block;
 
 import org.domi.furnace.server.item.TagItems;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -102,7 +103,7 @@ class ItemEffectsTest {
     void openBookPacketBytes() {
         var buf = Unpooled.buffer();
         new OpenBook(1).write(buf);
-        assertEquals(0x32, OpenBook.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_OPEN_BOOK, OpenBook.ID);
         assertArrayEquals(new byte[] {1}, java.util.Arrays.copyOf(buf.array(), buf.readableBytes()));
     }
 

@@ -66,13 +66,13 @@ public record SetEntityData(int entityId, List<Item> items) implements Packet {
                     Types.writeVarInt(buf, d[1]);
                     Types.writeVarInt(buf, d[2]);
                 }
-                case SERIALIZER_PAINTING_VARIANT -> Types.writeVarInt(buf, ((Number) it.value()).intValue() + 1);   // 레지스트리 홀더
+                case SERIALIZER_PAINTING_VARIANT -> Types.writeVarInt(buf, ((Number) it.value()).intValue());
                 case SERIALIZER_COMPOUND -> new org.domi.furnace.server.net.io.nbt.NbtWriter(buf).writeCompound((org.domi.furnace.server.net.io.nbt.NbtCompound) it.value());   // CompoundTag: 무명 루트 NBT
-                case SERIALIZER_COMPONENT -> buf.writeBytes(((org.domi.furnace.api.text.Text) it.value()).networkNbt());
-                case SERIALIZER_OPTIONAL_COMPONENT -> {   // Optional<Component>: 있으면 true + 텍스트 NBT. 값은 null 또는 Text
+                case SERIALIZER_COMPONENT -> Types.writeText(buf, (org.domi.furnace.api.text.Text) it.value());
+                case SERIALIZER_OPTIONAL_COMPONENT -> {   // Optional<Component>: 있으면 true + 글(JSON). 값은 null 또는 Text
                     var t = (org.domi.furnace.api.text.Text) it.value();
                     buf.writeBoolean(t != null);
-                    if (t != null) buf.writeBytes(t.networkNbt());
+                    if (t != null) Types.writeText(buf, t);
                 }
                 case SERIALIZER_VECTOR3, SERIALIZER_QUATERNION, SERIALIZER_ROTATIONS -> {   // 값은 float[3] / float[4](x, y, z, w)
                     for (float f : (float[]) it.value()) buf.writeFloat(f);

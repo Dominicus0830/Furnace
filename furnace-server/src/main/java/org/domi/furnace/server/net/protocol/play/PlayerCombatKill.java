@@ -20,6 +20,6 @@ public record PlayerCombatKill(int playerId, Text message) implements Packet {
     @Override
     public void write(ByteBuf buf) {
         Types.writeVarInt(buf, playerId);
-        buf.writeBytes(message.networkNbt());
+        Types.writeText(buf, message);
     }
 }

@@ -15,6 +15,7 @@ import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.PlayerInventory;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.OpenScreen;
 import org.domi.furnace.server.recipe.RecipeManager;
 import org.domi.furnace.server.recipe.TestRecipes;
@@ -150,7 +151,7 @@ class CrafterMenuTest {
         var title = org.domi.furnace.api.text.Text.translatable("container.crafter");
         ByteBuf buf = Unpooled.buffer();
         new OpenScreen(5, 7, title).write(buf);
-        assertEquals(0x33, OpenScreen.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_OPEN_SCREEN, OpenScreen.ID);
         assertEquals(5, Types.readVarInt(buf));
         assertEquals(7, Types.readVarInt(buf));
         byte[] rest = new byte[buf.readableBytes()];

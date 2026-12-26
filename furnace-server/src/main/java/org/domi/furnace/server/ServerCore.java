@@ -184,7 +184,7 @@ public final class ServerCore {
     }
 
     private void sendTags(org.domi.furnace.server.net.registry.TagSet tags) {
-        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTagsPlay(tags);
+        var packet = new org.domi.furnace.server.net.protocol.play.UpdateTags(tags);
         for (Player p : players()) p.send(packet);
     }
 
@@ -799,12 +799,6 @@ public final class ServerCore {
     /** 전역 틱(scheduledTick) 소요 시간 분포 — /furnace 관측용. */
     private final org.domi.furnace.server.sched.TickTimeRing globalTickRing = new org.domi.furnace.server.sched.TickTimeRing(512);
 
-    /** F3 틱 시간 그래프 구독(OP 전용) — 전역 박동이 끝날 때마다 표본을 보낸다. */
-    private final org.domi.furnace.server.net.DebugSampleSubscribers debugSamples =
-            new org.domi.furnace.server.net.DebugSampleSubscribers(p -> lists().isOp(profileOf(p)));
-
-    public org.domi.furnace.server.net.DebugSampleSubscribers debugSamples() { return debugSamples; }
-
     public org.domi.furnace.server.sched.TickTimeRing.Stats globalTickTimes() { return globalTickRing.stats(); }
 
     /** 최근 전역 박동 n 개의 소요(ns)를 박동 번호 % n 자리에 담은 사본(JMX tickTimes). */
@@ -981,11 +975,6 @@ public final class ServerCore {
     /** 플러그인이 접속 통로에 끼어들 때만 거는 걸개(없으면 null). */
     private volatile org.domi.furnace.server.net.ChannelHooks channelHooks;
 
-    /** 설정 단계에 붙들어 둔 접속(UUID → 다시 월드로 보내기). 아무 스레드. */
-    private final java.util.concurrent.ConcurrentHashMap<java.util.UUID, Runnable> heldConnections = new java.util.concurrent.ConcurrentHashMap<>();
-
-    public java.util.concurrent.ConcurrentHashMap<java.util.UUID, Runnable> heldConnections() { return heldConnections; }
-
     public void channelHooks(org.domi.furnace.server.net.ChannelHooks hooks) { this.channelHooks = hooks; }
 
     public org.domi.furnace.server.net.ChannelHooks channelHooks() { return channelHooks; }
@@ -1094,35 +1083,6 @@ public final class ServerCore {
     }
 
     public PlayerLists lists() { return lists; }
-
-    private volatile java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks;
-
-    /**
-     * 서버 링크 목록(바닐라 DedicatedServer.serverLinks). 처음에는 bug-report-link 가 유효한 URI 일 때만 report_bug 하나이고
-     * (파싱 실패는 경고 뒤 빈 목록), 플러그인이 {@link #serverLinks(java.util.List)} 로 바꾼다.
-     */
-    public java.util.List<org.domi.furnace.api.net.ServerLinks.Link> serverLinks() {
-        var l = serverLinks;
-        if (l != null) return l;
-        synchronized (this) {
-            if (serverLinks == null) serverLinks = initialServerLinks();
-            return serverLinks;
-        }
-    }
-
-    public void serverLinks(java.util.List<org.domi.furnace.api.net.ServerLinks.Link> links) { this.serverLinks = java.util.List.copyOf(links); }
-
-    private java.util.List<org.domi.furnace.api.net.ServerLinks.Link> initialServerLinks() {
-        String link = settings().get().bugReportLink;
-        if (link == null || link.isEmpty()) return java.util.List.of();
-        try {
-            return java.util.List.of(org.domi.furnace.api.net.ServerLinks.Link.known(
-                    org.domi.furnace.api.net.ServerLinks.KnownType.REPORT_BUG, new java.net.URI(link)));
-        } catch (Exception e) {
-            log.warn("Failed to parse bug link {}", link, e);
-            return java.util.List.of();
-        }
-    }
 
     public GameProfileCache profileCache() { return profileCache; }
 
@@ -1302,7 +1262,6 @@ public final class ServerCore {
      * 전역 틱 반복(50ms 마다)이 부르는 진입점. /tick rate 는 한 번에 rate/20 틱씩 낸다(20 미만이면 몇 번 걸러서), /tick freeze 중에는
      * 시간·날씨·보더를 멈추고 /tick step 으로 요청한 만큼만 낸다.
      */
-    private long prevTickStart;   // 전역 스레드만(debug_sample 의 틱 간격)
 
     /** 전역 박동의 다음 마감(바닐라 nextTickTimeNanos, System.nanoTime 기준) — 박동이 없으면(시험) 0. */
     private volatile java.util.function.LongSupplier tickDeadline = () -> 0L;
@@ -1343,9 +1302,6 @@ public final class ServerCore {
             }
             globalTickRing.record(took);
             globalTickWindows.record(t0, took);
-            long full = prevTickStart == 0 ? 50_000_000L : t0 - prevTickStart;
-            prevTickStart = t0;
-            try { debugSamples.tick(full, took); } catch (RuntimeException e) { log.debug("debug_sample 전송 실패", e); }
         }
     }
 
@@ -1429,7 +1385,6 @@ public final class ServerCore {
             schedulerTicks(n);   // Paper: 정지 중에도 tickServer 와 스케줄러 heartbeat 는 rate 대로 돈다
             if (ts.takeGlobalStep()) {
                 tick();
-                if (ts.globalStepsLeft() == 0) broadcastTickStep(0);
             } else {
                 beginServerTick();   // 바닐라는 정지 중에도 서버 틱 번호가 간다
                 for (int i = 0; i < n; i++) tickEmptyTimes();   // 레벨 tick 은 정지 중에도 /tick rate 대로 불려 emptyTime 이 는다
@@ -1491,31 +1446,25 @@ public final class ServerCore {
         String mspt = String.format(java.util.Locale.ROOT, "%.2f", ticks == 0L ? (double) ((float) ts.nanosPerTick() / 1_000_000.0F) : ms / ticks);
         org.domi.furnace.server.command.CommandSource.console(this)
                 .sendSuccess(() -> org.domi.furnace.api.text.Text.translatable("commands.tick.sprint.report", tps, mspt), true);
-        broadcastTickState();
         return true;
     }
 
     /** 바닐라 requestGameToSprint: 정지를 풀고 ticks 만큼 sprint. 이미 sprint 중이었으면 참. */
     public boolean startSprint(int ticks) {
-        boolean was = tickState().startSprint(ticks, System.nanoTime());
-        broadcastTickState();
-        return was;
+        return tickState().startSprint(ticks, System.nanoTime());
     }
 
-    /** 바닐라 ServerTickRateManager.setTickRate(명령·플러그인 공통): 속도를 바꾸고 모든 region 의 틱 주기와 접속자에게 알린다. */
+    /** 바닐라 ServerTickRateManager.setTickRate(명령·플러그인 공통): 속도를 바꾸고 모든 region 의 틱 주기에 알린다(1.20.1 클라이언트에는 알릴 패킷이 없다). */
     public void setTickRate(float rate) {
         var ts = tickState();
         ts.setRate(rate);
         for (World w : worlds()) w.setTickNanos(ts.nanosPerTick());
-        broadcastTickState();
     }
 
-    /** 바닐라 ServerTickRateManager.setFrozen: 정지 전에 sprint 를 멈추고(보고 포함) 접속자에게 정지·남은 step 0 을 알린다. */
+    /** 바닐라 ServerTickRateManager.setFrozen: 정지 전에 sprint 를 멈춘다(보고 포함). */
     public void setTickFrozen(boolean frozen) {
         if (frozen && tickState().sprinting()) finishSprint();
         tickState().setFrozen(frozen);
-        broadcastTickState();
-        broadcastTickStep(0);
     }
 
     /** 바닐라 stepGameIfPaused: 정지 중이 아니면 거짓. */
@@ -1523,30 +1472,12 @@ public final class ServerCore {
         var ts = tickState();
         if (!ts.frozen()) return false;
         ts.startStep(ticks);
-        broadcastTickStep(ticks);
         return true;
     }
 
     /** 바닐라 stopStepping: 진행 중인 step 이 있었으면 참. */
     public boolean stopStepping() {
-        if (!tickState().cancelSteps()) return false;
-        broadcastTickStep(0);
-        return true;
-    }
-
-    /** 모든 접속자에게 틱 속도·정지 상태(ClientboundTickingStatePacket)를 알린다. */
-    public void broadcastTickState() {
-        var ts = tickState();
-        for (Player p : players()) {
-            World w = world(p.dimension());   // 월드마다 속도가 다를 수 있다
-            p.send(new org.domi.furnace.server.net.protocol.play.TickingState(w == null ? ts.rate() : w.effectiveTickRate(), ts.frozen()));
-        }
-    }
-
-    /** 정지 중 남은 진행 틱 수(ClientboundTickingStepPacket). */
-    public void broadcastTickStep(int steps) {
-        var pkt = new org.domi.furnace.server.net.protocol.play.TickingStep(steps);
-        for (Player p : players()) p.send(pkt);
+        return tickState().cancelSteps();
     }
 
     /** 전역 틱(20TPS): 보더 보간 진행, 시간·날씨 진행과 주기적 시간 동기화. */
@@ -1698,8 +1629,6 @@ public final class ServerCore {
         java.util.function.Predicate<World> where = w -> rulesOf(w).reads(source, rule.name());
         switch (rule.name()) {
             case "reducedDebugInfo" -> forPlayers(where, p -> p.send(new EntityEvent(p.entityId(), (byte) (value != 0 ? 22 : 23))));
-            case "doLimitedCrafting" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
-                    org.domi.furnace.server.net.protocol.play.GameEvent.LIMITED_CRAFTING, value != 0 ? 1f : 0f)));
             case "doImmediateRespawn" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
                     org.domi.furnace.server.net.protocol.play.GameEvent.IMMEDIATE_RESPAWN, value != 0 ? 1f : 0f)));
             case "spawnChunkRadius" -> {   // 바닐라 규칙 콜백: 그 레벨의 setDefaultSpawnPos(지금 스폰) — 티켓을 새 반경으로

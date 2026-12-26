@@ -57,7 +57,7 @@ class ProjectileBlockHitTest {
                         org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
                 var bs = org.domi.furnace.server.ServerCore.lootBlockState(state);
                 return org.domi.furnace.server.loot.TestBlockLoot.drops(loot, net, lootTable, bs.block(), bs.properties(),
-                        blockEntity == null ? java.util.Map.of() : blockEntity, org.domi.furnace.server.loot.LootStack.empty());
+                        blockEntity == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : blockEntity, org.domi.furnace.server.loot.LootStack.empty());
             } catch (Exception e) {
                 throw new AssertionError(e);
             }

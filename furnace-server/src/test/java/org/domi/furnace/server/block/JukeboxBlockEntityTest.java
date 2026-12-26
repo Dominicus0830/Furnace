@@ -3,7 +3,6 @@ package org.domi.furnace.server.block;
 
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +12,6 @@ import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
-import org.domi.furnace.server.item.JukeboxSongs;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -42,14 +40,12 @@ class JukeboxBlockEntityTest {
     @BeforeAll
     static void install() {
         ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        JukeboxSongs.put("minecraft:13", 178.0F, 1);
     }
 
     static ItemStack disc() { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:music_disc_13"), 1); }
 
     @Test
     void insertPlayComparatorAndFinish() {
-        assumeTrue(JukeboxSongs.of(disc()) != null, "아이템 기본 컴포넌트 없음");
         Lvl level = new Lvl();
         Pos pos = new Pos(1, -60, 1);
         int off = B.defaultState("minecraft:jukebox");
@@ -58,7 +54,7 @@ class JukeboxBlockEntityTest {
         level.setBlockEntity(be);
         var block = (JukeboxBlock) B.behavior(off);
         assertEquals(0, block.getAnalogOutputSignal(off, level, pos));
-        be.insert(disc(), null, level);
+        be.setItem(0, disc(), level);
         int on = level.getBlockState(pos);
         assertTrue(B.prop("has_record").is(on));
         assertTrue(be.isPlaying());
@@ -77,15 +73,14 @@ class JukeboxBlockEntityTest {
 
     @Test
     void popOutUsesVanillaRandomOrderAndClearsState() {
-        assumeTrue(JukeboxSongs.of(disc()) != null, "아이템 기본 컴포넌트 없음");
         Lvl level = new Lvl();
         Pos pos = new Pos(1, -60, 1);
         int off = B.defaultState("minecraft:jukebox");
         level.setBlock(pos, off, 3);
         var be = new JukeboxBlockEntity(pos, off);
         level.setBlockEntity(be);
-        be.insert(disc(), null, level);
-        be.popOutTheItem(level);
+        be.setItem(0, disc(), level);
+        be.popOutRecord(level);
         assertTrue(be.theItem().isEmpty());
         assertFalse(be.isPlaying());
         assertFalse(B.prop("has_record").is(level.getBlockState(pos)));
@@ -98,18 +93,18 @@ class JukeboxBlockEntityTest {
 
     @Test
     void saveRoundTripKeepsDiscAndProgress() {
-        assumeTrue(JukeboxSongs.of(disc()) != null, "아이템 기본 컴포넌트 없음");
         Lvl level = new Lvl();
         Pos pos = new Pos(1, -60, 1);
         int off = B.defaultState("minecraft:jukebox");
         level.setBlock(pos, off, 3);
         var be = new JukeboxBlockEntity(pos, off);
-        be.insert(disc(), null, level);
+        be.setItem(0, disc(), level);
         for (int i = 0; i < 45; i++) be.tick(level);
         var back = new JukeboxBlockEntity(pos, level.getBlockState(pos));
         back.load(be.saveWithoutMetadata());
         assertEquals("minecraft:music_disc_13", ItemTools.itemName(back.theItem()));
         assertTrue(back.isPlaying());
-        assertEquals(45, back.ticksSinceSongStarted());
+        assertEquals(org.domi.furnace.server.item.TagItems.sorted(be.saveWithoutMetadata()), org.domi.furnace.server.item.TagItems.sorted(back.saveWithoutMetadata()));
+        assertEquals(45L, be.saveWithoutMetadata().getLong("TickCount"));
     }
 }
