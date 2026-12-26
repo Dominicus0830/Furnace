@@ -24,7 +24,7 @@ public final class Brushing {
 
     /**
      * calculateHitResult(player) = ProjectileUtil.getHitResultOnViewVector(player, !spectator && pickable, 5):
-     * 눈에서 시선 방향으로 블록 판정(COLLIDER + 플레이어 문맥, 유체 무시 — 풀·횃불처럼 충돌 모양이 없는 블록은 지나간다) 후, 그 끝점까지 확장 상자 안 엔티티(여유 0)가 먼저 맞으면 엔티티 맞음.
+     * 눈에서 시선 방향으로 블록 판정(COLLIDER + 플레이어 문맥, 유체 무시 — 풀·횃불처럼 충돌 모양이 없는 블록은 지나간다) 후, 그 끝점까지 확장 상자 안 엔티티(여유 0.3)가 먼저 맞으면 엔티티 맞음.
      * 블록에 맞았으면 그 결과, 아니면(빗나감·엔티티가 앞) null. 시선은 현재 회전(바닐라는 xRotO/yRotO — 틱 시작 값과 같다고 가정).
      */
     public static Clip.Result calculateBlockHit(ChunkLevel level, BlockActor actor, Player p) {
@@ -43,10 +43,10 @@ public final class Brushing {
         final double fx = tx, fy = ty, fz = tz;
         boolean[] entity = {false};
         for (var e : level.getEntities(null, box, x -> !x.isSpectator() && x.isPickable())) {
-            if (e.boundingBox().clip(ex, ey, ez, tx, ty, tz) != null) entity[0] = true;
+            if (e.boundingBox().inflate(0.3F).clip(ex, ey, ez, tx, ty, tz) != null) entity[0] = true;
         }
         level.forEachPlayerIn(box, o -> {   // 다른 플레이어도 시선을 가린다(자신 제외)
-            if (o != p && !o.isSpectator() && o.isPickable() && o.boundingBox().clip(ex, ey, ez, fx, fy, fz) != null) entity[0] = true;
+            if (o != p && !o.isSpectator() && o.isPickable() && o.boundingBox().inflate(0.3F).clip(ex, ey, ez, fx, fy, fz) != null) entity[0] = true;
         });
         return entity[0] || hit.miss() ? null : hit;
     }
