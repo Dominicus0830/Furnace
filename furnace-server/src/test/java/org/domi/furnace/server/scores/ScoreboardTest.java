@@ -149,6 +149,24 @@ class ScoreboardTest {
         assertEquals(Text.empty().append(Text.text("<"), Text.text("Steve"), Text.empty()).color(NamedTextColor.BLUE), c.formatName(Text.text("Steve")));
     }
 
+    /** 바닐라 1.20.1: 점수를 만들 때 0 점을 먼저 알리고, 그 뒤에는 값이 달라질 때만 알린다. 잠금은 알리지 않는다. */
+    @Test
+    void newScoreAnnouncesZeroFirst() {
+        List<String> seen = new ArrayList<>();
+        Scoreboard b = new Scoreboard() {
+            @Override protected void onScoreChanged(ScoreHolder holder, Objective o, Score score) { seen.add(holder.scoreboardName() + "=" + score.value); }
+        };
+        Objective o = dummy(b, "o");
+        ScoreAccess a = b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("a"), o);
+        assertEquals(List.of("a=0"), seen);
+        a.set(0);
+        a.unlock();
+        assertEquals(List.of("a=0"), seen);
+        a.set(5);
+        b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("a"), o).set(5);
+        assertEquals(List.of("a=0", "a=5"), seen);
+    }
+
     @Test
     void readOnlyAndLockedScores() {
         Scoreboard b = new Scoreboard();
