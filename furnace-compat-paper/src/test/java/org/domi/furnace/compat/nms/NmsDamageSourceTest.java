@@ -129,7 +129,7 @@ class NmsDamageSourceTest {
             Matcher m = Pattern.compile("\"(minecraft:[a-z_]+)\"").matcher(json);
             while (m.find()) want.add(m.group(1));
             TreeSet<String> got = new TreeSet<>();
-            for (var h : types.getOrCreateTag(tag)) got.add(h.getRegisteredName());
+            for (var h : types.getOrCreateTag(tag)) got.add(h.unwrapKey().orElseThrow().location().toString());
             assertEquals(want, got, tag.toString());
         }
         assertTrue(level.damageSources().fall().is(DamageTypeTags.IS_FALL));

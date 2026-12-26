@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -64,7 +63,6 @@ class NmsEquipmentReadTest {
         assertEquals(5, hand.getCount());
         assertSame(ItemStack.EMPTY, p.getItemBySlot(EquipmentSlot.FEET), "빈 칸은 바닐라처럼 EMPTY");
         assertSame(ItemStack.EMPTY, p.getItemBySlot(EquipmentSlot.OFFHAND));
-        assertSame(ItemStack.EMPTY, p.getItemBySlot(EquipmentSlot.BODY), "플레이어에게는 몸 칸이 없다");
         // 바닐라: 칸에 든 객체 자체 — 고치면 그 칸이 바뀐다(손 칸은 getItemInHand 와 같은 칸)
         hand.shrink(1);
         assertEquals(4, inv.getItemInMainHand().getAmount());
@@ -97,8 +95,7 @@ class NmsEquipmentReadTest {
     @Test
     void detachedPlayerHandsAreTheHeldObjects() {
         var level = ((CraftWorld) bukkit.getWorld()).getHandle();
-        var fake = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("eq".getBytes()), "[Eq]"),
-                new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.RIGHT, false, false));
+        var fake = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("eq".getBytes()), "[Eq]"));
         ItemStack stone = new ItemStack(Items.STONE, 3);
         fake.setItemInHand(InteractionHand.MAIN_HAND, stone);
         assertSame(stone, fake.getItemBySlot(EquipmentSlot.MAINHAND));

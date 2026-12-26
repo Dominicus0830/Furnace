@@ -157,7 +157,7 @@ class NmsRegistryAccessTest {
         assertTrue(viaStream.contains(new ResourceLocation("the_void")));
         assertEquals(-1, reg.getId(null));
         assertThrows(IllegalStateException.class, () -> ((WritableRegistry<Biome>) reg).register(
-                ResourceKey.create(Registries.BIOME, new ResourceLocation("x", "y")), null, net.minecraft.core.RegistrationInfo.BUILT_IN));
+                ResourceKey.create(Registries.BIOME, new ResourceLocation("x", "y")), null, com.mojang.serialization.Lifecycle.stable()));
         // FAWE getInternalBiomeId
         assertEquals(NmsChunks.biomeId(NmsChunks.biome("minecraft:plains")), reg.getId(reg.get(ResourceLocation.tryParse("minecraft:plains"))));
         // FAWE getRegisteredBiomes → CraftNamespacedKey

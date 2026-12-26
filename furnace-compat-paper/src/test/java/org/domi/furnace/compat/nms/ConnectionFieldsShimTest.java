@@ -41,13 +41,10 @@ class ConnectionFieldsShimTest {
             java.net.SocketAddress expected = ((CraftPlayer) Bukkit.getPlayer("Conn")).getAddress();
             assertEquals(expected, c.getRemoteAddress());
             assertEquals(expected, c.address);
-            assertEquals(expected == null ? "local" : "IP hidden", c.getLoggableAddress(false));
-            assertEquals(expected == null ? "local" : expected.toString(), c.getLoggableAddress(true));
 
             // 프록시·접속 준비 칸은 프록시 없는 접속의 값
             assertNull(c.spoofedUUID);
             assertNull(c.spoofedProfile);
-            assertNull(c.haProxyAddress);
             assertNull(c.virtualHost);
             assertFalse(c.preparing);
             assertFalse(c.isPending);

@@ -88,7 +88,7 @@ class NmsChunkInternalsPathsTest {
         Level asLevel = level;
         var getter = asLevel.getEntities();
         assertInstanceOf(EntityLookup.class, getter, "Paper 의 Level#getEntities() 는 EntityLookup");
-        assertSame(level.moonrise$getEntityLookup(), getter);
+        assertSame(level.getEntityLookup(), getter);
         UUID id = UUID.randomUUID();
         var e = on(() -> {
             var n = EntityType.byString("minecraft:pig").orElseThrow().create(level);
