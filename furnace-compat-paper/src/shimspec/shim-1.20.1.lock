@@ -3683,6 +3683,7 @@ F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	maxStack	I	2	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	transaction	Ljava/util/List;	1	Ljava/util/List<Lorg/bukkit/entity/HumanEntity;>;
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	clearContent	()V	1	-
+M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	getLootableData	()Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	1	-
 C	net/minecraft/world/entity/vehicle/Boat	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/VariantHolder	-	-	paper-server-1.20.1
 F	net/minecraft/world/entity/vehicle/Boat	bubbleAngle	F	2	-
 F	net/minecraft/world/entity/vehicle/Boat	bubbleAngleO	F	2	-
@@ -3720,6 +3721,7 @@ F	net/minecraft/world/entity/vehicle/ChestBoat	maxStack	I	2	-
 F	net/minecraft/world/entity/vehicle/ChestBoat	transaction	Ljava/util/List;	1	Ljava/util/List<Lorg/bukkit/entity/HumanEntity;>;
 M	net/minecraft/world/entity/vehicle/ChestBoat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Boat;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/ChestBoat	clearContent	()V	1	-
+M	net/minecraft/world/entity/vehicle/ChestBoat	getLootableData	()Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	1	-
 C	net/minecraft/world/entity/vehicle/ContainerEntity	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/MenuProvider	-	-	paper-server-1.20.1
 C	net/minecraft/world/entity/vehicle/Minecart	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/entity/vehicle/Minecart	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
