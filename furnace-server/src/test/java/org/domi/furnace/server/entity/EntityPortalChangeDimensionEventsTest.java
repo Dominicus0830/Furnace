@@ -1,5 +1,5 @@
-// 차원문으로 건너는 플레이어가 아닌 엔티티의 Paper Entity#changeDimension 이벤트(EntityTeleportEvent·EntityPortalExitEvent, 관문이면 그 칸):
-// 듣는 처리기가 있으면 목적지를 먼저 정해 돌아와(엔티티를 따라가는 대기열 — 다음 틱) 떠나기 전에 부르고, 취소하면 그대로 남고, 바꾼 도착 위치·속도로 간다.
+// 차원문으로 건너는 플레이어가 아닌 엔티티의 Paper Entity#changeDimension 이벤트(EntityPortalExitEvent):
+// 듣는 처리기가 있으면 목적지를 먼저 정해 돌아와(엔티티를 따라가는 대기열 — 다음 틱) 떠나기 전에 부르고, 바꾼 도착 위치·속도로 간다.
 // 듣는 처리기가 없으면 예전처럼 곧바로 건넌다. 서버 경로는 같은 스레드에서 끝내는 대역 이동(SyncTravel)으로 본다.
 package org.domi.furnace.server.entity;
 
@@ -51,14 +51,14 @@ class EntityPortalChangeDimensionEventsTest {
 
     /** 이벤트를 듣는 대역: 받은 것을 적고, answer 로 답한다. */
     static final class Listening implements GameEvents {
-        final List<Object[]> calls = new ArrayList<>();   // {to, gateway, inPortal}
+        final List<Arrival> calls = new ArrayList<>();
         java.util.function.UnaryOperator<Arrival> answer = a -> a;
 
         @Override public boolean listensEntityChangeDimension() { return true; }
 
         @Override
-        public Arrival entityChangeDimension(Entity e, Arrival to, Pos gateway, boolean inPortal) {
-            calls.add(new Object[] {to, gateway, inPortal});
+        public Arrival entityChangeDimension(Entity e, Arrival to) {
+            calls.add(to);
             return answer.apply(to);
         }
     }
@@ -103,12 +103,10 @@ class EntityPortalChangeDimensionEventsTest {
         assertTrue(ev.calls.isEmpty());
         s.over.runEntityTasks();   // 다음 틱: 엔티티를 따라가는 대기열로 돌아온다
         assertEquals(1, ev.calls.size());
-        var to = (GameEvents.Arrival) ev.calls.get(0)[0];
+        var to = ev.calls.get(0);
         assertEquals(EndPortalBlock.THE_END, to.dimension());
         assertEquals(100.5, to.x(), 1e-9, "엔드 단상(100, 49, 0) 가운데");
         assertEquals(s.pig.xRot(), to.pitch(), "pitch 는 지금 xRot");
-        assertNull(ev.calls.get(0)[1], "관문이 아니다");
-        assertEquals(true, ev.calls.get(0)[2], "포털 처리 중 — EntityPortalExitEvent 도 부른다");
         assertTrue(s.pig.isRemoved());
         Pig arrived = only(s.end, Pig.class);
         assertNotNull(arrived);
@@ -117,14 +115,14 @@ class EntityPortalChangeDimensionEventsTest {
     }
 
     @Test
-    void cancelKeepsThePigInThePortal() {
+    void redirectBackToTheSameWorldUsesTheOriginalCoordinates() {
         var ev = new Listening();
-        ev.answer = a -> null;
+        ev.answer = a -> new GameEvents.Arrival(EndPortalBlock.OVERWORLD, 7.5, 0, 7.5, 0f, 0f, 0, 0, 0);
         var s = pigOnEndPortal(ev);
         s.over.tickEntities(3);
         s.over.runEntityTasks();
-        assertEquals(1, ev.calls.size());
-        assertFalse(s.pig.isRemoved(), "취소하면 남는다(Paper changeDimension 이 null)");
+        assertFalse(s.pig.isRemoved(), "지금 월드로 돌리면 제자리에서 옮긴다");
+        assertEquals(100.5, s.pig.x(), 1e-9, "Paper(SPIGOT-6782): 바꾼 좌표가 아니라 처음 정한 좌표");
         assertEquals(1, s.travel.travels, "떠나는 이동은 시작하지 않았다");
         assertNull(only(s.end, Pig.class));
     }
@@ -132,7 +130,7 @@ class EntityPortalChangeDimensionEventsTest {
     @Test
     void redirectedArrivalAndVelocityAreUsed() {
         var ev = new Listening();
-        ev.answer = a -> new GameEvents.Arrival(a.dimension(), 120.5, 60, 4.5, 45f, 0f, 0.0, 0.5, 0.0);
+        ev.answer = a -> new GameEvents.Arrival(a.dimension(), 120.5, 60, 4.5, 45f, 12f, 0.0, 0.5, 0.0);
         var s = pigOnEndPortal(ev);
         s.over.tickEntities(3);
         s.over.runEntityTasks();
@@ -142,7 +140,7 @@ class EntityPortalChangeDimensionEventsTest {
         assertEquals(60.0, arrived.y(), 1e-9);
         assertEquals(4.5, arrived.z(), 1e-9);
         assertEquals(45f, arrived.yRot(), "도착 yRot 은 바뀐 yaw");
-        assertEquals(s.pig.xRot(), arrived.xRot(), "xRot 은 바닐라 placement 대로 떠날 때 값");
+        assertEquals(12f, arrived.xRot(), "xRot 도 이벤트의 pitch");
         assertEquals(0.5, arrived.vy(), 1e-9, "EntityPortalExitEvent 의 after 속도");
         assertEquals(2, s.travel.travels);
     }
@@ -156,22 +154,6 @@ class EntityPortalChangeDimensionEventsTest {
         s.over.runEntityTasks();
         assertTrue(ev.calls.isEmpty(), "사라진 엔티티는 이벤트도 없다");
         assertNull(only(s.end, Pig.class));
-    }
-
-    @Test
-    void endGatewayEntryIsReportedOnlyForAGatewayBlockEntity() {
-        var level = new DimensionTestLevel(EndPortalBlock.THE_END);
-        Pos at = new Pos(1, -60, 1);
-        level.setBlock(at, B.defaultState("minecraft:end_gateway"), 3);
-        assertInstanceOf(org.domi.furnace.server.block.entity.EndGatewayBlockEntity.class, level.getBlockEntity(at));
-        Pig pig = new Pig(level, level.nextEntityId());
-        pig.moveTo(1.5, -60, 1.5, 0, 0);
-        level.addFreshEntity(pig);
-        assertNull(pig.endGatewayEntry(), "포털 처리 중이 아니다");
-        pig.portalProcess = new PortalProcessor((Portal) B.behavior(B.defaultState("minecraft:end_gateway")), at);
-        assertEquals(at, pig.endGatewayEntry());
-        pig.portalProcess = new PortalProcessor((Portal) B.behavior(B.defaultState("minecraft:end_portal")), at);
-        assertNull(pig.endGatewayEntry(), "엔드 포털은 관문 이벤트가 아니다");
     }
 
     @Test
