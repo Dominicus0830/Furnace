@@ -87,11 +87,12 @@ public final class ItemTools {
     /** setHoverName / resetHoverName(json 이 null). 지운 뒤 display 가 비면 display 를, 태그가 비면 태그를 없앤다. */
     public static ItemStack withCustomName(ItemStack s, String json) {
         if (json != null) return s.edit(t -> element(t, "display").putString("Name", json));
-        NbtCompound d = s.tag().element("display");
-        if (d == null) return s;
-        NbtCompound t = s.tag().copy(), display = t.getCompound("display");
-        display.remove("Name");
-        if (display.isEmpty()) t.remove("display");
+        if (!s.tag().present()) return s;
+        NbtCompound t = s.tag().copy();
+        if (t.tags().get("display") instanceof NbtCompound display) {
+            display.remove("Name");
+            if (display.isEmpty()) t.remove("display");
+        }
         return new ItemStack(s.itemId(), s.count(), t.isEmpty() ? ItemTag.NONE : ItemTag.of(t));
     }
 
