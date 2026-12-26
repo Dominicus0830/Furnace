@@ -1674,6 +1674,12 @@ public final class World {
         joins.incrementAndGet();
     }
 
+    /** region 이 편입할 때 다시 올린다(멱등). 편입을 기다리는 사이 나간 사람은 올리지 않는다 — 올리면 다음 틱까지 목록에 남아 같은 계정의 재접속이 기다린다. */
+    void playerAdopted(Player p) {
+        online.putConnected(p);
+        joins.incrementAndGet();
+    }
+
     private final java.util.concurrent.atomic.AtomicLong joins = new java.util.concurrent.atomic.AtomicLong();
 
     /** 이 월드에 접속자가 올라온 횟수(백업 건너뛰기 판단). */
