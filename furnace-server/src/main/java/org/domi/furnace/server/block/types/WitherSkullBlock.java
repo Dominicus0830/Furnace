@@ -25,7 +25,7 @@ public class WitherSkullBlock extends SkullBlock {
 
     /**
      * checkSpawn: 평화로움이 아니고, 방금 놓은 해골이 속한 틀(위 줄 해골 셋, 가운데 줄 #wither_summon_base_blocks 셋, 맨 아래 가운데 같은 블록 + 양옆 공기)이
-     * x 축이나 z 축으로 맞으면 블록을 지우고 위더를 만든다.
+     * x 축이나 z 축으로 맞으면 위더를 넣고(막히면 그대로 둔다) 블록을 지운다.
      */
     public static void checkSpawn(BlockLevel level, Pos pos) {
         if (pos.y() < level.minBuildHeight() || level.difficulty() == 0 || !isSkull(level, pos)) return;
@@ -41,9 +41,7 @@ public class WitherSkullBlock extends SkullBlock {
                 for (int i = 3; i < 6 && ok; i++) ok = isBase(level, cells[i]);
                 ok = ok && B.isAir(level.getBlockState(cells[6])) && isBase(level, cells[7]) && B.isAir(level.getBlockState(cells[8]));
                 if (!ok) continue;
-                CarvedPumpkinBlock.clear(level, cells);
-                level.spawnWither(bottom, axis == 0);
-                CarvedPumpkinBlock.update(level, cells);
+                if (level.spawnWither(bottom, axis == 0, () -> CarvedPumpkinBlock.clear(level, cells))) CarvedPumpkinBlock.update(level, cells);
                 return;
             }
         }

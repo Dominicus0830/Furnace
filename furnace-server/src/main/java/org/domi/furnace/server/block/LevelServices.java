@@ -86,6 +86,13 @@ public interface LevelServices {
      */
     void forEachPlayer(Consumer<Player> c);
 
+    /** CraftBukkit Level.getGlobalPlayerByUUID: 서버 모든 월드에서 접속한 플레이어를 찾는다. 기본은 이 레벨에서만. 없으면 null. */
+    default Player globalPlayer(java.util.UUID id) {
+        Player[] found = {null};
+        forEachPlayer(p -> { if (p.uuid().equals(id)) found[0] = p; });
+        return found[0];
+    }
+
     /**
      * 같은 차원에 접속한 플레이어 전원(바닐라 {@code PlayerList.broadcast} 가 보는 서버 전체 목록에서 차원이 같은 것) — 죽음 화면·크레딧 중인
      * 플레이어 포함. 소리·레벨 이벤트·블록 이벤트 방송용. 기본은 {@link #forEachPlayer} 와 같다(제거 개념이 없는 구현).
@@ -360,6 +367,7 @@ public interface LevelServices {
         public java.util.concurrent.Executor lightExecutor() { return d.lightExecutor(); }
         public org.domi.furnace.server.world.DimensionType dimensionType() { return d.dimensionType(); }
         public int maxChainedNeighborUpdates() { return d.maxChainedNeighborUpdates(); }
+        @Override public Player globalPlayer(java.util.UUID id) { return d.globalPlayer(id); }
         public void forEachPlayer(Consumer<Player> c) { d.forEachPlayer(c); }
         public ChunkLevel otherLevel(String dimension) { return d.otherLevel(dimension); }
         public DimensionTravel dimensionTravel() { return d.dimensionTravel(); }

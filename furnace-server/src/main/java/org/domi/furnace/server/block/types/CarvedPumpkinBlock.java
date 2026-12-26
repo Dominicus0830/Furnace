@@ -24,13 +24,12 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
 
     private static boolean isAir(BlockLevel level, Pos p) { return B.isAir(level.getBlockState(p)); }
 
-    /** 눈 골렘(호박 + 눈 블록 2) 또는 철 골렘(T자 철 블록 + 호박, 팔 양옆은 공기) 모양이면 블록을 지우고 골렘을 만든다. */
+    /** 눈 골렘(호박 + 눈 블록 2) 또는 철 골렘(T자 철 블록 + 호박, 팔 양옆은 공기) 모양이면 골렘을 넣고(막히면 그대로 둔다) 블록을 지운다. */
     private static void trySpawnGolem(BlockLevel level, Pos pos) {
         Pos below1 = pos.below(), below2 = below1.below();
         if (isSnowBlock(level, below1) && isSnowBlock(level, below2)) {
-            clear(level, new Pos[] {pos, below1, below2});
-            level.spawnGolem(false, below2);
-            update(level, new Pos[] {pos, below1, below2});
+            Pos[] cells = {pos, below1, below2};
+            if (level.spawnGolem(false, below2, () -> clear(level, cells))) update(level, cells);
             return;
         }
         if (!isIronBlock(level, below1) || !isIronBlock(level, below2)) return;
@@ -43,9 +42,7 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
             for (Pos p : air) ok &= isAir(level, p);
             if (!ok) continue;
             Pos[] cells = {air[0], a, air[2], pos, below1, below2, air[1], b, air[3]};   // 열 순서(왼쪽 → 가운데 → 오른쪽), 위에서 아래로
-            clear(level, cells);
-            level.spawnGolem(true, below2);
-            update(level, cells);
+            if (level.spawnGolem(true, below2, () -> clear(level, cells))) update(level, cells);
             return;
         }
     }

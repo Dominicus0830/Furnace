@@ -96,6 +96,7 @@ public final class Consuming {
         PlayerInventory inv = p.inventory();
         int ws = p.usingHand == 0 ? inv.heldWindowSlot() : 45;
         ItemStack s = inv.get(ws);
+        if (p.itemHold == null && !p.stillUsing(s)) { p.stopUsingItem(); return; }   // 손의 아이템이 다른 종류로 바뀌었다
         var adv = p.advancements();
         if (adv != null && !s.isEmpty() && adv.hasListeners("minecraft:using_item")) {   // ServerPlayer.updateUsingItem: 쓰는 동안 매 틱 using_item
             adv.trigger("minecraft:using_item", org.domi.furnace.server.ServerCore.lootStackOf(s));

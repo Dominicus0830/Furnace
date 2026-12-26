@@ -1,0 +1,739 @@
+# 발전 과제 조건 대조용 표본(손으로 정한 입력). 정답은 바닐라에서 ExportCriteriaOracle 이 뽑는다(criteria_oracle_<판>.txt).
+# v 값: 아래 k 줄의 $ 자리에 넣어 볼 값들(순서대로 정답의 한 글자). k 종류 틀: 읽기 시험(1 받음, 0 거절).
+# i·d 수, s 스택(아이템 개수 태그), h 피해(원래 실제 막음), x 두 점, f 효과, e 엔티티(종류 태그): 견줄 것들. m 종류 조건: 견주기 시험.
+v	null
+v	true
+v	false
+v	"true"
+v	"false"
+v	"yes"
+v	0
+v	1
+v	-1
+v	2.7
+v	1e30
+v	"1"
+v	"2.7"
+v	"x"
+v	""
+v	"Stone"
+v	"minecraft:stone"
+v	"stone"
+v	"minecraft:swiftness"
+v	"minecraft:sharpness"
+v	"minecraft:plains"
+v	"minecraft:water"
+v	"minecraft:pig"
+v	"#minecraft:logs"
+v	"#Bad Tag"
+v	"minecraft:no_such"
+v	"{a:1}"
+v	"{a:1"
+v	"tabby"
+v	"snow"
+v	"red"
+v	"minecraft:tabby"
+v	[]
+v	{}
+v	[null]
+v	[true]
+v	["x"]
+v	[1]
+v	[[1]]
+v	[{}]
+v	["minecraft:stone"]
+v	["stone","minecraft:dirt"]
+v	["minecraft:no_such"]
+v	["Bad Id"]
+v	{"min":1}
+v	{"max":2}
+v	{"min":1,"max":2}
+v	{"min":2,"max":1}
+v	{"min":null}
+v	{"min":"1"}
+v	{"min":"a"}
+v	{"min":true}
+v	{"min":1.5}
+v	{"min":[1]}
+v	{"min":{}}
+v	{"x":1}
+v	{"foo":"bar"}
+v	{"foo":true}
+v	{"foo":null}
+v	{"foo":{}}
+v	{"foo":[]}
+v	{"foo":{"min":1}}
+v	{"foo":{"min":"1","max":"2"}}
+v	{"Bad Key":true}
+v	{"minecraft:speed":{}}
+v	{"speed":{"amplifier":1}}
+v	{"minecraft:no_such":{}}
+v	{"minecraft:stone":true}
+k	ints	$
+k	doubles	$
+k	nbt	$
+k	light	$
+k	light	{"light":$}
+k	block	$
+k	block	{"blocks":$}
+k	block	{"tag":$}
+k	block	{"nbt":$}
+k	block	{"state":$}
+k	block	{"blocks":["minecraft:oak_log"],"state":{"axis":$}}
+k	fluid	$
+k	fluid	{"fluid":$}
+k	fluid	{"tag":$}
+k	fluid	{"state":$}
+k	location	$
+k	location	{"position":$}
+k	location	{"position":{"x":$}}
+k	location	{"position":{"y":$}}
+k	location	{"dimension":$}
+k	location	{"structure":$}
+k	location	{"biome":$}
+k	location	{"smokey":$}
+k	location	{"light":$}
+k	location	{"block":$}
+k	location	{"fluid":$}
+k	distance	$
+k	distance	{"x":$}
+k	distance	{"horizontal":$}
+k	distance	{"absolute":$}
+k	damage	$
+k	damage	{"dealt":$}
+k	damage	{"taken":$}
+k	damage	{"blocked":$}
+k	damage	{"source_entity":$}
+k	damage	{"type":$}
+k	damage_source	$
+k	damage_source	{"tags":$}
+k	damage_source	{"tags":[{"id":$}]}
+k	damage_source	{"tags":[{"id":$,"expected":true}]}
+k	damage_source	{"tags":[{"id":"minecraft:is_fire","expected":$}]}
+k	damage_source	{"direct_entity":$}
+k	damage_source	{"source_entity":$}
+k	item	$
+k	item	{"count":$}
+k	item	{"durability":$}
+k	item	{"data":$}
+k	item	{"nbt":$}
+k	item	{"items":$}
+k	item	{"tag":$}
+k	item	{"potion":$}
+k	item	{"enchantments":$}
+k	item	{"enchantments":[$]}
+k	item	{"enchantments":[{"enchantment":$}]}
+k	item	{"enchantments":[{"levels":$}]}
+k	item	{"stored_enchantments":$}
+k	items	$
+k	items	[$]
+k	effects	$
+k	effects	{"minecraft:speed":$}
+k	effects	{"speed":{"amplifier":$}}
+k	effects	{"speed":{"duration":$}}
+k	effects	{"speed":{"ambient":$}}
+k	effects	{"speed":{"visible":$}}
+k	state	$
+k	state	{"axis":$}
+k	entity	$
+k	entity	{"type":$}
+k	entity	{"distance":$}
+k	entity	{"location":$}
+k	entity	{"stepping_on":$}
+k	entity	{"effects":$}
+k	entity	{"nbt":$}
+k	entity	{"flags":$}
+k	entity	{"equipment":$}
+k	entity	{"type_specific":$}
+k	entity	{"vehicle":$}
+k	entity	{"passenger":$}
+k	entity	{"targeted_entity":$}
+k	entity	{"team":$}
+k	entity	{"catType":$}
+k	entity	{"flags":{"is_on_fire":$}}
+k	entity	{"flags":{"is_crouching":$}}
+k	entity	{"flags":{"is_sprinting":$}}
+k	entity	{"flags":{"is_swimming":$}}
+k	entity	{"flags":{"is_baby":$}}
+k	entity	{"flags":{"is_flying":$}}
+k	entity	{"equipment":{"head":$}}
+k	entity	{"equipment":{"chest":$}}
+k	entity	{"equipment":{"legs":$}}
+k	entity	{"equipment":{"feet":$}}
+k	entity	{"equipment":{"mainhand":$}}
+k	entity	{"equipment":{"offhand":$}}
+k	entity	{"equipment":{"body":$}}
+k	entity	{"type_specific":{"type":$}}
+k	entity	{"type_specific":{"type":"any","x":$}}
+k	entity	{"type_specific":{"type":"minecraft:slime","size":$}}
+k	entity	{"type_specific":{"type":"slime","size":$}}
+k	entity	{"type_specific":{"type":"lightning","blocks_set_on_fire":$}}
+k	entity	{"type_specific":{"type":"lightning","entity_struck":$}}
+k	entity	{"type_specific":{"type":"fishing_hook","in_open_water":$}}
+k	entity	{"type_specific":{"type":"player","level":$}}
+k	entity	{"type_specific":{"type":"player","gamemode":$}}
+k	entity	{"type_specific":{"type":"player","stats":$}}
+k	entity	{"type_specific":{"type":"player","recipes":$}}
+k	entity	{"type_specific":{"type":"player","advancements":$}}
+k	entity	{"type_specific":{"type":"player","looking_at":$}}
+k	entity	{"type_specific":{"type":"player","stats":[{"type":$,"stat":"minecraft:jump"}]}}
+k	entity	{"type_specific":{"type":"player","stats":[{"type":"minecraft:custom","stat":$}]}}
+k	entity	{"type_specific":{"type":"player","stats":[{"type":"minecraft:mined","stat":$}]}}
+k	entity	{"type_specific":{"type":"player","stats":[{"type":"minecraft:killed","stat":$}]}}
+k	entity	{"type_specific":{"type":"player","stats":[{"type":"minecraft:used","stat":"minecraft:stone","value":$}]}}
+k	entity	{"type_specific":{"type":"player","recipes":{"minecraft:a":$}}}
+k	entity	{"type_specific":{"type":"player","advancements":{"minecraft:a":$}}}
+k	entity	{"type_specific":{"type":"player","advancements":{"minecraft:a":{"b":$}}}}
+k	entity	{"type_specific":{"type":"cat","variant":$}}
+k	entity	{"type_specific":{"type":"frog","variant":$}}
+k	entity	{"type_specific":{"type":"axolotl","variant":$}}
+k	entity	{"type_specific":{"type":"boat","variant":$}}
+k	entity	{"type_specific":{"type":"fox","variant":$}}
+k	entity	{"type_specific":{"type":"mooshroom","variant":$}}
+k	entity	{"type_specific":{"type":"painting","variant":$}}
+k	entity	{"type_specific":{"type":"rabbit","variant":$}}
+k	entity	{"type_specific":{"type":"horse","variant":$}}
+k	entity	{"type_specific":{"type":"llama","variant":$}}
+k	entity	{"type_specific":{"type":"villager","variant":$}}
+k	entity	{"type_specific":{"type":"parrot","variant":$}}
+k	entity	{"type_specific":{"type":"tropical_fish","variant":$}}
+k	entity	{"type_specific":{"type":"raider","is_captain":$}}
+k	entity	{"type_specific":{"type":"wolf","variant":$}}
+k	bee_nest_destroyed	{"block":$}
+k	bee_nest_destroyed	{"item":$}
+k	bee_nest_destroyed	{"num_bees_inside":$}
+k	bee_nest_destroyed	{"player":$}
+k	bred_animals	{"parent":$}
+k	bred_animals	{"partner":$}
+k	bred_animals	{"child":$}
+k	bred_animals	{"player":$}
+k	brewed_potion	{"potion":$}
+k	brewed_potion	{"player":$}
+k	changed_dimension	{"from":$}
+k	changed_dimension	{"to":$}
+k	changed_dimension	{"player":$}
+k	channeled_lightning	{"victims":$}
+k	channeled_lightning	{"player":$}
+k	construct_beacon	{"level":$}
+k	construct_beacon	{"player":$}
+k	consume_item	{"item":$}
+k	consume_item	{"player":$}
+k	cured_zombie_villager	{"zombie":$}
+k	cured_zombie_villager	{"villager":$}
+k	cured_zombie_villager	{"player":$}
+k	fall_from_height	{"start_position":$}
+k	fall_from_height	{"distance":$}
+k	fall_from_height	{"player":$}
+k	ride_entity_in_lava	{"start_position":$}
+k	ride_entity_in_lava	{"distance":$}
+k	ride_entity_in_lava	{"player":$}
+k	nether_travel	{"start_position":$}
+k	nether_travel	{"distance":$}
+k	nether_travel	{"player":$}
+k	effects_changed	{"effects":$}
+k	effects_changed	{"source":$}
+k	effects_changed	{"player":$}
+k	enchanted_item	{"item":$}
+k	enchanted_item	{"levels":$}
+k	enchanted_item	{"player":$}
+k	enter_block	{"block":$}
+k	enter_block	{"state":$}
+k	enter_block	{"player":$}
+k	entity_hurt_player	{"damage":$}
+k	entity_hurt_player	{"player":$}
+k	filled_bucket	{"item":$}
+k	filled_bucket	{"player":$}
+k	fishing_rod_hooked	{"rod":$}
+k	fishing_rod_hooked	{"entity":$}
+k	fishing_rod_hooked	{"item":$}
+k	fishing_rod_hooked	{"player":$}
+k	impossible	{"x":$}
+k	inventory_changed	{"slots":$}
+k	inventory_changed	{"items":$}
+k	inventory_changed	{"player":$}
+k	item_durability_changed	{"item":$}
+k	item_durability_changed	{"durability":$}
+k	item_durability_changed	{"delta":$}
+k	item_durability_changed	{"player":$}
+k	placed_block	{"location":$}
+k	placed_block	{"player":$,"location":[]}
+k	placed_block	{"x":$}
+k	item_used_on_block	{"location":$}
+k	item_used_on_block	{"player":$,"location":[]}
+k	item_used_on_block	{"x":$}
+k	allay_drop_item_on_block	{"location":$}
+k	allay_drop_item_on_block	{"player":$,"location":[]}
+k	allay_drop_item_on_block	{"x":$}
+k	killed_by_crossbow	{"victims":$}
+k	killed_by_crossbow	{"unique_entity_types":$}
+k	killed_by_crossbow	{"player":$}
+k	player_killed_entity	{"entity":$}
+k	player_killed_entity	{"killing_blow":$}
+k	player_killed_entity	{"player":$}
+k	entity_killed_player	{"entity":$}
+k	entity_killed_player	{"killing_blow":$}
+k	entity_killed_player	{"player":$}
+k	kill_mob_near_sculk_catalyst	{"entity":$}
+k	kill_mob_near_sculk_catalyst	{"killing_blow":$}
+k	kill_mob_near_sculk_catalyst	{"player":$}
+k	levitation	{"distance":$}
+k	levitation	{"duration":$}
+k	levitation	{"player":$}
+k	lightning_strike	{"lightning":$}
+k	lightning_strike	{"bystander":$}
+k	lightning_strike	{"player":$}
+k	player_generates_container_loot	{"loot_table":$}
+k	player_generates_container_loot	{"player":$,"loot_table":"minecraft:a"}
+k	player_generates_container_loot	{"x":$}
+k	thrown_item_picked_up_by_entity	{"item":$}
+k	thrown_item_picked_up_by_entity	{"entity":$}
+k	thrown_item_picked_up_by_entity	{"player":$}
+k	thrown_item_picked_up_by_player	{"item":$}
+k	thrown_item_picked_up_by_player	{"entity":$}
+k	thrown_item_picked_up_by_player	{"player":$}
+k	player_hurt_entity	{"damage":$}
+k	player_hurt_entity	{"entity":$}
+k	player_hurt_entity	{"player":$}
+k	player_interacted_with_entity	{"item":$}
+k	player_interacted_with_entity	{"entity":$}
+k	player_interacted_with_entity	{"player":$}
+k	recipe_crafted	{"recipe_id":$}
+k	recipe_crafted	{"ingredients":$,"recipe_id":"minecraft:a"}
+k	recipe_crafted	{"player":$,"recipe_id":"minecraft:a"}
+k	recipe_crafted	{"x":$}
+k	recipe_unlocked	{"recipe":$}
+k	recipe_unlocked	{"player":$,"recipe":"minecraft:a"}
+k	recipe_unlocked	{"x":$}
+k	shot_crossbow	{"item":$}
+k	shot_crossbow	{"player":$}
+k	slide_down_block	{"block":$}
+k	slide_down_block	{"state":$}
+k	slide_down_block	{"player":$}
+k	started_riding	{"x":$}
+k	started_riding	{"player":$}
+k	summoned_entity	{"entity":$}
+k	summoned_entity	{"player":$}
+k	tame_animal	{"entity":$}
+k	tame_animal	{"player":$}
+k	target_hit	{"signal_strength":$}
+k	target_hit	{"projectile":$}
+k	target_hit	{"player":$}
+k	villager_trade	{"villager":$}
+k	villager_trade	{"item":$}
+k	villager_trade	{"player":$}
+k	used_ender_eye	{"distance":$}
+k	used_ender_eye	{"player":$}
+k	used_totem	{"item":$}
+k	used_totem	{"player":$}
+k	using_item	{"item":$}
+k	using_item	{"player":$}
+k	minecraft:location	{"location":$}
+k	minecraft:location	{"player":$}
+k	slept_in_bed	{"x":$}
+k	slept_in_bed	{"player":$}
+k	hero_of_the_village	{"x":$}
+k	hero_of_the_village	{"player":$}
+k	voluntary_exile	{"x":$}
+k	voluntary_exile	{"player":$}
+k	avoid_vibration	{"x":$}
+k	avoid_vibration	{"player":$}
+k	tick	{"x":$}
+k	tick	{"player":$}
+k	inventory_changed	{"slots":{"full":$}}
+k	inventory_changed	{"slots":{"empty":$}}
+k	inventory_changed	{"slots":{"occupied":$}}
+k	enter_block	{"block":"minecraft:oak_log","state":$}
+k	enter_block	{"block":"minecraft:oak_log","state":{"axis":$}}
+k	slide_down_block	{"block":"minecraft:oak_log","state":$}
+i	-2147483648
+i	-3
+i	-1
+i	0
+i	1
+i	2
+i	3
+i	4
+i	5
+i	9
+i	46341
+i	65536
+i	2147483647
+d	-3.5
+d	-1.0
+d	0.0
+d	0.5
+d	1.0
+d	1.4999
+d	1.5
+d	2.0
+d	2.25
+d	9.0
+d	1.0E30
+d	NaN
+d	Infinity
+m	ints	null
+m	ints	1
+m	ints	{}
+m	ints	{"min":1}
+m	ints	{"max":2}
+m	ints	{"min":1,"max":2}
+m	ints	{"min":-3,"max":0}
+m	ints	{"min":2,"max":1}
+m	ints	{"min":"2"}
+m	ints	"3"
+m	ints	{"min":1.9}
+m	ints	{"min":-1}
+m	ints	{"min":65536}
+m	ints	{"max":-1}
+m	doubles	null
+m	doubles	1
+m	doubles	{}
+m	doubles	{"min":1}
+m	doubles	{"max":2}
+m	doubles	{"min":1,"max":2}
+m	doubles	{"min":-3,"max":0}
+m	doubles	{"min":2,"max":1}
+m	doubles	{"min":"2"}
+m	doubles	"3"
+m	doubles	{"min":1.9}
+m	doubles	{"min":-1}
+m	doubles	{"min":65536}
+m	doubles	{"max":-1}
+m	doubles	1.5
+m	doubles	{"min":0.5,"max":1.5}
+m	doubles_sqr	null
+m	doubles_sqr	1
+m	doubles_sqr	{}
+m	doubles_sqr	{"min":1}
+m	doubles_sqr	{"max":2}
+m	doubles_sqr	{"min":1,"max":2}
+m	doubles_sqr	{"min":-3,"max":0}
+m	doubles_sqr	{"min":2,"max":1}
+m	doubles_sqr	{"min":"2"}
+m	doubles_sqr	"3"
+m	doubles_sqr	{"min":1.9}
+m	doubles_sqr	{"min":-1}
+m	doubles_sqr	{"min":65536}
+m	doubles_sqr	{"max":-1}
+m	doubles_sqr	1.5
+s	minecraft:air 0 {}
+s	minecraft:stone 1 {}
+s	minecraft:stone 64 {}
+s	minecraft:stone 3 {a:1,b:[1,2]}
+s	minecraft:oak_log 5 {}
+s	minecraft:diamond_sword 1 {}
+s	minecraft:diamond_sword 1 {Damage:100}
+s	minecraft:diamond_sword 1 {Damage:1561}
+s	minecraft:diamond_sword 1 {Damage:5000}
+s	minecraft:diamond_sword 1 {Damage:0,Unbreakable:1b}
+s	minecraft:diamond_sword 1 {Enchantments:[{id:"minecraft:sharpness",lvl:3s},{id:"minecraft:looting",lvl:1s}]}
+s	minecraft:diamond_sword 1 {Enchantments:[{id:"sharpness",lvl:5}]}
+s	minecraft:diamond_sword 1 {Enchantments:[{id:"minecraft:no_such",lvl:5}]}
+s	minecraft:diamond_sword 1 {Enchantments:[{id:"minecraft:sharpness",lvl:300}]}
+s	minecraft:diamond_sword 1 {Enchantments:[{id:"minecraft:sharpness",lvl:0}]}
+s	minecraft:diamond_sword 1 {Enchantments:[{id:"minecraft:sharpness",lvl:1},{id:"minecraft:sharpness",lvl:4}]}
+s	minecraft:enchanted_book 1 {StoredEnchantments:[{id:"minecraft:sharpness",lvl:2s}]}
+s	minecraft:enchanted_book 1 {Enchantments:[{id:"minecraft:sharpness",lvl:2s}]}
+s	minecraft:potion 1 {}
+s	minecraft:potion 1 {Potion:"minecraft:swiftness"}
+s	minecraft:potion 1 {Potion:"swiftness"}
+s	minecraft:potion 1 {Potion:"minecraft:no_such"}
+s	minecraft:splash_potion 2 {Potion:"minecraft:water"}
+s	minecraft:bow 1 {}
+s	minecraft:goat_horn 1 {instrument:"minecraft:ponder_goat_horn"}
+m	item	null
+m	item	{}
+m	item	{"items":["minecraft:stone"]}
+m	item	{"items":[]}
+m	item	{"items":["stone","minecraft:potion"]}
+m	item	{"tag":"minecraft:logs"}
+m	item	{"tag":"minecraft:swords"}
+m	item	{"tag":"minecraft:no_such"}
+m	item	{"count":1}
+m	item	{"count":{"min":2,"max":5}}
+m	item	{"count":{"max":0}}
+m	item	{"durability":{"min":0}}
+m	item	{"durability":0}
+m	item	{"durability":{"max":-1}}
+m	item	{"durability":{"max":1500}}
+m	item	{"nbt":"{}"}
+m	item	{"nbt":"{a:1}"}
+m	item	{"nbt":"{b:[2]}"}
+m	item	{"nbt":"{b:[]}"}
+m	item	{"nbt":"{a:1b}"}
+m	item	{"nbt":"{Damage:0}"}
+m	item	{"nbt":"{Enchantments:[{lvl:3s}]}"}
+m	item	{"potion":"minecraft:swiftness"}
+m	item	{"potion":"minecraft:empty"}
+m	item	{"potion":"water"}
+m	item	{"enchantments":[]}
+m	item	{"enchantments":[{}]}
+m	item	{"enchantments":[{"enchantment":"minecraft:sharpness"}]}
+m	item	{"enchantments":[{"enchantment":"minecraft:sharpness","levels":{"min":4}}]}
+m	item	{"enchantments":[{"levels":1}]}
+m	item	{"enchantments":[{"levels":255}]}
+m	item	{"enchantments":[{"enchantment":"minecraft:sharpness"},{"enchantment":"minecraft:looting"}]}
+m	item	{"enchantments":[{"enchantment":"minecraft:sharpness","levels":0}]}
+m	item	{"enchantments":[{"enchantment":"minecraft:looting","levels":{"max":0}}]}
+m	item	{"stored_enchantments":[{"enchantment":"minecraft:sharpness"}]}
+m	item	{"stored_enchantments":[{}]}
+m	item	{"stored_enchantments":[{"levels":{"min":1}}]}
+h	3.0 2.0 false
+h	0.0 0.0 true
+h	5.0 5.0 true
+h	1.5 0.25 false
+m	damage	null
+m	damage	{}
+m	damage	{"dealt":{"min":2}}
+m	damage	{"taken":{"max":2}}
+m	damage	{"taken":0.25}
+m	damage	{"blocked":true}
+m	damage	{"blocked":false,"dealt":{"max":2}}
+m	damage	{"blocked":null}
+m	damage	{"dealt":5}
+x	0 0 0 0 0 0
+x	0 0 0 3 0 4
+x	0 0 0 3 -5 4
+x	1.5 64 1.5 -1.5 70 1.5
+x	0 0 0 0.1 0 0
+x	0 100 0 0 0 0
+m	distance	null
+m	distance	{}
+m	distance	{"x":{"min":3}}
+m	distance	{"y":{"max":0}}
+m	distance	{"z":4}
+m	distance	{"horizontal":5}
+m	distance	{"horizontal":{"min":3,"max":5}}
+m	distance	{"absolute":{"min":5.1}}
+m	distance	{"absolute":{"max":0.11}}
+m	distance	{"y":{"min":-5}}
+m	distance	{"x":{"max":-1}}
+m	distance	{"horizontal":{"min":-3}}
+m	distance	{"horizontal":{"max":-3}}
+f	
+f	minecraft:speed 0 200 false true
+f	minecraft:speed 2 200 true false;minecraft:poison 0 1 false true
+f	minecraft:poison 255 -1 false false
+m	effects	null
+m	effects	{}
+m	effects	{"minecraft:speed":{}}
+m	effects	{"speed":{"amplifier":0}}
+m	effects	{"speed":{"amplifier":{"min":1},"duration":200}}
+m	effects	{"speed":{"ambient":true}}
+m	effects	{"speed":{"visible":true}}
+m	effects	{"speed":{"ambient":null}}
+m	effects	{"poison":{"duration":{"min":0}}}
+m	effects	{"poison":{"duration":-1}}
+m	effects	{"poison":{"amplifier":{"min":128}}}
+m	effects	{"speed":{},"poison":{}}
+m	state:minecraft:oak_log	{"axis":"x"}
+m	state:minecraft:oak_log	{"axis":"X"}
+m	state:minecraft:oak_log	{"axis":{"min":"x"}}
+m	state:minecraft:oak_log	{"axis":{"min":"y"}}
+m	state:minecraft:oak_log	{"axis":{"max":"y"}}
+m	state:minecraft:oak_log	{"axis":{"min":"b"}}
+m	state:minecraft:oak_log	{"axis":{"min":"y","max":"z"}}
+m	state:minecraft:oak_log	{"foo":"x"}
+m	state:minecraft:oak_log	{"axis":{}}
+m	state:minecraft:oak_log	null
+m	state:minecraft:oak_log	{}
+m	state:minecraft:oak_log	{"axis":{"min":null,"max":"x"}}
+m	state:minecraft:wheat	{"age":7}
+m	state:minecraft:wheat	{"age":"7"}
+m	state:minecraft:wheat	{"age":{"min":3}}
+m	state:minecraft:wheat	{"age":{"min":3,"max":5}}
+m	state:minecraft:wheat	{"age":{"min":"a"}}
+m	state:minecraft:wheat	{"age":{"max":"a"}}
+m	state:minecraft:wheat	{"age":7.0}
+m	state:minecraft:wheat	{"age":"07"}
+m	state:minecraft:wheat	{"age":{"min":-1}}
+m	state:minecraft:wheat	{"age":{"max":9}}
+m	state:minecraft:lever	{"powered":true}
+m	state:minecraft:lever	{"powered":"true"}
+m	state:minecraft:lever	{"powered":{"min":"true"}}
+m	state:minecraft:lever	{"powered":{"min":"false","max":"false"}}
+m	state:minecraft:lever	{"face":"wall","facing":"north"}
+m	state:minecraft:lever	{"facing":{"min":"south"}}
+m	state:minecraft:lever	{"facing":{"max":"west"}}
+m	state:minecraft:lever	{"face":{"min":"wall"}}
+m	state:minecraft:lever	{"powered":{"min":true}}
+m	state:minecraft:hopper	{"facing":{"min":"north"}}
+m	state:minecraft:hopper	{"facing":"down"}
+m	state:minecraft:chest	{"type":{"min":"left"}}
+m	state:minecraft:chest	{"type":"single","waterlogged":false}
+e	minecraft:pig {}
+e	minecraft:pig {Age:-100}
+e	minecraft:pig {Fire:20s,Saddle:1b}
+e	minecraft:cow {ActiveEffects:[{Id:1,Amplifier:1b,Duration:100,ShowParticles:1b,Ambient:0b}]}
+e	minecraft:zombie {IsBaby:1b,HandItems:[{id:"minecraft:iron_sword",Count:1b},{id:"minecraft:shield",Count:1b}],ArmorItems:[{id:"minecraft:iron_boots",Count:1b},{},{},{id:"minecraft:carved_pumpkin",Count:1b}]}
+e	minecraft:zombie_villager {VillagerData:{type:"minecraft:desert",profession:"minecraft:farmer",level:2}}
+e	minecraft:villager {VillagerData:{type:"minecraft:snow",profession:"minecraft:none",level:1}}
+e	minecraft:villager {Age:-5}
+e	minecraft:slime {Size:0}
+e	minecraft:slime {Size:3}
+e	minecraft:magma_cube {Size:1}
+e	minecraft:cat {variant:"minecraft:tabby"}
+e	minecraft:cat {variant:"minecraft:black"}
+e	minecraft:frog {variant:"minecraft:cold"}
+e	minecraft:axolotl {Variant:2}
+e	minecraft:axolotl {Variant:99}
+e	minecraft:boat {Type:"cherry"}
+e	minecraft:chest_boat {Type:"bamboo"}
+e	minecraft:fox {Type:"snow"}
+e	minecraft:mooshroom {Type:"brown"}
+e	minecraft:rabbit {RabbitType:99}
+e	minecraft:rabbit {RabbitType:4}
+e	minecraft:horse {Variant:515}
+e	minecraft:llama {Variant:2}
+e	minecraft:trader_llama {Variant:1}
+e	minecraft:parrot {Variant:3}
+e	minecraft:tropical_fish {Variant:65536}
+e	minecraft:tropical_fish {Variant:117506305}
+e	minecraft:item {Item:{id:"minecraft:stone",Count:3b}}
+e	minecraft:experience_orb {Value:7s}
+e	minecraft:armor_stand {Small:1b,HandItems:[{id:"minecraft:stick",Count:1b},{}]}
+e	minecraft:arrow {}
+e	minecraft:lightning_bolt {}
+e	minecraft:creeper {powered:1b}
+e	minecraft:skeleton {HandItems:[{id:"minecraft:bow",Count:1b,tag:{Enchantments:[{id:"minecraft:power",lvl:1s}]}},{}]}
+e	minecraft:allay {}
+e	minecraft:piglin {IsBaby:1b}
+e	minecraft:ghast {}
+e	minecraft:bat {}
+e	minecraft:wolf {Age:-1}
+e	minecraft:turtle {}
+e	minecraft:minecart {}
+e	minecraft:tnt {}
+e	minecraft:snowball {}
+e	minecraft:parrot {Variant:99}
+e	minecraft:parrot {Variant:-1}
+e	minecraft:rabbit {RabbitType:50}
+e	minecraft:rabbit {RabbitType:-3}
+e	minecraft:llama {Variant:9}
+e	minecraft:llama {Variant:-1}
+e	minecraft:horse {Variant:2055}
+e	minecraft:horse {Variant:-1}
+e	minecraft:tropical_fish {Variant:65791}
+e	minecraft:tropical_fish {Variant:-1}
+e	minecraft:axolotl {Variant:-1}
+e	minecraft:boat {Type:"no_such"}
+e	minecraft:boat {}
+e	minecraft:fox {Type:"no_such"}
+e	minecraft:mooshroom {Type:"no_such"}
+e	minecraft:cat {variant:"minecraft:no_such"}
+e	minecraft:frog {variant:"minecraft:no_such"}
+e	minecraft:villager {VillagerData:{type:"minecraft:no_such",profession:"minecraft:none",level:1}}
+e	minecraft:slime {Size:200}
+e	minecraft:slime {Size:-4}
+e	minecraft:painting {variant:"minecraft:aztec",facing:0b}
+e	minecraft:painting {variant:"minecraft:no_such"}
+e	minecraft:panda {Age:-3}
+e	minecraft:zoglin {IsBaby:1b}
+e	minecraft:ender_dragon {}
+e	minecraft:zombified_piglin {IsBaby:1b}
+e	minecraft:hoglin {Age:-1}
+e	minecraft:drowned {IsBaby:0b}
+m	entity	null
+m	entity	{}
+m	entity	{"type":"minecraft:pig"}
+m	entity	{"type":"pig"}
+m	entity	{"type":"#minecraft:raiders"}
+m	entity	{"type":"#minecraft:skeletons"}
+m	entity	{"type":"#minecraft:no_such"}
+m	entity	{"type":"#arrows"}
+m	entity	{"flags":{}}
+m	entity	{"flags":{"is_baby":true}}
+m	entity	{"flags":{"is_baby":false}}
+m	entity	{"flags":{"is_on_fire":true}}
+m	entity	{"flags":{"is_on_fire":false}}
+m	entity	{"flags":{"is_crouching":false}}
+m	entity	{"flags":{"is_sprinting":true}}
+m	entity	{"flags":{"is_swimming":false}}
+m	entity	{"effects":{}}
+m	entity	{"effects":{"speed":{}}}
+m	entity	{"effects":{"speed":{"amplifier":1,"ambient":false}}}
+m	entity	{"equipment":{}}
+m	entity	{"equipment":{"mainhand":{}}}
+m	entity	{"equipment":{"mainhand":{"items":["minecraft:iron_sword"]}}}
+m	entity	{"equipment":{"head":{"items":["minecraft:carved_pumpkin"]},"offhand":{"items":["minecraft:shield"]}}}
+m	entity	{"equipment":{"feet":{"items":["minecraft:iron_boots"]}}}
+m	entity	{"equipment":{"mainhand":{"items":["minecraft:air"]}}}
+m	entity	{"equipment":{"mainhand":{"enchantments":[{"enchantment":"minecraft:power"}]}}}
+m	entity	{"equipment":{"mainhand":{"count":{"max":0}}}}
+m	entity	{"nbt":"{}"}
+m	entity	{"nbt":"{Saddle:1b}"}
+m	entity	{"nbt":"{HandItems:[{id:\"minecraft:stick\"}]}"}
+m	entity	{"nbt":"{Size:3}"}
+m	entity	{"nbt":"{powered:1b}"}
+m	entity	{"nbt":"{no:1}"}
+m	entity	{"team":"a"}
+m	entity	{"team":null}
+m	entity	{"vehicle":{}}
+m	entity	{"passenger":{}}
+m	entity	{"targeted_entity":{}}
+m	entity	{"vehicle":{"type":"pig"}}
+m	entity	{"passenger":{"type":"pig"}}
+m	entity	{"targeted_entity":{"type":"pig"}}
+m	entity	{"type_specific":{}}
+m	entity	{"type_specific":{"type":"any"}}
+m	entity	{"type_specific":{"type":"slime"}}
+m	entity	{"type_specific":{"type":"slime","size":1}}
+m	entity	{"type_specific":{"type":"slime","size":{"min":2}}}
+m	entity	{"type_specific":{"type":"lightning"}}
+m	entity	{"type_specific":{"type":"lightning","blocks_set_on_fire":0}}
+m	entity	{"type_specific":{"type":"fishing_hook"}}
+m	entity	{"type_specific":{"type":"fishing_hook","in_open_water":true}}
+m	entity	{"type_specific":{"type":"player"}}
+m	entity	{"type_specific":{"type":"cat","variant":"minecraft:tabby"}}
+m	entity	{"type_specific":{"type":"cat","variant":"black"}}
+m	entity	{"type_specific":{"type":"frog","variant":"minecraft:cold"}}
+m	entity	{"type_specific":{"type":"frog","variant":"minecraft:temperate"}}
+m	entity	{"type_specific":{"type":"axolotl","variant":"lucy"}}
+m	entity	{"type_specific":{"type":"axolotl","variant":"gold"}}
+m	entity	{"type_specific":{"type":"axolotl","variant":"blue"}}
+m	entity	{"type_specific":{"type":"boat","variant":"cherry"}}
+m	entity	{"type_specific":{"type":"boat","variant":"bamboo"}}
+m	entity	{"type_specific":{"type":"boat","variant":"oak"}}
+m	entity	{"type_specific":{"type":"fox","variant":"snow"}}
+m	entity	{"type_specific":{"type":"fox","variant":"red"}}
+m	entity	{"type_specific":{"type":"mooshroom","variant":"red"}}
+m	entity	{"type_specific":{"type":"mooshroom","variant":"brown"}}
+m	entity	{"type_specific":{"type":"rabbit","variant":"evil"}}
+m	entity	{"type_specific":{"type":"rabbit","variant":"gold"}}
+m	entity	{"type_specific":{"type":"rabbit","variant":"brown"}}
+m	entity	{"type_specific":{"type":"horse","variant":"white"}}
+m	entity	{"type_specific":{"type":"horse","variant":"chestnut"}}
+m	entity	{"type_specific":{"type":"horse","variant":"creamy"}}
+m	entity	{"type_specific":{"type":"llama","variant":"creamy"}}
+m	entity	{"type_specific":{"type":"llama","variant":"white"}}
+m	entity	{"type_specific":{"type":"llama","variant":"brown"}}
+m	entity	{"type_specific":{"type":"villager","variant":"minecraft:desert"}}
+m	entity	{"type_specific":{"type":"villager","variant":"snow"}}
+m	entity	{"type_specific":{"type":"villager","variant":"minecraft:plains"}}
+m	entity	{"type_specific":{"type":"parrot","variant":"cyan"}}
+m	entity	{"type_specific":{"type":"parrot","variant":"green"}}
+m	entity	{"type_specific":{"type":"parrot","variant":"red_blue"}}
+m	entity	{"type_specific":{"type":"parrot","variant":"yellow_blue"}}
+m	entity	{"type_specific":{"type":"parrot","variant":"gray"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"kob"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"flopper"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"clayfish"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"sunstreak"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"stripey"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"glitter"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"betty"}}
+m	entity	{"type_specific":{"type":"painting","variant":"minecraft:kebab"}}
+m	entity	{"type_specific":{"type":"villager","variant":"no_such"}}
+m	entity	{"type_specific":{"type":"painting","variant":"no_such"}}
+m	entity	{"type_specific":{"type":"painting","variant":"aztec"}}
+m	entity	{"type_specific":{"type":"painting","variant":"kebab"}}
+m	entity	{"type_specific":{"type":"axolotl","variant":"wild"}}
+m	entity	{"type_specific":{"type":"parrot","variant":"blue"}}
+m	entity	{"type_specific":{"type":"rabbit","variant":"toast"}}
+m	entity	{"type_specific":{"type":"rabbit","variant":"salt"}}
+m	entity	{"type_specific":{"type":"horse","variant":"dark_brown"}}
+m	entity	{"type_specific":{"type":"llama","variant":"gray"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"brinely"}}
+m	entity	{"type_specific":{"type":"tropical_fish","variant":"dasher"}}
+m	entity	{"type_specific":{"type":"cat","variant":"red"}}
+m	entity	{"type_specific":{"type":"frog","variant":"warm"}}
