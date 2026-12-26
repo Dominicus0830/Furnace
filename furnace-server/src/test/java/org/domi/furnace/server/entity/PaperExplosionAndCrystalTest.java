@@ -45,6 +45,17 @@ class PaperExplosionAndCrystalTest {
         assertTrue(cow.vx() > 0.0);
     }
 
+    /** 바닐라는 밀림 방향을 눈높이(getEyeY)로 잰다. 화살 눈높이는 0.13 이고 높이 × 0.85 가 아니다. */
+    @Test
+    void knockbackDirectionUsesTheEyeHeight() {
+        var level = new Lvl();
+        var arrow = new Arrow(level, level.nextEntityId(), 2.5, -60, 0.5);
+        assertTrue(level.addFreshEntity(arrow));
+        boom(level);
+        assertTrue(arrow.vx() > 0.0);
+        assertEquals(0.13 / 2.0, arrow.vy() / arrow.vx(), 1e-6);
+    }
+
     @Test
     void armorStandsFollowTheSameRule() {
         var level = new Lvl();
