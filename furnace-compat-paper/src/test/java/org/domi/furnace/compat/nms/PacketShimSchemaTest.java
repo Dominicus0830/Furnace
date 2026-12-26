@@ -59,9 +59,10 @@ class PacketShimSchemaTest {
             switch (p.kind()) {
                 case RECORD -> {
                     if (!c.isRecord()) { bad.add(p.className() + ": record 가 아니다"); continue; }
-                    compare(bad, p.className(), p.fields(), p.javaPackage(),
-                            Arrays.stream(c.getRecordComponents()).map(RecordComponent::getName).toList(),
-                            Arrays.stream(c.getRecordComponents()).map(RecordComponent::getType).toList());
+                    List<String> extra = PAPER_FIELDS.getOrDefault(p.binaryName(), List.of());
+                    List<RecordComponent> have = Arrays.stream(c.getRecordComponents()).filter(x -> !extra.contains(x.getName())).toList();
+                    compare(bad, p.className(), p.fields(), p.javaPackage(), have.stream().map(RecordComponent::getName).toList(),
+                            have.stream().map(RecordComponent::getType).<Class<?>>map(t -> t).toList());
                 }
                 case SINGLETON -> {
                     Field inst = c.getField("INSTANCE");

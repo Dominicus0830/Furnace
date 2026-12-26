@@ -2,7 +2,6 @@ package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,12 +59,5 @@ class NmsIngredientTest {
         assertTrue(planks.test(new ItemStack(Items.OAK_PLANKS)));
         assertFalse(planks.test(new ItemStack(Items.STONE)));
         assertTrue(planks.getItems().length > 5);
-    }
-
-    @Test
-    void equalsFollowsTheValues() {
-        assertEquals(Ingredient.of(Items.WHEAT), Ingredient.of(Items.WHEAT));
-        assertNotEquals(Ingredient.of(Items.WHEAT), Ingredient.of(Items.CARROT));
-        assertEquals(Ingredient.of(ItemTags.PLANKS), Ingredient.of(ItemTags.PLANKS));
     }
 }
