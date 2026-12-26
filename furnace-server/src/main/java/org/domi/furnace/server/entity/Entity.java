@@ -2402,6 +2402,7 @@ public abstract non-sealed class Entity implements Rider {
             }
             return burning;
         }
+        if (BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box)) return false;
         for (Pos p : BoxTraversal.cells(fx, fy, fz, tx, ty, tz, box)) {
             if (!isAlive()) return burning;
             burning |= insideCell(p, fx, fy, fz, tx, ty, tz, visited, heard);
