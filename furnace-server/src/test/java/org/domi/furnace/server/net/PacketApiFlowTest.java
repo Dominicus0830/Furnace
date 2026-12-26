@@ -20,6 +20,7 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.plugin.PluginHost;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
@@ -71,11 +72,8 @@ class PacketApiFlowTest {
         world.worldDir(tmp);
         handler = new ConnectionHandler("t", -1, sched, world, new EntityIdAllocator());
         EmbeddedChannel ch = new EmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        ch.writeInbound(frame(0x03, null));   // → PLAY
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
         long deadline = System.nanoTime() + 10_000_000_000L;
         while (field("player") == null) {
             ch.runPendingTasks();
@@ -92,15 +90,15 @@ class PacketApiFlowTest {
             if (e.packet().slot() == 7) e.setCancelled(true);
             if (e.packet().slot() == 5) e.setPacket(new ServerboundSetCarriedItemPacket(6));
         });
-        ch.writeInbound(frame(0x2F, b -> b.writeShort(3)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(3)));
         ch.runPendingTasks();
         world.submitAtChunk(p.chunkPos(), r -> null).get(10, java.util.concurrent.TimeUnit.SECONDS);   // 고른 칸은 인벤토리 줄(플레이어 region)에서 바뀐다(A04)
         assertEquals(3, inv.selected());
-        ch.writeInbound(frame(0x2F, b -> b.writeShort(5)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(5)));
         ch.runPendingTasks();
         world.submitAtChunk(p.chunkPos(), r -> null).get(10, java.util.concurrent.TimeUnit.SECONDS);   // 고른 칸은 인벤토리 줄(플레이어 region)에서 바뀐다(A04)
         assertEquals(6, inv.selected(), "리스너가 5 → 6 으로 바꿨다");
-        ch.writeInbound(frame(0x2F, b -> b.writeShort(7)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(7)));
         ch.runPendingTasks();
         world.submitAtChunk(p.chunkPos(), r -> null).get(10, java.util.concurrent.TimeUnit.SECONDS);   // 고른 칸은 인벤토리 줄(플레이어 region)에서 바뀐다(A04)
         assertEquals(6, inv.selected(), "취소된 패킷은 처리하지 않는다");

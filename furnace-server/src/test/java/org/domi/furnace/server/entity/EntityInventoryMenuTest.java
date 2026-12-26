@@ -26,6 +26,7 @@ import org.domi.furnace.server.menu.MenuPlayer;
 import org.domi.furnace.server.menu.MenuSynchronizer;
 import org.domi.furnace.server.menu.PlayerInventoryContainer;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.HorseScreenOpen;
 import org.domi.furnace.server.world.EntityContainer;
 import org.junit.jupiter.api.BeforeEach;
@@ -314,7 +315,7 @@ class EntityInventoryMenuTest {
 
     @Test
     void horseScreenOpenBytes() {
-        assertEquals(0x23, HorseScreenOpen.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_HORSE_SCREEN_OPEN, HorseScreenOpen.ID);
         ByteBuf buf = Unpooled.buffer();
         new HorseScreenOpen(7, 5, 0x01020304).write(buf);
         assertEquals(7, buf.readUnsignedByte(), "창 번호는 부호 없는 바이트");

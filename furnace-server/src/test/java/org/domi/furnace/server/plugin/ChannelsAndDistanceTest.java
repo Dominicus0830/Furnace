@@ -76,7 +76,7 @@ class ChannelsAndDistanceTest {
     private List<String> payloads(Player p) {
         List<String> out = new ArrayList<>();
         for (Sent s : sent(p)) {
-            if (s.id() != CustomPayloadPacket.ID_PLAY) continue;
+            if (s.id() != CustomPayloadPacket.ID) continue;
             String ch = Types.readString(s.body(), 32767);
             byte[] rest = new byte[s.body().readableBytes()];
             s.body().readBytes(rest);

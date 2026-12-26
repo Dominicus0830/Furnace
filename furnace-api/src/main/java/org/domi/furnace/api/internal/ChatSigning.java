@@ -23,25 +23,26 @@ public interface ChatSigning {
      */
     record Message(int index, UUID sender, UUID sessionId, byte[] signature, Body body, Text unsignedContent, boolean fullyFiltered) {}
 
-    /** 서명을 풀 수 없다. reason 은 클라이언트에 보이는 번역 글({@code chat.disabled.*}). */
+    /** 서명을 풀 수 없다. reason 은 클라이언트에 보이는 번역 글, disconnect 가 참이면 그 글로 끊는다(아니면 알림만). */
     final class DecodeFailure extends Exception {
         private final transient Text reason;
+        private final boolean disconnect;
 
-        public DecodeFailure(Text reason) {
+        public DecodeFailure(Text reason, boolean disconnect) {
             super(reason.getString(), null, false, false);
             this.reason = reason;
+            this.disconnect = disconnect;
         }
 
         public Text reason() { return reason; }
+
+        public boolean disconnect() { return disconnect; }
     }
 
     // ---- 해독기 — 바닐라처럼 채팅 사슬의 차례({@link #append})에서만 부른다
 
     /** 서명을 확인하고 사슬의 다음 메시지로 만든다(서버 안쪽 메시지). */
     Object unpack(byte[] signature, Body body) throws DecodeFailure;
-
-    /** 사슬을 끊는다: 새 세션이 올 때까지 서명 채팅을 받지 않는다. */
-    void breakChain();
 
     // ---- 본 메시지 검증기 · 서명 기억(아무 스레드)
 

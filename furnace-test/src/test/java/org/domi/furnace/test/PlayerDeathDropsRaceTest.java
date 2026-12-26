@@ -2,6 +2,7 @@
 // 인벤토리 조작(Q·Ctrl+Q 버리기, 창 THROW 클릭)은 Paper 처럼 무시한다(PR #164 검토·후속: 무덤 플러그인과 바닥에 둘 다 생기던 틈). 관전자 keepLevel(false) 리스폰은 Paper 처럼 newLevel.
 package org.domi.furnace.test;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,7 +36,7 @@ class PlayerDeathDropsRaceTest {
     }
 
     private static void sendDropKey(TestPlayer tp, int status) {
-        tp.sendPacket(0x24, b -> {
+        tp.sendPacket(PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> {
             Types.writeVarInt(b, status);       // 4 DROP_ITEM · 3 DROP_ALL_ITEMS
             Types.writeBlockPos(b, 0, 0, 0);
             b.writeByte(0);
@@ -45,7 +46,7 @@ class PlayerDeathDropsRaceTest {
 
     /** 인벤토리 창(0)의 핫바 0 칸(36)을 THROW(clickType 4) 클릭 — 버튼 0 은 하나, 1 은 한 칸 통째. */
     private static void sendThrowClick(TestPlayer tp, int button) {
-        tp.sendPacket(0x0E, b -> {
+        tp.sendPacket(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0);       // containerId
             Types.writeVarInt(b, 0);       // stateId
             b.writeShort(36);

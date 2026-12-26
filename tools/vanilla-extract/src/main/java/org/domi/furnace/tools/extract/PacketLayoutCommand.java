@@ -77,7 +77,7 @@ final class PacketLayoutCommand {
         List<String> out = new ArrayList<>();
         out.add(MAGIC + " 1 " + protocol);
         out.add("# 바닐라 " + mc + " 서버 jar 의 패킷 코덱 바이트코드에서 기계로 뽑은 와이어 모양(tools/vanilla-extract -Pmode=packet-layout). 손으로 고치지 않는다.");
-        out.add("# 열(탭): 상태, 방향(C 클라이언트로·S 서버로), 와이어 이름, 방식(composite·codec·unit·expr·multi·none), 손으로 남는 이유 종류(없으면 -), 와이어 토큰(필드)");
+        out.add("# 열(탭): 상태, 방향(C 클라이언트로·S 서버로), 와이어 이름, 방식(composite·codec·unit·expr·multi·write·none), 손으로 남는 이유 종류(없으면 -), 와이어 토큰(필드)");
         out.add("# 토큰: 스키마 와이어 이름(varint·i32·string·uuid·identifier·block_pos·nbt…), list<x>·optional<x>·map<k,v>, ref#해시(Mojang 이름이 든 안쪽 값 코덱의 이름 지문), ?(못 푼 것).");
         out.add("# 손으로 남는 이유가 있는 줄의 토큰은 분기 전까지의 일부일 수 있다(대조 시험은 이런 줄의 순서·개수를 믿지 않는다).");
         out.addAll(PacketLayout.lockLines(packets));

@@ -22,6 +22,6 @@ public record OpenScreen(int containerId, int menuTypeId, Text title) implements
     public void write(ByteBuf buf) {
         Types.writeVarInt(buf, containerId);
         Types.writeVarInt(buf, menuTypeId);
-        buf.writeBytes(title.networkNbt());
+        Types.writeText(buf, title);
     }
 }

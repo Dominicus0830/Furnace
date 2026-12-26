@@ -36,14 +36,14 @@ public record BossEvent(UUID bossId, int action, Text name, float progress, int 
         Types.writeVarInt(buf, action);
         switch (action) {
             case ADD -> {
-                buf.writeBytes(name.networkNbt());
+                Types.writeText(buf, name);
                 buf.writeFloat(progress);
                 Types.writeVarInt(buf, color);
                 Types.writeVarInt(buf, overlay);
                 buf.writeByte(flags);
             }
             case UPDATE_PROGRESS -> buf.writeFloat(progress);
-            case UPDATE_NAME -> buf.writeBytes(name.networkNbt());
+            case UPDATE_NAME -> Types.writeText(buf, name);
             case UPDATE_STYLE -> {
                 Types.writeVarInt(buf, color);
                 Types.writeVarInt(buf, overlay);

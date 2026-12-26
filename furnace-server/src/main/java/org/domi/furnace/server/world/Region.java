@@ -21,8 +21,6 @@ import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PlayerVitals;
 import org.domi.furnace.server.entity.Rider;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchFinished;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchStart;
 import org.domi.furnace.server.net.protocol.play.LevelChunkWithLight;
 import org.domi.furnace.server.net.protocol.play.MoveEntityPosRot;
 import org.domi.furnace.server.net.protocol.play.MoveEntityRot;
@@ -33,7 +31,7 @@ import org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate;
 import org.domi.furnace.server.net.protocol.play.RemoveEntities;
 import org.domi.furnace.server.net.protocol.play.SetCenterChunk;
 import org.domi.furnace.server.net.protocol.play.SetHeadRotation;
-import org.domi.furnace.server.net.protocol.play.SpawnEntity;
+import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.TeleportEntity;
 import org.domi.furnace.server.net.protocol.play.UnloadChunk;
 
@@ -2889,7 +2887,7 @@ public final class Region {
      * 플레이어 아이템 사용(use_item — 바닐라 handleUseItem): ack 를 걸고, 보낸 시선이 다르면 돌린 뒤 ServerPlayerGameMode.useItem.
      * 바뀐 손·갑옷 칸은 연결의 인벤토리로. 그 플레이어가 이 region 소속일 때만.
      */
-    public void handleUseItem(Player p, int hand, int seq, float yRot, float xRot) {
+    public void handleUseItem(Player p, int hand, int seq) {
         world.assertOwns(this);
         level().ackBlockChangesUpTo(p, seq);
         if (!players.containsKey(p.entityId())) return;
@@ -2907,8 +2905,6 @@ public final class Region {
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
         if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
                 && !actor.isOnCooldown(actor.itemInHand(hand).itemId())) {
-            float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-            if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
                 p.behaviorUsed(hand, true);
@@ -2918,8 +2914,6 @@ public final class Region {
             }
         }
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
-        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-        if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
         actor = breakerActor(p);
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand).itemId())
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
@@ -4412,9 +4406,8 @@ public final class Region {
         // 바닐라 PlayerChunkSender 처럼 배치는 겹치지 않는다: 앞 배치의 Finished 가 나가기 전엔 새 배치를 열지 않는다(auto 와 같은 규칙).
         // 동시 진행 상한은 청크 단위라, 앞 배치 청크 일부만 끝나도 예산이 생겨 Start 가 앞 배치 안에 끼어들었다.
         if (p.chunkBatchOpen()) return;
-        int adaptive = p.chunkSendRate().nextBudget();   // 바닐라 PlayerChunkSender: 클라이언트가 알린 속도·미확인 배치 한도
-        if (adaptive <= 0) return;
-        int budget = p.capChunkBudget(Math.min(Math.min(world.chunksPerTick(), adaptive), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get()));
+        if (!p.chunkSendWritable()) return;
+        int budget = p.capChunkBudget(Math.min(world.chunksPerTick(), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get()));
         if (budget <= 0) return;
         List<ChunkPos> batch = new ArrayList<>(Math.min(budget, p.pendingChunks().size()));
         var it = p.pendingChunks().iterator();
@@ -4435,24 +4428,22 @@ public final class Region {
     /** 이번 틱에 남은 바로 직렬화 수. tick() 이 채운다. */
     private int syncBodiesLeft = MAX_SYNC_BODIES_PER_TICK;
 
-    /** auto 전송의 틱당 상한 — 바닐라 PlayerChunkSender 의 클라이언트 속도 상한(64)과 같다. 첫 응답 전에도 이만큼까지. */
-    static final int AUTO_MAX_CHUNKS_PER_TICK = (int) ChunkSendRate.MAX_CHUNKS_PER_TICK;
+    /** auto 전송의 틱당 상한. 이 판의 바닐라는 상한이 없고(다 된 청크를 바로 보낸다) 클라이언트가 속도를 알려 주지도 않는다. */
+    static final int AUTO_MAX_CHUNKS_PER_TICK = 64;
     /** auto 전송이 한 틱에 대기열에서 훑는 최대 수 — 시야 32(4225청크)에서도 틱 비용을 묶는다. 가까운 것부터 훑는다. */
     static final int AUTO_SCAN_LIMIT = 1024;
     /** 생성 칸이 찬 뒤 디스크 청크를 찾아 더 훑는 "디스크에 없는 청크" 수(새 땅만 있으면 이만큼 보고 그만, T-170). */
     static final int GEN_FULL_SCAN = 32;
 
     /**
-     * chunks-per-tick=auto: 바닐라 PlayerChunkSender 처럼 이미 로드된(준비된) 청크만, 클라이언트가 알린 속도(최대 64/틱)만큼 배치로 보낸다.
+     * chunks-per-tick=auto: 이미 로드된(준비된) 청크만 가까운 것부터 틱당 64개까지 보낸다. 소켓이 밀려 있으면 풀릴 때까지 쉰다.
      * 아직 없는 청크는 가까운 것부터 생성·디스크 로드를 미리 걸어 두고(동시 생성 상한 world.maxChunkSendsInFlight, 디스크 읽기는 64), 다 되면 다음 틱에 보낸다.
-     * 예전 방식(숫자)은 준비 안 된 청크도 배치에 넣어 배치 끝(Finished)이 가장 느린 생성을 기다렸고, 동시 진행 상한이 이미 있는 청크까지 막았다.
+     * 예전 방식(숫자)은 준비 안 된 청크도 묶음에 넣어 묶음의 끝이 가장 느린 생성을 기다렸고, 동시 진행 상한이 이미 있는 청크까지 막았다.
      */
     private void sendQueuedChunksAuto(Player p) {
-        // 바닐라처럼 배치는 겹치지 않는다: 앞 배치의 Finished 가 나가기 전(본문 직렬화가 다음 틱까지 걸린 경우)엔 새 배치를 열지 않는다.
-        // 겹치면 클라이언트가 재는 배치 시간(ChunkBatchSizeCalculator)이 어긋난다. 미리 불러오기는 계속한다.
+        // 앞 묶음이 다 나가기 전(본문 직렬화가 다음 틱까지 걸린 경우)엔 새 묶음을 열지 않는다. 미리 불러오기는 계속한다.
         boolean batchOpen = p.chunkBatchOpen();
-        int adaptive = p.chunkSendRate().nextBudget();   // 미확인 배치가 한도면 0 — 그래도 생성 요청은 계속 건다
-        int budget = batchOpen ? 0 : p.capChunkBudget(Math.min(Math.max(adaptive, 0), AUTO_MAX_CHUNKS_PER_TICK));
+        int budget = batchOpen || !p.chunkSendWritable() ? 0 : p.capChunkBudget(AUTO_MAX_CHUNKS_PER_TICK);
         // 디스크에 있는 청크는 읽기가 싸다. 생성과 같은 상한(4코어에서 16)으로 묶으면 틱마다 16개씩밖에 못 채워, 만든 땅의 시야 32 가
         // 13초 걸렸다(Paper 11초). 디스크 읽기는 auto 전송 상한(64)까지 걸고, 새로 만드는 청크는 예전 상한을 그대로 쓴다.
         int loadSlots = Math.max(world.maxChunkSendsInFlight(), AUTO_MAX_CHUNKS_PER_TICK) - p.chunkPrefetches().size();
@@ -4460,10 +4451,8 @@ public final class Region {
         // 생성 칸(T-170): 디스크에 없는 청크는 이 수까지만 건다. 다 차면 생성 거리를 넘긴 미리 불러오기 몇 개만 더 보고 그만 훑는다.
         int genFree = Integer.MIN_VALUE;   // 디스크에 없는 청크를 처음 만날 때 센다(원하기 시작한 사람을 바로 인원에 넣으려고)
         int genMisses = 0;
-        // 본문 미리 직렬화 창: 이번 배치 다음으로 볼 로드된 청크 수. 클라이언트 속도의 2배쯤 앞만 만든다(느린 클라이언트에 64개씩
-        // 미리 만들면 매 틱 바뀌는 청크가 끝없이 다시 직렬화된다). 첫 응답 전에는 auto 상한.
-        float rate = p.chunkSendRate().clientReported() ? p.chunkSendRate().desiredChunksPerTick() : AUTO_MAX_CHUNKS_PER_TICK;
-        int bodySlots = Math.clamp(2L * (long) Math.ceil(Math.max(budget, rate)), 2, AUTO_MAX_CHUNKS_PER_TICK);
+        // 본문 미리 직렬화 창: 이번 묶음 다음으로 볼 로드된 청크 수. 다음 틱에 보낼 만큼만 만든다(더 앞을 만들면 매 틱 바뀌는 청크가 끝없이 다시 직렬화된다).
+        int bodySlots = Math.clamp(2L * p.capChunkBudget(AUTO_MAX_CHUNKS_PER_TICK), 2, AUTO_MAX_CHUNKS_PER_TICK);
         List<ChunkPos> batch = new ArrayList<>(Math.min(budget, p.pendingChunks().size()));
         int scanned = 0;
         // 바닐라 ChunkMap.skipPlayer: 청크를 만들지 않는 관전자는 미리 불러오기(생성·디스크 로드)를 걸지 않고 이미 로드된 것만 받는다
@@ -4474,7 +4463,7 @@ public final class Region {
             if (world.isChunkLoaded(cp.x(), cp.z())) {
                 boolean room = batch.size() < budget;
                 if (!room && bodySlots <= 0) continue;
-                // 바닐라 PlayerChunkSender 처럼 배치는 한 틱 안에 Start → 청크 → Finished 로 끝나야 한다(클라이언트가 그 시간으로 속도를 정한다).
+                // 묶음은 한 틱 안에 끝나게 준비된 것만 넣는다.
                 // 본문이 아직 없으면 직렬화만 걸어 두고 다음 틱에 보낸다. 다른 region 청크는 예전처럼 배치 안에서 기다린다(드묾).
                 int body = mine(Regionizer.chunkKey(cp.x(), cp.z()))
                         ? world.chunkBodyReadyOrPrefetch(cp, room, syncBodiesLeft > 0, loadedOnly ? null : p.pendingChunks(), tickCount) : World.BODY_READY;
@@ -4504,7 +4493,7 @@ public final class Region {
         }
     }
 
-    /** 배치를 연 표시를 하고 보낸다. Finished 가 나가면(또는 실패하면) 닫는다 — 동기 예외로 영영 열린 채 남지 않게. */
+    /** 묶음을 연 표시를 하고 보낸다. 다 나가면(또는 실패하면) 닫는다 — 동기 예외로 영영 열린 채 남지 않게. */
     private void sendBatchGuarded(Player p, List<ChunkPos> batch, boolean inline) {
         p.chunkBatchOpen(true);
         try {
@@ -4515,14 +4504,10 @@ public final class Region {
         }
     }
 
-    /** 배치 하나: Start → 청크들(본문이 준비되는 대로) → Finished(실제로 보낸 수). */
+    /** 청크 한 묶음(본문이 준비되는 대로). 돌려주는 값은 모두 나갔거나 버려진 때 끝난다. */
     private CompletableFuture<Void> sendBatch(Player p, List<ChunkPos> batch, boolean inline) {
         final long traceT0 = ChunkTrace.ON ? System.nanoTime() : 0L;
         final java.util.concurrent.atomic.AtomicInteger traceCached = ChunkTrace.ON ? new java.util.concurrent.atomic.AtomicInteger() : null;
-        p.chunkSendRate().batchSent(batch.size());
-        p.send(new ChunkBatchStart());
-        // 실제 전송 수(stale 드롭으로 batch.size와 다를 수 있음) — ChunkBatchFinished에 정확히 보고.
-        java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
         List<CompletableFuture<?>> sends = new ArrayList<>(batch.size());
         for (ChunkPos cp : batch) {
             // 구독은 updateChunks에서 큐에 넣을 때 했다. 이 구독이 청크 전달 전까지 블록 변경을 보류한다.
@@ -4545,21 +4530,18 @@ public final class Region {
                             var tap = world.chunkSendTap;
                             if (tap != null) tap.accept(cp, body);
                             p.send(LevelChunkWithLight.ofShared(body));
-                            sent.incrementAndGet();
                             world.chunkDelivered(cp, p, sub);   // 청크가 채널 큐에 들어간 뒤 보류된 변경을 흘려보낸다
                         }
                     })
-                    .exceptionally(ex -> {           // 실패해도 배치 닫아 클라 무한 로딩 방지
+                    .exceptionally(ex -> {           // 하나가 실패해도 묶음은 닫힌다
                         org.slf4j.LoggerFactory.getLogger(Region.class)
                                 .warn(Lang.t("region.chunk-send-failed", cp), ex);
                         return null;
                     });
             sends.add(f);
         }
-        // allOf로 모든 future(전송/예외) 완료 후 Finished 1회 — 마샬 누락에 의한 batch 미종료(클라 stall) 방지.
         return CompletableFuture.allOf(sends.toArray(new CompletableFuture[0]))
                 .thenRun(() -> {
-                    p.send(new ChunkBatchFinished(sent.get()));
                     if (ChunkTrace.ON) {
                         ChunkTrace.nanos("batch", System.nanoTime() - traceT0);
                         ChunkTrace.value("batch.size", batch.size());
@@ -4782,7 +4764,7 @@ public final class Region {
         // 후보서 완전히 사라진 엔티티: grace 틱 후 despawn. 탭은 건드리지 않는다.
         // 핸드오프는 인접 region 스냅샷 갭이 1틱 정도라 grace 미만 → 깜빡임 없음.
         // (전제: 도착 region 스레드가 핸드오프 후 약 2틱(≈100ms) 안에 편입·공개할 때만 성립한다. 그보다 밀리면 관찰자가
-        //  RemoveEntities→SpawnEntity 로 한 번 깜빡인다 — 자가 치유되는 외형 결함. 결정적으로 막으려면
+        //  RemoveEntities→AddPlayer 로 한 번 깜빡인다 — 자가 치유되는 외형 결함. 결정적으로 막으려면
         //  World 수준 in-transit 후보 집합이 필요하다: docs/remote-pr1-port/context-notes.md "F7" 참고.)
         for (var e : a.listed().entrySet()) {
             int eid = e.getKey();
@@ -4819,7 +4801,7 @@ public final class Region {
     /** 플레이어 b 의 스폰 묶음(ServerEntity.sendPairingData). 묶음의 값은 b 의 공개 사본이라 아무 스레드. */
     public static java.util.List<org.domi.furnace.server.net.protocol.Packet> playerPairing(World world, EntityView b) {
         var bundle = new java.util.ArrayList<org.domi.furnace.server.net.protocol.Packet>(6);
-        bundle.add(new SpawnEntity(b.entityId(), b.uuid(), b.x(), b.y(), b.z(), b.yaw(), b.pitch()));
+        bundle.add(new AddPlayer(b.entityId(), b.uuid(), b.x(), b.y(), b.z(), b.yaw(), b.pitch()));
         bundle.add(new SetHeadRotation(b.entityId(), b.yaw()));
         Player bp = world.onlinePlayer(b.entityId());   // ServerEntity.sendPairingData: 탄 플레이어면 탈것의 승객 목록
         var bd = bp == null ? null : bp.pairingData();   // 웅크림·자세·사용 중(활·방패·먹기) 손 비트

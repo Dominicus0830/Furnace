@@ -1,6 +1,7 @@
 // PR #197 검토 재현을 회귀 시험으로 남김: 디코드 실패로 끊기기로 한 뒤에는 패킷을 더 처리하지 않고 Disconnect 도 한 번만 보낸다.
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.netty.buffer.ByteBuf;
@@ -37,7 +38,7 @@ class ReviewPr197ReproTest {
 
     private static ByteBuf clientInfo(String locale) {
         ByteBuf b = Unpooled.buffer();
-        Types.writeVarInt(b, 0x00);
+        Types.writeVarInt(b, PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION);
         Types.writeString(b, locale); b.writeByte(8); Types.writeVarInt(b, 0); b.writeBoolean(true);
         b.writeByte(0x7F); Types.writeVarInt(b, 1); b.writeBoolean(false); b.writeBoolean(true);
         return b;
@@ -45,7 +46,7 @@ class ReviewPr197ReproTest {
 
     private static ByteBuf truncatedClientInfo() {
         ByteBuf b = Unpooled.buffer();
-        Types.writeVarInt(b, 0x00);
+        Types.writeVarInt(b, PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION);
         Types.writeString(b, "xx_yy");   // 렌더 거리부터 없음
         return b;
     }
@@ -68,7 +69,7 @@ class ReviewPr197ReproTest {
         ch.pipeline().addLast("frameDecoder", new FrameDecoder());
         ConnectionHandler h = new ConnectionHandler(ServerLoginContext.offline("t").limits(ConnectionLimits.fromProperties(new Properties(), m -> {})), -1, null, null, null);
         ch.pipeline().addLast("handler", h);
-        h.state(ConnectionState.CONFIGURATION);
+        h.state(ConnectionState.PLAY);
 
         // 잘린 ClientInformation 두 개 + 올바른 것 하나를 한 번에(한 TCP 읽기)
         ch.writeInbound(frames(truncatedClientInfo(), truncatedClientInfo(), clientInfo("ko_kr")));

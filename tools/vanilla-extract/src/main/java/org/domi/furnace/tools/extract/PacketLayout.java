@@ -40,6 +40,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   <li>{@code StreamCodec.composite(코덱, 게터, …, 생성자)} — 인자 목록이 곧 필드 순서·코덱</li>
  *   <li>{@code Packet.codec(쓰기 메서드, 읽기 생성자)} — 쓰기 메서드 몸통의 버퍼 호출 순서</li>
  * </ul>
+ * 1.20.4 까지의 판에는 코덱도 패킷 종류 상수도 없다. 그런 판은 패킷 클래스의 {@code write(FriendlyByteBuf)} 몸통을 바로 읽고(방식 {@code write}),
+ * 와이어 이름은 클래스 이름에서 만든다({@link #wireNameOf}).
+ *
+ * <p>
  * 정적 초기화·쓰기 메서드는 작은 기호 실행기({@link Exec})로 훑는다: 값 스택에 식(트리)을 쌓고, 버퍼에 닿는 호출을 사건(와이어 토큰)으로 모은다.
  * 분기·모르는 호출·실행기가 못 따라가는 명령이 나오면 그 패킷은 {@code custom} 으로 표시하고 이유를 적는다(손으로 남는 것).
  *
@@ -61,7 +65,7 @@ public final class PacketLayout {
      * @param wireName   패킷 종류 상수에 적힌 와이어 이름(예 set_time), 못 찾으면 null
      * @param serverbound 방향(true 면 서버 쪽으로 오는 것), 모르면 false
      * @param state      상태 패키지 이름(game·common·…)
-     * @param form       정의 방식: composite · codec · unit · none
+     * @param form       정의 방식: composite · codec · unit · write · none
      * @param ops        와이어 사건 순서
      * @param custom     손으로 남는 이유(없으면 null)
      */
@@ -128,7 +132,53 @@ public final class PacketLayout {
         return out;
     }
 
+    // ------------------------------------------------------------------ 코덱 이전 판(1.20.4 까지)
+
+    private static final String WRITE_DESC = "(Lnet/minecraft/network/FriendlyByteBuf;)V";
+
+    /**
+     * 클래스 이름으로 만든 와이어 이름(뒤 판의 이름 규칙과 같다: ClientboundSetTimePacket → set_time). 규칙에서 벗어나는 것은 뒤 판이 쓰는 이름을 따른다.
+     * ExportProtocolIds.wireName 과 짝이다(PacketLayoutLockTest 가 두 표의 이름이 같은지 본다).
+     */
+    static String wireNameOf(String className) {
+        String simple = className.substring(className.lastIndexOf('/') + 1);
+        if (simple.equals("ClientIntentionPacket")) return "intention";
+        if (simple.equals("ServerboundCustomQueryPacket")) return "custom_query_answer";   // 1.20.2 에서 클래스 이름이 ...AnswerPacket 으로 바뀌었다
+        return simple.replaceFirst("^(Clientbound|Serverbound)", "").replaceFirst("Packet(?=\\$|$)", "").replace("$", "")
+                .replaceAll("(?<=[a-z0-9])(?=[A-Z])", "_").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Packet 을 (상위 클래스를 거쳐서라도) 구현하는가. */
+    private boolean isPacket(ClassNode cn) {
+        for (ClassNode c = cn; c != null; c = classes.get(c.superName)) if (c.interfaces.contains(PROTOCOL_PREFIX + "Packet")) return true;
+        return false;
+    }
+
+    private List<Packet> extractWriteMethods() {
+        List<Packet> out = new ArrayList<>();
+        List<ClassNode> sorted = new ArrayList<>(classes.values());
+        sorted.sort((a, b) -> a.name.compareTo(b.name));
+        for (ClassNode cn : sorted) {
+            if ((cn.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE)) != 0 || !cn.name.startsWith(PROTOCOL_PREFIX) || !isPacket(cn)) continue;
+            int slash = cn.name.indexOf('/', PROTOCOL_PREFIX.length());
+            String state = slash < 0 ? "game" : cn.name.substring(PROTOCOL_PREFIX.length(), slash);   // 상태 폴더 밖의 것은 꾸러미 구분자뿐
+            String wire = wireNameOf(cn.name);
+            boolean serverbound = cn.name.contains("/Serverbound") || wire.equals("intention");
+            MethodNode m = method(cn, "write", WRITE_DESC);
+            if (m == null || cn.superName.equals(PROTOCOL_PREFIX + "BundlePacket") || wire.equals("bundle_delimiter")) {
+                out.add(new Packet(cn.name, null, wire, serverbound, state, "none", List.of(), "no-body"));
+                continue;
+            }
+            List<Op> ops = new ArrayList<>();
+            String custom = analyzeWrite(m, List.of(), ops, 0);
+            String form = ops.isEmpty() && custom == null ? "unit" : "write";
+            out.add(markUnresolved(new Packet(cn.name, null, wire, serverbound, state, form, ops, custom)));
+        }
+        return out;
+    }
+
     private List<Packet> extract() {
+        if (!classes.containsKey(PROTOCOL_PREFIX + "PacketType")) return extractWriteMethods();
         Map<String, String[]> types = typeConstants();
         List<Packet> out = new ArrayList<>();
         List<ClassNode> sorted = new ArrayList<>(classes.values());
@@ -397,6 +447,10 @@ public final class PacketLayout {
         BUF.put("writeVarLong", "varlong");
         BUF.put("writeContainerId", "varint");   // 1.21.2 부터: VarInt.write(바이트코드로 확인). 1.21.1 에는 없다(그 판은 writeByte)
         BUF.put("writeUtf", "string");
+        BUF.put("writeComponent", "component");   // 1.20.4 까지. 1.20.2 까지는 JSON 문자열이다(잠금의 토큰은 값 종류만 말한다)
+        BUF.put("writeItem", "item_stack");
+        BUF.put("writePublicKey", "bytes");
+        BUF.put("writeProperty", "game_profile_property");
         BUF.put("writeUUID", "uuid");
         BUF.put("writeByteArray", "bytes");
         BUF.put("writeLongArray", "longs");
@@ -448,9 +502,13 @@ public final class PacketLayout {
         int ci = 0;
         if ((m.access & Opcodes.ACC_STATIC) == 0) args.add(ci < captured.size() ? captured.get(ci++) : new E("this"));
         Type[] params = Type.getArgumentTypes(m.desc);
+        boolean bufSeen = captured.stream().anyMatch(e -> e.op.equals("buf"));
         for (int i = 0; i < params.length; i++) {
             if (ci < captured.size()) args.add(captured.get(ci++));
-            else if (isBufType(params[i].getDescriptor())) args.add(new E("buf"));
+            else if (!bufSeen && isBufType(params[i].getDescriptor())) {   // 뒤에 또 오는 버퍼는 쓰는 곳이 아니라 값(남은 바이트)이다
+                args.add(new E("buf"));
+                bufSeen = true;
+            }
             else args.add(new E("p" + i));
         }
         return args;
@@ -729,6 +787,10 @@ public final class PacketLayout {
                         return;
                     }
                     case "writeId" -> {
+                        if (args.size() == 3) {   // writeId(IdMap<Holder>, holder, 직접 값 쓰기) — 0 이면 값이 그대로 뒤따른다
+                            events.add(new Op("holder<" + fnToken(args.get(2)) + ">", fieldOf(args.get(1))));
+                            return;
+                        }
                         // writeId(IdMap, value) — 번호로 나가는 값
                         events.add(new Op("registry_id", fieldOf(args.size() > 1 ? args.get(1) : first)));
                         return;
