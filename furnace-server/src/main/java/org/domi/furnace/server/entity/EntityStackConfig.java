@@ -1,5 +1,5 @@
 // 바닐라 EntityType.createDefaultStackConfig / updateCustomEntityTag / SpawnEggItem.getType: 아이템으로 엔티티를 놓을 때
-// 아이템의 이름(display.Name)과 엔티티 데이터(EntityTag)를 새 엔티티에 입힌다. 스폰 알·몹 양동이·배·수레(놓기·발사기)가 쓴다.
+// 아이템의 이름(display.Name)과 엔티티 데이터(EntityTag)를 새 엔티티에 입힌다. 스폰 알·몹 양동이·갑옷 거치대가 쓰고, 수레는 이름만 입힌다(배는 아무것도 안 입힌다).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.BlockActor;

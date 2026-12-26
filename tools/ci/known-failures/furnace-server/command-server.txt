@@ -1,3 +1,1 @@
 org.domi.furnace.server.plugin.GameRegistriesBuiltInTest#builtInListsFollowVanillaProtocolOrder
-org.domi.furnace.server.plugin.GameRegistryApiTest#bootstrapEntriesJoinSyncedRegistriesWithData
-org.domi.furnace.server.plugin.GameRegistryApiTest#runtimeStateIsCleanedUpWhenPluginDisabled

@@ -26,7 +26,8 @@ class GoalClassesExactNameTest {
         assertEquals("LookAtPlayerGoal", GoalClasses.exactName(org.domi.furnace.server.entity.ai.goal.LookAtMobGoal.class));
         assertEquals("Cat$CatRelaxOnOwnerGoal", GoalClasses.exactName(Class.forName("org.domi.furnace.server.entity.Cat$CatRelaxOnOwnerGoal")));
         assertEquals("AbstractSkeleton$1", GoalClasses.exactName(Class.forName("org.domi.furnace.server.entity.AbstractSkeleton$1")));
-        assertEquals("PanicGoal", GoalClasses.exactName(Class.forName("org.domi.furnace.server.entity.PolarBear$1")), "바닐라 북극곰은 PanicGoal 그대로");
+        assertEquals("PolarBear$PolarBearPanicGoal", GoalClasses.exactName(Class.forName("org.domi.furnace.server.entity.PolarBear$PolarBearPanicGoal")));
+        assertEquals("EnderMan$EndermanTakeBlockGoal", GoalClasses.exactName(Class.forName("org.domi.furnace.server.entity.Enderman$EndermanTakeBlockGoal")));
         assertEquals("Fox$FoxEatBerriesGoal", GoalClasses.exactName(Class.forName("org.domi.furnace.server.entity.Fox$EatBerriesGoal")));
     }
 }

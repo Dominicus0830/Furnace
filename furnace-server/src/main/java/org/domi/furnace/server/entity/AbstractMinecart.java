@@ -64,7 +64,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         entityData.define(DATA_ID_CUSTOM_DISPLAY, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
-    /** createMinecart(level, x, y, z, type, stack, player): 종류별 수레를 그 자리에(xo 까지) 만든다. TODO(아이템 컴포넌트): 이름·엔티티 데이터. */
+    /** createMinecart(level, x, y, z, type): 종류별 수레를 그 자리에(xo 까지) 만든다. */
     public static AbstractMinecart create(ChunkLevel level, double x, double y, double z, Type type) {
         AbstractMinecart m = switch (type) {
             case CHEST -> new MinecartChest(level, level.nextEntityId());
