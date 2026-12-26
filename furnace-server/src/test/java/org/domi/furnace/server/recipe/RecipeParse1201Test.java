@@ -1,0 +1,43 @@
+// 레시피 JSON 의 자료형·모양 오류를 바닐라 1.20.1 처럼 거절하는지.
+package org.domi.furnace.server.recipe;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.google.gson.JsonParser;
+import org.domi.furnace.server.data.ResourceId;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class RecipeParse1201Test {
+
+    static RecipeContext ctx;
+
+    @BeforeAll
+    static void load() throws Exception {
+        var rm = TestRecipes.manager();
+        Assumptions.assumeTrue(rm != null, "로컬 바닐라 데이터 없음");
+        ctx = rm.context();
+    }
+
+    private static Recipe parse(String json) { return Recipe.parse(JsonParser.parseString(json).getAsJsonObject(), ctx); }
+
+    private static void rejected(String json) { assertThrows(IllegalArgumentException.class, () -> parse(json), json); }
+
+    private static final String RESULT = "\"result\":{\"item\":\"minecraft:stick\"}";
+
+    @Test
+    void typesAreNotConverted() {
+        String shaped = "{\"type\":\"crafting_shaped\",\"key\":{\"#\":{\"item\":\"minecraft:stone\"}},\"pattern\":[\"#\"],";
+        assertNotNull(parse(shaped + RESULT + "}"));
+        rejected(shaped + "\"result\":{\"item\":\"minecraft:stick\",\"count\":\"2\"}}");
+        rejected(shaped + RESULT + ",\"show_notification\":\"false\"}");
+        rejected(shaped + RESULT + ",\"group\":1}");
+        rejected("{\"type\":\"smelting\",\"ingredient\":{\"item\":\"minecraft:stone\"},\"result\":\"minecraft:stick\",\"cookingtime\":\"10\"}");
+    }
+
+    @Test
+    void blankPatternIsRejected() {
+        rejected("{\"type\":\"crafting_shaped\",\"key\":{},\"pattern\":[\"  \"]," + RESULT + "}");
+    }
+}
