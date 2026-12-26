@@ -27,11 +27,11 @@ public final class NmsMenuInner {
 
     /** 바닐라 목록처럼 못 고치는 목록. */
     public static List<Object> loomPatterns(AbstractContainerMenu menu) {
-        return holders("minecraft:banner_pattern", (List<?>) inner(menu, "loomPatterns", null, null));
+        return bannerPatterns((List<?>) inner(menu, "loomPatterns", null, null));
     }
 
     public static List<Object> loomPatternsFor(AbstractContainerMenu menu, ItemStack stack) {
-        return holders("minecraft:banner_pattern", (List<?>) inner(menu, "loomPatternsFor", stack.furnaceValue(), null));
+        return bannerPatterns((List<?>) inner(menu, "loomPatternsFor", stack.furnaceValue(), null));
     }
 
     /** {@code holder}: NMS {@code Holder<BannerPattern>}. 서버 배너 값은 무늬를 이름으로만 들어 레지스트리에 없는 것은 거절한다. */
@@ -147,16 +147,18 @@ public final class NmsMenuInner {
         inner(menu, "payment", test, slot);
     }
 
-    private static List<Object> holders(String registry, List<?> names) {
+    /** 배너 무늬는 1.20.1 에서 내장 레지스트리다. 얇은 틀에는 그 필드가 없어 이름으로 읽는다. */
+    private static List<Object> bannerPatterns(List<?> names) {
         List<Object> out = new ArrayList<>(names.size());
-        for (Object name : names) out.add(holder(registry, (String) name));
+        try {
+            var registry = (net.minecraft.core.Registry<?>) net.minecraft.core.registries.BuiltInRegistries.class.getField("BANNER_PATTERN").get(null);
+            for (Object name : names) {
+                out.add(registry.furnaceHolder(new net.minecraft.resources.ResourceLocation((String) name))
+                        .orElseThrow(() -> new IllegalStateException(name + " is not in minecraft:banner_pattern")));
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
         return List.copyOf(out);
-    }
-
-    private static Object holder(String registry, String name) {
-        Object values = NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
-        Optional<?> found = (Optional<?>) NmsMenuCalls.call(values, "furnaceHolder", net.minecraft.resources.ResourceLocation.class,
-                new net.minecraft.resources.ResourceLocation(name));
-        return found.orElseThrow(() -> new IllegalStateException(name + " is not in " + registry));
     }
 }
