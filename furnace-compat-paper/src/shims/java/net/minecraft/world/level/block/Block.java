@@ -231,9 +231,14 @@ class Block {
 
     public StateDefinition<Block, BlockState> getStateDefinition() { return stateDefinition; }
 
-    /** 바닐라 getCloneItemStack(level, pos, state): 이 블록의 아이템 하나(가운데 클릭). 블록마다 다르게 정한 종류(배너 무늬 등)는 이 shim 에 없다. */
-    public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos, BlockState state) {
+    /** 바닐라 getCloneItemStack(level, pos, state, includeData): 이 블록의 아이템 하나(가운데 클릭). 블록마다 다르게 정한 종류(배너 무늬 등)는 이 shim 에 없다. */
+    protected net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos, BlockState state, boolean includeData) {
         return new net.minecraft.world.item.ItemStack(this);
+    }
+
+    /** {@code BlockState#getCloneItemStack} 이 부른다(바닐라는 같은 묶음이라 protected 를 바로 부르지만 이 shim 은 패키지가 다르다). */
+    public final net.minecraft.world.item.ItemStack furnaceCloneItemStack(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos, BlockState state, boolean includeData) {
+        return getCloneItemStack(level, pos, state, includeData);
     }
 
     @Override
