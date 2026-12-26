@@ -76,7 +76,7 @@ final class DetachedStatePolicies {
                 throwableItem thrownPotionEffects tridentDealtDamage tridentFoil tridentLoyalty witherSkullCharged""");
         put(out, "ProjectileState", Policy.WRITE, """
                 hookResetFishingState setArrowBaseDamage setArrowBasePotion setArrowCritical
-                setArrowCustomColor setArrowCustomEffects setArrowHitSound setArrowLife setArrowOwner setArrowKnockback setArrowPickup
+                setArrowCustomColor setArrowCustomEffects setArrowHitSound setArrowLife setArrowKnockback setArrowPickup
                 setArrowPierceLevel setArrowShotFromCrossbow setFireballDirection setFireballDisplayItem setFireworkItem setFireworkLife setFireworkLifetime setFireworkShotAtAngle
                 setHookApplyLure setHookBiteChance setHookMaxLureAngle setHookMaxLureTime setHookMaxWaitTime setHookMinLureAngle setHookMinLureTime
                 setHookMinWaitTime setHookRainInfluenced setHookSkyInfluenced setHookTimeUntilBite setHookWaitTime setProjectileDispenser

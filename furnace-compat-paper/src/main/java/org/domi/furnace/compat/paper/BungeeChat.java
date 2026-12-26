@@ -56,7 +56,7 @@ public final class BungeeChat {
             public void respawn() {
                 if (!p.isOnline() || p.getHealth() > 0) return;
                 org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(p.furnaceHandle(), false, "KILLED",
-                        org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN, null);
+                        org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN, null, true);
             }
 
             /** Paper: 온라인 플레이어 중 이 플레이어가 못 보는 사람(숨기기 규칙 — Furnace EntityViews.canSee), 고칠 수 없는 집합. */

@@ -43,12 +43,12 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     public boolean isEntering(Player player) { return player instanceof PlayerHandle ph && ph.handle().entering(); }
 
     @Override
-    public boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at) {
+    public boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at, boolean raise) {
         var c = connection(player);
         if (c == null) return false;
         var to = at == null ? null : host.core().world(at.world());
         if (at != null && to == null) throw new IllegalArgumentException("unknown world " + at.world());
-        return c.respawn(keepAll, Entity.RemovalReason.valueOf(removal), reason, to, at);
+        return c.respawn(keepAll, Entity.RemovalReason.valueOf(removal), reason, to, at, raise);
     }
 
     @Override

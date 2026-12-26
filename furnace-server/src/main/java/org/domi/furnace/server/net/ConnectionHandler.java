@@ -2119,8 +2119,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void requestRespawn() { onLoop(ctx, () -> ConnectionHandler.this.requestRespawn(ctx, true)); }
 
-            public boolean respawn(boolean keepAll, RemovalReason removal, RespawnReason reason, World at, org.domi.furnace.api.world.Location spot) {
-                return respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot);
+            public boolean respawn(boolean keepAll, RemovalReason removal, RespawnReason reason, World at, org.domi.furnace.api.world.Location spot, boolean raise) {
+                return respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot, raise);
             }
 
             public Text leave(Text message, Text why, boolean broadcast) { return leaveForPlugin(ctx, p, message, why, broadcast); }
@@ -5052,9 +5052,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 거짓이면 연결 스레드에 넘겼다 — region 틱 안(사망 처리 중 포함)이거나 그 region·연결을 지금 받을 수 없을 때. at 이 있으면 그 자리로 가고 PlayerRespawnEvent 는 없다.
      */
     private boolean respawnForPlugin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason,
-                                     World at, org.domi.furnace.api.world.Location spot) {
+                                     World at, org.domi.furnace.api.world.Location spot, boolean raise) {
         if (p.isDisconnected()) return false;
-        if (offTick(ctx)) return onGlobal(() -> respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot), () -> false);
+        if (offTick(ctx)) return onGlobal(() -> respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot, raise), () -> false);
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread() && !p.inDeathEvent) {
             boolean[] ran = new boolean[1];
             try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
@@ -5064,23 +5064,23 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         if (player != p || respawnPending || p.isDisconnected()) return;
                         ran[0] = true;
                         if (p.ownerRegion != null) p.runOwnerTasks();   // 앞서 미뤄 둔 쓰기부터
-                        begin(ctx, p, keepAll, removal, reason, at, spot, true);
+                        begin(ctx, p, keepAll, removal, reason, at, spot, raise, true);
                     });
                     if (got) return ran[0];
                 }
             }
         }
         onLoop(ctx, () -> {
-            if (player == p && !respawnPending && !p.isDisconnected()) begin(ctx, p, keepAll, removal, reason, at, spot, false);
+            if (player == p && !respawnPending && !p.isDisconnected()) begin(ctx, p, keepAll, removal, reason, at, spot, raise, false);
         });
         return false;
     }
 
     private void begin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason, World at,
-                       org.domi.furnace.api.world.Location spot, boolean here) {
+                       org.domi.furnace.api.world.Location spot, boolean raise, boolean here) {
         var r = new Respawning(ctx, p, keepAll, removal, reason, here);
         if (at == null) r.start();
-        else r.startAt(at, spot);
+        else r.startAt(at, spot, raise);
     }
 
     /**
@@ -5112,12 +5112,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             leaving(this::find);
         }
 
-        /** 정한 자리로(이벤트 없음). */
-        void startAt(World target, org.domi.furnace.api.world.Location l) {
+        /** 정한 자리로(이벤트 없음). raise 면 Paper avoidSuffocation 처럼 막히지 않을 때까지 올린다. */
+        void startAt(World target, org.domi.furnace.api.world.Location l, boolean raise) {
             respawnPending = true;
             p.wonGame = false;
             leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
-                    lvl -> new DimensionTransition(lvl, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())), here, (lvl, t) -> loop(() -> {
+                    lvl -> {
+                        var pos = new org.domi.furnace.server.entity.Vec3(l.x(), l.y(), l.z());
+                        if (raise) pos = org.domi.furnace.server.block.SpawnLocation.raise(lvl, pos);
+                        return new DimensionTransition(lvl, pos.x(), pos.y(), pos.z(), 0, 0, 0, l.yaw(), l.pitch());
+                    }), here, (lvl, t) -> loop(() -> {
                         if (gone()) return;
                         move(() -> arriveAt(target, t != null ? t : new DimensionTransition(null, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())));
                     })));

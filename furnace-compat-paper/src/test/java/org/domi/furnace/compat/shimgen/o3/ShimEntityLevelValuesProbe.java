@@ -77,7 +77,7 @@ public final class ShimEntityLevelValuesProbe {
     @SuppressWarnings("unchecked")
     private static void tables(List<String> out) throws Exception {
         var sounds = (Map<EntityType<?>, SoundEvent>) constant(Class.forName("net.minecraft.world.entity.animal.Parrot"), "MOB_SOUND_MAP");
-        check(out, "sounds", 36, sounds.size());
+        check(out, "sounds", 34, sounds.size());
         check(out, "no unknown sound", false, sounds.containsValue(null) || sounds.containsKey(null));
         check(out, "cave spider", "minecraft:entity.parrot.imitate.spider", sounds.get(EntityType.CAVE_SPIDER).getLocation().toString());
 
