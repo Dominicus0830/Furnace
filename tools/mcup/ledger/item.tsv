@@ -875,8 +875,6 @@ a22e20a8295e	7a4c0f5fa07b	옮김	이름	menu.MerchantMenu#<init>
 b428f128bfbb	cd39dbebe7d2	옮김	사람	menu.RecipeBookMenu
 c50455012a58	700ad2eececa	옮김	사람	menu.RecipeBookMenu
 d372771a323c	f18af8da0b23	옮김	사람	menu.RecipeBookMenu
-538ca058379d	d53cdcbf204e	옮김	이름	menu.RecipeBookMenu#beginPlacingRecipe
-e992ab597361	d53cdcbf204e	옮김	이름	menu.RecipeBookMenu#finishPlacingRecipe
 132221886303	d90b63ce15f9	옮김	사람	menu.ResultContainer
 8c466bd3b2a8	ede3092aee75	옮김	사람	menu.ResultContainer
 a835d7f85df9	3aa184c55007	옮김	사람	menu.ResultContainer
@@ -889,14 +887,8 @@ b70baa5ba6b0	cca35e0b9fa2	옮김	사람	menu.ServerPlaceRecipe
 9ed750de2bd7	10179f3faf85	옮김	사람	menu.Slot#safeInsert
 5c4e49ba1a34	509c9d006eb7	옮김	사람	menu.SmithingMenu
 7fdced297cf2	d8afa6221916	옮김	이름	menu.SmithingMenu#<init>
-968c345f2a9e	29e10decf737	옮김	이름	menu.SmithingMenu#canMoveIntoInputSlots
-2c8680d49264	fd2ba7f1b55f	옮김	이름	menu.SmithingMenu#createResult
-2215b39d662b	23329d4e3ef3	옮김	이름	menu.SmithingMenu#getSlotToQuickMoveTo
-933d3ff5ab96	7c9705414edc	옮김	이름	menu.SmithingMenu#mayPickup
-fe2ca9a03316	e8c1123961c5	옮김	사람	menu.SmithingMenu#mayPlaceInput
 968c345f2a9e	7b8b36dd9da7	옮김	사람	menu.SmithingMenu#canMoveIntoInputSlots
 2c8680d49264	cb1fee4067eb	옮김	사람	menu.SmithingMenu#createResult
-a957742e6523	03c601cda62d	옮김	사람	menu.SmithingMenu#firstFreeAccepting
 2215b39d662b	48caafb73459	옮김	사람	menu.SmithingMenu#getSlotToQuickMoveTo
 933d3ff5ab96	dc3ae66ef381	옮김	사람	menu.SmithingMenu#mayPickup
 fe2ca9a03316	67aac1903234	옮김	사람	menu.SmithingMenu#mayPlaceInput
