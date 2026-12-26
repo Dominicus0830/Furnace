@@ -486,10 +486,10 @@ public class ArmorStand extends LivingEntity {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         if (tag.tags().get("ArmorItems") instanceof NbtList l) {
-            for (int i = 0; i < armorItems.length && i < l.size(); i++) armorItems[i] = l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
+            for (int i = 0; i < armorItems.length; i++) armorItems[i] = i < l.size() && l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
         }
         if (tag.tags().get("HandItems") instanceof NbtList l) {
-            for (int i = 0; i < handItems.length && i < l.size(); i++) handItems[i] = l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
+            for (int i = 0; i < handItems.length; i++) handItems[i] = i < l.size() && l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
         }
         setInvisible(tag.getBoolean("Invisible"));
         setSmall(tag.getBoolean("Small"));
@@ -501,16 +501,15 @@ public class ArmorStand extends LivingEntity {
         }
         setNoBasePlate(tag.getBoolean("NoBasePlate"));
         setMarker(tag.getBoolean("Marker"));
-        if (tag.tags().get("Pose") instanceof NbtCompound pose) {
-            for (int i = 0; i < 6; i++) {
-                float[] v = POSE_DEFAULTS[i].clone();
-                if (pose.tags().get(POSE_NAMES[i]) instanceof NbtList l && l.size() == 3) {
-                    for (int k = 0; k < 3; k++) if (l.get(k) instanceof Number n) v[k] = n.floatValue();
-                }
-                setPose(i, v);
-            }
+        // readPose: 없는 자세·빈 목록·실수(float) 목록이 아닌 것은 기본 자세, 목록이 짧으면 모자란 칸은 0
+        NbtCompound pose = tag.tags().get("Pose") instanceof NbtCompound c ? c : new NbtCompound();
+        for (int i = 0; i < 6; i++) {
+            setPose(i, pose.tags().get(POSE_NAMES[i]) instanceof NbtList l && l.size() > 0 && l.elementType() == NbtIo.TAG_FLOAT
+                    ? rotations(floatAt(l, 0), floatAt(l, 1), floatAt(l, 2)) : POSE_DEFAULTS[i].clone());
         }
     }
+
+    private static float floatAt(NbtList l, int i) { return i < l.size() && l.get(i) instanceof Float f ? f : 0.0F; }
 
     /** getStandingEyeHeight(1.20.1). */
     @Override

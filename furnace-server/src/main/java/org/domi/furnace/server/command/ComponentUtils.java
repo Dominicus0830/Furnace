@@ -76,6 +76,16 @@ public final class ComponentUtils {
         }
     }
 
+    /** 풀어 쓸 것(선택자·점수·NBT)이 글·자식·호버·번역 인자 어디엔가 있는가. 없으면 풀어도 그대로다. */
+    public static boolean isDynamic(Text t) {
+        Content c = t.content();
+        if (c instanceof Content.Selector || c instanceof Content.Score || c instanceof Content.Nbt) return true;
+        if (c instanceof Content.Translatable tr) for (Object a : tr.args()) if (a instanceof Text x && isDynamic(x)) return true;
+        if (t.style().hoverEvent() instanceof HoverEvent.ShowText st && isDynamic(st.text())) return true;
+        for (Text child : t.children()) if (isDynamic(child)) return true;
+        return false;
+    }
+
     /** resolveNow 안인가 — 그러면 선택자·NBT 출처를 빌려 그 자리에서 읽는다. */
     private static final ThreadLocal<Boolean> NOW = new ThreadLocal<>();
 
