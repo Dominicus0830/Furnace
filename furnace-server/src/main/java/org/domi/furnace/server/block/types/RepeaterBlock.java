@@ -37,7 +37,6 @@ public class RepeaterBlock extends DiodeBlock {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        if (dir == Dir.DOWN && !canSurviveOn(level, neighborPos, neighborState)) return B.defaultState("air");
         if (Dir.axis(dir) != Dir.axis(facing(state))) return LOCKED.with(state, isLocked(level, pos, state));
         return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }

@@ -153,7 +153,10 @@ public final class LocationEffects {
                 if (!B.is(level.getBlockState(pos), "minecraft:water")) continue;
                 if (!Fluids.isWaterSource(level.getFluidState(pos))) continue;
                 if (!level.isUnobstructed(Shape.BLOCK.move(x, oy, z))) continue;
-                if (B.formBy(level, pos, frosted, h.rider())) level.gameEventFrom("minecraft:block_place", pos, h.rider(), frosted);
+                if (B.formBy(level, pos, frosted, h.rider())) {
+                    level.scheduleTick(pos, B.block(frosted), h.random().nextInt(61) + 60);   // FrostWalkerEnchantment: 60~120틱 뒤 녹기 시작
+                    level.gameEventFrom("minecraft:block_place", pos, h.rider(), frosted);
+                }
             }
         }
     }

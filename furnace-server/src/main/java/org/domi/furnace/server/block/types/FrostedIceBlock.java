@@ -19,10 +19,9 @@ public class FrostedIceBlock extends IceBlock {
     /** Mth.nextInt(random, min, max). */
     static int nextInt(RandomSource r, int min, int max) { return min >= max ? min : r.nextInt(max - min + 1) + min; }
 
+    /** 첫 틱 예약은 놓은 쪽(차가운 걸음)이 한다. 무작위 틱으로도 녹는다. */
     @Override
-    public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
-        level.scheduleTick(pos, block, nextInt(level.random(), 60, 120));
-    }
+    public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) { tick(state, level, pos, random); }
 
     @Override
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {

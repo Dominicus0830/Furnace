@@ -25,11 +25,6 @@ public class ComparatorBlock extends DiodeBlock {
     @Override
     protected int getDelay(int state) { return 2; }
 
-    @Override
-    public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        return dir == Dir.DOWN && !canSurviveOn(level, neighborPos, neighborState) ? B.defaultState("air") : super.updateShape(state, dir, neighborState, level, pos, neighborPos);
-    }
-
     /** 블록 엔티티(ComparatorBlockEntity)의 출력 — 없으면 0. */
     private static int storedOutput(BlockLevel level, Pos pos) {
         return level.getBlockEntity(pos) instanceof ComparatorBlockEntity c ? c.getOutputSignal() : 0;

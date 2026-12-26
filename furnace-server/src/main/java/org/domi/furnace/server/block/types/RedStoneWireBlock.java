@@ -79,7 +79,7 @@ public class RedStoneWireBlock extends BlockBehavior {
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        if (dir == Dir.DOWN) return !canSurviveOn(level, neighborPos, neighborState) ? B.defaultState("air") : state;
+        if (dir == Dir.DOWN) return state;   // 바닥이 없어지면 neighborChanged 가 떨군다
         if (dir == Dir.UP) return getConnectionState(level, state, pos);
         int side = getConnectingSide(level, pos, dir);
         if ((side != NONE) == connected(state, dir) && !isCross(state)) return SIDE[dir].with(state, side);
