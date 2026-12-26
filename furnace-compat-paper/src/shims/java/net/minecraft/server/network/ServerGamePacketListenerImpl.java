@@ -236,7 +236,7 @@ class ServerGamePacketListenerImpl {
 
     public void handleAcceptTeleportPacket(net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleAnimate(net.minecraft.network.protocol.game.ServerboundSwingPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleBlockEntityTagQuery(net.minecraft.network.protocol.game.ServerboundBlockEntityTagQueryPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleBlockEntityTagQuery(net.minecraft.network.protocol.game.ServerboundBlockEntityTagQuery packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleChangeDifficulty(net.minecraft.network.protocol.game.ServerboundChangeDifficultyPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleChat(net.minecraft.network.protocol.game.ServerboundChatPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleChatAck(net.minecraft.network.protocol.game.ServerboundChatAckPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
@@ -244,7 +244,7 @@ class ServerGamePacketListenerImpl {
     public void handleChatSessionUpdate(net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleChunkBatchReceived(net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleClientCommand(net.minecraft.network.protocol.game.ServerboundClientCommandPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleClientInformation(net.minecraft.network.protocol.common.ServerboundClientInformationPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleClientInformation(net.minecraft.network.protocol.game.ServerboundClientInformationPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleConfigurationAcknowledged(net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleContainerButtonClick(net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleContainerClick(net.minecraft.network.protocol.game.ServerboundContainerClickPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
@@ -253,7 +253,7 @@ class ServerGamePacketListenerImpl {
     public void handleCustomCommandSuggestions0(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleDebugSampleSubscription(net.minecraft.network.protocol.game.ServerboundDebugSampleSubscriptionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEditBook(net.minecraft.network.protocol.game.ServerboundEditBookPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleEntityTagQuery(net.minecraft.network.protocol.game.ServerboundEntityTagQueryPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleEntityTagQuery(net.minecraft.network.protocol.game.ServerboundEntityTagQuery packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleJigsawGenerate(net.minecraft.network.protocol.game.ServerboundJigsawGeneratePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleLockDifficulty(net.minecraft.network.protocol.game.ServerboundLockDifficultyPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }

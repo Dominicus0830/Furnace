@@ -289,7 +289,7 @@ class SchemaPacketBridgeTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(p.getEntityId() + 1000,
                         net.minecraft.core.Holder.direct(net.minecraft.world.effect.MobEffects.DIG_SPEED.value())));
                 conn.send(new net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket(net.minecraft.resources.ResourceLocation.parse("plug:token")));
-                conn.send(new net.minecraft.network.protocol.ping.ClientboundPongResponsePacket(4242L));
+                conn.send(new net.minecraft.network.protocol.status.ClientboundPongResponsePacket(4242L));
                 return null;
             });
             java.util.function.LongFunction<Object> sound = seed -> tp.awaitPacket(PacketTypes.Clientbound.SOUND_ENTITY, g -> Long.valueOf(seed).equals(g.get("seed"))).get("sound");

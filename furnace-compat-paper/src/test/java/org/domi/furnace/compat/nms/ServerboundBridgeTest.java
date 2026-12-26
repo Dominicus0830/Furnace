@@ -112,7 +112,7 @@ class ServerboundBridgeTest {
                     new ServerboundChatPacket("x", Instant.EPOCH, 1L, signature(), 2, 0b101));
             assertEquals(256, chat.signature().bytes().length);
             assertEquals(java.util.BitSet.valueOf(new long[] {0b101}), chat.lastSeenMessages().acknowledged());
-            var info = (net.minecraft.network.protocol.common.ServerboundClientInformationPacket) ServerboundBridge.fromFurnace(typedSamples().get(4));
+            var info = (net.minecraft.network.protocol.game.ServerboundClientInformationPacket) ServerboundBridge.fromFurnace(typedSamples().get(4));
             assertEquals(net.minecraft.world.entity.HumanoidArm.LEFT, info.information().mainHand());
             assertEquals(net.minecraft.world.entity.player.ChatVisiblity.SYSTEM, info.information().chatVisibility());
         }
@@ -164,11 +164,11 @@ class ServerboundBridgeTest {
                     new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(0, 5, 36, 1, net.minecraft.world.inventory.ClickType.PICKUP, item,
                             new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>(Map.of(36, item, 7, net.minecraft.world.item.ItemStack.EMPTY))),
                     new net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket(5, "/give @p "),
-                    new net.minecraft.network.protocol.common.ServerboundKeepAlivePacket(987654321L),
+                    new net.minecraft.network.protocol.game.ServerboundKeepAlivePacket(987654321L),
                     new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(4),
                     new net.minecraft.network.protocol.game.ServerboundPickItemPacket(7),
-                    new net.minecraft.network.protocol.common.ServerboundResourcePackPacket(java.util.UUID.randomUUID(),
-                            net.minecraft.network.protocol.common.ServerboundResourcePackPacket.Action.DECLINED));
+                    new net.minecraft.network.protocol.game.ServerboundResourcePackPacket(java.util.UUID.randomUUID(),
+                            net.minecraft.network.protocol.game.ServerboundResourcePackPacket.Action.DECLINED));
             Map<String, String> failures = new TreeMap<>();
             Set<String> checked = new TreeSet<>();
             for (var shim : shims) {
@@ -180,7 +180,7 @@ class ServerboundBridgeTest {
                     else checked.add(f.type().name());
                     // 서버 코덱이 쓸 수 있는 값인가(쓸 수 없으면 여기서 던진다)
                     // (번호가 맞아야 하는 확인 패킷은 서버 상태를 건드리므로 넣지 않는다)
-                    if (!(shim instanceof net.minecraft.network.protocol.common.ServerboundKeepAlivePacket
+                    if (!(shim instanceof net.minecraft.network.protocol.game.ServerboundKeepAlivePacket
                             || shim instanceof net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
                             || shim instanceof net.minecraft.network.protocol.game.ServerboundContainerClickPacket)) {
                         Furnace.server().packets().receiveSilently(tp.player(), f);

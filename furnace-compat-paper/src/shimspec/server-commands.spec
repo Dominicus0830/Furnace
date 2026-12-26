@@ -224,7 +224,7 @@ ref net.minecraft.server.level.Ticket
   compareTo(Lnet/minecraft/server/level/Ticket;)I
 ref net.minecraft.server.level.ChunkLevel
   byStatus(Lnet/minecraft/server/level/FullChunkStatus;)I
-  byStatus(Lnet/minecraft/world/level/chunk/status/ChunkStatus;)I
+  byStatus(Lnet/minecraft/world/level/chunk/ChunkStatus;)I
 # 관심 지점 묶음(2026-12-22): 올라온 청크·저장된 청크의 관심 지점을 Paper PoiChunk 로(NmsPoiChunks)
 ref ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk
   <init>(Lnet/minecraft/server/level/ServerLevel;IIII[Lnet/minecraft/world/entity/ai/village/poi/PoiSection;)V

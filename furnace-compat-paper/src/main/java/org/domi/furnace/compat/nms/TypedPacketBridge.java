@@ -86,7 +86,7 @@ public final class TypedPacketBridge {
             // 하루 시간은 이미 와이어 값(멈춤이면 음수) — shim 이 다시 뒤집지 않게 순환 켬으로 만든다
             case ClientboundSetTimePacket t -> new net.minecraft.network.protocol.game.ClientboundSetTimePacket(t.gameTime(), t.dayTime(), true);
             case ClientboundPlayerInfoRemovePacket t -> new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(t.uuids());
-            case ClientboundDisconnectPacket t -> new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(component(t.reason()));
+            case ClientboundDisconnectPacket t -> new net.minecraft.network.protocol.game.ClientboundDisconnectPacket(component(t.reason()));
             case ClientboundAddEntityPacket t -> make(ADD_ENTITY, t.entityId(), t.uuid(), net.minecraft.world.entity.EntityType.byString(t.entityType())
                             .orElseThrow(() -> new IllegalArgumentException("unknown entity type " + t.entityType())),
                     t.x(), t.y(), t.z(), velocity(t.velocityX()), velocity(t.velocityY()), velocity(t.velocityZ()),
@@ -106,7 +106,7 @@ public final class TypedPacketBridge {
                     (int) (t.x() * 8.0), (int) (t.y() * 8.0), (int) (t.z() * 8.0), t.volume(), t.pitch(), t.seed());
             case org.domi.furnace.api.packet.clientbound.ClientboundSetEntityDataPacket t -> EntityDataBridge.fromFurnace(t);
             case org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket t -> PlayerInfoBridge.fromFurnace(t);
-            case org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket t -> new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(
+            case org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket t -> new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(
                     new net.minecraft.network.protocol.common.custom.DiscardedPayload(net.minecraft.resources.ResourceLocation.parse(t.channel()),
                             io.netty.buffer.Unpooled.wrappedBuffer(t.data())));
             default -> throw new UnsupportedNmsCall("fromFurnace(" + p.type() + ")", "this typed record kind cannot be converted back to the shim yet (2b-4)");

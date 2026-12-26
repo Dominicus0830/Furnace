@@ -61,7 +61,7 @@ class NmsSpigotWorldConfigTest {
         assertSame(level.moonrise$getEntityLookup(), cs.moonrise$getEntityLookup());
         assertNull(cs.moonrise$getFullChunkIfLoaded(9000, 9000), "안 불러온 청크는 만들지 않고 null");
         assertNull(cs.moonrise$getAnyChunkIfLoaded(9000, 9000));
-        assertNull(cs.moonrise$getSpecificChunkIfLoaded(9000, 9000, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY));
+        assertNull(cs.moonrise$getSpecificChunkIfLoaded(9000, 9000, net.minecraft.world.level.chunk.ChunkStatus.EMPTY));
         var lookup = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup(level);
         cs.moonrise$setEntityLookup(lookup);
         assertSame(lookup, cs.moonrise$getEntityLookup());

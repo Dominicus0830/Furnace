@@ -83,7 +83,7 @@ class net.minecraft.world.level.levelgen.WorldOptions
   parseSeed -> @hand pure
   # randomSeed 도 같은 이유로 명세에 적지 않는다
 class net.minecraft.world.level.levelgen.BelowZeroRetrogen
-  targetStatus()Lnet/minecraft/world/level/chunk/status/ChunkStatus; -> @hand pure
+  targetStatus()Lnet/minecraft/world/level/chunk/ChunkStatus; -> @hand pure
   hasBedrockHoles -> @hand pure
   hasBedrockHole -> @hand pure
 # 생성기·난수 상태: 월드 손잡이를 가진 Furnace 생성자만 있다(조각). 바닐라 멤버는 T-261 껍데기·연결이 채운다.

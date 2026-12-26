@@ -41,7 +41,7 @@ public final class BuiltInRegistries {
     public static final DefaultedRegistry<net.minecraft.world.entity.EntityType<?>> ENTITY_TYPE = root(org.domi.furnace.compat.nms.NmsEntityTypes.registry());
     public static final DefaultedRegistry<Fluid> FLUID = root(NmsFluids.registry());
     /** 청크 생성 단계(바닐라 DefaultedMappedRegistry, 기본값 minecraft:empty). */
-    public static final DefaultedRegistry<net.minecraft.world.level.chunk.status.ChunkStatus> CHUNK_STATUS = root(org.domi.furnace.compat.nms.NmsChunkStatuses.registry());
+    public static final DefaultedRegistry<net.minecraft.world.level.chunk.ChunkStatus> CHUNK_STATUS = root(org.domi.furnace.compat.nms.NmsChunkStatuses.registry());
     public static final Registry<SoundEvent> SOUND_EVENT = root(NmsSounds.registry());
     public static final Registry<MobEffect> MOB_EFFECT = root(NmsMobEffects.registry());
     public static final Registry<net.minecraft.world.entity.ai.attributes.Attribute> ATTRIBUTE = root(org.domi.furnace.compat.nms.NmsAttributes.registry());

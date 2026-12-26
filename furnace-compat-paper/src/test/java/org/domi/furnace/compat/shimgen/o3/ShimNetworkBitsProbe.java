@@ -75,7 +75,7 @@ public final class ShimNetworkBitsProbe {
         // handleCustomPayload: 시험 스레드에서 부르면 던지고, 지역 스레드에서 브랜드를 적는다
         Class<?> payloadType = Class.forName("net.minecraft.network.protocol.common.custom.CustomPacketPayload");
         Object brand = Class.forName("net.minecraft.network.protocol.common.custom.BrandPayload").getConstructor(String.class).newInstance("probe-brand");
-        Object custom = Class.forName("net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket").getConstructor(payloadType).newInstance(brand);
+        Object custom = Class.forName("net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket").getConstructor(payloadType).newInstance(brand);
         var payload = custom;
         server.onRegion(tp.player().location().blockPos(), () -> {
             try {

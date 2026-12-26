@@ -9,7 +9,7 @@ ref net.minecraft.server.ServerFunctionLibrary
   getFunctions
   getTag
   getAvailableTags
-ref net.minecraft.commands.functions.CommandFunction
+ref net.minecraft.commands.CommandFunction
   id
   instantiate
 ref net.minecraft.commands.functions.InstantiatedFunction

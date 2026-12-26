@@ -133,7 +133,7 @@ class SchemaPacketReverseTest {
                         net.minecraft.sounds.SoundEvent.createFixedRangeEvent(rl.apply("myplugin:far"), 64f)), neutral, handle, 1f, 1f, 5L));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(p.getEntityId(), net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
                 conn.send(new net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket(rl.apply("plug:token")));
-                conn.send(new net.minecraft.network.protocol.ping.ClientboundPongResponsePacket(4242L));
+                conn.send(new net.minecraft.network.protocol.status.ClientboundPongResponsePacket(4242L));
                 conn.send(construct(net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket.class, true, false, true, false, 0.07f, 0.1f));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(0.5f, 30, 2));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(rl.apply("minecraft:entity.pig.ambient"), null));
@@ -157,7 +157,7 @@ class SchemaPacketReverseTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSetScorePacket("Rev", "o2", 3, java.util.Optional.of(net.minecraft.network.chat.Component.literal("n")),
                         java.util.Optional.of(net.minecraft.network.chat.numbers.BlankFormat.INSTANCE)));
                 // 플러그인 메시지(Axiom·VeinMiner 가 connection.send 로 보내는 모양, 1번 묶음)
-                conn.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(new net.minecraft.network.protocol.common.custom.DiscardedPayload(
+                conn.send(new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(new net.minecraft.network.protocol.common.custom.DiscardedPayload(
                         rl.apply("axiom:hello"), io.netty.buffer.Unpooled.wrappedBuffer(new byte[] {4, 5, 6}))));
                 return null;
             });

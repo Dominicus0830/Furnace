@@ -1,7 +1,7 @@
 package net.minecraft.server.level.progress;
 
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 
 /**
  * 바닐라 청크 준비 진행 듣기(Mojang 이름, T-203). Furnace 는 플러그인이 만든 레벨({@code ServerLevel} 15 인자 생성자)에 넘긴 이 객체를 부르지 않는다 —

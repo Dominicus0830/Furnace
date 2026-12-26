@@ -122,7 +122,7 @@ public final class ServerboundBridge {
                     new net.minecraft.network.chat.LastSeenMessages.Update(c.lastSeenOffset(), ChatValues.ackBits(c.lastSeenAcknowledged())));
             case ServerboundClientCommandPacket c -> new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(
                     net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.valueOf(c.action().name()));
-            case ServerboundClientInformationPacket c -> new net.minecraft.network.protocol.common.ServerboundClientInformationPacket(
+            case ServerboundClientInformationPacket c -> new net.minecraft.network.protocol.game.ServerboundClientInformationPacket(
                     new net.minecraft.server.level.ClientInformation(c.locale(), c.viewDistance(),
                             net.minecraft.world.entity.player.ChatVisiblity.valueOf(c.chatVisibility().name()), c.chatColors(), c.skinParts(),
                             net.minecraft.world.entity.HumanoidArm.valueOf(c.mainArm().name()), c.textFiltering(), c.allowsListing()));
@@ -190,7 +190,7 @@ public final class ServerboundBridge {
             case net.minecraft.network.protocol.game.ServerboundChatPacket c -> chat(c);
             case net.minecraft.network.protocol.game.ServerboundClientCommandPacket c ->
                     new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.valueOf(need(c.getAction(), "action").name()));
-            case net.minecraft.network.protocol.common.ServerboundClientInformationPacket c -> clientInformation(need(c.information(), "information"));
+            case net.minecraft.network.protocol.game.ServerboundClientInformationPacket c -> clientInformation(need(c.information(), "information"));
             case net.minecraft.network.protocol.game.ServerboundInteractPacket c -> Interact.read(c);
             case net.minecraft.network.protocol.game.ServerboundMovePlayerPacket m ->
                     new ServerboundMovePlayerPacket(m.hasPosition(), m.getX(0), m.getY(0), m.getZ(0), m.hasRotation(), m.getYRot(0), m.getXRot(0), m.isOnGround());

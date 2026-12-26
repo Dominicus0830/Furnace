@@ -1,7 +1,7 @@
 package net.minecraft.world.level.chunk;
 
 import java.util.Arrays;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.api.world.World;
 import org.domi.furnace.compat.nms.NmsChunks;

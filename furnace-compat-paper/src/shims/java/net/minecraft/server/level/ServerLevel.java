@@ -484,9 +484,9 @@ class ServerLevel {
         return near.players();
     }
 
-    /** Moonrise: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.status.ChunkStatus, boolean)} 와 같은 규칙. */
-    public final net.minecraft.world.level.chunk.ChunkAccess moonrise$syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.status.ChunkStatus status) {
-        if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);
+    /** Moonrise: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.ChunkStatus, boolean)} 와 같은 규칙. */
+    public final net.minecraft.world.level.chunk.ChunkAccess moonrise$syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.ChunkStatus status) {
+        if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);
         return getChunk(chunkX, chunkZ, status, true);
     }
 

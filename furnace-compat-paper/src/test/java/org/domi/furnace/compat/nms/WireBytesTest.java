@@ -375,7 +375,7 @@ class WireBytesTest {
         try (TestPlayer p = server.join("Early")) {
             settle(p);
             // 이름만 있는 껍데기에서는 게임 전 단계 가운데 플러그인 메시지(서버 이름)만 풀 수 있다. 나머지는 LoginStageShellTest
-            assertTrue(objects.getFirst() instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket, () -> String.valueOf(objects.getFirst()));
+            assertTrue(objects.getFirst() instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket, () -> String.valueOf(objects.getFirst()));
             assertTrue(objects.get(1) instanceof net.minecraft.network.protocol.game.ClientboundChangeDifficultyPacket, () -> String.valueOf(objects.get(1)));
             assertTrue(p.isConnected());
         }

@@ -132,7 +132,7 @@ class ServerCommonPacketListenerImpl {
      */
     private void disconnect0(net.minecraft.network.DisconnectionDetails details, net.kyori.adventure.text.Component quitMessage) {
         connection.compatDisconnectionDetails(details);
-        send(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(details.reason()));
+        send(new net.minecraft.network.protocol.game.ClientboundDisconnectPacket(details.reason()));
         org.domi.furnace.compat.CompatInternals.get().lifecycle().leave(f(),
                 quitMessage == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(quitMessage), Component.furnace(details.reason()), true);
     }
@@ -156,7 +156,7 @@ class ServerCommonPacketListenerImpl {
         var event = new org.bukkit.event.player.PlayerKickEvent(player.getBukkitEntity(), legacy.serialize(text), "", cause);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) return;
-        furnaceWrite(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(
+        furnaceWrite(new net.minecraft.network.protocol.game.ClientboundDisconnectPacket(
                 io.papermc.paper.adventure.PaperAdventure.asVanilla(event.reason())));
         io.netty.channel.Channel ch = connection.channel;
         if (ch != null) ch.close();
@@ -230,5 +230,5 @@ class ServerCommonPacketListenerImpl {
 
     // 받는 패킷 처리 메서드: 그 플레이어의 클라이언트가 보낸 것처럼 서버에 넣는다({@link org.domi.furnace.compat.nms.NmsInbound}).
     public void handleCookieResponse(net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
-    public void handleResourcePackResponse(net.minecraft.network.protocol.common.ServerboundResourcePackPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleResourcePackResponse(net.minecraft.network.protocol.game.ServerboundResourcePackPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
 }

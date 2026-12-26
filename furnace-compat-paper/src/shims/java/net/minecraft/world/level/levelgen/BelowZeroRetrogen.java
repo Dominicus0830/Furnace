@@ -2,7 +2,7 @@ package net.minecraft.world.level.levelgen;
 
 import java.util.BitSet;
 import java.util.Optional;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 
 /**
  * 1.18 이전 청크의 아래쪽(y &lt; 0) 다시 만들기 표시(Mojang 이름 shim): 목표 단계와 빠진 바닥돌 칸. 모양은 Paper 와 같다(생성자는 비공개, 칸 표는 BitSet).

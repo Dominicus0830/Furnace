@@ -68,7 +68,7 @@ class net.minecraft.world.level.chunk.PalettedContainer
 class net.minecraft.world.level.chunk.PalettedContainerRO
 class net.minecraft.world.level.chunk.SingleValuePalette
 class net.minecraft.world.level.chunk.status.ChunkDependencies
-class net.minecraft.world.level.chunk.status.ChunkStatus
+class net.minecraft.world.level.chunk.ChunkStatus
 class net.minecraft.world.level.chunk.status.ChunkStep
 class net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
 class net.minecraft.world.level.chunk.storage.ChunkSerializer

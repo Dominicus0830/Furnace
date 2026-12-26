@@ -7,7 +7,7 @@ import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 
 /**
  * Paper(Moonrise) 청크 자리 하나의 보기(2026-12-22): 올라와 있는 청크마다 물을 때 만든다. 값은 부를 때의 서버 청크에서 읽으므로 청크가 내려가면 INACCESSIBLE·null 이 된다.

@@ -1,4 +1,4 @@
-package net.minecraft.network.protocol.common;
+package net.minecraft.network.protocol.game;
 
 import net.minecraft.network.protocol.Packet;
 import org.domi.furnace.api.packet.ClientboundPacket;

@@ -3,7 +3,7 @@ package org.domi.furnace.compat.nms;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 
 /** 청크 생성 단계 레지스트리 shim: {@link ChunkStatus#getStatusList()} 순서 그대로, 기본값 minecraft:empty(바닐라 DefaultedMappedRegistry). */
 public final class NmsChunkStatuses {

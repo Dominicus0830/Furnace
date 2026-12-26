@@ -55,6 +55,6 @@ public final class Registries {
     public static final ResourceKey<Registry<net.minecraft.world.level.Level>> DIMENSION = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("dimension"));
     public static final ResourceKey<Registry<net.minecraft.core.particles.ParticleType<?>>> PARTICLE_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("particle_type"));
     public static final ResourceKey<Registry<Object>> COMMAND_ARGUMENT_TYPE = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("command_argument_type"));
-    public static final ResourceKey<Registry<net.minecraft.world.level.chunk.status.ChunkStatus>> CHUNK_STATUS = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("chunk_status"));
+    public static final ResourceKey<Registry<net.minecraft.world.level.chunk.ChunkStatus>> CHUNK_STATUS = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("chunk_status"));
     public static final ResourceKey<Registry<Object>> LEVEL_STEM = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("dimension"));
 }

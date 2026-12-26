@@ -1,4 +1,4 @@
-package net.minecraft.world.level.chunk.status;
+package net.minecraft.world.level.chunk;
 
 import java.util.ArrayList;
 import java.util.Collections;
