@@ -67,7 +67,7 @@ public abstract class Projectile extends Entity {
                 if (deflecter != null) {
                     double[] v = lookOf(deflecter);
                     double len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-                    if (len < 1.0E-5) setDeltaMovement(0.0, 0.0, 0.0);
+                    if (len < 1.0E-4) setDeltaMovement(0.0, 0.0, 0.0);
                     else setDeltaMovement(v[0] / len, v[1] / len, v[2] / len);
                     hasImpulse = true;
                 }

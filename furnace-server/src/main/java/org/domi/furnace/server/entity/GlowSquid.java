@@ -26,7 +26,8 @@ public class GlowSquid extends Squid {
         super.aiStep();
         int i = getDarkTicksRemaining();
         if (i > 0) setDarkTicks(i - 1);
-        // 몸 주변 발광 입자(addParticle)는 클라이언트 쪽
+        // 발광 입자(addParticle)는 서버에서 아무것도 안 하지만 자리는 뽑는다(getRandomX·Y·Z)
+        for (int k = 0; k < 3; k++) random.nextDouble();
     }
 
     @Override

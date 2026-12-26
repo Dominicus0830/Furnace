@@ -11,7 +11,7 @@ import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.MemoryStatus;
 import org.domi.furnace.server.entity.ai.brain.WalkTarget;
-import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
+import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import org.domi.furnace.server.world.gen.feature.BlockPosIter;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.AnimalPanic")
@@ -57,7 +57,7 @@ public class AnimalPanic extends Behavior<PathfinderMob> {
             Optional<Pos> water = lookForWater(level, mob);
             if (water.isPresent()) return new double[] {water.get().x() + 0.5, water.get().y(), water.get().z() + 0.5};
         }
-        return DefaultRandomPos.getPos(mob, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL);
+        return LandRandomPos.getPos(mob, PANIC_DISTANCE_HORIZONTAL, PANIC_DISTANCE_VERTICAL);
     }
 
     private Optional<Pos> lookForWater(ChunkLevel level, PathfinderMob mob) {

@@ -203,7 +203,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
             }
         }
         setDeltaMovement(mx, my, mz);
-        if (mx * mx + my * my + mz * mz > 0.05) setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mz, mx) * (180.0F / (float) Math.PI)) - 90.0F);
+        if (mx * mx + mz * mz > 0.05) setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(mz, mx) * (180.0F / (float) Math.PI)) - 90.0F);
         super.aiStep();
         turnHeads();
         // 머리 위치 입자는 클라이언트 몫이지만 엔티티 난수는 같은 수만큼 쓴다(가우시안 3 + 조건부)

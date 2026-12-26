@@ -170,7 +170,7 @@ public abstract class AbstractArrow extends Projectile {
             double resist = Math.max(0.0, 1.0 - (target instanceof Player p ? p.attributes().value(key) : ((LivingEntity) target).attributeValue(key)));
             double hx = vx(), hz = vz();
             double len = Math.sqrt(hx * hx + hz * hz);
-            if (len < 1.0E-5F) return;
+            if (len < 1.0E-4) return;
             double sx = hx / len * (kb * 0.6 * resist), sz = hz / len * (kb * 0.6 * resist);
             if (sx * sx + sz * sz > 0.0) {
                 target.pushBy(sx, 0.1, sz, this);
