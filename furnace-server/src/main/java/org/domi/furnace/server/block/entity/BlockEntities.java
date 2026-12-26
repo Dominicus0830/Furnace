@@ -60,6 +60,15 @@ public final class BlockEntities {
 
     public static boolean known(String type) { return FACTORIES.containsKey(type); }
 
+    /** 갓 만든 블록 엔티티(월드에 놓지 않음). 상자는 {@link #known} 이 아니지만(청크 코덱이 따로 만든다) 여기서는 만든다. 종류를 모르면 null. */
+    public static BlockEntity create(String type, Pos pos, int state) {
+        if (type.equals("minecraft:chest") || type.equals("minecraft:trapped_chest")) {
+            return org.domi.furnace.server.world.ChestBlockEntity.empty(type, pos.x(), pos.y(), pos.z());
+        }
+        var f = FACTORIES.get(type);
+        return f == null ? null : f.apply(pos, state);
+    }
+
     /** BlockEntity.loadStatic(pos, state, tag): 종류를 모르면 null. */
     public static BlockEntity loadStatic(Pos pos, int state, NbtCompound tag) {
         if (!(tag.tags().get("id") instanceof String id)) return null;

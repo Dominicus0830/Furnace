@@ -67,12 +67,11 @@ public final class NmsDecorationRegion implements DecorationRegion {
     /** Paper {@code CraftBlock.at(level, pos).getState()}. */
     public org.bukkit.craftbukkit.block.CraftBlockState blockState(int x, int y, int z) {
         BlockPos at = new BlockPos(x, y, z);
-        var state = org.domi.furnace.compat.paper.CompatBlockStates.create(level.getLevel().getWorld().furnaceHandle().dimension(),
-                new org.domi.furnace.api.world.BlockPos(x, y, z), CompatBlockData.ofState(level.getBlockState(at)));
-        if (state instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState tile) {
-            var be = level.getBlockEntity(at);
-            if (be != null) tile.loadData(be.saveWithFullMetadata(level.registryAccess()));
-        }
+        var be = level.getBlockEntity(at);
+        java.util.function.Supplier<org.bukkit.craftbukkit.block.CraftBlockState> make = () -> org.domi.furnace.compat.paper.CompatBlockStates.create(
+                level.getLevel().getWorld().furnaceHandle().dimension(), new org.domi.furnace.api.world.BlockPos(x, y, z), CompatBlockData.ofState(level.getBlockState(at)));
+        var state = be == null ? make.get()
+                : org.bukkit.craftbukkit.block.CraftBlockEntityState.furnaceWith(be.saveWithFullMetadata(level.registryAccess()).furnace(), make);
         state.setWorldHandle(level);
         return state;
     }
