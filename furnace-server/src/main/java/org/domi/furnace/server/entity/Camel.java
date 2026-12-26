@@ -109,7 +109,6 @@ public class Camel extends AbstractHorse {
         super.onSyncedDataUpdated(index);
     }
 
-    @Override protected boolean canEatGrass() { return false; }
 
     @Override public boolean isTamed() { return true; }
 

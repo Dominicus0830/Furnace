@@ -17,7 +17,7 @@ public class ChestBoat extends Boat implements ContainerEntity {
     /** Paper lootableData: 다시 채우기 기록(Paper.LootableData). */
     private final org.domi.furnace.server.loot.LootableData lootableData = new org.domi.furnace.server.loot.LootableData();
     /** Paper maxStack: 한 칸에 들어가는 최대 개수(플러그인이 바꾼다, 저장하지 않는다). */
-    private int maxStack = 99;
+    private int maxStack = 64;
 
     public ChestBoat(ChunkLevel level, int id) {
         super(EntityType.CHEST_BOAT, level, id);

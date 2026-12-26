@@ -278,8 +278,8 @@ class CancelContractTest {
         TABLE.put("VehicleEnterEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "vehicleAndMountEventsFireInOrderAndCancelStopsRiding"));
         TABLE.put("VehicleExitEvent", new Entry(Kind.SERVER_DRIVEN, FORM + "vehicleAndMountEventsFireInOrderAndCancelStopsRiding"));
         TABLE.put("EntityPortalEvent", new Entry(Kind.SERVER_DRIVEN, "entity.PortalCancelTest#entityPortalCancelStopsTheTravel"));
-        TABLE.put("EntityTeleportEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.EntityTeleportApiTest#cancelKeepsEntityWhereItIs",
-                "entity.EntityPortalChangeDimensionEventsTest#cancelKeepsThePigInThePortal"));
+        TABLE.put("EntityTeleportEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.EntityTeleportApiTest#gatewayEventCarriesTheGatewayAndCanCancel",
+                "world.EndGatewayWorldTravelTest#entityGatewayEventCanRedirectOrCancel"));
         TABLE.put("EntityPortalExitEvent", new Entry(Kind.SERVER_DRIVEN, "plugin.EntityTeleportApiTest#cancelledPortalExitKeepsTheDestinationAndStillMoves"));
         TABLE.put("PlayerPortalEvent", new Entry(Kind.SERVER_DRIVEN, "net.DimensionChangeTest#playerPortalCancelKeepsPlayerInOverworld"));
         TABLE.put("WeatherChangeEvent", new Entry(Kind.SERVER_DRIVEN, "world.WorldClockEventsTest#naturalRainChangeAsksFirstAndCancelKeepsTheValue"));

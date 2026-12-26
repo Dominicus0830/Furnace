@@ -52,7 +52,8 @@ public record Enchantment(String id, Rarity rarity, int maxLevel, Category categ
             };
         }
 
-        private static boolean isArmor(String n) {
+        /** 바닐라 ArmorItem 인가(거북 등딱지 투구 포함, 말 갑옷·겉날개 제외). */
+        public static boolean isArmor(String n) {
             return n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots");
         }
 

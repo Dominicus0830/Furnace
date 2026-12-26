@@ -41,6 +41,24 @@ public final class ItemTranslationKeys {
         return base;
     }
 
+    /** 바닐라 Item.getDescriptionId(). 아이템이 아니면 null. 블록 아이템은 블록 키인데 밀·네더 사마귀는 아이템 키고, 대장장이 틀은 모두 한 키다. */
+    public static String item(Material m) {
+        if (!m.isItem()) return null;
+        String name = m.getKey().getKey();
+        if (name.endsWith("_smithing_template")) return "item.minecraft.smithing_template";
+        boolean block = m.isBlock() && m != Material.WHEAT && m != Material.NETHER_WART;
+        return (block ? "block.minecraft." : "item.minecraft.") + name;
+    }
+
+    /** 바닐라 Block.getDescriptionId(). 블록이 아니면 null. 벽에 붙은 횃불·표지판·머리·현수막은 세운 것과 키가 같다(벽 산호만 제 키). */
+    public static String block(Material m) {
+        if (!m.isBlock()) return null;
+        String name = m.getKey().getKey();
+        if (name.equals("wall_torch")) name = "torch";
+        else if (!name.endsWith("_wall_fan")) name = name.replace("_wall_", "_");
+        return "block.minecraft." + name;
+    }
+
     /** Bukkit 스택의 번역 키(Paper CraftMagicNumbers#getTranslationKey(ItemStack) = Item.getDescriptionId(stack)). */
     public static String of(org.domi.furnace.api.item.ItemStack s) {
         String type = s.isEmpty() ? "minecraft:air" : s.type();

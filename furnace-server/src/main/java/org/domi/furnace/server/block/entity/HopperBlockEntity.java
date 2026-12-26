@@ -408,8 +408,8 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         default boolean canTakeItemThroughFace(int slot, ItemStack s, int dir) { return true; }
 
-        /** Container.getMaxStackSize()(용기 쪽 한도, 기본 99). */
-        default int maxStackSize() { return 99; }
+        /** Container.getMaxStackSize()(용기 쪽 한도, 기본 64). */
+        default int maxStackSize() { return 64; }
 
         /** Container.getMaxStackSize(stack) = min(용기 한도, 아이템 최대 수량). */
         default int maxStackSize(ItemStack s) { return Math.min(maxStackSize(), ItemStackCodecs.maxStackSize(s)); }
@@ -472,7 +472,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
             unpack();
             ItemStack old = get(i);
             if (be instanceof HopperBlockEntity) {   // 깔때기 setItem: limitSize, setChanged 없음
-                int max = Math.min(99, ItemStackCodecs.maxStackSize(s));
+                int max = Math.min(64, ItemStackCodecs.maxStackSize(s));
                 be.items[i] = s.count() > max ? s.withCount(max) : s;
                 return;
             }
@@ -499,7 +499,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         @Override public Object hopper() { return be instanceof HopperBlockEntity ? be : null; }
 
-        @Override public int maxStackSize() { return be instanceof ChiseledBookShelfBlockEntity ? 1 : 99; }
+        @Override public int maxStackSize() { return be instanceof ChiseledBookShelfBlockEntity ? 1 : 64; }
 
         @Override public Object blockEntity() { return be; }
 
@@ -634,7 +634,7 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
 
         @Override public String typeKey() { return "minecraft:composter"; }
 
-        @Override public int maxStackSize() { return kind == NONE ? 99 : 1; }
+        @Override public int maxStackSize() { return kind == NONE ? 64 : 1; }
 
         @Override public ItemStack get(int i) { return item; }
 

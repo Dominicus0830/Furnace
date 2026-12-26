@@ -38,8 +38,8 @@ class WrittenBookResolveTest {
         u.hands[0] = TagItems.with(book(false, "{\"selector\":\"@p\"}", "\"x\""), "{filtered_pages:{'0':'{\"selector\":\"@p\"}'}}");
         ItemUse.useItem(level, u, 0);
         assertEquals("1b", TagItems.at(u.hands[0], "resolved"));
-        assertEquals("['{\"text\":\"Steve\"}', '{\"text\":\"x\"}']", TagItems.at(u.hands[0], "pages"));
-        assertEquals("{0: '{\"text\":\"Steve\"}'}", TagItems.at(u.hands[0], "filtered_pages"));
+        assertEquals("['{\"text\":\"Steve\"}','{\"text\":\"x\"}']", TagItems.at(u.hands[0], "pages"));
+        assertEquals("{0:'{\"text\":\"Steve\"}'}", TagItems.at(u.hands[0], "filtered_pages"));
         assertTrue(u.stats.contains("minecraft:used:minecraft:written_book"));
     }
 

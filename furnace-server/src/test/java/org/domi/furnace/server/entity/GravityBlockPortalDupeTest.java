@@ -61,14 +61,14 @@ class GravityBlockPortalDupeTest {
     }
 
     @Test
-    void defaultKeepsVanillaDuplication() {
-        assertTrue(OperatorOptions.current().gravityBlockPortalDupe());
-        assertEquals(2, sandAfterPortal(), "복사본 + 옛 엔티티가 떨군 아이템 = 2 (바닐라 복제)");
+    void defaultLeavesOnlyOne() {
+        assertFalse(OperatorOptions.current().gravityBlockPortalDupe());
+        assertEquals(1, sandAfterPortal(), "Paper: 복제되지 않는다");
     }
 
     @Test
-    void disabledLeavesOnlyTheCopy() {
-        dupe(false);
-        assertEquals(1, sandAfterPortal(), "넘어간 복사본 하나만 남는다");
+    void enabledDuplicatesLikeVanilla() {
+        dupe(true);
+        assertEquals(2, sandAfterPortal(), "복사본 + 옛 엔티티가 떨군 아이템 = 2 (바닐라 복제)");
     }
 }

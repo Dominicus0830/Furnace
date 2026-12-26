@@ -1,4 +1,3 @@
-org.domi.furnace.server.block.BlockBreakingTest#destroyProgress_followsToolAndHardness
 org.domi.furnace.server.block.BlockBreakingTest#destroySpeed_itemAttributeModifiers_blockBreakSpeedAndMiningEfficiency
 org.domi.furnace.server.block.BlockEntityParityM8Test#equipSlotResolutionFollowsEquipable
 org.domi.furnace.server.block.CampfireBlockEntityTest#cooksBeefAfterItsCookingTimeAndDropsResult

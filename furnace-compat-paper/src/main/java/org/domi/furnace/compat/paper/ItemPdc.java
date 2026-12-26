@@ -131,6 +131,18 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
         return furnaceType(v.getClass());
     }
 
+    /** 값이 들어 있는 NBT 태그의 이름(Paper 의 예외 문구에 나온다). */
+    private static String tagName(Object v) {
+        if (v instanceof List<?>) return "ListTag";
+        if (v instanceof Byte || v instanceof Boolean) return "ByteTag";
+        if (v instanceof Integer) return "IntTag";
+        if (v instanceof byte[]) return "ByteArrayTag";
+        if (v instanceof int[]) return "IntArrayTag";
+        if (v instanceof long[]) return "LongArrayTag";
+        if (v instanceof String || v instanceof Short || v instanceof Long || v instanceof Float || v instanceof Double) return v.getClass().getSimpleName() + "Tag";
+        return "CompoundTag";
+    }
+
     /** 원본에서 읽은 값을 메모리 값으로 — 중첩 컨테이너는 복사한다. */
     private static Object fromView(Object v) {
         if (v instanceof PersistentDataView c) return detached(c);
@@ -220,7 +232,7 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
             return null;
         }
         if (!matches(v, furnaceType(type))) {
-            throw new IllegalArgumentException("The found object is of the type " + v.type() + ", which is not the expected " + type.getPrimitiveType().getSimpleName());
+            throw new IllegalArgumentException("The found tag instance (" + tagName(v.value()) + ") cannot store " + type.getPrimitiveType().getSimpleName());
         }
         Object prim = exposed(copyPrim(v.value()));
         if (type.getPrimitiveType() == PersistentDataContainer[].class) prim = ((List<?>) prim).toArray(new PersistentDataContainer[0]);
@@ -258,7 +270,7 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
     @Override
     public Set<NamespacedKey> getKeys() {
         // Paper: split(":", 2) 가 둘로 나뉠 때만 키로 낸다(콜론이 없는 원시 키는 빠지고, 형식이 틀린 이름은 NamespacedKey 가 IllegalArgumentException)
-        Set<NamespacedKey> out = new LinkedHashSet<>();
+        Set<NamespacedKey> out = new java.util.HashSet<>();
         for (String k : rawKeys()) {
             String[] parts = k.split(":", 2);
             if (parts.length == 2) out.add(new NamespacedKey(parts[0], parts[1]));
