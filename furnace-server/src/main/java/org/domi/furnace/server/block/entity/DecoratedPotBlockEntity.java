@@ -48,4 +48,8 @@ public class DecoratedPotBlockEntity extends BlockEntity {
 
     /** 바닐라 getUpdatePacket: ClientboundBlockEntityDataPacket.create(this). */
     @Override public boolean hasUpdatePacket() { return true; }
+
+    /** 바닐라 1.20.1 의 이 블록 엔티티는 이름을 갖지 않는다. */
+    @Override
+    public void setPlacedName(String json) { }
 }

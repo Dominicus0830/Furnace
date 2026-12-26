@@ -13,7 +13,6 @@ import org.domi.furnace.server.entity.ai.control.Mth;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTags;
-import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -103,7 +102,7 @@ public class Goat extends Animal {
         super.setYHeadRot(yBodyRot() + Math.clamp(diff, (float) -max, (float) max));
     }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:goat_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:wheat"); }
 
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
@@ -183,7 +182,7 @@ public class Goat extends Animal {
         int item = ItemContext.id("minecraft:item", "goat_horn");
         if (ids.length == 0) return new ItemStack(item, 1);
         String instrument = ItemContext.name("minecraft:instrument", ids[r.nextInt(ids.length)]);
-        return new ItemStack(item, 1, ComponentPatch.ofNormalized(new java.util.LinkedHashMap<>(java.util.Map.of("minecraft:instrument", instrument))));
+        return org.domi.furnace.server.item.Instruments.with(new ItemStack(item, 1), instrument);
     }
 
     public void addHorns() {
@@ -213,4 +212,9 @@ public class Goat extends Animal {
         brain.eraseMemory(MemoryModuleType.TEMPTING_PLAYER);
         brain.setActiveActivityIfPossible(org.domi.furnace.server.entity.ai.brain.Activity.RAM);
     }
+
+    private static final EntityDimensions LONG_JUMPING_DIMENSIONS = EntityDimensions.scalable(0.9F, 1.3F).scale(0.7F);
+
+    @Override
+    public EntityDimensions getDimensions(int pose) { return pose == POSE_LONG_JUMPING ? LONG_JUMPING_DIMENSIONS.scale(getScale()) : super.getDimensions(pose); }
 }

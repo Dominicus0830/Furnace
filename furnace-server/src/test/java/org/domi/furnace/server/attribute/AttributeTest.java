@@ -22,18 +22,18 @@ class AttributeTest {
     void modifierOrderIsAddThenBaseMultiplierThenTotalMultiplier() {
         var map = new AttributeMap().add(Attribute.MAX_HEALTH, 20);
         var i = map.get(Attribute.MAX_HEALTH);
-        i.addOrReplaceModifier(new AttributeModifier("a", 4, AttributeModifier.ADD_VALUE));
-        i.addOrReplaceModifier(new AttributeModifier("b", 0.5, AttributeModifier.ADD_MULTIPLIED_BASE));
-        i.addOrReplaceModifier(new AttributeModifier("c", 1.0, AttributeModifier.ADD_MULTIPLIED_TOTAL));
+        i.addOrReplaceModifier(TestModifiers.of("a", 4, AttributeModifier.ADD_VALUE));
+        i.addOrReplaceModifier(TestModifiers.of("b", 0.5, AttributeModifier.ADD_MULTIPLIED_BASE));
+        i.addOrReplaceModifier(TestModifiers.of("c", 1.0, AttributeModifier.ADD_MULTIPLIED_TOTAL));
         assertEquals(((20 + 4) + (20 + 4) * 0.5) * 2.0, i.value(), 1e-9);
-        i.removeModifier("c");
+        i.removeModifier(TestModifiers.id("c"));
         assertEquals(36.0, i.value(), 1e-9);
     }
 
     @Test
     void valuesAreClampedToRange() {
         var map = new AttributeMap().add(Attribute.KNOCKBACK_RESISTANCE, 0);
-        map.get(Attribute.KNOCKBACK_RESISTANCE).addOrReplaceModifier(new AttributeModifier("x", 5, AttributeModifier.ADD_VALUE));
+        map.get(Attribute.KNOCKBACK_RESISTANCE).addOrReplaceModifier(TestModifiers.of("x", 5, AttributeModifier.ADD_VALUE));
         assertEquals(1.0, map.value(Attribute.KNOCKBACK_RESISTANCE));
         map.get(Attribute.KNOCKBACK_RESISTANCE).setBaseValue(-3);
         map.get(Attribute.KNOCKBACK_RESISTANCE).removeModifiers();
@@ -57,7 +57,7 @@ class AttributeTest {
         var v = new Villager(level, level.nextEntityId());
         assertEquals(0.5, v.attributeValue(Attribute.MOVEMENT_SPEED), 1e-9);
         assertEquals(48.0, v.attributeValue(Attribute.FOLLOW_RANGE), 1e-9);
-        v.attributes().get(Attribute.MAX_HEALTH).addOrReplaceModifier(new AttributeModifier("minecraft:test", 10, AttributeModifier.ADD_VALUE));
+        v.attributes().get(Attribute.MAX_HEALTH).addOrReplaceModifier(TestModifiers.of("minecraft:test", 10, AttributeModifier.ADD_VALUE));
         assertEquals(30f, v.maxHealth());
         var back = new Villager(level, level.nextEntityId());
         back.load(v.saveWithoutId(new NbtCompound()));

@@ -122,7 +122,7 @@ class ThrowItemsTest {
         use(level, p, stack("ender_pearl", 2), new Object[1]);
         assertTrue(p.vitals().kill());
         level.tickEntities(k -> true);
-        assertTrue(level.entities().tickSnapshot().stream().noneMatch(e -> e instanceof ThrownEnderpearl), "죽은 주인의 진주는 사라진다(enderPearlsVanishOnDeath)");
+        assertTrue(level.entities().tickSnapshot().stream().noneMatch(e -> e instanceof ThrownEnderpearl), "죽은 주인의 진주는 사라진다(1.20.1)");
         assertNull(target[0]);
     }
 }

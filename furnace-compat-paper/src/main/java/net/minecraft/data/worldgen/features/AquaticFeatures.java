@@ -18,6 +18,6 @@ public class AquaticFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> WARM_OCEAN_VEGETATION = key("warm_ocean_vegetation");
 
     private static ResourceKey<ConfiguredFeature<?, ?>> key(String name) {
-        return ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CONFIGURED_FEATURE, new ResourceLocation(name));
     }
 }

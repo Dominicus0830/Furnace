@@ -1,5 +1,5 @@
-// E4b 손 코덱: 비트 묶음·조건부·순서 다른 와이어 종류. 고정 바이트는 바닐라 1.21.1 jar 의 패킷 코덱으로 읽고 다시 써서 같은 것을 확인한 값이다
-// (방법: docs/feature-parity/context-notes/2026-11-12-easy-nms-e4b.md). 서버가 실제로 보낸 프레임 왕복은 furnace-test GenericPacketRoundTripTest.
+// E4b 손 코덱: 비트 묶음·조건부·순서 다른 와이어 종류. 고정 바이트는 바닐라 1.20.1 서버의 패킷 클래스로 읽고 다시 써서 같은 것을 확인한 값이다.
+// 서버가 실제로 보낸 프레임 왕복은 furnace-test GenericPacketRoundTripTest.
 package org.domi.furnace.server.plugin;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -88,6 +88,9 @@ class GenericHandPacketTest {
         assertEquals(expected(p), codec.decode(p.type(), codec.ids(p.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(hex))), p.type().toString());
     }
 
+    /** Text.text("Hi") 의 와이어: JSON 문자열. */
+    private static final String HI = "0d7b2274657874223a224869227d";
+
     @Test
     void flagBytesAndWireOrder() {
         vanilla("0d3d4ccccd3dcccccd", raw(Clientbound.PLAYER_ABILITIES, "invulnerable", true, "is_flying", false, "can_fly", true, "instabuild", true,
@@ -123,32 +126,28 @@ class GenericHandPacketTest {
                 g(Serverbound.SEEN_ADVANCEMENTS, "action", "OPENED_TAB", "tab", Optional.of("minecraft:story/root")));
         vanilla("01", g(Serverbound.SEEN_ADVANCEMENTS, "action", "CLOSED_SCREEN", "tab", Optional.empty()));
         vanilla("036f626a01", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 1, "parameters", Optional.empty()));
-        vanilla("036f626a020800024869000100", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
-                "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER", "number_format", Optional.of(s("type", "minecraft:blank"))))));
-        vanilla("0509000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
+        vanilla("036f626a02" + HI + "00", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
+                "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER"))));
+        vanilla("0508000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
                 "source_position", Optional.empty()));
         vanilla("05000809013ff8000000000000c000000000000000400a000000000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:arrow",
                 "source_cause_id", 7, "source_direct_id", 8, "source_position", Optional.of(s("x", 1.5, "y", -2.0, "z", 3.25))));
     }
 
     @Test
-    void numberFormatsAndBlockEntityTypes() {
-        NbtCompound style = new NbtCompound().put("color", "red").put("bold", (byte) 1);
-        vanilla("036f626a0208000248690001010a080005636f6c6f720003726564010004626f6c640100", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
-                "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER",
-                        "number_format", Optional.of(s("type", "minecraft:styled", "style", style))))));
-        vanilla("055374657665036f626a0701080002486901020800024869", raw(Clientbound.SET_SCORE, "owner", "Steve", "objective_name", "obj", "score", 7,
-                "display", Optional.of(Text.text("Hi")), "number_format", Optional.of(s("type", "minecraft:fixed", "value", Text.text("Hi")))));
-        vanilla("0000004000009ffb2b0a00", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:vault", "tag", new NbtCompound()));
-        // 이름공간 없는 형식 이름은 minecraft: 로 읽힌다
-        java.util.function.Function<PacketStruct, Raw> score = nf -> raw(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1,
-                "display", Optional.empty(), "number_format", Optional.of(nf));
-        assertTrue(body(score.apply(s("type", "blank"))).endsWith("00" + "01" + "00"), "표시 없음, 형식 있음, blank = 0");
-        var e = assertThrows(IllegalArgumentException.class, () -> body(score.apply(s("type", "minecraft:fixed"))));
-        assertTrue(e.getMessage().contains("[type, value]"), e.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> body(score.apply(s("type", "minecraft:rainbow"))));
+    void blockEntityTypes() {
+        vanilla("0000004000009ffb070a0000010001610100", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:sign", "tag",
+                Optional.of(new NbtCompound().put("a", (byte) 1))));
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(0, 0, 0), "type", "minecraft:oven",
-                "tag", new NbtCompound())));
+                "tag", Optional.empty())));
+    }
+
+    @Test
+    void mobEffects() {
+        vanilla("050101d8040600", raw(Clientbound.UPDATE_MOB_EFFECT, "entity_id", 5, "effect", "minecraft:speed", "effect_amplifier", (byte) 1,
+                "effect_duration_ticks", 600, "flags", (byte) 6, "factor_data", Optional.empty()));
+        vanilla("0521", raw(Clientbound.REMOVE_MOB_EFFECT, "entity_id", 5, "effect", "minecraft:darkness"));
+        vanilla("010300", g(Serverbound.SET_BEACON, "primary", Optional.of("minecraft:haste"), "secondary", Optional.empty()));
     }
 
     @Test
@@ -156,19 +155,19 @@ class GenericHandPacketTest {
         ItemStack dia = new ItemStack("minecraft:diamond", 3);
         String diaHex = body(raw(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "OFFHAND", "item", dia)))).substring(4);
         vanilla("0901" + diaHex, raw(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "OFFHAND", "item", dia))));
-        var three = raw(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "MAINHAND", "item", dia), s("slot", "BODY", "item", ItemStack.EMPTY),
+        var three = raw(Clientbound.SET_EQUIPMENT, "entity", 9, "slots", List.of(s("slot", "MAINHAND", "item", dia), s("slot", "CHEST", "item", ItemStack.EMPTY),
                 s("slot", "HEAD", "item", new ItemStack("minecraft:diamond_helmet", 1))));
         String h = body(three);
-        assertTrue(h.startsWith("0980" + diaHex + "8600" + "05"), "뒤에 더 있으면 0x80, 마지막은 없음: " + h);
+        assertTrue(h.startsWith("0980" + diaHex + "8400" + "05"), "뒤에 더 있으면 0x80, 마지막은 없음: " + h);
         assertEquals(expected(three), codec.decode(three.type(), codec.ids(three.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(h))));
 
         var blocks = raw(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0x123456789L, "positions", List.of((short) 0, (short) 4095, (short) 0x123),
                 "states", List.of(BlockData.of("minecraft:stone"), BlockData.AIR, BlockData.of("minecraft:oak_log").with("axis", "z")));
         vanilla("0000000123456789038020ff1fa38221", blocks);
 
-        vanilla("039003fc19010601000503a506000000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
+        vanilla("039003fc19010601000501fc05030000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
                 "button_num", 1, "click_type", "PICKUP_ALL", "changed_slots", List.of(s("slot", 5, "item", dia)), "carried_item", ItemStack.EMPTY));
-        vanilla("0001002400010003a5060000", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
+        vanilla("0001002400010001fc050300", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
                 "click_type", "QUICK_MOVE", "changed_slots", List.of(), "carried_item", dia));
     }
 
@@ -182,7 +181,7 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_EQUIPMENT, "entity", 1, "slots", List.of(s("slot", "HEAD")))));
 
         var obj = raw(Clientbound.SET_OBJECTIVE, "objective_name", "o", "method", 1, "parameters", Optional.of(s("display_name", Text.text("x"),
-                "render_type", "INTEGER", "number_format", Optional.empty())));
+                "render_type", "INTEGER")));
         e = assertThrows(IllegalArgumentException.class, () -> body(obj));
         assertTrue(e.getMessage().contains("method"), e.getMessage());
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SET_OBJECTIVE, "objective_name", "o", "method", 0, "parameters", Optional.empty())));
@@ -219,20 +218,6 @@ class GenericHandPacketTest {
     }
 
     @Test
-    void styledNumberFormatRejectsStylesVanillaCannotRead() {
-        // 검토 R2: 바닐라 클라이언트가 읽지 못하는 스타일은 접속을 끊는다 — 쓰기에서 막는다
-        java.util.function.Function<NbtCompound, Raw> styled = st -> raw(Clientbound.SET_SCORE, "owner", "a", "objective_name", "o", "score", 1,
-                "display", Optional.empty(), "number_format", Optional.of(s("type", "minecraft:styled", "style", st)));
-        body(styled.apply(new NbtCompound().put("color", "dark_red").put("bold", (byte) 1).put("italic", 0)));
-        body(styled.apply(new NbtCompound().put("color", "#fff").put("insertion", "x").put("zzz", 1)));   // 바닐라 parseColor 는 짧은 16진수도 받고, 모르는 키는 버린다
-        body(styled.apply(new NbtCompound()));
-        for (NbtCompound bad : List.of(new NbtCompound().put("color", "notacolor"), new NbtCompound().put("color", "#1000000"), new NbtCompound().put("color", "DarkRed"),
-                new NbtCompound().put("bold", "yes"), new NbtCompound().put("font", "Bad Font"), new NbtCompound().put("clickEvent", "x"))) {
-            assertThrows(IllegalArgumentException.class, () -> body(styled.apply(bad)), bad.toString());
-        }
-    }
-
-    @Test
     void duplicateChangedSlotsReadAsTheLastValueAndFailedWritesLeaveNoBytes() {
         // 검토 R3: 바닐라·서버는 Int2ObjectMap — 같은 칸이 다시 오면 마지막 값 하나
         ItemStack dia = new ItemStack("minecraft:diamond", 3);
@@ -264,7 +249,7 @@ class GenericHandPacketTest {
     void bossBarOperationsAndTeams() {
         Text hi = Text.text("Hi");
         String id = "112233445566778899aabbccddeeff00";
-        vanilla(id + "0008000248693f000000050405", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "ADD", "name", hi, "progress", 0.5f,
+        vanilla(id + "00" + HI + "3f000000050405", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "ADD", "name", hi, "progress", 0.5f,
                 "color", "PURPLE", "overlay", "NOTCHED_20", "darken_screen", true, "play_music", false, "create_world_fog", true)));
         vanilla(id + "01", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "REMOVE")));
         vanilla(id + "023e800000", raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "UPDATE_PROGRESS", "progress", 0.25f)));
@@ -275,7 +260,7 @@ class GenericHandPacketTest {
         assertTrue(e.getMessage().contains("name"), e.getMessage());
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BOSS_EVENT, "id", BOSS, "operation", s("type", "HIDE"))));
 
-        vanilla("047465616d000800024869031168696465466f724f746865725465616d73056e657665721508000248690800000205537465766504416c6578",
+        vanilla("047465616d00" + HI + "031168696465466f724f746865725465616d73056e6576657215" + HI + "0b7b2274657874223a22227d" + "0205537465766504416c6578",
                 raw(Clientbound.SET_PLAYER_TEAM, "name", "team", "method", 0, "parameters", Optional.of(s("display_name", hi, "options", 3,
                         "nametag_visibility", "hideForOtherTeams", "collision_rule", "never", "color", "RESET", "player_prefix", hi, "player_suffix", Text.empty())),
                         "players", Optional.of(List.of("Steve", "Alex"))));
@@ -296,13 +281,14 @@ class GenericHandPacketTest {
 
     @Test
     void attributesMapsAndStats() {
-        vanilla("0502153fb999999999999a02136d696e6563726166743a737072696e74696e673fd3333333333333020a6d79706c7567696e3a78bff00000000000000012403400000000000000",
+        vanilla("0502206d696e6563726166743a67656e657269632e6d6f76656d656e745f73706565643fb999999999999a02112233445566778899aabbccddeeff003fd333333333333302000000000000"
+                + "00010000000000000002bff0000000000000001c6d696e6563726166743a67656e657269632e6d61785f6865616c7468403400000000000000",
                 raw(Clientbound.UPDATE_ATTRIBUTES, "entity_id", 5, "attributes", List.of(
                         s("attribute", "minecraft:generic.movement_speed", "base", 0.1, "modifiers", List.of(
-                                s("id", "minecraft:sprinting", "amount", 0.3, "operation", "ADD_MULTIPLIED_TOTAL"),
-                                s("id", "myplugin:x", "amount", -1.0, "operation", "ADD_VALUE"))),
+                                s("id", BOSS, "amount", 0.3, "operation", "MULTIPLY_TOTAL"),
+                                s("id", new java.util.UUID(1, 2), "amount", -1.0, "operation", "ADDITION"))),
                         s("attribute", "minecraft:generic.max_health", "base", 20.0, "modifiers", List.of()))));
-        vanilla("070201010200fd640f0108000248691a0000000002010a7f0204fb", raw(Clientbound.MAP_ITEM_DATA, "map_id", 7, "scale", (byte) 2, "locked", true,
+        vanilla("070201010200fd640f010d7b2274657874223a224869227d1a0000000002010a7f0204fb", raw(Clientbound.MAP_ITEM_DATA, "map_id", 7, "scale", (byte) 2, "locked", true,
                 "decorations", Optional.of(List.of(s("type", "minecraft:player", "x", (byte) -3, "y", (byte) 100, "rot", (byte) 15, "name", Optional.of(Text.text("Hi"))),
                         s("type", "minecraft:red_x", "x", (byte) 0, "y", (byte) 0, "rot", (byte) 0, "name", Optional.empty()))),
                 "color_patch", Optional.of(s("width", 2, "height", 1, "start_x", 10, "start_y", 127, "map_colors", new byte[]{4, -5}))));
@@ -340,22 +326,14 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 3, "full_signature", Optional.of(sig)))));
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", -1, "full_signature", Optional.of(new byte[255])))));
 
-        vanilla("0800024869050800024869010800024869", raw(Clientbound.DISGUISED_CHAT, "message", hi, "chat_type",
+        vanilla("0d7b2274657874223a224869227d040d7b2274657874223a224869227d010d7b2274657874223a224869227d", raw(Clientbound.DISGUISED_CHAT, "message", hi, "chat_type",
                 s("chat_type", "minecraft:say_command", "name", hi, "target_name", Optional.of(hi))));
-        vanilla("0201090968747470733a2f2f610008000248690968747470733a2f2f62", raw(Clientbound.SERVER_LINKS, "links", List.of(
-                s("known_type", Optional.of("ANNOUNCEMENTS"), "label", Optional.empty(), "url", "https://a"),
-                s("known_type", Optional.empty(), "label", Optional.of(hi), "url", "https://b"))));
-        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.SERVER_LINKS, "links", List.of(
-                s("known_type", Optional.of("NEWS"), "label", Optional.of(hi), "url", "https://a")))), "종류와 이름 둘 다는 안 된다");
-        vanilla("0106706c7567696e0178", raw(Clientbound.CUSTOM_REPORT_DETAILS, "details", s("plugin", "x")));
-        assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.CUSTOM_REPORT_DETAILS, "details", s("k".repeat(129), "x"))), "키는 128자까지");
-
-        var signed = g(Serverbound.CHAT_COMMAND_SIGNED, "command", "msg Steve hi", "time_stamp", 1700000000123L, "salt", -5L,
-                "argument_signatures", List.of(s("name", "message", "signature", sig)), "last_seen_messages", s("offset", 3, "acknowledged", 0xF0F01));
-        assertEquals("0c6d73672053746576652068690000018bcfe5687bfffffffffffffffb01076d657373616765" + ByteBufUtil.hexDump(sig) + "03010f0f",
-                body(signed));
-        assertEquals(signed, codec.decode(signed.type(), codec.ids(signed.type())[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(body(signed)))));
-        assertThrows(IllegalArgumentException.class, () -> body(signed.with("last_seen_messages", s("offset", 0, "acknowledged", 1 << 20))), "20비트까지");
+        // 1.20.1 의 명령 패킷은 하나다: 명령, 시각, 소금, 인자 서명들, 확인한 메시지
+        var signed = new org.domi.furnace.api.packet.serverbound.ServerboundChatCommandPacket("msg Steve hi", java.time.Instant.ofEpochMilli(1700000000123L), -5L,
+                List.of(new org.domi.furnace.api.packet.serverbound.ServerboundChatCommandPacket.ArgumentSignature("message", sig)), 3, 0xF0F01);
+        vanilla("0c6d73672053746576652068690000018bcfe5687bfffffffffffffffb01076d657373616765" + ByteBufUtil.hexDump(sig) + "03010f0f", signed);
+        assertThrows(RuntimeException.class, () -> codec.decode(signed.type(), codec.ids(signed.type())[0],
+                Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump("0161" + "00".repeat(16) + "09"))), "인자 서명은 8개까지");
 
         var kpg = java.security.KeyPairGenerator.getInstance("RSA");
         kpg.initialize(1024);
@@ -377,21 +355,12 @@ class GenericHandPacketTest {
     @Test
     void fieldLengthLimitsMatchVanillaReads() {
         // 바닐라 바이트코드의 readUtf(n)·stringUtf8(n)·byteArray(n) 상수(검토 PR #259 R2)
-        java.util.function.Function<Integer, Raw> push = n -> raw(Clientbound.RESOURCE_PACK_PUSH, "id", BOSS, "url", "https://x", "hash", "a".repeat(n), "required", true, "prompt", Optional.empty());
+        java.util.function.Function<Integer, Raw> push = n -> raw(Clientbound.RESOURCE_PACK, "url", "https://x", "hash", "a".repeat(n), "required", true, "prompt", Optional.empty());
         body(push.apply(40));
         var e = assertThrows(IllegalArgumentException.class, () -> body(push.apply(41)));
         assertTrue(e.getMessage().contains("40"), e.getMessage());
-        java.util.function.Function<Integer, Raw> cookie = n -> raw(Clientbound.STORE_COOKIE, "key", "plug:c", "payload", new byte[n]);
-        body(cookie.apply(5120));
-        assertThrows(IllegalArgumentException.class, () -> body(cookie.apply(5121)));
-        var answer = g(Serverbound.COOKIE_RESPONSE, "key", "plug:c", "payload", Optional.of(new byte[5121]));
-        assertThrows(IllegalArgumentException.class, () -> body(answer));
-        body(answer.with("payload", Optional.empty()));
         assertThrows(IllegalArgumentException.class, () -> body(g(Serverbound.COMMAND_SUGGESTION, "id", 1, "command", "x".repeat(32501))));
         body(g(Serverbound.COMMAND_SUGGESTION, "id", 1, "command", "x".repeat(32500)));
-        // 읽기도 바닐라처럼 상한을 넘으면 실패(키 "plug:c" + 길이 5121)
-        byte[] wire = ByteBufUtil.decodeHexDump("06706c75673a63" + "8128" + "00".repeat(5121));
-        assertThrows(IllegalArgumentException.class, () -> codec.decode(Clientbound.STORE_COOKIE, codec.ids(Clientbound.STORE_COOKIE)[0], Unpooled.wrappedBuffer(wire)));
         // edit_book(검토 PR #263 R2): 쪽 list(200)·쪽 stringUtf8(8192)·제목 optional(stringUtf8(128))
         var book = g(Serverbound.EDIT_BOOK, "slot", 0, "pages", java.util.Collections.nCopies(200, "p".repeat(8192)), "title", Optional.of("t".repeat(128)));
         assertEquals(book, codec.decode(Serverbound.EDIT_BOOK, codec.ids(Serverbound.EDIT_BOOK)[0], Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(body(book)))));

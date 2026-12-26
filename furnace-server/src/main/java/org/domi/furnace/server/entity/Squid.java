@@ -18,7 +18,7 @@ import org.domi.furnace.server.entity.ai.control.Mth;
 public class Squid extends WaterAnimal {
     /** canBeLeashed(디컴파일 y): 오징어(cgd)는 맬 수 있다. */
     @Override
-    public boolean canBeLeashed() { return true; }
+    public boolean canBeLeashed() { return !isLeashed(); }
 
 
     private float tentacleMovement;
@@ -209,4 +209,8 @@ public class Squid extends WaterAnimal {
     /** getMovementEmission = EVENTS: 게임 이벤트만 내고 걸음·헤엄 소리는 이동으로 내지 않는다. */
     @Override
     protected MovementEmission getMovementEmission() { return MovementEmission.EVENTS; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.5F; }
 }

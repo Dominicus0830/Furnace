@@ -69,12 +69,11 @@ class RaidParityTest {
     void leaderBannerHasOnlyPatternsTooltipFlagAndGoldName() {
         var banner = Raider.leaderBanner();
         assertEquals("minecraft:white_banner", ItemTools.itemName(banner));
-        assertEquals("common", ItemTools.component(banner, "minecraft:rarity"), "바닐라 깃발에는 희귀도 구성 요소가 없다(기본 common)");
-        String name = String.valueOf(ItemTools.component(banner, "minecraft:item_name"));
+        String name = ItemTools.customName(banner);
         assertTrue(name.contains("block.minecraft.ominous_banner"), name);
         assertTrue(name.contains("gold"), "이름은 금색 스타일(바닐라 withStyle(GOLD)): " + name);
-        assertNotNull(ItemTools.component(banner, "minecraft:banner_patterns"));
-        assertNotNull(ItemTools.component(banner, "minecraft:hide_additional_tooltip"));
+        assertEquals(8, org.domi.furnace.server.item.BannerPatterns.count(banner));
+        assertEquals("32", org.domi.furnace.server.item.TagItems.at(banner, "HideFlags"));
     }
 
     @Test
@@ -110,7 +109,7 @@ class RaidParityTest {
     void pillagerRaidCrossbowEnchantByWaveAndOdds() throws Exception {
         LootData data = VanillaChestLootTest.vanillaLoot();
         var level = new DataRaidLevel(data);
-        // 징조 5 단계(확률 0.75): 파도 6 은 post_wave_5(속사 2), 파도 4 는 post_wave_3, 파도 3 은 바뀌지 않는다
+        // 징조 5 단계(확률 0.75): 파도 6 은 속사 2, 파도 4 는 속사 1, 파도 3 은 속사 없이 모두 다발 사격 석궁으로 바꾼다
         Raid raid = raid(level, 5);
         int wave6 = 0, wave4 = 0, wave3 = 0, n = 400;
         for (int i = 0; i < n; i++) {
@@ -118,6 +117,7 @@ class RaidParityTest {
             p.applyRaidBuffs(6, false);
             if (!EnchantTools.levels(p.getItemBySlot(EquipmentSlot.MAINHAND), EnchantTools.ENCHANTMENTS).isEmpty()) {
                 assertEquals(2, EnchantTools.levels(p.getItemBySlot(EquipmentSlot.MAINHAND), EnchantTools.ENCHANTMENTS).get("minecraft:quick_charge"));
+                assertEquals(1, EnchantTools.levels(p.getItemBySlot(EquipmentSlot.MAINHAND), EnchantTools.ENCHANTMENTS).get("minecraft:multishot"));
                 wave6++;
             }
             var q = pillager(level, raid);
@@ -125,9 +125,12 @@ class RaidParityTest {
             if (!EnchantTools.levels(q.getItemBySlot(EquipmentSlot.MAINHAND), EnchantTools.ENCHANTMENTS).isEmpty()) wave4++;
             var r = pillager(level, raid);
             r.applyRaidBuffs(3, false);
-            if (!r.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) wave3++;
+            if (!r.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) {
+                assertEquals(java.util.Map.of("minecraft:multishot", 1), EnchantTools.levels(r.getItemBySlot(EquipmentSlot.MAINHAND), EnchantTools.ENCHANTMENTS));
+                wave3++;
+            }
         }
-        assertEquals(0, wave3, "파도 3 이하는 석궁을 바꾸지 않는다");
+        assertTrue(wave3 > n * 0.65 && wave3 < n * 0.85, "확률 0.75: " + wave3);
         assertTrue(wave6 > n * 0.65 && wave6 < n * 0.85, "확률 0.75: " + wave6);
         assertTrue(wave4 > n * 0.65 && wave4 < n * 0.85, "확률 0.75: " + wave4);
         // 징조 0~1 단계(확률 0): 마법 없음

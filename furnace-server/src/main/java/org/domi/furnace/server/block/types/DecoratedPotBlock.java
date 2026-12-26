@@ -42,8 +42,8 @@ public class DecoratedPotBlock extends BaseEntityBlock {
     public int playerWillDestroy(BlockLevel level, Pos pos, int state, BlockActor player) {
         ItemStack tool = player.itemInHand(BlockActor.MAIN_HAND);
         int s = state;
-        // 섬세한 손길이면 금 가지 않고 통째로 나온다
-        if (B.holdsTag(tool, "minecraft:breaks_decorated_pots") && ItemTools.enchantmentLevel(tool, "minecraft:silk_touch") == 0) {
+        // 섬세한 손길 등 #prevents_decorated_pot_shattering 인챈트가 있으면 금 가지 않고 통째로 나온다
+        if (B.holdsTag(tool, "minecraft:breaks_decorated_pots") && !ItemTools.hasEnchantment(tool, "minecraft:silk_touch")) {
             s = CRACKED.with(state, true);
             level.setBlock(pos, s, 4);
         }

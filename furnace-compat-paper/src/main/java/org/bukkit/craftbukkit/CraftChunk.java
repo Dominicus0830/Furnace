@@ -61,14 +61,6 @@ public final class CraftChunk implements Chunk {
     public int getZ() { return z; }
 
     @Override
-    public java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures() { return getWorld().getStructures(x, z); }
-
-    @Override
-    public java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(org.bukkit.generator.structure.Structure structure) {
-        return getWorld().getStructures(x, z, structure);
-    }
-
-    @Override
     public boolean addPluginChunkTicket(org.bukkit.plugin.Plugin plugin) { return getWorld().addPluginChunkTicket(getX(), getZ(), plugin); }
 
     @Override
@@ -102,7 +94,7 @@ public final class CraftChunk implements Chunk {
     @Override
     public long getInhabitedTime() {
         if (!load(true)) return 0L;
-        return getHandle(net.minecraft.world.level.chunk.status.ChunkStatus.FULL).getInhabitedTime();
+        return getHandle(net.minecraft.world.level.chunk.ChunkStatus.FULL).getInhabitedTime();
     }
 
     @Override
@@ -168,7 +160,7 @@ public final class CraftChunk implements Chunk {
      * 틱이 끝나기를 기다려 빌리고, 안 올라온 청크는 Paper 처럼 그 자리에서 올린다. 다른 region 스레드·구간 밖 전역 스레드는 기다리지 않는다.
      * 그 밖의 스레드에서 로드돼 있지 않으면 IllegalStateException.
      */
-    public net.minecraft.world.level.chunk.ChunkAccess getHandle(net.minecraft.world.level.chunk.status.ChunkStatus status) {
+    public net.minecraft.world.level.chunk.ChunkAccess getHandle(net.minecraft.world.level.chunk.ChunkStatus status) {
         return getCraftWorld().getHandle().getChunk(x, z, status, true);
     }
 

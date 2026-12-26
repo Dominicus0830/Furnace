@@ -19,11 +19,11 @@ class ServerLevel {
     private final ServerChunkCache chunkSource;
 
     /** Paper(Moonrise): 이 레벨의 청크 스케줄러 — 자리·티켓을 서버 청크로 옮기는 보기 하나(2026-12-22). */
-    private final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler =
-            ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler.furnaceFor(this);
+    private final io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler chunkTaskScheduler =
+            io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler.furnaceFor(this);
 
     /** 호환 모듈 전용({@code moonrise$getChunkTaskScheduler} 는 전체 껍데기에만 있다). */
-    public ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
+    public io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
 
     /**
      * Paper 의 BlockPhysicsEvent 구독자 표지. Paper 는 틱마다 구독자가 있는지로 정하지만(없으면 이벤트를 만들지 않는 최적화)
@@ -462,31 +462,21 @@ class ServerLevel {
      * Moonrise: 로드된 청크, 그중 블록 틱·엔티티 틱 단계까지 오른 것. Paper 는 살아 있는 목록을 주지만 여기서는 부를 때마다 새 목록이다(넣고 빼도 서버는 안 바뀐다).
      * 단계는 region 마다 그 region 에서 읽는다.
      */
-    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getLoadedChunks() {
+    public final com.destroystokyo.paper.util.maplist.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getLoadedChunks() {
         return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.INACCESSIBLE);
     }
 
-    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getTickingChunks() {
+    public final com.destroystokyo.paper.util.maplist.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getTickingChunks() {
         return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.BLOCK_TICKING);
     }
 
-    public final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getEntityTickingChunks() {
+    public final com.destroystokyo.paper.util.maplist.ReferenceList<ServerChunkCache.ChunkAndHolder> moonrise$getEntityTickingChunks() {
         return org.domi.furnace.compat.nms.NmsSpawning.chunksFrom(this, FullChunkStatus.ENTITY_TICKING);
     }
 
-    private volatile org.domi.furnace.compat.nms.NmsSpawning.Near furnaceNear;
-
-    /** Moonrise: 청크마다 둘레의 플레이어를 적은 표. 틱마다 처음 물을 때 지금 자리로 새로 만든다. */
-    public final ca.spottedleaf.moonrise.common.misc.NearbyPlayers moonrise$getNearbyPlayers() {
-        int tick = MinecraftServer.currentTick;
-        var near = furnaceNear;
-        if (near == null || near.tick() != tick) furnaceNear = near = org.domi.furnace.compat.nms.NmsSpawning.near(this, tick);
-        return near.players();
-    }
-
-    /** Moonrise: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.status.ChunkStatus, boolean)} 와 같은 규칙. */
-    public final net.minecraft.world.level.chunk.ChunkAccess moonrise$syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.status.ChunkStatus status) {
-        if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);
+    /** Moonrise: 그 단계의 청크를 기다려 얻는다 — {@link #getChunk(int, int, net.minecraft.world.level.chunk.ChunkStatus, boolean)} 와 같은 규칙. */
+    public final net.minecraft.world.level.chunk.ChunkAccess moonrise$syncLoadNonFull(int chunkX, int chunkZ, net.minecraft.world.level.chunk.ChunkStatus status) {
+        if (status == null || status.isOrAfter(net.minecraft.world.level.chunk.ChunkStatus.FULL)) throw new IllegalArgumentException("Status: " + status);
         return getChunk(chunkX, chunkZ, status, true);
     }
 

@@ -25,10 +25,10 @@ public class Ghast extends FlyingMob implements Enemy {
     /** cjx.g: 직접 원인이 큰 불덩이이고 때린 쪽이 플레이어다(되친 불덩이). */
     private boolean isFireballFromPlayer(Targetable attacker) { return directCause() instanceof LargeFireball && attacker instanceof Player; }
 
-    /** cjx.isInvulnerableTo: 되친 불덩이는 일반 면역을 건너뛴다(무적 플래그만 본다). */
+    /** cjx.isInvulnerableTo: 되친 불덩이는 면역(무적 플래그까지)을 건너뛴다. */
     @Override
     public boolean isInvulnerableTo(Damage source) {
-        if (takingPlayerFireball) return isRemoved() || isInvulnerable() && !source.bypassesInvulnerability();
+        if (takingPlayerFireball) return false;
         return super.isInvulnerableTo(source);
     }
 
@@ -44,7 +44,7 @@ public class Ghast extends FlyingMob implements Enemy {
             }
             return true;
         }
-        return isInvulnerableTo(source) ? false : super.hurtByBody(source, amount, attacker);
+        return isInvulnerableTo(source, attacker) ? false : super.hurtByBody(source, amount, attacker);
     }
 
     private int explosionPower = 1;
@@ -244,4 +244,8 @@ public class Ghast extends FlyingMob implements Enemy {
         }
     }
     @Override public int getMaxSpawnClusterSize() { return 1; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 2.6F; }
 }

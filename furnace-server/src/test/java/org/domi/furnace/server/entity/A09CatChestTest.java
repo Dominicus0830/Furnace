@@ -22,7 +22,7 @@ class A09CatChestTest {
         var c = new Cat(level, level.nextEntityId());
         c.moveTo(x, y, z, 0, 0);
         level.addFreshEntity(c);
-        c.setTame(true, false);
+        c.setTame(true);
         c.setInSittingPose(sit);
         return c;
     }

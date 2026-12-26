@@ -21,8 +21,8 @@ final class GameRegistriesImpl implements GameRegistries {
         if (id == null || id <= 0) return List.of();
         var out = new java.util.ArrayList<org.domi.furnace.api.item.AttributeModifiers.Entry>();
         for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(new org.domi.furnace.server.entity.ItemStack(id, 1))) {
-            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id(), e.amount(),
-                    org.domi.furnace.api.item.AttributeModifiers.Operation.byId(e.operation()), e.slot()));
+            out.add(new org.domi.furnace.api.item.AttributeModifiers.Entry(e.type(), e.id().toString(), e.amount(),
+                    org.domi.furnace.api.item.AttributeModifiers.Operation.values()[e.operation()], e.slot() == null ? "any" : e.slot()));
         }
         return out;
     }
@@ -31,7 +31,7 @@ final class GameRegistriesImpl implements GameRegistries {
     public String defaultItemRarity(String item) {
         Integer id = item == null ? null : org.domi.furnace.server.item.ItemContext.id("minecraft:item", normalize(item));
         if (id == null || id <= 0) return null;
-        return org.domi.furnace.server.item.ItemTools.component(new org.domi.furnace.server.entity.ItemStack(id, 1), "minecraft:rarity") instanceof String r ? r : null;
+        return org.domi.furnace.server.item.ItemProps.of(id).rarity();
     }
 
     @Override
@@ -39,8 +39,8 @@ final class GameRegistriesImpl implements GameRegistries {
         var e = effect == null ? null : org.domi.furnace.server.effect.MobEffect.byName(normalize(effect));
         if (e == null) return List.of();
         var out = new java.util.ArrayList<org.domi.furnace.api.registry.EffectAttributeModifier>();
-        for (Object[] m : e.attributeModifiers()) {
-            out.add(new org.domi.furnace.api.registry.EffectAttributeModifier((String) m[0], (String) m[1], ((Number) m[2]).doubleValue(), (Integer) m[3]));
+        for (var m : e.attributeModifiers()) {
+            out.add(new org.domi.furnace.api.registry.EffectAttributeModifier(m.attribute().name().substring("minecraft:".length()), m.id(), m.amount(), m.operation()));
         }
         return List.copyOf(out);
     }

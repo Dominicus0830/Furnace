@@ -97,9 +97,9 @@ class NmsVoxyServerBitsTest {
     @Test
     void entityTypeRegistryIsDefaultedToPig() {
         var reg = BuiltInRegistries.ENTITY_TYPE;
-        assertEquals(ResourceLocation.withDefaultNamespace("pig"), reg.getDefaultKey());
-        assertSame(reg.get(ResourceLocation.withDefaultNamespace("pig")), reg.get(ResourceLocation.withDefaultNamespace("nope")), "없는 이름은 기본값(돼지)");
-        assertEquals(ResourceLocation.withDefaultNamespace("player"), reg.getKey(EntityType.PLAYER));
+        assertEquals(new ResourceLocation("pig"), reg.getDefaultKey());
+        assertSame(reg.get(new ResourceLocation("pig")), reg.get(new ResourceLocation("nope")), "없는 이름은 기본값(돼지)");
+        assertEquals(new ResourceLocation("player"), reg.getKey(EntityType.PLAYER));
         assertSame(EntityType.PLAYER, reg.byId(reg.getId(EntityType.PLAYER)));
         assertSame(reg, RegistryAccess.SERVER.registryOrThrow(Registries.ENTITY_TYPE));
     }

@@ -35,7 +35,7 @@ class CraftCurrentRecipeTest {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("oak_planks.json"),
                 "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"building\",\"group\":\"planks\","
-                + "\"ingredients\":[{\"item\":\"minecraft:oak_log\"}],\"result\":{\"count\":4,\"id\":\"minecraft:oak_planks\"}}");
+                + "\"ingredients\":[{\"item\":\"minecraft:oak_log\"}],\"result\":{\"count\":4,\"item\":\"minecraft:oak_planks\"}}");
         PackRepository repo = new PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));
@@ -47,7 +47,6 @@ class CraftCurrentRecipeTest {
             return RecipeManager.load(rm, new RecipeContext() {
                 public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
                 public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
-                public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
             });
         }
     }

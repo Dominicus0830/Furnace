@@ -153,7 +153,7 @@ public final class BukkitChunkGenerators {
 
     public static Biome biomeOf(String key) {
         NamespacedKey k = key == null ? null : NamespacedKey.fromString(key);
-        Biome b = k == null ? null : Biome.byKey(k);
+        Biome b = k == null ? null : org.bukkit.Registry.BIOME.get(k);
         return b != null ? b : Biome.CUSTOM;   // CraftBiome: 레지스트리에 없는 바이옴은 CUSTOM
     }
 

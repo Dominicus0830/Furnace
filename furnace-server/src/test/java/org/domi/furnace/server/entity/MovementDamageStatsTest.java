@@ -250,9 +250,9 @@ class MovementDamageStatsTest {
     void scoreboardCriteriaFollowsStats() {
         var sb = new org.domi.furnace.server.scores.ServerScoreboard(java.util.List::of, null);
         var walk = sb.addObjective("walk", org.domi.furnace.server.scores.ObjectiveCriteria.byName("minecraft.custom:minecraft.walk_one_cm").orElseThrow(),
-                org.domi.furnace.api.text.Text.text("walk"), org.domi.furnace.server.scores.ObjectiveCriteria.RenderType.INTEGER, false, null);
+                org.domi.furnace.api.text.Text.text("walk"), org.domi.furnace.server.scores.ObjectiveCriteria.RenderType.INTEGER);
         var jump = sb.addObjective("jump", org.domi.furnace.server.scores.ObjectiveCriteria.byName("minecraft.custom:minecraft.jump").orElseThrow(),
-                org.domi.furnace.api.text.Text.text("jump"), org.domi.furnace.server.scores.ObjectiveCriteria.RenderType.INTEGER, false, null);
+                org.domi.furnace.api.text.Text.text("jump"), org.domi.furnace.server.scores.ObjectiveCriteria.RenderType.INTEGER);
         player.scoreboard(sb);
         move(0.5, 0, 0, true, false, false, false, false, null);
         player.vitals().onMove(0, 0.42, 0, true, false, false, false, false, false, null, "minecraft:air", false);

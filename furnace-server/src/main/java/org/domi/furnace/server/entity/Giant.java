@@ -21,4 +21,8 @@ public class Giant extends Monster {
     public float getWalkTargetValue(Pos pos, ChunkLevel level) {
         return level.getPathfindingCostFromLightLevels(pos);
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 10.440001F; }
 }

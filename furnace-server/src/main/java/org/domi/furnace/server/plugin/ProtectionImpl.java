@@ -78,7 +78,7 @@ final class ProtectionImpl implements Protection {
         Pos at = new Pos(pos.x(), pos.y(), pos.z());
         int state = level.getBlockState(at);
         if (p.gameMode() == GameMode.SPECTATOR) return deny(Rule.GAME_MODE);
-        if (!p.vitals().mayBuild() && !BlockPlacement.adventureAllows(held(p), "minecraft:can_break", level, at)) return deny(Rule.GAME_MODE);
+        if (!p.vitals().mayBuild() && !org.domi.furnace.server.block.AdventurePredicate.test(held(p), org.domi.furnace.server.block.AdventurePredicate.CAN_DESTROY, level, at)) return deny(Rule.GAME_MODE);
         if (BlockBreaking.isGameMasterBlock(state) && !gameMaster(p)) return deny(Rule.GAME_MODE);
         String type = ApiConvert.block(state, host.core().world().blockRegistry()).type();
         return ask(new BlockBreakEvent(world, pos, type, player));
@@ -92,7 +92,7 @@ final class ProtectionImpl implements Protection {
         if (area != null) return area;
         if (p.gameMode() == GameMode.SPECTATOR) return deny(Rule.GAME_MODE);
         var stack = held(p);
-        if (!p.vitals().mayBuild() && !BlockPlacement.adventureAllows(stack, "minecraft:can_place_on", level, new Pos(against.x(), against.y(), against.z()))) {
+        if (!p.vitals().mayBuild() && !org.domi.furnace.server.block.AdventurePredicate.test(stack, org.domi.furnace.server.block.AdventurePredicate.CAN_PLACE_ON, level, new Pos(against.x(), against.y(), against.z()))) {
             return deny(Rule.GAME_MODE);
         }
         BlockData replaced = ApiConvert.block(level.getBlockState(new Pos(pos.x(), pos.y(), pos.z())), host.core().world().blockRegistry());

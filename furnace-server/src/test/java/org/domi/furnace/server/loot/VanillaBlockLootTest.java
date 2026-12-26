@@ -1,6 +1,6 @@
-// 바닐라 1.21.1 서버(월드 시드 1)에서 /loot ... mine 으로 뽑은 블록 드롭 정답지(61 블록 상태 × 도구 6 × 3회)와
-// Furnace 결과가 같은지. 블록 드롭은 표의 random_sequence(월드 시드·표 id 로 정한 영속 Xoroshiro)를 쓰므로
-// 같은 블록·도구를 이어서 3번 캐면 시퀀스가 이어지는 것까지 확인된다.
+// 바닐라 1.20.1 서버(월드 시드 1)에서 /loot ... mine 으로 뽑은 블록 드롭 정답지(61 블록 상태 × 도구 6 × 3회)와
+// Furnace 결과가 같은지. 블록 드롭은 표의 random_sequence(월드 시드·표 id 로 정한 영속 Xoroshiro)를 쓰고, 1.20.1 에는
+// /random 이 없어 시퀀스가 파일 순서대로 이어진다.
 package org.domi.furnace.server.loot;
 
 import org.domi.furnace.api.GameVersion;
@@ -69,20 +69,24 @@ class VanillaBlockLootTest {
             while ((line = r.readLine()) != null) {
                 if (line.startsWith("#") || line.isBlank()) continue;
                 String[] p = line.split(" ", 4);
-                if (p[2].equals("0")) seqs.clear();   // 각 (블록, 도구) 묶음 앞에서 random reset *
                 LootBlockState st = state(p[0]);
                 List<String> expected = new ArrayList<>();
-                for (Object o : (List<?>) Snbt.parse(p[3])) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> it = (Map<String, Object>) o;
-                    expected.add(describe((String) it.get("id"), ((Number) it.get("count")).intValue(), it.get("components")));
-                }
+                for (LootAnswers.Item it : LootAnswers.parse(p[3])) expected.add(it.text());
                 LootParams params = new LootParams().with(LootParams.ORIGIN, new double[]{2.5, 100.5, 0.5})
                         .with(LootParams.BLOCK_STATE, st).with(LootParams.TOOL, tool(p[1]));
+                // 놓인 단지·벌집은 블록 엔티티를 갖는다(기본 저장 꼴)
+                var at = new org.domi.furnace.server.block.Pos(2, 100, 0);
+                if (st.block().equals("minecraft:decorated_pot")) {
+                    var tag = new org.domi.furnace.server.block.entity.DecoratedPotBlockEntity(at, -1).saveWithFullMetadata();
+                    params.with(LootParams.BLOCK_ENTITY, tag).sherds(tag);
+                }
+                if (st.block().equals("minecraft:bee_nest")) {
+                    params.with(LootParams.BLOCK_ENTITY, new org.domi.furnace.server.block.entity.BeehiveBlockEntity(at, -1).saveWithFullMetadata());
+                }
                 LootTable table = data.table(st.block().replace("minecraft:", "minecraft:blocks/"));
                 List<String> actual = new ArrayList<>();
                 for (LootStack s : table.getRandomItems(table.context(data, world, params, 0L))) {
-                    if (!s.isEmpty()) actual.add(describe(s.item(), s.count(), s.encodedPatch()));
+                    if (!s.isEmpty()) actual.add(LootAnswers.describe(s));
                 }
                 cases++;
                 if (!expected.equals(actual)) failures.add(p[0] + " " + p[1] + " #" + p[2] + "\n  바닐라 " + expected + "\n  Furnace " + actual);
@@ -90,9 +94,5 @@ class VanillaBlockLootTest {
         }
         assertEquals(1098, cases);
         assertTrue(failures.isEmpty(), failures.size() + "건 불일치:\n" + String.join("\n", failures.subList(0, Math.min(8, failures.size()))));
-    }
-
-    private static String describe(String item, int count, Object components) {
-        return item + " x" + count + (components == null || ((Map<?, ?>) components).isEmpty() ? "" : " " + Components.canon(components));
     }
 }

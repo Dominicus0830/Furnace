@@ -32,8 +32,6 @@ public interface BlockActor {
 
     boolean isCreative();
 
-    /** Player.blockInteractionRange(속성 값). 가짜 행위자는 바닐라 기본값(4.5, 크리에이티브 +0.5). */
-    default double blockInteractionRange() { return isCreative() ? 5.0 : 4.5; }
 
     int permissionLevel();
 
@@ -154,8 +152,6 @@ public interface BlockActor {
     /** 눈이 물에 잠겼는가(Entity.isEyeInFluid(#water) — 지난 틱 값). */
     default boolean eyeInWater() { return false; }
 
-    /** 바닐라 getDestroySpeed 는 물속에서 getAttribute(SUBMERGED_MINING_SPEED) 를 거친다(그 속성이 저장·전송 대상이 된다). */
-    default void touchSubmergedMiningSpeed() {}
 
     /** 머리 칸 장비(물속 채굴 속도 — 친수성). */
     default ItemStack headItem() { return ItemStack.EMPTY; }
@@ -170,18 +166,21 @@ public interface BlockActor {
     default java.util.List<org.domi.furnace.server.effect.MobEffectInstance> activeEffects() { return java.util.List.of(); }
 
     /**
-     * Player.getDestroySpeed(state): 손 도구 속도 → (1 넘으면) + 채굴 효율 속성(효율 인챈트 = 레벨²+1) → 성급함·전달체 힘 × (1 + (증폭+1)×0.2)
-     * → 채굴 피로 × (0.3, 0.09, 0.0027, 8.1E-4) → × 블록 파괴 속도 속성 → 눈이 물에 잠기면 × 물속 채굴 속도(0.2, 친수성이면 ×(1+4·레벨))
+     * Player.getDestroySpeed(state): 손 도구 속도 → (1 넘으면) + 효율 인챈트(레벨²+1) → 성급함·전달체 힘 × (1 + (증폭+1)×0.2)
+     * → 채굴 피로 × (0.3, 0.09, 0.0027, 8.1E-4) → 눈이 물에 잠기고 친수성이 없으면 ÷ 5
      * → 공중이면 ÷ 5. float 연산 순서까지 바닐라 그대로.
      */
     default float destroySpeed(int state) {
         ItemStack hand = itemInHand(MAIN_HAND);
         var fx = activeEffects();
-        ItemStack[] armor = {headItem(), equipment(6), equipment(7), equipment(8)};
+        boolean aquaAffinity = false;
+        for (ItemStack worn : new ItemStack[] {headItem(), equipment(6), equipment(7), equipment(8)}) {
+            aquaAffinity |= org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:aqua_affinity") > 0;
+        }
         float f = org.domi.furnace.server.item.ItemTools.destroySpeed(hand, state);
         if (f > 1.0F) {
-            f += (float) org.domi.furnace.server.entity.PlayerAttributes.value(
-                    org.domi.furnace.server.attribute.Attribute.MINING_EFFICIENCY, hand, armor, fx);
+            int l = org.domi.furnace.server.item.ItemTools.enchantmentLevel(hand, "minecraft:efficiency");
+            if (l > 0) f += (float) (l * l + 1);
         }
         int dig = -1, fatigue = -1;   // MobEffectUtil.hasDigSpeed/getDigSpeedAmplification: 성급함과 전달체 힘 중 큰 증폭
         for (var e : fx) {
@@ -200,13 +199,7 @@ public interface BlockActor {
                 default -> 8.1E-4F;
             };
         }
-        f *= (float) org.domi.furnace.server.entity.PlayerAttributes.value(
-                org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED, hand, armor, fx);
-        if (eyeInWater()) {
-            touchSubmergedMiningSpeed();
-            f *= (float) org.domi.furnace.server.entity.PlayerAttributes.value(
-                    org.domi.furnace.server.attribute.Attribute.SUBMERGED_MINING_SPEED, hand, armor, fx);
-        }
+        if (eyeInWater() && !aquaAffinity) f /= 5.0F;
         if (!onGround()) f /= 5.0F;
         return f;
     }

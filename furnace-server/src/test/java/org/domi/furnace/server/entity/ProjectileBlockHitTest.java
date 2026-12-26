@@ -1,5 +1,5 @@
 // 투사체가 블록에 맞았을 때(Block.onProjectileHit): 양초·모닥불·TNT 점화, 자수정 소리, 종, 큰 흘림잎, 후렴화·장식 단지·뾰족한 점적석 파괴,
-// Projectile.mayInteract(쏜 쪽이 몹이면 mobGriefing)·mayBreak(impact_projectiles).
+// Projectile.mayInteract(쏜 쪽이 몹이면 mobGriefing)·mayBreak(impact_projectiles, 1.20.1 은 게임 규칙 없음).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
@@ -46,17 +46,17 @@ class ProjectileBlockHitTest {
             };
         }
 
-        /** 장식 단지 전리품: 바닐라 표를 block_entity 컴포넌트로 평가한다(ServerCore.blockDrops 와 같은 매개변수). */
+        /** 장식 단지 전리품: 바닐라 표를 block_entity 태그로 평가한다(ServerCore.blockDrops 와 같은 매개변수). */
         @Override
         public List<ItemStack> lootDrops(String lootTable, int state, org.domi.furnace.server.block.Pos pos, BlockActor entity, ItemStack tool,
-                                         Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                                         Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
             try {
                 var loot = org.domi.furnace.server.loot.VanillaChestLootTest.vanillaLoot();
                 var net = new org.domi.furnace.server.loot.NetworkComponents(new org.domi.furnace.server.data.TagRegistries(
                         org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
                 var bs = org.domi.furnace.server.ServerCore.lootBlockState(state);
                 return org.domi.furnace.server.loot.TestBlockLoot.drops(loot, net, lootTable, bs.block(), bs.properties(),
-                        blockEntity == null ? java.util.Map.of() : blockEntity, org.domi.furnace.server.loot.LootStack.empty());
+                        blockEntity == null ? new org.domi.furnace.server.net.io.nbt.NbtCompound() : blockEntity, org.domi.furnace.server.loot.LootStack.empty());
             } catch (Exception e) {
                 throw new AssertionError(e);
             }

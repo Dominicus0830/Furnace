@@ -47,4 +47,8 @@ public abstract class WaterAnimal extends PathfinderMob {
 
     @Override
     public boolean checkSpawnObstruction(ChunkLevel level) { return level.isUnobstructed(org.domi.furnace.server.entity.spawn.NaturalSpawner.shapeOf(boundingBox())); }
+
+    @Override public boolean canBreatheUnderwater() { return true; }
+
+    @Override public MobType getMobType() { return MobType.WATER; }
 }

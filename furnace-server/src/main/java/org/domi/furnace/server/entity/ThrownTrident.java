@@ -25,8 +25,7 @@ public class ThrownTrident extends AbstractArrow {
         setPos(owner.x(), owner.eyeY() - 0.1F, owner.z());
         setOwner(owner);
         entityData.set(DATA_LOYALTY, loyaltyOf(stack));
-        boolean enchanted = ItemTools.component(stack, ItemTools.ENCHANTMENTS) instanceof java.util.Map<?, ?> m && m.get("levels") instanceof java.util.Map<?, ?> lv && !lv.isEmpty();
-        entityData.set(DATA_FOIL, ItemTools.component(stack, "minecraft:enchantment_glint_override") instanceof Boolean b ? b : enchanted);
+        entityData.set(DATA_FOIL, ItemTools.isEnchanted(stack));   // ItemStack.hasFoil
     }
 
     public byte getLoyalty() { return (Byte) entityData.get(DATA_LOYALTY); }

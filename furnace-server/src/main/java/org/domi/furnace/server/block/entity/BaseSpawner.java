@@ -56,15 +56,15 @@ public abstract class BaseSpawner {
             NbtCompound raw = null;
             if (c.tags().get("custom_spawn_rules") instanceof NbtCompound r) {
                 int[] b = range(r.tags().get("block_light_limit")), s = range(r.tags().get("sky_light_limit"));
-                limits = new int[] {b[0], b[1], s[0], s[1]};
-                raw = r;
-            } else if (c.contains("custom_spawn_rules")) {
-                return null;
+                if (b != null && s != null) {   // 읽을 수 없는 조건은 없는 것으로 친다(1.20.1 의 optionalFieldOf)
+                    limits = new int[] {b[0], b[1], s[0], s[1]};
+                    raw = r;
+                }
             }
             return new SpawnData(e.copy(), limits, raw);
         }
 
-        /** InclusiveRange<Integer>(0..15 기본, lenientOptional — 틀리면 기본값). */
+        /** InclusiveRange<Integer>: 없거나 꼴이 틀리면 0..15, 0..15 를 벗어나면 null. */
         private static int[] range(Object o) {
             int[] r = null;
             if (o instanceof Number n) r = new int[] {n.intValue(), n.intValue()};
@@ -73,8 +73,8 @@ public abstract class BaseSpawner {
             else if (o instanceof NbtList l && l.size() == 2 && l.get(0) instanceof Number a && l.get(1) instanceof Number b)
                 r = new int[] {a.intValue(), b.intValue()};
             else if (o instanceof int[] a && a.length == 2) r = a.clone();
-            if (r == null || r[0] > r[1] || r[0] < 0 || r[1] > 15) return new int[] {0, 15};
-            return r;
+            if (r == null || r[0] > r[1]) return new int[] {0, 15};
+            return r[0] < 0 || r[1] > 15 ? null : r;
         }
     }
 
@@ -241,7 +241,7 @@ public abstract class BaseSpawner {
     /** Paper Spawner#resetTimer(PaperSharedSpawnerLogic): 바닐라 delay 그대로(레벨 난수·이벤트 1). */
     public void resetTimer(BlockLevel level, Pos pos) { delay(level, pos); }
 
-    /** Paper Spawner#setSpawnedItem: 다음 데이터를 그 엔티티 태그로(빛 조건 없음, 장비는 이전 것 유지). */
+    /** Paper Spawner#setSpawnedItem: 다음 데이터를 그 엔티티 태그로(빛 조건 없음). */
     public void setNextEntity(BlockLevel level, Pos pos, NbtCompound entity) {
         setNextSpawnData(level, pos, new SpawnData(entity, null, null));
     }

@@ -41,7 +41,7 @@ public class CraftMapRenderer extends MapRenderer {
             if (other != null && !player.canSee(other)) continue;
             var d = e.getValue();
             Component caption = d.caption() == null ? null : org.domi.furnace.compat.paper.AdventureBridge.component(d.caption());
-            cursors.addCursor(new MapCursor(d.x(), d.y(), (byte) (d.direction() & 15), CraftMapCursor.CraftType.fromName(d.type()), true, caption));
+            cursors.addCursor(new MapCursor(d.x(), d.y(), (byte) (d.direction() & 15), CraftMapCursor.fromName(d.type()), true, caption));
         }
     }
 }

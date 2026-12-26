@@ -404,7 +404,7 @@ class LagSceneBench {
                 return (lv, t) -> {
                     if (t != 100) return;
                     Player p = lv.getNearestPlayer(0, Y, 0, 64, false);
-                    p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.RAID_OMEN, 600, omen - 1));
+                    p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.BAD_OMEN, 600, omen - 1));
                     System.out.println("RAID " + lv.raids().createOrExtendRaid(p, new Pos(0, Y, 0)).center());
                 };
             }

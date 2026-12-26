@@ -165,15 +165,10 @@ public abstract class ChunkLevel implements BlockLevel {
     public org.domi.furnace.server.plugin.GameEvents gameEvents() { return services().gameEvents(); }
 
     /**
-     * LevelChunk.setBlockState 의 블록 엔티티 부분: 있던 것이 이 상태에 맞지 않으면 지우고, 없으면 블록이 새로 만들고(newBlockEntity),
-     * 있으면 상태만 바꾼다.
+     * LevelChunk.setBlockState 의 블록 엔티티 부분: 없으면 블록이 새로 만들고(newBlockEntity), 있으면 종류를 보지 않고 상태만 바꾼다.
      */
     protected void createBlockEntity(ChunkColumn col, Pos pos, int state) {
         BlockEntity be = col.blockEntityAt(pos.x(), pos.y(), pos.z());
-        if (be != null && !be.isValid(state)) {
-            removeBlockEntity(col, pos);
-            be = null;
-        }
         if (be == null) {
             be = BlockBehaviors.of(state).newBlockEntity(pos, state);
             if (be != null) addBlockEntity(col, be);
@@ -303,7 +298,7 @@ public abstract class ChunkLevel implements BlockLevel {
             // LevelChunk.isTicking 의 보더 판정(WorldBorder.isWithinBounds(BlockPos)). 보더는 틱 사이에만 움직이므로 이 호출 처음 값으로 본다
             // (보더 객체 잠금을 블록 엔티티마다 잡지 않게).
             if (border == null) border = borderBounds();
-            if (p.x() < border[0] || p.x() >= border[2] || p.z() < border[1] || p.z() >= border[3]) continue;
+            if (p.x() + 1 <= border[0] || p.x() >= border[2] || p.z() + 1 <= border[1] || p.z() >= border[3]) continue;
             int s = getBlockState(p);
             if (!be.isValid(s)) continue;
             try {
@@ -332,7 +327,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 }
                 Pos p = t.pos();
                 if (!ticking.test((long) (p.x() >> 4) << 32 | (p.z() >> 4) & 0xFFFFFFFFL)) continue;
-                if (p.x() < border[0] || p.x() >= border[2] || p.z() < border[1] || p.z() >= border[3]) continue;
+                if (p.x() + 1 <= border[0] || p.x() >= border[2] || p.z() + 1 <= border[1] || p.z() >= border[3]) continue;
                 t.tick();
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 gone.add(t);
@@ -429,7 +424,6 @@ public abstract class ChunkLevel implements BlockLevel {
         boolean load = stored != null && be instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity;
         if (load) {
             be.loadWithBukkitValues(stored);
-            be.loadComponents(stored);
         }
         entry.cell().attach(be, load);
         addBlockEntity(col, be);
@@ -806,7 +800,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public java.util.List<ItemStack> lootDrops(String lootTable, int state, Pos pos, BlockActor entity, ItemStack tool, Float explosionRadius,
-                                            java.util.Map<String, Object> blockEntity) {
+                                            org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
         return services().blockDrops(lootTable, state, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, tool,
                 entity == null ? null : entity.handle(), explosionRadius, blockEntity);
     }
@@ -1788,10 +1782,10 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 보더 {minX, minZ, maxX, maxZ}. */
     public double[] borderBounds() { return services().borderBounds(); }
 
-    /** WorldBorder.clampToBounds(x, y, z): BlockPos.containing(clamp(x, minX, maxX − 1), y, clamp(z, minZ, maxZ − 1)). */
+    /** WorldBorder.clampToBounds(x, y, z): BlockPos.containing(clamp(x, minX, maxX), y, clamp(z, minZ, maxZ)). */
     public Pos clampToBorder(double x, double y, double z) {
         double[] b = borderBounds();
-        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
+        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2])), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3])));
     }
 
     public Pos clampToBorder(Pos p) { return clampToBorder(p.x(), p.y(), p.z()); }
@@ -1799,7 +1793,7 @@ public abstract class ChunkLevel implements BlockLevel {
     /** 다른 차원 레벨 보더의 clampToBounds(지옥문: 목적 레벨 보더로 출구를 자른다). 그 차원이 이 레벨이면 clampToBorder 와 같다. */
     public Pos clampToBorderOf(String dimension, double x, double y, double z) {
         double[] b = dimension.equals(dimension()) ? borderBounds() : services().borderBoundsOf(dimension);
-        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2] - 1.0)), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3] - 1.0)));
+        return new Pos(Entity.floor(Math.clamp(x, b[0], b[2])), Entity.floor(y), Entity.floor(Math.clamp(z, b[1], b[3])));
     }
 
     /** 다른 차원 레벨의 차원 타입(지옥문의 좌표 비). 모르는 이름이면 null. */
@@ -2576,6 +2570,7 @@ public abstract class ChunkLevel implements BlockLevel {
         mob.moveTo(pos.x() + 0.5, pos.y() + d0, pos.z() + 0.5, org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(random.nextFloat() * 360.0F), 0.0F);
         mob.setYHeadRot(mob.yRot());
         mob.setYBodyRot(mob.yRot());
+        if (mob instanceof org.domi.furnace.server.entity.TropicalFish f) f.setBucketTag(org.domi.furnace.server.entity.Bucketable.bucketTag(bucket));
         mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null, org.domi.furnace.server.entity.spawn.SpawnReason.BUCKET);
         mob.makeSound(mob.ambientSoundForSpawn());
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, bucket, null, mob);
@@ -4542,7 +4537,7 @@ public abstract class ChunkLevel implements BlockLevel {
         double[] b = borderBounds();
         double d = Math.max(Math.max(Math.abs(box.getXsize()), Math.abs(box.getZsize())), 1.0);
         double dist = Math.min(Math.min(Math.min(sx - b[0], b[2] - sx), sz - b[1]), b[3] - sz);
-        if (!(dist < d * 2.0) || !(sx >= b[0] - d && sx < b[2] + d && sz >= b[1] - d && sz < b[3] + d)) return null;
+        if (!(dist < d * 2.0) || !(sx > b[0] - d && sx < b[2] + d && sz > b[1] - d && sz < b[3] + d)) return null;
         double x0 = Math.floor(b[0]), z0 = Math.floor(b[1]), x1 = Math.ceil(b[2]), z1 = Math.ceil(b[3]);
         BorderShapeMemo m = borderShapeMemo;
         // -0.0 과 0.0 을 가른다(Math.ceil(-0.3) = -0.0 이 모양 좌표에 그대로 남아 collide 결과의 부호가 된다).

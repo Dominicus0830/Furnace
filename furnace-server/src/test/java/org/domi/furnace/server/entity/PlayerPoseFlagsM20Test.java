@@ -1,6 +1,7 @@
 // M20: 탑승 중 비행 킥·낙하 피해·배 회전, 시선 보정(getVisibilityPercent), 플레이어 불(공유 플래그 0)·투명(5)·발광(6), 불 보호/태우는 시간.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -83,7 +84,6 @@ class PlayerPoseFlagsM20Test {
         q.tickRiding();
         assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(q, 4.5, -40, 4.5, 0, 0));
         assertFalse(q.clientVehicleIsFloating, "중력 없는 탈것은 떠 있어도 킥하지 않는다");
-        assertEquals(Integer.MAX_VALUE, PlayerMoveValidator.maximumFlyingTicks(VehicleMoves.gravityOf(air)));
     }
 
     @Test
@@ -304,12 +304,10 @@ class PlayerPoseFlagsM20Test {
     void fireProtectionShortensBurningTime() {
         Player p = player(944, GameMode.SURVIVAL);
         var boots = item("minecraft:iron_boots");
-        boots = org.domi.furnace.server.item.ItemTools.with(boots, "minecraft:enchantments", java.util.Map.of("levels", java.util.Map.of("minecraft:fire_protection", 4)));
+        boots = EnchantTools.enchant(boots, "minecraft:fire_protection", 4);
         p.inventory().set(8, boots);
-        // 불 보호 IV: add_multiplied_base −0.15 − 0.15 × 3 = −0.6 → 0.4 배
-        assertEquals(0.4, PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.BURNING_TIME), 1e-6);
         p.igniteForSeconds(10.0F);
-        assertEquals(80, p.remainingFireTicks(), "ceil(200 × 0.4)");
+        assertEquals(80, p.remainingFireTicks(), "getFireAfterDampener: 200 − floor(200 × 4 × 0.15F)");
     }
 
     @Test
@@ -325,18 +323,6 @@ class PlayerPoseFlagsM20Test {
         Player r = player(947, GameMode.SURVIVAL);
         r.loadFire(new org.domi.furnace.server.net.io.nbt.NbtCompound());
         assertEquals(-Player.FIRE_IMMUNE_TICKS, r.remainingFireTicks(), "필드가 없으면 면역 틱 그대로");
-    }
-
-    @Test
-    void mobIgniteUsesBurningTimeAttribute() {
-        var level = new BlockPlacementTest.TestLevel();
-        var z = new Zombie(level, level.nextEntityId());
-        z.igniteForSeconds(5.0F);
-        assertEquals(100, z.remainingFireTicks());
-        z.attributes().get(org.domi.furnace.server.attribute.Attribute.BURNING_TIME).setBaseValue(0.5);
-        z.clearFire();
-        z.igniteForSeconds(5.0F);
-        assertEquals(50, z.remainingFireTicks());
     }
 
     // ------------------------------------------------------------------ 몹 수영·휘두르기

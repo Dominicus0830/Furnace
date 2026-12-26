@@ -14,7 +14,7 @@ public class SmithingRecipe implements Recipe, Keyed {
     private final ItemStack result;
     private final RecipeChoice base;
     private final RecipeChoice addition;
-    private final boolean copyDataComponents; // Paper
+ // Paper
 
     /**
      * Create a smithing recipe to produce the specified result ItemStack.
@@ -40,18 +40,17 @@ public class SmithingRecipe implements Recipe, Keyed {
      * @param result The item you want the recipe to create.
      * @param base The base ingredient
      * @param addition The addition ingredient
-     * @param copyDataComponents whether to copy the data components from the input base item to the output
+     * @param copyNbt whether to copy the nbt from the input base item to the output
      * @deprecated use {@link SmithingTrimRecipe} or {@link SmithingTransformRecipe}
      */
     @Deprecated
-    public SmithingRecipe(@NotNull NamespacedKey key, @NotNull ItemStack result, @Nullable RecipeChoice base, @Nullable RecipeChoice addition, boolean copyDataComponents) {
-        com.google.common.base.Preconditions.checkArgument(!result.isEmpty() || this instanceof ComplexRecipe, "Recipe cannot have an empty result."); // Paper
-        this.copyDataComponents = copyDataComponents;
+    public SmithingRecipe(@NotNull NamespacedKey key, @NotNull ItemStack result, @NotNull RecipeChoice base, @NotNull RecipeChoice addition, boolean copyNbt) {
+        this.copyNbt = copyNbt;
         // Paper end
         this.key = key;
         this.result = result;
-        this.base = base == null ? RecipeChoice.empty() : base.validate(true).clone(); // Paper
-        this.addition = addition == null ? RecipeChoice.empty() : addition.validate(true).clone(); // Paper
+        this.base = base;
+        this.addition = addition;
     }
 
     /**
@@ -59,9 +58,9 @@ public class SmithingRecipe implements Recipe, Keyed {
      *
      * @return base choice
      */
-    @NotNull // Paper - fix issues with recipe api
+    @NotNull
     public RecipeChoice getBase() {
-        return (base != null) ? base.clone() : null;
+        return base.clone();
     }
 
     /**
@@ -69,9 +68,9 @@ public class SmithingRecipe implements Recipe, Keyed {
      *
      * @return addition choice
      */
-    @NotNull // Paper - fix issues with recipe api
+    @NotNull
     public RecipeChoice getAddition() {
-        return (addition != null) ? addition.clone() : null;
+        return addition.clone();
     }
 
     @NotNull
@@ -88,23 +87,16 @@ public class SmithingRecipe implements Recipe, Keyed {
 
     // Paper start
     /**
-     * Whether to copy the NBT of the input base item to the output.
+     * Whether or not to copy the NBT of the input base item to the output.
      *
      * @return true to copy the NBT (default for vanilla smithing recipes)
-     * @apiNote use {@link #willCopyDataComponents()}
      */
-    @org.jetbrains.annotations.ApiStatus.Obsolete(since = "1.20.5")
     public boolean willCopyNbt() {
-        return this.willCopyDataComponents();
+        return copyNbt;
     }
 
-    /**
-     * Whether to copy the data components of the input base item to the output.
-     *
-     * @return true to copy the data components (default for vanilla smithing recipes)
-     */
-    public boolean willCopyDataComponents() {
-        return this.copyDataComponents;
-    }
+
     // Paper end
+
+    private final boolean copyNbt;
 }

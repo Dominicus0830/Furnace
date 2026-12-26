@@ -1,5 +1,7 @@
 package com.destroystokyo.paper;
 
+import org.jetbrains.annotations.NotNull;
+
 import net.kyori.adventure.translation.Translatable;
 import net.kyori.adventure.util.Index;
 import org.bukkit.inventory.MainHand;
@@ -21,8 +23,9 @@ public final class ClientOption<T> {
         this.type = type;
     }
 
+    @NotNull
     public Class<T> getType() {
-        return this.type;
+        return type;
     }
 
     public enum ChatVisibility implements Translatable {

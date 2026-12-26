@@ -1,4 +1,4 @@
-// E4b 손 코덱: 스키마에서 custom(와이어가 필드 나열로 떨어지지 않는 것 — 비트 묶음·조건부·순서 다름)인 종류를 바닐라 1.21.1 와이어 그대로 읽고 쓴다.
+// E4b 손 코덱: 스키마에서 custom(와이어가 필드 나열로 떨어지지 않는 것 — 비트 묶음·조건부·순서 다름)인 종류를 바닐라 1.20.1 와이어 그대로 읽고 쓴다.
 // 필드 이름은 Mojang 필드 이름의 snake_case, 필드 순서는 와이어 순서다. 비트 묶음은 Boolean 필드 여럿, 조건부 묶음은 Optional<PacketStruct>.
 // 값 모양 표는 docs/api/packets.md "손 코덱 종류 (E4b)", 바닐라 근거는 docs/feature-parity/context-notes/2026-11-12-easy-nms-e4b.md.
 // 여기 없는 custom 종류는 아직 readable=false(GenericCodec 이 까닭을 남긴다).
@@ -30,6 +30,7 @@ import org.domi.furnace.api.packet.PacketStruct;
 import org.domi.furnace.api.packet.schema.PacketDef;
 import org.domi.furnace.api.world.BlockData;
 import org.domi.furnace.api.world.BlockPos;
+import org.domi.furnace.server.map.MapDecorationType;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.plugin.packet.GenericCodec.Compiled;
 import org.domi.furnace.server.plugin.packet.GenericCodec.Hand;
@@ -40,6 +41,7 @@ final class GenericHand {
     private GenericHand() {}
 
     private static final Node VARINT = GenericCodec.integer("varint", Integer.class);
+    private static final Node I32 = GenericCodec.integer("i32", Integer.class);
     private static final Node I8 = GenericCodec.integer("i8", Byte.class);
     private static final Node I16 = GenericCodec.integer("i16", Short.class);
     private static final Node I8_INT = GenericCodec.integer("i8", Integer.class);
@@ -72,14 +74,27 @@ final class GenericHand {
             case "c:move_entity_rot" -> new Seq()
                     .f("entity_id", VARINT).f("y_rot", I8).f("x_rot", I8).f("on_ground", BOOL).build();
             case "c:set_objective" -> setObjective(c, d);
+            case "c:login" -> new Seq()              // 레지스트리 묶음(NBT)이 차원 목록과 차원 종류 사이에 실린다
+                    .f("player_id", I32).f("hardcore", BOOL).f("game_type", c.fieldNode(d, "gameType")).f("previous_game_type", c.fieldNode(d, "previousGameType"))
+                    .f("levels", c.fieldNode(d, "levels")).f("registry_holder", GenericCodec.NBT)
+                    .f("dimension_type", IDENTIFIER).f("dimension", IDENTIFIER).f("seed", I64)
+                    .f("max_players", VARINT).f("chunk_radius", VARINT).f("simulation_distance", VARINT)
+                    .f("reduced_debug_info", BOOL).f("show_death_screen", BOOL).f("is_debug", BOOL).f("is_flat", BOOL)
+                    .f("last_death_location", GenericCodec.optional(GenericCodec.GLOBAL_POS, false)).f("portal_cooldown", VARINT).build();
+            case "c:set_score" -> setScore(c, d);
+            case "c:command_suggestions" -> new Seq()   // 바꿀 글자 범위와 후보(글자, 설명)
+                    .f("id", VARINT).f("start", VARINT).f("length", VARINT)
+                    .f("suggestions", GenericCodec.list(GenericCodec.structNode(GenericCodec.shape(
+                            List.of("text", "tooltip"), List.of(STRING, GenericCodec.optional(TEXT, false)), null)), false))
+                    .build();
             case "c:set_equipment" -> setEquipment(c, d);
             case "c:section_blocks_update" -> sectionBlocks(c);
             case "c:boss_event" -> bossEvent();
             case "c:set_player_team" -> setPlayerTeam();
-            case "c:update_attributes" -> new Seq()   // 와이어가 필드 나열 그대로다(custom 표시는 접근자 이름 때문)
+            case "c:update_attributes" -> new Seq()   // 속성은 번호가 아니라 이름으로 나간다
                     .f("entity_id", VARINT).f("attributes", GenericCodec.list(GenericCodec.structNode(GenericCodec.shape(
                             List.of("attribute", "base", "modifiers"),
-                            List.of(GenericCodec.registryId("minecraft:attribute"), F64, GenericCodec.list(ATTRIBUTE_MODIFIER, false)), null)), false))
+                            List.of(IDENTIFIER, F64, GenericCodec.list(ATTRIBUTE_MODIFIER, false)), null)), false))
                     .build();
             case "c:map_item_data" -> mapItemData();
             case "c:award_stats" -> new Seq().f("stats", STATS).build();
@@ -244,10 +259,10 @@ final class GenericHand {
         }));
     }
 
-    /** 이름, 방식(i8: 0 추가·1 제거·2 바꿈), 방식이 0·2 일 때만 parameters{display_name, render_type, number_format}. */
+    /** 이름, 방식(i8: 0 추가·1 제거·2 바꿈), 방식이 0·2 일 때만 parameters{display_name, render_type}. */
     private static Compiled setObjective(GenericCodec c, PacketDef d) {
-        Compiled params = GenericCodec.shape(List.of("display_name", "render_type", "number_format"),
-                List.of(TEXT, c.fieldNode(d, "renderType"), GenericCodec.optional(GenericCodec.NUMBER_FORMAT, false)), null);
+        Compiled params = GenericCodec.shape(List.of("display_name", "render_type"),
+                List.of(TEXT, c.fieldNode(d, "renderType")), null);
         Node paramsNode = GenericCodec.optional(GenericCodec.structNode(params), false);
         return GenericCodec.shape(List.of("objective_name", "method", "parameters"), List.of(STRING, I8_INT, paramsNode), hand((b, m) -> {
             m.put("objective_name", STRING.read(b));
@@ -264,6 +279,28 @@ final class GenericHand {
             STRING.write(o, m.get("objective_name"));
             I8_INT.write(o, method);
             if (p.isPresent()) GenericCodec.writeStruct(params, (PacketStruct) p.get(), o, "parameters");
+        }));
+    }
+
+    /** 주인, 방식, 목표 이름(없으면 빈 글), 그리고 지우기가 아닐 때만 점수. */
+    private static Compiled setScore(GenericCodec c, PacketDef d) {
+        Node method = c.fieldNode(d, "method");
+        return GenericCodec.shape(List.of("owner", "method", "objective_name", "score"),
+                List.of(STRING, method, GenericCodec.optional(STRING, false), GenericCodec.optional(VARINT, false)), hand((b, m) -> {
+            m.put("owner", STRING.read(b));
+            Object how = method.read(b);
+            m.put("method", how);
+            String objective = (String) STRING.read(b);
+            m.put("objective_name", objective.isEmpty() ? Optional.empty() : Optional.of(objective));
+            m.put("score", "REMOVE".equals(how) ? Optional.empty() : Optional.of(VARINT.read(b)));
+        }, (o, m) -> {
+            Optional<?> score = (Optional<?>) m.get("score");
+            boolean remove = "REMOVE".equals(m.get("method"));
+            if (score.isPresent() == remove) throw new IllegalArgumentException("score must be present unless method is REMOVE");
+            STRING.write(o, m.get("owner"));
+            method.write(o, m.get("method"));
+            STRING.write(o, ((Optional<?>) m.get("objective_name")).isPresent() ? ((Optional<?>) m.get("objective_name")).get() : "");
+            if (!remove) VARINT.write(o, score.get());
         }));
     }
 
@@ -436,15 +473,6 @@ final class GenericHand {
         });
     }
 
-    /** 등록된 것만(번호 + 1). 0 = 직접 정의는 아직 읽지 않는다(바닐라 holder(레지스트리, 직접 코덱)). */
-    private static Node registeredPlusOne(String registry) {
-        return node(String.class, b -> {
-            int v = Types.readVarInt(b);
-            if (v == 0) throw new IllegalArgumentException(registry + " direct definitions are not read yet");
-            return GenericCodec.registryName(registry, v - 1);
-        }, (o, v) -> Types.writeVarInt(o, GenericCodec.registryNumber(registry, (String) v) + 1));
-    }
-
     /** MessageSignature.Packed: {id, full_signature} — 와이어 varint id + 1, 0 이면 256바이트 서명 전체(id = -1). */
     static final Node MESSAGE_SIGNATURE_PACKED = node(PacketStruct.class, b -> {
         int id = Types.readVarInt(b) - 1;
@@ -469,13 +497,21 @@ final class GenericHand {
         }
     });
 
-    /** ChatType.Bound: 채팅 종류(등록된 것, 번호 + 1), 이름, 대상 이름(선택). */
+    /** ChatType.BoundNetwork: 채팅 종류 번호, 이름, 대상 이름(선택). */
     static final Node CHAT_TYPE_BOUND = struct(List.of("chat_type", "name", "target_name"),
-            List.of(registeredPlusOne("minecraft:chat_type"), TEXT, GenericCodec.optional(TEXT, false)));
+            List.of(GenericCodec.registryId("minecraft:chat_type"), TEXT, GenericCodec.optional(TEXT, false)));
 
-    /** MapDecoration: 종류(map_decoration_type 번호), x·y(i8), 방향(i8, 0~15), 이름(선택). */
-    static final Node MAP_DECORATION = struct(List.of("type", "x", "y", "rot", "name"),
-            List.of(GenericCodec.registryId("minecraft:map_decoration_type"), I8, I8, I8, GenericCodec.optional(TEXT, false)));
+    /** MapDecoration: 종류(바닐라 MapDecoration.Type 순번), x·y(i8), 방향(i8, 0~15), 이름(선택). 종류 값은 이름("minecraft:player")이다. */
+    static final Node MAP_DECORATION = struct(List.of("type", "x", "y", "rot", "name"), List.of(node(String.class, b -> {
+        int id = Types.readVarInt(b);
+        MapDecorationType t = MapDecorationType.byId(id);
+        if (t.id() != id) throw new IllegalArgumentException("map decoration type id out of range: " + id);
+        return t.name();
+    }, (o, v) -> {
+        MapDecorationType t = MapDecorationType.byName((String) v);
+        if (t == null) throw new IllegalArgumentException("unknown map decoration type: " + v);
+        Types.writeVarInt(o, t.id());
+    }), I8, I8, I8, GenericCodec.optional(TEXT, false)));
 
     /** RSA 공개 키(X.509, 바닐라 readPublicKey = readByteArray(512) 후 해석 — 해석이 안 되면 바닐라 디코드 실패). 읽기·쓰기 둘 다 해석해 본다. */
     private static final Node PUBLIC_KEY = node(byte[].class, b -> checkRsaKey((byte[]) bytes(512).read(b)), (o, v) -> bytes(512).write(o, checkRsaKey((byte[]) v)));
@@ -493,9 +529,9 @@ final class GenericHand {
     static final Node CHAT_SESSION = struct(List.of("session_id", "profile_public_key"), List.of(GenericCodec.UUID_NODE,
             struct(List.of("expires_at", "key", "key_signature"), List.of(I64, PUBLIC_KEY, bytes(4096)))));
 
-    /** AttributeModifier: {id, amount, operation}. operation 번호는 서수(ADD_VALUE·ADD_MULTIPLIED_BASE·ADD_MULTIPLIED_TOTAL). */
-    static final Node ATTRIBUTE_MODIFIER = struct(List.of("id", "amount", "operation"), List.of(IDENTIFIER, F64,
-            GenericCodec.enumNode("AttributeModifier$Operation", List.of("ADD_VALUE", "ADD_MULTIPLIED_BASE", "ADD_MULTIPLIED_TOTAL"), "varint")));
+    /** AttributeModifier: {id(UUID), amount, operation}. operation 은 서수 한 바이트(ADDITION·MULTIPLY_BASE·MULTIPLY_TOTAL). */
+    static final Node ATTRIBUTE_MODIFIER = struct(List.of("id", "amount", "operation"), List.of(GenericCodec.UUID_NODE, F64,
+            GenericCodec.enumNode("AttributeModifier$Operation", List.of("ADDITION", "MULTIPLY_BASE", "MULTIPLY_TOTAL"), "u8")));
 
     /** ArgumentSignatures: 8개까지 {name(16자), signature(256바이트)}. */
     static final Node ARGUMENT_SIGNATURES = limitedList(struct(List.of("name", "signature"), List.of(string(16), fixedBytes(256))), 8);
@@ -517,54 +553,6 @@ final class GenericHand {
         o.writeByte(mask);
         o.writeByte(mask >> 8);
         o.writeByte(mask >> 16);
-    });
-
-    /** ServerLinks.KnownLinkType(번호 = 서수, 바이트코드 확인). */
-    private static final List<String> KNOWN_LINKS = List.of("BUG_REPORT", "COMMUNITY_GUIDELINES", "SUPPORT", "STATUS", "FEEDBACK", "COMMUNITY",
-            "WEBSITE", "FORUMS", "NEWS", "ANNOUNCEMENTS");
-    private static final Node KNOWN_LINK = GenericCodec.enumNode("ServerLinks$KnownLinkType", KNOWN_LINKS, "varint");
-
-    /** ServerLinks.UntrustedEntry: {known_type, label, url} — 알려진 종류(Either 왼쪽)나 글 이름(오른쪽) 가운데 하나만. */
-    static final Node SERVER_LINK = node(PacketStruct.class, b -> {
-        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-        boolean known = b.readBoolean();
-        m.put("known_type", known ? Optional.of(KNOWN_LINK.read(b)) : Optional.empty());
-        m.put("label", known ? Optional.empty() : Optional.of(TEXT.read(b)));
-        m.put("url", STRING.read(b));
-        return PacketStruct.of(m);
-    }, (o, v) -> {
-        PacketStruct s = (PacketStruct) v;
-        if (!s.names().equals(List.of("known_type", "label", "url")) || !(s.asMap().get("known_type") instanceof Optional<?> k)
-                || !(s.asMap().get("label") instanceof Optional<?> l) || !(s.asMap().get("url") instanceof String url)) {
-            throw new IllegalArgumentException("a link must be {known_type: Optional<String>, label: Optional<Text>, url: String}: " + s);
-        }
-        if (k.isPresent() == l.isPresent()) throw new IllegalArgumentException("exactly one of known_type and label must be present: " + s);
-        o.writeBoolean(k.isPresent());
-        if (k.isPresent()) KNOWN_LINK.write(o, k.get());
-        else if (l.get() instanceof org.domi.furnace.api.text.Text t) TEXT.write(o, t);
-        else throw new IllegalArgumentException("label must be a Text: " + l.get());
-        STRING.write(o, url);
-    });
-
-    /** custom_report_details 의 Map&lt;String,String&gt; — 이름이 키인 PacketStruct(값 String). 바닐라 상한: 32개, 키 128자, 값 4096자. */
-    static final Node REPORT_DETAILS = node(PacketStruct.class, b -> {
-        int n = Types.readVarInt(b);
-        if (n < 0 || n > 32) throw new IllegalArgumentException("too many entries: " + n + " > 32");
-        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-        for (int i = 0; i < n; i++) m.put(Types.readString(b, 128), Types.readString(b, 4096));
-        return PacketStruct.of(m);
-    }, (o, v) -> {
-        Map<String, Object> m = ((PacketStruct) v).asMap();
-        if (m.size() > 32) throw new IllegalArgumentException("too many entries: " + m.size() + " > 32");
-        Node key = string(128), value = string(4096);
-        for (var e : m.entrySet()) {
-            if (!(e.getValue() instanceof String)) throw new IllegalArgumentException(e.getKey() + " value must be a String: " + e.getValue());
-        }
-        Types.writeVarInt(o, m.size());
-        for (var e : m.entrySet()) {
-            key.write(o, e.getKey());
-            value.write(o, e.getValue());
-        }
     });
 
     /** 통계 종류 → 값이 들어 있는 레지스트리(바닐라 StatType 등록 순서와 그 레지스트리). */

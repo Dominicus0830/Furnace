@@ -3,6 +3,7 @@ package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.command.ItemSlots;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,17 +22,6 @@ class EntityContentsSlotTest {
         assertNotNull(ItemSlots.of(p, 98), "장비 칸은 그대로");
         assertTrue(ItemSlots.of(p, 304).set(item("minecraft:ender_pearl", 40)));
         assertEquals(16, ItemSlots.of(p, 304).get().count(), "진주 최대 16 으로 자른다");
-    }
-
-    @Test
-    void itemEntityContents() {
-        var level = new ContainerEntityParityTest.Lvl();
-        var e = new ItemEntity(level, level.nextEntityId(), 0, -60, 0, item("minecraft:stone", 3));
-        assertNull(ItemSlots.of(e, 1));
-        var a = ItemSlots.of(e, 0);
-        assertEquals(3, a.get().count());
-        assertTrue(a.set(item("minecraft:dirt", 5)));
-        assertEquals(5, e.getItem().count());
     }
 
     @Test
@@ -54,55 +44,6 @@ class EntityContentsSlotTest {
         assertEquals(9, ItemSlots.of(d, 0).get().count(), "디스플레이는 개수를 줄이지 않는다");
     }
 
-    @Test
-    void arrowContentsEmptyRestoresDefault() {
-        var level = new ContainerEntityParityTest.Lvl();
-        var a = new Arrow(level, level.nextEntityId());
-        var s = ItemSlots.of(a, 0);
-        assertEquals(item("minecraft:arrow", 1).itemId(), s.get().itemId());
-        assertTrue(s.set(item("minecraft:spectral_arrow", 1)));
-        assertEquals(item("minecraft:spectral_arrow", 1).itemId(), s.get().itemId());
-        assertTrue(s.set(ItemStack.EMPTY));
-        assertEquals(item("minecraft:arrow", 1).itemId(), s.get().itemId(), "빈 스택이면 기본 줍는 아이템");
-        assertNotNull(ItemSlots.of(new ThrownTrident(level, level.nextEntityId()), 0));
-    }
-
-    @Test
-    void thrownItemContents() {
-        var level = new ContainerEntityParityTest.Lvl();
-        var sb = new Snowball(level, level.nextEntityId());
-        var s = ItemSlots.of(sb, 0);
-        assertTrue(s.set(item("minecraft:stone", 7)));
-        assertEquals(1, sb.getItem().count(), "던진 아이템은 1개로");
-        assertTrue(s.set(ItemStack.EMPTY));
-        assertEquals(item("minecraft:snowball", 1).itemId(), sb.getItem().itemId(), "빈 스택이면 기본 아이템");
-    }
-
-    private static ItemStack tipped(String potion) {
-        return org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
-                "minecraft:potion_contents", java.util.Map.of("potion", potion));
-    }
-
-    /** 바닐라 AbstractArrow.getSlot(0) setter = Arrow.setPickupItemStack → updateColor(K) : 색 데이터가 새 스택의 물약 색으로 바뀐다. */
-    @Test
-    void arrowContentsTippedUpdatesColor() {
-        var level = new ContainerEntityParityTest.Lvl();
-        var a = new Arrow(level, level.nextEntityId());
-        assertEquals(-1, (int) (Integer) a.entityData().get(Arrow.DATA_EFFECT_COLOR));
-        ItemSlots.of(a, 0).set(tipped("minecraft:poison"));
-        assertNotEquals(-1, (int) (Integer) a.entityData().get(Arrow.DATA_EFFECT_COLOR), "바닐라는 색을 물약 색으로 갱신");
-    }
-
-    @Test
-    void arrowContentsBackToPlainResetsColor() {
-        var level = new ContainerEntityParityTest.Lvl();
-        var a = new Arrow(level, level.nextEntityId());
-        a.setPotionFromItem(tipped("minecraft:poison"));
-        assertNotEquals(-1, (int) (Integer) a.entityData().get(Arrow.DATA_EFFECT_COLOR));
-        ItemSlots.of(a, 0).set(ContainerEntityParityTest.item("minecraft:arrow", 1));
-        assertEquals(-1, (int) (Integer) a.entityData().get(Arrow.DATA_EFFECT_COLOR), "바닐라는 일반 화살로 바꾸면 색이 -1");
-    }
-
     /** Arrow.addEffect → updateColor: 물약과 더한 효과를 함께 센 불투명 색. 빈 내용물은 -1. */
     @Test
     void arrowColorFollowsContents() {
@@ -114,10 +55,10 @@ class EntityContentsSlotTest {
         assertEquals(0xFF000000 | slow.effect().color(), a.color());
         a.addEffect(poison);
         assertEquals(Creeper.effectsColor(java.util.List.of(slow, poison)), a.color());
-        a.setPickupItemStack(org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1), "minecraft:potion_contents", java.util.Map.of()));
-        assertEquals(-1, a.color(), "빈 potion_contents");
-        a.setPickupItemStack(org.domi.furnace.server.item.ItemTools.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
-                "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:poison", "custom_color", 0x112233)));
+        a.setPickupItemStack(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1));
+        assertEquals(-1, a.color(), "물약 태그 없음");
+        a.setPickupItemStack(org.domi.furnace.server.item.TagItems.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
+                "{Potion:'minecraft:poison',CustomPotionColor:" + 0x112233 + "}"));
         assertEquals(0x112233, a.color(), "사용자 지정 색은 그대로");
     }
 }

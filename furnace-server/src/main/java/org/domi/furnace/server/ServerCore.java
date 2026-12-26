@@ -1433,8 +1433,8 @@ public final class ServerCore {
     }
 
     /**
-     * 바닐라 ServerTickRateManager.finishTickSprint: 보고(commands.tick.sprint.report — 초당 틱, 틱당 밀리초)를 서버 명령 소스로 알리고
-     * 정지 상태를 되돌린다. sprint 중이 아니었으면 거짓. 시간은 바닐라의 틱 작업 시간 합 대신 시작부터 끝까지의 벽시계 시간이다.
+     * sprint 를 끝낸다: 보고(초당 틱, 틱당 밀리초)를 서버 명령 소스로 알리고 정지 상태를 되돌린다(1.20.1 에는 /tick 문구가 없어
+     * Furnace 문구를 쓴다). sprint 중이 아니었으면 거짓. 시간은 바닐라의 틱 작업 시간 합 대신 시작부터 끝까지의 벽시계 시간이다.
      */
     public boolean finishSprint() {
         var ts = tickState();
@@ -1445,7 +1445,7 @@ public final class ServerCore {
         int tps = (int) (1000L * ticks / ms);
         String mspt = String.format(java.util.Locale.ROOT, "%.2f", ticks == 0L ? (double) ((float) ts.nanosPerTick() / 1_000_000.0F) : ms / ticks);
         org.domi.furnace.server.command.CommandSource.console(this)
-                .sendSuccess(() -> org.domi.furnace.api.text.Text.translatable("commands.tick.sprint.report", tps, mspt), true);
+                .sendSuccess(() -> org.domi.furnace.api.text.Text.text(Lang.t("cmd.tick.sprint-report", tps, mspt)), true);
         return true;
     }
 
@@ -1631,9 +1631,6 @@ public final class ServerCore {
             case "reducedDebugInfo" -> forPlayers(where, p -> p.send(new EntityEvent(p.entityId(), (byte) (value != 0 ? 22 : 23))));
             case "doImmediateRespawn" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
                     org.domi.furnace.server.net.protocol.play.GameEvent.IMMEDIATE_RESPAWN, value != 0 ? 1f : 0f)));
-            case "spawnChunkRadius" -> {   // 바닐라 규칙 콜백: 그 레벨의 setDefaultSpawnPos(지금 스폰) — 티켓을 새 반경으로
-                for (World w : worlds()) if (where.test(w)) w.refreshSpawnTicket();
-            }
             default -> { }
         }
     }
@@ -1986,7 +1983,7 @@ public final class ServerCore {
         }
 
         public java.util.List<ItemStack> blockDrops(String lootTable, int state, double x, double y, double z, ItemStack tool, Object entity,
-                                                    Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                                                    Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
             return ServerCore.this.blockDrops(lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
         }
         public java.util.List<ItemStack> fishingLoot(org.domi.furnace.server.loot.LootEntity hook, double x, double y, double z, ItemStack tool, float luck) {
@@ -2310,7 +2307,7 @@ public final class ServerCore {
             return b != null && dp != null && dp.loot() != null && dp.loot().registries().tag("minecraft:worldgen/biome", tag).contains(b);
         }
         @Override public java.util.List<ItemStack> blockDrops(String lootTable, int state, double x, double y, double z, ItemStack tool, Object entity,
-                                                              Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                                                              Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
             return ServerCore.this.blockDrops(lw, lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
         }
         @Override public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
@@ -2415,12 +2412,12 @@ public final class ServerCore {
 
     /** 바닐라 BlockBehaviour.getDrops: 표가 비었으면 빈 목록, 아니면 random_sequence 난수로 평가하고 최대 스택으로 나눈다. */
     java.util.List<ItemStack> blockDrops(String lootTable, int state, double x, double y, double z, ItemStack tool, Object entity, Float explosionRadius,
-                                         java.util.Map<String, Object> blockEntity) {
+                                         org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
         return blockDrops(lootWorld, lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
     }
 
     java.util.List<ItemStack> blockDrops(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, int state, double x, double y, double z,
-                                         ItemStack tool, Object entity, Float explosionRadius, java.util.Map<String, Object> blockEntity) {
+                                         ItemStack tool, Object entity, Float explosionRadius, org.domi.furnace.server.net.io.nbt.NbtCompound blockEntity) {
         var dp = dataPacks;
         if (dp == null || dp.loot() == null || lootTable == null || lootTable.equals("minecraft:empty")) return java.util.List.of();
         var loot = dp.loot();
@@ -2432,8 +2429,9 @@ public final class ServerCore {
                 .with(org.domi.furnace.server.loot.LootParams.EXPLOSION_RADIUS, explosionRadius);
         if (entity instanceof Player p) params.with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, lootEntity(p));
         if (blockEntity != null) {
-            params.with(org.domi.furnace.server.loot.LootParams.BLOCK_ENTITY, blockEntity);   // collectComponents(region 스레드에서 모은 것)
+            params.with(org.domi.furnace.server.loot.LootParams.BLOCK_ENTITY, blockEntity);   // 저장 꼴(region 스레드에서 만든 것)
             if (org.domi.furnace.server.block.B.is(state, "decorated_pot")) params.sherds(blockEntity);   // DecoratedPotBlock.getDrops: 동적 드롭 minecraft:sherds
+            if (org.domi.furnace.server.block.B.isTag(state, "minecraft:shulker_boxes")) params.shulkerContents(blockEntity);   // ShulkerBoxBlock.getDrops: minecraft:contents
         }
         var ctx = table.context(loot, lootWorld, params, 0L);
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
@@ -2582,12 +2580,9 @@ public final class ServerCore {
     /** 서버 아이템 → 전리품 스택(공개판 — 발전 과제 사건용). */
     public static org.domi.furnace.server.loot.LootStack lootStackOf(ItemStack s) { return lootStack(s); }
 
-    /** 서버 아이템 → 전리품 스택(컴포넌트 패치까지). */
+    /** 서버 아이템 → 전리품 스택(태그까지). */
     private static org.domi.furnace.server.loot.LootStack lootStack(ItemStack s) {
-        if (s == null || s.isEmpty()) return org.domi.furnace.server.loot.LootStack.empty();
-        String name = org.domi.furnace.server.item.ItemContext.name("minecraft:item", s.itemId());
-        return name == null ? org.domi.furnace.server.loot.LootStack.empty()
-                : org.domi.furnace.server.loot.LootStack.of(name, s.count(), s.patch().entries());
+        return org.domi.furnace.server.loot.NetworkComponents.toLootStack(s);
     }
 
     /** 플레이어 생존 상태가 쓰는 서버 쪽 정보·브로드캐스트. */

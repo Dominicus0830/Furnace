@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import com.google.common.base.Preconditions;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.event.entity.CreatureSpawnEvent;
@@ -15,13 +18,13 @@ public class PreSpawnerSpawnEvent extends PreCreatureSpawnEvent {
 
     private final Location spawnerLocation;
 
-    @ApiStatus.Internal
-    public PreSpawnerSpawnEvent(final Location location, final EntityType type, final Location spawnerLocation) {
+    public PreSpawnerSpawnEvent(@NotNull Location location, @NotNull EntityType type, @NotNull Location spawnerLocation) {
         super(location, type, CreatureSpawnEvent.SpawnReason.SPAWNER);
-        this.spawnerLocation = spawnerLocation;
+        this.spawnerLocation = Preconditions.checkNotNull(spawnerLocation, "Spawner location may not be null");
     }
 
+    @NotNull
     public Location getSpawnerLocation() {
-        return this.spawnerLocation.clone();
+        return spawnerLocation;
     }
 }

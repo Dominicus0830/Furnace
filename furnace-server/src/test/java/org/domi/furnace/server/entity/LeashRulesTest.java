@@ -9,6 +9,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import java.util.UUID;
 import org.domi.furnace.server.block.BlockPlacementTest;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.item.ItemContext;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class LeashRulesTest {
         Villager v = new Villager(l, l.nextEntityId());
         l.addFreshEntity(v);
         var held = p.inventory().get(p.inventory().heldWindowSlot());
-        assertFalse(v.interactLeash(p, 0, held));
+        assertEquals(InteractionResult.PASS, v.interactLeash(p, 0, held));
         assertFalse(v.isLeashed());
         assertEquals(3, p.inventory().get(p.inventory().heldWindowSlot()).count());
     }
@@ -65,7 +66,7 @@ class LeashRulesTest {
         Cow c = new Cow(l, l.nextEntityId());
         l.addFreshEntity(c);
         var held = p.inventory().get(p.inventory().heldWindowSlot());
-        assertTrue(c.interactLeash(p, 0, held));
+        assertEquals(InteractionResult.SUCCESS, c.interactLeash(p, 0, held));
         assertSame(p, c.getLeashHolder());
         assertEquals(2, p.inventory().get(p.inventory().heldWindowSlot()).count());
     }
@@ -80,10 +81,10 @@ class LeashRulesTest {
         c.moveTo(0.5, -59.625, 0.5, 0, 0);
         l.addFreshEntity(c);
         c.setLeashedTo(k, false);
-        c.baseTick();
+        c.leashTick();
         assertTrue(c.isLeashed());
         k.discard();
-        c.baseTick();
+        c.leashTick();
         assertFalse(c.isLeashed());
         // 처음부터 다른 레벨 소속인 붙잡은 쪽: 읽지 않고 그대로 둔다
         var fk = new LeashFenceKnotEntity(other, other.nextEntityId(), new org.domi.furnace.server.block.Pos(2, -60, 0));
@@ -92,7 +93,7 @@ class LeashRulesTest {
         d.moveTo(0.5, -59.625, 0.5, 0, 0);
         l.addFreshEntity(d);
         d.setLeashedTo(fk, false);
-        d.baseTick();
+        d.leashTick();
         assertTrue(d.isLeashed());
     }
 }

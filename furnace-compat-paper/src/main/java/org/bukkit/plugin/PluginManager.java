@@ -1,5 +1,9 @@
 package org.bukkit.plugin;
 
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.io.File;
 import java.util.List;
 import java.util.Set;
@@ -25,7 +29,7 @@ public interface PluginManager {
 
     Plugin[] loadPlugins(File directory);
 
-    Plugin[] loadPlugins(File[] files);
+
 
     void disablePlugins();
 

@@ -67,7 +67,6 @@ public final class BlockEntities {
         if (f == null) return null;
         BlockEntity be = f.apply(pos, state);
         be.loadWithBukkitValues(tag);
-        be.loadComponents(tag);   // loadWithComponents
         return be;
     }
 }

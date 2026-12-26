@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -32,11 +34,11 @@ public class PlayerNameEntityEvent extends PlayerEvent implements Cancellable {
 
     /**
      * Gets the name to be given to the entity.
-     *
      * @return the name
      */
-    public @Nullable Component getName() {
-        return this.name;
+    @Nullable
+    public Component getName() {
+        return name;
     }
 
     /**
@@ -53,8 +55,9 @@ public class PlayerNameEntityEvent extends PlayerEvent implements Cancellable {
      *
      * @return the entity
      */
+    @NotNull
     public LivingEntity getEntity() {
-        return this.entity;
+        return entity;
     }
 
     /**
@@ -72,7 +75,7 @@ public class PlayerNameEntityEvent extends PlayerEvent implements Cancellable {
      * @return persistent
      */
     public boolean isPersistent() {
-        return this.persistent;
+        return persistent;
     }
 
     /**
@@ -84,9 +87,15 @@ public class PlayerNameEntityEvent extends PlayerEvent implements Cancellable {
         this.persistent = persistent;
     }
 
+    /**
+     * Gets the cancellation state of this event. A cancelled event will not
+     * be executed in the server, but will still pass to other plugins
+     *
+     * @return true if this event is cancelled
+     */
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override

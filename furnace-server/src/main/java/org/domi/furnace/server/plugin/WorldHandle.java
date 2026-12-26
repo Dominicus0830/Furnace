@@ -579,13 +579,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     @Override
     public void spawnParticle(org.domi.furnace.api.world.ParticleEffect particle, java.util.Collection<? extends org.domi.furnace.api.entity.Player> receivers,
                               double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double speed, boolean force) {
-        var opts = ApiEffects.particle(particle, world.blockRegistry(), world.itemRegistry());
-        var pkt = new org.domi.furnace.server.net.protocol.play.LevelParticles(force, x, y, z, (float) offsetX, (float) offsetY, (float) offsetZ,
-                (float) speed, count, opts);
+        var pkts = ApiEffects.packets(particle, world.blockRegistry(), world.itemRegistry(), force, x, y, z, count, offsetX, offsetY, offsetZ, speed);
         java.util.function.Consumer<org.domi.furnace.server.entity.Player> send = p -> {
             // ServerLevel.sendParticles(player, …): 플레이어가 이 레벨에 있고 칸 가운데가 범위 안
             if (p.isDisconnected() || !world.dimension().equals(p.dimension())) return;
-            if (org.domi.furnace.server.block.ChunkLevel.particleInRange(p, force, x, y, z)) p.send(pkt);
+            if (org.domi.furnace.server.block.ChunkLevel.particleInRange(p, force, x, y, z)) pkts.forEach(p::send);
         };
         if (receivers == null) {
             world.forEachPlayerHere(send);
@@ -1426,7 +1424,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
                             public org.domi.furnace.server.entity.ItemStack get(int slot) { return jb.theItem(); }
 
-                            public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { jb.setTheItem(s == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : s, r.level()); }
+                            public void set(int slot, org.domi.furnace.server.entity.ItemStack s) { jb.setItem(0, s, r.level()); }
                         });
                         @SuppressWarnings("unchecked") T t = (T) o[0];
                         return t;
@@ -1651,7 +1649,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         };
         var c = r.center();
         return new org.domi.furnace.api.world.RaidInfo(r.id(), dimension, new BlockPos(c.x(), c.y(), c.z()), status, r.isStarted(), r.isActive(),
-                r.raidOmenLevel(), r.groupsSpawned(), r.numGroups() + (r.raidOmenLevel() > 1 ? 1 : 0), r.getTotalRaidersAlive(),
+                r.badOmenLevel(), r.groupsSpawned(), r.numGroups() + (r.badOmenLevel() > 1 ? 1 : 0), r.getTotalRaidersAlive(),
                 r.getHealthOfLivingRaiders(), r.raidCooldownTicks(), r.isBetweenWaves(), r.heroesOfTheVillage(), r.ticksActive(),
                 r.raiders().stream().map(org.domi.furnace.server.entity.Entity::uuid).toList());
     }
@@ -1848,7 +1846,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var level = ownedLevelAt(pos, "jukeboxStartNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
         if (jb == null || jb.theItem().isEmpty() || jb.isPlaying()) return false;
-        jb.tryForcePlaySong(level);
+        jb.startPlaying(level);
         return true;
     }
 
@@ -1856,14 +1854,14 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void jukeboxStopNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "jukeboxStopNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
-        if (jb != null) jb.stopSong(level);
+        if (jb != null && jb.isPlaying()) jb.stopPlaying(level);
     }
 
     @Override
     public void jukeboxRefreshNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "jukeboxRefreshNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
-        if (jb != null) jb.setTheItem(jb.theItem(), level);
+        if (jb != null) jb.setItem(0, jb.theItem(), level);
     }
 
     @Override
@@ -1871,7 +1869,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         var level = ownedLevelAt(pos, "jukeboxEjectNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
         if (jb == null || jb.theItem().isEmpty()) return false;
-        jb.popOutTheItem(level);
+        jb.popOutRecord(level);
         return true;
     }
 

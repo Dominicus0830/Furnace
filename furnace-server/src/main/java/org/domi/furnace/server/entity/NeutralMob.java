@@ -47,14 +47,8 @@ public interface NeutralMob {
         UUID id = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
         setPersistentAngerTarget(id);
         Targetable t = level().getTargetableByUuid(id);
-        if (t instanceof Mob m) {
-            setLastHurtByMob(m);
-            setTarget(m, TargetReason.UNKNOWN, false);   // Paper: 저장 값을 되살리는 것은 이벤트 없이
-        }
-        if (t instanceof Player p) {
-            setLastHurtByPlayer(p);
-            setLastHurtByMob(p);
-        }
+        if (t instanceof Mob m) setLastHurtByMob(m);
+        if (t instanceof Player p) setLastHurtByPlayer(p);
     }
 
     default void updatePersistentAnger(boolean universalAnger) {

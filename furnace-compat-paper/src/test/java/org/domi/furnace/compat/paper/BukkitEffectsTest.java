@@ -135,7 +135,7 @@ class BukkitEffectsTest {
     void nmsSeededSoundSkipsTheExceptedPlayerAndThoseWhoCannotSeeIt() {
         var level = ((org.bukkit.craftbukkit.CraftWorld) a.getWorld()).getHandle();
         var alice = ((org.bukkit.craftbukkit.entity.CraftPlayer) a).getHandle();
-        var sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("minecraft:entity.player.levelup"));
+        var sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation("minecraft:entity.player.levelup"));
         Location h = here(0);
         level.playSeededSound(alice, h.getX(), h.getY(), h.getZ(), net.minecraft.core.Holder.direct(sound), net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1F, 7L);
         sync();

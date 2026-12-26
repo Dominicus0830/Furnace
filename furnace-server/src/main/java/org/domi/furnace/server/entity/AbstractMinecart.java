@@ -577,12 +577,8 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
 
     // ------------------------------------------------------------------ 승객
 
-    /** getPassengerAttachmentPoint: 주민·떠돌이 상인은 (0, 0, 0), 나머지는 기본 부착점. */
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Rider r, float scale) {
-        if (r instanceof Villager || r instanceof WanderingTrader) return Vec3.ZERO;
-        return super.getPassengerAttachmentPoint(r, scale);
-    }
+    public double getPassengersRidingOffset() { return 0.0; }
 
     /** 자세별 내릴 높이 후보(POSE_DISMOUNT_HEIGHTS): 서기·웅크리기 0, 1, -1, 헤엄 0, 1. */
     private static final int[][] DISMOUNT_HEIGHTS = {{0, 1, -1}, {0, 1, -1}, {0, 1}};

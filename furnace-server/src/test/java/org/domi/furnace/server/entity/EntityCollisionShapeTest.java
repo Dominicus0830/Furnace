@@ -276,25 +276,17 @@ class EntityCollisionShapeTest {
         Shape border = Shape.outsideBorder(-28.0, -34.0, Math.ceil(-0.3), -6.0);
         double r = border.collide(0, new AABB(0.0, 0.0, 0.375, 0.25, 0.375, 1.0), -0.8982155525526667);
         assertEquals(Double.doubleToRawLongBits(-0.0), Double.doubleToRawLongBits(r));
-        // 1/8 격자 상자는 바닐라 큐브 격자(Y 좌표 0, 1/8, …, 1)를 갖는다 → 오르기 후보에 중간 좌표가 들어간다
-        Shape cube = Shape.box(0.75, 0.375, 0.625, 1.0, 0.625, 0.875);
-        assertArrayEquals(new double[] {0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0}, cube.exactYCoords());
-        float[] c = Entity.stepHeightCandidates(new AABB(0, 0.5187257146919335, 0, 1, 1.5, 1), List.of(cube), 0.6F, 0.0F);
-        assertArrayEquals(new float[] {0.106274284F, 0.23127429F, 0.35627428F, 0.48127428F}, c);   // 바닐라 값(격자 0.625·0.75·0.875·1 - minY)
         assertEquals(1, Shape.box(0, 0, 0, 1, 1, 1).boxCount());
         assertSame(Shape.BLOCK, Shape.box(0, 0, 0, 1, 1, 1));
     }
 
-    /** 크기 0 인 상자는 Shapes.empty(): 막지도 겹치지도 않지만 Y 격자 {0} 이 오르기 후보(0 − minY)를 낸다(바닐라 버릇). */
+    /** 크기 0 인 상자는 Shapes.empty(): 막지도 겹치지도 않는다. */
     @Test
-    void emptyEntityBoxKeepsVanillaZeroCoord() {
+    void emptyEntityBoxBlocksNothing() {
         Shape e = Shape.box(0.5, 0.0, 0.0, 0.5, 1.0, 1.0);
         assertTrue(e.isEmpty());
-        assertArrayEquals(new double[] {0.0}, e.exactYCoords());
         assertEquals(0.7, e.collide(1, new AABB(0, 0.5, 0, 1, 1.5, 1), 0.7));
         assertFalse(e.overlaps(new AABB(0, 0, 0, 1, 1, 1), 0, 0, 0));
-        assertArrayEquals(new float[] {0.25F}, Entity.stepHeightCandidates(new AABB(0, -0.25, 0, 1, 1.5, 1), List.of(e), 0.6F, 0.0F));
-        assertArrayEquals(new float[0], Entity.stepHeightCandidates(new AABB(0, 0.25, 0, 1, 1.5, 1), List.of(e), 0.6F, 0.0F));
     }
 
     // ---------------------------------------------------------------- 블록만 보는 판정·도착 자리 보더

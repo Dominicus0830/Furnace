@@ -3,11 +3,10 @@ package net.minecraft.resources;
 import net.minecraft.ResourceLocationException;
 
 /**
- * 이름공간:경로 식별자(Mojang 이름 shim, H7b, 등급 A, 불변). 허용 글자·오류 문구·parse/tryParse 규칙·equals·hashCode
- * (31·namespace + path)·compareTo(경로 먼저, 같으면 이름공간)·toString 은 바닐라 1.21.1 바이트코드와 같다. Codec·StreamCodec·
- * brigadier 읽기(read(StringReader))는 그 라이브러리가 서버에 없어 두지 않았다.
+ * 이름공간:경로 식별자(Mojang 이름 shim, H7b, 등급 A, 불변). 허용 글자·오류 문구·나누기 규칙·equals·hashCode
+ * (31·namespace + path)·compareTo(경로 먼저, 같으면 이름공간)·toString 은 바닐라 1.20.1 바이트코드와 같다. Codec 은 껍데기가 채운다.
  */
-public final class ResourceLocation implements Comparable<ResourceLocation> {
+public class ResourceLocation implements Comparable<ResourceLocation> {
 
     public static final char NAMESPACE_SEPARATOR = ':';
     public static final String DEFAULT_NAMESPACE = "minecraft";
@@ -16,59 +15,56 @@ public final class ResourceLocation implements Comparable<ResourceLocation> {
     private final String namespace;
     private final String path;
 
-    private ResourceLocation(String namespace, String path) {
+    /** 바닐라: 검사를 마친 값으로 만드는 생성자(끝 인자는 구분용이고 늘 null). */
+    protected ResourceLocation(String namespace, String path, ResourceLocation.Dummy extra) {
         this.namespace = namespace;
         this.path = path;
     }
 
-    private static ResourceLocation createUntrusted(String namespace, String path) {
-        return new ResourceLocation(assertValidNamespace(namespace, path), assertValidPath(namespace, path));
+    public ResourceLocation(String namespace, String path) {
+        this(assertValidNamespace(namespace, path), assertValidPath(namespace, path), null);
     }
 
-    public static ResourceLocation fromNamespaceAndPath(String namespace, String path) { return createUntrusted(namespace, path); }
+    private ResourceLocation(String[] id) { this(id[0], id[1]); }
 
     /** {@code ns:path} 또는 {@code path}(minecraft). 틀리면 ResourceLocationException. */
-    public static ResourceLocation parse(String s) { return bySeparator(s, NAMESPACE_SEPARATOR); }
+    public ResourceLocation(String id) { this(decompose(id, NAMESPACE_SEPARATOR)); }
 
-    public static ResourceLocation withDefaultNamespace(String path) { return new ResourceLocation(DEFAULT_NAMESPACE, assertValidPath(DEFAULT_NAMESPACE, path)); }
+    public static ResourceLocation of(String id, char delimiter) { return new ResourceLocation(decompose(id, delimiter)); }
 
     /** 틀리면 null. */
-    public static ResourceLocation tryParse(String s) { return tryBySeparator(s, NAMESPACE_SEPARATOR); }
+    public static ResourceLocation tryParse(String id) {
+        try {
+            return new ResourceLocation(id);
+        } catch (ResourceLocationException e) {
+            return null;
+        }
+    }
 
     /** 틀리면 null. */
     public static ResourceLocation tryBuild(String namespace, String path) {
-        return isValidNamespace(namespace) && isValidPath(path) ? new ResourceLocation(namespace, path) : null;
+        try {
+            return new ResourceLocation(namespace, path);
+        } catch (ResourceLocationException e) {
+            return null;
+        }
     }
 
-    public static ResourceLocation bySeparator(String s, char sep) {
-        int i = s.indexOf(sep);
+    protected static String[] decompose(String id, char delimiter) {
+        String[] parts = {DEFAULT_NAMESPACE, id};
+        int i = id.indexOf(delimiter);
         if (i >= 0) {
-            String path = s.substring(i + 1);
-            if (i != 0) return createUntrusted(s.substring(0, i), path);
-            return withDefaultNamespace(path);
+            parts[1] = id.substring(i + 1);
+            if (i >= 1) parts[0] = id.substring(0, i);
         }
-        return withDefaultNamespace(s);
-    }
-
-    public static ResourceLocation tryBySeparator(String s, char sep) {
-        int i = s.indexOf(sep);
-        if (i >= 0) {
-            String path = s.substring(i + 1);
-            if (!isValidPath(path)) return null;
-            if (i != 0) {
-                String ns = s.substring(0, i);
-                return isValidNamespace(ns) ? new ResourceLocation(ns, path) : null;
-            }
-            return new ResourceLocation(DEFAULT_NAMESPACE, path);
-        }
-        return isValidPath(s) ? new ResourceLocation(DEFAULT_NAMESPACE, s) : null;
+        return parts;
     }
 
     public String getPath() { return path; }
 
     public String getNamespace() { return namespace; }
 
-    public ResourceLocation withPath(String p) { return new ResourceLocation(namespace, assertValidPath(namespace, p)); }
+    public ResourceLocation withPath(String p) { return new ResourceLocation(namespace, assertValidPath(namespace, p), null); }
 
     public ResourceLocation withPrefix(String prefix) { return withPath(prefix + path); }
 
@@ -125,25 +121,31 @@ public final class ResourceLocation implements Comparable<ResourceLocation> {
         return c == '_' || c == '-' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '.';
     }
 
-    public static boolean isValidPath(String path) {
+    private static boolean isValidPath(String path) {
         for (int i = 0; i < path.length(); i++) if (!validPathChar(path.charAt(i))) return false;
         return true;
     }
 
-    public static boolean isValidNamespace(String ns) {
+    private static boolean isValidNamespace(String ns) {
         for (int i = 0; i < ns.length(); i++) if (!validNamespaceChar(ns.charAt(i))) return false;
         return true;
     }
 
     private static String assertValidNamespace(String ns, String path) {
-        if (!isValidNamespace(ns)) throw new ResourceLocationException("Non [a-z0-9_.-] character in namespace of location: " + ns + ":" + path);
+        if (!isValidNamespace(ns)) throw new ResourceLocationException("Non [a-z0-9_.-] character in namespace of location: " + normalizeSpace(ns) + ":" + normalizeSpace(path));
         return ns;
     }
 
     private static String assertValidPath(String ns, String path) {
-        if (!isValidPath(path)) throw new ResourceLocationException("Non [a-z0-9/._-] character in path of location: " + ns + ":" + path);
+        if (!isValidPath(path)) throw new ResourceLocationException("Non [a-z0-9/._-] character in path of location: " + ns + ":" + normalizeSpace(path));
         return path;
     }
+
+    /** 바닐라 오류 글에 쓰는 StringUtils.normalizeSpace: 빈칸을 하나로 줄이고 앞뒤를 자른다. */
+    private static String normalizeSpace(String s) { return s.replace('\u00a0', ' ').replaceAll("\\s+", " ").strip(); }
+
+    /** 바닐라: 생성자를 가르는 표시(값은 없다). */
+    protected interface Dummy {}
 
     /**
      * {@link #read} 의 몸(5e-3c). Brigadier 클래스를 던지는 코드를 따로 두어(이름 {@code $Lib} — CompatLinkTest 규칙), Brigadier 묶음이 없는 서버에서도 이 클래스가
@@ -155,12 +157,12 @@ public final class ResourceLocation implements Comparable<ResourceLocation> {
 
         private Lib() {}
 
-        /** 바닐라 read: 위치에 쓸 수 있는 글자를 끝까지 읽어 parse, 틀리면 처음 자리로 돌아가 "Invalid ID". */
+        /** 바닐라 read: 위치에 쓸 수 있는 글자를 끝까지 읽어 만들고, 틀리면 처음 자리로 돌아가 "Invalid ID". */
         static ResourceLocation read(com.mojang.brigadier.StringReader reader) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
             int start = reader.getCursor();
             String s = readGreedy(reader);
             try {
-                return ResourceLocation.parse(s);
+                return new ResourceLocation(s);
             } catch (net.minecraft.ResourceLocationException e) {
                 reader.setCursor(start);
                 throw ERROR_INVALID.createWithContext(reader);

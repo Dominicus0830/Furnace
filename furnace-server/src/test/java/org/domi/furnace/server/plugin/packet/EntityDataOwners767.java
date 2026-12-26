@@ -28,9 +28,9 @@ final class EntityDataOwners767 {
         OWNERS.put("Allay.dancing", List.of("org.domi.furnace.server.entity.Allay"));
         OWNERS.put("Allay.can_duplicate", List.of("org.domi.furnace.server.entity.Allay"));
         OWNERS.put("AreaEffectCloud.radius", List.of("org.domi.furnace.server.entity.AreaEffectCloud"));
+        OWNERS.put("AreaEffectCloud.color", List.of("org.domi.furnace.server.entity.AreaEffectCloud"));
         OWNERS.put("AreaEffectCloud.waiting", List.of("org.domi.furnace.server.entity.AreaEffectCloud"));
         OWNERS.put("AreaEffectCloud.particle", List.of("org.domi.furnace.server.entity.AreaEffectCloud"));
-        OWNERS.put("Armadillo.state", List.of("org.domi.furnace.server.entity.Armadillo"));
         OWNERS.put("ArmorStand.client_flags", List.of("org.domi.furnace.server.entity.ArmorStand"));
         OWNERS.put("Arrow.effect_color", List.of("org.domi.furnace.server.entity.Arrow"));
         OWNERS.put("Axolotl.variant", List.of("org.domi.furnace.server.entity.Axolotl"));
@@ -44,7 +44,6 @@ final class EntityDataOwners767 {
         OWNERS.put("Boat.paddle_left", List.of("org.domi.furnace.server.entity.Boat"));
         OWNERS.put("Boat.paddle_right", List.of("org.domi.furnace.server.entity.Boat"));
         OWNERS.put("Boat.bubble_time", List.of("org.domi.furnace.server.entity.Boat"));
-        OWNERS.put("Bogged.sheared", List.of("org.domi.furnace.server.entity.Bogged"));
         OWNERS.put("Camel.dash", List.of("org.domi.furnace.server.entity.Camel"));
         OWNERS.put("Camel.last_pose_change_tick", List.of("org.domi.furnace.server.entity.Camel"));
         OWNERS.put("Cat.variant", List.of("org.domi.furnace.server.entity.Cat"));
@@ -56,7 +55,6 @@ final class EntityDataOwners767 {
         OWNERS.put("Creeper.is_ignited", List.of("org.domi.furnace.server.entity.Creeper"));
         OWNERS.put("Display.transformation_interpolation_start_delta_ticks", List.of("org.domi.furnace.server.entity.Display"));
         OWNERS.put("Display.transformation_interpolation_duration", List.of("org.domi.furnace.server.entity.Display"));
-        OWNERS.put("Display.pos_rot_interpolation_duration", List.of("org.domi.furnace.server.entity.Display"));
         OWNERS.put("Display.translation", List.of("org.domi.furnace.server.entity.Display"));
         OWNERS.put("Display.scale", List.of("org.domi.furnace.server.entity.Display"));
         OWNERS.put("Display.left_rotation", List.of("org.domi.furnace.server.entity.Display"));
@@ -126,12 +124,13 @@ final class EntityDataOwners767 {
         OWNERS.put("ItemFrame.rotation", List.of("org.domi.furnace.server.entity.ItemFrame"));
         OWNERS.put("LivingEntity.living_entity_flags", List.of("org.domi.furnace.server.entity.LivingEntity"));
         OWNERS.put("LivingEntity.health", List.of("org.domi.furnace.server.entity.LivingEntity"));
-        OWNERS.put("LivingEntity.effect_particles", List.of("org.domi.furnace.server.entity.LivingEntity"));
+        OWNERS.put("LivingEntity.effect_color", List.of("org.domi.furnace.server.entity.LivingEntity"));
         OWNERS.put("LivingEntity.effect_ambience", List.of("org.domi.furnace.server.entity.LivingEntity"));
         OWNERS.put("LivingEntity.arrow_count", List.of("org.domi.furnace.server.entity.LivingEntity"));
         OWNERS.put("LivingEntity.stinger_count", List.of("org.domi.furnace.server.entity.LivingEntity"));
         OWNERS.put("LivingEntity.sleeping_pos", List.of("org.domi.furnace.server.entity.LivingEntity"));
         OWNERS.put("Llama.strength", List.of("org.domi.furnace.server.entity.Llama"));
+        OWNERS.put("Llama.swag", List.of("org.domi.furnace.server.entity.Llama"));
         OWNERS.put("Llama.variant", List.of("org.domi.furnace.server.entity.Llama"));
         OWNERS.put("MinecartCommandBlock.command_name", List.of("org.domi.furnace.server.entity.MinecartCommandBlock"));
         OWNERS.put("MinecartCommandBlock.last_output", List.of("org.domi.furnace.server.entity.MinecartCommandBlock"));
@@ -139,7 +138,6 @@ final class EntityDataOwners767 {
         OWNERS.put("Mob.mob_flags", List.of("org.domi.furnace.server.entity.Mob"));
         OWNERS.put("MushroomCow.type", List.of("org.domi.furnace.server.entity.Mooshroom"));
         OWNERS.put("Ocelot.trusting", List.of("org.domi.furnace.server.entity.Ocelot"));
-        OWNERS.put("OminousItemSpawner.item", List.of("org.domi.furnace.server.entity.OminousItemSpawner"));
         OWNERS.put("Painting.variant", List.of("org.domi.furnace.server.entity.Painting"));
         OWNERS.put("Panda.unhappy_counter", List.of("org.domi.furnace.server.entity.Panda"));
         OWNERS.put("Panda.sneeze_counter", List.of("org.domi.furnace.server.entity.Panda"));
@@ -157,7 +155,6 @@ final class EntityDataOwners767 {
         OWNERS.put("Pillager.is_charging_crossbow", List.of("org.domi.furnace.server.entity.Pillager"));
         OWNERS.put("PolarBear.standing", List.of("org.domi.furnace.server.entity.PolarBear"));
         OWNERS.put("PrimedTnt.fuse", List.of("org.domi.furnace.server.entity.PrimedTnt"));
-        OWNERS.put("PrimedTnt.block_state", List.of("org.domi.furnace.server.entity.PrimedTnt"));
         OWNERS.put("Pufferfish.puff_state", List.of("org.domi.furnace.server.entity.Pufferfish"));
         OWNERS.put("Rabbit.type", List.of("org.domi.furnace.server.entity.Rabbit"));
         OWNERS.put("Raider.is_celebrating", List.of("org.domi.furnace.server.entity.Raider"));
@@ -197,7 +194,6 @@ final class EntityDataOwners767 {
         OWNERS.put("Wolf.interested", List.of("org.domi.furnace.server.entity.Wolf"));
         OWNERS.put("Wolf.collar_color", List.of("org.domi.furnace.server.entity.Wolf"));
         OWNERS.put("Wolf.remaining_anger_time", List.of("org.domi.furnace.server.entity.Wolf"));
-        OWNERS.put("Wolf.variant", List.of("org.domi.furnace.server.entity.Wolf"));
         OWNERS.put("Zoglin.baby", List.of("org.domi.furnace.server.entity.Zoglin"));
         OWNERS.put("Zombie.baby", List.of("org.domi.furnace.server.entity.Zombie"));
         OWNERS.put("Zombie.special_type", List.of("org.domi.furnace.server.entity.Zombie"));

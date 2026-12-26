@@ -111,7 +111,8 @@ public final class ForceLoadCommand {
         if (n == 1) {
             source.sendSuccess(() -> Text.translatable(key + ".single", chunkText(fx, fz), world.dimension()), true);
         } else {
-            source.sendSuccess(() -> Text.translatable(key + ".multiple", n, world.dimension(), chunkText(cx0, cz0), chunkText(cx1, cz1)), true);
+            // 바닐라 1.20.1 은 첫 %s(개수 자리)에 처음 바뀐 청크 좌표를 넣는다
+            source.sendSuccess(() -> Text.translatable(key + ".multiple", chunkText(fx, fz), world.dimension(), chunkText(cx0, cz0), chunkText(cx1, cz1)), true);
         }
         return n;
     }

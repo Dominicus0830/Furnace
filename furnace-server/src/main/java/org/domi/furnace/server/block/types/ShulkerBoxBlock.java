@@ -69,11 +69,8 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
                 // 크리에이티브는 표를 안 돌리므로 내용물·이름을 담은 상자를 직접 떨군다(기본 줍기 지연)
                 var stack = new org.domi.furnace.server.entity.ItemStack(
                         org.domi.furnace.server.item.ItemContext.id("minecraft:item", name()), 1);
-                var merged = new java.util.LinkedHashMap<String, Object>(stack.patch().entries());
-                merged.putAll(sb.collectComponents());
-                stack = new org.domi.furnace.server.entity.ItemStack(stack.itemId(), 1,
-                        org.domi.furnace.server.item.ComponentPatch.ofNormalized(merged)
-                                .normalizedFor(org.domi.furnace.server.item.ItemTools.itemName(stack)));
+                stack = sb.saveToItem(stack);
+                if (sb.customName != null) stack = org.domi.furnace.server.item.ItemTools.withCustomName(stack, sb.customName);
                 level.spawnItemEntity(pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, stack);
             } else {
                 level.unpackContainerLootForced(sb);   // Paper unpackLootTable(player, true) — 플레이어 문맥은 가정(null)
@@ -84,7 +81,7 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
 
     /**
      * Paper ShulkerBoxBlock.getDrops: 이미 한 번 채운 상자(다시 채우기 기록이 있음)거나 retain-unlooted…=false 면
-     * 드롭을 만드는 동안만 표를 떼어 아이템에 container_loot 가 실리지 않게 하고, 끝나면 표를 되돌린다.
+     * 드롭을 만드는 동안만 표를 떼어 아이템에 LootTable 이 실리지 않게 하고, 끝나면 표를 되돌린다.
      */
     @Override
     public java.util.List<org.domi.furnace.server.entity.ItemStack> getDrops(int state, BlockLevel level, Pos pos, Object blockEntity, BlockActor entity,

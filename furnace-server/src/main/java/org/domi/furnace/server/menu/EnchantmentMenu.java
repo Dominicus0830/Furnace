@@ -61,14 +61,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // CraftBukkit: 강제로 연 창은 거리·블록을 보지 않는다
-        return access.stillBlock() && player.canReachBlock(blockPos, 4.0);
-    }
-
-    /** ItemStack.isEnchantable: 이미 인챈트가 있으면 안 되고, 책은 1개, 그 밖은 쌓이지 않는 내구도 아이템. */
-    private static boolean isEnchantable(ItemStack s) {
-        if (s.isEmpty() || !EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty()) return false;
-        if ("minecraft:book".equals(ItemTools.itemName(s))) return s.count() == 1;
-        return Stacks.maxStack(s) == 1 && ItemTools.isDamageable(s);
+        return access.stillBlock() && player.canReachBlock(blockPos);
     }
 
     /** EnchantmentHelper.getEnchantmentCost(random, slot, power, stack). */
@@ -94,7 +87,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
     public void slotsChanged(Container container) {
         if (container != enchantSlots) return;
         ItemStack item = enchantSlots.get(0);
-        if (!item.isEmpty() && isEnchantable(item)) {
+        if (!item.isEmpty() && EnchantTools.isEnchantable(item)) {
             int power = access.enchantingPower();
             random.setSeed(enchantmentSeed.get());
             for (int i = 0; i < 3; i++) {
@@ -170,11 +163,10 @@ public class EnchantmentMenu extends AbstractContainerMenu {
             ItemStack target = item;
             if ("minecraft:book".equals(ItemTools.itemName(item))) {
                 Integer eb = ItemContext.id("minecraft:item", "minecraft:enchanted_book");
-                if (eb != null) target = new ItemStack(eb, item.count(), item.patch().normalizedFor("minecraft:enchanted_book"));
+                if (eb != null) target = new ItemStack(eb, 1, item.tag());
             }
             for (var e : apply.enchants().entrySet()) {
-                final var en = e;
-                target = EnchantTools.update(target, m -> m.merge(en.getKey(), en.getValue(), Math::max));
+                target = EnchantTools.isBook(target) ? EnchantTools.addToBook(target, e.getKey(), e.getValue()) : EnchantTools.enchant(target, e.getKey(), e.getValue());
             }
             enchantSlots.set(0, target);
             player.awardStat("minecraft:enchant_item", 1);

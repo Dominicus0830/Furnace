@@ -27,7 +27,7 @@ public final class NmsPlayerState {
     /** {@code ServerPlayer.respawnDimension}: 리스폰 지점의 차원(지점이 없으면 바닐라처럼 오버월드). */
     public static ResourceKey<Level> respawnDimension(ServerPlayer self) {
         var p = f(self).respawnPoint();
-        return p == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(p.dimension()));
+        return p == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, new ResourceLocation(p.dimension()));
     }
 
     /** {@code ServerPlayer.respawnPosition}: 리스폰 지점 칸(없으면 null). */

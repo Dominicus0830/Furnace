@@ -1,5 +1,7 @@
 package io.papermc.paper.event.block;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Block;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -9,12 +11,12 @@ import org.jetbrains.annotations.ApiStatus;
 
 public class BlockPreDispenseEvent extends BlockEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final ItemStack itemStack;
     private final int slot;
 
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     @ApiStatus.Internal
     public BlockPreDispenseEvent(final Block block, final ItemStack itemStack, final int slot) {
@@ -28,8 +30,9 @@ public class BlockPreDispenseEvent extends BlockEvent implements Cancellable {
      *
      * @return The item to be dispensed
      */
+    @NotNull
     public ItemStack getItemStack() {
-        return this.itemStack;
+        return itemStack;
     }
 
     /**
@@ -38,7 +41,7 @@ public class BlockPreDispenseEvent extends BlockEvent implements Cancellable {
      * @return The inventory slot
      */
     public int getSlot() {
-        return this.slot;
+        return slot;
     }
 
     @Override
@@ -51,12 +54,15 @@ public class BlockPreDispenseEvent extends BlockEvent implements Cancellable {
         this.cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

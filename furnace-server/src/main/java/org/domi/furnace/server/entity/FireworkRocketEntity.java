@@ -2,6 +2,7 @@
 // 겉날개 비행 중 쓴 로켓은 플레이어에 붙어(attached) 매 틱 그 deltaMovement 를 가속한다. 폭발 장식 입자는 클라이언트가 이벤트 17 로 그린다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -26,7 +27,7 @@ public class FireworkRocketEntity extends Projectile {
         setPos(x, y, z);
         entityData.set(DATA_ID_FIREWORKS_ITEM, stack.withCount(1));
         int flight = 1;
-        if (ItemTools.component(stack, "minecraft:fireworks") instanceof Map<?, ?> m && m.get("flight_duration") instanceof Number n) flight += n.intValue();
+        if (stack.tag().present()) flight += stack.tag().nbt().getCompound("Fireworks").getByte("Flight");
         setDeltaMovement(random.triangle(0.0, 0.002297), 0.05, random.triangle(0.0, 0.002297));
         lifetime = 10 * flight + random.nextInt(6) + random.nextInt(7);
     }
@@ -144,8 +145,9 @@ public class FireworkRocketEntity extends Projectile {
     @Override public boolean isPickable() { return false; }
     @Override public boolean isAttackable() { return false; }
 
-    private List<?> explosions() {
-        return ItemTools.component(getItem(), "minecraft:fireworks") instanceof Map<?, ?> m && m.get("explosions") instanceof List<?> l ? l : List.of();
+    private NbtList explosions() {
+        NbtCompound f = getItem().tag().element("Fireworks");
+        return f == null ? new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND) : f.getList("Explosions", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
     }
 
     @Override
@@ -226,13 +228,13 @@ public class FireworkRocketEntity extends Projectile {
     protected void onHitBlock(Hit hit) {
         int state = level.getBlockState(hit.blockPos());
         org.domi.furnace.server.block.B.behavior(state).entityInside(state, level, hit.blockPos(), this);
-        if (!explosions().isEmpty() && level.gameEvents().fireworkExplode(this)) explode();
+        if (explosions().size() > 0 && level.gameEvents().fireworkExplode(this)) explode();
         super.onHitBlock(hit);
     }
 
     private void dealExplosionDamage() {
-        List<?> ex = explosions();
-        float amount = ex.isEmpty() ? 0.0F : 5.0F + ex.size() * 2;
+        int n = explosions().size();
+        float amount = n == 0 ? 0.0F : 5.0F + n * 2;
         if (amount <= 0.0F) return;
         Object attachedNow = attached;
         Damage src = new Damage("fireworks", false, true, false);

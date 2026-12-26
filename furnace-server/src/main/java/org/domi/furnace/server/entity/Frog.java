@@ -15,7 +15,6 @@ import org.domi.furnace.server.entity.ai.brain.Unit;
 import org.domi.furnace.server.entity.ai.control.LookControl;
 import org.domi.furnace.server.entity.ai.control.SmoothSwimmingMoveControl;
 import org.domi.furnace.server.entity.ai.navigation.*;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.domi.furnace.server.world.gen.BiomeTags;
@@ -28,6 +27,7 @@ public class Frog extends Animal {
 
     public Frog(ChunkLevel level, int id) {
         super(EntityType.FROG, level, id);
+        setMaxUpStep(1.0F);
         lookControl = new FrogLookControl(this);
         setPathfindingMalus(PathType.WATER, 4.0F);
         setPathfindingMalus(PathType.TRAPDOOR, -1.0F);
@@ -55,7 +55,7 @@ public class Frog extends Animal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.MAX_HEALTH, 10.0).add(Attribute.ATTACK_DAMAGE, 10.0).add(Attribute.STEP_HEIGHT, 1.0);
+        map.add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.MAX_HEALTH, 10.0).add(Attribute.ATTACK_DAMAGE, 10.0);
     }
 
     @Override
@@ -76,7 +76,7 @@ public class Frog extends Animal {
 
     public void setTongueTarget(Targetable target) { entityData.set(DATA_TONGUE_TARGET_ID, target.id()); }
 
-    @Override public int getMaxHeadXRot() { return 35; }
+    @Override public int getHeadRotSpeed() { return 35; }
 
     @Override public int getMaxHeadYRot() { return 5; }
 
@@ -168,7 +168,7 @@ public class Frog extends Animal {
         return t instanceof Entity e && e.type().is("minecraft:frog_food");
     }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:frog_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:slime_ball"); }
 
     /** 혀를 내미는 동안엔 X 회전을 되돌리지 않는다. */
     private static class FrogLookControl extends LookControl {
@@ -213,4 +213,6 @@ public class Frog extends Animal {
     /** Frog.playStepSound: frog.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.frog.step", 0.15F, 1.0F); }
+
+    @Override public boolean canBreatheUnderwater() { return true; }
 }

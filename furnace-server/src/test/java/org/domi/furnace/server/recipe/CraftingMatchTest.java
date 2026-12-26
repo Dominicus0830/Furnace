@@ -1,4 +1,4 @@
-// 제작 매칭 시험 — 로컬 바닐라 데이터(tools/vanilla-data/server-1.21.1)의 실제 레시피로: 모양 있는/없는 제작, 좌우 뒤집기, 여분 재료, 남는 아이템.
+// 제작 매칭 시험 — 로컬 바닐라 데이터(tools/vanilla-data/server-1.20.1)의 실제 레시피로: 모양 있는/없는 제작, 좌우 뒤집기, 여분 재료, 남는 아이템.
 package org.domi.furnace.server.recipe;
 
 import org.domi.furnace.api.GameVersion;
@@ -42,7 +42,6 @@ class CraftingMatchTest {
         rm = RecipeManager.load(resources, new RecipeContext() {
             public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
             public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
-            public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
         });
     }
 

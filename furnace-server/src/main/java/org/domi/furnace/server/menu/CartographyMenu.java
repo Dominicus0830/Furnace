@@ -69,7 +69,7 @@ public class CartographyMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // CraftBukkit: 강제로 연 창은 거리·블록을 보지 않는다
-        return access.stillBlock() && player.canReachBlock(blockPos, 4.0);
+        return access.stillBlock() && player.canReachBlock(blockPos);
     }
 
     @Override
@@ -88,10 +88,10 @@ public class CartographyMenu extends AbstractContainerMenu {
         if (data == null) return;
         ItemStack out;
         if (is(aux, "paper") && !data.locked() && data.scale() < 4) {
-            out = ItemTools.with(map.withCount(1), "minecraft:map_post_processing", "scale");
+            out = map.withCount(1).edit(t -> t.putInt(org.domi.furnace.server.map.MapItems.SCALE_DIRECTION, 1));
             broadcastChanges();
         } else if (is(aux, "glass_pane") && !data.locked()) {
-            out = ItemTools.with(map.withCount(1), "minecraft:map_post_processing", "lock");
+            out = map.withCount(1).edit(t -> t.putBoolean(org.domi.furnace.server.map.MapItems.LOCK, true));
             broadcastChanges();
         } else {
             if (!is(aux, "map")) {

@@ -186,7 +186,9 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     }
 
     private boolean allayConsidersItemEqual(ItemStack a, ItemStack b) {
-        return a.itemId() == b.itemId() && java.util.Objects.equals(a.patch().entries().get("minecraft:potion_contents"), b.patch().entries().get("minecraft:potion_contents"));
+        if (a.itemId() != b.itemId()) return false;
+        Object pa = a.tag().get("Potion"), pb = b.tag().get("Potion");   // hasNonMatchingPotion: 든 것에 Potion 이 없으면 보지 않는다
+        return pa == null || pb != null && org.domi.furnace.server.net.io.nbt.NbtTags.equal(pa, pb);
     }
 
     @Override
@@ -197,7 +199,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         super.dropEquipment();
         for (ItemStack s : inventory.removeAllItems()) spawnAtLocation(s);
         ItemStack inHand = getItemBySlot(EquipmentSlot.MAINHAND);
-        if (!inHand.isEmpty()) {   // TODO(인챈트): 장비 떨굼 방지(귀속 저주)
+        if (!inHand.isEmpty() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(inHand, "minecraft:vanishing_curse") == 0) {
             spawnAtLocation(inHand);
             setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         }
@@ -206,6 +208,8 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     @Override public boolean removeWhenFarAway(double distSqr) { return false; }
 
     @Override public MobInventory getInventory() { return inventory; }
+
+    public boolean isPanicking() { return getBrain().hasMemoryValue(MemoryModuleType.IS_PANICKING); }
 
     public boolean isDancing() { return (Boolean) entityData.get(DATA_DANCING); }
 
@@ -366,4 +370,11 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
     @Override
     protected boolean isFlapping() { return !onGround(); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.6F; }
+
+    @Override
+    public double getMyRidingOffset() { return 0.4; }
 }

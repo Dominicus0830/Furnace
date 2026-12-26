@@ -42,7 +42,7 @@ public class PlayerSwapHandItemsEvent extends PlayerEvent implements Cancellable
      * @param mainHandItem new item in the main hand
      */
     public void setMainHandItem(@Nullable ItemStack mainHandItem) {
-        this.mainHandItem = mainHandItem == null ? ItemStack.empty() : mainHandItem; // Paper
+        this.mainHandItem = mainHandItem;
     }
 
     /**
@@ -61,7 +61,7 @@ public class PlayerSwapHandItemsEvent extends PlayerEvent implements Cancellable
      * @param offHandItem new item in the off hand
      */
     public void setOffHandItem(@Nullable ItemStack offHandItem) {
-        this.offHandItem = offHandItem == null ? ItemStack.empty() : offHandItem; // Paper
+        this.offHandItem = offHandItem;
     }
 
     @Override

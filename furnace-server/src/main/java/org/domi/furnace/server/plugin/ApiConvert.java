@@ -7,7 +7,7 @@ import org.domi.furnace.api.event.LazyList;
 import org.domi.furnace.api.inventory.InventorySnapshot;
 import org.domi.furnace.api.world.BlockData;
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.item.ComponentPatch;
+import org.domi.furnace.server.item.ItemTag;
 import org.domi.furnace.server.menu.AbstractContainerMenu;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.ItemRegistry;
@@ -20,38 +20,50 @@ public final class ApiConvert {
 
     public static org.domi.furnace.api.item.ItemStack item(ItemStack s, ItemRegistry items) {
         if (s == null || s.isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
-        // 컴포넌트 SNBT 는 패치가 한 번 만들어 들고 있다(T-033 (a)) — 예전엔 부를 때마다 값 → NBT → SNBT 를 했다
-        var form = s.patch().apiForm();
-        String name = items == null ? "minecraft:air" : items.nameOf(s.itemId());
-        return new org.domi.furnace.api.item.ItemStack(name, s.count(), form.components(), form.removed());
+        return new org.domi.furnace.api.item.ItemStack(items == null ? "minecraft:air" : items.nameOf(s.itemId()), s.count(), apiTag(s));
     }
 
     /** 월드 없이 — 깔린 레지스트리 문맥(ItemContext)의 이름으로. */
     public static org.domi.furnace.api.item.ItemStack item(ItemStack s) {
         if (s == null || s.isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
-        var form = s.patch().apiForm();
-        return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemContext.name("minecraft:item", s.itemId()), s.count(), form.components(), form.removed());
+        return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemTools.itemName(s), s.count(), apiTag(s));
     }
 
-    /** 알 수 없는 아이템·컴포넌트면 IllegalArgumentException. */
+    /** API 태그: 내구도 있는 아이템의 Damage 0 은 뺀다(플러그인이 새로 만든 같은 아이템과 같아지게 — 되돌릴 때 다시 붙는다). */
+    private static org.domi.furnace.api.item.ItemTag apiTag(ItemStack s) {
+        ItemTag t = s.tag();
+        if (t.contains("Damage") && t.damage() == 0 && org.domi.furnace.server.item.ItemProps.of(s.itemId()).depletable()) t = t.withoutDamage();
+        return t.present() ? org.domi.furnace.api.item.ItemTag.ofServer(t) : org.domi.furnace.api.item.ItemTag.NONE;
+    }
+
+    /** API 태그 → 서버 태그. 푼 값은 API 태그에 붙여 두고 다시 쓴다. */
+    static ItemTag tag(org.domi.furnace.api.item.ItemTag a) {
+        if (!a.present()) return ItemTag.NONE;
+        if (a.compiled() instanceof ItemTag t) return t;
+        ItemTag t = ItemTag.of(ApiNbt.toServer(a.nbt()));
+        a.compiled(t);
+        return t;
+    }
+
+    /** 알 수 없는 아이템이면 IllegalArgumentException. */
     public static ItemStack item(org.domi.furnace.api.item.ItemStack a, ItemRegistry items) {
         if (a.isEmpty()) return ItemStack.EMPTY;
         int id = items.idOf(a.type());
         if (id < 0) throw new IllegalArgumentException("unknown item: " + a.type());
-        return withComponents(id, a);
+        return withTag(id, a);
     }
 
-    /** 월드 없이 — 깔린 레지스트리 문맥(ItemContext)의 번호로. 알 수 없는 아이템·컴포넌트면 IllegalArgumentException. */
+    /** 월드 없이 — 깔린 레지스트리 문맥(ItemContext)의 번호로. 알 수 없는 아이템이면 IllegalArgumentException. */
     public static ItemStack item(org.domi.furnace.api.item.ItemStack a) {
         if (a.isEmpty()) return ItemStack.EMPTY;
         Integer id = org.domi.furnace.server.item.ItemContext.installed() ? org.domi.furnace.server.item.ItemContext.id("minecraft:item", a.type()) : null;
         if (id == null) throw new IllegalArgumentException("unknown item: " + a.type());
-        return withComponents(id, a);
+        return withTag(id, a);
     }
 
-    private static ItemStack withComponents(int id, org.domi.furnace.api.item.ItemStack a) {
-        // 바닐라 applyComponents: 종류 기본값과 같은 값은 패치에 남지 않는다 — 남으면 바닐라가 만든 같은 아이템과 겹쳐지지 않는다
-        return new ItemStack(id, a.amount(), ComponentPatch.fromApi(a.components(), a.removedComponents()).normalizedFor(a.type()));
+    private static ItemStack withTag(int id, org.domi.furnace.api.item.ItemStack a) {
+        ItemStack s = new ItemStack(id, a.amount());
+        return a.tag().present() ? s.withTag(tag(a.tag()).nbt()) : s;
     }
 
     // ------------------------------------------------------------------ 블록

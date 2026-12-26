@@ -383,7 +383,7 @@ public final class Peers {
         if (name == null) return null;
         net.minecraft.resources.ResourceLocation l;
         try {
-            l = net.minecraft.resources.ResourceLocation.parse(name);
+            l = new net.minecraft.resources.ResourceLocation(name);
         } catch (RuntimeException e) {
             throw new UnsupportedNmsCall(what, "the server returned a sound name that is not a resource location: " + name);
         }

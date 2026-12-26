@@ -1,5 +1,12 @@
 package org.bukkit;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableMap;
+import java.util.Arrays;
+import java.util.Objects;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
@@ -162,5 +169,7 @@ public final class Color implements ConfigurationSerializable {
     }
 
     @Override
-    public String toString() { return "Color:[argb0x" + Integer.toHexString(asARGB()).toUpperCase(java.util.Locale.ROOT) + "]"; }
+    public String toString() {
+        return "Color:[argb0x" + Integer.toHexString(asARGB()).toUpperCase() + "]";
+    }
 }

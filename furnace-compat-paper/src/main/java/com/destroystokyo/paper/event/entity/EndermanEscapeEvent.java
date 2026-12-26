@@ -1,5 +1,9 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.bukkit.entity.Entity;
+import org.bukkit.event.Event;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Enderman;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -8,10 +12,10 @@ import org.jetbrains.annotations.ApiStatus;
 
 public class EndermanEscapeEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Reason reason;
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     @ApiStatus.Internal
     public EndermanEscapeEvent(final Enderman entity, final Reason reason) {
@@ -27,33 +31,37 @@ public class EndermanEscapeEvent extends EntityEvent implements Cancellable {
     /**
      * @return The reason the enderman is trying to escape
      */
+    @NotNull
     public Reason getReason() {
-        return this.reason;
+        return reason;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     /**
      * Cancels the escape.
-     * <p>
-     * If this escape normally had resulted in damage avoidance such as indirect,
+     *
+     * If this escape normally would of resulted in damage avoidance such as indirect,
      * the enderman will now take damage.
+     *
+     * @param cancel true if you wish to cancel this event
      */
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
     public enum Reason {
@@ -78,4 +86,6 @@ public class EndermanEscapeEvent extends EntityEvent implements Cancellable {
          */
         DROWN
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

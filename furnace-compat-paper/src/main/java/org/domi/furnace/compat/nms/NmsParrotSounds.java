@@ -56,7 +56,7 @@ public final class NmsParrotSounds {
     }
 
     private static void put(Map<EntityType<?>, SoundEvent> out, String mob, String sound) {
-        out.put(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.withDefaultNamespace(mob)),
-                BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.withDefaultNamespace("entity.parrot.imitate." + sound)));
+        out.put(BuiltInRegistries.ENTITY_TYPE.get(new ResourceLocation(mob)),
+                BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("entity.parrot.imitate." + sound)));
     }
 }

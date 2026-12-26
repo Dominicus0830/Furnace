@@ -37,7 +37,7 @@ public final class NmsStructureBlockFields {
     /** 바닐라 private structureName(ResourceLocation, 없으면 null) = 서버 name. */
     public static ResourceLocation structureName(StructureBlockEntity self) {
         String s = (String) get(self, "name");
-        return s == null ? null : ResourceLocation.parse(s);
+        return s == null ? null : new ResourceLocation(s);
     }
 
     public static void structureName(StructureBlockEntity self, ResourceLocation v) { set(self, "name", v == null ? null : v.toString()); }

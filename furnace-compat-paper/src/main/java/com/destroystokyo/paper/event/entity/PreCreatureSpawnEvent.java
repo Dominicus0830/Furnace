@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import com.google.common.base.Preconditions;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.event.Cancellable;
@@ -20,48 +23,50 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PreCreatureSpawnEvent extends Event implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Location location;
     private final EntityType type;
     private final CreatureSpawnEvent.SpawnReason reason;
     private boolean shouldAbortSpawn;
 
-    private boolean cancelled;
+    private boolean cancelled = false;
 
-    @ApiStatus.Internal
-    public PreCreatureSpawnEvent(final Location location, final EntityType type, final CreatureSpawnEvent.SpawnReason reason) {
-        this.location = location;
-        this.type = type;
-        this.reason = reason;
+    public PreCreatureSpawnEvent(@NotNull Location location, @NotNull EntityType type, @NotNull CreatureSpawnEvent.SpawnReason reason) {
+        this.location = Preconditions.checkNotNull(location, "Location may not be null");
+        this.type = Preconditions.checkNotNull(type, "Type may not be null");
+        this.reason = Preconditions.checkNotNull(reason, "Reason may not be null");
     }
 
     /**
      * @return The location this creature is being spawned at
      */
+    @NotNull
     public Location getSpawnLocation() {
-        return this.location.clone();
+        return location;
     }
 
     /**
      * @return The type of creature being spawned
      */
+    @NotNull
     public EntityType getType() {
-        return this.type;
+        return type;
     }
 
     /**
      * @return Reason this creature is spawning (ie, NATURAL vs SPAWNER)
      */
+    @NotNull
     public CreatureSpawnEvent.SpawnReason getReason() {
-        return this.reason;
+        return reason;
     }
 
     /**
      * @return If the spawn process should be aborted vs trying more attempts
      */
     public boolean shouldAbortSpawn() {
-        return this.shouldAbortSpawn;
+        return shouldAbortSpawn;
     }
 
     /**
@@ -79,25 +84,27 @@ public class PreCreatureSpawnEvent extends Event implements Cancellable {
      */
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     /**
-     * Cancelling this event is more efficient than cancelling {@link CreatureSpawnEvent}
-     *
-     * @param cancel {@code true} if you wish to cancel this event, and abort the spawn of this creature
+     * Cancelling this event is more efficient than cancelling CreatureSpawnEvent
+     * @param cancel true if you wish to cancel this event, and abort the spawn of this creature
      */
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

@@ -35,46 +35,23 @@ class ContainerPacketsTest {
         assertEquals(3, Types.readVarInt(buf));   // containerId
         assertEquals(0, Types.readVarInt(buf));   // stateId
         assertEquals(2, Types.readVarInt(buf));   // items.length
-        assertEquals(0, Types.readVarInt(buf));   // slot0 empty(count=0)
-        assertEquals(0, Types.readVarInt(buf));   // slot1 empty
-        assertEquals(0, Types.readVarInt(buf));   // carried empty
+        assertFalse(buf.readBoolean());   // slot0 empty
+        assertFalse(buf.readBoolean());   // slot1 empty
+        assertFalse(buf.readBoolean());   // carried empty
         assertFalse(buf.isReadable());
         buf.release();
     }
 
     @Test
-    void containerSetContent_nonEmptyItem_noComponents_writesZeroAddRemove() {
-        ItemStack stack = new ItemStack(5, 16, null);
-        ContainerSetContent p = new ContainerSetContent(1, 0, new ItemStack[]{stack}, ItemStack.EMPTY);
+    void containerSetContent_writesStacksLikeVanilla() {
+        ItemStack plain = new ItemStack(5, 16);
+        ItemStack tagged = new ItemStack(7, 1).edit(t -> t.putInt("CustomModelData", 7));
+        ContainerSetContent p = new ContainerSetContent(1, 0, new ItemStack[]{plain, tagged}, ItemStack.EMPTY);
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
-        Types.readVarInt(buf); // containerId
-        Types.readVarInt(buf); // stateId
-        Types.readVarInt(buf); // items.length
-        assertEquals(16, Types.readVarInt(buf));  // count
-        assertEquals(5, Types.readVarInt(buf));   // itemId
-        assertEquals(0, Types.readVarInt(buf));   // numComponentsToAdd
-        assertEquals(0, Types.readVarInt(buf));   // numComponentsToRemove
-        assertEquals(0, Types.readVarInt(buf));   // carried empty
-        buf.release();
-    }
-
-    @Test
-    void containerSetContent_componentPatch_writtenLikeVanilla() {
-        // custom_model_data(종류 id 13) = 7 하나를 더한 패치
-        ItemStack stack = new ItemStack(7, 1, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)));
-        ContainerSetContent p = new ContainerSetContent(1, 0, new ItemStack[]{stack}, ItemStack.EMPTY);
-        ByteBuf buf = Unpooled.buffer();
-        p.write(buf);
-        Types.readVarInt(buf); // containerId
-        Types.readVarInt(buf); // stateId
-        Types.readVarInt(buf); // items.length
-        assertEquals(1, Types.readVarInt(buf));   // count
-        assertEquals(7, Types.readVarInt(buf));   // itemId
-        assertEquals(1, Types.readVarInt(buf));   // 더한 수
-        assertEquals(0, Types.readVarInt(buf));   // 지운 수
-        assertEquals(13, Types.readVarInt(buf));  // custom_model_data
-        assertEquals(7, Types.readVarInt(buf));   // 값
+        // 창 1, 상태 0, 칸 2 | 있음·번호 5·개수 16·태그 없음(END) | 있음·번호 7·개수 1·{CustomModelData:7} | 커서 비어 있음
+        assertEquals("010002" + "01051000" + "0107010a0000" + "03000f437573746f6d4d6f64656c44617461" + "00000007" + "00" + "00",
+                io.netty.buffer.ByteBufUtil.hexDump(buf));
         buf.release();
     }
 

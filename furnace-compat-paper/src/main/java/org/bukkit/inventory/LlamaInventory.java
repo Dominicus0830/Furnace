@@ -1,10 +1,25 @@
 package org.bukkit.inventory;
 
-/** 라마의 인벤토리: 칸 0 안장, 칸 1 치장(카펫) — Paper 1.21.1. */
-public interface LlamaInventory extends AbstractHorseInventory {
+import org.bukkit.entity.Llama;
+import org.jetbrains.annotations.Nullable;
 
-    /** 치장 칸(칸 1). */
+/**
+ * An interface to the inventory of a {@link Llama}.
+ */
+public interface LlamaInventory extends SaddledHorseInventory {
+
+    /**
+     * Gets the item in the llama's decor slot.
+     *
+     * @return the decor item
+     */
+    @Nullable
     ItemStack getDecor();
 
-    void setDecor(ItemStack stack);
+    /**
+     * Sets the item in the llama's decor slot.
+     *
+     * @param stack the new item
+     */
+    void setDecor(@Nullable ItemStack stack);
 }

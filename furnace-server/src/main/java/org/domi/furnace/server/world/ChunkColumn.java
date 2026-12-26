@@ -792,7 +792,6 @@ public final class ChunkColumn {
         // 다른 용기의 디스크 읽기와 같이: 아이템·전리품 표·이름·잠금·컴포넌트·영속 데이터(구조물 템플릿, 생성 중 플러그인이 채운 상자)
         c.load(nbt);
         c.readBukkitValues(nbt);
-        c.loadComponents(nbt);
         generatedBlockEntities.remove(local);
         blockEntities.put(blockEntityKey(x, y, z), c);
         touch();
@@ -897,12 +896,12 @@ public final class ChunkColumn {
                     be = org.domi.furnace.server.block.BlockBehaviors.of(state).newBlockEntity(pos, state);
                     if (be == null || !org.domi.furnace.server.block.entity.BlockEntities.known(be.type())) continue;
                     be.loadWithBukkitValues(nbt);
-                    be.loadComponents(nbt);
                 } else {
                     be = org.domi.furnace.server.block.entity.BlockEntities.loadStatic(pos, state, nbt);
                 }
-                if (be != null && be.isValid(state)) putBlockEntity(be);
-                else if (be != null && cid != null) dropMismatchedGenerated(k[0], k[1], k[2]);   // 바닐라: BlockEntity 생성자의 validateBlockState 가 던져 loadStatic 이 null → 버림
+                // 바닐라 LevelChunk.setBlockEntity 는 블록이 블록 엔티티를 갖는지만 본다 — 종류가 달라도 둔다(틱은 돌지 않는다)
+                if (be != null && hasBlockEntityTable()[org.domi.furnace.server.block.Blocks.get().blockOf(state)]) putBlockEntity(be);
+                else if (be != null && cid != null) dropMismatchedGenerated(k[0], k[1], k[2]);
             }
         }
         if (!dummyScan) return;

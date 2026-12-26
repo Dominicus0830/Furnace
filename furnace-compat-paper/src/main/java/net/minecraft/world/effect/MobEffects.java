@@ -1,53 +1,46 @@
 package net.minecraft.world.effect;
 
-import net.minecraft.core.Holder;
 import org.domi.furnace.compat.nms.NmsMobEffects;
 
 /**
- * 바닐라 상태 효과 상수(Mojang 이름 shim, easy-nms E4c-1b). 39개, 바닐라 1.21.1 선언 순서·타입(Holder&lt;MobEffect&gt;) 그대로다.
- * 값은 {@code BuiltInRegistries.MOB_EFFECT} 의 등록된 손잡이(Holder.Reference)다.
+ * 바닐라 상태 효과 상수(Mojang 이름 shim, easy-nms E4c-1b). 33개, 바닐라 1.20.1 선언 순서 그대로다.
+ * 값은 {@code BuiltInRegistries.MOB_EFFECT} 에 등록된 객체다.
  */
 public final class MobEffects {
 
     private MobEffects() {}
 
-    public static final Holder<MobEffect> MOVEMENT_SPEED = NmsMobEffects.holder("minecraft:speed");
-    public static final Holder<MobEffect> MOVEMENT_SLOWDOWN = NmsMobEffects.holder("minecraft:slowness");
-    public static final Holder<MobEffect> DIG_SPEED = NmsMobEffects.holder("minecraft:haste");
-    public static final Holder<MobEffect> DIG_SLOWDOWN = NmsMobEffects.holder("minecraft:mining_fatigue");
-    public static final Holder<MobEffect> DAMAGE_BOOST = NmsMobEffects.holder("minecraft:strength");
-    public static final Holder<MobEffect> HEAL = NmsMobEffects.holder("minecraft:instant_health");
-    public static final Holder<MobEffect> HARM = NmsMobEffects.holder("minecraft:instant_damage");
-    public static final Holder<MobEffect> JUMP = NmsMobEffects.holder("minecraft:jump_boost");
-    public static final Holder<MobEffect> CONFUSION = NmsMobEffects.holder("minecraft:nausea");
-    public static final Holder<MobEffect> REGENERATION = NmsMobEffects.holder("minecraft:regeneration");
-    public static final Holder<MobEffect> DAMAGE_RESISTANCE = NmsMobEffects.holder("minecraft:resistance");
-    public static final Holder<MobEffect> FIRE_RESISTANCE = NmsMobEffects.holder("minecraft:fire_resistance");
-    public static final Holder<MobEffect> WATER_BREATHING = NmsMobEffects.holder("minecraft:water_breathing");
-    public static final Holder<MobEffect> INVISIBILITY = NmsMobEffects.holder("minecraft:invisibility");
-    public static final Holder<MobEffect> BLINDNESS = NmsMobEffects.holder("minecraft:blindness");
-    public static final Holder<MobEffect> NIGHT_VISION = NmsMobEffects.holder("minecraft:night_vision");
-    public static final Holder<MobEffect> HUNGER = NmsMobEffects.holder("minecraft:hunger");
-    public static final Holder<MobEffect> WEAKNESS = NmsMobEffects.holder("minecraft:weakness");
-    public static final Holder<MobEffect> POISON = NmsMobEffects.holder("minecraft:poison");
-    public static final Holder<MobEffect> WITHER = NmsMobEffects.holder("minecraft:wither");
-    public static final Holder<MobEffect> HEALTH_BOOST = NmsMobEffects.holder("minecraft:health_boost");
-    public static final Holder<MobEffect> ABSORPTION = NmsMobEffects.holder("minecraft:absorption");
-    public static final Holder<MobEffect> SATURATION = NmsMobEffects.holder("minecraft:saturation");
-    public static final Holder<MobEffect> GLOWING = NmsMobEffects.holder("minecraft:glowing");
-    public static final Holder<MobEffect> LEVITATION = NmsMobEffects.holder("minecraft:levitation");
-    public static final Holder<MobEffect> LUCK = NmsMobEffects.holder("minecraft:luck");
-    public static final Holder<MobEffect> UNLUCK = NmsMobEffects.holder("minecraft:unluck");
-    public static final Holder<MobEffect> SLOW_FALLING = NmsMobEffects.holder("minecraft:slow_falling");
-    public static final Holder<MobEffect> CONDUIT_POWER = NmsMobEffects.holder("minecraft:conduit_power");
-    public static final Holder<MobEffect> DOLPHINS_GRACE = NmsMobEffects.holder("minecraft:dolphins_grace");
-    public static final Holder<MobEffect> BAD_OMEN = NmsMobEffects.holder("minecraft:bad_omen");
-    public static final Holder<MobEffect> HERO_OF_THE_VILLAGE = NmsMobEffects.holder("minecraft:hero_of_the_village");
-    public static final Holder<MobEffect> DARKNESS = NmsMobEffects.holder("minecraft:darkness");
-    public static final Holder<MobEffect> TRIAL_OMEN = NmsMobEffects.holder("minecraft:trial_omen");
-    public static final Holder<MobEffect> RAID_OMEN = NmsMobEffects.holder("minecraft:raid_omen");
-    public static final Holder<MobEffect> WIND_CHARGED = NmsMobEffects.holder("minecraft:wind_charged");
-    public static final Holder<MobEffect> WEAVING = NmsMobEffects.holder("minecraft:weaving");
-    public static final Holder<MobEffect> OOZING = NmsMobEffects.holder("minecraft:oozing");
-    public static final Holder<MobEffect> INFESTED = NmsMobEffects.holder("minecraft:infested");
+    public static final MobEffect MOVEMENT_SPEED = NmsMobEffects.effect("minecraft:speed");
+    public static final MobEffect MOVEMENT_SLOWDOWN = NmsMobEffects.effect("minecraft:slowness");
+    public static final MobEffect DIG_SPEED = NmsMobEffects.effect("minecraft:haste");
+    public static final MobEffect DIG_SLOWDOWN = NmsMobEffects.effect("minecraft:mining_fatigue");
+    public static final MobEffect DAMAGE_BOOST = NmsMobEffects.effect("minecraft:strength");
+    public static final MobEffect HEAL = NmsMobEffects.effect("minecraft:instant_health");
+    public static final MobEffect HARM = NmsMobEffects.effect("minecraft:instant_damage");
+    public static final MobEffect JUMP = NmsMobEffects.effect("minecraft:jump_boost");
+    public static final MobEffect CONFUSION = NmsMobEffects.effect("minecraft:nausea");
+    public static final MobEffect REGENERATION = NmsMobEffects.effect("minecraft:regeneration");
+    public static final MobEffect DAMAGE_RESISTANCE = NmsMobEffects.effect("minecraft:resistance");
+    public static final MobEffect FIRE_RESISTANCE = NmsMobEffects.effect("minecraft:fire_resistance");
+    public static final MobEffect WATER_BREATHING = NmsMobEffects.effect("minecraft:water_breathing");
+    public static final MobEffect INVISIBILITY = NmsMobEffects.effect("minecraft:invisibility");
+    public static final MobEffect BLINDNESS = NmsMobEffects.effect("minecraft:blindness");
+    public static final MobEffect NIGHT_VISION = NmsMobEffects.effect("minecraft:night_vision");
+    public static final MobEffect HUNGER = NmsMobEffects.effect("minecraft:hunger");
+    public static final MobEffect WEAKNESS = NmsMobEffects.effect("minecraft:weakness");
+    public static final MobEffect POISON = NmsMobEffects.effect("minecraft:poison");
+    public static final MobEffect WITHER = NmsMobEffects.effect("minecraft:wither");
+    public static final MobEffect HEALTH_BOOST = NmsMobEffects.effect("minecraft:health_boost");
+    public static final MobEffect ABSORPTION = NmsMobEffects.effect("minecraft:absorption");
+    public static final MobEffect SATURATION = NmsMobEffects.effect("minecraft:saturation");
+    public static final MobEffect GLOWING = NmsMobEffects.effect("minecraft:glowing");
+    public static final MobEffect LEVITATION = NmsMobEffects.effect("minecraft:levitation");
+    public static final MobEffect LUCK = NmsMobEffects.effect("minecraft:luck");
+    public static final MobEffect UNLUCK = NmsMobEffects.effect("minecraft:unluck");
+    public static final MobEffect SLOW_FALLING = NmsMobEffects.effect("minecraft:slow_falling");
+    public static final MobEffect CONDUIT_POWER = NmsMobEffects.effect("minecraft:conduit_power");
+    public static final MobEffect DOLPHINS_GRACE = NmsMobEffects.effect("minecraft:dolphins_grace");
+    public static final MobEffect BAD_OMEN = NmsMobEffects.effect("minecraft:bad_omen");
+    public static final MobEffect HERO_OF_THE_VILLAGE = NmsMobEffects.effect("minecraft:hero_of_the_village");
+    public static final MobEffect DARKNESS = NmsMobEffects.effect("minecraft:darkness");
 }

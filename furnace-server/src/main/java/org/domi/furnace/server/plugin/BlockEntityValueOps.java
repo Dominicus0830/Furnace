@@ -15,16 +15,11 @@ import org.domi.furnace.server.block.entity.ConduitBlockEntity;
 import org.domi.furnace.server.block.entity.ContainerBlockEntity;
 import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.FurnaceBlockEntity;
-import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
 import org.domi.furnace.server.block.entity.SkullBlockEntity;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.LivingEntity;
-import org.domi.furnace.server.item.ComponentType;
-import org.domi.furnace.server.item.DataComponents;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.JukeboxSongs;
-import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.world.gameevent.VibrationSystem.VibrationInfo;
 
@@ -52,8 +47,19 @@ final class BlockEntityValueOps {
                 for (var e : recipes(be, key).entrySet()) out.put(e.getKey().toString(), e.getValue());
                 yield out;
             }
-            case "BannerBlockEntity#patterns" -> saved(DataComponents.BANNER_PATTERNS, as(be, BannerBlockEntity.class, key).patterns());
-            case "SkullBlockEntity#profile" -> saved(DataComponents.PROFILE_TYPE, as(be, SkullBlockEntity.class, key).profile());
+            // 무늬 목록(없으면 null): {Pattern, Color} 저장 꼴
+            case "BannerBlockEntity#itemPatterns" -> {
+                var l = as(be, BannerBlockEntity.class, key).patterns();
+                if (l == null) yield null;
+                List<org.domi.furnace.api.nbt.NbtCompound> out = new ArrayList<>();
+                for (Object o : l.items()) out.add(ApiNbt.toApi((NbtCompound) o));
+                yield out;
+            }
+            // 머리 주인: SkullOwner 저장 꼴(없으면 null)
+            case "SkullBlockEntity#owner" -> {
+                var o = as(be, SkullBlockEntity.class, key).owner();
+                yield o == null ? null : ApiNbt.toApi(org.domi.furnace.server.item.ProfileFill.write(o));
+            }
             case "DecoratedPotBlockEntity#sherds" -> List.of(as(be, DecoratedPotBlockEntity.class, key).sherds);
             // 배열 셋과 그것을 읽은 스레드: 부른 쪽이 주인 스레드 자신이면 배열을 그대로 쓰고 아니면 사본을 만든다
             case "CampfireBlockEntity#arrays" -> {
@@ -64,13 +70,6 @@ final class BlockEntityValueOps {
                 List<int[]> out = new ArrayList<>();
                 for (Pos p : effectBlocks(be, key)) out.add(new int[] {p.x(), p.y(), p.z()});
                 yield out;
-            }
-            // 재생 중인 노래의 레지스트리 이름(없으면 null, 음반이 직접 정의한 노래면 빈 글자)
-            case "JukeboxBlockEntity#song" -> {
-                var song = (JukeboxSongs.Song) NamedBlockEntityFields.raw(as(be, JukeboxBlockEntity.class, key), "song");
-                if (song == null) yield null;
-                String name = JukeboxSongs.nameOf(song);
-                yield name == null ? "" : name;
             }
             // 진동: 저장 꼴(없으면 null). 선택기는 후보와 틱을 함께 담은 저장 꼴
             case "Data#currentVibration" -> {
@@ -152,11 +151,17 @@ final class BlockEntityValueOps {
                     else to.put(e.getKey(), e.getValue());
                 }
             }
-            case "BannerBlockEntity#patterns" -> {
-                Object v = loaded(DataComponents.BANNER_PATTERNS, key, value);
-                NamedBlockEntityFields.setRaw(as(be, BannerBlockEntity.class, key), "patterns", v == null ? List.of() : v);
+            case "BannerBlockEntity#itemPatterns" -> {
+                org.domi.furnace.server.net.io.nbt.NbtList l = null;
+                if (value != null) {
+                    if (!(value instanceof List<?> in)) throw new IllegalArgumentException(key + " takes a list of patterns: " + value);
+                    l = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
+                    for (Object o : in) l.add(compound(key, o));
+                }
+                NamedBlockEntityFields.setRaw(as(be, BannerBlockEntity.class, key), "patterns", l);
             }
-            case "SkullBlockEntity#profile" -> NamedBlockEntityFields.setRaw(as(be, SkullBlockEntity.class, key), "profile", loaded(DataComponents.PROFILE_TYPE, key, value));
+            case "SkullBlockEntity#owner" -> NamedBlockEntityFields.setRaw(as(be, SkullBlockEntity.class, key), "owner",
+                    value == null ? null : org.domi.furnace.server.item.ProfileFill.read(compound(key, value)));
             case "DecoratedPotBlockEntity#sherds" -> {
                 if (!(value instanceof List<?> l && l.size() == 4)) throw new IllegalArgumentException(key + " takes four item names: " + value);
                 as(be, DecoratedPotBlockEntity.class, key).setSherds(l);
@@ -168,11 +173,6 @@ final class BlockEntityValueOps {
                 List<Pos> to = effectBlocks(be, key);
                 to.clear();
                 to.addAll(conv);
-            }
-            case "JukeboxBlockEntity#song" -> {
-                JukeboxSongs.Song song = value == null ? null : JukeboxSongs.byName((String) value);
-                if (value != null && song == null) throw new IllegalArgumentException("unknown jukebox song " + value);
-                NamedBlockEntityFields.setRaw(as(be, JukeboxBlockEntity.class, key), "song", song);
             }
             case "Data#currentVibration" -> {
                 VibrationInfo v = value == null ? null : VibrationInfo.load(compound(key, value));
@@ -221,21 +221,6 @@ final class BlockEntityValueOps {
     static ItemStack item(String key, Object v) {
         if (!(v instanceof org.domi.furnace.api.item.ItemStack s)) throw new IllegalArgumentException(key + " takes an item stack: " + v);
         return ApiConvert.item(s);
-    }
-
-    /** 정규 값 → 저장 꼴 SNBT(없으면 null). */
-    private static String saved(ComponentType type, Object v) { return v == null ? null : Snbt.write(type.persistent().toNbt(v)); }
-
-    private static Object loaded(ComponentType type, String key, Object snbt) {
-        if (snbt == null) return null;
-        if (!(snbt instanceof String s)) throw new IllegalArgumentException(key + " takes the saved form text: " + snbt);
-        try {
-            return type.persistent().normalize(Snbt.parse(s));
-        } catch (IllegalArgumentException e) {
-            throw e;
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException(key + " cannot take " + s + ": " + e.getMessage(), e);
-        }
     }
 
     @SuppressWarnings("unchecked")

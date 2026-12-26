@@ -75,7 +75,6 @@ class RecipeBookTest {
             RecipeManager m = RecipeManager.load(rm, new RecipeContext() {
                 public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
                 public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
-                public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
             });
             ResourceId table = ResourceId.parse("crafting_table");
             ResourceId dye = ResourceId.parse("armor_dye");          // 특수 레시피 — 배우지 않는다

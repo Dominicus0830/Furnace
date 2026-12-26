@@ -342,14 +342,14 @@ public final class Explosion {
             double[] kb = affect(p.x(), p.y(), p.eyeY(), p.z(), p.boundingBox(), f2, p, g);
             if (g != null) g.refresh(level);
             if (kb == null) continue;
-            double pm = dampened(kb[3], p::equipment) * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
+            // 폭발 방지 마법으로 줄인 세기 × 계산기 배수
+            double pm = org.domi.furnace.server.entity.Enchants.explosionKnockback(p, kb[3]) * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
             if (p.vitals().isSpectator()) continue;   // 관전자는 ignoreExplosion 이라 밀림·이벤트·맞은 목록 대상이 아니다
             // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터를 더하고 맞은 플레이어 목록(패킷)에도 그 벡터
             vec = knockbackEvent(p, pm, p.motion().velocity(), vec);
             p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상의 deltaMovement 에 더한다(패킷과 같은 벡터)
             if (!p.vitals().isCreative() || !p.vitals().isFlying()) hitPlayers.put(p, vec);
-            p.vitals().onExplosionHit(source);
         }
         if (airCells >= 0 && g.refresh(level)) toBlow();   // 휘말린 쪽이 블록을 바꿨다 — 목록을 만들어 원래 길로
     }
@@ -629,7 +629,7 @@ public final class Explosion {
         double[] kb = affect(e.x(), e.y(), e.eyeYForExplosion(), e.z(), e.boundingBox(), f2, e, g);
         if (kb == null) return;
         // 바닐라: 생물이면 폭발 방지 마법으로 줄인 세기. 계산기 배수는 플러그인 계산기 몫
-        double m = e instanceof LivingEntity le0 ? dampened(kb[3], le0::getItemBySlot) : kb[3];
+        double m = e instanceof LivingEntity le ? org.domi.furnace.server.entity.Enchants.explosionKnockback(le, kb[3]) : kb[3];
         if (calculator != null) m *= calculator.knockbackMultiplier(e);
         double[] vec = {kb[0] * m, kb[1] * m, kb[2] * m};
         if (e instanceof LivingEntity le) {
@@ -874,7 +874,7 @@ public final class Explosion {
         int max = org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack);
         for (Object[] d : drops) {
             ItemStack s = (ItemStack) d[0];
-            if (s.count() + stack.count() > max || !s.sameItemSameComponents(stack)) continue;
+            if (s.count() + stack.count() > max || !s.sameItemSameTags(stack)) continue;
             int moved = Math.min(Math.min(max, 16) - s.count(), stack.count());
             d[0] = s.withCount(s.count() + moved);
             stack = stack.withCount(stack.count() - moved);

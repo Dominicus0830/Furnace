@@ -170,7 +170,7 @@ public final class BiomeDecorationProbe {
             }
 
             // 3. 들판 바이옴의 생성 설정: 장식 단계마다 내장 JSON 의 이름 순서 그대로, 카버는 공기 단계에 셋
-            Biome plains = RegistryAccess.SERVER.registryOrThrow(Registries.BIOME).get(ResourceLocation.parse("minecraft:plains"));
+            Biome plains = RegistryAccess.SERVER.registryOrThrow(Registries.BIOME).get(new ResourceLocation("minecraft:plains"));
             BiomeGenerationSettings settings = plains.getGenerationSettings();
             check(out, "same settings object", true, settings == plains.getGenerationSettings());
             var lookup = MethodHandles.publicLookup();
@@ -185,8 +185,8 @@ public final class BiomeDecorationProbe {
                 List<String> got = features.get(s).stream().map(h -> h.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList();
                 check(out, "plains step " + s, want, got);
             }
-            PlacedFeature lavaLake = placed.get(ResourceLocation.parse("minecraft:lake_lava_underground"));
-            PlacedFeature endSpike = placed.get(ResourceLocation.parse("minecraft:end_spike"));
+            PlacedFeature lavaLake = placed.get(new ResourceLocation("minecraft:lake_lava_underground"));
+            PlacedFeature endSpike = placed.get(new ResourceLocation("minecraft:end_spike"));
             var hasFeature = lookup.findVirtual(BiomeGenerationSettings.class, "hasFeature", MethodType.methodType(boolean.class, PlacedFeature.class));
             check(out, "plains has lava lake", true, (boolean) hasFeature.invoke(settings, lavaLake));
             check(out, "plains has no end spike", false, (boolean) hasFeature.invoke(settings, endSpike));
@@ -270,7 +270,7 @@ public final class BiomeDecorationProbe {
                 JsonObject src = json(server, CONFIGURED, id.toString());
                 ConfiguredFeature<?, ?> mine = configured.get(id);
                 String type = src.get("type").getAsString();
-                check(out, id + " feature is Paper's", featureRegistry.get(ResourceLocation.parse(type)), mine.feature());
+                check(out, id + " feature is Paper's", featureRegistry.get(new ResourceLocation(type)), mine.feature());
                 Object paper = direct.parse(ops, src).getOrThrow();
                 check(out, id + " config", direct.encodeStart(ops, paper).getOrThrow(), direct.encodeStart(ops, mine).getOrThrow());
                 decoded++;
@@ -286,16 +286,16 @@ public final class BiomeDecorationProbe {
                 check(out, id + " processors", processorCodec.encodeStart(ops, processorCodec.parse(ops, src).getOrThrow()).getOrThrow(),
                         processorCodec.encodeStart(ops, processorLists.get(id)).getOrThrow());
             }
-            Object fossil = configured.get(ResourceLocation.parse("minecraft:fossil_coal")).config();
+            Object fossil = configured.get(new ResourceLocation("minecraft:fossil_coal")).config();
             Holder<?> rot = (Holder<?>) fossil.getClass().getField("fossilProcessors").get(fossil);
             check(out, "fossil processors", "minecraft:fossil_rot", rot.unwrapKey().map(k -> k.location().toString()).orElse("?"));
-            check(out, "fossil processors value is the registry's", processorLists.get(ResourceLocation.parse("minecraft:fossil_rot")), rot.value());
-            Object moss = configured.get(ResourceLocation.parse("minecraft:moss_patch")).config();
+            check(out, "fossil processors value is the registry's", processorLists.get(new ResourceLocation("minecraft:fossil_rot")), rot.value());
+            Object moss = configured.get(new ResourceLocation("minecraft:moss_patch")).config();
             @SuppressWarnings("unchecked")
             Holder<PlacedFeature> mossVegetation = (Holder<PlacedFeature>) moss.getClass().getField("vegetationFeature").get(moss);
             String mossJson = NmsWorldgen.inlineJson(mossVegetation.value());
             check(out, "decoded inline placed feature is written for the server", true, mossJson != null && mossJson.contains("minecraft:moss_vegetation"));
-            ConfiguredFeature<?, ?> iron = configured.get(ResourceLocation.parse("minecraft:ore_iron"));
+            ConfiguredFeature<?, ?> iron = configured.get(new ResourceLocation("minecraft:ore_iron"));
             @SuppressWarnings({"unchecked", "rawtypes"})
             ConfiguredFeature<?, ?> pluginMade = new ConfiguredFeature(iron.feature(), iron.config());
             check(out, "plugin-made configured feature is written for the server",
