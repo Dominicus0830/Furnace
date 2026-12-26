@@ -61,7 +61,9 @@ class GeneratorReplacementTest {
         assertEquals(10, gen.firstOccupiedHeight(TerrainAccess.HM_WORLD_SURFACE_WG, 8, 8));
         // 원래 생성기 질의는 바뀐 생성기를 보지 않는다(구조물 동심원 위치 등)
         assertEquals(nativeHeight, gen.nativeFirstOccupiedHeight(TerrainAccess.HM_WORLD_SURFACE_WG, 8, 8));
-        assertFalse(gen.nativePossibleBiomeNames().isEmpty());
+        // 바이옴 찾기(/locate biome)는 바뀐 생성기의 바이옴에서, 원래 장식의 바이옴 거르기는 원래 원천으로
+        assertEquals(Set.of(desert), gen.possibleBiomeIds());
+        assertTrue(gen.nativePossibleBiomeNames().contains("minecraft:plains"));
 
         // 동물: 바뀐 생성기가 원래 단계를 부르지 않으면 놓지 않는다
         ReplacedGenerator noMobs = new Flat() {

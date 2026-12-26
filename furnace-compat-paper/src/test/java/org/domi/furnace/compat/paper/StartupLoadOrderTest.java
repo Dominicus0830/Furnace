@@ -28,6 +28,20 @@ class StartupLoadOrderTest {
         StartupProbe.LOG.clear();
         StartupProbe.CREATE_ON_ENABLE = null;
         StartupProbe.DISABLE_SELF = false;
+        StartupProbe.NMS_ON_LOAD = null;
+    }
+
+    /** Paper 는 월드를 만들기 전에 레벨 데이터를 읽어 두므로 onLoad 의 MinecraftServer.getWorldData·getWorldPath 가 된다(CommandAPI 가 onLoad 에서 읽는다). */
+    @Test
+    void levelDataIsReadableInOnLoad() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(true).pluginJar(jar("Early", null)).start()) {
+            String later = server.onGlobal(() -> {
+                var nms = net.minecraft.server.MinecraftServer.getServer();
+                return nms.getWorldData().getLevelName() + " " + nms.getWorldData().worldGenOptions().seed() + " "
+                        + nms.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+            });
+            assertEquals(later, StartupProbe.NMS_ON_LOAD);
+        }
     }
 
     /** Paper 는 STARTUP 플러그인을 월드 뒤 차례에 다시 켜지 않는다 — 켜다 스스로 꺼진 것도 한 번만 켠다. */

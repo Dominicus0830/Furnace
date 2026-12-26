@@ -160,9 +160,12 @@ final class NmsFieldMirrors {
         return m.setter().asType(h.type());
     }
 
-    /** VarHandle 은 거울을 바로 만지므로(접근자를 끼울 수 없다) 조용히 낡은 값을 주지 않고 거절한다. */
-    static UnsupportedNmsCall varHandle(Mirror m, String plugin) {
-        return refuse(plugin, m.target(), CompatLang.t("nms.field-redirect-varhandle"));
+    /** 거울 VarHandle 의 읽기·쓰기가 부를 접근자. 쓰기 접근자가 없으면 거절. */
+    static MethodHandle handleOf(Mirror m, boolean write) {
+        m.check();
+        if (!write) return m.getter();
+        if (m.setter() == null) throw refuse(null, m.target(), CompatLang.t("nms.field-redirect-read-only"));
+        return m.setter();
     }
 
     /** 구멍 표에 세고 (플러그인, 대상)마다 한 번 경고한 뒤 던질 예외. plugin 이 null 이면 호출 자리에서 찾는다. */

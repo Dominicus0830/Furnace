@@ -308,6 +308,9 @@ public final class NmsServerFields {
     /** {@code MinecraftServer.fuelValues}: 연료 표(데이터를 다시 읽을 때까지 같은 객체). */
     public static net.minecraft.world.level.block.entity.FuelValues fuelValues(MinecraftServer self) { return self.fuelValues(); }
 
+    /** 플러그인이 연료 표를 바꾼다(CommandAPI 가 데이터를 다시 읽은 뒤 넣는다). 화로·깔때기도 이 표로 태우고, 데이터를 다시 읽으면 바닐라처럼 새 표로 돌아간다. */
+    public static void fuelValues(MinecraftServer self, net.minecraft.world.level.block.entity.FuelValues values) { self.furnaceSetFuelValues(values); }
+
     /** 바닐라 ServerLevel.sleepStatus: 그 차원 서버 잠 상태의 보기({@link NmsSleepStatus}, 레벨마다 하나). */
     public static net.minecraft.server.players.SleepStatus levelSleepStatus(ServerLevel self) { return self.furnaceSleepStatus(); }
 

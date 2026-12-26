@@ -31,7 +31,7 @@ public class CraftStructureManager implements StructureManager {
     private static Structures st() { return Compat.furnace().structures(); }
 
     /** Paper: 서버(첫 월드)의 저장소. */
-    static org.domi.furnace.api.world.World world() { return ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getWorlds().get(0)).furnaceHandle(); }
+    static org.domi.furnace.api.world.World world() { return org.bukkit.craftbukkit.CraftServer.INSTANCE.furnaceMainWorld().furnaceHandle(); }
 
     private static Structure wrap(Optional<Template> t) { return t.<Structure>map(CraftStructure::new).orElse(null); }
 
