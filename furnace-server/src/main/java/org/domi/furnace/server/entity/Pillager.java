@@ -27,9 +27,9 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
 
     public ItemStack inventoryItem(int i) { return inventory[i]; }
 
-    /** SimpleContainer.setItem: 넣은 뒤 min(99, 아이템 최대)로 자른다(/item 가방 칸 300..304). */
+    /** SimpleContainer.setItem: 넣은 뒤 용기의 최대 개수로 자른다(/item 가방 칸 300..304). */
     public void setInventoryItem(int i, ItemStack s) {
-        int max = Math.min(64, org.domi.furnace.server.menu.Stacks.maxStack(s));
+        int max = 64;
         inventory[i] = !s.isEmpty() && s.count() > max ? s.withCount(max) : s;
     }
 
@@ -94,15 +94,10 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        java.util.Arrays.fill(inventory, ItemStack.EMPTY);
-        if (tag.tags().get("Inventory") instanceof NbtList l) {
-            int n = 0;
-            for (int i = 0; i < l.size() && n < inventory.length; i++) {
-                if (l.get(i) instanceof NbtCompound c) {
-                    ItemStack s = ItemStackNbt.read(c);
-                    if (!s.isEmpty()) inventory[n++] = s;
-                }
-            }
+        if (tag.tags().get("Inventory") instanceof NbtList l) {   // SimpleContainer.fromTag: 비우고 하나씩 addItem(같은 아이템은 합친다)
+            var bag = new MobInventory(inventory.length);
+            bag.fromTag(l);
+            for (int i = 0; i < inventory.length; i++) inventory[i] = bag.get(i);
         }
         setCanPickUpLoot(true);
     }

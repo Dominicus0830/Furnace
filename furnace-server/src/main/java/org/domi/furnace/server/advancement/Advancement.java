@@ -75,7 +75,7 @@ public record Advancement(ResourceId id, ResourceId parent, DisplayInfo display,
                 throw new IllegalArgumentException("Criterion '" + n + "' isn't a requirement for completion. This isn't supported behaviour, all criteria must be required.");
             }
         }
-        boolean telemetry = o.has("sends_telemetry_event") && o.get("sends_telemetry_event").getAsBoolean();
+        boolean telemetry = bool(o, "sends_telemetry_event", false);
         return new Advancement(id, parent, display, rewards, criteria, List.copyOf(reqs), telemetry);
     }
 
@@ -89,8 +89,16 @@ public record Advancement(ResourceId id, ResourceId parent, DisplayInfo display,
         return e.getAsJsonArray();
     }
 
+    // 바닐라 1.20.1 GsonHelper: 자료형이 다르면 바꿔 읽지 않고 오류다.
+    private static boolean bool(JsonObject o, String key, boolean def) {
+        JsonElement e = o.get(key);
+        if (e == null) return def;
+        if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isBoolean()) throw new IllegalArgumentException("Expected " + key + " to be a Boolean, was " + e);
+        return e.getAsBoolean();
+    }
+
     private static String string(JsonElement e, String name) {
-        if (!e.isJsonPrimitive()) throw new IllegalArgumentException("Expected " + name + " to be a string, was " + e);
+        if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString()) throw new IllegalArgumentException("Expected " + name + " to be a string, was " + e);
         return e.getAsString();
     }
 
@@ -122,7 +130,7 @@ public record Advancement(ResourceId id, ResourceId parent, DisplayInfo display,
         }
         DisplayInfo.Frame frame = DisplayInfo.Frame.TASK;
         if (d.has("frame")) {
-            String f = d.get("frame").getAsString();
+            String f = string(d.get("frame"), "frame");
             frame = switch (f) {
                 case "task" -> DisplayInfo.Frame.TASK;
                 case "challenge" -> DisplayInfo.Frame.CHALLENGE;
@@ -131,17 +139,21 @@ public record Advancement(ResourceId id, ResourceId parent, DisplayInfo display,
             };
         }
         return new DisplayInfo(item, tag, title, description,
-                d.has("background") ? parseId(d.get("background").getAsString()).toString() : null, frame,
-                !d.has("show_toast") || d.get("show_toast").getAsBoolean(), !d.has("announce_to_chat") || d.get("announce_to_chat").getAsBoolean(),
-                d.has("hidden") && d.get("hidden").getAsBoolean());
+                d.has("background") ? parseId(string(d.get("background"), "background")).toString() : null, frame,
+                bool(d, "show_toast", true), bool(d, "announce_to_chat", true), bool(d, "hidden", false));
     }
 
     private static Rewards parseRewards(JsonObject r) {
         List<String> loot = new ArrayList<>();
-        if (r.has("loot")) for (JsonElement e : r.getAsJsonArray("loot")) loot.add(parseId(e.getAsString()).toString());
+        if (r.has("loot")) for (JsonElement e : array(r.get("loot"), "loot")) loot.add(parseId(string(e, "loot")).toString());
         List<ResourceId> recipes = new ArrayList<>();
-        if (r.has("recipes")) for (JsonElement e : r.getAsJsonArray("recipes")) recipes.add(parseId(e.getAsString()));
-        return new Rewards(r.has("experience") ? r.get("experience").getAsInt() : 0, List.copyOf(loot), List.copyOf(recipes),
-                r.has("function") ? parseId(r.get("function").getAsString()).toString() : null);
+        if (r.has("recipes")) for (JsonElement e : array(r.get("recipes"), "recipes")) recipes.add(parseId(string(e, "recipes")));
+        int experience = 0;
+        if (r.has("experience")) {
+            if (!(r.get("experience") instanceof com.google.gson.JsonPrimitive p) || !p.isNumber()) throw new IllegalArgumentException("Expected experience to be a Int");
+            experience = p.getAsInt();
+        }
+        return new Rewards(experience, List.copyOf(loot), List.copyOf(recipes),
+                r.has("function") ? parseId(string(r.get("function"), "function")).toString() : null);
     }
 }

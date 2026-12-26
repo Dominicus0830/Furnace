@@ -194,10 +194,8 @@ public class FireworkRocketEntity extends Projectile {
         }
         if (!noPhysics) {
             Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-            if (hit != null) {
-                preOnHit(hit);
-                hasImpulse = true;
-            }
+            if (hit != null) preOnHit(hit);
+            hasImpulse = true;   // 맞지 않아도 틱마다(위치·속도를 매 틱 보낸다)
         }
         double h = Math.sqrt(vx() * vx() + vz() * vz());
         setYRot(lerpRotation(yRotO, (float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(vx(), vz()) * (double) (180.0F / (float) Math.PI))));
@@ -258,11 +256,28 @@ public class FireworkRocketEntity extends Projectile {
         }
         AABB box = boundingBox().inflate(5.0);
         for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, null)) {
-            if ((Object) e == attachedNow) continue;   // 바닐라: living != attachedToEntity (붙은 대상은 위에서 따로 맞았다)
-            double d = (e.x() - x()) * (e.x() - x()) + (e.y() - y()) * (e.y() - y()) + (e.z() - z()) * (e.z() - z());
-            if (d > 25.0 || !canSee(e.x(), e.y(), e.z()) && !canSee(e.x(), e.y() + 0.5 * e.bbHeight(), e.z())) continue;
-            ((LivingEntity) e).hurtByVia(src, amount * (float) Math.sqrt((5.0 - Math.sqrt(d)) / 5.0), getOwner(), this);
+            if ((Object) e == attachedNow || !blastReaches(e)) continue;   // 바닐라: living != attachedToEntity (붙은 대상은 위에서 따로 맞았다)
+            ((LivingEntity) e).hurtByVia(src, blastDamage(amount, e), getOwner(), this);
         }
+        level.forEachPlayerIn(box, p -> {   // getEntitiesOfClass(LivingEntity)는 관전자가 아닌 플레이어도 담는다
+            if (p == attachedNow || p.isSpectator() || !blastReaches(p)) return;
+            var ps = org.domi.furnace.server.entity.damage.DamageSource.by(
+                    org.domi.furnace.server.entity.damage.DamageType.byKey("fireworks"), this, getOwner() instanceof Rider r ? r : null);
+            float a = blastDamage(amount, p);
+            p.runOnOwner(() -> p.vitals().hurt(ps, a));
+        });
+    }
+
+    /** 5 칸 안이고 발이나 허리가 가려지지 않았는가. */
+    private boolean blastReaches(Rider e) {
+        double dx = x() - e.x(), dy = y() - e.y(), dz = z() - e.z();
+        return dx * dx + dy * dy + dz * dz <= 25.0 && (canSee(e.x(), e.y(), e.z()) || canSee(e.x(), e.y() + 0.5 * e.bbHeight(), e.z()));
+    }
+
+    private float blastDamage(float amount, Rider e) {
+        float dx = (float) (x() - e.x()), dy = (float) (y() - e.y()), dz = (float) (z() - e.z());
+        float dist = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);   // Entity.distanceTo 는 float 로 센다
+        return amount * (float) Math.sqrt((5.0 - dist) / 5.0);
     }
 
     private boolean canSee(double tx, double ty, double tz) { return org.domi.furnace.server.block.Clip.clipCollider(level, org.domi.furnace.server.block.CollisionContext.of(this), x(), y(), z(), tx, ty, tz).miss(); }

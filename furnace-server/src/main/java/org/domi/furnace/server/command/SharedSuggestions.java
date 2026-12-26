@@ -124,11 +124,8 @@ public final class SharedSuggestions {
 
     public static boolean matchesSubStr(String input, String substring) {
         for (int i = 0; !substring.startsWith(input, i); i++) {
-            int dot = substring.indexOf('.', i);
-            int under = substring.indexOf('_', i);
-            if (Math.max(dot, under) < 0) return false;
-            if (dot >= 0 && under >= 0) i = Math.min(under, dot);
-            else i = dot >= 0 ? dot : under;
+            i = substring.indexOf('_', i);   // 1.20.1 은 '_' 뒤에서만 다시 맞춘다('.' 는 아님)
+            if (i < 0) return false;
         }
         return true;
     }

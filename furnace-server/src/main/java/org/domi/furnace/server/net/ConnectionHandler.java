@@ -3657,7 +3657,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 menu.removed(menus);
                 return;
             }
-            menus.out(new org.domi.furnace.server.net.protocol.play.HorseScreenOpen(containerId, 2 + columns * 3, horse.id()));   // 바닐라 getInventorySize: 안장·갑옷 칸 + 상자
+            menus.out(new org.domi.furnace.server.net.protocol.play.HorseScreenOpen(containerId, container.size(), horse.id()));
             menu.addSlotListener(menus);
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);

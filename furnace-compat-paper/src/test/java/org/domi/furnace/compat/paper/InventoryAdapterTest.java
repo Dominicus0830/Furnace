@@ -119,7 +119,7 @@ class InventoryAdapterTest {
         a.setType(Material.DIRT);
         assertEquals(Material.DIRT, a.getType());
         assertEquals(5, a.getAmount());
-        assertThrows(NullPointerException.class, () -> new ItemStack(Material.STONE).setType(null));
+        assertThrows(IllegalArgumentException.class, () -> new ItemStack(Material.STONE).setType(null));
     }
 
     @Test
@@ -145,7 +145,7 @@ class InventoryAdapterTest {
         ItemStack s = new ItemStack(Material.DIAMOND_SWORD);
         ItemMeta m = s.getItemMeta();
         assertFalse(m.hasDisplayName());
-        assertNull(m.getDisplayName());
+        assertEquals("", m.getDisplayName(), "Paper: 이름이 없으면 빈 글(null 이 아니다)");
         assertFalse(m.hasLore());
         assertNull(m.getLore());
         m.setDisplayName("§6Name");
@@ -186,7 +186,10 @@ class InventoryAdapterTest {
         assertFalse(m.addEnchant(Enchantment.DAMAGE_ALL, 2, false), "같은 레벨은 바뀌지 않았다");
         assertTrue(m.addEnchant(Enchantment.DAMAGE_ALL, 5, true));
         assertEquals(5, m.getEnchantLevel(Enchantment.DAMAGE_ALL));
-        assertFalse(m.addEnchant(Enchantment.DAMAGE_ALL, 0, true));
+        // Paper: 제한을 무시하면 0 레벨도 그대로 넣는다
+        assertTrue(m.addEnchant(Enchantment.DAMAGE_ALL, 0, true));
+        assertEquals(0, m.getEnchantLevel(Enchantment.DAMAGE_ALL));
+        assertTrue(m.addEnchant(Enchantment.DAMAGE_ALL, 5, true));
         m.setUnbreakable(true);
         ((Damageable) m).setDamage(30);
         ((Repairable) m).setRepairCost(3);
@@ -254,7 +257,8 @@ class InventoryAdapterTest {
         s.setItemMeta(m);
         ItemMeta back = s.getItemMeta();
         assertEquals(2, back.getDestroyableKeys().size());
-        back.setCanDestroy(null);
+        assertThrows(IllegalArgumentException.class, () -> back.setCanDestroy(null));
+        back.setCanDestroy(java.util.Set.of());
         assertFalse(back.hasDestroyableKeys());
 
         org.bukkit.inventory.meta.Damageable d = (org.bukkit.inventory.meta.Damageable) new ItemStack(Material.DIAMOND_PICKAXE).getItemMeta();
@@ -285,7 +289,7 @@ class InventoryAdapterTest {
         assertTrue(back.get(new org.bukkit.NamespacedKey("furnace", "flag"), PersistentDataType.BOOLEAN));
         assertEquals(3, back.getKeys().size());
         assertEquals(9, back.getOrDefault(new org.bukkit.NamespacedKey("furnace", "x"), PersistentDataType.INTEGER, 9));
-        // Paper 와 같은 저장 자리(custom_data 의 PublicBukkitValues) — Furnace 쪽 API 로도 읽힌다
+        // Paper 와 같은 저장 자리(태그의 PublicBukkitValues) — Furnace 쪽 API 로도 읽힌다
         assertEquals("dana", s.asFurnace().persistentData().get("furnace:owner", org.domi.furnace.api.persistence.PersistentDataType.STRING));
 
         ItemMeta m2 = s.getItemMeta();
@@ -297,10 +301,6 @@ class InventoryAdapterTest {
         assertEquals(7, again.get(counter, PersistentDataType.INTEGER));
         var n = again.get(new org.bukkit.NamespacedKey("furnace", "nested"), PersistentDataType.TAG_CONTAINER);
         assertEquals("inner", n.get(key, PersistentDataType.STRING));
-        // 복사
-        PersistentDataContainer target = new ItemStack(Material.STONE).getItemMeta().getPersistentDataContainer();
-        assertEquals(7, target.get(counter, PersistentDataType.INTEGER));
-        assertEquals(3, target.getKeys().size(), "counter·flag·nested");
         // 사본은 따로 논다
         ItemMeta c = m2.clone();
         c.getPersistentDataContainer().set(counter, PersistentDataType.INTEGER, 99);

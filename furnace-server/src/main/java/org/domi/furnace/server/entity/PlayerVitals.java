@@ -2395,12 +2395,19 @@ public class PlayerVitals {
     public synchronized boolean effectsAmbient() { return !effects.isEmpty() && MobEffectInstance.allAmbient(effects.values()); }
 
     /** 바닐라 addEffect: 새로 걸면 패킷 + 시작 효과, 이미 있으면 update(더 센 쪽). 바뀌었으면 true. 원인 UNKNOWN(Paper). */
-    public boolean addEffect(MobEffectInstance incoming) { return addEffect(incoming, null, Cause.UNKNOWN); }
+    public boolean addEffect(MobEffectInstance incoming) { return addEffect(incoming, (org.domi.furnace.server.loot.LootEntity) null, Cause.UNKNOWN); }
 
-    public boolean addEffect(MobEffectInstance incoming, Cause cause) { return addEffect(incoming, null, cause); }
+    public boolean addEffect(MobEffectInstance incoming, Cause cause) { return addEffect(incoming, (org.domi.furnace.server.loot.LootEntity) null, cause); }
 
     /** 바닐라 addEffect(effect, source): source(효과를 준 엔티티, 이미 떠 둔 사본)를 effects_changed 트리거에 넘긴다. */
     public boolean addEffect(MobEffectInstance incoming, org.domi.furnace.server.loot.LootEntity source) { return addEffect(incoming, source, Cause.UNKNOWN); }
+
+    /** addEffect(효과, 준 엔티티, 원인): 준 엔티티의 값은 effects_changed 를 기다리는 발전 과제가 있을 때만 떠 둔다. 준 엔티티를 가진 스레드에서 부른다. */
+    public boolean addEffect(MobEffectInstance incoming, Rider by, Cause cause) {
+        var adv = player.advancements();
+        boolean watched = by != null && adv != null && adv.hasListeners("minecraft:effects_changed");
+        return addEffect(incoming, watched ? KillCredit.lootOf(by) : null, cause);
+    }
 
     /**
      * Paper addEffect(효과, 준 엔티티, 원인): 효과를 돌리는 중이면 큐에 넣고 true. 같은 종류가 있으면 복사본 update 로 덮을지 정하고
@@ -2408,7 +2415,7 @@ public class PlayerVitals {
      */
     public boolean addEffect(MobEffectInstance incoming, org.domi.furnace.server.loot.LootEntity source, Cause cause) {
         if (tickingEffects) {
-            effectsToProcess.add(new Object[] {incoming, cause});
+            effectsToProcess.add(new Object[] {incoming, cause, source});
             return true;
         }
         MobEffectInstance existing;
@@ -2450,7 +2457,7 @@ public class PlayerVitals {
         return changed;
     }
 
-    /** Paper isTickingEffects·effectsToProcess: 효과 틱 동안 들어온 걸기({효과, 원인})·지우기({종류, 원인}). 소유 스레드만 만진다. */
+    /** Paper isTickingEffects·effectsToProcess: 효과 틱 동안 들어온 걸기({효과, 원인, 준 엔티티})·지우기({종류, 원인}). 소유 스레드만 만진다. */
     private boolean tickingEffects;
     private final java.util.List<Object[]> effectsToProcess = new java.util.ArrayList<>();
 
@@ -2628,7 +2635,7 @@ public class PlayerVitals {
         var queued = new java.util.ArrayList<>(effectsToProcess);
         effectsToProcess.clear();
         for (Object[] q : queued) {
-            if (q[0] instanceof MobEffectInstance i) addEffect(i, (Cause) q[1]);
+            if (q[0] instanceof MobEffectInstance i) addEffect(i, (org.domi.furnace.server.loot.LootEntity) q[2], (Cause) q[1]);
             else removeEffect((MobEffect) q[0], (Cause) q[1]);
         }
     }

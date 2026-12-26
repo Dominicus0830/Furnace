@@ -1,4 +1,4 @@
-// 바닐라 AdvancementNode — 트리의 한 칸. 자식 순서는 넣은 순서(바닐라는 정체성 해시 순이라 고정되지 않는다).
+// 바닐라 AdvancementNode — 트리의 한 칸. 자식 순서는 넣은 순서(바닐라 1.20.1 Advancement.children 은 LinkedHashSet).
 package org.domi.furnace.server.advancement;
 
 import java.util.ArrayList;

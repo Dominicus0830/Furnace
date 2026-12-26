@@ -209,7 +209,7 @@ public class Warden extends Monster implements VibrationSystem {
             increaseAngerAt(attacker, AngerManagement.AngerLevel.ANGRY.minimumAnger + ON_HURT_ANGER_BOOST, false);
             Entity direct = directCause();
             boolean isDirect = direct == null || direct == attacker;
-            if (getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty() && canTargetEntity(attacker) && (isDirect || closerThan(this, attacker, 5.0))) {
+            if (getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty() && (isDirect || closerThan(this, attacker, 5.0))) {
                 setAttackTarget(attacker);
             }
         }
@@ -320,7 +320,7 @@ public class Warden extends Monster implements VibrationSystem {
             double dx = p.x() - pos.x(), dy = p.y() - pos.y(), dz = p.z() - pos.z();
             if (!(dx * dx + dy * dy + dz * dz < (double) radius * radius)) return;
             MobEffectInstance cur = p.vitals().getEffect(MobEffect.DARKNESS);
-            if (cur == null || cur.amplifier() < inst.amplifier() || cur.endsWithin(DARKNESS_DISPLAY_LIMIT - 1)) p.vitals().addEffect(new MobEffectInstance(inst), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WARDEN);
+            if (cur == null || cur.amplifier() < inst.amplifier() || cur.endsWithin(DARKNESS_DISPLAY_LIMIT - 1)) p.vitals().addEffect(new MobEffectInstance(inst), source, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WARDEN);
         });
     }
 

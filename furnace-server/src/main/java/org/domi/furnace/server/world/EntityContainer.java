@@ -6,7 +6,6 @@ import org.domi.furnace.server.entity.ContainerEntity;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.menu.Container;
 import org.domi.furnace.server.menu.MenuPlayer;
-import org.domi.furnace.server.menu.Stacks;
 
 public final class EntityContainer implements Container {
 
@@ -47,10 +46,10 @@ public final class EntityContainer implements Container {
         return i >= 0 && i < it.length && it[i] != null ? it[i] : ItemStack.EMPTY;
     }
 
-    /** setChestVehicleItem: 넣고 그 칸 최대 개수로 자른다(limitSize). */
+    /** setChestVehicleItem: 넣고 용기의 최대 개수로 자른다(아이템의 최대 개수는 안 본다). */
     @Override public void set(int i, ItemStack s) {
         if (s == null) s = ItemStack.EMPTY;
-        int max = Math.min(maxStackSize(), Stacks.maxStack(s));
+        int max = maxStackSize();
         if (!s.isEmpty() && s.count() > max) s = s.withCount(max);
         items()[i] = s;
     }

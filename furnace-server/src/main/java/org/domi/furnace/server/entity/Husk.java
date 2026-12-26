@@ -20,7 +20,7 @@ public class Husk extends Zombie {
             le.addEffect(new MobEffectInstance(MobEffect.HUNGER, 140 * (int) f), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         } else if (hit && getItemBySlot(EquipmentSlot.MAINHAND).isEmpty() && t instanceof Player p) {
             float f = level.getCurrentDifficultyAt(blockPosition()).effectiveDifficulty();
-            p.vitals().addEffect(new MobEffectInstance(MobEffect.HUNGER, 140 * (int) f), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+            p.vitals().addEffect(new MobEffectInstance(MobEffect.HUNGER, 140 * (int) f), this, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
         return hit;
     }

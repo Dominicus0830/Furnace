@@ -68,17 +68,10 @@ public final class ScoreHolderArgument implements ArgumentType<ScoreHolderArgume
     }
 
     @Override
-    public Result parse(StringReader r) throws CommandSyntaxException { return parse(r, true); }
-
-    @Override
-    public <S> Result parse(StringReader r, S source) throws CommandSyntaxException {
-        return parse(r, !(source instanceof CommandSource cs) || cs.hasPermission(2));
-    }
-
-    private Result parse(StringReader r, boolean allowSelectors) throws CommandSyntaxException {
+    public Result parse(StringReader r) throws CommandSyntaxException {
         if (r.canRead() && r.peek() == '@') {
-            EntitySelector selector = new EntitySelectorParser(r, allowSelectors).parse();
-            if (!multiple && selector.getMaxResults() > 1) throw EntityArgument.ERROR_NOT_SINGLE_ENTITY.createWithContext(r);
+            EntitySelector selector = new EntitySelectorParser(r, true).parse();
+            if (!multiple && selector.getMaxResults() > 1) throw EntityArgument.ERROR_NOT_SINGLE_ENTITY.create();
             return (source, wc) -> selectorNames(source, selector);
         }
         int start = r.getCursor();

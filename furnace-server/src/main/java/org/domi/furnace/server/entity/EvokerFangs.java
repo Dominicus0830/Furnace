@@ -79,7 +79,7 @@ public class EvokerFangs extends Entity {
             if (owner == null) {
                 dmg = new Damage("magic", false, false, false);
             } else {
-                if (owner instanceof AbstractIllager ill && ill.isAlliedTo(target)) return;
+                if (owner.isAlliedTo(target)) return;
                 dmg = new Damage("indirect_magic", false, false, false);
             }
             // Paper: 주인 없으면 magic().customEventDamager(this), 있으면 indirectMagic(this, owner) — 플러그인 이벤트의 때린 쪽은 송곳니
