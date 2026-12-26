@@ -37,7 +37,7 @@ class DrivenPlayerMethodTableTest {
     @Test
     void everyOverridableMethodHasOneRow() throws IOException {
         List<Row> rows = rows();
-        assertEquals(886, rows.size());
+        assertEquals(892, rows.size());
         var seen = new HashSet<String>();
         for (Row r : rows) {
             assertTrue(OWNERS.contains(r.owner()), r.toString());
@@ -46,8 +46,8 @@ class DrivenPlayerMethodTableTest {
             if (r.status().equals("linked") || r.status().equals("unused")) assertTrue(!r.note().isBlank(), "needs a note: " + r);
         }
         Map<String, Long> count = rows.stream().collect(Collectors.groupingBy(Row::status, Collectors.counting()));
-        assertEquals(312, count.get("inner"));
-        assertEquals(110, count.get("uncalled"));
+        assertEquals(315, count.get("inner"));
+        assertEquals(113, count.get("uncalled"));
         assertEquals(TODO, count.getOrDefault("todo", 0L).intValue(), "todo rows only shrink; lower TODO with the table");
     }
 }

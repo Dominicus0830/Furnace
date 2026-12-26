@@ -25,10 +25,6 @@ public final class ShimBlockEntityTickProbe {
 
     static void check(List<String> out, String what, Object expected, Object actual) { ShimBlockComponentsProbe.check(out, what, expected, actual); }
 
-    private static int color(Object egg, int layer) throws Exception {
-        return (Integer) ShimBlockComponentsProbe.call(egg, "getColor", layer);
-    }
-
     public static List<String> run() throws Exception {
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
         List<String> out = new ArrayList<>();
@@ -48,22 +44,11 @@ public final class ShimBlockEntityTickProbe {
         return out;
     }
 
-    /** Paper {@code SpawnEggItem#getColor} = 생성자 인자. 바닐라 1.21.1 의 두 알을 적어 두고 모든 알은 Bukkit 쪽 값과 같은지 본다. */
-    @SuppressWarnings("deprecation")
-    static void eggs(List<String> out) throws Exception {
-        SpawnEggItem allay = (SpawnEggItem) net.minecraft.world.item.Items.ALLAY_SPAWN_EGG;
-        check(out, "allay background", 56063, color(allay, 0));
-        check(out, "allay highlight", 44543, color(allay, 1));
-        check(out, "allay other layer", 44543, color(allay, 2));
+    /** 1.21.4: 알 색은 아이템 모델로 옮겨가 {@code SpawnEggItem#getColor} 가 없다. 알이 모두 아이템 레지스트리에 있는지만 센다. */
+    static void eggs(List<String> out) {
         int eggs = 0;
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
-            if (!(item instanceof SpawnEggItem egg)) continue;
-            eggs++;
-            var type = org.bukkit.entity.EntityType.fromName(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(egg).getPath().replace("_spawn_egg", ""));
-            for (int layer = 0; layer < 2; layer++) {
-                var color = Bukkit.getUnsafe().getSpawnEggLayerColor(type, layer);
-                check(out, type + " layer " + layer, color == null ? null : color.asRGB(), color(egg, layer));
-            }
+            if (item instanceof SpawnEggItem) eggs++;
         }
         check(out, "egg count", true, eggs > 70);
     }

@@ -186,13 +186,13 @@ public final class ShimChunkHoldersProbe {
         Object dm = level.getChunkSource().chunkMap.getDistanceManager();
         ChunkPos pos = new ChunkPos(700, 700);
         check("no ticket", "no_ticket", go(dm, "getTicketDebugString", pos.toLong()));
-        check("new ticket", true, go(dm, "addRegionTicketAtDistance", TicketType.PLUGIN, pos, 2, Unit.INSTANCE));
-        check("same ticket again", false, go(dm, "addRegionTicketAtDistance", TicketType.PLUGIN, pos, 2, Unit.INSTANCE));
-        check("held by the server", 1, NmsTickets.countAt(level, pos));
+        go(dm, "addRegionTicket", TicketType.PLUGIN, pos, 2, Unit.INSTANCE);
+        go(dm, "addRegionTicket", TicketType.PLUGIN, pos, 2, Unit.INSTANCE);
+        check("held by the server once", 1, NmsTickets.countAt(level, pos));
         String shown = go(dm, "getTicketDebugString", pos.toLong());
         check("ticket text " + shown, true, shown.startsWith("Ticket[plugin 31"));
-        check("removed", true, go(dm, "removeRegionTicketAtDistance", TicketType.PLUGIN, pos, 2, Unit.INSTANCE));
-        check("already gone", false, go(dm, "removeRegionTicketAtDistance", TicketType.PLUGIN, pos, 2, Unit.INSTANCE));
+        go(dm, "removeRegionTicket", TicketType.PLUGIN, pos, 2, Unit.INSTANCE);
+        check("removed", 0, NmsTickets.countAt(level, pos));
 
         go(level.getChunkSource(), "updateChunkForced", pos, true);
         check("forced", List.of(pos), NmsTickets.valuesAt(level, TicketType.FORCED, pos));

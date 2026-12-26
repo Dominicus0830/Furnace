@@ -211,7 +211,6 @@ org/bukkit/craftbukkit/block/impl/CraftCaveVines 1 868ab53a1fec0eda
 org/bukkit/craftbukkit/block/impl/CraftCaveVinesPlant 1 868ab53a1fec0eda
 org/bukkit/craftbukkit/block/impl/CraftCeilingHangingSign 1 868ab53a1fec0eda
 org/bukkit/craftbukkit/block/impl/CraftChain 1 868ab53a1fec0eda
-org/bukkit/craftbukkit/block/impl/CraftCherryLeaves 1 868ab53a1fec0eda
 org/bukkit/craftbukkit/block/impl/CraftChest 1 868ab53a1fec0eda
 org/bukkit/craftbukkit/block/impl/CraftChestTrapped 1 868ab53a1fec0eda
 org/bukkit/craftbukkit/block/impl/CraftChiseledBookShelf 1 868ab53a1fec0eda
@@ -411,7 +410,6 @@ org/bukkit/craftbukkit/entity/CraftCod 351 3bf5b7d9b747c383
 org/bukkit/craftbukkit/entity/CraftComplexPart 166 00e88e094043cff1
 org/bukkit/craftbukkit/entity/CraftCow 362 a191905d6de072db
 org/bukkit/craftbukkit/entity/CraftCreaking 346 c793cc2b86fc05eb
-org/bukkit/craftbukkit/entity/CraftCreakingTransient 346 c793cc2b86fc05eb
 org/bukkit/craftbukkit/entity/CraftCreature 346 c793cc2b86fc05eb
 org/bukkit/craftbukkit/entity/CraftCreeper 360 e7f0aa4be85c785b
 org/bukkit/craftbukkit/entity/CraftDisplay 190 504707ac7fcc7ebb

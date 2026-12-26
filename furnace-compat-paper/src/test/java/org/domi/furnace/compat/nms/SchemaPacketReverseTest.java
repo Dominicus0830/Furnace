@@ -158,7 +158,7 @@ class SchemaPacketReverseTest {
                         java.util.Optional.of(net.minecraft.network.chat.numbers.BlankFormat.INSTANCE)));
                 // 플러그인 메시지(Axiom·VeinMiner 가 connection.send 로 보내는 모양, 1번 묶음)
                 conn.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(new net.minecraft.network.protocol.common.custom.DiscardedPayload(
-                        rl.apply("axiom:hello"), io.netty.buffer.Unpooled.wrappedBuffer(new byte[] {4, 5, 6}))));
+                        rl.apply("axiom:hello"), new byte[] {4, 5, 6})));
                 return null;
             });
             // 타입 레코드 종류는 Furnace 패킷 API 로

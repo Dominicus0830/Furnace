@@ -1,5 +1,6 @@
 #craft-identity 1 Paper 1.21.1-R0.1-SNAPSHOT
 # 1.21.3 에서 나뉜 배·뗏목과 새 크리킹 줄은 Paper 1.21.3 CraftEntityTypes 의 종류표에서 옮겼다(나머지는 1.21.1 Paper 를 띄워 본 값, 같은 종류표와 어긋남 없음)
+# 1.21.4: CraftCreakingTransient 는 없어지고 벚나무 잎은 CraftParticleLeaves(Paper 1.21.4 jar 로 확인)
 advancement.org.bukkit.craftbukkit.advancement.CraftAdvancement	org.bukkit.craftbukkit.advancement.CraftAdvancement
 blockdata.ACACIA_BUTTON	org.bukkit.craftbukkit.block.impl.CraftButtonAbstract
 blockdata.ACACIA_DOOR	org.bukkit.craftbukkit.block.impl.CraftDoor
@@ -170,7 +171,7 @@ blockdata.CHERRY_DOOR	org.bukkit.craftbukkit.block.impl.CraftDoor
 blockdata.CHERRY_FENCE	org.bukkit.craftbukkit.block.impl.CraftFence
 blockdata.CHERRY_FENCE_GATE	org.bukkit.craftbukkit.block.impl.CraftFenceGate
 blockdata.CHERRY_HANGING_SIGN	org.bukkit.craftbukkit.block.impl.CraftCeilingHangingSign
-blockdata.CHERRY_LEAVES	org.bukkit.craftbukkit.block.impl.CraftCherryLeaves
+blockdata.CHERRY_LEAVES	org.bukkit.craftbukkit.block.impl.CraftParticleLeaves
 blockdata.CHERRY_LOG	org.bukkit.craftbukkit.block.impl.CraftRotatable
 blockdata.CHERRY_PLANKS	org.bukkit.craftbukkit.block.data.CraftBlockData
 blockdata.CHERRY_PRESSURE_PLATE	org.bukkit.craftbukkit.block.impl.CraftPressurePlateBinary
@@ -3281,8 +3282,6 @@ entity.COW.equipment	org.bukkit.craftbukkit.inventory.CraftEntityEquipment
 entity.COW.pdc	org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer
 entity.CREAKING	org.bukkit.craftbukkit.entity.CraftCreaking
 entity.CREAKING.pdc	org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer
-entity.CREAKING_TRANSIENT	org.bukkit.craftbukkit.entity.CraftCreakingTransient
-entity.CREAKING_TRANSIENT.pdc	org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer
 entity.CREEPER	org.bukkit.craftbukkit.entity.CraftCreeper
 entity.CREEPER.attribute	org.bukkit.craftbukkit.attribute.CraftAttributeInstance
 entity.CREEPER.equipment	org.bukkit.craftbukkit.inventory.CraftEntityEquipment

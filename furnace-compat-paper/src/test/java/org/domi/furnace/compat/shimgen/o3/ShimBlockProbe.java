@@ -401,7 +401,7 @@ public final class ShimBlockProbe {
             Object worn = ((net.minecraft.world.item.Item) item).components().get(kind);
             if (worn == null) continue;
             out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) item)).append('\t')
-                    .append(worn.getClass().getMethod("slot").invoke(worn)).append(' ').append(worn.getClass().getMethod("model").invoke(worn)).append('\n');
+                    .append(worn.getClass().getMethod("slot").invoke(worn)).append(' ').append(worn.getClass().getMethod("assetId").invoke(worn)).append('\n');
         }
         return out.toString();
     }

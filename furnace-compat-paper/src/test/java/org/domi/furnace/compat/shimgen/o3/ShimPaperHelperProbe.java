@@ -46,7 +46,7 @@ public final class ShimPaperHelperProbe {
             check(out, "plain state by material", org.bukkit.Material.STONE, byMaterial.getType());
             var choice = new org.bukkit.inventory.RecipeChoice.MaterialChoice(org.bukkit.Material.STONE, org.bukkit.Material.DIRT);
             var ingredient = org.bukkit.craftbukkit.inventory.CraftRecipe.toIngredient(choice, true);
-            check(out, "ingredient items", 2, ingredient.items().size());
+            check(out, "ingredient items", 2, (int) ingredient.items().count());
             check(out, "ingredient tests stone", true, ingredient.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)));
             check(out, "ingredient round trip", java.util.List.of(org.bukkit.Material.STONE, org.bukkit.Material.DIRT),
                     ((org.bukkit.inventory.RecipeChoice.MaterialChoice) org.bukkit.craftbukkit.inventory.CraftRecipe.toBukkit(ingredient)).getChoices());
