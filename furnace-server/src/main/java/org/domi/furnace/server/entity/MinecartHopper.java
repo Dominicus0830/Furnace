@@ -30,7 +30,6 @@ public class MinecartHopper extends AbstractMinecartContainer implements org.dom
 
     @Override public double levelZ() { return z(); }
 
-    @Override public boolean isGridAligned() { return false; }
 
     @Override
     public org.domi.furnace.server.block.entity.HopperBlockEntity.Inv hopperInv(org.domi.furnace.server.block.BlockLevel l) {

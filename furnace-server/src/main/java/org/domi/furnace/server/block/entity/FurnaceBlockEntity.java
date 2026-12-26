@@ -158,7 +158,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         boolean hasInput = !input.isEmpty(), hasFuel = !fuel.isEmpty();
         if (isLit() || hasFuel && hasInput) {
             var recipe = hasInput ? find(rm, input) : null;
-            int maxStack = 99;
+            int maxStack = 64;
             boolean burnable = rm != null && canBurn(recipe, items, maxStack, rm);
             if (!isLit() && burnable) {
                 // 플러그인 FurnaceBurnEvent: 취소면 불을 켜지 않는다(연료도 그대로)

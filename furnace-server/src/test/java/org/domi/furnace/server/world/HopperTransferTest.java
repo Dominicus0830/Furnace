@@ -108,6 +108,14 @@ class HopperTransferTest {
     }
 
     @Test
+    void suctionBoxesAreTheSuckShape() {
+        // INSIDE(2..14, 11..16) ∪ ABOVE(0..16, 16..32): 바닐라 toAabbs 가 내는 다섯 상자
+        double volume = 0;
+        for (var b : HopperBlockEntity.SUCK_BOXES) volume += (b.maxX() - b.minX()) * (b.maxY() - b.minY()) * (b.maxZ() - b.minZ()) * 4096;
+        assertEquals(12 * 5 * 12 + 16 * 16 * 16, volume, 1e-9);
+    }
+
+    @Test
     void disabledHopperDoesNothing() {
         var l = new PoiManagerTest.Lvl();
         Pos hp = new Pos(0, -50, 0), bp = new Pos(0, -51, 0);
