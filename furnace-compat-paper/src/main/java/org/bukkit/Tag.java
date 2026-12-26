@@ -478,17 +478,7 @@ public interface Tag<T extends Keyed> extends Keyed {
      */
     Tag<Material> ITEMS_TOOLS = Bukkit.getTag(REGISTRY_ITEMS, NamespacedKey.minecraft("tools"), Material.class);
 
-    /** 옛 이름 — ITEMS_STONE_CRAFTING_MATERIALS 과 같은 태그. */
-    @Deprecated
-    Tag<Material> ITEMS_FURNACE_MATERIALS = ITEMS_STONE_CRAFTING_MATERIALS;
-
-    /** 옛 이름 — DRIPSTONE_REPLACEABLE_BLOCKS 과 같은 태그. */
-    @Deprecated
-    Tag<Material> DRIPSTONE_REPLACEABLE = DRIPSTONE_REPLACEABLE_BLOCKS;
-
-    /** 옛 이름 — ITEMS_NOTEBLOCK_TOP_INSTRUMENTS 과 같은 태그. */
-    @Deprecated
-    Tag<Material> ITEMS_NOTE_BLOCK_TOP_INSTRUMENTS = ITEMS_NOTEBLOCK_TOP_INSTRUMENTS;
+    Tag<Material> DRIPSTONE_REPLACEABLE = Bukkit.getTag(REGISTRY_BLOCKS, NamespacedKey.minecraft("dripstone_replaceable_blocks"), Material.class);
 
     /** 이 값이 태그에 들어 있는가. */
     boolean isTagged(T item);

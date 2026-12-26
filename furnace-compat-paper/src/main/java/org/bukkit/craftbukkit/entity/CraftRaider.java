@@ -79,7 +79,7 @@ public abstract class CraftRaider extends org.bukkit.craftbukkit.entity.CraftMon
     @Override
     public org.bukkit.Sound getCelebrationSound() {
         String key = EntityStates.read(furnaceHandle(), M, MobState::raiderCelebrateSound, null, "Raider#getCelebrationSound");
-        org.bukkit.Sound sound = key == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(key));
+        org.bukkit.Sound sound = key == null ? null : org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(key));
         if (sound == null) throw new IllegalArgumentException();
         return sound;
     }

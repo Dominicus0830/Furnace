@@ -243,7 +243,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     // ---- 소리(Paper: 바닐라 getHurtSound(generic)·getDeathSound·getFallSounds). 플레이어는 상태 손잡이가 없어 바닐라 Player 의 소리 이름을 쓴다.
 
-    private static org.bukkit.Sound soundOf(String name) { return name == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(name)); }
+    private static org.bukkit.Sound soundOf(String name) { return name == null ? null : org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(name)); }
 
     @Override
     public org.bukkit.Sound getHurtSound() {

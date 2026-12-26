@@ -68,7 +68,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (attrs != null && !attrs.showInTooltip()) flags.add(ItemFlag.HIDE_ATTRIBUTES);
         Unbreakable unb = w.get(ItemComponents.UNBREAKABLE);
         if (unb != null && !unb.showInTooltip()) flags.add(ItemFlag.HIDE_UNBREAKABLE);
-        if (w.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) flags.add(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        if (w.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) flags.add(ItemFlag.HIDE_POTION_EFFECTS);
         DyedColor dye = w.get(ItemComponents.DYED_COLOR);
         if (dye != null && !dye.showInTooltip()) flags.add(ItemFlag.HIDE_DYE);
         CraftMetaEnchantedBook.flagsOf(w, flags);
@@ -120,9 +120,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (kind == MetaKind.TROPICAL_FISH_BUCKET) return new CraftMetaTropicalFishBucket(work, flags, pdc);
         if (kind == MetaKind.ARMOR_STAND) return new CraftMetaArmorStand(work, flags, pdc);
         if (kind == MetaKind.AXOLOTL_BUCKET) return new CraftMetaAxolotlBucket(work, flags, pdc);
-        if (kind == MetaKind.OMINOUS_BOTTLE) return new CraftMetaOminousBottle(work, flags, pdc);
         if (kind == MetaKind.MUSIC_INSTRUMENT) return new CraftMetaMusicInstrument(work, flags, pdc);
-        if (kind == MetaKind.SHIELD) return new CraftMetaShield(work, flags, pdc);
         if (kind == MetaKind.BLOCK_STATE) return new CraftMetaBlockState(work, flags, pdc);
         return new CraftMetaItem(work, flags, pdc);
     }
@@ -160,7 +158,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (dye != null) r = r.with(ItemComponents.DYED_COLOR, new DyedColor(dye.rgb(), !flags.contains(ItemFlag.HIDE_DYE)));
         r = withAdventureShows(r, "minecraft:can_break", !flags.contains(ItemFlag.HIDE_DESTROYS));
         r = withAdventureShows(r, "minecraft:can_place_on", !flags.contains(ItemFlag.HIDE_PLACED_ON));
-        boolean hideExtra = flags.contains(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        boolean hideExtra = flags.contains(ItemFlag.HIDE_POTION_EFFECTS);
         if (hideExtra && !r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.with(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
         if (!hideExtra && r.has(ItemComponents.HIDE_ADDITIONAL_TOOLTIP)) r = r.without(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
 
@@ -457,13 +455,55 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
                 com.google.common.collect.LinkedHashMultimap.create();
         AttributeModifiers attrs = work.get(ItemComponents.ATTRIBUTE_MODIFIERS);
         for (AttributeModifiers.Entry e : attrs.modifiers()) {
-            org.bukkit.attribute.Attribute a = org.bukkit.attribute.Attribute.byKey(org.bukkit.NamespacedKey.fromString(e.attribute()));
+            org.bukkit.attribute.Attribute a = org.bukkit.Registry.ATTRIBUTE.get(org.bukkit.NamespacedKey.fromString(e.attribute()));
             if (a == null) continue;
-            out.put(a, new org.bukkit.attribute.AttributeModifier(org.bukkit.NamespacedKey.fromString(e.id()), e.amount(),
-                    org.bukkit.attribute.AttributeModifier.Operation.values()[e.operation().ordinal()],
-                    org.bukkit.inventory.EquipmentSlotGroup.getByName(e.slot())));
+            out.put(a, modifierOf(e));
         }
         return out;
+    }
+
+    // 1.20.1 변경치(UUID·이름·슬롯)를 서버 항목의 id 하나에 담는다: furnace:am/<uuid>/<이름의 16진수>. 그 꼴이 아닌 id(바닐라 값)는 id 에서 UUID 를 만든다.
+    private static final String MODIFIER_PREFIX = "furnace:am/";
+
+    private static AttributeModifiers.Entry entryOf(org.bukkit.attribute.Attribute attribute, org.bukkit.attribute.AttributeModifier mod) {
+        String id = MODIFIER_PREFIX + mod.getUniqueId() + "/" + java.util.HexFormat.of().formatHex(mod.getName().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        org.bukkit.inventory.EquipmentSlot slot = mod.getSlot();
+        String slotName = slot == null ? "any" : switch (slot) {
+            case HAND -> "mainhand";
+            case OFF_HAND -> "offhand";
+            default -> slot.name().toLowerCase(java.util.Locale.ROOT);
+        };
+        return new AttributeModifiers.Entry(attribute.getKey().toString(), id, mod.getAmount(),
+                AttributeModifiers.Operation.values()[mod.getOperation().ordinal()], slotName);
+    }
+
+    private static org.bukkit.attribute.AttributeModifier modifierOf(AttributeModifiers.Entry e) {
+        java.util.UUID uuid;
+        String name;
+        if (e.id().startsWith(MODIFIER_PREFIX)) {
+            String rest = e.id().substring(MODIFIER_PREFIX.length());
+            int at = rest.indexOf('/');
+            uuid = java.util.UUID.fromString(rest.substring(0, at));
+            name = new String(java.util.HexFormat.of().parseHex(rest.substring(at + 1)), java.nio.charset.StandardCharsets.UTF_8);
+        } else {
+            uuid = java.util.UUID.nameUUIDFromBytes(e.id().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            name = e.id();
+        }
+        org.bukkit.inventory.EquipmentSlot slot = switch (e.slot()) {
+            case "mainhand" -> org.bukkit.inventory.EquipmentSlot.HAND;
+            case "offhand" -> org.bukkit.inventory.EquipmentSlot.OFF_HAND;
+            case "feet" -> org.bukkit.inventory.EquipmentSlot.FEET;
+            case "legs" -> org.bukkit.inventory.EquipmentSlot.LEGS;
+            case "chest" -> org.bukkit.inventory.EquipmentSlot.CHEST;
+            case "head" -> org.bukkit.inventory.EquipmentSlot.HEAD;
+            default -> null;
+        };
+        return new org.bukkit.attribute.AttributeModifier(uuid, name, e.amount(),
+                org.bukkit.attribute.AttributeModifier.Operation.values()[e.operation().ordinal()], slot);
+    }
+
+    private static boolean sameSlot(org.bukkit.attribute.AttributeModifier mod, org.bukkit.inventory.EquipmentSlot slot) {
+        return mod.getSlot() == null || mod.getSlot() == slot;
     }
 
     private void modifiers(com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> m) {
@@ -474,8 +514,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         List<AttributeModifiers.Entry> l = new ArrayList<>(m.size());
         for (Map.Entry<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> e : m.entries()) {
             org.bukkit.attribute.AttributeModifier mod = e.getValue();
-            l.add(new AttributeModifiers.Entry(e.getKey().getKey().toString(), mod.getKey().toString(), mod.getAmount(),
-                    AttributeModifiers.Operation.values()[mod.getOperation().ordinal()], mod.getSlotGroup().toString()));
+            l.add(entryOf(e.getKey(), mod));
         }
         AttributeModifiers cur = patched("minecraft:attribute_modifiers") ? work.get(ItemComponents.ATTRIBUTE_MODIFIERS) : null;
         // 종류 기본값과 같으면 패치에서 빠진다(바닐라 패치 규칙 — Paper 도 적용 때 같다)
@@ -499,7 +538,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> out = com.google.common.collect.LinkedHashMultimap.create();
         var m = modifiers();
         if (m == null) return out;
-        for (var e : m.entries()) if (e.getValue().getSlotGroup().test(slot)) out.put(e.getKey(), e.getValue());
+        for (var e : m.entries()) if (e.getValue().getSlot() == null || e.getValue().getSlot() == slot) out.put(e.getKey(), e.getValue());
         return out;
     }
 
@@ -518,7 +557,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         var m = modifiers();
         if (m != null) {
             for (var e : m.entries()) {
-                if (e.getValue().getKey().equals(modifier.getKey()) && e.getKey() == attribute) {
+                if (e.getValue().getUniqueId().equals(modifier.getUniqueId())) {
                     throw new IllegalArgumentException(String.format("Cannot register AttributeModifier. Modifier is already applied! %s", modifier));
                 }
             }
@@ -566,7 +605,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         if (m == null) return false;
         int removed = 0;
         for (var it = m.entries().iterator(); it.hasNext(); ) {
-            if (it.next().getValue().getSlotGroup().test(slot)) {
+            if (sameSlot(it.next().getValue(), slot)) {
                 it.remove();
                 removed++;
             }
@@ -584,7 +623,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         int removed = 0;
         for (var it = m.entries().iterator(); it.hasNext(); ) {
             var e = it.next();
-            if (e.getKey() == attribute && e.getValue().getKey().equals(modifier.getKey())) {
+            if (e.getKey() == attribute && e.getValue().getUniqueId().equals(modifier.getUniqueId())) {
                 it.remove();
                 removed++;
             }
@@ -595,10 +634,26 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
 
     // ------------------------------------------------------------------ 문자열 표현
 
+    /** 컴포넌트 문자열 {@code [키=값,…]}(minecraft: 접두 생략, 지운 컴포넌트는 {@code !키={}}). 가정: 1.20.1 은 NBT 글을 내지만 안쪽 아이템 형식이 정해질 때까지 컴포넌트 글 — 가정: 출력 틀을 바닐라 /give 틀로 맞췄다. */
+    @Override
+    public String getAsString() {
+        ItemStack e = effective();
+        StringBuilder sb = new StringBuilder("[");
+        java.util.TreeMap<String, String> all = new java.util.TreeMap<>();
+        for (Map.Entry<String, String> c : e.components().entrySet()) all.put(shortId(c.getKey()), c.getValue());
+        for (String r : e.removedComponents()) all.put("!" + shortId(r), "{}");
+        boolean first = true;
+        for (Map.Entry<String, String> c : all.entrySet()) {
+            if (!first) sb.append(',');
+            first = false;
+            sb.append(c.getKey()).append('=').append(c.getValue());
+        }
+        return sb.append(']').toString();
+    }
+
     private static String shortId(String id) { return id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id; }
 
     @Override
-    public String getAsString() { return getAsComponentString(); }
 
     // ------------------------------------------------------------------ 모험 모드 블록 목록(can_break·can_place_on)
 

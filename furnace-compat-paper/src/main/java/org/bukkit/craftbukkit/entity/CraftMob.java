@@ -40,7 +40,7 @@ public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.e
     public org.bukkit.Sound getAmbientSound() {
         String key = EntityStates.read(furnaceHandle(), MobState.class, MobState::mobAmbientSound, null, "Mob#getAmbientSound");
         if (key == null) return null;
-        org.bukkit.Sound sound = org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(key));
+        org.bukkit.Sound sound = org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(key));
         if (sound == null) throw new IllegalArgumentException();
         return sound;
     }

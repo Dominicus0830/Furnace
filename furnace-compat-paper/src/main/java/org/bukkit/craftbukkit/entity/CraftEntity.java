@@ -528,7 +528,7 @@ public class CraftEntity implements Entity {
         return sound(st(org.domi.furnace.api.entity.EntityValues::swimHighSpeedSplashSound, "minecraft:entity.generic.splash", "Entity#getSwimHighSpeedSplashSound"));
     }
 
-    private static org.bukkit.Sound sound(String key) { return org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(key)); }
+    private static org.bukkit.Sound sound(String key) { return org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(key)); }
 
     @Override
     public net.kyori.adventure.text.Component teamDisplayName() {

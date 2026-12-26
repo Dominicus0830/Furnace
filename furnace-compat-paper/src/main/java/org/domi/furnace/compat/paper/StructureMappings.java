@@ -15,7 +15,7 @@ final class StructureMappings {
 
     private StructureMappings() {}
 
-    static Structure structure(String key) { return Registry.STRUCTURE.getOrThrow(NamespacedKey.fromString(key)); }
+    static Structure structure(String key) { return Registry.STRUCTURE.get(NamespacedKey.fromString(key)); }
 
     static void register() {
         EventBridge.reg(org.domi.furnace.api.event.world.StructuresLocateEvent.class, io.papermc.paper.event.world.StructuresLocateEvent.class,

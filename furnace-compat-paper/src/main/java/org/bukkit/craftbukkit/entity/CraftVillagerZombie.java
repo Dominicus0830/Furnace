@@ -41,7 +41,7 @@ public class CraftVillagerZombie extends org.bukkit.craftbukkit.entity.CraftZomb
 
     @Override
     public org.bukkit.entity.Villager.Profession getVillagerProfession() {
-        return org.bukkit.Registry.VILLAGER_PROFESSION.getOrThrow(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::villagerProfession, "minecraft:none", "ZombieVillager#getVillagerProfession")));
+        return org.bukkit.Registry.VILLAGER_PROFESSION.get(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::villagerProfession, "minecraft:none", "ZombieVillager#getVillagerProfession")));
     }
 
     @Override
@@ -53,7 +53,7 @@ public class CraftVillagerZombie extends org.bukkit.craftbukkit.entity.CraftZomb
 
     @Override
     public org.bukkit.entity.Villager.Type getVillagerType() {
-        return org.bukkit.Registry.VILLAGER_TYPE.getOrThrow(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::villagerType, "minecraft:plains", "ZombieVillager#getVillagerType")));
+        return org.bukkit.Registry.VILLAGER_TYPE.get(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::villagerType, "minecraft:plains", "ZombieVillager#getVillagerType")));
     }
 
     @Override

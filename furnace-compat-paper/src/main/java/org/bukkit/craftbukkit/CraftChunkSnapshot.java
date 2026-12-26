@@ -97,7 +97,7 @@ public class CraftChunkSnapshot implements ChunkSnapshot {
         Biome b = biomes.get(name);
         if (b == null) {
             NamespacedKey k = NamespacedKey.fromString(name);
-            b = k == null ? null : Biome.byKey(k);
+            b = k == null ? null : org.bukkit.Registry.BIOME.get(k);
             if (b == null) b = Biome.CUSTOM;
             biomes.put(name, b);
         }

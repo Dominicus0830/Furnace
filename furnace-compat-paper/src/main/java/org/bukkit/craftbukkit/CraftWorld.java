@@ -1275,7 +1275,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         String key = handle.biomeNow(new BlockPos(x, y, z))
                 .orElseThrow(() -> new UnsupportedFeature("World#getBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
         NamespacedKey k = NamespacedKey.fromString(key);
-        org.bukkit.block.Biome b = k == null ? null : org.bukkit.block.Biome.byKey(k);
+        org.bukkit.block.Biome b = k == null ? null : org.bukkit.Registry.BIOME.get(k);
         return b != null ? b : org.bukkit.block.Biome.CUSTOM;   // CraftBlock.biomeBaseToBiome: 레지스트리에 없는 바이옴은 CUSTOM
     }
 
@@ -1291,7 +1291,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     private static org.bukkit.block.Biome bukkitBiome(String key) {
         NamespacedKey k = NamespacedKey.fromString(key);
-        org.bukkit.block.Biome b = k == null ? null : org.bukkit.block.Biome.byKey(k);
+        org.bukkit.block.Biome b = k == null ? null : org.bukkit.Registry.BIOME.get(k);
         return b != null ? b : org.bukkit.block.Biome.CUSTOM;
     }
 
@@ -1402,7 +1402,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         var found = handle.locateStructureNow((int) Math.floor(origin.getX()), (int) Math.floor(origin.getY()), (int) Math.floor(origin.getZ()), radius, findUnexplored, keys);
         if (found.isEmpty()) return null;
         var f = found.get();
-        return new org.bukkit.craftbukkit.util.CraftStructureSearchResult(org.bukkit.Registry.STRUCTURE.getOrThrow(org.bukkit.NamespacedKey.fromString(f.structure())),
+        return new org.bukkit.craftbukkit.util.CraftStructureSearchResult(org.bukkit.Registry.STRUCTURE.get(org.bukkit.NamespacedKey.fromString(f.structure())),
                 new org.bukkit.Location(this, f.x(), f.y(), f.z()));
     }
 
@@ -1451,4 +1451,30 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         }
         return result == null ? null : result.getLocation();
     }
+    @Override
+    public void playSound(org.bukkit.Location location, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (sound == null) return;
+        playSound(location, org.domi.furnace.compat.paper.CompatEffects.key(sound), category, volume, pitch);
+    }
+
+    @Override
+    public void playSound(org.bukkit.entity.Entity entity, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (sound == null) return;
+        playSound(entity, org.domi.furnace.compat.paper.CompatEffects.key(sound), category, volume, pitch);
+    }
+
+    @Override
+    public void playSound(org.bukkit.Location location, String sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (location == null || sound == null || category == null) return;
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), location.getX(), location.getY(), location.getZ(), java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    @Override
+    public void playSound(org.bukkit.entity.Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (!(entity instanceof org.bukkit.craftbukkit.entity.CraftEntity ce) || sound == null || category == null) return;
+        org.domi.furnace.api.entity.Entity fe = ce.furnaceHandle();
+        if (!fe.location().world().equals(handle.dimension())) return;   // Paper: 다른 월드의 엔티티면 아무 일도 없다
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), fe, java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
 }

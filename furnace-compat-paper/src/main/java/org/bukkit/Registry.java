@@ -71,13 +71,9 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 재료(블록·아이템). */
     Registry<Material> MATERIAL = new SimpleRegistry<>(Material.class, m -> !m.isLegacy());
     /** 주민 직업(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Villager.Profession.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_PROFESSION, null,
-            k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftProfession(k, null)));
+    Registry<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = new SimpleRegistry<>(org.bukkit.entity.Villager.Profession.class);
     /** 주민 종류(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Villager.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_TYPE, null,
-            k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftType(k, null)));
+    Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = new SimpleRegistry<>(org.bukkit.entity.Villager.Type.class);
     /** 서버 발전 과제(Paper 와 같이 Bukkit 호출을 그대로 부르는 이름 없는 구현 — Paper 는 Registry$1). */
     Registry<org.bukkit.advancement.Advancement> ADVANCEMENT = new Registry<org.bukkit.advancement.Advancement>() {
         @Override
@@ -114,8 +110,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     };
 
     /** 개구리 변종(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Frog.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FROG, null, k -> new org.bukkit.craftbukkit.entity.CraftFrog.CraftVariant(k, null)));
+    Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = new SimpleRegistry<>(org.bukkit.entity.Frog.Variant.class);
 
     /** 게임 이벤트(플러그인이 RegistryEvents.GAME_EVENT 로 더한 것까지). */
     Registry<GameEvent> GAME_EVENT = org.domi.furnace.compat.paper.CompatRegistries.writable(new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values));
@@ -190,7 +185,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         public SimpleRegistry(Class<T> type, Predicate<T> predicate) {
             Map<NamespacedKey, T> m = new LinkedHashMap<>();
             for (T t : type.getEnumConstants()) if (predicate.test(t)) m.put(t.getKey(), t);
-            this.type = type;
             this.map = Collections.unmodifiableMap(m);
         }
 
