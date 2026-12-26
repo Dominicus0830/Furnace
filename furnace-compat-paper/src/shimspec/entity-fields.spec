@@ -480,6 +480,7 @@ class net.minecraft.world.entity.monster.Vex  owner=org.domi.furnace.compat.nms.
   limitedLifeTicks:I => server read=owner write
   boundOrigin => org.domi.furnace.compat.nms.NmsEntityServerFields.vexBoundOrigin read=owner write
 class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  lastTick:I => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastTick read=any write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_DROWNED_CONVERSION_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Zombie.class, "DATA_DROWNED_CONVERSION_ID")
   # <<< 엔티티 데이터 칸 상수
@@ -492,6 +493,7 @@ class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.n
   canBreakDoors => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieCanBreakDoors read=owner write
   breakDoorGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieBreakDoorGoal read=owner
 class net.minecraft.world.entity.monster.ZombieVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  lastTick:I => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastTick read=any write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_CONVERTING_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.ZombieVillager.class, "DATA_CONVERTING_ID")
   # <<< 엔티티 데이터 칸 상수
@@ -672,6 +674,7 @@ class net.minecraft.world.entity.monster.Evoker  owner=org.domi.furnace.compat.n
 # 거래 상인의 거래 중인 플레이어(AbstractVillager.tradingPlayer — 서버 거래 창의 상대, 2026-12-17)
 class net.minecraft.world.entity.npc.AbstractVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   tradingPlayer => org.domi.furnace.compat.nms.NmsEntityFields.tradingPlayer read=owner write
+  getCraftMerchant -> @hand read=any
   inventory => org.domi.furnace.compat.nms.NmsEntityFields.inventory read=owner
   offers => org.domi.furnace.compat.nms.NmsEntityFields.offers read=owner write
 # 몹 칸 보기의 상위(껍데기 SimpleContainer 의 Paper 몸통을 쓰고 공개 메서드만 서버 칸에 묶는다)
@@ -880,3 +883,8 @@ class net.minecraft.world.entity.Interaction  owner=org.domi.furnace.compat.nms.
 class net.minecraft.world.entity.animal.ShoulderRidingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   rideCooldownCounter:I => org.domi.furnace.compat.nms.NmsMobValueFields.rideCooldownCounter read=owner write
 ref net.minecraft.world.entity.Interaction$PlayerAction
+# 화살의 물약(1.20.1: 물약 종류·덧붙인 효과·정한 색 칸 셋)
+class net.minecraft.world.entity.projectile.Arrow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  potion => org.domi.furnace.compat.nms.NmsEntityCommonFields.arrowPotion read=owner write
+  effects => org.domi.furnace.compat.nms.NmsEntityCommonFields.arrowEffects read=owner write-final
+  fixedColor:Z => server read=owner write

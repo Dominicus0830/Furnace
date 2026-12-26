@@ -14,7 +14,17 @@ public class RandomSequences extends net.minecraft.world.level.saveddata.SavedDa
 
     @Override
     public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag nbt) {
-        sequences.forEach((id, sequence) -> nbt.put(id.toString(), RandomSequence.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, sequence).result().orElseThrow()));
+        sequences.forEach((id, sequence) -> nbt.put(id.toString(), Lib.encode(sequence)));
         return nbt;
+    }
+
+    /** DataFixerUpper 를 직접 쓰는 곳(이름 {@code $Lib} — CompatLinkTest 규칙). 그 라이브러리가 없는 서버에서도 이 클래스가 올라간다. */
+    private static final class Lib {
+
+        private Lib() {}
+
+        static net.minecraft.nbt.Tag encode(RandomSequence sequence) {
+            return RandomSequence.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, sequence).result().orElseThrow();
+        }
     }
 }

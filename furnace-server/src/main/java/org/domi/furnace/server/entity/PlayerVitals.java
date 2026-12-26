@@ -201,7 +201,7 @@ public class PlayerVitals {
     /** 호환 계층(바닐라 CombatTracker.recordDamage — 피해 없이 기록만). */
     public synchronized void recordCombat(DamageSource s, float amount) {
         combat.recordDamage(s.type(), amount, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(s.causing()), DamageSource.nameOf(s.direct()),
-                s.causing() instanceof Player || s.causing() instanceof LivingEntity);
+                DamageSource.mainHandOf(s.causing()));
     }
 
     /** 바닐라 CombatTracker.getDeathMessage. */
@@ -280,6 +280,7 @@ public class PlayerVitals {
         }
         health = Math.min(health, maxHealthLocked());
         hurtTime = tag.getShort("HurtTime");
+        if (player != null) player.loadLastHurtByMobTimestamp(tag.getIntOr0("HurtByTimestamp"));
         deathTime = tag.getShort("DeathTime");
         if (tag.containsNumber("Air")) air = tag.getShort("Air");
         ticksFrozen = tag.getIntOr0("TicksFrozen");
@@ -369,7 +370,7 @@ public class PlayerVitals {
     public synchronized void save(NbtCompound tag) {
         tag.putFloat("Health", health);
         tag.putShort("HurtTime", (short) hurtTime);
-        tag.putInt("HurtByTimestamp", 0);
+        tag.putInt("HurtByTimestamp", player == null ? 0 : player.getLastHurtByMobTimestamp());
         tag.putShort("DeathTime", (short) deathTime);
         tag.putFloat("AbsorptionAmount", absorption);
         if (!effects.isEmpty()) {
@@ -1004,7 +1005,7 @@ public class PlayerVitals {
         causeFoodExhaustion(type.exhaustion(), org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.DAMAGED);
         if (f < 3.4028235E37F) queueStat("minecraft:damage_taken", Math.round(f * 10.0f));
         combat.recordDamage(type, f, fallLocation(), fallDistance, tickCount, health > 0, DamageSource.nameOf(causing), DamageSource.nameOf(direct),
-                causing instanceof Player || causing instanceof LivingEntity);
+                DamageSource.mainHandOf(causing));
         setHealthRaw(health - f);
         var lv = player.currentLevel;
         if (lv != null) lv.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE,
@@ -1205,6 +1206,7 @@ public class PlayerVitals {
         onOwnerThread(player::clearFire);   // Player.die / ServerPlayer.die: clearFire + 불 플래그 끔
         death.experience = outcome.dropExperience() ? outcome.droppedExp() : 0;   // 플러그인이 바꾼 경험치량(바닐라 expToDrop), shouldDropExperience=false 면 없음
         synchronized (this) {
+            ticksFrozen = 0;
             combat.recheckStatus(tickCount, false);
             lastDeathDimension = player.dimension();
             lastDeathPos = new int[]{(int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z())};
@@ -1776,7 +1778,7 @@ public class PlayerVitals {
         flushFallReset();
         if (freezeHurt) hurt(DamageType.byKey("freeze"), 1.0f);
         if (parts.food()) {
-            synchronized (this) { if (health > 0.0f) food.tick(foodOwner); }
+            synchronized (this) { food.tick(foodOwner); }   // Player.tick 은 죽은 뒤에도 돌린다(회복 셈은 0 으로)
             applyPendingStarve();
         }
         if (parts.food() && s.chunkLoaded()) turtleHelmetTick(s.eyeInWater());   // Player.tick: 허기 틱 뒤

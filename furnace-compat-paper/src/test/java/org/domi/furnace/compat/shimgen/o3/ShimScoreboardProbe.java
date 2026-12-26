@@ -142,7 +142,7 @@ public final class ShimScoreboardProbe {
             var manager = org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager.get();
             check(out, "bukkit main handle", true, manager.getMainScoreboard().getHandle() == sb);
 
-            // Paper forAllObjectives: 한 점수판(NMS), 모든 점수판(CraftScoreboardManager — 플러그인이 만든 것도)
+            // 같은 기준의 목표마다 부르기(Paper getScoreboardScores): 한 점수판(NMS), 모든 점수판(CraftScoreboardManager — 플러그인이 만든 것도)
             var second = server.onGlobal(manager::getNewScoreboard);
             var kills = ObjectiveCriteria.byName("playerKillCount").orElseThrow();
             sb.addObjective("kills", kills, Component.literal("Kills"), ObjectiveCriteria.RenderType.INTEGER);
@@ -152,7 +152,7 @@ public final class ShimScoreboardProbe {
             ShimBlockComponentsProbe.call(sb, "forAllObjectives", kills, alice, two);
             check(out, "one scoreboard", 2, sb.getOrCreatePlayerScore(alice, sb.getObjective("kills")).getScore());
             check(out, "other scoreboard untouched", false, plugin.hasPlayerScore(alice, plugin.getObjective("other")));
-            ShimBlockComponentsProbe.call(manager, "forAllObjectives", kills, alice, two);
+            ShimBlockComponentsProbe.call(manager, "getScoreboardScores", kills, alice, two);
             check(out, "every scoreboard, main", 4, sb.getOrCreatePlayerScore(alice, sb.getObjective("kills")).getScore());
             check(out, "every scoreboard, plugin", 2, plugin.getOrCreatePlayerScore(alice, plugin.getObjective("other")).getScore());
             sb.removeObjective(sb.getObjective("kills"));

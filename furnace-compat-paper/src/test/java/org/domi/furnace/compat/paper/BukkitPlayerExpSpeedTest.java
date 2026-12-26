@@ -30,10 +30,12 @@ class BukkitPlayerExpSpeedTest {
     @Test
     void experienceFollowsPaperFormulas() {
         Player p = Compat.player(tp.player());
+        p.giveExp(100);
         assertEquals(7, p.getLevel(), "floor(sqrt(109) - 3)");
         assertEquals(21, p.getExpToLevel());
         assertEquals(9F / 21F, p.getExp(), 1e-6);
 
+        p.giveExp(500);
         assertEquals(20, p.getLevel());
         assertEquals(50F / 62F, p.getExp(), 1e-6, "남은 50점 / 37 + 5 × (20 - 15)");
 

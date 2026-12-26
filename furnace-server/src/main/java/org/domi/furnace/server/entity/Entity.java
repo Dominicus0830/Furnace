@@ -143,8 +143,6 @@ public abstract non-sealed class Entity implements Rider {
     boolean isTemporarilyActive;
     private boolean invulnerable;
     private RemovalReason removalReason;
-    /** Paper pluginRemoved: 플러그인이 Entity#remove 로 지웠다. */
-    public boolean pluginRemoved;
     /** mainSupportingBlockPos 와 onGroundNoBlocks(바닐라 checkSupportingBlock). */
     private Pos supportingBlock;
     private boolean onGroundNoBlocks;
@@ -1039,6 +1037,9 @@ public abstract non-sealed class Entity implements Rider {
     /** changeDimension 맨 앞(원천 region 스레드, 저장 데이터를 뜨기 전): 바닐라 AbstractVillager.changeDimension 의 stopTrading 자리. to 는 갈 차원. 기본은 아무것도 안 한다. */
     protected void beforeDimensionChange(String to) {}
 
+    /** Paper Entity.teleportTo(level, position): 떠나는 자리에 끈을 떨군다 — 끈 정보를 새 엔티티에 옮기면 양쪽에 끈이 남는다. */
+    protected void dropLeashForDimensionChange() {}
+
     /**
      * changeDimension 이 다 끝난 뒤(닿은 region 스레드, 도착한 엔티티에): 바닐라 ItemEntity(둘레 아이템과 합치기)·PrimedTnt(usedPortal)의 재정의가 super 뒤에
      * 하는 일. 명령 텔레포트(teleportToDimension)는 바닐라처럼 부르지 않는다. 기본은 아무것도 안 한다.
@@ -1073,6 +1074,7 @@ public abstract non-sealed class Entity implements Rider {
                     carried.add(new CarriedPlayer(p));
                 }
             }
+            if (targetDimension != null) dropLeashForDimensionChange();
             final NbtCompound tag = saveWithoutId(new NbtCompound());
             CarriedEntity self = new CarriedEntity(tag, portalCooldown, portalProcess, level.dimension(), type.name(), java.util.List.copyOf(carried), apiTasks);
             final String fromDimension = level.dimension();
@@ -1260,6 +1262,7 @@ public abstract non-sealed class Entity implements Rider {
         Entity e = target == level ? this : Entities.create(target, type.name());
         if (e == null) return null;
         if (e != this) {
+            dropLeashForDimensionChange();
             e.restoreFrom(this);
             setRemoved(RemovalReason.CHANGED_DIMENSION);
             afterChangedDimension(level.dimension(), target.dimension());
@@ -1569,6 +1572,7 @@ public abstract non-sealed class Entity implements Rider {
             if (Float.isNaN(d)) setRemainingFireTicks(remainingFireTicks - 1);
             else igniteForSeconds(d, false);
         }
+        if (fireImmune()) return;   // Paper
         org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(bolt), () -> hurt(new Damage("lightning_bolt", false, false, false), 5.0F));   // Paper customEventDamager(번개)
     }
 
@@ -1779,8 +1783,8 @@ public abstract non-sealed class Entity implements Rider {
             setDeltaMovement(0.0, 0.0, 0.0);
             ownVelocity = false;   // 바닐라는 movement 를 새 벡터로 바꾼다
         }
-        // Paper EAR: 잠깐 깨운 비활성 엔티티는 제 속도 이동을 하지 않고 멈춘다(아이템 빼고)
-        if (ownVelocity && !(this instanceof ItemEntity)) {
+        // Paper EAR: 잠깐 깨운 비활성 엔티티는 제 속도 이동을 하지 않고 멈춘다(아이템·광산 수레 빼고)
+        if (ownVelocity && !(this instanceof ItemEntity || this instanceof AbstractMinecart)) {
             setDeltaMovement(0.0, 0.0, 0.0);
             return;
         }
@@ -1911,10 +1915,13 @@ public abstract non-sealed class Entity implements Rider {
     /** waterSwimSound → playSwimSound: 난수 두 번(높이). */
     protected void waterSwimSound() {
         Rider ctl = getControllingPassenger();
-        Entity e = ctl instanceof Entity ce ? ce : this;
-        float f = e == this ? 0.35F : 0.4F;
-        float f1 = Math.min(1.0F, (float) Math.sqrt(e.vx * e.vx * 0.2F + e.vy * e.vy + e.vz * e.vz * 0.2F) * f);
-        playSwimSound(f1);
+        double mx = vx, my = vy, mz = vz;
+        if (ctl instanceof Entity ce) {
+            mx = ce.vx; my = ce.vy; mz = ce.vz;
+        } else if (ctl instanceof Player cp) {
+            mx = cp.motion().vx(); my = cp.motion().vy(); mz = cp.motion().vz();
+        }
+        playSwimSound(Math.min(1.0F, (float) Math.sqrt(mx * mx * 0.2F + my * my + mz * mz * 0.2F) * (ctl == null ? 0.35F : 0.4F)));
     }
 
     /** Entity.playSwimSound: 높이 난수 두 번. 거북(×1.5)·해골말(땅 위 0.3 고정, 아니면 min(0.1, ×25))이 크기를 바꾼다. */
@@ -2330,7 +2337,6 @@ public abstract non-sealed class Entity implements Rider {
         for (int bx = x0; bx <= x1; bx++) {
             for (int by = y0; by <= y1; by++) {
                 for (int bz = z0; bz <= z1; bz++) {
-                    if (!isAlive()) return;
                     Pos p = new Pos(bx, by, bz);
                     int s = level.getBlockState(p);
                     if (heard && org.domi.furnace.server.block.InsideBlocks.reacts(s) && !level.gameEvents().entityInsideBlock(this, p)) continue;   // Paper EntityInsideBlockEvent
@@ -2524,8 +2530,7 @@ public abstract non-sealed class Entity implements Rider {
             mx = ce.vx; my = ce.vy; mz = ce.vz;
             k = 0.9F;
         } else if (ctl instanceof Player cp) {
-            double[] m = cp.knownMovement();
-            mx = m[0]; my = m[1]; mz = m[2];
+            mx = cp.motion().vx(); my = cp.motion().vy(); mz = cp.motion().vz();
             k = 0.9F;
         }
         float f = Math.min(1.0F, (float) Math.sqrt(mx * mx * 0.2F + my * my + mz * mz * 0.2F) * k);
@@ -2668,6 +2673,8 @@ public abstract non-sealed class Entity implements Rider {
         wasEyeInWater = eyeInWater;
         eyeInWater = eyeInLava = false;
         double eye = eyeY() - 0.11111111F;
+        // 물에 뜬 배 안쪽 높이의 눈은 젖지 않는다
+        if (vehicle() instanceof Boat boat && !boat.isUnderWater() && ((Entity) boat).bb.maxY() >= eye && ((Entity) boat).bb.minY() <= eye) return;
         Pos p = new Pos(floor(x), floor(eye), floor(z));
         int fluid = level.getFluidState(p);
         double top = (float) p.y() + FluidTicker.height(fluid, level, p);
@@ -2790,6 +2797,8 @@ public abstract non-sealed class Entity implements Rider {
         portalCooldown = tag.getIntOr0("PortalCooldown");
         if (tag.tags().get("UUID") instanceof int[] u && u.length == 4) uuid = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
         if (Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)) setPos(x, y, z);
+        setYRot(yRot % 360.0F);   // setRot — 머리·몸 각도와 지난 각도는 저장된 값 그대로
+        setXRot(xRot % 360.0F);
         if (tag.tags().get("CustomName") instanceof String json) {
             try {
                 var name = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json);
@@ -2997,10 +3006,10 @@ public abstract non-sealed class Entity implements Rider {
     public void setShiftKeyDown(boolean v) { setSharedFlag(FLAG_SHIFT_KEY_DOWN, v); }
 
     /**
-     * Entity.shouldBeSaved 의 탈것 부분: 승객이 아니고, 플레이어 하나만 태운 탈것이 아니다
-     * (그런 탈것은 그 플레이어 데이터의 RootVehicle 로 저장된다).
+     * Entity.shouldBeSaved 의 탈것 부분(Paper): 승객이 아니고, 플레이어를 태운 탈것이 아니다 — 하나만 태운 탈것은 그 플레이어 데이터의
+     * RootVehicle 로 저장되고, 둘 이상이면 마지막 하나가 나갈 때 그렇게 된다(바닐라는 둘 이상이면 청크에도 남겨 복사가 난다).
      */
-    public final boolean savedWithChunk() { return vehicle == null && !hasExactlyOnePlayerPassenger(); }
+    public final boolean savedWithChunk() { return vehicle == null && !carriesPlayer(); }
 
     /** startRiding(vehicle) = startRiding(vehicle, false). */
     public boolean startRiding(Rider v) { return startRiding(v, false); }

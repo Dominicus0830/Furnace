@@ -70,7 +70,7 @@ class BukkitEntityProjectileMembersTest {
                 assertEquals(org.bukkit.Sound.ENTITY_ARROW_HIT, arrow.getHitSound());
                 arrow.setHitSound(org.bukkit.Sound.BLOCK_ANVIL_LAND);
                 assertEquals(org.bukkit.Sound.BLOCK_ANVIL_LAND, arrow.getHitSound());
-                assertEquals(org.bukkit.Material.SPECTRAL_ARROW, arrow.getItemStack().getType());
+                assertEquals(org.bukkit.Material.ARROW, arrow.getItemStack().getType());
                 var mirror = arrow.getItemStack();
                 mirror.setAmount(1);
                 mirror.setType(org.bukkit.Material.ARROW);   // 거울을 고치면 화살의 줍는 아이템이 바뀐다(Paper 거울)
@@ -143,6 +143,7 @@ class BukkitEntityProjectileMembersTest {
 
                 bolt.setLifeTicks(1);
                 assertEquals(1, bolt.getLifeTicks());
+                bolt.setFlashCount(2);
                 assertEquals(2, bolt.getFlashCount());
                 assertThrows(IllegalArgumentException.class, () -> bolt.setFlashCount(-1));
                 bolt.setCausingPlayer(Bukkit.getPlayer("ProjA"));

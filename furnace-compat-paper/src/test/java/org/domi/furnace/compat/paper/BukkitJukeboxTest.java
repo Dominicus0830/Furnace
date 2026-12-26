@@ -22,6 +22,9 @@ class BukkitJukeboxTest {
         server = FurnaceTestServer.builder().failFast(false).start();
         org.bukkit.Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         server.tick(3);
+        // 데이터 팩 없이 도는 시험 서버에는 아이템 태그가 안 걸려 음반(#music_discs)을 못 알아본다
+        if (org.domi.furnace.server.item.ItemContext.tagSet() == null)
+            org.domi.furnace.server.item.ItemContext.installTags(org.domi.furnace.server.net.registry.TagSet.load("registries/tags-1.20.1.txt"));
         server.loadChunk(pos.chunkX(), pos.chunkZ());
     }
 

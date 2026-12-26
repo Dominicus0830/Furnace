@@ -161,7 +161,7 @@ public class BrushableBlockEntity extends BlockEntity {
         item = ItemStack.EMPTY;
         if (tag.tags().get("LootTable") instanceof String t) {
             lootTable = t;
-            lootTableSeed = tag.tags().get("LootTableSeed") instanceof Long seed ? seed : 0L;
+            lootTableSeed = tag.getLong("LootTableSeed");
         } else if (tag.tags().get("item") instanceof NbtCompound it && org.domi.furnace.server.item.ItemContext.installed()) {
             item = ItemStackNbt.read(it);
         }

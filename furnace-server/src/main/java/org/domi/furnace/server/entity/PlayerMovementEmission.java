@@ -2,7 +2,7 @@
 // 조각 감지기·비명체 밟기. 플레이어는 Entity 가 아니라 위치 패킷 하나마다 그 변위로 부른다(Region.processMoves).
 // 차이(가정): 발밑 칸은 지지 블록(mainSupportingBlockPos) 없이 바닥 좌표로 본다 — 모서리에 걸쳐 설 때 다른 칸이 될 수 있다.
 // 소리(M15): 걸음·헤엄 소리는 본인을 뺀 다른 플레이어에게만 간다(바닐라 Player.playSound 가 자기를 제외 — 클라이언트가 직접 낸다).
-// 헤엄 소리 크기는 서버가 아는 움직임(Player.serverMovement)으로 잰다. 바닐라 ServerPlayer 의 deltaMovement 는 대개 0 이라 거의 무음이다(가정).
+// 헤엄 소리 크기는 서버가 아는 움직임(Player.serverMovement)으로 잰다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.B;
@@ -14,7 +14,7 @@ import org.domi.furnace.server.world.gameevent.GameEventContext;
 
 public final class PlayerMovementEmission {
 
-    public float walkDist, moveDist, flyDist, nextStep = 1.0F;
+    public float walkDist, walkDistO, moveDist, flyDist, nextStep = 1.0F;
 
     /** Entity.crystalSoundIntensity·lastCrystalSoundPlayTick: 자수정 군집 위를 걸을 때 울림 소리의 세기와 마지막으로 울린 틱. */
     private float crystalSoundIntensity;

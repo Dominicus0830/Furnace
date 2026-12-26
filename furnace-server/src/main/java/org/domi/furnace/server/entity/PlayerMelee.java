@@ -105,9 +105,7 @@ public final class PlayerMelee {
         crit = !Float.isNaN(critical);   // 플러그인 PlayerCriticalHitEvent 가 켜고 끌 수 있다
         if (crit) f *= critical;
         float total = f + g;
-        // walkDist - walkDistO: 이번 틱 수평 이동 × 0.6 (마지막 이동 패킷의 변위로 본다) < getSpeed(0.1)
-        double[] mv = p.knownMovement();
-        double walked = Math.sqrt(mv[0] * mv[0] + mv[2] * mv[2]) * 0.6;
+        double walked = p.movementEmission.walkDist - p.movementEmission.walkDistO;
         float speed = (float) PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED);   // getSpeed()
         boolean sweep = strong && !crit && !sprintHit && p.onGround() && walked < speed && ItemTools.itemName(weapon).endsWith("_sword");
         float before = healthOf(target);

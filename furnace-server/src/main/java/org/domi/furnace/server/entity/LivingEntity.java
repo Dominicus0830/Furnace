@@ -61,9 +61,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected long deathLootTableSeed;
     /** Mob.lootTable(NBT "DeathLootTable"): 있으면 종류 기본 표 대신 쓴다. */
     protected String deathLootTable;
-    /** NBT "HurtByTimestamp", "FallFlying": 아직 동작에 쓰지 않고 값만 보존한다. */
-    protected int hurtByTimestamp;
-    protected boolean fallFlyingSaved;
     /** LivingEntity.absorptionAmount(흡수 효과가 채우고 피해가 먼저 깎는다). */
     protected float absorptionAmount;
     protected String lastDamageType = "generic";
@@ -719,12 +716,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
         boolean changed;
         if (existing == null) {
             activeEffects.put(incoming.effect(), incoming);
-            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), incoming));
             onEffectAdded(incoming);
             changed = true;
         } else if (override) {
             existing.update(incoming);
-            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), existing));
             onEffectUpdated(existing, true);
             changed = true;
         } else {
@@ -769,6 +764,16 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void onEffectAdded(org.domi.furnace.server.effect.MobEffectInstance i) {
         effectsDirty = true;
         addEffectAttributes(i);
+        sendEffectToPassengers(i);
+    }
+
+    /** LivingEntity.sendEffectToPassengers: 효과는 이 몸에 탄 플레이어에게만 알린다(타고 내릴 때는 Player.startRiding·stopRiding 이 알린다). */
+    private void sendEffectToPassengers(org.domi.furnace.server.effect.MobEffectInstance i) {
+        sendToPassengers(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), i));
+    }
+
+    private void sendToPassengers(org.domi.furnace.server.net.protocol.Packet packet) {
+        for (Rider r : passengers()) if (r instanceof Player p) p.send(packet);
     }
 
     /** reapply 면 수정자를 뗐다가 다시 단다 — 흡수는 지금 단계만큼 빼고 다시 더하고, 체력 강화는 그 사이 넘친 체력을 깎는다. */
@@ -778,6 +783,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             removeEffectAttributes(i);
             addEffectAttributes(i);
         }
+        sendEffectToPassengers(i);
     }
 
     /** MobEffect.addAttributeModifiers: 저장되는 수정자로 단다(효과 자체는 효과 목록에서 되살아난다). */
@@ -888,7 +894,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void onEffectRemoved(org.domi.furnace.server.effect.MobEffectInstance e) {
         effectsDirty = true;
         removeEffectAttributes(e);
-        if (tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(id(), e.effect().registryId()));
+        sendToPassengers(new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(id(), e.effect().registryId()));
     }
 
     /**
@@ -901,17 +907,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
             try {
                 for (var e : new java.util.ArrayList<>(activeEffects.values())) {
                     if (activeEffects.get(e.effect()) != e) continue;
-                    boolean alive = e.tick(effectHost, tickCount, () -> {
-                        onEffectUpdated(e, true);
-                        if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e));
-                    });
+                    boolean alive = e.tick(effectHost, tickCount, () -> onEffectUpdated(e, true));
                     if (!alive) {
                         if (!firePotion(e, null, EntityPotionEffectEvent.Cause.EXPIRATION, EntityPotionEffectEvent.Action.REMOVED)) {
                             activeEffects.remove(e.effect());
                             onEffectRemoved(e);
                         }
                     } else if (e.duration() % 600 == 0) {
-                        if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e));
+                        onEffectUpdated(e, false);
                     }
                 }
             } finally {
@@ -1320,6 +1323,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         // getKillCredit().awardKillScore(this, deathScore, source): lastHurtByPlayer, 없으면 lastHurtByMob
         awardKillCredit(source);
+        if (isSleeping()) stopSleeping();
         dead = true;
         // damageSource.getEntity().killedEntity: false 면 드롭 없음(좀비가 주민을 감염시킴). Player.killedEntity 는 killed:<종류> 통계 후 true.
         if (killedBySource()) {
@@ -1412,6 +1416,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (ds.audible()) level.playSound(null, x(), y(), z(), ds.sound(), ds.category(), ds.volume(), ds.pitch());
         awardKillCredit(source);   // 장비를 비우기 전(바닐라·Paper 순서) — player_killed_entity 조건이 떨군 장비를 본다
         for (Runnable r : afterDeath) r.run();
+        if (isSleeping()) stopSleeping();
         if (killedBySource()) {
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DIE);   // 스컬크 촉매가 여기서 경험치를 가져간다
             java.util.List<ItemEntity> spawned = ge.wantsDeathDrops() ? new java.util.ArrayList<>() : null;
@@ -1846,6 +1851,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         xxa *= 0.98F;
         zza *= 0.98F;
+        updateFallFlying();
         // btn.m_ 오프셋 591~611: 슬로 폴링·부양 효과는 매 틱 낙하 거리를 지운다(생물 전체 — 플레이어는 PlayerVitals 쪽)
         if (hasEffect(org.domi.furnace.server.effect.MobEffect.SLOW_FALLING) || hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION)) resetFallDistance();
         if (getControllingPassenger() instanceof Player p && isAlive()) travelRidden(p);
@@ -2106,7 +2112,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void recordCombat(org.domi.furnace.server.entity.damage.DamageSource s, float amount) {
         getCombatTracker().recordDamage(s.type(), amount, currentFallLocation(), fallDistance, tickCount, health() > 0.0F,
                 org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.causing()), org.domi.furnace.server.entity.damage.DamageSource.nameOf(s.direct()),
-                s.causing() instanceof Player || s.causing() instanceof LivingEntity);
+                org.domi.furnace.server.entity.damage.DamageSource.mainHandOf(s.causing()));
     }
 
     /** 바닐라 CombatTracker.getDeathMessage. */
@@ -2252,9 +2258,59 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     protected void travel(float inX, float inY, float inZ) {
         // 바닐라 travel(Vec3): isControlledByLocalInstance 갈래 뒤에 늘 calculateEntityAnimation(this instanceof FlyingAnimal)
-        if (isEffectiveAi()) org.domi.furnace.server.entity.motion.Travel.travel(motionBody, inX, inY, inZ);   // 몹·플레이어 공용(설계 player-server-velocity 1단계)
+        if (isEffectiveAi()) {
+            if (isFallFlyingFlag() && !movesInFluid()) glide();
+            else org.domi.furnace.server.entity.motion.Travel.travel(motionBody, inX, inY, inZ);   // 몹·플레이어 공용(설계 player-server-velocity 1단계)
+        }
         calculateEntityAnimation(this instanceof FlyingAnimal);
     }
+
+    /** travel 의 물·용암 갈래에 드는가(활공 갈래보다 앞선다). */
+    private boolean movesInFluid() {
+        return (isInWater() || isInLava()) && isAffectedByFluidsEntry() && !motionBody.canStandOnFluidHere();
+    }
+
+    /**
+     * LivingEntity.updateFallFlying: 활공 깃발(FallFlying 저장값·플러그인이 켠다)은 공중이고 타지 않았고 부유가 없으며 쓸 수 있는 겉날개를 입은 동안만 남는다.
+     * 10틱마다 게임 이벤트, 20틱마다 겉날개 1 닳음.
+     */
+    private void updateFallFlying() {
+        if (!isFallFlyingFlag()) return;
+        boolean fly = false;
+        if (!onGround() && !isPassenger() && !hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION)) {
+            ItemStack chest = getItemBySlot(EquipmentSlot.CHEST);
+            if (!chest.isEmpty() && "minecraft:elytra".equals(org.domi.furnace.server.item.ItemTools.itemName(chest)) && ElytraFlight.isFlyEnabled(chest)) {
+                fly = true;
+                int t = fallFlyTicks + 1;
+                if (t % 10 == 0) {
+                    if (t / 10 % 2 == 0) EnchantEffects.damageEquipment(level, this, EquipmentSlot.CHEST, chest, 1, org.domi.furnace.api.event.entity.ItemDamageCause.ELYTRA_GLIDE, null);
+                    gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ELYTRA_GLIDE);
+                }
+            }
+        }
+        if (!fly && level.gameEvents().entityToggleGlide(this, false)) setFallFlyingFlag(false);
+    }
+
+    /** travel 의 활공 갈래: 활강 공식대로 움직이고, 벽에 부딪혀 준 속력만큼 fly_into_wall 피해, 땅에 닿으면 깃발을 끈다. */
+    private void glide() {
+        double gravity = vy() <= 0.0 && hasEffect(org.domi.furnace.server.effect.MobEffect.SLOW_FALLING) ? 0.01 : 0.08;
+        if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;   // checkSlowFallDistance
+        double[] look = org.domi.furnace.server.block.Clip.viewVector(xRot(), yRot());
+        double before = Math.sqrt(vx() * vx() + vz() * vz());
+        double[] v = ElytraFlight.glide(vx(), vy(), vz(), look[0], look[1], look[2], xRot(), gravity);
+        setDeltaMovement(v[0], v[1], v[2]);
+        move(MOVER_SELF, v[0], v[1], v[2]);
+        if (horizontalCollision) {
+            float damage = ElytraFlight.crashDamage(before, Math.sqrt(vx() * vx() + vz() * vz()));
+            if (damage > 0.0F) {
+                playSound(fallDamageSound((int) damage), 1.0F, 1.0F);
+                hurt(FLY_INTO_WALL, damage);
+            }
+        }
+        if (onGround() && isFallFlyingFlag() && level.gameEvents().entityToggleGlide(this, false)) setFallFlyingFlag(false);
+    }
+
+    private static final Damage FLY_INTO_WALL = Damage.of(DamageType.byKey("fly_into_wall"));
 
     /** 바닐라 LivingEntity.walkAnimation: 걷기 애니메이션 상태(서버에서는 calculateEntityAnimation 만 갱신한다). */
     public final WalkAnimationState walkAnimation = new WalkAnimationState();
@@ -2349,7 +2405,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** Entity.isInWall: 눈 높이 칸이 질식시키는 블록 안이다. */
     public boolean isInWall() {
-        if (noPhysics) return false;
+        if (noPhysics || isSleeping()) return false;   // LivingEntity.isInWall: 자는 동안은 질식하지 않는다
         return isInWall(level, x(), eyeY(), z(), bbWidth());
     }
 
@@ -2492,7 +2548,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (frictionState != 0) tag.putString("Paper.FrictionState", FRICTION_NAMES[frictionState]);
         tag.putFloat("Health", health());
         tag.putShort("HurtTime", (short) hurtTime);
-        tag.putInt("HurtByTimestamp", hurtByTimestamp);
+        tag.putInt("HurtByTimestamp", lastHurtByMobTimestamp);
         tag.putShort("DeathTime", (short) deathTime);
         tag.putFloat("AbsorptionAmount", absorptionAmount);
         tag.putList("Attributes", attributes().save());   // transient 수정자(얼음·장비 …)는 AttributeMap 이 뺀다
@@ -2502,7 +2558,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             for (var e : activeEffects.values()) list.add(e.save());
             tag.putList("ActiveEffects", list);
         }
-        tag.putBoolean("FallFlying", fallFlyingSaved);
+        tag.putBoolean("FallFlying", isFallFlyingFlag());
         getSleepingPos().ifPresent(p -> {
             tag.putInt("SleepingX", p.x());
             tag.putInt("SleepingY", p.y());
@@ -2535,8 +2591,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         if (tag.contains("Health")) setHealth(tag.getFloat("Health"));
         hurtTime = tag.getShort("HurtTime");
-        hurtByTimestamp = tag.getIntOr0("HurtByTimestamp");
-        fallFlyingSaved = tag.getBoolean("FallFlying");
+        lastHurtByMobTimestamp = tag.getIntOr0("HurtByTimestamp");
+        if (tag.getBoolean("FallFlying")) setFallFlyingFlag(true);
         deathTime = tag.getShort("DeathTime");
         if (tag.contains("Health")) setHealth(tag.getFloat("Health"));
         if (tag.contains("SleepingX") && tag.contains("SleepingY") && tag.contains("SleepingZ")) {

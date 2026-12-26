@@ -40,7 +40,7 @@ public final class ItemNames {
     }
 
     /** 이름이 붙은 것으로 보이는가: 바닐라는 못 읽는 이름을 처음 읽을 때 지우므로 그런 이름은 없는 것과 같다. */
-    static boolean showsCustomName(ItemStack s) {
+    public static boolean showsCustomName(ItemStack s) {
         String custom = ItemTools.customName(s);
         if (custom == null) return false;
         try {

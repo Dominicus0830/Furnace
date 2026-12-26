@@ -11,7 +11,7 @@ import org.domi.furnace.compat.nms.gen.FieldRedirects;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.test.FurnaceTestServer;
 
-/** ServerPlayer 필드 리다이렉트(ServerPlayer server·camera·chatVisibility·language, MinecraftServer onlineMode) — 전체 껍데기 로더에서({@link PlayerFieldsShimTest}). */
+/** ServerPlayer 필드 리다이렉트(ServerPlayer server·camera·chatVisibility·locale, MinecraftServer onlineMode) — 전체 껍데기 로더에서({@link PlayerFieldsShimTest}). */
 public final class PlayerFieldsProbe {
     private PlayerFieldsProbe() {}
 
@@ -149,7 +149,7 @@ public final class PlayerFieldsProbe {
             if (sp.connection.player != sp) out.add("listener player");
             if (FieldRedirects.get$ServerPlayer$textFilter(sp) == null) out.add("textFilter");
             if (FieldRedirects.get$ServerPlayer$chatSession(sp) != null) out.add("chatSession");
-            String lang = language(sp);
+            String lang = FieldRedirects.get$ServerPlayer$locale(sp);
             check(out, "language", sp.getBukkitEntity().getLocale(), lang);
             try {
                 net.minecraft.stats.ServerRecipeBook book = FieldRedirects.get$ServerPlayer$recipeBook(sp);
@@ -200,7 +200,7 @@ public final class PlayerFieldsProbe {
                             false, 0x7f, net.minecraft.world.entity.HumanoidArm.LEFT, false, false));
                     return 0;
                 });
-                check(out, "language after options", "de_de", language(sp));
+                check(out, "language after options", "de_de", FieldRedirects.get$ServerPlayer$locale(sp));
                 check(out, "chatVisibility after options", "SYSTEM", String.valueOf(FieldRedirects.get$ServerPlayer$chatVisibility(sp)));
                 check(out, "skin parts", 0x7f, sp.getBukkitEntity().furnaceHandle().skinParts());
             } catch (Throwable e) {
@@ -226,14 +226,5 @@ public final class PlayerFieldsProbe {
 
     private static void check(List<String> out, String what, Object expected, Object actual) {
         if (!java.util.Objects.equals(expected, actual)) out.add(what + ": expected <" + expected + "> but was <" + actual + ">");
-    }
-
-    /** 바닐라 {@code ServerPlayer#locale} 필드(플러그인이 직접 읽는다). */
-    private static String language(net.minecraft.server.level.ServerPlayer sp) {
-        try {
-            return (String) net.minecraft.server.level.ServerPlayer.class.getField("locale").get(sp);
-        } catch (ReflectiveOperationException e) {
-            return "no locale field: " + e;
-        }
     }
 }

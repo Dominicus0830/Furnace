@@ -105,6 +105,22 @@ class PlayerVehicleSaveTest {
         assertFalse(p2.rootVehicleOnDisk);
     }
 
+    /** Player.aiStep: 탄 채로는 탈것 상자까지 합친 상자에서 줍는다(위아래로는 넓히지 않는다). */
+    @Test
+    void ridingPlayerPicksUpAroundTheVehicle() {
+        var level = new BlockPlacementTest.TestLevel();
+        Boat b = boat(level);
+        Player p = player(975, new ArrayList<>());
+        p.setRidingPos(0.5, -60, 0.5);
+        assertEquals(p.boundingBox().inflate(1.0, 0.5, 1.0), p.pickupBox());
+        assertTrue(p.startRiding(b, true));
+        AABB box = p.pickupBox(), body = p.boundingBox(), hull = b.boundingBox();
+        assertEquals(Math.min(body.minX(), hull.minX()) - 1.0, box.minX(), 1e-9);
+        assertEquals(Math.max(body.maxZ(), hull.maxZ()) + 1.0, box.maxZ(), 1e-9);
+        assertEquals(Math.min(body.minY(), hull.minY()), box.minY(), 1e-9);
+        assertEquals(Math.max(body.maxY(), hull.maxY()), box.maxY(), 1e-9);
+    }
+
     @Test
     void sharedMountStaysInWorld(@TempDir Path dir) {
         var level = new BlockPlacementTest.TestLevel();
@@ -114,12 +130,13 @@ class PlayerVehicleSaveTest {
         assertTrue(a.startRiding(b, true));
         assertTrue(o.startRiding(b, true));
         assertFalse(b.hasExactlyOnePlayerPassenger());
-        assertTrue(b.savedWithChunk());
+        assertFalse(b.savedWithChunk(), "둘이 타도 청크에는 저장하지 않는다(Paper 복사 방지)");
         assertNull(PlayerVehicleSave.rootVehicleTag(a));
         PlayerVehicleSave.onDisconnect(a, Runnable::run, dir);
         assertNull(a.vehicle());
         assertFalse(b.isRemoved(), "다른 플레이어도 탄 탈것은 남는다");
         assertEquals(List.of(o), b.passengers());
+        assertNotNull(PlayerVehicleSave.rootVehicleTag(o), "남은 한 명의 데이터로 저장된다");
         assertFalse(java.nio.file.Files.exists(dir.resolve("playerdata")), "쓸 것이 없으면 파일을 만들지 않는다");
     }
 }

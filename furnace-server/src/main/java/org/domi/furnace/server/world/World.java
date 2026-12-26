@@ -1353,6 +1353,8 @@ public final class World {
 
     /** 스폰 청크 티켓을 쓰는 월드인가(주 오버월드만 — 바닐라 prepareLevels 가 오버월드에만 setDefaultSpawnPos 를 부른다). */
     private volatile boolean spawnChunks;
+    /** Paper ServerLevel.keepSpawnInMemory: 거짓이면 스폰 청크 티켓을 걸지 않는다. */
+    private volatile boolean keepSpawnInMemory = true;
 
     /** 지금 걸린 START 티켓(없으면 null): 가운데 청크와 거리(1.20.1 은 늘 11, 레벨 33 − 거리). */
     private volatile SpawnTicket spawnTicket;
@@ -1374,20 +1376,23 @@ public final class World {
         refreshSpawnTicket();
     }
 
-    /** 스폰 청크를 끄고 티켓을 놓는다(Paper CraftWorld.setKeepSpawnInMemory(false) → removeTicketsForSpawn). 그 청크는 볼 사람이 없으면 내려간다. */
-    public synchronized void disableSpawnChunks() {
-        spawnChunks = false;
-        spawnTicket = null;
-    }
-
     public boolean spawnChunksEnabled() { return spawnChunks; }
+
+    public boolean keepSpawnInMemory() { return keepSpawnInMemory; }
+
+    /** Paper CraftWorld.setKeepSpawnInMemory: 끄면 스폰 청크 티켓을 놓고, 켜면 (꺼져 있던 월드라도) 다시 건다. */
+    public synchronized void keepSpawnInMemory(boolean keep) {
+        keepSpawnInMemory = keep;
+        if (keep) enableSpawnChunks();
+        else spawnTicket = null;
+    }
 
     /**
      * 바닐라 1.20.1 ServerLevel.setDefaultSpawnPos 의 티켓 부분: 옛 START 티켓을 놓고 스폰 청크에 거리 11 로 새로 건다.
      * 켜지 않은 월드는 아무것도 안 한다. 어느 스레드에서 불러도 된다.
      */
     public synchronized void refreshSpawnTicket() {
-        if (!spawnChunks) return;
+        if (!spawnChunks || !keepSpawnInMemory) return;
         SpawnPoint sp = defaultSpawn;
         SpawnTicket next = new SpawnTicket(Math.floorDiv(sp.x(), 16), Math.floorDiv(sp.z(), 16), SPAWN_TICKET_DISTANCE);
         spawnTicket = next;   // 옛 티켓은 그냥 없어진다 — 그 청크는 구독자·다른 티켓이 없으면 퇴출 유예 뒤 내려간다

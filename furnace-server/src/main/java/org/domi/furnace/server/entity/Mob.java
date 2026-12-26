@@ -998,6 +998,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (isLeashed()) unleash(UnleashReason.UNKNOWN, false, false);
     }
 
+    @Override
+    protected void dropLeashForDimensionChange() { dropLeash(true, true); }
+
     /** setLeashedTo(holder, broadcast)(b): 이으면 타고 있던 탈것에서 내린다. */
     public void setLeashedTo(Rider holder, boolean broadcast) {
         leashHolder = holder;
@@ -1085,7 +1088,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         var handChances = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 5);
         for (float f : handDropChances) handChances.add(f);
         tag.putList("HandDropChances", handChances);
-        Object leash = Leashable.holderPluginRemoved(leashHolder) ? null : leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
+        Object leash = leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? holderUuid(leashHolder) : leashPending;
         if (leash instanceof java.util.UUID u) {
             NbtCompound c = new NbtCompound();
             c.putIntArray("UUID", Entity.uuidToInts(u));

@@ -63,7 +63,7 @@ class BukkitWolfCatVillagerTest {
             assertEquals(7, Villager.Type.values().length);
             assertSame(Villager.Type.TAIGA, Registry.VILLAGER_TYPE.get(NamespacedKey.minecraft("taiga")));
             assertEquals(11, Cat.Type.values().length);
-            assertSame(Cat.Type.ALL_BLACK, Cat.Type.valueOf("all_black"));
+            assertSame(Cat.Type.ALL_BLACK, Cat.Type.valueOf("ALL_BLACK"));
             assertSame(Registry.VILLAGER_PROFESSION, Bukkit.getRegistry(Villager.Profession.class));
         }
     }

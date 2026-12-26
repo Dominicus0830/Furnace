@@ -211,10 +211,15 @@ public final class NmsEntityServerFields {
 
     public static void entityPreserveMotion(net.minecraft.world.entity.Entity self, boolean value) { NmsEntityFields.setNamed(self, "Entity#preserveMotion", value); }
 
-    /** Paper {@code ServerPlayer.clientBrandName}: 클라이언트가 알린 이름(vanilla·fabric …), 아직 모르면 null. */
-    public static String playerClientBrandName(net.minecraft.server.level.ServerPlayer self) { return self.getBukkitEntity().getClientBrandName(); }
+    /** Paper {@code ServerGamePacketListenerImpl.clientBrandName}: 클라이언트가 알린 이름(vanilla·fabric …), 아직 모르면 null. 플러그인이 만든 처리기는 제 칸. */
+    public static String clientBrandName(net.minecraft.server.network.ServerGamePacketListenerImpl self) {
+        return self.compatOwn() ? self.furnaceBrand : self.furnacePlayer().clientBrand();
+    }
 
-    public static void playerClientBrandName(net.minecraft.server.level.ServerPlayer self, String value) { NmsEntityFields.setNamed(self, "ServerPlayer#clientBrandName", value); }
+    public static void clientBrandName(net.minecraft.server.network.ServerGamePacketListenerImpl self, String value) {
+        if (self.compatOwn()) self.furnaceBrand = value;
+        else NmsEntityFields.setNamed(self.player, "ServerPlayer#clientBrandName", value);
+    }
 
     /** Paper {@code EndCrystal.generatedByDragonFight}: 드래곤 싸움이 기둥에 놓은 수정인가. */
     public static boolean endCrystalGeneratedByDragonFight(net.minecraft.world.entity.boss.enderdragon.EndCrystal self) {
