@@ -1,10 +1,9 @@
-// 바닐라 PotionBrewing(양조 표): 병 종류 바꾸기(화약·용의 숨결)와 물약 바꾸기. 디컴파일 원본의 등록 순서를 그대로 옮겼다.
+// 바닐라 PotionBrewing(양조 표): 병 종류 바꾸기(화약·용의 숨결)와 물약 바꾸기. 등록 순서를 그대로 옮겼다.
 package org.domi.furnace.server.item;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.ItemStack;
 
@@ -23,28 +22,25 @@ public final class PotionBrewing {
 
     private static void mix(String from, String ingredient, String to) { POTION_MIXES.add(new PotionMix("minecraft:" + from, "minecraft:" + ingredient, "minecraft:" + to)); }
 
-    /** 재료 → 물약: 물 + 재료 = 어색한/평범한 물약, 어색한 물약 + 재료 = 그 물약 (바닐라 addMix(ingredient, potion)). */
-    private static void mix(String ingredient, String potion) {
-        mix("water", ingredient, "mundane");
-        mix("awkward", ingredient, potion);
-    }
-
     static {
+        mix("water", "glistering_melon_slice", "mundane");
+        mix("water", "ghast_tear", "mundane");
+        mix("water", "rabbit_foot", "mundane");
+        mix("water", "blaze_powder", "mundane");
+        mix("water", "spider_eye", "mundane");
+        mix("water", "sugar", "mundane");
+        mix("water", "magma_cream", "mundane");
         mix("water", "glowstone_dust", "thick");
         mix("water", "redstone", "mundane");
         mix("water", "nether_wart", "awkward");
-        mix("breeze_rod", "wind_charged");
-        mix("slime_block", "oozing");
-        mix("stone", "infested");
-        mix("cobweb", "weaving");
         mix("awkward", "golden_carrot", "night_vision");
         mix("night_vision", "redstone", "long_night_vision");
         mix("night_vision", "fermented_spider_eye", "invisibility");
         mix("long_night_vision", "fermented_spider_eye", "long_invisibility");
         mix("invisibility", "redstone", "long_invisibility");
-        mix("magma_cream", "fire_resistance");
+        mix("awkward", "magma_cream", "fire_resistance");
         mix("fire_resistance", "redstone", "long_fire_resistance");
-        mix("rabbit_foot", "leaping");
+        mix("awkward", "rabbit_foot", "leaping");
         mix("leaping", "redstone", "long_leaping");
         mix("leaping", "glowstone_dust", "strong_leaping");
         mix("leaping", "fermented_spider_eye", "slowness");
@@ -56,12 +52,12 @@ public final class PotionBrewing {
         mix("turtle_master", "glowstone_dust", "strong_turtle_master");
         mix("swiftness", "fermented_spider_eye", "slowness");
         mix("long_swiftness", "fermented_spider_eye", "long_slowness");
-        mix("sugar", "swiftness");
+        mix("awkward", "sugar", "swiftness");
         mix("swiftness", "redstone", "long_swiftness");
         mix("swiftness", "glowstone_dust", "strong_swiftness");
         mix("awkward", "pufferfish", "water_breathing");
         mix("water_breathing", "redstone", "long_water_breathing");
-        mix("glistering_melon_slice", "healing");
+        mix("awkward", "glistering_melon_slice", "healing");
         mix("healing", "glowstone_dust", "strong_healing");
         mix("healing", "fermented_spider_eye", "harming");
         mix("strong_healing", "fermented_spider_eye", "strong_harming");
@@ -69,13 +65,13 @@ public final class PotionBrewing {
         mix("poison", "fermented_spider_eye", "harming");
         mix("long_poison", "fermented_spider_eye", "harming");
         mix("strong_poison", "fermented_spider_eye", "strong_harming");
-        mix("spider_eye", "poison");
+        mix("awkward", "spider_eye", "poison");
         mix("poison", "redstone", "long_poison");
         mix("poison", "glowstone_dust", "strong_poison");
-        mix("ghast_tear", "regeneration");
+        mix("awkward", "ghast_tear", "regeneration");
         mix("regeneration", "redstone", "long_regeneration");
         mix("regeneration", "glowstone_dust", "strong_regeneration");
-        mix("blaze_powder", "strength");
+        mix("awkward", "blaze_powder", "strength");
         mix("strength", "redstone", "long_strength");
         mix("strength", "glowstone_dust", "strong_strength");
         mix("water", "fermented_spider_eye", "weakness");
@@ -133,18 +129,13 @@ public final class PotionBrewing {
 
     private static String name(ItemStack s) { return ItemTools.itemName(s); }
 
-    /** 물약 아이템의 potion 종류(potion_contents.potion), 없으면 null. */
-    public static String potionOf(ItemStack s) {
-        return ItemTools.component(s, "minecraft:potion_contents") instanceof Map<?, ?> m && m.get("potion") instanceof String p ? p : null;
-    }
+    /** PotionUtils.getPotion: 적힌 물약이 없거나 모르는 이름이면 minecraft:empty. */
+    public static String potionOf(ItemStack s) { return PotionItems.potion(s); }
 
-    /** PotionContents.createItemStack(item, potion). */
+    /** PotionUtils.setPotion(new ItemStack(item), potion). */
     public static ItemStack createItemStack(String item, String potion) {
         Integer id = ItemContext.id("minecraft:item", item);
-        if (id == null) return ItemStack.EMPTY;
-        Map<String, Object> contents = new LinkedHashMap<>();
-        contents.put("potion", potion);
-        return ItemTools.with(new ItemStack(id, 1), "minecraft:potion_contents", contents);
+        return id == null ? ItemStack.EMPTY : PotionItems.withPotion(new ItemStack(id, 1), potion);
     }
 
     /** 양조대 병 칸에 놓을 수 있는 아이템(물약 세 종과 유리병). */
@@ -170,7 +161,7 @@ public final class PotionBrewing {
         if (!isContainer(bottle)) return false;
         String bn = name(bottle), in = name(ingredient), potion = potionOf(bottle);
         for (ItemMix m : ITEM_MIXES) if (bn.equals(m.from()) && in.equals(m.ingredient())) return true;
-        if (potion != null) for (PotionMix m : POTION_MIXES) if (potion.equals(m.from()) && in.equals(m.ingredient())) return true;
+        for (PotionMix m : POTION_MIXES) if (potion.equals(m.from()) && in.equals(m.ingredient())) return true;
         return false;
     }
 
@@ -179,7 +170,6 @@ public final class PotionBrewing {
         if (bottle.isEmpty()) return bottle;
         for (CustomMix m : customView) if (m.input().test(bottle) && m.ingredient().test(ingredient)) return m.result();
         String potion = potionOf(bottle);
-        if (potion == null) return bottle;
         String bn = name(bottle), in = name(ingredient);
         for (ItemMix m : ITEM_MIXES) if (bn.equals(m.from()) && in.equals(m.ingredient())) return createItemStack(m.to(), potion);
         for (PotionMix m : POTION_MIXES) if (potion.equals(m.from()) && in.equals(m.ingredient())) return createItemStack(bn, m.to());

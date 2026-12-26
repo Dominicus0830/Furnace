@@ -7,12 +7,17 @@ import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import org.domi.furnace.api.text.NamedTextColor;
 import org.domi.furnace.api.text.Style;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.api.text.TextDecoration;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.attribute.Attribute;
+import org.domi.furnace.server.block.B;
+import org.domi.furnace.server.command.arguments.BlockStateArgument;
+import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
+import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
@@ -44,7 +49,8 @@ public final class ItemTooltip {
     private static final List<String> SLOTS = List.of("mainhand", "offhand", "feet", "legs", "chest", "head");
 
     /** 바닐라 Item.BASE_ATTACK_DAMAGE_UUID·BASE_ATTACK_SPEED_UUID. */
-    private static final String BASE_ATTACK_DAMAGE = "cb3f55d3-645c-4f38-a497-9c13a33db5cf", BASE_ATTACK_SPEED = "fa233e1c-4180-4865-b01b-bcce9785aca3";
+    private static final UUID BASE_ATTACK_DAMAGE = UUID.fromString("cb3f55d3-645c-4f38-a497-9c13a33db5cf"),
+            BASE_ATTACK_SPEED = UUID.fromString("fa233e1c-4180-4865-b01b-bcce9785aca3");
 
     /** 바닐라 ItemStack.TooltipPart 의 가림 비트(HideFlags). */
     static final int HIDE_ENCHANTMENTS = 1, HIDE_MODIFIERS = 2, HIDE_UNBREAKABLE = 4, HIDE_CAN_DESTROY = 8, HIDE_CAN_PLACE = 16, HIDE_ADDITIONAL = 32,
@@ -146,16 +152,13 @@ public final class ItemTooltip {
     /** ItemStack.expandBlockState: 블록이면 그 이름 하나, 태그면 든 블록 이름들. */
     private static List<Text> expandBlockState(String text) {
         List<Text> out = new ArrayList<>();
-        int end = 0;
-        while (end < text.length() && text.charAt(end) != '[' && text.charAt(end) != '{') end++;
-        boolean isTag = text.startsWith("#");
-        ResourceId id = ResourceId.tryParse(text.substring(isTag ? 1 : 0, Math.max(end, isTag ? 1 : 0)));
-        if (id != null && isTag && ItemContext.hasTag("minecraft:block", id.toString())) {
-            for (int b : ItemContext.tagEntries("minecraft:block", id.toString())) out.add(blockName(ItemContext.name("minecraft:block", b)));
-        } else if (id != null && !isTag && org.domi.furnace.server.item.AdventurePredicates.parses(text)) {
-            out.add(blockName(id.toString()));
+        try {
+            BlockStateArgument.Parsed p = BlockStateArgument.parse(new StringReader(text), true, true);
+            if (p.tag() == null) out.add(blockName(B.name(p.state())));
+            else for (int b : ItemContext.tagEntries("minecraft:block", p.tag())) out.add(blockName(ItemContext.name("minecraft:block", b)));
+        } catch (CommandSyntaxException e) {
+            out.add(Text.text("missingno").color(NamedTextColor.DARK_GRAY));
         }
-        if (out.isEmpty()) out.add(Text.text("missingno").color(NamedTextColor.DARK_GRAY));
         return out;
     }
 

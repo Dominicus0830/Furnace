@@ -100,13 +100,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
                 NbtCompound ie = (NbtCompound) o;
                 int slot = ie.getByte("Slot") & 0xFF;
                 if (slot >= items.length) continue;
-                String name = ie.getString("id");
-                Integer id = ItemContext.id("minecraft:item", name);
-                int count = ie.contains("count") ? ie.getInt("count") : 1;
-                if (id == null || id <= 0 || count <= 0) continue;
-                var patch = ItemNbt.read(ie, name, ItemNbt.LEGACY_KEY);
-                if (patch == null) continue;
-                items[slot] = new ItemStack(id, count, patch);
+                items[slot] = org.domi.furnace.server.entity.ItemStackNbt.read(ie);
             } catch (RuntimeException ex) {
                 // 이상한 항목은 그 칸만 건너뛴다
             }
@@ -151,79 +145,26 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
         for (int i = 0; i < items.length && ItemContext.installed(); i++) {   // 아이템 레지스트리가 없으면(서버 밖 도구·시험) 이름을 알 수 없다
             ItemStack s = items[i];
             if (s == null || s.isEmpty()) continue;
-            String name = ItemContext.name("minecraft:item", s.itemId());
-            if (name == null) continue;
             NbtCompound e = new NbtCompound();
             e.putByte("Slot", (byte) i);
-            e.putString("id", name);
-            e.putInt("count", s.count());
-            NbtCompound comps = ItemNbt.write(s.patch());
-            if (comps != null) e.putCompound(ItemNbt.KEY, comps);
+            org.domi.furnace.server.entity.ItemStackNbt.write(s, e);
             list.add(e);
         }
         if (list.size() > 0 || alwaysWriteItems()) tag.putList("Items", list);
     }
 
-    // ------------------------------------------------------------------ 컴포넌트(BaseContainerBlockEntity·RandomizableContainerBlockEntity)
+    // ------------------------------------------------------------------ BaseContainerBlockEntity·RandomizableContainerBlockEntity
 
-    /** RandomizableContainerBlockEntity 인가(container_loot 를 주고받는다). 상자·통·발사기·공급기·깔때기·셜커·제작기. */
+    /** RandomizableContainerBlockEntity 인가. 상자·통·발사기·공급기·깔때기·셜커·제작기. */
     protected boolean randomizable() { return false; }
 
     /** Paper RandomizableContainer.lootableData(): 다시 채울 수 있는 용기만, 아니면 null(장식 항아리 등). */
     public final org.domi.furnace.server.loot.LootableData lootableData() { return randomizable() ? lootableData : null; }
 
-    @Override
-    protected void applyImplicitComponents(ComponentInput in) {
-        super.applyImplicitComponents(in);
-        customName = in.get("minecraft:custom_name") instanceof String n ? n : null;
-        Object l = in.get("minecraft:lock");
-        lock = l instanceof String k && !k.isEmpty() ? k : null;
-        copyContainerInto(in.get("minecraft:container"), items);
-        if (randomizable() && in.get("minecraft:container_loot") instanceof java.util.Map<?, ?> loot) {
-            lootTable = (String) loot.get("loot_table");
-            lootSeed = loot.get("seed") instanceof Number n ? n.longValue() : 0L;
-        }
-    }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) {
-        super.collectImplicitComponents(out);
-        out.put("minecraft:custom_name", customName);
-        if (lock != null && !lock.isEmpty()) out.put("minecraft:lock", lock);
-        out.put("minecraft:container", containerOf(items));
-        if (randomizable() && lootTable != null) {
-            java.util.Map<String, Object> loot = new java.util.LinkedHashMap<>();
-            loot.put("loot_table", lootTable);
-            loot.put("seed", lootSeed);
-            out.put("minecraft:container_loot", loot);
-        }
-    }
-
-    /** ItemContainerContents.fromItems: 비지 않은 칸만 {slot, item} 으로(정규 값). */
-    public static java.util.List<Object> containerOf(ItemStack[] items) {
-        java.util.List<Object> l = new java.util.ArrayList<>();
-        for (int i = 0; i < items.length; i++) {
-            ItemStack s = items[i];
-            if (s == null || s.isEmpty()) continue;
-            java.util.Map<String, Object> e = new java.util.LinkedHashMap<>();
-            e.put("slot", i);
-            e.put("item", org.domi.furnace.server.item.ItemStackCodecs.toCanonical(s));
-            l.add(e);
-        }
-        return l;
-    }
-
-    /** ItemContainerContents.copyInto: 모든 칸을 덮어쓴다(없는 칸은 빈 칸). 값이 없으면 기본값(빈 용기)과 같다. */
-    public static void copyContainerInto(Object container, ItemStack[] items) {
-        Arrays.fill(items, ItemStack.EMPTY);
-        if (!(container instanceof java.util.List<?> list)) return;
-        for (Object o : list) {
-            if (!(o instanceof java.util.Map<?, ?> m) || !(m.get("slot") instanceof Integer slot) || slot < 0 || slot >= items.length) continue;
-            @SuppressWarnings("unchecked") var item = (java.util.Map<String, Object>) m.get("item");
-            if (item != null) items[slot] = org.domi.furnace.server.item.ItemStackCodecs.fromCanonical(item);
-        }
-    }
-
     /** 칸이 모두 비어도 Items 목록을 쓰는가(바닐라 saveAllItems 의 alwaysPutTag — 셜커 상자만 거짓). */
     protected boolean alwaysWriteItems() { return true; }
+
+    /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
+    @Override
+    public void setPlacedName(String json) { customName = json; }
 }

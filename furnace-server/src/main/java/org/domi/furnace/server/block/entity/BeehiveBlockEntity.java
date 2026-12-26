@@ -39,7 +39,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     public enum BeeReleaseStatus { HONEY_DELIVERED, BEE_RELEASED, EMERGENCY }
 
-    /** Occupant(entity_data, ticks_in_hive, min_ticks_in_hive) — 저장·아이템 구성 요소 꼴. */
+    /** 벌 하나 — 저장·아이템 태그의 Bees 꼴 {EntityData, TicksInHive, MinOccupationTicks}. */
     public record Occupant(NbtCompound entityData, int ticksInHive, int minTicksInHive) {
         /** Occupant.of(entity): 저장하고 무시 태그를 지운다. 꿀이 있으면 2400 틱, 없으면 600 틱. */
         public static Occupant of(Entity e) {
@@ -80,17 +80,14 @@ public class BeehiveBlockEntity extends BlockEntity {
 
         public NbtCompound save() {
             NbtCompound t = new NbtCompound();
-            t.putCompound("entity_data", entityData.copy());
-            t.putInt("ticks_in_hive", ticksInHive);
-            t.putInt("min_ticks_in_hive", minTicksInHive);
+            t.putCompound("EntityData", entityData.copy());
+            t.putInt("TicksInHive", ticksInHive);
+            t.putInt("MinOccupationTicks", minTicksInHive);
             return t;
         }
 
-        /** 코덱 읽기: ticks_in_hive·min_ticks_in_hive 는 필수(없으면 null — 바닐라 resultOrPartial 은 그 원소를 버린다). */
         public static Occupant load(NbtCompound t) {
-            if (!t.containsNumber("ticks_in_hive") || !t.containsNumber("min_ticks_in_hive")) return null;
-            NbtCompound data = t.tags().get("entity_data") instanceof NbtCompound c ? c.copy() : new NbtCompound();
-            return new Occupant(data, t.getIntOr0("ticks_in_hive"), t.getIntOr0("min_ticks_in_hive"));
+            return new Occupant(t.getCompound("EntityData").copy(), t.getInt("TicksInHive"), t.getInt("MinOccupationTicks"));
         }
     }
 
@@ -341,32 +338,6 @@ public class BeehiveBlockEntity extends BlockEntity {
         List<Occupant> l = new ArrayList<>();
         for (BeeData d : stored) l.add(d.toOccupant());
         return l;
-    }
-
-    /** applyImplicitComponents: bees 를 그대로 담는다(있던 벌은 비운다). */
-    @Override
-    protected void applyImplicitComponents(ComponentInput in) {
-        stored.clear();
-        if (!(in.getOrDefault("minecraft:bees", List.of()) instanceof List<?> list)) return;
-        for (Object o : list) {
-            if (o instanceof java.util.Map<?, ?> m && m.get("ticks_in_hive") instanceof Number t && m.get("min_ticks_in_hive") instanceof Number mt) {
-                NbtCompound data = m.get("entity_data") instanceof NbtCompound c ? c.copy() : new NbtCompound();
-                storeBee(new Occupant(data, t.intValue(), mt.intValue()));
-            }
-        }
-    }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) {
-        List<Object> bees = new ArrayList<>();
-        for (Occupant o : getBees()) {
-            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
-            m.put("entity_data", o.entityData().copy());
-            m.put("ticks_in_hive", o.ticksInHive());
-            m.put("min_ticks_in_hive", o.minTicksInHive());
-            bees.add(m);
-        }
-        out.put("minecraft:bees", bees);
     }
 
     @Override

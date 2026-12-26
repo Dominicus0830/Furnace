@@ -165,7 +165,7 @@ public final class ItemProps {
         for (String line : lines("default_attributes")) {
             String[] p = line.split(" ", 7);
             attributes.computeIfAbsent(p[0], k -> new ArrayList<>())
-                    .add(new ItemTools.AttributeEntry(p[1], p[2], p[6], Double.parseDouble(p[3]), operation(p[4]), p[5]));
+                    .add(new ItemTools.AttributeEntry(p[1], java.util.UUID.fromString(p[2]), p[6], Double.parseDouble(p[3]), operation(p[4]), p[5]));
         }
         Map<String, Props> out = new LinkedHashMap<>();
         for (String line : lines("properties")) {

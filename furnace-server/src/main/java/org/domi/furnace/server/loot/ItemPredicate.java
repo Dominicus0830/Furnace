@@ -1,62 +1,121 @@
-// 바닐라 ItemPredicate(전리품 조건·발전 과제 쪽) — 판정은 명령 인자와 같은 공용 코덱(item/ItemPredicates)에 맡긴다.
-// 잘못된 술어(모르는 하위 술어 종류·컴포넌트, 없는 레지스트리 키, 잘못된 값)는 바닐라처럼 그 항목의 로드 오류다.
+// 바닐라 1.20.1 ItemPredicate(전리품 조건·발전 과제): tag·items·count·durability·enchantments·stored_enchantments·potion·nbt.
+// 잘못된 술어(모르는 아이템·물약·인챈트, 잘못된 값)는 바닐라처럼 그 항목의 로드 오류다.
 package org.domi.furnace.server.loot;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.item.CodecException;
-import org.domi.furnace.server.item.DataComponents;
-import org.domi.furnace.server.item.ItemPredicates;
-import org.domi.furnace.server.item.ItemPrototypes;
-import org.domi.furnace.server.item.ItemView;
-import org.domi.furnace.server.item.RegistryView;
+import org.domi.furnace.server.command.arguments.TagParser;
+import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
+import org.domi.furnace.server.data.ResourceId;
+import org.domi.furnace.server.item.EnchantTools;
+import org.domi.furnace.server.item.PotionItems;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtTags;
 
-@VanillaPort("net.minecraft.advancements.critereon.ItemPredicate")
+@VanillaPort({"net.minecraft.advancements.critereon.ItemPredicate", "net.minecraft.advancements.critereon.EnchantmentPredicate"})
 public final class ItemPredicate {
 
-    private final ItemPredicates.Test test;
+    private static final ItemPredicate ANY = new ItemPredicate(null, null, Bounds.ANY, Bounds.ANY, List.of(), List.of(), null, null);
 
-    private ItemPredicate(ItemPredicates.Test test) { this.test = test; }
-
-    public static ItemPredicate parse(JsonElement e, LootRegistries regs) {
-        try {
-            return new ItemPredicate(ItemPredicates.parse(Components.fromJson(e), view(regs)));
-        } catch (CodecException ex) {
-            throw new LootParseException(ex.getMessage());
+    /** enchantment 가 null 이면 아무 인챈트나. */
+    private record Enchant(String enchantment, Bounds level) {
+        boolean in(Map<String, Integer> levels) {
+            if (enchantment != null) return levels.containsKey(enchantment) && (level.isAny() || level.matches(levels.get(enchantment)));
+            if (level.isAny()) return true;
+            for (int l : levels.values()) if (level.matches(l)) return true;
+            return false;
         }
     }
 
-    public boolean test(LootStack s, LootRegistries regs) { return test.test(view(s)); }
+    private final String tag;
+    private final Set<String> items;
+    private final Bounds count, durability;
+    private final List<Enchant> enchantments, stored;
+    private final String potion;
+    private final NbtCompound nbt;
 
-    /** 전리품 레지스트리: 태그는 검사하지 않는다(예전 HolderSet 과 같게 — 없는 태그는 빈 태그). */
-    static RegistryView view(LootRegistries regs) {
-        return new RegistryView() {
-            public boolean exists(String registry, String id) { return regs.exists(registry, id); }
-            public boolean hasTag(String registry, String tag) { return true; }
-            public boolean inTag(String registry, String tag, String id) { return regs.tag(registry, tag).contains(id); }
-        };
+    private ItemPredicate(String tag, Set<String> items, Bounds count, Bounds durability, List<Enchant> enchantments, List<Enchant> stored, String potion,
+                          NbtCompound nbt) {
+        this.tag = tag;
+        this.items = items;
+        this.count = count;
+        this.durability = durability;
+        this.enchantments = enchantments;
+        this.stored = stored;
+        this.potion = potion;
+        this.nbt = nbt;
     }
 
-    /** 전리품 스택을 술어가 보는 꼴로: 패치 값은 그 종류의 코덱으로 정규화(못 하면 없는 것으로). */
-    static ItemView view(LootStack s) {
-        if (s.isEmpty()) return ItemView.EMPTY;
-        return new ItemView() {
-            public String item() { return s.item(); }
-            public int count() { return s.count(); }
-            public Object get(String component) {
-                // 패치에 없으면 이미 정규화해 둔 아이템 기본값(ItemPrototypes — LootStack 기본값과 같은 원본)
-                if (!s.patch().containsKey(component)) return ItemPrototypes.defaultValue(s.item(), component);
-                Object v = s.patch().get(component);
-                if (v == null) return null;
-                var t = DataComponents.byName(component);
-                if (t == null || t.isTransient()) return v;
-                try {
-                    return t.normalize(v);
-                } catch (CodecException e) {
-                    // 검증 없이 들어온 잘못된 값(set_components 원값 등): 판정 중 예외를 내지 않도록 없는 것으로 본다
-                    return null;
-                }
+    private static String known(JsonElement e, String registry, String what, LootRegistries regs) {
+        ResourceId id = e.isJsonPrimitive() ? ResourceId.tryParse(e.getAsString()) : null;
+        if (id == null || !regs.exists(registry, id.toString())) throw new LootParseException("Unknown " + what + " '" + e + "'");
+        return id.toString();
+    }
+
+    public static ItemPredicate parse(JsonElement e, LootRegistries regs) {
+        if (e == null || e.isJsonNull()) return ANY;
+        if (!e.isJsonObject()) throw new LootParseException("Expected item to be a JsonObject");
+        JsonObject o = e.getAsJsonObject();
+        Bounds count = Bounds.parse(o.get("count")), durability = Bounds.parse(o.get("durability"));
+        if (o.has("data")) throw new LootParseException("Disallowed data tag found");
+        NbtCompound nbt = null;
+        if (o.has("nbt") && !o.get("nbt").isJsonNull()) {
+            try {
+                nbt = TagParser.parseTag(o.get("nbt").getAsString());
+            } catch (CommandSyntaxException | UnsupportedOperationException | IllegalStateException ex) {
+                throw new LootParseException("Invalid nbt tag: " + ex.getMessage());
             }
-        };
+        }
+        Set<String> items = null;
+        if (o.has("items")) {
+            if (!o.get("items").isJsonArray()) throw new LootParseException("Expected items to be a JsonArray");
+            items = new HashSet<>();
+            for (JsonElement i : o.getAsJsonArray("items")) items.add(known(i, "minecraft:item", "item id", regs));
+        }
+        String tag = o.has("tag") ? ResourceId.parse(o.get("tag").getAsString()).toString() : null;
+        String potion = o.has("potion") ? known(o.get("potion"), "minecraft:potion", "potion", regs) : null;
+        return new ItemPredicate(tag, items, count, durability, enchants(o.get("enchantments"), regs), enchants(o.get("stored_enchantments"), regs), potion, nbt);
+    }
+
+    private static List<Enchant> enchants(JsonElement e, LootRegistries regs) {
+        if (e == null || e.isJsonNull()) return List.of();
+        if (!(e instanceof JsonArray a)) throw new LootParseException("Expected enchantments to be a JsonArray");
+        List<Enchant> out = new ArrayList<>();
+        for (JsonElement x : a) {
+            if (x.isJsonNull()) {
+                out.add(new Enchant(null, Bounds.ANY));
+                continue;
+            }
+            if (!x.isJsonObject()) throw new LootParseException("Expected enchantment to be a JsonObject");
+            JsonObject o = x.getAsJsonObject();
+            out.add(new Enchant(o.has("enchantment") ? known(o.get("enchantment"), "minecraft:enchantment", "enchantment", regs) : null, Bounds.parse(o.get("levels"))));
+        }
+        return out;
+    }
+
+    private static boolean all(List<Enchant> want, LootStack s, String key) {
+        if (want.isEmpty()) return true;
+        Map<String, Integer> levels = EnchantTools.levels(s.tag(), key);
+        for (Enchant e : want) if (!e.in(levels)) return false;
+        return true;
+    }
+
+    public boolean test(LootStack s, LootRegistries regs) {
+        if (this == ANY) return true;
+        if (tag != null && !regs.tag("minecraft:item", tag).contains(s.item())) return false;
+        if (items != null && !items.contains(s.item())) return false;
+        if (!count.matches(s.count())) return false;
+        if (!durability.isAny() && !s.isDamageable()) return false;
+        if (!durability.matches(s.maxDamage() - s.damage())) return false;
+        if (nbt != null && !NbtTags.compareNbt(nbt, s.tag(), true)) return false;
+        if (!all(enchantments, s, EnchantTools.ENCHANTMENTS) || !all(stored, s, EnchantTools.STORED)) return false;
+        return potion == null || potion.equals(PotionItems.potion(s.tag() == null ? "" : s.tag().getString("Potion")));
     }
 }

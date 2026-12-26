@@ -46,6 +46,19 @@ public final class ItemTag {
     /** 고칠 수 있는 복사본(없으면 null). */
     public NbtCompound copy() { return nbt == null ? null : nbt.copy(); }
 
+    private ItemTag withoutDamage;
+
+    /** Damage 를 뺀 태그(남은 것이 없으면 태그 없음). 플러그인 API 로 넘길 때 쓴다. */
+    public ItemTag withoutDamage() {
+        ItemTag t = withoutDamage;
+        if (t == null) {
+            NbtCompound c = copyOrNew();
+            c.remove("Damage");
+            withoutDamage = t = c.isEmpty() ? NONE : of(c);
+        }
+        return t;
+    }
+
     /** 바닐라 getOrCreateTag 의 복사본. */
     public NbtCompound copyOrNew() { return nbt == null ? new NbtCompound() : nbt.copy(); }
 
@@ -81,7 +94,7 @@ public final class ItemTag {
 
     private Read read() {
         Read r = read;
-        if (r == null) read = r = new Read(getInt("Damage"), getBoolean("Unbreakable"), Enchants.of(this, "Enchantments"));
+        if (r == null) read = r = new Read(getInt("Damage"), getBoolean("Unbreakable"), Enchants.of(nbt, "Enchantments"));
         return r;
     }
 
@@ -94,13 +107,13 @@ public final class ItemTag {
     public Enchants enchantments() { return nbt == null ? Enchants.EMPTY : read().enchantments; }
 
     /** "StoredEnchantments" 목록(인챈트 책). */
-    public Enchants storedEnchantments() { return Enchants.of(this, "StoredEnchantments"); }
+    public Enchants storedEnchantments() { return nbt == null ? Enchants.EMPTY : Enchants.of(nbt, "StoredEnchantments"); }
 
     /** 인챈트 목록 {id, lvl}[] 을 푼 것. ids 는 네임스페이스를 붙인 이름(읽을 수 없으면 null), levels 는 0..255 로 자른 레벨. */
     public record Enchants(String[] ids, int[] levels) {
         static final Enchants EMPTY = new Enchants(new String[0], new int[0]);
 
-        static Enchants of(ItemTag tag, String key) {
+        static Enchants of(NbtCompound tag, String key) {
             NbtList l = tag.getList(key, NbtIo.TAG_COMPOUND);
             if (l.size() == 0) return EMPTY;
             String[] ids = new String[l.size()];

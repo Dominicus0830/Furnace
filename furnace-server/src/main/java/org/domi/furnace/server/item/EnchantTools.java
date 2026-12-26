@@ -24,9 +24,17 @@ public final class EnchantTools {
 
     /** deserializeEnchantments: 아는 인챈트만, 같은 인챈트가 또 나오면 자리는 처음 것·레벨은 나중 것. */
     public static Map<String, Integer> levels(ItemStack s, String key) {
+        if (s == null || s.isEmpty()) return new LinkedHashMap<>();
+        return levels(key.equals(ENCHANTMENTS) ? s.tag().enchantments() : s.tag().storedEnchantments());
+    }
+
+    /** 고칠 수 있는 태그(null 이면 빈 목록)에서. */
+    public static Map<String, Integer> levels(NbtCompound tag, String key) {
+        return tag == null ? new LinkedHashMap<>() : levels(ItemTag.Enchants.of(tag, key));
+    }
+
+    private static Map<String, Integer> levels(ItemTag.Enchants e) {
         Map<String, Integer> out = new LinkedHashMap<>();
-        if (s == null || s.isEmpty()) return out;
-        ItemTag.Enchants e = key.equals(ENCHANTMENTS) ? s.tag().enchantments() : s.tag().storedEnchantments();
         for (int i = 0; i < e.size(); i++) if (e.ids()[i] != null && known(e.ids()[i])) out.put(e.ids()[i], e.levels()[i]);
         return out;
     }

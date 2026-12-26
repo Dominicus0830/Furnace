@@ -33,14 +33,12 @@ public record ItemStack(int itemId, int count, ItemTag tag) {
 
     /**
      * 바닐라 setTag(Paper): 태그를 통째로 바꾼 스택. 내구도 있는 아이템이면 Damage 를 0 이상의 int 로 맞추고, 인챈트 목록은 id 순으로 둔다.
-     * nbt 는 가져가 굳힌다(부른 쪽은 더 고칠 수 없다).
+     * nbt 는 가져가 굳힌다(부른 쪽은 더 고칠 수 없다). 이미 굳은 태그면 복사해서 쓴다.
      */
     public ItemStack withTag(NbtCompound nbt) {
         if (nbt == null) return new ItemStack(itemId, count, ItemTag.NONE);
-        if (itemId > 0 && ItemProps.of(itemId).depletable()) {
-            if (nbt.isFrozen()) nbt = nbt.copy();
-            nbt.putInt("Damage", Math.max(0, nbt.getInt("Damage")));
-        }
+        if (nbt.isFrozen()) nbt = nbt.copy();
+        if (itemId > 0 && ItemProps.of(itemId).depletable()) nbt.putInt("Damage", Math.max(0, nbt.getInt("Damage")));
         ItemTag.sortEnchantments(nbt);
         return new ItemStack(itemId, count, ItemTag.of(nbt));
     }

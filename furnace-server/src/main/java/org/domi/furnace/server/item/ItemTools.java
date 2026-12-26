@@ -119,8 +119,8 @@ public final class ItemTools {
 
     // ------------------------------------------------------------------ 속성 수정자
 
-    /** 속성 수정자 하나. type 은 속성 이름, id 는 UUID 글자, operation 은 0 더하기·1 기본 곱·2 총 곱, slot 이 null 이면 모든 칸. */
-    public record AttributeEntry(String type, String id, String name, double amount, int operation, String slot) {}
+    /** 속성 수정자 하나. type 은 속성 이름, operation 은 0 더하기·1 기본 곱·2 총 곱, slot 이 null 이면 모든 칸. */
+    public record AttributeEntry(String type, UUID id, String name, double amount, int operation, String slot) {}
 
     /** getAttributeModifiers 의 원본 목록: 태그에 AttributeModifiers 목록이 있으면 그것만(비어 있어도), 없으면 아이템 기본값. */
     public static List<AttributeEntry> attributeEntries(ItemStack s) {
@@ -141,7 +141,7 @@ public final class ItemTools {
             int op = e.getInt("Operation");
             if (op < 0 || op > 2) continue;
             String slot = e.contains("Slot", NbtIo.TAG_STRING) ? e.getString("Slot") : null;
-            out.add(new AttributeEntry(type.toString(), id.toString(), e.getString("Name"), e.getDouble("Amount"), op, slot));
+            out.add(new AttributeEntry(type.toString(), id, e.getString("Name"), e.getDouble("Amount"), op, slot));
         }
         return out;
     }
