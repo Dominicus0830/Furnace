@@ -57,7 +57,7 @@ class BukkitAttributeInstanceTest {
                 assertEquals(20.0, hp.getDefaultValue());
                 assertNull(z.getAttribute(Attribute.GENERIC_FLYING_SPEED), "좀비는 비행 속도가 없다");
 
-                AttributeModifier m = new AttributeModifier(NamespacedKey.fromString("test:boost"), 10, AttributeModifier.Operation.ADD_NUMBER);
+                AttributeModifier m = new AttributeModifier("test:boost", 10, AttributeModifier.Operation.ADD_NUMBER);
                 hp.addModifier(m);
                 assertEquals(30.0, hp.getValue());
                 assertThrows(IllegalArgumentException.class, () -> hp.addModifier(m), "같은 id 두 번");

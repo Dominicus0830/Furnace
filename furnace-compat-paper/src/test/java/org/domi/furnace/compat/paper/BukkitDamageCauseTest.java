@@ -143,7 +143,7 @@ class BukkitDamageCauseTest {
         final List<org.bukkit.event.entity.EntityCombustEvent> burns = new ArrayList<>();
         var l = new org.bukkit.event.Listener() {
             @org.bukkit.event.EventHandler
-            public void on(org.bukkit.event.entity.EntityCombustEvent e) { burns.add(e); if (e instanceof org.bukkit.event.entity.EntityCombustByEntityEvent) e.setDuration(3.0F); }
+            public void on(org.bukkit.event.entity.EntityCombustEvent e) { burns.add(e); if (e instanceof org.bukkit.event.entity.EntityCombustByEntityEvent) e.setDuration(3); }
         };
         Bukkit.getPluginManager().registerEvents(l, Bukkit.getPluginManager().getPlugin("Order"));
         try {

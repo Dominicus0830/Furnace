@@ -21,7 +21,7 @@ class PlayerMessageComponentTest {
         join.joinMessage(null);
         assertNull(join.getJoinMessage());
 
-        var quit = new PlayerQuitEvent(null, null);
+        var quit = new PlayerQuitEvent(null, (String) null);
         assertNull(quit.quitMessage());
         quit.quitMessage(Component.text("bye"));
         assertEquals("bye", quit.getQuitMessage());
