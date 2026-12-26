@@ -300,7 +300,7 @@ public class EnderDragon extends Mob implements Enemy {
             e.pushBy(dx / d * 4.0, 0.2F, dz / d * 4.0, this);
             if (!phaseManager.getCurrentPhase().isSitting() && le.getLastHurtByMobTimestamp() < e.tickCount - 2) {
                 le.hurtByMob(new Damage("mob_attack", false, false, false), 5.0F, this);
-                EnchantEffects.thorns(level, le, this);   // doPostAttackEffects
+                doEnchantDamageEffects(le);   // doPostAttackEffects
             }
         }
         List<Player> players = new ArrayList<>();
@@ -312,22 +312,28 @@ public class EnderDragon extends Mob implements Enemy {
             // 바닐라는 플레이어도 같은 목록이라 마지막으로 맞은 틱 검사를 똑같이 받는다
             if (!phaseManager.getCurrentPhase().isSitting() && p.getLastHurtByMobTimestamp() < p.combatTicks() - 2) {
                 p.hurtByMob(new Damage("mob_attack", false, false, false), 5.0F, this);
-                EnchantEffects.thorns(level, p, this);
+                doEnchantDamageEffects(p);
             }
         }
+    }
+
+    /** Entity.doEnchantDamageEffects(this, 맞은 쪽). */
+    private void doEnchantDamageEffects(Targetable t) {
+        EnchantEffects.doPostHurt(level, t, this);
+        EnchantEffects.doPostDamage(this, t);
     }
 
     /** 머리·목에 닿은 것에 10 피해. */
     private void hurtAll(AABB box) {
         for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, en -> en != this)) {
             ((LivingEntity) e).hurtByMob(new Damage("mob_attack", false, false, false), 10.0F, this);
-            EnchantEffects.thorns(level, (LivingEntity) e, this);
+            doEnchantDamageEffects((LivingEntity) e);
         }
         List<Player> players = new ArrayList<>();
         level.forEachPlayerIn(box, p -> { if (hittablePlayer(p)) players.add(p); });
         for (Player p : players) {
             p.hurtByMob(new Damage("mob_attack", false, false, false), 10.0F, this);
-            EnchantEffects.thorns(level, p, this);
+            doEnchantDamageEffects(p);
         }
     }
 
@@ -683,4 +689,7 @@ public class EnderDragon extends Mob implements Enemy {
             return phases[id];
         }
     }
+
+    @Override
+    public double getPassengersRidingOffset() { return body.bbHeight(); }
 }

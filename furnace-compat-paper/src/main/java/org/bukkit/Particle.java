@@ -1,174 +1,241 @@
-// 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// particle_type 레지스트리 1.21.1 의 109 종(순서는 1.21.1 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
-// 옛 이름(REDSTONE·EXPLOSION_NORMAL …)은 Paper 처럼 클래스를 올릴 때 바꿔 준다(compat.nms.ApiRenames).
 package org.bukkit;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.google.common.base.Preconditions;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.material.MaterialData;
+import org.jetbrains.annotations.NotNull;
 
-public enum Particle implements Keyed {
-    POOF("poof", Void.class),
-    EXPLOSION("explosion", Void.class),
-    EXPLOSION_EMITTER("explosion_emitter", Void.class),
-    FIREWORK("firework", Void.class),
-    BUBBLE("bubble", Void.class),
-    SPLASH("splash", Void.class),
-    FISHING("fishing", Void.class),
-    UNDERWATER("underwater", Void.class),
-    CRIT("crit", Void.class),
-    ENCHANTED_HIT("enchanted_hit", Void.class),
-    SMOKE("smoke", Void.class),
-    LARGE_SMOKE("large_smoke", Void.class),
-    EFFECT("effect", Void.class),
-    INSTANT_EFFECT("instant_effect", Void.class),
-    ENTITY_EFFECT("entity_effect", Color.class),
-    WITCH("witch", Void.class),
-    DRIPPING_WATER("dripping_water", Void.class),
-    DRIPPING_LAVA("dripping_lava", Void.class),
-    ANGRY_VILLAGER("angry_villager", Void.class),
-    HAPPY_VILLAGER("happy_villager", Void.class),
-    MYCELIUM("mycelium", Void.class),
-    NOTE("note", Void.class),
-    PORTAL("portal", Void.class),
-    ENCHANT("enchant", Void.class),
-    FLAME("flame", Void.class),
-    LAVA("lava", Void.class),
-    CLOUD("cloud", Void.class),
-    DUST("dust", DustOptions.class),
-    ITEM_SNOWBALL("item_snowball", Void.class),
-    ITEM_SLIME("item_slime", Void.class),
-    HEART("heart", Void.class),
-    ITEM("item", org.bukkit.inventory.ItemStack.class),
-    BLOCK("block", org.bukkit.block.data.BlockData.class),
-    RAIN("rain", Void.class),
-    ELDER_GUARDIAN("elder_guardian", Void.class),
-    DRAGON_BREATH("dragon_breath", Void.class),
-    END_ROD("end_rod", Void.class),
-    DAMAGE_INDICATOR("damage_indicator", Void.class),
-    SWEEP_ATTACK("sweep_attack", Void.class),
-    FALLING_DUST("falling_dust", org.bukkit.block.data.BlockData.class),
-    TOTEM_OF_UNDYING("totem_of_undying", Void.class),
-    SPIT("spit", Void.class),
-    SQUID_INK("squid_ink", Void.class),
-    BUBBLE_POP("bubble_pop", Void.class),
-    CURRENT_DOWN("current_down", Void.class),
-    BUBBLE_COLUMN_UP("bubble_column_up", Void.class),
-    NAUTILUS("nautilus", Void.class),
-    DOLPHIN("dolphin", Void.class),
-    SNEEZE("sneeze", Void.class),
-    CAMPFIRE_COSY_SMOKE("campfire_cosy_smoke", Void.class),
-    CAMPFIRE_SIGNAL_SMOKE("campfire_signal_smoke", Void.class),
-    COMPOSTER("composter", Void.class),
-    FLASH("flash", Void.class),
-    FALLING_LAVA("falling_lava", Void.class),
-    LANDING_LAVA("landing_lava", Void.class),
-    FALLING_WATER("falling_water", Void.class),
-    DRIPPING_HONEY("dripping_honey", Void.class),
-    FALLING_HONEY("falling_honey", Void.class),
-    LANDING_HONEY("landing_honey", Void.class),
-    FALLING_NECTAR("falling_nectar", Void.class),
-    SOUL_FIRE_FLAME("soul_fire_flame", Void.class),
-    ASH("ash", Void.class),
-    CRIMSON_SPORE("crimson_spore", Void.class),
-    WARPED_SPORE("warped_spore", Void.class),
-    SOUL("soul", Void.class),
-    DRIPPING_OBSIDIAN_TEAR("dripping_obsidian_tear", Void.class),
-    FALLING_OBSIDIAN_TEAR("falling_obsidian_tear", Void.class),
-    LANDING_OBSIDIAN_TEAR("landing_obsidian_tear", Void.class),
-    REVERSE_PORTAL("reverse_portal", Void.class),
-    WHITE_ASH("white_ash", Void.class),
-    DUST_COLOR_TRANSITION("dust_color_transition", DustTransition.class),
-    VIBRATION("vibration", Vibration.class),
-    FALLING_SPORE_BLOSSOM("falling_spore_blossom", Void.class),
-    SPORE_BLOSSOM_AIR("spore_blossom_air", Void.class),
-    SMALL_FLAME("small_flame", Void.class),
-    SNOWFLAKE("snowflake", Void.class),
-    DRIPPING_DRIPSTONE_LAVA("dripping_dripstone_lava", Void.class),
-    FALLING_DRIPSTONE_LAVA("falling_dripstone_lava", Void.class),
-    DRIPPING_DRIPSTONE_WATER("dripping_dripstone_water", Void.class),
-    FALLING_DRIPSTONE_WATER("falling_dripstone_water", Void.class),
-    GLOW_SQUID_INK("glow_squid_ink", Void.class),
-    GLOW("glow", Void.class),
-    WAX_ON("wax_on", Void.class),
-    WAX_OFF("wax_off", Void.class),
-    ELECTRIC_SPARK("electric_spark", Void.class),
-    SCRAPE("scrape", Void.class),
-    SONIC_BOOM("sonic_boom", Void.class),
-    SCULK_SOUL("sculk_soul", Void.class),
-    SCULK_CHARGE("sculk_charge", Float.class),
-    SCULK_CHARGE_POP("sculk_charge_pop", Void.class),
-    SHRIEK("shriek", Integer.class),
-    CHERRY_LEAVES("cherry_leaves", Void.class),
-    EGG_CRACK("egg_crack", Void.class),
-    DUST_PLUME("dust_plume", Void.class),
-    WHITE_SMOKE("white_smoke", Void.class),
-    GUST("gust", Void.class),
-    SMALL_GUST("small_gust", Void.class),
-    GUST_EMITTER_LARGE("gust_emitter_large", Void.class),
-    GUST_EMITTER_SMALL("gust_emitter_small", Void.class),
-    TRIAL_SPAWNER_DETECTION("trial_spawner_detection", Void.class),
-    TRIAL_SPAWNER_DETECTION_OMINOUS("trial_spawner_detection_ominous", Void.class),
-    VAULT_CONNECTION("vault_connection", Void.class),
-    INFESTED("infested", Void.class),
-    ITEM_COBWEB("item_cobweb", Void.class),
-    DUST_PILLAR("dust_pillar", org.bukkit.block.data.BlockData.class),
-    OMINOUS_SPAWNING("ominous_spawning", Void.class),
-    RAID_OMEN("raid_omen", Void.class),
-    TRIAL_OMEN("trial_omen", Void.class),
-    BLOCK_MARKER("block_marker", org.bukkit.block.data.BlockData.class);
+public enum Particle {
+    EXPLOSION_NORMAL,
+    EXPLOSION_LARGE,
+    EXPLOSION_HUGE,
+    FIREWORKS_SPARK,
+    WATER_BUBBLE,
+    WATER_SPLASH,
+    WATER_WAKE,
+    SUSPENDED,
+    SUSPENDED_DEPTH,
+    CRIT,
+    CRIT_MAGIC,
+    SMOKE_NORMAL,
+    SMOKE_LARGE,
+    SPELL,
+    SPELL_INSTANT,
+    SPELL_MOB,
+    SPELL_MOB_AMBIENT,
+    SPELL_WITCH,
+    DRIP_WATER,
+    DRIP_LAVA,
+    VILLAGER_ANGRY,
+    VILLAGER_HAPPY,
+    TOWN_AURA,
+    NOTE,
+    PORTAL,
+    ENCHANTMENT_TABLE,
+    FLAME,
+    LAVA,
+    CLOUD,
+    /**
+     * Uses {@link Particle.DustOptions} as DataType
+     */
+    REDSTONE(DustOptions.class),
+    SNOWBALL,
+    SNOW_SHOVEL,
+    SLIME,
+    HEART,
+    /**
+     * Uses {@link ItemStack} as DataType
+     */
+    ITEM_CRACK(ItemStack.class),
+    /**
+     * Uses {@link BlockData} as DataType
+     */
+    BLOCK_CRACK(BlockData.class),
+    /**
+     * Uses {@link BlockData} as DataType
+     */
+    BLOCK_DUST(BlockData.class),
+    WATER_DROP,
+    MOB_APPEARANCE,
+    DRAGON_BREATH,
+    END_ROD,
+    DAMAGE_INDICATOR,
+    SWEEP_ATTACK,
+    /**
+     * Uses {@link BlockData} as DataType
+     */
+    FALLING_DUST(BlockData.class),
+    TOTEM,
+    SPIT,
+    SQUID_INK,
+    BUBBLE_POP,
+    CURRENT_DOWN,
+    BUBBLE_COLUMN_UP,
+    NAUTILUS,
+    DOLPHIN,
+    SNEEZE,
+    CAMPFIRE_COSY_SMOKE,
+    CAMPFIRE_SIGNAL_SMOKE,
+    COMPOSTER,
+    FLASH,
+    FALLING_LAVA,
+    LANDING_LAVA,
+    FALLING_WATER,
+    DRIPPING_HONEY,
+    FALLING_HONEY,
+    LANDING_HONEY,
+    FALLING_NECTAR,
+    SOUL_FIRE_FLAME,
+    ASH,
+    CRIMSON_SPORE,
+    WARPED_SPORE,
+    SOUL,
+    DRIPPING_OBSIDIAN_TEAR,
+    FALLING_OBSIDIAN_TEAR,
+    LANDING_OBSIDIAN_TEAR,
+    REVERSE_PORTAL,
+    WHITE_ASH,
+    /**
+     * Uses {@link DustTransition} as DataType
+     */
+    DUST_COLOR_TRANSITION(DustTransition.class),
+    /**
+     * Uses {@link Vibration} as DataType
+     */
+    VIBRATION(Vibration.class),
+    FALLING_SPORE_BLOSSOM,
+    SPORE_BLOSSOM_AIR,
+    SMALL_FLAME,
+    SNOWFLAKE,
+    DRIPPING_DRIPSTONE_LAVA,
+    FALLING_DRIPSTONE_LAVA,
+    DRIPPING_DRIPSTONE_WATER,
+    FALLING_DRIPSTONE_WATER,
+    GLOW_SQUID_INK,
+    GLOW,
+    WAX_ON,
+    WAX_OFF,
+    ELECTRIC_SPARK,
+    SCRAPE,
+    SONIC_BOOM,
+    SCULK_SOUL,
+    /**
+     * Uses {@link Float} as DataType, representing the angle the particle displays at in radians
+     */
+    SCULK_CHARGE(Float.class),
+    SCULK_CHARGE_POP,
+    /**
+     * Uses {@link Integer} as DataType, representing the delay in ticks until the particle shows up
+     */
+    SHRIEK(Integer.class),
+    CHERRY_LEAVES,
+    EGG_CRACK,
+    /**
+     * Uses {@link BlockData} as DataType
+     */
+    BLOCK_MARKER(BlockData.class),
+    // ----- Legacy Separator -----
+    /**
+     * Uses {@link MaterialData} as DataType
+     */
+    LEGACY_BLOCK_CRACK(MaterialData.class),
+    /**
+     * Uses {@link MaterialData} as DataType
+     */
+    LEGACY_BLOCK_DUST(MaterialData.class),
+    /**
+     * Uses {@link MaterialData} as DataType
+     */
+    LEGACY_FALLING_DUST(MaterialData.class);
 
-    private static final Map<NamespacedKey, Particle> BY_KEY = new HashMap<>();
-
-    static {
-        for (Particle p : values()) BY_KEY.put(p.key, p);
-    }
-
-    private final NamespacedKey key;
     private final Class<?> dataType;
 
-    Particle(String key, Class<?> dataType) {
-        this.key = NamespacedKey.minecraft(key);
-        this.dataType = dataType;
+    Particle() {
+        dataType = Void.class;
     }
 
-    /** Paper: 이 입자로 새 {@link com.destroystokyo.paper.ParticleBuilder}. */
-    public com.destroystokyo.paper.ParticleBuilder builder() { return new com.destroystokyo.paper.ParticleBuilder(this); }
+    Particle(/*@NotNull*/ Class<?> data) {
+        dataType = data;
+    }
 
-    /** spawnParticle 의 data 로 받는 형(옵션이 없으면 Void). */
-    public Class<?> getDataType() { return dataType; }
+    /**
+     * Returns the required data type for the particle
+     * @return the required data type
+     */
+    @NotNull
+    public Class<?> getDataType() {
+        return dataType;
+    }
 
-    @Override
-    public NamespacedKey getKey() { return key; }
-
-    /** 호환 모듈 전용 — 키로 찾기(없으면 null). */
-    public static Particle byKey(NamespacedKey key) { return key == null ? null : BY_KEY.get(key); }
-
-    /** dust 입자의 색과 크기. */
+    // Paper start - Particle API expansion
+    /**
+     * Creates a {@link com.destroystokyo.paper.ParticleBuilder}
+     *
+     * @return a {@link com.destroystokyo.paper.ParticleBuilder} for the particle
+     */
+    @NotNull
+    public com.destroystokyo.paper.ParticleBuilder builder() {
+        return new com.destroystokyo.paper.ParticleBuilder(this);
+    }
+    // Paper end
+    /**
+     * Options which can be applied to redstone dust particles - a particle
+     * color and size.
+     */
     public static class DustOptions {
+
         private final Color color;
         private final float size;
 
-        public DustOptions(Color color, float size) {
-            if (color == null) throw new IllegalArgumentException("color");
+        public DustOptions(@NotNull Color color, float size) {
+            Preconditions.checkArgument(color != null, "color");
             this.color = color;
             this.size = size;
         }
 
-        public Color getColor() { return color; }
+        /**
+         * The color of the particles to be displayed.
+         *
+         * @return particle color
+         */
+        @NotNull
+        public Color getColor() {
+            return color;
+        }
 
-        public float getSize() { return size; }
+        /**
+         * Relative size of the particle.
+         *
+         * @return relative particle size
+         */
+        public float getSize() {
+            return size;
+        }
     }
 
-    /** dust_color_transition 입자의 시작색·끝색과 크기. */
+    /**
+     * Options which can be applied to a color transitioning dust particles.
+     */
     public static class DustTransition extends DustOptions {
+
         private final Color toColor;
 
-        public DustTransition(Color fromColor, Color toColor, float size) {
+        public DustTransition(@NotNull Color fromColor, @NotNull Color toColor, float size) {
             super(fromColor, size);
-            if (toColor == null) throw new IllegalArgumentException("toColor");
+
+            Preconditions.checkArgument(toColor != null, "toColor");
             this.toColor = toColor;
         }
 
-        public Color getToColor() { return toColor; }
+        /**
+         * The final of the particles to be displayed.
+         *
+         * @return final particle color
+         */
+        @NotNull
+        public Color getToColor() {
+            return toColor;
+        }
     }
 }

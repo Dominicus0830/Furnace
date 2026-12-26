@@ -195,7 +195,7 @@ public final class DispenseBehaviors {
             }
         };
         for (String m : new String[] {"leather", "iron", "golden", "diamond"}) register(m + "_horse_armor", horseArmor);
-        // 양탄자 16색: 라마 장식(몸통 칸) — 말 갑옷과 같은 동작(길들인 라마만, isBodyArmorItem 이 양털 카펫만 받는다)
+        // 양탄자 16색: 라마 장식(갑옷 칸) — 말 갑옷과 같은 동작(길들인 라마만, isArmor 가 양털 양탄자만 받는다)
         for (String c : new String[] {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
                 "blue", "brown", "green", "red", "black"}) register(c + "_carpet", horseArmor);
         register("chest", new OptionalDispenseItemBehavior() {
@@ -430,8 +430,7 @@ public final class DispenseBehaviors {
         register("potion", new DefaultDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
-                Object pc = ItemTools.component(stack, "minecraft:potion_contents");
-                boolean water = pc instanceof Map<?, ?> m && "minecraft:water".equals(m.get("potion"));
+                boolean water = org.domi.furnace.server.item.PotionItems.potion(stack).equals("minecraft:water");
                 BlockLevel level = s.level();
                 Pos src = s.pos(), p = s.front();
                 if (!water || !B.isTag(level.getBlockState(p), "minecraft:convertable_to_mud")) return DEFAULT.dispense(s, stack);

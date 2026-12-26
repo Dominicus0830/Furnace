@@ -104,4 +104,11 @@ public abstract class AbstractPiglin extends Monster {
     }
 
     protected abstract void playConvertedSound();
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 1.79F; }
+
+    @Override
+    public double getMyRidingOffset() { return isBaby() ? -0.05 : -0.45; }
 }

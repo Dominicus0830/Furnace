@@ -37,8 +37,8 @@ public interface MapCanvas {
      */
     void setRenderer(PlayerMapRenderer renderer);
 
-    /** 이 지도를 보여 주는 지도 아이템(minecraft:filled_map + map_id). */
-    default ItemStack item() { return ItemStack.of("minecraft:filled_map").withComponent("minecraft:map_id", Integer.toString(id())); }
+    /** 이 지도를 보여 주는 지도 아이템(minecraft:filled_map + 태그 map). */
+    default ItemStack item() { return ItemStack.of("minecraft:filled_map").withTag("{map:" + id() + "}"); }
 
     /** 이 사람에게만 그림 한 장을 지금 통째로 보낸다(서버 지도는 그대로). 연결이 없으면 아무것도 하지 않는다. */
     void send(Player viewer, MapFrame frame);

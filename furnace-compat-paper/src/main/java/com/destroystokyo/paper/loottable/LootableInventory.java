@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.loottable;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.UUID;
 import org.bukkit.entity.Player;
 import org.bukkit.loot.Lootable;
@@ -13,19 +16,43 @@ public interface LootableInventory extends Lootable {
     /** 한 번이라도 채웠는가. */
     boolean hasBeenFilled();
 
-    default boolean hasPlayerLooted(final Player player) { return this.hasPlayerLooted(player.getUniqueId()); }
+    /**
+     * Has this player ever looted this block
+     * @param player The player to check
+     * @return Whether or not this player has looted this block
+     */
+    default boolean hasPlayerLooted(@NotNull Player player) {
+        return hasPlayerLooted(player.getUniqueId());
+    }
 
     /** 그 플레이어가 지금 털 수 있는가(다시 털기 제한). */
     boolean canPlayerLoot(UUID player);
 
     boolean hasPlayerLooted(UUID player);
 
-    default Long getLastLooted(final Player player) { return this.getLastLooted(player.getUniqueId()); }
+    /**
+     * Gets the timestamp, in milliseconds, of when the player last looted this object
+     *
+     * @param player The player to check
+     * @return Timestamp last looted, or null if player has not looted this object
+     */
+    @Nullable
+    default Long getLastLooted(@NotNull Player player) {
+        return getLastLooted(player.getUniqueId());
+    }
 
     /** 그 플레이어가 마지막으로 턴 때(밀리초, 없으면 null). */
     Long getLastLooted(UUID player);
 
-    default boolean setHasPlayerLooted(final Player player, final boolean looted) { return this.setHasPlayerLooted(player.getUniqueId(), looted); }
+    /**
+     * Change the state of whether or not a player has looted this block
+     * @param player The player to change state for
+     * @param looted true to add player to looted list, false to remove
+     * @return The previous state of whether the player had looted this or not
+     */
+    default boolean setHasPlayerLooted(@NotNull Player player, boolean looted) {
+        return setHasPlayerLooted(player.getUniqueId(), looted);
+    }
 
     /** 털어 간 기록을 바꾸고 이전 상태를 돌려준다. */
     boolean setHasPlayerLooted(UUID player, boolean looted);

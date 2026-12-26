@@ -100,14 +100,13 @@ final class InventoryResultMappings {
                 }, (f, b) -> {
                     if (!furnace(b.getResult()).equals(f.result())) b.setResult(bukkitOrNull(f.result()));
                 });
-        // Paper: PrepareAnvilEvent 는 PrepareInventoryResultEvent 의 처리기 목록을 쓴다. 결과는 이벤트 값, 비용은 AnvilView 값
+        // Paper: PrepareAnvilEvent 는 PrepareInventoryResultEvent 의 처리기 목록을 쓴다. 결과는 이벤트 값, 비용은 모루 인벤토리 값
         EventBridge.reg(org.domi.furnace.api.event.inventory.PrepareAnvilEvent.class, org.bukkit.event.inventory.PrepareInventoryResultEvent.class,
                 f -> {
                     var st = new EventInventories.AnvilState(f.renameText(), f.repairCost(), f.maximumRepairCost());
                     org.bukkit.craftbukkit.inventory.CraftInventoryView view = CompatInventories.view(f.player(), f.inventory(), f.menu(), null,
                             new CompatInventories.Extras(null, false, null, st, null));
-                    if (!(view instanceof org.bukkit.craftbukkit.inventory.view.CraftAnvilView av)) return null;
-                    return new org.bukkit.event.inventory.PrepareAnvilEvent(av, bukkitOrNull(f.result()));
+                    return new org.bukkit.event.inventory.PrepareAnvilEvent(view, bukkitOrNull(f.result()));
                 },
                 (f, b) -> {
                     ItemStack r = furnace(b.getResult());
@@ -170,8 +169,7 @@ final class InventoryResultMappings {
                     for (int i = 0; i < 3 && i < f.offers().size(); i++) offers[i] = bukkitOffer(f.offers().get(i));
                     org.bukkit.craftbukkit.inventory.CraftInventoryView view = CompatInventories.view(f.player(), f.inventory(), f.menu(), null,
                             new CompatInventories.Extras(null, false, null, null, offers));
-                    if (!(view instanceof org.bukkit.craftbukkit.inventory.view.CraftEnchantmentView ev)) return null;
-                    return new org.bukkit.event.enchantment.PrepareItemEnchantEvent(Compat.player(f.player()), ev, block(f.player(), f.table()),
+                    return new org.bukkit.event.enchantment.PrepareItemEnchantEvent(Compat.player(f.player()), view, block(f.player(), f.table()),
                             CompatItems.copyOf(f.item()), offers, f.bookshelves());
                 },
                 (f, b) -> {   // 바뀐 칸만 되쓴다 — 단서 없이 비용만 있던 Furnace 제안(Bukkit 에서 null)을 건드리지 않게

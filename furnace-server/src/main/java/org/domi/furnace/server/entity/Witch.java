@@ -1,6 +1,7 @@
 // 바닐라 Witch: 물약을 던져 공격하고(대상 상황에 맞는 물약), 불·물·체력에 따라 물약을 마신다. 피해 감소(자기 피해 0, 마법 ×0.15).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.attribute.AttributeModifier;
@@ -15,8 +16,8 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.Witch")
 public class Witch extends Raider implements RangedAttackMob {
     public static final int DATA_USING_ITEM = EntityDataIds.Witch_DATA_USING_ITEM;
-    private static final String SPEED_MODIFIER_DRINKING_ID = "minecraft:drinking";
-    private static final AttributeModifier SPEED_MODIFIER_DRINKING = new AttributeModifier(SPEED_MODIFIER_DRINKING_ID, -0.25, AttributeModifier.ADD_VALUE);
+    private static final java.util.UUID SPEED_MODIFIER_DRINKING_ID = java.util.UUID.fromString("5CD17E52-A79A-43D3-A529-90FDE04B181E");
+    private static final AttributeModifier SPEED_MODIFIER_DRINKING = new AttributeModifier(SPEED_MODIFIER_DRINKING_ID, "Drinking speed penalty", -0.25, AttributeModifier.ADD_VALUE);
     private int usingTime;
     private NearestHealableRaiderTargetGoal healRaidersGoal;
     private NearestAttackableWitchTargetGoal attackPlayersGoal;
@@ -94,7 +95,7 @@ public class Witch extends Raider implements RangedAttackMob {
                     if (ItemTools.itemName(held).equals("minecraft:potion")) {
                         // Paper: 플러그인 WitchConsumePotionEvent — 취소하면 효과 없음, 처리기가 바꾼 물약의 효과를 받는다(구독자 없으면 그대로)
                         held = level.gameEvents().witchConsumePotion(this, held);
-                        if (held != null) for (MobEffectInstance e : Consuming.potionEffects(held)) addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+                        if (held != null) for (MobEffectInstance e : PotionItems.effects(held)) addEffect(e, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
                     }
                     gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.DRINK);   // ckt:81
                     attributes().get(Attribute.MOVEMENT_SPEED).removeModifier(SPEED_MODIFIER_DRINKING_ID);
@@ -107,8 +108,7 @@ public class Witch extends Raider implements RangedAttackMob {
                 else if (random.nextFloat() < 0.05F && health() < maxHealth()) potion = "minecraft:healing";
                 else if (random.nextFloat() < 0.5F && getTarget() != null && !hasEffect(MobEffect.SPEED) && distSqr(getTarget()) > 121.0) potion = "minecraft:swiftness";
                 if (potion != null) {
-                    ItemStack stack = ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "potion"), 1), "minecraft:potion_contents",
-                            java.util.Map.of("potion", potion));
+                    ItemStack stack = PotionItems.of("potion", potion);
                     setDrinkingPotion(stack);
                 }
             }
@@ -160,7 +160,7 @@ public class Witch extends Raider implements RangedAttackMob {
         } else if (h <= 3.0 && !hasEffectOn(target, MobEffect.WEAKNESS) && random.nextFloat() < 0.25F) {
             potion = "minecraft:weakness";
         }
-        ItemStack item = ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "splash_potion"), 1), "minecraft:potion_contents", java.util.Map.of("potion", potion));
+        ItemStack item = PotionItems.of("splash_potion", potion);
         if (target instanceof Rider r) item = level.gameEvents().witchThrowPotion(this, r, item);   // Paper WitchThrowPotionEvent
         if (item == null) return;
         ThrownPotion tp = new ThrownPotion(level, level.nextEntityId());
@@ -227,4 +227,8 @@ public class Witch extends Raider implements RangedAttackMob {
         @Override
         public boolean canUse() { return canAttack && super.canUse(); }
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 1.62F; }
 }

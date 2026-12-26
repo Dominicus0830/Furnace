@@ -85,7 +85,7 @@ class LevelChunkSection {
     public LevelChunkSection(Registry<Biome> biomeRegistry) {
         this.states = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
         this.biomes = new PalettedContainer<>(biomeRegistry.asHolderIdMap(),
-                biomeRegistry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("plains"))),
+                biomeRegistry.getHolderOrThrow(ResourceKey.create(Registries.BIOME, new ResourceLocation("plains"))),
                 PalettedContainer.Strategy.SECTION_BIOMES);
         this.furnaceChunk = null;
         this.furnaceIndex = -1;
@@ -100,8 +100,8 @@ class LevelChunkSection {
     }
 
     /** Moonrise: 이 구역에서 무작위 틱을 받는 칸들. Paper 는 쓰기마다 고치지만 여기서는 부를 때 훑어 만든다(칸 번호 순). */
-    public final ca.spottedleaf.moonrise.common.list.IBlockDataList moonrise$getTickingBlockList() {
-        var out = new ca.spottedleaf.moonrise.common.list.IBlockDataList();
+    public final com.destroystokyo.paper.util.maplist.IBlockDataList moonrise$getTickingBlockList() {
+        var out = new com.destroystokyo.paper.util.maplist.IBlockDataList();
         if (!isRandomlyTickingBlocks()) return out;
         for (int i = 0; i < SECTION_SIZE; i++) {
             BlockState state = states.get(i);

@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.bukkit.NamespacedKey;
-import org.bukkit.persistence.ListPersistentDataType;
 import org.bukkit.persistence.PersistentDataAdapterContext;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -81,14 +80,11 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
 
     /** Bukkit 종류 → 저장 종류. 목록 종류는 원소의 기본 종류로 따진다(BOOLEAN 목록은 byte 목록). */
     static org.domi.furnace.api.persistence.PersistentDataType<?> furnaceType(PersistentDataType<?, ?> type) {
-        if (type instanceof ListPersistentDataType<?, ?> l) {
-            return org.domi.furnace.api.persistence.PersistentDataType.list(furnaceType(l.elementType()));
-        }
         Class<?> primitive = type.getPrimitiveType();
         if (primitive == PersistentDataContainer[].class) {
             return org.domi.furnace.api.persistence.PersistentDataType.list(org.domi.furnace.api.persistence.PersistentDataType.TAG_CONTAINER);
         }
-        if (List.class.isAssignableFrom(primitive)) throw new IllegalArgumentException("list types must be created with PersistentDataType.LIST: " + type);
+        if (List.class.isAssignableFrom(primitive)) throw new IllegalArgumentException("list types are not supported: " + type);
         return furnaceType(primitive);
     }
 
@@ -105,21 +101,6 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
         if (primitive == long[].class) return org.domi.furnace.api.persistence.PersistentDataType.LONG_ARRAY;
         if (PersistentDataContainer.class.isAssignableFrom(primitive)) return org.domi.furnace.api.persistence.PersistentDataType.TAG_CONTAINER;
         throw new IllegalArgumentException("cannot be stored as a primitive type: " + primitive.getName());
-    }
-
-    private static PersistentDataType<?, ?> bukkitType(org.domi.furnace.api.persistence.PersistentDataType<?> t) {
-        if (t.elementType() != null) return PersistentDataType.LIST.listTypeFrom(bukkitType(t.elementType()));
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.BYTE) return PersistentDataType.BYTE;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.SHORT) return PersistentDataType.SHORT;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.INTEGER) return PersistentDataType.INTEGER;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.LONG) return PersistentDataType.LONG;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.FLOAT) return PersistentDataType.FLOAT;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.DOUBLE) return PersistentDataType.DOUBLE;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.STRING) return PersistentDataType.STRING;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.BYTE_ARRAY) return PersistentDataType.BYTE_ARRAY;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.INTEGER_ARRAY) return PersistentDataType.INTEGER_ARRAY;
-        if (t == org.domi.furnace.api.persistence.PersistentDataType.LONG_ARRAY) return PersistentDataType.LONG_ARRAY;
-        return PersistentDataType.TAG_CONTAINER;
     }
 
     /** 키가 뜻하는 값(바뀐 것 → 원본). 없으면 null. 원본 값은 종류 없이 한 번에 읽고(raw) 모양에서 종류를 정한다. */
@@ -305,29 +286,6 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
         return true;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    @Override
-    public void copyTo(PersistentDataContainer other, boolean replace) {
-        Objects.requireNonNull(other, "other");
-        if (other instanceof org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer w) other = PdcViews.body(w);
-        if (other instanceof ItemPdc o) {
-            // Paper 는 원시 맵을 그대로 복사한다(콜론 없는 키도 옮겨진다)
-            for (String k : rawKeys()) {
-                if (!replace && o.exists(k)) continue;
-                Value v = lookup(k);
-                if (v == null) throw new org.domi.furnace.compat.paper.UnsupportedFeature("PersistentDataContainer#copyTo(" + k + ")", "the compat layer cannot read the value kind of this key (list of lists, etc.)");
-                o.changes.put(k, copyValue(v));
-            }
-            return;
-        }
-        for (NamespacedKey k : getKeys()) {
-            if (!replace && other.has(k)) continue;
-            Value v = lookup(k.toString());
-            if (v == null) throw new org.domi.furnace.compat.paper.UnsupportedFeature("PersistentDataContainer#copyTo(" + k + ")", "the compat layer cannot read the value kind of this key (list of lists, etc.)");
-            other.set(k, (PersistentDataType) bukkitType(v.type()), v.value());
-        }
-    }
-
     @Override
     public PersistentDataAdapterContext getAdapterContext() { return ctx(); }
 
@@ -367,7 +325,11 @@ public final class ItemPdc implements PersistentDataContainer, PersistentDataAda
     /** 사용자가 직접 구현한 컨테이너(드묾)는 복사해서 쓴다. */
     private static ItemPdc copyNested(PersistentDataContainer other) {
         ItemPdc c = new ItemPdc(null);
-        other.copyTo(c, true);
+        try {
+            c.readFromBytes(other.serializeToBytes(), true);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
         return c;
     }
 

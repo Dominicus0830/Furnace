@@ -14,6 +14,6 @@ public class PoiTypeTags {
     private PoiTypeTags() {}
 
     private static TagKey<PoiType> create(String name) {
-        return TagKey.create(Registries.POINT_OF_INTEREST_TYPE, ResourceLocation.withDefaultNamespace(name));
+        return TagKey.create(Registries.POINT_OF_INTEREST_TYPE, new ResourceLocation(name));
     }
 }

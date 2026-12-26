@@ -23,6 +23,8 @@
 
 package com.destroystokyo.paper.event.profile;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.profile.PlayerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -40,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class ProfileWhitelistVerifyEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final PlayerProfile profile;
     private final boolean whitelistEnabled;
@@ -68,8 +70,9 @@ public class ProfileWhitelistVerifyEvent extends Event {
      * @deprecated use {@link #kickMessage()}
      */
     @Deprecated
-    public @Nullable String getKickMessage() {
-        return this.kickMessage == null ? null : LegacyComponentSerializer.legacySection().serialize(this.kickMessage);
+    @Nullable
+    public String getKickMessage() {
+        return this.kickMessage == null ? null : LegacyComponentSerializer.legacySection().serialize(kickMessage);
     }
 
     /**
@@ -99,15 +102,16 @@ public class ProfileWhitelistVerifyEvent extends Event {
     /**
      * @return The profile of the player trying to connect
      */
+    @NotNull
     public PlayerProfile getPlayerProfile() {
-        return this.profile;
+        return profile;
     }
 
     /**
-     * @return Whether the player is whitelisted to play on this server (whitelist may be off is why it's true)
+     * @return Whether the player is whitelisted to play on this server (whitelist may be off is why its true)
      */
     public boolean isWhitelisted() {
-        return this.whitelisted;
+        return whitelisted;
     }
 
     /**
@@ -123,22 +127,26 @@ public class ProfileWhitelistVerifyEvent extends Event {
      * @return if the player obtained whitelist status by having op
      */
     public boolean isOp() {
-        return this.isOp;
+        return isOp;
     }
 
     /**
      * @return if the server even has whitelist on
      */
     public boolean isWhitelistEnabled() {
-        return this.whitelistEnabled;
+        return whitelistEnabled;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

@@ -23,6 +23,8 @@
 
 package com.destroystokyo.paper.event.profile;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import java.util.Set;
@@ -35,7 +37,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class FillProfileEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final PlayerProfile profile;
 
@@ -48,26 +50,31 @@ public class FillProfileEvent extends Event {
     /**
      * @return The Profile that had properties filled
      */
+    @NotNull
     public PlayerProfile getPlayerProfile() {
-        return this.profile;
+        return profile;
     }
 
     /**
      * Same as .getPlayerProfile().getProperties()
      *
-     * @return The new properties on the profile.
      * @see PlayerProfile#getProperties()
+     * @return The new properties on the profile.
      */
+    @NotNull
     public Set<ProfileProperty> getProperties() {
-        return this.profile.getProperties();
+        return profile.getProperties();
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

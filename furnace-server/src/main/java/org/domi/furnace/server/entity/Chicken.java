@@ -74,10 +74,12 @@ public class Chicken extends Animal {
     @Override
     public boolean removeWhenFarAway(double distSqr) { return chickenJockey; }
 
-    /** Chicken.positionRider: 승객의 몸 방향을 내 몸 방향으로. */
+    /** Chicken.positionRider: 몸 가운데 높이에서 0.1 뒤, 승객의 몸을 내 몸 방향으로. */
     @Override
     protected void placeRider(Rider r) {
-        super.placeRider(r);
+        float sin = org.domi.furnace.server.entity.ai.control.Mth.sin(yBodyRot * (float) (Math.PI / 180.0));
+        float cos = org.domi.furnace.server.entity.ai.control.Mth.cos(yBodyRot * (float) (Math.PI / 180.0));
+        r.setRidingPos(x() + 0.1F * sin, getY(0.5) + r.getMyRidingOffset() + 0.0, z() - 0.1F * cos);
         if (r instanceof LivingEntity le) le.yBodyRot = yBodyRot;
     }
 
@@ -113,4 +115,8 @@ public class Chicken extends Animal {
     /** Chicken.playStepSound: chicken.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.chicken.step", 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? d.height() * 0.85F : d.height() * 0.92F; }
 }

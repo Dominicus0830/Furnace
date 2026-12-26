@@ -130,11 +130,8 @@ public interface MenuPlayer {
 
     // --- 엔티티 용기(말·상자 배·상자 수레) -----------------------------------------------------------
 
-    /** Player.canInteractWithEntity(box, buffer): 눈에서 상자까지 거리² < (엔티티 상호작용 거리 + buffer)². 시험용 가짜는 늘 참. */
-    default boolean canInteractWithEntity(org.domi.furnace.server.entity.AABB box, double buffer) { return true; }
-
-    /** Player.canInteractWithBlock(pos, buffer) — 블록 메뉴·용기의 stillValid. 시험용 가짜는 블록 중심에서 8칸. */
-    default boolean canReachBlock(int[] pos, double buffer) { return distanceToSqr(pos[0] + 0.5, pos[1] + 0.5, pos[2] + 0.5) <= 64.0; }
+    /** 블록 메뉴·용기의 stillValid: 블록 중심에서 8칸 안. */
+    default boolean canReachBlock(int[] pos) { return distanceToSqr(pos[0] + 0.5, pos[1] + 0.5, pos[2] + 0.5) <= 64.0; }
 
     /** getVehicle() == entity. */
     default boolean isRiding(Object entity) { return false; }

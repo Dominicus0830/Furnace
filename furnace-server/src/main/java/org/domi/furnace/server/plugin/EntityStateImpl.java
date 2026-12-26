@@ -867,7 +867,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public boolean canUseSlot(String slot) {
             check();
-            return org.domi.furnace.server.entity.DispenserEquip.canUseSlot(le, slot(slot));
+            slot(slot);
+            return le instanceof org.domi.furnace.server.entity.Mob || le instanceof org.domi.furnace.server.entity.ArmorStand;
         }
 
         @Override
@@ -1106,7 +1107,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public java.util.List<org.domi.furnace.api.entity.MobEffect> thrownPotionEffects() {
             check();
             java.util.List<org.domi.furnace.api.entity.MobEffect> out = new java.util.ArrayList<>();
-            for (var i : org.domi.furnace.server.entity.Consuming.potionEffects(throwable().getItem())) out.add(Living.toApi(i));
+            for (var i : org.domi.furnace.server.item.PotionItems.effects(throwable().getItem())) out.add(Living.toApi(i));
             return out;
         }
 

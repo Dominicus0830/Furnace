@@ -1,6 +1,11 @@
 // 이 파일은 tools/compat/gen-bukkit-tag.py 가 만든다 — 손으로 고치지 않는다.
-// Bukkit GameEvent(1.21.1): 게임 이벤트 레지스트리 항목마다 상수 하나(이름 = 키 대문자).
+// Bukkit GameEvent(1.20.1): 게임 이벤트 레지스트리 항목마다 상수 하나(이름 = 키 대문자).
 package org.bukkit;
+
+import com.google.common.base.Preconditions;
+import com.google.common.collect.Lists;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -52,7 +57,9 @@ public abstract class GameEvent implements Keyed {
 
     public static final GameEvent ENTITY_PLACE = register("entity_place", 16, 14);
 
-    public static final GameEvent ENTITY_ACTION = register("entity_action", 16, 4);
+    public static final GameEvent ENTITY_ROAR = register("entity_roar", 16, 4);
+
+    public static final GameEvent ENTITY_SHAKE = register("entity_shake", 16, 4);
 
     public static final GameEvent EQUIP = register("equip", 16, 5);
 
@@ -99,8 +106,6 @@ public abstract class GameEvent implements Keyed {
     public static final GameEvent SWIM = register("swim", 16, 1);
 
     public static final GameEvent TELEPORT = register("teleport", 16, 14);
-
-    public static final GameEvent UNEQUIP = register("unequip", 16, 4);
 
     public static final GameEvent RESONATE_1 = register("resonate_1", 16, 1);
 
@@ -152,14 +157,6 @@ public abstract class GameEvent implements Keyed {
     @Deprecated
     public static final GameEvent DISPENSE_FAIL = BLOCK_ACTIVATE;
 
-    /** 옛 이름 — BLOCK_ACTIVATE 과 같다. */
-    @Deprecated
-    public static final GameEvent PISTON_EXTEND = BLOCK_ACTIVATE;
-
-    /** 옛 이름 — BLOCK_DEACTIVATE 과 같다. */
-    @Deprecated
-    public static final GameEvent PISTON_CONTRACT = BLOCK_DEACTIVATE;
-
     /** 옛 이름 — DRINK 과 같다. */
     @Deprecated
     public static final GameEvent DRINKING_FINISH = DRINK;
@@ -180,25 +177,21 @@ public abstract class GameEvent implements Keyed {
     @Deprecated
     public static final GameEvent ENTITY_KILLED = ENTITY_DIE;
 
-    /** 옛 이름 — ENTITY_ACTION 과 같다. */
-    @Deprecated
-    public static final GameEvent ENTITY_ROAR = ENTITY_ACTION;
-
-    /** 옛 이름 — ENTITY_ACTION 과 같다. */
-    @Deprecated
-    public static final GameEvent ENTITY_SHAKE = ENTITY_ACTION;
-
-    /** 옛 이름 — ENTITY_ACTION 과 같다. */
-    @Deprecated
-    public static final GameEvent RAVAGER_ROAR = ENTITY_ACTION;
-
-    /** 옛 이름 — ENTITY_ACTION 과 같다. */
-    @Deprecated
-    public static final GameEvent WOLF_SHAKING = ENTITY_ACTION;
-
     /** 옛 이름 — ENTITY_INTERACT 과 같다. */
     @Deprecated
     public static final GameEvent MOB_INTERACT = ENTITY_INTERACT;
+
+    /** 옛 이름 — BLOCK_DEACTIVATE 과 같다. */
+    @Deprecated
+    public static final GameEvent PISTON_CONTRACT = BLOCK_DEACTIVATE;
+
+    /** 옛 이름 — BLOCK_ACTIVATE 과 같다. */
+    @Deprecated
+    public static final GameEvent PISTON_EXTEND = BLOCK_ACTIVATE;
+
+    /** 옛 이름 — ENTITY_ROAR 과 같다. */
+    @Deprecated
+    public static final GameEvent RAVAGER_ROAR = ENTITY_ROAR;
 
     /** 옛 이름 — BLOCK_CHANGE 과 같다. */
     @Deprecated
@@ -212,17 +205,19 @@ public abstract class GameEvent implements Keyed {
     @Deprecated
     public static final GameEvent SHULKER_OPEN = CONTAINER_OPEN;
 
+    /** 옛 이름 — ENTITY_SHAKE 과 같다. */
+    @Deprecated
+    public static final GameEvent WOLF_SHAKING = ENTITY_SHAKE;
+
     private static GameEvent register(String path, int range, int vibrationLevel) {
         GameEvent e = org.bukkit.craftbukkit.CraftGameEvent.furnaceOf(NamespacedKey.minecraft(path), range, vibrationLevel);
         BY_KEY.put(e.getKey(), e);
         return e;
     }
 
-    /** 알림 반경(바닐라 notificationRadius, 블록). */
-    public abstract int getRange();
 
-    /** 진동 세기 1..15(VibrationSystem 의 빈도, 진동 표에 없으면 0). */
-    public abstract int getVibrationLevel();
+
+
 
     /**
      * 플러그인이 Paper 의 RegistryEvents.GAME_EVENT 고정 사건에서 더한 게임 이벤트(진동 세기 0). 서버 시작 때만 불린다. 키가 이미 있으면 IllegalArgumentException.

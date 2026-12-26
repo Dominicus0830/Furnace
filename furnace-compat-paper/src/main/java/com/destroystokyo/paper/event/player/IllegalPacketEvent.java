@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.bukkit.Bukkit;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerEvent;
@@ -13,23 +15,22 @@ import org.jetbrains.annotations.Nullable;
 @Deprecated(since = "1.16.4")
 public class IllegalPacketEvent extends PlayerEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     @Nullable private final String type;
-    @Nullable private final String exceptionMessage;
+
     @Nullable private String kickMessage;
     private boolean shouldKick = true;
 
-    @ApiStatus.Internal
     public IllegalPacketEvent(@NotNull Player player, @Nullable String type, @Nullable String kickMessage, @NotNull Exception e) {
         super(player);
         this.type = type;
         this.kickMessage = kickMessage;
-        this.exceptionMessage = e.getMessage();
+        this.ex = e.getMessage();
     }
 
     public boolean isShouldKick() {
-        return this.shouldKick;
+        return shouldKick;
     }
 
     public void setShouldKick(boolean shouldKick) {
@@ -38,7 +39,7 @@ public class IllegalPacketEvent extends PlayerEvent {
 
     @Nullable
     public String getKickMessage() {
-        return this.kickMessage;
+        return kickMessage;
     }
 
     public void setKickMessage(@Nullable String kickMessage) {
@@ -47,21 +48,34 @@ public class IllegalPacketEvent extends PlayerEvent {
 
     @Nullable
     public String getType() {
-        return this.type;
+        return type;
     }
 
     @Nullable
     public String getExceptionMessage() {
-        return this.exceptionMessage;
+        return ex;
     }
 
     @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
     @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
+    }
+
+    @Nullable private final String ex;
+
+    private static final HandlerList handlers = new HandlerList();
+
+    public static void process(@NotNull Player player, @Nullable String type, @Nullable String kickMessage, @NotNull Exception exception) {
+        IllegalPacketEvent event = new IllegalPacketEvent(player, type, kickMessage, exception);
+        event.callEvent();
+        if (event.shouldKick) {
+            player.kickPlayer(kickMessage);
+        }
+        Bukkit.getLogger().severe(player.getName() + "/" + type + ": " + exception.getMessage());
     }
 }

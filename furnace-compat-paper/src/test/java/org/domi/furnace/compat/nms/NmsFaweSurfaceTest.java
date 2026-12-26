@@ -35,7 +35,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkPyramid;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.status.ChunkStep;
 import net.minecraft.world.level.material.Fluids;
 import org.bukkit.Bukkit;
@@ -134,13 +134,13 @@ class NmsFaweSurfaceTest {
         }
         assertEquals(rows, seen, "필드 순서·종류·이름·값 순서까지 Paper 와 같다");
         // 블록이 쓰는 속성과 같은 객체(바닐라에서도 블록들이 이 상수를 나눠 쓴다)
-        Block furnace = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("furnace"));
+        Block furnace = BuiltInRegistries.BLOCK.get(new ResourceLocation("furnace"));
         assertSame(BlockStateProperties.HORIZONTAL_FACING, furnace.getStateDefinition().getProperty("facing"));
-        Block piston = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("piston"));
+        Block piston = BuiltInRegistries.BLOCK.get(new ResourceLocation("piston"));
         assertSame(BlockStateProperties.FACING, piston.getStateDefinition().getProperty("facing"));
-        Block hopper = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("hopper"));
+        Block hopper = BuiltInRegistries.BLOCK.get(new ResourceLocation("hopper"));
         assertSame(BlockStateProperties.FACING_HOPPER, hopper.getStateDefinition().getProperty("facing"));
-        Block water = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("water"));
+        Block water = BuiltInRegistries.BLOCK.get(new ResourceLocation("water"));
         assertSame(BlockStateProperties.LEVEL, water.getStateDefinition().getProperty("level"));
     }
 
@@ -240,7 +240,7 @@ class NmsFaweSurfaceTest {
         LevelChunk.class.getDeclaredMethod("removeBlockEntityTicker", BlockPos.class);
         net.minecraft.world.level.block.entity.BlockEntity.class.getDeclaredField("remove");
         net.minecraft.world.level.Level.class.getDeclaredMethod("moonrise$getEntityLookup");
-        ca.spottedleaf.moonrise.patches.chunk_system.level.entity.ChunkEntitySlices.class.getDeclaredMethod("getAllEntities");
+        io.papermc.paper.world.ChunkEntitySlices.class.getDeclaredMethod("getAllEntities");
         Method get = pc.getDeclaredMethod("get", int.class);
         assertTrue(Modifier.isPublic(get.getModifiers()), "Paper 는 공개");
         assertTrue(Modifier.isPublic(pc.getDeclaredField("registry").getModifiers()), "Paper 는 공개 필드");

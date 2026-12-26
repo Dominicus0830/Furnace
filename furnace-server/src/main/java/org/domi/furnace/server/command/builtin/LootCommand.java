@@ -209,7 +209,7 @@ public final class LootCommand {
                     break;
                 }
                 int max = ItemArgument.maxStackSize(rest);
-                if (cur.count() <= ItemArgument.maxStackSize(cur) && Stacks.isSameItemSameComponents(cur, rest)) {
+                if (cur.count() <= ItemArgument.maxStackSize(cur) && Stacks.isSameItemSameTags(cur, rest)) {
                     int space = max - cur.count();
                     int n = Math.min(rest.count(), space);
                     rest = rest.withCount(rest.count() - n);

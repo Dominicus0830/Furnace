@@ -162,7 +162,6 @@ public class TrialSpawnerData {
         for (UUID u : uuids) {
             Player p = level.playerByUuid(u);
             if (p == null) continue;
-            if (p.vitals().hasEffect(MobEffect.TRIAL_OMEN)) return new Object[] {p, MobEffect.TRIAL_OMEN};
             if (p.vitals().hasEffect(MobEffect.BAD_OMEN)) bad = p;
         }
         return bad == null ? null : new Object[] {bad, MobEffect.BAD_OMEN};
@@ -177,7 +176,6 @@ public class TrialSpawnerData {
         // 다른 region 소속일 수 있는 플레이어의 효과 쓰기는 소유 스레드로 넘긴다
         player.runOnOwner(() -> {
             player.vitals().removeEffect(MobEffect.BAD_OMEN);
-            player.vitals().addEffect(new MobEffectInstance(MobEffect.TRIAL_OMEN, duration, 0));
         });
     }
 

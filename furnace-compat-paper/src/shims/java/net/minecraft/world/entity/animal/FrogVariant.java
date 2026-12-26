@@ -15,6 +15,6 @@ record FrogVariant {
     public static final ResourceKey<FrogVariant> COLD = createKey("cold");
 
     private static ResourceKey<FrogVariant> createKey(String name) {
-        return ResourceKey.create(Registries.FROG_VARIANT, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.FROG_VARIANT, new ResourceLocation(name));
     }
 }

@@ -2,5 +2,4 @@
 // 좀비의 주민 찾기는 이 표지의 구역 목록만 돈다 — PathfinderMob 전체에서 거르면 몰린 좀비가 서로를 모두 훑는다.
 package org.domi.furnace.server.entity;
 
-public interface AbstractVillager {
-}
+public interface AbstractVillager {}

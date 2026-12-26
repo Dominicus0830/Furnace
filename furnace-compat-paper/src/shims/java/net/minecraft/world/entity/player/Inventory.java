@@ -235,7 +235,7 @@ class Inventory {
         sync();
         for (int i = 0; i < SIZE; i++) {
             ItemStack s = store.get(i);
-            if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, stack)) return true;
+            if (!s.isEmpty() && ItemStack.isSameItemSameTags(s, stack)) return true;
         }
         return false;
     }
@@ -255,7 +255,7 @@ class Inventory {
         sync();
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             ItemStack s = store.get(i);
-            if (!s.isEmpty() && ItemStack.isSameItemSameComponents(stack, s)) return i;
+            if (!s.isEmpty() && ItemStack.isSameItemSameTags(stack, s)) return i;
         }
         return -1;
     }
@@ -370,7 +370,7 @@ class Inventory {
             for (int idx : order) {
                 if (rest.isEmpty()) break;
                 ItemStack cur = slots[idx];
-                if (cur.isEmpty() || !ItemStack.isSameItemSameComponents(cur, rest) || max <= 1 || cur.getCount() >= max) continue;
+                if (cur.isEmpty() || !ItemStack.isSameItemSameTags(cur, rest) || max <= 1 || cur.getCount() >= max) continue;
                 int put = Math.min(rest.getCount(), max - cur.getCount());
                 cur.grow(put);
                 rest.shrink(put);

@@ -44,14 +44,6 @@ public class BlockPos extends Vec3i {
 
     public static BlockPos containing(Position p) { return containing(p.x(), p.y(), p.z()); }
 
-    public static BlockPos min(BlockPos a, BlockPos b) {
-        return new BlockPos(Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()));
-    }
-
-    public static BlockPos max(BlockPos a, BlockPos b) {
-        return new BlockPos(Math.max(a.getX(), b.getX()), Math.max(a.getY(), b.getY()), Math.max(a.getZ(), b.getZ()));
-    }
-
     private static int floor(double v) {
         int i = (int) v;
         return v < i ? i - 1 : i;
@@ -86,8 +78,6 @@ public class BlockPos extends Vec3i {
 
     /** 블록 가운데의 실수 좌표. */
     public net.minecraft.world.phys.Vec3 getCenter() { return net.minecraft.world.phys.Vec3.atCenterOf(this); }
-
-    public net.minecraft.world.phys.Vec3 getBottomCenter() { return net.minecraft.world.phys.Vec3.atBottomCenterOf(this); }
 
     @Override
     public BlockPos above() { return relative(Direction.UP); }

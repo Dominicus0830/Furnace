@@ -145,13 +145,6 @@ public class Zoglin extends Monster implements HoglinBase {
     }
 
     @Override
-    protected void refreshDimensions() {
-        float k = isBaby() ? 0.5F : 1.0F;   // Zoglin.getDefaultDimensions: 아기는 0.5 배
-        EntityType t = type();
-        setDimensions(t.width() * k, t.height() * k, t.eyeHeight() * k);
-    }
-
-    @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         if (isBaby()) tag.putBoolean("IsBaby", true);
@@ -173,4 +166,9 @@ public class Zoglin extends Monster implements HoglinBase {
     /** Zoglin.playStepSound: zoglin.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.zoglin.step", 0.15F, 1.0F); }
+
+    @Override
+    public double getPassengersRidingOffset() { return bbHeight() - (isBaby() ? 0.2 : 0.15); }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
 }

@@ -169,8 +169,8 @@ public class Creeper extends Monster {
     }
 
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         dropSkullIfCharged(this, damageSourceEntity(), "creeper_head");
     }
 
@@ -186,7 +186,6 @@ public class Creeper extends Monster {
         dead = true;
         level.explode(this, x(), y(), z(), prime.radius(), prime.fire(), level.destroyType("MOB"));
         spawnLingeringCloud();
-        triggerOnDeathMobEffects(RemovalReason.KILLED);
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.EXPLODE);
     }
 

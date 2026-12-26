@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.EnderDragon;
 import org.bukkit.event.Cancellable;
@@ -12,10 +14,10 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class EnderDragonFlameEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final AreaEffectCloud areaEffectCloud;
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     @ApiStatus.Internal
     public EnderDragonFlameEvent(final EnderDragon enderDragon, final AreaEffectCloud areaEffectCloud) {
@@ -34,26 +36,30 @@ public class EnderDragonFlameEvent extends EntityEvent implements Cancellable {
     /**
      * @return The area effect cloud spawned in this collision
      */
+    @NotNull
     public AreaEffectCloud getAreaEffectCloud() {
-        return this.areaEffectCloud;
+        return areaEffectCloud;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

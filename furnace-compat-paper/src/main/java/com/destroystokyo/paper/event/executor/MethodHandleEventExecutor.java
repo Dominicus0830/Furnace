@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.executor;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.util.SneakyThrow;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -35,11 +37,11 @@ public class MethodHandleEventExecutor implements EventExecutor {
     }
 
     @Override
-    public void execute(final Listener listener, final Event event) throws EventException {
-        if (!this.eventClass.isInstance(event)) return;
+    public void execute(@NotNull Listener listener, @NotNull Event event) throws EventException {
+        if (!eventClass.isInstance(event)) return;
         try {
-            this.handle.invoke(listener, event);
-        } catch (final Throwable t) {
+            handle.invoke(listener, event);
+        } catch (Throwable t) {
             SneakyThrow.sneaky(t);
         }
     }

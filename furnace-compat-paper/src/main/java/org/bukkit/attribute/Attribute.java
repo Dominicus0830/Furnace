@@ -1,61 +1,82 @@
-// 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// attribute 레지스트리 1.21.1 의 31 종(1.21.1 Bukkit 이름 GENERIC_·PLAYER_ 접두 그대로). 순서는 1.21.1 Bukkit 과 같다.
 package org.bukkit.attribute;
 
-import java.util.HashMap;
-import java.util.Map;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
+import org.jetbrains.annotations.NotNull;
 
-public enum Attribute implements Keyed {
+/**
+ * Types of attributes which may be present on an {@link Attributable}.
+ */
+public enum Attribute implements Keyed, net.kyori.adventure.translation.Translatable { // Paper - Adventure translations
+
+    /**
+     * Maximum health of an Entity.
+     */
     GENERIC_MAX_HEALTH("generic.max_health"),
+    /**
+     * Range at which an Entity will follow others.
+     */
     GENERIC_FOLLOW_RANGE("generic.follow_range"),
+    /**
+     * Resistance of an Entity to knockback.
+     */
     GENERIC_KNOCKBACK_RESISTANCE("generic.knockback_resistance"),
+    /**
+     * Movement speed of an Entity.
+     */
     GENERIC_MOVEMENT_SPEED("generic.movement_speed"),
+    /**
+     * Flying speed of an Entity.
+     */
     GENERIC_FLYING_SPEED("generic.flying_speed"),
+    /**
+     * Attack damage of an Entity.
+     */
     GENERIC_ATTACK_DAMAGE("generic.attack_damage"),
+    /**
+     * Attack knockback of an Entity.
+     */
     GENERIC_ATTACK_KNOCKBACK("generic.attack_knockback"),
+    /**
+     * Attack speed of an Entity.
+     */
     GENERIC_ATTACK_SPEED("generic.attack_speed"),
+    /**
+     * Armor bonus of an Entity.
+     */
     GENERIC_ARMOR("generic.armor"),
+    /**
+     * Armor durability bonus of an Entity.
+     */
     GENERIC_ARMOR_TOUGHNESS("generic.armor_toughness"),
-    GENERIC_FALL_DAMAGE_MULTIPLIER("generic.fall_damage_multiplier"),
+    /**
+     * Luck bonus of an Entity.
+     */
     GENERIC_LUCK("generic.luck"),
-    GENERIC_MAX_ABSORPTION("generic.max_absorption"),
-    GENERIC_SAFE_FALL_DISTANCE("generic.safe_fall_distance"),
-    GENERIC_SCALE("generic.scale"),
-    GENERIC_STEP_HEIGHT("generic.step_height"),
-    GENERIC_GRAVITY("generic.gravity"),
-    GENERIC_JUMP_STRENGTH("generic.jump_strength"),
-    GENERIC_BURNING_TIME("generic.burning_time"),
-    GENERIC_EXPLOSION_KNOCKBACK_RESISTANCE("generic.explosion_knockback_resistance"),
-    GENERIC_MOVEMENT_EFFICIENCY("generic.movement_efficiency"),
-    GENERIC_OXYGEN_BONUS("generic.oxygen_bonus"),
-    GENERIC_WATER_MOVEMENT_EFFICIENCY("generic.water_movement_efficiency"),
-    PLAYER_BLOCK_INTERACTION_RANGE("player.block_interaction_range"),
-    PLAYER_ENTITY_INTERACTION_RANGE("player.entity_interaction_range"),
-    PLAYER_BLOCK_BREAK_SPEED("player.block_break_speed"),
-    PLAYER_MINING_EFFICIENCY("player.mining_efficiency"),
-    PLAYER_SNEAKING_SPEED("player.sneaking_speed"),
-    PLAYER_SUBMERGED_MINING_SPEED("player.submerged_mining_speed"),
-    PLAYER_SWEEPING_DAMAGE_RATIO("player.sweeping_damage_ratio"),
+    /**
+     * Strength with which a horse will jump.
+     */
+    HORSE_JUMP_STRENGTH("horse.jump_strength"),
+    /**
+     * Chance of a zombie to spawn reinforcements.
+     */
     ZOMBIE_SPAWN_REINFORCEMENTS("zombie.spawn_reinforcements");
-
-    private static final Map<NamespacedKey, Attribute> BY_KEY = new HashMap<>();
-
-    static {
-        for (Attribute a : values()) BY_KEY.put(a.key, a);
-    }
 
     private final NamespacedKey key;
 
-    Attribute(String key) { this.key = NamespacedKey.minecraft(key); }
+    private Attribute(String key) {
+        this.key = NamespacedKey.minecraft(key);
+    }
 
+    @NotNull
     @Override
-    public NamespacedKey getKey() { return key; }
-
-    /** 번역 키(attribute.name.generic.max_health). */
-    public String getTranslationKey() { return "attribute.name." + key.getKey(); }
-
-    /** 호환 모듈 전용 — 키로 찾기(없으면 null). */
-    public static Attribute byKey(NamespacedKey key) { return key == null ? null : BY_KEY.get(key); }
+    public NamespacedKey getKey() {
+        return key;
+    }
+    // Paper start
+    @Override
+    public @NotNull String translationKey() {
+        return "attribute.name." + this.key.getKey();
+    }
+    // Paper end
 }

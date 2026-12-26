@@ -3,6 +3,8 @@
 // 폭죽 소유자는 쏜 주민(바닐라 new FireworkRocketEntity(level, owner, x, y, z, stack)) — 소유자는 처음엔 안 맞아 몸통에서 터지지 않는다.
 package org.domi.furnace.server.entity.ai.behavior;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,15 +53,15 @@ public class CelebrateVillagersSurvivedRaid extends Behavior<Villager> {
 
     /** getFirework: 폭죽 로켓 하나(비행 시간, BURST 폭발 하나, 색 하나, 흐려짐·꼬리·반짝임 없음). */
     public static ItemStack getFirework(DyeColor color, int flight) {
-        Map<String, Object> explosion = new LinkedHashMap<>();
-        explosion.put("shape", "burst");
-        explosion.put("colors", List.of(SpecialRecipes.FIREWORK[color.id()]));
-        explosion.put("fade_colors", List.of());
-        explosion.put("has_trail", false);
-        explosion.put("has_twinkle", false);
-        Map<String, Object> fw = new LinkedHashMap<>();
-        fw.put("flight_duration", flight);
-        fw.put("explosions", List.of(explosion));
-        return ItemTools.with(B.stack("minecraft:firework_rocket", 1), "minecraft:fireworks", fw);
+        NbtCompound explosion = new NbtCompound();
+        explosion.putIntArray("Colors", new int[] {SpecialRecipes.FIREWORK[color.id()]});
+        explosion.putByte("Type", (byte) 4);   // BURST
+        return B.stack("minecraft:firework_rocket", 1).edit(t -> {
+            NbtCompound fw = ItemTools.element(t, "Fireworks");
+            NbtList l = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
+            l.add(explosion);
+            fw.putByte("Flight", (byte) flight);
+            fw.putList("Explosions", l);
+        });
     }
 }

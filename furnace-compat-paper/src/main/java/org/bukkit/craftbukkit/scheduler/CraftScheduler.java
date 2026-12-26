@@ -193,24 +193,24 @@ public class CraftScheduler implements BukkitScheduler {
     // ---- 핸들을 몸통에 넘기는 이름들 (Consumer<BukkitTask>)
 
     @Override
-    public void runTask(Plugin plugin, Consumer<? super BukkitTask> task) { withHandle(task, r -> runTask(plugin, r)); }
+    public void runTask(Plugin plugin, Consumer<BukkitTask> task) { withHandle(task, r -> runTask(plugin, r)); }
 
     @Override
-    public void runTaskAsynchronously(Plugin plugin, Consumer<? super BukkitTask> task) { withHandle(task, r -> runTaskAsynchronously(plugin, r)); }
+    public void runTaskAsynchronously(Plugin plugin, Consumer<BukkitTask> task) { withHandle(task, r -> runTaskAsynchronously(plugin, r)); }
 
     @Override
-    public void runTaskLater(Plugin plugin, Consumer<? super BukkitTask> task, long delay) { withHandle(task, r -> runTaskLater(plugin, r, delay)); }
+    public void runTaskLater(Plugin plugin, Consumer<BukkitTask> task, long delay) { withHandle(task, r -> runTaskLater(plugin, r, delay)); }
 
     @Override
-    public void runTaskLaterAsynchronously(Plugin plugin, Consumer<? super BukkitTask> task, long delay) {
+    public void runTaskLaterAsynchronously(Plugin plugin, Consumer<BukkitTask> task, long delay) {
         withHandle(task, r -> runTaskLaterAsynchronously(plugin, r, delay));
     }
 
     @Override
-    public void runTaskTimer(Plugin plugin, Consumer<? super BukkitTask> task, long delay, long period) { withHandle(task, r -> runTaskTimer(plugin, r, delay, period)); }
+    public void runTaskTimer(Plugin plugin, Consumer<BukkitTask> task, long delay, long period) { withHandle(task, r -> runTaskTimer(plugin, r, delay, period)); }
 
     @Override
-    public void runTaskTimerAsynchronously(Plugin plugin, Consumer<? super BukkitTask> task, long delay, long period) {
+    public void runTaskTimerAsynchronously(Plugin plugin, Consumer<BukkitTask> task, long delay, long period) {
         withHandle(task, r -> runTaskTimerAsynchronously(plugin, r, delay, period));
     }
 

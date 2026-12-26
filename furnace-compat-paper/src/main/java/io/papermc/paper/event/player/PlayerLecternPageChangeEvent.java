@@ -1,5 +1,8 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.block.Lectern;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -35,8 +38,9 @@ public class PlayerLecternPageChangeEvent extends PlayerEvent implements Cancell
      *
      * @return the Lectern
      */
+    @NotNull
     public Lectern getLectern() {
-        return this.lectern;
+        return lectern;
     }
 
     /**
@@ -53,8 +57,9 @@ public class PlayerLecternPageChangeEvent extends PlayerEvent implements Cancell
      *
      * @return the page change direction
      */
+    @NotNull
     public PageChangeDirection getPageChangeDirection() {
-        return this.pageChangeDirection;
+        return pageChangeDirection;
     }
 
     /**
@@ -63,7 +68,7 @@ public class PlayerLecternPageChangeEvent extends PlayerEvent implements Cancell
      * @return the page changed from
      */
     public int getOldPage() {
-        return this.oldPage;
+        return oldPage;
     }
 
     /**
@@ -72,7 +77,7 @@ public class PlayerLecternPageChangeEvent extends PlayerEvent implements Cancell
      * @return the page changed to
      */
     public int getNewPage() {
-        return this.newPage;
+        return newPage;
     }
 
     /**
@@ -87,7 +92,7 @@ public class PlayerLecternPageChangeEvent extends PlayerEvent implements Cancell
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override

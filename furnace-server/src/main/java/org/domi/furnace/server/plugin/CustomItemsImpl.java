@@ -16,8 +16,6 @@ import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.CustomItemLookup;
-import org.domi.furnace.server.item.ItemStackCodecs;
-import org.domi.furnace.server.item.ItemTools;
 
 final class CustomItemsImpl implements CustomItems, CustomItemLookup.Handler {
 
@@ -47,12 +45,9 @@ final class CustomItemsImpl implements CustomItems, CustomItemLookup.Handler {
         }
         if (regs.containsKey(key)) throw new IllegalArgumentException("custom item type already registered: " + key);
         var items = host.core().world().itemRegistry();
-        // 기본값과 같은 컴포넌트는 빼 둔다 — 명령으로 받은 것과 플러그인이 만든 것이 한 칸에 겹치게
-        CustomItemType type = new CustomItemType(key, CustomItemSpec.of(ApiConvert.item(normalized(ApiConvert.item(spec.prototype(), items)), items)), behavior);
+        // 서버 꼴로 한 번 바꿔 둔다 — 명령으로 받은 것과 플러그인이 만든 것이 한 칸에 겹치게
+        CustomItemType type = new CustomItemType(key, CustomItemSpec.of(ApiConvert.item(ApiConvert.item(spec.prototype(), items), items)), behavior);
         ItemStack stack = ApiConvert.item(type.stack(), items);
-        if (ItemTools.component(stack, "minecraft:max_damage") != null && ItemStackCodecs.maxStackSize(stack) > 1) {
-            throw new IllegalArgumentException("item cannot be both damageable and stackable: " + key);
-        }
         var api = ApiConvert.item(stack, items);
         ItemStack block = host.customBlocks().itemOf(key);
         if (block != null && !same(stack, block)) throw new IllegalArgumentException("custom block " + key + " uses a different item");
@@ -114,9 +109,7 @@ final class CustomItemsImpl implements CustomItems, CustomItemLookup.Handler {
         if (!same(r.stack(), ApiConvert.item(blockItem, host.core().world().itemRegistry()))) throw new IllegalArgumentException("custom item " + key + " is a different item");
     }
 
-    private static ItemStack normalized(ItemStack s) { return new ItemStack(s.itemId(), s.count(), s.patch().normalizedFor(ItemTools.itemName(s))); }
-
-    private static boolean same(ItemStack a, ItemStack b) { return a.itemId() == b.itemId() && a.patch().equals(normalized(b).patch()); }
+    private static boolean same(ItemStack a, ItemStack b) { return a.sameItemSameTags(b); }
 
     // ------------------------------------------------------------------ 명령(CustomItemLookup)
 

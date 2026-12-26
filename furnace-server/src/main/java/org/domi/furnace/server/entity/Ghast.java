@@ -244,4 +244,8 @@ public class Ghast extends FlyingMob implements Enemy {
         }
     }
     @Override public int getMaxSpawnClusterSize() { return 1; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 2.6F; }
 }

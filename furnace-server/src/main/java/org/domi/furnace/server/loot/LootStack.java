@@ -1,9 +1,12 @@
-// 전리품이 만드는 아이템 스택(바닐라 ItemStack 의 전리품 쪽 부분) — 아이템 이름, 개수, 컴포넌트 패치.
+// 전리품이 만드는 아이템 스택(바닐라 ItemStack 의 전리품 쪽 부분) — 아이템 이름, 개수, 고칠 수 있는 NBT 태그.
 package org.domi.furnace.server.loot;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.item.ItemProps;
+import org.domi.furnace.server.item.ItemValues;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @VanillaPort("net.minecraft.world.item.ItemStack")
 public final class LootStack {
@@ -12,24 +15,18 @@ public final class LootStack {
 
     private final String item;
     private int count;
-    private final LinkedHashMap<String, Object> patch;
+    private NbtCompound tag;
 
-    public LootStack(String item, int count) { this(item, count, new LinkedHashMap<>()); }
+    public LootStack(String item, int count) { this(item, count, null); }
 
-    private LootStack(String item, int count, LinkedHashMap<String, Object> patch) {
+    /** tag 는 그대로 가진다(전리품 함수가 고친다). null 이면 태그 없음. */
+    public LootStack(String item, int count, NbtCompound tag) {
         this.item = item;
         this.count = count;
-        this.patch = patch;
+        this.tag = tag;
     }
 
     public static LootStack empty() { return new LootStack(AIR, 0); }
-
-    /** 서버 아이템의 컴포넌트 패치(이름 → 정규 값, null = 지움)를 가진 스택. */
-    public static LootStack of(String item, int count, Map<String, Object> patch) {
-        LinkedHashMap<String, Object> p = new LinkedHashMap<>();
-        for (var e : patch.entrySet()) p.put(e.getKey(), deepCopy(e.getValue()));
-        return new LootStack(item, count, p);
-    }
 
     public String item() { return item; }
 
@@ -45,20 +42,18 @@ public final class LootStack {
 
     public void limitSize(int max) { if (!isEmpty() && count > max) setCount(max); }
 
-    /** 기본값 대비 바뀐 컴포넌트(바닐라 DataComponentPatch — 제거 표시는 null 값). */
-    public Map<String, Object> patch() { return patch; }
+    /** 태그(없으면 null). 고치면 이 스택이 바뀐다. */
+    public NbtCompound tag() { return tag; }
 
-    /** 바닐라 DataComponentPatch 코덱 모양 — 제거는 "!id": {}. */
-    public Map<String, Object> encodedPatch() {
-        Map<String, Object> out = new LinkedHashMap<>();
-        for (var e : patch.entrySet()) {
-            if (e.getValue() == null) out.put("!" + e.getKey(), new LinkedHashMap<>());
-            else out.put(e.getKey(), e.getValue());
-        }
-        return out;
+    /** 바닐라 getOrCreateTag. */
+    public NbtCompound getOrCreateTag() {
+        if (tag == null) tag = new NbtCompound();
+        return tag;
     }
 
-    public LootStack copy() { return isEmpty() ? empty() : new LootStack(item, count, deepCopy(patch)); }
+    public void setTag(NbtCompound t) { tag = t; }
+
+    public LootStack copy() { return isEmpty() ? empty() : new LootStack(item, count, tag == null ? null : tag.copy()); }
 
     public LootStack copyWithCount(int n) {
         if (isEmpty()) return empty();
@@ -75,49 +70,42 @@ public final class LootStack {
         return c;
     }
 
-    /** 다른 아이템으로 바꾼 복사본(바닐라 transmuteCopy — 패치는 유지). */
+    /** 다른 아이템으로 바꾼 복사본(바닐라 태그는 유지). */
     public LootStack transmute(String newItem) {
         if (isEmpty()) return empty();
-        return new LootStack(newItem, count, deepCopy(patch));
+        return new LootStack(newItem, count, tag == null ? null : tag.copy());
     }
 
-    public Object get(String component) {
-        if (patch.containsKey(component)) return patch.get(component);
-        return ItemData.vanilla().defaultComponent(item, component);
-    }
+    /** 새 판 이름의 값(ItemValues). 태그를 직접 다루는 새 코드는 {@link #tag()} 를 쓴다. */
+    public Object get(String component) { return ItemValues.get(item, tag, component); }
 
     public boolean has(String component) { return get(component) != null; }
 
-    /** 바닐라 PatchedDataComponentMap.set — 기본값과 같으면 패치에서 뺀다. */
+    /** 새 판 이름의 값을 태그 자리에 적는다. 1.20.1 에 없는 값이면 아무것도 하지 않는다. */
     public void set(String component, Object value) {
-        Object def = ItemData.vanilla().defaultComponent(item, component);
-        if (Components.same(def, value)) patch.remove(component);
-        else patch.put(component, value);
+        ItemValues.set(item, getOrCreateTag(), component, value);
+        if (tag.isEmpty()) tag = null;
     }
 
-    /** 바닐라 remove: 기본값이 있으면 제거 표시, 없으면 패치에서 뺀다. 이전 값을 돌려준다. */
     public Object remove(String component) {
         Object old = get(component);
-        if (ItemData.vanilla().defaultComponent(item, component) != null) patch.put(component, null);
-        else patch.remove(component);
+        if (tag != null) set(component, null);
         return old;
     }
 
-    public int maxStackSize() {
-        Object v = get("minecraft:max_stack_size");
-        return v instanceof Number n ? n.intValue() : 1;
-    }
+    private ItemProps.Props props() { return ItemProps.of(item); }
 
-    /** 바닐라 isDamageableItem: max_damage·damage 가 있고 unbreakable 이 없다. */
-    public boolean isDamageable() {
-        return get("minecraft:max_damage") != null && !has("minecraft:unbreakable") && get("minecraft:damage") != null;
-    }
+    public int maxStackSize() { return props().maxStackSize(); }
 
-    public int maxDamage() { return get("minecraft:max_damage") instanceof Number n ? n.intValue() : 0; }
+    /** 바닐라 isDamageableItem: 내구도가 있고 Unbreakable 이 아니다. */
+    public boolean isDamageable() { return props().depletable() && (tag == null || !tag.getBoolean("Unbreakable")); }
 
-    public int damage() { return get("minecraft:damage") instanceof Number n ? Mth.clamp(n.intValue(), 0, maxDamage()) : 0; }
+    public int maxDamage() { return props().maxDamage(); }
 
-    public void setDamage(int d) { set("minecraft:damage", Mth.clamp(d, 0, maxDamage())); }
+    public int damage() { return tag == null ? 0 : tag.getInt("Damage"); }
+
+    /** 바닐라 setDamageValue: 0 아래로만 자른다. */
+    public void setDamage(int d) { getOrCreateTag().putInt("Damage", Math.max(0, d)); }
 
     @SuppressWarnings("unchecked")
     static <T> T deepCopy(T v) {
@@ -135,5 +123,5 @@ public final class LootStack {
     }
 
     @Override
-    public String toString() { return count + " " + item + (patch.isEmpty() ? "" : " " + Components.canon(patch)); }
+    public String toString() { return count + " " + item + (tag == null ? "" : " " + tag.tags()); }
 }

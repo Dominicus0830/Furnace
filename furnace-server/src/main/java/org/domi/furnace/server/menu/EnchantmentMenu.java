@@ -61,7 +61,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // CraftBukkit: 강제로 연 창은 거리·블록을 보지 않는다
-        return access.stillBlock() && player.canReachBlock(blockPos, 4.0);
+        return access.stillBlock() && player.canReachBlock(blockPos);
     }
 
     /** ItemStack.isEnchantable: 이미 인챈트가 있으면 안 되고, 책은 1개, 그 밖은 쌓이지 않는 내구도 아이템. */
@@ -170,7 +170,7 @@ public class EnchantmentMenu extends AbstractContainerMenu {
             ItemStack target = item;
             if ("minecraft:book".equals(ItemTools.itemName(item))) {
                 Integer eb = ItemContext.id("minecraft:item", "minecraft:enchanted_book");
-                if (eb != null) target = new ItemStack(eb, item.count(), item.patch().normalizedFor("minecraft:enchanted_book"));
+                if (eb != null) target = new ItemStack(eb, 1, item.tag());
             }
             for (var e : apply.enchants().entrySet()) {
                 final var en = e;

@@ -7,7 +7,7 @@ class net.minecraft.world.level.block.state.BlockBehaviour
   jumpFactor:F => NmsBlockFields.jumpFactor pure
   dynamicShape:Z => NmsBlockFields.dynamicShape pure
   isRandomlyTicking:Z => NmsBlockFields.isRandomlyTicking pure
-  drops:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.drops pure
+  drops:Lnet/minecraft/resources/ResourceLocation; => NmsBlockFields.drops pure
   soundType:Lnet/minecraft/world/level/block/SoundType; => NmsBlockFields.soundType pure   # 블록 속성의 sound(서버 블록 소리 표 → 바닐라 상수)
   properties:Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties; => NmsBlockFields.properties pure   # 블록 속성 묶음(서버 블록 표로 다시 짠 Properties)
   requiredFeatures:Lnet/minecraft/world/flag/FeatureFlagSet; => NmsBlockFields.requiredFeatures pure   # 블록 속성의 requiredFeatures
@@ -15,17 +15,16 @@ class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   ignitedByLava:Z => NmsBlockFields.ignitedByLava pure
   liquid:Z => NmsBlockFields.stateLiquid pure
   isRandomlyTicking:Z => NmsBlockFields.stateRandomlyTicking pure
-  offsetFunction:Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction; => NmsBlockFields.stateOffsetFunction pure   # 블록 속성의 어긋남 함수(없으면 null)
+  offsetFunction:Ljava/util/Optional; => NmsBlockFields.stateOffsetFunction pure   # 블록 속성의 어긋남 함수(없으면 null)
   # 상태 생성자·initCache 값(2026-12-20): 블록 속성 묶음과 서버가 뽑은 빈 세계 캐시 값으로 다시 계산(NmsBlockStateFields)
   isSuffocating:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.isSuffocating pure
   isViewBlocking:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.isViewBlocking pure
   emissiveRendering:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.emissiveRendering pure
   instrument:Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument; => org.domi.furnace.compat.nms.NmsBlockStateFields.instrument pure
-  spawnTerrainParticles:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.spawnTerrainParticles pure
+  spawnParticlesOnBreak:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.spawnParticlesOnBreak pure
   shapeExceedsCube:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube pure
-  isConditionallyFullOpaque:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.isConditionallyFullOpaque pure
+  conditionallyFullOpaque:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.isConditionallyFullOpaque pure
   opacityIfCached:I => org.domi.furnace.compat.nms.NmsBlockStateFields.opacityIfCached pure
-  emptyCollisionShape:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.emptyCollisionShape pure
 class net.minecraft.world.level.block.state.BlockState
 
 # 받침 종류(바닐라 SupportType — 상수마다 몸통이 있는 추상 열거형): 손 BlockStateBase#isFaceSturdy 가 이름으로 받는다. 실행 때는 껍데기(몸통 복사)가 이긴다(12-05).
@@ -36,12 +35,14 @@ ref net.minecraft.world.level.block.SupportType
 
 # 블록 하위 클래스 필드(12-05): 블록 객체는 블록 표가 ShimCtor 로 만들어 Paper 생성자가 채우는 필드가 비어 있다 — 서버 블록 정의 값으로 잇는다
 class net.minecraft.world.level.block.FlowerPotBlock
-  potted:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.potted pure
+  content:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.potted pure
   POTTED_BY_CONTENT = org.domi.furnace.compat.nms.NmsBlockFields.pottedByContent()   # 내용물 → 화분(Paper 는 생성자가 채운다 — 레지스트리에서 처음 쓸 때 짠다, 12-20)
 # 발사기 동작의 이벤트(CraftEventFactory#handleBlockDispenseEvent)가 인자로 받는 형식
-ref net.minecraft.core.dispenser.BlockSource
-  level()
-  pos()
+ref net.minecraft.core.BlockSource
+  getLevel
+  getPos
+ref net.minecraft.core.BlockSourceImpl
+  <init>
 ref net.minecraft.core.dispenser.DispenseItemBehavior
   dispense
 class net.minecraft.world.level.block.DispenserBlock
@@ -70,7 +71,7 @@ class net.minecraft.world.level.block.CarvedPumpkinBlock
   ironGolemFull:Lnet/minecraft/world/level/block/state/pattern/BlockPattern;
 class net.minecraft.world.level.block.SaplingBlock
   treeType = null
-  treeGrower:Lnet/minecraft/world/level/block/grower/TreeGrower; => NmsBlockFields.treeGrower pure
+  treeGrower:Lnet/minecraft/world/level/block/grower/AbstractTreeGrower; => NmsBlockFields.treeGrower pure
 class net.minecraft.world.level.block.WitherSkullBlock
   witherPatternFull = null
   witherPatternBase = null
@@ -94,7 +95,7 @@ class net.minecraft.world.level.block.InfestedBlock
   HOST_TO_INFESTED_STATES = new java.util.IdentityHashMap<>()   # Paper 처럼 빈 표에서 시작해 Paper 몸통이 처음 물을 때 채우는 캐시
   INFESTED_TO_HOST_STATES = new java.util.IdentityHashMap<>()
 class net.minecraft.world.level.block.ConcretePowderBlock
-  concrete:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.concrete pure
+  concrete:Lnet/minecraft/world/level/block/state/BlockState; => NmsBlockFields.concrete pure
 class net.minecraft.world.level.block.CoralBlock
   deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
 class net.minecraft.world.level.block.CoralFanBlock
@@ -103,30 +104,28 @@ class net.minecraft.world.level.block.CoralPlantBlock
   deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
 # 4차(12-20): 정의 인자로 정해지는 생성자 필드
 ref net.minecraft.world.level.biome.Biome$Precipitation   # 가마솥 날씨 필드 형식 — Paper 껍데기가 이긴다
-ref net.minecraft.world.item.component.SuspiciousStewEffects   # 꽃의 수상한 스튜 효과 — Paper 껍데기가 이긴다
-ref net.minecraft.world.item.component.SuspiciousStewEffects$Entry
 class net.minecraft.world.level.block.DropExperienceBlock
   xpRange:Lnet/minecraft/util/valueproviders/IntProvider; => NmsBlockFields.xpRange pure
 class net.minecraft.world.level.block.piston.PistonBaseBlock
   isSticky:Z => NmsBlockFields.pistonSticky pure
 class net.minecraft.world.level.block.FlowerBlock
-  suspiciousStewEffects:Lnet/minecraft/world/item/component/SuspiciousStewEffects; => NmsBlockFields.stewEffects pure
+  suspiciousStewEffect:Lnet/minecraft/world/effect/MobEffect; => NmsBlockFields.stewEffect pure
+  effectDuration:I => NmsBlockFields.stewDuration pure
 class net.minecraft.world.level.block.AbstractCauldronBlock
-  interactions:Lnet/minecraft/core/cauldron/CauldronInteraction$InteractionMap; => NmsBlockFields.cauldronInteractions pure
+  interactions:Ljava/util/Map; => NmsBlockFields.cauldronInteractions pure
 class net.minecraft.core.cauldron.CauldronInteraction
-  INTERACTIONS = new it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap<>()
   EMPTY = org.domi.furnace.compat.nms.NmsCauldrons.newMap("empty")
   WATER = org.domi.furnace.compat.nms.NmsCauldrons.newMap("water")
   LAVA = org.domi.furnace.compat.nms.NmsCauldrons.newMap("lava")
   POWDER_SNOW = org.domi.furnace.compat.nms.NmsCauldrons.newMap("powder_snow")
 class net.minecraft.world.level.block.LayeredCauldronBlock
-  precipitationType:Lnet/minecraft/world/level/biome/Biome$Precipitation; => NmsBlockFields.precipitation pure
+  fillPredicate:Ljava/util/function/Predicate; => NmsBlockFields.precipitation pure
 class net.minecraft.world.level.block.CoralWallFanBlock
   deadBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.deadBlock pure
 class net.minecraft.world.level.block.TripWireBlock
-  hook:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.hook pure
+  hook:Lnet/minecraft/world/level/block/TripWireHookBlock; => NmsBlockFields.hook pure
 class net.minecraft.world.level.block.ChorusFlowerBlock
-  plant:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.plant pure
+  plant:Lnet/minecraft/world/level/block/ChorusPlantBlock; => NmsBlockFields.plant pure
 class net.minecraft.world.level.block.BrushableBlock
   turnsInto:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.turnsInto pure
 class net.minecraft.world.level.block.CrossCollisionBlock
@@ -146,16 +145,15 @@ class net.minecraft.world.level.block.CampfireBlock
   spawnParticles:Z => NmsBlockFields.spawnParticles pure
   fireDamage:I => NmsBlockFields.campfireDamage pure
 class net.minecraft.world.level.block.TorchBlock
-  flameParticle:Lnet/minecraft/core/particles/SimpleParticleType; => NmsBlockFields.flameParticle pure
+  flameParticle:Lnet/minecraft/core/particles/ParticleOptions; => NmsBlockFields.flameParticle pure
 class net.minecraft.world.level.block.FungusBlock
   requiredBlock:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.requiredBlock pure
   feature:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.feature pure
 class net.minecraft.world.level.block.MushroomBlock
   feature:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.feature pure
 class net.minecraft.world.level.block.AttachedStemBlock
-  fruit:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.fruit pure
-  stem:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.stem pure
-  seed:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.seed pure
+  fruit:Lnet/minecraft/world/level/block/StemGrownBlock; => NmsBlockFields.fruit pure
+  seedSupplier:Ljava/util/function/Supplier; => NmsBlockFields.seed pure
 class net.minecraft.world.level.block.BaseRailBlock
   isStraight:Z => NmsBlockFields.railStraight pure
 class net.minecraft.world.level.block.BaseFireBlock
@@ -178,19 +176,11 @@ class net.minecraft.world.level.block.SignBlock
   type:Lnet/minecraft/world/level/block/state/properties/WoodType; => NmsBlockFields.woodType pure
 class net.minecraft.world.level.block.AbstractSkullBlock
   type:Lnet/minecraft/world/level/block/SkullBlock$Type; => NmsBlockFields.skullType pure
-class net.minecraft.world.level.block.WeatheringCopperBulbBlock
-  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
-class net.minecraft.world.level.block.WeatheringCopperDoorBlock
-  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
 class net.minecraft.world.level.block.WeatheringCopperFullBlock
-  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
-class net.minecraft.world.level.block.WeatheringCopperGrateBlock
   weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
 class net.minecraft.world.level.block.WeatheringCopperSlabBlock
   weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
 class net.minecraft.world.level.block.WeatheringCopperStairBlock
-  weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
-class net.minecraft.world.level.block.WeatheringCopperTrapDoorBlock
   weatherState:Lnet/minecraft/world/level/block/WeatheringCopper$WeatherState; => NmsBlockFields.weatherState pure
 ref net.minecraft.world.level.block.state.properties.BlockSetType
   values
@@ -200,14 +190,11 @@ ref net.minecraft.world.level.block.state.properties.WoodType
   name()Ljava/lang/String;
 ref net.minecraft.world.level.block.WeatheringCopper$WeatherState
   values
-  getSerializedName
 class net.minecraft.world.level.block.SkullBlock$Type
-  TYPES = org.domi.furnace.compat.nms.NmsSkullTypes.table()   # 이름 → 머리 종류: 바닐라는 블록 표를 만들 때 Types 상수가 채운다(12-22)
 class net.minecraft.world.level.block.ComposterBlock
   COMPOSTABLES = org.domi.furnace.compat.nms.NmsBlockFields.compostables()   # 바닐라는 부트스트랩이 채운다 — 서버 퇴비 표를 처음 볼 때 짠다(12-22)
 ref net.minecraft.world.level.block.SkullBlock$Types
   values
-  getSerializedName
 ref net.minecraft.world.level.block.SoundType
   getVolume
   getPitch
@@ -216,7 +203,6 @@ ref net.minecraft.world.level.block.SoundType
   getPlaceSound
   getHitSound
   getFallSound
-ref net.minecraft.world.level.block.state.properties.BlockSetType$PressurePlateSensitivity
 # 블록 속성 묶음(12-05): 손 Block(Properties) 생성자가 이름으로 받고, NmsBlockFields.properties 가 서버 블록 표로 다시 짠다(빌더는 Paper 몸통)
 ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
   of
@@ -248,7 +234,7 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$Properties
   hasPostProcess(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   emissiveRendering(Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   offsetType
-  noTerrainParticles
+  noParticlesOnBreak
   instrument(Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
   replaceable()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
 ref net.minecraft.world.level.block.state.BlockBehaviour$StatePredicate
@@ -262,14 +248,7 @@ ref net.minecraft.world.level.block.state.BlockBehaviour$OffsetType
   XZ
   XYZ
 class net.minecraft.world.level.block.AmethystClusterBlock
-  height:F => NmsBlockFields.amethystHeight pure
-  aabbOffset:F => NmsBlockFields.amethystAabbOffset pure
-ref net.minecraft.util.ColorRGBA
-  <init>(I)V
-class net.minecraft.world.level.block.ColoredFallingBlock
-  dustColor:Lnet/minecraft/util/ColorRGBA; => NmsBlockFields.dustColor pure
 class net.minecraft.world.level.block.CandleCakeBlock
-  candleBlock:Lnet/minecraft/world/level/block/CandleBlock; => NmsBlockFields.candleBlock pure
 class net.minecraft.world.level.block.MultifaceBlock
   canRotate:Z => NmsBlockFields.multifaceTurns pure
   canMirrorX:Z => NmsBlockFields.multifaceTurns pure
@@ -277,6 +256,5 @@ class net.minecraft.world.level.block.MultifaceBlock
 class net.minecraft.world.level.block.SculkVeinBlock
   veinSpreader:Lnet/minecraft/world/level/block/MultifaceSpreader; => NmsBlockFields.veinSpreader pure
   sameSpaceSpreader:Lnet/minecraft/world/level/block/MultifaceSpreader; => NmsBlockFields.sameSpaceSpreader pure
-# 블록 코덱이 쓰는 형(12-23)
-ref net.minecraft.world.level.block.grower.TreeGrower
-ref net.minecraft.core.cauldron.CauldronInteraction$InteractionMap
+# 묘목의 나무 종류(SaplingBlock.treeGrower): 바닐라 하위 클래스를 이름으로 고른다
+ref net.minecraft.world.level.block.grower.AbstractTreeGrower

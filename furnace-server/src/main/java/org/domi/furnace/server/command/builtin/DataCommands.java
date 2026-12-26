@@ -362,7 +362,7 @@ public final class DataCommands {
 
         public void setData(NbtCompound tag) {
             NbtCompound t = (NbtCompound) NbtTags.freeze(NbtTags.copy(tag));
-            entity.loadWithComponentsInLevel(level, t);
+            entity.loadInLevel(level, t);
             entity.setChanged(level);
             level.sendBlockUpdated(pos);
         }

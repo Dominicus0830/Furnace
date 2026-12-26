@@ -149,7 +149,7 @@ class net.minecraft.world.level.block.DoorBlock = block.types.DoorBlock kind=blo
   static isWoodenDoor(Lnet/minecraft/world/level/block/state/BlockState;)Z -> isWoodenDoor check=pure
 class net.minecraft.world.level.block.DoublePlantBlock = block.types.DoublePlantBlock kind=block
   static placeAt(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;I)V -> placeAt check=pos
-class net.minecraft.world.level.block.EnchantingTableBlock = block.types.EnchantingTableBlock kind=block
+class net.minecraft.world.level.block.EnchantmentTableBlock = block.types.EnchantingTableBlock kind=block
   static isValidBookShelf(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Z -> isValidBookShelf check=pos
 class net.minecraft.world.level.block.FallingBlock = block.types.FallingBlock kind=block
   static isFree(Lnet/minecraft/world/level/block/state/BlockState;)Z -> isFree check=pure

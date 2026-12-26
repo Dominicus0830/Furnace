@@ -57,9 +57,9 @@ public final class NmsLevelStorages {
     /** 디스크에 저장된 그 청크의 데이터(없으면 빈 것). 읽을 때까지 기다린다(Paper RegionFileIOThread.loadData 와 같은 규칙). */
     public static net.minecraft.nbt.CompoundTag storedChunkTag(ServerLevel level, ChunkPos pos) {
         try {
-            var tag = ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
-                    ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
+            var tag = io.papermc.paper.chunk.system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
+                    io.papermc.paper.chunk.system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
+                    io.papermc.paper.chunk.system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
             return tag == null ? new net.minecraft.nbt.CompoundTag() : tag;
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);

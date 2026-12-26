@@ -165,4 +165,8 @@ public class Bat extends PathfinderMob {
     /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
     @Override
     protected boolean isFlapping() { return !isResting() && tickCount % 10 == 0; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() / 2.0F; }
 }

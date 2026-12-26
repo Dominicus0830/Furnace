@@ -24,7 +24,10 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     private int remainingPersistentAngerTime;
     private UUID persistentAngerTarget;
 
-    public IronGolem(ChunkLevel level, int id) { super(EntityType.IRON_GOLEM, level, id); }
+    public IronGolem(ChunkLevel level, int id) {
+        super(EntityType.IRON_GOLEM, level, id);
+        setMaxUpStep(1.0F);
+    }
 
     /** IronGolem.checkSpawnObstruction: 아래 칸에 설 수 있고, 위 두 칸과 제자리(유체 무시)가 빈 스폰 칸이며 다른 엔티티와 겹치지 않는다. */
     @Override
@@ -46,7 +49,7 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
         map.add(Attribute.MAX_HEALTH, 100.0).add(Attribute.MOVEMENT_SPEED, 0.25).add(Attribute.KNOCKBACK_RESISTANCE, 1.0)
-                .add(Attribute.ATTACK_DAMAGE, 15.0).add(Attribute.STEP_HEIGHT, 1.0);
+                .add(Attribute.ATTACK_DAMAGE, 15.0);
     }
 
     @Override

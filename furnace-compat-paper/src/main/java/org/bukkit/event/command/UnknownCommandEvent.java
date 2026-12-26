@@ -1,5 +1,7 @@
 package org.bukkit.event.command;
 
+import org.jetbrains.annotations.NotNull;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class UnknownCommandEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final CommandSender sender;
     private final String commandLine;
@@ -30,20 +32,24 @@ public class UnknownCommandEvent extends Event {
 
     /**
      * Gets the CommandSender or ConsoleCommandSender
+     * <p>
      *
      * @return Sender of the command
      */
+    @NotNull
     public CommandSender getSender() {
-        return this.sender;
+        return sender;
     }
 
     /**
-     * Gets the command that was sent
+     * Gets the command that was send
+     * <p>
      *
      * @return Command sent
      */
+    @NotNull
     public String getCommandLine() {
-        return this.commandLine;
+        return commandLine;
     }
 
     /**
@@ -91,13 +97,17 @@ public class UnknownCommandEvent extends Event {
         this.message = message;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }
 

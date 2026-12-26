@@ -23,6 +23,6 @@ record CatVariant {
     public static final ResourceKey<CatVariant> ALL_BLACK = createKey("all_black");
 
     private static ResourceKey<CatVariant> createKey(String name) {
-        return ResourceKey.create(Registries.CAT_VARIANT, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CAT_VARIANT, new ResourceLocation(name));
     }
 }

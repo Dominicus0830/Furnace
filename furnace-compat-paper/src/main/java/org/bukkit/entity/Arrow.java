@@ -1,5 +1,11 @@
 package org.bukkit.entity;
 
+import java.util.List;
+import org.bukkit.Color;
+import org.bukkit.potion.PotionData;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,7 +19,7 @@ public interface Arrow extends AbstractArrow {
     @Deprecated
     @NotNull org.bukkit.potion.PotionData getBasePotionData();
 
-    @Nullable org.bukkit.potion.PotionType getBasePotionType();
+
 
     @Nullable org.bukkit.Color getColor();
 
@@ -28,7 +34,7 @@ public interface Arrow extends AbstractArrow {
     @Deprecated
     void setBasePotionData(@NotNull org.bukkit.potion.PotionData data);
 
-    void setBasePotionType(@Nullable org.bukkit.potion.PotionType type);
+
 
     void setColor(@Nullable org.bukkit.Color color);
 }

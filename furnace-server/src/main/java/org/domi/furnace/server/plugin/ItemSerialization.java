@@ -1,4 +1,4 @@
-// 공개 API 아이템 저장 꼴(ItemStack#toNbt·toBytes·toJson 과 반대 방향). NBT·바이트는 Paper serializeAsBytes 와 같은 꼴, JSON 은 serializeItemAsJson 과 같은 꼴.
+// 공개 API 아이템 저장 꼴(ItemStack#toNbt·toBytes·toJson 과 반대 방향). NBT·바이트는 Paper serializeAsBytes 와 같은 꼴 {id, Count, tag, DataVersion}.
 package org.domi.furnace.server.plugin;
 
 import java.util.LinkedHashMap;
@@ -7,7 +7,6 @@ import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.datafix.StructureDataFixer;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.ItemStackNbt;
-import org.domi.furnace.server.item.ItemJson;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 
@@ -45,16 +44,30 @@ final class ItemSerialization {
     }
 
     static Map<String, Object> toJson(org.domi.furnace.api.item.ItemStack stack) {
-        Map<String, Object> m = new LinkedHashMap<>(ItemJson.encode(server(stack)));
+        ItemStack s = server(stack);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", stack.type());
+        m.put("count", s.count());
+        if (s.tag().present()) m.put("tag", s.tag().toString());
         m.put(DATA_VERSION, GameVersion.DATA_VERSION);
         return m;
     }
 
     static org.domi.furnace.api.item.ItemStack fromJson(Map<String, Object> json) {
         if (json == null) throw new IllegalArgumentException("null cannot be deserialized");
-        Map<String, Object> m = new LinkedHashMap<>(json);
-        int version = version(m.remove(DATA_VERSION));
-        return api(ItemJson.decode(m, version));
+        NbtCompound tag = new NbtCompound();
+        if (!(json.get("id") instanceof String id)) throw new IllegalArgumentException("id is missing");
+        tag.putString("id", id);
+        tag.putByte("Count", (byte) (json.get("count") instanceof Number n ? n.intValue() : 1));
+        if (json.get("tag") instanceof String snbt) {
+            try {
+                tag.put("tag", org.domi.furnace.server.item.Snbt.parse(snbt));
+            } catch (org.domi.furnace.server.item.CodecException e) {
+                throw new IllegalArgumentException(e.getMessage(), e);
+            }
+        }
+        if (json.get(DATA_VERSION) != null) tag.putInt(DATA_VERSION, version(json.get(DATA_VERSION)));
+        return parsed(tag);
     }
 
     private static NbtCompound saved(org.domi.furnace.api.item.ItemStack stack) {
@@ -84,8 +97,5 @@ final class ItemSerialization {
         return ApiConvert.item(stack);
     }
 
-    private static org.domi.furnace.api.item.ItemStack api(ItemStack s) {
-        var form = s.patch().apiForm();
-        return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemTools.itemName(s), s.count(), form.components(), form.removed());
-    }
+    private static org.domi.furnace.api.item.ItemStack api(ItemStack s) { return ApiConvert.item(s); }
 }

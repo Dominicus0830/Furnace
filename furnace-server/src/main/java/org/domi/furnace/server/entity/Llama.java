@@ -1,5 +1,5 @@
 // 바닐라 Llama: 힘(1~5)·털색 4가지, 침을 뱉어 늑대/피격 대상을 공격, 캐러밴으로 줄지어 걷는다. 상자를 달면 칸 수 = 3 × 힘.
-// 카펫은 몸통 갑옷 칸(BODY)에 입는다 — 양털 카펫 태그만, 늘 칸을 쓸 수 있다(바닐라 canUseSlot=true, isBodyArmorItem=wool_carpets).
+// 양탄자는 갑옷 칸(인벤토리 1번)에 입는다 — 양털 양탄자 태그만. 색은 동기화 칸 DATA_SWAG_ID 로 보인다(-1 없음).
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
@@ -104,6 +104,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", variant());
         tag.putInt("Strength", getStrength());
+        if (!inventory[1].isEmpty()) tag.putCompound("DecorItem", ItemStackNbt.write(inventory[1]));
     }
 
     @Override
@@ -111,6 +112,8 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
         setStrength(tag.getIntOr0("Strength"));
         super.readAdditionalSaveData(tag);
         setVariant(tag.getIntOr0("Variant"));
+        if (tag.tags().get("DecorItem") instanceof NbtCompound c) setArmorItem(ItemStackNbt.read(c));
+        updateContainerEquipment();
     }
 
     @Override
@@ -144,11 +147,40 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     @Override
     public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:llama_food"); }
 
-    /** canUseSlot: 라마는 몸통 칸(카펫)을 늘 쓸 수 있다. */
-    @Override public boolean canUseBodySlot() { return true; }
+    @Override public boolean canWearArmor() { return true; }
 
-    /** isBodyArmorItem: 양털 카펫. */
-    @Override public boolean isBodyArmorItem(ItemStack s) { return !s.isEmpty() && ItemTags.is(s, "minecraft:wool_carpets"); }
+    @Override public boolean isWearingArmor() { return !inventory[1].isEmpty(); }
+
+    /** isArmor: 양털 양탄자. */
+    @Override public boolean isArmor(ItemStack s) { return !s.isEmpty() && ItemTags.is(s, "minecraft:wool_carpets"); }
+
+    /** 양탄자 색(DyeColor 번호). 없으면 -1. */
+    public int swag() { return (Integer) entityData.get(DATA_SWAG_ID); }
+
+    /** Llama.containerChanged: 틱 20 뒤에 양탄자 색이 바뀌었으면(벗기기는 빼고) 장식 소리. */
+    @Override
+    protected void containerChanged() {
+        int before = swag();
+        super.containerChanged();
+        int after = swag();
+        if (tickCount > 20 && after != -1 && after != before) playSound("entity.llama.swag", 0.5F, 1.0F);
+    }
+
+    @Override
+    protected void updateContainerEquipment() {
+        super.updateContainerEquipment();
+        entityData.set(DATA_SWAG_ID, carpetColor(inventory[1]));
+    }
+
+    /** getDyeColor: 양털 양탄자(WoolCarpetBlock)의 색 번호, 아니면 -1. */
+    private static int carpetColor(ItemStack s) {
+        if (s.isEmpty()) return -1;
+        String n = ItemTools.itemName(s);
+        if (!n.endsWith("_carpet")) return -1;
+        String c = n.substring("minecraft:".length(), n.length() - "_carpet".length());
+        for (DyeColor d : DyeColor.values()) if (d.key().equals(c)) return d.id();
+        return -1;
+    }
 
     @Override
     protected boolean handleEating(Player p, ItemStack s) {
@@ -193,7 +225,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
         int dmg = calculateFallDamage(distance, multiplier);
         if (dmg <= 0) return false;
         if (distance >= 6.0F) hurtWithPassengers(source, dmg);
-        // TODO(소리): playBlockFallSound
+        playBlockFallSound();
         return true;
     }
 
@@ -290,4 +322,15 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     /** Llama.playStepSound: llama.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.llama.step", 0.15F, 1.0F); }
+
+    /** 승객은 몸 뒤로 0.3 블록에 앉는다(positionRider). */
+    @Override
+    protected void placeRider(Rider r) {
+        float f = org.domi.furnace.server.block.Dir.cos(yBodyRot * (float) (Math.PI / 180.0));
+        float f1 = org.domi.furnace.server.block.Dir.sin(yBodyRot * (float) (Math.PI / 180.0));
+        r.setRidingPos(x() + (double) (0.3F * f1), y() + getPassengersRidingOffset() + r.getMyRidingOffset(), z() - (double) (0.3F * f));
+    }
+
+    @Override
+    public double getPassengersRidingOffset() { return bbHeight() * 0.6; }
 }

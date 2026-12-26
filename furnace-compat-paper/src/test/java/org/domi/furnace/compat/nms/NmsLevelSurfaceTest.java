@@ -92,7 +92,7 @@ class NmsLevelSurfaceTest {
         assertEquals(FeatureFlagSet.of(FeatureFlags.BUNDLE, FeatureFlags.TRADE_REBALANCE), all.subtract(set));
         assertTrue(set.subtract(set).isEmpty());
         assertEquals("minecraft:bundle", FeatureFlags.printMissingFlags(set, FeatureFlagSet.of(FeatureFlags.BUNDLE)));
-        assertEquals(java.util.Set.of(ResourceLocation.parse("minecraft:vanilla")), FeatureFlags.REGISTRY.toNames(set));
+        assertEquals(java.util.Set.of(new ResourceLocation("minecraft:vanilla")), FeatureFlags.REGISTRY.toNames(set));
         assertTrue(FeatureFlagSet.of().isSubsetOf(set), "빈 집합은 어디에나 들어간다");
         // fastutil HashCommon.mix(long) 식: h = x * φ; h ^= h >>> 32; h ^ h >>> 16
         long h = FeatureFlags.VANILLA.mask * 0x9E3779B97F4A7C15L;

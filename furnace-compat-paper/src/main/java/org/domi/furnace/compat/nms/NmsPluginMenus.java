@@ -315,11 +315,11 @@ public final class NmsPluginMenus {
     // ------------------------------------------------------------------ Bukkit 보기
 
     /** 짝 모루의 Bukkit 보기(늘 같은 객체): 위쪽은 칸 0~2 를 서버 창에서 바로 읽고 쓰는 인벤토리, 이름·비용은 서버 값. */
-    public static org.bukkit.craftbukkit.inventory.view.CraftAnvilView anvilView(AnvilMenu self, Object token) {
+    public static org.bukkit.craftbukkit.inventory.CraftInventoryView anvilView(AnvilMenu self, Object token) {
         var player = (org.bukkit.craftbukkit.entity.CraftPlayer) org.domi.furnace.compat.paper.Compat.player(serverOwner(self, "AnvilMenu#getBukkitView"));
         var top = new org.domi.furnace.compat.paper.LiveAnvilInventory(self, token);
         String title = org.domi.furnace.compat.paper.Compat.legacy(net.minecraft.network.chat.Component.furnace(self.getTitle()));
-        return new org.bukkit.craftbukkit.inventory.view.CraftAnvilView(player, top, title, null);
+        return new org.bukkit.craftbukkit.inventory.CraftInventoryView(player, top, org.bukkit.event.inventory.InventoryType.ANVIL, title);
     }
 
     // ------------------------------------------------------------------ 플러그인이 직접 만든 창(2단계, 설계 6장)

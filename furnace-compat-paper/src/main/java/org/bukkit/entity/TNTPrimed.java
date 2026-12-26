@@ -1,5 +1,7 @@
 package org.bukkit.entity;
 
+import org.bukkit.Location;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,10 +17,9 @@ public interface TNTPrimed extends Explosive {
 
     public void setSource(@Nullable Entity source);
 
-    void setBlockData(@NotNull org.bukkit.block.data.BlockData data);
 
-    @NotNull
-    org.bukkit.block.data.BlockData getBlockData();
+
+
 
     /**
      * 이 TNT 가 만들어진 자리.

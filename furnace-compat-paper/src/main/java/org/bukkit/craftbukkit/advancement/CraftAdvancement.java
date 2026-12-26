@@ -34,7 +34,7 @@ public class CraftAdvancement implements Advancement {
     /** Paper getHandle: 이 과제의 NMS 손잡이(서버 목록의 것 — {@code MinecraftServer#getAdvancements} 의 {@code get} 과 같은 객체). */
     public net.minecraft.advancements.AdvancementHolder getHandle() {
         if (handle != null) return handle;
-        var now = org.domi.furnace.compat.nms.NmsServerResources.advancements(net.minecraft.server.MinecraftServer.getServer()).get(net.minecraft.resources.ResourceLocation.parse(key));
+        var now = org.domi.furnace.compat.nms.NmsServerResources.advancements(net.minecraft.server.MinecraftServer.getServer()).get(new net.minecraft.resources.ResourceLocation(key));
         return Objects.requireNonNull(now, () -> "Advancement not loaded: " + key);
     }
 

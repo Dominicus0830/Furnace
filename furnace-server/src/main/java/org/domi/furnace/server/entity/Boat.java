@@ -462,30 +462,28 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     // ------------------------------------------------------------------ 승객
 
-    /** getPassengerAttachmentPoint: 둘이면 앞 0.2·뒤 -0.6(동물은 +0.2), 높이는 몸 높이의 1/3(뗏목은 8/9). */
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Rider r, float scale) {
+    public double getPassengersRidingOffset() { return getVariant() == Type.BAMBOO ? 0.25 : -0.1; }
+
+    /** positionRider: 둘이면 앞 0.2·뒤 -0.6(동물은 +0.2). 배와 함께 돌고 시선을 ±105 도로 묶는다. 꽉 찬 배의 동물은 옆으로 앉는다. */
+    @Override
+    protected void placeRider(Rider r) {
         float f = getSinglePassengerXOffset();
+        float h = (float) ((isRemoved() ? 0.01F : getPassengersRidingOffset()) + r.getMyRidingOffset());
         if (passengers().size() > 1) {
             f = passengers().indexOf(r) == 0 ? 0.2F : -0.6F;
             if (r instanceof Animal) f += 0.2F;
         }
-        double h = getVariant() == Type.BAMBOO ? bbHeight() * 0.8888889F : bbHeight() / 3.0F;
-        return new Vec3(0.0, h, f).yRot(-yRot() * (float) (Math.PI / 180.0));
-    }
-
-    /** positionRider: 배와 함께 돌고(can_turn_in_boats 종류 제외) 시선을 ±105 도로 묶는다. 꽉 찬 배의 동물은 옆으로 앉는다. */
-    @Override
-    protected void placeRider(Rider r) {
-        super.placeRider(r);
+        Vec3 v = new Vec3(f, 0.0, 0.0).yRot(-yRot() * (float) (Math.PI / 180.0) - (float) (Math.PI / 2));
+        r.setRidingPos(x() + v.x(), y() + h, z() + v.z());
         if (r instanceof Player p) {   // 플레이어: 클라이언트가 보낸 서버 쪽 회전을 배와 함께 돌리고 배 기준 ±105 도로 묶는다
             float yaw = p.yaw() + deltaRotation;
-            float f = Mth.wrapDegrees(yaw - yRot());
-            float g = Math.clamp(f, -105.0F, 105.0F);
-            p.setRotRaw(yaw + g - f, p.pitch());
+            float d = Mth.wrapDegrees(yaw - yRot());
+            float g = Math.clamp(d, -105.0F, 105.0F);
+            p.setRotRaw(yaw + g - d, p.pitch());
             return;
         }
-        if (!(r instanceof Entity e) || EntityTypeTags.ids("minecraft:can_turn_in_boats") != null && contains(EntityTypeTags.ids("minecraft:can_turn_in_boats"), e.type().id())) return;
+        Entity e = (Entity) r;
         e.setYRot(e.yRot() + deltaRotation);
         if (e instanceof LivingEntity le) le.setYHeadRot(le.yHeadRot() + deltaRotation);
         clampRotation(e);
@@ -716,4 +714,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             leashPending = null;
         }
     }
+
+    @Override
+    protected float getEyeHeight(int pose, EntityDimensions d) { return d.height(); }
 }

@@ -31,7 +31,6 @@ public class ThrownEgg extends ThrowableProjectile {
             if (born instanceof Zombie zombie) zombie.setBaby(true);
             else if (born instanceof AgeableMob young) young.setBaby(true);
             born.moveTo(x(), y(), z(), yRot(), 0.0F);
-            if (!born.fudgePositionAfterSizeChange(0.0F, 0.0F)) break;
             level.addFreshEntity(born.spawnReason("EGG"));
         }
         broadcastEntityEvent((byte) 3);
