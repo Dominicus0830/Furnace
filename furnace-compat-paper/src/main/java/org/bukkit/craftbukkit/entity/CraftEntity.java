@@ -752,12 +752,12 @@ public class CraftEntity implements Entity {
     // ---- Paper Entity 값(바닐라·Paper 필드 — 소유 스레드면 지금 값, 쓰기는 소유 스레드로)
 
     /** 값 읽기: 플레이어는 핸들이 곧 값, 그 밖은 소유 스레드의 상태 손잡이. */
-    private <T> T st(java.util.function.Function<org.domi.furnace.api.entity.EntityValues, T> f, T dflt, String what) {
+    <T> T st(java.util.function.Function<org.domi.furnace.api.entity.EntityValues, T> f, T dflt, String what) {
         if (handle instanceof org.domi.furnace.api.entity.Player p) return f.apply(p);
         return EntityStates.read(handle, EntityState.class, f, dflt, what);
     }
 
-    private void stWrite(java.util.function.Consumer<org.domi.furnace.api.entity.EntityValues> f, String what) {
+    void stWrite(java.util.function.Consumer<org.domi.furnace.api.entity.EntityValues> f, String what) {
         if (handle instanceof org.domi.furnace.api.entity.Player p) f.accept(p);
         else EntityStates.write(handle, EntityState.class, f, what);
     }

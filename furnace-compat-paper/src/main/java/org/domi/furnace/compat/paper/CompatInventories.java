@@ -400,4 +400,22 @@ public final class CompatInventories {
             }
         }
     }
+
+    private static final ThreadLocal<org.bukkit.event.inventory.InventoryCloseEvent.Reason> CLOSE_REASON = new ThreadLocal<>();
+
+    /** close 를 도는 동안 나는 닫힘 이벤트의 까닭을 reason 으로 바꾼다(HumanEntity#closeInventory(Reason)). */
+    public static void closeWith(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason, Runnable close) {
+        var before = CLOSE_REASON.get();
+        CLOSE_REASON.set(reason);
+        try {
+            close.run();
+        } finally {
+            CLOSE_REASON.set(before);
+        }
+    }
+
+    static org.bukkit.event.inventory.InventoryCloseEvent.Reason closeReason(String furnaceReason) {
+        var r = CLOSE_REASON.get();
+        return r != null ? r : org.bukkit.event.inventory.InventoryCloseEvent.Reason.valueOf(furnaceReason);
+    }
 }

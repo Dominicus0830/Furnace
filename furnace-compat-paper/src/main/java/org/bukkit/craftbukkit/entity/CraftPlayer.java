@@ -1056,14 +1056,14 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void setResourcePack(String url, byte[] hash, String prompt, boolean force) {
         if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
-        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, prompt, force);
+        pushPack(packPush(packId(url), url, packHash(hash), force, legacyPrompt(prompt)), true);
     }
 
-    @Override
     public void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
         if (uuid == null) throw new IllegalArgumentException("Resource pack UUID cannot be null");
         if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
         String h = packHash(hash);
+        lastPackHash = h;
         if (!handle.isOnline()) return;
         handle.sendPacket(packPop(null));
         handle.sendPacket(packPush(uuid, url, h, force, prompt == null ? null : local(AdventureBridge.text(prompt))));
@@ -1117,6 +1117,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     private void pushPack(org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket push, boolean replace) {
         if (!handle.isOnline()) return;
         if (replace) removeResourcePacks();
+        lastPackHash = push.hash();
         handle.sendPacket(push);
     }
 
@@ -2120,4 +2121,35 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         if (handle.isOnline()) handle.spawnParticle(effect, x, y, z, count, offsetX, offsetY, offsetZ, extra, false);
     }
 
+    // ---- 1.20.1 리소스 팩·겉날개
+
+    private volatile String lastPackHash;
+
+    private static java.util.UUID packId(String url) { return java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+
+    @Override
+    public String getResourcePackHash() { return lastPackHash; }
+
+    @Override
+    public void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) { setResourcePack(packId(url), url, hash, prompt, force); }
+
+    @Override
+    public void setResourcePack(String url, String hash) { setResourcePack(url, hash, false); }
+
+    @Override
+    public void setResourcePack(String url, String hash, boolean required) { setResourcePack(url, hash, required, null); }
+
+    @Override
+    public void setResourcePack(String url, String hash, boolean required, net.kyori.adventure.text.Component prompt) {
+        com.google.common.base.Preconditions.checkArgument(url != null, "url cannot be null");
+        com.google.common.base.Preconditions.checkArgument(hash != null, "hash cannot be null");
+        pushPack(packPush(packId(url), url, hash, required, prompt == null ? null : local(AdventureBridge.text(prompt))), true);
+    }
+
+    @Override
+    public org.bukkit.entity.Firework boostElytra(org.bukkit.inventory.ItemStack firework) {
+        com.google.common.base.Preconditions.checkState(isGliding(), "Player must be gliding");
+        com.google.common.base.Preconditions.checkArgument(firework != null, "firework == null");
+        return fireworkBoost(firework);
+    }
 }

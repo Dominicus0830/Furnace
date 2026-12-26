@@ -1004,7 +1004,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return out;
     }
 
-    private org.bukkit.entity.Item drop(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, boolean naturally, java.util.function.Consumer<? super org.bukkit.entity.Item> function) {
+    private org.bukkit.entity.Item drop(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, boolean naturally, java.util.function.Consumer<org.bukkit.entity.Item> function) {
         if (loc == null) throw new IllegalArgumentException("Location cannot be null");
         if (item == null) throw new IllegalArgumentException("ItemStack cannot be null");
         org.bukkit.entity.Item[] out = new org.bukkit.entity.Item[1];
@@ -1469,4 +1469,42 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), fe, java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
 
+    // ---- 1.20.1: 차원 성질·높이·바이옴 찾기
+
+    @Override public boolean doesBedWork() { return isBedWorks(); }
+    @Override public boolean doesRespawnAnchorWork() { return isRespawnAnchorWorks(); }
+    @Override public boolean hasBedrockCeiling() { return hasCeiling(); }
+    @Override public boolean hasSkylight() { return hasSkyLight(); }
+    @Override public boolean isUltrawarm() { return isUltraWarm(); }
+
+    @Override
+    public boolean createExplosion(org.bukkit.entity.Entity source, org.bukkit.Location loc, float power, boolean setFire, boolean breakBlocks) {
+        return createExplosion(source, loc, power, setFire, breakBlocks, false);
+    }
+
+    @Override
+    @SuppressWarnings("removal")
+    public int getHighestBlockYAt(int x, int z, com.destroystokyo.paper.HeightmapType heightmap) {
+        return getHighestBlockYAt(x, z, switch (heightmap) {
+            case ANY -> org.bukkit.HeightMap.WORLD_SURFACE;
+            case SOLID -> org.bukkit.HeightMap.OCEAN_FLOOR;
+            case SOLID_OR_LIQUID -> org.bukkit.HeightMap.MOTION_BLOCKING;
+            case SOLID_OR_LIQUID_NO_LEAVES -> org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES;
+            case LIGHT_BLOCKING -> throw new UnsupportedOperationException();
+        });
+    }
+
+    @Override
+    public org.bukkit.Location locateNearestBiome(org.bukkit.Location origin, org.bukkit.block.Biome biome, int radius) {
+        return locateNearestBiome(origin, biome, radius, 8);
+    }
+
+    @Override
+    public org.bukkit.Location locateNearestBiome(org.bukkit.Location origin, org.bukkit.block.Biome biome, int radius, int step) {
+        com.google.common.base.Preconditions.checkArgument(origin != null, "origin cannot be null");
+        if (biome == null || biome == org.bukkit.block.Biome.CUSTOM) throw new IllegalArgumentException("Cannot convert '" + biome + "' to a minecraft biome");
+        var found = handle.locateBiomeNow((int) Math.floor(origin.getX()), (int) Math.floor(origin.getY()), (int) Math.floor(origin.getZ()), radius,
+                step, 64, java.util.Set.of(biome.getKey().toString()));
+        return found.map(f -> new org.bukkit.Location(this, f.x(), f.y(), f.z())).orElse(null);
+    }
 }

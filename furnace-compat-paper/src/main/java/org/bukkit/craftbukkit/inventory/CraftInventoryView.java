@@ -120,4 +120,7 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
         }
         throw new UnsupportedFeature("InventoryView#setTitle", "only the window of an inventory made by a plugin (createInventory) can change its title");
     }
+
+    @Override
+    public void setTitle(String title) { sendInventoryTitleChange(this, title); }
 }

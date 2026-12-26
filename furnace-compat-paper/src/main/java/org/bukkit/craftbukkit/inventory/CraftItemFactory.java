@@ -140,4 +140,41 @@ public final class CraftItemFactory implements ItemFactory {
         if (item == null) throw new IllegalArgumentException("item cannot be null");
         return item.clone();
     }
+
+    // ---- 1.20.1: BungeeCord 호버 내용·메타에 맞춘 종류
+
+    /** 1.20.1 에는 메타가 종류를 바꾸는 경우가 없다(스폰 알의 종류는 아이템 종류가 정한다). */
+    @Override
+    public org.bukkit.Material updateMaterial(org.bukkit.inventory.meta.ItemMeta meta, org.bukkit.Material material) {
+        com.google.common.base.Preconditions.checkArgument(meta != null, "meta cannot be null");
+        com.google.common.base.Preconditions.checkArgument(material != null, "material cannot be null");
+        return material;
+    }
+
+    @Override
+    public net.md_5.bungee.api.chat.hover.content.Content hoverContentOf(org.bukkit.inventory.ItemStack itemStack) {
+        return new net.md_5.bungee.api.chat.hover.content.Item(itemStack.getType().getKey().toString(), itemStack.getAmount(),
+                net.md_5.bungee.api.chat.ItemTag.ofNbt(itemStack.hasItemMeta() ? itemStack.getItemMeta().getAsString() : null));
+    }
+
+    @Override
+    public net.md_5.bungee.api.chat.hover.content.Content hoverContentOf(org.bukkit.entity.Entity entity) {
+        String name = entity.getCustomName();
+        return hoverContentOf(entity, name == null || name.isBlank() ? null : new net.md_5.bungee.api.chat.TextComponent(name));
+    }
+
+    @Override
+    public net.md_5.bungee.api.chat.hover.content.Content hoverContentOf(org.bukkit.entity.Entity entity, String customName) {
+        return hoverContentOf(entity, customName == null ? null : new net.md_5.bungee.api.chat.TextComponent(customName));
+    }
+
+    @Override
+    public net.md_5.bungee.api.chat.hover.content.Content hoverContentOf(org.bukkit.entity.Entity entity, net.md_5.bungee.api.chat.BaseComponent customName) {
+        return new net.md_5.bungee.api.chat.hover.content.Entity(entity.getType().getKey().toString(), entity.getUniqueId().toString(), customName);
+    }
+
+    @Override
+    public net.md_5.bungee.api.chat.hover.content.Content hoverContentOf(org.bukkit.entity.Entity entity, net.md_5.bungee.api.chat.BaseComponent[] customName) {
+        return hoverContentOf(entity, new net.md_5.bungee.api.chat.TextComponent(customName));
+    }
 }

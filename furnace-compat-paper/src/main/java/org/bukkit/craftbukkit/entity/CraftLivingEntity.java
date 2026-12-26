@@ -764,4 +764,26 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         org.domi.furnace.compat.paper.EntityStates.write(((CraftEntity) item).furnaceHandle(), org.domi.furnace.api.entity.EntityState.class, s -> s.playTakenBy(taker, quantity),
                 "LivingEntity#playPickupItemAnimation");
     }
+
+    // ---- 1.20.1: 안 보임·쓰는 중인 아이템
+
+    @Override
+    public boolean isInvisible() { return st(org.domi.furnace.api.entity.EntityValues::isInvisible, false, "LivingEntity#isInvisible"); }
+
+    @Override
+    public void setInvisible(boolean invisible) { stWrite(s -> s.setInvisible(invisible), "LivingEntity#setInvisible"); }
+
+    @Override
+    public org.bukkit.inventory.EquipmentSlot getHandRaised() {
+        return usingHand() == 1 ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND;
+    }
+
+    @Override
+    public int getHandRaisedTime() {
+        return isHandRaised() ? lv(org.domi.furnace.api.entity.LivingValues::useItemDuration, 0, "LivingEntity#getHandRaisedTime")
+                - lv(org.domi.furnace.api.entity.LivingValues::useItemRemaining, 0, "LivingEntity#getHandRaisedTime") : 0;
+    }
+
+    @Override
+    public int getItemUseRemainingTime() { return lv(org.domi.furnace.api.entity.LivingValues::useItemRemaining, 0, "LivingEntity#getItemUseRemainingTime"); }
 }
