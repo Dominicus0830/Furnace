@@ -36,7 +36,7 @@ public class DispenserBlockEntity extends ContainerBlockEntity {
 
     /** insertItem(stack): 빈 칸이나 같은 아이템 칸에 앞에서부터 최대 수량까지 넣고 남은 것을 돌려준다. */
     public ItemStack insertItem(ItemStack stack, BlockLevel level) {
-        int max = Math.min(99, ItemStackCodecs.maxStackSize(stack));
+        int max = Math.min(64, ItemStackCodecs.maxStackSize(stack));
         for (int i = 0; i < items.length; i++) {
             ItemStack cur = items[i];
             if (cur.isEmpty() || Stacks.isSameItemSameTags(stack, cur)) {

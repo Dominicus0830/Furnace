@@ -47,6 +47,19 @@ public final class EnchantTools {
     /** 걸린 인챈트나 담긴 인챈트가 있는가. */
     public static boolean hasAny(ItemStack s) { return !levels(s, ENCHANTMENTS).isEmpty() || !levels(s, STORED).isEmpty(); }
 
+    /** 바닐라 DigDurabilityEnchantment.shouldIgnoreDurabilityDrop 을 amount 번 굴려 내구도를 아낀 횟수. 갑옷은 먼저 60% 로 아끼지 못한다. */
+    public static int unbreakingSaves(ItemStack stack, int amount, org.domi.furnace.server.block.RandomSource random) {
+        int level = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
+        if (level <= 0) return 0;
+        boolean armor = org.domi.furnace.server.loot.Enchantment.Category.isArmor(ItemTools.itemName(stack));
+        int saved = 0;
+        for (int i = 0; i < amount; i++) {
+            if (armor && random.nextFloat() < 0.6F) continue;
+            if (random.nextInt(level + 1) > 0) saved++;
+        }
+        return saved;
+    }
+
     /** ItemStack.isEnchantable: 이미 인챈트가 있으면(모르는 것이라도) 안 되고, 책은 1개, 그 밖은 쌓이지 않는 내구도 아이템. 안 부서지는 것도 된다. */
     public static boolean isEnchantable(ItemStack s) {
         if (s.isEmpty() || ItemTools.isEnchanted(s)) return false;

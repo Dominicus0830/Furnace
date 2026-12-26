@@ -21,6 +21,10 @@ class HopperTransferTest {
     @BeforeAll
     static void install() { ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"))); }
 
+    /** 음반 판정은 태그 music_discs 를 본다. */
+    @org.junit.jupiter.api.BeforeEach
+    void vanillaTags() { ItemContext.installTags(ItemContext.gameplayTags()); }
+
     private static ItemStack stack(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), n); }
 
     private static int hopper(String facing) { return B.prop("facing").with(B.defaultState("hopper"), facing); }
@@ -204,7 +208,7 @@ class HopperTransferTest {
 
     @Test
     void jukeboxIsVanillaSingleItemContainer() {
-        // 바닐라 JukeboxBlockEntity(ContainerSingleItem): 칸 1, 최대 1, 음반만·빈 칸에만, 빼면 통째로 + 정지(1011), 받는 쪽 빈 칸 필요
+        // 바닐라 JukeboxBlockEntity(ContainerSingleItem): 칸 1, 음반만·빈 칸에만, 빼면 통째로 + 정지(1011), 받는 쪽 빈 칸 필요
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -217,8 +221,7 @@ class HopperTransferTest {
         assertNotNull(c, "/item·execute if items block 이 쓰는 containerOf 에 주크박스가 잡힌다");
         assertSame(jb, c.blockEntity());
         assertEquals(1, c.size());
-        assertEquals(1, c.maxStackSize());
-        assertEquals(1, c.maxStackSize(stack("stone", 64)));
+        assertEquals(64, c.maxStackSize(), "Paper 는 1 이 아니라 64(찬 칸에는 canPlaceItem 이 막는다)");
         assertFalse(c.canPlaceItem(0, stack("stone", 1)), "음반이 아니면 못 넣는다");
         assertTrue(c.canPlaceItem(0, disc));
         c.setItem(0, disc);

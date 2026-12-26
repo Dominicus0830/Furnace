@@ -52,6 +52,14 @@ public final class ItemSupportImpl implements ItemSupport {
 
     private static void addInt(ItemComponent<Integer> c) { add(c, v -> Val.number(v).intValue(), i -> i); }
 
+    /** 0 이상만 받는 수. 게임은 음수 내구도를 0 으로 누르지만, 플러그인이 잘못 넣은 값은 알려 준다. */
+    private static void addCount(ItemComponent<Integer> c) {
+        add(c, v -> Val.number(v).intValue(), i -> {
+            if (i < 0) throw new IllegalArgumentException(c.id() + " must not be negative: " + i);
+            return i;
+        });
+    }
+
     private static void addMarker(ItemComponent<Marker> c) { add(c, v -> Marker.PRESENT, m -> new LinkedHashMap<String, Object>()); }
 
     private static ItemEnchantments enchantments(Object v) {
@@ -82,8 +90,8 @@ public final class ItemSupportImpl implements ItemSupport {
         add(ItemComponents.RARITY, v -> Rarity.byId(Val.string(v)), Rarity::id);
         addInt(ItemComponents.MAX_STACK_SIZE);
         addInt(ItemComponents.MAX_DAMAGE);
-        addInt(ItemComponents.DAMAGE);
-        addInt(ItemComponents.REPAIR_COST);
+        addCount(ItemComponents.DAMAGE);
+        addCount(ItemComponents.REPAIR_COST);
         addInt(ItemComponents.CUSTOM_MODEL_DATA);
         addInt(ItemComponents.MAP_COLOR);
         addInt(ItemComponents.MAP_ID);

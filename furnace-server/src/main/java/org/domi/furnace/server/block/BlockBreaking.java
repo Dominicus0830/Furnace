@@ -330,8 +330,8 @@ public final class BlockBreaking {
     }
 
     /**
-     * ItemStack.hurtAndBreak(amount, level, player, MAINHAND): 무한 재료면 그대로, 내구 인챈트(remove_binomial: 레벨/(레벨+1),
-     * 갑옷은 2L/(5L+5)… 여기서는 도구라 앞의 것)로 줄인 뒤 깎고, 다 닳으면 하나 줄이고 부서짐 이벤트.
+     * ItemStack.hurtAndBreak(amount, level, player, MAINHAND): 무한 재료면 그대로, 내구성 인챈트로
+     * 줄인 뒤 깎고, 다 닳으면 하나 줄이고 부서짐 이벤트.
      */
     static void hurtAndBreak(BlockLevel level, BreakerActor player, ItemStack stack, int amount) {
         hurtAndBreak(level, player, BlockActor.MAIN_HAND, stack, amount);
@@ -342,21 +342,22 @@ public final class BlockBreaking {
         hurtAndBreak(level, player, hand, stack, amount, org.domi.furnace.api.event.entity.ItemDamageCause.ITEM_USE, null);
     }
 
+    /** 바닐라 hurtAndBreak 는 든 개체의 난수를 쓴다(개체가 없으면 레벨 난수). */
+    private static RandomSource randomOf(BlockLevel level, Object holder) {
+        return switch (holder) {
+            case org.domi.furnace.server.entity.Player p -> p.random();
+            case org.domi.furnace.server.entity.Entity e -> e.random();
+            case null, default -> level.random();
+        };
+    }
+
     /** cause·other 는 플러그인 PlayerItemDamageEvent 에 싣는 까닭과 상대 개체. */
     public static void hurtAndBreak(BlockLevel level, BlockActor player, int hand, ItemStack stack, int amount,
                                     org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
         if (!ItemTools.isDamageable(stack) || player.instabuild()) return;
         if (amount > 0) {
             int original = amount;
-            int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-            if (unbreaking > 0) {
-                boolean armor = org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
-                float chance = armor ? (2.0F + 2.0F * (unbreaking - 1)) / (10.0F + 5.0F * (unbreaking - 1))
-                        : (float) unbreaking / (2.0F + (unbreaking - 1));
-                int removed = 0;
-                for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
-                amount -= removed;
-            }
+            amount -= org.domi.furnace.server.item.EnchantTools.unbreakingSaves(stack, amount, randomOf(level, player.handle()));
             // Paper PlayerItemDamageEvent: 내구성으로 줄인 뒤(0 이어도), 깎기 전
             amount = org.domi.furnace.server.entity.ItemDamage.fire(level.gameEvents(), player.handle(), stack, amount, original, cause, other);
             if (amount <= 0) return;

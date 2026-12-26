@@ -46,7 +46,7 @@ class ContainerBlockEntityTest {
         var first = (NbtCompound) tag.getList("Items").items().get(0);
         assertEquals((byte) 0, first.getByte("Slot"));
         assertEquals("minecraft:stone", first.getString("id"));
-        assertEquals(12, first.getInt("count"));
+        assertEquals(12, first.getByte("Count"));
         var back = (BarrelBlockEntity) reload(barrel);
         assertEquals(barrel.items[0], back.items[0]);
         assertEquals(barrel.items[26], back.items[26]);
