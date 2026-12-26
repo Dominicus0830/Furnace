@@ -136,7 +136,7 @@ public final class DispenserEquip {
     public static ItemStack saddle(ChunkLevel level, Pos pos, ItemStack stack) {
         for (LivingEntity e : livingIn(level, pos)) {
             if (e instanceof AbstractHorse h && !h.isSaddled() && h.isSaddleable()) {
-                h.equipSaddle(stack.withCount(1));
+                h.equipSaddle();
                 return stack.withCount(stack.count() - 1);
             }
             if (e instanceof Pig p && !p.isSaddled() && p.isAlive() && !p.isBaby()) {

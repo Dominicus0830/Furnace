@@ -281,7 +281,10 @@ public class Camel extends AbstractHorse {
         boolean canAge = isTamed() && getAge() == 0 && canFallInLove();
         if (canAge) setInLove(p, s);
         boolean baby = isBaby();
-        if (baby) ageUp(10);
+        if (baby) {
+            for (int i = 0; i < 3; i++) random.nextDouble();   // addParticle(HAPPY_VILLAGER) 인자
+            ageUp(10);
+        }
         if (!canHeal && !canAge && !baby) return false;
         if (!isSilent()) {
             String eat = getEatingSound();
