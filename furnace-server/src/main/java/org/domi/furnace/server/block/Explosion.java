@@ -639,16 +639,6 @@ public final class Explosion {
         e.setDeltaMovement(e.vx() + vec[0], e.vy() + vec[1], e.vz() + vec[2]);
     }
 
-    private static final org.domi.furnace.server.entity.EquipmentSlot[] ARMOR = {org.domi.furnace.server.entity.EquipmentSlot.HEAD,
-            org.domi.furnace.server.entity.EquipmentSlot.CHEST, org.domi.furnace.server.entity.EquipmentSlot.LEGS, org.domi.furnace.server.entity.EquipmentSlot.FEET};
-
-    /** ProtectionEnchantment.getExplosionKnockbackAfterDampener: 방어구 네 칸의 폭발 방지 중 가장 높은 레벨 × 0.15 만큼 줄인다. */
-    private static double dampened(double m, java.util.function.Function<org.domi.furnace.server.entity.EquipmentSlot, ItemStack> equipment) {
-        int level = 0;
-        for (var slot : ARMOR) level = Math.max(level, org.domi.furnace.server.item.ItemTools.enchantmentLevel(equipment.apply(slot), "minecraft:blast_protection"));
-        return level > 0 ? m * Math.max(0.0, Math.min(1.0, 1.0 - level * 0.15)) : m;
-    }
-
     /**
      * Paper CraftEventFactory.callEntityKnockbackEvent(…, EXPLOSION, force, vec): Bukkit 이벤트가 최종 속도(지금 + vec)를 들고, 그 뒤 더할 벡터를 (최종 − 지금)으로
      * 다시 구한다 — 구독자가 없어도 늘 거치는 그 덧셈·뺄셈을 그대로 한다(비트까지 같게). 취소면 0 벡터.
