@@ -23,10 +23,9 @@ class PlayerList {
     public MinecraftServer getServer() { return MinecraftServer.getServer(); }
 
     /** Paper placeNewPlayer: 플러그인이 만든 플레이어를 접속시킨다({@link ServerPlayer#furnacePlace}). */
-    public void placeNewPlayer(net.minecraft.network.Connection connection, ServerPlayer player,
-                               net.minecraft.server.network.CommonListenerCookie clientData) {
+    public void placeNewPlayer(net.minecraft.network.Connection connection, ServerPlayer player) {
         java.util.Objects.requireNonNull(player, "player");
-        player.furnacePlace(connection);   // cookie 의 클라이언트 설정은 Paper 처럼 쓰지 않는다(ServerPlayer 생성자가 받은 것이 든다)
+        player.furnacePlace(connection);
     }
 
     /** 지금 접속한 플레이어들(접속 순서와 무관한 서버 순서)의 사본. */
@@ -106,7 +105,7 @@ class PlayerList {
     public void removeAll(boolean isRestarting) {
         for (ServerPlayer p : getPlayers()) {
             p.connection.disconnect(net.kyori.adventure.text.Component.translatable(
-                    isRestarting ? "multiplayer.disconnect.restarting" : "multiplayer.disconnect.server_shutdown"));
+                    isRestarting ? "multiplayer.disconnect.restarting" : "multiplayer.disconnect.server_shutdown"), org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN);
         }
     }
 
@@ -175,9 +174,7 @@ class PlayerList {
         }
         java.net.SocketAddress address = listener.connection.getRemoteAddress();
         MinecraftServer server = MinecraftServer.getServer();
-        ServerPlayer player = new ServerPlayer(server, server.getLevel(net.minecraft.world.level.Level.OVERWORLD), profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-        player.transferCookieConnection = listener;
+        ServerPlayer player = new ServerPlayer(server, server.getLevel(net.minecraft.world.level.Level.OVERWORLD), profile);
         CraftPlayer bukkit = player.getBukkitEntity();
         var event = new org.bukkit.event.player.PlayerLoginEvent(bukkit, listener.connection.hostname,
                 ((java.net.InetSocketAddress) address).getAddress(),

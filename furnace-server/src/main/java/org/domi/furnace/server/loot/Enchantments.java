@@ -3,32 +3,34 @@ package org.domi.furnace.server.loot;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.data.ResourceId;
+import org.domi.furnace.server.item.EnchantTools;
+import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.world.gen.noise.NoiseRandom;
 
 @VanillaPort("net.minecraft.world.item.enchantment.EnchantmentHelper")
 public final class Enchantments {
     private Enchantments() {}
 
-    public static final String ENCHANTMENTS = "minecraft:enchantments";
-    public static final String STORED = "minecraft:stored_enchantments";
+    public static final String ENCHANTMENTS = "Enchantments";
+    public static final String STORED = "StoredEnchantments";
 
-    /** 컴포넌트의 인챈트 → 레벨(없으면 빈 맵). */
-    @SuppressWarnings("unchecked")
-    static Map<String, Integer> levels(LootStack s, String component) {
-        if (s.get(component) instanceof Map<?, ?> m && m.get("levels") instanceof Map<?, ?> l) {
-            Map<String, Integer> out = new LinkedHashMap<>();
-            for (var e : ((Map<String, Object>) l).entrySet()) out.put(e.getKey(), ((Number) e.getValue()).intValue());
-            return out;
+    /** 바닐라 getItemEnchantmentLevel — Enchantments 목록에서 처음 맞는 것. */
+    static int itemLevel(String enchantment, LootStack s) {
+        if (s == null || s.isEmpty() || s.tag() == null) return 0;
+        NbtList list = s.tag().getList(ENCHANTMENTS, NbtIo.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            NbtCompound e = list.getCompound(i);
+            ResourceId id = ResourceId.tryParse(e.getString("id"));
+            if (id != null && id.toString().equals(enchantment)) return Mth.clamp(e.getInt("lvl"), 0, 255);
         }
-        return Map.of();
+        return 0;
     }
-
-    /** 바닐라 getItemEnchantmentLevel — enchantments 컴포넌트만 본다. */
-    static int itemLevel(String enchantment, LootStack s) { return s == null ? 0 : levels(s, ENCHANTMENTS).getOrDefault(enchantment, 0); }
 
     /** 바닐라 getEnchantmentLevel(entity) — 인챈트의 칸에 든 장비 중 최대 레벨. */
     static int entityLevel(Enchantment e, LootEntity entity) {
@@ -41,22 +43,23 @@ public final class Enchantments {
         return lvl;
     }
 
-    private static String componentFor(LootStack s) { return s.is("minecraft:enchanted_book") ? STORED : ENCHANTMENTS; }
-
-    /** 바닐라 ItemStack.enchant → updateEnchantments(upgrade: 더 높은 레벨만). */
+    /** 바닐라 ItemStack.enchant: 목록 끝에 붙인다(합치지 않는다). */
     static void enchant(LootStack s, String enchantment, int level) {
-        String comp = componentFor(s);
-        Map<String, Integer> levels = new LinkedHashMap<>(levels(s, comp));
-        if (level > 0) levels.merge(enchantment, Math.min(level, 255), Integer::max);
-        setLevels(s, comp, levels);
+        ItemTools.list(s.getOrCreateTag(), ENCHANTMENTS, NbtIo.TAG_COMPOUND).add(EnchantTools.entry(enchantment, (byte) level));
     }
 
-    static void setLevels(LootStack s, String comp, Map<String, Integer> levels) {
-        Map<String, Object> value = new LinkedHashMap<>();
-        Map<String, Object> l = new LinkedHashMap<>(levels);
-        value.put("levels", l);
-        if (s.get(comp) instanceof Map<?, ?> old && old.get("show_in_tooltip") instanceof Boolean b && !b) value.put("show_in_tooltip", false);
-        s.set(comp, value);
+    /** 바닐라 EnchantedBookItem.addEnchantment: 이미 있으면 더 높은 레벨일 때만 올리고, 없으면 끝에 붙인다. */
+    static void addStored(LootStack s, String enchantment, int level) {
+        NbtList list = ItemTools.list(s.getOrCreateTag(), STORED, NbtIo.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            NbtCompound e = list.getCompound(i);
+            ResourceId id = ResourceId.tryParse(e.getString("id"));
+            if (id != null && id.toString().equals(enchantment)) {
+                if (Mth.clamp(e.getInt("lvl"), 0, 255) < level) e.putShort("lvl", (short) level);
+                return;
+            }
+        }
+        list.add(EnchantTools.entry(enchantment, level));
     }
 
     record Instance(Enchantment enchantment, int level) {}
@@ -83,8 +86,12 @@ public final class Enchantments {
     /** 바닐라 EnchantmentHelper.enchantItem(random, stack, level, treasure) — 책이면 고른 뒤 마법 부여된 책으로 바꾼다. */
     public static LootStack enchantItem(NoiseRandom r, LootStack stack, int levels, boolean treasure, LootRegistries regs) {
         List<Instance> picked = select(r, stack, levels, candidates(treasure, regs), regs);
-        if (stack.is("minecraft:book")) stack = new LootStack("minecraft:enchanted_book", 1);
-        for (Instance i : picked) enchant(stack, i.enchantment.id(), i.level);
+        boolean book = stack.is("minecraft:book");
+        if (book) stack = new LootStack("minecraft:enchanted_book", 1);
+        for (Instance i : picked) {
+            if (book) addStored(stack, i.enchantment.id(), i.level);
+            else enchant(stack, i.enchantment.id(), i.level);
+        }
         return stack;
     }
 

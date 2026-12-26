@@ -326,7 +326,7 @@ class NmsEffectProfileAttributeTest {
         assertNull(map.getInstance(Attributes.FLYING_SPEED));
         var e = assertThrows(IllegalArgumentException.class, () -> map.getValue(Attributes.FLYING_SPEED));
         assertEquals("Can't find attribute minecraft:generic.flying_speed", e.getMessage());
-        ResourceLocation id = ResourceLocation.parse("test:boost");
+        ResourceLocation id = new ResourceLocation("test:boost");
         var mod = new AttributeModifier(id, 4.0, AttributeModifier.Operation.ADD_VALUE);
         owner(() -> {
             map.addTransientAttributeModifiers(ImmutableMultimap.of(Attributes.MAX_HEALTH, mod));
@@ -338,7 +338,7 @@ class NmsEffectProfileAttributeTest {
             assertEquals(26.0, map.getValue(Attributes.MAX_HEALTH));
             // 엔티티에 없는 속성은 건너뛴다
             map.addTransientAttributeModifiers(ImmutableMultimap.of(Attributes.FLYING_SPEED, mod));
-            var missing = assertThrows(IllegalArgumentException.class, () -> map.getModifierValue(Attributes.MAX_HEALTH, ResourceLocation.parse("test:none")));
+            var missing = assertThrows(IllegalArgumentException.class, () -> map.getModifierValue(Attributes.MAX_HEALTH, new ResourceLocation("test:none")));
             assertEquals("Can't find modifier test:none on attribute minecraft:generic.max_health", missing.getMessage());
             map.removeAttributeModifiers(ImmutableMultimap.of(Attributes.MAX_HEALTH, mod));
             assertFalse(map.hasModifier(Attributes.MAX_HEALTH, id));
@@ -347,7 +347,7 @@ class NmsEffectProfileAttributeTest {
         });
         var synced = new ArrayList<>(map.getSyncableAttributes());
         assertFalse(synced.isEmpty());
-        assertTrue(synced.stream().noneMatch(i -> i.getAttribute().is(ResourceLocation.parse("minecraft:generic.attack_damage"))), "공격력은 동기하지 않는다");
+        assertTrue(synced.stream().noneMatch(i -> i.getAttribute().is(new ResourceLocation("minecraft:generic.attack_damage"))), "공격력은 동기하지 않는다");
     }
 
     // ------------------------------------------------------------------ Util
@@ -401,8 +401,8 @@ class NmsEffectProfileAttributeTest {
         assertTrue(Util.getNanos() / Util.NANOS_PER_MILLI >= a);
         assertTrue(Math.abs(Util.getEpochMillis() - System.currentTimeMillis()) < 5000);
         assertTrue(Util.getFilenameFormattedDateTime().matches("\\d{4}-\\d{2}-\\d{2}_\\d{2}\\.\\d{2}\\.\\d{2}"));
-        assertEquals("block.minecraft.stone", Util.makeDescriptionId("block", ResourceLocation.parse("minecraft:stone")));
-        assertEquals("block.foo.a.b", Util.makeDescriptionId("block", ResourceLocation.parse("foo:a/b")));
+        assertEquals("block.minecraft.stone", Util.makeDescriptionId("block", new ResourceLocation("minecraft:stone")));
+        assertEquals("block.foo.a.b", Util.makeDescriptionId("block", new ResourceLocation("foo:a/b")));
         assertEquals("block.unregistered_sadface", Util.makeDescriptionId("block", null));
         assertEquals("root", Util.describeError(new RuntimeException("outer", new IllegalStateException("root"))));
         assertEquals("java.lang.IllegalStateException", Util.describeError(new IllegalStateException()));

@@ -80,7 +80,7 @@ class A11HazardTest {
         var mod = cow.attributes().get(Attribute.MOVEMENT_SPEED).getModifier(LivingEntity.POWDER_SNOW_SPEED_MODIFIER);
         assertNotNull(mod, "tryAddFrost: 얼음 속도 수정자");
         assertEquals((double) (-0.05F * (100.0F / 140.0F)), mod.amount(), 0.0);
-        assertFalse(tag.toString().contains(LivingEntity.POWDER_SNOW_SPEED_MODIFIER), "얼음 수정자는 transient — 저장하지 않는다");
+        assertFalse(tag.toString().contains("Powder snow slow"), "얼음 수정자는 transient — 저장하지 않는다");
     }
 
     /** A11-01: 완전히 언(140) 몹은 40틱마다 freeze 1 피해. #freeze_hurts_extra_types(블레이즈 등)는 5배. 가루눈을 나오면 틱마다 −2. */

@@ -74,4 +74,7 @@ public interface LootEntity {
 
     /** 플레이어의 게임 프로필(profile 컴포넌트 정규 값: name, id(int[4]), properties). 플레이어가 아니면 null. */
     default java.util.Map<String, Object> gameProfile() { return null; }
+
+    /** 커스텀 이름이 있을 때의 표시 이름(copy_name). 없으면 null. */
+    default org.domi.furnace.api.text.Text customDisplayName() { return null; }
 }

@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * 패킷 코덱 추출기: 바닐라 없이, 이름만 같은 아주 작은 뼈대 클래스(우리가 쓴 것)를 컴파일해 jar 로 묶어 돌린다.
- * 바닐라 코드는 들어 있지 않다. 실제 바닐라 jar 에 대한 결과는 잠금 파일(protocol-767.layout)과 대조 시험이 지킨다.
+ * 바닐라 코드는 들어 있지 않다. 실제 바닐라 jar 에 대한 결과는 잠금 파일(protocol-763.layout)과 대조 시험이 지킨다.
  */
 class PacketLayoutTest {
 
@@ -190,12 +190,14 @@ class PacketLayoutTest {
         public CharSequence getCharContent(boolean ignore) { return code; }
     }
 
-    private static Path stubJar(Path dir) throws IOException {
+    private static Path stubJar(Path dir) throws IOException { return stubJar(dir, STUBS); }
+
+    private static Path stubJar(Path dir, Map<String, String> stubs) throws IOException {
         JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
         Path classes = dir.resolve("classes");
         Files.createDirectories(classes);
         List<JavaFileObject> files = new ArrayList<>();
-        STUBS.forEach((n, c) -> files.add(new Src(n, c)));
+        stubs.forEach((n, c) -> files.add(new Src(n, c)));
         boolean ok = jc.getTask(null, null, null, List.of("-d", classes.toString(), "-proc:none", "-Xlint:none"), null, files).call();
         assertTrue(ok, "stub sources do not compile");
         Path jar = dir.resolve("stub.jar");
@@ -257,6 +259,73 @@ class PacketLayoutTest {
         assertTrue(all.contains("game\tS\tping_it\tunit\t-\t-"), all);
         assertTrue(all.contains("game\tC\tbranchy\tcodec\tbranch\t"), all);
         assertNotNull(all);
+    }
+
+    /** 코덱·패킷 종류 상수가 없는 판(1.20.4 까지): write 몸통과 클래스 이름만으로 읽는다. */
+    @Test
+    void readsWriteMethodsWhenTheVersionHasNoCodecs(@TempDir Path dir) throws IOException {
+        Map<String, String> s = new TreeMap<>();
+        s.put("net.minecraft.network.FriendlyByteBuf", """
+                package net.minecraft.network;
+                import java.util.*;
+                public class FriendlyByteBuf {
+                    public interface Writer<T> extends java.util.function.BiConsumer<FriendlyByteBuf, T> { }
+                    public FriendlyByteBuf writeVarInt(int v) { return this; }
+                    public FriendlyByteBuf writeByte(int v) { return this; }
+                    public FriendlyByteBuf writeUtf(String s) { return this; }
+                    public FriendlyByteBuf writeBytes(FriendlyByteBuf s) { return this; }
+                    public <T> void writeCollection(Collection<T> c, Writer<T> w) { }
+                }
+                """);
+        s.put("net.minecraft.network.protocol.Packet", """
+                package net.minecraft.network.protocol;
+                public interface Packet<T> { void write(net.minecraft.network.FriendlyByteBuf b); }
+                """);
+        s.put("net.minecraft.network.protocol.BundleDelimiterPacket", """
+                package net.minecraft.network.protocol;
+                public class BundleDelimiterPacket<T> implements Packet<T> { public final void write(net.minecraft.network.FriendlyByteBuf b) { } }
+                """);
+        s.put("net.minecraft.network.protocol.game.ClientboundSetFooTextPacket", """
+                package net.minecraft.network.protocol.game;
+                import net.minecraft.network.FriendlyByteBuf;
+                public class ClientboundSetFooTextPacket implements net.minecraft.network.protocol.Packet<Object> {
+                    private int id; private java.util.List<String> names;
+                    public void write(FriendlyByteBuf b) { b.writeVarInt(this.id); b.writeCollection(this.names, FriendlyByteBuf::writeUtf); }
+                    public static class Pos extends ClientboundSetFooTextPacket { private int x; public void write(FriendlyByteBuf b) { b.writeByte(this.x); } }
+                }
+                """);
+        s.put("net.minecraft.network.protocol.login.ServerboundCustomQueryPacket", """
+                package net.minecraft.network.protocol.login;
+                import net.minecraft.network.FriendlyByteBuf;
+                public class ServerboundCustomQueryPacket implements net.minecraft.network.protocol.Packet<Object> {
+                    private int transactionId;
+                    public void write(FriendlyByteBuf b) { b.writeVarInt(this.transactionId); }
+                }
+                """);
+        s.put("net.minecraft.network.protocol.status.ServerboundStatusRequestPacket", """
+                package net.minecraft.network.protocol.status;
+                public class ServerboundStatusRequestPacket implements net.minecraft.network.protocol.Packet<Object> {
+                    public void write(net.minecraft.network.FriendlyByteBuf b) { }
+                }
+                """);
+        List<PacketLayout.Packet> ps = PacketLayout.fromJar(stubJar(dir, s));
+        assertEquals(5, ps.size(), ps.toString());
+
+        PacketLayout.Packet foo = find(ps, "set_foo_text");
+        assertEquals("write", foo.form());
+        assertEquals("game", foo.state());
+        assertNull(foo.custom());
+        assertEquals("varint list<string>", foo.layout());
+        assertEquals("i8", find(ps, "set_foo_text_pos").layout(), "내포 패킷은 바깥 이름 뒤에 붙는다");
+
+        PacketLayout.Packet query = find(ps, "custom_query_answer");
+        assertTrue(query.serverbound());
+        assertEquals("login", query.state());
+
+        assertEquals("unit", find(ps, "status_request").form());
+        PacketLayout.Packet delimiter = find(ps, "bundle_delimiter");
+        assertEquals("game", delimiter.state());
+        assertEquals("no-body", delimiter.custom());
     }
 
     @Test

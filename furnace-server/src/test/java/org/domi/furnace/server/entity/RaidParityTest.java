@@ -69,12 +69,11 @@ class RaidParityTest {
     void leaderBannerHasOnlyPatternsTooltipFlagAndGoldName() {
         var banner = Raider.leaderBanner();
         assertEquals("minecraft:white_banner", ItemTools.itemName(banner));
-        assertEquals("common", ItemTools.component(banner, "minecraft:rarity"), "바닐라 깃발에는 희귀도 구성 요소가 없다(기본 common)");
-        String name = String.valueOf(ItemTools.component(banner, "minecraft:item_name"));
+        String name = ItemTools.customName(banner);
         assertTrue(name.contains("block.minecraft.ominous_banner"), name);
         assertTrue(name.contains("gold"), "이름은 금색 스타일(바닐라 withStyle(GOLD)): " + name);
-        assertNotNull(ItemTools.component(banner, "minecraft:banner_patterns"));
-        assertNotNull(ItemTools.component(banner, "minecraft:hide_additional_tooltip"));
+        assertEquals(8, org.domi.furnace.server.item.BannerPatterns.count(banner));
+        assertEquals("32", org.domi.furnace.server.item.TagItems.at(banner, "HideFlags"));
     }
 
     @Test

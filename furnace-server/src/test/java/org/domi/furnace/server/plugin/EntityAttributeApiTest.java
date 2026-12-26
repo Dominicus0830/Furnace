@@ -133,7 +133,6 @@ class EntityAttributeApiTest {
         assertSame(Attribute.MOVEMENT_SPEED, Attribute.of("generic.movementSpeed"), "옛 Bukkit 이름");
         assertSame(Attribute.MAX_HEALTH, Attribute.of("Max Health"));
         assertSame(Attribute.JUMP_STRENGTH, Attribute.of("horse.jump_strength"));
-        assertSame(Attribute.BLOCK_BREAK_SPEED, Attribute.of("minecraft:block_break_speed"));
         assertSame(Attribute.SPAWN_REINFORCEMENTS, Attribute.of("zombie.spawn_reinforcements"));
         assertTrue(Attribute.find("other:movement_speed").isEmpty());
         assertTrue(Attribute.find("minecraft:nope").isEmpty());
@@ -217,13 +216,13 @@ class EntityAttributeApiTest {
         assertEquals(expected, now.value(), 1e-12);
         assertEquals(base, now.baseValue(), 0.0);
         assertEquals(List.of("t:add", "t:base", "t:total"), now.modifiers().stream().map(AttributeModifier::id).toList(), "단 순서");
-        assertEquals(Operation.ADD_MULTIPLIED_BASE, now.modifier("t:base").orElseThrow().operation());
-        assertTrue(now.modifier("t:none").isEmpty());
-        assertTrue(run(now.removeModifier("t:base")));
-        assertFalse(run(now.removeModifier("t:base")), "없으면 false");
+        assertEquals(Operation.ADD_MULTIPLIED_BASE, now.modifier(AttributeModifier.idOf("t:base")).orElseThrow().operation());
+        assertTrue(now.modifier(AttributeModifier.idOf("t:none")).isEmpty());
+        assertTrue(run(now.removeModifier(AttributeModifier.idOf("t:base"))));
+        assertFalse(run(now.removeModifier(AttributeModifier.idOf("t:base"))), "없으면 false");
         assertEquals((base + 0.05) * 1.1, fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow().value(), 1e-12);
         // /attribute 명령과 같은 상태
-        assertEquals(0.05, onRegion(() -> s.raw().attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).getModifier("t:add").amount()), 0.0);
+        assertEquals(0.05, onRegion(() -> s.raw().attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).getModifier(AttributeModifier.idOf("t:add")).amount()), 0.0);
     }
 
     @Test
@@ -237,9 +236,9 @@ class EntityAttributeApiTest {
         assertEquals("Modifier is already applied on this attribute!", cause(ex).getMessage());
         var ex2 = assertThrows(Exception.class, () -> run(speed.addTransientModifier(m)));
         assertInstanceOf(IllegalArgumentException.class, cause(ex2));
-        assertEquals(0.1, fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow().modifier("t:dup").orElseThrow().amount(), 0.0, "실패한 add 는 바꾸지 않는다");
+        assertEquals(0.1, fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow().modifier(AttributeModifier.idOf("t:dup")).orElseThrow().amount(), 0.0, "실패한 add 는 바꾸지 않는다");
         run(speed.setModifier(new AttributeModifier("t:dup", 0.3, Operation.ADD_VALUE)));
-        assertEquals(0.3, fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow().modifier("t:dup").orElseThrow().amount(), 0.0);
+        assertEquals(0.3, fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow().modifier(AttributeModifier.idOf("t:dup")).orElseThrow().amount(), 0.0);
     }
 
     private static NbtCompound entry(NbtList list, String attr) {
@@ -264,7 +263,7 @@ class EntityAttributeApiTest {
         // 같은 id 를 permanent 로 바꾸면 저장 대상이 된다, 떼면 transient 표시도 사라진다
         run(speed.setModifier(new AttributeModifier("t:temp", 0.2, Operation.ADD_VALUE)));
         assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:generic.movement_speed").tags().get("modifiers")).size());
-        run(speed.removeModifier("t:temp"));
+        run(speed.removeModifier(AttributeModifier.idOf("t:temp")));
         run(speed.addModifier(new AttributeModifier("t:temp", 0.2, Operation.ADD_VALUE)));
         assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:generic.movement_speed").tags().get("modifiers")).size());
     }
@@ -280,7 +279,7 @@ class EntityAttributeApiTest {
             double b = i.baseValue();
             i.setBaseValue(b * 2);
             i.addModifier(new AttributeModifier("t:live", 0.1, Operation.ADD_VALUE));
-            assertTrue(i.hasModifier("t:live"));
+            assertTrue(i.hasModifier(AttributeModifier.idOf("t:live")));
             assertEquals(Attribute.MOVEMENT_SPEED.defaultValue(), i.defaultValue(), 0.0);
             return i.value();
         }));
@@ -346,7 +345,7 @@ class EntityAttributeApiTest {
         assertEquals(0.1f, speed.baseValue(), 1e-9, "먼저 얻은 핸들은 그 시점 값");
 
         // 장비·효과 수정자도 modifiers 에 보인다(Bukkit 과 같다) — 여기서는 사용자 수정자 제거까지 확인
-        assertTrue(run(ph.attribute(Attribute.MAX_HEALTH).orElseThrow().removeModifier("t:hp")));
+        assertTrue(run(ph.attribute(Attribute.MAX_HEALTH).orElseThrow().removeModifier(AttributeModifier.idOf("t:hp"))));
         onRegion(() -> {
             p.syncAttributes();
             return null;
@@ -373,9 +372,9 @@ class EntityAttributeApiTest {
         Spawned s = spawnPig();
         run(s.handle().attribute(Attribute.MOVEMENT_SPEED).orElseThrow().addModifier(new AttributeModifier("boost", 0.1, Operation.ADD_VALUE)));
         var h = fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow();
-        assertTrue(h.modifier("boost").isPresent(), "네임스페이스 없는 id 도 찾는다");
-        assertTrue(h.modifier("minecraft:boost").isPresent());
-        assertTrue(h.modifier("other:boost").isEmpty());
+        assertTrue(h.modifier(AttributeModifier.idOf("boost")).isPresent(), "네임스페이스 없는 id 도 찾는다");
+        assertTrue(h.modifier(AttributeModifier.idOf("minecraft:boost")).isPresent());
+        assertTrue(h.modifier(AttributeModifier.idOf("other:boost")).isEmpty());
     }
 
     @Test
@@ -388,7 +387,7 @@ class EntityAttributeApiTest {
         });
         var speed = onRegion(() -> entry(zombie.attributes().save(), "minecraft:generic.movement_speed"));
         assertNull(speed.tags().get("modifiers"), "아기 좀비 속도 수정자는 바닐라도 transient 라 저장하지 않는다");
-        assertTrue(onRegion(() -> zombie.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).hasModifier("minecraft:baby")));
+        assertTrue(onRegion(() -> zombie.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).hasModifier(UUID.fromString("B9766B59-9566-4402-BC1F-2EE2A276D836"))));
     }
 
     @Test
@@ -420,7 +419,7 @@ class EntityAttributeApiTest {
         });
         var after = ph.attribute(Attribute.MOVEMENT_SPEED).orElseThrow();
         assertEquals(0.2, after.baseValue(), 0.0, "기본값은 옮긴다(assignBaseValues)");
-        assertTrue(after.modifier("t:keepme").isEmpty(), "수정자는 사라진다");
+        assertTrue(after.modifier(AttributeModifier.idOf("t:keepme")).isEmpty(), "수정자는 사라진다");
         // 플러그인이 리스폰 뒤 다시 달 수 있다(옛 수정자가 남아 IAE 가 나지 않는다)
         run(after.addModifier(new AttributeModifier("t:keepme", 0.1, Operation.ADD_VALUE)));
     }

@@ -1,5 +1,5 @@
-// 입자 종류+옵션(바닐라 ParticleTypes.STREAM_CODEC): VarInt 입자 종류 id, 종류별 옵션 데이터.
-// 종류 id 는 registries/particle_types-1.21.1.txt(데이터 생성기 registries.json 의 particle_type protocol_id 순서, 1.21.1 전용).
+// 입자 종류+옵션(바닐라 ParticleOptions.writeToNetwork): VarInt 입자 종류 id, 종류별 옵션 데이터.
+// 종류 id 는 registries/particle_types-<판>.txt(데이터 생성기 registries.json 의 particle_type protocol_id 순서).
 package org.domi.furnace.server.net.protocol.play;
 
 import org.domi.furnace.api.GameVersion;
@@ -34,7 +34,7 @@ public sealed interface ParticleOptions {
         @Override public void writeData(ByteBuf buf) {}
     }
 
-    /** BlockParticleOption: block, block_marker, falling_dust, dust_pillar — 블록 상태 id(VarInt). */
+    /** BlockParticleOption: block, block_marker, falling_dust — 블록 상태 id(VarInt). */
     record Block(String type, int blockState) implements ParticleOptions {
         @Override public void writeData(ByteBuf buf) { Types.writeVarInt(buf, blockState); }
     }
@@ -59,13 +59,13 @@ public sealed interface ParticleOptions {
         }
     }
 
-    /** ColorParticleOption(entity_effect): ARGB int (1.21.1 바이트코드로 확인: Int 하나, 알파 포함). */
+    /** 색을 든 entity_effect. 1.20.1 의 entity_effect 는 옵션이 없는 종류라 색은 나가지 않는다. */
     record Color(int argb) implements ParticleOptions {
         @Override public String type() { return "minecraft:entity_effect"; }
-        @Override public void writeData(ByteBuf buf) { buf.writeInt(argb); }
+        @Override public void writeData(ByteBuf buf) {}
     }
 
-    /** ItemParticleOption(item): ItemStack 와이어(개수 VarInt, 아이템 id, 컴포넌트 패치). */
+    /** ItemParticleOption(item): ItemStack 와이어. */
     record Item(ItemStack stack) implements ParticleOptions {
         public Item { if (stack == null || stack.isEmpty()) throw new IllegalArgumentException("Empty stack not allowed"); }   // 바닐라도 예외
         @Override public String type() { return "minecraft:item"; }
@@ -85,8 +85,8 @@ public sealed interface ParticleOptions {
     }
 
     /**
-     * VibrationParticleOption(vibration): 위치 소스(VarInt 종류 0 블록 / 1 엔티티) + 데이터 + 도착 틱 VarInt.
-     * 블록은 BlockPos, 엔티티는 VarInt id + float 눈높이 보정(1.21.1 바이트코드로 확인).
+     * VibrationParticleOption(vibration): 위치 소스(종류 이름 block / entity) + 데이터 + 도착 틱 VarInt.
+     * 블록은 BlockPos, 엔티티는 VarInt id + float 눈높이 보정.
      */
     record Vibration(boolean entitySource, int x, int y, int z, int entityId, float yOffset, int arrivalTicks) implements ParticleOptions {
         public static Vibration toBlock(int x, int y, int z, int arrivalTicks) { return new Vibration(false, x, y, z, 0, 0.0F, arrivalTicks); }
@@ -94,11 +94,11 @@ public sealed interface ParticleOptions {
         @Override public String type() { return "minecraft:vibration"; }
         @Override public void writeData(ByteBuf buf) {
             if (entitySource) {
-                Types.writeVarInt(buf, 1);
+                Types.writeString(buf, "minecraft:entity");
                 Types.writeVarInt(buf, entityId);
                 buf.writeFloat(yOffset);
             } else {
-                Types.writeVarInt(buf, 0);
+                Types.writeString(buf, "minecraft:block");
                 Types.writeBlockPos(buf, x, y, z);
             }
             Types.writeVarInt(buf, arrivalTicks);

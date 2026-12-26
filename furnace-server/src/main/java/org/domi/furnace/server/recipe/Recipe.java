@@ -61,7 +61,7 @@ public sealed interface Recipe {
     /** 바닐라 Recipe.isSpecial — 레시피 북에 오르지 않는 특수 제작. */
     default boolean isSpecial() { return false; }
 
-    /** 결과 아이템. 데이터 팩 레시피에는 태그가 없고, 플러그인이 등록한 것만 패치를 갖는다. */
+    /** 결과 아이템. 데이터 팩 레시피에는 태그가 없고, 플러그인이 등록한 것만 태그를 갖는다. */
     record Result(ResourceId item, int count, org.domi.furnace.server.item.ItemTag tag) {
         /** 바닐라 ShapedRecipe.itemStackFromJson: {"item", "count"}, "data" 금지, count 는 1 이상(상한 없음). */
         static Result parse(JsonObject o, RecipeContext ctx) {
@@ -97,7 +97,7 @@ public sealed interface Recipe {
         }
 
         void encode(ByteBuf buf, RecipeContext ctx) {
-            writeStack(buf, stack(ctx));
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack(ctx));
         }
 
         /** 결과 스택(새로 만든 것). */
@@ -108,16 +108,16 @@ public sealed interface Recipe {
 
     ResourceId AIR = ResourceId.parse("minecraft:air");
 
-    /** 바닐라 FriendlyByteBuf.writeItem(아이템 저장 쪽 인코더). */
-    static void writeStack(ByteBuf buf, org.domi.furnace.server.entity.ItemStack stack) {
-        org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack);
+    /** FriendlyByteBuf.writeItem: 그 아이템의 기본 스택. */
+    static void writeStack(ByteBuf buf, int itemId, int count) {
+        org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, new org.domi.furnace.server.entity.ItemStack(itemId, count));
     }
 
     /** 바닐라 Ingredient.toNetwork: 펼친 아이템 스택 목록(각 수량 1). */
     static void writeIngredient(ByteBuf buf, Ingredient ing, RecipeContext ctx) {
         int[] ids = ing.itemIds(ctx);
         Types.writeVarInt(buf, ids.length);
-        for (int id : ids) writeStack(buf, new org.domi.furnace.server.entity.ItemStack(id, 1));
+        for (int id : ids) writeStack(buf, id, 1);
     }
 
     enum CraftingCategory { BUILDING, REDSTONE, EQUIPMENT, MISC }
@@ -391,7 +391,7 @@ public sealed interface Recipe {
 
         public ResourceId sortItem() { return result.item(); }
 
-        /** 바닐라 SmithingTransformRecipe.assemble: 밑감에 태그가 있으면 결과 태그를 통째로 그것으로 바꾼다. */
+        /** 바닐라 SmithingTransformRecipe.assemble: 결과의 태그를 밑감의 태그로 바꾼다(밑감에 태그가 있을 때). */
         public org.domi.furnace.server.entity.ItemStack assemble(org.domi.furnace.server.entity.ItemStack t, org.domi.furnace.server.entity.ItemStack b,
                 org.domi.furnace.server.entity.ItemStack a, RecipeContext ctx, TrimData trims) {
             var r = result.stack(ctx);

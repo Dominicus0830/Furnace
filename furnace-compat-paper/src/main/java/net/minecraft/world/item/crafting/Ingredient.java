@@ -47,7 +47,7 @@ public final class Ingredient implements Predicate<ItemStack> {
         if (isEmpty()) return stack.isEmpty();
         for (ItemStack s : getItems()) {
             if (exact) {
-                if (s.getItem() == stack.getItem() && ItemStack.isSameItemSameComponents(stack, s)) return true;
+                if (s.getItem() == stack.getItem() && ItemStack.isSameItemSameTags(stack, s)) return true;
             } else if (s.is(stack.getItem())) {
                 return true;
             }

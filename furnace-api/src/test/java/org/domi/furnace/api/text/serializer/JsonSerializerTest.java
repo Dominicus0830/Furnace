@@ -17,25 +17,17 @@ class JsonSerializerTest {
 
     static final JsonTextSerializer JSON = JsonTextSerializer.json();
 
-    static String hex(byte[] b) {
-        StringBuilder s = new StringBuilder();
-        for (byte x : b) s.append(String.format("%02x", x));
-        return s.toString();
-    }
-
     @Test
     void goldenCasesRoundTripExactly() throws Exception {
-        List<String[]> golden = new ArrayList<>();
+        List<String> golden = new ArrayList<>();
         try (var r = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream("/text/" + GameVersion.RESOURCE_TAG + "/vanilla-golden.tsv"), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = r.readLine()) != null) golden.add(line.split("\t"));
+            while ((line = r.readLine()) != null) golden.add(line);
         }
         assertFalse(golden.isEmpty());
         for (int i = 0; i < golden.size(); i++) {
-            Text t = JSON.deserialize(golden.get(i)[0]);
-            assertEquals(golden.get(i)[0], JSON.serialize(t), "JSON #" + (i + 1));
-            // 7번 사례의 인자 7L 은 JSON 에서 정수 7 로만 남아 NBT 숫자 폭(long/int)이 달라진다 — JSON 만 비교한다
-            if (i != 6) assertEquals(golden.get(i)[1], hex(t.networkNbt()), "NBT #" + (i + 1));
+            Text t = JSON.deserialize(golden.get(i));
+            assertEquals(golden.get(i), JSON.serialize(t), "JSON #" + (i + 1));
         }
     }
 
@@ -100,8 +92,8 @@ class JsonSerializerTest {
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":\"minecraft:stone\"}}").hoverEvent());
         assertEquals(new HoverEvent.ShowItem("minecraft:stone", 3, null),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"value\":\"{id:\\\"minecraft:stone\\\",Count:3b}\"}}").hoverEvent(), "옛 SNBT value");
-        HoverEvent.ShowItem withComps = (HoverEvent.ShowItem) JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"a:b\",\"components\":{\"minecraft:damage\":5}}}}").hoverEvent();
-        assertEquals("{\"minecraft:damage\":5}", withComps.components());
+        assertEquals(new HoverEvent.ShowItem("a:b", 1, "{Damage:5}"),
+                JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"a:b\",\"tag\":\"{Damage:5}\"}}}").hoverEvent());
         assertEquals(new HoverEvent.ShowEntity("minecraft:pig", id, Text.text("Pig")),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"minecraft:pig\",\"id\":\"" + id + "\",\"name\":\"Pig\"}}}").hoverEvent());
         int[] u = {0x01234567, 0x89abcdef, 0xfedcba98, 0x76543210};

@@ -147,6 +147,57 @@ class Try:
             write(table, backup)
             self.problems.append(("kinds", "-", 0, "종류 표 추출 실패 — 지금 판 표를 그대로 씀"))
 
+    def packets(self):
+        """패킷 스키마·번호표에서 새 판에 없는 패킷을 뺀다. 상태 폴더가 바뀐 것(1.20.1 에는 common 이 없다)은 옮긴다.
+        필드 모양은 지금 판 그대로라 패킷 shim 의 내용은 믿을 수 없다 — 나머지 단계를 끝까지 돌리려는 임시 처리다."""
+        with gzip.open(os.path.join(mcup.CACHE, self.new, "sig-table.tsv.gz"), "rt", encoding="utf-8") as f:
+            classes = {r[2] for r in (l.split("\t") for l in f) if r[0] == "C"}
+        base = "net/minecraft/network/protocol/"
+        for schema in glob.glob(self.path("furnace-api/src/main/resources/org/domi/furnace/api/packet/schema", "protocol-*.schema")):
+            gone = set()                                   # 뺀 바깥 타입의 단순 이름 — 그 타입을 쓰는 필드 줄도 뺀다
+            head, blocks, state = [], [], None             # 상태마다 [(머리 단어들, 줄들)]
+            for line in read(schema).split("\n"):
+                if line.startswith("state "):
+                    state = line.split()[1]
+                elif state is None:
+                    words = line.split()
+                    if words[:1] != ["type"] or words[1] == "lib" or not words[2].startswith("net.minecraft") \
+                            or words[2].split("<")[0].replace(".", "/") in classes:
+                        head.append(line)
+                    else:
+                        gone.add(mcup.short(words[2].split("<")[0].replace(".", "/")).split("$")[-1])
+                        self.counts["패킷 스키마에서 뺀 바깥 타입"] += 1
+                elif line[:1] in (" ", "\t", "#", ""):
+                    if blocks and not gone & set(re.findall(r"\w+", line.split("#")[0])):
+                        blocks[-1][2].append(line)
+                else:
+                    blocks.append((state, line.split(), [line]))
+            kept, wires, nested = collections.defaultdict(list), set(), []
+            for state, words, lines in blocks:
+                name = (words[3] if words[0] == "packet" else words[1]).split("<")[0]
+                home = next((s for s in (state, "game") if base + s + "/" + name in classes), None)
+                if home is None:
+                    self.counts["패킷 스키마에서 뺀 묶음"] += 1
+                    nested.append(name.replace("$", "."))
+                    continue
+                kept[home] += lines
+                if words[0] == "packet":
+                    wires.add((home, words[1], words[2]))
+            for home in kept:
+                kept[home] = [l for l in kept[home] if l[:1] not in (" ", "\t") or not any(re.search(rf"(?<!\w){re.escape(n)}(?!\w)", l) for n in nested)]
+            write(schema, "\n".join(head + [l for s, ls in kept.items() for l in ["state " + s, *ls]]) + "\n")
+            ids = schema.replace(".schema", "-ids.txt")
+            lines, number = [], collections.Counter()
+            for line in read(ids).split("\n"):
+                w = line.split()
+                key = tuple(w[1:4]) if w[:1] == ["type"] else (*w[4].split(":")[:1], w[2], w[4].split(":")[1]) if w[:1] == ["id"] else None
+                if key is None or key in wires:
+                    if w[:1] == ["id"]:                      # 번호는 이어져야 읽힌다(값은 뜻이 없다)
+                        line = " ".join([*w[:3], str(number[w[1], w[2]]), w[4]])
+                        number[w[1], w[2]] += 1
+                    lines.append(line)
+            write(ids, "\n".join(lines))
+
     # ───── 거부된 줄 빼기 ─────
 
     def comment_out(self, path, numbers):
@@ -284,6 +335,16 @@ class Try:
 
     def drop_compiled(self, message):
         """전체 껍데기 검사가 지금 판 호환 클래스를 거부하면 그 클래스를 빼고 껍데기로 만들게 한다."""
+        slot = re.search(r"bound slot class not in the shell jar: (\S+)", message)
+        if slot:                                    # 생성기에 적힌 손잡이 클래스가 새 판에 없다
+            src = self.path("furnace-compat-paper/src/shimgen/java/org/domi/furnace/compat/shimgen/BoundCalls.java")
+            text = read(src)
+            line = f'"{slot[1]}"'
+            if line not in text:
+                return False
+            self.problems.append(("shells", os.path.relpath(src, self.tree), text[:text.index(line)].count("\n") + 1, "손잡이 클래스가 사라짐"))
+            write(src, re.sub(re.escape(line) + r",?\s*", "", text).replace('",)', '")').replace('",;', '");'))
+            return True
         for name in re.findall(r"(?:net/minecraft|org/bukkit|com/mojang|io/papermc)/[\w/$]+", message):
             top = self.path(CLASSES, name.split("$")[0])
             files = glob.glob(glob.escape(top) + ".class") + glob.glob(glob.escape(top) + "$*.class")
@@ -346,6 +407,7 @@ class Try:
         self.setup()
         self.rename()
         self.kinds()
+        self.packets()
         ok = self.until_clean("spec", [":furnace-compat-paper:shimLock", ":furnace-compat-paper:generateNmsShims"],
                               r"cannot resolve the shim spec|shim generation failed")
         compiled = ok and self.compile()

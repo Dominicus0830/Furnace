@@ -1,6 +1,6 @@
 package net.minecraft.world.entity.ai.village.poi;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.io.RegionFileIOThread;
+import io.papermc.paper.chunk.system.io.RegionFileIOThread;
 import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.Comparator;

@@ -417,9 +417,6 @@ public interface GameEvents {
         return new BedFail(false, willExplode, message);
     }
 
-    /** 구성 단계 서버 링크 전송 직전(Paper PlayerLinksSendEvent): 이 접속자에게 보낼 목록을 플러그인이 바꾼다. 구독자가 없으면 받은 목록 그대로. */
-    default java.util.List<org.domi.furnace.api.net.ServerLinks.Link> playerLinksSend(Player p, java.util.List<org.domi.furnace.api.net.ServerLinks.Link> links) { return links; }
-
     /** 발사체 던지기·겉날개 부스트 결과(Paper PlayerLaunchProjectileEvent·PlayerElytraBoostEvent): 취소, 아이템 소모 여부. */
     record Launch(boolean cancelled, boolean consume) {}
 

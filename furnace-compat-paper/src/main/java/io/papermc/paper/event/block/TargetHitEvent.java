@@ -1,13 +1,12 @@
 package io.papermc.paper.event.block;
 
-import com.google.common.base.Preconditions;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Projectile;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.entity.ProjectileHitEvent;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Range;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Called when a Target Block is hit by a projectile.
@@ -16,16 +15,35 @@ import org.jetbrains.annotations.Range;
  * and in the case that the shooter is a player, will stop them from receiving
  * advancement criteria.
  */
-public class TargetHitEvent extends ProjectileHitEvent {
-
-    private static final HandlerList HANDLER_LIST = new HandlerList();
-
+public class TargetHitEvent extends ProjectileHitEvent implements Cancellable {
+    private static final HandlerList handlers = new HandlerList();
+    private boolean cancelled;
     private int signalStrength;
 
-    @ApiStatus.Internal
-    public TargetHitEvent(final Projectile projectile, final Block block, final BlockFace blockFace, final int signalStrength) {
+    public TargetHitEvent(@NotNull Projectile projectile, @NotNull Block block, @NotNull BlockFace blockFace, int signalStrength) {
         super(projectile, null, block, blockFace);
         this.signalStrength = signalStrength;
+    }
+
+    @Override
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    @Override
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
+    }
+
+    @NotNull
+    @Override
+    public HandlerList getHandlers() {
+        return handlers;
+    }
+
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
     }
 
     /**
@@ -33,8 +51,8 @@ public class TargetHitEvent extends ProjectileHitEvent {
      *
      * @return the strength of the redstone signal to be emitted
      */
-    public @Range(from = 0, to = 15) int getSignalStrength() {
-        return this.signalStrength;
+    public int getSignalStrength() {
+        return signalStrength;
     }
 
     /**
@@ -42,17 +60,10 @@ public class TargetHitEvent extends ProjectileHitEvent {
      *
      * @param signalStrength the strength of the redstone signal to be emitted
      */
-    public void setSignalStrength(final @Range(from = 0, to = 15) int signalStrength) {
-        Preconditions.checkArgument(signalStrength >= 0 && signalStrength <= 15, "Signal strength out of range (%s), must be in range [0,15]", signalStrength);
+    public void setSignalStrength(int signalStrength) {
+        if (signalStrength < 0 || signalStrength > 15) {
+            throw new IllegalArgumentException("Signal strength out of range (" + signalStrength + "), must be in range [0,15]");
+        }
         this.signalStrength = signalStrength;
-    }
-
-    @Override
-    public HandlerList getHandlers() {
-        return HANDLER_LIST;
-    }
-
-    public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
     }
 }

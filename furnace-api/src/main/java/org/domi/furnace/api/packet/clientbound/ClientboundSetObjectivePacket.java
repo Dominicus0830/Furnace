@@ -1,4 +1,4 @@
-// 점수판 목표 만들기·지우기·바꾸기. 만들기·바꾸기에는 parameters(보일 이름·숫자/하트·숫자 형식)가 있어야 하고, 지우기에는 없어야 한다(바닐라 와이어와 같다).
+// 점수판 목표 만들기·지우기·바꾸기. 만들기·바꾸기에는 parameters(보일 이름·숫자/하트)가 있어야 하고, 지우기에는 없어야 한다(바닐라 와이어와 같다).
 package org.domi.furnace.api.packet.clientbound;
 
 import java.util.Objects;
@@ -8,7 +8,6 @@ import org.domi.furnace.api.packet.FieldBacked;
 import org.domi.furnace.api.packet.PacketStruct;
 import org.domi.furnace.api.packet.PacketType;
 import org.domi.furnace.api.packet.PacketTypes;
-import org.domi.furnace.api.scoreboard.NumberFormat;
 import org.domi.furnace.api.text.Text;
 
 public record ClientboundSetObjectivePacket(String objectiveName, Method method, Optional<Parameters> parameters) implements ClientboundPacket, FieldBacked {
@@ -19,15 +18,11 @@ public record ClientboundSetObjectivePacket(String objectiveName, Method method,
     /** 바닐라 ObjectiveCriteria.RenderType. */
     public enum RenderType { INTEGER, HEARTS }
 
-    /** numberFormat 이 비면 클라이언트 기본(숫자 그대로). */
-    public record Parameters(Text displayName, RenderType renderType, Optional<NumberFormat> numberFormat) {
+    public record Parameters(Text displayName, RenderType renderType) {
         public Parameters {
             Objects.requireNonNull(displayName, "displayName");
             Objects.requireNonNull(renderType, "renderType");
-            Objects.requireNonNull(numberFormat, "numberFormat");
         }
-
-        public Parameters(Text displayName, RenderType renderType) { this(displayName, renderType, Optional.empty()); }
     }
 
     public ClientboundSetObjectivePacket {
@@ -50,13 +45,13 @@ public record ClientboundSetObjectivePacket(String objectiveName, Method method,
     @Override
     public PacketStruct fields() {
         return PacketStruct.of().with("objective_name", objectiveName).with("method", method.ordinal()).with("parameters", parameters.map(p -> PacketStruct.of()
-                .with("display_name", p.displayName()).with("render_type", p.renderType().name()).with("number_format", ScoreFormats.toStruct(p.numberFormat()))));
+                .with("display_name", p.displayName()).with("render_type", p.renderType().name())));
     }
 
     public static ClientboundSetObjectivePacket of(PacketStruct f) {
         Optional<Parameters> p = ((Optional<?>) f.get("parameters")).map(o -> {
             PacketStruct s = (PacketStruct) o;
-            return new Parameters((Text) s.get("display_name"), RenderType.valueOf((String) s.get("render_type")), ScoreFormats.of(s.get("number_format")));
+            return new Parameters((Text) s.get("display_name"), RenderType.valueOf((String) s.get("render_type")));
         });
         return new ClientboundSetObjectivePacket((String) f.get("objective_name"), ScoreFormats.method(Method.values(), (Integer) f.get("method")), p);
     }

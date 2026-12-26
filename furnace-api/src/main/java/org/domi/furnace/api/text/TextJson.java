@@ -1,7 +1,6 @@
-// 바닐라 JSON 직렬화(ComponentSerialization + JsonOps, Gson disableHtmlEscaping)와 같은 문자열을 만든다.
-// 필드 순서는 바닐라 출력을 그대로 따른다(DFU RecordCodecBuilder 의 인코딩 순서).
-// 내용, extra, 스타일 순이다. 스타일 안은 hoverEvent, insertion, font, obfuscated, clickEvent, italic, underlined, strikethrough, color, bold 순이다.
-// 호버는 contents, action 순이다.
+// 바닐라 1.20.1 JSON 직렬화(Component.Serializer, Gson disableHtmlEscaping)와 같은 문자열을 만든다. 패킷의 글도 이 문자열이다.
+// 늘 객체로 쓴다(글자만 있어도 {"text":…}). 스타일, extra, 내용 순이다.
+// 스타일 안은 bold, italic, underlined, strikethrough, obfuscated, color, insertion, clickEvent, hoverEvent, font 순이다.
 package org.domi.furnace.api.text;
 
 import java.util.List;
@@ -18,13 +17,13 @@ final class TextJson {
     }
 
     private static void writeText(Text t, StringBuilder sb) {
-        String collapsed = t.collapseToString();
-        if (collapsed != null) {
-            quote(collapsed, sb);
-            return;
-        }
         sb.append('{');
         boolean[] first = {true};
+        writeStyle(t.style(), first, sb);
+        if (!t.children().isEmpty()) {
+            field("extra", first, sb);
+            writeList(t.children(), sb);
+        }
         switch (t.content()) {
             case Content.Literal l -> { field("text", first, sb); quote(l.text(), sb); }
             case Content.Translatable tr -> {
@@ -36,12 +35,13 @@ final class TextJson {
                     sb.append('[');
                     for (int i = 0; i < tr.args().size(); i++) {
                         if (i > 0) sb.append(',');
-                        writeArg(tr.args().get(i), sb);
+                        Object a = tr.args().get(i);
+                        if (a instanceof Text x) writeText(x, sb);
+                        else quote(String.valueOf(a), sb);   // 수·참거짓도 문자열로
                     }
                     sb.append(']');
                 }
             }
-            case Content.Keybind k -> { field("keybind", first, sb); quote(k.keybind(), sb); }
             case Content.Score s -> {
                 field("score", first, sb);
                 sb.append("{\"name\":");
@@ -55,10 +55,12 @@ final class TextJson {
                 quote(s.pattern(), sb);
                 if (s.separator() != null) { field("separator", first, sb); writeText(s.separator(), sb); }
             }
+            case Content.Keybind k -> { field("keybind", first, sb); quote(k.keybind(), sb); }
             case Content.Nbt n -> {
                 field("nbt", first, sb);
                 quote(n.path(), sb);
-                if (n.interpret()) { field("interpret", first, sb); sb.append("true"); }
+                field("interpret", first, sb);
+                sb.append(n.interpret());
                 if (n.separator() != null) { field("separator", first, sb); writeText(n.separator(), sb); }
                 switch (n.source()) {
                     case Content.NbtSource.Block b -> { field("block", first, sb); quote(b.pos(), sb); }
@@ -67,11 +69,6 @@ final class TextJson {
                 }
             }
         }
-        if (!t.children().isEmpty()) {
-            field("extra", first, sb);
-            writeList(t.children(), sb);
-        }
-        writeStyle(t.style(), first, sb);
         sb.append('}');
     }
 
@@ -84,51 +81,22 @@ final class TextJson {
         sb.append(']');
     }
 
-    private static void writeArg(Object a, StringBuilder sb) {
-        if (a instanceof Text t) writeText(t, sb);
-        else if (a instanceof String s) quote(s, sb);
-        else if (a instanceof Boolean b) sb.append(b);
-        else sb.append(number((Number) a));
-    }
-
-    /** Gson 의 숫자 표기: 정수형은 그대로, Float/Double 은 Java toString. */
-    static String number(Number n) {
-        if (n instanceof Double d) return d.isNaN() || d.isInfinite() ? "\"" + d + "\"" : d.toString();
-        if (n instanceof Float f) return f.isNaN() || f.isInfinite() ? "\"" + f + "\"" : f.toString();
-        return n.toString();
+    /** 스타일만의 JSON 객체(바닐라 Style.Serializer). */
+    static String encodeStyle(Style s) {
+        StringBuilder sb = new StringBuilder("{");
+        writeStyle(s, new boolean[] {true}, sb);
+        return sb.append('}').toString();
     }
 
     private static void writeStyle(Style s, boolean[] first, StringBuilder sb) {
         if (s.isEmpty()) return;
-        if (s.hoverEvent() != null) {
-            field("hoverEvent", first, sb);
-            sb.append("{\"contents\":");
-            switch (s.hoverEvent()) {
-                case HoverEvent.ShowText st -> writeText(st.text(), sb);
-                case HoverEvent.ShowItem si -> {
-                    sb.append("{\"id\":");
-                    quote(si.item(), sb);
-                    if (si.count() != 1) sb.append(",\"count\":").append(si.count());
-                    if (si.tag() != null && !si.tag().isBlank()) { sb.append(",\"tag\":"); quote(si.tag(), sb); }
-                    sb.append('}');
-                }
-                case HoverEvent.ShowEntity se -> {
-                    sb.append("{\"type\":");
-                    quote(se.type(), sb);
-                    sb.append(",\"id\":");
-                    int[] u = uuidInts(se.id());
-                    sb.append('[').append(u[0]).append(',').append(u[1]).append(',').append(u[2]).append(',').append(u[3]).append(']');
-                    if (se.name() != null) { sb.append(",\"name\":"); writeText(se.name(), sb); }
-                    sb.append('}');
-                }
-            }
-            sb.append(",\"action\":");
-            quote(s.hoverEvent().action(), sb);
-            sb.append('}');
-        }
-        if (s.insertion() != null) { field("insertion", first, sb); quote(s.insertion(), sb); }
-        if (s.font() != null) { field("font", first, sb); quote(s.font(), sb); }
+        bool("bold", s.decoration(TextDecoration.BOLD), first, sb);
+        bool("italic", s.decoration(TextDecoration.ITALIC), first, sb);
+        bool("underlined", s.decoration(TextDecoration.UNDERLINED), first, sb);
+        bool("strikethrough", s.decoration(TextDecoration.STRIKETHROUGH), first, sb);
         bool("obfuscated", s.decoration(TextDecoration.OBFUSCATED), first, sb);
+        if (s.color() != null) { field("color", first, sb); quote(s.color().serialize(), sb); }
+        if (s.insertion() != null) { field("insertion", first, sb); quote(s.insertion(), sb); }
         if (s.clickEvent() != null) {
             field("clickEvent", first, sb);
             sb.append("{\"action\":");
@@ -137,11 +105,32 @@ final class TextJson {
             quote(s.clickEvent().value(), sb);
             sb.append('}');
         }
-        bool("italic", s.decoration(TextDecoration.ITALIC), first, sb);
-        bool("underlined", s.decoration(TextDecoration.UNDERLINED), first, sb);
-        bool("strikethrough", s.decoration(TextDecoration.STRIKETHROUGH), first, sb);
-        if (s.color() != null) { field("color", first, sb); quote(s.color().serialize(), sb); }
-        bool("bold", s.decoration(TextDecoration.BOLD), first, sb);
+        if (s.hoverEvent() != null) {
+            field("hoverEvent", first, sb);
+            sb.append("{\"action\":");
+            quote(s.hoverEvent().action(), sb);
+            sb.append(",\"contents\":");
+            switch (s.hoverEvent()) {
+                case HoverEvent.ShowText st -> writeText(st.text(), sb);
+                case HoverEvent.ShowItem si -> {
+                    sb.append("{\"id\":");
+                    quote(si.item(), sb);
+                    if (si.count() != 1) sb.append(",\"count\":").append(si.count());
+                    if (si.tag() != null) { sb.append(",\"tag\":"); quote(si.tag(), sb); }
+                    sb.append('}');
+                }
+                case HoverEvent.ShowEntity se -> {
+                    sb.append("{\"type\":");
+                    quote(se.type(), sb);
+                    sb.append(",\"id\":");
+                    quote(se.id().toString(), sb);
+                    if (se.name() != null) { sb.append(",\"name\":"); writeText(se.name(), sb); }
+                    sb.append('}');
+                }
+            }
+            sb.append('}');
+        }
+        if (s.font() != null) { field("font", first, sb); quote(s.font(), sb); }
     }
 
     static int[] uuidInts(UUID id) {

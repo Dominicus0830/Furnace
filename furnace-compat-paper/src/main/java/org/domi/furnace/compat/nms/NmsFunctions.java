@@ -11,7 +11,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.execution.Frame;
 import net.minecraft.commands.execution.UnboundEntryAction;
-import net.minecraft.commands.functions.CommandFunction;
+import net.minecraft.commands.CommandFunction;
 import net.minecraft.commands.functions.InstantiatedFunction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -112,7 +112,7 @@ public final class NmsFunctions {
         public Map<ResourceLocation, CommandFunction<CommandSourceStack>> getFunctions() {
             Map<ResourceLocation, CommandFunction<CommandSourceStack>> out = new LinkedHashMap<>();
             for (String n : in().functionNames()) {
-                ResourceLocation id = ResourceLocation.parse(n);
+                ResourceLocation id = new ResourceLocation(n);
                 out.put(id, new Function(id));
             }
             return java.util.Collections.unmodifiableMap(out);
@@ -121,14 +121,14 @@ public final class NmsFunctions {
         @Override
         public Collection<CommandFunction<CommandSourceStack>> getTag(ResourceLocation id) {
             List<CommandFunction<CommandSourceStack>> out = new ArrayList<>();
-            for (String n : in().functionTag(id.toString())) out.add(new Function(ResourceLocation.parse(n)));
+            for (String n : in().functionTag(id.toString())) out.add(new Function(new ResourceLocation(n)));
             return out;
         }
 
         @Override
         public Iterable<ResourceLocation> getAvailableTags() {
             List<ResourceLocation> out = new ArrayList<>();
-            for (String n : in().functionTagNames()) out.add(ResourceLocation.parse(n));
+            for (String n : in().functionTagNames()) out.add(new ResourceLocation(n));
             return out;
         }
     }

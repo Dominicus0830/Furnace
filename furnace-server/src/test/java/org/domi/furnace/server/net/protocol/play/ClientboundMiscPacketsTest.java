@@ -1,6 +1,7 @@
 // 서버가 보내지 않던 clientbound 패킷의 와이어 형식 — 바이트는 바닐라 디컴파일(StreamCodec)을 손으로 따라가 계산한 값.
 package org.domi.furnace.server.net.protocol.play;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.netty.buffer.ByteBuf;
@@ -22,16 +23,14 @@ class ClientboundMiscPacketsTest {
 
     @Test
     void ids_matchPacketsJson() {
-        assertEquals(0x24, new HurtAnimation(1, 0).id());
-        assertEquals(0x67, new SoundEntity(0, null, 0, 1, 1, 1, 0).id());
-        assertEquals(0x3A, new PlayerCombatEnd(1).id());
-        assertEquals(0x3B, new PlayerCombatEnter().id());
-        assertEquals(0x1C, new DeleteChat(0, null).id());
-        assertEquals(0x3F, PlayerLookAt.atPosition(0, 0, 0, 0).id());
-        assertEquals(0x62, new SetSimulationDistance(1).id());
-        assertEquals(0x55, new SetChunkCacheRadius(1).id());
-        assertEquals(0x7B, new ServerLinksPacket(List.of(), true).id());
-        assertEquals(0x10, new ServerLinksPacket(List.of(), false).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_HURT_ANIMATION, new HurtAnimation(1, 0).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SOUND_ENTITY, new SoundEntity(0, null, 0, 1, 1, 1, 0).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_PLAYER_COMBAT_END, new PlayerCombatEnd(1).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_PLAYER_COMBAT_ENTER, new PlayerCombatEnter().id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_DELETE_CHAT, new DeleteChat(0, null).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_PLAYER_LOOK_AT, PlayerLookAt.atPosition(0, 0, 0, 0).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_SIMULATION_DISTANCE, new SetSimulationDistance(1).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_CHUNK_CACHE_RADIUS, new SetChunkCacheRadius(1).id());
     }
 
     @Test
@@ -85,10 +84,4 @@ class ClientboundMiscPacketsTest {
         assertEquals("0c", hex(new SetChunkCacheRadius(12)));
     }
 
-    @Test
-    void serverLinks_knownType() {
-        // 개수 1, 알려진 종류(true), 종류 0 report_bug, 문자열 "u"
-        assertEquals("01" + "01" + "00" + "0175", hex(new ServerLinksPacket(
-                List.of(new ServerLinksPacket.Entry(0, null, "u")), true)));
-    }
 }

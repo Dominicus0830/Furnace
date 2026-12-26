@@ -11,7 +11,7 @@ public record ClientboundGameEventPacket(int event, float param) implements Clie
 
     public static final int NO_RESPAWN_BLOCK_AVAILABLE = 0, START_RAINING = 1, STOP_RAINING = 2, CHANGE_GAME_MODE = 3, WIN_GAME = 4,
             DEMO_EVENT = 5, PLAY_ARROW_HIT_SOUND = 6, RAIN_LEVEL_CHANGE = 7, THUNDER_LEVEL_CHANGE = 8, PUFFER_FISH_STING = 9,
-            GUARDIAN_ELDER_EFFECT = 10, IMMEDIATE_RESPAWN = 11, LIMITED_CRAFTING = 12, LEVEL_CHUNKS_LOAD_START = 13;
+            GUARDIAN_ELDER_EFFECT = 10, IMMEDIATE_RESPAWN = 11;
 
     @Override
     public PacketType<ClientboundGameEventPacket> type() { return PacketTypes.Clientbound.GAME_EVENT; }

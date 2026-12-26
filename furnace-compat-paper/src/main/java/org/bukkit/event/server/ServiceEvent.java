@@ -1,14 +1,21 @@
 package org.bukkit.event.server;
 
-import org.bukkit.event.Event;
 import org.bukkit.plugin.RegisteredServiceProvider;
+import org.jetbrains.annotations.NotNull;
 
-/** 서비스 등록·해제 이벤트의 바탕. */
-public abstract class ServiceEvent extends Event {
-
+/**
+ * An event relating to a registered service. This is called in a {@link
+ * org.bukkit.plugin.ServicesManager}
+ */
+public abstract class ServiceEvent extends ServerEvent {
     private final RegisteredServiceProvider<?> provider;
 
-    public ServiceEvent(RegisteredServiceProvider<?> provider) { this.provider = provider; }
+    public ServiceEvent(@NotNull final RegisteredServiceProvider<?> provider) {
+        this.provider = provider;
+    }
 
-    public RegisteredServiceProvider<?> getProvider() { return provider; }
+    @NotNull
+    public RegisteredServiceProvider<?> getProvider() {
+        return provider;
+    }
 }

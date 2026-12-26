@@ -69,7 +69,8 @@ def names(mappings):
             "FORCED_CHUNKS": "SAVED_DATA_FORCED_CHUNKS"}
     for kind in ["LEVEL", "PLAYER", "CHUNK", "ENTITY_CHUNK", "POI_CHUNK", "WORLD_GEN_SETTINGS", "STATS", "ADVANCEMENTS",
                  "SCOREBOARD", "RAIDS", "COMMAND_STORAGE", "FORCED_CHUNKS"]:
-        out["ref." + kind] = members[(refs, keys.get(kind, kind), None)]
+        # 1.20.2 앞에는 저장 데이터 종류가 SAVED_DATA 하나다
+        out["ref." + kind] = members.get((refs, keys.get(kind, kind), None)) or members[(refs, "SAVED_DATA", None)]
     return out
 
 

@@ -117,7 +117,7 @@ public final class Snbt {
         while (i < s.length()) {
             char c = s.charAt(i++);
             if (esc) {
-                if (c != q && c != '\\') { i--; throw error("Invalid escape sequence '" + c + "' in quoted string"); }
+                if (c != q && c != '\\') { i--; throw error("Invalid escape sequence '\\" + c + "' in quoted string"); }
                 b.append(c);
                 esc = false;
             } else if (c == '\\') esc = true;

@@ -92,7 +92,7 @@ class NmsDamageSourceTest {
         assertEquals(org.domi.furnace.api.Furnace.server().gameRegistries().entries("minecraft:damage_type"), order);
         for (String id : files) {
             String json = Files.readString(DATA.resolve("damage_type/" + id.substring(10) + ".json"));
-            DamageType t = types.get(ResourceLocation.parse(id));
+            DamageType t = types.get(new ResourceLocation(id));
             assertEquals(field(json, "message_id"), t.msgId(), id);
             assertEquals(Float.parseFloat(field(json, "exhaustion")), t.exhaustion(), id);
             assertEquals(field(json, "scaling"), t.scaling().getSerializedName(), id);

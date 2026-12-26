@@ -718,12 +718,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
         boolean changed;
         if (existing == null) {
             activeEffects.put(incoming.effect(), incoming);
-            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), incoming, true));
+            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), incoming));
             onEffectAdded(incoming);
             changed = true;
         } else if (override) {
             existing.update(incoming);
-            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), existing, true));
+            if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), existing));
             onEffectUpdated(existing, true);
             changed = true;
         } else {
@@ -903,7 +903,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 if (activeEffects.get(e.effect()) != e) continue;
                 boolean alive = e.tick(effectHost, tickCount, () -> {
                     onEffectUpdated(e, true);
-                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, true));
+                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e));
                 });
                 if (!alive) {
                     if (!firePotion(e, null, EntityPotionEffectEvent.Cause.EXPIRATION, EntityPotionEffectEvent.Action.REMOVED)) {
@@ -911,7 +911,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                         onEffectRemoved(e);
                     }
                 } else if (e.duration() % 600 == 0) {
-                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e, false));
+                    if (tracker != null) tracker.broadcast(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(id(), e));
                 }
             }
         } finally {

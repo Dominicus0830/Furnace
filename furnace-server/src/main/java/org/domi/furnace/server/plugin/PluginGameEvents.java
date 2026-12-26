@@ -259,7 +259,7 @@ public final class PluginGameEvents implements GameEvents {
     private final EventBusImpl.Flag wEntityCompostItem;
     private final EventBusImpl.Flag wPlayerDeepSleep;
     private final EventBusImpl.Flag wAttackCooldownReset;
-    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerLinksSend, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem, wStopUsingItem, wRiptide, wFireworkExplode;
+    private final EventBusImpl.Flag wPlayerBedFailEnter, wPlayerChangeBeaconEffect, wPlayerStatisticIncrement, wPlayerArmSwing, wPlayerLaunchProjectile, wPlayerElytraBoost, wPlayerShearEntity, wEntityResurrect, wHangingPlace, wEntityInteract, wBucketFill, wBucketEmpty, wPlayerItemDamage, wPlayerItemBreak, wVehicleUpdate, wVehicleMove, wPlayerArmorChange, wPlayerTakeLecternBook, wLecternPageChange, wInsertLecternBook, wPlayerTrade, wPlayerPurchase, wPlayerFailMove, wToggleGlide, wToggleSwim, wEntityDamageItem, wStopUsingItem, wRiptide, wFireworkExplode;
     private final EventBusImpl.Flag wSnifferState;
     private final EventBusImpl.Flag wItemMoved, wExtinguish, wFireTicks, wEntityPlace, wCollide, wCauldronWash, wOpenBook, wBowNoArrow, wTeleportBlocked;
     private final EventBusImpl.Flag wPlayerTeleportEndGateway, wPlayerPostRespawn, wGenericGameEvent;
@@ -530,7 +530,6 @@ public final class PluginGameEvents implements GameEvents {
         wPlayerDeepSleep = b.flag(PlayerDeepSleepEvent.class);
         wAttackCooldownReset = b.flag(org.domi.furnace.api.event.player.PlayerAttackEntityCooldownResetEvent.class);
         wPlayerBedFailEnter = b.flag(org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.class);
-        wPlayerLinksSend = b.flag(org.domi.furnace.api.event.player.PlayerLinksSendEvent.class);
         wPlayerLaunchProjectile = b.flag(org.domi.furnace.api.event.player.PlayerLaunchProjectileEvent.class);
         wPlayerElytraBoost = b.flag(org.domi.furnace.api.event.player.PlayerElytraBoostEvent.class);
         wEntityInteract = b.flag(org.domi.furnace.api.event.entity.EntityInteractEvent.class);
@@ -1682,12 +1681,6 @@ public final class PluginGameEvents implements GameEvents {
         var ev = bus().call(new org.domi.furnace.api.event.player.PlayerBedFailEnterEvent(host.player(p),
                 org.domi.furnace.api.event.player.PlayerBedFailEnterEvent.FailReason.values()[problem], dimension, new BlockPos(pos.x(), pos.y(), pos.z()), willExplode, message));
         return new BedFail(ev.isCancelled(), ev.willExplode(), ev.message());
-    }
-
-    @Override
-    public java.util.List<org.domi.furnace.api.net.ServerLinks.Link> playerLinksSend(Player p, java.util.List<org.domi.furnace.api.net.ServerLinks.Link> links) {
-        if (!wPlayerLinksSend.on()) return links;
-        return bus().call(new org.domi.furnace.api.event.player.PlayerLinksSendEvent(host.player(p), links)).links();
     }
 
     @Override

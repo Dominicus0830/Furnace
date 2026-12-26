@@ -6,7 +6,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
-import net.minecraft.server.network.ServerCommonPacketListenerImpl;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.domi.furnace.compat.CompatInternals;
 
 /**
@@ -17,48 +17,39 @@ public final class NmsServerFields {
 
     private NmsServerFields() {}
 
-    /** {@code ServerCommonPacketListenerImpl.server}. */
-    public static MinecraftServer packetListenerServer(ServerCommonPacketListenerImpl self) { return MinecraftServer.getServer(); }
+    /** {@code ServerGamePacketListenerImpl.server}. */
+    public static MinecraftServer packetListenerServer(ServerGamePacketListenerImpl self) { return MinecraftServer.getServer(); }
 
     /** {@code ServerConnectionListener.server}. */
     public static MinecraftServer connectionListenerServer(net.minecraft.server.network.ServerConnectionListener self) { return MinecraftServer.getServer(); }
 
     /**
-     * {@code ServerCommonPacketListenerImpl.processedDisconnect}: 이 접속의 끊김 처리가 끝났는가(Paper 는 onDisconnect 첫머리에서 켠다).
+     * {@code ServerGamePacketListenerImpl.processedDisconnect}: 이 접속의 끊김 처리가 끝났는가(Paper 는 onDisconnect 첫머리에서 켠다).
      * 서버는 연결이 닫히면 퇴장 처리(퇴장 이벤트·저장)를 하고 끊긴 이유를 남긴다 — 이유가 있으면 처리된 것이다.
      */
-    public static boolean processedDisconnect(ServerCommonPacketListenerImpl self) {
+    public static boolean processedDisconnect(ServerGamePacketListenerImpl self) {
         if (self.compatOwn()) return false;
         var c = self.furnacePlayer().connection();
         return c != null && c.quitReason() != null;
     }
 
     /** 그 접속의 keep-alive 상태(서버 판정에 쓰는 값). 접속이 이미 없으면 던진다 — Paper 의 칸이 사라진 처리기와 달리 값이 없다. */
-    private static org.domi.furnace.api.internal.Internals.KeepAlive keepAlive(ServerCommonPacketListenerImpl self) {
+    private static org.domi.furnace.api.internal.Internals.KeepAlive keepAlive(ServerGamePacketListenerImpl self) {
         if (self.compatOwn()) return self.compatKeepAlive();
         var k = CompatInternals.get().keepAlive(self.furnacePlayer());
         if (k == null) throw new IllegalStateException("no server connection for " + self.furnacePlayer().name());
         return k;
     }
 
-    /** {@code ServerCommonPacketListenerImpl.keepAliveTime}: 마지막 keep-alive 를 보낸 시각(Util.getMillis 밀리초). 쓰면 다음 보내기·시간 초과 판정이 그 시각부터 잰다. */
-    public static long keepAliveTime(ServerCommonPacketListenerImpl self) { return keepAlive(self).time(); }
+    /** {@code ServerGamePacketListenerImpl.keepAliveTime}: 마지막 keep-alive 를 보낸 시각(Util.getMillis 밀리초). 쓰면 다음 보내기·시간 초과 판정이 그 시각부터 잰다. */
+    public static long keepAliveTime(ServerGamePacketListenerImpl self) { return keepAlive(self).time(); }
 
-    public static void keepAliveTime(ServerCommonPacketListenerImpl self, long value) { keepAlive(self).time(value); }
+    public static void keepAliveTime(ServerGamePacketListenerImpl self, long value) { keepAlive(self).time(value); }
 
-    /** {@code ServerCommonPacketListenerImpl.keepAlivePending}: 답을 기다리는 중인가. */
-    public static boolean keepAlivePending(ServerCommonPacketListenerImpl self) { return keepAlive(self).pending(); }
+    /** {@code ServerGamePacketListenerImpl.keepAlivePending}: 답을 기다리는 중인가. */
+    public static boolean keepAlivePending(ServerGamePacketListenerImpl self) { return keepAlive(self).pending(); }
 
-    public static void keepAlivePending(ServerCommonPacketListenerImpl self, boolean value) { keepAlive(self).pending(value); }
-
-    /** {@code closed}·{@code closedListenerTime}: 닫는 중 — 서버 keep-alive 가 새 것을 보내지 않고 15초 뒤 끊는다. */
-    public static boolean closed(ServerCommonPacketListenerImpl self) { return keepAlive(self).closed(); }
-
-    public static void closed(ServerCommonPacketListenerImpl self, boolean value) { keepAlive(self).closed(value); }
-
-    public static long closedListenerTime(ServerCommonPacketListenerImpl self) { return keepAlive(self).closedTime(); }
-
-    public static void closedListenerTime(ServerCommonPacketListenerImpl self, long value) { keepAlive(self).closedTime(value); }
+    public static void keepAlivePending(ServerGamePacketListenerImpl self, boolean value) { keepAlive(self).pending(value); }
 
     /** 접속자 지연 갱신까지 센 틱(바닐라 PlayerList.tick 의 수). 서버는 스스로 보내고, 이 수는 플러그인이 tick() 을 부를 때만 센다. */
     private static int sendAllPlayerInfoIn;
@@ -67,21 +58,10 @@ public final class NmsServerFields {
 
     public static void sendAllPlayerInfoIn(net.minecraft.server.players.PlayerList self, int value) { sendAllPlayerInfoIn = value; }
 
-    /** {@code ServerCommonPacketListenerImpl.keepAliveChallenge}: 기다리는 답의 값(이 값과 같은 답만 받는다). */
-    public static long keepAliveChallenge(ServerCommonPacketListenerImpl self) { return keepAlive(self).challenge(); }
+    /** {@code ServerGamePacketListenerImpl.keepAliveChallenge}: 기다리는 답의 값(이 값과 같은 답만 받는다). */
+    public static long keepAliveChallenge(ServerGamePacketListenerImpl self) { return keepAlive(self).challenge(); }
 
-    public static void keepAliveChallenge(ServerCommonPacketListenerImpl self, long value) { keepAlive(self).challenge(value); }
-
-    /** {@code ServerCommonPacketListenerImpl.latency}: 평활한 지연(밀리초) — 탭 목록 지연과 같은 값. */
-    public static int listenerLatency(ServerCommonPacketListenerImpl self) { return self.compatOwn() ? self.compatLatency() : self.furnacePlayer().ping(); }
-
-    public static void listenerLatency(ServerCommonPacketListenerImpl self, int value) {
-        if (self.compatOwn()) {
-            self.compatLatency(value);
-            return;
-        }
-        CompatInternals.get().setLatency(self.furnacePlayer(), value);
-    }
+    public static void keepAliveChallenge(ServerGamePacketListenerImpl self, long value) { keepAlive(self).challenge(value); }
 
     /** {@code PlayerList.players}: 지금 접속자의 사본(바꿀 수 없음). */
     public static java.util.List<ServerPlayer> playerListPlayers(net.minecraft.server.players.PlayerList self) { return self.getPlayers(); }

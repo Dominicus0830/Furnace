@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Location;
 import org.bukkit.block.EndGateway;
 import org.bukkit.entity.Player;
@@ -24,7 +26,8 @@ public class PlayerTeleportEndGatewayEvent extends PlayerTeleportEvent {
      *
      * @return EndGateway used
      */
+    @NotNull
     public EndGateway getGateway() {
-        return this.gateway;
+        return gateway;
     }
 }

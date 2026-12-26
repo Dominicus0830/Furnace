@@ -62,7 +62,7 @@ class TntPileBench {
             // 무작위 틱은 끈다 — 청크가 언제 올라왔는지에 따라 레벨 난수가 달라져 실행마다 결과가 갈린다
             @Override public int gameRuleInt(String name) { return name.equals("randomTickSpeed") ? 0 : super.gameRuleInt(name); }
             @Override
-            public java.util.List<ItemStack> blockDrops(String table, int state, double x, double y, double z, ItemStack tool, Object entity, Float radius, java.util.Map<String, Object> be) {
+            public java.util.List<ItemStack> blockDrops(String table, int state, double x, double y, double z, ItemStack tool, Object entity, Float radius, org.domi.furnace.server.net.io.nbt.NbtCompound be) {
                 return drops == null ? java.util.List.of() : drops.of(table, state, x, y, z, radius);
             }
         });

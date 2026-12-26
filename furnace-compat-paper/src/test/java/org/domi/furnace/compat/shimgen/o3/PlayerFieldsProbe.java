@@ -154,7 +154,7 @@ public final class PlayerFieldsProbe {
             try {
                 net.minecraft.stats.ServerRecipeBook book = FieldRedirects.get$ServerPlayer$recipeBook(sp);
                 // 시험 서버에는 데이터 팩(레시피)이 없다 — 모르는 레시피는 0 개로 끝나고 주인 스레드 홉이 막히지 않는 것까지만 본다(발견·잊기 수는 서버 PluginRecipeApiTest 가 증명)
-                var id = net.minecraft.resources.ResourceLocation.parse("furnaceprobe:bones");
+                var id = new net.minecraft.resources.ResourceLocation("furnaceprobe:bones");
                 var holder = new net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.Recipe<?>>(id, null);
                 check(out, "recipe before", false, book.contains(id));
                 check(out, "recipe unknown add", 0, ticking(server, () -> book.addRecipes(List.of(holder), sp)));

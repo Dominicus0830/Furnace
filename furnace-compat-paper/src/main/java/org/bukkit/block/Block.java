@@ -1,5 +1,21 @@
 package org.bukkit.block;
 
+import java.util.Collection;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Translatable;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.metadata.Metadatable;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.bukkit.util.VoxelShape;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -199,7 +215,7 @@ public interface Block extends org.bukkit.metadata.Metadatable {
 
     void tick();
 
-    void fluidTick();
+
 
     void randomTick();
 }

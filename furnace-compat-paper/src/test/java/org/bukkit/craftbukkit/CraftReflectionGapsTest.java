@@ -29,7 +29,7 @@ class CraftReflectionGapsTest {
     @Test
     void minecraftRegistryAccess() {
         assertSame(RegistryAccess.SERVER, CraftRegistry.getMinecraftRegistry());
-        ResourceKey<net.minecraft.core.Registry<Object>> bogus = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("nope"));
+        ResourceKey<net.minecraft.core.Registry<Object>> bogus = ResourceKey.createRegistryKey(new ResourceLocation("nope"));
         var e = assertThrows(IllegalStateException.class, () -> CraftRegistry.getMinecraftRegistry(bogus));
         assertEquals("Missing registry: " + bogus, e.getMessage());
     }

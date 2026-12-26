@@ -108,7 +108,3 @@ CHISELED_BOOKSHELF_SLOT_4_OCCUPIED	BooleanProperty	slot_4_occupied	true,false
 CHISELED_BOOKSHELF_SLOT_5_OCCUPIED	BooleanProperty	slot_5_occupied	true,false
 DUSTED	IntegerProperty	dusted	0,1,2,3
 CRACKED	BooleanProperty	cracked	true,false
-CRAFTING	BooleanProperty	crafting	true,false
-TRIAL_SPAWNER_STATE	EnumProperty	trial_spawner_state	inactive,waiting_for_players,active,waiting_for_reward_ejection,ejecting_reward,cooldown
-VAULT_STATE	EnumProperty	vault_state	inactive,active,unlocking,ejecting
-OMINOUS	BooleanProperty	ominous	true,false

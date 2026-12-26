@@ -2,14 +2,11 @@
 package org.domi.furnace.server.datafix;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import org.domi.furnace.server.data.ResourceId;
@@ -103,27 +100,6 @@ final class FixUtil {
         return stableJson(o);
     }
 
-    /** createTranslatableComponent: {"translate":key}. */
-    static String translatable(String key) {
-        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
-        o.addProperty("translate", key);
-        return stableJson(o);
-    }
-
-    /** extractTranslationString: JSON 객체의 "translate" 문자열. */
-    static Optional<String> translationKey(String json) {
-        try {
-            JsonElement e = JsonParser.parseString(json);
-            if (e.isJsonObject()) {
-                JsonElement t = e.getAsJsonObject().get("translate");
-                if (t != null && t.isJsonPrimitive()) return Optional.of(t.getAsString());
-            }
-        } catch (JsonParseException | IllegalStateException ignored) {
-            // 바닐라도 무시
-        }
-        return Optional.empty();
-    }
-
     /** wrapLiteralStringAsComponent: 문자열이면 평문 컴포넌트 JSON, 아니면 그대로. */
     static Object wrapLiteral(Object v) {
         return v instanceof String s ? plainText(s) : v;
@@ -159,14 +135,6 @@ final class FixUtil {
         }
     }
 
-    /** {X,Y,Z} → int[3](ExtraDataFixUtils.fixBlockPos). 셋 중 하나라도 숫자가 아니면 그대로. */
-    static Object blockPos(Object v) {
-        if (v instanceof NbtCompound c && c.containsNumber("X") && c.containsNumber("Y") && c.containsNumber("Z")) {
-            return new int[] {((Number) c.tags().get("X")).intValue(), ((Number) c.tags().get("Y")).intValue(), ((Number) c.tags().get("Z")).intValue()};
-        }
-        return v;
-    }
-
     /** compound 원소 리스트를 하나씩 바꾼다(원소가 compound 가 아니면 그대로). */
     static NbtList mapCompounds(NbtList l, UnaryOperator<NbtCompound> f) {
         NbtList out = new NbtList(l.elementType());
@@ -174,11 +142,4 @@ final class FixUtil {
         return out;
     }
 
-    static NbtList listOf(byte type) { return new NbtList(type); }
-
-    static NbtList stringList(String... values) {
-        NbtList l = new NbtList(NbtIo.TAG_STRING);
-        for (String v : values) l.add(v);
-        return l;
-    }
 }

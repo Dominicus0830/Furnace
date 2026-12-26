@@ -14,6 +14,7 @@ import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.ChunksBiomes;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.ChunkPos;
@@ -109,7 +110,7 @@ class FillBiomeCommandTest {
         int[] one = new int[64];
         java.util.Arrays.fill(one, 5);
         var pkt = new ChunksBiomes(List.of(new ChunksBiomes.Entry(-1, 2, new int[][]{one, one})), 6);
-        assertEquals(0x0E, pkt.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_CHUNKS_BIOMES, pkt.id());
         ByteBuf out = Unpooled.buffer();
         pkt.write(out);
         ByteBuf expected = Unpooled.buffer();

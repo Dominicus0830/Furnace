@@ -42,7 +42,7 @@ public final class OptionKeys {
     /** 키가 아니라 이름 접두로 받는 가족(플러그인별 로그 수준, 차원별 시드). */
     private static final List<String> PREFIXES = List.of("plugins.log-level.", "dimension-seed.", "spawn.limit.", "spawn.player-limit.", "world-generator.name.", "world-biome-provider.name.");
 
-    private static final String[] STATES = {"handshake", "status", "login", "configuration", "play"};
+    private static final String[] STATES = {"handshake", "status", "login", "play"};
 
     /** furnace.properties 키 표(접속 방어의 단계별 키는 {@link #all()} 이 펼친다). */
     private static final List<Option> FIXED = List.of(

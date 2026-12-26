@@ -1,7 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.server.network.ServerCommonPacketListenerImpl;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 
 /**
  * 플러그인이 NMS 처리 메서드({@code player.connection.handle…(packet)})를 직접 부른 것: 그 플레이어의 클라이언트가 보낸 것처럼 서버에 넣는다.
@@ -12,7 +12,7 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 public final class NmsInbound {
     private NmsInbound() {}
 
-    public static void receive(ServerCommonPacketListenerImpl listener, Packet<?> packet) {
+    public static void receive(ServerGamePacketListenerImpl listener, Packet<?> packet) {
         java.util.Objects.requireNonNull(packet, "packet");
         org.domi.furnace.api.Furnace.server().packets().receiveSilently(listener.furnacePlayer(), ServerboundBridge.toFurnace(packet));
     }

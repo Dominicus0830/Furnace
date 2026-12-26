@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.network.chat.contents.KeybindContents;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.FormattedCharSequence;
 import java.util.function.UnaryOperator;
@@ -45,7 +45,8 @@ public class MutableComponent implements Component {
     }
 
     private static Content toContent(ComponentContents c) {
-        if (c instanceof PlainTextContents p) return new Content.Literal(p.text());
+        if (c == ComponentContents.EMPTY) return new Content.Literal("");
+        if (c instanceof LiteralContents p) return new Content.Literal(p.text());
         if (c instanceof TranslatableContents t) {
             List<Object> a = new ArrayList<>(t.getArgs().length);
             for (Object o : t.getArgs()) a.add(arg(o));
@@ -107,7 +108,7 @@ public class MutableComponent implements Component {
 
     private static ComponentContents toContents(Content c) {
         return switch (c) {
-            case Content.Literal l -> PlainTextContents.create(l.text());
+            case Content.Literal l -> new LiteralContents(l.text());
             case Content.Translatable t -> {
                 Object[] a = new Object[t.args().size()];
                 for (int i = 0; i < a.length; i++) a[i] = t.args().get(i) instanceof Text x ? fromFurnace(x) : t.args().get(i);

@@ -47,7 +47,7 @@ class LoomMenuTest {
         assertFalse(menu.clickMenuButton(player, 99));
         ItemStack out = menu.getSlot(LoomMenu.RESULT_SLOT).getItem();
         assertEquals("minecraft:white_banner", ItemTools.itemName(out));
-        assertEquals(List.of(Map.of("pattern", "minecraft:stripe_bottom", "color", "red")), ItemTools.component(out, "minecraft:banner_patterns"));
+        assertEquals("[{Pattern: \"bs\", Color: 14}]", org.domi.furnace.server.item.TagItems.at(out, "BlockEntityTag.Patterns"));
         menu.clicked(LoomMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
         assertEquals(1, menu.getSlot(0).getItem().count());
         assertEquals(1, menu.getSlot(1).getItem().count());
@@ -70,10 +70,8 @@ class LoomMenuTest {
 
     @Test
     void sixLayersGiveNoResult() {
-        ItemStack b = ItemTools.with(it("white_banner", 1), "minecraft:banner_patterns",
-                List.of(Map.of("pattern", "minecraft:cross", "color", "red"), Map.of("pattern", "minecraft:cross", "color", "red"),
-                        Map.of("pattern", "minecraft:cross", "color", "red"), Map.of("pattern", "minecraft:cross", "color", "red"),
-                        Map.of("pattern", "minecraft:cross", "color", "red"), Map.of("pattern", "minecraft:cross", "color", "red")));
+        ItemStack b = org.domi.furnace.server.item.TagItems.with(it("white_banner", 1),
+                "{BlockEntityTag:{Patterns:[" + "{Pattern:'cr',Color:14},".repeat(5) + "{Pattern:'cr',Color:14}]}}");
         menu.getSlot(0).set(b);
         menu.getSlot(1).set(it("red_dye", 1));
         menu.getSlot(2).set(it("flower_banner_pattern", 1));

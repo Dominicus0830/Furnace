@@ -3,7 +3,6 @@ package org.bukkit.craftbukkit.persistence;
 import java.util.List;
 import net.minecraft.nbt.Tag;
 import org.bukkit.NamespacedKey;
-import org.bukkit.persistence.ListPersistentDataType;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
@@ -41,13 +40,10 @@ public final class CraftPersistentDataTypeRegistry {
         return one;
     }
 
-    /** 사용자 변환을 뺀 같은 기본 종류(목록은 원소의 기본 종류의 목록). */
+    /** 사용자 변환을 뺀 같은 기본 종류. */
     @SuppressWarnings("unchecked")
     private static <T> PersistentDataType<T, T> primitive(PersistentDataType<T, ?> type) {
-        if (type instanceof ListPersistentDataType<?, ?> l) {
-            return (PersistentDataType<T, T>) (PersistentDataType<?, ?>) PersistentDataType.LIST.listTypeFrom(primitive(l.elementType()));
-        }
-        if (List.class.isAssignableFrom(type.getPrimitiveType())) throw new IllegalArgumentException("list types must be created with PersistentDataType.LIST: " + type);
+        if (List.class.isAssignableFrom(type.getPrimitiveType())) throw new IllegalArgumentException("list types are not supported: " + type);
         return new org.domi.furnace.compat.nms.NmsSameDataType<>(type.getPrimitiveType());
     }
 }

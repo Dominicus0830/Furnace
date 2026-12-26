@@ -1,5 +1,7 @@
 package org.bukkit.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -11,13 +13,13 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerAttemptPickupItemEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Item item;
     private final int remaining;
     private boolean flyAtPlayer = true;
 
-    private boolean cancelled;
+
 
     @Deprecated // Remove in 1.13 // Remove in 1.14?
     @ApiStatus.Internal
@@ -37,8 +39,9 @@ public class PlayerAttemptPickupItemEvent extends PlayerEvent implements Cancell
      *
      * @return Item
      */
+    @NotNull
     public Item getItem() {
-        return this.item;
+        return item;
     }
 
     /**
@@ -47,7 +50,7 @@ public class PlayerAttemptPickupItemEvent extends PlayerEvent implements Cancell
      * @return amount that will remain on the ground
      */
     public int getRemaining() {
-        return this.remaining;
+        return remaining;
     }
 
     /**
@@ -72,21 +75,27 @@ public class PlayerAttemptPickupItemEvent extends PlayerEvent implements Cancell
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return this.isCancelled;
     }
 
     @Override
     public void setCancelled(boolean cancel) {
-        this.cancelled = cancel;
+        this.isCancelled = cancel;
         this.flyAtPlayer = !cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    private boolean isCancelled = false;
 }

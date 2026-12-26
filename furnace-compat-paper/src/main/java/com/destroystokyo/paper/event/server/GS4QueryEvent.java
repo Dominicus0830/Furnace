@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.server;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import java.net.InetAddress;
@@ -22,45 +24,44 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public final class GS4QueryEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final QueryType queryType;
     private final InetAddress querierAddress;
     private QueryResponse response;
 
-    @ApiStatus.Internal
-    public GS4QueryEvent(final QueryType queryType, final InetAddress querierAddress, final QueryResponse response) {
+    public GS4QueryEvent(@NotNull QueryType queryType, @NotNull InetAddress querierAddress, @NotNull QueryResponse response) {
         super(true); // should always be called async
-        this.queryType = queryType;
-        this.querierAddress = querierAddress;
-        this.response = response;
+        this.queryType = Preconditions.checkNotNull(queryType, "queryType");
+        this.querierAddress = Preconditions.checkNotNull(querierAddress, "querierAddress");
+        this.response = Preconditions.checkNotNull(response, "response");
     }
 
     /**
      * Get query type
-     *
      * @return query type
      */
+    @NotNull
     public QueryType getQueryType() {
-        return this.queryType;
+        return queryType;
     }
 
     /**
      * Get querier address
-     *
      * @return querier address
      */
+    @NotNull
     public InetAddress getQuerierAddress() {
-        return this.querierAddress;
+        return querierAddress;
     }
 
     /**
      * Get query response
-     *
      * @return query response
      */
+    @NotNull
     public QueryResponse getResponse() {
-        return this.response;
+        return response;
     }
 
     /**
@@ -72,13 +73,15 @@ public final class GS4QueryEvent extends Event {
         this.response = Preconditions.checkNotNull(response, "response");
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
     /**
@@ -124,112 +127,109 @@ public final class GS4QueryEvent extends Event {
         }
 
         /**
-         * Get motd which will be used to reply to the query. By default, it is {@link Server#getMotd()}.
-         *
+         * Get motd which will be used to reply to the query. By default it is {@link org.bukkit.Server#getMotd()}.
          * @return motd
          */
+        @NotNull
         public String getMotd() {
-            return this.motd;
+            return motd;
         }
 
         /**
-         * Get game version which will be used to reply to the query. By default, supported Minecraft versions range is sent.
-         *
+         * Get game version which will be used to reply to the query. By default supported Minecraft versions range is sent.
          * @return game version
          */
+        @NotNull
         public String getGameVersion() {
-            return this.gameVersion;
+            return gameVersion;
         }
 
         /**
          * Get map name which will be used to reply to the query. By default {@code world} is sent.
-         *
          * @return map name
          */
+        @NotNull
         public String getMap() {
-            return this.map;
+            return map;
         }
 
         /**
          * Get current online player count which will be used to reply to the query.
-         *
          * @return online player count
          */
         public int getCurrentPlayers() {
-            return this.currentPlayers;
+            return currentPlayers;
         }
 
         /**
          * Get max player count which will be used to reply to the query.
-         *
          * @return max player count
          */
         public int getMaxPlayers() {
-            return this.maxPlayers;
+            return maxPlayers;
         }
 
         /**
-         * Get server (public facing) hostname.
-         *
+         * Get server (public facing) hostname
          * @return server hostname
          */
+        @NotNull
         public String getHostname() {
-            return this.hostname;
+            return hostname;
         }
 
         /**
-         * Get server (public facing) port.
-         *
+         * Get server (public facing) port
          * @return server port
          */
         public int getPort() {
-            return this.port;
+            return port;
         }
 
         /**
          * Get collection of players which will be used to reply to the query.
-         *
          * @return collection of players
          */
+        @NotNull
         public Collection<String> getPlayers() {
-            return this.players;
+            return players;
         }
 
         /**
          * Get server software (name and version) which will be used to reply to the query.
-         *
          * @return server software
          */
+        @NotNull
         public String getServerVersion() {
-            return this.serverVersion;
+            return serverVersion;
         }
 
         /**
          * Get list of plugins which will be used to reply to the query.
-         *
          * @return collection of plugins
          */
+        @NotNull
         public Collection<PluginInformation> getPlugins() {
-            return this.plugins;
+            return plugins;
         }
 
         /**
-         * Creates a new {@link Builder} instance from data represented by this response.
-         *
+         * Creates a new {@link Builder} instance from data represented by this response
          * @return {@link QueryResponse} builder
          */
+        @NotNull
         public Builder toBuilder() {
             return QueryResponse.builder()
-                .motd(this.getMotd())
-                .gameVersion(this.getGameVersion())
-                .map(this.getMap())
-                .currentPlayers(this.getCurrentPlayers())
-                .maxPlayers(this.getMaxPlayers())
-                .hostname(this.getHostname())
-                .port(this.getPort())
-                .players(this.getPlayers())
-                .serverVersion(this.getServerVersion())
-                .plugins(this.getPlugins());
+                .motd(getMotd())
+                .gameVersion(getGameVersion())
+                .map(getMap())
+                .currentPlayers(getCurrentPlayers())
+                .maxPlayers(getMaxPlayers())
+                .hostname(getHostname())
+                .port(getPort())
+                .players(getPlayers())
+                .serverVersion(getServerVersion())
+                .plugins(getPlugins());
         }
 
         /**
@@ -336,22 +336,22 @@ public final class GS4QueryEvent extends Event {
             }
 
             /**
-             * Builds new {@link QueryResponse} with supplied data.
-             *
+             * Builds new {@link QueryResponse} with supplied data
              * @return response
              */
+            @NotNull
             public QueryResponse build() {
                 return new QueryResponse(
-                    Preconditions.checkNotNull(this.motd, "motd"),
-                    Preconditions.checkNotNull(this.gameVersion, "gameVersion"),
-                    Preconditions.checkNotNull(this.map, "map"),
-                    this.currentPlayers,
-                    this.maxPlayers,
-                    Preconditions.checkNotNull(this.hostname, "hostname"),
-                    this.port,
-                    ImmutableList.copyOf(this.players),
-                    Preconditions.checkNotNull(this.serverVersion, "serverVersion"),
-                    ImmutableList.copyOf(this.plugins)
+                    Preconditions.checkNotNull(motd, "motd"),
+                    Preconditions.checkNotNull(gameVersion, "gameVersion"),
+                    Preconditions.checkNotNull(map, "map"),
+                    currentPlayers,
+                    maxPlayers,
+                    Preconditions.checkNotNull(hostname, "hostname"),
+                    port,
+                    ImmutableList.copyOf(players),
+                    Preconditions.checkNotNull(serverVersion, "serverVersion"),
+                    ImmutableList.copyOf(plugins)
                 );
             }
         }
@@ -369,8 +369,9 @@ public final class GS4QueryEvent extends Event {
                 this.version = Preconditions.checkNotNull(version, "version");
             }
 
+            @NotNull
             public String getName() {
-                return this.name;
+                return name;
             }
 
             public void setName(final String name) {
@@ -381,13 +382,25 @@ public final class GS4QueryEvent extends Event {
                 this.version = version;
             }
 
+            @NotNull
             public String getVersion() {
-                return this.version;
+                return version;
             }
 
             public static PluginInformation of(final String name, final String version) {
                 return new PluginInformation(name, version);
             }
         }
+    }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    @Override
+    public String toString() {
+        return "GS4QueryEvent{" +
+            "queryType=" + queryType +
+            ", querierAddress=" + querierAddress +
+            ", response=" + response +
+            '}';
     }
 }

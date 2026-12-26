@@ -23,6 +23,7 @@ import org.domi.furnace.server.config.Config;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.ChunkSerializer;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.gen.SuperflatWorldSource;
@@ -34,7 +35,7 @@ class ChunkBodyLightDeferTest {
 
     private static final RegionPos R00 = new RegionPos(0, 0);
     private static final ChunkPos C00 = new ChunkPos(0, 0);
-    private static final int LEVEL_CHUNK = 0x27;
+    private static final int LEVEL_CHUNK = PacketIds.PLAY_CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT;
     private static final int VD = 5;
 
     private FurnaceSchedulerImpl sched;

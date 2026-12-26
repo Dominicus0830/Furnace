@@ -34,7 +34,7 @@ class QuitReleasesPlayerTest {
         core = TestServers.core(tmp, sched);
         core.world().configurePersistence(6000, 100);   // 운영 기본 자동 저장 주기(5분) — 시험 기본은 꺼짐이라 예약이 생기지 않는다
         core.world().startTicking();
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();

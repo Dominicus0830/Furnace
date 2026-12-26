@@ -14,12 +14,11 @@ public interface FallingBlock extends Entity {
     @NotNull
     BlockData getBlockData();
 
-    void setBlockData(@NotNull BlockData blockData);
 
-    @NotNull
-    org.bukkit.block.BlockState getBlockState();
 
-    void setBlockState(@NotNull org.bukkit.block.BlockState blockState);
+
+
+
 
     boolean getDropItem();
 

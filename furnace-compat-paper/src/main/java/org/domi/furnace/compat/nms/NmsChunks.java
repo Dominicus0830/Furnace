@@ -81,7 +81,7 @@ public final class NmsChunks {
             Holder.Reference<Biome> old = t == null ? null : t.byKey.get(k);   // 같은 키는 같은 객체(== 비교)
             if (old == null) old = ADOPTED.get(k);
             if (old == null) {
-                ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(k));
+                ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(k));
                 old = new Holder.Reference<>(key, new Biome(key));
             }
             hs.add(old);

@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.entity.ai;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Objects;
 import java.util.StringJoiner;
 import org.bukkit.NamespacedKey;
@@ -21,33 +23,35 @@ public final class GoalKey<T extends Mob> {
         this.namespacedKey = namespacedKey;
     }
 
+    @NotNull
     public Class<T> getEntityClass() {
-        return this.entityClass;
+        return entityClass;
     }
 
+    @NotNull
     public NamespacedKey getNamespacedKey() {
-        return this.namespacedKey;
+        return namespacedKey;
     }
 
     @Override
-    public boolean equals(@Nullable Object o) {
+    public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || this.getClass() != o.getClass()) return false;
+        if (o == null || getClass() != o.getClass()) return false;
         GoalKey<?> goalKey = (GoalKey<?>) o;
-        return Objects.equal(this.entityClass, goalKey.entityClass) &&
-            Objects.equal(this.namespacedKey, goalKey.namespacedKey);
+        return Objects.equal(entityClass, goalKey.entityClass) &&
+               Objects.equal(namespacedKey, goalKey.namespacedKey);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(this.entityClass, this.namespacedKey);
+        return Objects.hashCode(entityClass, namespacedKey);
     }
 
     @Override
     public String toString() {
         return new StringJoiner(", ", GoalKey.class.getSimpleName() + "[", "]")
-            .add("entityClass=" + this.entityClass)
-            .add("namespacedKey=" + this.namespacedKey)
+            .add("entityClass=" + entityClass)
+            .add("namespacedKey=" + namespacedKey)
             .toString();
     }
 

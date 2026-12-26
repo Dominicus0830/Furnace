@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Entity;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -34,8 +36,9 @@ public class EntityDamageItemEvent extends EntityEvent implements Cancellable {
      *
      * @return the item
      */
+    @NotNull
     public ItemStack getItem() {
-        return this.item;
+        return item;
     }
 
     /**
@@ -44,7 +47,7 @@ public class EntityDamageItemEvent extends EntityEvent implements Cancellable {
      * @return durability change
      */
     public int getDamage() {
-        return this.damage;
+        return damage;
     }
 
     /**
@@ -58,12 +61,12 @@ public class EntityDamageItemEvent extends EntityEvent implements Cancellable {
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
     @Override

@@ -26,6 +26,7 @@ import org.domi.furnace.server.menu.MenuPlayer;
 import org.domi.furnace.server.menu.MenuSynchronizer;
 import org.domi.furnace.server.menu.PlayerInventoryContainer;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.HorseScreenOpen;
 import org.domi.furnace.server.world.EntityContainer;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,8 +63,7 @@ class EntityInventoryMenuTest {
         @Override public void setInventoryItem(int i, ItemStack s) { inv.set(PlayerInventory.windowSlot(i), s); }
         @Override public EquipSlot equipmentSlotFor(ItemStack s) { return EquipSlot.MAINHAND; }
         @Override public boolean hasBindingCurse(ItemStack s) { return false; }
-        @Override public double distanceToSqr(double x, double y, double z) { return 0; }
-        @Override public boolean canInteractWithEntity(AABB box, double buffer) { return inRange; }
+        @Override public double distanceToSqr(double x, double y, double z) { return inRange ? 0 : 64; }
         @Override public boolean isRiding(Object e) { return vehicle == e; }
     }
 
@@ -212,7 +212,7 @@ class EntityInventoryMenuTest {
         int hHot0 = 2 + 27;
         inv.set(36, item("iron_horse_armor", 1));
         hm.quickMoveStack(mp, hHot0);
-        assertEquals("minecraft:iron_horse_armor", org.domi.furnace.server.item.ItemTools.itemName(h.getItemBySlot(EquipmentSlot.BODY)));
+        assertEquals("minecraft:iron_horse_armor", org.domi.furnace.server.item.ItemTools.itemName(h.getItemBySlot(EquipmentSlot.CHEST)));
         assertTrue(inv.get(36).isEmpty());
     }
 
@@ -272,8 +272,8 @@ class EntityInventoryMenuTest {
         inv.set(36, item("iron_horse_armor", 1));
         m.clicked(29, 0, ClickType.PICKUP, mp);
         m.clicked(1, 0, ClickType.PICKUP, mp);
-        assertFalse(h.getItemBySlot(EquipmentSlot.BODY).isEmpty());
-        assertEquals(2.0F, h.getEquipmentDropChance(EquipmentSlot.BODY), "setItemSlotAndDropWhenKilled");
+        assertFalse(h.getItemBySlot(EquipmentSlot.CHEST).isEmpty());
+        assertEquals(2.0F, h.getEquipmentDropChance(EquipmentSlot.CHEST), "setItemSlotAndDropWhenKilled");
         assertTrue(m.getCarried().isEmpty());
     }
 
@@ -282,7 +282,7 @@ class EntityInventoryMenuTest {
         assumeTrue(org.domi.furnace.server.recipe.TestRecipes.manager() != null);
         Horse h = tamed(new Horse(level, level.nextEntityId()));
         double base = h.attributeValue(Attribute.ARMOR);
-        h.setBodyArmorItem(org.domi.furnace.server.recipe.TestRecipes.item("diamond_horse_armor", 1));
+        h.setItemSlot(EquipmentSlot.CHEST, org.domi.furnace.server.recipe.TestRecipes.item("diamond_horse_armor", 1));
         h.setOldPosAndRot();
         h.tick();
         assertEquals(base + 11.0, h.attributeValue(Attribute.ARMOR), 1e-9, "다이아 말 갑옷 +11");
@@ -296,7 +296,7 @@ class EntityInventoryMenuTest {
         ItemStack armor = item("golden_horse_armor", 1);
         p.inventory().set(36, armor);
         assertTrue(h.interact(p, 0, armor, null));
-        assertEquals("minecraft:golden_horse_armor", org.domi.furnace.server.item.ItemTools.itemName(h.getItemBySlot(EquipmentSlot.BODY)));
+        assertEquals("minecraft:golden_horse_armor", org.domi.furnace.server.item.ItemTools.itemName(h.getItemBySlot(EquipmentSlot.CHEST)));
         assertTrue(p.inventory().get(36).isEmpty(), "손의 것을 하나 쓴다");
         assertNull(p.vehicle(), "갑옷을 입히면 타지 않는다");
 
@@ -314,7 +314,7 @@ class EntityInventoryMenuTest {
 
     @Test
     void horseScreenOpenBytes() {
-        assertEquals(0x23, HorseScreenOpen.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_HORSE_SCREEN_OPEN, HorseScreenOpen.ID);
         ByteBuf buf = Unpooled.buffer();
         new HorseScreenOpen(7, 5, 0x01020304).write(buf);
         assertEquals(7, buf.readUnsignedByte(), "창 번호는 부호 없는 바이트");

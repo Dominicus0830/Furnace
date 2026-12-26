@@ -107,14 +107,6 @@ public abstract class LivePdc implements PersistentDataContainer, PdcBody {
     public boolean isEmpty() { return access(ItemPdc::isEmpty); }
 
     @Override
-    public void copyTo(PersistentDataContainer other, boolean replace) {
-        access(p -> {
-            p.copyTo(other, replace);
-            return null;
-        });
-    }
-
-    @Override
     public byte[] serializeToBytes() throws java.io.IOException {
         try {
             return access(p -> {

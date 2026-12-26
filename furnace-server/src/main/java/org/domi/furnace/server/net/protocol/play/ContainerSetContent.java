@@ -21,7 +21,7 @@ public record ContainerSetContent(int containerId, int stateId, ItemStack[] item
 
     @Override
     public void write(ByteBuf buf) {
-        Types.writeVarInt(buf, containerId);
+        buf.writeByte(containerId);
         Types.writeVarInt(buf, stateId);
         Types.writeVarInt(buf, items.length);
         for (ItemStack item : items) writeSlot(buf, item);

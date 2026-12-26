@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -17,7 +19,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerTrackEntityEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Entity entity;
     private boolean cancelled;
@@ -33,13 +35,14 @@ public class PlayerTrackEntityEvent extends PlayerEvent implements Cancellable {
      *
      * @return the entity tracked
      */
+    @NotNull
     public Entity getEntity() {
-        return this.entity;
+        return entity;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
@@ -47,12 +50,16 @@ public class PlayerTrackEntityEvent extends PlayerEvent implements Cancellable {
         this.cancelled = cancel;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

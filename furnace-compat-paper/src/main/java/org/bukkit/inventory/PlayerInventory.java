@@ -1,57 +1,236 @@
 package org.bukkit.inventory;
 
+import org.bukkit.entity.HumanEntity;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
- * 플레이어 인벤토리: 0~8 단축 칸, 9~35 가방, 36 신발, 37 바지, 38 갑옷, 39 투구, 40 왼손(41칸). 저장 칸은 0~35.
- * 단축 칸 선택(getHeldItemSlot)은 읽기를 아무 스레드에서나 할 수 있고, 바꾸기는 주인 스레드로 예약된다.
+ * Interface to the inventory of a Player, including the four armor slots and any extra slots.
  */
 public interface PlayerInventory extends Inventory {
 
-    ItemStack[] getArmorContents();
+    /**
+     * Get all ItemStacks from the armor slots
+     *
+     * @return All the ItemStacks from the armor slots. Individual items can be null.
+     */
+    public @Nullable ItemStack @NotNull [] getArmorContents(); // Paper - make array elements nullable instead array
 
-    void setArmorContents(ItemStack[] items);
+    /**
+     * Get all additional ItemStacks stored in this inventory.
+     * <br>
+     * NB: What defines an extra slot is up to the implementation, however it
+     * will not be contained within {@link #getStorageContents()} or
+     * {@link #getArmorContents()}
+     *
+     * @return All additional ItemStacks. Individual items can be null.
+     */
+    public @Nullable ItemStack @NotNull [] getExtraContents(); // Paper - make array elements nullable instead array
 
-    /** 왼손 한 칸. */
-    ItemStack[] getExtraContents();
+    /**
+     * Return the ItemStack from the helmet slot
+     *
+     * @return The ItemStack in the helmet slot
+     */
+    @Nullable
+    public ItemStack getHelmet();
 
-    void setExtraContents(ItemStack[] items);
+    /**
+     * Return the ItemStack from the chestplate slot
+     *
+     * @return The ItemStack in the chestplate slot
+     */
+    @Nullable
+    public ItemStack getChestplate();
 
-    ItemStack getHelmet();
+    /**
+     * Return the ItemStack from the leg slot
+     *
+     * @return The ItemStack in the leg slot
+     */
+    @Nullable
+    public ItemStack getLeggings();
 
-    void setHelmet(ItemStack helmet);
+    /**
+     * Return the ItemStack from the boots slot
+     *
+     * @return The ItemStack in the boots slot
+     */
+    @Nullable
+    public ItemStack getBoots();
 
-    ItemStack getChestplate();
+    /**
+     * Stores the ItemStack at the given index of the inventory.
+     * <p>
+     * Indexes 0 through 8 refer to the hotbar. 9 through 35 refer to the main inventory, counting up from 9 at the top
+     * left corner of the inventory, moving to the right, and moving to the row below it back on the left side when it
+     * reaches the end of the row. It follows the same path in the inventory like you would read a book.
+     * <p>
+     * Indexes 36 through 39 refer to the armor slots. Though you can set armor with this method using these indexes,
+     * you are encouraged to use the provided methods for those slots.
+     * <p>
+     * Index 40 refers to the off hand (shield) item slot. Though you can set off hand with this method using this index,
+     * you are encouraged to use the provided method for this slot.
+     * <p>
+     * If you attempt to use this method with an index less than 0 or greater than 40, an ArrayIndexOutOfBounds
+     * exception will be thrown.
+     *
+     * @param index The index where to put the ItemStack
+     * @param item The ItemStack to set
+     * @throws ArrayIndexOutOfBoundsException when index &lt; 0 || index &gt; 40
+     * @see #setBoots(ItemStack)
+     * @see #setChestplate(ItemStack)
+     * @see #setHelmet(ItemStack)
+     * @see #setLeggings(ItemStack)
+     * @see #setItemInOffHand(ItemStack)
+     */
+    @Override
+    public void setItem(int index, @Nullable ItemStack item);
 
-    void setChestplate(ItemStack chestplate);
+    /**
+     * Stores the ItemStack at the given equipment slot in the inventory.
+     *
+     * @param slot the slot to put the ItemStack
+     * @param item the ItemStack to set
+     *
+     * @see #setItem(int, ItemStack)
+     */
+    public void setItem(@NotNull EquipmentSlot slot, @Nullable ItemStack item);
 
-    ItemStack getLeggings();
+    /**
+     * Gets the ItemStack at the given equipment slot in the inventory.
+     *
+     * @param slot the slot to get the ItemStack
+     *
+     * @return the ItemStack in the given slot
+     */
+    @NotNull // Paper
+    public ItemStack getItem(@NotNull EquipmentSlot slot);
 
-    void setLeggings(ItemStack leggings);
+    /**
+     * Put the given ItemStacks into the armor slots
+     *
+     * @param items The ItemStacks to use as armour
+     */
+    public void setArmorContents(@Nullable ItemStack[] items);
 
-    ItemStack getBoots();
+    /**
+     * Put the given ItemStacks into the extra slots
+     * <br>
+     * See {@link #getExtraContents()} for an explanation of extra slots.
+     *
+     * @param items The ItemStacks to use as extra
+     */
+    public void setExtraContents(@Nullable ItemStack[] items);
 
-    void setBoots(ItemStack boots);
+    /**
+     * Put the given ItemStack into the helmet slot. This does not check if
+     * the ItemStack is a helmet
+     *
+     * @param helmet The ItemStack to use as helmet
+     */
+    public void setHelmet(@Nullable ItemStack helmet);
 
+    /**
+     * Put the given ItemStack into the chestplate slot. This does not check
+     * if the ItemStack is a chestplate
+     *
+     * @param chestplate The ItemStack to use as chestplate
+     */
+    public void setChestplate(@Nullable ItemStack chestplate);
+
+    /**
+     * Put the given ItemStack into the leg slot. This does not check if the
+     * ItemStack is a pair of leggings
+     *
+     * @param leggings The ItemStack to use as leggings
+     */
+    public void setLeggings(@Nullable ItemStack leggings);
+
+    /**
+     * Put the given ItemStack into the boots slot. This does not check if the
+     * ItemStack is a boots
+     *
+     * @param boots The ItemStack to use as boots
+     */
+    public void setBoots(@Nullable ItemStack boots);
+
+    /**
+     * Gets the item the player is currently holding
+     * in their main hand.
+     *
+     * @return the currently held item
+     */
+    @NotNull
     ItemStack getItemInMainHand();
 
-    void setItemInMainHand(ItemStack item);
+    /**
+     * Sets the item the player is holding in their main hand.
+     *
+     * @param item The item to put into the player's hand
+     */
+    void setItemInMainHand(@Nullable ItemStack item);
 
+    /**
+     * Gets the item the player is currently holding
+     * in their off hand.
+     *
+     * @return the currently held item
+     */
+    @NotNull
     ItemStack getItemInOffHand();
 
-    void setItemInOffHand(ItemStack item);
+    /**
+     * Sets the item the player is holding in their off hand.
+     *
+     * @param item The item to put into the player's hand
+     */
+    void setItemInOffHand(@Nullable ItemStack item);
 
-    /** 옛 이름: 주 손. */
-    ItemStack getItemInHand();
+    /**
+     * Gets the item the player is currently holding
+     *
+     * @return the currently held item
+     * @see #getItemInMainHand()
+     * @see #getItemInOffHand()
+     * @deprecated players can duel wield now use the methods for the
+     *      specific hand instead
+     */
+    @Deprecated
+    @NotNull
+    public ItemStack getItemInHand();
 
-    void setItemInHand(ItemStack stack);
+    /**
+     * Sets the item the player is holding
+     *
+     * @param stack The item to put into the player's hand
+     * @see #setItemInMainHand(ItemStack)
+     * @see #setItemInOffHand(ItemStack)
+     * @deprecated players can duel wield now use the methods for the
+     *      specific hand instead
+     */
+    @Deprecated
+    public void setItemInHand(@Nullable ItemStack stack);
 
-    ItemStack getItem(EquipmentSlot slot);
+    /**
+     * Get the slot number of the currently held item
+     *
+     * @return Held item slot number
+     */
+    public int getHeldItemSlot();
 
-    void setItem(EquipmentSlot slot, ItemStack item);
-
-    int getHeldItemSlot();
-
-    void setHeldItemSlot(int slot);
+    /**
+     * Set the slot number of the currently held item.
+     * <p>
+     * This validates whether the slot is between 0 and 8 inclusive.
+     *
+     * @param slot The new slot number
+     * @throws IllegalArgumentException Thrown if slot is not between 0 and 8
+     *     inclusive
+     */
+    public void setHeldItemSlot(int slot);
 
     @Override
-    org.bukkit.entity.HumanEntity getHolder();
+    @Nullable
+    public HumanEntity getHolder();
 }

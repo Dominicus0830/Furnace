@@ -1,5 +1,7 @@
 package org.bukkit.event.block;
 
+import org.jetbrains.annotations.ApiStatus;
+
 import org.bukkit.block.Block;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.inventory.FurnaceStartSmeltEvent;
@@ -17,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
 public class InventoryBlockStartEvent extends BlockEvent {
 
     private static final HandlerList handlers = new HandlerList();
-    protected ItemStack source; // Paper
+    private final ItemStack source; // Paper
 
     public InventoryBlockStartEvent(@NotNull final Block block, @NotNull ItemStack source) {
         super(block);

@@ -17,11 +17,11 @@ public class EntityTags {
 
     /**
      * Covers undead mobs
-     * @see <a href="https://minecraft.wiki/wiki/Mob#Undead_mobs">https://minecraft.wiki/wiki/Mob#Undead_mobs</a>
+     * @see <a href="https://minecraft.gamepedia.com/Mob#Undead_mobs">https://minecraft.gamepedia.com/Mob#Undead_mobs</a>
      */
     public static final EntitySetTag UNDEADS = new EntitySetTag(keyFor("undeads"))
-        .add(DROWNED, HUSK, PHANTOM, SKELETON, SKELETON_HORSE, STRAY, WITHER, WITHER_SKELETON, ZOGLIN, ZOMBIE, ZOMBIE_HORSE, ZOMBIE_VILLAGER, ZOMBIFIED_PIGLIN, BOGGED)
-        .ensureSize("UNDEADS", 14).lock();
+        .add(DROWNED, HUSK, PHANTOM, SKELETON, SKELETON_HORSE, STRAY, WITHER, WITHER_SKELETON, ZOGLIN, ZOMBIE, ZOMBIE_HORSE, ZOMBIE_VILLAGER, ZOMBIFIED_PIGLIN)
+        .ensureSize("UNDEADS", 13).lock();
 
     /**
      * Covers all horses
@@ -46,11 +46,9 @@ public class EntityTags {
 
     /**
      * Covers all water based mobs
-     * @see <a href="https://minecraft.wiki/wiki/Mob#Aquatic_mobs">https://minecraft.wiki/wiki/Mob#Aquatic_mobs</a>
-     * @deprecated in favour of {@link org.bukkit.Tag#ENTITY_TYPES_AQUATIC}
+     * @see <a href="https://minecraft.gamepedia.com/Mob#Water-based_mobs">https://minecraft.gamepedia.com/Mob#Water-based_mobs</a>
      */
-    @Deprecated
     public static final EntitySetTag WATER_BASED = new EntitySetTag(keyFor("water_based"))
-        .add(AXOLOTL, DOLPHIN, SQUID, GLOW_SQUID, GUARDIAN, ELDER_GUARDIAN, TURTLE, COD, SALMON, PUFFERFISH, TROPICAL_FISH, TADPOLE)
-        .ensureSize("WATER_BASED", 12).lock();
+        .add(AXOLOTL, DOLPHIN, SQUID, GLOW_SQUID, GUARDIAN, ELDER_GUARDIAN, TURTLE, COD, SALMON, PUFFERFISH, TROPICAL_FISH)
+        .ensureSize("WATER_BASED", 11).lock();
 }

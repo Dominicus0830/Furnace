@@ -16,9 +16,10 @@ public record ClientboundRespawnPacket(PlayerSpawnInfo spawnInfo, byte dataToKee
     public PacketType<ClientboundRespawnPacket> type() { return PacketTypes.Clientbound.RESPAWN; }
 
     @Override
-    public PacketStruct fields() { return PacketStruct.of().with("common_player_spawn_info", spawnInfo.toStruct()).with("data_to_keep", dataToKeep); }
+    public PacketStruct fields() { return spawnInfo.common(PacketStruct.of()).with("player_game_type", spawnInfo.gameMode().name())
+            .with("previous_player_game_type", spawnInfo.previousName()).with("data_to_keep", dataToKeep); }
 
     public static ClientboundRespawnPacket of(PacketStruct f) {
-        return new ClientboundRespawnPacket(PlayerSpawnInfo.of((PacketStruct) f.get("common_player_spawn_info")), (Byte) f.get("data_to_keep"));
+        return new ClientboundRespawnPacket(PlayerSpawnInfo.of(f, "player_game_type", "previous_player_game_type"), (Byte) f.get("data_to_keep"));
     }
 }

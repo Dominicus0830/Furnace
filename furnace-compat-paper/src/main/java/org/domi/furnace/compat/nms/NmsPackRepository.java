@@ -196,7 +196,7 @@ public final class NmsPackRepository extends PackRepository {
         public void listResources(PackType type, String namespace, String path, PackResources.ResourceOutput output) {
             if (type != PackType.SERVER_DATA || !safe(namespace) || !safePath(path)) return;
             var f = files();
-            if (f != null) f.list(namespace, path, (id, open) -> output.accept(ResourceLocation.parse(id), NmsResourceManager.supplier(open)));
+            if (f != null) f.list(namespace, path, (id, open) -> output.accept(new ResourceLocation(id), NmsResourceManager.supplier(open)));
         }
 
         @Override

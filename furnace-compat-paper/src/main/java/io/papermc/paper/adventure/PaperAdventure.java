@@ -70,7 +70,7 @@ public final class PaperAdventure {
     }
 
     public static net.minecraft.resources.ResourceLocation asVanilla(final net.kyori.adventure.key.Key key) {
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(key.namespace(), key.value());
+        return new net.minecraft.resources.ResourceLocation(key.namespace(), key.value());
     }
 
     public static net.minecraft.resources.ResourceLocation asVanillaNullable(final net.kyori.adventure.key.Key key) {

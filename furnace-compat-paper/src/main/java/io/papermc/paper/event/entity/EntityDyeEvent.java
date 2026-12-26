@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.DyeColor;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Entity;
@@ -23,7 +25,7 @@ public class EntityDyeEvent extends EntityEvent implements Cancellable {
     private final @Nullable Player player;
     private DyeColor dyeColor;
 
-    private boolean cancelled;
+
 
     @ApiStatus.Internal
     public EntityDyeEvent(final Entity entity, final DyeColor dyeColor, final @Nullable Player player) {
@@ -53,20 +55,20 @@ public class EntityDyeEvent extends EntityEvent implements Cancellable {
     /**
      * Returns the player dyeing the entity, if available.
      *
-     * @return player or {@code null}
+     * @return player or null
      */
     public @Nullable Player getPlayer() {
-        return this.player;
+        return player;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return this.cancel;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
     }
 
     @Override
@@ -77,4 +79,6 @@ public class EntityDyeEvent extends EntityEvent implements Cancellable {
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    private boolean cancel;
 }

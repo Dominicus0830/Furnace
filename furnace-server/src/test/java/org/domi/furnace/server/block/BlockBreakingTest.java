@@ -10,7 +10,6 @@ import java.util.UUID;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
-import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.registry.RegistrySet;
@@ -31,8 +30,7 @@ class BlockBreakingTest {
     private static ItemStack stack(String item) { return new ItemStack(ItemContext.id("minecraft:item", item), 1); }
 
     private static ItemStack enchanted(String item, String ench, int level) {
-        Map<String, Object> raw = Map.of("minecraft:enchantments", Map.of("levels", Map.of(ench, level)));
-        return new ItemStack(ItemContext.id("minecraft:item", item), 1, ComponentPatch.of(raw));
+        return org.domi.furnace.server.item.EnchantTools.enchant(stack(item), ench, level);
     }
 
     private static Player player(GameMode mode, boolean onGround) {
@@ -225,22 +223,6 @@ class BlockBreakingTest {
         assertEquals(18.0F * 1.2F * 1.0F / 1.5F / 30.0F, b.getDestroyProgress(stone, withEffects(ground, pick, helmet, true, haste), level, Pos.ZERO), 1e-7);
         // 공중이면 마지막에 ÷ 5
         assertEquals(18.0F * 1.2F * (float) 0.2 / 5.0F / 1.5F / 30.0F, b.getDestroyProgress(stone, withEffects(air, pick, ItemStack.EMPTY, true, haste), level, Pos.ZERO), 1e-7);
-    }
-
-    @Test
-    void destroySpeed_itemAttributeModifiers_blockBreakSpeedAndMiningEfficiency() {
-        var level = new BlockPlacementTest.TestLevel();
-        int stone = B.defaultState("minecraft:stone");
-        BlockBehavior b = BlockBehaviors.of(stone);
-        Player p = player(GameMode.SURVIVAL, true);
-        Map<String, Object> mods = Map.of("modifiers", List.of(
-                Map.of("type", "minecraft:player.block_break_speed", "id", "test:speed", "amount", 1.0, "operation", "add_value", "slot", "mainhand"),
-                Map.of("type", "minecraft:player.mining_efficiency", "id", "test:eff", "amount", 2.0, "operation", "add_value", "slot", "mainhand")));
-        ItemStack pick = new ItemStack(ItemContext.id("minecraft:item", "minecraft:diamond_pickaxe"), 1, ComponentPatch.of(Map.of("minecraft:attribute_modifiers", mods)));
-        // (8 + 2) × (1 + 1) = 20. 도구 속도가 1 이하(맨손)면 채굴 효율은 더하지 않는다
-        assertEquals(20.0F / 1.5F / 30.0F, b.getDestroyProgress(stone, actor(p, pick), level, Pos.ZERO), 1e-7);
-        ItemStack stick = new ItemStack(ItemContext.id("minecraft:item", "minecraft:stick"), 1, ComponentPatch.of(Map.of("minecraft:attribute_modifiers", mods)));
-        assertEquals(1.0F * 2.0F / 1.5F / 100.0F, b.getDestroyProgress(stone, actor(p, stick), level, Pos.ZERO), 1e-7);
     }
 
     @Test

@@ -208,10 +208,10 @@ class MobLeftoversM14Test {
         assertTrue(b.startRiding(c));
         assertTrue(a.startRiding(c));
         // 앞(0번 좀비) z 0.5, 뒤(1번 소, 동물이라 +0.2) z -0.5. 몸 방향 0 이라 z 그대로.
-        assertEquals(0.5, c.getPassengerAttachmentPoint(b, 1.0F).z(), 1e-6);
-        assertEquals(-0.5, c.getPassengerAttachmentPoint(a, 1.0F).z(), 1e-6);
+        assertEquals(0.5, b.z() - c.z(), 1e-6);
+        assertEquals(-0.5, a.z() - c.z(), 1e-6);
         // 선 자세 높이: 2.375 - 0.375
-        assertEquals(2.375F - 0.375F, c.getPassengerAttachmentPoint(b, 1.0F).y(), 1e-6);
+        assertEquals(2.375F - 0.375F, b.y() - c.y(), 1e-6);
     }
 
     @Test

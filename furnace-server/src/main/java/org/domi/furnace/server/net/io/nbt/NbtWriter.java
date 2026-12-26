@@ -1,4 +1,4 @@
-// 네트워크 NBT(1.20.2+, 루트 무명) write. heightmap 전송용 최소 태그 + 범용 compound write(블록엔티티 tag).
+// 네트워크 NBT(1.20.1: 루트 이름은 빈 문자열) write. heightmap 전송용 최소 태그 + 범용 compound write(블록엔티티 tag).
 package org.domi.furnace.server.net.io.nbt;
 
 import io.netty.buffer.ByteBuf;
@@ -28,9 +28,10 @@ public final class NbtWriter {
         this.buf = buf;
     }
 
-    /** 루트 compound 시작(이름 없음). */
+    /** 루트 compound 시작(이름은 빈 문자열 — NbtIo.write). */
     public void beginRootCompound() {
         buf.writeByte(TAG_COMPOUND);
+        buf.writeShort(0);
     }
 
     public void writeLongArray(String name, long[] values) {
@@ -44,7 +45,7 @@ public final class NbtWriter {
     }
 
     /**
-     * 무명 루트 compound 전체 write(타입바이트+엔트리+TAG_END, NbtIo.writePayload와 동형 로직을 네트워크
+     * 루트 compound 전체 write(타입바이트+엔트리+TAG_END, NbtIo.writePayload와 동형 로직을 네트워크
      * 프레이밍으로 이식). 빈 태그를 TAG_END 1바이트로 취급하는 규약(§2.1)은 호출부 책임.
      */
     public void writeCompound(NbtCompound compound) {

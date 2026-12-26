@@ -1,6 +1,7 @@
 // set_camera(0x52, packets.json 1.21.1 minecraft:set_camera = 82): 본문은 엔티티 id 의 VarInt 하나.
 package org.domi.furnace.server.net.protocol.play;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.netty.buffer.ByteBuf;
@@ -19,8 +20,8 @@ class SetCameraTest {
 
     @Test
     void idMatchesVanillaProtocolAndBodyIsAVarInt() {
-        assertEquals(82, SetCamera.ID);
-        assertEquals(82, new SetCamera(1).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_CAMERA, SetCamera.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_CAMERA, new SetCamera(1).id());
         assertEquals(1, body(1).length);
         assertEquals(1, body(1)[0]);
         // 300 = 0b1_0010_1100 → VarInt 0xAC 0x02

@@ -71,6 +71,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public int transformState(int state, int mirror, int rotation) {
+        java.util.Objects.checkIndex(mirror, 3);
+        java.util.Objects.checkIndex(rotation, 4);
+        return org.domi.furnace.server.world.gen.structure.template.BlockStateTable.of(org.domi.furnace.server.world.BlockRegistry.load(
+            "blocks/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt")).transform(state, mirror, rotation);
+    }
+
+    @Override
     public int noiseBiome(org.domi.furnace.api.world.World world, int quartX, int quartY, int quartZ) {
         return handle(world).handle().worldSource().noiseBiome(quartX, quartY, quartZ);
     }

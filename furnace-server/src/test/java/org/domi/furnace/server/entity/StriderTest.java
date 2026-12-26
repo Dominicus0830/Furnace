@@ -298,7 +298,7 @@ class StriderTest {
         level.addFreshEntity(s);
         s.tick();
         assertTrue(s.isSuffocating(), "풀 위는 차갑다");
-        assertTrue(s.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).hasModifier("minecraft:suffocating"));
+        assertTrue(s.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).hasModifier(java.util.UUID.fromString("9e362924-01de-4ddd-a2b2-d0f7a405a174")));
 
         Strider baby = strider(level);
         baby.setBaby(true);

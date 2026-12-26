@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.collect.ImmutableList;
 import java.util.List;
 import org.bukkit.entity.HumanEntity;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class SkeletonHorseTrapEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final List<HumanEntity> eligibleHumans;
     private boolean cancelled;
@@ -36,13 +38,14 @@ public class SkeletonHorseTrapEvent extends EntityEvent implements Cancellable {
         return (SkeletonHorse) super.getEntity();
     }
 
+    @NotNull
     public List<HumanEntity> getEligibleHumans() {
-        return this.eligibleHumans;
+        return eligibleHumans;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
@@ -50,13 +53,17 @@ public class SkeletonHorseTrapEvent extends EntityEvent implements Cancellable {
         this.cancelled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }
 

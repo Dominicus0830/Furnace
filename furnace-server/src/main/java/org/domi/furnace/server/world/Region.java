@@ -21,8 +21,6 @@ import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PlayerVitals;
 import org.domi.furnace.server.entity.Rider;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchFinished;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchStart;
 import org.domi.furnace.server.net.protocol.play.LevelChunkWithLight;
 import org.domi.furnace.server.net.protocol.play.MoveEntityPosRot;
 import org.domi.furnace.server.net.protocol.play.MoveEntityRot;
@@ -33,7 +31,7 @@ import org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate;
 import org.domi.furnace.server.net.protocol.play.RemoveEntities;
 import org.domi.furnace.server.net.protocol.play.SetCenterChunk;
 import org.domi.furnace.server.net.protocol.play.SetHeadRotation;
-import org.domi.furnace.server.net.protocol.play.SpawnEntity;
+import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.TeleportEntity;
 import org.domi.furnace.server.net.protocol.play.UnloadChunk;
 
@@ -2079,7 +2077,7 @@ public final class Region {
             p.tickBodyRotation(p.motion().shadowMoved() ? p.motion().shadowX() - p.x() : 0.0, p.motion().shadowMoved() ? p.motion().shadowZ() - p.z() : 0.0);
             // Entity.checkInsideBlocks 의 포털 칸 + baseTick 의 handlePortal(차원을 옮기면 이 region 에서 빠진다)
             if (players.get(p.entityId()) != p) continue;
-            if (level != null && checkInsidePortals(p)) { players.remove(p.entityId()); continue; }
+            if (level != null) checkInsidePortals(p);
             if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); continue; }
             org.domi.furnace.server.map.MapItems.tick(p, MapTerrain::new, p.dimension(), world.dayTime());   // Inventory.tick 의 지도 + 갱신 패킷
             var enchantHooks = org.domi.furnace.server.block.EnchantmentHooks.get();
@@ -2883,7 +2881,7 @@ public final class Region {
      * 플레이어 아이템 사용(use_item — 바닐라 handleUseItem): ack 를 걸고, 보낸 시선이 다르면 돌린 뒤 ServerPlayerGameMode.useItem.
      * 바뀐 손·갑옷 칸은 연결의 인벤토리로. 그 플레이어가 이 region 소속일 때만.
      */
-    public void handleUseItem(Player p, int hand, int seq, float yRot, float xRot) {
+    public void handleUseItem(Player p, int hand, int seq) {
         world.assertOwns(this);
         level().ackBlockChangesUpTo(p, seq);
         if (!players.containsKey(p.entityId())) return;
@@ -2901,8 +2899,6 @@ public final class Region {
         var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 플러그인 아이템 동작(Item.use 자리 — 먹기·활보다 먼저, 재사용 대기면 안 부름)
         if (itemHooks != null && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && itemHooks.handles(actor.itemInHand(hand))
                 && !actor.isOnCooldown(actor.itemInHand(hand).itemId())) {
-            float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-            if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());
             var r = itemHooks.use(level(), actor, hand, actor.itemInHand(hand), null);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) {
                 p.behaviorUsed(hand, true);
@@ -2912,8 +2908,6 @@ public final class Region {
             }
         }
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && org.domi.furnace.server.entity.Consuming.tryStart(p, hand, actor.itemInHand(hand))) return;
-        float y = wrapDegrees(yRot), x = wrapDegrees(xRot);
-        if (x != p.pitch() || y != p.yaw()) p.applyRotation(y, Math.clamp(x, -90.0F, 90.0F), p.onGround());   // absRotateTo
         actor = breakerActor(p);
         if (p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR && !actor.isOnCooldown(actor.itemInHand(hand).itemId())
                 && org.domi.furnace.server.entity.RangedWeapons.use(level(), actor, p, hand)) {   // 활·쇠뇌·낚싯대·삼지창
@@ -3543,7 +3537,7 @@ public final class Region {
             if (p.firstBodyFailure()) LOG.warn(Lang.t("entity.driven-tick-failed", p.name()), e);
         }
         if (players.get(p.entityId()) != p) return;
-        if (level != null && checkInsidePortals(p)) { players.remove(p.entityId()); return; }
+        if (level != null) checkInsidePortals(p);
         if (level != null && handlePlayerPortal(p)) { players.remove(p.entityId()); return; }
         p.syncLivingFlags();
         p.syncEquipment();
@@ -3673,94 +3667,108 @@ public final class Region {
 
     // ------------------------------------------------------------------ 포털·차원 이동(플레이어)
 
-    /**
-     * Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 포털. 엔드에서 크레딧을 본 적 없이 엔드 포털에 들면
-     * 크레딧을 띄우고 이 region 에서 뺀다(참 — 호출자가 목록에서 지운다).
-     */
-    /** canUsePortal(false) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
+    /** canChangeDimensions(탄 것도 태운 것도 없이 살아 있다) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
     public static boolean canTriggerPortals(Player p) {
-        return p.vehicle() == null && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
+        return p.vehicle() == null && p.passengers().isEmpty() && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
     }
 
-    private boolean checkInsidePortals(Player p) {
-        if (!canTriggerPortals(p)) return false;
+    /** Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 차원문·엔드 관문. */
+    private void checkInsidePortals(Player p) {
+        if (p.vehicle() != null || p.vitals().isDeadOrDying() || p.gameMode() == GameMode.SPECTATOR) return;
+        boolean carrying = !p.passengers().isEmpty();   // 태운 채로는 관문만 든다
         var box = p.boundingBox();
         int x0 = (int) Math.floor(box.minX() + 1.0E-7), x1 = (int) Math.floor(box.maxX() - 1.0E-7);
         int y0 = (int) Math.floor(box.minY() + 1.0E-7), y1 = (int) Math.floor(box.maxY() - 1.0E-7);
         int z0 = (int) Math.floor(box.minZ() + 1.0E-7), z1 = (int) Math.floor(box.maxZ() - 1.0E-7);
-        if (!level.hasChunksAt(x0, z0, x1, z1)) return false;
+        if (!level.hasChunksAt(x0, z0, x1, z1)) return;
         boolean heard = level.gameEvents().listensInsideBlock();
         for (int bx = x0; bx <= x1; bx++) for (int by = y0; by <= y1; by++) for (int bz = z0; bz <= z1; bz++) {
             var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
             int s = level.getBlockState(pos);
             var b = org.domi.furnace.server.block.B.behavior(s);
             if (heard && org.domi.furnace.server.block.InsideBlocks.isPortal(b) && !level.gameEvents().entityInsideBlock(p, pos)) continue;   // Paper EntityInsideBlockEvent
+            if (carrying && !(b instanceof org.domi.furnace.server.block.types.EndGatewayBlock)) continue;
             if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
                 if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
-            } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock ep
-                    && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
-                if (!level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_END)) continue;
-                if (world.dimensionType().sameLevel(DimensionType.END) && !p.seenCredits) {
-                    showEndCredits(p);
-                    return true;
-                }
-                p.setAsInsidePortal(ep, pos);
+            } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
+                p.endPortalEntry = pos;
             } else if (b instanceof org.domi.furnace.server.block.types.EndGatewayBlock gw) {
                 gw.entityInsidePlayer(level, pos, p);
             }
         }
-        return false;
     }
 
     /**
-     * ServerPlayer.showEndCredits: 레벨에서 빼고(CHANGED_DIMENSION) 크레딧(win_game)을 띄운다. 클라이언트가 client_command 0 을
-     * 보내면 연결이 오버월드로 리스폰시킨다(PlayerList.respawn(keepAll = true)).
+     * ServerPlayer.changeDimension 의 엔드 → 오버월드: 레벨에서 빼고(CHANGED_DIMENSION) win_game 을 보낸다(크레딧을 본 적 있으면 0 — 클라이언트가 바로
+     * 되살리기를 청한다, 없으면 1). 클라이언트가 client_command 0 을 보내면 연결이 리스폰시킨다(PlayerList.respawn(keepAll = true)).
      */
-    private void showEndCredits(Player p) {
+    private void leaveEnd(Player p) {
         detachForDimensionChange(p);
         p.takeLeftBehind().forEach(p::send);
         p.worldKnown(null, world.levelServices().gameEvents());
         world.playerRemovedFromLevel(p, false);   // removePlayerImmediately: 차원 레벨 목록에서 즉시(20틱 기다리지 않는다)
         if (!p.wonGame) {
             p.wonGame = true;
-            p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.WIN_GAME, 0.0F));
+            p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(org.domi.furnace.server.net.protocol.play.GameEvent.WIN_GAME, p.seenCredits ? 0.0F : 1.0F));
             p.seenCredits = true;
         }
     }
 
-    /** Entity.handlePortal(플레이어): 시간이 차면 원천 쪽 계획을 만들어 목적 차원으로 보낸다. 보냈으면 참(이 region 에서 빠졌다). */
+    /** Entity.handleNetherPortal(플레이어): 지옥문 → 재사용 대기 1 줄이기 → 엔드 차원문(Paper tickEndPortal). 떠났으면 참(이 region 에서 빠졌다). */
     private boolean handlePlayerPortal(Player p) {
+        if (handleNetherPortal(p)) return true;
         if (p.portalCooldown > 0 && !p.changingDimension) p.portalCooldown--;   // ServerPlayer.processPortalCooldown
+        return tickEndPortal(p);
+    }
+
+    /** 앞서 닿은 엔드 차원문으로 떠난다. 머무는 시간도 재사용 대기도 없다. */
+    private boolean tickEndPortal(Player p) {
+        var pos = p.endPortalEntry;
+        if (pos == null) return false;
+        p.endPortalEntry = null;
+        final int cause = org.domi.furnace.server.plugin.GameEvents.PORTAL_END;
+        if (!canTriggerPortals(p) || !(org.domi.furnace.server.block.B.behavior(level.getBlockState(pos)) instanceof org.domi.furnace.server.block.types.EndPortalBlock portal)) return false;
+        var events = world.levelServices().gameEvents();
+        if (!events.entityPortalEnter(p, pos, cause) || p.isSleeping()) return false;
+        if (org.domi.furnace.server.block.types.EndPortalBlock.isEnd(level)) {
+            leaveEnd(p);
+            return true;
+        }
+        var travel = world.travelService();
+        var plan = portal.prepareTravel(level, org.domi.furnace.server.entity.Traveler.of(p), pos);
+        return travel.isLevelEnabled(plan.targetDimension()) && askThenSend(p, plan, travel, cause);
+    }
+
+    /** PlayerPortalEvent(취소·바뀐 도착 자리)를 묻고 떠난다. 떠났으면 참. */
+    private boolean askThenSend(Player p, org.domi.furnace.server.entity.PortalTravel plan, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, int cause) {
+        var to = world.levelServices().gameEvents().playerPortal(p, plan.exit(), cause);
+        if (to == null || !travel.isLevelEnabled(to.dimension())) return false;
+        sendAcross(p, to.equals(plan.exit()) ? plan : plan.redirect().apply(to), cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END ? "END_PORTAL" : "NETHER_PORTAL");
+        return true;
+    }
+
+    /** 머문 시간이 차면 재사용 대기를 걸고, 원천 쪽 계획을 만들어 목적 차원으로 보낸다. */
+    private boolean handleNetherPortal(Player p) {
         var pp = p.portalProcess();
         if (pp == null) return false;
-        boolean canUse = p.vehicle() == null && !p.vitals().isDeadOrDying();
         int timeBefore = pp.getPortalTime();
-        if (pp.processPlayerPortalTeleportation(level, p.vitals().invulnerableAbility(), canUse)) {
-            p.portalCooldown = Player.DIMENSION_CHANGING_DELAY;
-            var events = world.levelServices().gameEvents();
-            int cause = pp.portal() instanceof org.domi.furnace.server.block.types.EndPortalBlock ? org.domi.furnace.server.plugin.GameEvents.PORTAL_END
-                    : pp.portal().withinLevel() ? org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY : org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER;
+        if (pp.processPlayerPortalTeleportation(level, p.vitals().invulnerableAbility(), p.vehicle() == null)) {
             if (pp.portal().withinLevel()) {
-                if (!events.playerPortal(p, world.dimension(), cause)) return false;   // 플러그인 PlayerPortalEvent 취소
+                p.portalCooldown = Player.DIMENSION_CHANGING_DELAY;
+                if (!world.levelServices().gameEvents().playerPortal(p, world.dimension(), org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY)) return false;   // 플러그인 PlayerPortalEvent 취소
                 sendWithinLevel(p, pp);
                 return true;
             }
             var travel = world.travelService();
             boolean[] cancelled = {false};
             var plan = pp.prepareTravel(level, org.domi.furnace.server.entity.Traveler.of(p), p, cancelled);
-            if (cancelled[0]) p.portalProcess(null);
-            if (plan == null || plan.targetDimension().equals(world.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return false;
-            if (plan.exit() == null) {   // 엔드에서 나가는 문: 리스폰 자리로(Paper 도 도착 자리를 묻는 PlayerPortalEvent 없이 PlayerRespawnEvent)
-                if (!events.playerPortal(p, plan.targetDimension(), cause)) return false;
-                sendAcrossToRespawn(p);   // findRespawnPositionAndUseSpawnBlock(false, DO_NOTHING)
-                return true;
+            if (cancelled[0]) {   // EntityPortalReadyEvent 취소: 머문 시간만 0 으로
+                p.portalProcess(null);
+                return false;
             }
-            var to = events.playerPortal(p, plan.exit(), cause);
-            // Paper 는 엔드로 가는 문의 단상을 이벤트 앞에서 만든다 — 취소하거나 다른 곳으로 돌려도 단상은 새로 깔린다
-            if (cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END && !plan.exit().equals(to)) travel.travel(plan, (target, t) -> { });
-            if (to == null || !travel.isLevelEnabled(to.dimension())) return false;
-            sendAcross(p, to.equals(plan.exit()) ? plan : plan.redirect().apply(to), cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END ? "END_PORTAL" : "NETHER_PORTAL");
-            return true;
+            p.portalCooldown = Player.DIMENSION_CHANGING_DELAY;
+            if (plan == null || plan.targetDimension().equals(world.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return false;
+            return askThenSend(p, plan, travel, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER);
         } else if (pp.getPortalTime() == timeBefore + 1 && timeBefore % PREWARM_INTERVAL_TICKS == 0) {
             prewarmPortal(p, pp);   // 기다림이 막 시작됐다(그 뒤로는 유예가 지나기 전마다) — 목적 청크를 미리 올린다
         } else if (pp.hasExpired()) {
@@ -3773,11 +3781,11 @@ public final class Region {
     private static final int PREWARM_INTERVAL_TICKS = 60;
 
     /**
-     * 플레이어가 차원을 옮기는 포털에서 기다리는 동안(바닐라 playersNetherPortalDefaultDelay 기본 80틱) 지금 자리로 만든 계획의 목적 청크를 올려
+     * 플레이어가 차원을 옮기는 포털에서 기다리는 동안(80틱) 지금 자리로 만든 계획의 목적 청크를 올려
      * 둔다 — 넘어갈 때 목적 청크가 이미 있어 바로 도착한다(바닐라는 넘어가는 틱에 서버를 멈추고 청크를 만든다). 같은 레벨 포털·엔드 출구는 하지 않는다.
      */
     private void prewarmPortal(Player p, org.domi.furnace.server.entity.PortalProcessor pp) {
-        if (pp.portal().withinLevel() || pp.portal() instanceof org.domi.furnace.server.block.types.EndPortalBlock) return;
+        if (pp.portal().withinLevel()) return;
         if (pp.getPortalTime() > pp.portal().getPlayerTransitionTime(level, p.vitals().invulnerableAbility())) return;   // 바로 넘어간다
         var travel = world.travelService();
         try {
@@ -3811,47 +3819,6 @@ public final class Region {
                 if (t.ticketPos() != null) w.placePortalTicket(t.ticketPos().x(), t.ticketPos().z());
             }
         }));
-    }
-
-    /**
-     * 엔드 귀환 포털: 리스폰 위치(ServerPlayer.findRespawnPositionAndUseSpawnBlock(false) — 침대·충전 소모하는 정박기·강제 지점, 없으면
-     * 오버월드 월드 스폰)로 보낸다. 목적지를 못 정하면 이 월드로 되돌린다. 목적지가 이 차원이면 떠난 자리로 되돌려 텔레포트.
-     */
-    void sendAcrossToRespawn(Player p) {
-        final int cooldown = p.portalCooldown;
-        detachForDimensionChange(p);
-        World src = world;
-        RespawnFinder.travel(src, p, false, (target, t, worldSpawn, kind) -> {
-            var events = src.levelServices().gameEvents();
-            if (!(target instanceof RegionLevel rl) || t == null || !events.listensPlayerRespawn()) {
-                arriveAtRespawn(src, p, target, t, cooldown);
-                return;
-            }
-            src.runAt(p.x(), p.z(), r -> {   // Paper findRespawnPositionAndUseSpawnBlock: 자리를 정한 뒤 아직 떠나는 월드에서 PlayerRespawnEvent
-                var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(rl.world().dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot());
-                var to = events.playerRespawn(p, first, worldSpawn, kind, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL);
-                if (p.isDisconnected() || !src.travelService().isLevelEnabled(to.dimension())) {
-                    r.adopt(p);
-                    return;
-                }
-                if (to.equals(first)) {
-                    arriveAtRespawn(src, p, target, t, cooldown);
-                    return;
-                }
-                src.travelService().travel(new org.domi.furnace.server.entity.PortalTravel(to.dimension(), org.domi.furnace.server.entity.Entity.floor(to.x()),
-                        org.domi.furnace.server.entity.Entity.floor(to.z()), 0, 0, lvl -> t.redirected(lvl, to.x(), to.y(), to.z(), t.vx(), t.vy(), t.vz(), to.yaw(), to.pitch())),
-                        (lvl, t2) -> arriveAtRespawn(src, p, lvl, t2, cooldown));
-            });
-        });
-    }
-
-    private static void arriveAtRespawn(World src, Player p, org.domi.furnace.server.block.ChunkLevel target, org.domi.furnace.server.entity.DimensionTransition t, int cooldown) {
-        if (target instanceof RegionLevel rl && t != null && rl.world() == src) {
-            src.runAt(p.x(), p.z(), r -> r.adopt(p));
-            p.teleportTo(t.x(), t.y(), t.z(), t.yRot(), t.xRot());
-        } else {
-            askThenArrive(src, p, target, t, cooldown, "UNKNOWN");   // Paper: 리스폰 자리의 전이에는 원인이 없다
-        }
     }
 
     /**
@@ -4443,9 +4410,8 @@ public final class Region {
         // 바닐라 PlayerChunkSender 처럼 배치는 겹치지 않는다: 앞 배치의 Finished 가 나가기 전엔 새 배치를 열지 않는다(auto 와 같은 규칙).
         // 동시 진행 상한은 청크 단위라, 앞 배치 청크 일부만 끝나도 예산이 생겨 Start 가 앞 배치 안에 끼어들었다.
         if (p.chunkBatchOpen()) return;
-        int adaptive = p.chunkSendRate().nextBudget();   // 바닐라 PlayerChunkSender: 클라이언트가 알린 속도·미확인 배치 한도
-        if (adaptive <= 0) return;
-        int budget = p.capChunkBudget(Math.min(Math.min(world.chunksPerTick(), adaptive), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get()));
+        if (!p.chunkSendWritable()) return;
+        int budget = p.capChunkBudget(Math.min(world.chunksPerTick(), world.maxChunkSendsInFlight() - p.chunkSendsInFlight().get()));
         if (budget <= 0) return;
         List<ChunkPos> batch = new ArrayList<>(Math.min(budget, p.pendingChunks().size()));
         var it = p.pendingChunks().iterator();
@@ -4466,24 +4432,22 @@ public final class Region {
     /** 이번 틱에 남은 바로 직렬화 수. tick() 이 채운다. */
     private int syncBodiesLeft = MAX_SYNC_BODIES_PER_TICK;
 
-    /** auto 전송의 틱당 상한 — 바닐라 PlayerChunkSender 의 클라이언트 속도 상한(64)과 같다. 첫 응답 전에도 이만큼까지. */
-    static final int AUTO_MAX_CHUNKS_PER_TICK = (int) ChunkSendRate.MAX_CHUNKS_PER_TICK;
+    /** auto 전송의 틱당 상한. 이 판의 바닐라는 상한이 없고(다 된 청크를 바로 보낸다) 클라이언트가 속도를 알려 주지도 않는다. */
+    static final int AUTO_MAX_CHUNKS_PER_TICK = 64;
     /** auto 전송이 한 틱에 대기열에서 훑는 최대 수 — 시야 32(4225청크)에서도 틱 비용을 묶는다. 가까운 것부터 훑는다. */
     static final int AUTO_SCAN_LIMIT = 1024;
     /** 생성 칸이 찬 뒤 디스크 청크를 찾아 더 훑는 "디스크에 없는 청크" 수(새 땅만 있으면 이만큼 보고 그만, T-170). */
     static final int GEN_FULL_SCAN = 32;
 
     /**
-     * chunks-per-tick=auto: 바닐라 PlayerChunkSender 처럼 이미 로드된(준비된) 청크만, 클라이언트가 알린 속도(최대 64/틱)만큼 배치로 보낸다.
+     * chunks-per-tick=auto: 이미 로드된(준비된) 청크만 가까운 것부터 틱당 64개까지 보낸다. 소켓이 밀려 있으면 풀릴 때까지 쉰다.
      * 아직 없는 청크는 가까운 것부터 생성·디스크 로드를 미리 걸어 두고(동시 생성 상한 world.maxChunkSendsInFlight, 디스크 읽기는 64), 다 되면 다음 틱에 보낸다.
-     * 예전 방식(숫자)은 준비 안 된 청크도 배치에 넣어 배치 끝(Finished)이 가장 느린 생성을 기다렸고, 동시 진행 상한이 이미 있는 청크까지 막았다.
+     * 예전 방식(숫자)은 준비 안 된 청크도 묶음에 넣어 묶음의 끝이 가장 느린 생성을 기다렸고, 동시 진행 상한이 이미 있는 청크까지 막았다.
      */
     private void sendQueuedChunksAuto(Player p) {
-        // 바닐라처럼 배치는 겹치지 않는다: 앞 배치의 Finished 가 나가기 전(본문 직렬화가 다음 틱까지 걸린 경우)엔 새 배치를 열지 않는다.
-        // 겹치면 클라이언트가 재는 배치 시간(ChunkBatchSizeCalculator)이 어긋난다. 미리 불러오기는 계속한다.
+        // 앞 묶음이 다 나가기 전(본문 직렬화가 다음 틱까지 걸린 경우)엔 새 묶음을 열지 않는다. 미리 불러오기는 계속한다.
         boolean batchOpen = p.chunkBatchOpen();
-        int adaptive = p.chunkSendRate().nextBudget();   // 미확인 배치가 한도면 0 — 그래도 생성 요청은 계속 건다
-        int budget = batchOpen ? 0 : p.capChunkBudget(Math.min(Math.max(adaptive, 0), AUTO_MAX_CHUNKS_PER_TICK));
+        int budget = batchOpen || !p.chunkSendWritable() ? 0 : p.capChunkBudget(AUTO_MAX_CHUNKS_PER_TICK);
         // 디스크에 있는 청크는 읽기가 싸다. 생성과 같은 상한(4코어에서 16)으로 묶으면 틱마다 16개씩밖에 못 채워, 만든 땅의 시야 32 가
         // 13초 걸렸다(Paper 11초). 디스크 읽기는 auto 전송 상한(64)까지 걸고, 새로 만드는 청크는 예전 상한을 그대로 쓴다.
         int loadSlots = Math.max(world.maxChunkSendsInFlight(), AUTO_MAX_CHUNKS_PER_TICK) - p.chunkPrefetches().size();
@@ -4491,10 +4455,8 @@ public final class Region {
         // 생성 칸(T-170): 디스크에 없는 청크는 이 수까지만 건다. 다 차면 생성 거리를 넘긴 미리 불러오기 몇 개만 더 보고 그만 훑는다.
         int genFree = Integer.MIN_VALUE;   // 디스크에 없는 청크를 처음 만날 때 센다(원하기 시작한 사람을 바로 인원에 넣으려고)
         int genMisses = 0;
-        // 본문 미리 직렬화 창: 이번 배치 다음으로 볼 로드된 청크 수. 클라이언트 속도의 2배쯤 앞만 만든다(느린 클라이언트에 64개씩
-        // 미리 만들면 매 틱 바뀌는 청크가 끝없이 다시 직렬화된다). 첫 응답 전에는 auto 상한.
-        float rate = p.chunkSendRate().clientReported() ? p.chunkSendRate().desiredChunksPerTick() : AUTO_MAX_CHUNKS_PER_TICK;
-        int bodySlots = Math.clamp(2L * (long) Math.ceil(Math.max(budget, rate)), 2, AUTO_MAX_CHUNKS_PER_TICK);
+        // 본문 미리 직렬화 창: 이번 묶음 다음으로 볼 로드된 청크 수. 다음 틱에 보낼 만큼만 만든다(더 앞을 만들면 매 틱 바뀌는 청크가 끝없이 다시 직렬화된다).
+        int bodySlots = Math.clamp(2L * p.capChunkBudget(AUTO_MAX_CHUNKS_PER_TICK), 2, AUTO_MAX_CHUNKS_PER_TICK);
         List<ChunkPos> batch = new ArrayList<>(Math.min(budget, p.pendingChunks().size()));
         int scanned = 0;
         // 바닐라 ChunkMap.skipPlayer: 청크를 만들지 않는 관전자는 미리 불러오기(생성·디스크 로드)를 걸지 않고 이미 로드된 것만 받는다
@@ -4505,7 +4467,7 @@ public final class Region {
             if (world.isChunkLoaded(cp.x(), cp.z())) {
                 boolean room = batch.size() < budget;
                 if (!room && bodySlots <= 0) continue;
-                // 바닐라 PlayerChunkSender 처럼 배치는 한 틱 안에 Start → 청크 → Finished 로 끝나야 한다(클라이언트가 그 시간으로 속도를 정한다).
+                // 묶음은 한 틱 안에 끝나게 준비된 것만 넣는다.
                 // 본문이 아직 없으면 직렬화만 걸어 두고 다음 틱에 보낸다. 다른 region 청크는 예전처럼 배치 안에서 기다린다(드묾).
                 int body = mine(Regionizer.chunkKey(cp.x(), cp.z()))
                         ? world.chunkBodyReadyOrPrefetch(cp, room, syncBodiesLeft > 0, loadedOnly ? null : p.pendingChunks(), tickCount) : World.BODY_READY;
@@ -4535,7 +4497,7 @@ public final class Region {
         }
     }
 
-    /** 배치를 연 표시를 하고 보낸다. Finished 가 나가면(또는 실패하면) 닫는다 — 동기 예외로 영영 열린 채 남지 않게. */
+    /** 묶음을 연 표시를 하고 보낸다. 다 나가면(또는 실패하면) 닫는다 — 동기 예외로 영영 열린 채 남지 않게. */
     private void sendBatchGuarded(Player p, List<ChunkPos> batch, boolean inline) {
         p.chunkBatchOpen(true);
         try {
@@ -4546,14 +4508,10 @@ public final class Region {
         }
     }
 
-    /** 배치 하나: Start → 청크들(본문이 준비되는 대로) → Finished(실제로 보낸 수). */
+    /** 청크 한 묶음(본문이 준비되는 대로). 돌려주는 값은 모두 나갔거나 버려진 때 끝난다. */
     private CompletableFuture<Void> sendBatch(Player p, List<ChunkPos> batch, boolean inline) {
         final long traceT0 = ChunkTrace.ON ? System.nanoTime() : 0L;
         final java.util.concurrent.atomic.AtomicInteger traceCached = ChunkTrace.ON ? new java.util.concurrent.atomic.AtomicInteger() : null;
-        p.chunkSendRate().batchSent(batch.size());
-        p.send(new ChunkBatchStart());
-        // 실제 전송 수(stale 드롭으로 batch.size와 다를 수 있음) — ChunkBatchFinished에 정확히 보고.
-        java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
         List<CompletableFuture<?>> sends = new ArrayList<>(batch.size());
         for (ChunkPos cp : batch) {
             // 구독은 updateChunks에서 큐에 넣을 때 했다. 이 구독이 청크 전달 전까지 블록 변경을 보류한다.
@@ -4576,21 +4534,18 @@ public final class Region {
                             var tap = world.chunkSendTap;
                             if (tap != null) tap.accept(cp, body);
                             p.send(LevelChunkWithLight.ofShared(body));
-                            sent.incrementAndGet();
                             world.chunkDelivered(cp, p, sub);   // 청크가 채널 큐에 들어간 뒤 보류된 변경을 흘려보낸다
                         }
                     })
-                    .exceptionally(ex -> {           // 실패해도 배치 닫아 클라 무한 로딩 방지
+                    .exceptionally(ex -> {           // 하나가 실패해도 묶음은 닫힌다
                         org.slf4j.LoggerFactory.getLogger(Region.class)
                                 .warn(Lang.t("region.chunk-send-failed", cp), ex);
                         return null;
                     });
             sends.add(f);
         }
-        // allOf로 모든 future(전송/예외) 완료 후 Finished 1회 — 마샬 누락에 의한 batch 미종료(클라 stall) 방지.
         return CompletableFuture.allOf(sends.toArray(new CompletableFuture[0]))
                 .thenRun(() -> {
-                    p.send(new ChunkBatchFinished(sent.get()));
                     if (ChunkTrace.ON) {
                         ChunkTrace.nanos("batch", System.nanoTime() - traceT0);
                         ChunkTrace.value("batch.size", batch.size());
@@ -4813,7 +4768,7 @@ public final class Region {
         // 후보서 완전히 사라진 엔티티: grace 틱 후 despawn. 탭은 건드리지 않는다.
         // 핸드오프는 인접 region 스냅샷 갭이 1틱 정도라 grace 미만 → 깜빡임 없음.
         // (전제: 도착 region 스레드가 핸드오프 후 약 2틱(≈100ms) 안에 편입·공개할 때만 성립한다. 그보다 밀리면 관찰자가
-        //  RemoveEntities→SpawnEntity 로 한 번 깜빡인다 — 자가 치유되는 외형 결함. 결정적으로 막으려면
+        //  RemoveEntities→AddPlayer 로 한 번 깜빡인다 — 자가 치유되는 외형 결함. 결정적으로 막으려면
         //  World 수준 in-transit 후보 집합이 필요하다: docs/remote-pr1-port/context-notes.md "F7" 참고.)
         for (var e : a.listed().entrySet()) {
             int eid = e.getKey();
@@ -4850,7 +4805,7 @@ public final class Region {
     /** 플레이어 b 의 스폰 묶음(ServerEntity.sendPairingData). 묶음의 값은 b 의 공개 사본이라 아무 스레드. */
     public static java.util.List<org.domi.furnace.server.net.protocol.Packet> playerPairing(World world, EntityView b) {
         var bundle = new java.util.ArrayList<org.domi.furnace.server.net.protocol.Packet>(6);
-        bundle.add(new SpawnEntity(b.entityId(), b.uuid(), b.x(), b.y(), b.z(), b.yaw(), b.pitch()));
+        bundle.add(new AddPlayer(b.entityId(), b.uuid(), b.x(), b.y(), b.z(), b.yaw(), b.pitch()));
         bundle.add(new SetHeadRotation(b.entityId(), b.yaw()));
         Player bp = world.onlinePlayer(b.entityId());   // ServerEntity.sendPairingData: 탄 플레이어면 탈것의 승객 목록
         var bd = bp == null ? null : bp.pairingData();   // 웅크림·자세·사용 중(활·방패·먹기) 손 비트

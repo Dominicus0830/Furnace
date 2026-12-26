@@ -142,7 +142,7 @@ public final class ExplosionBridgeProbe {
             tp.clearReceived();
             var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.0F, 0.0F), 2.0F);
             var direct = net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createFixedRangeEvent(
-                    net.minecraft.resources.ResourceLocation.parse("myplugin:boom"), 32.0F));
+                    new net.minecraft.resources.ResourceLocation("myplugin:boom"), 32.0F));
             on(() -> level.explode(null, null, null, loc.x() + 3.5, loc.y() + 0.5, loc.z(), 1.0F, false,
                     Level.ExplosionInteraction.NONE, dust, ParticleTypes.EXPLOSION_EMITTER, direct, ex -> { }));
             var pkt = tp.awaitPacket(org.domi.furnace.api.packet.PacketTypes.Clientbound.EXPLODE, x -> x.sound().equals("myplugin:boom"));

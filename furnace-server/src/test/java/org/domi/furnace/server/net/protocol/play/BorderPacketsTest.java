@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.world.WorldBorder;
 import org.junit.jupiter.api.Test;
@@ -32,12 +33,12 @@ class BorderPacketsTest {
 
     @Test
     void ids() {
-        assertEquals(37, InitializeBorder.ID);
-        assertEquals(77, SetBorderCenter.ID);
-        assertEquals(78, SetBorderLerpSize.ID);
-        assertEquals(79, SetBorderSize.ID);
-        assertEquals(80, SetBorderWarningDelay.ID);
-        assertEquals(81, SetBorderWarningDistance.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER, InitializeBorder.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_BORDER_CENTER, SetBorderCenter.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_BORDER_LERP_SIZE, SetBorderLerpSize.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_BORDER_SIZE, SetBorderSize.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_BORDER_WARNING_DELAY, SetBorderWarningDelay.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_BORDER_WARNING_DISTANCE, SetBorderWarningDistance.ID);
     }
 
     @Test
@@ -50,7 +51,7 @@ class BorderPacketsTest {
         border.lerpSizeBetween(100.0, 400.0, 60_000L);
         now[0] = 15_000L;
         InitializeBorder p = InitializeBorder.of(border);
-        assertEquals(0x25, p.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER, p.id());
         ByteBuf b = write(p);
         assertEquals(12.5, b.readDouble());
         assertEquals(-3.0, b.readDouble());

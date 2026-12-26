@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerEvent;
@@ -11,7 +13,7 @@ import org.bukkit.inventory.ItemStack;
  */
 public class PlayerInventorySlotChangeEvent extends PlayerEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final int rawSlot;
     private final int slot;
@@ -33,7 +35,7 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
      * @return The raw slot number.
      */
     public int getRawSlot() {
-        return this.rawSlot;
+        return rawSlot;
     }
 
     /**
@@ -46,7 +48,7 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
      * @return The slot number.
      */
     public int getSlot() {
-        return this.slot;
+        return slot;
     }
 
     /**
@@ -54,8 +56,9 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
      *
      * @return The old ItemStack in the slot.
      */
+    @NotNull
     public ItemStack getOldItemStack() {
-        return this.oldItemStack;
+        return oldItemStack;
     }
 
     /**
@@ -63,8 +66,9 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
      *
      * @return The new ItemStack in the slot.
      */
+    @NotNull
     public ItemStack getNewItemStack() {
-        return this.newItemStack;
+        return newItemStack;
     }
 
     /**
@@ -73,7 +77,7 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
      * @return Whether the slot change advancements will be triggered.
      */
     public boolean shouldTriggerAdvancements() {
-        return this.triggerAdvancements;
+        return triggerAdvancements;
     }
 
     /**
@@ -85,12 +89,16 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
         this.triggerAdvancements = triggerAdvancements;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

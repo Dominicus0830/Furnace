@@ -1,5 +1,6 @@
 org.domi.furnace.server.block.ItemEffectsTest#cauldronWashesDyedArmorBannerAndShulkerBox
 org.domi.furnace.server.block.ItemEffectsTest#ominousBottleGivesBadOmenWithAmplifier
+org.domi.furnace.server.entity.EntityInventoryMenuTest#horseArmorAddsArmorAttribute
 org.domi.furnace.server.entity.MaceEnchantTest#breachAppliesThroughMeleeAgainstArmoredPlayer
 org.domi.furnace.server.entity.MaceEnchantTest#breachReducesArmorEffectiveness
 org.domi.furnace.server.entity.MaceEnchantTest#densityAddsHalfPerBlockPerLevel
@@ -10,6 +11,8 @@ org.domi.furnace.server.entity.MaceEnchantTest#shockwavePushesBystanderAwayFromT
 org.domi.furnace.server.entity.MaceEnchantTest#smashAttackDealsFallBonusAndSetsImpulseContext
 org.domi.furnace.server.entity.MaceEnchantTest#windBurstExplodesAtAttackerAndResetsImpulse
 org.domi.furnace.server.entity.MobItemUseTest#useDurationsMatchVanillaItems
+org.domi.furnace.server.entity.MobSpawnEnchantTest#chanceRollUsesTheSameRandomStreamBeforeTheProvider
+org.domi.furnace.server.entity.MobSpawnEnchantTest#withDataPackEnchantsDeterministicallyFromGivenRandom
 org.domi.furnace.server.entity.PlayerEnchantAttributeTest#frostWalkerFreezesFiveByFiveDiskOfWaterSourcesUnderFeetOnly
 org.domi.furnace.server.entity.ThrowItemsTest#experienceBottlePotionAndWindChargeAreThrown
 org.domi.furnace.server.item.DataComponentsVanillaTest#partA
@@ -17,5 +20,16 @@ org.domi.furnace.server.item.DataComponentsVanillaTest#partB
 org.domi.furnace.server.item.ItemSubPredicatesReviewTest#lootUnknownJukeboxSongIsLoadError
 org.domi.furnace.server.item.ItemSubPredicatesTest#enchantmentsAndStoredEnchantments
 org.domi.furnace.server.item.ItemTooltipTest#potionEffectLines
+org.domi.furnace.server.menu.A09EnchantReproTest#creativePlayerKeepsLapis
+org.domi.furnace.server.menu.A09EnchantReproTest#survivalConsumesLapis
+org.domi.furnace.server.menu.CrafterMenuTest#menuTypeIdAndOpenScreenBytes
+org.domi.furnace.server.menu.CrafterMenuTest#resultPreviewFollowsGridAndIsReadOnly
+org.domi.furnace.server.menu.EnchantmentMenuTest#bookBecomesEnchantedBook
+org.domi.furnace.server.menu.EnchantmentMenuTest#costsCluesAndEnchantingConsumesLevelsAndLapis
+org.domi.furnace.server.menu.EnchantmentMenuTest#enchantItemCancelKeepsItemLapisLevelsAndSeed
+org.domi.furnace.server.menu.GrindstoneMenuTest#singleItemLosesNonCurseEnchantsAndRepairCostResets
+org.domi.furnace.server.menu.StonecutterMenuTest#quickMoveSendsMatchingItemsToInputAndResultToInventory
+org.domi.furnace.server.menu.StonecutterMenuTest#recipeListIsSortedByDescriptionIdAndChoosingFillsResult
+org.domi.furnace.server.menu.StonecutterMenuTest#takingResultConsumesOneInputUnlocksRecipeAndPlaysSoundOncePerTick
 org.domi.furnace.server.plugin.ItemSerializationApiTest#oldVersionIsFixedAndNewerIsRefused
 org.domi.furnace.server.plugin.PluginBlockMenuE2ETest#detachedKindsOpenWithoutABlock

@@ -108,7 +108,7 @@ final class ItemHoverText {
 
     /** WrittenBookItem: 태그가 있으면 지은이(비어 있지 않으면)와 세대. */
     private static void writtenBook(ItemStack s, List<Text> out) {
-        if (!s.tag().present()) return;
+        if (!s.tag().hasTag()) return;
         String author = s.tag().getString("author");
         if (!author.isEmpty()) out.add(Text.translatable("book.byAuthor", author).color(NamedTextColor.GRAY));
         out.add(Text.translatable("book.generation." + s.tag().getInt("generation")).color(NamedTextColor.GRAY));
