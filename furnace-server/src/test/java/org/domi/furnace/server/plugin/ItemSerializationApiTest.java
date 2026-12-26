@@ -76,4 +76,12 @@ class ItemSerializationApiTest {
         assertTrue(components.contains("minecraft:damage_resistant"), components);
         assertTrue(components.contains("minecraft:attack_damage") && !components.contains("generic."), components);
     }
+
+    /** 플러그인이 1.21.3 에서 저장한 아이템: 숫자 하나이던 custom_model_data 가 1.21.4 꼴로 바뀌어 읽힌다. */
+    @Test
+    void itemsSavedBy1213KeepTheirCustomModelData() {
+        NbtCompound tag = NbtCompound.parse("{id:\"minecraft:stick\",count:1,DataVersion:4082,components:{\"minecraft:custom_model_data\":7}}");
+        NbtCompound expected = NbtCompound.parse("{\"minecraft:custom_model_data\":{floats:[7.0f]}}");
+        assertEquals(expected, ItemStack.fromNbt(tag).toNbt().getCompound("components"));
+    }
 }
