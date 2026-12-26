@@ -1,5 +1,5 @@
 // 바닐라 ServerAdvancementManager + AdvancementTree — 데이터 팩 advancement/ 를 읽어 트리를 만들고 화면 배치를 정한다.
-// 순서: 파일 id(path → namespace) 순으로 HashMap(바닐라 ResourceLocation 해시)에 넣은 뒤 그 HashMap 순서로 읽는다.
+// 순서: 파일 id(path → namespace) 순으로 HashMap(바닐라 ResourceLocation 해시)에 넣어 읽고, 과제 표도 그 해시 순서다.
 package org.domi.furnace.server.advancement;
 
 import com.google.gson.JsonElement;
@@ -128,16 +128,34 @@ public final class AdvancementManager {
                 log.error("Couldn't parse data file {} from {}", id, file, ex);
             }
         }
-        Map<ResourceId, Advancement> all = new LinkedHashMap<>();
+        Map<ResourceId, Advancement> parsed = new HashMap<>();
         Map<ResourceId, JsonElement> sources = new LinkedHashMap<>();
         for (var e : prepared.entrySet()) {
             try {
-                all.put(e.getKey(), Advancement.parse(e.getKey(), e.getValue(), regs));
+                parsed.put(e.getKey(), Advancement.parse(e.getKey(), e.getValue(), regs));
                 sources.put(e.getKey(), e.getValue());
             } catch (RuntimeException ex) {
                 log.error("Parsing error loading custom advancement {}: {}", e.getKey(), ex.getMessage());
             }
         }
+        // 바닐라 AdvancementList.add: 부모가 이미 든 것부터 HashMap 에 넣는다. getAllAdvancements 순서가 이 HashMap 순서다(부모 없는 것은 빠진다)
+        Map<ResourceId, Advancement> all = new HashMap<>();
+        Map<ResourceId, Advancement> waiting = new HashMap<>(parsed);
+        while (!waiting.isEmpty()) {
+            boolean any = false;
+            for (var it = waiting.values().iterator(); it.hasNext(); ) {
+                Advancement a = it.next();
+                if (a.parent() != null && !all.containsKey(a.parent())) continue;
+                all.put(a.id(), a);
+                it.remove();
+                any = true;
+            }
+            if (!any) {
+                log.error("Couldn't load advancements: {}", waiting.keySet());
+                break;
+            }
+        }
+        sources.keySet().retainAll(all.keySet());
         AdvancementManager m = new AdvancementManager(all);
         m.sources.putAll(sources);
         m.regs = regs;
@@ -221,7 +239,7 @@ public final class AdvancementManager {
      * 새 과제는 AdvancementTree.addAll(List.of(과제)) 처럼 넣는다(부모가 없으면 오류 로그, 표에는 남음). 넣었고 뿌리에 화면이 있으면 그 트리 배치를 다시 한다.
      */
     public AdvancementManager withAdded(Advancement a, JsonElement json, org.domi.furnace.server.loot.NetworkComponents items) {
-        Map<ResourceId, Advancement> all = new LinkedHashMap<>(advancements);
+        Map<ResourceId, Advancement> all = new HashMap<>(advancements);
         all.put(a.id(), a);
         AdvancementManager m = new AdvancementManager(all);
         m.sources.putAll(sources);

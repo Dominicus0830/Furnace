@@ -192,8 +192,7 @@ class AdvancementTriggerWiringTest {
         assertTrue(done(a, "brew"));
 
         LootStack pick = stack("minecraft:iron_pickaxe");
-        pick.set("minecraft:max_damage", 250);
-        pick.set("minecraft:damage", 100);
+        pick.setDamage(100);
         a.triggerDurability(pick, 120);   // 남은 130
         assertFalse(done(a, "dura"));
         a.triggerDurability(pick, 245);   // 남은 5

@@ -1,6 +1,4 @@
-// 바닐라 1.21.1 전리품 함수 중 컴포넌트를 직접 만지는 것들 — set_custom_data·copy_custom_data·set_attributes·set_contents·
-// modify_contents·set_loot_table·set_lore·fill_player_head·set_banner_pattern·set_fireworks·set_firework_explosion·
-// set_book_cover·set_written_book_pages·set_writable_book_pages. 난수 호출 순서는 바닐라 바이트코드 그대로.
+// 바닐라 1.20.1 전리품 함수 중 아이템 NBT 태그를 쓰는 것들. 난수 호출 순서는 바닐라 바이트코드 그대로.
 package org.domi.furnace.server.loot;
 
 import com.google.gson.JsonArray;
@@ -10,80 +8,92 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.domi.furnace.api.text.Text;
+import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.command.arguments.NbtPathArgument;
 import org.domi.furnace.server.command.arguments.TagParser;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
-import org.domi.furnace.server.item.PCodec;
+import org.domi.furnace.server.data.ResourceId;
+import org.domi.furnace.server.effect.MobEffect;
+import org.domi.furnace.server.item.BannerPatterns;
+import org.domi.furnace.server.item.EnchantTools;
+import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.map.MapDecorationType;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.net.io.nbt.NbtTags;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @VanillaPort({
-        "net.minecraft.world.level.storage.loot.functions.SetCustomDataFunction",
-        "net.minecraft.world.level.storage.loot.functions.CopyCustomDataFunction",
-        "net.minecraft.world.level.storage.loot.functions.SetAttributesFunction",
-        "net.minecraft.world.level.storage.loot.functions.SetContainerContents",
-        "net.minecraft.world.level.storage.loot.functions.ModifyContainerContents",
-        "net.minecraft.world.level.storage.loot.functions.SetContainerLootTable",
+        "net.minecraft.world.level.storage.loot.functions.SetNbtFunction",
+        "net.minecraft.world.level.storage.loot.functions.CopyNbtFunction",
+        "net.minecraft.world.level.storage.loot.functions.CopyBlockState",
+        "net.minecraft.world.level.storage.loot.functions.CopyNameFunction",
+        "net.minecraft.world.level.storage.loot.functions.SetNameFunction",
         "net.minecraft.world.level.storage.loot.functions.SetLoreFunction",
+        "net.minecraft.world.level.storage.loot.functions.SetEnchantmentsFunction",
+        "net.minecraft.world.level.storage.loot.functions.SetAttributesFunction",
+        "net.minecraft.world.level.storage.loot.functions.SetPotionFunction",
+        "net.minecraft.world.level.storage.loot.functions.SetStewEffectFunction",
+        "net.minecraft.world.level.storage.loot.functions.SetInstrumentFunction",
+        "net.minecraft.world.level.storage.loot.functions.SetContainerContents",
+        "net.minecraft.world.level.storage.loot.functions.SetContainerLootTable",
         "net.minecraft.world.level.storage.loot.functions.FillPlayerHead",
-        "net.minecraft.world.level.storage.loot.functions.SetBannerPatternFunction",
-        "net.minecraft.world.level.storage.loot.functions.SetFireworksFunction",
-        "net.minecraft.world.level.storage.loot.functions.SetFireworkExplosionFunction",
-        "net.minecraft.world.level.storage.loot.functions.SetBookCoverFunction",
-        "net.minecraft.world.level.storage.loot.functions.SetWrittenBookPagesFunction",
-        "net.minecraft.world.level.storage.loot.functions.SetWritableBookPagesFunction"})
+        "net.minecraft.world.level.storage.loot.functions.SetBannerPatternFunction"})
 final class ItemFunctions {
     private ItemFunctions() {}
-
-    private static final Logger LOG = LoggerFactory.getLogger(ItemFunctions.class);
-
-    private static final String CUSTOM_DATA = "minecraft:custom_data";
 
     /** 처리하는 함수면 만들어 돌려주고, 아니면 null. */
     static LootFunction parse(String type, JsonObject o, LootRegistries regs) {
         return switch (type) {
+            case "minecraft:set_nbt" -> setNbt(o);
+            case "minecraft:copy_nbt" -> copyNbt(o);
+            case "minecraft:copy_state" -> copyState(o, regs);
+            case "minecraft:copy_name" -> copyName(o);
+            case "minecraft:set_name" -> setName(o);
+            case "minecraft:set_lore" -> setLore(o);
+            case "minecraft:set_enchantments" -> setEnchantments(o, regs);
             case "minecraft:set_attributes" -> setAttributes(o, regs);
+            case "minecraft:set_potion" -> setPotion(o, regs);
+            case "minecraft:set_stew_effect" -> setStewEffect(o);
+            case "minecraft:set_instrument" -> setInstrument(o);
             case "minecraft:set_contents" -> setContents(o, regs);
             case "minecraft:set_loot_table" -> setLootTable(o, regs);
-            case "minecraft:set_lore" -> setLore(o);
             case "minecraft:fill_player_head" -> fillPlayerHead(o);
             case "minecraft:set_banner_pattern" -> setBannerPattern(o);
             default -> null;
         };
     }
 
-    // ------------------------------------------------------------------ custom_data
-
-    /** 스택 태그의 복사본(없으면 빈 compound). */
-    static NbtCompound customData(LootStack s) { return s.tag() == null ? new NbtCompound() : s.tag().copy(); }
-
-    /** 태그를 통째로 바꾼다 — 비었으면 없앤다. */
-    private static void putCustomData(LootStack s, NbtCompound tag) { s.setTag(tag.isEmpty() ? null : tag); }
-
-    private static NbtCompound parseCompound(JsonElement e) {
-        try {
-            if (e.isJsonObject()) return (NbtCompound) PCodec.COMPOUND.normalize(Components.fromJson(e));
-            return TagParser.parseTag(e.getAsString());
-        } catch (CommandSyntaxException ex) {
-            throw new LootParseException("cannot read the NBT: " + ex.getMessage());
-        }
+    private static String string(JsonObject o, String key) {
+        JsonElement e = LootJson.req(o, key);
+        if (!e.isJsonPrimitive() || !e.getAsJsonPrimitive().isString()) throw new LootParseException("Expected " + key + " to be a string");
+        return e.getAsString();
     }
 
-    private static LootFunction setCustomData(JsonObject o) {
-        NbtCompound tag = parseCompound(LootJson.req(o, "tag"));
+    /** 텍스트 컴포넌트 JSON 을 바닐라 Component.Serializer.toJson 꼴로. */
+    private static String component(JsonElement e) {
+        return JsonTextSerializer.json().deserialize(e.toString()).toJson();
+    }
+
+    // ------------------------------------------------------------------ set_nbt·copy_nbt
+
+    private static LootFunction setNbt(JsonObject o) {
+        NbtCompound tag;
+        try {
+            tag = TagParser.parseTag(string(o, "tag"));
+        } catch (CommandSyntaxException ex) {
+            throw new LootParseException(ex.getMessage());
+        }
         return (s, c) -> {
-            NbtCompound data = customData(s);
-            NbtTags.merge(data, tag.copy());
-            putCustomData(s, data);
+            NbtTags.merge(s.getOrCreateTag(), tag.copy());
             return s;
         };
     }
 
-    /** 바닐라 NbtProvider — context(this·attacker·direct_attacker·attacking_player·block_entity) 또는 storage. */
+    /** 바닐라 NbtProvider — context(this·killer·direct_killer·killer_player·block_entity) 또는 storage. */
     private interface NbtSource { Object get(LootContext c); }
 
     private static NbtSource nbtSource(JsonElement e) {
@@ -91,7 +101,7 @@ final class ItemFunctions {
         JsonObject o = e.getAsJsonObject();
         String type = LootJson.id(o, "type");
         return switch (type) {
-            case "minecraft:context" -> contextSource(LootJson.req(o, "target").getAsString());
+            case "minecraft:context" -> contextSource(string(o, "target"));
             case "minecraft:storage" -> {
                 String id = LootJson.id(o, "source");
                 yield c -> c.world().storageNbt(id);
@@ -101,10 +111,8 @@ final class ItemFunctions {
     }
 
     private static NbtSource contextSource(String target) {
-        if (target.equals("block_entity")) {
-            // 전리품 문맥의 블록 엔티티는 컴포넌트 값으로만 들고 있어 NBT 를 만들 수 없다 — 아무것도 복사하지 않는다(가정)
-            return c -> null;
-        }
+        // 전리품 문맥의 블록 엔티티는 저장 NBT(saveWithFullMetadata) 그대로다
+        if (target.equals("block_entity")) return c -> c.param(LootParams.BLOCK_ENTITY);
         LootParams.Key<LootEntity> key = LootCondition.entityTarget(target);
         return c -> {
             LootEntity en = c.param(key);
@@ -114,15 +122,15 @@ final class ItemFunctions {
 
     private record CopyOp(NbtPathArgument.NbtPath source, NbtPathArgument.NbtPath target, String op) {
         /** 바닐라 CopyOperation.apply: 원본 경로에서 찾은 게 있을 때만 병합 방식대로 대상에 쓴다. */
-        void apply(java.util.function.Supplier<NbtCompound> intoSupplier, Object src) {
+        void apply(LootStack stack, Object src) {
             try {
                 List<Object> found = source.get(src);
                 if (found.isEmpty()) return;
-                NbtCompound into = intoSupplier.get();   // 원본 경로에 값이 있을 때만 대상 복사본을 만든다(바닐라 공급자)
+                NbtCompound into = stack.getOrCreateTag();
                 switch (op) {
                     case "replace" -> target.set(into, found.get(found.size() - 1));
                     case "append" -> {
-                        for (Object t : target.getOrCreate(into, () -> new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_END))) {
+                        for (Object t : target.getOrCreate(into, () -> new NbtList(NbtIo.TAG_END))) {
                             if (t instanceof NbtList list) {
                                 for (Object n : found) list.addTag(list.size(), NbtTags.copy(n), NbtTags.typeOf(n));
                             }
@@ -146,429 +154,374 @@ final class ItemFunctions {
         try {
             return NbtPathArgument.of(s);
         } catch (CommandSyntaxException ex) {
-            throw new LootParseException("cannot read the NBT path: " + s + " (" + ex.getMessage() + ")");
+            throw new LootParseException("Failed to parse path " + s + " (" + ex.getMessage() + ")");
         }
     }
 
-    private static LootFunction copyCustomData(JsonObject o) {
+    private static LootFunction copyNbt(JsonObject o) {
         NbtSource source = nbtSource(LootJson.req(o, "source"));
         List<CopyOp> ops = new ArrayList<>();
         for (JsonElement x : LootJson.req(o, "ops").getAsJsonArray()) {
             JsonObject op = x.getAsJsonObject();
-            String mode = LootJson.req(op, "op").getAsString();
-            if (!mode.equals("replace") && !mode.equals("append") && !mode.equals("merge")) throw new LootParseException("unknown merge mode: " + mode);
-            ops.add(new CopyOp(path(LootJson.req(op, "source").getAsString()), path(LootJson.req(op, "target").getAsString()), mode));
+            String mode = string(op, "op");
+            if (!mode.equals("replace") && !mode.equals("append") && !mode.equals("merge")) throw new LootParseException("Invalid merge strategy" + mode);
+            ops.add(new CopyOp(path(string(op, "source")), path(string(op, "target")), mode));
         }
         return (s, c) -> {
             Object src = source.get(c);
-            if (src == null) return s;
-            NbtCompound[] data = {null};   // 값이 있는 첫 연산이 기존 값을 복사한다(아무 연산도 안 맞으면 컴포넌트를 건드리지 않는다)
-            java.util.function.Supplier<NbtCompound> supplier = () -> data[0] != null ? data[0] : (data[0] = customData(s));
-            for (CopyOp op : ops) op.apply(supplier, src);
-            if (data[0] != null) putCustomData(s, data[0]);
+            if (src != null) for (CopyOp op : ops) op.apply(s, src);
             return s;
         };
     }
 
-    // ------------------------------------------------------------------ 속성 변경치
+    // ------------------------------------------------------------------ 블록 상태·이름·설명
 
-    private static final List<String> ATTRIBUTE_OPS = List.of("add_value", "add_multiplied_base", "add_multiplied_total");
-    private static final List<String> SLOT_GROUPS = List.of("any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body");
-    private static final String ATTRIBUTES = "minecraft:attribute_modifiers";
+    private static LootFunction copyState(JsonObject o, LootRegistries regs) {
+        String block = LootJson.id(o, "block");
+        if (!regs.exists("minecraft:block", block)) throw new LootParseException("Can't find block " + block);
+        List<String> props = o.has("properties") ? LootJson.list(o, "properties", JsonElement::getAsString) : List.of();
+        return (s, c) -> {
+            LootBlockState st = c.param(LootParams.BLOCK_STATE);
+            if (st != null) {
+                NbtCompound tag = ItemTools.element(s.getOrCreateTag(), "BlockStateTag");
+                for (String p : props) {
+                    String v = st.properties().get(p);
+                    if (v != null) tag.putString(p, v);
+                }
+            }
+            return s;
+        };
+    }
 
-    private record AttributeModifier(String id, String attribute, String operation, NumberProvider amount, List<String> slots) {}
+    private static LootFunction copyName(JsonObject o) {
+        String source = string(o, "source");
+        LootParams.Key<LootEntity> key = switch (source) {
+            case "this", "killer", "killer_player" -> LootCondition.entityTarget(source);
+            case "block_entity" -> null;
+            default -> throw new LootParseException("Invalid name source " + source);
+        };
+        return (s, c) -> {
+            if (key != null) {
+                LootEntity en = c.param(key);
+                Text name = en == null ? null : en.customDisplayName();
+                if (name != null) setHoverName(s, name.toJson());
+            } else if (c.param(LootParams.BLOCK_ENTITY) instanceof NbtCompound be && be.tags().get("CustomName") instanceof String json) {
+                setHoverName(s, JsonTextSerializer.json().deserialize(json).toJson());
+            }
+            return s;
+        };
+    }
 
-    @SuppressWarnings("unchecked")
+    /** 바닐라 setHoverName: display.Name 에 텍스트 JSON. */
+    private static void setHoverName(LootStack s, String json) {
+        ItemTools.element(s.getOrCreateTag(), "display").putString("Name", json);
+    }
+
+    private static LootFunction setName(JsonObject o) {
+        String name = o.has("name") ? component(o.get("name")) : null;
+        return (s, c) -> {
+            if (name != null) setHoverName(s, name);
+            return s;
+        };
+    }
+
+    private static LootFunction setLore(JsonObject o) {
+        boolean replace = LootJson.bool(o, "replace", false);
+        List<String> lore = new ArrayList<>();
+        for (JsonElement x : LootJson.req(o, "lore").getAsJsonArray()) lore.add(component(x));
+        return (s, c) -> {
+            // 바닐라 getLoreTag: 덧붙일 줄이 없으면 없는 태그를 만들지 않는다
+            NbtCompound tag = s.tag();
+            if (tag == null) {
+                if (lore.isEmpty()) return s;
+                tag = s.getOrCreateTag();
+            }
+            if (!tag.contains("display", NbtIo.TAG_COMPOUND) && lore.isEmpty()) return s;
+            NbtCompound display = ItemTools.element(tag, "display");
+            if (!display.contains("Lore", NbtIo.TAG_LIST) && lore.isEmpty()) return s;
+            List<Object> lines = new ArrayList<>();
+            if (!replace) {
+                NbtList old = display.getList("Lore", NbtIo.TAG_STRING);
+                for (int i = 0; i < old.size(); i++) lines.add(old.get(i));
+            }
+            lines.addAll(lore);
+            NbtList out = new NbtList(lines.isEmpty() ? NbtIo.TAG_END : NbtIo.TAG_STRING);
+            lines.forEach(out::add);
+            display.putList("Lore", out);
+            return s;
+        };
+    }
+
+    // ------------------------------------------------------------------ 인챈트
+
+    private static LootFunction setEnchantments(JsonObject o, LootRegistries regs) {
+        Map<String, NumberProvider> map = new LinkedHashMap<>();
+        if (o.has("enchantments")) {
+            for (var x : o.getAsJsonObject("enchantments").entrySet()) {
+                String id = LootJson.id(x.getKey());
+                if (regs.enchantment(id) == null) throw new LootParseException("Unknown enchantment '" + id + "'");
+                map.put(id, NumberProvider.parse(x.getValue()));
+            }
+        }
+        boolean add = LootJson.bool(o, "add", false);
+        return (s, c) -> {
+            Map<String, Integer> values = new LinkedHashMap<>();
+            for (var x : map.entrySet()) values.put(x.getKey(), x.getValue().getInt(c));
+            if (s.is("minecraft:book")) {
+                LootStack book = new LootStack("minecraft:enchanted_book", 1);
+                values.forEach((id, level) -> Enchantments.addStored(book, id, level));
+                return book;
+            }
+            boolean stored = s.is("minecraft:enchanted_book");
+            Map<String, Integer> levels = EnchantTools.levels(s.tag(), stored ? Enchantments.STORED : Enchantments.ENCHANTMENTS);
+            values.forEach((id, value) -> {
+                int level = add ? Math.max(levels.getOrDefault(id, 0) + value, 0) : Math.max(value, 0);
+                if (level == 0) levels.remove(id);
+                else levels.put(id, level);
+            });
+            // 바닐라 setEnchantments: 인챈트 책은 담긴 목록에 올리기만 하고, 빈 결과면 Enchantments 키만 지운다
+            if (stored) levels.forEach((id, level) -> Enchantments.addStored(s, id, level));
+            if (levels.isEmpty()) s.removeTagKey(Enchantments.ENCHANTMENTS);
+            else if (!stored) s.getOrCreateTag().putList(Enchantments.ENCHANTMENTS, EnchantTools.list(levels));
+            return s;
+        };
+    }
+
+    // ------------------------------------------------------------------ 속성 수정자
+
+    private static final List<String> SLOTS = List.of("mainhand", "offhand", "feet", "legs", "chest", "head");
+
+    private record Modifier(String name, String attribute, int operation, NumberProvider amount, UUID id, List<String> slots) {}
+
+    private static String slot(JsonElement e) {
+        String slot = e.getAsString();
+        if (!SLOTS.contains(slot)) throw new LootParseException("Invalid slot '" + slot + "'");
+        return slot;
+    }
+
     private static LootFunction setAttributes(JsonObject o, LootRegistries regs) {
-        List<AttributeModifier> mods = new ArrayList<>();
+        List<Modifier> mods = new ArrayList<>();
         for (JsonElement x : LootJson.req(o, "modifiers").getAsJsonArray()) {
             JsonObject m = x.getAsJsonObject();
+            String name = string(m, "name");
             String attribute = LootJson.id(m, "attribute");
-            if (!regs.exists("minecraft:attribute", attribute)) throw new LootParseException("Unknown registry key in minecraft:attribute: " + attribute);
-            String op = LootJson.req(m, "operation").getAsString();
-            if (!ATTRIBUTE_OPS.contains(op)) throw new LootParseException("unknown attribute operation: " + op);
-            List<String> slots = LootJson.list(m, "slot", e -> {
-                String slot = e.getAsString();
-                if (!SLOT_GROUPS.contains(slot)) throw new LootParseException("unknown equipment slot group: " + slot);
-                return slot;
-            });
-            if (slots.isEmpty()) throw new LootParseException("Value must be a non-empty list: slot");
-            mods.add(new AttributeModifier(LootJson.id(m, "id"), attribute, op, NumberProvider.parse(LootJson.req(m, "amount")), slots));
+            if (!regs.exists("minecraft:attribute", attribute)) throw new LootParseException("Unknown attribute: " + attribute);
+            String op = string(m, "operation");
+            int operation = switch (op) {
+                case "addition" -> 0;
+                case "multiply_base" -> 1;
+                case "multiply_total" -> 2;
+                default -> throw new LootParseException("Unknown attribute modifier operation " + op);
+            };
+            NumberProvider amount = NumberProvider.parse(LootJson.req(m, "amount"));
+            JsonElement raw = m.get("slot");
+            List<String> slots = new ArrayList<>();
+            if (raw != null && raw.isJsonPrimitive()) slots.add(slot(raw));
+            else if (raw != null && raw.isJsonArray()) raw.getAsJsonArray().forEach(e -> slots.add(slot(e)));
+            else throw new LootParseException("Invalid or missing attribute modifier slot; must be either string or array of strings.");
+            if (slots.isEmpty()) throw new LootParseException("Invalid attribute modifier slot; must contain at least one entry.");
+            UUID id = null;
+            if (m.has("id")) {
+                String text = string(m, "id");
+                try {
+                    id = UUID.fromString(text);
+                } catch (IllegalArgumentException ex) {
+                    throw new LootParseException("Invalid attribute modifier id '" + text + "' (must be UUID format, with dashes)");
+                }
+            }
+            mods.add(new Modifier(name, attribute, operation, amount, id, slots));
         }
-        boolean replace = LootJson.bool(o, "replace", true);
+        if (mods.isEmpty()) throw new LootParseException("Invalid attribute modifiers array; cannot be empty");
         return (s, c) -> {
-            List<Object> entries = new ArrayList<>();
-            boolean show = true;
-            if (!replace) {
-                Object cur = s.get(ATTRIBUTES);
-                if (!(cur instanceof Map<?, ?> cm) || !(cm.get("modifiers") instanceof List<?> l) || l.isEmpty()) {
-                    cur = org.domi.furnace.server.item.ItemValues.get(s.item(), null, ATTRIBUTES);   // 비었으면 아이템 기본값 위에 얹는다
-                }
-                if (cur instanceof Map<?, ?> cm && cm.get("modifiers") instanceof List<?> l) {
-                    entries.addAll((List<Object>) LootStack.deepCopy(l));
-                    if (cm.get("show_in_tooltip") instanceof Boolean b) show = b;
-                }
-            }
-            for (AttributeModifier m : mods) {
+            for (Modifier m : mods) {
+                UUID id = m.id() != null ? m.id() : UUID.randomUUID();
                 String slot = m.slots().get(c.random().nextInt(m.slots().size()));   // Util.getRandom 이 먼저
-                float amount = m.amount().getFloat(c);
-                // 바닐라 ItemAttributeModifiers.withModifierAdded: 같은 (속성, id) 항목을 먼저 지우고 끝에 넣는다
-                entries.removeIf(x -> x instanceof Map<?, ?> xm && m.attribute().equals(xm.get("type")) && m.id().equals(xm.get("id")));
-                Map<String, Object> e = new LinkedHashMap<>();
-                e.put("type", m.attribute());
-                e.put("id", m.id());
-                e.put("amount", (double) amount);
-                e.put("operation", m.operation());
-                e.put("slot", slot);
-                entries.add(e);
+                NbtCompound e = new NbtCompound();
+                e.putString("Name", m.name());
+                e.putDouble("Amount", m.amount().getFloat(c));
+                e.putInt("Operation", m.operation());
+                e.putIntArray("UUID", uuid(id));
+                e.putString("AttributeName", m.attribute());
+                e.putString("Slot", slot);
+                ItemTools.list(s.getOrCreateTag(), "AttributeModifiers", NbtIo.TAG_COMPOUND).add(e);
             }
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("modifiers", entries);
-            if (!show) v.put("show_in_tooltip", false);
-            s.set(ATTRIBUTES, v);
             return s;
         };
     }
 
-    // ------------------------------------------------------------------ 컨테이너 내용
-
-    private static final List<String> CONTAINER_COMPONENTS = List.of("minecraft:container", "minecraft:bundle_contents", "minecraft:charged_projectiles");
-
-    private static String containerComponent(JsonObject o) {
-        String comp = LootJson.id(o, "component");
-        if (!CONTAINER_COMPONENTS.contains(comp)) throw new LootParseException("Unknown element name:" + comp);
-        return comp;
+    private static int[] uuid(UUID id) {
+        long high = id.getMostSignificantBits(), low = id.getLeastSignificantBits();
+        return new int[] {(int) (high >> 32), (int) high, (int) (low >> 32), (int) low};
     }
 
-    /** 안에 든 아이템 값 {id, count, tag?} → 전리품 스택. */
-    @SuppressWarnings("unchecked")
-    static LootStack unembed(Object item) {
-        Map<String, Object> m = (Map<String, Object>) item;
-        return new LootStack((String) m.get("id"), m.get("count") instanceof Number n ? n.intValue() : 1, m.get("tag") instanceof NbtCompound t ? t.copy() : null);
+    // ------------------------------------------------------------------ 물약·스튜·염소 뿔
+
+    private static LootFunction setPotion(JsonObject o, LootRegistries regs) {
+        String potion = LootJson.id(o, "id");
+        if (!regs.exists("minecraft:potion", potion)) throw new LootParseException("Unknown potion '" + potion + "'");
+        return (s, c) -> {
+            if (potion.equals("minecraft:empty")) s.removeTagKey("Potion");
+            else s.getOrCreateTag().putString("Potion", potion);
+            return s;
+        };
     }
 
-    static Map<String, Object> embed(LootStack s) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", s.item());
-        m.put("count", s.count());
-        if (s.tag() != null) m.put("tag", s.tag().copy());
-        return m;
-    }
-
-    /** 컨테이너 칸 순서의 아이템(빈 칸은 빈 스택). */
-    @SuppressWarnings("unchecked")
-    private static List<LootStack> contents(String comp, Object value) {
-        List<LootStack> out = new ArrayList<>();
-        if (!(value instanceof List<?> list)) return out;
-        if (comp.equals("minecraft:container")) {
-            int size = 0;
-            for (Object slot : list) size = Math.max(size, ((Number) ((Map<String, Object>) slot).get("slot")).intValue() + 1);
-            for (int i = 0; i < size; i++) out.add(LootStack.empty());
-            for (Object slot : list) {
-                Map<String, Object> sm = (Map<String, Object>) slot;
-                out.set(((Number) sm.get("slot")).intValue(), unembed(sm.get("item")));
-            }
-        } else {
-            for (Object item : list) out.add(unembed(item));
+    private static LootFunction setStewEffect(JsonObject o) {
+        Map<MobEffect, NumberProvider> effects = new LinkedHashMap<>();
+        for (JsonElement x : o.has("effects") ? o.getAsJsonArray("effects") : new JsonArray()) {
+            JsonObject e = x.getAsJsonObject();
+            String id = LootJson.id(e, "type");
+            MobEffect effect = MobEffect.byName(id);
+            if (effect == null) throw new LootParseException("Unknown mob effect '" + id + "'");
+            effects.put(effect, NumberProvider.parse(LootJson.req(e, "duration")));
         }
-        return out;
+        List<Map.Entry<MobEffect, NumberProvider>> entries = List.copyOf(effects.entrySet());
+        return (s, c) -> {
+            if (s.is("minecraft:suspicious_stew") && !entries.isEmpty()) {
+                var picked = entries.get(c.random().nextInt(entries.size()));
+                int duration = picked.getValue().getInt(c);
+                if (!picked.getKey().isInstantaneous()) duration *= 20;
+                NbtCompound e = new NbtCompound();
+                e.putInt("EffectId", picked.getKey().registryId());
+                e.putInt("EffectDuration", duration);
+                // saveMobEffect: 바닐라 코드가 목록 종류를 잘못 물어(9) 효과가 하나만 남는다
+                NbtList list = new NbtList(NbtIo.TAG_COMPOUND);
+                list.add(e);
+                s.getOrCreateTag().putList("Effects", list);
+            }
+            return s;
+        };
     }
 
-    private static void putContents(LootStack s, String comp, List<LootStack> items) {
-        List<Object> out = new ArrayList<>();
-        if (comp.equals("minecraft:container")) {
-            for (int i = 0; i < items.size(); i++) {
-                if (items.get(i).isEmpty()) continue;
-                Map<String, Object> slot = new LinkedHashMap<>();
-                slot.put("slot", i);
-                slot.put("item", embed(items.get(i)));
-                out.add(slot);
-            }
+    private static LootFunction setInstrument(JsonObject o) {
+        String options = string(o, "options");
+        if (!options.startsWith("#")) throw new LootParseException("Inline tag value not supported: " + options);
+        String tag = LootJson.id(options.substring(1));
+        return (s, c) -> {
+            List<String> list = c.registries().tag("minecraft:instrument", tag);
+            if (!list.isEmpty()) s.getOrCreateTag().putString("instrument", list.get(c.random().nextInt(list.size())));
+            return s;
+        };
+    }
+
+    // ------------------------------------------------------------------ BlockEntityTag(용기·전리품 표·현수막)
+
+    private static String blockEntityType(JsonObject o, LootRegistries regs) {
+        String type = LootJson.id(o, "type");
+        if (!regs.exists("minecraft:block_entity_type", type)) throw new LootParseException("Unknown block entity type id '" + type + "'");
+        return type;
+    }
+
+    /** 바닐라 getBlockEntityData 의 고칠 수 있는 복사본(없으면 빈 compound). */
+    private static NbtCompound blockEntityData(LootStack s) {
+        return s.tag() != null && s.tag().tags().get("BlockEntityTag") instanceof NbtCompound c ? c.copy() : new NbtCompound();
+    }
+
+    /** 바닐라 BlockItem.setBlockEntityData. */
+    private static void setBlockEntityData(LootStack s, String type, NbtCompound data) {
+        if (data.isEmpty()) {
+            s.removeTagKey("BlockEntityTag");
         } else {
-            for (LootStack it : items) if (!it.isEmpty()) out.add(embed(it));
+            data.putString("id", type);
+            s.getOrCreateTag().putCompound("BlockEntityTag", data);
         }
-        s.set(comp, out);
     }
 
     private static LootFunction setContents(JsonObject o, LootRegistries regs) {
-        String comp = containerComponent(o);
+        String type = blockEntityType(o, regs);
         List<LootEntry> entries = LootJson.list(o, "entries", e -> LootEntry.parse(e, regs));
         return (s, c) -> {
             if (s.isEmpty()) return s;
             List<LootStack> items = new ArrayList<>();
             for (LootEntry en : entries) en.expand(c, cand -> cand.create(LootTable.splitter(items::add), c));
-            putContents(s, comp, items);
-            return s;
-        };
-    }
-
-    private static LootFunction modifyContents(JsonObject o, LootRegistries regs) {
-        String comp = containerComponent(o);
-        LootFunction modifier = LootFunction.parse(LootJson.req(o, "modifier"), regs);
-        return (s, c) -> {
-            if (s.isEmpty() || s.get(comp) == null) return s;
-            List<LootStack> items = new ArrayList<>();
-            for (LootStack it : contents(comp, s.get(comp))) {
-                if (it.isEmpty()) { items.add(it); continue; }
-                LootStack r = modifier.apply(it, c);
-                r.limitSize(r.maxStackSize());
-                items.add(r);
+            NbtList list = new NbtList(items.stream().allMatch(LootStack::isEmpty) ? NbtIo.TAG_END : NbtIo.TAG_COMPOUND);
+            for (int i = 0; i < items.size(); i++) {
+                LootStack it = items.get(i);
+                if (it.isEmpty()) continue;
+                NbtCompound t = new NbtCompound();
+                t.putByte("Slot", (byte) i);
+                t.putString("id", it.item());
+                t.putByte("Count", (byte) it.count());
+                if (it.tag() != null) t.putCompound("tag", it.tag().copy());
+                list.add(t);
             }
-            putContents(s, comp, items);
+            NbtCompound data = blockEntityData(s);
+            data.putList("Items", list);
+            setBlockEntityData(s, type, data);
             return s;
         };
     }
 
     private static LootFunction setLootTable(JsonObject o, LootRegistries regs) {
-        String name = LootJson.id(o, "name");
+        String name = ResourceId.parse(string(o, "name")).toString();
         long seed = o.has("seed") ? o.get("seed").getAsLong() : 0L;
-        String type = LootJson.id(o, "type");
-        if (!regs.exists("minecraft:block_entity_type", type)) throw new LootParseException("Unknown registry key in minecraft:block_entity_type: " + type);
+        String type = blockEntityType(o, regs);
         return (s, c) -> {
             if (s.isEmpty()) return s;
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("loot_table", name);
-            v.put("seed", seed);
-            s.set("minecraft:container_loot", v);
-            return s;
-        };
-    }
-
-    // ------------------------------------------------------------------ 목록 연산(ListOperation)
-
-    /** 바닐라 ListOperation — mode: replace_all | replace_section(offset, size?) | insert(offset) | append. */
-    record ListOp(String mode, int offset, Integer size) {
-        static ListOp parse(JsonObject o, int maxSize) {
-            String mode = LootJson.req(o, "mode").getAsString();
-            int offset = 0;
-            Integer size = null;
-            switch (mode) {
-                case "replace_all", "append" -> { }
-                case "replace_section" -> {
-                    offset = nonNegative(o, "offset", 0);
-                    if (o.has("size")) size = nonNegative(o, "size", 0);
-                }
-                case "insert" -> offset = nonNegative(o, "offset", 0);
-                default -> throw new LootParseException("Unknown element name:" + mode);
-            }
-            // 바닐라 ListOperation.codec 검증: replace_section 의 size 가 최대보다 크면 거부(offset 초과는 실행 때 로그만)
-            if (mode.equals("replace_section") && size != null && size > maxSize) {
-                throw new LootParseException("Size value too large: " + size + ", max size is " + maxSize);
-            }
-            return new ListOp(mode, offset, size);
-        }
-
-        private static int nonNegative(JsonObject o, String key, int def) {
-            int v = o.has(key) ? o.get(key).getAsInt() : def;
-            if (v < 0) throw new LootParseException("Value must be non-negative: " + v);
-            return v;
-        }
-
-        <T> List<T> apply(List<T> existing, List<T> replacement, int maxSize) {
-            switch (mode) {
-                case "replace_all":
-                    return replacement;
-                case "append": {
-                    if (existing.size() + replacement.size() > maxSize) {
-                        LOG.error("Contents overflow in section append");
-                        return existing;
-                    }
-                    List<T> out = new ArrayList<>(existing);
-                    out.addAll(replacement);
-                    return out;
-                }
-                case "insert": {
-                    if (offset > existing.size()) {
-                        LOG.error("Cannot insert when offset is out of bounds");
-                        return existing;
-                    }
-                    List<T> out = new ArrayList<>(existing.subList(0, offset));
-                    out.addAll(replacement);
-                    out.addAll(existing.subList(offset, existing.size()));
-                    if (out.size() > maxSize) {
-                        LOG.error("Contents overflow in section insertion");
-                        return existing;
-                    }
-                    return out;
-                }
-                default: {   // replace_section
-                    if (offset > existing.size()) {
-                        LOG.error("Cannot replace when offset is out of bounds");
-                        return existing;
-                    }
-                    List<T> out = new ArrayList<>(existing.subList(0, offset));
-                    out.addAll(replacement);
-                    int end = offset + (size == null ? replacement.size() : size);
-                    if (end < existing.size()) out.addAll(existing.subList(end, existing.size()));
-                    if (out.size() > maxSize) {
-                        LOG.error("Contents overflow in section replacement");
-                        return existing;
-                    }
-                    return out;
-                }
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------ 이름·머리·깃발·폭죽·책
-
-    /** 텍스트 컴포넌트 JSON → 컴포넌트 값(문자열). set_name 과 같은 방식. */
-    private static String text(JsonElement e) { return e.toString(); }
-
-    private static LootFunction setLore(JsonObject o) {
-        List<Object> lore = new ArrayList<>();
-        JsonArray arr = LootJson.req(o, "lore").getAsJsonArray();
-        if (arr.size() > 256) throw new LootParseException("List is too long: " + arr.size() + ", expected range [0-256]");
-        for (JsonElement x : arr) lore.add(text(x));
-        ListOp mode = ListOp.parse(o, 256);
-        return (s, c) -> {
-            Object cur = s.get("minecraft:lore");
-            List<Object> existing = cur instanceof List<?> l ? new ArrayList<>((List<Object>) (List<?>) l) : new ArrayList<>();
-            if (cur == null && lore.isEmpty()) {
-                s.set("minecraft:lore", new ArrayList<>());
-                return s;
-            }
-            s.set("minecraft:lore", new ArrayList<>(mode.apply(existing, lore, 256)));
-            return s;
-        };
-    }
-
-    private static LootFunction fillPlayerHead(JsonObject o) {
-        LootParams.Key<LootEntity> key = LootCondition.entityTarget(LootJson.req(o, "entity").getAsString());
-        return (s, c) -> {
-            if (s.is("minecraft:player_head") && c.param(key) instanceof LootEntity en && en.gameProfile() != null) {
-                s.set("minecraft:profile", en.gameProfile());
-            }
+            NbtCompound data = blockEntityData(s);
+            data.putString("LootTable", name);
+            if (seed != 0L) data.putLong("LootTableSeed", seed);
+            setBlockEntityData(s, type, data);
             return s;
         };
     }
 
     private static LootFunction setBannerPattern(JsonObject o) {
-        List<Object> patterns = new ArrayList<>();
-        for (JsonElement x : LootJson.req(o, "patterns").getAsJsonArray()) patterns.add(Components.fromJson(x));
+        List<NbtCompound> patterns = new ArrayList<>();
+        for (JsonElement x : LootJson.req(o, "patterns").getAsJsonArray()) {
+            JsonObject p = x.getAsJsonObject();
+            String pattern = LootJson.id(p, "pattern");
+            String hash = BannerPatterns.hash(pattern);
+            if (hash == null) throw new LootParseException("Unknown pattern: " + pattern);
+            String name = string(p, "color");
+            int color = List.of(MapDecorationType.DYES).indexOf(name);
+            if (color < 0) throw new LootParseException("Unknown color: " + name);
+            NbtCompound e = new NbtCompound();
+            e.putString("Pattern", hash);
+            e.putInt("Color", color);
+            patterns.add(e);
+        }
         boolean append = LootJson.req(o, "append").getAsBoolean();
         return (s, c) -> {
-            List<Object> out = new ArrayList<>();
-            if (append && s.get("minecraft:banner_patterns") instanceof List<?> old) out.addAll((List<Object>) LootStack.deepCopy(old));
-            out.addAll((List<Object>) LootStack.deepCopy(patterns));
-            s.set("minecraft:banner_patterns", out);
+            NbtCompound data = blockEntityData(s);
+            List<NbtCompound> out = new ArrayList<>();
+            if (append) {
+                NbtList old = data.getList("Patterns", NbtIo.TAG_COMPOUND);
+                for (int i = 0; i < old.size(); i++) out.add(old.getCompound(i));
+            }
+            for (NbtCompound p : patterns) out.add(p.copy());
+            NbtList list = new NbtList(out.isEmpty() ? NbtIo.TAG_END : NbtIo.TAG_COMPOUND);
+            out.forEach(list::add);
+            data.putList("Patterns", list);
+            setBlockEntityData(s, "minecraft:banner", data);
             return s;
         };
     }
+
+    // ------------------------------------------------------------------ 플레이어 머리
 
     @SuppressWarnings("unchecked")
-    private static LootFunction setFireworks(JsonObject o) {
-        List<Object> values = null;
-        ListOp mode = null;
-        if (o.has("explosions")) {
-            JsonObject ex = o.getAsJsonObject("explosions");
-            values = new ArrayList<>();
-            for (JsonElement x : LootJson.req(ex, "values").getAsJsonArray()) values.add(Components.fromJson(x));
-            mode = ListOp.parse(ex, Integer.MAX_VALUE);
-        }
-        Integer flight = null;
-        if (o.has("flight_duration")) {
-            flight = o.get("flight_duration").getAsInt();
-            if (flight < 0 || flight > 255) throw new LootParseException("Value must be within range [0;255]: " + flight);
-        }
-        final List<Object> vals = values;
-        final ListOp op = mode;
-        final Integer fd = flight;
+    private static LootFunction fillPlayerHead(JsonObject o) {
+        LootParams.Key<LootEntity> key = LootCondition.entityTarget(string(o, "entity"));
         return (s, c) -> {
-            Map<String, Object> old = s.get("minecraft:fireworks") instanceof Map<?, ?> m ? (Map<String, Object>) LootStack.deepCopy((Map<String, Object>) m) : new LinkedHashMap<>();
-            List<Object> explosions = old.get("explosions") instanceof List<?> l ? new ArrayList<>((List<Object>) l) : new ArrayList<>();
-            if (op != null) explosions = new ArrayList<>(op.apply(explosions, (List<Object>) LootStack.deepCopy(vals), Integer.MAX_VALUE));
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("flight_duration", fd != null ? fd : old.get("flight_duration") instanceof Number n ? n.intValue() : 0);
-            v.put("explosions", explosions);
-            s.set("minecraft:fireworks", v);
-            return s;
-        };
-    }
-
-    private static LootFunction setFireworkExplosion(JsonObject o) {
-        Object shape = o.has("shape") ? o.get("shape").getAsString() : null;
-        Object colors = o.has("colors") ? Components.fromJson(o.get("colors")) : null;
-        Object fade = o.has("fade_colors") ? Components.fromJson(o.get("fade_colors")) : null;
-        Boolean trail = o.has("trail") ? o.get("trail").getAsBoolean() : null;
-        Boolean twinkle = o.has("twinkle") ? o.get("twinkle").getAsBoolean() : null;
-        return (s, c) -> {
-            Map<?, ?> old = s.get("minecraft:firework_explosion") instanceof Map<?, ?> m ? m : Map.of();
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("shape", shape != null ? shape : old.containsKey("shape") ? old.get("shape") : "small_ball");
-            v.put("colors", colors != null ? LootStack.deepCopy(colors) : old.containsKey("colors") ? LootStack.deepCopy(old.get("colors")) : new ArrayList<>());
-            v.put("fade_colors", fade != null ? LootStack.deepCopy(fade) : old.containsKey("fade_colors") ? LootStack.deepCopy(old.get("fade_colors")) : new ArrayList<>());
-            v.put("has_trail", trail != null ? trail : old.get("has_trail") instanceof Boolean b ? b : false);
-            v.put("has_twinkle", twinkle != null ? twinkle : old.get("has_twinkle") instanceof Boolean b ? b : false);
-            s.set("minecraft:firework_explosion", v);
-            return s;
-        };
-    }
-
-    /** 바닐라 Filterable&lt;T&gt; 의 JSON — 값 하나 또는 {raw, filtered?}. 컴포넌트 쪽이면 raw·filtered 를 텍스트로. */
-    private static Object filterable(JsonElement e, boolean component) {
-        if (e.isJsonObject() && e.getAsJsonObject().has("raw")) {
-            JsonObject f = e.getAsJsonObject();
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("raw", component ? text(f.get("raw")) : f.get("raw").getAsString());
-            if (f.has("filtered")) m.put("filtered", component ? text(f.get("filtered")) : f.get("filtered").getAsString());
-            return m;
-        }
-        return component ? text(e) : e.getAsString();
-    }
-
-    private static LootFunction setBookCover(JsonObject o) {
-        Object title = o.has("title") ? filterable(o.get("title"), false) : null;
-        String author = o.has("author") ? o.get("author").getAsString() : null;
-        Integer generation = null;
-        if (o.has("generation")) {
-            generation = o.get("generation").getAsInt();
-            if (generation < 0 || generation > 3) throw new LootParseException("Value must be within range [0;3]: " + generation);
-        }
-        final Integer gen = generation;
-        return (s, c) -> {
-            Map<?, ?> old = s.get("minecraft:written_book_content") instanceof Map<?, ?> m ? m : Map.of();
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("title", title != null ? title : old.containsKey("title") ? old.get("title") : "");
-            v.put("author", author != null ? author : old.containsKey("author") ? old.get("author") : "");
-            v.put("generation", gen != null ? gen : old.get("generation") instanceof Number n ? n.intValue() : 0);
-            v.put("pages", old.containsKey("pages") ? LootStack.deepCopy(old.get("pages")) : new ArrayList<>());
-            // WrittenBookContent.EMPTY 의 resolved 는 true
-            v.put("resolved", old.get("resolved") instanceof Boolean b ? b : old.isEmpty());
-            s.set("minecraft:written_book_content", v);
-            return s;
-        };
-    }
-
-    @SuppressWarnings("unchecked")
-    private static LootFunction setWrittenBookPages(JsonObject o) {
-        List<Object> pages = new ArrayList<>();
-        for (JsonElement x : LootJson.req(o, "pages").getAsJsonArray()) pages.add(filterable(x, true));
-        ListOp mode = ListOp.parse(o, Integer.MAX_VALUE);
-        return (s, c) -> {
-            Map<String, Object> v = s.get("minecraft:written_book_content") instanceof Map<?, ?> m
-                    ? (Map<String, Object>) LootStack.deepCopy((Map<String, Object>) m) : new LinkedHashMap<>();
-            v.putIfAbsent("title", "");
-            v.putIfAbsent("author", "");
-            v.put("resolved", false);   // withReplacedPages 는 늘 resolved=false(새 쪽의 선택자·점수 텍스트를 다시 해석한다)
-            List<Object> old = v.get("pages") instanceof List<?> l ? new ArrayList<>((List<Object>) l) : new ArrayList<>();
-            v.put("pages", new ArrayList<>(mode.apply(old, (List<Object>) LootStack.deepCopy(pages), Integer.MAX_VALUE)));
-            s.set("minecraft:written_book_content", v);
-            return s;
-        };
-    }
-
-    @SuppressWarnings("unchecked")
-    private static LootFunction setWritableBookPages(JsonObject o) {
-        List<Object> pages = new ArrayList<>();
-        for (JsonElement x : LootJson.req(o, "pages").getAsJsonArray()) pages.add(filterable(x, false));
-        ListOp mode = ListOp.parse(o, 100);
-        return (s, c) -> {
-            Map<String, Object> v = s.get("minecraft:writable_book_content") instanceof Map<?, ?> m
-                    ? (Map<String, Object>) LootStack.deepCopy((Map<String, Object>) m) : new LinkedHashMap<>();
-            List<Object> old = v.get("pages") instanceof List<?> l ? new ArrayList<>((List<Object>) l) : new ArrayList<>();
-            v.put("pages", new ArrayList<>(mode.apply(old, (List<Object>) LootStack.deepCopy(pages), 100)));
-            s.set("minecraft:writable_book_content", v);
+            if (!s.is("minecraft:player_head") || !(c.param(key) instanceof LootEntity en) || en.gameProfile() == null) return s;
+            Map<String, Object> profile = en.gameProfile();
+            // 바닐라 NbtUtils.writeGameProfile: Name, Id, Properties{이름: [{Value, Signature?}]}
+            NbtCompound owner = new NbtCompound();
+            if (profile.get("name") instanceof String name && !name.isEmpty()) owner.putString("Name", name);
+            if (profile.get("id") instanceof List<?> id) owner.putIntArray("Id", id.stream().mapToInt(n -> ((Number) n).intValue()).toArray());
+            if (profile.get("properties") instanceof List<?> props && !props.isEmpty()) {
+                NbtCompound byName = new NbtCompound();
+                for (Object p : props) {
+                    Map<String, Object> prop = (Map<String, Object>) p;
+                    NbtCompound e = new NbtCompound();
+                    e.putString("Value", (String) prop.get("value"));
+                    if (prop.get("signature") instanceof String signature) e.putString("Signature", signature);
+                    ItemTools.list(byName, (String) prop.get("name"), NbtIo.TAG_COMPOUND).add(e);
+                }
+                owner.putCompound("Properties", byName);
+            }
+            s.getOrCreateTag().putCompound("SkullOwner", owner);
             return s;
         };
     }

@@ -4,7 +4,6 @@ package org.domi.furnace.server.loot;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.world.gen.noise.NoiseRandom;

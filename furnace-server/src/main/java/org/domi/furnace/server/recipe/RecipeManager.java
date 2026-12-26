@@ -76,6 +76,7 @@ public final class RecipeManager {
             Types.writeVarInt(buf, byName.size());
             for (var group : byType.values()) {
                 for (var e : group) {
+                    // 바닐라 1.20.1 toNetwork: 직렬화기 이름, 레시피 id, 본문
                     Types.writeString(buf, e.getValue().type());
                     Types.writeString(buf, e.getKey().toString());
                     e.getValue().encode(buf, ctx);
