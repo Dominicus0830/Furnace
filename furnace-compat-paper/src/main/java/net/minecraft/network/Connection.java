@@ -101,17 +101,6 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** 이 연결을 쓰는 서버 쪽 처리자. 접속이 열릴 때 만든 연결은 게임에 들어가기 전까지 null. */
     private volatile PacketListener packetListener;
     private final VirtualChannel virtual;
-    /** 바닐라: 연결이 이어지기 전에 쌓이는 패킷. 이 shim 의 {@link #send} 는 쌓지 않고 바로 채널에 올리므로 비어 있다(Paper 몸통 processQueue·clearPacketQueue 가 읽는다). */
-    private final java.util.Queue<?> queue = new java.util.concurrent.ConcurrentLinkedQueue<>();
-    /** Paper: 쌓인 패킷 뒤에 채널 스레드에서 할 일({@code execute}). */
-    private final java.util.Queue<Runnable> pendingTasks = new java.util.concurrent.ConcurrentLinkedQueue<>();
-    /** Paper: 쓸 때마다 내보내는가({@code disableAutomaticFlush}·{@code enableAutomaticFlush}). 이 shim 의 {@link #send} 는 늘 바로 내보낸다. */
-    volatile boolean canFlush = true;
-    /** Paper: 내보내지 않고 쓴 패킷 수. 이 shim 은 그런 쓰기가 없어 늘 0. */
-    private final java.util.concurrent.atomic.AtomicInteger packetWrites = new java.util.concurrent.atomic.AtomicInteger();
-    private int flushPacketsStart;
-    private final Object flushLock = new Object();
-
     /** 호환 모듈 전용. */
     protected Connection() { this((PacketListener) null); }
 
@@ -746,9 +735,6 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         }
         submit(packet, null);
     }
-
-    /** Paper: 쌓인 패킷 하나를 보낸다. {@code flush} 는 쓰지 않는다(늘 바로 내보낸다). */
-    private void sendPacket(Packet<?> packet, PacketSendListener listener, Boolean flush) { send(packet, listener); }
 
     /**
      * 바닐라: 패킷을 보내고, 써지면 {@code listener.onSuccess()}, 못 써지면 {@code listener.onFailure()} 가 준 패킷(있으면)을 대신 보낸다.
