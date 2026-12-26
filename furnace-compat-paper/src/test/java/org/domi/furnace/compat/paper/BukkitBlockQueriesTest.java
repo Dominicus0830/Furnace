@@ -64,7 +64,7 @@ class BukkitBlockQueriesTest {
         assertEquals(PistonMoveReaction.MOVE, owner(b::getPistonMoveReaction));
         assertEquals("block.minecraft.stone", owner(b::getTranslationKey));
 
-        set(b, "minecraft:short_grass");
+        set(b, "minecraft:grass");
         assertFalse(owner(b::isSolid));
         assertTrue(owner(b::isReplaceable));
         assertTrue(owner(b::isPassable));

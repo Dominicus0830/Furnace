@@ -122,7 +122,7 @@ class NmsBlockBufferTest {
         if (!old.is(state.getBlock()) && old.hasBlockEntity()) chunk.removeBlockEntity(p);
         if (state.hasBlockEntity()) {
             BlockEntity be = chunk.getBlockEntity(p, LevelChunk.EntityCreationType.CHECK);
-            if (be != null && !be.isValidBlockState(state)) {
+            if (be != null && !be.getType().isValid(state)) {
                 chunk.removeBlockEntity(p);
                 be = null;
             }

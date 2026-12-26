@@ -616,6 +616,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
     }
 
+    /** LivingEntity.getDrinkingSound: 방랑 상인만 제 소리로 바꾼다. */
+    protected String getDrinkingSound(ItemStack s) { return MobItemUse.drinkingSound(s); }
+
     /**
      * LivingEntity.triggerItemUseEffects(stack, count): 마시기면 소리(레벨 난수, 0.5, 0.9 + 0.1x), 먹기면 입자(서버에서는 보이지 않지만 엔티티 난수를 입자마다
      * 셋 쓴다) 뒤 소리(엔티티 난수: 0.5 + 0.5 × nextInt(2), 1 + (a − b) × 0.2).
@@ -623,7 +626,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void triggerItemUseEffects(ItemStack s, int count) {
         if (s.isEmpty() || !isUsingItem()) return;
         MobItemUse.Anim anim = MobItemUse.anim(s);
-        if (anim == MobItemUse.Anim.DRINK) playSound(MobItemUse.drinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
+        if (anim == MobItemUse.Anim.DRINK) playSound(getDrinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
         if (anim == MobItemUse.Anim.EAT) {
             for (int i = 0; i < count; i++) {   // spawnItemParticles: ServerLevel.addParticle 는 아무것도 하지 않는다 — 난수만 같게
                 random.nextFloat();
@@ -1122,7 +1125,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         lastHurtMobTimestamp = tickCount;
     }
 
-    /** 처리 중인 피해의 단계 값(Paper DamageModifier 8칸, DamagePreview 칸 순서) — hurtBy 가 actuallyHurt 동안만 둔다. */
+    /** 처리 중인 피해의 단계 값(Paper DamageModifier 일곱 칸, DamagePreview 칸 순서) — hurtBy 가 actuallyHurt 동안만 둔다. */
     private double[] pendingModifiers;
 
     /** 처리 중인 피해의 단계 값(actuallyHurt 를 덮어쓴 하위 클래스용). hurtBy 밖이면 null. */
@@ -1635,7 +1638,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     @Override
     public void baseTick() {
         oAttackAnim = attackAnim;
-        int oldAir = getAirSupply();
+        if (firstTick) getSleepingPos().ifPresent(this::setPosToBed);
         LocationEffects.tick(locationHost);
         super.baseTick();
         if (fireImmune()) clearFire();   // 바닐라 LivingEntity.baseTick: 불에 안 타는 생물은 불이 남지 않는다
@@ -1663,6 +1666,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 onChangedBlock();
             }
         }
+        if (isAlive() && isInWaterRainOrBubble()) extinguishFire();   // 움직이지 않는 몹도 비·물에서 꺼진다(가루눈 표시는 틱 머리에서 이미 지워져 있다)
         if (isDeadOrDying() && !isRemoved()) tickDeath();
         if (invulnerableTime > 0) invulnerableTime--;
         if (hurtTime > 0) hurtTime--;
@@ -2539,7 +2543,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
             var p = new org.domi.furnace.server.block.Pos(tag.getIntOr0("SleepingX"), tag.getIntOr0("SleepingY"), tag.getIntOr0("SleepingZ"));
             setSleepingPos(p);
             setPose(POSE_SLEEPING);
-            if (!firstTick) setPos(p.x() + 0.5, p.y() + 0.6875, p.z() + 0.5);
+            if (!firstTick) setPosToBed(p);
         }
     }
+
+    /** LivingEntity.setPosToBed. */
+    private void setPosToBed(org.domi.furnace.server.block.Pos p) { setPos(p.x() + 0.5, p.y() + 0.6875, p.z() + 0.5); }
 }

@@ -87,6 +87,8 @@ class AdvancementTriggerWiringTest {
         adv("hurtany", "minecraft:entity_hurt_player", "{\"damage\":{\"dealt\":{\"min\":3},\"taken\":{\"min\":3}}}");
         adv("durarm", "minecraft:item_durability_changed", "{\"item\":{\"items\":[\"minecraft:iron_helmet\"]}}");
         adv("effreal", "minecraft:effects_changed", "{\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1}}}}");
+        adv("brewempty", "minecraft:brewed_potion", "{\"potion\":\"minecraft:empty\"}");
+        adv("jump", "minecraft:effects_changed", "{\"effects\":{\"minecraft:jump_boost\":{}}}");
         // 엔티티 조건의 새 필드들
         adv("pred", "minecraft:player_killed_entity", "{\"entity\":{\"type\":\"minecraft:zombie\","
                 + "\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1},\"duration\":{\"min\":100},\"ambient\":false}},"
@@ -506,6 +508,32 @@ class AdvancementTriggerWiringTest {
         p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.byName("minecraft:speed"), 600, 1));
         p.drainOwnerTasks();
         assertTrue(done(a, "effreal"), "속도 II 로 갱신되면 effects_changed 가 새 상태로 평가된다");
+    }
+
+    /** 효과가 다 돼서 끝나면 지운 뒤에 effects_changed 를 부른다(그 효과는 이미 없다). */
+    @Test
+    void realPlayerExpiredEffectIsGone(@TempDir Path dir) {
+        var p = survivalPlayer();
+        p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.byName("minecraft:jump_boost"), 3, 0));
+        p.drainOwnerTasks();
+        PlayerAdvancements a = newAdv(dir, realHost(p));
+        p.advancements(a);
+        for (int i = 0; i < 10; i++) p.vitals().tick(new org.domi.furnace.server.entity.PlayerVitals.Surroundings(true, false, false, false, null, false, -64));
+        p.drainOwnerTasks();
+        assertTrue(p.vitals().activeEffects().isEmpty());
+        assertFalse(done(a, "jump"));
+    }
+
+    /** 양조대에서 물약이 아닌 병을 꺼내도 brewed_potion 이 불리고 물약은 empty 다. */
+    @Test
+    void takingAnEmptyBottleCountsAsEmptyPotion(@TempDir Path dir) {
+        var p = survivalPlayer();
+        assertEquals("minecraft:empty", org.domi.furnace.server.item.PotionBrewing.potionOf(new org.domi.furnace.server.entity.ItemStack(
+                org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:glass_bottle"), 1)));
+        PlayerAdvancements a = newAdv(dir, realHost(p));
+        a.triggerBrewed("minecraft:empty");
+        assertTrue(done(a, "brewempty"));
+        assertFalse(done(a, "brew"));
     }
 
     @Test

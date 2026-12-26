@@ -129,14 +129,14 @@ class FriendlyByteBufHelpersTest {
         assertEquals(0, b.readableBytes());
     }
 
-    /** Paper 와 같이 쓰기·위치 옮기기는 FriendlyByteBuf(공변)를 돌려주고, readBytes(int)·copy 등은 새 ByteBuf 다. */
+    /** 1.20.1 바닐라처럼 쓰기·위치 옮기기는 ByteBuf 를 돌려주고, readBytes(int)·copy 등은 새 ByteBuf 다. */
     @Test
     void delegatedMethodsHaveThePaperReturnTypes() throws Exception {
         for (String[] m : new String[][] {{"writeInt", "int"}, {"skipBytes", "int"}, {"readerIndex", "int"}, {"clear"}, {"writeBoolean", "boolean"}}) {
             Class<?>[] params = new Class<?>[m.length - 1];
             for (int i = 1; i < m.length; i++) params[i - 1] = m[i].equals("int") ? int.class : boolean.class;
             Method x = FriendlyByteBuf.class.getDeclaredMethod(m[0], params);
-            assertEquals(FriendlyByteBuf.class, x.getReturnType(), m[0]);
+            assertEquals(ByteBuf.class, x.getReturnType(), m[0]);
         }
         for (String name : new String[] {"copy", "slice", "duplicate", "unwrap", "asReadOnly"}) {
             assertEquals(ByteBuf.class, FriendlyByteBuf.class.getDeclaredMethod(name).getReturnType(), name);

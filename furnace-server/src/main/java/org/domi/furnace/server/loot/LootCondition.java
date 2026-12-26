@@ -21,20 +21,30 @@ public interface LootCondition extends Predicate<LootContext> {
         return LootJson.list(o, key, e -> parse(e, regs));
     }
 
+    /** predicates 파일 하나(바닐라 LootDataType.PREDICATE): 배열이면 all_of, 아니면 조건 하나. 안쪽 조건 자리에는 배열을 못 쓴다. */
+    static LootCondition parseFile(JsonElement e, LootRegistries regs) {
+        if (!e.isJsonArray()) return parse(e, regs);
+        List<LootCondition> terms = new java.util.ArrayList<>();
+        for (JsonElement x : e.getAsJsonArray()) terms.add(parse(x, regs));
+        return ctx -> allOf(terms, ctx);
+    }
+
     static LootCondition parse(JsonElement e, LootRegistries regs) {
-        if (e.isJsonArray()) {
-            List<LootCondition> terms = LootJson.list(wrap(e), "terms", x -> parse(x, regs));
-            return ctx -> allOf(terms, ctx);
-        }
+        if (!e.isJsonObject()) throw new LootParseException("Expected condition to be a JsonObject, was " + e);
         JsonObject o = e.getAsJsonObject();
         String type = LootJson.id(o, "condition");
         return switch (type) {
             case "minecraft:inverted" -> { LootCondition t = parse(LootJson.req(o, "term"), regs); yield ctx -> !t.test(ctx); }
             case "minecraft:any_of" -> {
+                LootJson.req(o, "terms");
                 List<LootCondition> terms = list(o, "terms", regs);
                 yield ctx -> { for (LootCondition c : terms) if (c.test(ctx)) return true; return false; };
             }
-            case "minecraft:all_of" -> { List<LootCondition> terms = list(o, "terms", regs); yield ctx -> allOf(terms, ctx); }
+            case "minecraft:all_of" -> {
+                LootJson.req(o, "terms");
+                List<LootCondition> terms = list(o, "terms", regs);
+                yield ctx -> allOf(terms, ctx);
+            }
             case "minecraft:random_chance" -> {
                 float chance = LootJson.req(o, "chance").getAsFloat();
                 yield ctx -> ctx.random().nextFloat() < chance;
@@ -48,10 +58,10 @@ public interface LootCondition extends Predicate<LootContext> {
                 };
             }
             case "minecraft:entity_properties" -> {
-                String target = LootJson.req(o, "entity").getAsString();
+                LootParams.Key<LootEntity> target = entityTarget(LootJson.req(o, "entity").getAsString());
                 EntityPredicate p = EntityPredicate.parse(o.get("predicate"), regs);
                 yield ctx -> {
-                    LootEntity ent = ctx.param(entityTarget(target));
+                    LootEntity ent = ctx.param(target);
                     if (p == null) return true;
                     return p.matches(ctx, ctx.param(LootParams.ORIGIN), ent);
                 };
@@ -59,10 +69,11 @@ public interface LootCondition extends Predicate<LootContext> {
             case "minecraft:killed_by_player" -> ctx -> ctx.hasParam(LootParams.LAST_DAMAGE_PLAYER);
             case "minecraft:entity_scores" -> {
                 String target = LootJson.req(o, "entity").getAsString();
+                LootParams.Key<LootEntity> key = entityTarget(target);
                 List<java.util.Map.Entry<String, IntRange>> scores = new java.util.ArrayList<>();
                 for (var s : LootJson.req(o, "scores").getAsJsonObject().entrySet()) scores.add(java.util.Map.entry(s.getKey(), IntRange.parse(s.getValue())));
                 yield ctx -> {
-                    if (ctx.param(entityTarget(target)) == null) return false;
+                    if (ctx.param(key) == null) return false;
                     for (var s : scores) {
                         Integer v = ctx.world().score(ctx, target, s.getKey());
                         if (v == null || !s.getValue().matches(ctx, v)) return false;
@@ -145,12 +156,6 @@ public interface LootCondition extends Predicate<LootContext> {
             }
             default -> throw new LootParseException("unknown condition: " + type);
         };
-    }
-
-    private static JsonObject wrap(JsonElement array) {
-        JsonObject o = new JsonObject();
-        o.add("terms", array);
-        return o;
     }
 
     static String enchantment(JsonObject o, LootRegistries regs) {

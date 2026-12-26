@@ -57,4 +57,16 @@ class PlayerStatsTest {
         buf.release();
         assertEquals(0, back.takeDirtyPacket().stats().size(), "보낸 뒤엔 변경분이 없다");
     }
+
+    // 1.20.1 parseLocal: 이름공간 없는 이름을 받고, 객체가 아닌 종류·숫자가 아닌 값은 그것만 넘긴다.
+    @Test
+    void loadsShortNamesAndSkipsWrongTypes() throws Exception {
+        UUID id = UUID.randomUUID();
+        java.nio.file.Files.createDirectories(dir.resolve("stats"));
+        java.nio.file.Files.writeString(dir.resolve("stats").resolve(id + ".json"),
+                "{\"DataVersion\":3465,\"stats\":{\"minecraft:used\":5,\"mined\":{\"stone\":7,\"minecraft:dirt\":\"3\",\"NO\":1}}}");
+        var st = new PlayerStats(dir, id);
+        assertEquals(7, st.get("minecraft:mined:stone"));
+        assertEquals(0, st.get("minecraft:mined:dirt"));
+    }
 }

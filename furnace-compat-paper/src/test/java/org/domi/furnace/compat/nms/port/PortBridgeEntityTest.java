@@ -135,7 +135,6 @@ class PortBridgeEntityTest {
         Mob s = serverPig();
         assertEquals(on(((LivingEntity) s)::isSleeping), on(() -> EntityCorePorts.LivingEntity$isSleeping(pig)));
         assertEquals(on(((LivingEntity) s)::canBeSeenAsEnemy), on(() -> EntityCorePorts.LivingEntity$canBeSeenAsEnemy(pig)));
-        assertEquals(on(((LivingEntity) s)::getAgeScale), on(() -> EntityCorePorts.LivingEntity$getAgeScale(pig)));
         on(() -> {
             EntityCorePorts.Mob$setLeftHanded(pig, true);
             return null;

@@ -40,6 +40,12 @@ public enum MetaKind {
     /** 아이템 종류(예: minecraft:leather_helmet)가 쓰는 메타 종류. 벽 머리·벽 현수막처럼 아이템이 아닌 블록 종류도 Paper 처럼 받는다. */
     public static MetaKind of(String type) { return BY_TYPE.getOrDefault(type, UNSPECIFIC); }
 
+    /** 내구도만 적어도 메타가 다른 것까지 쓰는 종류인가(물약은 Potion, 현수막은 Patterns, 쇠뇌는 Charged 를 늘 적고, 생성 알은 옛 엔티티 번호로 본다). */
+    public static boolean writesOnDamage(String type) {
+        MetaKind kind = of(type);
+        return kind == POTION || kind == BANNER || kind == SPAWN_EGG || kind == CROSSBOW;
+    }
+
     public static MetaKind of(Material type) { return of("minecraft:" + type.name().toLowerCase(java.util.Locale.ROOT)); }
 
     private static void put(Map<String, MetaKind> out, MetaKind kind, String... names) {

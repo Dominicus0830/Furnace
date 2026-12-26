@@ -291,6 +291,7 @@ public final class PlayerMotion implements MotionBody {
         try {
             if (p.vehicle() != null) {
                 vx = vy = vz = 0.0;
+                onGround = false;
                 return;
             }
             if (p.isFallFlying()) {
@@ -610,7 +611,7 @@ public final class PlayerMotion implements MotionBody {
                 boolean drag = BubbleColumnBlock.isDrag(st);
                 if (B.isAir(level.getBlockState(pos.above()))) {
                     vy = BubbleColumnBlock.aboveVy(drag, vy);
-                    BubbleColumnBlock.aboveParticleDraws(level);
+                    BubbleColumnBlock.aboveParticles(level, pos);
                 } else {
                     vy = BubbleColumnBlock.insideVy(drag, vy);
                 }

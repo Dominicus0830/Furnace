@@ -210,6 +210,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
             used = true;
         }
         if (isBaby() && age > 0) {
+            for (int i = 0; i < 3; i++) random.nextDouble();   // addParticle(HAPPY_VILLAGER) 인자
             ageUp(age);
             used = true;
         }

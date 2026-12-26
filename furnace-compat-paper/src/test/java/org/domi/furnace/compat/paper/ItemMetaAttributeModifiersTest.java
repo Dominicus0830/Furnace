@@ -44,13 +44,14 @@ class ItemMetaAttributeModifiersTest {
         return new AttributeModifier(new UUID(0, id), name, amount, AttributeModifier.Operation.ADD_NUMBER, slot);
     }
 
-    /** Paper: 마법 부여·속성 칸이 없으면 숨김 표시만으로 컴포넌트가 생기지 않는다. 빈 속성 목록을 넣었으면 숨긴 빈 속성이 붙는다. */
+    /** Paper 1.20.1: 숨김 표시는 HideFlags 태그라 숨길 것이 없어도 아이템에 남는다. 빈 속성 목록은 아무 태그도 만들지 않는다. */
     @Test
-    void hideFlagsAloneAddNoComponents() {
+    void hideFlagsAreATagOfTheirOwn() {
         ItemStack star = new ItemStack(Material.NETHER_STAR);
         star.editMeta(m -> m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS, org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
-        assertTrue(star.isSimilar(new ItemStack(Material.NETHER_STAR)), "안 건드린 아이템과 겹쳐야 한다");
-        assertFalse(star.hasItemFlag(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
+        assertFalse(star.isSimilar(new ItemStack(Material.NETHER_STAR)));
+        assertTrue(star.hasItemFlag(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
+        assertEquals("{HideFlags:3}", star.asFurnace().tag().toString());
 
         ItemStack hidden = new ItemStack(Material.NETHER_STAR);
         hidden.editMeta(m -> {
@@ -58,7 +59,7 @@ class ItemMetaAttributeModifiersTest {
             m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES);
         });
         assertTrue(hidden.hasItemFlag(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES));
-        assertFalse(hidden.isSimilar(star));
+        assertEquals("{HideFlags:2}", hidden.asFurnace().tag().toString());
     }
 
     /** 종류 기본값(검의 공격력)은 메타 칸이 아니다: Paper 처럼 없음. */

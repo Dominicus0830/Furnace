@@ -74,6 +74,22 @@ class TriggerTeamMsgCommandTest {
 
     private static String key(CommandSyntaxException e) { return e.getRawMessage().translationKey(); }
 
+    /** 바닐라 onDestroyed: 플레이어가 아닌 엔티티가 죽으면 팀과 점수에서 빠진다. */
+    @Test
+    void destroyedEntityLeavesTeamAndScores() {
+        consoleAsync("scoreboard objectives add d dummy");
+        consoleAsync("team add a");
+        consoleAsync("summon minecraft:armor_stand 0 100 0");
+        consoleAsync("team join a @e[type=armor_stand]");
+        consoleAsync("scoreboard players set @e[type=armor_stand] d 3");
+        var team = core.scoreboard().getPlayerTeam("a");
+        assertEquals(1, team.playersCopy().size());
+        String id = team.playersCopy().get(0);
+        consoleAsync("kill @e[type=armor_stand]");
+        assertTrue(team.playersCopy().isEmpty());
+        assertNull(core.scoreboard().getPlayerScoreInfo(ScoreHolder.forNameOnly(id), core.scoreboard().getObjective("d")));
+    }
+
     @Test
     void triggerNeedsEnableAndRelocks() throws Exception {
         consoleRun("scoreboard objectives add t trigger");

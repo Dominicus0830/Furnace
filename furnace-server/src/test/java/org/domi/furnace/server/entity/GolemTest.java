@@ -58,6 +58,26 @@ class GolemTest {
         assertEquals(100.0F, golem.maxHealth(), 1.0E-6F);
     }
 
+    /** 소환이 취소되면(EntitySpawnEvent) 쌓은 블록이 그대로 남는다(Paper 는 엔티티를 먼저 넣고 나서 블록을 지운다). */
+    @Test
+    void blocksStayWhenTheSpawnIsCancelled() {
+        var level = new BlockPlacementTest.TestLevel() {
+            @Override public boolean addFreshEntity(Entity e) { return !(e instanceof SnowGolem) && !(e instanceof WitherBoss) && super.addFreshEntity(e); }
+        };
+        int snow = B.defaultState(B.id("minecraft:snow_block")), soul = B.defaultState(B.id("minecraft:soul_sand"));
+        level.setBlock(new Pos(3, -60, 3), snow, 3);
+        level.setBlock(new Pos(3, -59, 3), snow, 3);
+        level.setBlock(new Pos(3, -58, 3), B.defaultState(B.id("minecraft:carved_pumpkin")), 3);
+        assertEquals(snow, level.getBlockState(new Pos(3, -60, 3)));
+        assertTrue(B.is(level.getBlockState(new Pos(3, -58, 3)), "minecraft:carved_pumpkin"));
+        level.setBlock(new Pos(10, -60, 3), soul, 3);
+        for (int x = 9; x <= 11; x++) level.setBlock(new Pos(x, -59, 3), soul, 3);
+        for (int x = 9; x <= 11; x++) level.setBlock(new Pos(x, -58, 3), B.defaultState(B.id("minecraft:wither_skeleton_skull")), 3);
+        assertEquals(soul, level.getBlockState(new Pos(10, -60, 3)));
+        assertTrue(B.is(level.getBlockState(new Pos(11, -58, 3)), "minecraft:wither_skeleton_skull"));
+        assertEquals(0, count(level, SnowGolem.class) + count(level, WitherBoss.class));
+    }
+
     @Test
     void ironGolemAttacksZombieAndSnowGolemThrowsSnowballs() {
         var level = new BlockPlacementTest.TestLevel();

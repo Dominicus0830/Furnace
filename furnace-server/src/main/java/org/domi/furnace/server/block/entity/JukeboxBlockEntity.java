@@ -144,7 +144,8 @@ public class JukeboxBlockEntity extends BlockEntity {
             } else if (ticksSinceLastEvent >= 20) {
                 ticksSinceLastEvent = 0;
                 level.gameEvent("minecraft:jukebox_play", pos, null, state);
-                level.random().nextInt(4);   // spawnMusicParticles 의 음표 색 난수(입자 패킷은 아직 없다)
+                level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("note"), pos.x() + 0.5, pos.y() + (double) 1.2F, pos.z() + 0.5,
+                        0, level.random().nextInt(4) / 24.0F, 0.0, 0.0, 1.0);   // spawnMusicParticles: 음표 색은 레벨 난수
             }
         }
         tickCount++;

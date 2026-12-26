@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -25,14 +24,18 @@ class NmsDimensionDataStorageTest {
     static final class Counter extends SavedData {
         int value;
 
-        static Counter load(CompoundTag tag, HolderLookup.Provider registries) {
+        static Counter load(CompoundTag tag) {
             Counter c = new Counter();
             c.value = tag.getInt("value");
             return c;
         }
-    }
 
-    static final SavedData.Factory<Counter> FACTORY = new SavedData.Factory<>(Counter::new, Counter::load, null);
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            tag.putInt("value", value);
+            return tag;
+        }
+    }
 
     static CompoundTag file(int value, int dataVersion) {
         CompoundTag data = new CompoundTag();
@@ -47,36 +50,36 @@ class NmsDimensionDataStorageTest {
     void readsCurrentVersionFilesLikeVanilla(@TempDir Path dir) throws Exception {
         NbtIo.writeCompressed(file(42, net.minecraft.SharedConstants.WORLD_VERSION), dir.resolve("gz.dat").toFile());
         NbtIo.write(file(7, net.minecraft.SharedConstants.WORLD_VERSION + 5), dir.resolve("raw.dat").toFile());
-        var storage = new DimensionDataStorage(dir.toFile(), null, null);
-        Counter gz = storage.get(FACTORY, "gz");
+        var storage = new DimensionDataStorage(dir.toFile(), null);
+        Counter gz = storage.get(Counter::load, "gz");
         assertEquals(42, gz.value);
-        assertSame(gz, storage.computeIfAbsent(FACTORY, "gz"));
-        assertEquals(7, storage.get(FACTORY, "raw").value);
-        assertNull(storage.get(FACTORY, "missing"));
-        Counter created = storage.computeIfAbsent(FACTORY, "missing");
-        assertSame(created, storage.get(FACTORY, "missing"));
+        assertSame(gz, storage.computeIfAbsent(Counter::load, Counter::new, "gz"));
+        assertEquals(7, storage.get(Counter::load, "raw").value);
+        assertNull(storage.get(Counter::load, "missing"));
+        Counter created = storage.computeIfAbsent(Counter::load, Counter::new, "missing");
+        assertSame(created, storage.get(Counter::load, "missing"));
     }
 
     @Test
     void olderVersionFilesAreNotReadOrReplaced(@TempDir Path dir) throws Exception {
         Path old = dir.resolve("old.dat");
-        NbtIo.writeCompressed(file(3, 3700), old.toFile());
+        NbtIo.writeCompressed(file(3, 3000), old.toFile());
         byte[] before = Files.readAllBytes(old);
-        var storage = new DimensionDataStorage(dir.toFile(), null, null);
-        assertNull(storage.get(FACTORY, "old"));
-        assertThrows(UnsupportedNmsCall.class, () -> storage.computeIfAbsent(FACTORY, "old"));
+        var storage = new DimensionDataStorage(dir.toFile(), null);
+        assertNull(storage.get(Counter::load, "old"));
+        assertThrows(UnsupportedNmsCall.class, () -> storage.computeIfAbsent(Counter::load, Counter::new, "old"));
         assertThrows(UnsupportedNmsCall.class, () -> storage.set("old", new Counter()));
-        storage.save(false);   // 캐시에 null 만 있다 — 아무것도 쓰지 않는다
+        storage.save();   // 캐시에 null 만 있다 — 아무것도 쓰지 않는다
         assertTrue(java.util.Arrays.equals(before, Files.readAllBytes(old)));
     }
 
     @Test
     void serverOwnedNamesAreRefused(@TempDir Path dir) {
-        var storage = new DimensionDataStorage(dir.toFile(), null, null);
+        var storage = new DimensionDataStorage(dir.toFile(), null);
         for (String id : new String[] {"raids", "raids_end", "idcounts", "map_3", "scoreboard", "command_storage_minecraft", "random_sequences", "chunks",
                 "furnace_light_stale"}) {
             assertTrue(DimensionDataStorage.serverOwned(id), id);
-            assertThrows(UnsupportedNmsCall.class, () -> storage.get(FACTORY, id), id);
+            assertThrows(UnsupportedNmsCall.class, () -> storage.get(Counter::load, id), id);
             assertThrows(UnsupportedNmsCall.class, () -> storage.set(id, new Counter()), id);
         }
         assertTrue(!DimensionDataStorage.serverOwned("my_plugin_data"));
@@ -84,10 +87,10 @@ class NmsDimensionDataStorageTest {
 
     @Test
     void standaloneStorageKeepsDataInMemory() {
-        var storage = new DimensionDataStorage(null, null, null);
-        assertNull(storage.get(FACTORY, "x"));
-        Counter c = storage.computeIfAbsent(FACTORY, "x");
-        assertSame(c, storage.get(FACTORY, "x"));
+        var storage = new DimensionDataStorage(null, null);
+        assertNull(storage.get(Counter::load, "x"));
+        Counter c = storage.computeIfAbsent(Counter::load, Counter::new, "x");
+        assertSame(c, storage.get(Counter::load, "x"));
         storage.furnaceSaveNow();
     }
 }

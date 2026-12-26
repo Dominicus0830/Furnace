@@ -307,6 +307,9 @@ public abstract class Projectile extends Entity {
         EnchantEffects.doPostDamage(owner, target);
     }
 
+    /** Projectile.getEffectSource: 주인, 없으면 자신. */
+    protected final Rider effectSource() { return getOwner() instanceof Rider r ? r : this; }
+
     protected void onHitEntity(Hit hit) {}
 
     /** Projectile.onHitBlock: 맞은 블록의 onProjectileHit(하위 클래스는 super 를 부른다). Paper: 적중 이벤트가 취소됐으면 블록은 반응하지 않는다. */

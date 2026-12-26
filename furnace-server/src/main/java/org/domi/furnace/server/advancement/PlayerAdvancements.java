@@ -204,7 +204,7 @@ public final class PlayerAdvancements {
                 tmp.put(c.getKey(), new AdvancementProgress.CriterionProgress(t));
             }
         }
-        return new AdvancementProgress(new HashMap<>(tmp));   // 바닐라: Collectors.toMap 다음 복사 생성자
+        return new AdvancementProgress(tmp);
     }
 
     private JsonObject toJson() {
@@ -277,7 +277,7 @@ public final class PlayerAdvancements {
     }
 
     private void startProgress(Advancement a, AdvancementProgress p) {
-        p.update(a.requirements());
+        p.update(a.criteria().keySet(), a.requirements());
         progress.put(a.id(), p);
     }
 
@@ -358,7 +358,7 @@ public final class PlayerAdvancements {
         Text desc = json.deserialize(d.description.toString());
         var color = d.frame == DisplayInfo.Frame.CHALLENGE ? org.domi.furnace.api.text.NamedTextColor.DARK_PURPLE
                 : org.domi.furnace.api.text.NamedTextColor.GREEN;
-        Text hover = title.color(color).append("\n").append(desc);
+        Text hover = title.colorIfAbsent(color).append("\n").append(desc);   // 제목에 색이 있으면 그 색(바닐라 mergeStyles)
         return Text.translatable("chat.square_brackets", title.hoverText(hover)).color(color);
     }
 

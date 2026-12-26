@@ -223,6 +223,15 @@ public final class RecipeManager {
         return null;
     }
 
+    /** 바닐라 RecipeManager.CachedCheck: 지난 레시피가 아직 맞으면 그것, 아니면 맵 순서의 첫 일치. */
+    public CookingEntry findCooking(String type, org.domi.furnace.server.entity.ItemStack input, ResourceId last) {
+        if (input.isEmpty()) return null;
+        if (last != null && state.byName.get(last) instanceof Recipe.Cooking r && r.type().equals(type) && r.ingredient().test(input, ctx)) {
+            return new CookingEntry(last, r);
+        }
+        return findCooking(type, input);
+    }
+
     public List<SmithingEntry> smithingRecipes() { return state.smithing; }
 
     public Recipe.TrimData trims() { return trims; }

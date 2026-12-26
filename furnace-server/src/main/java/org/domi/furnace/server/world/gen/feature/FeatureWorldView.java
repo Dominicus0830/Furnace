@@ -444,22 +444,29 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
     }
 
     /**
-     * vanilla LevelReader.getRawBrightness(pos,0) &lt; 13 근사 — 정밀 광량 계산 대신, carve 완료 시점에
-     * 얼어붙는 WORLD_SURFACE_WG(getWorldSurfaceWgY)보다 위면 완전히 열린 하늘로 보고 skylight=15로 취급한다.
-     * (라이브 MOTION_BLOCKING 대신 얼어붙은 WG를 쓰는 이유: 같은 decoration 패스에서 먼저 놓인 mushroom
-     * 자신이 "지면"으로 잡혀 다음 시도의 판정을 오염시키는 자기간섭을 피하기 위함 — mushroom은 vanilla에서
-     * 빛을 막지 않는 블록이라 원래 광량 계산에 영향을 주면 안 된다.)
-     * 하늘빛이 없는 차원(네더·엔드)은 늘 거짓 — 생성 중 블록 빛은 아직 0 이라 바닐라도 어디서나 버섯을 놓는다(네더 천장 위 포함).
-     * MushroomBlock.canSurvive(하늘이 열린 곳은 mushroom_grow_block 지면이 아니면 생존 불가) 판정에만 쓰인다.
+     * 생성 중 LevelReader.getRawBrightness(pos, 0) 이 밝은가(15). MushroomBlock.canSurvive 가 묻는다.
+     * 바닐라 빛 엔진은 아직 빛을 안 채운 청크를, 둘레 3×3 가운데 하나라도 빛 자료가 생겼으면(= 이미 장식됐으면) 어디나 0,
+     * 아니면 땅속까지 어디나 15 로 답한다. 그래서 열린 하늘 아래에도 버섯이 놓였다가 후처리에서 밝기로 걸러진다.
+     * 하늘빛이 없는 차원은 늘 어둡다. 장식 차례를 모르는 독립 경로는 깎은 뒤의 땅 위를 밝다고 본다.
      */
-    public boolean isOpenToSky(int worldX, int worldY, int worldZ) {
-        return skyLight && getWorldSurfaceWgY(worldX, worldZ) < worldY;
+    public boolean brightWhileGenerating(int worldX, int worldY, int worldZ) {
+        if (!skyLight) return false;
+        if (lightKnown == null) return getWorldSurfaceWgY(worldX, worldZ) < worldY;
+        int dx = Math.floorDiv(worldX, 16) - cx + 1, dz = Math.floorDiv(worldZ, 16) - cz + 1;
+        return dx < 0 || dx > 2 || dz < 0 || dz > 2 || !lightKnown[dz * 3 + dx];
     }
+
+    private boolean[] lightKnown;
+
+    /** 쓰는 범위(3×3 청크, dz·dx 차례)마다 둘레에 이미 장식된 청크가 있는가. */
+    public void lightKnown(boolean[] v) { lightKnown = v; }
 
     private boolean skyLight = true;
 
     /** 하늘빛이 있는 차원인가(DimensionType.hasSkyLight). 기본 참. */
     public void skyLight(boolean v) { skyLight = v; }
+
+    public boolean skyLight() { return skyLight; }
 
     /** WORLD_SURFACE_WG 전용 — carve 완료 이후 값이 얼어붙는다(getSurfaceY의 MOTION_BLOCKING류와 대응). */
     public int getWorldSurfaceWgY(int worldX, int worldZ) {

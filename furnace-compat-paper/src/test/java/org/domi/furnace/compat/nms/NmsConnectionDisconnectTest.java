@@ -1,10 +1,8 @@
 package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.chat.Component;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
@@ -20,9 +18,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** Paper TransferCookieConnection 네 메서드(서버 패킷 수신기): 원인을 싣고 내보내기, 늘 PLAY, 전송 연결 아님. */
+/** 서버 패킷 수신기의 {@code disconnect}: 원인을 싣고 내보낸다. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class NmsConnectionCookieTest {
+class NmsConnectionDisconnectTest {
 
     FurnaceTestServer server;
 
@@ -36,7 +34,7 @@ class NmsConnectionCookieTest {
     void stop() { server.close(); }
 
     @Test
-    void kickCarriesTheCauseAndTheRestAnswers() throws Exception {
+    void kickCarriesTheCause() throws Exception {
         TestPlayer tp = server.join("Kira");
         var causes = new CopyOnWriteArrayList<PlayerKickEvent.Cause>();
         server.api().events().subscribe(server.plugin(CompatTestPlugin.class), PlayerKickEvent.class, e -> causes.add(e.cause()));

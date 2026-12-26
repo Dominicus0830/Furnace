@@ -137,7 +137,7 @@ class EnderEyeUseTest {
         assertEquals(eye.y() + 8.0, eye.targetY(), 1e-9);
 
         assertEquals(List.of("minecraft:entity.ender_eye.launch/neutral"), level.sounds);
-        assertEquals(expectedPitch, level.pitches.get(0), 0.0F, "피치는 레벨 난수 nextFloat 로 0.4/(r*0.4+0.8)");
+        assertEquals(expectedPitch, level.pitches.get(0), 0.0F, "피치는 0.4/(레벨 난수 nextFloat·0.4+0.8)");
         assertTrue(expectedPitch > 0.33F && expectedPitch <= 0.5F);
         assertTrue(level.events.contains(GameEvent.PROJECTILE_SHOOT), level.events.toString());
         assertEquals(List.of(new Pos(1000, 0, 200)), u.eyeTriggers, "used_ender_eye 는 찾은 칸으로");

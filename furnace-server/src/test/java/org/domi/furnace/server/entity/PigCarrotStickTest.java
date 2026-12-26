@@ -38,15 +38,22 @@ class PigCarrotStickTest {
         p.vitals().env(new PlayerVitalsTest.TestEnv());
         p.teleporter(t -> {});
         p.applyMove(2.5, -60, 0.5, 0, 0, true);
+        p.inventory().set(p.inventory().heldWindowSlot(), stick(0));   // 1.20.1: 낚싯대를 든 플레이어만 돼지를 몬다(getControllingPassenger)
         assertTrue(p.startRiding(pig, true));
         p.inventory().set(p.inventory().heldWindowSlot(), stick(0));   // Pig.getControllingPassenger: 안장 + 막대를 든 플레이어만 몬다
         return new Setup(level, pig, p);
     }
 
+    /** 막대를 손에 든 플레이어만 돼지를 몬다(Pig.getControllingPassenger). */
+    private static PlayerActor holding(Player p, ItemStack stick) {
+        p.inventory().set(p.inventory().heldWindowSlot(), stick);
+        return new PlayerActor(p, stick, ItemStack.EMPTY, 0);
+    }
+
     @Test
     void useBoostsAndDamagesSeven() {
         var s = ride();
-        var actor = new PlayerActor(s.p, stick(0), ItemStack.EMPTY, 0);
+        var actor = holding(s.p, stick(0));
         ItemUse.useItem(s.level, actor, 0);
         assertEquals(7, ItemTools.damage(actor.itemInHand(0)));
         // 이미 가속 중: boost 거짓 → 내구도 그대로
@@ -57,7 +64,7 @@ class PigCarrotStickTest {
     @Test
     void brokenStickBecomesFishingRod() {
         var s = ride();
-        var actor = new PlayerActor(s.p, stick(20), ItemStack.EMPTY, 0);
+        var actor = holding(s.p, stick(20));
         ItemUse.useItem(s.level, actor, 0);
         assertEquals("minecraft:fishing_rod", ItemTools.itemName(actor.itemInHand(0)));
         assertEquals(1, actor.itemInHand(0).count());

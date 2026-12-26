@@ -60,6 +60,7 @@ public final class LootEntities {
         EntityView(Entity e) { this.e = e; }
 
         public String type() { return e.typeName(); }
+        public Object source() { return e; }
         public org.domi.furnace.api.text.Text customDisplayName() { return e.hasCustomName() ? e.displayName() : null; }
         public boolean isLiving() { return e instanceof LivingEntity; }
         public boolean isOnFire() { return e.isOnFire(); }
@@ -93,6 +94,7 @@ public final class LootEntities {
         PlayerView(Player p) { this.p = p; }
 
         public String type() { return "minecraft:player"; }
+        public Object source() { return p; }
         public double[] position() { return new double[] {p.x(), p.y(), p.z()}; }
         public boolean isOnFire() { return p.isOnFire(); }
         public boolean isCrouching() { return p.pose() == Entity.POSE_CROUCHING; }

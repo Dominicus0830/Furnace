@@ -311,7 +311,7 @@ public final class CompatFormat implements PluginFormat {
                 org.domi.furnace.compat.nms.NmsReflect.MissingClassLog.parse(settings.get(org.domi.furnace.compat.nms.NmsReflect.MISSING_CLASS_LOG_KEY)));
         var options = new org.domi.furnace.compat.nms.NmsClassTransformer.Options(
                 Boolean.parseBoolean(settings.getOrDefault("plugins.compat.nms.strict", "false")),
-                "versioned".equalsIgnoreCase(settings.getOrDefault("plugins.compat.nms.version-package", "plain")),
+                "versioned".equalsIgnoreCase(settings.getOrDefault("plugins.compat.nms.version-package", "versioned")),
                 spigotMappings(description.name(), settings.get(SPIGOT_MAPPING_FILES)));
         return org.domi.furnace.compat.nms.NmsClassTransformer.forJar(description.name(), jar, options,
                 spigotMappingFiles == null ? null : () -> spigotMappings(description.name(), spigotMappingFiles.get()));

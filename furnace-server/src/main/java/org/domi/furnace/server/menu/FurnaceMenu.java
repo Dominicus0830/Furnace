@@ -8,7 +8,6 @@ import org.domi.furnace.server.block.entity.FurnaceBlockEntity;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.FuelRegistry;
-import org.domi.furnace.server.item.ItemStackCodecs;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.recipe.Recipe;
 import org.domi.furnace.server.recipe.RecipeManager.CraftingEntry;
@@ -98,7 +97,7 @@ public class FurnaceMenu extends ContainerBackedMenu implements RecipeBookMenu {
     @Override public void fillCraftSlotsStackedContents(StackedContents sc) {
         for (int i = 0; i < SLOT_COUNT; i++) {
             ItemStack s = slot(i).getItem();
-            if (!s.isEmpty()) sc.accountStack(s, ItemStackCodecs.maxStackSize(s));
+            if (!s.isEmpty()) sc.accountStack(s);
         }
     }
 

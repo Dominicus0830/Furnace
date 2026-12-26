@@ -182,7 +182,7 @@ public class Axolotl extends Animal implements Bucketable {
         return Bucketable.bucketMobPickup(p, hand, held, this, region) || super.interact(p, hand, held, region);
     }
 
-    /** Axolotl.usePlayerItem: 열대어 양동이를 먹이로 주면 물 양동이가 남는다(ItemUtils.createFilledResult, 중복 방지). */
+    /** Axolotl.usePlayerItem: 열대어 양동이를 먹이로 주면 손에 물 양동이가 남는다. */
     @Override
     protected void usePlayerItem(Player p, int hand, ItemStack held) {
         if (!org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:tropical_fish_bucket")) {
@@ -191,18 +191,7 @@ public class Axolotl extends Animal implements Bucketable {
         }
         var inv = p.inventory();
         int ws = hand == 0 ? inv.heldWindowSlot() : 45;
-        ItemStack water = stackOf("water_bucket");
-        if (p.vitals().instabuild()) {
-            if (!inv.contains(water)) inv.add(water, false, 64, false);
-            return;
-        }
-        ItemStack rest = held.withCount(held.count() - 1);
-        if (rest.isEmpty()) {
-            inv.set(ws, water);
-        } else {
-            inv.set(ws, rest);
-            inv.add(water, false, 64, false);
-        }
+        inv.set(ws, stackOf("water_bucket"));   // 1.20.1: 크리에이티브여도 손에 든 것을 바꾼다
     }
 
     /** Axolotl.saveToBucketTag: 공통 데이터 + Variant·Age·HuntingCooldown(남은 틱). */
@@ -282,10 +271,10 @@ public class Axolotl extends Animal implements Bucketable {
     static void rewardPlayer(Player p, Mob axolotl) {
         var vitals = p.vitals();
         MobEffectInstance existing = vitals.getEffect(MobEffect.REGENERATION);
-        if (existing == null || existing.duration() <= 2399) {
+        if (existing == null || existing.endsWithin(2399)) {
             int old = existing != null ? existing.duration() : 0;
             int d = Math.min(2400, 100 + old);
-            vitals.addEffect(new MobEffectInstance(MobEffect.REGENERATION, d, 0), KillCredit.lootOf(axolotl), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);   // source = 아홀로틀(kill_axolotl_target)
+            vitals.addEffect(new MobEffectInstance(MobEffect.REGENERATION, d, 0), axolotl, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);   // source = 아홀로틀(kill_axolotl_target)
         }
         vitals.removeEffect(MobEffect.MINING_FATIGUE, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
     }

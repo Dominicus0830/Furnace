@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FilterMask;
@@ -136,8 +137,8 @@ public final class ChatSigningProbe {
         CompletableFuture<Integer> first = new CompletableFuture<>();
         CompletableFuture<Void> done = new CompletableFuture<>();
         chain.append(executor -> first.thenAcceptAsync(order::add, executor));
-        chain.append(executor -> CompletableFuture.completedFuture(2).thenAcceptAsync(v -> {
-            order.add(v);
+        chain.append(executor -> CompletableFuture.runAsync(() -> {
+            order.add(2);
             done.complete(null);
         }, executor));
         check(out, "waits for the first", List.of(), List.copyOf(order));

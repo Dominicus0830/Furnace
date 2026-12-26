@@ -3579,12 +3579,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             arriveAfterEvent(t);
             return;
         }
-        Runnable go = () -> relativeCorrectTo(
-                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_X) != 0 ? x - x() : x,
-                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y) != 0 ? y - y() : y,
-                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z) != 0 ? z - z() : z,
-                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW) != 0 ? yaw - yaw() : yaw,
-                (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0 ? pitch - pitch() : pitch, rel);
+        Runnable go = () -> relativeCorrectTo(x, y, z, yaw, pitch, rel);
         if (!wakeThen(go)) go.run();
     }
 
@@ -3688,7 +3683,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /**
      * Paper CraftPlayer#teleport(loc, cause, TeleportFlag...) 의 같은 월드 가지. flags 는 Entity.TP_* 비트:
      * RETAIN_VEHICLE 이면 탈것에서 내리지 않고, RETAIN_PASSENGERS 가 아니면 승객이 있을 때 옮기지 않으며, RETAIN_OPEN_INVENTORY 면 열린 창을 닫지 않는다.
-     * RELATIVE_* 축은 목적지 값이 지금 값에 더하는 변위다(이벤트의 to 는 요청한 값 그대로 — Paper 도 그렇다).
+     * RELATIVE_* 축도 값은 목적지다. 클라이언트에만 지금 값과의 차이가 상대 깃발과 함께 간다. 이벤트에는 상대 축을 싣지 않는다(Paper 1.20.1 도 그렇다).
      */
     public boolean pluginTeleport(double x, double y, double z, float yaw, float pitch, String cause, int flags) {
         return pluginTeleport(x, y, z, yaw, pitch, cause, flags, null);
@@ -3705,7 +3700,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         int rel = flags & (org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z
                 | org.domi.furnace.api.entity.Entity.TP_RELATIVE_YAW | org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH);
         // CraftPlayer#teleport: PlayerTeleportEvent 를 부르고 통과하면 event.getTo() 로 간다(처리기가 setTo 로 바꾼 자리). 상대 축 집합은 요청한 그대로.
-        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw, pitch, cause, rel);
+        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw, pitch, cause, 0);
         if (t == null) return false;
         if (!t.dimension().equals(dimension())) {
             var target = worlds == null ? null : worlds.apply(t.dimension());
@@ -3717,8 +3712,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /**
      * 같은 월드 가지의 이벤트 통과 뒤(CraftPlayer#teleport): 열린 창을 TELEPORT 사유로 닫고(RETAIN_OPEN_INVENTORY 면 닫지 않는다 — 바닐라 이동 경로는
-     * 닫지 않는다), 탈것에서 내리고 깨운 뒤 internalTeleport 로 보정 텔레포트를 보낸다. 상대 축은 값이 지금 값에 더하는 변위이고 클라이언트에는 그 축의
-     * 상대 깃발과 변위 그대로 간다(수락 위치는 서버가 깬·내린 뒤의 지금 위치에 더해 정한다).
+     * 닫지 않는다), 탈것에서 내리고 깨운 뒤 internalTeleport 로 보정 텔레포트를 보낸다. 상대 축은 클라이언트에 깬·내린 뒤의 지금 값과의
+     * 차이가 상대 깃발과 함께 간다.
      */
     private boolean sameWorldAfterEvent(double x, double y, double z, float yaw, float pitch, int flags, int rel) {
         boolean retainVehicle = (flags & org.domi.furnace.api.entity.Entity.TP_RETAIN_VEHICLE) != 0;
@@ -3737,8 +3732,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * ServerGamePacketListenerImpl.internalTeleport(x, y, z, yaw, pitch, Set&lt;RelativeMovement&gt;): rel(Entity.TP_RELATIVE_* 비트)의 축은 지금 값에
-     * 더해 수락 위치를 정하고, 클라이언트에는 원래 값과 그 축의 상대 깃발을 보낸다. 소유 스레드 규칙은 {@link #correctTo} 와 같다.
+     * ServerGamePacketListenerImpl.internalTeleport(x, y, z, yaw, pitch, Set&lt;RelativeMovement&gt;): 값은 모두 목적지다. rel(Entity.TP_RELATIVE_*
+     * 비트)의 축은 클라이언트에 지금 값과의 차이를 상대 깃발과 함께 보낸다. 소유 스레드 규칙은 {@link #correctTo} 와 같다.
      */
     public void relativeCorrectTo(double x, double y, double z, float yaw, float pitch, int rel) {
         if (rel == 0) { correctTo(x, y, z, yaw, pitch); return; }
@@ -3749,8 +3744,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
                 rpitch = (rel & org.domi.furnace.api.entity.Entity.TP_RELATIVE_PITCH) != 0;
         // 11칸: 수락 위치(x,y,z,yaw,pitch) · 보낼 값(x,y,z,yaw,pitch) · RelativeMovement 비트(X=1 Y=2 Z=4 Y_ROT=8 X_ROT=16)
         t.accept(new double[] {
-                rx ? x() + x : x, ry ? y() + y : y, rz ? z() + z : z, ryaw ? yaw() + yaw : yaw, rpitch ? pitch() + pitch : pitch,
-                x, y, z, yaw, pitch, rel >> 3});
+                x, y, z, yaw, pitch,
+                rx ? x - x() : x, ry ? y - y() : y, rz ? z - z() : z, ryaw ? yaw - yaw() : yaw, rpitch ? pitch - pitch() : pitch, rel >> 3});
     }
 
     // ------------------------------------------------------------------ 플러그인 다른 월드 텔레포트(Paper CraftPlayer#teleport 의 다른 월드 가지)

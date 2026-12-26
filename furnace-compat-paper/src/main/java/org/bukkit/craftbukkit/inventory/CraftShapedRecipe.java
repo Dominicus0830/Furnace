@@ -13,8 +13,8 @@ public class CraftShapedRecipe extends ShapedRecipe implements CraftRecipe {
     @SuppressWarnings("unused")
     private net.minecraft.world.item.crafting.ShapedRecipe recipe;
 
-    public CraftShapedRecipe(NamespacedKey key, ItemStack result, net.minecraft.world.item.crafting.ShapedRecipe recipe) {
-        this(key, result);
+    public CraftShapedRecipe(ItemStack result, net.minecraft.world.item.crafting.ShapedRecipe recipe) {
+        this(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe.getId()), result);
         this.recipe = recipe;
     }
 

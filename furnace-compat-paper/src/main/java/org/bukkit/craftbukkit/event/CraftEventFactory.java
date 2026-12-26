@@ -345,7 +345,7 @@ public class CraftEventFactory {
         return event;
     }
 
-    public static org.bukkit.event.player.PlayerUnleashEntityEvent callPlayerUnleashEntityEvent(net.minecraft.world.entity.Entity entity,
+    public static org.bukkit.event.player.PlayerUnleashEntityEvent callPlayerUnleashEntityEvent(net.minecraft.world.entity.Mob entity,
             net.minecraft.world.entity.player.Player player, InteractionHand hand, boolean dropLeash) {
         org.bukkit.event.player.PlayerUnleashEntityEvent event = new org.bukkit.event.player.PlayerUnleashEntityEvent(entity.getBukkitEntity(),
                 (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.CraftEquipmentSlot.getHand(hand), dropLeash);
@@ -591,7 +591,7 @@ public class CraftEventFactory {
         return event;
     }
 
-    public static org.bukkit.event.entity.PlayerLeashEntityEvent callPlayerLeashEntityEvent(net.minecraft.world.entity.Entity entity,
+    public static org.bukkit.event.entity.PlayerLeashEntityEvent callPlayerLeashEntityEvent(net.minecraft.world.entity.Mob entity,
             net.minecraft.world.entity.Entity leashHolder, net.minecraft.world.entity.player.Player player, InteractionHand hand) {
         org.bukkit.event.entity.PlayerLeashEntityEvent event = new org.bukkit.event.entity.PlayerLeashEntityEvent(entity.getBukkitEntity(),
                 leashHolder.getBukkitEntity(), (org.bukkit.entity.Player) player.getBukkitEntity(), slotOf(hand));
@@ -780,15 +780,14 @@ public class CraftEventFactory {
         return !event.isCancelled();
     }
 
-    public static org.bukkit.event.player.PlayerShearEntityEvent handlePlayerShearEntityEvent(net.minecraft.world.entity.player.Player player,
-            net.minecraft.world.entity.Entity sheared, net.minecraft.world.item.ItemStack shears, InteractionHand hand,
-            List<net.minecraft.world.item.ItemStack> drops) {
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer)) return null;
+    public static boolean handlePlayerShearEntityEvent(net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.entity.Entity sheared, net.minecraft.world.item.ItemStack shears, InteractionHand hand) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer)) return true;
         org.bukkit.event.player.PlayerShearEntityEvent event = new org.bukkit.event.player.PlayerShearEntityEvent(
                 (org.bukkit.entity.Player) player.getBukkitEntity(), sheared.getBukkitEntity(),
                 org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(shears), hand == InteractionHand.OFF_HAND ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(event);
-        return event;
+        return !event.isCancelled();
     }
 
     public static org.bukkit.event.player.PlayerRecipeBookClickEvent callRecipeBookClickEvent(net.minecraft.server.level.ServerPlayer player,
@@ -833,9 +832,9 @@ public class CraftEventFactory {
         return event;
     }
 
-    public static void callPlayerItemBreakEvent(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack brokenItem) {
+    public static void callPlayerItemBreakEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack brokenItem) {
         org.bukkit.craftbukkit.inventory.CraftItemStack item = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(brokenItem);
-        org.bukkit.event.player.PlayerItemBreakEvent event = new org.bukkit.event.player.PlayerItemBreakEvent(player.getBukkitEntity(), item);
+        org.bukkit.event.player.PlayerItemBreakEvent event = new org.bukkit.event.player.PlayerItemBreakEvent((org.bukkit.entity.Player) player.getBukkitEntity(), item);
         Bukkit.getPluginManager().callEvent(event);
     }
 
@@ -998,19 +997,8 @@ public class CraftEventFactory {
                 ((ServerLevel) world).getWorld(), coords.x, coords.z), bukkitEntities));
     }
 
-    public static org.bukkit.event.entity.ExpBottleEvent callExpBottleEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.phys.HitResult position, int exp) {
+    public static org.bukkit.event.entity.ExpBottleEvent callExpBottleEvent(net.minecraft.world.entity.Entity entity, int exp) {
         org.bukkit.entity.ThrownExpBottle bottle = (org.bukkit.entity.ThrownExpBottle) entity.getBukkitEntity();
-        Block hitBlock = null;
-        org.bukkit.block.BlockFace hitFace = null;
-        if (position.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
-            net.minecraft.world.phys.BlockHitResult blockHit = (net.minecraft.world.phys.BlockHitResult) position;
-            hitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), blockHit.getBlockPos());
-            hitFace = org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(blockHit.getDirection());
-        }
-        org.bukkit.entity.Entity hitEntity = null;
-        if (position.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY) {
-            hitEntity = ((net.minecraft.world.phys.EntityHitResult) position).getEntity().getBukkitEntity();
-        }
         org.bukkit.event.entity.ExpBottleEvent event = new org.bukkit.event.entity.ExpBottleEvent(bottle, exp);
         Bukkit.getPluginManager().callEvent(event);
         return event;
@@ -1057,7 +1045,7 @@ public class CraftEventFactory {
     }
 
     public static org.bukkit.event.player.PlayerItemMendEvent callPlayerItemMendEvent(net.minecraft.world.entity.player.Player entity,
-            net.minecraft.world.entity.ExperienceOrb orb, net.minecraft.world.item.ItemStack item, net.minecraft.world.entity.EquipmentSlot slot, int durability, int experience) {
+            net.minecraft.world.entity.ExperienceOrb orb, net.minecraft.world.item.ItemStack item, net.minecraft.world.entity.EquipmentSlot slot, int durability, java.util.function.IntUnaryOperator durabilityToExperience) {
         org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
         org.bukkit.craftbukkit.inventory.CraftItemStack bukkitStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item);
         org.bukkit.event.player.PlayerItemMendEvent event = new org.bukkit.event.player.PlayerItemMendEvent(player, bukkitStack,
@@ -1118,18 +1106,17 @@ public class CraftEventFactory {
     }
 
     /** 사망 이벤트(전리품 없음). {@link org.domi.furnace.compat.nms.NmsDeathEvents}. */
-    public static org.bukkit.event.entity.EntityDeathEvent callEntityDeathEvent(net.minecraft.world.entity.LivingEntity victim,
-            net.minecraft.world.damagesource.DamageSource damageSource) {
-        return callEntityDeathEvent(victim, damageSource, new java.util.ArrayList<>(0));
+    public static org.bukkit.event.entity.EntityDeathEvent callEntityDeathEvent(net.minecraft.world.entity.LivingEntity victim) {
+        return callEntityDeathEvent(victim, new java.util.ArrayList<>(0));
     }
 
     public static org.bukkit.event.entity.EntityDeathEvent callEntityDeathEvent(net.minecraft.world.entity.LivingEntity victim,
-            net.minecraft.world.damagesource.DamageSource damageSource, java.util.List<org.bukkit.inventory.ItemStack> drops) {
-        return callEntityDeathEvent(victim, damageSource, drops, () -> {});
+            java.util.List<org.bukkit.inventory.ItemStack> drops) {
+        return callEntityDeathEvent(victim, drops, () -> {});
     }
 
     public static org.bukkit.event.entity.EntityDeathEvent callEntityDeathEvent(net.minecraft.world.entity.LivingEntity victim,
-            net.minecraft.world.damagesource.DamageSource damageSource, java.util.List<org.bukkit.inventory.ItemStack> drops, Runnable lootCheck) {
+            java.util.List<org.bukkit.inventory.ItemStack> drops, Runnable lootCheck) {
         return org.domi.furnace.compat.nms.NmsDeathEvents.call(victim, drops, lootCheck);
     }
 
@@ -1173,7 +1160,7 @@ public class CraftEventFactory {
     }
 
     public static org.bukkit.event.entity.PotionSplashEvent callPotionSplashEvent(net.minecraft.world.entity.projectile.ThrownPotion potion,
-            net.minecraft.world.phys.HitResult position, java.util.Map<org.bukkit.entity.LivingEntity, Double> affectedEntities) {
+            java.util.Map<org.bukkit.entity.LivingEntity, Double> affectedEntities) {
         org.bukkit.entity.ThrownPotion thrownPotion = (org.bukkit.entity.ThrownPotion) potion.getBukkitEntity();
         org.bukkit.event.entity.PotionSplashEvent event = new org.bukkit.event.entity.PotionSplashEvent(thrownPotion, affectedEntities);
         Bukkit.getPluginManager().callEvent(event);
@@ -1181,7 +1168,7 @@ public class CraftEventFactory {
     }
 
     public static org.bukkit.event.entity.LingeringPotionSplashEvent callLingeringPotionSplashEvent(net.minecraft.world.entity.projectile.ThrownPotion potion,
-            net.minecraft.world.phys.HitResult position, net.minecraft.world.entity.AreaEffectCloud cloud) {
+            net.minecraft.world.entity.AreaEffectCloud cloud) {
         org.bukkit.entity.ThrownPotion thrownPotion = (org.bukkit.entity.ThrownPotion) potion.getBukkitEntity();
         org.bukkit.entity.AreaEffectCloud effectCloud = (org.bukkit.entity.AreaEffectCloud) cloud.getBukkitEntity();
         org.bukkit.event.entity.LingeringPotionSplashEvent event = new org.bukkit.event.entity.LingeringPotionSplashEvent(thrownPotion, effectCloud);
@@ -1226,7 +1213,7 @@ public class CraftEventFactory {
     }
 
     public static org.bukkit.event.block.BlockShearEntityEvent callBlockShearEntityEvent(net.minecraft.world.entity.Entity animal, Block dispenser,
-            org.bukkit.craftbukkit.inventory.CraftItemStack tool, List<net.minecraft.world.item.ItemStack> drops) {
+            org.bukkit.craftbukkit.inventory.CraftItemStack tool) {
         org.bukkit.event.block.BlockShearEntityEvent event = new org.bukkit.event.block.BlockShearEntityEvent(dispenser, animal.getBukkitEntity(), tool);
         Bukkit.getPluginManager().callEvent(event);
         return event;
@@ -1285,19 +1272,16 @@ public class CraftEventFactory {
         return event;
     }
 
-    public static org.bukkit.event.inventory.PrepareAnvilEvent callPrepareAnvilEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
+    public static void callPrepareAnvilEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
         view.getTopInventory().setItem(2, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item));
-        return null;
     }
 
-    public static org.bukkit.event.inventory.PrepareGrindstoneEvent callPrepareGrindstoneEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
+    public static void callPrepareGrindstoneEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
         view.getTopInventory().setItem(2, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item));
-        return null;
     }
 
-    public static org.bukkit.event.inventory.PrepareSmithingEvent callPrepareSmithingEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
+    public static void callPrepareSmithingEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
         view.getTopInventory().setItem(3, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item));
-        return null;
     }
 
     public static void callPrepareResultEvent(net.minecraft.world.inventory.AbstractContainerMenu container, int resultSlot) {
@@ -1320,7 +1304,7 @@ public class CraftEventFactory {
     }
 
     /** Paper: 제작 격자가 바뀌어 결과를 정하기 직전의 PrepareItemCraftEvent. 처리기가 정한 결과를 돌려준다. */
-    public static net.minecraft.world.item.ItemStack callPreCraftEvent(net.minecraft.world.inventory.CraftingContainer matrix, net.minecraft.world.Container resultInventory,
+    public static net.minecraft.world.item.ItemStack callPreCraftEvent(net.minecraft.world.Container matrix, net.minecraft.world.Container resultInventory,
             net.minecraft.world.item.ItemStack result, org.bukkit.inventory.InventoryView lastCraftView, boolean isRepair) {
         var inventory = new org.bukkit.craftbukkit.inventory.CraftInventoryCrafting(matrix, resultInventory);
         inventory.setResult(org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(result));

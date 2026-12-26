@@ -311,10 +311,7 @@ class CatDolphinFoxGoalsTest {
     void dolphinHoldsOnlyOneItemInMainHand() {
         var level = floor();
         var dolphin = new Dolphin(level, level.nextEntityId());
-        assertTrue(dolphin.canHoldItem(B.stack("minecraft:cod", 1)));
-        assertFalse(dolphin.canHoldItem(B.stack("minecraft:iron_helmet", 1)), "방어구 칸은 안 된다");
         dolphin.setItemSlot(EquipmentSlot.MAINHAND, B.stack("minecraft:cod", 1));
-        assertFalse(dolphin.canHoldItem(B.stack("minecraft:salmon", 1)), "이미 들었다");
         var ie = new ItemEntity(level, level.nextEntityId(), 0.5, -60, 0.5, B.stack("minecraft:salmon", 1));
         level.addFreshEntity(ie);
         dolphin.pickUpItem(ie);
@@ -323,6 +320,11 @@ class CatDolphinFoxGoalsTest {
         dolphin.pickUpItem(ie);
         assertTrue(ie.isRemoved());
         assertEquals("minecraft:salmon", org.domi.furnace.server.item.ItemTools.itemName(dolphin.getItemBySlot(EquipmentSlot.MAINHAND)));
+        var helmet = new ItemEntity(level, level.nextEntityId(), 0.5, -60, 0.5, B.stack("minecraft:iron_helmet", 1));
+        level.addFreshEntity(helmet);
+        dolphin.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        dolphin.pickUpItem(helmet);
+        assertTrue(helmet.isRemoved(), "투구도 손에 든다");
         assertEquals(2.0F, dolphin.getEquipmentDropChance(EquipmentSlot.MAINHAND), "죽으면 확실히 떨군다");
         assertFalse(dolphin.isPersistenceRequired(), "바닐라 돌고래는 유지 몹이 되지 않는다");
     }
