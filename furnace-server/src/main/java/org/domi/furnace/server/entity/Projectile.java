@@ -323,10 +323,7 @@ public abstract class Projectile extends Entity {
     @Override
     public boolean mayInteract(org.domi.furnace.server.block.BlockLevel level, Pos pos) {
         Targetable o = getOwner();
-        if (o instanceof Player p) {
-            Player.InventoryHost inv = p.inventoryHost();
-            return (inv == null || inv.mayInteract(pos.x(), pos.z())) && level.withinBorder(pos);
-        }
+        if (o instanceof Player p) return p.mayInteract(level, pos);
         return o == null || level.gameRule("mobGriefing");
     }
 

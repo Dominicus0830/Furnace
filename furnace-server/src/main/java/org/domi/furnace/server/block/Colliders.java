@@ -69,39 +69,4 @@ public final class Colliders implements ChunkLevel.CollisionSink {
         }
         return d;
     }
-
-    /**
-     * Entity.collectCandidateStepUpHeights 의 후보 넣기: 항목마다 Y 좌표 − base.minY 중 0 이상·step 이하·(float)dy 아닌 값을 out 에 덧붙이고
-     * 새 길이를 돌려준다. 격자를 바닐라와 똑같이 둔 모양(exactYCoords)은 격자 좌표 전부, 아니면 상자들의 minY·maxY.
-     */
-    public int stepHeights(double baseMinY, float step, float dy, float[][] buf, int n) {
-        for (int i = 0; i < size; i++) {
-            Shape s = shapes[i];
-            double ex = off[i * 3], ey = off[i * 3 + 1], ez = off[i * 3 + 2];
-            double[] ys = s.exactYCoords(ex, ey, ez);
-            if (ys != null) {
-                for (double y : ys) n = putHeight(buf, n, (float) (y - baseMinY), step, dy);
-                continue;
-            }
-            boolean moved = !(ex == 0 && ey == 0 && ez == 0) && !s.isEmpty();   // Shape.move 가 자기 자신을 돌려주는 경우는 더하지 않는다
-            for (int b = 0; b < s.boxCount(); b++) {
-                double lo = s.boxValue(b, 1), hi = s.boxValue(b, 4);
-                if (moved) {
-                    lo += ey;
-                    hi += ey;
-                }
-                n = putHeight(buf, n, (float) (lo - baseMinY), step, dy);
-                n = putHeight(buf, n, (float) (hi - baseMinY), step, dy);
-            }
-        }
-        return n;
-    }
-
-    private static int putHeight(float[][] buf, int n, float h, float step, float dy) {
-        if (h < 0.0F || h == dy || h > step) return n;
-        float[] a = buf[0];
-        if (n == a.length) buf[0] = a = Arrays.copyOf(a, n * 2 + 8);
-        a[n] = h;
-        return n + 1;
-    }
 }

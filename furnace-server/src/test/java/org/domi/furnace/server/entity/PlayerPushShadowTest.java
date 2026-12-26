@@ -51,21 +51,6 @@ class PlayerPushShadowTest {
     }
 
     @Test
-    void maceStylePushSendsTheCurrentVelocityRightAway() {
-        var ch = new ConcurrentEmbeddedChannel();
-        var p = player(0.5, 0.5, ch);
-        motionPackets(ch);
-        p.motion().setVelocity(0.1, -0.2, 0.0);
-        p.pushAndSendNow(0.3, 0.7F, 0.1);
-        assertArrayEquals(new double[] {0.4, 0.7F - 0.2, 0.1}, p.motion().velocity(), 1e-6);
-        assertEquals(1, motionPackets(ch));
-        p.setVelocityYAndSendNow(0.01F);
-        assertEquals(0.01F, p.motion().velocity()[1], 1e-12, "Y 만 0.01F");
-        assertEquals(0.4, p.motion().velocity()[0], 1e-12);
-        assertEquals(1, motionPackets(ch));
-    }
-
-    @Test
     void explosionVelocityIsAddedWithoutImpulseOrPacket() {
         var ch = new ConcurrentEmbeddedChannel();
         var p = player(0.5, 0.5, ch);

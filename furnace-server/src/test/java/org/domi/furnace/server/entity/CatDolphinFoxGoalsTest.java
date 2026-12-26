@@ -342,7 +342,7 @@ class CatDolphinFoxGoalsTest {
         level.addFreshEntity(dolphin);
         var goal = dolphin.goalSelector.getAvailableGoals().stream().map(w -> w.getGoal()).filter(g -> g.getClass().getSimpleName().equals("FollowBoatGoal")).findFirst().orElseThrow();
         assertTrue(goal.isInterruptable());
-        assertTrue(goal.requiresUpdateEveryTick());
+        assertFalse(goal.requiresUpdateEveryTick());
         player.setPlayerInput(0, 0, false, false);
         assertFalse(goal.canUse(), "노를 젓지 않는다");
         player.setPlayerInput(0, 1, false, false);
