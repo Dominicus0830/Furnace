@@ -44,7 +44,7 @@ class EntityContentsSlotTest {
         assertEquals(9, ItemSlots.of(d, 0).get().count(), "디스플레이는 개수를 줄이지 않는다");
     }
 
-    /** Arrow.addEffect → updateColor: 물약과 더한 효과를 함께 센 불투명 색. 뿌린 물약 화살 아이템이 아니면 -1. */
+    /** Arrow.addEffect → updateColor: 물약과 더한 효과를 함께 센 색. 뿌린 물약 화살 아이템이 아니면 -1. */
     @Test
     void arrowColorFollowsContents() {
         var level = new ContainerEntityParityTest.Lvl();
@@ -52,9 +52,9 @@ class EntityContentsSlotTest {
         var slow = new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SLOWNESS, 600, 0);
         var poison = new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.POISON, 100, 0);
         a.addEffect(slow);
-        assertEquals(0xFF000000 | slow.effect().color(), a.color());
+        assertEquals(slow.effect().color(), a.color());
         a.addEffect(poison);
-        assertEquals(Creeper.effectsColor(java.util.List.of(slow, poison)), a.color());
+        assertEquals(org.domi.furnace.server.item.PotionItems.color(java.util.List.of(slow, poison)), a.color());
         a.setEffectsFromItem(ContainerEntityParityTest.item("minecraft:arrow", 1));
         assertEquals(-1, a.color(), "보통 화살");
         a.setEffectsFromItem(org.domi.furnace.server.item.TagItems.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),
