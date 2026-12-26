@@ -68,7 +68,7 @@ class ConnectionDefenseSocketTest {
     }
 
     private static void handshake(OutputStream out, int next) throws Exception {
-        writeFrame(out, 0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, next); });
+        writeFrame(out, 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, next); });
     }
 
     /** 로그인 시작 → LoginSuccess 를 받고 Login Acknowledged 까지 보내 구성 단계로 들어간다. */
@@ -220,7 +220,7 @@ class ConnectionDefenseSocketTest {
             writeFrame(out, 0x00, null);   // Status Request
             int len = readVarInt(s.getInputStream());
             byte[] data = s.getInputStream().readNBytes(len);
-            assertTrue(new String(data, StandardCharsets.UTF_8).contains("1.21.1"), "PROXY 헤더 뒤의 상태 요청에 정상 응답");
+            assertTrue(new String(data, StandardCharsets.UTF_8).contains(org.domi.furnace.api.GameVersion.MINECRAFT), "PROXY 헤더 뒤의 상태 요청에 정상 응답");
         }
     }
 

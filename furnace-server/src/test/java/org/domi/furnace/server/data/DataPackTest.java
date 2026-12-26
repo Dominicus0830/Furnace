@@ -38,11 +38,11 @@ class DataPackTest {
     @Test
     void higherPackOverridesAndFilterHidesLowerPacks() throws IOException {
         Path world = tmp.resolve("datapacks");
-        write(world.resolve("a/pack.mcmeta"), meta(48, ""));
+        write(world.resolve("a/pack.mcmeta"), meta(15, ""));
         write(world.resolve("a/data/x/loot_tables/one.json"), "A1");
         write(world.resolve("a/data/x/loot_tables/two.json"), "A2");
         write(world.resolve("a/data/y/recipes/r.json"), "AR");
-        write(world.resolve("b/pack.mcmeta"), meta(48, ",\"filter\":{\"block\":[{\"namespace\":\"y\"}]}"));
+        write(world.resolve("b/pack.mcmeta"), meta(15, ",\"filter\":{\"block\":[{\"namespace\":\"y\"}]}"));
         write(world.resolve("b/data/x/loot_tables/one.json"), "B1");
         PackRepository repo = new PackRepository(null, world);
         repo.reload();
@@ -68,7 +68,7 @@ class DataPackTest {
     @Test
     void overlaysAndZipPacks() throws IOException {
         Path world = tmp.resolve("datapacks");
-        write(world.resolve("o/pack.mcmeta"), meta(48, ",\"overlays\":{\"entries\":[{\"formats\":[40,50],\"directory\":\"new\"},"
+        write(world.resolve("o/pack.mcmeta"), meta(15, ",\"overlays\":{\"entries\":[{\"formats\":[40,50],\"directory\":\"new\"},"
             + "{\"formats\":{\"min_inclusive\":10,\"max_inclusive\":20},\"directory\":\"old\"}]}"));
         write(world.resolve("o/data/x/f/a.json"), "base");
         write(world.resolve("o/new/data/x/f/a.json"), "overlay");
@@ -95,12 +95,12 @@ class DataPackTest {
     @Test
     void tagReplaceAndMissingReferences() throws IOException {
         Path world = tmp.resolve("datapacks");
-        write(world.resolve("a/pack.mcmeta"), meta(48, ""));
+        write(world.resolve("a/pack.mcmeta"), meta(15, ""));
         write(world.resolve("a/data/minecraft/tags/items/t.json"), "{\"values\":[\"minecraft:stone\",\"#minecraft:u\"]}");
         write(world.resolve("a/data/minecraft/tags/items/u.json"), "{\"values\":[\"minecraft:dirt\",\"minecraft:stone\"]}");
         write(world.resolve("a/data/minecraft/tags/items/bad.json"), "{\"values\":[\"minecraft:nope\"]}");
         write(world.resolve("a/data/minecraft/tags/items/opt.json"), "{\"values\":[{\"id\":\"minecraft:nope\",\"required\":false},\"minecraft:dirt\"]}");
-        write(world.resolve("b/pack.mcmeta"), meta(48, ""));
+        write(world.resolve("b/pack.mcmeta"), meta(15, ""));
         write(world.resolve("b/data/minecraft/tags/items/u.json"), "{\"replace\":true,\"values\":[\"minecraft:glass\"]}");
         PackRepository repo = new PackRepository(null, world);
         repo.reload();
@@ -119,9 +119,9 @@ class DataPackTest {
     void newWorldAutoEnablesWorldPacksButNotFeaturePacks() throws IOException {
         Path vanilla = tmp.resolve("vanilla");
         write(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
-        write(vanilla.resolve("data/minecraft/datapacks/bundle/pack.mcmeta"), meta(48, ",\"features\":{\"enabled\":[\"minecraft:bundle\"]}"));
+        write(vanilla.resolve("data/minecraft/datapacks/bundle/pack.mcmeta"), meta(15, ",\"features\":{\"enabled\":[\"minecraft:bundle\"]}"));
         Path worldDir = tmp.resolve("world");
-        write(worldDir.resolve("datapacks/mine/pack.mcmeta"), meta(48, ""));
+        write(worldDir.resolve("datapacks/mine/pack.mcmeta"), meta(15, ""));
         LevelData ld = LevelData.create("world", 1L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL, false,
             org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of());
         try (DataPackManager m = DataPackManager.start(vanilla, worldDir, ld,
@@ -135,7 +135,7 @@ class DataPackTest {
             Pack.insert(l, m.repository().pack("bundle"), false);
             assertEquals(List.of("vanilla", "file/mine", "bundle", "paper"), l.stream().map(Pack::id).toList());
             // 다시 찾기: 끄지 않은 새 팩만 붙는다.
-            write(worldDir.resolve("datapacks/later/pack.mcmeta"), meta(48, ""));
+            write(worldDir.resolve("datapacks/later/pack.mcmeta"), meta(15, ""));
             // 켜진 목록 순서 그대로 뒤에 붙는다(바닐라 configurePackRepository — 고정 팩 자리를 다시 맞추지 않는다)
             assertEquals(List.of("vanilla", "file/mine", "paper", "file/later"), m.discoverNewPacks(m.repository().selectedIds()));
         }

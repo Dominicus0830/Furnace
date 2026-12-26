@@ -127,7 +127,7 @@ class PacketApiTest {
         }
         assertSame(PacketTypes.Clientbound.SYSTEM_CHAT, PacketTypes.byName(PacketDirection.CLIENTBOUND, "system_chat"));
         assertNull(PacketTypes.byName(PacketDirection.SERVERBOUND, "system_chat"));
-        assertEquals(767, host.packets().protocolVersion());
+        assertEquals(org.domi.furnace.api.GameVersion.PROTOCOL, host.packets().protocolVersion());
     }
 
     private void roundTrip(Packet p) {

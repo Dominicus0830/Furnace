@@ -120,7 +120,7 @@ class PlaceCommandTest {
         b.putCompound("nbt", new org.domi.furnace.server.net.io.nbt.NbtCompound());
         blocks.add(b);
         root.putList("blocks", blocks);
-        root.putInt("DataVersion", 3955);
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         try (var out = java.nio.file.Files.newOutputStream(file)) {
             org.domi.furnace.server.net.io.nbt.NbtIo.writeGzip(out, root, "");
         }
@@ -159,7 +159,7 @@ class PlaceCommandTest {
         b.putInt("state", 0);
         blocks.add(b);
         root.putList("blocks", blocks);
-        root.putInt("DataVersion", 3955);
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         try (var out = java.nio.file.Files.newOutputStream(file)) {
             org.domi.furnace.server.net.io.nbt.NbtIo.writeGzip(out, root, "");
         }

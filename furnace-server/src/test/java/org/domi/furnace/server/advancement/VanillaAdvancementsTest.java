@@ -136,7 +136,7 @@ public class VanillaAdvancementsTest {
         a.save();
         String json = Files.readString(dir.resolve("advancements").resolve(id + ".json"));
         assertTrue(json.contains("\"minecraft:story/root\": {\n    \"criteria\": {\n      \"crafting_table\": "), json);
-        assertTrue(json.endsWith("\"DataVersion\": 3955\n}"), json);
+        assertTrue(json.endsWith("\"DataVersion\": " + org.domi.furnace.api.GameVersion.DATA_VERSION + "\n}"), json);
         PlayerAdvancements b = new PlayerAdvancements(dir, id, m, host);
         assertTrue(b.getOrStartProgress(story).isDone());
         b.flushDirty();

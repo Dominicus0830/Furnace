@@ -45,7 +45,7 @@ class TemplateOutsideEditsTest {
         blocks.add(b);
         root.putList("blocks", blocks);
         root.putList("entities", new NbtList(NbtIo.TAG_COMPOUND));
-        root.putInt("DataVersion", 3955);
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         return root;
     }
 
