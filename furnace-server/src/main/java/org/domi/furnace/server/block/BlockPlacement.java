@@ -45,7 +45,7 @@ public final class BlockPlacement {
             if (ir == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == BlockActor.MAIN_HAND) {
                 InteractionResult r = b.useWithoutItem(state, level, pos, player, hit);
                 if (r.consumesAction()) {
-                    player.trigger("minecraft:default_block_use", pos, ItemStack.EMPTY);
+                    player.trigger("minecraft:item_used_on_block", pos, copy);
                     return r;
                 }
             }

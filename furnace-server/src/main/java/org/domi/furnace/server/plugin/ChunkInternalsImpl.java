@@ -6049,8 +6049,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     String[] dims = {a.id(), a.id2()};
                     yield adv -> adv.trigger(t, dims);
                 }
-                case "minecraft:placed_block", "minecraft:item_used_on_block", "minecraft:allay_drop_item_on_block", "minecraft:any_block_use",
-                     "minecraft:default_block_use" -> {
+                case "minecraft:placed_block", "minecraft:item_used_on_block", "minecraft:allay_drop_item_on_block" -> {
                     int[] at = a.blockPos();
                     LootBlockState s = state(a.blockState());
                     LootStack tool = a.item() == null ? null : stack(a.item());
