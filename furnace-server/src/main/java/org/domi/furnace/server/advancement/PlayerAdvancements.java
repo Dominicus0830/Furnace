@@ -358,7 +358,7 @@ public final class PlayerAdvancements {
         Text desc = json.deserialize(d.description.toString());
         var color = d.frame == DisplayInfo.Frame.CHALLENGE ? org.domi.furnace.api.text.NamedTextColor.DARK_PURPLE
                 : org.domi.furnace.api.text.NamedTextColor.GREEN;
-        Text hover = title.color(color).append("\n").append(desc);
+        Text hover = title.colorIfAbsent(color).append("\n").append(desc);   // 제목에 색이 있으면 그 색(바닐라 mergeStyles)
         return Text.translatable("chat.square_brackets", title.hoverText(hover)).color(color);
     }
 
