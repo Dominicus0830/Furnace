@@ -75,7 +75,7 @@ final class ScoreboardInternalsImpl {
 
     /** 1.20.1 에는 점수 숫자 형식·점수 표시 이름·표시 이름 자동 갱신이 없다(Furnace API 로 켜려 하면 거절). */
     private static void notIn1201(boolean asked, String what) {
-        if (asked) throw new UnsupportedOperationException(what + " is not available in 1.20.1");
+        if (asked) throw new UnsupportedOperationException(what + " is not available in " + org.domi.furnace.api.GameVersion.MINECRAFT);
     }
 
     static ObjectiveCriteria.RenderType renderType(String s) {
