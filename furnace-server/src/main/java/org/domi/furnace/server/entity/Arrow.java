@@ -28,6 +28,8 @@ public class Arrow extends AbstractArrow {
 
     private String potion;
     private Integer customColor;
+    /** potion_contents 의 custom_name(1.21.2~)만 있는 화살도 "비지 않은" 내용물이라 색이 -1 이 아니라 물 색이다. */
+    private boolean named;
 
     public String potion() { return potion; }
 
@@ -45,33 +47,34 @@ public class Arrow extends AbstractArrow {
         custom.clear();
         custom.addAll(customList);
         customColor = color;
-        if (potion == null && custom.isEmpty() && color == null) {
-            entityData.set(DATA_EFFECT_COLOR, -1);
-            return;
-        }
-        if (color != null) { entityData.set(DATA_EFFECT_COLOR, color); return; }
-        java.util.List<org.domi.furnace.server.effect.MobEffectInstance> all = new java.util.ArrayList<>(effects);
-        all.addAll(custom);
-        entityData.set(DATA_EFFECT_COLOR, all.isEmpty() ? -13083194 : Creeper.effectsColor(all));
+        updateColor();
     }
 
-    /** Arrow.addEffect: 사용자 지정 효과를 더한다(색도 갱신: 첫 효과 색). */
+    /** Arrow.updateColor: 내용물이 비면 -1, 아니면 PotionContents.getColor(사용자 지정 색, 없으면 효과 색 평균). */
+    private void updateColor() {
+        int color = -1;
+        if (customColor != null) color = customColor;
+        else if (potion != null || named || !custom.isEmpty()) {
+            java.util.List<org.domi.furnace.server.effect.MobEffectInstance> all = new java.util.ArrayList<>(effects);
+            all.addAll(custom);
+            color = Creeper.effectsColor(all);
+        }
+        entityData.set(DATA_EFFECT_COLOR, color);
+    }
+
+    /** Arrow.addEffect: 사용자 지정 효과를 더하고 색을 다시 센다. */
     public void addEffect(org.domi.furnace.server.effect.MobEffectInstance e) {
         custom.add(e);
-        entityData.set(DATA_EFFECT_COLOR, e.effect().color());
+        updateColor();
     }
 
     /** Arrow(level, owner, pickupItem, weapon): 줍는 아이템의 potion_contents(물부리 화살)를 싣고 색을 맞춘다. */
     public void setPotionFromItem(ItemStack pickup) {
         if (!(org.domi.furnace.server.item.ItemTools.component(pickup, "minecraft:potion_contents") instanceof java.util.Map<?, ?> pc)) return;
-        if (pc.get("potion") instanceof String id) {
-            potion = id;
-            for (var e : org.domi.furnace.server.effect.Potions.effectsOf(id)) effects.add(e.deepCopy());
-        }
-        if (pc.get("custom_effects") instanceof java.util.List<?> ce) for (Object o : ce) if (o instanceof java.util.Map<?, ?> m) custom.add(Consuming.fromMap(m));
-        if (pc.get("custom_color") instanceof Number cn) customColor = cn.intValue();
-        int color = pc.get("custom_color") instanceof Number n ? n.intValue() : Consuming.potionColor(pickup);
-        entityData.set(DATA_EFFECT_COLOR, color);
+        var list = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>();
+        if (pc.get("custom_effects") instanceof java.util.List<?> ce) for (Object o : ce) if (o instanceof java.util.Map<?, ?> m) list.add(Consuming.fromMap(m));
+        named = pc.get("custom_name") instanceof String;
+        setPotionContents(pc.get("potion") instanceof String id ? id : null, list, pc.get("custom_color") instanceof Number n ? n.intValue() : null);
     }
 
     /** Arrow.setPickupItemStack: 줍는 아이템을 바꾸면 효과·색을 새 스택의 potion_contents 로 다시 정한다(일반 화살이면 색 -1). */
@@ -82,6 +85,7 @@ public class Arrow extends AbstractArrow {
         custom.clear();
         potion = null;
         customColor = null;
+        named = false;
         entityData.set(DATA_EFFECT_COLOR, -1);
         setPotionFromItem(getPickupItem());
     }

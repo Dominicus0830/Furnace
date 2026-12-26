@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 클라우드 스레드 준비 스크립트(작업 방식 평가 2026-12-19 수리 6): shim 작업에 필요한 로컬 캐시를 한 번에 만든다.
-#   1) 첫 기동과 같은 Paper 빌드로 Mojang 이름 서버 jar 를 만들어 캐시의 work/paper-server-mojmap.jar 에 둔다(paper-server-jar.sh).
-#   2) 서명표 3종(바닐라·paper-api·Paper 서버)과 채움표 2종을 ~/.cache/furnace-vanilla-extract/<판>/ 에 만든다.
+#   1) 바닐라·paper-api 서명표를 ~/.cache/furnace-vanilla-extract/<판>/ 에 만든다.
+#   2) 첫 기동과 같은 Paper 빌드로 Mojang 이름 서버 jar 를 만들어 캐시의 work/paper-server-mojmap.jar 에 둔다(paper-server-jar.sh).
+#   3) 그 jar 의 Paper 서버 서명표와 채움표 2종을 만든다.
 # 이미 만들어져 있으면 건너뛴다(처음 약 4분, 그 뒤 몇 초). 캐시는 커밋하지 않는다(Mojang 대응표 조건).
 # 사용: tools/cloud/prepare-shim-env.sh [판=이 가지의 판, gradle/minecraft.properties]      환경 변수: PREP_DIR(작업 폴더, 기본 /tmp/pc-<판>), GRADLE_INIT(미러 init 스크립트 경로, 선택)
 # 클라우드 환경 설정 스크립트에서 부르려면: 저장소를 받은 뒤 `bash tools/cloud/prepare-shim-env.sh`(실패해도 세션은 계속 쓸 수 있게 종료 코드만 알린다).
@@ -24,16 +25,19 @@ if [ -s "$CACHE/sig-table.tsv.gz" ] && [ -s "$CACHE/sig-table-paper-server.tsv.g
   echo "[준비] 서명표·Paper 서버 jar 가 이미 있다($CACHE) — 건너뜀"; exit 0
 fi
 
-# 1) 첫 기동이 받는 것과 같은 Paper 빌드의 Mojang 이름 서버 jar
+G=(./gradlew -q -PskipOracle=true)
+[ -n "${GRADLE_INIT:-}" ] && G+=(-I "$GRADLE_INIT")
+
+# 1) 바닐라·paper-api 서명표. 반드시 먼저 — 추출 도구(Preparer)는 처음 준비할 때 work 폴더를 비우고 다시 만들어, 먼저 둔 Paper jar 는 지워진다
+"${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table
+"${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigPaperApi=true
+
+# 2) 첫 기동이 받는 것과 같은 Paper 빌드의 Mojang 이름 서버 jar
 PS="$CACHE/work/paper-server-mojmap.jar"
 tools/cloud/paper-server-jar.sh "$MC" "$PS"
 is_mc "$PS" || { echo "[준비] $PS 가 $MC 의 jar 가 아니다 — 지우고 다시 돌린다"; rm -f "$PS"; exit 1; }
 
-# 2) 서명표·채움표 — Paper 표는 paperweight 가 아니라 위에서 만든 jar 로 직접(오라클 없이)
-G=(./gradlew -q -PskipOracle=true)
-[ -n "${GRADLE_INIT:-}" ] && G+=(-I "$GRADLE_INIT")
-"${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table
-"${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigPaperApi=true
+# 3) Paper 서명표·채움표 — paperweight 가 아니라 위에서 만든 jar 로 직접(오라클 없이)
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigJar="$PS" -PsigName=paper-server -PsigPrefix=net/minecraft/,com/mojang/,org/bukkit/,io/papermc/,com/destroystokyo/,ca/spottedleaf/,alternate/current/
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=fill-table -PsigJar="$PS" -PsigName=paper -PsigPrefix=net/minecraft/,com/mojang/
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=fill-table
