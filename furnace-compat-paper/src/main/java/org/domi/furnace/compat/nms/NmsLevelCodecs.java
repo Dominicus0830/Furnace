@@ -19,7 +19,7 @@ public final class NmsLevelCodecs {
     // ------------------------------------------------------------------ level.dat 의 Data 묶음(PrimaryLevelData.parse·createTag)
 
     /** level.dat 의 Data 에서 읽은 값(레벨 설정·월드 생성 값은 부르는 쪽이 따로 준다). */
-    public record LevelDat(CompoundTag player, boolean modded, net.minecraft.core.BlockPos spawn, float spawnAngle, long gameTime, long dayTime, int version, int clearTime,
+    public record LevelDat(boolean modded, net.minecraft.core.BlockPos spawn, float spawnAngle, long gameTime, long dayTime, int clearTime,
                            int rainTime, boolean raining, int thunderTime, boolean thundering, boolean initialized, boolean difficultyLocked,
                            net.minecraft.world.level.border.WorldBorder.Settings border, int traderDelay, int traderChance, java.util.UUID traderId,
                            java.util.Set<String> brands, java.util.Set<String> removedFeatures,
@@ -29,13 +29,11 @@ public final class NmsLevelCodecs {
     public static LevelDat levelDat(com.mojang.serialization.Dynamic<?> d) {
         long time = d.get("Time").asLong(0L);
         return new LevelDat(
-                d.get("Player").result().map(e -> e.convert(NbtOps.INSTANCE).getValue() instanceof CompoundTag t ? t.copy() : null).orElse(null),
                 d.get("WasModded").asBoolean(false),
                 new net.minecraft.core.BlockPos(d.get("SpawnX").asInt(0), d.get("SpawnY").asInt(0), d.get("SpawnZ").asInt(0)),
                 d.get("SpawnAngle").asFloat(0.0F),
                 time,
                 d.get("DayTime").asLong(time),
-                net.minecraft.world.level.storage.LevelVersion.parse(d).levelDataVersion(),
                 d.get("clearWeatherTime").asInt(0),
                 d.get("rainTime").asInt(0),
                 d.get("raining").asBoolean(false),
@@ -52,6 +50,12 @@ public final class NmsLevelCodecs {
                 new net.minecraft.world.level.timers.TimerQueue<>(net.minecraft.world.level.timers.TimerCallbacks.SERVER_CALLBACKS, d.get("ScheduledEvents").asStream()),
                 (CompoundTag) d.get("CustomBossEvents").orElseEmptyMap().getValue(),
                 d.get("DragonFight").read(EndDragonFight.Data.CODEC).resultOrPartial(LOG::error).orElse(EndDragonFight.Data.DEFAULT));
+    }
+
+    /** level.dat 에 든 혼자 하기 플레이어 태그: 옛 판이면 지금 판으로 고친다(바닐라 updatePlayerTag). */
+    public static CompoundTag playerTag(com.mojang.datafixers.DataFixer fixer, int version, CompoundTag tag) {
+        if (tag == null || version >= net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()) return tag;
+        return (CompoundTag) net.minecraft.util.datafix.DataFixTypes.PLAYER.updateToCurrentVersion(fixer, new com.mojang.serialization.Dynamic<Tag>(NbtOps.INSTANCE, tag), version).getValue();
     }
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(net.minecraft.world.level.storage.PrimaryLevelData.class);

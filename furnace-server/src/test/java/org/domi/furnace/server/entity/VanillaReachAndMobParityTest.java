@@ -117,11 +117,11 @@ class VanillaReachAndMobParityTest {
     }
 
     @Test
-    void offerSavesOnlyNonDefaultFieldsAndReadsBack() {
+    void offerSavesEveryFieldAndReadsBack() {
         var plain = new MerchantOffer(new ItemCost("minecraft:emerald", 1), Optional.empty(), new ItemStack(ItemContext.id("minecraft:item", "minecraft:apple"), 1),
                 0, 4, true, 0, 0, 0.0F, 1);
         var saved = Villager.writeOffer(plain);
-        assertEquals(java.util.Set.of("buy", "sell"), saved.tags().keySet());
+        assertEquals(java.util.Set.of("buy", "sell", "buyB", "uses", "maxUses", "rewardExp", "xp", "priceMultiplier", "specialPrice", "demand", "Paper.IgnoreDiscounts"), saved.tags().keySet());
         var back = Villager.readOffer(saved);
         assertEquals(4, back.maxUses());
         assertEquals(1, back.xp());

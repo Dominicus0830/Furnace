@@ -83,7 +83,6 @@ class BukkitAreaEffectCloudTest {
         AreaEffectCloud c = assertInstanceOf(AreaEffectCloud.class, e);
         try {
             owner(() -> {
-                assertNull(c.getBasePotionType());
                 assertEquals(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER), c.getBasePotionData());
                 assertFalse(c.hasCustomEffects());
                 var speed = new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SPEED, 100, 1);
@@ -96,10 +95,7 @@ class BukkitAreaEffectCloudTest {
                 assertTrue(c.removeCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
                 assertFalse(c.hasCustomEffects());
                 c.setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.SPEED, false, true));
-                assertEquals(org.bukkit.potion.PotionType.STRONG_SWIFTNESS, c.getBasePotionType());
                 assertTrue(c.getBasePotionData().isUpgraded());
-                c.setBasePotionType(null);
-                assertNull(c.getBasePotionType());
                 c.setColor(org.bukkit.Color.fromRGB(0x123456));
                 assertEquals(org.bukkit.Color.fromRGB(0x123456), c.getColor());
                 c.addCustomEffect(speed, true);

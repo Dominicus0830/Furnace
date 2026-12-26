@@ -32,7 +32,7 @@ class LootGenerateEventTest {
             name: LootEvt
             version: '1'
             main: lt.LootEvt
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

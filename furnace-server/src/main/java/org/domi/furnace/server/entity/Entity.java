@@ -438,11 +438,6 @@ public abstract non-sealed class Entity implements Rider {
     /** getFluidJumpThreshold: 눈높이가 0.4 보다 낮으면 0, 아니면 0.4. */
     public double getFluidJumpThreshold() { return (double) dimEye < 0.4 ? 0.0 : 0.4; }
 
-    /** getDefaultGravity(기본 0)·getGravity(중력 없음이면 0). */
-    public double getDefaultGravity() { return 0.0; }
-
-    public final double getGravity() { return isNoGravity() ? 0.0 : getDefaultGravity(); }
-
     /** isDescending·isDiscrete: 웅크리는 중인가. */
     public boolean isDescending() { return isShiftKeyDown(); }
 
@@ -3297,9 +3292,6 @@ public abstract non-sealed class Entity implements Rider {
 
     /** dismountsUnderwater: dismounts_underwater 종류 태그. */
     public boolean dismountsUnderwater() { return typeInTag("minecraft:dismounts_underwater"); }
-
-    @Override
-    public boolean canControlVehicle() { return !typeInTag("minecraft:non_controlling_rider"); }
 
     public boolean typeInTag(String tag) {
         int[] ids = EntityTypeTags.ids(tag);

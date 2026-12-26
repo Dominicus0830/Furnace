@@ -7,11 +7,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -59,15 +57,6 @@ public final class PacksProbe {
             check(out, "vanilla selected", true, selected.contains("vanilla"));
             check(out, "mine auto-enabled", true, selected.contains("file/mine"));
 
-            // 서버 레벨 데이터의 데이터 구성: 지금 켜진·꺼진 팩과 기능(CommandAPI 가 데이터를 다시 읽을 때 쓴다)
-            var config = ms.getWorldData().getDataConfiguration();
-            Object packConfig = ShimFurnaceProbe.call(config, "dataPacks");
-            check(out, "config enabled packs", selected, new ArrayList<>((Collection<?>) ShimFurnaceProbe.call(packConfig, "getEnabled")));
-            check(out, "config disabled packs", repo.getAvailableIds().stream().filter(id -> !selected.contains(id)).toList(),
-                    new ArrayList<>((Collection<?>) ShimFurnaceProbe.call(packConfig, "getDisabled")));
-            check(out, "config features", Bukkit.getWorlds().isEmpty() ? null : ((org.bukkit.craftbukkit.CraftWorld) Bukkit.getWorlds().get(0)).getHandle().enabledFeatures(),
-                    ShimFurnaceProbe.call(config, "enabledFeatures"));
-
             Pack mine = repo.getPack("file/mine");
             check(out, "same pack object", true, mine == repo.getPack("file/mine"));
             check(out, "id", "file/mine", mine.getId());
@@ -75,12 +64,10 @@ public final class PacksProbe {
             check(out, "compatible", PackCompatibility.COMPATIBLE, mine.getCompatibility());
             check(out, "world source", PackSource.WORLD, mine.getPackSource());
             check(out, "not required", false, mine.isRequired());
-            check(out, "no known pack", Optional.empty(), mine.location().knownPackInfo());
             check(out, "old too old", PackCompatibility.TOO_OLD, repo.getPack("file/old").getCompatibility());
             Pack van = repo.getPack("vanilla");
             check(out, "vanilla bottom, not required (vanilla)", List.of(false, Pack.Position.BOTTOM), List.of(van.isRequired(), van.getDefaultPosition()));
             check(out, "vanilla source", PackSource.BUILT_IN, van.getPackSource());
-            check(out, "vanilla known pack", Optional.of(KnownPack.vanilla("core")), van.location().knownPackInfo());
             Pack paper = repo.getPack("paper");
             check(out, "paper required fixed top", List.of(true, true, Pack.Position.TOP), List.of(paper.isRequired(), paper.isFixedPosition(), paper.getDefaultPosition()));
             check(out, "missing", null, repo.getPack("nope"));

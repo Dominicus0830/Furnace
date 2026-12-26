@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FilterMask;
@@ -49,7 +48,7 @@ public final class ChatSigningProbe {
 
     private static PlayerChatMessage message(UUID sender, String text, MessageSignature signature, FilterMask mask) {
         return new PlayerChatMessage(new SignedMessageLink(0, sender, UUID.randomUUID()), signature,
-                new SignedMessageBody(text, Instant.now().truncatedTo(ChronoUnit.MILLIS), 7L, new LastSeenMessages(List.of())), null, mask);
+                new SignedMessageBody(text, Instant.now().truncatedTo(ChronoUnit.MILLIS), 7L, new LastSeenMessages(List.of())), null, mask, null);
     }
 
     public static List<String> run() throws Exception {
@@ -126,7 +125,7 @@ public final class ChatSigningProbe {
 
         var cache = FieldRedirects.get$ServerGamePacketListenerImpl$messageSignatureCache(listener);
         check(out, "unknown signature", -1, cache.pack(signature(2)));
-        cache.push(new SignedMessageBody("x", Instant.now(), 0L, new LastSeenMessages(List.of())), signature(2));
+        cache.push(message(a.uuid(), "x", signature(2), FilterMask.PASS_THROUGH));
         int id = cache.pack(signature(2));
         check(out, "remembered", signature(2), cache.unpack(id));
         check(out, "remembered on the server", true, state.withSignatures(c -> c.unpack(id)) != null);
@@ -136,11 +135,11 @@ public final class ChatSigningProbe {
         List<Integer> order = java.util.Collections.synchronizedList(new ArrayList<>());
         CompletableFuture<Integer> first = new CompletableFuture<>();
         CompletableFuture<Void> done = new CompletableFuture<>();
-        chain.append(first, order::add);
-        chain.append(CompletableFuture.completedFuture(2), v -> {
+        chain.append(executor -> first.thenAcceptAsync(order::add, executor));
+        chain.append(executor -> CompletableFuture.completedFuture(2).thenAcceptAsync(v -> {
             order.add(v);
             done.complete(null);
-        });
+        }, executor));
         check(out, "waits for the first", List.of(), List.copyOf(order));
         first.complete(1);
         done.get(10, TimeUnit.SECONDS);
@@ -172,7 +171,8 @@ public final class ChatSigningProbe {
         a.clearReceived();
         var m = message(b.uuid(), "packet", null, FilterMask.FULLY_FILTERED);
         listener.send(new ClientboundPlayerChatPacket(b.uuid(), 0, null, new SignedMessageBody.Packed("packet", m.signedBody().timeStamp(), 7L,
-                new LastSeenMessages.Packed(List.of(new MessageSignature.Packed(signature(4))))), Component.literal("shown"), FilterMask.FULLY_FILTERED, type));
+                new LastSeenMessages.Packed(List.of(new MessageSignature.Packed(signature(4))))), Component.literal("shown"), FilterMask.FULLY_FILTERED,
+                (ChatType.BoundNetwork) ShimBlockComponentsProbe.call(type, "toNetwork", net.minecraft.server.MinecraftServer.getServer().registryAccess())));
         a.flushReceived();
         String sent = a.received(chat).toString();
         check(out, "own chat packet", true, sent.contains("packet") && sent.contains("FULLY_FILTERED"));

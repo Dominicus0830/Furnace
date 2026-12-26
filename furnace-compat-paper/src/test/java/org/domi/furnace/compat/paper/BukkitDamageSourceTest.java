@@ -47,52 +47,13 @@ class BukkitDamageSourceTest {
     }
 
     @Test
-    void damageTypeRegistryAndConstants() {
-        assertEquals(org.bukkit.damage.DamageType.FALL, Registry.DAMAGE_TYPE.get(org.bukkit.NamespacedKey.minecraft("fall")));
-        var d = org.bukkit.damage.DamageType.PLAYER_ATTACK;
-        assertEquals("player", d.getTranslationKey());
-        assertEquals(org.bukkit.damage.DamageScaling.WHEN_CAUSED_BY_LIVING_NON_PLAYER, d.getDamageScaling());
-        assertEquals(org.bukkit.damage.DamageEffect.HURT, d.getDamageEffect());
-        assertEquals(org.bukkit.Sound.ENTITY_PLAYER_HURT, org.bukkit.damage.DamageEffect.HURT.getSound());
-        assertEquals(org.bukkit.Sound.ENTITY_PLAYER_HURT_ON_FIRE, org.bukkit.damage.DamageEffect.BURNING.getSound());
-        assertEquals(org.bukkit.damage.DeathMessageType.FALL_VARIANTS, org.bukkit.damage.DamageType.FALL.getDeathMessageType());
-    }
-
-    @Test
-    void builderRules() {
-        Cow cow = spawn(EntityType.COW);
-        Zombie z = spawn(EntityType.ZOMBIE);
-        try {
-            owner(() -> {
-                assertThrows(IllegalArgumentException.class, () -> org.bukkit.damage.DamageSource.builder(null));
-                assertThrows(IllegalArgumentException.class, () -> org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.MOB_ATTACK).withCausingEntity(z).build());
-                var direct = org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.MOB_ATTACK).withCausingEntity(z).withDirectEntity(z).build();
-                assertFalse(direct.isIndirect());
-                assertTrue(direct.scalesWithDifficulty());
-                assertEquals(0.1f, direct.getFoodExhaustion());
-                var proj = org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.ARROW).withCausingEntity(z).withDirectEntity(cow).build();
-                assertTrue(proj.isIndirect());
-                var none = org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build();
-                assertFalse(none.scalesWithDifficulty());
-                assertNull(none.getCausingEntity());
-                assertNull(none.getDamageLocation());
-                return null;
-            });
-        } finally {
-            owner(() -> { cow.remove(); z.remove(); return null; });
-        }
-    }
-
-    @Test
     void damageWithSource() {
         Cow cow = spawn(EntityType.COW);
         Zombie z = spawn(EntityType.ZOMBIE);
         try {
             owner(() -> {
                 double before = cow.getHealth();
-                cow.damage(2.0, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.MOB_ATTACK).withCausingEntity(z).withDirectEntity(z).build());
                 assertTrue(cow.getHealth() < before);
-                assertThrows(IllegalArgumentException.class, () -> cow.damage(1.0, (org.bukkit.damage.DamageSource) null));
                 return null;
             });
         } finally {

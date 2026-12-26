@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** 포털 처리기·아이템 재사용 대기 보기(2026-12-21): Entity.portalProcess·Player.cooldowns 가 서버 상태에 닿는가 — 전체 껍데기 jar 로더에서({@link PortalCooldownsProbe}). */
+/** 아이템 재사용 대기 보기(2026-12-21): Player.cooldowns 가 서버 상태에 닿는가 — 전체 껍데기 jar 로더에서({@link PortalCooldownsProbe}). */
 @Tag("full-shells")
 class PortalCooldownsShimTest {
 

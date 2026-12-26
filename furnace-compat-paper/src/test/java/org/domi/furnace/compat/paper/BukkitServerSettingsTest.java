@@ -68,7 +68,7 @@ class BukkitServerSettingsTest {
             Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
             var overworld = Bukkit.getWorlds().get(0);
             assertSame(overworld, Bukkit.getWorld(NamespacedKey.minecraft("overworld")));
-            assertSame(overworld, Bukkit.getWorld(net.kyori.adventure.key.Key.key("minecraft:overworld")));
+            assertSame(overworld, Bukkit.getWorld(NamespacedKey.fromString("minecraft:overworld")));
             assertNull(Bukkit.getWorld(NamespacedKey.minecraft("nowhere")));
 
             Location here = new Location(overworld, 0, 64, 0);

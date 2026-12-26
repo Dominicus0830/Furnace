@@ -77,15 +77,14 @@ public final class ShimConnectionStateProbe {
         var failed = (io.papermc.paper.event.player.PlayerFailMoveEvent) call(listener, "fireFailMove", reason, 1.0, 90.0, 2.0, 0f, 0f, false);
         check(out, "fail move target", 90.0, failed.getTo().getY());
         Object connection = call(listener, "compatConnection");
-        check(out, "no details while connected", null, call(connection, "getDisconnectionDetails"));
-        call(listener, "disconnect0", new net.minecraft.network.DisconnectionDetails(net.minecraft.network.chat.Component.literal("bye"),
-                java.util.Optional.empty(), java.util.Optional.empty()), net.kyori.adventure.text.Component.text("KickProbe left"));
+        check(out, "no details while connected", null, call(connection, "getDisconnectedReason"));
+        call(listener, "onDisconnect", net.minecraft.network.chat.Component.literal("bye"), net.kyori.adventure.text.Component.text("KickProbe left"));
         for (int i = 0; i < 100 && Bukkit.getPlayerExact("KickProbe") != null; i++) {
             server.tick(1);
             Thread.sleep(20);
         }
         check(out, "gone without a kick", null, Bukkit.getPlayerExact("KickProbe"));
-        check(out, "details after closing", true, call(connection, "getDisconnectionDetails") != null);
+        check(out, "details after closing", true, call(connection, "getDisconnectedReason") != null);
         call(connection, "handleDisconnection");
     }
 }

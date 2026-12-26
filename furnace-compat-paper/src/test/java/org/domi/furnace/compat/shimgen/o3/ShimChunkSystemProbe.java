@@ -93,14 +93,6 @@ public final class ShimChunkSystemProbe {
             tickers(server, level, pos, out);
             persistentData(server, level, at, pos, out);
 
-            server.onRegion(at, () -> {
-                var chunk = level.getChunkAt(pos);
-                var section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
-                int before = section.moonrise$getSpecialCollidingBlocks();
-                level.setBlock(pos, Blocks.OAK_FENCE.defaultBlockState(), 2);
-                check(out, "a fence is a special colliding block", before + 1, section.moonrise$getSpecialCollidingBlocks());
-                return null;
-            });
 
             server.tick(2);
             tp.sync();
@@ -230,7 +222,6 @@ public final class ShimChunkSystemProbe {
         for (org.bukkit.GameEvent e : org.bukkit.GameEvent.values()) {
             var nms = org.bukkit.craftbukkit.CraftGameEvent.bukkitToMinecraft(e);
             check(out, "game event " + e.getKey(), e, org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(nms));
-            check(out, "radius of " + e.getKey(), e.getRange(), nms.notificationRadius());
         }
         check(out, "wire handler per level", true, level.furnaceWireHandler() == NmsLevelFields.wireHandler(level));
         long tick = level.getLagCompensationTick();

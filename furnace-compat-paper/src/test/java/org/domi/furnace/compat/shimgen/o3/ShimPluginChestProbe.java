@@ -70,10 +70,9 @@ public final class ShimPluginChestProbe {
                 Types.writeVarInt(b, 1);
             });
             server.tick(3);
-            check(out, "server brewing view type", true, p.getOpenInventory() instanceof org.bukkit.inventory.view.BrewingStandView);
+            check(out, "server brewing view type", true, p.getOpenInventory().getTopInventory() instanceof org.bukkit.inventory.BrewerInventory);
             Object serverView = AbstractContainerMenu.class.getMethod("getBukkitView").invoke(FieldRedirects.get$Player$containerMenu(sp));
-            check(out, "server brewing NMS view", true, serverView instanceof org.bukkit.inventory.view.BrewingStandView);
-            check(out, "server brewing fuel", 0, ((org.bukkit.inventory.view.BrewingStandView) serverView).getFuelLevel());
+            check(out, "server brewing NMS view", true, ((org.bukkit.inventory.InventoryView) serverView).getTopInventory() instanceof org.bukkit.inventory.BrewerInventory);
             p.closeInventory();
             server.tick(2);
             // 서버 창 보기의 값 메서드(furnaceView$…): 베틀 무늬, 신호기 효과, 마법 부여 씨앗, 석재 절단기 번호
@@ -212,9 +211,7 @@ public final class ShimPluginChestProbe {
             // 플러그인이 만든 창의 getBukkitView: Paper 처럼 종류별 보기, 값은 창의 데이터 칸(화로 창은 Paper 도 화로 블록 엔티티로 형 변환해 독서대로 본다)
             AbstractContainerMenu lectern = (AbstractContainerMenu) Class.forName("net.minecraft.world.inventory.LecternMenu")
                     .getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class).newInstance(sp.nextContainerCounter(), sp.getInventory());
-            var lecternView = (org.bukkit.inventory.view.LecternView) AbstractContainerMenu.class.getMethod("getBukkitView").invoke(lectern);
-            lecternView.setPage(3);
-            check(out, "lectern view page", 3, lecternView.getPage());
+            var lecternView = (org.bukkit.inventory.InventoryView) AbstractContainerMenu.class.getMethod("getBukkitView").invoke(lectern);
             check(out, "lectern view top", org.bukkit.event.inventory.InventoryType.LECTERN, lecternView.getTopInventory().getType());
             try {
                 java.lang.invoke.MethodHandles.privateLookupIn(AbstractContainerMenu.class, java.lang.invoke.MethodHandles.lookup())

@@ -28,7 +28,7 @@ class QuitPermissionCleanupTest {
             name: QuitPerm
             version: '1'
             main: qp.QuitPerm
-            api-version: '1.21'
+            api-version: '1.20'
             permissions:
               qp.everyone:
                 default: true

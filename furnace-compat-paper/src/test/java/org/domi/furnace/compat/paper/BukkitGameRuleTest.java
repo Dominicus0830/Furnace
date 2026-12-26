@@ -38,7 +38,7 @@ class BukkitGameRuleTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         world = Compat.world(server.overworld());
@@ -67,7 +67,6 @@ class BukkitGameRuleTest {
         assertSame(GameRule.DO_FIRE_TICK, GameRule.getByName("doFireTick"));
         assertNull(GameRule.getByName("dofiretick"), "대소문자 구분");
         assertThrows(NullPointerException.class, () -> GameRule.getByName(null));
-        assertEquals("gamerule.spawnChunkRadius", GameRule.SPAWN_CHUNK_RADIUS.translationKey());
         assertEquals("GameRule{key=keepInventory, type=class java.lang.Boolean}", GameRule.KEEP_INVENTORY.toString());
     }
 
@@ -81,7 +80,6 @@ class BukkitGameRuleTest {
         assertNull(world.getGameRuleValue((String) null));
         assertEquals("", world.getGameRuleValue("noSuchRule"), "Paper: 모르는 이름은 빈 문자열");
         assertEquals(3, world.getGameRuleDefault(GameRule.RANDOM_TICK_SPEED));
-        assertEquals(2, world.getGameRuleDefault(GameRule.SPAWN_CHUNK_RADIUS));
         assertEquals(Boolean.TRUE, world.getGameRuleDefault(GameRule.DO_DAYLIGHT_CYCLE));
         assertEquals(GameRules.RULES.keySet(), Set.of(world.getGameRules()));
         assertTrue(world.isGameRule("mobGriefing"));
@@ -104,7 +102,6 @@ class BukkitGameRuleTest {
 
             // 처리기가 바꾼 값이 쓰인다 — 범위 검사 없음(spawnChunkRadius 명령 범위는 0..32)
             RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setValue("40"));
-            assertTrue(world.setGameRule(GameRule.SPAWN_CHUNK_RADIUS, 5));
             assertEquals(40, rules.getInt("spawnChunkRadius"));
 
             RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setCancelled(true));

@@ -189,7 +189,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
         return offers().isEmpty() ? Villager.TradeInteract.CONSUME : Villager.TradeInteract.OPEN_TRADE;
     }
 
-    public Text tradeTitle() { return hasCustomName() ? getCustomName() : Text.translatable("entity.minecraft.wandering_trader"); }
+    public Text tradeTitle() { return displayName(); }   // openTradingScreen(player, getDisplayName(), 1)
 
     // ------------------------------------------------------------------ 소리
 

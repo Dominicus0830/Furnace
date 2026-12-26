@@ -48,8 +48,6 @@ public final class ShimNetworkBitsProbe {
         var ran = new java.util.concurrent.CompletableFuture<Boolean>();
         var during = new java.util.concurrent.atomic.AtomicInteger(-1);
         net.minecraft.network.protocol.Packet<net.minecraft.network.PacketListener> packet = new net.minecraft.network.protocol.Packet<net.minecraft.network.PacketListener>() {
-            public net.minecraft.network.protocol.PacketType<net.minecraft.network.protocol.Packet<net.minecraft.network.PacketListener>> type() { return null; }
-
             @Override
             public void handle(net.minecraft.network.PacketListener l) {
                 during.set(net.minecraft.network.protocol.PacketUtils.getCurrentPacketProcessors().size());

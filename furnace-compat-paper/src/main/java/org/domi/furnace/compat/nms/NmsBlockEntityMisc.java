@@ -23,6 +23,10 @@ import org.domi.furnace.api.nbt.NbtList;
  */
 public final class NmsBlockEntityMisc {
 
+    /** 종류별 load(CompoundTag): 서버 블록 엔티티가 종류별 값까지 한 번에 싣는다. 다른 스레드에서 불러도 거울 일지 한 줄이다. */
+    public static void load(net.minecraft.world.level.block.entity.BlockEntity self, net.minecraft.nbt.CompoundTag tag) { self.furnaceLoad(tag); }
+
+
     private NmsBlockEntityMisc() {}
 
     // ------------------------------------------------------------------ 장식 단지

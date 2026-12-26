@@ -231,8 +231,9 @@ class LeashEventTest {
         }
     }
 
+    /** Paper 1.20.1: 취소된 몹은 맨 것으로 치지 않아, 맨 것도 풀 것도 없는 매듭은 없어진다. */
     @Test
-    void cancelledMoveToTheKnotStillCountsAsAttached() {
+    void cancelledMoveToTheKnotRemovesTheEmptyKnot() {
         var level = new Lvl();
         var p = player(GameMode.SURVIVAL);
         var k = knot(level, 2);
@@ -241,7 +242,8 @@ class LeashEventTest {
         level.cancelLeash = true;
         k.interact(p, 0);
         assertSame(p, c.getLeashHolder());
-        assertFalse(k.isRemoved());
+        assertTrue(k.isRemoved());
+        k = knot(level, 2);
         level.cancelLeash = false;
         k.interact(p, 0);
         assertSame(k, c.getLeashHolder());

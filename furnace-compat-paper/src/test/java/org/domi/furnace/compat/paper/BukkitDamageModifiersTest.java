@@ -29,7 +29,7 @@ class BukkitDamageModifiersTest {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, OrderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
@@ -74,7 +74,6 @@ class BukkitDamageModifiersTest {
         assertEquals(4.0, e.getFinalDamage(), 1e-9, "방어구·효과 없는 소: 단계가 줄이지 않는다");
         assertFalse(e.isApplicable(DamageModifier.BLOCKING), "몹에는 BLOCKING 이 없다(Paper)");
         assertTrue(e.isApplicable(DamageModifier.ARMOR));
-        assertNotNull(e.getDamageSource());
         assertEquals(6.0F, hp, 1e-5F);
     }
 

@@ -1,6 +1,6 @@
 // 패킷 shim 덧붙임: 생성기가 "@@ <'$' 클래스 이름>" 아래 글을 그 클래스 몸통 끝에 그대로 넣는다.
 // 바닐라의 편의 생성자·변환 접근자·상수 중 필드 나열로 안 떨어지는 것만 손으로 쓴다(바닐라 코드 복사 아님 — 공개 동작을 따라 새로 씀).
-// "//@ctor 문장" 줄은 필드 나열 생성자 끝에서 돈다.
+// "//@ctor 문장" 줄은 필드 나열 생성자 끝에서 돈다. "//@get 접근자 형식" 은 접근자의 반환형을, "//@value 필드 식" 은 와이어로 나갈 값의 식을 바꾼다.
 // 엔티티를 받는 생성자는 Entity#getId 가 네트워크 id 를 내보내지 않으므로 그 자리에서 UnsupportedNmsCall 이 난다(바닐라 서명은 있어 링크는 된다).
 
 @@ net.minecraft.network.protocol.game.ClientboundAddEntityPacket
@@ -34,6 +34,16 @@ public static final int CRITICAL_HIT = 4;
 public static final int MAGIC_CRITICAL_HIT = 5;
 
 public ClientboundAnimatePacket(net.minecraft.world.entity.Entity entity, int action) { this(entity.getId(), action); }
+
+@@ net.minecraft.network.protocol.game.ClientboundAwardStatsPacket
+//@get getStats java.util.Map<net.minecraft.stats.Stat<?>, Integer>
+
+@@ net.minecraft.network.protocol.game.ClientboundTabListPacket
+// Paper 필드: 둘 다 채우면 바닐라 글 대신 이것을 보낸다.
+public net.kyori.adventure.text.Component adventure$header, adventure$footer;
+//@value header adventure() ? io.papermc.paper.adventure.PaperAdventure.asVanilla(adventure$header) : header
+//@value footer adventure() ? io.papermc.paper.adventure.PaperAdventure.asVanilla(adventure$footer) : footer
+private boolean adventure() { return adventure$header != null && adventure$footer != null; }
 
 @@ net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 // 바닐라 create(블록 엔티티, 태그 만들기): 그 블록 엔티티의 칸·종류와 함수가 만든 태그(T-198 — FAWE·WorldEdit 의 가짜 구조 블록 NBT 보내기).

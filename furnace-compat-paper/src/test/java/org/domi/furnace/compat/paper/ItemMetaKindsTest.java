@@ -17,22 +17,20 @@ import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.craftbukkit.inventory.CraftItemFactory;
-import org.bukkit.craftbukkit.inventory.SerializableMeta;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
-import org.domi.furnace.api.item.DyedColor;
-import org.domi.furnace.api.item.ItemComponents;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** T-141 E11: 아이템 종류별 메타 하위 형(MetaKind)·ItemFactory·가죽 방어구 메타. 원문 기준은 Paper 1.21.1 CraftItemFactory·CraftMetaLeatherArmor. */
+/** T-141 E11: 아이템 종류별 메타 하위 형(MetaKind)·ItemFactory·가죽 방어구 메타. 원문 기준은 Paper 1.20.1 CraftItemFactory·CraftMetaLeatherArmor. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ItemMetaKindsTest {
 
@@ -51,21 +49,10 @@ class ItemMetaKindsTest {
 
     // ------------------------------------------------------------------ 종류 선택
 
-    /**
-     * T-264 P2b: 재료마다 메타 클래스가 Paper 관측표(itemmeta.*)와 같다. 아직 없는 종류(CraftMetaSpawnEgg·CraftMetaBlockState …)는 일반
-     * CraftMetaItem 이어야 하고(다른 종류로 잘못 가지 않는다) 대기로 센다.
-     */
+    /** T-264 P2b: 재료마다 메타 클래스가 Paper 관측표(itemmeta.*)와 같다. */
     @Test
     void metaClassesMatchPaperObservation() throws Exception {
-        String base = "org.bukkit.craftbukkit.inventory.";
-        java.util.Set<String> done = java.util.Set.of(base + "CraftMetaItem", base + "CraftMetaArmor", base + "CraftMetaColorableArmor",
-                base + "CraftMetaLeatherArmor", base + "CraftMetaSkull", base + "CraftMetaBanner", base + "CraftMetaMap", base + "CraftMetaPotion",
-                base + "CraftMetaFirework", base + "CraftMetaCharge", base + "CraftMetaBook", base + "CraftMetaBookSigned", base + "CraftMetaKnowledgeBook",
-                base + "CraftMetaEnchantedBook", base + "CraftMetaBundle", base + "CraftMetaCompass", base + "CraftMetaCrossbow",
-                base + "CraftMetaSuspiciousStew", base + "CraftMetaSpawnEgg", base + "CraftMetaTropicalFishBucket", base + "CraftMetaAxolotlBucket",
-                base + "CraftMetaOminousBottle", base + "CraftMetaArmorStand", base + "CraftMetaMusicInstrument", base + "CraftMetaBlockState", base + "CraftMetaShield");
         java.util.List<String> wrong = new java.util.ArrayList<>();
-        java.util.Map<String, Integer> pending = new java.util.TreeMap<>();
         int matched = 0;
         try (var in = ItemMetaKindsTest.class.getResourceAsStream("/craft-identity-paper-1.20.1.tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
@@ -73,25 +60,18 @@ class ItemMetaKindsTest {
                 String[] t = line.split("\t");
                 if (t[0].endsWith(".pdc")) continue;
                 Material m = Material.matchMaterial(t[0].substring("itemmeta.".length()));
-                if (m == null) {
-                    wrong.add(t[0] + ": no material");
-                    continue;
-                }
-                ItemMeta meta = FACTORY.getItemMeta(m);
+                ItemMeta meta = m == null ? null : FACTORY.getItemMeta(m);
                 String got = meta == null ? "null" : meta.getClass().getName();
-                if (done.contains(t[1])) {
-                    if (t[1].equals(got)) matched++;
-                    else wrong.add(t[0] + ": paper=" + t[1] + " furnace=" + got);
-                } else if (got.equals(base + "CraftMetaItem")) {
-                    pending.merge(t[1], 1, Integer::sum);
-                } else {
-                    wrong.add(t[0] + ": paper=" + t[1] + " furnace=" + got);
-                }
+                if (t[1].equals(got)) matched++;
+                else wrong.add(t[0] + ": paper=" + t[1] + " furnace=" + got);
             }
         }
         assertEquals(java.util.List.of(), wrong);
-        assertTrue(matched > 1100, "matched " + matched + ", pending " + pending);
+        assertEquals(1254, matched);
     }
+
+    /** 공개 API 꼴의 태그(닳지 않은 내구도 Damage:0 은 적지 않는다). */
+    private static ItemTag tag(ItemStack s) { return s.asFurnace().tag(); }
 
     @Test
     void factoryIsReachableFromBukkitAndServer() {
@@ -102,7 +82,7 @@ class ItemMetaKindsTest {
     @Test
     void leatherArmorItemsGetLeatherMeta() {
         for (Material m : new Material[] {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS, Material.LEATHER_BOOTS,
-                Material.LEATHER_HORSE_ARMOR, Material.WOLF_ARMOR}) {
+                Material.LEATHER_HORSE_ARMOR}) {
             assertInstanceOf(LeatherArmorMeta.class, new ItemStack(m).getItemMeta(), m + " 의 메타는 LeatherArmorMeta");
             assertInstanceOf(LeatherArmorMeta.class, FACTORY.getItemMeta(m), m + " 공장 메타");
         }
@@ -126,7 +106,7 @@ class ItemMetaKindsTest {
     void nonItemMaterialGetsAPlainMeta() {
         ItemMeta water = FACTORY.getItemMeta(Material.WATER);
         assertNotNull(water);
-        assertFalse(FACTORY.isApplicable(water, Material.WATER), "아이템이 아닌 재료에는 붙일 수 없다");
+        assertTrue(FACTORY.isApplicable(water, Material.WATER), "Paper 1.20.1 은 공기만 거절한다");
     }
 
     // ------------------------------------------------------------------ 가죽 방어구 메타
@@ -137,40 +117,29 @@ class ItemMetaKindsTest {
         LeatherArmorMeta meta = (LeatherArmorMeta) boots.getItemMeta();
         assertEquals(Color.fromRGB(0xA06540), meta.getColor());
         assertEquals(FACTORY.getDefaultLeatherColor(), meta.getColor());
-        assertFalse(meta.isDyed());
 
         meta.setColor(Color.fromRGB(0x112233));
-        assertTrue(meta.isDyed());
         assertTrue(boots.setItemMeta(meta));
-        assertEquals(new DyedColor(0x112233, true), boots.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(ItemTag.parse("{display:{color:1122867}}"), tag(boots));
 
         LeatherArmorMeta back = (LeatherArmorMeta) boots.getItemMeta();
         assertEquals(Color.fromRGB(0x112233), back.getColor());
-        assertTrue(back.isDyed());
         assertEquals(meta, back);
 
         back.setColor(null);
-        assertFalse(back.isDyed());
         assertEquals(FACTORY.getDefaultLeatherColor(), back.getColor());
         assertTrue(boots.setItemMeta(back));
-        assertNull(boots.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(ItemTag.NONE, tag(boots));
     }
 
     @Test
-    void leatherColorDropsAlphaAndMasksHighBits() {
-        LeatherArmorMeta meta = (LeatherArmorMeta) FACTORY.getItemMeta(Material.LEATHER_HELMET);
-        meta.setColor(Color.fromARGB(0x40, 0x11, 0x22, 0x33));
-        assertEquals(Color.fromRGB(0x112233), meta.getColor());
-    }
-
-    @Test
-    void hideDyeFlagIsWrittenIntoTheComponent() {
+    void hideDyeFlagIsWrittenIntoTheTag() {
         ItemStack chest = new ItemStack(Material.LEATHER_CHESTPLATE);
         LeatherArmorMeta meta = (LeatherArmorMeta) chest.getItemMeta();
         meta.setColor(Color.RED);
         meta.addItemFlags(ItemFlag.HIDE_DYE);
         chest.setItemMeta(meta);
-        assertEquals(new DyedColor(0xFF0000, false), chest.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(ItemTag.parse("{HideFlags:64,display:{color:16711680}}"), tag(chest));
         assertTrue(chest.getItemMeta().hasItemFlag(ItemFlag.HIDE_DYE));
     }
 
@@ -270,7 +239,9 @@ class ItemMetaKindsTest {
         ItemMeta plain = FACTORY.asMetaFor(leather, Material.STONE);
         assertFalse(plain instanceof LeatherArmorMeta);
         assertEquals("n", plain.getDisplayName(), "공통 값은 따라온다");
-        assertNull(ItemMetaBridge.putInto(plain, new org.domi.furnace.api.item.ItemStack("minecraft:stone", 1)).get(ItemComponents.DYED_COLOR), "종류별 값은 버려진다");
+        ItemStack stone = new ItemStack(Material.STONE);
+        assertTrue(stone.setItemMeta(plain));
+        assertEquals(ItemTag.parse("{display:{Name:'{\"extra\":[{\"text\":\"n\"}],\"text\":\"\"}'}}"), tag(stone), "종류별 값은 버려진다");
         ItemMeta again = FACTORY.asMetaFor(FACTORY.getItemMeta(Material.STONE), Material.STONE);
         assertNotNull(again);
     }
@@ -291,10 +262,22 @@ class ItemMetaKindsTest {
         assertEquals(s, c);
     }
 
+    /** 정답은 Paper 1.20.1 서버에서 같은 씨앗으로 부른 결과. */
     @Test
-    void notYetSupportedMethodsSayWhy() {
-        assertThrows(UnsupportedFeature.class, () -> FACTORY.createItemStack("minecraft:stone"));
-        assertThrows(UnsupportedFeature.class, () -> FACTORY.enchantItem(new ItemStack(Material.DIAMOND_SWORD), 10, false));
+    void enchantWithLevelsDrawsLikePaper() {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD, 3);
+        assertEquals(ItemTag.parse("{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s},{id:\"minecraft:unbreaking\",lvl:1s}]}"),
+                tag(FACTORY.enchantWithLevels(sword, 1, false, new java.util.Random(3))));
+        assertThrows(IllegalArgumentException.class, () -> FACTORY.enchantWithLevels(sword, 31, false, new java.util.Random()));
+        assertThrows(IllegalArgumentException.class, () -> FACTORY.enchantWithLevels(new ItemStack(Material.AIR), 3, false, new java.util.Random()));
+    }
+
+    @Test
+    void createItemStackReadsTheCommandForm() {
+        ItemStack s = FACTORY.createItemStack("minecraft:stone{a:1}");
+        assertEquals(Material.STONE, s.getType());
+        assertEquals(ItemTag.parse("{a:1}"), tag(s));
+        assertThrows(IllegalArgumentException.class, () -> FACTORY.createItemStack("minecraft:nope"));
     }
 
     // ------------------------------------------------------------------ 직렬화
@@ -336,7 +319,7 @@ class ItemMetaKindsTest {
 
         ItemStack helmet = new ItemStack(Material.LEATHER_HELMET);
         assertTrue(helmet.setItemMeta(meta));
-        assertEquals(new DyedColor(0xAA0011, false), helmet.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(ItemTag.parse("{HideFlags:64,display:{color:11141137}}"), tag(helmet));
         assertEquals(leather, helmet.getItemMeta());
     }
 
@@ -361,7 +344,7 @@ class ItemMetaKindsTest {
         }
         ItemStack back = read.getItemStack("item");
         assertEquals(chest, back);
-        assertEquals(new DyedColor(0x336699, false), back.asFurnace().get(ItemComponents.DYED_COLOR));
+        assertEquals(ItemTag.parse("{HideFlags:64,display:{color:3368601}}"), tag(back));
         assertInstanceOf(LeatherArmorMeta.class, back.getItemMeta());
     }
 
@@ -377,7 +360,7 @@ class ItemMetaKindsTest {
 
     // ------------------------------------------------------------------ COLORABLE_ARMOR(방어구) 와 LEATHER_ARMOR(말 갑옷)
 
-    static final Material[] COLORABLE = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS, Material.LEATHER_BOOTS, Material.WOLF_ARMOR};
+    static final Material[] COLORABLE = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS, Material.LEATHER_BOOTS};
 
     @Test
     void metaTypeNamesFollowPaper() {
@@ -406,7 +389,7 @@ class ItemMetaKindsTest {
             assertEquals(Color.fromRGB(0xAA0011), leather.getColor());
             ItemStack stack = new ItemStack(m);
             assertTrue(stack.setItemMeta(meta), m.name());
-            assertEquals(new DyedColor(0xAA0011, true), stack.asFurnace().get(ItemComponents.DYED_COLOR), m.name());
+            assertEquals(ItemTag.parse("{display:{color:11141137}}"), tag(stack), m.name());
         }
         // 말 갑옷에는 방어구용 메타가 붙지 않는다(Paper)
         assertFalse(new ItemStack(Material.LEATHER_HORSE_ARMOR).setItemMeta(SerializableMeta.deserialize(paper)));
@@ -420,7 +403,7 @@ class ItemMetaKindsTest {
     @Test
     void everyDyeableItemRoundTripsThroughYaml() throws Exception {
         for (Material m : new Material[] {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS, Material.LEATHER_BOOTS,
-                Material.WOLF_ARMOR, Material.LEATHER_HORSE_ARMOR}) {
+                Material.LEATHER_HORSE_ARMOR}) {
             ItemStack stack = dyed(m);
             YamlConfiguration yaml = new YamlConfiguration();
             yaml.set("item", stack);

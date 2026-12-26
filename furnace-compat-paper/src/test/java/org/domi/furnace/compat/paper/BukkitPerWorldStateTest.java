@@ -150,7 +150,6 @@ class BukkitPerWorldStateTest {
     void creatorKeepSpawnLoadedFalse() {
         World w = new WorldCreator("Loose").seed(1L).type(org.bukkit.WorldType.FLAT)
                 .keepSpawnLoaded(net.kyori.adventure.util.TriState.FALSE).createWorld();
-        assertEquals(0, w.getGameRuleValue(GameRule.SPAWN_CHUNK_RADIUS));
         assertTrue(main.getKeepSpawnInMemory());
     }
 }

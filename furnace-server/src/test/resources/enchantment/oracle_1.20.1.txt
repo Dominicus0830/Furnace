@@ -1,0 +1,505 @@
+# 자동 생성(ExportEnchantmentOracle, 바닐라 1.20.1): 인챈트·수리 재료·양조 정답
+E	minecraft:protection	COMMON	10	4	false	false	true	true	feet,legs,chest,head	1-12 12-23 23-34 34-45 45-56 56-67
+D	minecraft:protection	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:protection	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+T	minecraft:protection	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+X	minecraft:protection	minecraft:protection minecraft:fire_protection minecraft:blast_protection minecraft:projectile_protection
+E	minecraft:fire_protection	UNCOMMON	5	4	false	false	true	true	feet,legs,chest,head	10-18 18-26 26-34 34-42 42-50 50-58
+D	minecraft:fire_protection	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:fire_protection	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+T	minecraft:fire_protection	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+X	minecraft:fire_protection	minecraft:protection minecraft:fire_protection minecraft:blast_protection minecraft:projectile_protection
+E	minecraft:feather_falling	UNCOMMON	5	4	false	false	true	true	feet,legs,chest,head	5-11 11-17 17-23 23-29 29-35 35-41
+D	minecraft:feather_falling	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:feather_falling	minecraft:leather_boots minecraft:chainmail_boots minecraft:iron_boots minecraft:diamond_boots minecraft:golden_boots minecraft:netherite_boots
+T	minecraft:feather_falling	minecraft:leather_boots minecraft:chainmail_boots minecraft:iron_boots minecraft:diamond_boots minecraft:golden_boots minecraft:netherite_boots
+X	minecraft:feather_falling	minecraft:feather_falling
+E	minecraft:blast_protection	RARE	2	4	false	false	true	true	feet,legs,chest,head	5-13 13-21 21-29 29-37 37-45 45-53
+D	minecraft:blast_protection	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:blast_protection	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+T	minecraft:blast_protection	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+X	minecraft:blast_protection	minecraft:protection minecraft:fire_protection minecraft:blast_protection minecraft:projectile_protection
+E	minecraft:projectile_protection	UNCOMMON	5	4	false	false	true	true	feet,legs,chest,head	3-9 9-15 15-21 21-27 27-33 33-39
+D	minecraft:projectile_protection	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:projectile_protection	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+T	minecraft:projectile_protection	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+X	minecraft:projectile_protection	minecraft:protection minecraft:fire_protection minecraft:blast_protection minecraft:projectile_protection
+E	minecraft:respiration	RARE	2	3	false	false	true	true	feet,legs,chest,head	10-40 20-50 30-60 40-70 50-80
+D	minecraft:respiration	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:respiration	minecraft:turtle_helmet minecraft:leather_helmet minecraft:chainmail_helmet minecraft:iron_helmet minecraft:diamond_helmet minecraft:golden_helmet minecraft:netherite_helmet
+T	minecraft:respiration	minecraft:turtle_helmet minecraft:leather_helmet minecraft:chainmail_helmet minecraft:iron_helmet minecraft:diamond_helmet minecraft:golden_helmet minecraft:netherite_helmet
+X	minecraft:respiration	minecraft:respiration
+E	minecraft:aqua_affinity	RARE	2	1	false	false	true	true	feet,legs,chest,head	1-41 1-41 1-41
+D	minecraft:aqua_affinity	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:aqua_affinity	minecraft:turtle_helmet minecraft:leather_helmet minecraft:chainmail_helmet minecraft:iron_helmet minecraft:diamond_helmet minecraft:golden_helmet minecraft:netherite_helmet
+T	minecraft:aqua_affinity	minecraft:turtle_helmet minecraft:leather_helmet minecraft:chainmail_helmet minecraft:iron_helmet minecraft:diamond_helmet minecraft:golden_helmet minecraft:netherite_helmet
+X	minecraft:aqua_affinity	minecraft:aqua_affinity
+E	minecraft:thorns	VERY_RARE	1	3	false	false	true	true	feet,legs,chest,head	10-61 30-71 50-81 70-91 90-101
+D	minecraft:thorns	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:thorns	minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots
+T	minecraft:thorns	minecraft:leather_chestplate minecraft:chainmail_chestplate minecraft:iron_chestplate minecraft:diamond_chestplate minecraft:golden_chestplate minecraft:netherite_chestplate
+X	minecraft:thorns	minecraft:thorns
+E	minecraft:depth_strider	RARE	2	3	false	false	true	true	feet,legs,chest,head	10-25 20-35 30-45 40-55 50-65
+D	minecraft:depth_strider	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:depth_strider	minecraft:leather_boots minecraft:chainmail_boots minecraft:iron_boots minecraft:diamond_boots minecraft:golden_boots minecraft:netherite_boots
+T	minecraft:depth_strider	minecraft:leather_boots minecraft:chainmail_boots minecraft:iron_boots minecraft:diamond_boots minecraft:golden_boots minecraft:netherite_boots
+X	minecraft:depth_strider	minecraft:depth_strider minecraft:frost_walker
+E	minecraft:frost_walker	RARE	2	2	true	false	true	true	feet	10-25 20-35 30-45 40-55
+D	minecraft:frost_walker	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:frost_walker	minecraft:leather_boots minecraft:chainmail_boots minecraft:iron_boots minecraft:diamond_boots minecraft:golden_boots minecraft:netherite_boots
+T	minecraft:frost_walker	minecraft:leather_boots minecraft:chainmail_boots minecraft:iron_boots minecraft:diamond_boots minecraft:golden_boots minecraft:netherite_boots
+X	minecraft:frost_walker	minecraft:depth_strider minecraft:frost_walker
+E	minecraft:binding_curse	VERY_RARE	1	1	true	true	true	true	feet,legs,chest,head	25-50 25-50 25-50
+D	minecraft:binding_curse	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:binding_curse	minecraft:carved_pumpkin minecraft:elytra minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots minecraft:skeleton_skull minecraft:wither_skeleton_skull minecraft:player_head minecraft:zombie_head minecraft:creeper_head minecraft:dragon_head minecraft:piglin_head
+T	minecraft:binding_curse	minecraft:carved_pumpkin minecraft:elytra minecraft:turtle_helmet minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots minecraft:skeleton_skull minecraft:wither_skeleton_skull minecraft:player_head minecraft:zombie_head minecraft:creeper_head minecraft:dragon_head minecraft:piglin_head minecraft:shield
+X	minecraft:binding_curse	minecraft:binding_curse
+E	minecraft:soul_speed	VERY_RARE	1	3	true	false	false	false	feet	10-25 20-35 30-45 40-55 50-65
+D	minecraft:soul_speed	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:soul_speed	minecraft:leather_boots minecraft:chainmail_boots minecraft:iron_boots minecraft:diamond_boots minecraft:golden_boots minecraft:netherite_boots
+T	minecraft:soul_speed	minecraft:leather_boots minecraft:chainmail_boots minecraft:iron_boots minecraft:diamond_boots minecraft:golden_boots minecraft:netherite_boots
+X	minecraft:soul_speed	minecraft:soul_speed
+E	minecraft:swift_sneak	VERY_RARE	1	3	true	false	false	false	legs	25-75 50-100 75-125 100-150 125-175
+D	minecraft:swift_sneak	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:swift_sneak	minecraft:leather_leggings minecraft:chainmail_leggings minecraft:iron_leggings minecraft:diamond_leggings minecraft:golden_leggings minecraft:netherite_leggings
+T	minecraft:swift_sneak	minecraft:leather_leggings minecraft:chainmail_leggings minecraft:iron_leggings minecraft:diamond_leggings minecraft:golden_leggings minecraft:netherite_leggings
+X	minecraft:swift_sneak	minecraft:swift_sneak
+E	minecraft:sharpness	COMMON	10	5	false	false	true	true	mainhand	1-21 12-32 23-43 34-54 45-65 56-76 67-87
+D	minecraft:sharpness	UNDEFINED=1.0 1.5 2.0 2.5 3.0 3.5	UNDEAD=1.0 1.5 2.0 2.5 3.0 3.5	ARTHROPOD=1.0 1.5 2.0 2.5 3.0 3.5	WATER=1.0 1.5 2.0 2.5 3.0 3.5
+C	minecraft:sharpness	minecraft:wooden_sword minecraft:wooden_axe minecraft:stone_sword minecraft:stone_axe minecraft:golden_sword minecraft:golden_axe minecraft:iron_sword minecraft:iron_axe minecraft:diamond_sword minecraft:diamond_axe minecraft:netherite_sword minecraft:netherite_axe
+T	minecraft:sharpness	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+X	minecraft:sharpness	minecraft:sharpness minecraft:smite minecraft:bane_of_arthropods
+E	minecraft:smite	UNCOMMON	5	5	false	false	true	true	mainhand	5-25 13-33 21-41 29-49 37-57 45-65 53-73
+D	minecraft:smite	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=2.5 5.0 7.5 10.0 12.5 15.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:smite	minecraft:wooden_sword minecraft:wooden_axe minecraft:stone_sword minecraft:stone_axe minecraft:golden_sword minecraft:golden_axe minecraft:iron_sword minecraft:iron_axe minecraft:diamond_sword minecraft:diamond_axe minecraft:netherite_sword minecraft:netherite_axe
+T	minecraft:smite	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+X	minecraft:smite	minecraft:sharpness minecraft:smite minecraft:bane_of_arthropods
+E	minecraft:bane_of_arthropods	UNCOMMON	5	5	false	false	true	true	mainhand	5-25 13-33 21-41 29-49 37-57 45-65 53-73
+D	minecraft:bane_of_arthropods	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=2.5 5.0 7.5 10.0 12.5 15.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:bane_of_arthropods	minecraft:wooden_sword minecraft:wooden_axe minecraft:stone_sword minecraft:stone_axe minecraft:golden_sword minecraft:golden_axe minecraft:iron_sword minecraft:iron_axe minecraft:diamond_sword minecraft:diamond_axe minecraft:netherite_sword minecraft:netherite_axe
+T	minecraft:bane_of_arthropods	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+X	minecraft:bane_of_arthropods	minecraft:sharpness minecraft:smite minecraft:bane_of_arthropods
+E	minecraft:knockback	UNCOMMON	5	2	false	false	true	true	mainhand	5-61 25-71 45-81 65-91
+D	minecraft:knockback	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:knockback	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+T	minecraft:knockback	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+X	minecraft:knockback	minecraft:knockback
+E	minecraft:fire_aspect	RARE	2	2	false	false	true	true	mainhand	10-61 30-71 50-81 70-91
+D	minecraft:fire_aspect	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:fire_aspect	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+T	minecraft:fire_aspect	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+X	minecraft:fire_aspect	minecraft:fire_aspect
+E	minecraft:looting	RARE	2	3	false	false	true	true	mainhand	15-61 24-71 33-81 42-91 51-101
+D	minecraft:looting	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:looting	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+T	minecraft:looting	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+X	minecraft:looting	minecraft:looting minecraft:silk_touch
+E	minecraft:sweeping	RARE	2	3	false	false	true	true	mainhand	5-20 14-29 23-38 32-47 41-56
+D	minecraft:sweeping	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:sweeping	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+T	minecraft:sweeping	minecraft:wooden_sword minecraft:stone_sword minecraft:golden_sword minecraft:iron_sword minecraft:diamond_sword minecraft:netherite_sword
+X	minecraft:sweeping	minecraft:sweeping
+E	minecraft:efficiency	COMMON	10	5	false	false	true	true	mainhand	1-61 11-71 21-81 31-91 41-101 51-111 61-121
+D	minecraft:efficiency	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:efficiency	minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe minecraft:shears
+T	minecraft:efficiency	minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe
+X	minecraft:efficiency	minecraft:efficiency
+E	minecraft:silk_touch	VERY_RARE	1	1	false	false	true	true	mainhand	15-61 15-71 15-81
+D	minecraft:silk_touch	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:silk_touch	minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe
+T	minecraft:silk_touch	minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe
+X	minecraft:silk_touch	minecraft:looting minecraft:silk_touch minecraft:fortune minecraft:luck_of_the_sea
+E	minecraft:unbreaking	UNCOMMON	5	3	false	false	true	true	mainhand	5-61 13-71 21-81 29-91 37-101
+D	minecraft:unbreaking	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:unbreaking	minecraft:carrot_on_a_stick minecraft:warped_fungus_on_a_stick minecraft:elytra minecraft:turtle_helmet minecraft:flint_and_steel minecraft:bow minecraft:wooden_sword minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_sword minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_sword minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_sword minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_sword minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_sword minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots minecraft:fishing_rod minecraft:shears minecraft:shield minecraft:trident minecraft:crossbow minecraft:brush
+T	minecraft:unbreaking	minecraft:carrot_on_a_stick minecraft:warped_fungus_on_a_stick minecraft:elytra minecraft:turtle_helmet minecraft:flint_and_steel minecraft:bow minecraft:wooden_sword minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_sword minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_sword minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_sword minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_sword minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_sword minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots minecraft:fishing_rod minecraft:shears minecraft:shield minecraft:trident minecraft:crossbow minecraft:brush
+X	minecraft:unbreaking	minecraft:unbreaking
+E	minecraft:fortune	RARE	2	3	false	false	true	true	mainhand	15-61 24-71 33-81 42-91 51-101
+D	minecraft:fortune	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:fortune	minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe
+T	minecraft:fortune	minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe
+X	minecraft:fortune	minecraft:silk_touch minecraft:fortune
+E	minecraft:power	COMMON	10	5	false	false	true	true	mainhand	1-16 11-26 21-36 31-46 41-56 51-66 61-76
+D	minecraft:power	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:power	minecraft:bow
+T	minecraft:power	minecraft:bow
+X	minecraft:power	minecraft:power
+E	minecraft:punch	RARE	2	2	false	false	true	true	mainhand	12-37 32-57 52-77 72-97
+D	minecraft:punch	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:punch	minecraft:bow
+T	minecraft:punch	minecraft:bow
+X	minecraft:punch	minecraft:punch
+E	minecraft:flame	RARE	2	1	false	false	true	true	mainhand	20-50 20-50 20-50
+D	minecraft:flame	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:flame	minecraft:bow
+T	minecraft:flame	minecraft:bow
+X	minecraft:flame	minecraft:flame
+E	minecraft:infinity	VERY_RARE	1	1	false	false	true	true	mainhand	20-50 20-50 20-50
+D	minecraft:infinity	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:infinity	minecraft:bow
+T	minecraft:infinity	minecraft:bow
+X	minecraft:infinity	minecraft:infinity minecraft:mending
+E	minecraft:luck_of_the_sea	RARE	2	3	false	false	true	true	mainhand	15-61 24-71 33-81 42-91 51-101
+D	minecraft:luck_of_the_sea	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:luck_of_the_sea	minecraft:fishing_rod
+T	minecraft:luck_of_the_sea	minecraft:fishing_rod
+X	minecraft:luck_of_the_sea	minecraft:silk_touch minecraft:luck_of_the_sea
+E	minecraft:lure	RARE	2	3	false	false	true	true	mainhand	15-61 24-71 33-81 42-91 51-101
+D	minecraft:lure	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:lure	minecraft:fishing_rod
+T	minecraft:lure	minecraft:fishing_rod
+X	minecraft:lure	minecraft:lure
+E	minecraft:loyalty	UNCOMMON	5	3	false	false	true	true	mainhand	12-50 19-50 26-50 33-50 40-50
+D	minecraft:loyalty	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:loyalty	minecraft:trident
+T	minecraft:loyalty	minecraft:trident
+X	minecraft:loyalty	minecraft:loyalty minecraft:riptide
+E	minecraft:impaling	RARE	2	5	false	false	true	true	mainhand	1-21 9-29 17-37 25-45 33-53 41-61 49-69
+D	minecraft:impaling	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=2.5 5.0 7.5 10.0 12.5 15.0
+C	minecraft:impaling	minecraft:trident
+T	minecraft:impaling	minecraft:trident
+X	minecraft:impaling	minecraft:impaling
+E	minecraft:riptide	RARE	2	3	false	false	true	true	mainhand	17-50 24-50 31-50 38-50 45-50
+D	minecraft:riptide	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:riptide	minecraft:trident
+T	minecraft:riptide	minecraft:trident
+X	minecraft:riptide	minecraft:loyalty minecraft:riptide minecraft:channeling
+E	minecraft:channeling	VERY_RARE	1	1	false	false	true	true	mainhand	25-50 25-50 25-50
+D	minecraft:channeling	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:channeling	minecraft:trident
+T	minecraft:channeling	minecraft:trident
+X	minecraft:channeling	minecraft:riptide minecraft:channeling
+E	minecraft:multishot	RARE	2	1	false	false	true	true	mainhand	20-50 20-50 20-50
+D	minecraft:multishot	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:multishot	minecraft:crossbow
+T	minecraft:multishot	minecraft:crossbow
+X	minecraft:multishot	minecraft:multishot minecraft:piercing
+E	minecraft:quick_charge	UNCOMMON	5	3	false	false	true	true	mainhand	12-50 32-50 52-50 72-50 92-50
+D	minecraft:quick_charge	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:quick_charge	minecraft:crossbow
+T	minecraft:quick_charge	minecraft:crossbow
+X	minecraft:quick_charge	minecraft:quick_charge
+E	minecraft:piercing	COMMON	10	4	false	false	true	true	mainhand	1-50 11-50 21-50 31-50 41-50 51-50
+D	minecraft:piercing	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:piercing	minecraft:crossbow
+T	minecraft:piercing	minecraft:crossbow
+X	minecraft:piercing	minecraft:multishot minecraft:piercing
+E	minecraft:mending	RARE	2	1	true	false	true	true	mainhand,offhand,feet,legs,chest,head	25-75 50-100 75-125
+D	minecraft:mending	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:mending	minecraft:carrot_on_a_stick minecraft:warped_fungus_on_a_stick minecraft:elytra minecraft:turtle_helmet minecraft:flint_and_steel minecraft:bow minecraft:wooden_sword minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_sword minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_sword minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_sword minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_sword minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_sword minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots minecraft:fishing_rod minecraft:shears minecraft:shield minecraft:trident minecraft:crossbow minecraft:brush
+T	minecraft:mending	minecraft:carrot_on_a_stick minecraft:warped_fungus_on_a_stick minecraft:elytra minecraft:turtle_helmet minecraft:flint_and_steel minecraft:bow minecraft:wooden_sword minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_sword minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_sword minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_sword minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_sword minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_sword minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots minecraft:fishing_rod minecraft:shears minecraft:shield minecraft:trident minecraft:crossbow minecraft:brush
+X	minecraft:mending	minecraft:infinity minecraft:mending
+E	minecraft:vanishing_curse	VERY_RARE	1	1	true	true	true	true	mainhand,offhand,feet,legs,chest,head	25-50 25-50 25-50
+D	minecraft:vanishing_curse	UNDEFINED=0.0 0.0 0.0 0.0 0.0 0.0	UNDEAD=0.0 0.0 0.0 0.0 0.0 0.0	ARTHROPOD=0.0 0.0 0.0 0.0 0.0 0.0	WATER=0.0 0.0 0.0 0.0 0.0 0.0
+C	minecraft:vanishing_curse	minecraft:carved_pumpkin minecraft:carrot_on_a_stick minecraft:warped_fungus_on_a_stick minecraft:elytra minecraft:turtle_helmet minecraft:flint_and_steel minecraft:bow minecraft:wooden_sword minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_sword minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_sword minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_sword minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_sword minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_sword minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots minecraft:compass minecraft:fishing_rod minecraft:shears minecraft:skeleton_skull minecraft:wither_skeleton_skull minecraft:player_head minecraft:zombie_head minecraft:creeper_head minecraft:dragon_head minecraft:piglin_head minecraft:shield minecraft:trident minecraft:crossbow minecraft:brush
+T	minecraft:vanishing_curse	minecraft:carved_pumpkin minecraft:carrot_on_a_stick minecraft:warped_fungus_on_a_stick minecraft:elytra minecraft:turtle_helmet minecraft:flint_and_steel minecraft:bow minecraft:wooden_sword minecraft:wooden_shovel minecraft:wooden_pickaxe minecraft:wooden_axe minecraft:wooden_hoe minecraft:stone_sword minecraft:stone_shovel minecraft:stone_pickaxe minecraft:stone_axe minecraft:stone_hoe minecraft:golden_sword minecraft:golden_shovel minecraft:golden_pickaxe minecraft:golden_axe minecraft:golden_hoe minecraft:iron_sword minecraft:iron_shovel minecraft:iron_pickaxe minecraft:iron_axe minecraft:iron_hoe minecraft:diamond_sword minecraft:diamond_shovel minecraft:diamond_pickaxe minecraft:diamond_axe minecraft:diamond_hoe minecraft:netherite_sword minecraft:netherite_shovel minecraft:netherite_pickaxe minecraft:netherite_axe minecraft:netherite_hoe minecraft:leather_helmet minecraft:leather_chestplate minecraft:leather_leggings minecraft:leather_boots minecraft:chainmail_helmet minecraft:chainmail_chestplate minecraft:chainmail_leggings minecraft:chainmail_boots minecraft:iron_helmet minecraft:iron_chestplate minecraft:iron_leggings minecraft:iron_boots minecraft:diamond_helmet minecraft:diamond_chestplate minecraft:diamond_leggings minecraft:diamond_boots minecraft:golden_helmet minecraft:golden_chestplate minecraft:golden_leggings minecraft:golden_boots minecraft:netherite_helmet minecraft:netherite_chestplate minecraft:netherite_leggings minecraft:netherite_boots minecraft:compass minecraft:fishing_rod minecraft:shears minecraft:skeleton_skull minecraft:wither_skeleton_skull minecraft:player_head minecraft:zombie_head minecraft:creeper_head minecraft:dragon_head minecraft:piglin_head minecraft:shield minecraft:trident minecraft:crossbow minecraft:brush
+X	minecraft:vanishing_curse	minecraft:vanishing_curse
+R	minecraft:elytra	minecraft:phantom_membrane
+R	minecraft:turtle_helmet	minecraft:scute
+R	minecraft:wooden_sword	minecraft:oak_planks minecraft:spruce_planks minecraft:birch_planks minecraft:jungle_planks minecraft:acacia_planks minecraft:cherry_planks minecraft:dark_oak_planks minecraft:mangrove_planks minecraft:bamboo_planks minecraft:crimson_planks minecraft:warped_planks
+R	minecraft:wooden_shovel	minecraft:oak_planks minecraft:spruce_planks minecraft:birch_planks minecraft:jungle_planks minecraft:acacia_planks minecraft:cherry_planks minecraft:dark_oak_planks minecraft:mangrove_planks minecraft:bamboo_planks minecraft:crimson_planks minecraft:warped_planks
+R	minecraft:wooden_pickaxe	minecraft:oak_planks minecraft:spruce_planks minecraft:birch_planks minecraft:jungle_planks minecraft:acacia_planks minecraft:cherry_planks minecraft:dark_oak_planks minecraft:mangrove_planks minecraft:bamboo_planks minecraft:crimson_planks minecraft:warped_planks
+R	minecraft:wooden_axe	minecraft:oak_planks minecraft:spruce_planks minecraft:birch_planks minecraft:jungle_planks minecraft:acacia_planks minecraft:cherry_planks minecraft:dark_oak_planks minecraft:mangrove_planks minecraft:bamboo_planks minecraft:crimson_planks minecraft:warped_planks
+R	minecraft:wooden_hoe	minecraft:oak_planks minecraft:spruce_planks minecraft:birch_planks minecraft:jungle_planks minecraft:acacia_planks minecraft:cherry_planks minecraft:dark_oak_planks minecraft:mangrove_planks minecraft:bamboo_planks minecraft:crimson_planks minecraft:warped_planks
+R	minecraft:stone_sword	minecraft:cobbled_deepslate minecraft:cobblestone minecraft:blackstone
+R	minecraft:stone_shovel	minecraft:cobbled_deepslate minecraft:cobblestone minecraft:blackstone
+R	minecraft:stone_pickaxe	minecraft:cobbled_deepslate minecraft:cobblestone minecraft:blackstone
+R	minecraft:stone_axe	minecraft:cobbled_deepslate minecraft:cobblestone minecraft:blackstone
+R	minecraft:stone_hoe	minecraft:cobbled_deepslate minecraft:cobblestone minecraft:blackstone
+R	minecraft:golden_sword	minecraft:gold_ingot
+R	minecraft:golden_shovel	minecraft:gold_ingot
+R	minecraft:golden_pickaxe	minecraft:gold_ingot
+R	minecraft:golden_axe	minecraft:gold_ingot
+R	minecraft:golden_hoe	minecraft:gold_ingot
+R	minecraft:iron_sword	minecraft:iron_ingot
+R	minecraft:iron_shovel	minecraft:iron_ingot
+R	minecraft:iron_pickaxe	minecraft:iron_ingot
+R	minecraft:iron_axe	minecraft:iron_ingot
+R	minecraft:iron_hoe	minecraft:iron_ingot
+R	minecraft:diamond_sword	minecraft:diamond
+R	minecraft:diamond_shovel	minecraft:diamond
+R	minecraft:diamond_pickaxe	minecraft:diamond
+R	minecraft:diamond_axe	minecraft:diamond
+R	minecraft:diamond_hoe	minecraft:diamond
+R	minecraft:netherite_sword	minecraft:netherite_ingot
+R	minecraft:netherite_shovel	minecraft:netherite_ingot
+R	minecraft:netherite_pickaxe	minecraft:netherite_ingot
+R	minecraft:netherite_axe	minecraft:netherite_ingot
+R	minecraft:netherite_hoe	minecraft:netherite_ingot
+R	minecraft:leather_helmet	minecraft:leather
+R	minecraft:leather_chestplate	minecraft:leather
+R	minecraft:leather_leggings	minecraft:leather
+R	minecraft:leather_boots	minecraft:leather
+R	minecraft:chainmail_helmet	minecraft:iron_ingot
+R	minecraft:chainmail_chestplate	minecraft:iron_ingot
+R	minecraft:chainmail_leggings	minecraft:iron_ingot
+R	minecraft:chainmail_boots	minecraft:iron_ingot
+R	minecraft:iron_helmet	minecraft:iron_ingot
+R	minecraft:iron_chestplate	minecraft:iron_ingot
+R	minecraft:iron_leggings	minecraft:iron_ingot
+R	minecraft:iron_boots	minecraft:iron_ingot
+R	minecraft:diamond_helmet	minecraft:diamond
+R	minecraft:diamond_chestplate	minecraft:diamond
+R	minecraft:diamond_leggings	minecraft:diamond
+R	minecraft:diamond_boots	minecraft:diamond
+R	minecraft:golden_helmet	minecraft:gold_ingot
+R	minecraft:golden_chestplate	minecraft:gold_ingot
+R	minecraft:golden_leggings	minecraft:gold_ingot
+R	minecraft:golden_boots	minecraft:gold_ingot
+R	minecraft:netherite_helmet	minecraft:netherite_ingot
+R	minecraft:netherite_chestplate	minecraft:netherite_ingot
+R	minecraft:netherite_leggings	minecraft:netherite_ingot
+R	minecraft:netherite_boots	minecraft:netherite_ingot
+R	minecraft:shield	minecraft:oak_planks minecraft:spruce_planks minecraft:birch_planks minecraft:jungle_planks minecraft:acacia_planks minecraft:cherry_planks minecraft:dark_oak_planks minecraft:mangrove_planks minecraft:bamboo_planks minecraft:crimson_planks minecraft:warped_planks
+I	minecraft:redstone minecraft:turtle_helmet minecraft:gunpowder minecraft:glowstone_dust minecraft:pufferfish minecraft:sugar minecraft:ghast_tear minecraft:nether_wart minecraft:spider_eye minecraft:fermented_spider_eye minecraft:blaze_powder minecraft:magma_cream minecraft:glistering_melon_slice minecraft:golden_carrot minecraft:rabbit_foot minecraft:dragon_breath minecraft:phantom_membrane
+B	minecraft:potion	minecraft:empty	minecraft:gunpowder	minecraft:splash_potion	minecraft:empty
+B	minecraft:potion	minecraft:water	minecraft:redstone	minecraft:potion	minecraft:mundane
+B	minecraft:potion	minecraft:water	minecraft:gunpowder	minecraft:splash_potion	minecraft:water
+B	minecraft:potion	minecraft:water	minecraft:glowstone_dust	minecraft:potion	minecraft:thick
+B	minecraft:potion	minecraft:water	minecraft:sugar	minecraft:potion	minecraft:mundane
+B	minecraft:potion	minecraft:water	minecraft:ghast_tear	minecraft:potion	minecraft:mundane
+B	minecraft:potion	minecraft:water	minecraft:nether_wart	minecraft:potion	minecraft:awkward
+B	minecraft:potion	minecraft:water	minecraft:spider_eye	minecraft:potion	minecraft:mundane
+B	minecraft:potion	minecraft:water	minecraft:fermented_spider_eye	minecraft:potion	minecraft:weakness
+B	minecraft:potion	minecraft:water	minecraft:blaze_powder	minecraft:potion	minecraft:mundane
+B	minecraft:potion	minecraft:water	minecraft:magma_cream	minecraft:potion	minecraft:mundane
+B	minecraft:potion	minecraft:water	minecraft:glistering_melon_slice	minecraft:potion	minecraft:mundane
+B	minecraft:potion	minecraft:water	minecraft:rabbit_foot	minecraft:potion	minecraft:mundane
+B	minecraft:potion	minecraft:mundane	minecraft:gunpowder	minecraft:splash_potion	minecraft:mundane
+B	minecraft:potion	minecraft:thick	minecraft:gunpowder	minecraft:splash_potion	minecraft:thick
+B	minecraft:potion	minecraft:awkward	minecraft:turtle_helmet	minecraft:potion	minecraft:turtle_master
+B	minecraft:potion	minecraft:awkward	minecraft:gunpowder	minecraft:splash_potion	minecraft:awkward
+B	minecraft:potion	minecraft:awkward	minecraft:pufferfish	minecraft:potion	minecraft:water_breathing
+B	minecraft:potion	minecraft:awkward	minecraft:sugar	minecraft:potion	minecraft:swiftness
+B	minecraft:potion	minecraft:awkward	minecraft:ghast_tear	minecraft:potion	minecraft:regeneration
+B	minecraft:potion	minecraft:awkward	minecraft:spider_eye	minecraft:potion	minecraft:poison
+B	minecraft:potion	minecraft:awkward	minecraft:blaze_powder	minecraft:potion	minecraft:strength
+B	minecraft:potion	minecraft:awkward	minecraft:magma_cream	minecraft:potion	minecraft:fire_resistance
+B	minecraft:potion	minecraft:awkward	minecraft:glistering_melon_slice	minecraft:potion	minecraft:healing
+B	minecraft:potion	minecraft:awkward	minecraft:golden_carrot	minecraft:potion	minecraft:night_vision
+B	minecraft:potion	minecraft:awkward	minecraft:rabbit_foot	minecraft:potion	minecraft:leaping
+B	minecraft:potion	minecraft:awkward	minecraft:phantom_membrane	minecraft:potion	minecraft:slow_falling
+B	minecraft:potion	minecraft:night_vision	minecraft:redstone	minecraft:potion	minecraft:long_night_vision
+B	minecraft:potion	minecraft:night_vision	minecraft:gunpowder	minecraft:splash_potion	minecraft:night_vision
+B	minecraft:potion	minecraft:night_vision	minecraft:fermented_spider_eye	minecraft:potion	minecraft:invisibility
+B	minecraft:potion	minecraft:long_night_vision	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_night_vision
+B	minecraft:potion	minecraft:long_night_vision	minecraft:fermented_spider_eye	minecraft:potion	minecraft:long_invisibility
+B	minecraft:potion	minecraft:invisibility	minecraft:redstone	minecraft:potion	minecraft:long_invisibility
+B	minecraft:potion	minecraft:invisibility	minecraft:gunpowder	minecraft:splash_potion	minecraft:invisibility
+B	minecraft:potion	minecraft:long_invisibility	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_invisibility
+B	minecraft:potion	minecraft:leaping	minecraft:redstone	minecraft:potion	minecraft:long_leaping
+B	minecraft:potion	minecraft:leaping	minecraft:gunpowder	minecraft:splash_potion	minecraft:leaping
+B	minecraft:potion	minecraft:leaping	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_leaping
+B	minecraft:potion	minecraft:leaping	minecraft:fermented_spider_eye	minecraft:potion	minecraft:slowness
+B	minecraft:potion	minecraft:long_leaping	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_leaping
+B	minecraft:potion	minecraft:long_leaping	minecraft:fermented_spider_eye	minecraft:potion	minecraft:long_slowness
+B	minecraft:potion	minecraft:strong_leaping	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_leaping
+B	minecraft:potion	minecraft:fire_resistance	minecraft:redstone	minecraft:potion	minecraft:long_fire_resistance
+B	minecraft:potion	minecraft:fire_resistance	minecraft:gunpowder	minecraft:splash_potion	minecraft:fire_resistance
+B	minecraft:potion	minecraft:long_fire_resistance	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_fire_resistance
+B	minecraft:potion	minecraft:swiftness	minecraft:redstone	minecraft:potion	minecraft:long_swiftness
+B	minecraft:potion	minecraft:swiftness	minecraft:gunpowder	minecraft:splash_potion	minecraft:swiftness
+B	minecraft:potion	minecraft:swiftness	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_swiftness
+B	minecraft:potion	minecraft:swiftness	minecraft:fermented_spider_eye	minecraft:potion	minecraft:slowness
+B	minecraft:potion	minecraft:long_swiftness	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_swiftness
+B	minecraft:potion	minecraft:long_swiftness	minecraft:fermented_spider_eye	minecraft:potion	minecraft:long_slowness
+B	minecraft:potion	minecraft:strong_swiftness	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_swiftness
+B	minecraft:potion	minecraft:slowness	minecraft:redstone	minecraft:potion	minecraft:long_slowness
+B	minecraft:potion	minecraft:slowness	minecraft:gunpowder	minecraft:splash_potion	minecraft:slowness
+B	minecraft:potion	minecraft:slowness	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_slowness
+B	minecraft:potion	minecraft:long_slowness	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_slowness
+B	minecraft:potion	minecraft:strong_slowness	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_slowness
+B	minecraft:potion	minecraft:turtle_master	minecraft:redstone	minecraft:potion	minecraft:long_turtle_master
+B	minecraft:potion	minecraft:turtle_master	minecraft:gunpowder	minecraft:splash_potion	minecraft:turtle_master
+B	minecraft:potion	minecraft:turtle_master	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_turtle_master
+B	minecraft:potion	minecraft:long_turtle_master	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_turtle_master
+B	minecraft:potion	minecraft:strong_turtle_master	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_turtle_master
+B	minecraft:potion	minecraft:water_breathing	minecraft:redstone	minecraft:potion	minecraft:long_water_breathing
+B	minecraft:potion	minecraft:water_breathing	minecraft:gunpowder	minecraft:splash_potion	minecraft:water_breathing
+B	minecraft:potion	minecraft:long_water_breathing	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_water_breathing
+B	minecraft:potion	minecraft:healing	minecraft:gunpowder	minecraft:splash_potion	minecraft:healing
+B	minecraft:potion	minecraft:healing	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_healing
+B	minecraft:potion	minecraft:healing	minecraft:fermented_spider_eye	minecraft:potion	minecraft:harming
+B	minecraft:potion	minecraft:strong_healing	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_healing
+B	minecraft:potion	minecraft:strong_healing	minecraft:fermented_spider_eye	minecraft:potion	minecraft:strong_harming
+B	minecraft:potion	minecraft:harming	minecraft:gunpowder	minecraft:splash_potion	minecraft:harming
+B	minecraft:potion	minecraft:harming	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_harming
+B	minecraft:potion	minecraft:strong_harming	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_harming
+B	minecraft:potion	minecraft:poison	minecraft:redstone	minecraft:potion	minecraft:long_poison
+B	minecraft:potion	minecraft:poison	minecraft:gunpowder	minecraft:splash_potion	minecraft:poison
+B	minecraft:potion	minecraft:poison	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_poison
+B	minecraft:potion	minecraft:poison	minecraft:fermented_spider_eye	minecraft:potion	minecraft:harming
+B	minecraft:potion	minecraft:long_poison	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_poison
+B	minecraft:potion	minecraft:long_poison	minecraft:fermented_spider_eye	minecraft:potion	minecraft:harming
+B	minecraft:potion	minecraft:strong_poison	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_poison
+B	minecraft:potion	minecraft:strong_poison	minecraft:fermented_spider_eye	minecraft:potion	minecraft:strong_harming
+B	minecraft:potion	minecraft:regeneration	minecraft:redstone	minecraft:potion	minecraft:long_regeneration
+B	minecraft:potion	minecraft:regeneration	minecraft:gunpowder	minecraft:splash_potion	minecraft:regeneration
+B	minecraft:potion	minecraft:regeneration	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_regeneration
+B	minecraft:potion	minecraft:long_regeneration	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_regeneration
+B	minecraft:potion	minecraft:strong_regeneration	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_regeneration
+B	minecraft:potion	minecraft:strength	minecraft:redstone	minecraft:potion	minecraft:long_strength
+B	minecraft:potion	minecraft:strength	minecraft:gunpowder	minecraft:splash_potion	minecraft:strength
+B	minecraft:potion	minecraft:strength	minecraft:glowstone_dust	minecraft:potion	minecraft:strong_strength
+B	minecraft:potion	minecraft:long_strength	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_strength
+B	minecraft:potion	minecraft:strong_strength	minecraft:gunpowder	minecraft:splash_potion	minecraft:strong_strength
+B	minecraft:potion	minecraft:weakness	minecraft:redstone	minecraft:potion	minecraft:long_weakness
+B	minecraft:potion	minecraft:weakness	minecraft:gunpowder	minecraft:splash_potion	minecraft:weakness
+B	minecraft:potion	minecraft:long_weakness	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_weakness
+B	minecraft:potion	minecraft:luck	minecraft:gunpowder	minecraft:splash_potion	minecraft:luck
+B	minecraft:potion	minecraft:slow_falling	minecraft:redstone	minecraft:potion	minecraft:long_slow_falling
+B	minecraft:potion	minecraft:slow_falling	minecraft:gunpowder	minecraft:splash_potion	minecraft:slow_falling
+B	minecraft:potion	minecraft:long_slow_falling	minecraft:gunpowder	minecraft:splash_potion	minecraft:long_slow_falling
+B	minecraft:splash_potion	minecraft:empty	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:empty
+B	minecraft:splash_potion	minecraft:water	minecraft:redstone	minecraft:splash_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:water	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:thick
+B	minecraft:splash_potion	minecraft:water	minecraft:sugar	minecraft:splash_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:water	minecraft:ghast_tear	minecraft:splash_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:water	minecraft:nether_wart	minecraft:splash_potion	minecraft:awkward
+B	minecraft:splash_potion	minecraft:water	minecraft:spider_eye	minecraft:splash_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:water	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:weakness
+B	minecraft:splash_potion	minecraft:water	minecraft:blaze_powder	minecraft:splash_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:water	minecraft:magma_cream	minecraft:splash_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:water	minecraft:glistering_melon_slice	minecraft:splash_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:water	minecraft:rabbit_foot	minecraft:splash_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:water	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:water
+B	minecraft:splash_potion	minecraft:mundane	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:splash_potion	minecraft:thick	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:thick
+B	minecraft:splash_potion	minecraft:awkward	minecraft:turtle_helmet	minecraft:splash_potion	minecraft:turtle_master
+B	minecraft:splash_potion	minecraft:awkward	minecraft:pufferfish	minecraft:splash_potion	minecraft:water_breathing
+B	minecraft:splash_potion	minecraft:awkward	minecraft:sugar	minecraft:splash_potion	minecraft:swiftness
+B	minecraft:splash_potion	minecraft:awkward	minecraft:ghast_tear	minecraft:splash_potion	minecraft:regeneration
+B	minecraft:splash_potion	minecraft:awkward	minecraft:spider_eye	minecraft:splash_potion	minecraft:poison
+B	minecraft:splash_potion	minecraft:awkward	minecraft:blaze_powder	minecraft:splash_potion	minecraft:strength
+B	minecraft:splash_potion	minecraft:awkward	minecraft:magma_cream	minecraft:splash_potion	minecraft:fire_resistance
+B	minecraft:splash_potion	minecraft:awkward	minecraft:glistering_melon_slice	minecraft:splash_potion	minecraft:healing
+B	minecraft:splash_potion	minecraft:awkward	minecraft:golden_carrot	minecraft:splash_potion	minecraft:night_vision
+B	minecraft:splash_potion	minecraft:awkward	minecraft:rabbit_foot	minecraft:splash_potion	minecraft:leaping
+B	minecraft:splash_potion	minecraft:awkward	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:awkward
+B	minecraft:splash_potion	minecraft:awkward	minecraft:phantom_membrane	minecraft:splash_potion	minecraft:slow_falling
+B	minecraft:splash_potion	minecraft:night_vision	minecraft:redstone	minecraft:splash_potion	minecraft:long_night_vision
+B	minecraft:splash_potion	minecraft:night_vision	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:invisibility
+B	minecraft:splash_potion	minecraft:night_vision	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:night_vision
+B	minecraft:splash_potion	minecraft:long_night_vision	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:long_invisibility
+B	minecraft:splash_potion	minecraft:long_night_vision	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_night_vision
+B	minecraft:splash_potion	minecraft:invisibility	minecraft:redstone	minecraft:splash_potion	minecraft:long_invisibility
+B	minecraft:splash_potion	minecraft:invisibility	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:invisibility
+B	minecraft:splash_potion	minecraft:long_invisibility	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_invisibility
+B	minecraft:splash_potion	minecraft:leaping	minecraft:redstone	minecraft:splash_potion	minecraft:long_leaping
+B	minecraft:splash_potion	minecraft:leaping	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_leaping
+B	minecraft:splash_potion	minecraft:leaping	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:slowness
+B	minecraft:splash_potion	minecraft:leaping	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:leaping
+B	minecraft:splash_potion	minecraft:long_leaping	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:long_slowness
+B	minecraft:splash_potion	minecraft:long_leaping	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_leaping
+B	minecraft:splash_potion	minecraft:strong_leaping	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_leaping
+B	minecraft:splash_potion	minecraft:fire_resistance	minecraft:redstone	minecraft:splash_potion	minecraft:long_fire_resistance
+B	minecraft:splash_potion	minecraft:fire_resistance	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:fire_resistance
+B	minecraft:splash_potion	minecraft:long_fire_resistance	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_fire_resistance
+B	minecraft:splash_potion	minecraft:swiftness	minecraft:redstone	minecraft:splash_potion	minecraft:long_swiftness
+B	minecraft:splash_potion	minecraft:swiftness	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_swiftness
+B	minecraft:splash_potion	minecraft:swiftness	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:slowness
+B	minecraft:splash_potion	minecraft:swiftness	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:swiftness
+B	minecraft:splash_potion	minecraft:long_swiftness	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:long_slowness
+B	minecraft:splash_potion	minecraft:long_swiftness	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_swiftness
+B	minecraft:splash_potion	minecraft:strong_swiftness	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_swiftness
+B	minecraft:splash_potion	minecraft:slowness	minecraft:redstone	minecraft:splash_potion	minecraft:long_slowness
+B	minecraft:splash_potion	minecraft:slowness	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_slowness
+B	minecraft:splash_potion	minecraft:slowness	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:slowness
+B	minecraft:splash_potion	minecraft:long_slowness	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_slowness
+B	minecraft:splash_potion	minecraft:strong_slowness	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_slowness
+B	minecraft:splash_potion	minecraft:turtle_master	minecraft:redstone	minecraft:splash_potion	minecraft:long_turtle_master
+B	minecraft:splash_potion	minecraft:turtle_master	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_turtle_master
+B	minecraft:splash_potion	minecraft:turtle_master	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:turtle_master
+B	minecraft:splash_potion	minecraft:long_turtle_master	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_turtle_master
+B	minecraft:splash_potion	minecraft:strong_turtle_master	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_turtle_master
+B	minecraft:splash_potion	minecraft:water_breathing	minecraft:redstone	minecraft:splash_potion	minecraft:long_water_breathing
+B	minecraft:splash_potion	minecraft:water_breathing	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:water_breathing
+B	minecraft:splash_potion	minecraft:long_water_breathing	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_water_breathing
+B	minecraft:splash_potion	minecraft:healing	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_healing
+B	minecraft:splash_potion	minecraft:healing	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:harming
+B	minecraft:splash_potion	minecraft:healing	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:healing
+B	minecraft:splash_potion	minecraft:strong_healing	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:strong_harming
+B	minecraft:splash_potion	minecraft:strong_healing	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_healing
+B	minecraft:splash_potion	minecraft:harming	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_harming
+B	minecraft:splash_potion	minecraft:harming	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:harming
+B	minecraft:splash_potion	minecraft:strong_harming	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_harming
+B	minecraft:splash_potion	minecraft:poison	minecraft:redstone	minecraft:splash_potion	minecraft:long_poison
+B	minecraft:splash_potion	minecraft:poison	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_poison
+B	minecraft:splash_potion	minecraft:poison	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:harming
+B	minecraft:splash_potion	minecraft:poison	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:poison
+B	minecraft:splash_potion	minecraft:long_poison	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:harming
+B	minecraft:splash_potion	minecraft:long_poison	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_poison
+B	minecraft:splash_potion	minecraft:strong_poison	minecraft:fermented_spider_eye	minecraft:splash_potion	minecraft:strong_harming
+B	minecraft:splash_potion	minecraft:strong_poison	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_poison
+B	minecraft:splash_potion	minecraft:regeneration	minecraft:redstone	minecraft:splash_potion	minecraft:long_regeneration
+B	minecraft:splash_potion	minecraft:regeneration	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_regeneration
+B	minecraft:splash_potion	minecraft:regeneration	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:regeneration
+B	minecraft:splash_potion	minecraft:long_regeneration	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_regeneration
+B	minecraft:splash_potion	minecraft:strong_regeneration	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_regeneration
+B	minecraft:splash_potion	minecraft:strength	minecraft:redstone	minecraft:splash_potion	minecraft:long_strength
+B	minecraft:splash_potion	minecraft:strength	minecraft:glowstone_dust	minecraft:splash_potion	minecraft:strong_strength
+B	minecraft:splash_potion	minecraft:strength	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strength
+B	minecraft:splash_potion	minecraft:long_strength	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_strength
+B	minecraft:splash_potion	minecraft:strong_strength	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:strong_strength
+B	minecraft:splash_potion	minecraft:weakness	minecraft:redstone	minecraft:splash_potion	minecraft:long_weakness
+B	minecraft:splash_potion	minecraft:weakness	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:weakness
+B	minecraft:splash_potion	minecraft:long_weakness	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_weakness
+B	minecraft:splash_potion	minecraft:luck	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:luck
+B	minecraft:splash_potion	minecraft:slow_falling	minecraft:redstone	minecraft:splash_potion	minecraft:long_slow_falling
+B	minecraft:splash_potion	minecraft:slow_falling	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:slow_falling
+B	minecraft:splash_potion	minecraft:long_slow_falling	minecraft:dragon_breath	minecraft:lingering_potion	minecraft:long_slow_falling
+B	minecraft:lingering_potion	minecraft:water	minecraft:redstone	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:lingering_potion	minecraft:water	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:thick
+B	minecraft:lingering_potion	minecraft:water	minecraft:sugar	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:lingering_potion	minecraft:water	minecraft:ghast_tear	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:lingering_potion	minecraft:water	minecraft:nether_wart	minecraft:lingering_potion	minecraft:awkward
+B	minecraft:lingering_potion	minecraft:water	minecraft:spider_eye	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:lingering_potion	minecraft:water	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:weakness
+B	minecraft:lingering_potion	minecraft:water	minecraft:blaze_powder	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:lingering_potion	minecraft:water	minecraft:magma_cream	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:lingering_potion	minecraft:water	minecraft:glistering_melon_slice	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:lingering_potion	minecraft:water	minecraft:rabbit_foot	minecraft:lingering_potion	minecraft:mundane
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:turtle_helmet	minecraft:lingering_potion	minecraft:turtle_master
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:pufferfish	minecraft:lingering_potion	minecraft:water_breathing
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:sugar	minecraft:lingering_potion	minecraft:swiftness
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:ghast_tear	minecraft:lingering_potion	minecraft:regeneration
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:spider_eye	minecraft:lingering_potion	minecraft:poison
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:blaze_powder	minecraft:lingering_potion	minecraft:strength
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:magma_cream	minecraft:lingering_potion	minecraft:fire_resistance
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:glistering_melon_slice	minecraft:lingering_potion	minecraft:healing
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:golden_carrot	minecraft:lingering_potion	minecraft:night_vision
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:rabbit_foot	minecraft:lingering_potion	minecraft:leaping
+B	minecraft:lingering_potion	minecraft:awkward	minecraft:phantom_membrane	minecraft:lingering_potion	minecraft:slow_falling
+B	minecraft:lingering_potion	minecraft:night_vision	minecraft:redstone	minecraft:lingering_potion	minecraft:long_night_vision
+B	minecraft:lingering_potion	minecraft:night_vision	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:invisibility
+B	minecraft:lingering_potion	minecraft:long_night_vision	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:long_invisibility
+B	minecraft:lingering_potion	minecraft:invisibility	minecraft:redstone	minecraft:lingering_potion	minecraft:long_invisibility
+B	minecraft:lingering_potion	minecraft:leaping	minecraft:redstone	minecraft:lingering_potion	minecraft:long_leaping
+B	minecraft:lingering_potion	minecraft:leaping	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_leaping
+B	minecraft:lingering_potion	minecraft:leaping	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:slowness
+B	minecraft:lingering_potion	minecraft:long_leaping	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:long_slowness
+B	minecraft:lingering_potion	minecraft:fire_resistance	minecraft:redstone	minecraft:lingering_potion	minecraft:long_fire_resistance
+B	minecraft:lingering_potion	minecraft:swiftness	minecraft:redstone	minecraft:lingering_potion	minecraft:long_swiftness
+B	minecraft:lingering_potion	minecraft:swiftness	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_swiftness
+B	minecraft:lingering_potion	minecraft:swiftness	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:slowness
+B	minecraft:lingering_potion	minecraft:long_swiftness	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:long_slowness
+B	minecraft:lingering_potion	minecraft:slowness	minecraft:redstone	minecraft:lingering_potion	minecraft:long_slowness
+B	minecraft:lingering_potion	minecraft:slowness	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_slowness
+B	minecraft:lingering_potion	minecraft:turtle_master	minecraft:redstone	minecraft:lingering_potion	minecraft:long_turtle_master
+B	minecraft:lingering_potion	minecraft:turtle_master	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_turtle_master
+B	minecraft:lingering_potion	minecraft:water_breathing	minecraft:redstone	minecraft:lingering_potion	minecraft:long_water_breathing
+B	minecraft:lingering_potion	minecraft:healing	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_healing
+B	minecraft:lingering_potion	minecraft:healing	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:harming
+B	minecraft:lingering_potion	minecraft:strong_healing	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:strong_harming
+B	minecraft:lingering_potion	minecraft:harming	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_harming
+B	minecraft:lingering_potion	minecraft:poison	minecraft:redstone	minecraft:lingering_potion	minecraft:long_poison
+B	minecraft:lingering_potion	minecraft:poison	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_poison
+B	minecraft:lingering_potion	minecraft:poison	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:harming
+B	minecraft:lingering_potion	minecraft:long_poison	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:harming
+B	minecraft:lingering_potion	minecraft:strong_poison	minecraft:fermented_spider_eye	minecraft:lingering_potion	minecraft:strong_harming
+B	minecraft:lingering_potion	minecraft:regeneration	minecraft:redstone	minecraft:lingering_potion	minecraft:long_regeneration
+B	minecraft:lingering_potion	minecraft:regeneration	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_regeneration
+B	minecraft:lingering_potion	minecraft:strength	minecraft:redstone	minecraft:lingering_potion	minecraft:long_strength
+B	minecraft:lingering_potion	minecraft:strength	minecraft:glowstone_dust	minecraft:lingering_potion	minecraft:strong_strength
+B	minecraft:lingering_potion	minecraft:weakness	minecraft:redstone	minecraft:lingering_potion	minecraft:long_weakness
+B	minecraft:lingering_potion	minecraft:slow_falling	minecraft:redstone	minecraft:lingering_potion	minecraft:long_slow_falling

@@ -311,6 +311,11 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public InventoryHost inventoryHost() { return inventoryHost; }
 
+    /** Player.mayInteract → Level.mayInteract: 스폰 보호 밖이고 월드 보더 안. */
+    public boolean mayInteract(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos) {
+        return (inventoryHost == null || inventoryHost.mayInteract(pos.x(), pos.z())) && level.withinBorder(pos);
+    }
+
     public void inventoryHost(InventoryHost h) { this.inventoryHost = h; }
 
     public Player(int entityId, UUID uuid, String name, Channel channel) {
@@ -1623,7 +1628,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public Vec3 viewVector() { return Entity.rotationVector(pitch(), yaw()); }
 
     /** 바닐라 LivingEntity.maxUpStep: 걸어 오를 수 있는 높이. */
-    public static final float MAX_UP_STEP = 0.6F;
+    public static final float MAX_UP_STEP = 1.0F;
 
     public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
 
@@ -1682,23 +1687,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         runOnOwnerOrNow(() -> {
             double[] v = motion.velocity();
             motion.setVelocity(v[0] * 0.6, v[1], v[2] * 0.6);
-        });
-    }
-
-    /** push 뒤 ServerPlayer 속도 패킷을 바로 보낸다(MaceItem.knockback). 더하기·보내기가 주인 스레드에서 쪼개지지 않는다. */
-    public void pushAndSendNow(double dx, double dy, double dz) {
-        runOnOwnerOrNow(() -> {
-            motion.push(dx, dy, dz);
-            sendCurrentVelocity();
-        });
-    }
-
-    /** 속도 Y 만 바꾸고(setDeltaMovement(with Y)) 현재 속도를 바로 보낸다(MaceItem.hurtEnemy). */
-    public void setVelocityYAndSendNow(double vy) {
-        runOnOwnerOrNow(() -> {
-            double[] v = motion.velocity();
-            motion.setVelocity(v[0], vy, v[2]);
-            sendCurrentVelocity();
         });
     }
 
@@ -2575,20 +2563,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         return v;
     }
 
-    /**
-     * 리스폰(바닐라 ServerPlayer.restoreFrom 이 assignBaseValues 만 한다): 기본값은 두고 /attribute·플러그인이 단 수정자를 뗀다.
-     * 장비·효과·달리기·위치 효과 수정자(managedModifiers)는 동기가 맞춘다. 소유 스레드 전용.
-     */
-    public void clearUserModifiersForRespawn() {
-        var map = attributes();
-        for (var inst : map.all()) {
-            var managed = managedModifiers.get(inst.attribute());
-            for (java.util.UUID id : java.util.List.copyOf(inst.modifiers().keySet())) {
-                if (managed == null || !managed.contains(id)) inst.removeModifier(id);
-            }
-        }
-    }
-
     /** 위치에 따라 붙는 수정자: 영혼 가속(locationEffects) + 가루눈 얼음(이동 속도, PlayerVitals 의 tryAddFrost). */
     public java.util.Collection<org.domi.furnace.server.attribute.AttributeModifier> locatedModifiers(org.domi.furnace.server.attribute.Attribute attr) {
         var loc = locationEffects.modifiers(attr);
@@ -3040,21 +3014,20 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /**
      * 바닐라 LivingEntity.onEquipItem(slot, old, new) 의 플레이어 갈래 — 장비 칸 값이 바뀐 뒤(또는 바꾸기 직전)에 부른다.
-     * 둘 다 비었거나 같은 아이템·컴포넌트, 접속 후 첫 틱 전, 관전자면 아무것도 없다. 새 것이 이 칸에 입는 아이템이면 모두에게(본인 포함) 장착 소리,
-     * 방어구 칸(Player.doesEmitEquipEvent)은 equip/unequip 게임 이벤트. 플러그인의 인벤토리 쓰기는 Paper 처럼 이 길을 타지 않는다.
+     * 둘 다 비었거나 같은 아이템·태그, 접속 후 첫 틱 전, 관전자면 아무것도 없다. 새 것이 이 칸에 입는 아이템이면 모두에게(본인 포함) 장착 소리,
+     * 방어구 칸(Player.doesEmitEquipEvent)이면 equip 게임 이벤트. 플러그인의 인벤토리 쓰기는 Paper 처럼 이 길을 타지 않는다.
      */
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
         if (org.domi.furnace.server.menu.Stacks.isSameItemSameTags(oldItem, newItem) || oldItem.isEmpty() && newItem.isEmpty()) return;
         if (vitals().tickCount() == 0 || gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
         boolean sound = !newItem.isEmpty() && DispenserEquip.equipableSlot(newItem) == slot;
+        if (!sound) return;
         boolean event = slot.type() == EquipmentSlot.Type.ARMOR;
-        if (!sound && !event) return;
-        if (sound) random().nextLong();   // playSeededSound 의 씨앗(엔티티 난수)
         double x = x(), y = y(), z = z();
         Runnable effect = () -> {
             var level = currentLevel;
             if (level == null) return;
-            if (sound) level.playSound(null, x, y, z, org.domi.furnace.server.block.ItemUse.equipSound(ItemTools.itemName(newItem)), "players", 1.0F, 1.0F);
+            level.playSound(null, x, y, z, org.domi.furnace.server.block.ItemUse.equipSound(ItemTools.itemName(newItem)), "players", 1.0F, 1.0F);
             if (event) DispenserEquip.equipEvent(level, x, y, z, this, newItem);
         };
         if (ownerRegion == null) effect.run();

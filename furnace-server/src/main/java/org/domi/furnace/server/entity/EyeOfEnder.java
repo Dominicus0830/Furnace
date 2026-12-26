@@ -31,7 +31,10 @@ public class EyeOfEnder extends Entity {
         entityData.define(DATA_ITEM_STACK, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
     }
 
-    public void setItem(ItemStack stack) { entityData.set(DATA_ITEM_STACK, stack.withCount(1)); }
+    /** 1.20.1: 엔더의 눈 그대로(태그 없음)면 데이터를 바꾸지 않는다. */
+    public void setItem(ItemStack stack) {
+        if (stack.itemId() != defaultItem().itemId() || stack.tag().present()) entityData.set(DATA_ITEM_STACK, stack.withCount(1));
+    }
 
     private ItemStack itemRaw() { return (ItemStack) entityData.get(DATA_ITEM_STACK); }
 

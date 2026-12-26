@@ -188,12 +188,8 @@ class InventoryAdapterTest {
         assertEquals(5, m.getEnchantLevel(Enchantment.DAMAGE_ALL));
         assertFalse(m.addEnchant(Enchantment.DAMAGE_ALL, 0, true));
         m.setUnbreakable(true);
-        m.setItemName("Base");
         ((Damageable) m).setDamage(30);
         ((Repairable) m).setRepairCost(3);
-        m.setEnchantmentGlintOverride(true);
-        m.setFireResistant(true);
-        m.setHideTooltip(true);
         s.setItemMeta(m);
 
         ItemMeta r = s.getItemMeta();
@@ -201,15 +197,10 @@ class InventoryAdapterTest {
         assertEquals(5, r.getEnchantLevel(Enchantment.DAMAGE_ALL));
         assertTrue(r.hasEnchants());
         assertTrue(r.isUnbreakable());
-        assertEquals("Base", r.getItemName());
         assertEquals(30, ((Damageable) r).getDamage());
         assertTrue(((Damageable) r).hasDamage());
         assertEquals(30, s.getDurability(), "ItemStack#getDurability 도 같은 값");
         assertEquals(3, ((Repairable) r).getRepairCost());
-        assertTrue(r.hasEnchantmentGlintOverride());
-        assertTrue(r.getEnchantmentGlintOverride());
-        assertTrue(r.isFireResistant());
-        assertTrue(r.isHideTooltip());
         assertTrue(r.removeEnchant(Enchantment.DAMAGE_ALL));
         assertFalse(r.removeEnchant(Enchantment.DAMAGE_ALL));
         assertFalse(r.hasEnchants());
@@ -217,10 +208,8 @@ class InventoryAdapterTest {
         // 지우기
         r.setCustomModelData(null);
         r.setUnbreakable(false);
-        r.setEnchantmentGlintOverride(null);
         assertFalse(r.hasCustomModelData());
         assertThrows(IllegalStateException.class, r::getCustomModelData);
-        assertThrows(IllegalStateException.class, r::getEnchantmentGlintOverride);
     }
 
     @Test
@@ -250,13 +239,6 @@ class InventoryAdapterTest {
         assertTrue(plain.hasItemFlag(ItemFlag.HIDE_DESTROYS));
         ItemStack withBreak = new ItemStack(Material.STONE);
         withBreak.setItemMeta(null);
-        var rawBreak = new org.domi.furnace.api.item.ItemStack("minecraft:stone", 1).withComponent("minecraft:can_break", "{predicates:[{blocks:\"minecraft:stone\"}],show_in_tooltip:true}");
-        ItemStack holder = CompatItems.copyOf(rawBreak);
-        ItemMeta hm = holder.getItemMeta();
-        hm.addItemFlags(ItemFlag.HIDE_DESTROYS);
-        holder.setItemMeta(hm);
-        assertTrue(holder.asFurnace().components().get("minecraft:can_break").contains("show_in_tooltip:0b"));
-        assertTrue(holder.getItemMeta().hasItemFlag(ItemFlag.HIDE_DESTROYS));
     }
 
     @Test
@@ -276,20 +258,8 @@ class InventoryAdapterTest {
         assertFalse(back.hasDestroyableKeys());
 
         org.bukkit.inventory.meta.Damageable d = (org.bukkit.inventory.meta.Damageable) new ItemStack(Material.DIAMOND_PICKAXE).getItemMeta();
-        assertFalse(d.hasDamageValue());
-        assertFalse(d.hasMaxDamage());
-        assertThrows(IllegalStateException.class, d::getMaxDamage);
         d.setDamage(0);
-        assertTrue(d.hasDamageValue());
         assertFalse(d.hasDamage());
-        d.resetDamage();
-        assertFalse(d.hasDamageValue());
-        d.setMaxDamage(50);
-        assertEquals(50, d.getMaxDamage());
-        assertThrows(IllegalArgumentException.class, () -> d.setMaxDamage(0));
-        d.setMaxDamage(null);
-        assertFalse(d.hasMaxDamage());
-        assertTrue(((ItemMeta) d).getAsComponentString().startsWith("["));
     }
 
     @Test
@@ -329,7 +299,6 @@ class InventoryAdapterTest {
         assertEquals("inner", n.get(key, PersistentDataType.STRING));
         // 복사
         PersistentDataContainer target = new ItemStack(Material.STONE).getItemMeta().getPersistentDataContainer();
-        again.copyTo(target, true);
         assertEquals(7, target.get(counter, PersistentDataType.INTEGER));
         assertEquals(3, target.getKeys().size(), "counter·flag·nested");
         // 사본은 따로 논다

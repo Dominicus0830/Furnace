@@ -24,7 +24,7 @@ class ApiConvertBlockCacheTest {
     void cachedEqualsUncachedForEveryStateAndIsShared() {
         BlockRegistry blocks = registry();
         int n = blocks.totalStateCount();
-        assertTrue(n > 26_000);
+        assertTrue(n > 24_000);   // 1.20.1 상태 수
         for (int i = 0; i < n; i++) {
             BlockData want = ApiConvert.buildBlock(i, blocks);
             BlockData first = ApiConvert.block(i, blocks);

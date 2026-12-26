@@ -9,10 +9,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerAdvancementManager;
@@ -23,7 +22,7 @@ import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -65,25 +64,25 @@ public final class ServerResourcesProbe {
     }
 
     @SuppressWarnings("unchecked")
-    static Optional<RecipeHolder<?>> byKey(RecipeManager rm, String id) throws Throwable {
-        return (Optional<RecipeHolder<?>>) MethodHandles.publicLookup().findVirtual(RecipeManager.class, "byKey",
+    static Optional<Recipe<?>> byKey(RecipeManager rm, String id) throws Throwable {
+        return (Optional<Recipe<?>>) MethodHandles.publicLookup().findVirtual(RecipeManager.class, "byKey",
                 MethodType.methodType(Optional.class, ResourceLocation.class)).invoke(rm, new ResourceLocation(id));
     }
 
     @SuppressWarnings("unchecked")
     /** 연 팩의 파일 읽기(PackResources) — 서버 팩 읽기와 같은 바이트, 경로 검사, pack.mcmeta 조각. */
     static void packFiles(List<String> out, PackRepository repo, String planks) throws Exception {
-        ResourceLocation id = new ResourceLocation("minecraft:recipe/oak_planks.json");
+        ResourceLocation id = new ResourceLocation("minecraft:recipes/oak_planks.json");
         try (PackResources pack = repo.getPack("vanilla").open()) {
             try (InputStream in = pack.getResource(PackType.SERVER_DATA, id).get()) {
                 check(out, "pack bytes", planks, new String(in.readAllBytes(), StandardCharsets.UTF_8));
             }
-            check(out, "pack missing", null, pack.getResource(PackType.SERVER_DATA, new ResourceLocation("minecraft:recipe/none.json")));
-            check(out, "pack path escape", null, pack.getResource(PackType.SERVER_DATA, new ResourceLocation("minecraft:../minecraft/recipe/oak_planks.json")));
+            check(out, "pack missing", null, pack.getResource(PackType.SERVER_DATA, new ResourceLocation("minecraft:recipes/none.json")));
+            check(out, "pack path escape", null, pack.getResource(PackType.SERVER_DATA, new ResourceLocation("minecraft:../minecraft/recipes/oak_planks.json")));
             check(out, "pack client side", true, pack.getNamespaces(PackType.CLIENT_RESOURCES).isEmpty());
             check(out, "pack namespaces", true, pack.getNamespaces(PackType.SERVER_DATA).contains("minecraft"));
             List<String> listed = new ArrayList<>();
-            pack.listResources(PackType.SERVER_DATA, "minecraft", "recipe", (rid, open) -> listed.add(rid.toString()));
+            pack.listResources(PackType.SERVER_DATA, "minecraft", "recipes", (rid, open) -> listed.add(rid.toString()));
             check(out, "pack list", true, listed.contains(id.toString()));
             String bad;
             try {
@@ -102,7 +101,7 @@ public final class ServerResourcesProbe {
             public String fromJson(com.google.gson.JsonObject json) { return json.get("pack_format").getAsString(); }
         };
         try (PackResources paper = repo.getPack("paper").open()) {
-            check(out, "pack metadata", "41", paper.getMetadataSection(format));
+            check(out, "pack metadata", "15", paper.getMetadataSection(format));
         }
     }
 
@@ -112,7 +111,7 @@ public final class ServerResourcesProbe {
             server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
             Bukkit.setServer(CraftServer.INSTANCE);
             Path vanilla = Path.of("../tools/vanilla-data/server-" + org.domi.furnace.api.GameVersion.MINECRAFT);
-            if (!Files.isDirectory(vanilla.resolve("data/minecraft/recipe"))) throw new IllegalStateException("vanilla data missing: " + vanilla.toAbsolutePath());
+            if (!Files.isDirectory(vanilla.resolve("data/minecraft/recipes"))) throw new IllegalStateException("vanilla data missing: " + vanilla.toAbsolutePath());
             var tmp = Files.createTempDirectory("resources-probe");
             var ld = org.domi.furnace.server.world.storage.LevelData.create("world", 1234L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL, false,
                     org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of());
@@ -134,12 +133,12 @@ public final class ServerResourcesProbe {
 
             // 레시피: 서버 표 전부
             var recipes = Furnace.server().recipes();
-            Collection<RecipeHolder<?>> all = (Collection<RecipeHolder<?>>) call(rm, "getRecipes", MethodType.methodType(Collection.class));
+            Collection<Recipe<?>> all = (Collection<Recipe<?>>) call(rm, "getRecipes", MethodType.methodType(Collection.class));
             check(out, "recipe count", recipes.keys().size(), all.size());
             var planks = byKey(rm, "minecraft:oak_planks");
             check(out, "oak_planks present", true, planks.isPresent());
-            check(out, "oak_planks kind", "ShapelessRecipe", planks.map(h -> h.value().getClass().getSimpleName()).orElse(null));
-            check(out, "armor dye kind", "ArmorDyeRecipe", byKey(rm, "minecraft:armor_dye").map(h -> h.value().getClass().getSimpleName()).orElse(null));
+            check(out, "oak_planks kind", "ShapelessRecipe", planks.map(r -> r.getClass().getSimpleName()).orElse(null));
+            check(out, "armor dye kind", "ArmorDyeRecipe", byKey(rm, "minecraft:armor_dye").map(r -> r.getClass().getSimpleName()).orElse(null));
 
             // Bukkit 으로 더한 레시피(정확한 재료) → NMS 에 바로 보임
             NamespacedKey key = new NamespacedKey("probe", "exact");
@@ -155,16 +154,17 @@ public final class ServerResourcesProbe {
             var exact = byKey(rm, "probe:exact");
             check(out, "plugin recipe visible", true, exact.isPresent());
             if (exact.isPresent()) {
-                check(out, "plugin recipe kind", "ShapedRecipe", exact.get().value().getClass().getSimpleName());
-                List<Ingredient> ings = exact.get().value().getIngredients();
+                check(out, "plugin recipe kind", "ShapedRecipe", exact.get().getClass().getSimpleName());
+                List<Ingredient> ings = exact.get().getIngredients();
                 check(out, "exact ingredient", true, ings.get(0).exact);
                 check(out, "material ingredient", false, ings.get(1).exact);
                 check(out, "recipe count after add", all.size() + 1,
                         ((Collection<?>) call(rm, "getRecipes", MethodType.methodType(Collection.class))).size());
-                // NMS 로 같은 값을 다른 id 로 더하면 서버 표에 올라간다(Bukkit 에서 보임, 정확한 재료 유지)
-                RecipeHolder<?> copy = new RecipeHolder<>(new ResourceLocation("probe:copy"), exact.get().value());
+                // NMS 로 지웠다가 같은 객체를 다시 더하면 서버 표에 올라간다(Bukkit 에서 보임, 정확한 재료 유지). 1.20.1 은 id 가 조합법 안에 있다.
+                Recipe<?> copy = exact.get();
+                check(out, "nms remove before re-adding", true, rm.removeRecipe(new ResourceLocation("probe:exact")));
                 server.onGlobal(() -> { rm.addRecipe(copy); return null; });
-                var back = Bukkit.getRecipe(new NamespacedKey("probe", "copy"));
+                var back = Bukkit.getRecipe(key);
                 check(out, "nms add reaches server", true, back instanceof ShapedRecipe);
                 if (back instanceof ShapedRecipe s) check(out, "nms add keeps exact", true, s.getChoiceMap().get('A') instanceof RecipeChoice.ExactChoice);   // Paper toBukkitRecipe 는 글자를 A 부터 매긴다
                 String dup = server.onGlobal(() -> {
@@ -175,7 +175,7 @@ public final class ServerResourcesProbe {
                         return e.getMessage();
                     }
                 });
-                check(out, "duplicate add", "Duplicate recipe ignored with ID probe:copy", dup);
+                check(out, "duplicate add", "Duplicate recipe ignored with ID probe:exact", dup);
             }
             check(out, "nms remove", true, rm.removeRecipe(new ResourceLocation("probe:exact")));
             check(out, "removed from server", null, Bukkit.getRecipe(key));
@@ -184,37 +184,33 @@ public final class ServerResourcesProbe {
 
             // 발전 과제
             check(out, "advancement count", Furnace.server().advancements().keys().size(), am.getAllAdvancements().size());
-            AdvancementHolder root = am.get(new ResourceLocation("minecraft:story/root"));
+            Advancement root = am.getAdvancement(new ResourceLocation("minecraft:story/root"));
             check(out, "story root", true, root != null);
-            var tree = am.tree();
+            var tree = am.advancements;
             check(out, "tree node", true, tree.get(new ResourceLocation("minecraft:story/mine_stone")) != null);
-            check(out, "tree parent", "minecraft:story/root",
-                    String.valueOf(tree.get(new ResourceLocation("minecraft:story/mine_stone")).parent().holder().id()));
+            check(out, "tree parent", "minecraft:story/root", String.valueOf(tree.get(new ResourceLocation("minecraft:story/mine_stone")).getParent().getId()));
             NamespacedKey advKey = new NamespacedKey("probe", "child");
             Bukkit.getUnsafe().loadAdvancement(advKey, "{\"parent\":\"minecraft:story/root\",\"criteria\":{\"x\":{\"trigger\":\"minecraft:impossible\"}},"
-                    + "\"display\":{\"icon\":{\"id\":\"minecraft:paper\"},\"title\":\"Probe\",\"description\":\"d\"}}");
-            AdvancementHolder child = am.get(new ResourceLocation("probe:child"));
-            check(out, "plugin advancement visible", true, child != null);
-            var childNode = am.tree().get(new ResourceLocation("probe:child"));
-            check(out, "plugin advancement in tree", "minecraft:story/root", childNode == null ? null : String.valueOf(childNode.parent().holder().id()));
-            check(out, "advancements field live", true, ((Map<ResourceLocation, AdvancementHolder>) lookup.findGetter(ServerAdvancementManager.class, "advancements", Map.class)
-                    .invoke(am)).containsKey(new ResourceLocation("probe:child")));
+                    + "\"display\":{\"icon\":{\"item\":\"minecraft:paper\"},\"title\":\"Probe\",\"description\":\"d\"}}");
+            check(out, "plugin advancement visible", true, am.getAdvancement(new ResourceLocation("probe:child")) != null);
+            var childNode = am.advancements.get(new ResourceLocation("probe:child"));
+            check(out, "plugin advancement in tree", "minecraft:story/root", childNode == null ? null : String.valueOf(childNode.getParent().getId()));
 
             // 자원
-            Optional<Resource> file = rsm.getResource(new ResourceLocation("minecraft:recipe/oak_planks.json"));
+            Optional<Resource> file = rsm.getResource(new ResourceLocation("minecraft:recipes/oak_planks.json"));
             check(out, "resource present", true, file.isPresent());
             if (file.isPresent()) {
                 String text;
                 try (InputStream in = file.get().open()) {
                     text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
                 }
-                check(out, "resource bytes", Files.readString(vanilla.resolve("data/minecraft/recipe/oak_planks.json")), text);
+                check(out, "resource bytes", Files.readString(vanilla.resolve("data/minecraft/recipes/oak_planks.json")), text);
                 check(out, "resource pack", "vanilla", file.get().sourcePackId());
             }
-            check(out, "list recipes", true, rsm.listResources("recipe", p -> p.getPath().endsWith(".json")).size() >= all.size());
+            check(out, "list recipes", true, rsm.listResources("recipes", p -> p.getPath().endsWith(".json")).size() >= all.size());
             check(out, "namespaces", true, rsm.getNamespaces().contains("minecraft"));
             packFiles(out, (PackRepository) lookup.findVirtual(MinecraftServer.class, "getPackRepository", MethodType.methodType(PackRepository.class)).invoke(ms),
-                    Files.readString(vanilla.resolve("data/minecraft/recipe/oak_planks.json")));
+                    Files.readString(vanilla.resolve("data/minecraft/recipes/oak_planks.json")));
             server.close();
         } catch (Throwable t) {
             var sw = new java.io.StringWriter();

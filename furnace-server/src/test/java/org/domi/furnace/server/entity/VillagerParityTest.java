@@ -206,14 +206,15 @@ class VillagerParityTest {
     private static ItemStack cursed(String item) {
         var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         tag.putString("id", item);
-        tag.putInt("count", 1);
-        var comps = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        var ench = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        var levels = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        levels.putInt("minecraft:binding_curse", 1);
-        ench.putCompound("levels", levels);
-        comps.putCompound("minecraft:enchantments", ench);
-        tag.putCompound("components", comps);
+        tag.putByte("Count", (byte) 1);
+        var curse = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        curse.putString("id", "minecraft:binding_curse");
+        curse.putShort("lvl", (short) 1);
+        var list = new org.domi.furnace.server.net.io.nbt.NbtList((byte) 10);
+        list.add(curse);
+        var inner = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        inner.put("Enchantments", list);
+        tag.putCompound("tag", inner);
         return ItemStackNbt.read(tag);
     }
 
@@ -249,6 +250,7 @@ class VillagerParityTest {
         var level = new BlockPlacementTest.TestLevel();
         var v = villager(level, "farmer");
         assertEquals("entity.minecraft.villager.farmer", ((org.domi.furnace.api.text.Content.Translatable) v.tradeTitle().content()).key());
+        assertEquals(v.uuid().toString(), v.tradeTitle().insertion(), "getDisplayName: 눌러 넣기·엔티티 보기까지");
         v.setCustomName(Text.text("Bob"));
         assertEquals("Bob", v.tradeTitle().plainText());
         assertEquals(0, villager(level, "none").getUnhappyCounter());

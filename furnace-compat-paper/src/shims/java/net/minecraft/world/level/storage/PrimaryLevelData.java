@@ -98,11 +98,11 @@ class PrimaryLevelData {
         this.scratchDragonFight = dragonFight;
     }
 
-    /** 바닐라: level.dat 의 Data 묶음에서 읽는다. */
-    public static <T> PrimaryLevelData parse(com.mojang.serialization.Dynamic<T> dynamic, LevelSettings info, SpecialWorldProperty specialProperty,
-                                             WorldOptions generatorOptions, Lifecycle lifecycle) {
+    /** 바닐라: level.dat 의 Data 묶음에서 읽는다. 플레이어 태그는 따로 받고, dataVersion 이 옛것이면 바닐라처럼 고쳐 둔다. */
+    public static <T> PrimaryLevelData parse(com.mojang.serialization.Dynamic<T> dynamic, com.mojang.datafixers.DataFixer dataFixer, int dataVersion, CompoundTag playerData,
+                                             LevelSettings info, LevelVersion levelVersion, SpecialWorldProperty specialProperty, WorldOptions generatorOptions, Lifecycle lifecycle) {
         var d = org.domi.furnace.compat.nms.NmsLevelCodecs.levelDat(dynamic);
-        return new PrimaryLevelData(d.player(), d.modded(), d.spawn(), d.spawnAngle(), d.gameTime(), d.dayTime(), d.version(), d.clearTime(), d.rainTime(), d.raining(),
+        return new PrimaryLevelData(org.domi.furnace.compat.nms.NmsLevelCodecs.playerTag(dataFixer, dataVersion, playerData), d.modded(), d.spawn(), d.spawnAngle(), d.gameTime(), d.dayTime(), levelVersion.levelDataVersion(), d.clearTime(), d.rainTime(), d.raining(),
                 d.thunderTime(), d.thundering(), d.initialized(), d.difficultyLocked(), d.border(), d.traderDelay(), d.traderChance(), d.traderId(), d.brands(),
                 d.removedFeatures(), d.events(), d.bossEvents(), d.dragonFight(), info, generatorOptions, specialProperty, lifecycle);
     }

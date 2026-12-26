@@ -3,7 +3,6 @@ package org.domi.furnace.compat.paper;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -16,7 +15,7 @@ import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.*;
 
 /**
- * Paper 1.21.1 ItemStack 편의 메서드(of·empty·add·subtract·asQuantity·editMeta·설명·깃발·withType·removeEnchantments·번역 키·수리 재료·사용 시간)와
+ * Paper 1.20.1 ItemStack 편의 메서드(empty·add·subtract·asQuantity·editMeta·설명·깃발·번역 키·수리 재료·사용 시간)와
  * UnsafeValues 의 같은 창구. 값은 Paper 바이트코드(ItemStack·CraftItemStack·CraftMagicNumbers)와 바닐라 Item 재정의에서 옮겼다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -34,15 +33,9 @@ class BukkitItemStackPaperMethodsTest {
     void stop() { server.close(); }
 
     @Test
-    void ofChecksItemAndAmount() {
-        assertEquals(3, ItemStack.of(Material.STONE, 3).getAmount());
-        assertEquals(1, ItemStack.of(Material.DIAMOND).getAmount());
-        assertEquals("WATER isn't an item", assertThrows(IllegalArgumentException.class, () -> ItemStack.of(Material.WATER)).getMessage());
-        assertEquals("amount must be greater than 0", assertThrows(IllegalArgumentException.class, () -> ItemStack.of(Material.STONE, 0)).getMessage());
-        ItemStack air = ItemStack.of(Material.AIR, 5);
-        assertTrue(air.isEmpty());
-        assertEquals(0, air.getAmount());
+    void emptyIsAirWithNoAmount() {
         ItemStack empty = ItemStack.empty();
+        assertTrue(empty.isEmpty());
         assertEquals(Material.AIR, empty.getType());
         assertEquals(0, empty.getAmount());
     }
@@ -85,10 +78,7 @@ class BukkitItemStackPaperMethodsTest {
         assertEquals(List.of("a", "b"), s.getLore());
         assertEquals(2, s.lore().size());
         s.addItemFlags(ItemFlag.HIDE_ENCHANTS);
-        assertFalse(s.hasItemFlag(ItemFlag.HIDE_ENCHANTS), "마법 부여 칸이 없으면 Paper 도 숨김 표시를 둘 자리가 없다");
-        s.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, 1);
-        s.addItemFlags(ItemFlag.HIDE_ENCHANTS);
-        assertTrue(s.hasItemFlag(ItemFlag.HIDE_ENCHANTS));
+        assertTrue(s.hasItemFlag(ItemFlag.HIDE_ENCHANTS), "숨김 표시는 HideFlags 칸이라 마법 부여가 없어도 남는다");
         assertEquals(Set.of(ItemFlag.HIDE_ENCHANTS), s.getItemFlags());
         s.removeItemFlags(ItemFlag.HIDE_ENCHANTS);
         assertFalse(s.hasItemFlag(ItemFlag.HIDE_ENCHANTS));
@@ -102,40 +92,18 @@ class BukkitItemStackPaperMethodsTest {
     }
 
     @Test
-    void withTypeKeepsAmountAndComponents() {
-        ItemStack s = new ItemStack(Material.IRON_SWORD, 2);
-        s.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 3);
-        ItemStack d = s.withType(Material.DIAMOND_SWORD);
-        assertEquals(Material.DIAMOND_SWORD, d.getType());
-        assertEquals(2, d.getAmount());
-        assertEquals(3, d.getEnchantmentLevel(Enchantment.DAMAGE_ALL));
-        assertEquals(Material.IRON_SWORD, s.getType(), "원본은 그대로");
-        assertTrue(s.withType(Material.AIR).isEmpty());
-    }
-
-    @Test
-    void removeEnchantmentsClearsPatch() {
-        ItemStack s = new ItemStack(Material.DIAMOND_SWORD);
-        s.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 2);
-        s.addUnsafeEnchantment(Enchantment.DURABILITY, 1);
-        s.removeEnchantments();
-        assertTrue(s.getEnchantments().isEmpty());
-        assertFalse(s.hasItemMeta(), "빈 마법 부여는 아이템 기본값이라 패치에서 빠진다");
-    }
-
-    @Test
     void translationKeysFollowStack() {
         assertEquals("item.minecraft.diamond", new ItemStack(Material.DIAMOND).getTranslationKey());
         assertEquals("block.minecraft.stone", new ItemStack(Material.STONE).translationKey());
         assertEquals("item.minecraft.potion.effect.empty", new ItemStack(Material.POTION).getTranslationKey());
         assertEquals("item.minecraft.splash_potion.effect.swiftness",
-                withComponent("minecraft:splash_potion", "minecraft:potion_contents", "{potion:\"minecraft:long_swiftness\"}").getTranslationKey());
+                withTag("minecraft:splash_potion", "{Potion:\"minecraft:long_swiftness\"}").getTranslationKey());
         assertEquals("item.minecraft.tipped_arrow.effect.water",
-                withComponent("minecraft:tipped_arrow", "minecraft:potion_contents", "{potion:\"minecraft:water\"}").getTranslationKey());
+                withTag("minecraft:tipped_arrow", "{Potion:\"minecraft:water\"}").getTranslationKey());
         assertEquals("item.minecraft.lodestone_compass",
-                withComponent("minecraft:compass", "minecraft:lodestone_tracker", "{tracked:0b}").getTranslationKey());
+                withTag("minecraft:compass", "{LodestoneTracked:0b,LodestonePos:{X:1,Y:2,Z:3}}").getTranslationKey());
         assertEquals("item.minecraft.compass", new ItemStack(Material.COMPASS).getTranslationKey());
-        assertEquals("item.minecraft.shield.red", withComponent("minecraft:shield", "minecraft:base_color", "\"red\"").getTranslationKey());
+        assertEquals("item.minecraft.shield.red", withTag("minecraft:shield", "{BlockEntityTag:{Base:14}}").getTranslationKey());
         assertEquals("block.minecraft.air", ItemStack.empty().getTranslationKey());
 
         var unsafe = Bukkit.getUnsafe();
@@ -144,7 +112,6 @@ class BukkitItemStackPaperMethodsTest {
         assertEquals("item.minecraft.diamond", unsafe.getItemTranslationKey(Material.DIAMOND));
         assertNull(unsafe.getBlockTranslationKey(Material.DIAMOND));
         assertEquals("block.minecraft.stone", unsafe.getBlockTranslationKey(Material.STONE));
-        assertEquals("attribute.name.generic.max_health", unsafe.getTranslationKey(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH));
     }
 
     @Test
@@ -166,14 +133,15 @@ class BukkitItemStackPaperMethodsTest {
         assertEquals(40, new ItemStack(Material.HONEY_BOTTLE).getMaxItemUseDuration());
         assertEquals(0, new ItemStack(Material.STONE).getMaxItemUseDuration());
         assertEquals(0, ItemStack.empty().getMaxItemUseDuration());
-        assertEquals("This item requires an entity to determine the max use duration",
-                assertThrows(UnsupportedOperationException.class, () -> new ItemStack(Material.CROSSBOW).getMaxItemUseDuration()).getMessage());
+        assertEquals(28, new ItemStack(Material.CROSSBOW).getMaxItemUseDuration(), "당기는 시간 25 + 3");
+        ItemStack quick = new ItemStack(Material.CROSSBOW);
+        quick.addUnsafeEnchantment(Enchantment.QUICK_CHARGE, 2);
+        assertEquals(18, quick.getMaxItemUseDuration());
     }
 
     @Test
-    void emptyStackAndSerializers() {
+    void textSerializers() {
         var unsafe = Bukkit.getUnsafe();
-        assertEquals(Material.AIR, unsafe.createEmptyStack().getType());
         assertSame(net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson(), unsafe.gsonComponentSerializer());
         assertSame(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection(), unsafe.legacyComponentSerializer());
         assertSame(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText(), unsafe.plainTextSerializer());
@@ -194,31 +162,30 @@ class BukkitItemStackPaperMethodsTest {
         sword.editMeta(m -> m.setDisplayName("Blade"));
         assertEquals("Diamond Sword", sword.getI18NDisplayName(), "붙인 이름은 보지 않는다");
         assertEquals("Lingering Potion of Swiftness",
-                withComponent("minecraft:lingering_potion", "minecraft:potion_contents", "{potion:\"minecraft:strong_swiftness\"}").getI18NDisplayName());
+                withTag("minecraft:lingering_potion", "{Potion:\"minecraft:strong_swiftness\"}").getI18NDisplayName());
         assertEquals("Air", ItemStack.empty().getI18NDisplayName());
         assertNull(ItemStack.empty().displayName().hoverEvent());
         assertNotSame(sword, sword.ensureServerConversions());
     }
 
     @Test
-    void hoverEventsCarryComponents() {
+    void hoverEventsCarryTheTag() {
         ItemStack sword = new ItemStack(Material.DIAMOND_SWORD, 2);
         sword.setDurability((short) 5);
         var hover = sword.asHoverEvent();
         var show = hover.value();
         assertEquals("minecraft:diamond_sword", show.item().asString());
         assertEquals(2, show.count());
-        var damage = show.dataComponents().get(net.kyori.adventure.key.Key.key("minecraft:damage"));
-        assertTrue(damage instanceof net.kyori.adventure.text.serializer.gson.GsonDataComponentValue g && g.element().getAsInt() == 5, String.valueOf(damage));
+        assertEquals("{Damage:5}", show.nbt().string());
         assertEquals(7, sword.asHoverEvent(s -> s.count(7)).value().count(), "op 로 고친다");
 
         var shown = sword.displayName().hoverEvent();
         assertNotNull(shown);
         var item = (net.kyori.adventure.text.event.HoverEvent.ShowItem) shown.value();
-        assertTrue(item.dataComponents().containsKey(net.kyori.adventure.key.Key.key("minecraft:damage")), "표시 이름 호버도 컴포넌트를 싣는다");
+        assertEquals("{Damage:5}", item.nbt().string(), "표시 이름 호버도 태그를 싣는다");
     }
 
-    private static ItemStack withComponent(String item, String component, String snbt) {
-        return CompatItems.copyOf(new org.domi.furnace.api.item.ItemStack(item, 1, Map.of(component, snbt), Set.of()));
+    private static ItemStack withTag(String item, String snbt) {
+        return CompatItems.copyOf(new org.domi.furnace.api.item.ItemStack(item, 1).withTag(snbt));
     }
 }

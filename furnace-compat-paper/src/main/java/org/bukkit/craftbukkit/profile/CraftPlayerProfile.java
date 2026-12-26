@@ -18,19 +18,18 @@ import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.ProfileValue;
 
 /**
- * Bukkit(Spigot)의 프로필 구현({@code Server.createPlayerProfile}·머리 {@code getOwnerProfile}). UUID 와 이름 가운데 하나는 꼭 있어야 하고
- * (머리에서 읽어 온 것은 둘 다 비어 있어도 된다), 값은 만든 뒤 바뀌지 않는다 — 속성은 {@link #getTextures()} 로만 고친다.
+ * Bukkit(Spigot)의 프로필 구현({@code Server.createPlayerProfile}·머리 {@code getOwnerProfile}). UUID 와 이름 가운데 하나는 꼭 있어야 하고,
+ * 값은 만든 뒤 바뀌지 않는다 — 속성은 {@link #getTextures()} 로만 고친다.
  * Paper 는 이 클래스 대신 {@code com.destroystokyo.paper.profile.CraftPlayerProfile} 을 {@code Bukkit.createProfile} 로 준다.
+ * Paper 형 인터페이스도 구현하지만 Paper 처럼 그 메서드는 모두 UnsupportedOperationException 이다.
  */
 @SerializableAs("PlayerProfile")
-public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
+public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile, com.destroystokyo.paper.profile.PlayerProfile {
 
-    private static final UUID NIL_UUID = new UUID(0L, 0L);
-
-    /** 머리에 두려는 프로필은 이름이 있거나, UUID 와 텍스처가 둘 다 있어야 한다(CraftBukkit 주석의 규칙). */
+    /** 머리에 두려는 프로필은 이름이나 텍스처가 있어야 한다. */
     public static ProfileValue validateSkullProfile(ProfileValue value) {
         boolean valid = value.name() != null
-                || (value.id() != null && value.properties().stream().anyMatch(p -> p.getName().equals(CraftPlayerTextures.PROPERTY_NAME)));
+                || value.properties().stream().anyMatch(p -> p.getName().equals(CraftPlayerTextures.PROPERTY_NAME));
         if (!valid) throw new IllegalArgumentException("The skull profile is missing a name or textures!");
         return value;
     }
@@ -40,17 +39,15 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
     private final List<ProfileProperty> properties = new ArrayList<>();
     private final CraftPlayerTextures textures = new CraftPlayerTextures(this);
 
-    private CraftPlayerProfile(UUID uniqueId, String name, boolean applyPreconditions) {
-        if (applyPreconditions && uniqueId == null && (name == null || name.isBlank())) throw new IllegalArgumentException("uniqueId is null or name is blank");
+    public CraftPlayerProfile(UUID uniqueId, String name) {
+        if (uniqueId == null && (name == null || name.isBlank())) throw new IllegalArgumentException("uniqueId is null or name is blank");
         this.uniqueId = uniqueId;
         this.name = name;
     }
 
-    public CraftPlayerProfile(UUID uniqueId, String name) { this(uniqueId, name, true); }
-
-    /** 저장된 프로필 값으로(머리 블록 getOwnerProfile) — 조건 검사 없이. */
+    /** 저장된 프로필 값으로(머리 블록 getOwnerProfile). */
     public CraftPlayerProfile(ProfileValue value) {
-        this(value.id(), value.name(), false);
+        this(value.id(), value.name());
         properties.addAll(value.properties());
     }
 
@@ -61,10 +58,10 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
     }
 
     @Override
-    public UUID getUniqueId() { return Objects.equals(uniqueId, NIL_UUID) ? null : uniqueId; }
+    public UUID getUniqueId() { return uniqueId; }
 
     @Override
-    public String getName() { return name == null || name.isBlank() ? null : name; }
+    public String getName() { return name; }
 
     @Override
     public ProfileProperty getProperty(String propertyName) {
@@ -91,29 +88,27 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
     }
 
     @Override
-    public boolean isComplete() { return getUniqueId() != null && getName() != null && !textures.isEmpty(); }
+    public boolean isComplete() { return uniqueId != null && name != null && !textures.isEmpty(); }
 
     /** 이름으로 UUID 를, UUID 로 스킨 같은 속성을 서버가 아는 값(사용자 캐시)과 세션 서버에서 채운 새 프로필. */
     @Override
-    public CompletableFuture<PlayerProfile> update() {
+    @SuppressWarnings({"rawtypes", "unchecked"})   // 두 인터페이스의 돌려주는 형이 달라 Paper 처럼 형 인자를 뺀다
+    public CompletableFuture update() {
         return CompletableFuture.supplyAsync(this::updated, org.domi.furnace.compat.paper.ProfileExecutor.get());
     }
 
     private CraftPlayerProfile updated() {
         Furnace server = Compat.furnace();
         textures.rebuildPropertyIfDirty();
-        ProfileValue current = buildValue();
-        UUID id = current.id() == null ? NIL_UUID : current.id();
-        String currentName = current.name() == null ? "" : current.name();
-        ProfileValue result = new ProfileValue(id, currentName, current.properties());
+        ProfileValue result = buildValue();
         // 모르는 UUID 는 이름으로 찾는다
         boolean lookups = server.profileLookups();   // 온라인 모드이거나 BungeeCord·Velocity 포워딩(Paper usesAuthentication)
-        if (id.equals(NIL_UUID) && !currentName.isEmpty()) {
-            ProfileData found = lookups ? server.fetchProfileByName(currentName).join().orElse(null) : server.profileByName(currentName).orElse(null);
+        if (uniqueId == null) {
+            ProfileData found = lookups ? server.fetchProfileByName(name).join().orElse(null) : server.profileByName(name).orElse(null);
             if (found != null) result = new ProfileValue(found.id(), found.name(), toProps(found));
         }
         // 속성(텍스처)은 세션 서버에서 받는다(조회가 꺼진 서버는 묻지 않는다)
-        if (lookups && !result.id().equals(NIL_UUID)) {
+        if (lookups && result.id() != null) {
             try {
                 ProfileData fetched = server.fetchProfile(result.id()).join().orElse(null);
                 if (fetched != null) result = new ProfileValue(fetched.id(), fetched.name(), toProps(fetched));
@@ -172,7 +167,7 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
     public Map<String, Object> serialize() {
         Map<String, Object> map = new LinkedHashMap<>();
         if (uniqueId != null) map.put("uniqueId", uniqueId.toString());
-        if (name != null) map.put("name", getName());
+        if (name != null) map.put("name", name);
         textures.rebuildPropertyIfDirty();
         if (!properties.isEmpty()) {
             List<Object> data = new ArrayList<>();
@@ -188,10 +183,55 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
         CraftPlayerProfile profile = new CraftPlayerProfile(uniqueId, name);   // UUID 와 이름이 둘 다 없으면 여기서 IllegalArgumentException
         if (map.containsKey("properties")) {
             for (Object data : (List<?>) map.get("properties")) {
-                if (!(data instanceof Map<?, ?> m)) throw new IllegalArgumentException("Property data (" + data + ") is not a valid Map");
+                if (!(data instanceof Map<?, ?> m)) throw new IllegalArgumentException("Propertu data (" + data + ") is not a valid Map");
                 profile.properties.add(CraftProfileProperty.deserialize(m));
             }
         }
         return profile;
     }
+
+    // ---- Paper 형 인터페이스(com.destroystokyo): Paper 도 이 클래스에서는 쓰지 못하게 한다 ----
+
+    private static UnsupportedOperationException doNotCast() {
+        return new UnsupportedOperationException("Do not cast to com.destroystokyo.paper.profile.PlayerProfile");
+    }
+
+    @Override
+    public String setName(String name) { throw doNotCast(); }
+
+    @Override
+    public UUID getId() { throw doNotCast(); }
+
+    @Override
+    public UUID setId(UUID uuid) { throw doNotCast(); }
+
+    @Override
+    public java.util.Set<ProfileProperty> getProperties() { throw doNotCast(); }
+
+    @Override
+    public boolean hasProperty(String property) { throw doNotCast(); }
+
+    @Override
+    public void setProperty(ProfileProperty property) { throw doNotCast(); }
+
+    @Override
+    public void setProperties(java.util.Collection<ProfileProperty> properties) { throw doNotCast(); }
+
+    @Override
+    public void clearProperties() { throw doNotCast(); }
+
+    @Override
+    public boolean completeFromCache() { throw doNotCast(); }
+
+    @Override
+    public boolean completeFromCache(boolean onlineMode) { throw doNotCast(); }
+
+    @Override
+    public boolean completeFromCache(boolean lookupUUID, boolean onlineMode) { throw doNotCast(); }
+
+    @Override
+    public boolean complete(boolean textures) { throw doNotCast(); }
+
+    @Override
+    public boolean complete(boolean textures, boolean onlineMode) { throw doNotCast(); }
 }

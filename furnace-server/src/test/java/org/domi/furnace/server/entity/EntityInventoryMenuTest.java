@@ -138,12 +138,12 @@ class EntityInventoryMenuTest {
         Donkey d = tamed(new Donkey(level, level.nextEntityId()));
         d.setChest(true);
         d.createInventory();
-        assertEquals(16, d.getInventorySize());
+        assertEquals(17, d.getInventorySize());
         HorseInventoryMenu dm = open(d);
         assertEquals(2 + 15 + 36, dm.slots.size(), "당나귀 상자 15칸");
         assertEquals(5, dm.columns());
-        assertEquals(1, dm.getSlot(2).containerIndex(), "상자 첫 칸은 말 인벤토리 1번");
-        assertEquals(15, dm.getSlot(16).containerIndex());
+        assertEquals(2, dm.getSlot(2).containerIndex(), "상자 첫 칸은 말 인벤토리 2번(안장 0, 갑옷 1)");
+        assertEquals(16, dm.getSlot(16).containerIndex());
         assertEquals(9, dm.getSlot(17).containerIndex(), "그 뒤 플레이어 주 인벤토리");
         assertEquals(0, dm.getSlot(17 + 27).containerIndex(), "핫바 0");
     }
@@ -200,11 +200,11 @@ class EntityInventoryMenuTest {
         assertTrue(d.isSaddled(), "shift-클릭한 안장은 안장 칸으로");
         inv.set(37, item("stone", 10));
         m.quickMoveStack(mp, hot0 + 1);
-        assertEquals(10, d.inventory[1].count(), "나머지는 상자 첫 칸으로");
+        assertEquals(10, d.inventory[2].count(), "나머지는 상자 첫 칸으로");
         assertTrue(inv.get(37).isEmpty());
         // 말 칸 → 플레이어(핫바 끝부터)
         m.quickMoveStack(mp, 2);
-        assertTrue(d.inventory[1].isEmpty());
+        assertTrue(d.inventory[2].isEmpty());
         assertEquals(10, inv.get(44).count(), "끝(핫바 8)부터 채운다");
 
         Horse h = tamed(new Horse(level, level.nextEntityId()));
@@ -273,7 +273,7 @@ class EntityInventoryMenuTest {
         m.clicked(29, 0, ClickType.PICKUP, mp);
         m.clicked(1, 0, ClickType.PICKUP, mp);
         assertFalse(h.getItemBySlot(EquipmentSlot.CHEST).isEmpty());
-        assertEquals(2.0F, h.getEquipmentDropChance(EquipmentSlot.CHEST), "setItemSlotAndDropWhenKilled");
+        assertEquals(0.0F, h.getEquipmentDropChance(EquipmentSlot.CHEST), "Horse.setArmor: 갑옷은 인벤토리에서 떨어지고 장비로는 떨어지지 않는다");
         assertTrue(m.getCarried().isEmpty());
     }
 
@@ -334,14 +334,14 @@ class EntityInventoryMenuTest {
         d.setChest(true);
         d.createInventory();
         d.equipSaddle(item("saddle", 1));
-        d.inventory[1] = item("stone", 7);
-        d.inventory[15] = item("dirt", 2);
+        d.inventory[2] = item("stone", 7);
+        d.inventory[16] = item("dirt", 2);
         var tag = d.save();
         Donkey l = (Donkey) Entities.load(level, tag);
         assertTrue(l.hasChest());
         assertTrue(l.isSaddled());
-        assertEquals(7, l.inventory[1].count());
-        assertEquals(2, l.inventory[15].count());
+        assertEquals(7, l.inventory[2].count());
+        assertEquals(2, l.inventory[16].count());
     }
 
     // ------------------------------------------------------------------ 상자 배·수레

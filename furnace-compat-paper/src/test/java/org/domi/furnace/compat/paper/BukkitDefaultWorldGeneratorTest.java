@@ -57,7 +57,7 @@ class BukkitDefaultWorldGeneratorTest {
 
     private Path jar(String load) throws Exception {
         return Jars.bukkit(tmp.resolve("gen.jar"), "plugin.yml", "name: GenPlug\nversion: '1'\nmain: " + DefaultGenProbe.class.getName()
-                + "\napi-version: '1.21'\n" + (load == null ? "" : "load: " + load + "\n"), DefaultGenProbe.class);
+                + "\napi-version: '1.20'\n" + (load == null ? "" : "load: " + load + "\n"), DefaultGenProbe.class);
     }
 
     private FurnaceTestServer start(String load, String generator, String provider) throws Exception {

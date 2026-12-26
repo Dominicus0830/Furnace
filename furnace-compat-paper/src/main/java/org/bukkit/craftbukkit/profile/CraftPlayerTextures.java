@@ -23,7 +23,7 @@ public final class CraftPlayerTextures implements PlayerTextures {
     private static void validateTextureUrl(URL url) {
         if (url == null) return;   // 비어 있음
         if (!MINECRAFT_HOST.equals(url.getHost())) throw new IllegalArgumentException("Expected host '" + MINECRAFT_HOST + "' but got '" + url.getHost() + "'");
-        if (!url.getPath().startsWith(MINECRAFT_PATH)) throw new IllegalArgumentException("Expected path starting with '" + MINECRAFT_PATH + "' but got '" + url.getPath() + "'");
+        if (!url.getPath().startsWith(MINECRAFT_PATH)) throw new IllegalArgumentException("Expected path starting with '" + MINECRAFT_PATH + "' but got '" + url.getPath());
     }
 
     private static URL parseUrl(String urlString) {

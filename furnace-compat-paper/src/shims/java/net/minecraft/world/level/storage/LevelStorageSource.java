@@ -50,7 +50,7 @@ class LevelStorageSource {
                 FURNACE_LOG.error("Failed to parse {}, disallowing all symbolic links", "allowed_symlinks.txt", e);
             }
         }
-        return new net.minecraft.world.level.validation.DirectoryValidator(p -> false);
+        return new net.minecraft.world.level.validation.DirectoryValidator(new net.minecraft.world.level.validation.PathAllowList(java.util.List.of()));
     }
 
     /**

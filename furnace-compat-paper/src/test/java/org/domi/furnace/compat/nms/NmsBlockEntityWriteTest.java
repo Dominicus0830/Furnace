@@ -50,7 +50,7 @@ import org.junit.jupiter.api.TestInstance;
  * T-198: 블록 엔티티 쓰기 — FAWE 2.16.2 가 실제로 부르는 순서 그대로. 참값은 서버 블록 엔티티(ChunkColumn#blockEntityAt)를 주인 스레드에서 바로 본다.
  * <ul>
  * <li>{@code //set}: 작업 스레드가 {@code removeBlockEntity} 뒤 지운 타일을 {@code saveWithId}(되돌리기 기록) → 내용이 남아 있어야 한다.</li>
- * <li>{@code //paste}: 작업 스레드가 섹션을 CAS 로 바꾸고, 동기 작업이 {@code Level#getBlockEntity}(IMMEDIATE) + {@code loadWithComponents}.</li>
+ * <li>{@code //paste}: 작업 스레드가 섹션을 CAS 로 바꾸고, 동기 작업이 {@code Level#getBlockEntity}(IMMEDIATE) + {@code load}.</li>
  * <li>신호기: {@code blockEntities.remove} + 리플렉션 도움 메서드 + {@code BeaconBlockEntity.playSound} + {@code BeaconDeactivatedEvent}.</li>
  * </ul>
  */
@@ -221,13 +221,13 @@ class NmsBlockEntityWriteTest {
             assertTrue(a instanceof ChestBlockEntity);
             assertSame(a, level.getChunkAt(p).getBlockEntity(p), "같은 칸·같은 서버 객체면 같은 보기");
             assertSame(a, level.getChunkAt(p).getBlockEntities().get(p));
-            assertTrue(hasDiamonds(a.saveWithId(reg)));
-            assertEquals("minecraft:chest", a.saveWithId(reg).getString("id"));
-            assertEquals(p.getX(), a.saveWithFullMetadata(reg).getInt("x"));
+            assertTrue(hasDiamonds(a.saveWithId()));
+            assertEquals("minecraft:chest", a.saveWithId().getString("id"));
+            assertEquals(p.getX(), a.saveWithFullMetadata().getInt("x"));
 
             level.getChunkAt(p).removeBlockEntity(p);   // 바닐라: 맵에서 빼고 지움 표시, 블록은 그대로
             assertTrue(a.isRemoved());
-            assertTrue(hasDiamonds(a.saveWithId(reg)), "지운 뒤에도 마지막 내용(되돌리기 기록)");
+            assertTrue(hasDiamonds(a.saveWithId()), "지운 뒤에도 마지막 내용(되돌리기 기록)");
             assertNull(level.getChunkAt(p).getBlockEntity(p, LevelChunk.EntityCreationType.CHECK));
         });
         assertNull(serverBe(p));
@@ -237,7 +237,7 @@ class NmsBlockEntityWriteTest {
             BlockEntity b = level.getBlockEntity(p);
             assertTrue(b instanceof ChestBlockEntity);
             assertFalse(b.isRemoved());
-            assertFalse(hasDiamonds(b.saveWithId(reg)));
+            assertFalse(hasDiamonds(b.saveWithId()));
         });
         assertNotNull(serverBe(p));
     }
@@ -248,7 +248,7 @@ class NmsBlockEntityWriteTest {
         placeChestWithDiamonds(p);
         assertNull(offThread(() -> level.getBlockEntity(p)));
         // 청크의 CHECK 읽기는 다른 스레드에서도 된다(저장은 주인에게 물어 본다)
-        assertTrue(hasDiamonds(offThread(() -> level.getChunkAt(p).getBlockEntity(p).saveWithId(reg))));
+        assertTrue(hasDiamonds(offThread(() -> level.getChunkAt(p).getBlockEntity(p).saveWithId())));
     }
 
     @Test
@@ -284,7 +284,7 @@ class NmsBlockEntityWriteTest {
             c.removeBlockEntity(p);
             assertNull(c.getBlockEntity(p), "자기 지움은 바로 보인다");
             assertFalse(c.getBlockEntities().containsKey(p));
-            return tile.saveWithId(reg);   // FAWE storeTile
+            return tile.saveWithId();   // FAWE storeTile
         });
         assertTrue(hasDiamonds(stored));
         eventually("주인이 지움을 재생", () -> serverBe(p) == null);
@@ -297,7 +297,7 @@ class NmsBlockEntityWriteTest {
     void pasteFlowCreatesAndLoadsChest() {
         BlockPos src = at(1, 1, 4, 4);
         placeChestWithDiamonds(src);
-        CompoundTag copied = offThread(() -> level.getChunkAt(src).getBlockEntity(src).saveWithId(reg));   // //copy
+        CompoundTag copied = offThread(() -> level.getChunkAt(src).getBlockEntity(src).saveWithId());   // //copy
 
         BlockPos p = at(-1, 1, 6, 9);
         LevelChunk c = level.getChunk(p.getX() >> 4, p.getZ() >> 4);
@@ -315,7 +315,7 @@ class NmsBlockEntityWriteTest {
             tag.putInt("x", p.getX());
             tag.putInt("y", p.getY());
             tag.putInt("z", p.getZ());
-            be.loadWithComponents(tag, reg);
+            be.load(tag);
         });
         assertEquals(Blocks.CHEST.defaultBlockState().furnaceStateId(), serverBlock(p));
         String saved = serverSave(p);
@@ -333,13 +333,13 @@ class NmsBlockEntityWriteTest {
             assertTrue(NmsArrays.compareAndSet(OBJ, c.getSections(), si, existing, fresh));
             BlockEntity be = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
             assertTrue(be instanceof ChestBlockEntity);
-            be.loadWithComponents(snbt(ITEMS), reg);
+            be.load(snbt(ITEMS));
             assertSame(be, c.getBlockEntity(p), "자기 만들기는 바로 보인다");
             return be;
         });
         eventually("주인이 섹션을 들여온 뒤 만들기·싣기를 재생", () -> hasDiamonds(serverSave(p)));
         assertFalse(view.isRemoved());
-        assertTrue(hasDiamonds(offThread(() -> view.saveWithId(reg))));
+        assertTrue(hasDiamonds(offThread(() -> view.saveWithId())));
     }
 
     /**
@@ -358,13 +358,13 @@ class NmsBlockEntityWriteTest {
                 var fresh = freshWith(existing, p.getX() & 15, p.getY() & 15, p.getZ() & 15, Blocks.CHEST.defaultBlockState());
                 assertTrue(NmsArrays.compareAndSet(OBJ, c.getSections(), si, existing, fresh));
                 BlockEntity be = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
-                be.loadWithComponents(snbt(ITEMS), reg);
+                be.load(snbt(ITEMS));
             });
             assertNotNull(c.getBlockEntity(p), "주인: 맞춘 뒤 상자");   // 주인 맞춤(들여오기 → 미룬 만들기·싣기), 틱 끝 공개는 없다
         });
         BlockEntity seen = offThread(() -> c.getBlockEntity(p));
         assertTrue(seen instanceof ChestBlockEntity, "다른 스레드: 맞춤이 낸 판에 상자가 있다");
-        assertTrue(hasDiamonds(offThread(() -> seen.saveWithId(reg))));
+        assertTrue(hasDiamonds(offThread(() -> seen.saveWithId())));
     }
 
     /** 스포너도 같은 길: //set 이 지운 스포너의 몹 종류가 되돌리기 기록에 남고, //paste 가 실은 몹 종류가 서버 스포너에 들어간다. */
@@ -373,20 +373,20 @@ class NmsBlockEntityWriteTest {
         BlockPos p = at(2, 1, 5, 5);
         onRun(p, () -> {
             level.setBlock(p, Blocks.SPAWNER.defaultBlockState(), 3);
-            level.getBlockEntity(p).loadWithComponents(snbt("{SpawnData:{entity:{id:\"minecraft:zombie\"}}}"), reg);
+            level.getBlockEntity(p).load(snbt("{SpawnData:{entity:{id:\"minecraft:zombie\"}}}"));
         });
         server.tick(1);
         CompoundTag stored = offThread(() -> {
             LevelChunk c = level.getChunk(p.getX() >> 4, p.getZ() >> 4);
             BlockEntity tile = c.getBlockEntity(p);
             c.removeBlockEntity(p);
-            return tile.saveWithId(reg);
+            return tile.saveWithId();
         });
         assertEquals("minecraft:mob_spawner", stored.getString("id"));
         assertEquals("minecraft:zombie", stored.getCompound("SpawnData").getCompound("entity").getString("id"));
         eventually("주인이 지움을 재생", () -> serverBe(p) == null);
 
-        onRun(p, () -> level.getBlockEntity(p).loadWithComponents(stored, reg));   // //undo·//paste 의 동기 작업
+        onRun(p, () -> level.getBlockEntity(p).load(stored));   // //undo·//paste 의 동기 작업
         String saved = serverSave(p);
         assertEquals("minecraft:zombie", snbt(saved).getCompound("SpawnData").getCompound("entity").getString("id"), saved);
     }
@@ -409,14 +409,14 @@ class NmsBlockEntityWriteTest {
             // 마지막으로 지운 타일의 저장 한 번: 주인이 아직 재생하지 않았으면 이 저장이 기다리며 일지 전체를 재생하고, 이미 재생했으면(주인은 지우는 도중에도 맞추기
             // 부탁을 돌린다 — 부하에서 자주) 기다리지 않고 뜬 꼴을 쓴다. 일지는 순서대로 재생되므로 어느 쪽이든 앞서 지운 타일도 모두 꼴이 떠 있다.
             // (첫 타일을 저장하면 그 타일만 이미 재생됐을 때 나머지가 아직이라 아래 단언이 타이밍에 흔들린다.)
-            assertTrue(hasDiamonds(out.get(out.size() - 1).saveWithId(reg)));
+            assertTrue(hasDiamonds(out.get(out.size() - 1).saveWithId()));
             return out;
         });
         for (BlockEntity t : tiles) {
             assertNotNull(t.furnaceSnapshot(), "주인이 지우기 직전에 뜬 꼴: " + t);
             assertTrue(t.isRemoved());
         }
-        for (BlockEntity t : tiles) assertTrue(hasDiamonds(offThread(() -> t.saveWithId(reg))));
+        for (BlockEntity t : tiles) assertTrue(hasDiamonds(offThread(() -> t.saveWithId())));
         for (BlockPos p : ps) assertNull(serverBe(p));
     }
 
@@ -441,7 +441,7 @@ class NmsBlockEntityWriteTest {
                 assertTrue(journaled.await(15, java.util.concurrent.TimeUnit.SECONDS), "다른 스레드가 15초 안에 지우기를 끝내지 못했다");
                 java.util.List<BlockEntity> t = tiles.get();
                 for (BlockEntity be : t) assertNull(be.furnaceSnapshot(), "준비: 주인이 아직 아무것도 재생하지 않았다: " + be);
-                assertTrue(hasDiamonds(t.get(t.size() - 1).saveWithId(reg)));
+                assertTrue(hasDiamonds(t.get(t.size() - 1).saveWithId()));
                 for (BlockEntity be : t) assertNotNull(be.furnaceSnapshot(), "저장 한 번이 일지 전체를 재생해 꼴을 떠 둔다: " + be);
             } catch (Throwable e) {
                 ownerFailure.set(e);
@@ -464,7 +464,7 @@ class NmsBlockEntityWriteTest {
         held.get(15, java.util.concurrent.TimeUnit.SECONDS);
         if (ownerFailure.get() != null) throw new AssertionError("주인 스레드 단언 실패", ownerFailure.get());
         for (BlockPos p : ps) assertNull(serverBe(p));
-        for (BlockEntity t : tiles.get()) assertTrue(hasDiamonds(offThread(() -> t.saveWithId(reg))));
+        for (BlockEntity t : tiles.get()) assertTrue(hasDiamonds(offThread(() -> t.saveWithId())));
     }
 
     /**
@@ -580,7 +580,7 @@ class NmsBlockEntityWriteTest {
         BlockEntity view = offThread(() -> c.getBlockEntity(p));   // //copy
         assertNotNull(view);
         onRun(p, () -> c.furnaceMirror().unloaded());               // 청크가 내려감(주인, 맞춘 뒤)
-        assertTrue(hasDiamonds(offThread(() -> view.saveWithId(reg))));
+        assertTrue(hasDiamonds(offThread(() -> view.saveWithId())));
     }
 
     /** R2(틱 끝 공개): 다른 스레드가 얻은 보기는 다음 공개 때 지금 서버 객체에 묶인다. */
@@ -627,7 +627,7 @@ class NmsBlockEntityWriteTest {
             assertTrue(NmsArrays.compareAndSet(OBJ, c.getSections(), si, existing, fresh));
             BlockEntity be = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
             assertTrue(be instanceof ChestBlockEntity);
-            be.loadWithComponents(snbt(ITEMS), reg);
+            be.load(snbt(ITEMS));
         }));
         eventually("주인이 상자 블록 엔티티를 만든다", () -> serverBe(p) != null);
         assertEquals("minecraft:chest", serverBe(p).type());
@@ -649,7 +649,7 @@ class NmsBlockEntityWriteTest {
                 c.removeBlockEntity(p);
                 BlockEntity nv = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
                 assertNotNull(nv);
-                nv.loadWithComponents(snbt("{Items:[{Slot:0b,id:\"minecraft:emerald\",count:3}]}"), reg);
+                nv.load(snbt("{Items:[{Slot:0b,id:\"minecraft:emerald\",count:3}]}"));
                 created.set(nv);
             });
             c.furnaceBindViews();   // = 맞춤과 공개 사이에 일지가 들어온 뒤의 공개
@@ -707,9 +707,9 @@ class NmsBlockEntityWriteTest {
     void detachedBlockEntityAndPacket() {
         BlockPos p = at(0, 0, 9, 9);
         var chest = new ChestBlockEntity(p, Blocks.CHEST.defaultBlockState());
-        assertFalse(hasDiamonds(chest.saveWithId(reg)));
-        chest.loadWithComponents(snbt(ITEMS), reg);
-        CompoundTag t = chest.saveWithId(reg);
+        assertFalse(hasDiamonds(chest.saveWithId()));
+        chest.load(snbt(ITEMS));
+        CompoundTag t = chest.saveWithId();
         assertTrue(hasDiamonds(t));
         assertEquals("minecraft:chest", t.getString("id"));
         chest.setLevel(level);
@@ -753,7 +753,7 @@ class NmsBlockEntityWriteTest {
                 LevelChunk ch = level.getChunk(p.getX() >> 4, p.getZ() >> 4);
                 BlockEntity tile = ch.getBlockEntity(p);
                 ch.removeBlockEntity(p);
-                if (hasDiamonds(tile.saveWithId(reg))) c++;
+                if (hasDiamonds(tile.saveWithId())) c++;
             }
             return c;
         });
@@ -771,7 +771,7 @@ class NmsBlockEntityWriteTest {
             LevelChunk c = level.getChunk(p.getX() >> 4, p.getZ() >> 4);
             BlockEntity tile = c.getBlockEntity(p);
             c.removeBlockEntity(p);
-            return tile.saveWithId(reg);
+            return tile.saveWithId();
         });
         assertTrue(hasDiamonds(stored), "문이 닫혀도 지운 타일의 내용");
         eventually("주인이 지움을 재생", () -> serverBe(p) == null);

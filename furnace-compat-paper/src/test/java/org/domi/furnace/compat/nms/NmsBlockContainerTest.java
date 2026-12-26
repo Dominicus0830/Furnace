@@ -154,12 +154,12 @@ class NmsBlockContainerTest {
         server.onRegion(at, () -> {
             level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
             BlockEntity be = level.getBlockEntity(pos);
-            var tag = be.saveWithId(net.minecraft.server.MinecraftServer.getServer().registryAccess());
+            var tag = be.saveWithId();
             tag.putString("LootTable", "minecraft:chests/simple_dungeon");
-            be.loadWithComponents(tag, net.minecraft.server.MinecraftServer.getServer().registryAccess());
-            assertTrue(be.saveWithoutMetadata(null).contains("LootTable"));
+            be.load(tag);
+            assertTrue(be.saveWithoutMetadata().contains("LootTable"));
             ((Container) be).getItem(0);   // 바닐라 getItem 이 먼저 표를 푼다
-            assertTrue(!be.saveWithoutMetadata(null).contains("LootTable"));
+            assertTrue(!be.saveWithoutMetadata().contains("LootTable"));
             return null;
         });
     }

@@ -64,15 +64,19 @@ public class Scoreboard {
 
     public ScoreAccess getOrCreatePlayerScore(ScoreHolder holder, Objective objective) { return getOrCreatePlayerScore(holder, objective, false); }
 
-    /** 바닐라 getOrCreatePlayerScore: 없으면 0 점(잠김)으로 만들고, 처음 값을 쓸 때 갱신을 알린다. */
+    /** 바닐라 getOrCreatePlayerScore: 없으면 0 점(잠김)으로 만들고 그 0 점부터 바로 알린다(그래서 새 점수는 0, 새 값 두 번 나간다). */
     public synchronized ScoreAccess getOrCreatePlayerScore(ScoreHolder holder, Objective objective, boolean forceWritable) {
         boolean writable = forceWritable || !objective.criteria().isReadOnly();
         Map<Objective, Score> info = getOrCreatePlayerInfo(holder.scoreboardName());
-        boolean[] created = new boolean[1];
-        Score score = info.computeIfAbsent(objective, k -> {
-            created[0] = true;
-            return new Score();
-        });
+        Score score = info.get(objective);
+        if (score == null) {
+            info.put(objective, score = new Score());
+            onScoreChanged(holder, objective, score);
+        }
+        return access(holder, objective, score, writable);
+    }
+
+    private ScoreAccess access(ScoreHolder holder, Objective objective, Score score, boolean writable) {
         Scoreboard board = this;
         return new ScoreAccess() {
             public int get() {
@@ -84,12 +88,9 @@ public class Scoreboard {
             public void set(int value) {
                 synchronized (board) {
                     if (!writable) throw new IllegalStateException("Cannot modify read-only score");
-                    boolean changed = created[0];
-                    if (value != score.value) {
-                        score.value = value;
-                        changed = true;
-                    }
-                    if (changed) sendUpdate();
+                    if (value == score.value) return;
+                    score.value = value;
+                    onScoreChanged(holder, objective, score);
                 }
             }
 
@@ -106,14 +107,8 @@ public class Scoreboard {
             private void setLocked(boolean locked) {
                 synchronized (board) {
                     score.locked = locked;
-                    if (created[0]) sendUpdate();
                     onScoreLockChanged(holder, objective);
                 }
-            }
-
-            private void sendUpdate() {
-                onScoreChanged(holder, objective, score);
-                created[0] = false;
             }
         };
     }

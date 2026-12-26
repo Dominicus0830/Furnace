@@ -25,7 +25,7 @@ class EntitySelector {
     private final int maxResults;
     private final boolean includesEntities;
     private final boolean worldLimited;
-    private final List<java.util.function.Predicate<Entity>> contextFreePredicates;
+    private final java.util.function.Predicate<Entity> predicate;
     private final net.minecraft.advancements.critereon.MinMaxBounds.Doubles range;
     private final java.util.function.Function<net.minecraft.world.phys.Vec3, net.minecraft.world.phys.Vec3> position;
     private final net.minecraft.world.phys.AABB aabb;
@@ -40,14 +40,14 @@ class EntitySelector {
     private org.domi.furnace.api.command.VanillaArg.Selector furnaceSelector;
 
     /** 바닐라 생성자(EntitySelectorParser.getSelector 가 부른다). 조건·범위·정렬은 들고만 있다 — 고르기는 서버 선택자를 든 것만 된다. */
-    public EntitySelector(int maxResults, boolean includesEntities, boolean worldLimited, List<java.util.function.Predicate<Entity>> contextFreePredicates,
+    public EntitySelector(int maxResults, boolean includesEntities, boolean worldLimited, java.util.function.Predicate<Entity> predicate,
                           net.minecraft.advancements.critereon.MinMaxBounds.Doubles range, java.util.function.Function<net.minecraft.world.phys.Vec3, net.minecraft.world.phys.Vec3> position,
                           net.minecraft.world.phys.AABB aabb, java.util.function.BiConsumer<net.minecraft.world.phys.Vec3, List<? extends Entity>> order, boolean currentEntity,
                           String playerName, java.util.UUID entityUUID, net.minecraft.world.entity.EntityType<?> type, boolean usesSelector) {
         this.maxResults = maxResults;
         this.includesEntities = includesEntities;
         this.worldLimited = worldLimited;
-        this.contextFreePredicates = contextFreePredicates;
+        this.predicate = predicate;
         this.range = range;
         this.position = position;
         this.aabb = aabb;
@@ -61,19 +61,20 @@ class EntitySelector {
 
     /** 서버 선택자를 든 선택자(개수 한도·엔티티 포함·자기 자신·선택자 쓰임은 바닐라 게터용). */
     public static EntitySelector furnaceOf(org.domi.furnace.api.command.VanillaArg.Selector selector, int maxResults, boolean includesEntities, boolean currentEntity, boolean usesSelector) {
-        EntitySelector s = new EntitySelector(maxResults, includesEntities, false, List.of(), null, java.util.function.Function.identity(), null, ORDER_ARBITRARY,
+        EntitySelector s = new EntitySelector(maxResults, includesEntities, false, entity -> true, null, java.util.function.Function.identity(), null, ORDER_ARBITRARY,
                 currentEntity, null, null, selector.onlyType() == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
                         .get(new net.minecraft.resources.ResourceLocation(selector.onlyType())), usesSelector);
         s.furnaceSelector = selector;
         return s;
     }
 
-    /** Paper 비공개 addEntities: 그 월드(상자가 있으면 그 안)에서 종류·조건이 맞는 엔티티를 한도까지 담는다(Paper 의 월드 전체 훑기는 청크 시스템 것이라 Bukkit 목록으로). */
-    private void addEntities(List<Entity> result, net.minecraft.server.level.ServerLevel world, net.minecraft.world.phys.AABB box, java.util.function.Predicate<Entity> predicate) {
+    /** 바닐라 비공개 addEntities: 그 월드(상자가 있으면 pos 둘레 그 안)에서 종류·조건이 맞는 엔티티를 한도까지 담는다. */
+    private void addEntities(List<Entity> result, net.minecraft.server.level.ServerLevel world, net.minecraft.world.phys.Vec3 pos, java.util.function.Predicate<Entity> predicate) {
         int limit = this.order == ORDER_ARBITRARY ? this.maxResults : Integer.MAX_VALUE;
         if (result.size() >= limit) return;
-        var found = this.aabb == null ? world.getWorld().getEntities()
-                : world.getWorld().getNearbyEntities(new org.bukkit.util.BoundingBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));
+        var box = this.aabb;
+        var found = box == null ? world.getWorld().getEntities()
+                : world.getWorld().getNearbyEntities(new org.bukkit.util.BoundingBox(box.minX + pos.x, box.minY + pos.y, box.minZ + pos.z, box.maxX + pos.x, box.maxY + pos.y, box.maxZ + pos.z));
         for (org.bukkit.entity.Entity bukkit : found) {
             Entity entity = ((org.bukkit.craftbukkit.entity.CraftEntity) bukkit).getHandle();
             if ((this.type == ANY_TYPE || entity.getType() == this.type) && predicate.test(entity)) {

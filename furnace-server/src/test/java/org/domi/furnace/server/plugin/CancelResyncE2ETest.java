@@ -1391,7 +1391,7 @@ class CancelResyncE2ETest {
         float saturation = at(r -> {
             p.vitals().setFoodLevel(10);
             p.vitals().setSaturation(0);
-            p.vitals().eatFood(4, 3.0f, B.stack("minecraft:bread", 1));
+            p.vitals().eatFood(new org.domi.furnace.server.item.ItemProps.Food(4, 0.375F, false, false, false, java.util.List.of()), B.stack("minecraft:bread", 1));
             return p.vitals().saturation();
         });
         assertEquals(0.5f, saturation, 1e-6);

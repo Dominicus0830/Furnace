@@ -31,7 +31,7 @@ class BukkitEntityLastDamageTest {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, OrderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
@@ -57,8 +57,6 @@ class BukkitEntityLastDamageTest {
             assertNotNull(last);
             assertEquals(EntityDamageEvent.DamageCause.FALL, last.getCause());
             assertSame(cow, last.getEntity());
-            assertEquals(org.bukkit.damage.DamageType.FALL, last.getDamageSource().getDamageType());
-            assertNull(last.getDamageSource().getDirectEntity());
             var mine = new EntityDamageEvent(cow, EntityDamageEvent.DamageCause.CUSTOM, 1.0);
             cow.setLastDamageCause(mine);
             assertSame(mine, cow.getLastDamageCause());
