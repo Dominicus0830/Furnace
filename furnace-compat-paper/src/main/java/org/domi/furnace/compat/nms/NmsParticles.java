@@ -99,6 +99,7 @@ public final class NmsParticles {
             case ItemParticleOption i -> new Particle.Item(i.getItem().furnaceValue());
             case SculkChargeParticleOptions s -> new Particle.SculkCharge(s.roll());
             case ShriekParticleOption s -> new Particle.Shriek(s.getDelay());
+            case net.minecraft.core.particles.VibrationParticleOption v -> vibration(v, at);
             default -> throw new UnsupportedNmsCall(at, "the " + type + " particle cannot be converted to Furnace yet (" + p.getClass().getName() + ")");
         };
     }
@@ -123,7 +124,60 @@ public final class NmsParticles {
                     (net.minecraft.world.item.ItemStack) SchemaPacketReverse.itemStack(i.item(), at));
             case Particle.SculkCharge s -> new SculkChargeParticleOptions(s.roll());
             case Particle.Shriek s -> new ShriekParticleOption(s.delay());
-            case Particle.Vibration v -> throw new UnsupportedNmsCall(at, "vibration particles need position sources, which the shim does not have yet");
+            case Particle.Vibration v -> vibration(v);
         };
+    }
+
+    // 진동의 목적지는 종류마다 공개 접근자가 달라(엔티티는 번호를 숨긴다) 바닐라 본문 바이트로 옮긴다: 종류 이름, 블록 칸이나 엔티티 번호·높이, 도착 틱.
+
+    /** 진동 입자를 바꿀 수 있나 — 목적지 형식({@code PositionSource})의 몸통은 전체 껍데기에만 있다. */
+    static boolean vibrations() { return Vibrations.READY; }
+
+    private static final class Vibrations {
+        static final boolean READY = ready();
+
+        private static boolean ready() {
+            try {
+                vibration(Particle.Vibration.toEntity(0, 0, 0));
+                return true;
+            } catch (UnsupportedNmsCall thin) {
+                return false;
+            }
+        }
+    }
+
+    private static Particle vibration(net.minecraft.core.particles.VibrationParticleOption v, String at) {
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        v.writeToNetwork(buf);
+        String kind = buf.readResourceLocation().toString();
+        switch (kind) {
+            case "minecraft:block" -> {
+                var pos = buf.readBlockPos();
+                return Particle.Vibration.toBlock(new org.domi.furnace.api.world.BlockPos(pos.getX(), pos.getY(), pos.getZ()), buf.readVarInt());
+            }
+            case "minecraft:entity" -> {
+                int id = buf.readVarInt();
+                float yOffset = buf.readFloat();
+                return Particle.Vibration.toEntity(id, yOffset, buf.readVarInt());
+            }
+            default -> throw new IllegalArgumentException(at + ": unknown position source type " + kind);
+        }
+    }
+
+    private static ParticleOptions vibration(Particle.Vibration v) {
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        switch (v.destination()) {
+            case Particle.Vibration.BlockDestination b -> {
+                buf.writeResourceLocation(new ResourceLocation("minecraft:block"));
+                buf.writeBlockPos(new net.minecraft.core.BlockPos(b.pos().x(), b.pos().y(), b.pos().z()));
+            }
+            case Particle.Vibration.EntityDestination e -> {
+                buf.writeResourceLocation(new ResourceLocation("minecraft:entity"));
+                buf.writeVarInt(e.entityId());
+                buf.writeFloat(e.yOffset());
+            }
+        }
+        buf.writeVarInt(v.arrivalTicks());
+        return net.minecraft.core.particles.VibrationParticleOption.DESERIALIZER.fromNetwork(net.minecraft.core.particles.ParticleTypes.VIBRATION, buf);
     }
 }

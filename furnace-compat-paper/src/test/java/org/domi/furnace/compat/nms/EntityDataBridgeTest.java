@@ -118,7 +118,7 @@ class EntityDataBridgeTest {
     @Test
     void unbridgedTypesAreRefusedWholeNotDropped() throws Exception {
         try (FurnaceTestServer server = start()) {
-            // 서버가 읽은 값 중 shim 이 아직 못 바꾸는 값(진동 입자 — 위치 원천 shim 이 없다)이 섞이면 패킷 전체를 되돌리지 않는다(일부 칸만 보이면 Paper 와 다르다)
+            // 서버가 읽은 값 중 shim 이 아직 못 바꾸는 값(진동 입자 — 위치 원천의 몸통은 전체 껍데기에만 있다)이 섞이면 패킷 전체를 되돌리지 않는다(일부 칸만 보이면 Paper 와 다르다)
             var vib = org.domi.furnace.api.particle.Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20);
             var p = new ClientboundSetEntityDataPacket(5, List.of(new Entry(0, Value.of(EntityDataType.BYTE, (byte) 0)),
                     new Entry(10, Value.of(EntityDataType.PARTICLE, vib))));
@@ -145,7 +145,7 @@ class EntityDataBridgeTest {
                 public void writeToNetwork(net.minecraft.network.FriendlyByteBuf buf) {}
                 @Override
                 public String writeToString() { return "minecraft:vibration"; }
-            }));   // 진동 입자 — 위치 원천 shim 이 없어 아직 못 바꾼다
+            }));   // 진동 종류를 흉내 낸 플러그인 클래스 — 바꿀 수 없다
             var good = new ArrayList<SynchedEntityData.DataValue<?>>();
             good.add(new SynchedEntityData.DataValue<>(0, EntityDataSerializers.BYTE, (byte) 0x40));
             tp.clearReceived();

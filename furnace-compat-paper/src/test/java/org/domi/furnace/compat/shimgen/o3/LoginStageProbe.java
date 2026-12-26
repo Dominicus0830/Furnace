@@ -281,7 +281,6 @@ public final class LoginStageProbe {
             scenario("join", () -> { join(port, lib, plain); return null; });
             server.tick(5);
             scenario("change, cancel, inject", () -> { login(port, lib); return null; });
-            scenario("brand", () -> { brand(port, lib); return null; });
             scenario("bad packets", () -> { bad(port, lib); return null; });
         } finally {
             listening.pipeline().remove("lib");
@@ -289,6 +288,7 @@ public final class LoginStageProbe {
             Connection.compatCoverHandlersOf(null);
         }
         scenario("netty handler", () -> { nettyHandler(port); return null; });
+        scenario("brand", () -> { brand(port); return null; });
         // PlayerLoginEvent — 열릴 때 끼어든 플러그인이 없는 접속과 있는 접속
         scenario("login event", () -> { loginEvent(server, port, "Plain", null); return null; });
         var key = net.kyori.adventure.key.Key.key("test", "login_event");
@@ -306,7 +306,8 @@ public final class LoginStageProbe {
         });
         try {
             scenario("login event of an intercepted connection", () -> { loginEvent(server, port, "Hooked", opened::get); return null; });
-            same(true, sent.contains("ClientboundGameProfilePacket") && sent.contains("ClientboundLoginPacket"), "a handler added when the connection opened sees " + sent);
+            // 시험 서버에는 바닐라 레지스트리 정의가 없어 그것을 싣는 login 은 읽지 못한다(PacketCodecShellTest 가 본다) — 그다음 패킷부터
+            same(true, sent.contains("ClientboundGameProfilePacket") && sent.contains("ClientboundUpdateEnabledFeaturesPacket"), "a handler added when the connection opened sees " + sent);
         } finally {
             ChannelInitializeListenerHolder.removeListener(key);
         }
@@ -414,23 +415,29 @@ public final class LoginStageProbe {
         }
     }
 
-    /** 게임에 들어서며 보내는 서버 이름표(minecraft:brand)도 보이고 바꿀 수 있다. */
-    private static void brand(int port, Library lib) throws Exception {
-        reset(lib);
+    /** 게임에 들어서며 보내는 서버 이름표(minecraft:brand)도 접속이 열릴 때 단 처리기에 보이고 바꿀 수 있다. */
+    private static void brand(int port) throws Exception {
         var channel = new net.minecraft.resources.ResourceLocation("minecraft:brand");
         List<String> was = new CopyOnWriteArrayList<>();
-        lib.hook = (c, p) -> {
-            if (!(p instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket m) || !m.getIdentifier().equals(channel)) return p;
-            was.add(m.getData().readUtf());
-            return new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(channel, new FriendlyByteBuf(Unpooled.buffer()).writeUtf("changed brand"));
-        };
+        var key = net.kyori.adventure.key.Key.key("test", "brand");
+        ChannelInitializeListenerHolder.addListener(key, ch -> ch.pipeline().addBefore("packet_handler", "brand", new ChannelDuplexHandler() {
+            @Override
+            public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
+                if (msg instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket m && m.getIdentifier().equals(channel)) {
+                    was.add(m.getData().readUtf());
+                    msg = new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(channel, new FriendlyByteBuf(Unpooled.buffer()).writeUtf("changed brand"));
+                }
+                super.write(ctx, msg, promise);
+            }
+        }));
         try (Client c = new Client(port, 2)) {
             c.hello("Brand");
             c.success();
-            for (int i = 0; i < 10 && was.isEmpty(); i++) c.enter();
-            same(1, was.size(), "brand payloads seen while entering");
             for (int i = 0; i < 10 && c.got.stream().noneMatch(f -> has(f, "changed brand")); i++) c.enter();
-            same(true, c.got.stream().anyMatch(f -> has(f, "changed brand")), "brand changed by a listener");
+            same(true, c.got.stream().anyMatch(f -> has(f, "changed brand")), "brand changed by a handler");
+            same(1, was.size(), "brand payloads seen while entering");
+        } finally {
+            ChannelInitializeListenerHolder.removeListener(key);
         }
     }
 

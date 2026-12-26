@@ -186,13 +186,13 @@ final class EntityDataBridge {
     /** 시험용: 두 방향 모두 되는 값 종류 이름. */
     static List<String> bridgedTypes() { return List.copyOf(new java.util.TreeSet<>(BRIDGED)); }
 
-    /** Furnace → shim 으로 못 바꾸는 첫 값 종류 이름(모두 되면 null, 서버가 읽지 못한 값은 "unknown", 진동 입자 값은 "particle(vibration)" 꼴). 값은 건드리지 않는다. */
+    /** Furnace → shim 으로 못 바꾸는 첫 값 종류 이름(모두 되면 null, 서버가 읽지 못한 값은 "unknown", 전체 껍데기가 없는 빌드의 진동 입자 값은 "particle(vibration)" 꼴). 값은 건드리지 않는다. */
     static String unbridgedKind(ClientboundSetEntityDataPacket p) {
         for (ClientboundSetEntityDataPacket.Entry e : p.entries()) {
             EntityDataType<?> type = e.value().dataType();
             if (type == null) return "unknown";
             if (!BRIDGED.contains(type.name()) || !BY_NAME.containsKey(type.name())) return type.name();
-            if (vibration(e.value().asObject())) return type.name() + "(vibration)";   // 종류는 되지만 진동 입자 값만 아직 못 바꾼다
+            if (vibration(e.value().asObject()) && !NmsParticles.vibrations()) return type.name() + "(vibration)";
         }
         return null;
     }
