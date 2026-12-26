@@ -321,7 +321,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     public void performRangedAttack(Targetable target, float power) { performRangedAttack(0, target); }
 
     private void performRangedAttack(int head, Targetable target) {
-        performRangedAttack(head, target.x(), target.y() + target.bbHeight() * 0.5, target.z(), head == 0 && random.nextFloat() < 0.001F);
+        performRangedAttack(head, target.x(), target.y() + (target.eyeY() - target.y()) * 0.5, target.z(), head == 0 && random.nextFloat() < 0.001F);
     }
 
     private void performRangedAttack(int head, double tx, double ty, double tz, boolean dangerous) {
@@ -380,4 +380,12 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     }
 
     @Override public MobType getMobType() { return MobType.UNDEAD; }
+
+    @Override public boolean canRide(Rider vehicle) { return false; }
+
+    /** 효과를 받지 않는다. */
+    @Override
+    public boolean addEffect(org.domi.furnace.server.effect.MobEffectInstance incoming, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause cause, boolean fireEvent) { return false; }
+
+    @Override public void makeStuckInBlock(double mx, double my, double mz) {}
 }

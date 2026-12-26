@@ -1,9 +1,8 @@
-// /item·/loot 의 엔티티 전용 칸(바닐라 1.21.1 getSlot 바이트코드 대조): 약탈자 가방 300..304, 아이템 엔티티·액자·디스플레이·화살·던진 아이템 contents(0).
+// /item·/loot 의 엔티티 전용 칸(바닐라 1.20.1 getSlot): 약탈자 가방 300..304, 액자·디스플레이 contents(0). 아이템 엔티티·화살·던진 아이템에는 칸이 없다.
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.command.ItemSlots;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

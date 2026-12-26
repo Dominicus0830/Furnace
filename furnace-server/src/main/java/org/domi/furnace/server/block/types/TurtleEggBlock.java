@@ -72,11 +72,9 @@ public class TurtleEggBlock extends BlockBehavior {
             if (hatch < 2) {
                 level.playSound(null, pos, "minecraft:entity.turtle.egg_crack", "blocks", 0.7F, 0.9F + random.nextFloat() * 0.2F);
                 level.setBlock(pos, HATCH.withInt(state, hatch + 1), 2);
-                level.gameEvent("minecraft:block_change", pos, null, state);
             } else {
                 level.playSound(null, pos, "minecraft:entity.turtle.egg_hatch", "blocks", 0.7F, 0.9F + random.nextFloat() * 0.2F);
                 level.removeBlock(pos, false);
-                level.gameEvent("minecraft:block_destroy", pos, null, state);
                 for (int i = 0; i < EGGS.intValue(state); i++) {
                     level.levelEvent(null, 2001, pos, state);
                     level.spawnBabyTurtle(pos, i);

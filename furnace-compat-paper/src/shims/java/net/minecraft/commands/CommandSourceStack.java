@@ -172,11 +172,34 @@ class CommandSourceStack {
     /** 호환 모듈 전용 — 이 출처를 만든 실행 자리(보낸이만 감싼 것이면 null). */
     public org.domi.furnace.api.command.CommandSourceView furnaceView() { return view; }
 
+    /** Paper 가 더한 메서드: 이 출처의 Bukkit 엔티티(없으면 null). */
+    @Override
+    public org.bukkit.entity.Entity getBukkitEntity() {
+        var e = getEntity();
+        return e == null ? null : e.getBukkitEntity();
+    }
+
+    /** Paper 가 더한 메서드: 이 출처의 월드(없으면 null). */
+    @Override
+    public org.bukkit.World getBukkitWorld() {
+        var level = getLevel();
+        return level == null ? null : level.getWorld();
+    }
+
+    /** Paper 가 더한 메서드: 이 출처의 자리(월드·좌표가 없으면 null). */
+    @Override
+    public org.bukkit.Location getBukkitLocation() {
+        var level = getLevel();
+        var pos = getPosition();
+        if (level == null || pos == null) return null;
+        var rot = getRotation();
+        return new org.bukkit.Location(level.getWorld(), pos.x, pos.y, pos.z, rot != null ? rot.y : 0.0F, rot != null ? rot.x : 0.0F);
+    }
+
     /** Paper 가 더한 메서드: 이 출처의 Bukkit 보낸이. */
     @Override
     public CommandSender getBukkitSender() { return sender(); }
 
-    @Override
     public CommandSourceStack getHandle() { return this; }
 
     private net.minecraft.world.entity.Entity entityOrNull() {

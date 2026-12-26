@@ -92,9 +92,9 @@ class BukkitEntityProjectileMembersTest {
                 assertEquals(50, arrow.getCustomEffects().get(0).getDuration());
                 assertTrue(arrow.hasCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
                 assertNotNull(arrow.getColor());
-                arrow.setBasePotionType(org.bukkit.potion.PotionType.SWIFTNESS);
-                assertEquals(org.bukkit.potion.PotionType.SWIFTNESS, arrow.getBasePotionType());
-                arrow.setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.SWIFTNESS, true, false));
+                arrow.setBasePotionType(org.bukkit.potion.PotionType.SPEED);
+                assertEquals(org.bukkit.potion.PotionType.SPEED, arrow.getBasePotionType());
+                arrow.setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.SPEED, true, false));
                 assertEquals(org.bukkit.potion.PotionType.LONG_SWIFTNESS, arrow.getBasePotionType());
                 assertTrue(arrow.removeCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
                 assertFalse(arrow.removeCustomEffect(org.bukkit.potion.PotionEffectType.SPEED));
@@ -129,7 +129,7 @@ class BukkitEntityProjectileMembersTest {
         ShulkerBullet bullet = spawn(EntityType.SHULKER_BULLET);
         ThrownPotion potion = spawn(EntityType.POTION);
         Snowball snowball = spawn(EntityType.SNOWBALL);
-        LightningStrike bolt = spawn(EntityType.LIGHTNING_BOLT);
+        LightningStrike bolt = spawn(EntityType.LIGHTNING);
         try {
             owner(() -> {
                 fireball.setAcceleration(new org.bukkit.util.Vector(0, 0, 2));

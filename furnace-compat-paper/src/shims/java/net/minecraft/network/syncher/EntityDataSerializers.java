@@ -66,7 +66,7 @@ class EntityDataSerializers {
     public static final EntityDataSerializer<Optional<BlockPos>> OPTIONAL_BLOCK_POS = EntityDataSerializer.optional(FriendlyByteBuf::writeBlockPos, FriendlyByteBuf::readBlockPos);
     public static final EntityDataSerializer<Direction> DIRECTION = EntityDataSerializer.simpleEnum(Direction.class);
     public static final EntityDataSerializer<Optional<UUID>> OPTIONAL_UUID = EntityDataSerializer.optional(FriendlyByteBuf::writeUUID, FriendlyByteBuf::readUUID);
-    public static final EntityDataSerializer<BlockState> BLOCK_STATE = EntityDataSerializer.simple((b, v) -> b.writeVarInt(v.furnaceStateId()), b -> BlockState.fromFurnace(b.readVarInt()));
+    public static final EntityDataSerializer<BlockState> BLOCK_STATE = EntityDataSerializer.simple((b, v) -> b.writeVarInt(v.furnaceStateId()), b -> net.minecraft.world.level.block.Block.stateById(b.readVarInt()));
     public static final EntityDataSerializer<Optional<BlockState>> OPTIONAL_BLOCK_STATE = EntityDataSerializer.simple(EntityDataSerializers::writeOptionalState, EntityDataSerializers::readOptionalState);
     public static final EntityDataSerializer<CompoundTag> COMPOUND_TAG = copied(FriendlyByteBuf::writeNbt, FriendlyByteBuf::readNbt, CompoundTag::copy);
     public static final EntityDataSerializer<ParticleOptions> PARTICLE = EntityDataSerializer.simple(EntityDataSerializers::writeParticle, b -> readParticle(b, b.readById(BuiltInRegistries.PARTICLE_TYPE)));
@@ -134,7 +134,7 @@ class EntityDataSerializers {
 
     private static Optional<BlockState> readOptionalState(FriendlyByteBuf buf) {
         int id = buf.readVarInt();
-        return id == 0 ? Optional.empty() : Optional.of(BlockState.fromFurnace(id));
+        return id == 0 ? Optional.empty() : Optional.of(net.minecraft.world.level.block.Block.stateById(id));
     }
 
     private static void writeParticle(FriendlyByteBuf buf, ParticleOptions value) {

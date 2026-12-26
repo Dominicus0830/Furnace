@@ -146,7 +146,9 @@ ref net.minecraft.world.level.levelgen.NoiseGeneratorSettings
   bootstrap
   dummy
 ref net.minecraft.world.level.levelgen.NoiseRouterData
+  bootstrap
 ref net.minecraft.data.worldgen.NoiseData
+  bootstrap
 ref net.minecraft.data.worldgen.BootstapContext
   register(Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;
   lookup

@@ -73,7 +73,7 @@ public class CraftCreatureSpawner extends CraftBlockEntityState implements org.b
     public EntityType getSpawnedType() {
         NbtCompound e = spawnEntity();
         if (e == null || !e.contains("id")) return null;
-        return EntityType.fromKey(e.getString("id"));
+        return entityType(e.getString("id"));
     }
 
     /**
@@ -126,7 +126,7 @@ public class CraftCreatureSpawner extends CraftBlockEntityState implements org.b
     @Override
     public void setCreatureTypeByName(String creatureType) {
         if (creatureType == null) throw new IllegalArgumentException();   // Paper: Preconditions.checkArgument(string != null), 문구 없음
-        setSpawnedType(EntityType.fromKey(creatureType.toLowerCase(java.util.Locale.ROOT)));
+        setSpawnedType(entityType(creatureType.toLowerCase(java.util.Locale.ROOT)));
     }
 
     @Override
@@ -202,5 +202,10 @@ public class CraftCreatureSpawner extends CraftBlockEntityState implements org.b
         for (String k : new String[] {"Paper.Delay", "Paper.MinSpawnDelay", "Paper.MaxSpawnDelay"}) n.remove(k);
         for (String k : out.keys()) n.put(k, out.get(k));
         readFields(n);
+    }
+
+    private static org.bukkit.entity.EntityType entityType(String id) {
+        var key = org.bukkit.NamespacedKey.fromString(id);
+        return key == null ? null : org.bukkit.Registry.ENTITY_TYPE.get(key);
     }
 }

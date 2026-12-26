@@ -740,4 +740,6 @@ public abstract class AbstractHorse extends Animal {
     /** getStandingEyeHeight(1.20.1). */
     @Override
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.95F; }
+
+    @Override public boolean onClimbable() { return false; }
 }

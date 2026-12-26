@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockBehavior;
@@ -43,9 +42,4 @@ public abstract class AbstractCandleBlock extends BlockBehavior {
     }
 
     static void setLit(BlockLevel level, int state, Pos pos, boolean lit) { level.setBlock(pos, LIT.with(state, lit), 11); }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks() && LIT.is(state)) extinguish(null, state, level, pos);
-    }
 }

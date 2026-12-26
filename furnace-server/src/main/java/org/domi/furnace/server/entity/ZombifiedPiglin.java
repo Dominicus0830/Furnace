@@ -58,7 +58,7 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
         } else if (speed.hasModifier(SPEED_MODIFIER_ATTACKING_ID)) {
             speed.removeModifier(SPEED_MODIFIER_ATTACKING_ID);
         }
-        updatePersistentAnger(level.gameRule("universalAnger"));
+        updatePersistentAnger(true);
         if (getTarget() != null) maybeAlertOthers();
         if (isAngry()) lastHurtByPlayerTime = tickCount;
         super.customServerAiStep();
@@ -162,4 +162,6 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
 
     @Override
     public double getMyRidingOffset() { return isBaby() ? -0.05 : -0.45; }
+
+    @Override public boolean wantsToPickUp(ItemStack stack) { return canHoldItem(stack); }
 }

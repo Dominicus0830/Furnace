@@ -21,14 +21,11 @@ public class CraftFireball extends org.bukkit.craftbukkit.entity.AbstractProject
 
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
-    @Override public org.bukkit.util.Vector getAcceleration() { return getVelocity(); }
+    private org.bukkit.util.Vector getAcceleration() { return getVelocity(); }
 
     @Override public org.bukkit.util.Vector getDirection() { return getAcceleration(); }
 
-    @Override public org.bukkit.util.Vector getPower() { return getAcceleration(); }
-
-    @Override
-    public void setAcceleration(org.bukkit.util.Vector acceleration) {
+    private void setAcceleration(org.bukkit.util.Vector acceleration) {
         if (acceleration == null) throw new IllegalArgumentException("Vector acceleration cannot be null");
         double x = acceleration.getX(), y = acceleration.getY(), z = acceleration.getZ(), len = acceleration.length();
         org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.fireballAssignMovement(x, y, z, len), "Fireball#setAcceleration");
@@ -46,6 +43,4 @@ public class CraftFireball extends org.bukkit.craftbukkit.entity.AbstractProject
         setVelocity(direction.clone().multiply(getVelocity().length()));
         setAcceleration(direction.multiply(getAcceleration().length()));
     }
-
-    @Override public void setPower(org.bukkit.util.Vector power) { setAcceleration(power); }
 }

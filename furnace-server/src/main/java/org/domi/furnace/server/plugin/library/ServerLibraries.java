@@ -80,40 +80,38 @@ public final class ServerLibraries {
     private static final Repo C = Repo.CENTRAL;
     private static final Repo M = Repo.MOJANG;
 
-    /** 기본 목록(1.21.1). 순서는 로그·문서 순서다. */
+    /** 기본 목록(Paper 1.20.1 의 META-INF/libraries.list 와 같은 판). 순서는 로그·문서 순서다. */
     public static final ServerLibraries DEFAULT = new ServerLibraries(List.of(
             new Group("guava", "Google Guava", List.of(
-                    new Artifact("com.google.guava:guava:32.1.2-jre", "bc65dea7cfd9e4dacf8419d8af0e741655857d27885bb35d943d7187fc3a8fce", C, B),
+                    new Artifact("com.google.guava:guava:31.1-jre", "a42edc9cab792e39fe39bb94f3fca655ed157ff87a8af78e1d6ba5b07c4a00ab", C, B),
                     new Artifact("com.google.guava:failureaccess:1.0.1", "a171ee4c734dd2da837e4b16be9df4661afab72a41adaf31eb84dfdaf936ca26", C, B)),
                     List.of("com/google/common/", "com/google/thirdparty/"), List.of()),
             new Group("adventure", "Kyori Adventure (API, MiniMessage, serializers)", List.of(
-                    new Artifact("net.kyori:adventure-api:4.17.0", "15c8c2eb1a69d8b1bc914f554353da8ee7cf074c05c8074da9898aee5c70d0d8", C),
-                    new Artifact("net.kyori:adventure-key:4.17.0", "8e5cf570612d6ccedf943ac1716a449de2dd5a90207b7de6f73c0236935b766e", C),
+                    new Artifact("net.kyori:adventure-api:4.14.0", "1d4cc85babc49917469362fdb4bcd28efbc81c86e52bf473d167ee97c0ec5c76", C),
+                    new Artifact("net.kyori:adventure-key:4.14.0", "0b2bd74353932595c857af7d637210fb7819dfb1fc5b52a04eefb938ea847972", C),
                     new Artifact("net.kyori:examination-api:1.3.0", "c9237ffecb05428f6eff86216246ac70ce0b47b04c08ea7ca35020fde57f8492", C),
                     new Artifact("net.kyori:examination-string:1.3.0", "7d01fc25a4bb3af0e1662685455f4541fbf4626216ea5846e455c1491e156b8c", C),
-                    new Artifact("net.kyori:option:1.1.0", "97b69b4b17dfe02217c9131ad342564cbc9aebd04c75eb689639b5f78fd4b11c", C),
-                    new Artifact("net.kyori:adventure-text-minimessage:4.17.0", "8372a9e9bc0c0ae21d60e6ce6e284a81c6c96d1ec398f808825015c6f60252f5", C),
-                    new Artifact("net.kyori:adventure-text-serializer-json:4.17.0", "6c91d3e23b064d76ab7c154ebe940f552232ae178b95d21b50dfdcfec2925d96", C),
-                    new Artifact("net.kyori:adventure-text-serializer-gson:4.17.0", "6227d6bfd2d6ae6d121d3dcda590d33ff8373cea6589485df3f7b75b09e7d210", C),
-                    new Artifact("net.kyori:adventure-text-serializer-legacy:4.17.0", "9d4955542e40eb5b41dbed172b2826acf1cbe3405e002f3360eb2ea578d536ba", C),
-                    new Artifact("net.kyori:adventure-text-serializer-plain:4.17.0", "226d4a3d2c42b7727df11a02a698c6c64475384705dd12bf02c7f69744799c2e", C),
-                    new Artifact("net.kyori:adventure-text-serializer-ansi:4.17.0", "d0dcd946dc2dc858621a31914643f3c06817d4c38ad52c235ec147e565d8e24c", C),
+                    new Artifact("net.kyori:adventure-text-minimessage:4.14.0", "b51364a8d0613331d488c8055491ea180f4d84b60401fd348deeda1a4ff6f8c8", C),
+                    new Artifact("net.kyori:adventure-text-serializer-json:4.14.0", "62d15c970c8f336890f11f0f7492c7c01016bcd2b186356435c155cbdf609ccb", C),
+                    new Artifact("net.kyori:adventure-text-serializer-gson:4.14.0", "15b4bc3b0ec6c4ebe722889fb8be586ad3db1e7f88c4e8c72d3ff43e8ceccd18", C),
+                    new Artifact("net.kyori:adventure-text-serializer-legacy:4.14.0", "47a98f816c9d3bd9fb5746a7b3333984621c0be44506b0d7a9a21fabfe9dad8f", C),
+                    new Artifact("net.kyori:adventure-text-serializer-plain:4.14.0", "db1d114b50f76c1b1d433dce42e5217a6bf35acdc2842161afb8ca9cfd9ec900", C),
+                    new Artifact("net.kyori:adventure-text-serializer-ansi:4.14.0", "71ea80a792c5cd51d3478a28a67c2acb65476448fd04490a68e5d514a2ffb339", C),
                     new Artifact("net.kyori:ansi:1.0.3", "26239e8fd349d6a166d7c73623518b44dbac819b80530546724cb20ee5e38243", C),
-                    new Artifact("net.kyori:adventure-text-logger-slf4j:4.17.0", "d3e39084845e030de1e14c1859919f8e7a29341282b364ee9b188a8f2f03992b", C)),
+                    new Artifact("net.kyori:adventure-text-logger-slf4j:4.14.0", "fedde3ed2151d2b5d25e77cbe16333f69f615daa49a2b0c6d5e09d6e24ba140d", C)),
                     List.of("net/kyori/adventure/", "net/kyori/examination/"), List.of()),
-            // Paper 가 서버 jar 에 싣는 Configurate. 플러그인이 설정 파일을 읽을 때 그대로 쓴다(CrazyCrates 2026-12-25 실측). Paper 는 4.2.0-SNAPSHOT 이지만
-            // 스냅샷은 Maven Central 에 없어 정식 4.2.0 을 받는다 — 공개 메서드가 빠진 것은 없다(PatternSerializer 의 다리 메서드 하나만 다름, javap 대조).
+            // Paper 가 서버 jar 에 싣는 Configurate. 플러그인이 설정 파일을 읽을 때 그대로 쓴다(CrazyCrates 2026-12-25 실측).
             new Group("configurate", "Configurate (config loader, shipped by Paper)", List.of(
-                    new Artifact("org.spongepowered:configurate-core:4.2.0", "06c1e9f7789a189af0c0156ebe9f469da7cc674233f43e8133c83131edd9f7e0", C),
-                    new Artifact("org.spongepowered:configurate-yaml:4.2.0", "6294f085316188bffb71bb05ef36bf8755a288ed925c791952e1e8d7bfc8ba4c", C),
-                    new Artifact("io.leangen.geantyref:geantyref:1.3.16", "7f1d591092d5142b6aaa7cf59f94c4c74d57dbeef03b2f8262949f8f36bac6e3", C)),
-                    // option(net.kyori) 은 adventure 묶음에 있다
-                    List.of("org/spongepowered/configurate/", "io/leangen/geantyref/"), List.of("adventure")),
+                    new Artifact("org.spongepowered:configurate-core:4.1.2", "bd6a7bae8b01ccccc24119f6db32f5b1bf7ca33de6586f6d9b8ecd26afe146ac", C),
+                    new Artifact("org.spongepowered:configurate-yaml:4.1.2", "01bc57ca7bf5995a6c085f71c6c3bb37809737f0bf423da99b4b8cf2721b732b", C),
+                    new Artifact("io.leangen.geantyref:geantyref:1.3.11", "c26274474b3844bcdb7d83cf73a785366f84b453bc17a191cfa4f8fc3e022234", C)),
+                    List.of("org/spongepowered/configurate/", "io/leangen/geantyref/"), List.of()),
             new Group("snakeyaml", "SnakeYAML", List.of(
-                    new Artifact("org.yaml:snakeyaml:2.2", "1467931448a0817696ae2805b7b8b20bfb082652bf9c4efaed528930dc49389b", C, B)),
+                    new Artifact("org.yaml:snakeyaml:2.0", "880c9d896e4b74a06c549c15ca496450165d6909fa15d7e662bee8f6a66d7afa", C, B)),
                     List.of("org/yaml/snakeyaml/"), List.of()),
+            // Paper 는 1.20-R0.1-deprecated+build.14 를 싣지만 그 판은 Maven Central 에 없어 같은 판의 정식 1.20-R0.1 을 받는다.
             new Group("bungeecord-chat", "BungeeCord Chat (Spigot chat components)", List.of(
-                    new Artifact("net.md-5:bungeecord-chat:1.20-R0.2", "5ea54c6a429331cc535f0bf912ce2aa1853b2f35e68e35d1ff3ef5e226e90596", C)),
+                    new Artifact("net.md-5:bungeecord-chat:1.20-R0.1", "2468cc1270a5c14752e38d094c0c601b743bec3538325ce347ef1b9d915ca01c", C)),
                     // net.md_5.bungee.api.ChatColor(헥스 색) 만 쓰는 플러그인도 많다 — api/ 전체를 표지로. ChatColor·ComponentBuilder 등이 Guava Preconditions 를 쓴다
                     List.of("net/md_5/bungee/api/", "net/md_5/bungee/chat/"), List.of("guava")),
             new Group("json-simple", "json-simple", List.of(
@@ -123,10 +121,10 @@ public final class ServerLibraries {
                     new Artifact("org.joml:joml:1.10.5", "cac9f22f83a7aa33eebda73c16ff5261e3cb4911b6bafcf4c79ea486099d0c9a", C, B)),
                     List.of("org/joml/"), List.of()),
             new Group("fastutil", "fastutil", List.of(
-                    new Artifact("it.unimi.dsi:fastutil:8.5.12", "b5543ee08d062d551cf0a5c9bc0fb70588b0382079029ba48941fa9c9be8a5d4", C)),
+                    new Artifact("it.unimi.dsi:fastutil:8.5.9", "9578bf2a1700cf20d21746a2ee89e57ba1abbd37fa9feda68ff5e9a28473a7f9", C)),
                     List.of("it/unimi/dsi/fastutil/"), List.of()),
             new Group("commons-lang3", "Apache Commons Lang 3", List.of(
-                    new Artifact("org.apache.commons:commons-lang3:3.14.0", "7b96bf3ee68949abb5bc465559ac270e0551596fa34523fddf890ec418dde13c", C)),
+                    new Artifact("org.apache.commons:commons-lang3:3.12.0", "d919d904486c037f8d193412da0c92e22a9fa24230b9d67a57855c5c31c7e94e", C)),
                     List.of("org/apache/commons/lang3/"), List.of()),
             // 옛 Bukkit API 가 싣던 commons-lang 2.x(org.apache.commons.lang.Validate 등). Paper·Spigot 서버 classpath 에 있어
             // ProtocolLib 같은 오래된 플러그인이 그대로 쓴다. commons-lang3 와 패키지가 다르다(lang/ 대 lang3/).
@@ -134,59 +132,55 @@ public final class ServerLibraries {
                     new Artifact("commons-lang:commons-lang:2.6", "50f11b09f877c294d56f24463f47d28f929cf5044f648661c0f0cfbae9a2f49c", C)),
                     List.of("org/apache/commons/lang/"), List.of()),
             new Group("commons-io", "Apache Commons IO", List.of(
-                    new Artifact("commons-io:commons-io:2.15.1", "a58af12ee1b68cfd2ebb0c27caef164f084381a00ec81a48cc275fd7ea54e154", C)),
+                    new Artifact("commons-io:commons-io:2.11.0", "961b2f6d87dbacc5d54abf45ab7a6e2495f89b75598962d8c723cea9bc210908", C)),
                     List.of("org/apache/commons/io/"), List.of()),
             new Group("commons-codec", "Apache Commons Codec (shipped by Paper)", List.of(
-                    new Artifact("commons-codec:commons-codec:1.16.0", "56595fb20b0b85bc91d0d503dad50bb7f1b9afc0eed5dffa6cbb25929000484d", C)),
+                    new Artifact("commons-codec:commons-codec:1.11", "e599d5318e97aa48f42136a2927e6dfa4e8881dff0e6c8e3109ddbbff51d7b7d", C)),
                     List.of("org/apache/commons/codec/"), List.of()),
             // 바닐라가 서버 정보(기계 사양)를 볼 때 쓰는 OSHI 와 그 의존 JNA. 사양을 보여 주는 플러그인이 그대로 쓴다(AxGraves 2026-12-25 실측)
             new Group("jna", "Java Native Access (shipped by Paper)", List.of(
-                    new Artifact("net.java.dev.jna:jna:5.14.0", "34ed1e1f27fa896bca50dbc4e99cf3732967cec387a7a0d5e3486c09673fe8c6", C),
-                    new Artifact("net.java.dev.jna:jna-platform:5.14.0", "ae4caceb3840730c2537f9b7fb55a01baba580286b4122951488bcee558c2449", C)),
+                    new Artifact("net.java.dev.jna:jna:5.12.1", "91a814ac4f40d60dee91d842e1a8ad874c62197984403d0e3c30d39e55cf53b3", C),
+                    new Artifact("net.java.dev.jna:jna-platform:5.12.1", "8ce969116cac95bd61b07a8d5e07174b352e63301473caac72c395e3c08488d2", C)),
                     List.of("com/sun/jna/"), List.of()),
             new Group("oshi", "OSHI (system information, shipped by Paper)", List.of(
-                    new Artifact("com.github.oshi:oshi-core:6.4.10", "fef001a7a13515c273f30915915580782afbc45273cc07aa15994e51563ef310", C)),
+                    new Artifact("com.github.oshi:oshi-core:6.2.2", "efbca93df18f3eb16964a92d8342f0674dd5d90da575ef8e04ef2e4eabec6910", C)),
                     List.of("oshi/hardware/", "oshi/software/", "oshi/util/"), List.of("jna")),
-            // Paper 1.21.1 이 서버 jar 에 싣는 maven-artifact(버전 비교 ComparableVersion 등, Paper 라이브러리 로더가 쓴다)와 그 의존 plexus-utils.
+            // Paper 1.20.1 이 서버 jar 에 싣는 maven-artifact(버전 비교 ComparableVersion 등, Paper 라이브러리 로더가 쓴다)와 그 의존 plexus-utils.
             // FancyHolograms·FancyNpcs 가 업데이트 확인에 그대로 쓴다(2026-12-21 실측)
-            // Paper 1.21.1 이 서버 jar 에 싣는 lz4-java(net.jpountz — XXHashFactory·LZ4Factory). 자기 해시·압축에 쓰는 플러그인이 그대로 쓴다(ItemsAdder 2026-12-21 실측)
-            new Group("lz4-java", "LZ4 and xxHash (lz4-java, shipped by Paper)", List.of(
-                    new Artifact("org.lz4:lz4-java:1.8.0", "d74a3334fb35195009b338a951f918203d6bbca3d1d359033dc33edd1cadc9ef", C)),
-                    List.of("net/jpountz/"), List.of()),
             new Group("maven-artifact", "Apache Maven Artifact (version comparison, shipped by Paper)", List.of(
-                    new Artifact("org.apache.maven:maven-artifact:3.9.6", "ad7a0fb408f8e47585ccc0d0011e0b501d93bfc9888d369bbd4a043d19475073", C),
-                    new Artifact("org.codehaus.plexus:plexus-utils:3.5.1", "86e0255d4c879c61b4833ed7f13124e8bb679df47debb127326e7db7dd49a07b", C)),
+                    new Artifact("org.apache.maven:maven-artifact:3.8.5", "91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee", C),
+                    new Artifact("org.codehaus.plexus:plexus-utils:3.3.0", "76d174792540e2775af94d03d10fb2d3c776e2cd0ac0ebf427d3e570072bb9ce", C)),
                     List.of("org/apache/maven/artifact/"), List.of("commons-lang3")),
             // Paper 처럼 log4j-core 위에서: 플러그인이 루트 로거를 core Logger 로 바꿔 필터·어펜더를 단다(AuthMe·DiscordSRV 등). 호환 계층이 서버 로그 허브에 잇는다
             // (compat.log.Log4jServerBridge — 서버 로그가 log4j 루트의 필터·어펜더를 지나고, 플러그인 log4j 로그는 서버 콘솔·파일로).
             new Group("log4j", "Log4j (API, core and iostreams as shipped by Paper, joined to the server log)", List.of(
-                    new Artifact("org.apache.logging.log4j:log4j-api:2.22.1", "5d7beae7ff15d8516d6517121d7f12a79a6ac180df64b5fcec55d5be21056e53", C),
-                    new Artifact("org.apache.logging.log4j:log4j-core:2.22.1", "46dccecac556623d8e2ce8648496824a82951d139062a4e61148aff1a25ed18d", C),
-                    new Artifact("org.apache.logging.log4j:log4j-iostreams:2.22.1", "ecf583f2c73042a1d60f9a59937bda70b2a9146f6aa502db0926fca10e940af6", C)),
+                    new Artifact("org.apache.logging.log4j:log4j-api:2.19.0", "5ccb24ad9f92e768d0bc456d3061a737951262df803e004d2cad096b75a88d60", C),
+                    new Artifact("org.apache.logging.log4j:log4j-core:2.19.0", "b4a1796fab7bfc36df015c1b4052459147997e8d215a7199d71d05f9e747e4f4", C),
+                    new Artifact("org.apache.logging.log4j:log4j-iostreams:2.19.0", "e5c1c4c4160b90e0abe6dfee97124bfb4c08472ae233e2168af5f8e6023b2bc5", C)),
                     List.of("org/apache/logging/log4j/"), List.of()),
-            // Paper 1.21.1 이 서버 jar 에 싣는 JDBC 드라이버 둘(META-INF/libraries.list 의 sha256 그대로, N2b-6). 플러그인이 Class.forName("org.sqlite.JDBC") 처럼
+            // Paper 1.20.1 이 서버 jar 에 싣는 JDBC 드라이버 둘(META-INF/libraries.list 의 sha256 그대로, N2b-6). 플러그인이 Class.forName("org.sqlite.JDBC") 처럼
             // 이름으로만 찾아도(FAWE 기록 DB) 점 표기 표지로 잡힌다.
             new Group("sqlite-jdbc", "SQLite JDBC driver (shipped by Paper)", List.of(
-                    new Artifact("org.xerial:sqlite-jdbc:3.46.0.0", "e697df15be3f95219d80773c5f1002030e33e932adda186c1c86fd51df6691a9", C)),
+                    new Artifact("org.xerial:sqlite-jdbc:3.42.0.0", "53174d76087bb73cc29db9c02766fb921fd7fc652f7952f3609e0018e3dd5ded", C)),
                     // 드라이버 이름 없이 주소만 쓰는 플러그인도 있다(DriverManager.getConnection("jdbc:sqlite:…"), SimpleLogin 2026-12-21) — 주소 앞머리도 표지
                     // 실행 중에 스스로 라이브러리를 받는 플러그인은 jar 에 좌표 이름만 있다(SayanVanish 의 StickyNote) — Paper 는 드라이버가 늘 있다
                     List.of("org/sqlite/", "jdbc:sqlite:", "sqlite-jdbc"), List.of()),
             new Group("mysql-connector-j", "MySQL JDBC driver (shipped by Paper)", List.of(
-                    new Artifact("com.mysql:mysql-connector-j:8.4.0", "d77962877d010777cff997015da90ee689f0f4bb76848340e1488f2b83332af5", C)),
+                    new Artifact("com.mysql:mysql-connector-j:8.0.33", "e2a3b2fc726a1ac64e998585db86b30fa8bf3f706195b78bb77c5f99bf877bd9", C)),
                     List.of("com/mysql/cj/", "com/mysql/jdbc/", "jdbc:mysql:", "mysql-connector-j"), List.of()),
             new Group("brigadier", "Mojang Brigadier", List.of(
-                    new Artifact("com.mojang:brigadier:1.3.10", "c8ee4136e474ac7723ca2b432ec8d1a2bc88ef7d1ec57c314ba9e33cdc83dd75", M)),
+                    new Artifact("com.mojang:brigadier:1.1.8", "cf65afa612fffbe4dc976115dac0312f48b9c84b3ddaf58bec8018a9454440d7", M)),
                     // Paper Brigadier 명령 API(Commands·CommandSourceStack·CustomArgumentType)만 보이는 플러그인도 Brigadier 트리를 만든다
                     List.of("com/mojang/brigadier/", org.domi.furnace.server.plugin.CompatPackages.paperBrigadierPackage()), List.of()),
             new Group("authlib", "Mojang authlib (GameProfile, Property)", List.of(
-                    new Artifact("com.mojang:authlib:6.0.54", "319ea7b53b5e52f62ad3e2b81e9db7f0751240edac548bd74f5f19e35dc21a3b", M)),
+                    new Artifact("com.mojang:authlib:4.0.43", "697043d19e0b84b04f011dbec1bec3d80c04d8c468e7e4c6b221c0183bc1c0ef", M)),
                     List.of("com/mojang/authlib/"), List.of("guava", "commons-io", "commons-lang3")),
             // 바닐라·Paper 가 싣는 com.mojang:logging(LogUtils.getLogger 등 — slf4j 위에 있다). Veinminer 가 그대로 쓴다(2026-12-21 실측)
             new Group("mojang-logging", "Mojang logging (LogUtils)", List.of(
-                    new Artifact("com.mojang:logging:1.2.7", "3dc3190204bac5f4184d8405bfe1f724f73a6a15a0d3f36ec7f69e6872c1a76c", M)),
+                    new Artifact("com.mojang:logging:1.1.1", "c1756eaf0685da94142bacc84309bb7ccddf65e004638c3299ab645710b5938c", M)),
                     List.of("com/mojang/logging/"), List.of()),
             new Group("datafixerupper", "Mojang DataFixerUpper (Codec, DynamicOps)", List.of(
-                    new Artifact("com.mojang:datafixerupper:8.0.16", "ffc138bc2596c291781b0d5e211ccac51f0f2345f27fc2742f335cedf7e2870d", M)),
+                    new Artifact("com.mojang:datafixerupper:6.0.8", "6e38e9fc5404be7e45189aa14ca6058bc85df20d6760a212b6d48e666abf0fef", M)),
                     List.of("com/mojang/serialization/", "com/mojang/datafixers/"), List.of("guava", "fastutil"))));
 
     private final Map<String, Group> groups = new LinkedHashMap<>();

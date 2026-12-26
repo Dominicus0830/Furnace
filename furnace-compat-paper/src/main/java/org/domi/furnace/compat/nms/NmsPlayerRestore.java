@@ -16,14 +16,12 @@ public final class NmsPlayerRestore {
         NmsGameModes.gameModeForPlayer(self.gameMode, old.gameMode.getGameModeForPlayer());
         NmsGameModes.previousGameModeForPlayer(self.gameMode, old.gameMode.getPreviousGameModeForPlayer());
         if (self.connection != null) self.onUpdateAbilities();   // Paper 는 연결이 없으면(월드 밖 플레이어) 건너뛴다
-        self.getAttributes().assignBaseValues(old.getAttributes());
-        NmsEntityFields.setNamed(self, "Player#syncAttributes", true);
         if (alive) {
             inventory(self, old);
             self.setHealth(old.getHealth());
             food(self.getFoodData(), old.getFoodData());
             experience(self, old);
-            NmsEntityFields.portalProcess(self, NmsEntityFields.portalProcess(old));
+            NmsPortalFields.entrance(self, NmsPortalFields.entrance(old));
         } else if (((net.minecraft.server.level.ServerLevel) self.level()).getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY) || old.isSpectator()) {
             inventory(self, old);
             experience(self, old);

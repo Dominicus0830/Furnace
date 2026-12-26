@@ -399,7 +399,8 @@ public final class LevelData {
         packs.putList("Enabled", stringList(enabledPacks));
         packs.putList("Disabled", stringList(disabledPacks));
         d.putCompound("DataPacks", packs);
-        d.putList("enabled_features", stringList(enabledFeatures));
+        if (enabledFeatures.equals(List.of("minecraft:vanilla"))) d.tags().remove("enabled_features");   // WorldDataConfiguration.CODEC: 기본값은 적지 않는다
+        else d.putList("enabled_features", stringList(enabledFeatures));
         d.putList("ServerBrands", stringList(serverBrands));
         d.put("WasModded", b(wasModded));
         // 아직 런타임이 다루지 않는 상태는 처음 만들 때만 바닐라 기본값으로 채우고, 이후로는 읽은 값을 보존한다.

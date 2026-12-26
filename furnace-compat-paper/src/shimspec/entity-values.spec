@@ -82,3 +82,4 @@ class net.minecraft.world.entity.player.Abilities
   getWalkingSpeed -> @hand read=any
 # 물약(구름·물약 양조가 쥐는 레지스트리 값)
 ref net.minecraft.world.item.alchemy.Potion
+  byName

@@ -190,14 +190,12 @@ public class CraftArmorStand extends CraftLivingEntity implements ArmorStand {
     @Override
     public org.bukkit.inventory.ItemStack getItem(org.bukkit.inventory.EquipmentSlot slot) {
         if (slot == null) throw new IllegalArgumentException("slot");
-        if (slot == org.bukkit.inventory.EquipmentSlot.BODY) throw new IllegalArgumentException("Cannot get body item");
         return getEquipment().getItem(slot);
     }
 
     @Override
     public void setItem(org.bukkit.inventory.EquipmentSlot slot, org.bukkit.inventory.ItemStack item) {
         if (slot == null) throw new IllegalArgumentException("slot");
-        if (slot == org.bukkit.inventory.EquipmentSlot.BODY) throw new IllegalArgumentException("Cannot set body item");
         switch (slot) {
             case HAND -> getEquipment().setItemInMainHand(item);
             case OFF_HAND -> getEquipment().setItemInOffHand(item);
@@ -226,7 +224,6 @@ public class CraftArmorStand extends CraftLivingEntity implements ArmorStand {
             case CHEST -> 3;
             case HEAD -> 4;
             case OFF_HAND -> 5;
-            case BODY -> 6;
         };
     }
 

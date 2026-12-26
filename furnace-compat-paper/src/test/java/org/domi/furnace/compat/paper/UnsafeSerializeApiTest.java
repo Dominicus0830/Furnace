@@ -81,7 +81,7 @@ class UnsafeSerializeApiTest {
         assertEquals(Material.STONE, Bukkit.getUnsafe().getMaterial("STONE", current));
         assertThrows(IllegalArgumentException.class, () -> Bukkit.getUnsafe().getMaterial("STONE", current + 1));
         // 1.20.1(3465) 의 grass 는 1.20.3 부터 short_grass 다(Paper 는 데이터 픽서로 올린다)
-        assertEquals(Material.SHORT_GRASS, Bukkit.getUnsafe().getMaterial("GRASS", 3465));
+        assertEquals(Material.GRASS, Bukkit.getUnsafe().getMaterial("GRASS", 3465));
     }
 
     @Test

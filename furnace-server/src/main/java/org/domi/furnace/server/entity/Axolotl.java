@@ -356,4 +356,17 @@ public class Axolotl extends Animal implements Bucketable {
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.655F; }
 
     @Override public MobType getMobType() { return MobType.WATER; }
+
+    @Override public float getWalkTargetValue(org.domi.furnace.server.block.Pos pos, ChunkLevel level) { return 0.0F; }
+
+    @Override
+    protected void travel(float inX, float inY, float inZ) {
+        if (isEffectiveAi() && isInWater()) {
+            moveRelative(getSpeed(), inX, inY, inZ);
+            move(MOVER_SELF, vx(), vy(), vz());
+            setDeltaMovement(vx() * 0.9, vy() * 0.9, vz() * 0.9);
+        } else {
+            super.travel(inX, inY, inZ);
+        }
+    }
 }

@@ -111,8 +111,6 @@ public class BlockBehavior {
     /** Fallable.falling(entity): 떨어지는 엔티티가 만들어질 때 손볼 것(모루 피해 설정). 엔티티는 FallingBlockEntity. */
     public void falling(Object fallingBlockEntity) {}
 
-    /** Block.onExplosionHit: 블록을 터뜨리는 폭발(윈드 차지)이 맞았을 때. */
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {}
 
     /** Block.wasExploded: 폭발에 부서진 뒤(TNT 는 점화). */
     public void wasExploded(BlockLevel level, Pos pos, Explosion explosion) {}
@@ -181,18 +179,16 @@ public class BlockBehavior {
 
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {}
 
-    public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {}
+    /** BlockBehaviour.randomTick: 1.20.1 은 따로 정하지 않은 블록이면 tick 을 부른다. */
+    public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) { tick(state, level, pos, random); }
 
     /** isRandomlyTicking(state) — 기본은 Properties.isRandomlyTicking. */
     public boolean isRandomlyTicking(int state) { return INFO.randomlyTicking(block); }
 
     // ------------------------------------------------------------------ 상호작용
 
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    /** 우클릭(BlockBehaviour#use). 손마다 한 번씩 불린다 — 1.20.1 은 아이템으로 쓰기와 빈손 쓰기가 나뉘지 않는다. */
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         return InteractionResult.PASS;
     }
 

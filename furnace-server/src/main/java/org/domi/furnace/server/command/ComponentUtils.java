@@ -4,6 +4,7 @@
 package org.domi.furnace.server.command;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.domi.furnace.api.text.Content;
@@ -154,6 +155,18 @@ public final class ComponentUtils {
                 : resolve(source, sel.separator(), entity, depth);
         CompletableFuture<List<Rider>> found = riders(selector, source);
         return then(source, CompletableFuture.allOf(sep, found), v -> formatList(found.join(), sep.join()));
+    }
+
+    /** 바닐라 {@code ComponentUtils.formatList(Collection<String>)}: 정렬해 초록색 이름을 늘어놓는다. */
+    public static Text formatNames(Collection<String> names) {
+        Text out = Text.empty();
+        List<String> sorted = names.stream().sorted().toList();
+        if (sorted.size() == 1) return Text.text(sorted.get(0)).color(NamedTextColor.GREEN);
+        for (int i = 0; i < sorted.size(); i++) {
+            if (i > 0) out = out.append(defaultSeparator());
+            out = out.append(Text.text(sorted.get(i)).color(NamedTextColor.GREEN));
+        }
+        return out;
     }
 
     /** 바닐라 ComponentUtils.formatList: 비면 빈 텍스트, 하나면 그 이름, 여럿이면 구분자로 잇는다. */

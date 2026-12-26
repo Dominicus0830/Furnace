@@ -7,7 +7,6 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.entity.JukeboxBlockEntity;
@@ -32,28 +31,14 @@ public class JukeboxBlock extends BaseEntityBlock {
         if (data != null && data.contains("RecordItem")) level.setBlock(pos, HAS_RECORD.with(state, true), 2);
     }
 
+    // 음반 넣기는 RecordItem.useOn(ItemUse).
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (HAS_RECORD.is(state) && level.getBlockEntity(pos) instanceof JukeboxBlockEntity be) {
             be.popOutRecord(level);
-            return InteractionResult.CONSUME;
+            return InteractionResult.sidedSuccess(false);
         }
         return InteractionResult.PASS;
-    }
-
-    @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (HAS_RECORD.is(state)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        // RecordItem.useOn: 음반을 한 장 넣고 재생(통계 play_record)
-        if (org.domi.furnace.server.item.RecordItems.of(stack) == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        ItemStack one = stack.withCount(1);
-        if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
-        if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity be) {
-            be.setItem(0, one, level);
-            level.gameEvent("minecraft:block_change", pos, player, state);
-        }
-        player.awardStat("minecraft:play_record");
-        return ItemInteractionResult.CONSUME;
     }
 
     @Override

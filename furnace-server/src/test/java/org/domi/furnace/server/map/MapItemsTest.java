@@ -97,14 +97,14 @@ class MapItemsTest {
         v.x = 20;
         v.z = -10;
         v.yaw = 90;
-        d.tickCarriedBy(v, map, id, null, 0L, Map.of());
+        d.tickCarriedBy(v, map, null, 0L, Map.of());
         var deco = d.decorations().get("Dom");
         assertEquals(MapDecorationType.PLAYER, deco.type());
         assertEquals(40, deco.x());   // (byte)(20*2+0.5)
         assertEquals(4, deco.rot());
         // 가졌던 지도를 내려놓으면 표식이 사라진다
         holds[0] = false;
-        d.tickCarriedBy(v, map, id, null, 0L, Map.of());
+        d.tickCarriedBy(v, map, null, 0L, Map.of());
         assertNull(d.decorations().get("Dom"));
     }
 
@@ -114,7 +114,7 @@ class MapItemsTest {
         int id = MapItems.mapId(map);
         MapData d = MapStore.get(id);
         var v = new MapPacketTest.Viewer();
-        d.tickCarriedBy(v, map, id, new MapData.Frame(5, 64, 6, 90, 33), 0L, Map.of());
+        d.tickCarriedBy(v, map, new MapData.Frame(5, 64, 6, 90, 33), 0L, Map.of());
         assertNull(d.decorations().get("Dom"));
         assertEquals(MapDecorationType.FRAME, d.decorations().get("frame-33").type());
         assertNotNull(d.frame(5, 64, 6));

@@ -468,4 +468,13 @@ public class Zombie extends Monster {
     public double getMyRidingOffset() { return isBaby() ? 0.0 : -0.45; }
 
     @Override public MobType getMobType() { return MobType.UNDEAD; }
+
+    /** Zombie.canHoldItem: 닭을 탄 아기는 달걀을 줍지 않는다. */
+    @Override
+    public boolean canHoldItem(ItemStack stack) {
+        return !(isBaby() && isPassenger() && org.domi.furnace.server.item.ItemTools.itemName(stack).equals("minecraft:egg")) && super.canHoldItem(stack);
+    }
+
+    @Override
+    public boolean wantsToPickUp(ItemStack stack) { return !org.domi.furnace.server.item.ItemTools.itemName(stack).equals("minecraft:glow_ink_sac") && super.wantsToPickUp(stack); }
 }

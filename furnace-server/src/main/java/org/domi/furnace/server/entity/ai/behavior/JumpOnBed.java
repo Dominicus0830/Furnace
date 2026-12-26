@@ -50,7 +50,7 @@ public class JumpOnBed extends Behavior<Mob> {
         return mob.isBaby() && targetBed != null && isBed(level, targetBed) && !tiredOfWalking(level, mob) && !tiredOfJumping(level, mob);
     }
 
-    @Override protected boolean timedOut(long time) { return false; }
+    @Override protected boolean timedOut(Mob entity) { return false; }
 
     @Override
     protected void tick(ChunkLevel level, Mob mob, long time) {

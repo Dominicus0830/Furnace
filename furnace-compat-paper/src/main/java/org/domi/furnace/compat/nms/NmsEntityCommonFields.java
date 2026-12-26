@@ -79,11 +79,7 @@ public final class NmsEntityCommonFields {
 
     public static NonNullList<ItemStack> lastHandItemStacks(LivingEntity self) { return last(self, EquipmentSlot.Type.HAND); }
 
-    public static NonNullList<ItemStack> lastArmorItemStacks(LivingEntity self) { return last(self, EquipmentSlot.Type.HUMANOID_ARMOR); }
-
-    public static ItemStack lastBodyItemStack(LivingEntity self) { return lastStack(self, EquipmentSlot.BODY); }
-
-    public static void lastBodyItemStack(LivingEntity self, ItemStack v) { lastStack(self, EquipmentSlot.BODY, v); }
+    public static NonNullList<ItemStack> lastArmorItemStacks(LivingEntity self) { return last(self, EquipmentSlot.Type.ARMOR); }
 
     private static ItemStack stack(org.domi.furnace.api.item.ItemStack v) { return v.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(v, v.amount()); }
 
@@ -223,7 +219,7 @@ public final class NmsEntityCommonFields {
 
     public static void cloudFixedColor(AreaEffectCloud self, boolean v) {
         var tag = cloud(self);
-        if (v) tag.putInt("custom_color", self.getColor());
+        if (v) tag.putInt("custom_color", self.getEntityData().get(NmsEntityData.<Integer>accessor(AreaEffectCloud.class, "DATA_COLOR")));
         else tag.remove("custom_color");
         cloud(self, tag);
     }
@@ -253,7 +249,7 @@ public final class NmsEntityCommonFields {
      * 쓰면 UnsupportedNmsCall.
      */
     public static Integer cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self) {
-        var tag = self.getItem().getTag();
+        var tag = self.getEntityData().get(NmsEntityData.<ItemStack>accessor(net.minecraft.world.entity.decoration.ItemFrame.class, "DATA_ITEM")).getTag();
         return tag != null && tag.contains("map", 99) ? tag.getInt("map") : null;
     }
 

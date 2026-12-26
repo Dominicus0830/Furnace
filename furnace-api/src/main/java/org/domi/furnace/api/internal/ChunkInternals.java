@@ -2986,6 +2986,9 @@ public interface ChunkInternals {
         throw new UnsupportedOperationException("applyItemArguments");
     }
 
+    /** 명령 아이템 문법("아이템{태그}")으로 읽은 한 개짜리 스택(Paper ItemFactory#createItemStack). 읽을 수 없으면 IllegalArgumentException. 아무 스레드. */
+    default org.domi.furnace.api.item.ItemStack parseItem(String input) { throw new UnsupportedOperationException("parseItem"); }
+
     /**
      * Paper PotionBrewing#addPotionMix: 플러그인 양조 레시피를 더한다(나중에 더한 것이 먼저 맞춰진다). 같은 키가 이미 있으면 IllegalArgumentException.
      * 조건은 서버 스레드 어디서든 불릴 수 있다. 아무 스레드.

@@ -1,4 +1,4 @@
-#furnace-ports 1 1.21.1 area=2
+#furnace-ports 1 1.20.1 area=2
 # 이식 줄 — 엔티티 영역(첫 판: 받는 쪽 kind=entity, check=entity). 형식: src/shimspec/ports-<판>/README.md
 # 근거(2026-12-04): 바닐라·Paper 1.21.1 javap 와 서버 메서드 몸통을 줄마다 견줬다 — isDeadOrDying(health<=0), hasRestriction(restrictRadius != -1), setAggressive(몹 깃발 4).
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
@@ -240,13 +240,9 @@ class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   getRestrictCenter()Lnet/minecraft/core/BlockPos; -> getRestrictCenter check=entity
 # 아이템·NBT kind 첫 줄(2026-12-05, K2·K3): isFood = 그 동물의 먹이 태그(바닐라 1.21.1 ItemTags.<동물>_FOOD, 서버 ItemTags.is 같은 태그 이름),
 #   getBucketItemStack = 새 양동이 스택(copy), Tadpole.loadFromBucketTag = 공통 양동이 데이터(NoAI·Silent·NoGravity·Glowing·Invulnerable·Health 숫자) + Age(읽기만 — inout 없음).
-class net.minecraft.world.entity.animal.Cow = entity.Cow kind=entity
-  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
 class net.minecraft.world.entity.animal.Pig = entity.Pig kind=entity
   isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
 class net.minecraft.world.entity.animal.Chicken = entity.Chicken kind=entity
-  isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
-class net.minecraft.world.entity.animal.Sheep = entity.Sheep kind=entity
   isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
 class net.minecraft.world.entity.animal.Wolf = entity.Wolf kind=entity
   isFood(Lnet/minecraft/world/item/ItemStack;)Z -> isFood check=entity
@@ -341,7 +337,6 @@ class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   setIsInPowderSnow(Z)V -> setIsInPowderSnow check=entity players
   clearFire()V -> clearFire check=entity players
   hasControllingPassenger()Z -> hasControllingPassenger check=entity players
-  igniteForTicks(I)V -> igniteForTicks check=entity players
   setShiftKeyDown(Z)V -> setShiftKeyDown check=entity players
   setSprinting(Z)V -> setSprinting check=entity players
   fireImmune()Z -> fireImmune check=entity players
@@ -359,7 +354,6 @@ class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
   wasExperienceConsumed()Z -> wasExperienceConsumed check=entity players
 class net.minecraft.world.entity.Mob = entity.Mob kind=entity
   getRestrictRadius()F -> getRestrictRadius check=entity
-  canBeLeashed()Z -> canBeLeashed check=entity
 class net.minecraft.world.entity.animal.Animal = entity.Animal kind=entity
   getInLoveTime()I -> inLoveTime check=entity
   resetLove()V -> resetLove check=entity
@@ -396,7 +390,6 @@ class net.minecraft.world.entity.animal.AbstractSchoolingFish = entity.AbstractS
 class net.minecraft.world.entity.animal.Turtle = entity.Turtle kind=entity
   canFallInLove()Z -> canFallInLove check=entity
 class net.minecraft.world.entity.animal.Wolf = entity.Wolf kind=entity
-  canBeLeashed()Z -> canBeLeashed check=entity
 # 9차(12-05): 카드 d판 "바로 씀" 중 Paper 바이트코드와 서버 몸통이 같은 읽기 줄. 서버 고침 1건: Ocelot.removeWhenFarAway 에 !hasCustomName && !isLeashed 추가(바닐라·Paper).
 #   견줬으나 뺀 것: Entity.igniteForSeconds(Paper 는 EntityCombustEvent 를 부른다), Entity.tick(쓰기), Pig/Strider.boost(쓰기·난수), AgeableMob.isBaby(Paper 에 자기 몸통 없음).
 class net.minecraft.world.entity.animal.Ocelot = entity.Ocelot kind=entity
@@ -434,7 +427,6 @@ class net.minecraft.world.entity.Entity = entity.Entity kind=entity
 # 10차(12-05): 읽기 줄 + 서버가 같은 일을 하는 메서드가 없던 것을 바닐라 식으로 채움(LivingEntity.getAbsorptionAmount·getArmorValue, ItemEntity.hasPickUpDelay — Paper 바이트코드 확인).
 #   Armadillo·Villager·Entity 읽기 줄은 Paper 와 같음을 javap 로 확인. 뺀 것: Entity.isPushable(Paper 는 isCollidable(false) — 서버 몸통 다름), Villager.shouldRestock(재설정 부작용 몸통 따로 확인).
 class net.minecraft.world.entity.LivingEntity = entity.LivingEntity kind=entity
-  getAbsorptionAmount()F -> getAbsorptionAmount check=entity players
   getArmorValue()I -> getArmorValue check=entity players
 class net.minecraft.world.entity.item.ItemEntity = entity.ItemEntity kind=entity
   hasPickUpDelay()Z -> hasPickUpDelay check=entity
@@ -453,7 +445,6 @@ class net.minecraft.world.entity.Entity = entity.Entity kind=entity
   getRandomZ(D)D -> getRandomZ check=entity players
   isDescending()Z -> isDescending check=entity players
   isDiscrete()Z -> isDiscrete check=entity players
-  isInLiquid()Z -> isInLiquid check=entity players
   isUnderWater()Z -> isUnderWater check=entity players
   showVehicleHealth()Z -> showVehicleHealth check=entity players
   shouldShowName()Z -> shouldShowName check=entity players

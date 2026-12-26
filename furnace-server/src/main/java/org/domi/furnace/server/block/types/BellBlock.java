@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
@@ -44,7 +43,7 @@ public class BellBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         return onHit(level, state, hit, player, true) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 
@@ -120,11 +119,6 @@ public class BellBlock extends BaseEntityBlock {
     }
 
     private static boolean sturdy(BlockLevel level, Pos p, int dir) { return B.isFaceSturdy(level.getBlockState(p), level, p, dir); }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks()) attemptToRing(null, level, pos, -1);
-    }
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {

@@ -316,7 +316,7 @@ class WorldChangeEventsTest {
             assertInstanceOf(org.bukkit.craftbukkit.entity.CraftItem.class, item);
             assertEquals(Material.STONE, item.getItemStack().getType());
             assertEquals(3, item.getItemStack().getAmount());
-            assertEquals(org.bukkit.entity.EntityType.ITEM, items.get(0).getEntityType());
+            assertEquals(org.bukkit.entity.EntityType.DROPPED_ITEM, items.get(0).getEntityType());
             assertEquals(0, item.getPickupDelay() < 0 ? 1 : 0);
             org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> item.setItemStack(new org.bukkit.inventory.ItemStack(Material.DIRT)));   // 이제 소유 스레드로 예약해 쓴다(옛: UnsupportedFeature)
             // 같은 UUID 는 같은 CraftEntity (캐시)

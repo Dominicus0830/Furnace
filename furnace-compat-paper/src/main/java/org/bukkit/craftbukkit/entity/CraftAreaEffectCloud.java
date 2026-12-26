@@ -129,7 +129,11 @@ public class CraftAreaEffectCloud extends org.bukkit.craftbukkit.entity.CraftEnt
     @Override
     public Particle getParticle() {
         String key = EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::particleType, null, "AreaEffectCloud#getParticle");
-        return key == null ? null : Particle.byKey(org.bukkit.NamespacedKey.fromString(key));
+        if (key == null) return null;
+        for (Particle particle : Particle.values()) {
+            if (org.domi.furnace.compat.paper.CompatEffects.particleKey(particle).equals(key)) return particle;
+        }
+        return null;
     }
 
     @Override

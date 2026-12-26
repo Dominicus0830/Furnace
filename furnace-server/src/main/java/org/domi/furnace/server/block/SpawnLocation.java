@@ -1,10 +1,11 @@
-// 플레이어 스폰 흩뿌리기(바닐라 ServerPlayer.adjustSpawnLocation + PlayerRespawnLogic.getOverworldRespawnPos).
+// 플레이어 스폰 흩뿌리기(바닐라 ServerPlayer.fudgeSpawnLocation + PlayerRespawnLogic.getOverworldRespawnPos).
 // 월드 스폰 둘레 spawnRadius 칸 안에서 서로소 보폭으로 칸을 훑어 처음 설 수 있는 자리를 고른다. 시작 칸은 새 난수(RandomSource.create) 한 번.
 // 레벨 소유 region 스레드에서 부른다(블록·높이 지도를 읽는다).
 package org.domi.furnace.server.block;
 
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.AABB;
+import org.domi.furnace.server.entity.Vec3;
 import org.domi.furnace.server.world.ChunkColumn;
 
 @VanillaPort("net.minecraft.server.level.ServerPlayer")
@@ -20,45 +21,48 @@ public final class SpawnLocation {
     }
 
     /**
-     * adjustSpawnLocation(level, pos): 하늘빛이 있는 차원이고 월드 기본 게임 모드가 모험이 아니면 반경 안을 훑는다. 못 찾거나 해당 없으면 pos 에서
-     * 충돌이 없어질 때까지 올리고, 아래 칸도 비어 있으면 내린다. 결과는 설 칸(발 밑 블록 위 칸).
-     * 충돌은 noCollision(플레이어, 상자) — self 는 그때 플레이어의 충돌 문맥(비계·가루눈; 처음 들어오면 newPlayer, 리스폰이면 죽은 플레이어의 스냅샷),
-     * (selfX, selfZ) 는 그때 플레이어 위치(처음 들어오면 생성자가 놓은 공유 스폰 칸 가운데, 리스폰이면 죽은 자리)로 보더 가까움 판정(isInsideCloseToBorder)에 쓰인다.
+     * fudgeSpawnLocation(level): 갓 만든 플레이어(Player 생성자가 공유 스폰 칸 가운데, 한 칸 위에 놓았다)의 발 자리. 하늘빛이 있는 차원이고 월드
+     * 기본 게임 모드가 모험이 아니면 반경 안을 훑어 충돌 없는 첫 자리 — 모두 막혔으면 마지막으로 본 자리, 설 만한 열이 하나도 없으면 처음 자리
+     * 그대로다. 아니면 공유 스폰 칸에서 충돌이 없어질 때까지 올린다.
      */
-    public static Pos adjust(ChunkLevel level, Pos pos, int spawnRadius, boolean worldAdventure, CollisionContext self, double selfX, double selfZ) {
-        return adjust(level, pos, spawnRadius, worldAdventure, new LegacyRandomSource(uniqueSeed()), self, selfX, selfZ);
+    public static Vec3 fudge(ChunkLevel level, Pos spawn, int spawnRadius, boolean worldAdventure) {
+        return fudge(level, spawn, spawnRadius, worldAdventure, new LegacyRandomSource(uniqueSeed()));
     }
 
-    /** 시험용: 갓 만든 플레이어(공유 스폰 = pos)로. */
-    static Pos adjust(ChunkLevel level, Pos pos, int spawnRadius, boolean worldAdventure, RandomSource random) {
-        return adjust(level, pos, spawnRadius, worldAdventure, random, CollisionContext.newPlayer(pos.y() + 1), pos.x() + 0.5, pos.z() + 0.5);
-    }
-
-    static Pos adjust(ChunkLevel level, Pos pos, int spawnRadius, boolean worldAdventure, RandomSource random, CollisionContext self,
-                      double selfX, double selfZ) {
-        Pos result = pos;
-        if (level.hasSkyLight() && !worldAdventure) {
-            int r = Math.max(0, spawnRadius);
-            int toBorder = (int) Math.floor(distanceToBorder(level, pos.x(), pos.z()));
-            if (toBorder < r) r = toBorder;
-            if (toBorder <= 1) r = 1;
-            long side = r * 2 + 1;
-            long area = side * side;
-            int count = area > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) area;
-            int step = count <= 16 ? count - 1 : 17;   // getCoprime
-            int start = random.nextInt(count);
-            for (int i = 0; i < count; i++) {
-                int k = (start + step * i) % count;
-                int dx = k % (r * 2 + 1), dz = k / (r * 2 + 1);
-                Pos p = overworldRespawnPos(level, pos.x() + dx - r, pos.z() + dz - r);
-                if (p != null && noCollision(level, p, self, selfX, selfZ)) return p;
+    static Vec3 fudge(ChunkLevel level, Pos spawn, int spawnRadius, boolean worldAdventure, RandomSource random) {
+        if (!level.hasSkyLight() || worldAdventure) return raise(level, at(spawn), level.maxBuildHeight() - 1);
+        int r = Math.max(0, spawnRadius);
+        int toBorder = (int) Math.floor(distanceToBorder(level, spawn.x(), spawn.z()));
+        if (toBorder < r) r = toBorder;
+        if (toBorder <= 1) r = 1;
+        long side = r * 2 + 1;
+        long area = side * side;
+        int count = area > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) area;
+        int step = count <= 16 ? count - 1 : 17;   // getCoprime
+        int start = random.nextInt(count);
+        Vec3 pos = at(spawn.above());
+        for (int i = 0; i < count; i++) {
+            int k = (start + step * i) % count;
+            int dx = k % (r * 2 + 1), dz = k / (r * 2 + 1);
+            Pos p = overworldRespawnPos(level, spawn.x() + dx - r, spawn.z() + dz - r);
+            if (p != null) {
+                pos = at(p);
+                if (noCollision(level, pos)) break;
             }
-            result = pos;
         }
-        while (!noCollision(level, result, self, selfX, selfZ) && result.y() < level.maxBuildHeight() - 1) result = result.above();
-        while (noCollision(level, result.below(), self, selfX, selfZ) && result.y() > level.minBuildHeight() + 1) result = result.below();
-        return result;
+        return pos;
     }
+
+    /** PlayerList.respawn: 되살아난 플레이어가 막혀 있으면 충돌이 없어질 때까지(또는 월드 꼭대기까지) 한 칸씩 올린다. */
+    public static Vec3 raise(ChunkLevel level, Vec3 pos) { return raise(level, pos, level.maxBuildHeight()); }
+
+    private static Vec3 raise(ChunkLevel level, Vec3 pos, int top) {
+        while (!noCollision(level, pos) && pos.y() < top) pos = new Vec3(pos.x(), pos.y() + 1.0, pos.z());
+        return pos;
+    }
+
+    /** Entity.moveTo(칸): 칸 바닥 가운데. */
+    private static Vec3 at(Pos p) { return new Vec3(p.x() + 0.5, p.y(), p.z() + 0.5); }
 
     /** WorldBorder.getDistanceToBorder(x, z): 네 변까지 거리 중 가장 짧은 것. */
     static double distanceToBorder(ChunkLevel level, double x, double z) {
@@ -67,13 +71,10 @@ public final class SpawnLocation {
         return Math.min(Math.min(dx0, dx1), Math.min(dz0, dz1));
     }
 
-    /**
-     * 서 있는 플레이어 상자(0.6 × 1.8)를 칸 바닥 가운데에 놓았을 때 noCollision(플레이어, 상자)인가 — 블록(플레이어 문맥), 단단한 엔티티(배·셜커;
-     * 죽었거나 갓 만든 플레이어는 탈것이 없어 canCollideWith 가 canBeCollidedWith 와 같다), (selfX, selfZ) 가 보더 가까이면 월드 보더.
-     */
-    static boolean noCollision(ChunkLevel level, Pos p, CollisionContext self, double selfX, double selfZ) {
-        double x = p.x() + 0.5, z = p.z() + 0.5;
-        return level.noCollisionForUnmountedPlayer(self, selfX, selfZ, new AABB(x - 0.3, p.y(), z - 0.3, x + 0.3, p.y() + 1.8, z + 0.3));
+    /** 그 자리에 놓은 갓 만든 플레이어(0.6 × 1.8)의 noCollision — 블록(그 자리 플레이어 문맥), 단단한 엔티티, 보더 가까이면 월드 보더. */
+    private static boolean noCollision(ChunkLevel level, Vec3 p) {
+        return level.noCollisionForUnmountedPlayer(CollisionContext.newPlayer(p.y()), p.x(), p.z(),
+                new AABB(p.x() - 0.3, p.y(), p.z() - 0.3, p.x() + 0.3, p.y() + 1.8, p.z() + 0.3));
     }
 
     /**

@@ -113,7 +113,7 @@ class FoodToolComponentTest {
         ItemMeta meta = stack.getItemMeta();
         FoodComponent f = meta.getFood();
         f.setNutrition(4);
-        f.addEffect(new PotionEffect(PotionEffectType.SLOWNESS, 100, 0), 1f);
+        f.addEffect(new PotionEffect(PotionEffectType.SLOW, 100, 0), 1f);
         meta.setFood(f);
         ToolComponent t = meta.getTool();
         t.addRule(Tag.MINEABLE_AXE, 5f, true);
