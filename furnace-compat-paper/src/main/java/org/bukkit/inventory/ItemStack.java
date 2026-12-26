@@ -213,6 +213,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
             put(cur.withTag(org.domi.furnace.api.item.ItemTag.NONE));
             return true;
         }
+        if (!Bukkit.getItemFactory().isApplicable(meta, getType())) return false;
         var next = ItemMetaBridge.putInto(meta, cur);
         if (next == null) return false;
         put(next);

@@ -69,7 +69,10 @@ public class CraftMetaArmor extends CraftMetaItem implements ArmorMeta {
     }
 
     @Override
-    boolean applicableTo(Material type) { return MetaKind.of(type) == MetaKind.ARMOR; }
+    boolean applicableTo(Material type) {
+        MetaKind kind = MetaKind.of(type);
+        return kind == MetaKind.ARMOR || kind == MetaKind.COLORABLE_ARMOR;
+    }
 
     @Override
     boolean equalsCommon(CraftMetaItem that) {

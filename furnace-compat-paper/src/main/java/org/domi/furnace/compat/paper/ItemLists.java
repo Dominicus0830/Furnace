@@ -24,15 +24,7 @@ public final class ItemLists {
     public static ListTag write(List<ItemStack> items) {
         ListTag out = new ListTag();
         for (ItemStack item : items) {
-            org.domi.furnace.api.item.ItemStack f = CompatItems.toFurnace(item);
-            if (!f.isEmpty()) {
-                out.add(CompoundTag.fromFurnace(ItemNbtCodec.write(f)));
-                continue;
-            }
-            CompoundTag air = new CompoundTag();
-            air.putString("id", "minecraft:air");
-            air.putByte("Count", (byte) 0);
-            out.add(air);
+            out.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(item).save(new CompoundTag()));
         }
         return out;
     }

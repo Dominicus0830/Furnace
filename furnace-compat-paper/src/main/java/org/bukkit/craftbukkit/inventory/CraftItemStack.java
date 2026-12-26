@@ -214,8 +214,8 @@ public final class CraftItemStack extends ItemStack {
 
     /** 그 스택의 메타 사본(빈 스택·공기는 null). */
     public static ItemMeta getItemMeta(net.minecraft.world.item.ItemStack item) {
-        if (item == null || item.isEmpty()) return null;
-        return asCraftMirror(item).getItemMeta();
+        if (item == null) return null;
+        return item.isEmpty() ? getItemMeta(item, Material.AIR) : asCraftMirror(item).getItemMeta();
     }
 
     /** 그 스택의 태그를 material 종류의 메타로 읽은 사본. */
@@ -261,7 +261,7 @@ public final class CraftItemStack extends ItemStack {
      */
     @Override
     public void setType(Material type) {
-        com.google.common.base.Preconditions.checkArgument(type != null, "Material cannot be null");
+        if (type == null) type = Material.AIR;   // Paper: 모르는 종류처럼 빈 스택이 된다
         var slot = (Mirror) furnaceSlot();
         String key = type.getKey().toString();
         if (slot.get().type().equals(key)) return;
@@ -298,11 +298,38 @@ public final class CraftItemStack extends ItemStack {
     public short getDurability() { return attached() ? super.getDurability() : -1; }
 
     @Override
-    public void setDurability(short durability) { super.setDurability((short) Math.max(0, durability)); }
+    public void setDurability(short durability) {
+        if (!attached()) return;
+        var cur = furnaceSlot().get();
+        furnaceSlot().set(cur.editTag(tag -> tag.putInt("Damage", Math.max(0, durability))));   // 바닐라 setDamageValue: 0 도 적는다
+    }
 
-    /** 빈 스택에는 메타를 넣을 수 없다. */
+    /** Paper: 데이터 값은 내구도가 아니라 종류로 정한다. */
     @Override
-    public boolean setItemMeta(ItemMeta meta) { return attached() && super.setItemMeta(meta); }
+    @Deprecated(forRemoval = true, since = "1.13")
+    public org.bukkit.material.MaterialData getData() {
+        return attached() ? org.domi.furnace.compat.paper.LegacyMaterials.toLegacyData(getType()) : super.getData();
+    }
+
+    /** 개수가 0 이 된 스택도 남은 태그를 본다. */
+    @Override
+    public boolean hasItemMeta() {
+        var h = live();
+        return h != null && h.isEmpty() ? h.getTag() != null && !h.getTag().isEmpty() : super.hasItemMeta();
+    }
+
+    /** 개수가 0 이 된 스택은 공기로 보고 남은 태그를 읽는다. */
+    @Override
+    public ItemMeta getItemMeta() {
+        var h = live();
+        return h != null && h.isEmpty() ? getItemMeta(h) : super.getItemMeta();
+    }
+
+    /** 빈 스택에는 메타를 넣을 수 없다. 비어 있는 메타는 종류를 가리지 않고 태그를 없앤다. */
+    @Override
+    public boolean setItemMeta(ItemMeta meta) {
+        return attached() && super.setItemMeta(CraftItemFactory.instance().equals(meta, null) ? null : meta);
+    }
 
     @Override
     public boolean containsEnchantment(Enchantment ench) { return getEnchantmentLevel(ench) > 0; }
@@ -326,7 +353,9 @@ public final class CraftItemStack extends ItemStack {
     @Override
     public void addUnsafeEnchantment(Enchantment ench, int level) {
         com.google.common.base.Preconditions.checkArgument(ench != null, "Enchantment cannot be null");
-        super.addUnsafeEnchantment(ench, level);
+        ItemMeta meta = getItemMeta();
+        meta.addEnchant(ench, level, true);   // 빈 스택은 Paper 처럼 NullPointerException
+        setItemMeta(meta);
     }
 
     /** 서버 스택끼리는 태그로 견준다. 평범한 ItemStack 과는 그쪽의 비교(메타)를 쓴다. */
