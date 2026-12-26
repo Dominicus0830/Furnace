@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.projectiles;
 
-import java.util.function.Consumer;
+import org.bukkit.util.Consumer;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Projectile;
 import org.bukkit.projectiles.BlockProjectileSource;
@@ -35,7 +35,7 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
     public Block getBlock() { return block; }
 
     @Override
-    public <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity, Consumer<? super T> function) {
+    public <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity, Consumer<T> function) {
         String item = item(projectile);
         double[] v = velocity == null ? null : new double[] {velocity.getX(), velocity.getY(), velocity.getZ()};
         var world = ((org.bukkit.craftbukkit.CraftWorld) block.getWorld()).furnaceHandle();
