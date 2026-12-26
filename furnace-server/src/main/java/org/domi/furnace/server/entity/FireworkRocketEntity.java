@@ -164,7 +164,7 @@ public class FireworkRocketEntity extends Projectile {
             if (attached instanceof LivingEntity le) followLiving(le);
             else if (p != null && p.currentLevel != level) {
                 setPos(p.x(), p.y(), p.z());
-                double[] m = p.knownMovement();
+                double[] m = p.serverMovement();
                 setDeltaMovement(m[0], m[1], m[2]);
             } else if (p != null) {
                 double[] hand;

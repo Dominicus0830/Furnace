@@ -264,4 +264,72 @@ class EntityReview1201Test {
         stand.additionalSaveData(new NbtCompound());
         assertArrayEquals(new float[] {0, 0, 0}, stand.pose(0));
     }
+
+    /** load: 각도는 360 으로 나눈 나머지만 남기고, 맞은 시각은 저장된 대로 되살린다. */
+    @Test
+    void loadedRotationWrapsAndHurtTimestampSurvives() {
+        var level = new Level();
+        var cow = new Cow(level, level.nextEntityId());
+        cow.moveTo(0.5, -60, 0.5, 0, 0);
+        var tag = cow.saveWithoutId(new NbtCompound());
+        var rot = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_FLOAT);
+        rot.add(400.0F);
+        rot.add(0.0F);
+        tag.put("Rotation", rot);
+        tag.putInt("HurtByTimestamp", 42);
+        var again = new Cow(level, level.nextEntityId());
+        again.load(tag);
+        assertEquals(40.0F, again.yRot());
+        assertEquals(42, again.saveWithoutId(new NbtCompound()).getIntOr0("HurtByTimestamp"));
+    }
+
+    /** Paper thunderHit: 불에 타지 않는 것은 번개에 불만 붙고 다치지 않는다. */
+    @Test
+    void lightningSparesFireImmuneEntities() {
+        var level = new Level();
+        var bolt = new LightningBolt(level, level.nextEntityId());
+        var blaze = new Blaze(level, level.nextEntityId());
+        var cow = new Cow(level, level.nextEntityId());
+        for (var e : new Mob[] {blaze, cow}) {
+            e.setPos(0.5, -60, 0.5);
+            level.addFreshEntity(e);
+            e.thunderHit(level, bolt);
+        }
+        assertEquals(20.0F, blaze.health());
+        assertEquals(5.0F, cow.health());
+    }
+
+    /** updateFluidOnEyes: 물에 뜬 배 안쪽 높이의 눈은 젖지 않는다. */
+    @Test
+    void eyesInsideAFloatingBoatStayDry() {
+        for (boolean boarded : new boolean[] {false, true}) {
+            var level = new Level();
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.setBlock(new Pos(x, -60, z), org.domi.furnace.server.block.B.defaultState("minecraft:water"), 2);
+            var boat = new Boat(level, level.nextEntityId());
+            boat.setPos(0.5, -59.6, 0.5);
+            level.addFreshEntity(boat);
+            var fish = new Silverfish(level, level.nextEntityId());   // 눈높이 0.13
+            fish.setNoAi(true);
+            fish.setPos(0.5, -59.4, 0.5);
+            level.addFreshEntity(fish);
+            if (boarded) assertTrue(fish.startRiding(boat, true));
+            boat.tick();
+            if (!boarded) {
+                fish.setPos(0.5, -59.6, 0.5);
+                fish.tick();
+            }
+            assertEquals(!boarded, fish.isEyeInWater(), "탔는가 " + boarded + " 눈 " + fish.eyeY());
+        }
+    }
+
+    /** 서버 travel 의 move 가 땅 여부를 다시 정한다: 바닥에 붙은 채 공중이라고 알린 플레이어도 다음 틱에는 땅에 있다(치명타 판정). */
+    @Test
+    void serverTravelDecidesOnGround() {
+        var level = new Level();
+        var p = player(level, 0.5, GameMode.SURVIVAL);
+        p.applyMove(0.5, -60, 0.5, 0, 0, false);
+        p.motion().tick(level);
+        p.motion().tick(level);   // 첫 틱은 속도 0 이라 제자리, 중력은 다음 틱에 바닥과 부딪힌다
+        assertTrue(p.onGround());
+    }
 }

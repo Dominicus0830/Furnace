@@ -5876,6 +5876,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 아니면(region 이 아직 이 플레이어를 돌리지 않음) 이전처럼 바로 발행한다.
      */
     private void acceptMove(Player p, boolean hasPos, boolean hasRot) {
+        if (hasPos) p.positionReported();
         if (p.validatesMoves) {
             p.pushCheckedMove(new org.domi.furnace.server.entity.PlayerMoveValidator.Check(hasPos, hasRot, ix, iy, iz, iyaw, ipitch), ig);
         } else {
@@ -6538,9 +6539,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         writePlayerSnapshot(p, world, at[0], at[1], at[2], iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq());
     }
 
-    /** 저장할 자리: 탄 동안은 탈것이 옮긴 자리(클라이언트가 자리를 보내지 않는다), 아니면 이 연결의 최신 자리. */
+    /** 저장할 자리: 탄 동안과 막 내린 뒤는 서버가 옮긴 자리(클라이언트가 자리를 보내지 않는다), 아니면 이 연결의 최신 자리. */
     private double[] savedPosition(Player p) {
-        return p.vehicle() != null ? new double[] {p.x(), p.y(), p.z()} : new double[] {ix, iy, iz};
+        return p.vehicle() != null || p.dismountedUnsynced() ? new double[] {p.x(), p.y(), p.z()} : new double[] {ix, iy, iz};
     }
 
     /** 인벤토리·나머지 필드를 지금 떠서 플레이어 데이터 직렬 실행기에 넣는다. 위치·순서 번호는 부르는 쪽이 뜬 값. 어느 스레드에서나. */
