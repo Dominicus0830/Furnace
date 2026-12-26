@@ -116,7 +116,7 @@ class SelectorOptionsTest {
             assertFalse(selfHit("@s[nbt={SelectedItem:{}}]"), "빈손이면 SelectedItem 없음");
             int slot = org.domi.furnace.server.entity.PlayerInventory.windowSlot(steve.inventory().selected());
             steve.inventory().set(slot, new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:stone"), 3, null));
-            assertTrue(selfHit("@s[nbt={SelectedItem:{id:\"minecraft:stone\",count:3}}]"));
+            assertTrue(selfHit("@s[nbt={SelectedItem:{id:\"minecraft:stone\",Count:3b}}]"));
             assertFalse(selfHit("@s[nbt={SelectedItem:{id:\"minecraft:dirt\"}}]"));
             assertTrue(selfHit("@s[nbt=!{SelectedItem:{id:\"minecraft:dirt\"}}]"));
         } finally {
