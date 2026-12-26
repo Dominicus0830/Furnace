@@ -59,6 +59,7 @@
 | `EntityExplodeEvent` | `SERVER_DRIVEN` | - | 블록, 불, 폭발 패킷 |
 | `EntityTameEvent` | `SERVER_DRIVEN` | - | 길들임 |
 | `EntityPotionEffectEvent` | `SERVER_DRIVEN` | - | 효과 걸기·갱신·지우기·끝남(끝남을 취소하면 다음 틱에 또 온다). 죽음으로 비우기는 취소와 상관없이 비운다(Paper) |
+| `EntityEffectTickEvent` | `SERVER_DRIVEN` | - | 이번 틱의 효과 적용(회복·피해) |
 | `EntityToggleSitEvent` | `SERVER_DRIVEN` | - | 앉은 자세(길들인 동물·여우) |
 | `EntityTargetEvent` | `SERVER_DRIVEN` | - | 공격 대상 |
 | `EntityRegainHealthEvent` | `SERVER_DRIVEN` | - | 체력 회복(처리기가 바꾼 양만큼) |

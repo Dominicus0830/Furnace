@@ -378,7 +378,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         POLICY.put(lvk + "setCollisionExempt", Policy.WRITE);
         for (String n : new String[] {"hurt", "heal", "setAbsorption", "swing", "playHurtAnimation", "attack"}) POLICY.put(lvk + n, Policy.WRITE);
         String ms = "MobState#";
-        for (String n : new String[] {"aware", "aggressive", "leftHanded", "sunBurnTick", "headRotSpeed", "maxHeadXRot", "experienceReward", "ageable", "age",
+        for (String n : new String[] {"creakingActive", "creakingHome", "aware", "aggressive", "leftHanded", "sunBurnTick", "headRotSpeed", "maxHeadXRot", "experienceReward", "ageable", "age",
                 "ageLocked", "baby", "loveTicks", "loveCause", "breedItem", "ownerUuid", "creeperPowered", "creeperMaxFuse", "creeperFuse",
                 "creeperExplosionRadius", "creeperIgniter", "creeperIgnited", "zombieCanBreakDoors", "zombieSupportsBreakingDoors", "zombieDrowning",
                 "zombieConversionTime", "zombieBurnsInDay", "villagerCureConverting", "villagerCureTime", "villagerCurePlayer", "angerTime", "villagerProfession", "villagerType",
@@ -393,7 +393,7 @@ public class DetachedEntityHandle implements Entity, ChunkInternals.WorldlessEnt
         String xs = "ExplosiveState#";
         for (String n : new String[] {"yield", "incendiary"}) POLICY.put(xs + n, Policy.READ);
         for (String n : new String[] {"setYield", "setIncendiary"}) POLICY.put(xs + n, Policy.WRITE);
-        for (String n : new String[] {"setAware", "setAggressive", "setLeftHanded", "lookAt", "lookAtEntity", "setAge", "setAgeLocked", "setBaby", "setLoveTicks",
+        for (String n : new String[] {"creakingActivate", "creakingDeactivate", "setAware", "setAggressive", "setLeftHanded", "lookAt", "lookAtEntity", "setAge", "setAgeLocked", "setBaby", "setLoveTicks",
                 "setLoveCause", "setOwnerUuid", "setTamed", "setCreeperPowered", "setCreeperMaxFuse", "setCreeperFuse", "setCreeperExplosionRadius",
                 "creeperExplode", "creeperIgnite", "setCreeperIgnited", "setZombieCanBreakDoors", "startZombieDrowning", "stopZombieDrowning",
                 "setZombieBurnsInDay", "setVillagerCureTime", "setVillagerCurePlayer", "setAngerTime", "setAngry", "setVillagerProfession",
