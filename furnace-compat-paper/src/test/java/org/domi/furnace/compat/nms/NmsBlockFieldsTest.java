@@ -105,7 +105,7 @@ class NmsBlockFieldsTest {
         assertEquals(net.minecraft.world.item.DyeColor.WHITE, NmsBlockFields.color(b("white_wall_banner")));
         assertEquals(null, NmsBlockFields.color(b("shulker_box")), "색 없는 셜커 상자는 null");
         assertSame(b("stone"), NmsBlockFields.hostBlock(b("infested_stone")));
-        assertSame(b("white_concrete"), NmsBlockFields.concrete(b("white_concrete_powder")));
+        assertSame(b("white_concrete").defaultBlockState(), NmsBlockFields.concrete(b("white_concrete_powder")));
         assertSame(b("dead_tube_coral_wall_fan"), NmsBlockFields.deadBlock(b("tube_coral_wall_fan")));
         assertSame(b("tripwire_hook"), NmsBlockFields.hook(b("tripwire")));
         assertSame(b("oak_planks"), NmsBlockFields.stairBase(b("oak_stairs")));

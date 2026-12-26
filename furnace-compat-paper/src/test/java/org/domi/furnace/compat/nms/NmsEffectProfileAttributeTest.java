@@ -96,8 +96,8 @@ class NmsEffectProfileAttributeTest {
         var hidden = new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 2, false, false);
         assertFalse(hidden.isVisible());
         assertFalse(hidden.showIcon(), "5인자 생성자는 아이콘을 입자 표시와 같게");
-        assertEquals(255, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, 9999).getAmplifier());
-        assertEquals(0, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, -5).getAmplifier());
+        assertEquals(9999, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, 9999).getAmplifier(), "1.20.1 은 자르지 않는다");
+        assertEquals(-5, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, -5).getAmplifier());
         assertTrue(new MobEffectInstance(MobEffects.GLOWING, MobEffectInstance.INFINITE_DURATION).isInfiniteDuration());
         assertSame(MobEffects.MOVEMENT_SPEED, e.getEffect());
     }

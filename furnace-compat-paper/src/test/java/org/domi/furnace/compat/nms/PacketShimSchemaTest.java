@@ -41,8 +41,7 @@ class PacketShimSchemaTest {
     private static final Map<String, String> PAPER_FIELDS = Map.of(
             "net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket", "ready",
             "net.minecraft.network.protocol.game.ServerboundUseItemPacket", "timestamp",
-            "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket", "timestamp",
-            "net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket", "sanitize");
+            "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket", "timestamp");
 
     @Test
     void everySchemaPacketHasAShimOfTheSameShape() throws Exception {

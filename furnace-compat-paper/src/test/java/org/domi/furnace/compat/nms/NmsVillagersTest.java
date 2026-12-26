@@ -150,11 +150,11 @@ class NmsVillagersTest {
         assertEquals(List.of("minecraft:temperate", "minecraft:warm", "minecraft:cold"), frogs);
         assertEquals("minecraft:textures/entity/frog/warm_frog.png",
                 BuiltInRegistries.FROG_VARIANT.getOrThrow(net.minecraft.world.entity.animal.FrogVariant.WARM).texture().toString());
-        var direct = Holder.direct(new net.minecraft.world.entity.animal.CatVariant(new ResourceLocation("x:y")));
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> EntityDataBridge.toApi("cat_variant", direct, "test"),
-                "등록되지 않은 무늬는 바닐라 holderRegistry 코덱처럼 실패");
+        var stray = new net.minecraft.world.entity.animal.CatVariant(new ResourceLocation("x:y"));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> EntityDataBridge.toApi("cat_variant", stray, "test"),
+                "등록되지 않은 무늬는 바닐라처럼 실패");
         assertEquals("minecraft:white", EntityDataBridge.toApi("cat_variant",
-                Holder.direct(BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.WHITE)), "test"), "값이 등록된 것이면 그 이름");
+                BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.WHITE), "test"), "값이 등록된 것이면 그 이름");
     }
 
     /** 그림 무늬(D4-3): 순서는 서버가 클라에 보내는 순서, 값은 바닐라 정의와 같다. */
@@ -164,7 +164,7 @@ class NmsVillagersTest {
         var paintings = NmsVariants.paintings();
         List<String> pids = new ArrayList<>();
         paintings.holders().forEach(h -> pids.add(h.key().location().toString()));
-        assertEquals(regs.entries("minecraft:painting_variant"), pids);
+        assertEquals(regs.builtIn("minecraft:painting_variant"), pids);
         var kebab = paintings.get(new ResourceLocation("minecraft:kebab"));
         assertEquals(16, kebab.getWidth());
         assertEquals(16, kebab.getHeight());
