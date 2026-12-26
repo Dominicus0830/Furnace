@@ -104,6 +104,7 @@ public final class SignText {
         if (m == null) return null;
         Text[] f = parseLines(t.tags().get("filtered_messages"));   // lenientOptional: 틀리면 없는 것으로
         if (f == null) f = Arrays.copyOf(m, LINES);
+        else for (int i = 0; i < LINES; i++) if (f[i].equals(Text.empty())) f[i] = m[i];   // 빈 걸러진 줄은 원문으로
         String color = "black";   // fieldOf("color").orElse(BLACK): 없거나 틀리면 검정
         if (t.tags().get("color") instanceof String c && Arrays.asList(COLORS).contains(c)) color = c;
         boolean glow = t.tags().get("has_glowing_text") instanceof Number n && n.byteValue() != 0;

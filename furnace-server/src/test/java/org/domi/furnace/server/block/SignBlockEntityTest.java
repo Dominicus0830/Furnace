@@ -304,5 +304,14 @@ class SignBlockEntityTest {
         SignText back = SignText.load(tag);
         assertEquals("b", back.message(0, true).getString());
         assertEquals("a", back.message(0, false).getString());
+        // 걸러진 줄이 비어 있으면 원문을 쓴다
+        tag.putList("messages", strings("\"a\"", "\"c\"", "\"\"", "\"\""));
+        assertEquals("c", SignText.load(tag).message(1, true).getString());
+    }
+
+    private static org.domi.furnace.server.net.io.nbt.NbtList strings(String... a) {
+        var l = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
+        for (String s : a) l.add(s);
+        return l;
     }
 }

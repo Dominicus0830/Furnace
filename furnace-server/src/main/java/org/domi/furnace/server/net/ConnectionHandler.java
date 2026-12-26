@@ -3276,11 +3276,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player actor = player;
                 if (actor != null) handleJigsawGenerate(actor, bp, levels, keep);
             }
-            case PacketIds.PLAY_SERVERBOUND_SET_JIGSAW_BLOCK -> { // set_jigsaw_block: 칸, 이름·대상·풀(ResourceLocation 문자열), 최종 상태(String), 연결 종류(String), 선택 우선순위·배치 우선순위(VarInt)
+            case PacketIds.PLAY_SERVERBOUND_SET_JIGSAW_BLOCK -> { // set_jigsaw_block: 칸, 이름·대상·풀(ResourceLocation 문자열), 최종 상태(String), 연결 종류(String)
                 int[] bp = Types.readBlockPos(frame);
                 String name = Types.readString(frame, 32767), target = Types.readString(frame, 32767), pool = Types.readString(frame, 32767);
                 String finalState = Types.readString(frame, 32767), joint = Types.readString(frame, 32767);
-                int selection = Types.readVarInt(frame), placement = Types.readVarInt(frame);
                 org.domi.furnace.server.data.ResourceId n = org.domi.furnace.server.data.ResourceId.tryParse(name), t = org.domi.furnace.server.data.ResourceId.tryParse(target),
                         pl = org.domi.furnace.server.data.ResourceId.tryParse(pool);
                 if (n == null || t == null || pl == null) {   // readResourceLocation 이 잘못된 이름이면 디코드 실패 → 연결 종료
@@ -3288,7 +3287,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     break;
                 }
                 Player actor = player;
-                if (actor != null) handleSetJigsawBlock(actor, bp, n, t, pl, finalState, joint, selection, placement);
+                if (actor != null) handleSetJigsawBlock(actor, bp, n, t, pl, finalState, joint);
             }
             case PacketIds.PLAY_SERVERBOUND_SET_STRUCTURE_BLOCK -> { // set_structure_block: 칸, 동작·모드(VarInt), 이름(String), 오프셋 3 byte(±48), 크기 3 byte(0~48), 미러·회전(VarInt), 메타데이터(String 128), 완전성 float(0~1), 시드 VarLong, 플래그 byte(1 엔티티 무시·2 공기 보기·4 상자 보기)
                 int[] bp = Types.readBlockPos(frame);
@@ -6205,7 +6204,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 바닐라 handleSetJigsawBlock: 권한이 없으면 아무 일도 없다. 블록 엔티티가 직소 블록이면 필드를 쓰고 setChanged + 블록 갱신 방송. */
     private void handleSetJigsawBlock(Player actor, int[] bp, org.domi.furnace.server.data.ResourceId name, org.domi.furnace.server.data.ResourceId target,
-                                      org.domi.furnace.server.data.ResourceId pool, String finalState, String joint, int selection, int placement) {
+                                      org.domi.furnace.server.data.ResourceId pool, String finalState, String joint) {
         if (!canUseGameMasterBlocks(actor)) return;
         var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
         world.runAtRequested(bp[0], bp[2], actor.x(), actor.z(), region -> {
@@ -6217,8 +6216,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             be.setFinalState(finalState);
             var j = org.domi.furnace.server.block.entity.JigsawBlockEntity.JointType.byName(joint);
             be.setJoint(j != null ? j : org.domi.furnace.server.block.entity.JigsawBlockEntity.JointType.ALIGNED);   // 패킷 디코드의 orElse(ALIGNED)
-            be.setPlacementPriority(placement);
-            be.setSelectionPriority(selection);
             be.setChanged(level);
             level.sendBlockUpdated(pos);
         });

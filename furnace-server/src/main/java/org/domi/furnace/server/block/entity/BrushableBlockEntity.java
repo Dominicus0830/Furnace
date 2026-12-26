@@ -150,7 +150,7 @@ public class BrushableBlockEntity extends BlockEntity {
     public NbtCompound updateTag() {
         NbtCompound tag = new NbtCompound();
         if (hitDirection >= 0) tag.putInt("hit_direction", hitDirection);
-        if (!item.isEmpty()) tag.putCompound("item", ItemStackNbt.write(item));
+        tag.putCompound("item", itemTag());
         return tag;
     }
 
@@ -176,8 +176,17 @@ public class BrushableBlockEntity extends BlockEntity {
         if (lootTable != null) {   // trySaveLootTable: 표가 있으면 아이템은 쓰지 않는다
             tag.putString("LootTable", lootTable);
             if (lootTableSeed != 0L) tag.putLong("LootTableSeed", lootTableSeed);
-        } else if (!item.isEmpty() && org.domi.furnace.server.item.ItemContext.installed()) {
-            tag.putCompound("item", ItemStackNbt.write(item));
+        } else {
+            tag.putCompound("item", itemTag());
         }
+    }
+
+    /** ItemStack.save: 빈 스택도 공기·0개로 쓴다. */
+    private NbtCompound itemTag() {
+        if (!item.isEmpty()) return ItemStackNbt.write(item);
+        NbtCompound air = new NbtCompound();
+        air.putString("id", "minecraft:air");
+        air.putByte("Count", (byte) 0);
+        return air;
     }
 }

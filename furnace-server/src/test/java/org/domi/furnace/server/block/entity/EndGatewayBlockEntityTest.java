@@ -87,12 +87,20 @@ class EndGatewayBlockEntityTest {
         return (EndGatewayBlockEntity) level.getBlockEntity(p);
     }
 
+    private static NbtCompound blockPos(int x, int y, int z) {
+        NbtCompound c = new NbtCompound();
+        c.putInt("X", x);
+        c.putInt("Y", y);
+        c.putInt("Z", z);
+        return c;
+    }
+
     @Test
     void saveAndLoad() {
         var be = new EndGatewayBlockEntity(new Pos(1, 2, 3), B.defaultState("minecraft:end_gateway"));
         NbtCompound tag = new NbtCompound();
         tag.putLong("Age", 1234L);
-        tag.putIntArray("exit_portal", new int[] {10, 70, -20});
+        tag.putCompound("ExitPortal", blockPos(10, 70, -20));
         tag.putBoolean("ExactTeleport", true);
         be.load(tag);
         assertEquals(1234L, be.age());
@@ -100,14 +108,14 @@ class EndGatewayBlockEntityTest {
         assertTrue(be.exactTeleport());
         NbtCompound out = be.saveCustomOnly();
         assertEquals(1234L, out.getLong("Age"));
-        assertArrayEquals(new int[] {10, 70, -20}, out.getIntArray("exit_portal"));
+        assertTrue(org.domi.furnace.server.net.io.nbt.NbtTags.equal(blockPos(10, 70, -20), (NbtCompound) out.tags().get("ExitPortal")));
         assertTrue(out.getBoolean("ExactTeleport"));
         assertTrue(org.domi.furnace.server.net.io.nbt.NbtTags.equal(out, be.updateTag()), "청크·갱신 패킷은 saveCustomOnly");
 
         var fresh = new EndGatewayBlockEntity(Pos.ZERO, B.defaultState("minecraft:end_gateway"));
         NbtCompound empty = fresh.saveCustomOnly();
         assertEquals(0L, empty.getLong("Age"));
-        assertFalse(empty.tags().containsKey("exit_portal"), "출구가 없으면 쓰지 않는다");
+        assertFalse(empty.tags().containsKey("ExitPortal"), "출구가 없으면 쓰지 않는다");
         assertFalse(empty.tags().containsKey("ExactTeleport"), "거짓이면 쓰지 않는다");
     }
 
@@ -115,7 +123,7 @@ class EndGatewayBlockEntityTest {
     void outOfBoundsExitIsIgnored() {
         var be = new EndGatewayBlockEntity(Pos.ZERO, B.defaultState("minecraft:end_gateway"));
         NbtCompound tag = new NbtCompound();
-        tag.putIntArray("exit_portal", new int[] {30000000, 70, 0});
+        tag.putCompound("ExitPortal", blockPos(30000000, 70, 0));
         be.load(tag);
         assertNull(be.exitPortal(), "isInSpawnableBounds 밖");
     }
@@ -125,7 +133,7 @@ class EndGatewayBlockEntityTest {
         NbtCompound tag = new NbtCompound();
         tag.putString("id", "minecraft:end_gateway");
         tag.putLong("Age", 0L);
-        tag.put("exit_portal", new int[] {5, 6, 7});
+        tag.putCompound("ExitPortal", blockPos(5, 6, 7));
         tag.putByte("ExactTeleport", (byte) 1);
         var be = BlockEntities.loadStatic(new Pos(0, 80, 0), B.defaultState("minecraft:end_gateway"), tag);
         assertInstanceOf(EndGatewayBlockEntity.class, be);

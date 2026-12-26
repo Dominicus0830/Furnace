@@ -43,16 +43,21 @@ public class EndGatewayBlockEntity extends EndPortalBlockEntity {
     @Override
     protected void saveAdditional(NbtCompound tag) {
         tag.putLong("Age", age);
-        if (exitPortal != null) tag.putIntArray("exit_portal", new int[] {exitPortal.x(), exitPortal.y(), exitPortal.z()});
+        if (exitPortal != null) {   // NbtUtils.writeBlockPos
+            NbtCompound p = new NbtCompound();
+            p.putInt("X", exitPortal.x());
+            p.putInt("Y", exitPortal.y());
+            p.putInt("Z", exitPortal.z());
+            tag.putCompound("ExitPortal", p);
+        }
         if (exactTeleport) tag.putBoolean("ExactTeleport", true);
     }
 
     @Override
     public void load(NbtCompound tag) {
         age = tag.getLong("Age");
-        // NbtUtils.readBlockPos(tag, "exit_portal").filter(Level::isInSpawnableBounds).ifPresent(p -> exitPortal = p)
-        if (tag.tags().get("exit_portal") instanceof int[] a && a.length == 3) {
-            Pos p = new Pos(a[0], a[1], a[2]);
+        if (tag.tags().get("ExitPortal") instanceof NbtCompound c) {   // NbtUtils.readBlockPos, 월드 범위 밖이면 버린다
+            Pos p = new Pos(c.getInt("X"), c.getInt("Y"), c.getInt("Z"));
             if (isInSpawnableBounds(p)) exitPortal = p;
         }
         exactTeleport = tag.getBoolean("ExactTeleport");

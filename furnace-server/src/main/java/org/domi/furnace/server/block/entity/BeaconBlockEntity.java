@@ -5,6 +5,7 @@ package org.domi.furnace.server.block.entity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
@@ -47,6 +48,15 @@ public class BeaconBlockEntity extends BlockEntity {
 
     /** 유효한 효과만 받는다(바닐라 filterEffect). */
     public static String filterEffect(String effect) { return effect != null && VALID_EFFECTS.contains(effect) ? effect : null; }
+
+    /** MobEffect.getIdFromNullable: 효과 레지스트리 번호(1부터), 없으면 -1. */
+    public static int effectId(String effect) {
+        Integer id = effect == null ? null : ItemContext.id("minecraft:mob_effect", effect);
+        return id == null ? -1 : id;
+    }
+
+    /** 바닐라 getValidEffectById: 신호기 효과가 아니면 null. */
+    private static String effectById(int id) { return id <= 0 ? null : filterEffect(ItemContext.name("minecraft:mob_effect", id)); }
 
     /** 마지막으로 올라간 레벨(제거 때 이벤트·소리에 쓴다). 디스크에서 읽은 비콘은 첫 틱 전에는 없다. */
     private volatile BlockLevel level;
@@ -214,9 +224,9 @@ public class BeaconBlockEntity extends BlockEntity {
 
     @Override
     public void load(NbtCompound tag) {
-        primaryPower = tag.tags().get("primary_effect") instanceof String s ? filterEffect(s) : null;
-        secondaryPower = tag.tags().get("secondary_effect") instanceof String s ? filterEffect(s) : null;
-        customName = tag.tags().get("CustomName") instanceof String s ? s : null;
+        primaryPower = effectById(tag.getInt("Primary"));
+        secondaryPower = effectById(tag.getInt("Secondary"));
+        if (tag.tags().get("CustomName") instanceof String s) customName = s;
         lock = tag.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;
         effectRange = tag.tags().get("Paper.Range") instanceof Double d ? d : -1;
     }
@@ -238,8 +248,8 @@ public class BeaconBlockEntity extends BlockEntity {
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        if (primaryPower != null) tag.putString("primary_effect", primaryPower);
-        if (secondaryPower != null) tag.putString("secondary_effect", secondaryPower);
+        tag.putInt("Primary", effectId(primaryPower));
+        tag.putInt("Secondary", effectId(secondaryPower));
         tag.putInt("Levels", levels);
         if (customName != null) tag.putString("CustomName", customName);
         if (lock != null) tag.putString("Lock", lock);
