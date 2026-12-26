@@ -52,7 +52,6 @@ public final class TickCommand {
         TickState ts = core.tickState();
         ts.setRate(rate);
         for (World w : core.worlds()) w.setTickNanos(ts.nanosPerTick());
-        core.broadcastTickState();
         String shown = String.format(Locale.ROOT, "%.1f", rate);
         source.sendSuccess(() -> Text.translatable("commands.tick.rate.success", shown), true);
         return (int) rate;
@@ -91,8 +90,6 @@ public final class TickCommand {
         ServerCore core = source.getServer();
         if (freeze && core.tickState().sprinting()) core.finishSprint();   // 바닐라: 정지 전에 sprint 를 멈춘다(보고 포함)
         core.tickState().setFrozen(freeze);
-        core.broadcastTickState();
-        core.broadcastTickStep(0);
         source.sendSuccess(() -> Text.translatable(freeze ? "commands.tick.status.frozen" : "commands.tick.status.running"), true);
         return freeze ? 1 : 0;
     }
@@ -104,7 +101,6 @@ public final class TickCommand {
             source.sendFailure(Text.translatable("commands.tick.step.fail"));
         } else {
             ts.startStep(ticks);
-            core.broadcastTickStep(ticks);
             source.sendSuccess(() -> Text.translatable("commands.tick.step.success", ticks), true);
         }
         return 1;
@@ -129,7 +125,6 @@ public final class TickCommand {
     static int stopStepping(CommandSource source) {
         ServerCore core = source.getServer();
         if (core.tickState().cancelSteps()) {
-            core.broadcastTickStep(0);
             source.sendSuccess(() -> Text.translatable("commands.tick.step.stop.success"), true);
             return 1;
         }

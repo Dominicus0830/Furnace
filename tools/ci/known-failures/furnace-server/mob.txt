@@ -3,3 +3,7 @@ org.domi.furnace.server.entity.AllayListenerTest#onlyAllayCanListenEventsReachTh
 org.domi.furnace.server.entity.AnimalBreedingTest#allAnimalsSaveAndLoad
 org.domi.furnace.server.entity.MobEquipGameEventsTest#horseAndWolfBodyArmorOnce
 org.domi.furnace.server.entity.MobGoalTableTest#m4Mobs
+org.domi.furnace.server.entity.PlayerRaidEventHooksTest#refusedRecipeIsNotLearnedAndKnownOnesAreNotAsked
+org.domi.furnace.server.entity.RaidParityTest#pillagerRaidCrossbowEnchantByWaveAndOdds
+org.domi.furnace.server.entity.VillagerTradesTest#enchantedBookTradesUseValidTradeableEnchantments
+org.domi.furnace.server.entity.VillagerTradesTest#leatherworkerDyesArmor

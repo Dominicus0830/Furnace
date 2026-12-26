@@ -14,6 +14,7 @@ import org.domi.furnace.server.chat.SignedMessageBody;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.InitializeBorder;
 import org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate;
 import org.domi.furnace.server.players.GameProfile;
@@ -43,7 +44,7 @@ class ProfileSplitTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "psplit", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core)
                 .profileForTest(g -> g.name().equals("Alex") ? new GameProfile(PROFILE_ID, PROFILE_NAME, g.properties()) : g);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
@@ -253,7 +254,7 @@ class ProfileSplitTest {
         try (TestClient alex = TestClient.join(port, "Alex")) {
             Player p = awaitListed(alex.uuid);
             var data = new org.domi.furnace.server.chat.RemoteChatSession.Data(UUID.randomUUID(), profileKey(services, player, PROFILE_ID));
-            alex.write(0x07, data::write);
+            alex.write(PacketIds.PLAY_SERVERBOUND_CHAT_SESSION_UPDATE, data::write);
             for (int i = 0; i < 500 && p.chat().session() == null; i++) Thread.sleep(10);
             assertNotNull(p.chat().session(), "프로필 id 로 서명한 키는 받아들인다");
             assertFalse(p.isDisconnected());
@@ -261,7 +262,7 @@ class ProfileSplitTest {
         try (TestClient alex = TestClient.join(port, "Alex")) {
             awaitListed(alex.uuid);
             var data = new org.domi.furnace.server.chat.RemoteChatSession.Data(UUID.randomUUID(), profileKey(services, player, alex.uuid));
-            alex.write(0x07, data::write);
+            alex.write(PacketIds.PLAY_SERVERBOUND_CHAT_SESSION_UPDATE, data::write);
             ByteBuf d = alex.await(org.domi.furnace.server.net.protocol.play.Disconnect.ID);
             byte[] raw = new byte[d.readableBytes()];
             d.readBytes(raw);

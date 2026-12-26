@@ -2,6 +2,7 @@
 // 한 번에 이어 보냈을 때(한 TCP 쓰기) 돌이 늘어나는 비율. region 은 한가한 상태(수동 시계, 작업만 바로 돈다) — Furnace 에 가장 유리한 조건.
 package org.domi.furnace.test;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.netty.buffer.ByteBuf;
@@ -74,8 +75,8 @@ class A04RealSocketLineTest {
                     });
                     started.await();
                 }
-                send.invoke(tp, 0x38, place);
-                if (busyMs >= 0) send.invoke(tp, 0x24, dropAll);
+                send.invoke(tp, PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, place);
+                if (busyMs >= 0) send.invoke(tp, PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, dropAll);
                 tp.sync();
                 server.tick(2);
                 tp.sync();

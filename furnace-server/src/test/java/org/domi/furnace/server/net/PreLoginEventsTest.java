@@ -23,6 +23,7 @@ import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.players.GameProfile;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
@@ -46,7 +47,7 @@ class PreLoginEventsTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "pre", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -65,14 +66,14 @@ class PreLoginEventsTest {
 
     private TestClient hello(String name) throws Exception {
         TestClient c = TestClient.open(port);
-        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(port); Types.writeVarInt(b, 2); });
-        c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
+        c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(port); Types.writeVarInt(b, 2); });
+        c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
         return c;
     }
 
     private String refusal(String name) throws Exception {
         try (TestClient c = hello(name)) {
-            return Types.readString(c.await(0x00), 262144);
+            return Types.readString(c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT), 262144);
         }
     }
 
@@ -86,7 +87,7 @@ class PreLoginEventsTest {
         });
         on(PlayerLoginEvent.class, e -> seen.add(e.name() + ":" + e.uniqueId() + ":" + e.connection().name()));
         try (TestClient c = hello("Alex")) {
-            var success = c.await(0x02);
+            var success = c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
             assertEquals(id, Types.readUuid(success));
             assertEquals("Renamed", Types.readString(success, 16));
             assertEquals(1, Types.readVarInt(success));
@@ -113,7 +114,7 @@ class PreLoginEventsTest {
         assertTrue(refusal("Alex").contains("sync no"));
         syncAllows[0] = true;
         try (TestClient c = hello("Alex")) {
-            c.await(0x02);   // 앞 이벤트가 막아도 뒤 이벤트가 들여보내면 들어온다
+            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);   // 앞 이벤트가 막아도 뒤 이벤트가 들여보내면 들어온다
         }
         assertEquals(List.of("Alex:ALLOWED::true", "Alex:KICK_BANNED:async no:true", "Alex:KICK_BANNED:async no:true"), seen);
     }
@@ -140,7 +141,7 @@ class PreLoginEventsTest {
         assertTrue(refusal("Alex").contains("multiplayer.disconnect.not_whitelisted"), "문구를 비우면 기본 문구");
         act[0] = e -> e.setWhitelisted(true);
         try (TestClient c = hello("Alex")) {
-            c.await(0x02);
+            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
         }
         assertEquals(List.of("Alex:false:true:false", "Alex:true:false:false", "Alex:true:false:false", "Alex:true:false:false"), seen);
         assertEquals(List.of(PlayerLoginEvent.Result.KICK_WHITELIST, PlayerLoginEvent.Result.KICK_WHITELIST, PlayerLoginEvent.Result.KICK_WHITELIST,

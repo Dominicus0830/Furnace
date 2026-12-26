@@ -33,9 +33,9 @@ class EntityDataStackTest {
 
     private static ItemStack stack(String item, int n) { return new ItemStack(ItemContext.id("minecraft:item", item), n); }
 
-    private static ItemStack withData(ItemStack s, NbtCompound data) { return ItemTools.with(s, "minecraft:entity_data", data); }
+    private static ItemStack withData(ItemStack s, NbtCompound data) { return s.edit(t -> t.putCompound("EntityTag", data)); }
 
-    private static ItemStack named(ItemStack s, String name) { return ItemTools.with(s, "minecraft:custom_name", Text.text(name).toJson()); }
+    private static ItemStack named(ItemStack s, String name) { return ItemTools.withCustomName(s, Text.text(name).toJson()); }
 
     private static <T> List<T> all(BlockPlacementTest.TestLevel level, Class<T> type) {
         return level.entities().tickSnapshot().stream().filter(type::isInstance).map(type::cast).toList();

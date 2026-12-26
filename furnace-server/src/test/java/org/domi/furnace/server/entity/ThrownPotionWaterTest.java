@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.Map;
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Pos;
@@ -26,7 +27,7 @@ class ThrownPotionWaterTest {
 
     private static ThrownPotion potion(ProjectileBlockHitTest.Level level, String potionId) {
         var p = new ThrownPotion(level, level.nextEntityId());
-        p.setItem(ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "splash_potion"), 1), "minecraft:potion_contents", Map.of("potion", potionId)));
+        p.setItem(PotionItems.withPotion(new ItemStack(ItemContext.id("minecraft:item", "splash_potion"), 1), potionId));
         level.addFreshEntity(p);
         return p;
     }

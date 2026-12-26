@@ -91,7 +91,7 @@ class ItemBehaviorsApiTest {
     private void useAir(Player p) throws Exception {
         core.world().submitAtChunk(C00, r -> {
             r.adopt(p);
-            r.handleUseItem(p, 0, 1, 0f, 0f);
+            r.handleUseItem(p, 0, 1);
             return null;
         }).get(30, TimeUnit.SECONDS);
     }

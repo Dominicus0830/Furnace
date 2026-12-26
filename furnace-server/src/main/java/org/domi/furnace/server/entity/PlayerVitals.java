@@ -368,7 +368,7 @@ public class PlayerVitals {
         var before = new java.util.LinkedHashMap<>(effects);
         load(tag);
         for (MobEffectInstance e : effects.values()) {
-            pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false));
+            pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e));
         }
         before.forEach(effects::putIfAbsent);
         lastSentHealth = -1.0e8f;
@@ -2617,7 +2617,7 @@ public class PlayerVitals {
     /** 접속 직후 자기 효과를 클라이언트에 맞추는 패킷(PlayerList.placeNewPlayer). */
     public synchronized java.util.List<Packet> effectPackets() {
         java.util.List<Packet> out = new java.util.ArrayList<>();
-        for (MobEffectInstance e : effects.values()) out.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false));
+        for (MobEffectInstance e : effects.values()) out.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e));
         return out;
     }
 
@@ -2666,12 +2666,12 @@ public class PlayerVitals {
         synchronized (this) {
             if (existing == null) {
                 effects.put(incoming.effect(), incoming);
-                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), incoming, true));
+                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), incoming));
                 incoming.effect().onEffectStarted(effectHost, incoming.amplifier());
                 changed = true;
             } else if (override) {
                 existing.update(incoming);
-                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing, true));
+                pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), existing));
                 changed = true;
             } else {
                 if (!computed) existing.update(incoming);   // 바뀐 것은 없고 숨은 효과만 남을 수 있다(바닐라)
@@ -2798,7 +2798,7 @@ public class PlayerVitals {
         try {
             for (MobEffectInstance e : new java.util.ArrayList<>(effects.values())) {
                 boolean alive = e.tick(effectHost, tickCount, () -> pendingEffectPackets.add(
-                        org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false)), () -> { });
+                        org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e)), () -> { });
                 if (!alive) {
                     if (events) {
                         if (expiring == null) expiring = new java.util.ArrayList<>(2);
@@ -2809,7 +2809,7 @@ public class PlayerVitals {
                         effectsExpired = true;
                     }
                 } else if (e.duration() % 600 == 0) {
-                    pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e, false));
+                    pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e));
                 }
             }
         } finally {
@@ -2860,7 +2860,7 @@ public class PlayerVitals {
         out.addAll(pendingEffectPackets);
         for (Rider r : player.passengers()) {
             if (!(r instanceof Player rp)) continue;
-            for (Packet p : pendingEffectPackets) rp.send(p instanceof org.domi.furnace.server.net.protocol.play.UpdateMobEffect u ? u.withoutBlend() : p);
+            for (Packet p : pendingEffectPackets) rp.send(p);
         }
         pendingEffectPackets.clear();
     }

@@ -35,7 +35,6 @@ public final class ServerLoginContext {
     /** 정품 확인·프록시 막기·로그인 열쇠 — 서버를 켠 뒤에도 플러그인이 바꾼다(바닐라 MinecraftServer 의 세터). 바꾼 뒤 시작하는 로그인부터 쓰인다. */
     volatile boolean onlineMode;
     volatile boolean preventProxyConnections;
-    final boolean acceptsTransfers;
     final boolean enableStatus;
     final boolean hideOnlinePlayers;
     final boolean enforceSecureChat;
@@ -115,13 +114,12 @@ public final class ServerLoginContext {
     volatile org.domi.furnace.server.net.auth.VelocityForwarding velocity;
     private final Random random = new Random();
 
-    public ServerLoginContext(boolean onlineMode, boolean preventProxyConnections, boolean acceptsTransfers, boolean enableStatus,
+    public ServerLoginContext(boolean onlineMode, boolean preventProxyConnections, boolean enableStatus,
                               boolean hideOnlinePlayers, boolean enforceSecureChat, boolean logIps, int maxPlayers, String motd,
                               KeyPair keyPair, SessionService sessions, PlayerLists lists, GameProfileCache profileCache,
                               String favicon) {
         this.onlineMode = onlineMode;
         this.preventProxyConnections = preventProxyConnections;
-        this.acceptsTransfers = acceptsTransfers;
         this.enableStatus = enableStatus;
         this.hideOnlinePlayers = hideOnlinePlayers;
         this.enforceSecureChat = enforceSecureChat;
@@ -165,7 +163,7 @@ public final class ServerLoginContext {
 
     /** 테스트·내장용: 오프라인, 목록 검사 없음. */
     public static ServerLoginContext offline(String motd) {
-        return new ServerLoginContext(false, false, false, true, false, false, true, 20, motd,
+        return new ServerLoginContext(false, false, true, false, false, true, 20, motd,
                 null, null, null, null, null);
     }
 
@@ -173,7 +171,7 @@ public final class ServerLoginContext {
     public static ServerLoginContext fromProperties(ServerProperties p, KeyPair keys, PlayerLists lists, GameProfileCache cache,
                                                     Path iconFile) {
         // 서명 채팅 강제는 Mojang 프로필 공개키를 검증할 수 있어야 한다(2-5 에서 키 조회와 함께 켠다).
-        return new ServerLoginContext(p.onlineMode, p.preventProxyConnections, p.acceptsTransfers, p.enableStatus,
+        return new ServerLoginContext(p.onlineMode, p.preventProxyConnections, p.enableStatus,
                 p.hideOnlinePlayers, false, p.logIps, p.maxPlayers, p.motd, keys, new SessionService(), lists, cache,
                 loadFavicon(iconFile)).resourcePack(p.serverResourcePackInfo.orElse(null));
     }

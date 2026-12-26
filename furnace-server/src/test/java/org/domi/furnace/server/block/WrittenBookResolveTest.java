@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
@@ -25,23 +26,20 @@ class WrittenBookResolveTest {
         }
     }
 
-    private static ItemStack book(boolean resolved, Object... pages) {
+    private static ItemStack book(boolean resolved, String... pages) {
         ItemStack s = new ItemStack(ItemContext.id("minecraft:item", "written_book"), 1);
-        return ItemTools.with(s, "minecraft:written_book_content",
-                Map.of("title", "T", "author", "A", "generation", 0, "pages", List.of(pages), "resolved", resolved));
+        return TagItems.with(s, "{title:'T',author:'A',pages:['" + String.join("','", pages) + "']" + (resolved ? ",resolved:1b}" : "}"));
     }
 
     @Test
     void selectorPagesAreResolvedAndBookMarkedResolved() {
         Lvl level = new Lvl();
         ItemUseTest.User u = new ItemUseTest.User();
-        u.hands[0] = book(false, "{\"selector\":\"@p\"}", Map.of("raw", "{\"selector\":\"@p\"}", "filtered", "\"plain\""));
+        u.hands[0] = TagItems.with(book(false, "{\"selector\":\"@p\"}", "\"x\""), "{filtered_pages:{'0':'{\"selector\":\"@p\"}'}}");
         ItemUse.useItem(level, u, 0);
-        Map<?, ?> c = (Map<?, ?>) ItemTools.component(u.hands[0], "minecraft:written_book_content");
-        assertEquals(Boolean.TRUE, c.get("resolved"));
-        List<?> pages = (List<?>) c.get("pages");
-        assertEquals(Map.of("raw", "\"Steve\""), pages.get(0));
-        assertEquals(Map.of("raw", "\"Steve\"", "filtered", "\"plain\""), pages.get(1));
+        assertEquals("1b", TagItems.at(u.hands[0], "resolved"));
+        assertEquals("['{\"text\":\"Steve\"}', '{\"text\":\"x\"}']", TagItems.at(u.hands[0], "pages"));
+        assertEquals("{0: '{\"text\":\"Steve\"}'}", TagItems.at(u.hands[0], "filtered_pages"));
         assertTrue(u.stats.contains("minecraft:used:minecraft:written_book"));
     }
 
@@ -62,8 +60,7 @@ class WrittenBookResolveTest {
         ItemUseTest.User u = new ItemUseTest.User();
         u.hands[0] = book(false, "{\"selector\":\"@p\"}");
         ItemUse.useItem(level, u, 0);
-        Map<?, ?> c = (Map<?, ?>) ItemTools.component(u.hands[0], "minecraft:written_book_content");
-        assertEquals(Boolean.TRUE, c.get("resolved"));
-        assertTrue(((List<?>) c.get("pages")).get(0).toString().contains("selector"), "풀기 예외면 원래 글");
+        assertEquals("1b", TagItems.at(u.hands[0], "resolved"));
+        assertTrue(TagItems.at(u.hands[0], "pages").contains("selector"), "풀기 예외면 원래 글");
     }
 }

@@ -1,13 +1,14 @@
 // 바닐라 1.21.1 태그 리소스: 클라이언트 쪽 물/사다리/울타리 연결 등에 필요한 태그가 실제 id로 들어 있는지, 패킷이 와이어 형식을 지키는지 검증
 package org.domi.furnace.server.net.registry;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
 import org.domi.furnace.server.net.io.Types;
-import org.domi.furnace.server.net.protocol.configuration.UpdateTags;
+import org.domi.furnace.server.net.protocol.play.UpdateTags;
 import org.junit.jupiter.api.Test;
 
 class TagSetTest {
@@ -28,7 +29,7 @@ class TagSetTest {
         int[] ids = tags.ids("minecraft:block", "minecraft:climbable");
         assertNotNull(ids);
         // 바닐라 registries.json의 block protocol_id: ladder=LADDER, vine=VINE
-        assertEquals(9, ids.length, "1.21.1 climbable 태그는 9개");
+        assertEquals(9, ids.length, "climbable 태그는 9개");
         assertTrue(Arrays.stream(ids).anyMatch(i -> i == LADDER), "사다리");
         assertTrue(Arrays.stream(ids).anyMatch(i -> i == VINE), "덩굴");
     }
@@ -37,7 +38,7 @@ class TagSetTest {
     void allExpectedRegistriesPresent() {
         TagSet tags = TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt");
         for (String r : new String[]{"minecraft:block", "minecraft:item", "minecraft:fluid", "minecraft:entity_type",
-                "minecraft:game_event", "minecraft:damage_type", "minecraft:enchantment", "minecraft:worldgen/biome"}) {
+                "minecraft:game_event", "minecraft:damage_type", "minecraft:worldgen/biome"}) {
             assertTrue(tags.registries().contains(r), "누락된 태그 레지스트리: " + r);
         }
         assertTrue(tags.tagCount() > 500);
@@ -47,7 +48,7 @@ class TagSetTest {
     void updateTags_wireFormat() {
         TagSet tags = TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt");
         UpdateTags p = new UpdateTags(tags);
-        assertEquals(0x0D, p.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_UPDATE_TAGS, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         int regCount = Types.readVarInt(buf);
@@ -72,9 +73,4 @@ class TagSetTest {
         buf.release();
     }
 
-    @Test
-    void enchantmentRegistryHas42Entries() {
-        RegistrySet set = RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt");
-        assertEquals(42, set.entries("minecraft:enchantment").size());
-    }
 }

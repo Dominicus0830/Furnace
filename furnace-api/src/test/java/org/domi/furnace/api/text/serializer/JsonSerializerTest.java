@@ -100,8 +100,8 @@ class JsonSerializerTest {
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":\"minecraft:stone\"}}").hoverEvent());
         assertEquals(new HoverEvent.ShowItem("minecraft:stone", 3, null),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"value\":\"{id:\\\"minecraft:stone\\\",Count:3b}\"}}").hoverEvent(), "옛 SNBT value");
-        HoverEvent.ShowItem withComps = (HoverEvent.ShowItem) JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"a:b\",\"components\":{\"minecraft:damage\":5}}}}").hoverEvent();
-        assertEquals("{\"minecraft:damage\":5}", withComps.components());
+        assertEquals(new HoverEvent.ShowItem("a:b", 1, "{Damage:5}"),
+                JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"a:b\",\"tag\":\"{Damage:5}\"}}}").hoverEvent());
         assertEquals(new HoverEvent.ShowEntity("minecraft:pig", id, Text.text("Pig")),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"minecraft:pig\",\"id\":\"" + id + "\",\"name\":\"Pig\"}}}").hoverEvent());
         int[] u = {0x01234567, 0x89abcdef, 0xfedcba98, 0x76543210};

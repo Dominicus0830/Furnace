@@ -206,9 +206,6 @@ public final class NmsChatSigning {
             }
         }
 
-        @Override
-        public void setChainBroken() { server.breakChain(); }
-
         /** 컴파일용 틀에는 throws 절이 없다 — 실행 때의 Paper 인터페이스는 이 예외를 선언한다. */
         @SuppressWarnings("unchecked")
         private static <X extends Throwable> RuntimeException sneaky(Throwable t) throws X { throw (X) t; }
@@ -217,7 +214,7 @@ public final class NmsChatSigning {
         private static PlayerKickEvent.Cause kickCause(Text reason) {
             String json = reason.toJson();
             if (json.contains("chat.disabled.expiredProfileKey")) return PlayerKickEvent.Cause.EXPIRED_PROFILE_PUBLIC_KEY;
-            if (json.contains("chat.disabled.out_of_order_chat")) return PlayerKickEvent.Cause.OUT_OF_ORDER_CHAT;
+            if (json.contains("multiplayer.disconnect.unsigned_chat")) return PlayerKickEvent.Cause.UNSIGNED_CHAT;
             return PlayerKickEvent.Cause.UNKNOWN;
         }
     }

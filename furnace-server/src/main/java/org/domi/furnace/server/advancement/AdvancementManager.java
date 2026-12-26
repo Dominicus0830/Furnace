@@ -164,8 +164,8 @@ public final class AdvancementManager {
             buf.writeBoolean(d != null);
             if (d != null) {
                 var json = org.domi.furnace.api.text.serializer.JsonTextSerializer.json();
-                org.domi.furnace.server.net.io.Types.writeString(buf, json.deserialize(d.title.toString()).toJson());
-                org.domi.furnace.server.net.io.Types.writeString(buf, json.deserialize(d.description.toString()).toJson());
+                org.domi.furnace.server.net.io.Types.writeText(buf, json.deserialize(d.title.toString()));
+                org.domi.furnace.server.net.io.Types.writeText(buf, json.deserialize(d.description.toString()));
                 var stack = iconStack(d, items);
                 org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack);
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, d.frame.ordinal());
@@ -175,9 +175,8 @@ public final class AdvancementManager {
                 buf.writeFloat(d.x);
                 buf.writeFloat(d.y);
             }
-            // 조건 지도: 이름만(Criterion 본문은 아무것도 쓰지 않는다)
-            org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.criteria().size());
-            for (String n : a.criteria().keySet()) org.domi.furnace.server.net.io.Types.writeString(buf, n);
+            org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.criteria().size());   // 조건은 이름만 실린다
+            for (String name : a.criteria().keySet()) org.domi.furnace.server.net.io.Types.writeString(buf, name);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.requirements().size());
             for (List<String> g : a.requirements()) {
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, g.size());

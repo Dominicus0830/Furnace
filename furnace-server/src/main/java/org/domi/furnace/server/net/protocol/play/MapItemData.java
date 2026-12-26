@@ -33,9 +33,9 @@ public record MapItemData(int mapId, byte scale, boolean locked, List<MapData.De
                 Types.writeVarInt(buf, d.type().id());
                 buf.writeByte(d.x());
                 buf.writeByte(d.y());
-                buf.writeByte(d.rot());
+                buf.writeByte(d.rot() & 15);
                 buf.writeBoolean(d.name() != null);
-                if (d.name() != null) buf.writeBytes(d.name().networkNbt());
+                if (d.name() != null) Types.writeText(buf, d.name());
             }
         }
         if (patch != null) {
