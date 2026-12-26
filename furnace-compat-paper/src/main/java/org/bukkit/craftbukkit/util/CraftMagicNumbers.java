@@ -150,8 +150,8 @@ public final class CraftMagicNumbers implements UnsafeValues {
         var nbt = tag.furnace();
         if (version < getDataVersion()) nbt = org.domi.furnace.api.Furnace.server().dataFixer().fixItemStack(nbt, version);
         var stack = org.domi.furnace.compat.nms.NmsChunks.bridge().itemFromNbt(nbt);
-        if (stack == null) throw new IllegalArgumentException("Could not parse the item");
-        return org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
+        // Paper: 모르는 아이템이면 오류 대신 빈 스택
+        return org.domi.furnace.compat.paper.CompatItems.copyOf(stack == null ? org.domi.furnace.api.item.ItemStack.EMPTY : stack);
     }
 
     @Override
@@ -175,16 +175,6 @@ public final class CraftMagicNumbers implements UnsafeValues {
         if (!preserveUUID) tag.remove("UUID");
         return net.minecraft.world.entity.EntityType.create(tag, ((org.bukkit.craftbukkit.CraftWorld) world).getHandle())
                 .orElseThrow(() -> new IllegalArgumentException("An ID was not found for the data. Did you downgrade?")).getBukkitEntity();
-    }
-
-    @Override
-    public com.google.gson.JsonObject serializeItemAsJson(org.bukkit.inventory.ItemStack itemStack) {
-        return org.domi.furnace.compat.paper.CompatItemJson.serialize(itemStack);
-    }
-
-    @Override
-    public org.bukkit.inventory.ItemStack deserializeItemFromJson(com.google.gson.JsonObject data) throws IllegalArgumentException {
-        return org.domi.furnace.compat.paper.CompatItemJson.deserialize(data);
     }
 
     @Override
@@ -240,16 +230,17 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return "minecraft.custom:minecraft." + org.domi.furnace.compat.paper.BukkitStatistics.vanillaCustomStat(statistic);
     }
 
-    /** Paper: 사본에 컴포넌트를 덧붙여 그 메타를 stack 에 쓴다. 문법 오류는 "Exception modifying ItemStack" 오류 로그(메타는 그대로 다시 쓴다). */
+    /** 사본의 태그를 arguments(SNBT 묶음)로 바꾼 메타를 stack 에 쓴다. 읽을 수 없으면 심각 로그만 남기고 메타는 그대로 다시 쓴다. */
     @Override
     public org.bukkit.inventory.ItemStack modifyItemStack(org.bukkit.inventory.ItemStack stack, String arguments) {
-        var copy = org.domi.furnace.compat.paper.CompatItems.toFurnace(stack);
+        var nms = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(stack);
         try {
-            copy = org.domi.furnace.compat.nms.NmsChunks.bridge().applyItemArguments(copy, arguments);
-        } catch (IllegalArgumentException e) {
-            org.slf4j.LoggerFactory.getLogger(CraftMagicNumbers.class).error("Exception modifying ItemStack", new Throwable(e));
+            var tag = net.minecraft.nbt.TagParser.parseTag(arguments);
+            if (!nms.isEmpty()) nms.setTag(tag);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+            java.util.logging.Logger.getLogger(CraftMagicNumbers.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
         }
-        stack.setItemMeta(org.domi.furnace.compat.paper.CompatItems.copyOf(copy).getItemMeta());
+        stack.setItemMeta(org.bukkit.craftbukkit.inventory.CraftItemStack.getItemMeta(nms));
         return stack;
     }
 
@@ -293,7 +284,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     @Override
     public String getTranslationKey(org.bukkit.inventory.ItemStack itemStack) {
-        return org.domi.furnace.compat.paper.ItemTranslationKeys.of(itemStack.asFurnace());
+        return org.domi.furnace.compat.paper.ItemTranslationKeys.of(org.domi.furnace.compat.paper.CompatItems.toFurnace(itemStack));
     }
 
     @Override
