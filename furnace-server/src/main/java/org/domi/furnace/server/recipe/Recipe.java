@@ -135,10 +135,10 @@ public sealed interface Recipe {
         @Override public org.domi.furnace.server.entity.ItemStack assemble(CraftingInput input, RecipeContext ctx) { return result.stack(ctx); }
 
         public void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeVarInt(buf, width);
-            Types.writeVarInt(buf, height);
             Types.writeString(buf, group);
             Types.writeVarInt(buf, category.ordinal());
+            Types.writeVarInt(buf, width);
+            Types.writeVarInt(buf, height);
             for (Ingredient i : ingredients) writeIngredient(buf, i, ctx);
             result.encode(buf, ctx);
             buf.writeBoolean(showNotification);

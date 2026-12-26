@@ -1,6 +1,7 @@
 // ConnectionHandler 입력 검증: 비정상 이동은 거르고 한 번만 보정, 임의 좌표 블록 요청은 청크를 생성하지 않고, 임의 스폰 좌표에서도 정상 이동은 수락
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
@@ -877,13 +878,13 @@ class ConnectionInputTest {
         join(new SpawnPoint(0, -60, 0, 0f));
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        ItemStack model = new ItemStack(1, 1).edit(t -> t.putInt("CustomModelData", 7));
+        ItemStack model = TagItems.with(new ItemStack(1, 1), "{CustomModelData:7}");
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
             b.writeShort(36);
             org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, model);
         }));
         if (ch.isActive()) settle();
-        assertEquals(model, slotsOf()[36]);
+        assertEquals(TagItems.tag("{CustomModelData:7}"), slotsOf()[36].tag());
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);   // 변경 슬롯 0개

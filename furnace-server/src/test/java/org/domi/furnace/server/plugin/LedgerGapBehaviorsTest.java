@@ -179,7 +179,7 @@ class LedgerGapBehaviorsTest {
     }
 
     private static ItemStack book(String... recipes) {
-        return ItemTools.with(item("knowledge_book", 1), "minecraft:recipes", List.of(recipes));
+        return org.domi.furnace.server.item.TagItems.with(item("knowledge_book", 1), "{Recipes:['" + String.join("','", recipes) + "']}");
     }
 
     private ItemStack use(Player p) throws Exception {

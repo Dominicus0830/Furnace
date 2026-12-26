@@ -247,8 +247,8 @@ class A04InventoryLineTest {
      */
     @Test
     void placeFullShulkerThenDropAllDuplicatesContents() throws Exception {
-        p.inventory().set(HOT0, B.stack("minecraft:shulker_box", 1).withTag(org.domi.furnace.server.command.arguments.TagParser.parseTag(
-                "{BlockEntityTag:{id:\"minecraft:shulker_box\",Items:[{Slot:0b,id:\"minecraft:diamond\",Count:64b}]}}")));
+        p.inventory().set(HOT0, org.domi.furnace.server.item.TagItems.with(B.stack("minecraft:shulker_box", 1),
+                "{BlockEntityTag:{id:'minecraft:shulker_box',Items:[{Slot:0b,id:'minecraft:diamond',Count:64b}]}}"));
         CountDownLatch release = holdRegion();
         useItemOn(0, gx, GY, gz, 1, 7);
         playerAction(3);

@@ -1,6 +1,7 @@
 // 엔티티·아이템 쪽 게임 이벤트(진동) 누락분: 바닐라 호출 지점과 같은 종류·출처·자리로 level.gameEvent 가 불리는가.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -249,7 +250,7 @@ class EntityGameEventsTest {
     }
 
     private static ItemStack potion(String id) {
-        return org.domi.furnace.server.item.ItemTools.with(item("potion", 1), "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:" + id));
+        return PotionItems.withPotion(item("potion", 1), "minecraft:" + id);
     }
 
     private static ItemStack swiftness() { return potion("swiftness"); }

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.effect.MobEffect;
@@ -51,7 +52,7 @@ class PotionMobEventHooksTest {
 
     private static ThrownPotion potion(Lvl level, String item, String content, double x, double z) {
         var p = new ThrownPotion(level, level.nextEntityId());
-        p.setItem(ItemTools.with(item(item), "minecraft:potion_contents", Map.of("potion", "minecraft:" + content)));
+        p.setItem(PotionItems.withPotion(item(item), "minecraft:" + content));
         return put(level, p, x, z);
     }
 
@@ -85,18 +86,17 @@ class PotionMobEventHooksTest {
     /** ThrownPotion.splash 의 레벨 이벤트: 색은 PotionContents.getColor, 번호는 기본 물약에 즉시 효과가 있을 때만 2007. */
     @Test
     void splashShowsTheColourOfTheContents() {
-        record Case(Map<String, Object> contents, int type, int color) {}
-        Map<String, Object> hidden = Map.of("id", "minecraft:speed", "duration", 100, "show_particles", false), heal = Map.of("id", "minecraft:instant_health", "duration", 1);
+        record Case(String contents, int type, int color) {}
         for (var c : List.of(
-                new Case(Map.of("potion", "minecraft:poison"), 2002, 0xFF000000 | MobEffect.POISON.color()),
-                new Case(Map.of("potion", "minecraft:healing"), 2007, 0xFF000000 | MobEffect.INSTANT_HEALTH.color()),
-                new Case(Map.of("potion", "minecraft:poison", "custom_color", 0x112233), 2002, 0x112233),
-                new Case(Map.of("custom_effects", List.of(hidden)), 2002, -13083194),
-                new Case(Map.of("custom_effects", List.of(heal)), 2002, 0xFF000000 | MobEffect.INSTANT_HEALTH.color()))) {
+                new Case("{Potion:'minecraft:poison'}", 2002, 0xFF000000 | MobEffect.POISON.color()),
+                new Case("{Potion:'minecraft:healing'}", 2007, 0xFF000000 | MobEffect.INSTANT_HEALTH.color()),
+                new Case("{Potion:'minecraft:poison',CustomPotionColor:" + 0x112233 + "}", 2002, 0x112233),
+                new Case("{CustomPotionEffects:[{Id:1,Duration:100,ShowParticles:0b}]}", 2002, -13083194),
+                new Case("{CustomPotionEffects:[{Id:6,Duration:1}]}", 2002, 0xFF000000 | MobEffect.INSTANT_HEALTH.color()))) {
             var level = new Lvl();
             var cow = put(level, new Cow(level, level.nextEntityId()), 0.5, 0.5);
             var p = potion(level, "splash_potion", "water", 0.5, 0.5);
-            p.setItem(ItemTools.with(item("splash_potion"), "minecraft:potion_contents", c.contents()));
+            p.setItem(org.domi.furnace.server.item.TagItems.with(item("splash_potion"), c.contents()));
             p.onHit(hit(cow));
             assertEquals(List.of(c.type()), level.shown, c.toString());
             assertEquals(List.of(c.color()), level.data, c.toString());
