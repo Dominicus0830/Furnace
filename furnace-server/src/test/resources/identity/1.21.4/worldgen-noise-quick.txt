@@ -1,23 +1,23 @@
 # 결과 동일 금 파일 — worldgen-noise-quick. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
 router overworld 0 28d9f30fd54ba414
-chunk overworld 0 22 -14 973b451d42d3c840
-chunk overworld 0 100001 -100002 4e02415deef77179
+chunk overworld 0 22 -14 bebd1e97d3f7d240
+chunk overworld 0 100001 -100002 ddeb89e3dc3800aa
 router overworld 12345 5182d0a7c824d78e
-chunk overworld 12345 -28 -2 49298f2beaabd12c
-chunk overworld 12345 100008 -100009 247f06a869309124
+chunk overworld 12345 -28 -2 81a5a3fcb95e794c
+chunk overworld 12345 100008 -100009 037b07e44d086ce4
 router large_biomes 12345 54d9875ecad2c944
-chunk large_biomes 12345 24 5 5f4af7adacd82e14
-chunk large_biomes 12345 100001 -100003 d3d294f9d82ae506
+chunk large_biomes 12345 24 5 c694726a8765ed34
+chunk large_biomes 12345 100001 -100003 b0d1bca78f77dde6
 router amplified 7 09223f490e158a54
-chunk amplified 7 16 2 febe6ec3eee06a89
-chunk amplified 7 100008 -100006 42ee2012f20d6252
+chunk amplified 7 16 2 2ac894e2bd23f389
+chunk amplified 7 100008 -100006 01a0badc991278f2
 router nether 12345 df239ebe06749488
-chunk nether 12345 7 -32 5d6dca3086215ae5
-chunk nether 12345 100003 -100009 e21fa88ed6fe7e70
+chunk nether 12345 7 -32 81e392b23ee25b60
+chunk nether 12345 100003 -100009 38dba71663f5e355
 router end 42 04eec546a09d4799
-chunk end 42 29 -13 da3c5716722f2a6e
+chunk end 42 29 -13 539a2de19952d66e
 chunk end 42 100005 -100004 3a7ca10751cdd66e
 router nether -4172144997902289642 69f8fc5d25704884
-chunk nether -4172144997902289642 29 26 88a283797638e513
-chunk nether -4172144997902289642 100002 -100006 9c39b6c6ae80c4bd
-TOTAL 8a639497d9d5df36 lines=21
+chunk nether -4172144997902289642 29 26 865db1652e27c6b3
+chunk nether -4172144997902289642 100002 -100006 442e21ff6022b6f9
+TOTAL e6344a8a8f259987 lines=21

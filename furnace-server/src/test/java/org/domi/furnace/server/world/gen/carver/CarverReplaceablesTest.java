@@ -14,10 +14,10 @@ class CarverReplaceablesTest {
         Set<String> overworld = Set.copyOf(BlockTags.get().blocksOf("minecraft:overworld_carver_replaceables"));
         assertEquals(3, OverworldCarvers.load().entries().size());
         for (OverworldCarvers.Entry e : OverworldCarvers.load().entries()) assertEquals(overworld, e.carver().replaceable);
-        for (String b : new String[]{"snow_block", "powder_snow", "cut_sandstone", "chiseled_sandstone", "smooth_red_sandstone"}) {
+        for (String b : new String[]{"cut_sandstone", "chiseled_sandstone", "smooth_red_sandstone"}) {
             assertFalse(overworld.contains("minecraft:" + b), b + " 은 동굴이 파지 못한다");
         }
-        assertTrue(overworld.containsAll(Set.of("minecraft:snow", "minecraft:packed_ice", "minecraft:sandstone")));
+        assertTrue(overworld.containsAll(Set.of("minecraft:snow", "minecraft:snow_block", "minecraft:powder_snow", "minecraft:packed_ice", "minecraft:sandstone")));
         assertEquals(Set.copyOf(BlockTags.get().blocksOf("minecraft:nether_carver_replaceables")), OverworldCarvers.loadNether().entries().getFirst().carver().replaceable);
     }
 }

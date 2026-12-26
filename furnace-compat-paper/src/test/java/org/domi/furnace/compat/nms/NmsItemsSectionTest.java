@@ -31,7 +31,7 @@ class NmsItemsSectionTest {
     void itemRegistryAndConstantsFollowVanillaOrder() throws IllegalAccessException {
         try (var server = FurnaceTestServer.builder().start()) {
             var reg = BuiltInRegistries.ITEM;
-            assertEquals(1375, reg.size());
+            assertEquals(1385, reg.size());
             int i = 0;
             for (Field f : Items.class.getDeclaredFields()) {
                 if (!Modifier.isStatic(f.getModifiers()) || f.getType() != Item.class) continue;
@@ -42,13 +42,13 @@ class NmsItemsSectionTest {
                 assertEquals(f.getName().replace("STANDSTONE", "SANDSTONE").toLowerCase(java.util.Locale.ROOT), it.furnaceKey().substring("minecraft:".length()));
                 i++;
             }
-            assertEquals(1375, i);
+            assertEquals(1385, i);
             assertSame(Item.byKey("minecraft:stone"), Items.STONE, "ItemStack.getItem() 과 같은 객체");
             assertEquals(0, Item.getId(null));
             assertEquals(0, Item.getId(Items.AIR));
             assertEquals(1, Item.getId(Items.STONE));
             assertSame(Items.AIR, Item.byId(-1), "모르는 번호는 공기");
-            assertSame(Items.AIR, Item.byId(1375));
+            assertSame(Items.AIR, Item.byId(1385));
             assertSame(Items.TORCH, Item.byBlock(Blocks.WALL_TORCH));
             assertSame(Items.AIR, Item.byBlock(Blocks.WATER));
             assertSame(Items.AIR, reg.getValue(ResourceLocation.withDefaultNamespace("no_such_item")));

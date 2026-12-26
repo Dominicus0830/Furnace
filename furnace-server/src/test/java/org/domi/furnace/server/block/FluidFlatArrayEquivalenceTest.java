@@ -62,11 +62,11 @@ class FluidFlatArrayEquivalenceTest {
         assertTrue(pairs > 600);
     }
 
-    /** 씨앗별 지문. 블록 상태 번호가 들어가므로 판이 바뀌면 다시 뽑는다 — 1.21.3 값은 유체를 고치기 전 구현과 고친 구현에서 똑같이 나왔다. */
+    /** 씨앗별 지문. 블록 상태 번호가 들어가므로 판이 바뀌면 다시 뽑는다 — 1.21.4 값은 상태 번호를 1.21.3 것으로 되돌리면 1.21.3 지문과 같았다. */
     private static final long[] GOLDEN = {
-            0x65128a4f1552ced4L, 0xb64078ba45e4a247L, 0x214260959075e516L, 0x97951feecdd50860L,
-            0x89b40d8f30c107bcL, 0x8ea287e087882289L, 0xbb0f1aec88acfdc2L, 0x337ed6f1aded256dL,
-            0x61f54f434805623cL, 0x011e249d14d8e5b5L, 0xfd73009f51f73564L, 0xbcf206b50e0975e1L};
+            0x5470daa9a8984f40L, 0xda0dc58c10c27d84L, 0x4a94e3d3b18036e5L, 0xd40580b780b290f3L,
+            0x89bb6069f533e0a6L, 0x1cabcc7eebce35a8L, 0x1e2668a654a91bfaL, 0x5481453fd827414eL,
+            0x9f1a594d55a81067L, 0xaa8a687277548ff6L, 0xd8ab6adda615a994L, 0x08e7d39c28f0e991L};
 
     @Test
     void fluidScenesFingerprintMatchesLegacy() {
