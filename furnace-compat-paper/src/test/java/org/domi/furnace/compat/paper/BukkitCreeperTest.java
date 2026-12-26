@@ -52,6 +52,7 @@ class BukkitCreeperTest {
         try (FurnaceTestServer server = start()) {
             TestPlayer tp = server.join("Boom");
             server.tick(3);
+            server.awaitPlayersTicking();
             List<String> log = new CopyOnWriteArrayList<>();
             boolean[] cancelPower = {true}, cancelIgnite = {true}, cancelPrime = {true};
             listen(new Listener() {
@@ -149,6 +150,7 @@ class BukkitCreeperTest {
         try (FurnaceTestServer server = start()) {
             TestPlayer tp = server.join("Tnt");
             server.tick(3);
+            server.awaitPlayersTicking();
             List<String> log = new CopyOnWriteArrayList<>();
             listen(new Listener() {
                 @EventHandler

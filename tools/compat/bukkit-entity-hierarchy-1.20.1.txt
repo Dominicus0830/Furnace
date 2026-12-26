@@ -1,135 +1,136 @@
-# Bukkit(Paper 1.21.1) 엔티티 종류 → 인터페이스 → CraftBukkit 클래스 이름, 그리고 org.bukkit.entity 인터페이스 상위 형식.
-# 출처: Paper 1.21.1 CraftEntityTypes 등록표와 paper-api 인터페이스 선언(Youer 1.21.1 사본). 이름·계층만 옮겼다.
-# 'T <EntityType> <인터페이스> <Craft 클래스>' / 'I <인터페이스> <상위...>'(org.bukkit.entity 밖 상위는 뺐다 — 계층을 잇는 io.papermc.paper.entity.SchoolableFish 만 둔다).
+# Bukkit(Paper 1.20.1) 엔티티 종류 → 인터페이스 → CraftBukkit 클래스 이름 → 바닐라 이름, 그리고 org.bukkit.entity 인터페이스 상위 형식.
+# 출처: Paper 1.20.1 빌드 196 의 EntityType 과 CraftEntity#getEntity 를 돌려 뽑은 값, paper-api 인터페이스의 상위(리플렉션). 이름·계층만 옮겼다.
+# 'T <EntityType> <인터페이스> <Craft 클래스> <바닐라 이름>' / 'I <인터페이스> <상위...>'(org.bukkit.entity 밖 상위는 뺐다 — 계층을 잇는 io.papermc.paper.entity.SchoolableFish 만 둔다).
 # 뺀 org.bukkit.entity 밖 상위 형(아직 없음, 쓰는 플러그인이 생기면 손으로): com.destroystokyo.paper.entity.RangedEntity(스켈레톤 무리·마녀·위더·라마 등),
-#   io.papermc.paper.entity.Shearable(양·버섯소·눈골렘·보그드), Bucketable(물고기·아홀로틀), CollarColorable(늑대·고양이),
-#   Leashable(Mob·Boat), Frictional(LivingEntity·Item), org.bukkit.loot.LootableEntityInventory, CommandBlockHolder.
+#   io.papermc.paper.entity.Shearable(양·버섯소·눈골렘), Bucketable(물고기·아홀로틀), CollarColorable(늑대·고양이),
+#   org.bukkit.loot.LootableEntityInventory, CommandBlockHolder.
 # 손으로 쓴 인터페이스(머리말 없음): Entity·LivingEntity·HumanEntity·Player·Damageable·AnimalTamer·Tameable 등 — 표의 상위 형과 맞는지는 BukkitEntityKindsTest 가 본다.
 # 생성기: tools/compat/gen-bukkit-entity-classes.py
-T ELDER_GUARDIAN org.bukkit.entity.ElderGuardian CraftElderGuardian
-T WITHER_SKELETON org.bukkit.entity.WitherSkeleton CraftWitherSkeleton
-T STRAY org.bukkit.entity.Stray CraftStray
-T HUSK org.bukkit.entity.Husk CraftHusk
-T ZOMBIE_VILLAGER org.bukkit.entity.ZombieVillager CraftVillagerZombie
-T SKELETON_HORSE org.bukkit.entity.SkeletonHorse CraftSkeletonHorse
-T ZOMBIE_HORSE org.bukkit.entity.ZombieHorse CraftZombieHorse
-T ARMOR_STAND org.bukkit.entity.ArmorStand CraftArmorStand
-T DONKEY org.bukkit.entity.Donkey CraftDonkey
-T MULE org.bukkit.entity.Mule CraftMule
-T EVOKER org.bukkit.entity.Evoker CraftEvoker
-T VEX org.bukkit.entity.Vex CraftVex
-T VINDICATOR org.bukkit.entity.Vindicator CraftVindicator
-T ILLUSIONER org.bukkit.entity.Illusioner CraftIllusioner
-T CREEPER org.bukkit.entity.Creeper CraftCreeper
-T SKELETON org.bukkit.entity.Skeleton CraftSkeleton
-T SPIDER org.bukkit.entity.Spider CraftSpider
-T GIANT org.bukkit.entity.Giant CraftGiant
-T ZOMBIE org.bukkit.entity.Zombie CraftZombie
-T SLIME org.bukkit.entity.Slime CraftSlime
-T GHAST org.bukkit.entity.Ghast CraftGhast
-T ZOMBIFIED_PIGLIN org.bukkit.entity.PigZombie CraftPigZombie
-T ENDERMAN org.bukkit.entity.Enderman CraftEnderman
-T CAVE_SPIDER org.bukkit.entity.CaveSpider CraftCaveSpider
-T SILVERFISH org.bukkit.entity.Silverfish CraftSilverfish
-T BLAZE org.bukkit.entity.Blaze CraftBlaze
-T MAGMA_CUBE org.bukkit.entity.MagmaCube CraftMagmaCube
-T WITHER org.bukkit.entity.Wither CraftWither
-T BAT org.bukkit.entity.Bat CraftBat
-T WITCH org.bukkit.entity.Witch CraftWitch
-T ENDERMITE org.bukkit.entity.Endermite CraftEndermite
-T GUARDIAN org.bukkit.entity.Guardian CraftGuardian
-T SHULKER org.bukkit.entity.Shulker CraftShulker
-T PIG org.bukkit.entity.Pig CraftPig
-T SHEEP org.bukkit.entity.Sheep CraftSheep
-T COW org.bukkit.entity.Cow CraftCow
-T CHICKEN org.bukkit.entity.Chicken CraftChicken
-T SQUID org.bukkit.entity.Squid CraftSquid
-T WOLF org.bukkit.entity.Wolf CraftWolf
-T MOOSHROOM org.bukkit.entity.MushroomCow CraftMushroomCow
-T SNOW_GOLEM org.bukkit.entity.Snowman CraftSnowman
-T OCELOT org.bukkit.entity.Ocelot CraftOcelot
-T IRON_GOLEM org.bukkit.entity.IronGolem CraftIronGolem
-T HORSE org.bukkit.entity.Horse CraftHorse
-T RABBIT org.bukkit.entity.Rabbit CraftRabbit
-T POLAR_BEAR org.bukkit.entity.PolarBear CraftPolarBear
-T LLAMA org.bukkit.entity.Llama CraftLlama
-T PARROT org.bukkit.entity.Parrot CraftParrot
-T VILLAGER org.bukkit.entity.Villager CraftVillager
-T TURTLE org.bukkit.entity.Turtle CraftTurtle
-T PHANTOM org.bukkit.entity.Phantom CraftPhantom
-T COD org.bukkit.entity.Cod CraftCod
-T SALMON org.bukkit.entity.Salmon CraftSalmon
-T PUFFERFISH org.bukkit.entity.PufferFish CraftPufferFish
-T TROPICAL_FISH org.bukkit.entity.TropicalFish CraftTropicalFish
-T DROWNED org.bukkit.entity.Drowned CraftDrowned
-T DOLPHIN org.bukkit.entity.Dolphin CraftDolphin
-T CAT org.bukkit.entity.Cat CraftCat
-T PANDA org.bukkit.entity.Panda CraftPanda
-T PILLAGER org.bukkit.entity.Pillager CraftPillager
-T RAVAGER org.bukkit.entity.Ravager CraftRavager
-T TRADER_LLAMA org.bukkit.entity.TraderLlama CraftTraderLlama
-T WANDERING_TRADER org.bukkit.entity.WanderingTrader CraftWanderingTrader
-T FOX org.bukkit.entity.Fox CraftFox
-T BEE org.bukkit.entity.Bee CraftBee
-T HOGLIN org.bukkit.entity.Hoglin CraftHoglin
-T PIGLIN org.bukkit.entity.Piglin CraftPiglin
-T STRIDER org.bukkit.entity.Strider CraftStrider
-T ZOGLIN org.bukkit.entity.Zoglin CraftZoglin
-T PIGLIN_BRUTE org.bukkit.entity.PiglinBrute CraftPiglinBrute
-T AXOLOTL org.bukkit.entity.Axolotl CraftAxolotl
-T GLOW_SQUID org.bukkit.entity.GlowSquid CraftGlowSquid
-T GOAT org.bukkit.entity.Goat CraftGoat
-T ALLAY org.bukkit.entity.Allay CraftAllay
-T FROG org.bukkit.entity.Frog CraftFrog
-T TADPOLE org.bukkit.entity.Tadpole CraftTadpole
-T WARDEN org.bukkit.entity.Warden CraftWarden
-T CAMEL org.bukkit.entity.Camel CraftCamel
-T SNIFFER org.bukkit.entity.Sniffer CraftSniffer
-T ENDER_DRAGON org.bukkit.entity.EnderDragon CraftEnderDragon
-T FIREBALL org.bukkit.entity.LargeFireball CraftLargeFireball
-T SMALL_FIREBALL org.bukkit.entity.SmallFireball CraftSmallFireball
-T WITHER_SKULL org.bukkit.entity.WitherSkull CraftWitherSkull
-T DRAGON_FIREBALL org.bukkit.entity.DragonFireball CraftDragonFireball
-T PAINTING org.bukkit.entity.Painting CraftPainting
-T ITEM_FRAME org.bukkit.entity.ItemFrame CraftItemFrame
-T GLOW_ITEM_FRAME org.bukkit.entity.GlowItemFrame CraftGlowItemFrame
-T ARROW org.bukkit.entity.Arrow CraftTippedArrow
-T ENDER_PEARL org.bukkit.entity.EnderPearl CraftEnderPearl
-T EXPERIENCE_BOTTLE org.bukkit.entity.ThrownExpBottle CraftThrownExpBottle
-T SPECTRAL_ARROW org.bukkit.entity.SpectralArrow CraftSpectralArrow
-T END_CRYSTAL org.bukkit.entity.EnderCrystal CraftEnderCrystal
-T TRIDENT org.bukkit.entity.Trident CraftTrident
-T LIGHTNING_BOLT org.bukkit.entity.LightningStrike CraftLightningStrike
-T SHULKER_BULLET org.bukkit.entity.ShulkerBullet CraftShulkerBullet
-T BOAT org.bukkit.entity.Boat CraftBoat
-T LLAMA_SPIT org.bukkit.entity.LlamaSpit CraftLlamaSpit
-T CHEST_BOAT org.bukkit.entity.ChestBoat CraftChestBoat
-T MARKER org.bukkit.entity.Marker CraftMarker
-T BLOCK_DISPLAY org.bukkit.entity.BlockDisplay CraftBlockDisplay
-T INTERACTION org.bukkit.entity.Interaction CraftInteraction
-T ITEM_DISPLAY org.bukkit.entity.ItemDisplay CraftItemDisplay
-T TEXT_DISPLAY org.bukkit.entity.TextDisplay CraftTextDisplay
-T ITEM org.bukkit.entity.Item CraftItem
-T EXPERIENCE_ORB org.bukkit.entity.ExperienceOrb CraftExperienceOrb
-T AREA_EFFECT_CLOUD org.bukkit.entity.AreaEffectCloud CraftAreaEffectCloud
-T EGG org.bukkit.entity.Egg CraftEgg
-T LEASH_KNOT org.bukkit.entity.LeashHitch CraftLeash
-T SNOWBALL org.bukkit.entity.Snowball CraftSnowball
-T EYE_OF_ENDER org.bukkit.entity.EnderSignal CraftEnderSignal
-T POTION org.bukkit.entity.ThrownPotion CraftThrownPotion
-T TNT org.bukkit.entity.TNTPrimed CraftTNTPrimed
-T FALLING_BLOCK org.bukkit.entity.FallingBlock CraftFallingBlock
-T FIREWORK_ROCKET org.bukkit.entity.Firework CraftFirework
-T EVOKER_FANGS org.bukkit.entity.EvokerFangs CraftEvokerFangs
-T COMMAND_BLOCK_MINECART org.bukkit.entity.minecart.CommandMinecart CraftMinecartCommand
-T MINECART org.bukkit.entity.minecart.RideableMinecart CraftMinecartRideable
-T CHEST_MINECART org.bukkit.entity.minecart.StorageMinecart CraftMinecartChest
-T FURNACE_MINECART org.bukkit.entity.minecart.PoweredMinecart CraftMinecartFurnace
-T TNT_MINECART org.bukkit.entity.minecart.ExplosiveMinecart CraftMinecartTNT
-T HOPPER_MINECART org.bukkit.entity.minecart.HopperMinecart CraftMinecartHopper
-T SPAWNER_MINECART org.bukkit.entity.minecart.SpawnerMinecart CraftMinecartMobSpawner
-T FISHING_BOBBER org.bukkit.entity.FishHook CraftFishHook
-T PLAYER org.bukkit.entity.Player CraftPlayer
+T DROPPED_ITEM org.bukkit.entity.Item CraftItem item
+T EXPERIENCE_ORB org.bukkit.entity.ExperienceOrb CraftExperienceOrb experience_orb
+T AREA_EFFECT_CLOUD org.bukkit.entity.AreaEffectCloud CraftAreaEffectCloud area_effect_cloud
+T ELDER_GUARDIAN org.bukkit.entity.ElderGuardian CraftElderGuardian elder_guardian
+T WITHER_SKELETON org.bukkit.entity.WitherSkeleton CraftWitherSkeleton wither_skeleton
+T STRAY org.bukkit.entity.Stray CraftStray stray
+T EGG org.bukkit.entity.Egg CraftEgg egg
+T LEASH_HITCH org.bukkit.entity.LeashHitch CraftLeash leash_knot
+T PAINTING org.bukkit.entity.Painting CraftPainting painting
+T ARROW org.bukkit.entity.Arrow CraftTippedArrow arrow
+T SNOWBALL org.bukkit.entity.Snowball CraftSnowball snowball
+T FIREBALL org.bukkit.entity.LargeFireball CraftLargeFireball fireball
+T SMALL_FIREBALL org.bukkit.entity.SmallFireball CraftSmallFireball small_fireball
+T ENDER_PEARL org.bukkit.entity.EnderPearl CraftEnderPearl ender_pearl
+T ENDER_SIGNAL org.bukkit.entity.EnderSignal CraftEnderSignal eye_of_ender
+T SPLASH_POTION org.bukkit.entity.ThrownPotion CraftThrownPotion potion
+T THROWN_EXP_BOTTLE org.bukkit.entity.ThrownExpBottle CraftThrownExpBottle experience_bottle
+T ITEM_FRAME org.bukkit.entity.ItemFrame CraftItemFrame item_frame
+T WITHER_SKULL org.bukkit.entity.WitherSkull CraftWitherSkull wither_skull
+T PRIMED_TNT org.bukkit.entity.TNTPrimed CraftTNTPrimed tnt
+T FALLING_BLOCK org.bukkit.entity.FallingBlock CraftFallingBlock falling_block
+T FIREWORK org.bukkit.entity.Firework CraftFirework firework_rocket
+T HUSK org.bukkit.entity.Husk CraftHusk husk
+T SPECTRAL_ARROW org.bukkit.entity.SpectralArrow CraftSpectralArrow spectral_arrow
+T SHULKER_BULLET org.bukkit.entity.ShulkerBullet CraftShulkerBullet shulker_bullet
+T DRAGON_FIREBALL org.bukkit.entity.DragonFireball CraftDragonFireball dragon_fireball
+T ZOMBIE_VILLAGER org.bukkit.entity.ZombieVillager CraftVillagerZombie zombie_villager
+T SKELETON_HORSE org.bukkit.entity.SkeletonHorse CraftSkeletonHorse skeleton_horse
+T ZOMBIE_HORSE org.bukkit.entity.ZombieHorse CraftZombieHorse zombie_horse
+T ARMOR_STAND org.bukkit.entity.ArmorStand CraftArmorStand armor_stand
+T DONKEY org.bukkit.entity.Donkey CraftDonkey donkey
+T MULE org.bukkit.entity.Mule CraftMule mule
+T EVOKER_FANGS org.bukkit.entity.EvokerFangs CraftEvokerFangs evoker_fangs
+T EVOKER org.bukkit.entity.Evoker CraftEvoker evoker
+T VEX org.bukkit.entity.Vex CraftVex vex
+T VINDICATOR org.bukkit.entity.Vindicator CraftVindicator vindicator
+T ILLUSIONER org.bukkit.entity.Illusioner CraftIllusioner illusioner
+T MINECART_COMMAND org.bukkit.entity.minecart.CommandMinecart CraftMinecartCommand command_block_minecart
+T BOAT org.bukkit.entity.Boat CraftBoat boat
+T MINECART org.bukkit.entity.minecart.RideableMinecart CraftMinecartRideable minecart
+T MINECART_CHEST org.bukkit.entity.minecart.StorageMinecart CraftMinecartChest chest_minecart
+T MINECART_FURNACE org.bukkit.entity.minecart.PoweredMinecart CraftMinecartFurnace furnace_minecart
+T MINECART_TNT org.bukkit.entity.minecart.ExplosiveMinecart CraftMinecartTNT tnt_minecart
+T MINECART_HOPPER org.bukkit.entity.minecart.HopperMinecart CraftMinecartHopper hopper_minecart
+T MINECART_MOB_SPAWNER org.bukkit.entity.minecart.SpawnerMinecart CraftMinecartMobSpawner spawner_minecart
+T CREEPER org.bukkit.entity.Creeper CraftCreeper creeper
+T SKELETON org.bukkit.entity.Skeleton CraftSkeleton skeleton
+T SPIDER org.bukkit.entity.Spider CraftSpider spider
+T GIANT org.bukkit.entity.Giant CraftGiant giant
+T ZOMBIE org.bukkit.entity.Zombie CraftZombie zombie
+T SLIME org.bukkit.entity.Slime CraftSlime slime
+T GHAST org.bukkit.entity.Ghast CraftGhast ghast
+T ZOMBIFIED_PIGLIN org.bukkit.entity.PigZombie CraftPigZombie zombified_piglin
+T ENDERMAN org.bukkit.entity.Enderman CraftEnderman enderman
+T CAVE_SPIDER org.bukkit.entity.CaveSpider CraftCaveSpider cave_spider
+T SILVERFISH org.bukkit.entity.Silverfish CraftSilverfish silverfish
+T BLAZE org.bukkit.entity.Blaze CraftBlaze blaze
+T MAGMA_CUBE org.bukkit.entity.MagmaCube CraftMagmaCube magma_cube
+T ENDER_DRAGON org.bukkit.entity.EnderDragon CraftEnderDragon ender_dragon
+T WITHER org.bukkit.entity.Wither CraftWither wither
+T BAT org.bukkit.entity.Bat CraftBat bat
+T WITCH org.bukkit.entity.Witch CraftWitch witch
+T ENDERMITE org.bukkit.entity.Endermite CraftEndermite endermite
+T GUARDIAN org.bukkit.entity.Guardian CraftGuardian guardian
+T SHULKER org.bukkit.entity.Shulker CraftShulker shulker
+T PIG org.bukkit.entity.Pig CraftPig pig
+T SHEEP org.bukkit.entity.Sheep CraftSheep sheep
+T COW org.bukkit.entity.Cow CraftCow cow
+T CHICKEN org.bukkit.entity.Chicken CraftChicken chicken
+T SQUID org.bukkit.entity.Squid CraftSquid squid
+T WOLF org.bukkit.entity.Wolf CraftWolf wolf
+T MUSHROOM_COW org.bukkit.entity.MushroomCow CraftMushroomCow mooshroom
+T SNOWMAN org.bukkit.entity.Snowman CraftSnowman snow_golem
+T OCELOT org.bukkit.entity.Ocelot CraftOcelot ocelot
+T IRON_GOLEM org.bukkit.entity.IronGolem CraftIronGolem iron_golem
+T HORSE org.bukkit.entity.Horse CraftHorse horse
+T RABBIT org.bukkit.entity.Rabbit CraftRabbit rabbit
+T POLAR_BEAR org.bukkit.entity.PolarBear CraftPolarBear polar_bear
+T LLAMA org.bukkit.entity.Llama CraftLlama llama
+T LLAMA_SPIT org.bukkit.entity.LlamaSpit CraftLlamaSpit llama_spit
+T PARROT org.bukkit.entity.Parrot CraftParrot parrot
+T VILLAGER org.bukkit.entity.Villager CraftVillager villager
+T ENDER_CRYSTAL org.bukkit.entity.EnderCrystal CraftEnderCrystal end_crystal
+T TURTLE org.bukkit.entity.Turtle CraftTurtle turtle
+T PHANTOM org.bukkit.entity.Phantom CraftPhantom phantom
+T TRIDENT org.bukkit.entity.Trident CraftTrident trident
+T COD org.bukkit.entity.Cod CraftCod cod
+T SALMON org.bukkit.entity.Salmon CraftSalmon salmon
+T PUFFERFISH org.bukkit.entity.PufferFish CraftPufferFish pufferfish
+T TROPICAL_FISH org.bukkit.entity.TropicalFish CraftTropicalFish tropical_fish
+T DROWNED org.bukkit.entity.Drowned CraftDrowned drowned
+T DOLPHIN org.bukkit.entity.Dolphin CraftDolphin dolphin
+T CAT org.bukkit.entity.Cat CraftCat cat
+T PANDA org.bukkit.entity.Panda CraftPanda panda
+T PILLAGER org.bukkit.entity.Pillager CraftPillager pillager
+T RAVAGER org.bukkit.entity.Ravager CraftRavager ravager
+T TRADER_LLAMA org.bukkit.entity.TraderLlama CraftTraderLlama trader_llama
+T WANDERING_TRADER org.bukkit.entity.WanderingTrader CraftWanderingTrader wandering_trader
+T FOX org.bukkit.entity.Fox CraftFox fox
+T BEE org.bukkit.entity.Bee CraftBee bee
+T HOGLIN org.bukkit.entity.Hoglin CraftHoglin hoglin
+T PIGLIN org.bukkit.entity.Piglin CraftPiglin piglin
+T STRIDER org.bukkit.entity.Strider CraftStrider strider
+T ZOGLIN org.bukkit.entity.Zoglin CraftZoglin zoglin
+T PIGLIN_BRUTE org.bukkit.entity.PiglinBrute CraftPiglinBrute piglin_brute
+T AXOLOTL org.bukkit.entity.Axolotl CraftAxolotl axolotl
+T GLOW_ITEM_FRAME org.bukkit.entity.GlowItemFrame CraftGlowItemFrame glow_item_frame
+T GLOW_SQUID org.bukkit.entity.GlowSquid CraftGlowSquid glow_squid
+T GOAT org.bukkit.entity.Goat CraftGoat goat
+T MARKER org.bukkit.entity.Marker CraftMarker marker
+T ALLAY org.bukkit.entity.Allay CraftAllay allay
+T CHEST_BOAT org.bukkit.entity.ChestBoat CraftChestBoat chest_boat
+T FROG org.bukkit.entity.Frog CraftFrog frog
+T TADPOLE org.bukkit.entity.Tadpole CraftTadpole tadpole
+T WARDEN org.bukkit.entity.Warden CraftWarden warden
+T CAMEL org.bukkit.entity.Camel CraftCamel camel
+T BLOCK_DISPLAY org.bukkit.entity.BlockDisplay CraftBlockDisplay block_display
+T INTERACTION org.bukkit.entity.Interaction CraftInteraction interaction
+T ITEM_DISPLAY org.bukkit.entity.ItemDisplay CraftItemDisplay item_display
+T SNIFFER org.bukkit.entity.Sniffer CraftSniffer sniffer
+T TEXT_DISPLAY org.bukkit.entity.TextDisplay CraftTextDisplay text_display
+T FISHING_HOOK org.bukkit.entity.FishHook CraftFishHook fishing_bobber
+T LIGHTNING org.bukkit.entity.LightningStrike CraftLightningStrike lightning_bolt
+T PLAYER org.bukkit.entity.Player CraftPlayer player
+I io.papermc.paper.entity.SchoolableFish org.bukkit.entity.Fish
 I org.bukkit.entity.AbstractArrow org.bukkit.entity.Projectile
 I org.bukkit.entity.AbstractHorse org.bukkit.entity.Vehicle org.bukkit.entity.Tameable
 I org.bukkit.entity.AbstractSkeleton org.bukkit.entity.Monster
@@ -157,6 +158,7 @@ I org.bukkit.entity.ChestBoat org.bukkit.entity.Boat
 I org.bukkit.entity.ChestedHorse org.bukkit.entity.AbstractHorse
 I org.bukkit.entity.Chicken org.bukkit.entity.Animals
 I org.bukkit.entity.Cod io.papermc.paper.entity.SchoolableFish
+I org.bukkit.entity.ComplexEntityPart org.bukkit.entity.Entity
 I org.bukkit.entity.ComplexLivingEntity org.bukkit.entity.LivingEntity
 I org.bukkit.entity.Cow org.bukkit.entity.Animals
 I org.bukkit.entity.Creature org.bukkit.entity.Mob
@@ -171,6 +173,7 @@ I org.bukkit.entity.Egg org.bukkit.entity.ThrowableProjectile
 I org.bukkit.entity.ElderGuardian org.bukkit.entity.Guardian
 I org.bukkit.entity.EnderCrystal org.bukkit.entity.Entity
 I org.bukkit.entity.EnderDragon org.bukkit.entity.ComplexLivingEntity org.bukkit.entity.Boss org.bukkit.entity.Mob org.bukkit.entity.Enemy
+I org.bukkit.entity.EnderDragonPart org.bukkit.entity.ComplexEntityPart org.bukkit.entity.Damageable
 I org.bukkit.entity.EnderPearl org.bukkit.entity.ThrowableProjectile
 I org.bukkit.entity.EnderSignal org.bukkit.entity.Entity
 I org.bukkit.entity.Enderman org.bukkit.entity.Monster
@@ -211,6 +214,7 @@ I org.bukkit.entity.ItemFrame org.bukkit.entity.Hanging
 I org.bukkit.entity.LargeFireball org.bukkit.entity.SizedFireball
 I org.bukkit.entity.LeashHitch org.bukkit.entity.Hanging
 I org.bukkit.entity.LightningStrike org.bukkit.entity.Entity
+I org.bukkit.entity.LingeringPotion org.bukkit.entity.ThrownPotion
 I org.bukkit.entity.LivingEntity org.bukkit.entity.Damageable
 I org.bukkit.entity.Llama org.bukkit.entity.ChestedHorse
 I org.bukkit.entity.LlamaSpit org.bukkit.entity.Projectile
@@ -241,7 +245,7 @@ I org.bukkit.entity.Rabbit org.bukkit.entity.Animals
 I org.bukkit.entity.Raider org.bukkit.entity.Monster
 I org.bukkit.entity.Ravager org.bukkit.entity.Raider
 I org.bukkit.entity.Salmon io.papermc.paper.entity.SchoolableFish
-I org.bukkit.entity.Sheep org.bukkit.entity.Animals io.papermc.paper.entity.Shearable
+I org.bukkit.entity.Sheep org.bukkit.entity.Animals
 I org.bukkit.entity.Shulker org.bukkit.entity.Golem org.bukkit.entity.Enemy
 I org.bukkit.entity.ShulkerBullet org.bukkit.entity.Projectile
 I org.bukkit.entity.Silverfish org.bukkit.entity.Monster
@@ -257,6 +261,7 @@ I org.bukkit.entity.Snowman org.bukkit.entity.Golem
 I org.bukkit.entity.SpectralArrow org.bukkit.entity.AbstractArrow
 I org.bukkit.entity.Spellcaster org.bukkit.entity.Illager
 I org.bukkit.entity.Spider org.bukkit.entity.Monster
+I org.bukkit.entity.SplashPotion org.bukkit.entity.ThrownPotion
 I org.bukkit.entity.Squid org.bukkit.entity.WaterMob
 I org.bukkit.entity.Steerable org.bukkit.entity.Animals
 I org.bukkit.entity.Stray org.bukkit.entity.AbstractSkeleton
@@ -268,6 +273,7 @@ I org.bukkit.entity.TextDisplay org.bukkit.entity.Display
 I org.bukkit.entity.ThrowableProjectile org.bukkit.entity.Projectile
 I org.bukkit.entity.ThrownExpBottle org.bukkit.entity.ThrowableProjectile
 I org.bukkit.entity.ThrownPotion org.bukkit.entity.ThrowableProjectile
+I org.bukkit.entity.TippedArrow org.bukkit.entity.Arrow
 I org.bukkit.entity.TraderLlama org.bukkit.entity.Llama
 I org.bukkit.entity.Trident org.bukkit.entity.AbstractArrow org.bukkit.entity.ThrowableProjectile
 I org.bukkit.entity.TropicalFish io.papermc.paper.entity.SchoolableFish
@@ -295,4 +301,3 @@ I org.bukkit.entity.minecart.PoweredMinecart org.bukkit.entity.Minecart
 I org.bukkit.entity.minecart.RideableMinecart org.bukkit.entity.Minecart
 I org.bukkit.entity.minecart.SpawnerMinecart org.bukkit.entity.Minecart
 I org.bukkit.entity.minecart.StorageMinecart org.bukkit.entity.Minecart
-I io.papermc.paper.entity.SchoolableFish org.bukkit.entity.Fish
