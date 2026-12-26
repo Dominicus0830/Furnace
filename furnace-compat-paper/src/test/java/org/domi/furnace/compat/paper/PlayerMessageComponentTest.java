@@ -29,7 +29,7 @@ class PlayerMessageComponentTest {
         var kick = new PlayerKickEvent(null, "r", "l");
         assertEquals(Component.text("l"), kick.leaveMessage());
         kick.leaveMessage(null);
-        assertNull(kick.getLeaveMessage());
+        assertNull(kick.leaveMessage());   // Paper 1.20.1 은 null 을 그대로 담고 getLeaveMessage 는 던진다
         kick.reason(Component.text("why"));
         assertEquals("why", kick.getReason());
     }
