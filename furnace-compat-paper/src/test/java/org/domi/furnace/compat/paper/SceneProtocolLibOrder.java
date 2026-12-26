@@ -94,7 +94,7 @@ public final class SceneProtocolLibOrder extends CompatScene {
     @Override
     public void play(Size size, SceneHash.Recorder rec, Probe probe) throws Exception {
         Path tmp = Files.createTempDirectory("compat-scene-plb");
-        Path jar = JarCompiler.jar(tmp.resolve("plb.jar"), "name: Plb\nversion: '1'\nmain: plb.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("plb.jar"), "name: Plb\nversion: '1'\nmain: plb.P\napi-version: '1.20'\n",
                 Map.of("plb.P", "package plb; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);

@@ -153,7 +153,7 @@ public final class ShimPluginNpcProbe {
     public static List<String> run() throws Exception {
         List<String> out = new ArrayList<>();
         var jar = org.domi.furnace.compat.paper.fixtures.Jars.bukkit(java.nio.file.Files.createTempDirectory("npc").resolve("order.jar"), "plugin.yml",
-                "name: Order\nversion: '1'\nmain: org.domi.furnace.compat.paper.fixtures.OrderPlugin\napi-version: '1.21'\n",
+                "name: Order\nversion: '1'\nmain: org.domi.furnace.compat.paper.fixtures.OrderPlugin\napi-version: '1.20'\n",
                 org.domi.furnace.compat.paper.fixtures.OrderPlugin.class);
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         try {

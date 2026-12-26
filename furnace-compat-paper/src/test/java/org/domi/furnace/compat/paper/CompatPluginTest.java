@@ -42,7 +42,7 @@ class CompatPluginTest {
                 name: Recorder
                 version: 1.2.3
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 description: Records events
                 author: Dana
                 authors: [Lee, Kim]
@@ -76,7 +76,7 @@ class CompatPluginTest {
             assertEquals("Recorder", jp.getName());
             var d = jp.getDescription();
             assertEquals("1.2.3", d.getVersion());
-            assertEquals("1.21", d.getAPIVersion());
+            assertEquals("1.20", d.getAPIVersion());
             assertEquals(List.of("Dana", "Lee", "Kim"), d.getAuthors());
             assertEquals("https://example.com", d.getWebsite());
             assertEquals("Records events", d.getDescription());
@@ -94,7 +94,7 @@ class CompatPluginTest {
             assertTrue(Bukkit.getPluginManager().isPluginEnabled("Recorder"));
             assertEquals(1, Bukkit.getPluginManager().getPlugins().length);
             assertEquals("Furnace", Bukkit.getName());
-            assertTrue(Bukkit.getVersion().contains("(MC: 1.21.1)"), Bukkit.getVersion());
+            assertTrue(Bukkit.getVersion().contains("(MC: 1.20.1)"), Bukkit.getVersion());
             assertEquals(GameVersion.RESOURCE_TAG + "-R0.1-SNAPSHOT", Bukkit.getBukkitVersion());
             assertEquals(List.of("world"), Bukkit.getWorlds().stream().map(org.bukkit.World::getName).toList());
             assertEquals(server.overworld().name(), Bukkit.getWorld("world").getName());
@@ -143,13 +143,13 @@ class CompatPluginTest {
                 name: Base
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.ProbePlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, ProbePlugin.class);
         Path top = Jars.bukkit(tmp.resolve("top.jar"), "paper-plugin.yml", """
                 name: Top
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.ProbePlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 dependencies:
                   server:
                     Base:
@@ -163,7 +163,7 @@ class CompatPluginTest {
                 name: Late
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.ProbePlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, ProbePlugin.class);
         try (FurnaceTestServer server = start(top, late, base)) {
             // Base → Top → Late : Top 은 Base 가 먼저(BEFORE), Late 는 Top 뒤(AFTER = loadbefore)
@@ -179,20 +179,20 @@ class CompatPluginTest {
                 name: Newer
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.ProbePlugin
-                api-version: '1.21.4'
+                api-version: '1.21'
                 """, ProbePlugin.class);
         Path wrongMain = Jars.bukkit(tmp.resolve("wrong.jar"), "plugin.yml", """
                 name: WrongMain
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.NotAPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, NotAPlugin.class);
         Path bad = Jars.bukkit(tmp.resolve("bad.jar"), "plugin.yml", "name: Broken\nmain: x.Y\n");   // version 없음
         Path ok = Jars.bukkit(tmp.resolve("ok.jar"), "plugin.yml", """
                 name: Fine
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.ProbePlugin
-                api-version: '1.21.1'
+                api-version: '1.20'
                 """, ProbePlugin.class);
         try (FurnaceTestServer server = start(newer, wrongMain, bad, ok)) {
             assertNull(server.plugin("Newer"), "서버보다 새 API 를 요구하면 불러오지 않는다");

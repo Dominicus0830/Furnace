@@ -19,7 +19,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -28,16 +27,14 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
-import org.domi.furnace.api.nbt.NbtCompound;
-import org.domi.furnace.api.nbt.NbtList;
-import org.domi.furnace.api.nbt.Snbt;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/** T-141 E11b: SkullMeta·BannerMeta. 원문 기준은 Paper 1.21.1 CraftMetaSkull·CraftMetaBanner. */
+/** T-141 E11b: SkullMeta·BannerMeta. 원문 기준은 Paper 1.20.1 CraftMetaSkull·CraftMetaBanner. */
 @SuppressWarnings({"removal", "deprecation"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ItemMetaSkullBannerTest {
@@ -53,13 +50,11 @@ class ItemMetaSkullBannerTest {
     @AfterAll
     void stop() { server.close(); }
 
-    static final String PROFILE = "minecraft:profile";
-    static final String PATTERNS = "minecraft:banner_patterns";
     static final UUID ID = UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5");
 
-    static Pattern stripe(DyeColor c) { return new Pattern(c, Registry.BANNER_PATTERN.get(NamespacedKey.minecraft("stripe_bottom"))); }
+    static Pattern stripe(DyeColor c) { return new Pattern(c, PatternType.STRIPE_BOTTOM); }
 
-    static Pattern pattern(String key, DyeColor c) { return new Pattern(c, Registry.BANNER_PATTERN.get(NamespacedKey.minecraft(key))); }
+    static ItemTag tag(String snbt) { return ItemTag.parse(snbt); }
 
     // ------------------------------------------------------------------ 종류 선택
 
@@ -74,48 +69,37 @@ class ItemMetaSkullBannerTest {
             assertInstanceOf(BannerMeta.class, new ItemStack(m).getItemMeta(), m.name());
         }
         assertFalse(CraftItemFactory.instance().getItemMeta(Material.FLOWER_BANNER_PATTERN) instanceof BannerMeta, "무늬 아이템은 현수막이 아니다");
-        assertFalse(CraftItemFactory.instance().getItemMeta(Material.WHITE_WALL_BANNER) instanceof BannerMeta, "벽 현수막은 아이템이 아니다");
+        assertInstanceOf(BannerMeta.class, CraftItemFactory.instance().getItemMeta(Material.WHITE_WALL_BANNER), "벽 현수막도 같은 메타다(Paper)");
         assertFalse(new ItemStack(Material.STONE).getItemMeta() instanceof SkullMeta);
         assertFalse(new ItemStack(Material.SKELETON_SPAWN_EGG).getItemMeta() instanceof SkullMeta);
     }
 
-    /** Paper 의 비공개 setProfile(ResolvableProfile) 과 profile 칸 — 머리 텍스처를 넣는 플러그인이 리플렉션으로 쓴다(LagFixer 메뉴). */
+    /** Paper 의 비공개 setProfile(GameProfile) 과 profile 칸 — 머리 텍스처를 넣는 플러그인이 리플렉션으로 쓴다. */
     @Test
     void theProfileFieldAndSetterWorkByReflection() throws Exception {
         com.mojang.authlib.GameProfile game = new com.mojang.authlib.GameProfile(new UUID(1, 2), "abc");
         game.getProperties().put("textures", new com.mojang.authlib.properties.Property("textures", "dGV4"));
-        var value = new net.minecraft.world.item.component.ResolvableProfile(game);
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         ItemMeta meta = head.getItemMeta();
-        var set = meta.getClass().getDeclaredMethod("setProfile", net.minecraft.world.item.component.ResolvableProfile.class);
+        var set = meta.getClass().getDeclaredMethod("setProfile", com.mojang.authlib.GameProfile.class);
         set.setAccessible(true);
-        set.invoke(meta, value);
+        set.invoke(meta, game);
         assertTrue(head.setItemMeta(meta));
         assertEquals("dGV4", ((SkullMeta) head.getItemMeta()).getPlayerProfile().getProperties().iterator().next().getValue());
+        assertEquals(tag("{SkullOwner:{Id:[I;0,1,0,2],Name:\"abc\",Properties:{textures:[{Value:\"dGV4\"}]}}}"), head.asFurnace().tag());
 
         var field = meta.getClass().getDeclaredField("profile");
         field.setAccessible(true);
         SkullMeta read = (SkullMeta) head.getItemMeta();
-        assertEquals(new UUID(1, 2), ((net.minecraft.world.item.component.ResolvableProfile) field.get(read)).id().orElseThrow());
+        assertEquals(new UUID(1, 2), ((com.mojang.authlib.GameProfile) field.get(read)).getId());
         SkullMeta other = (SkullMeta) new ItemStack(Material.PLAYER_HEAD).getItemMeta();
-        field.set(other, value);
+        field.set(other, game);
         assertTrue(other.hasOwner());
         assertEquals(read, other);
         assertEquals(read.hashCode(), other.hashCode());
         field.set(other, null);
         assertFalse(other.hasOwner());
         assertEquals(new ItemStack(Material.PLAYER_HEAD).getItemMeta(), other);
-    }
-
-    /** 내구도 0 처럼 종류 기본값과 같은 값은 아이템에 남지 않는다(Paper 와 같이 바닐라가 만든 아이템과 겹쳐진다). */
-    @Test
-    void aDamageOfZeroLeavesNoComponent() {
-        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
-        var meta = (org.bukkit.inventory.meta.Damageable) sword.getItemMeta();
-        meta.setDamage(0);
-        sword.setItemMeta(meta);
-        assertEquals(new ItemStack(Material.DIAMOND_SWORD), sword);
-        assertTrue(sword.isSimilar(new ItemStack(Material.DIAMOND_SWORD)));
     }
 
     @Test
@@ -145,15 +129,22 @@ class ItemMetaSkullBannerTest {
         assertNull(meta.getPlayerProfile());
         assertNull(meta.getOwnerProfile());
 
+        // 이름을 모르는 플레이어: 프로필은 들지만 1.20.1 의 hasOwner 는 이름이 있을 때만 참이다
         assertTrue(meta.setOwningPlayer(Bukkit.getOfflinePlayer(ID)));
+        assertEquals(ID, meta.getPlayerProfile().getId());
+        assertFalse(meta.hasOwner());
+        assertNull(meta.getOwner());
+        assertNull(meta.getOwningPlayer());
+        assertNull(meta.getOwnerProfile());
+        assertTrue(head.setItemMeta(meta));
+        assertEquals(tag("{SkullOwner:{Id:[I;110787060,1156138790,-1514210135,238594805]}}"), head.asFurnace().tag());
+        assertEquals(meta, head.getItemMeta());
+
+        meta.setPlayerProfile(Bukkit.createProfile(ID, "Steve"));
         assertTrue(meta.hasOwner());
         assertEquals(ID, meta.getOwningPlayer().getUniqueId());
-        assertEquals(ID, meta.getPlayerProfile().getId());
         assertEquals(ID, meta.getOwnerProfile().getUniqueId());
-
         assertTrue(head.setItemMeta(meta));
-        NbtCompound stored = (NbtCompound) Snbt.parse(head.asFurnace().components().get(PROFILE));
-        assertEquals(ID, stored.getUuid("id"));
         SkullMeta back = (SkullMeta) head.getItemMeta();
         assertEquals(meta, back);
         assertEquals(ID, back.getOwningPlayer().getUniqueId());
@@ -161,7 +152,7 @@ class ItemMetaSkullBannerTest {
         assertTrue(back.setOwningPlayer(null));
         assertFalse(back.hasOwner());
         assertTrue(head.setItemMeta(back));
-        assertFalse(head.asFurnace().components().containsKey(PROFILE), "소유자를 지우면 컴포넌트도 없다");
+        assertEquals(ItemTag.NONE, head.asFurnace().tag(), "소유자를 지우면 태그도 없다");
     }
 
     @Test
@@ -170,7 +161,7 @@ class ItemMetaSkullBannerTest {
         assertTrue(meta.setOwner("Notch"));
         assertEquals("Notch", meta.getOwner());
         assertEquals("Notch", meta.getOwningPlayer().getName());
-        assertEquals(new UUID(0, 0), meta.getPlayerProfile().getId(), "접속 중이 아니면 UUID 0 + 이름(Paper)");
+        assertNull(meta.getPlayerProfile().getId(), "접속 중이 아니면 이름만 든다(Paper)");
 
         assertFalse(meta.setOwner("x".repeat(17)), "16글자를 넘으면 false 이고 그대로");
         assertEquals("Notch", meta.getOwner());
@@ -209,7 +200,8 @@ class ItemMetaSkullBannerTest {
         assertFalse(meta.hasOwner());
         // Paper 의 setPlayerProfile 은 검사하지 않는다
         meta.setPlayerProfile(Bukkit.createProfile(ID));
-        assertTrue(meta.hasOwner());
+        assertEquals(ID, meta.getPlayerProfile().getId());
+        assertFalse(meta.hasOwner(), "이름이 없으면 소유자가 없다고 본다");
     }
 
     @Test
@@ -219,7 +211,7 @@ class ItemMetaSkullBannerTest {
         assertNull(meta.getNoteBlockSound());
         meta.setNoteBlockSound(NamespacedKey.minecraft("entity.pig.ambient"));
         head.setItemMeta(meta);
-        assertEquals("\"minecraft:entity.pig.ambient\"", head.asFurnace().components().get("minecraft:note_block_sound"));
+        assertEquals(tag("{BlockEntityTag:{note_block_sound:\"minecraft:entity.pig.ambient\"}}"), head.asFurnace().tag());
         SkullMeta back = (SkullMeta) head.getItemMeta();
         assertEquals(NamespacedKey.minecraft("entity.pig.ambient"), back.getNoteBlockSound());
         back.setNoteBlockSound(null);
@@ -244,16 +236,20 @@ class ItemMetaSkullBannerTest {
     void skullSerializesWithPaperKeys() {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) head.getItemMeta();
-        meta.setOwningPlayer(Bukkit.getOfflinePlayer(ID));
         meta.setNoteBlockSound(NamespacedKey.minecraft("block.note_block.bell"));
         meta.setDisplayName("§ahead");
         head.setItemMeta(meta);
-
         Map<String, Object> map = head.getItemMeta().serialize();
         assertEquals("SKULL", map.get("meta-type"));
+        assertEquals(NamespacedKey.minecraft("block.note_block.bell"), map.get("note_block_sound"));
+        assertFalse(map.containsKey("skull-owner"));
+
+        // 소유자가 있으면 소리 칸은 적지 않는다(Paper 1.20.1 이 소유자를 적고 바로 돌아간다)
+        meta.setPlayerProfile(Bukkit.createProfile(ID, "Steve"));
+        map = meta.serialize();
         assertInstanceOf(com.destroystokyo.paper.profile.PlayerProfile.class, map.get("skull-owner"));
-        assertEquals("minecraft:block.note_block.bell", map.get("note_block_sound"));
-        assertFalse(map.containsKey("unhandled"), "머리 값은 전용 키로만");
+        assertFalse(map.containsKey("note_block_sound"));
+        assertFalse(map.containsKey("internal"), "머리 값은 전용 키로만");
     }
 
     @Test
@@ -267,7 +263,7 @@ class ItemMetaSkullBannerTest {
         Map<String, Object> byProfile = new LinkedHashMap<>();
         byProfile.put("meta-type", "SKULL");
         byProfile.put("skull-owner", Bukkit.createProfile(ID, "Steve"));
-        byProfile.put("note_block_sound", "minecraft:block.note_block.bell");
+        byProfile.put("note_block_sound", NamespacedKey.minecraft("block.note_block.bell"));
         SkullMeta full = assertInstanceOf(SkullMeta.class, SerializableMeta.deserialize(byProfile));
         assertEquals(ID, full.getPlayerProfile().getId());
         assertEquals(NamespacedKey.minecraft("block.note_block.bell"), full.getNoteBlockSound());
@@ -307,12 +303,12 @@ class ItemMetaSkullBannerTest {
         assertEquals(0, meta.numberOfPatterns());
         assertTrue(meta.getPatterns().isEmpty());
         meta.addPattern(stripe(DyeColor.RED));
-        meta.addPattern(pattern("creeper", DyeColor.GREEN));
+        meta.addPattern(new Pattern(DyeColor.GREEN, PatternType.CREEPER));
         assertEquals(2, meta.numberOfPatterns());
-        assertEquals(pattern("creeper", DyeColor.GREEN), meta.getPattern(1));
-        meta.setPattern(0, pattern("cross", DyeColor.BLUE));
-        assertEquals(pattern("cross", DyeColor.BLUE), meta.getPattern(0));
-        assertEquals(pattern("creeper", DyeColor.GREEN), meta.removePattern(1));
+        assertEquals(new Pattern(DyeColor.GREEN, PatternType.CREEPER), meta.getPattern(1));
+        meta.setPattern(0, new Pattern(DyeColor.BLUE, PatternType.CROSS));
+        assertEquals(new Pattern(DyeColor.BLUE, PatternType.CROSS), meta.getPattern(0));
+        assertEquals(new Pattern(DyeColor.GREEN, PatternType.CREEPER), meta.removePattern(1));
         assertEquals(1, meta.numberOfPatterns());
         assertThrows(IndexOutOfBoundsException.class, () -> meta.getPattern(5));
         assertThrows(IndexOutOfBoundsException.class, () -> meta.removePattern(3));
@@ -322,13 +318,9 @@ class ItemMetaSkullBannerTest {
         assertEquals(1, meta.numberOfPatterns(), "getPatterns 는 사본");
         assertThrows(NullPointerException.class, () -> meta.setPatterns(null));
 
-        meta.setPatterns(List.of(stripe(DyeColor.WHITE), pattern("flower", DyeColor.YELLOW)));
+        meta.setPatterns(List.of(stripe(DyeColor.WHITE), new Pattern(DyeColor.YELLOW, PatternType.FLOWER)));
         assertTrue(banner.setItemMeta(meta));
-        NbtList stored = (NbtList) Snbt.parse(banner.asFurnace().components().get(PATTERNS));
-        assertEquals(2, stored.size());
-        NbtCompound first = (NbtCompound) stored.values().get(0);
-        assertEquals("minecraft:stripe_bottom", first.getString("pattern"));
-        assertEquals("white", first.getString("color"));
+        assertEquals(tag("{BlockEntityTag:{Patterns:[{Color:0,Pattern:\"bs\"},{Color:4,Pattern:\"flo\"}]}}"), banner.asFurnace().tag());
         assertEquals(meta, banner.getItemMeta());
         assertEquals(meta.getPatterns(), ((BannerMeta) banner.getItemMeta()).getPatterns());
     }
@@ -345,40 +337,43 @@ class ItemMetaSkullBannerTest {
         edited.setItemMeta(meta);
         assertFalse(edited.hasItemMeta());
         assertTrue(fresh.isSimilar(edited), "무늬를 비워도 지움 표시가 남아 쌓이지 않으면 안 된다");
-        assertEquals(fresh.asFurnace().removedComponents(), edited.asFurnace().removedComponents());
+        assertEquals(fresh.asFurnace(), edited.asFurnace());
     }
 
     @Test
-    void bannerReadsAtMost20LayersAndSkipsInlineOnes() {
-        NbtList layers = new NbtList();
-        for (int i = 0; i < 25; i++) {
-            NbtCompound l = new NbtCompound();
-            l.putString("pattern", "minecraft:stripe_bottom");
-            l.putString("color", i % 2 == 0 ? "red" : "blue");
-            layers.add(l);
-        }
-        var f = new org.domi.furnace.api.item.ItemStack("minecraft:white_banner", 1).withComponent(PATTERNS, Snbt.write(layers));
+    void bannerReadsAtMost20LayersAndSkipsUnknownOnes() {
+        StringBuilder layers = new StringBuilder();
+        for (int i = 0; i < 25; i++) layers.append(i == 0 ? "" : ",").append("{Pattern:\"bs\",Color:").append(i % 2 == 0 ? 14 : 11).append('}');
+        var f = new org.domi.furnace.api.item.ItemStack("minecraft:white_banner", 1).withTag("{BlockEntityTag:{Patterns:[" + layers + "]}}");
         BannerMeta meta = (BannerMeta) CompatItems.copyOf(f).getItemMeta();
         assertEquals(20, meta.numberOfPatterns(), "앞의 20겹만(Paper)");
 
-        NbtList inline = new NbtList();
-        NbtCompound custom = new NbtCompound();
-        custom.putCompound("pattern", NbtCompound.parse("{asset_id:\"x:y\",translation_key:\"k\"}"));
-        custom.putString("color", "red");
-        inline.add(custom);
-        var g = new org.domi.furnace.api.item.ItemStack("minecraft:white_banner", 1).withComponent(PATTERNS, Snbt.write(inline));
-        ItemStack inlineBanner = CompatItems.copyOf(g);
-        BannerMeta m2 = (BannerMeta) inlineBanner.getItemMeta();
-        assertEquals(0, m2.numberOfPatterns(), "인라인 무늬는 건너뜀");
-        inlineBanner.setItemMeta(m2);
-        assertFalse(inlineBanner.asFurnace().components().containsKey(PATTERNS), "메타를 거치면 읽을 수 없던 겹은 사라진다(Paper)");
+        var g = new org.domi.furnace.api.item.ItemStack("minecraft:white_banner", 1).withTag("{BlockEntityTag:{Patterns:[{Pattern:\"nope\",Color:14}]}}");
+        ItemStack unknown = CompatItems.copyOf(g);
+        BannerMeta m2 = (BannerMeta) unknown.getItemMeta();
+        assertEquals(0, m2.numberOfPatterns(), "모르는 무늬는 건너뜀");
+        unknown.setItemMeta(m2);
+        assertEquals(ItemTag.NONE, unknown.asFurnace().tag(), "메타를 거치면 읽을 수 없던 겹은 사라진다(Paper)");
+    }
+
+    /** 바탕색(Base)은 1.20.1 메타가 읽고 쓴다 — 방패의 색이 이 칸이다. */
+    @Test
+    void baseColorIsStoredInTheBlockEntityTag() {
+        ItemStack banner = new ItemStack(Material.WHITE_BANNER);
+        BannerMeta meta = (BannerMeta) banner.getItemMeta();
+        assertNull(meta.getBaseColor());
+        meta.setBaseColor(DyeColor.RED);
+        banner.setItemMeta(meta);
+        assertEquals(tag("{BlockEntityTag:{Base:14,Patterns:[]}}"), banner.asFurnace().tag());
+        assertEquals(DyeColor.RED, ((BannerMeta) banner.getItemMeta()).getBaseColor());
+        assertEquals("RED", banner.getItemMeta().serialize().get("base-color"));
     }
 
     @Test
     void bannerSerializesWithPaperKeys() {
         ItemStack banner = new ItemStack(Material.BLUE_BANNER);
         BannerMeta meta = (BannerMeta) banner.getItemMeta();
-        meta.setPatterns(List.of(stripe(DyeColor.RED), pattern("creeper", DyeColor.LIME)));
+        meta.setPatterns(List.of(stripe(DyeColor.RED), new Pattern(DyeColor.LIME, PatternType.CREEPER)));
         meta.setDisplayName("§bflag");
         banner.setItemMeta(meta);
 
@@ -386,8 +381,8 @@ class ItemMetaSkullBannerTest {
         assertEquals("BANNER", map.get("meta-type"));
         @SuppressWarnings("unchecked")
         List<Pattern> patterns = (List<Pattern>) map.get("patterns");
-        assertEquals(List.of(stripe(DyeColor.RED), pattern("creeper", DyeColor.LIME)), patterns);
-        assertFalse(map.containsKey("unhandled"));
+        assertEquals(List.of(stripe(DyeColor.RED), new Pattern(DyeColor.LIME, PatternType.CREEPER)), patterns);
+        assertFalse(map.containsKey("internal"));
 
         BannerMeta empty = (BannerMeta) new ItemStack(Material.BLUE_BANNER).getItemMeta();
         assertFalse(empty.serialize().containsKey("patterns"));
@@ -397,7 +392,7 @@ class ItemMetaSkullBannerTest {
     void bannerReadsAPaperMapAndRejectsBadLists() throws Throwable {
         Map<String, Object> paper = new LinkedHashMap<>();
         paper.put("meta-type", "BANNER");
-        paper.put("patterns", List.of(stripe(DyeColor.RED), pattern("globe", DyeColor.BLACK)));
+        paper.put("patterns", List.of(stripe(DyeColor.RED), new Pattern(DyeColor.BLACK, PatternType.GLOBE)));
         BannerMeta meta = assertInstanceOf(BannerMeta.class, SerializableMeta.deserialize(paper));
         assertEquals(2, meta.numberOfPatterns());
         ItemStack banner = new ItemStack(Material.WHITE_BANNER);
@@ -414,7 +409,7 @@ class ItemMetaSkullBannerTest {
     void bannerItemRoundTripsThroughYaml() throws Exception {
         ItemStack banner = new ItemStack(Material.ORANGE_BANNER);
         BannerMeta meta = (BannerMeta) banner.getItemMeta();
-        meta.setPatterns(List.of(pattern("piglin", DyeColor.WHITE), stripe(DyeColor.GRAY)));
+        meta.setPatterns(List.of(new Pattern(DyeColor.WHITE, PatternType.PIGLIN), stripe(DyeColor.GRAY)));
         banner.setItemMeta(meta);
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("item", banner);
@@ -425,13 +420,6 @@ class ItemMetaSkullBannerTest {
         ItemStack back = read.getItemStack("item");
         assertEquals(banner, back);
         assertEquals(2, ((BannerMeta) back.getItemMeta()).numberOfPatterns());
-    }
-
-    @Test
-    void bannerInvalidLayersFailWithTheIndex() {
-        BannerMeta meta = (BannerMeta) new ItemStack(Material.WHITE_BANNER).getItemMeta();
-        assertEquals("Banner pattern 0 is null", assertThrows(IllegalArgumentException.class, () -> meta.addPattern(null)).getMessage());
-        assertNotNull(meta);
     }
 
     @Test
@@ -466,7 +454,7 @@ class ItemMetaSkullBannerTest {
         assertEquals(25, meta.numberOfPatterns(), "메타에 넣은 것은 제한 없이 든다");
         meta.addPattern(stripe(DyeColor.GREEN));
         assertEquals(26, meta.numberOfPatterns(), "addPattern 이 21~25번째를 잃지 않는다");
-        assertEquals(26, meta.clone().numberOfPatterns(), "복제도 그대로");
+        assertEquals(26, ((BannerMeta) meta.clone()).numberOfPatterns(), "복제도 그대로");
         assertEquals(DyeColor.RED, meta.getPattern(24).getColor());
         assertEquals(DyeColor.GREEN, meta.getPattern(25).getColor());
 

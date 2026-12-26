@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 /**
- * A15-06 마무리: PDC 의 목록(LIST)·TAG_CONTAINER_ARRAY·serializeToBytes/readFromBytes.
- * 기대값은 Paper 1.21.1 PersistentDataType·ListPersistentDataTypeProvider·CraftPersistentDataTypeRegistry·
+ * A15-06 마무리: PDC 의 TAG_CONTAINER_ARRAY·serializeToBytes/readFromBytes. 목록 종류(LIST)와 읽기 전용 보기·copyTo 는 1.20.1 에 없다.
+ * 기대값은 Paper 1.20.1 PersistentDataType·CraftPersistentDataTypeRegistry·
  * CraftPersistentDataContainer(NbtIo.write/read — 압축 없는 이름 없는 compound) 본문에서 옮겼다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -55,80 +55,45 @@ class A15PersistentDataParityTest {
     ItemPdc pdc() { return new ItemPdc(null); }
 
     @Test
-    void listsOfEveryElementKindRoundTrip() {
+    void containerArrayIsStoredAsAListOfCompounds() throws IOException {
         ItemPdc p = pdc();
-        p.set(K, PersistentDataType.LIST.strings(), List.of("a", "b"));
-        assertEquals(List.of("a", "b"), p.get(K, PersistentDataType.LIST.strings()));
-        assertTrue(p.has(K, PersistentDataType.LIST.strings()));
-        assertFalse(p.has(K, PersistentDataType.LIST.integers()), "원소 종류가 다르면 없는 것으로");
-        assertThrows(IllegalArgumentException.class, () -> p.get(K, PersistentDataType.LIST.integers()));
-        assertFalse(p.has(K, PersistentDataType.STRING));
-
-        p.set(K2, PersistentDataType.LIST.booleans(), List.of(true, false, true));
-        assertEquals(List.of(true, false, true), p.get(K2, PersistentDataType.LIST.booleans()));
-        // 불리언 목록은 byte 목록으로 저장되므로 바이트 목록으로도 읽힌다(Paper 와 같다)
-        assertEquals(List.of((byte) 1, (byte) 0, (byte) 1), p.get(K2, PersistentDataType.LIST.bytes()));
-
-        p.set(K, PersistentDataType.LIST.integers(), List.of(1, 2, 3));
-        p.set(K2, PersistentDataType.LIST.longArrays(), List.of(new long[] {1L, 2L}, new long[0]));
-        assertEquals(List.of(1, 2, 3), p.get(K, PersistentDataType.LIST.integers()));
-        List<long[]> la = p.get(K2, PersistentDataType.LIST.longArrays());
-        assertArrayEquals(new long[] {1L, 2L}, la.get(0));
-        assertEquals(0, la.get(1).length);
-    }
-
-    @Test
-    void emptyListReadsAsAnyListKind() {
-        ItemPdc p = pdc();
-        p.set(K, PersistentDataType.LIST.strings(), List.of());
-        assertTrue(p.has(K, PersistentDataType.LIST.integers()), "NBT 의 빈 목록은 원소 종류가 없다");
-        assertEquals(List.of(), p.get(K, PersistentDataType.LIST.doubles()));
-    }
-
-    @Test
-    void listOfContainersAndDeprecatedArray() {
-        ItemPdc p = pdc();
-        PersistentDataContainer a = p.newPersistentDataContainer();
+        PersistentDataContainer a = p.getAdapterContext().newPersistentDataContainer();
         a.set(K, PersistentDataType.INTEGER, 7);
-        PersistentDataContainer b = p.newPersistentDataContainer();
+        PersistentDataContainer b = p.getAdapterContext().newPersistentDataContainer();
         b.set(K2, PersistentDataType.STRING, "x");
-        p.set(K, PersistentDataType.LIST.dataContainers(), List.of(a, b));
-        // 저장은 compound 의 목록이므로 옛 TAG_CONTAINER_ARRAY 로도 읽힌다
-        @SuppressWarnings("deprecation")
+        p.set(K, PersistentDataType.TAG_CONTAINER_ARRAY, new PersistentDataContainer[] {a, b});
+        assertTrue(p.has(K, PersistentDataType.TAG_CONTAINER_ARRAY));
+        assertFalse(p.has(K, PersistentDataType.TAG_CONTAINER));
+        // 저장한 뒤 원본을 고쳐도 저장된 값은 그대로(set 때 바로 직렬화한다)
+        a.set(K, PersistentDataType.INTEGER, 99);
         PersistentDataContainer[] arr = p.get(K, PersistentDataType.TAG_CONTAINER_ARRAY);
         assertEquals(2, arr.length);
         assertEquals(7, arr[0].get(K, PersistentDataType.INTEGER));
         assertEquals("x", arr[1].get(K2, PersistentDataType.STRING));
-        // 저장한 뒤 원본을 고쳐도 저장된 값은 그대로(Paper 는 set 때 바로 직렬화한다)
-        a.set(K, PersistentDataType.INTEGER, 99);
-        assertEquals(7, p.get(K, PersistentDataType.LIST.dataContainers()).get(0).get(K, PersistentDataType.INTEGER));
-
-        ItemPdc q = pdc();
-        @SuppressWarnings("deprecation")
-        var arrType = PersistentDataType.TAG_CONTAINER_ARRAY;
-        q.set(K, arrType, new PersistentDataContainer[] {a});
-        assertEquals(99, q.get(K, PersistentDataType.LIST.dataContainers()).get(0).get(K, PersistentDataType.INTEGER));
+        var item = new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE);
+        var meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(K, PersistentDataType.TAG_CONTAINER_ARRAY, arr);
+        item.setItemMeta(meta);
+        assertEquals(org.domi.furnace.api.item.ItemTag.parse("{PublicBukkitValues:{\"t:k\":[{\"t:k\":7},{\"t:k2\":\"x\"}]}}"), item.asFurnace().tag());
     }
 
+    /** API 로는 만들 수 없는 값(안쪽 종류가 섞인 목록의 목록)도 바이트로 넣은 그대로 남고 아이템에 실린다. */
     @Test
-    void nestedListsWorkAndNullElementsAreRejected() {
+    void valuesNoTypeCanReadSurviveBytesAndItems() throws IOException {
+        byte[] mixed = {10, 0, 0, 9, 0, 3, 't', ':', 'k', 9, 0, 0, 0, 2,
+                8, 0, 0, 0, 1, 0, 1, 'a',
+                3, 0, 0, 0, 1, 0, 0, 0, 1,
+                0};
         ItemPdc p = pdc();
-        var nested = PersistentDataType.LIST.listTypeFrom(PersistentDataType.LIST.strings());
-        p.set(K, nested, List.of(List.of("a")));
-        assertEquals(List.of(List.of("a")), p.get(K, nested));
-        assertThrows(NullPointerException.class, () -> p.set(K, PersistentDataType.LIST.strings(), java.util.Arrays.asList("a", null)));
-    }
-
-    @Test
-    void copyToAndEqualsCarryLists() {
-        ItemPdc p = pdc();
-        p.set(K, PersistentDataType.LIST.strings(), List.of("a"));
-        ItemPdc q = pdc();
-        p.copyTo(q, true);
-        assertEquals(List.of("a"), q.get(K, PersistentDataType.LIST.strings()));
-        assertEquals(p, q);
-        q.set(K, PersistentDataType.LIST.strings(), List.of("b"));
-        assertFalse(p.equals(q));
+        p.readFromBytes(mixed, true);
+        assertArrayEquals(mixed, p.serializeToBytes());
+        assertEquals(p, p);
+        var item = new org.bukkit.inventory.ItemStack(org.bukkit.Material.GRASS_BLOCK);
+        var meta = item.getItemMeta();
+        meta.getPersistentDataContainer().readFromBytes(mixed, true);
+        item.setItemMeta(meta);
+        assertArrayEquals(mixed, item.getItemMeta().getPersistentDataContainer().serializeToBytes());
+        assertEquals(org.domi.furnace.api.item.ItemTag.parse("{PublicBukkitValues:{\"t:k\":[[\"a\"],[1]]}}"), item.asFurnace().tag());
     }
 
     @Test
@@ -165,7 +130,7 @@ class A15PersistentDataParityTest {
         assertArrayEquals(expected.toByteArray(), p.serializeToBytes());
     }
 
-    /** PR #257 검토 R2·R4: 콜론 없는 원시 키는 getKeys 에서 빠지고 copyTo 로는 옮겨진다, clear 는 파싱 전에 한다. */
+    /** PR #257 검토 R2·R4: 콜론 없는 원시 키는 getKeys 에서 빠지지만 남아 있다, clear 는 파싱 전에 한다. */
     @Test
     void rawKeysAndClearBeforeParse() throws IOException {
         ItemPdc src = pdc();
@@ -173,9 +138,7 @@ class A15PersistentDataParityTest {
         byte[] bytes = {10, 0, 0, 3, 0, 3, 'f', 'o', 'o', 0, 0, 0, 7, 0};
         src.readFromBytes(bytes);
         assertEquals(java.util.Set.of(), src.getKeys());
-        ItemPdc dst = pdc();
-        src.copyTo(dst, true);
-        assertArrayEquals(bytes, dst.serializeToBytes());
+        assertArrayEquals(bytes, src.serializeToBytes());
 
         ItemPdc q = pdc();
         q.set(K, PersistentDataType.INTEGER, 1);
@@ -196,11 +159,10 @@ class A15PersistentDataParityTest {
         p.set(new NamespacedKey("t", "ba"), PersistentDataType.BYTE_ARRAY, new byte[] {1, 2});
         p.set(new NamespacedKey("t", "ia"), PersistentDataType.INTEGER_ARRAY, new int[] {3, 4});
         p.set(new NamespacedKey("t", "la"), PersistentDataType.LONG_ARRAY, new long[] {5, 6});
-        p.set(new NamespacedKey("t", "list"), PersistentDataType.LIST.strings(), List.of("x", "y"));
-        PersistentDataContainer inner = p.newPersistentDataContainer();
+        PersistentDataContainer inner = p.getAdapterContext().newPersistentDataContainer();
         inner.set(K, PersistentDataType.STRING, "in");
         p.set(new NamespacedKey("t", "box"), PersistentDataType.TAG_CONTAINER, inner);
-        p.set(new NamespacedKey("t", "boxes"), PersistentDataType.LIST.dataContainers(), List.of(inner));
+        p.set(new NamespacedKey("t", "boxes"), PersistentDataType.TAG_CONTAINER_ARRAY, new PersistentDataContainer[] {inner});
 
         byte[] bytes = p.serializeToBytes();
         ItemPdc q = pdc();
@@ -223,12 +185,12 @@ class A15PersistentDataParityTest {
     @Test
     void serverNbtReaderAgreesWithOurBytes() throws IOException {
         ItemPdc p = pdc();
-        p.set(K, PersistentDataType.LIST.integers(), List.of(1, 2));
+        p.set(K, PersistentDataType.INTEGER_ARRAY, new int[] {1, 2});
         p.set(K2, PersistentDataType.STRING, "v");
         byte[] bytes = p.serializeToBytes();
         var root = org.domi.furnace.server.net.io.nbt.NbtIo.read(new java.io.DataInputStream(new java.io.ByteArrayInputStream(bytes)));
         assertEquals("v", root.tags().get("t:k2"));
-        assertEquals(2, ((org.domi.furnace.server.net.io.nbt.NbtList) root.tags().get("t:k")).size());
+        assertArrayEquals(new int[] {1, 2}, (int[]) root.tags().get("t:k"));
     }
 
     @Test
@@ -237,18 +199,20 @@ class A15PersistentDataParityTest {
         assertThrows(IOException.class, () -> p.readFromBytes(new byte[] {9, 0, 0}, true), "루트는 compound 여야 한다");
         assertThrows(IOException.class, () -> p.readFromBytes(new byte[] {10, 0, 0, 7, 0, 1, 'k', 0x7f, 0, 0, 0}, true), "길이가 남은 바이트보다 크다");
         assertThrows(IOException.class, () -> p.readFromBytes(new byte[] {10, 0, 0, 3, 0, 1}, true), "중간에 끝남");
-        // 원소가 있는 목록의 종류가 END 면 못 읽는다(안쪽 목록의 원소 종류가 서로 다른 목록의 목록은 올바른 NBT 라 읽힌다 — A15PdcViewsTest)
+        // 원소가 있는 목록의 종류가 END 면 못 읽는다
         assertThrows(IOException.class, () -> p.readFromBytes(new byte[] {10, 0, 0, 9, 0, 1, 'k', 0, 0, 0, 0, 1, 0}, true));
+        // 키 이름 길이가 어긋나 목록 길이가 20억 가까이 읽힌다 — 큰 배열을 잡지 않고 바로 실패해야 한다
+        assertThrows(IOException.class, () -> p.readFromBytes(new byte[] {10, 0, 0, 9, 0, 1, 't', ':', 'k', 9, 0, 0, 0, 2, 8, 0, 0, 0, 1, 0, 1, 'a', 0}, true));
     }
 
     @Test
-    void entityContainerSupportsListsAndBytes() throws IOException {
+    void entityContainerSupportsBytes() throws IOException {
         PersistentDataContainer c = player.getPersistentDataContainer();
         server.onRegion(at, () -> {
-            c.set(K, PersistentDataType.LIST.strings(), List.of("p", "q"));
+            c.set(K, PersistentDataType.STRING, "p");
             return null;
         });
-        assertEquals(List.of("p", "q"), server.onRegion(at, () -> c.get(K, PersistentDataType.LIST.strings())));
+        assertEquals("p", server.onRegion(at, () -> c.get(K, PersistentDataType.STRING)));
         byte[] bytes = server.onRegion(at, () -> {
             try {
                 return c.serializeToBytes();
@@ -269,7 +233,7 @@ class A15PersistentDataParityTest {
             }
             return null;
         });
-        assertEquals(List.of("p", "q"), server.onRegion(at, () -> c.get(K, PersistentDataType.LIST.strings())));
+        assertEquals("p", server.onRegion(at, () -> c.get(K, PersistentDataType.STRING)));
     }
 
     /** T-264 P2c-4: 플러그인이 받는 묶음은 어디서 오든 Paper 와 같은 CraftPersistentDataContainer(관측표 itemmeta.*.pdc·entity.*.pdc). */

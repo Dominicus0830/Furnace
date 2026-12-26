@@ -31,7 +31,7 @@ class A15HandlerSubscriptionTest {
     void reset() { WiringProbe.reset(); }
 
     private static String yml(String name) {
-        return "name: " + name + "\nversion: '1'\nmain: " + name.toLowerCase() + ".P\napi-version: '1.21'\n";
+        return "name: " + name + "\nversion: '1'\nmain: " + name.toLowerCase() + ".P\napi-version: '1.20'\n";
     }
 
     private static String src(String name) {

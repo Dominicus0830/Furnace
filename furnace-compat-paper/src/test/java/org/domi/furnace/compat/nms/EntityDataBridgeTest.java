@@ -48,7 +48,7 @@ class EntityDataBridgeTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("ed.jar"), "name: Ed\nversion: '1'\nmain: ed.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("ed.jar"), "name: Ed\nversion: '1'\nmain: ed.P\napi-version: '1.20'\n",
                 Map.of("ed.P", "package ed; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }

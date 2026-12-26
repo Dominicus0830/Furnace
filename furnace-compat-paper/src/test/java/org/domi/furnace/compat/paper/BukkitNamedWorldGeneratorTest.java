@@ -50,7 +50,7 @@ class BukkitNamedWorldGeneratorTest {
 
     private FurnaceTestServer start(String world, String generator, String provider) throws Exception {
         Path jar = Jars.bukkit(tmp.resolve("gen.jar"), "plugin.yml", "name: GenPlug\nversion: '1'\nmain: " + DefaultGenProbe.class.getName()
-                + "\napi-version: '1.21'\n", DefaultGenProbe.class);
+                + "\napi-version: '1.20'\n", DefaultGenProbe.class);
         return FurnaceTestServer.builder().failFast(false).spawnChunkRadius(0).namedWorldGeneration(world, generator, provider).pluginJar(jar).start();
     }
 

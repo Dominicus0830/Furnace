@@ -94,7 +94,7 @@ class NmsCompatReportReadTest {
     @Test
     void adapterEntryPointAsksTheServerForMappingFilesOnlyForNmsJars() throws Exception {
         var format = new org.domi.furnace.compat.paper.CompatFormat();
-        var desc = format.readDescriptor("plugin.yml", "name: Nms\nversion: '1'\nmain: x.A\napi-version: '1.21'\n");
+        var desc = format.readDescriptor("plugin.yml", "name: Nms\nversion: '1'\nmain: x.A\napi-version: '1.20'\n");
         AtomicInteger asked = new AtomicInteger();
         // 서버가 줄 파일이 없으면(null) 바꾸지 않고 그대로 올린다
         assertTrue(format.transformer(desc, jar("n.jar", null, "net/minecraft/server/level/EntityPlayer"), java.util.Map.of(), () -> {

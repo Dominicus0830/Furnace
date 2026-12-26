@@ -43,7 +43,7 @@ class HologramEntitiesTest {
             name: Holo
             version: '1'
             main: holo.HoloPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     /** helper 의 BukkitHologram.spawn()·setClickCallback 을 옮긴 모양(시험용 명령으로 부른다). */

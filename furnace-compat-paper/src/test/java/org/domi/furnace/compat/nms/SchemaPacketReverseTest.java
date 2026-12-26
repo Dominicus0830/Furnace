@@ -55,7 +55,7 @@ class SchemaPacketReverseTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("rev.jar"), "name: Rev\nversion: '1'\nmain: rev.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("rev.jar"), "name: Rev\nversion: '1'\nmain: rev.P\napi-version: '1.20'\n",
                 Map.of("rev.P", "package rev; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
