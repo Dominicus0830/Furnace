@@ -6,7 +6,7 @@ public final class FeatureSupport {
     private FeatureSupport() {}
 
     /**
-     * 바닐라 {@code RandomizableContainer} 를 구현한 블록 엔티티 종류 id(1.21.1 서버 jar 로 확인: 상자·덫 상자·통·발사기·공급기·호퍼·셜커 상자·
+     * 바닐라 {@code RandomizableContainer} 를 구현한 블록 엔티티 종류 id(상자·덫 상자·통·발사기·공급기·호퍼·셜커 상자.
      * 1.20.1 의 장식 단지는 아니다). {@code RandomizableContainer.setBlockEntityLootTable} 의 instanceof 자리.
      */
     public static final java.util.Set<String> RANDOMIZABLE_CONTAINERS = java.util.Set.of("minecraft:chest", "minecraft:trapped_chest",
