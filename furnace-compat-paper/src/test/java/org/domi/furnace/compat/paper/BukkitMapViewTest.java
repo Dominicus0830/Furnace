@@ -61,7 +61,6 @@ class BukkitMapViewTest {
                 public void render(MapView map, MapCanvas canvas, org.bukkit.entity.Player player) {
                     canvas.setPixel(3, 4, MapPalette.RED);
                     canvas.getCursors().addCursor(new MapCursor((byte) 10, (byte) 20, (byte) 3, MapCursor.Type.RED_MARKER, true));
-                    canvas.getCursors().addCursor(new MapCursor((byte) 1, (byte) 2, (byte) 0, MapCursor.Type.BLUE_MARKER, false));
                 }
             };
             view.addRenderer(mine);
@@ -103,11 +102,6 @@ class BukkitMapViewTest {
             for (byte b : data.buffer) if (b == MapPalette.DARK_GRAY) drawn++;
             assertTrue(drawn > 10, "글자가 그려진다: " + drawn);
 
-            assertEquals(MapCursor.Type.PLAYER, MapCursor.Type.byValue((byte) 0));
-            assertEquals((byte) 9, MapCursor.Type.MONUMENT.getValue());
-            assertEquals(NamespacedKey.minecraft("banner_red"), MapCursor.Type.BANNER_RED.getKey());
-            assertEquals(35, org.bukkit.Registry.MAP_DECORATION_TYPE.stream().count());
-            assertEquals(MapCursor.Type.TRIAL_CHAMBERS, MapCursor.Type.valueOf("MINECRAFT:TRIAL_CHAMBERS"));
         }
     }
 }

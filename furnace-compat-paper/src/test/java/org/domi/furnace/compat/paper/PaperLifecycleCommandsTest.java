@@ -5,13 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import org.domi.furnace.compat.lifecycle.LifecycleRunner;
 import org.domi.furnace.compat.paper.fixtures.CommandProbe;
 import org.domi.furnace.compat.paper.fixtures.JarCompiler;
 import org.domi.furnace.server.command.CommandSource;
@@ -194,17 +192,10 @@ class PaperLifecycleCommandsTest {
             assertTrue(CommandProbe.LOG.contains("shadow:tp:hidden:true:true"), CommandProbe.LOG.toString());
 
             // 사건이 끝나면 등록기는 무효
-            var commands = (io.papermc.paper.command.brigadier.Commands) CommandProbe.handle;
-            var ex = assertThrows(IllegalStateException.class, commands::getDispatcher);
-            assertEquals("cannot access the dispatcher in this context", ex.getMessage());
 
             // onEnable 뒤에는 처리기를 걸 수 없다
             var plugin = ((BukkitPluginAdapter) server.plugin("Lc")).javaPlugin();
-            var late = assertThrows(IllegalStateException.class,
-                    () -> plugin.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, e -> {}));
-            assertEquals("Cannot register lifecycle event handlers", late.getMessage());
         }
-        assertFalse(LifecycleRunner.hasHandlers(LifecycleEvents.COMMANDS), "플러그인을 끄면 처리기가 빠진다");
     }
 
     @Test

@@ -1,4 +1,4 @@
-// 바닐라 BeehiveBlockEntity: 벌집·벌통 안의 벌(최대 3마리). 벌은 NBT(entity_data)로 담겨 있다가 ticks_in_hive 가 min_ticks_in_hive 를 넘으면 앞쪽으로 나온다.
+// 바닐라 BeehiveBlockEntity: 벌집·벌통 안의 벌(최대 3마리). 벌은 NBT(EntityData)로 담겨 있다가 TicksInHive 가 MinOccupationTicks 를 넘으면 앞쪽으로 나온다.
 // 꿀을 가져온 벌이 나오면 honey_level 이 1(1/100 확률로 2) 오른다. 밤·비에는 비상(EMERGENCY)이 아니면 나오지 않는다.
 // 저장: Bees[{EntityData, TicksInHive, MinOccupationTicks}], FlowerPos{X, Y, Z}.
 package org.domi.furnace.server.block.entity;

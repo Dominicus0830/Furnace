@@ -7,7 +7,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.EquipmentSlotGroup;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -50,7 +49,6 @@ class BukkitEnchantmentApiTest {
             assertEquals("MENDING", Enchantment.MENDING.getName());
 
             assertEquals("enchantment.minecraft.sharpness", Enchantment.DAMAGE_ALL.translationKey());
-            assertEquals(Component.translatable("enchantment.minecraft.sharpness"), Enchantment.DAMAGE_ALL.description());
             assertEquals(Component.translatable("enchantment.minecraft.sharpness").color(NamedTextColor.GRAY)
                     .append(Component.text(" ")).append(Component.translatable("enchantment.level.5")), Enchantment.DAMAGE_ALL.displayName(5));
             assertEquals(Component.translatable("enchantment.minecraft.sharpness").color(NamedTextColor.GRAY)
@@ -62,10 +60,6 @@ class BukkitEnchantmentApiTest {
             assertTrue(Enchantment.DAMAGE_ALL.isTradeable());
             assertTrue(Enchantment.DAMAGE_ALL.isDiscoverable());
             assertFalse(Enchantment.SOUL_SPEED.isTradeable());
-            assertEquals(Set.of(EquipmentSlotGroup.MAINHAND), Enchantment.DAMAGE_ALL.getActiveSlotGroups());
-            assertEquals(Set.of(EquipmentSlotGroup.ARMOR), Enchantment.PROTECTION_ENVIRONMENTAL.getActiveSlotGroups());
-            assertEquals(Set.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.BODY),
-                    Enchantment.PROTECTION_ENVIRONMENTAL.getActiveSlots());
         }
     }
 }

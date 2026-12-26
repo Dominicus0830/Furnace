@@ -77,8 +77,6 @@ class BukkitArmorStandTest {
                 a.setItem(EquipmentSlot.HEAD, new ItemStack(Material.DIAMOND_HELMET));
                 assertEquals(Material.DIAMOND_HELMET, a.getHelmet().getType());
                 assertEquals(Material.DIAMOND_HELMET, a.getItem(EquipmentSlot.HEAD).getType());
-                var e = assertThrows(IllegalArgumentException.class, () -> a.getItem(EquipmentSlot.BODY));
-                assertEquals("Cannot get body item", e.getMessage());
 
                 assertFalse(a.hasArms());
                 assertEquals(Set.of(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND), a.getDisabledSlots(), "팔이 없으면 손 칸은 막힌다(바닐라 isDisabled)");

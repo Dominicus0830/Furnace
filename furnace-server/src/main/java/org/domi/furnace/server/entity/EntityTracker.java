@@ -63,9 +63,6 @@ public final class EntityTracker {
         this.baseX = entity.trackingX();
         this.baseY = entity.trackingY();
         this.baseZ = entity.trackingZ();
-        this.lastVx = entity.vx();
-        this.lastVy = entity.vy();
-        this.lastVz = entity.vz();
         this.yRotp = angle(entity.yRot());
         this.xRotp = angle(entity.xRot());
         this.yHeadRotp = angle(entity.yHeadRot());

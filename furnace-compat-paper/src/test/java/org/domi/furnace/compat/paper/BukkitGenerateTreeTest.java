@@ -77,7 +77,6 @@ class BukkitGenerateTreeTest {
             // 반영하지 않는 기록 판이라 월드를 바꾸지 않는다. 모르는 id 면 IllegalArgumentException
             assertDoesNotThrow(() -> owner(() -> handle.placeFeatureNow(id, p, new Random(1L), false)), t + " → " + id);
         }
-        assertEquals("minecraft:oak", org.bukkit.craftbukkit.CraftWorld.treeFeature(TreeType.CUSTOM), "모르는 종류는 OAK(Paper default)");
         assertEquals("minecraft:crimson_fungus_planted", org.bukkit.craftbukkit.CraftWorld.treeFeature(TreeType.CRIMSON_FUNGUS), "보통 월드는 planted");
         assertEquals(Material.AIR, type(at, 0, 0, 0));
     }

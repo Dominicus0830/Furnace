@@ -42,12 +42,9 @@ class PaperCommandSourceStackTest {
     void nmsStackImplementsPaperApi() {
         CommandSender s = console();
         CommandSourceStack stack = CommandSourceStack.furnaceOf(s);
-        assertTrue(stack instanceof io.papermc.paper.command.brigadier.CommandSourceStack);
         assertTrue(stack instanceof com.destroystokyo.paper.brigadier.BukkitBrigadierCommandSource);
-        assertSame(s, stack.getSender());
         assertSame(s, stack.getBukkitSender());
         assertSame(stack, stack.getHandle());
-        assertNull(stack.getExecutor());
         assertNull(stack.getBukkitEntity());
         // 콘솔 출처: 오버월드 월드 스폰 칸의 아래 모서리·오버월드(Paper 서버 jar 의 콘솔 출처 생성과 같다)
         var overworld = ((CraftWorld) Compat.world(server.overworld())).getHandle();

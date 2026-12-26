@@ -801,7 +801,7 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
                                             blocks[idx] = vein != OreVeinifier.NO_VEIN ? vein : stoneId;
                                         } else {
                                             blocks[idx] = substance;
-                                            if (fluidKinds != null && aquifer.shouldScheduleFluidUpdate()
+                                            if (substance != 0 && fluidKinds != null && aquifer.shouldScheduleFluidUpdate()
                                                 && fluidKinds.of(substance) != org.domi.furnace.server.world.gen.feature.FluidKind.EMPTY) {
                                                 addFluidMark(lx, blockY, lz);
                                             }
@@ -841,7 +841,7 @@ public final class NoiseChunk implements DensityFunction.ContextProvider, Densit
                                             blocks[idx] = vein != OreVeinifier.NO_VEIN ? vein : stoneId;
                                         } else {
                                             blocks[idx] = substance;
-                                            if (fluidKinds != null && aquifer.shouldScheduleFluidUpdate()
+                                            if (substance != 0 && fluidKinds != null && aquifer.shouldScheduleFluidUpdate()
                                                 && fluidKinds.of(substance) != org.domi.furnace.server.world.gen.feature.FluidKind.EMPTY) {
                                                 addFluidMark(lx, blockY, lz);
                                             }

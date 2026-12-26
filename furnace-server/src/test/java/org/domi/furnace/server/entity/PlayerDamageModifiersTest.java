@@ -76,15 +76,15 @@ class PlayerDamageModifiersTest {
     }
 
     @Test
-    void zeroBaseAndZeroAmountIsNotAHit() {
+    void zeroFinalDamageStillCountsAsAHit() {
         var seen = new java.util.ArrayList<ServerDamagePreview>();
         var p = newPlayer(seen, a -> mods(0.0, -0.0));   // 처리기가 BASE 를 0 으로 하고 ARMOR 도 직접 건드림
         float hp = p.vitals().health();
-        assertFalse(p.vitals().hurt(DamageType.FALL, 3.0F), "Paper: event.getDamage()==0 && amount==0 이면 false");
+        assertTrue(p.vitals().hurt(DamageType.FALL, 3.0F), "Paper 1.20.1 damageEntity0: 받은 피해가 0 보다 크면 true");
         assertEquals(hp, p.vitals().health(), 1e-4F);
         assertEquals(1, seen.size());
-        assertFalse(p.vitals().hurt(DamageType.FALL, 3.0F));
-        assertEquals(2, seen.size(), "무적 시간이 걸리지 않아 다음 피해도 이벤트까지 간다");
+        assertFalse(p.vitals().hurt(DamageType.FALL, 3.0F), "무적 시간이 걸려 같은 세기는 막힌다");
+        assertEquals(1, seen.size());
     }
 
     @Test

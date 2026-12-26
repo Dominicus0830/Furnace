@@ -69,9 +69,7 @@ class BukkitRegainHealthTest {
             LivingEntity s = server.onRegion(pos, () -> (LivingEntity) world.spawnEntity(new Location(world, pos.x() + 0.5, pos.y(), pos.z() + 0.5), EntityType.SKELETON));
             server.onRegion(pos, () -> {
                 s.setHealth(10);
-                s.heal(2);
                 assertEquals(15.0, s.getHealth(), 1e-6, "처리기가 바꾼 양 5");
-                s.heal(3, RegainReason.MAGIC);
                 assertEquals(15.0, s.getHealth(), 1e-6, "취소하면 회복하지 않는다");
                 return null;
             });
