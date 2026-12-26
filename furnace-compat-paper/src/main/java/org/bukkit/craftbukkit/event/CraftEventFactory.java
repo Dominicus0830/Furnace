@@ -1491,15 +1491,17 @@ public class CraftEventFactory {
     private static org.bukkit.event.entity.EntityDamageEvent handleEntityDamageEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource source,
             java.util.Map<DamageModifier, Double> modifiers, java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled) {
         var bukkitSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
-        net.minecraft.world.entity.Entity damager = source.getCustomEventDamager();
+        net.minecraft.world.entity.Entity damager = source.eventEntityDamager() != null ? source.eventEntityDamager() : source.getDirectEntity();
+        DamageCause known = source.knownCause();
         if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
             if (damager == null) return callBlockDamage(source, entity, DamageCause.BLOCK_EXPLOSION, bukkitSource, modifiers, functions, cancelled);
             DamageCause cause = damager.getBukkitEntity() instanceof org.bukkit.entity.TNTPrimed ? DamageCause.BLOCK_EXPLOSION : DamageCause.ENTITY_EXPLOSION;
             return callEntityDamage(damager, entity, cause, bukkitSource, modifiers, functions, cancelled, source.isCritical());
         }
         if (damager != null || source.getDirectEntity() != null) {
-            DamageCause cause = source.isSweep() ? DamageCause.ENTITY_SWEEP_ATTACK : DamageCause.ENTITY_ATTACK;
-            if (damager instanceof net.minecraft.world.entity.projectile.Projectile) {
+            DamageCause cause = DamageCause.ENTITY_ATTACK;
+            if (known != null) cause = known;
+            else if (damager instanceof net.minecraft.world.entity.projectile.Projectile) {
                 if (damager.getBukkitEntity() instanceof org.bukkit.entity.ThrownPotion) cause = DamageCause.MAGIC;
                 else if (damager.getBukkitEntity() instanceof org.bukkit.entity.Projectile) cause = DamageCause.PROJECTILE;
             } else if (source.is(DamageTypes.THORNS)) cause = DamageCause.THORNS;
@@ -1513,27 +1515,26 @@ public class CraftEventFactory {
         }
         if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) return callBlockDamage(source, entity, DamageCause.VOID, bukkitSource, modifiers, functions, cancelled);
         if (source.is(DamageTypes.LAVA)) return callBlockDamage(source, entity, DamageCause.LAVA, bukkitSource, modifiers, functions, cancelled);
-        if (source.getDirectBlock() != null) {
+        if (source.eventBlockDamager() != null) {
             DamageCause cause;
-            if (source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH) || source.is(DamageTypes.STALAGMITE)
+            if (known != null) cause = known;
+            else if (source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH) || source.is(DamageTypes.STALAGMITE)
                     || source.is(DamageTypes.FALLING_STALACTITE) || source.is(DamageTypes.FALLING_ANVIL)) cause = DamageCause.CONTACT;
             else if (source.is(DamageTypes.HOT_FLOOR)) cause = DamageCause.HOT_FLOOR;
             else if (source.is(DamageTypes.MAGIC)) cause = DamageCause.MAGIC;
             else if (source.is(DamageTypes.IN_FIRE)) cause = DamageCause.FIRE;
             else if (source.is(DamageTypes.CAMPFIRE)) cause = DamageCause.CAMPFIRE;
-            else throw new IllegalStateException(String.format("Unhandled damage of %s by %s from %s [%s]", entity, source.getDirectBlock(), source.getMsgId(),
-                    source.typeHolder().getRegisteredName()));
+            else cause = DamageCause.CUSTOM;
             return callBlockDamage(source, entity, cause, bukkitSource, modifiers, functions, cancelled);
         }
         DamageCause cause;
-        if (source.is(DamageTypes.IN_FIRE)) cause = DamageCause.FIRE;
+        if (known != null) cause = known;
+        else if (source.is(DamageTypes.IN_FIRE)) cause = DamageCause.FIRE;
         else if (source.is(DamageTypes.STARVE)) cause = DamageCause.STARVATION;
         else if (source.is(DamageTypes.WITHER)) cause = DamageCause.WITHER;
         else if (source.is(DamageTypes.IN_WALL)) cause = DamageCause.SUFFOCATION;
         else if (source.is(DamageTypes.DROWN)) cause = DamageCause.DROWNING;
         else if (source.is(DamageTypes.ON_FIRE)) cause = DamageCause.FIRE_TICK;
-        else if (source.isMelting()) cause = DamageCause.MELTING;
-        else if (source.isPoison()) cause = DamageCause.POISON;
         else if (source.is(DamageTypes.MAGIC)) cause = DamageCause.MAGIC;
         else if (source.is(DamageTypes.FALL)) cause = DamageCause.FALL;
         else if (source.is(DamageTypes.FLY_INTO_WALL)) cause = DamageCause.FLY_INTO_WALL;
