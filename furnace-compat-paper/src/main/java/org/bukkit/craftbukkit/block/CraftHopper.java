@@ -17,11 +17,4 @@ public class CraftHopper extends org.bukkit.craftbukkit.block.CraftLootable impl
         snapshotNbt().putInt("TransferCooldown", transferCooldown);
     }
 
-    @Override public int getTransferCooldown() { return transferCooldown; }
-
-    @Override
-    public void setTransferCooldown(int cooldown) {
-        com.google.common.base.Preconditions.checkArgument(cooldown >= 0, "Hooper transfer cooldown cannot be negative (" + cooldown + ")");
-        this.transferCooldown = cooldown;
-    }
 }

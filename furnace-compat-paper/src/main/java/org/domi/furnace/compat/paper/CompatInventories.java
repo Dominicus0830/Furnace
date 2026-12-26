@@ -230,7 +230,6 @@ public final class CompatInventories {
             case "cartography" -> InventoryType.CARTOGRAPHY;
             case "grindstone" -> InventoryType.GRINDSTONE;
             case "stonecutter" -> InventoryType.STONECUTTER;
-            case "crafter" -> InventoryType.CRAFTER;
             default -> InventoryType.CHEST;
         };
     }

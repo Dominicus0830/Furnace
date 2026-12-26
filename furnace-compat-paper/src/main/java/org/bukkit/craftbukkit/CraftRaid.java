@@ -90,18 +90,6 @@ public final class CraftRaid implements Raid {
     }
 
     @Override
-    public int getId() { return ref.id(); }
-
-    @Override
-    public org.bukkit.boss.BossBar getBossBar() { return new RaidBossBar(ref); }
-
-    @Override
-    public org.bukkit.persistence.PersistentDataContainer getPersistentDataContainer() {
-        if (pdc == null) pdc = org.domi.furnace.compat.paper.PdcViews.craft(new RaidPdc(ref));
-        return pdc;
-    }
-
-    @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj == null || getClass() != obj.getClass()) return false;

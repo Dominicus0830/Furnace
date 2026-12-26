@@ -44,11 +44,11 @@ public final class BukkitAttributes {
     }
 
     public static org.bukkit.attribute.AttributeModifier bukkit(org.domi.furnace.api.entity.attribute.AttributeModifier m) {
-        return modifier(m.id(), m.amount(), m.operation().ordinal(), null);
+        return new org.bukkit.attribute.AttributeModifier(m.id(), m.name(), m.amount(), org.bukkit.attribute.AttributeModifier.Operation.values()[m.operation().ordinal()]);
     }
 
     public static org.domi.furnace.api.entity.attribute.AttributeModifier api(org.bukkit.attribute.AttributeModifier m) {
-        return new org.domi.furnace.api.entity.attribute.AttributeModifier(id(m), m.getAmount(),
+        return new org.domi.furnace.api.entity.attribute.AttributeModifier(m.getUniqueId(), m.getName(), m.getAmount(),
                 AttributeModifiers.Operation.values()[m.getOperation().ordinal()]);
     }
 
