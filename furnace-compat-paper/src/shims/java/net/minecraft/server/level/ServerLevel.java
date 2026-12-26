@@ -26,6 +26,16 @@ class ServerLevel {
     public io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
 
     /**
+     * Paper: 네모 안의 청크를 그 단계까지 모두 불러온 뒤 onLoad 를 한 번 부른다(못 만든 청크는 목록에서 빠진다). 그때까지 청크마다 티켓으로 붙잡고, 끝나면 1틱 티켓을 남긴다.
+     * Paper 는 청크마다 주 스레드에서 세지만 Furnace 는 청크의 주인 스레드마다 끝나므로 목록을 잠가 모은다. onLoad 는 마지막 청크가 끝난 스레드에서 부른다.
+     */
+    public final void loadChunksAsync(int minChunkX, int maxChunkX, int minChunkZ, int maxChunkZ, net.minecraft.world.level.chunk.ChunkStatus chunkStatus,
+                                      ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority priority,
+                                      java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+        org.domi.furnace.compat.nms.NmsChunkLoads.loadAll(this, minChunkX, maxChunkX, minChunkZ, maxChunkZ, chunkStatus, priority, onLoad);
+    }
+
+    /**
      * Paper 의 BlockPhysicsEvent 구독자 표지. Paper 는 틱마다 구독자가 있는지로 정하지만(없으면 이벤트를 만들지 않는 최적화)
      * 구독자가 없을 때 이벤트를 불러도 관측 결과는 같으므로(취소할 쪽이 없다) 늘 참이다.
      */

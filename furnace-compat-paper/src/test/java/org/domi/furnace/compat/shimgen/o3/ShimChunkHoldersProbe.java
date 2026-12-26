@@ -194,9 +194,10 @@ public final class ShimChunkHoldersProbe {
         check("removed", true, go(dm, "removeRegionTicketAtDistance", TicketType.PLUGIN, pos, 2, Unit.INSTANCE));
         check("already gone", false, go(dm, "removeRegionTicketAtDistance", TicketType.PLUGIN, pos, 2, Unit.INSTANCE));
 
-        go(level.getChunkSource(), "updateChunkForced", pos, true);
+        // 1.20.1 은 바닐라 이름의 티켓 메서드가 틱 스레드인지 본다
+        at(server, level, px, pz, () -> go(level.getChunkSource(), "updateChunkForced", pos, true));
         check("forced", List.of(pos), NmsTickets.valuesAt(level, TicketType.FORCED, pos));
-        go(level.getChunkSource(), "updateChunkForced", pos, false);
+        at(server, level, px, pz, () -> go(level.getChunkSource(), "updateChunkForced", pos, false));
         check("no longer forced", 0, NmsTickets.countAt(level, pos));
 
         go(manager, "addTicketAtLevel", TicketType.PLUGIN, pos.x, pos.z, 33, Unit.INSTANCE);

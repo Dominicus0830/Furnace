@@ -100,6 +100,7 @@ public final class ShimLevelStorageProbe {
             check(out, "player storage is the server's own", org.domi.furnace.compat.nms.NmsPlayerFiles.playerIo(null), a.createPlayerStorage());
             if ((r = refusal("deleteLevel", () -> call(a, "deleteLevel", void.class, new Class<?>[0]))) != null) out.add(r);
             if ((r = refusal("renameLevel", () -> call(a, "renameLevel", void.class, new Class<?>[] {String.class}, "x"))) != null) out.add(r);
+            if ((r = refusal("saveDataTag", () -> a.saveDataTag(level.registryAccess(), null))) != null) out.add(r);
             check(out, "folder kept", true, Files.isDirectory(folder));
             a.close();
 

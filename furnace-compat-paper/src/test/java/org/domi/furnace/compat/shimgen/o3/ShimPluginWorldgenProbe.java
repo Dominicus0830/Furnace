@@ -82,7 +82,7 @@ public final class ShimPluginWorldgenProbe {
             ServerLevel level = created.getHandle();
             noiseGenerator(level);
             flatGenerator(level);
-            structures(created, level);
+            structures(server, created, level);
             placements(level);
             cellRules(server);
             level.clearBlockEvents(new net.minecraft.world.level.levelgen.structure.BoundingBox(-40, 0, -40, 40, 100, 40));   // 청크마다 나눠 넘긴다(서버 쪽은 DeferredBlockTicksTest)
@@ -227,7 +227,7 @@ public final class ShimPluginWorldgenProbe {
 
     private static Structure structure(String id) { return NmsWorldgen.structures().get(new ResourceLocation(id)); }
 
-    private static void structures(CraftWorld w, ServerLevel level) throws Exception {
+    private static void structures(FurnaceTestServer server, CraftWorld w, ServerLevel level) throws Exception {
         Structure treasure = structure("minecraft:buried_treasure"), village = structure("minecraft:village_plains"), outpost = structure("minecraft:pillager_outpost");
         check("village adaptation", "BEARD_THIN", village.terrainAdaptation().name());
         check("treasure adaptation", "NONE", treasure.terrainAdaptation().name());
@@ -244,13 +244,16 @@ public final class ShimPluginWorldgenProbe {
         int cx = found.getLocation().getBlockX() >> 4, cz = found.getLocation().getBlockZ() >> 4;
         ChunkPos pos = new ChunkPos(cx, cz);
         w.setChunkForceLoaded(cx, cz, true);
-        for (int i = 0; i < 300 && !w.isChunkLoaded(cx, cz); i++) Thread.sleep(20);
+        for (int i = 0; i < 600 && !w.isChunkLoaded(cx, cz); i++) {
+            server.tick(1);
+            Thread.sleep(20);
+        }
         check("treasure chunk is loaded", true, w.isChunkLoaded(cx, cz));
         var sm = level.structureManager();
         check("generates structures", true, go(sm, "shouldGenerateStructures"));
         check("same registry access", level.registryAccess(), go(sm, "registryAccess"));
-        check("presence", "START_PRESENT", go(sm, "checkStructurePresence", pos, treasure, null, false).toString());
-        check("absence", "START_NOT_PRESENT", go(sm, "checkStructurePresence", pos, village, null, false).toString());
+        check("presence", "START_PRESENT", go(sm, "checkStructurePresence", pos, treasure, false).toString());
+        check("absence", "START_NOT_PRESENT", go(sm, "checkStructurePresence", pos, village, false).toString());
 
         String errors = w.furnaceHandle().scheduler(new org.domi.furnace.api.world.BlockPos(cx << 4, 64, cz << 4)).submit(() -> {
             try {
@@ -267,8 +270,8 @@ public final class ShimPluginWorldgenProbe {
         // 가리킨 것으로 적으면 건너뛰는 찾기에서는 없다
         StructureStart start = level.getChunk(cx, cz).getStartForStructure(treasure);
         go(sm, "addReference", start);
-        check("referenced start is skipped", "START_NOT_PRESENT", go(sm, "checkStructurePresence", pos, treasure, null, true).toString());
-        check("referenced start is present", "START_PRESENT", go(sm, "checkStructurePresence", pos, treasure, null, false).toString());
+        check("referenced start is skipped", "START_NOT_PRESENT", go(sm, "checkStructurePresence", pos, treasure, true).toString());
+        check("referenced start is present", "START_PRESENT", go(sm, "checkStructurePresence", pos, treasure, false).toString());
     }
 
     private static void startsOnOwner(ServerLevel level, Structure treasure, ChunkPos pos) throws Exception {
@@ -305,12 +308,11 @@ public final class ShimPluginWorldgenProbe {
     }
 
 
-    /** 구조물 상자 방향·나무 자리 판정: 서버 레벨에서도, 플러그인이 감싼 레벨에서도 Paper 몸통이 그 레벨을 읽는다. */
+    /** 구조물 상자 방향·나무 자리 판정: Paper 몸통이 서버 레벨을 읽는다. */
     private static void cellRules(FurnaceTestServer server) throws Exception {
         ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
         server.loadChunk(0, 0);
-        Object wrapped = make(Class.forName("org.bukkit.craftbukkit.util.TransformerGeneratorAccess"));
-        go(wrapped, "setHandle", level);
+        // 1.20.1 의 CraftBukkit 에는 감싼 레벨(TransformerGeneratorAccess)이 없어 서버 레벨만 본다
         var reorient = net.minecraft.world.level.levelgen.structure.StructurePiece.class.getMethod("reorient", net.minecraft.world.level.BlockGetter.class, BlockPos.class,
                 net.minecraft.world.level.block.state.BlockState.class);
         Class<?> tree = Class.forName("net.minecraft.world.level.levelgen.feature.TreeFeature");
@@ -327,7 +329,7 @@ public final class ShimPluginWorldgenProbe {
                         Block b = switch (k[0].charAt(d)) { case 's' -> Blocks.STONE; case 'c' -> Blocks.CHEST; default -> Blocks.AIR; };
                         level.setBlock(around[d], b.defaultBlockState(), 2);
                     }
-                    for (Object on : new Object[]{level, wrapped}) {
+                    for (Object on : new Object[]{level}) {
                         var got = (net.minecraft.world.level.block.state.BlockState) reorient.invoke(null, on, c, Blocks.CHEST.defaultBlockState());
                         check("chest facing with neighbours " + k[0] + " on " + on.getClass().getSimpleName(), k[1],
                                 org.domi.furnace.server.block.B.prop("facing").valueName(got.furnaceStateId()));
@@ -337,7 +339,7 @@ public final class ShimPluginWorldgenProbe {
                         {Blocks.WATER, false, true}, {Blocks.VINE, false, true}};
                 for (Object[] k : cells) {
                     level.setBlock(c, ((Block) k[0]).defaultBlockState(), 2);
-                    for (Object on : new Object[]{level, wrapped}) {
+                    for (Object on : new Object[]{level}) {
                         check("isAirOrLeaves " + k[0], k[1], airOrLeaves.invoke(null, on, c));
                         check("validTreePos " + k[0], k[2], validTreePos.invoke(null, on, c));
                     }

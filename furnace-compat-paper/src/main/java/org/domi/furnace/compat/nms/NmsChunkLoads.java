@@ -116,6 +116,38 @@ public final class NmsChunkLoads {
         });
     }
 
+    private static final java.util.concurrent.atomic.AtomicLong AWAITS = new java.util.concurrent.atomic.AtomicLong();
+
+    /** Paper {@code ServerLevel.loadChunksAsync}: 네모 안의 청크를 모두 불러온 뒤 onLoad 를 한 번 부른다. */
+    public static void loadAll(ServerLevel level, int minX, int maxX, int minZ, int maxZ, ChunkStatus status,
+                               ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority priority, Consumer<java.util.List<ChunkAccess>> onLoad) {
+        int required = (maxX - minX + 1) * (maxZ - minZ + 1);
+        int ticketLevel = net.minecraft.server.level.ChunkLevel.byStatus(status);   // 33 + 그 단계의 거리
+        Long id = AWAITS.getAndIncrement();
+        var manager = level.chunkTaskScheduler.chunkHolderManager;
+        java.util.List<ChunkAccess> loaded = new java.util.ArrayList<>();
+        int[] done = {0};
+        Consumer<ChunkAccess> each = chunk -> {
+            if (chunk != null) manager.addTicketAtLevel(net.minecraft.server.level.TicketType.FUTURE_AWAIT, chunk.getPos(), ticketLevel, id);
+            synchronized (loaded) {
+                if (chunk != null) loaded.add(chunk);
+                if (++done[0] != required) return;
+            }
+            try {
+                onLoad.accept(java.util.Collections.unmodifiableList(loaded));
+            } finally {
+                for (ChunkAccess c : loaded) {
+                    var pos = c.getPos();
+                    manager.addTicketAtLevel(net.minecraft.server.level.TicketType.UNKNOWN, pos, ticketLevel, pos);
+                    manager.removeTicketAtLevel(net.minecraft.server.level.TicketType.FUTURE_AWAIT, pos, ticketLevel, id);
+                }
+            }
+        };
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) io.papermc.paper.chunk.system.ChunkSystem.scheduleChunkLoad(level, x, z, status, true, priority, each);
+        }
+    }
+
     /**
      * moonrise {@code ChunkTaskScheduler.scheduleTickingState}: 청크가 그 틱 단계(FULL·BLOCK_TICKING·ENTITY_TICKING)가 되면 onComplete 를 부른다. 바닐라처럼 틱 단계는 둘레
      * 1·2 칸이 다 올라와야 하므로 둘레까지 올린다. addTicket 이면 부르는 동안 그 단계의 티켓을 쥔다.
