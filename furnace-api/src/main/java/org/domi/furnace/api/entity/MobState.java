@@ -1065,4 +1065,18 @@ public interface MobState extends LivingEntityState, LeashableState {
     default long lootSeed() { throw new UnsupportedOperationException("lootSeed"); }
 
     default void setLootSeed(long seed) { throw new UnsupportedOperationException("setLootSeed"); }
+
+    // ---- 떼 짓는 물고기(바닐라 AbstractSchoolingFish). 물고기가 아니면 IllegalStateException.
+
+    default int fishSchoolSize() { throw new UnsupportedOperationException("fishSchoolSize"); }
+
+    default int fishMaxSchoolSize() { throw new UnsupportedOperationException("fishMaxSchoolSize"); }
+
+    /** 따라가는 우두머리의 UUID(없으면 null). */
+    default java.util.UUID fishSchoolLeader() { throw new UnsupportedOperationException("fishSchoolLeader"); }
+
+    /** leader 가 살아 있는 물고기면 따라간다(이미 따라가던 것은 먼저 놓는다). */
+    default void startFollowingFish(Entity leader) { throw new UnsupportedOperationException("startFollowingFish"); }
+
+    default void stopFollowingFish() { throw new UnsupportedOperationException("stopFollowingFish"); }
 }

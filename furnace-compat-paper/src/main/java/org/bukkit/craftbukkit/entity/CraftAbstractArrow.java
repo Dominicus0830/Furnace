@@ -81,7 +81,7 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     @Override
     public boolean hasNoPhysics() {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("AbstractArrow#hasNoPhysics", "the server does not expose the noclip flag of an arrow yet");
+        return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowNoPhysics, false, "AbstractArrow#hasNoPhysics");
     }
 
     @Override
