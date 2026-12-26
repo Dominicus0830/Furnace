@@ -22,17 +22,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface RecipeChoice extends Predicate<ItemStack>, Cloneable {
 
-    // Paper start - add "empty" choice
-    /**
-     * An "empty" recipe choice. Only valid as a recipe choice in
-     * specific places. Check the javadocs of a method before using it
-     * to be sure it's valid for that recipe and ingredient type.
-     *
-     * @return the empty recipe choice
-     */
-    static @NotNull RecipeChoice empty() {
-        return EmptyRecipeChoice.INSTANCE;
-    }
+
     // Paper end
 
     /**
@@ -51,11 +41,7 @@ public interface RecipeChoice extends Predicate<ItemStack>, Cloneable {
     @Override
     boolean test(@NotNull ItemStack itemStack);
 
-    // Paper start - check valid ingredients
-    @org.jetbrains.annotations.ApiStatus.Internal
-    default @NotNull RecipeChoice validate(final boolean allowEmptyRecipes) {
-        return this;
-    }
+
     // Paper end - check valid ingredients
 
     /**
@@ -80,26 +66,18 @@ public interface RecipeChoice extends Predicate<ItemStack>, Cloneable {
          * @param choices the tag
          */
         public MaterialChoice(@NotNull Tag<Material> choices) {
-            this(new ArrayList<>(java.util.Objects.requireNonNull(choices, "Cannot create a material choice with null tag").getValues())); // Paper - delegate to list ctor to make sure all checks are called
+            Preconditions.checkArgument(choices != null, "choices");
+            this.choices = new ArrayList<>(choices.getValues());
         }
 
         public MaterialChoice(@NotNull List<Material> choices) {
             Preconditions.checkArgument(choices != null, "choices");
             Preconditions.checkArgument(!choices.isEmpty(), "Must have at least one choice");
-
-            this.choices = new ArrayList<>(choices.size());
-
             for (Material choice : choices) {
                 Preconditions.checkArgument(choice != null, "Cannot have null choice");
-
-                if (choice.isLegacy()) {
-                    choice = Bukkit.getUnsafe().fromLegacy(new MaterialData(choice, (byte) 0), true);
-                }
-
-                Preconditions.checkArgument(!choice.isAir(), "Cannot have empty/air choice");
-                Preconditions.checkArgument(choice.isItem(), "Cannot have non-item choice %s", choice); // Paper - validate material choice input to items
-                this.choices.add(choice);
             }
+
+            this.choices = new ArrayList<>(choices);
         }
 
         @Override
@@ -173,14 +151,7 @@ public interface RecipeChoice extends Predicate<ItemStack>, Cloneable {
             return "MaterialChoice{" + "choices=" + choices + '}';
         }
 
-        // Paper start - check valid ingredients
-        @Override
-        public @NotNull RecipeChoice validate(final boolean allowEmptyRecipes) {
-            if (this.choices.stream().anyMatch(Material::isAir)) {
-                throw new IllegalArgumentException("RecipeChoice.MaterialChoice cannot contain air");
-            }
-            return this;
-        }
+
         // Paper end - check valid ingredients
     }
 
@@ -205,7 +176,6 @@ public interface RecipeChoice extends Predicate<ItemStack>, Cloneable {
             Preconditions.checkArgument(!choices.isEmpty(), "Must have at least one choice");
             for (ItemStack choice : choices) {
                 Preconditions.checkArgument(choice != null, "Cannot have null choice");
-                Preconditions.checkArgument(!choice.getType().isAir(), "Cannot have empty/air choice");
             }
 
             this.choices = new ArrayList<>(choices);
@@ -227,12 +197,7 @@ public interface RecipeChoice extends Predicate<ItemStack>, Cloneable {
         public ExactChoice clone() {
             try {
                 ExactChoice clone = (ExactChoice) super.clone();
-                // Paper start - properly clone
-                clone.choices = new ArrayList<>(this.choices.size());
-                for (ItemStack choice : this.choices) {
-                    clone.choices.add(choice.clone());
-                }
-                // Paper end - properly clone
+                clone.choices = new ArrayList<>(choices);
                 return clone;
             } catch (CloneNotSupportedException ex) {
                 throw new AssertionError(ex);
@@ -280,14 +245,7 @@ public interface RecipeChoice extends Predicate<ItemStack>, Cloneable {
             return "ExactChoice{" + "choices=" + choices + '}';
         }
 
-        // Paper start - check valid ingredients
-        @Override
-        public @NotNull RecipeChoice validate(final boolean allowEmptyRecipes) {
-            if (this.choices.stream().anyMatch(s -> s.getType().isAir())) {
-                throw new IllegalArgumentException("RecipeChoice.ExactChoice cannot contain air");
-            }
-            return this;
-        }
+
         // Paper end - check valid ingredients
     }
 }

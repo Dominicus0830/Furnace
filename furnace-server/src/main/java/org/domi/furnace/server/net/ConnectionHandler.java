@@ -3830,7 +3830,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 p.inventory().get(action == 1 || hand == 0 ? p.inventory().heldWindowSlot() : 45));
         Player tp = region.players().get(entityId);
         if (tp != null) {   // 다른 플레이어: 공격만(상호작용은 플레이어에게 할 것이 없다). 관전자는 공격 대신 시점이라 넘어간다
-            boolean inReach = p.canInteractWithEntity(tp.boundingBox(), 1.0);
+            boolean inReach = p.withinInteraction(tp.boundingBox());
             if (action == 1 && tp == p && inReach && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR) {   // Paper: 관전자의 자기 공격은 끊지 않는다
                 kickInvalidAttack(p);
                 return;
@@ -3857,7 +3857,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             for (int k = 1; k <= 8 && e == null; k++) {
                 if (region.level().entities().get(entityId - k) instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
                     var part = dragon.partById(entityId);
-                    if (action == 1 && handEnabled && dragon.isAlive() && p.canInteractWithEntity(part.boundingBox(), 1.0)) region.attackDragonPart(p, part);
+                    if (action == 1 && handEnabled && dragon.isAlive() && p.withinInteraction(part.boundingBox())) region.attackDragonPart(p, part);
                     return;
                 }
             }
@@ -3867,7 +3867,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (elsewhere == null || elsewhere == e) p.gameEvents().useUnknownEntity(p, entityId, action == 1, action == 1 ? 0 : hand, action == 2 ? new double[] {hitX, hitY, hitZ} : null);
         }
         if (e == null || e.isRemoved()) return;
-        if (!p.canInteractWithEntity(e.boundingBox(), 1.0)) return;
+        if (!p.withinInteraction(e.boundingBox())) return;
         if (action == 1 && (e instanceof org.domi.furnace.server.entity.ItemEntity || e instanceof org.domi.furnace.server.entity.ExperienceOrb
                 || e instanceof org.domi.furnace.server.entity.AbstractArrow arrow && !arrow.isAttackable())) {
             kickInvalidAttack(p);
@@ -3926,25 +3926,26 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (r.consumesAction()) interactedWith(p, heldBefore, e);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) return;
         }
+        org.domi.furnace.server.block.InteractionResult leash;
         if (action == 1 && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {
             // ServerPlayer.attack: 관전자의 왼쪽 클릭은 공격 대신 그 엔티티의 시점으로
             if (e instanceof org.domi.furnace.server.entity.LivingEntity || e.isPickable()) region.setCamera(p, e);
         } else if (action == 1) {
             if (e instanceof org.domi.furnace.server.entity.LivingEntity le) region.attack(p, le);
             else if (e.isPickable()) region.attackEntity(p, e);
+        } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
+                && (leash = leashMob.interactLeash(p, hand, heldBefore)) != org.domi.furnace.server.block.InteractionResult.PASS) {
+            // Mob.interact: 끈 맺기·풀기가 이름표·스폰 알·mobInteract 보다 먼저
+            if (leash.consumesAction()) interactedWith(p, heldBefore, e);
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Mob nameMob
                 && org.domi.furnace.server.entity.ItemEffects.nameTag(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), nameMob)) {
-            // Mob.checkAndHandleImportantInteractions: 이름표가 끈·mobInteract 보다 먼저
+            // Mob.checkAndHandleImportantInteractions: 이름표가 mobInteract 보다 먼저
             interactedWith(p, heldBefore, e);
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Mob eggMob
                 && org.domi.furnace.server.entity.ItemEffects.spawnEggOffspring(p, hand, p.inventory().get(hand == 0 ? p.inventory().heldWindowSlot() : 45), eggMob)) {
-            // 같은 checkAndHandleImportantInteractions 의 스폰 알: 이름표 다음, 끈·mobInteract 보다 먼저 같은 종류 새끼를 낳는다
+            // 같은 checkAndHandleImportantInteractions 의 스폰 알: 이름표 다음, mobInteract 보다 먼저 같은 종류 새끼를 낳는다
             interactedWith(p, heldBefore, e);
             p.swing(hand, true);   // SUCCESS
-        } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
-                && leashMob.interactLeash(p, hand, heldBefore)) {
-            // Entity.interact 의 끈 맺기·풀기(mobInteract 보다 먼저)
-            interactedWith(p, heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.LeashFenceKnotEntity knot) {
             if (action == 0) {
                 knot.interact(p, hand);
@@ -4393,11 +4394,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     menu = new org.domi.furnace.server.menu.BrewingStandMenu(containerId, inv,
                             new org.domi.furnace.server.world.DetachedContainer(new org.domi.furnace.server.block.entity.BrewingStandBlockEntity(pos, 0)), bp);
                 }
-                case CRAFTER -> {
-                    titleKey = "container.crafter";
-                    menu = new org.domi.furnace.server.menu.CrafterMenu(containerId, inv,
-                            new org.domi.furnace.server.world.DetachedContainer(new org.domi.furnace.server.block.entity.CrafterBlockEntity(pos, 0)), bp, menus);
-                }
                 case BEACON -> {
                     titleKey = "container.beacon";
                     menu = new org.domi.furnace.server.menu.BeaconMenu(containerId, inv, new org.domi.furnace.server.block.entity.BeaconBlockEntity(pos, 0), bp,
@@ -4673,10 +4669,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var e = core == null ? null : core.dataPacks().loot().registries().enchantment(enchantment);
             return e == null ? 0 : e.minCost(level);
         }
-
-        @Override public boolean canInteractWithEntity(org.domi.furnace.server.entity.AABB box, double buffer) { return p.canInteractWithEntity(box, buffer); }
-
-        @Override public boolean canReachBlock(int[] pos, double buffer) { return p.canInteractWithBlock(pos[0], pos[1], pos[2], buffer); }
 
         @Override public boolean isRiding(Object entity) { return p.vehicle() == entity; }
 
@@ -5159,15 +5151,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
         /** 떠나는 자리에서 하는 일(그 region 의 스레드): 살아 있으면 탈것·침대에서 내리고, 죽거나 버려지는 까닭이면 효과가 발동한다(돌풍·거미줄·슬라임). */
         private void leaving(Runnable next) {
-            boolean effects = (removal == RemovalReason.KILLED || removal == RemovalReason.DISCARDED) && p.vitals().hasAnyEffect();
-            if (p.ownerRegion == null || wasDead && !effects) {
+            if (p.ownerRegion == null || wasDead) {
                 next.run();
                 return;
             }
-            java.util.function.Consumer<org.domi.furnace.server.world.Region> leave = r -> {
-                if (!wasDead) p.leaveSeatsForTeleport();
-                if (effects) org.domi.furnace.server.effect.MobEffectTriggers.triggerOnDeath(r.level(), p, removal);
-            };
+            java.util.function.Consumer<org.domi.furnace.server.world.Region> leave = r -> p.leaveSeatsForTeleport();
             if (here) {
                 leave.accept(p.ownerRegion);
                 next.run();
@@ -6160,7 +6148,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 }
             };
             pa.withInventory(actor.inventoryHost());
-            if (!pa.canInteractWithBlock(pos, 1.0)) return;   // 바닐라: 조용히 무시(패킷 없음, ack 만)
+            if (!pa.withinInteraction(pos)) return;   // 바닐라: 조용히 무시(패킷 없음, ack 만)
             double dx = hit.x() - (bp[0] + 0.5), dy = hit.y() - (bp[1] + 0.5), dz = hit.z() - (bp[2] + 0.5);
             if (!(Math.abs(dx) < 1.0000001 && Math.abs(dy) < 1.0000001 && Math.abs(dz) < 1.0000001)) {
                 log.warn("Rejecting UseItemOnPacket from {}: Location ({}, {}, {}) too far away from hit block {}.",
@@ -7176,7 +7164,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         new org.domi.furnace.server.menu.FurnaceMenu(f.type(), containerId, inventory, c, bp, menus);
                     case "minecraft:brewing_stand" -> new org.domi.furnace.server.menu.BrewingStandMenu(containerId, inventory, c, bp);
                     case "minecraft:dispenser", "minecraft:dropper" -> new org.domi.furnace.server.menu.DispenserMenu(containerId, inventory, c, bp, menus);
-                    case "minecraft:crafter" -> new org.domi.furnace.server.menu.CrafterMenu(containerId, inventory, c, bp, menus);
                     default -> org.domi.furnace.server.menu.ChestMenu.threeRows(containerId, inventory, c, bp, menus);   // 상자·통
                 };
             }

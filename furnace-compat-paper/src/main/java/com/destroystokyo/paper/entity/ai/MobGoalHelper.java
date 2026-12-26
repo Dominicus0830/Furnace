@@ -53,7 +53,6 @@ import net.minecraft.world.entity.animal.Turtle;
 import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.allay.Allay;
-import net.minecraft.world.entity.animal.armadillo.Armadillo;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
 import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.animal.frog.Frog;
@@ -74,7 +73,6 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Blaze;
-import net.minecraft.world.entity.monster.Bogged;
 import net.minecraft.world.entity.monster.CaveSpider;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Drowned;
@@ -110,7 +108,6 @@ import net.minecraft.world.entity.monster.Zoglin;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.monster.ZombifiedPiglin;
-import net.minecraft.world.entity.monster.breeze.Breeze;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.monster.piglin.Piglin;
@@ -426,8 +423,5 @@ public class MobGoalHelper {
       bukkitMap.put(Warden.class, org.bukkit.entity.Warden.class);
       bukkitMap.put(Allay.class, org.bukkit.entity.Allay.class);
       bukkitMap.put(Sniffer.class, org.bukkit.entity.Sniffer.class);
-      bukkitMap.put(Breeze.class, org.bukkit.entity.Breeze.class);
-      bukkitMap.put(Armadillo.class, org.bukkit.entity.Armadillo.class);
-      bukkitMap.put(Bogged.class, org.bukkit.entity.Bogged.class);
    }
 }

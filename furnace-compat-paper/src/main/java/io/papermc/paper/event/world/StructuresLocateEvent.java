@@ -1,5 +1,10 @@
 package io.papermc.paper.event.world;
 
+import io.papermc.paper.util.TransformingRandomAccessList;
+import io.papermc.paper.world.structure.ConfiguredStructure;
+import java.util.Objects;
+import org.jetbrains.annotations.NotNull;
+
 import io.papermc.paper.math.Position;
 import java.util.Collections;
 import java.util.List;
@@ -39,11 +44,10 @@ public class StructuresLocateEvent extends WorldEvent implements Cancellable {
 
     private boolean cancelled;
 
-    @ApiStatus.Internal
-    public StructuresLocateEvent(final World world, final Location origin, final List<Structure> structures, final int radius, final boolean findUnexplored) {
+    public StructuresLocateEvent(@NotNull World world, @NotNull Location origin, @NotNull List<Structure> structures, int radius, boolean findUnexplored) {
         super(world);
         this.origin = origin;
-        this.structures = structures;
+        this.setStructures(structures);
         this.radius = radius;
         this.findUnexplored = findUnexplored;
     }
@@ -53,8 +57,8 @@ public class StructuresLocateEvent extends WorldEvent implements Cancellable {
      *
      * @return {@link Location} where search begins
      */
-    public Location getOrigin() {
-        return this.origin.clone();
+    public @NotNull Location getOrigin() {
+        return this.origin;
     }
 
     /**
@@ -94,8 +98,9 @@ public class StructuresLocateEvent extends WorldEvent implements Cancellable {
      *
      * @param structures a list of Structures targets
      */
-    public void setStructures(final List<Structure> structures) {
+    public void setStructures(final @NotNull List<Structure> structures) {
         this.structures = structures;
+        this.legacy$structures = new TransformingRandomAccessList<>(this.structures, ConfiguredStructure::fromModern, ConfiguredStructure::toModern);
     }
 
     /**
@@ -171,5 +176,39 @@ public class StructuresLocateEvent extends WorldEvent implements Cancellable {
             //noinspection DataFlowIssue
             return this.pos.toLocation(null);
         }
+    
+        @Deprecated(forRemoval = true)
+        public Result(final @NotNull Location position, @NotNull ConfiguredStructure configuredStructure) {
+            this(position, configuredStructure.toModern());
+        }
+
+        @Deprecated(forRemoval = true)
+        public @NotNull ConfiguredStructure configuredStructure() {
+            return Objects.requireNonNull(ConfiguredStructure.fromModern(this.structure), "Please use the newer Structure API");
+        }
+}
+
+    private List<ConfiguredStructure> legacy$structures;
+
+    /**
+     * Gets a mutable list of ConfiguredStructures that are valid targets for the search.
+     *
+     * @return a mutable list of ConfiguredStructures
+     * @deprecated use {@link #getStructures()}
+     */
+    @Deprecated(forRemoval = true)
+    public @NotNull List<ConfiguredStructure> getConfiguredStructures() {
+        return this.legacy$structures;
+    }
+
+    /**
+     * Sets the list of ConfiguredStructures that are valid targets for the search.
+     *
+     * @param configuredStructures a list of ConfiguredStructure targets
+     * @deprecated use {@link #setStructures(List)}
+     */
+    @Deprecated(forRemoval = true)
+    public void setConfiguredStructures(@NotNull List<ConfiguredStructure> configuredStructures) {
+        this.setStructures(configuredStructures.stream().map(ConfiguredStructure::toModern).toList());
     }
 }

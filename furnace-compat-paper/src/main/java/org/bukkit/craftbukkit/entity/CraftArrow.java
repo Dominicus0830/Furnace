@@ -33,18 +33,8 @@ public class CraftArrow extends org.bukkit.craftbukkit.entity.CraftAbstractArrow
 
     @Override
     public org.bukkit.potion.PotionData getBasePotionData() {
-        org.bukkit.potion.PotionType t = getBasePotionType();
-        if (t == null) return new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER);
-        String name = t.name();
-        if (name.startsWith("LONG_")) return new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.valueOf(name.substring(5)), true, false);
-        if (name.startsWith("STRONG_")) return new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.valueOf(name.substring(7)), false, true);
-        return new org.bukkit.potion.PotionData(t);
-    }
-
-    @Override
-    public org.bukkit.potion.PotionType getBasePotionType() {
-        String key = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowBasePotion, null, "Arrow#getBasePotionType");
-        return key == null ? null : org.bukkit.potion.PotionType.byKey(org.bukkit.NamespacedKey.fromString(key));
+        String key = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowBasePotion, null, "Arrow#getBasePotionData");
+        return key == null ? new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER) : org.bukkit.craftbukkit.potion.CraftPotionUtil.toBukkit(key);
     }
 
     @Override
@@ -77,16 +67,8 @@ public class CraftArrow extends org.bukkit.craftbukkit.entity.CraftAbstractArrow
     @Override
     public void setBasePotionData(org.bukkit.potion.PotionData data) {
         if (data == null) throw new IllegalArgumentException("PotionData cannot be null");
-        String name = data.getType().name();
-        if (data.isUpgraded()) name = "STRONG_" + name;
-        else if (data.isExtended()) name = "LONG_" + name;
-        setBasePotionType(org.bukkit.potion.PotionType.valueOf(name));
-    }
-
-    @Override
-    public void setBasePotionType(org.bukkit.potion.PotionType type) {
-        String key = type == null ? null : type.getKey().toString();
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowBasePotion(key), "Arrow#setBasePotionType");
+        String key = org.bukkit.craftbukkit.potion.CraftPotionUtil.fromBukkit(data);
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowBasePotion(key), "Arrow#setBasePotionData");
     }
 
     @Override

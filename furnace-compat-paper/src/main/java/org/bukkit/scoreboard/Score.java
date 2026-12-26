@@ -1,39 +1,86 @@
 package org.bukkit.scoreboard;
 
-import net.kyori.adventure.text.Component;
 import org.bukkit.OfflinePlayer;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-/** Bukkit 점수 하나(Paper 와 같은 공개 서명). */
+/**
+ * A score entry for an {@link #getEntry() entry} on an {@link
+ * #getObjective() objective}. Changing this will not affect any other
+ * objective or scoreboard.
+ */
 public interface Score {
 
+    /**
+     * Gets the OfflinePlayer being tracked by this Score
+     *
+     * @return this Score's tracked player
+     * @see #getEntry()
+     * @deprecated Scoreboards can contain entries that aren't players
+     */
     @Deprecated
+    @NotNull
     OfflinePlayer getPlayer();
 
+    /**
+     * Gets the entry being tracked by this Score
+     *
+     * @return this Score's tracked entry
+     */
+    @NotNull
     String getEntry();
 
+    /**
+     * Gets the Objective being tracked by this Score
+     *
+     * @return this Score's tracked objective
+     */
+    @NotNull
     Objective getObjective();
 
+    /**
+     * Gets the current score
+     *
+     * @return the current score
+     * @throws IllegalStateException if the associated objective has been
+     *     unregistered
+     */
     int getScore();
 
+    /**
+     * Sets the current score.
+     *
+     * @param score New score
+     * @throws IllegalStateException if the associated objective has been
+     *     unregistered
+     */
     void setScore(int score);
 
+    /**
+     * Shows if this score has been set at any point in time.
+     *
+     * @return if this score has been set before
+     * @throws IllegalStateException if the associated objective has been
+     *     unregistered
+     */
     boolean isScoreSet();
 
+    /**
+     * Gets the scoreboard for the associated objective.
+     *
+     * @return the owning objective's scoreboard, or null if it has been
+     *     {@link Objective#unregister() unregistered}
+     */
+    @Nullable
     Scoreboard getScoreboard();
 
-    void resetScore();
-
-    boolean isTriggerable();
-
-    void setTriggerable(boolean triggerable);
-
-    Component customName();
-
-    void customName(Component customName);
-
-    /** 이 점수만의 숫자 모양(점수가 없거나 정하지 않았으면 null). */
-    io.papermc.paper.scoreboard.numbers.NumberFormat numberFormat();
-
-    /** null 이면 목표의 모양을 따른다. */
-    void numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat format);
+    // Paper start
+    /**
+     * Resets this score, if a value has been set.
+     *
+     * @throws IllegalStateException if the associated objective has been
+     *     unregistered
+     */
+    void resetScore() throws IllegalStateException;
+    // Paper end
 }

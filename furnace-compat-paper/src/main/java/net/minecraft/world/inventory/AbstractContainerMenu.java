@@ -411,7 +411,7 @@ public abstract class AbstractContainerMenu implements org.domi.furnace.compat.n
                 Slot slot = slots.get(k);
                 ItemStack target = slot.getItem();
                 if (isCheck) target = target.copy();
-                if (!target.isEmpty() && ItemStack.isSameItemSameComponents(stack, target)) {
+                if (!target.isEmpty() && ItemStack.isSameItemSameTags(stack, target)) {
                     int sum = target.getCount() + stack.getCount();
                     int max = slot.getMaxStackSize(target);
                     if (sum <= max) {

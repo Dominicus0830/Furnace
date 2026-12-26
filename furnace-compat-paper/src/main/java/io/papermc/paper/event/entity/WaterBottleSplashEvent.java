@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
@@ -24,20 +26,7 @@ public class WaterBottleSplashEvent extends PotionSplashEvent {
     private final Set<LivingEntity> rehydrate;
     private final Set<LivingEntity> extinguish;
 
-    @ApiStatus.Internal
-    public WaterBottleSplashEvent(
-        final ThrownPotion potion,
-        final @Nullable Entity hitEntity,
-        final @Nullable Block hitBlock,
-        final @Nullable BlockFace hitFace,
-        final Map<LivingEntity, Double> affectedEntities,
-        final Set<LivingEntity> rehydrate,
-        final Set<LivingEntity> extinguish
-    ) {
-        super(potion, hitEntity, hitBlock, hitFace, affectedEntities);
-        this.rehydrate = rehydrate;
-        this.extinguish = extinguish;
-    }
+
 
     /**
      * Gets an immutable collection of entities that
@@ -130,5 +119,16 @@ public class WaterBottleSplashEvent extends PotionSplashEvent {
     @Override
     public void setIntensity(final LivingEntity entity, final double intensity) {
         super.setIntensity(entity, intensity);
+    }
+
+    public WaterBottleSplashEvent(
+        final @NotNull ThrownPotion potion,
+        final @NotNull Map<LivingEntity, Double> affectedEntities,
+        final @NotNull Set<LivingEntity> rehydrate,
+        final @NotNull Set<LivingEntity> extinguish
+    ) {
+        super(potion, affectedEntities);
+        this.rehydrate = rehydrate;
+        this.extinguish = extinguish;
     }
 }

@@ -30,8 +30,6 @@ public final class PlayerNamedFields {
         put("Player#hurtDir", p -> p.vitals().hurtDir(), (p, v) -> p.vitals().setHurtDir((Float) v));
         put("Player#fauxSleeping", Player::sleepingIgnored, (p, v) -> p.sleepingIgnored((Boolean) v));
         put("Player#takeXpDelay", p -> p.takeXpDelay, (p, v) -> p.takeXpDelay = (Integer) v);
-        put("Player#ignoreFallDamageFromCurrentImpulse", p -> p.vitals().isIgnoringFallDamageFromCurrentImpulse(), (p, v) -> p.vitals().setIgnoreFallFromImpulseRaw((Boolean) v));
-        put("Player#currentImpulseContextResetGraceTime", p -> p.vitals().impulseGrace(), (p, v) -> p.vitals().setImpulseGraceRaw((Integer) v));
         put("Player#lastDeathLocation", PlayerNamedFields::lastDeath, (p, v) -> {
             var at = (org.domi.furnace.api.world.GlobalPos) v;
             p.vitals().setLastDeath(at == null ? null : at.dimension(), at == null ? null : new int[] {at.pos().x(), at.pos().y(), at.pos().z()});
@@ -91,9 +89,7 @@ public final class PlayerNamedFields {
         put("Entity#preserveMotion", p -> false, null);   // 접속할 때 이미 한 번 자리를 잡았다
         put("Entity#pluginRemoved", p -> false, null);   // Paper 도 플레이어는 remove 로 못 지운다
         put("LivingEntity#attributesToSync", p -> CommonNamedFields.names(p.attributes().pendingSync()), (p, v) -> p.attributes().pendingSync(CommonNamedFields.attributes(v)));
-        put("LivingEntity#attributesToUpdate", p -> CommonNamedFields.names(p.attributes().pendingUpdate()), (p, v) -> p.attributes().pendingUpdate(CommonNamedFields.attributes(v)));
         put("LivingEntity#dirtyAttribute", p -> null, (p, v) -> CommonNamedFields.attributes(v).forEach(p.attributes()::markDirty));
-        put("LivingEntity#activeLocationEffects", p -> CommonNamedFields.join(org.domi.furnace.server.entity.PlayerLocationEffects.describe(p)), null);
         put("LivingEntity#deathTime", p -> p.vitals().deathTime(), null);
         put("LivingEntity#lastDamageSource", p -> p.vitals().lastDamage().source(),
                 (p, v) -> p.vitals().setLastDamage(new org.domi.furnace.server.entity.PlayerVitals.LastDamage((org.domi.furnace.server.entity.damage.DamageSource) v, p.vitals().lastDamage().stamp())));
@@ -112,9 +108,6 @@ public final class PlayerNamedFields {
         put("LivingEntity#eatStartTime", p -> p.eatStartTime, (p, v) -> p.eatStartTime = (Long) v);
         put("LivingEntity#totalEatTimeTicks", p -> p.totalEatTimeTicks, (p, v) -> p.totalEatTimeTicks = (Integer) v);
         put("LivingEntity#autoSpinAttackTicks", p -> p.autoSpinAttackTicks, (p, v) -> p.autoSpinAttackTicks = (Integer) v);
-        put("LivingEntity#autoSpinAttackDmg", p -> p.autoSpinAttackDmg, (p, v) -> p.autoSpinAttackDmg = (Float) v);
-        put("LivingEntity#autoSpinAttackItemStack", p -> p.autoSpinAttackItem == null ? null : ApiConvert.item(p.autoSpinAttackItem),
-                (p, v) -> p.autoSpinAttackItem = v == null ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) v));
         put("ServerPlayer#isChangingDimension", p -> p.changingDimension, (p, v) -> p.changingDimension = (Boolean) v);
         // 던져 둔 낚시찌: 쓰기는 이 플레이어의 레벨이 보는 낚시찌만
         put("Player#fishing", p -> p.fishing == null ? null : p.fishing.uuid(), (p, v) -> {
@@ -131,14 +124,9 @@ public final class PlayerNamedFields {
             own("ServerPlayer#" + n, Player::vitals, PlayerVitals.class, n);
         }
         own("ServerPlayer#keepLevel", Player::vitals, PlayerVitals.class, "keepLevelOnRespawn");
-        put("ServerPlayer#spawnExtraParticlesOnFall", p -> p.vitals().spawnExtraParticlesOnFall(), (p, v) -> p.vitals().setSpawnExtraParticlesOnFall((Boolean) v));
         own("Player#wasUnderwater", Player::vitals, PlayerVitals.class, "wasUnderwater");
         own("Player#reducedDebugInfo", Player::vitals, PlayerVitals.class, "reducedDebugInfo");
         put("Player#flyingFallDamage", p -> p.vitals().flyingFallDamage(), (p, v) -> p.vitals().setFlyingFallDamage((Boolean) v));   // null 은 NOT_SET
-        put("Player#currentImpulseImpactPos", p -> p.vitals().currentImpulsePos(), (p, v) -> p.vitals().setCurrentImpulsePos((double[]) v));
-        put("Player#currentExplosionCause", p -> p.vitals().currentImpulseCauseId(),   // 이 region 이 못 보는 엔티티는 비움(낚싯바늘의 hookedIn 과 같다)
-                (p, v) -> p.vitals().setCurrentImpulseCause(v != null && p.currentLevel.getTargetableByUuid((java.util.UUID) v)
-                        instanceof org.domi.furnace.server.entity.Entity e ? e : null));
         own("ServerPlayer#containerCounter", p -> p, Player.class, "containerCounter");
         own("ServerPlayer#timeOffset", p -> p, Player.class, "timeOffset");
         own("ServerPlayer#relativeTime", p -> p, Player.class, "relativeTime");

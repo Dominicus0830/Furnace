@@ -60,7 +60,7 @@ public abstract class Feature<FC extends FeatureConfiguration> {
         net.minecraft.core.Registry<Feature<?>> r = paperRegistry();
         if (r == null) return null;
         try {
-            return r.get(net.minecraft.resources.ResourceLocation.parse(typeId));
+            return r.get(new net.minecraft.resources.ResourceLocation(typeId));
         } catch (RuntimeException | LinkageError e) {
             return null;
         }

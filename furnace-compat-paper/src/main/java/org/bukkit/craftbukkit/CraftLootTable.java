@@ -42,7 +42,7 @@ public class CraftLootTable implements LootTable {
     /** Paper {@code bukkitToMinecraft}: Bukkit 표 → 서버 표 키. */
     public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> bukkitToMinecraft(LootTable table) {
         return (table == null) ? null : net.minecraft.resources.ResourceKey.create(
-                net.minecraft.resources.ResourceKey.<net.minecraft.world.level.storage.loot.LootTable>createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("loot_table")),
+                net.minecraft.resources.ResourceKey.<net.minecraft.world.level.storage.loot.LootTable>createRegistryKey(new net.minecraft.resources.ResourceLocation("loot_table")),
                 org.bukkit.craftbukkit.util.CraftNamespacedKey.toMinecraft(table.getKey()));
     }
 

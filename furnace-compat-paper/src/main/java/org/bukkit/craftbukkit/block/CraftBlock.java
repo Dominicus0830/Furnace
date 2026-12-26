@@ -330,9 +330,6 @@ public class CraftBlock implements Block {
     @Override
     public void randomTick() { furnaceWorld().randomTickNow(pos); }
 
-    @Override
-    public void fluidTick() { furnaceWorld().fluidTickNow(pos); }
-
     // ---- 바이옴 기후
 
     @Override

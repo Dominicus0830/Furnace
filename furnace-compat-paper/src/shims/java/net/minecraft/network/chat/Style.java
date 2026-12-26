@@ -13,7 +13,7 @@ import org.domi.furnace.api.text.TriState;
 class Style {
 
     public static final Style EMPTY = new Style(org.domi.furnace.api.text.Style.empty());
-    public static final ResourceLocation DEFAULT_FONT = ResourceLocation.withDefaultNamespace("default");
+    public static final ResourceLocation DEFAULT_FONT = new ResourceLocation("default");
 
     private final org.domi.furnace.api.text.Style s;
 
@@ -32,7 +32,7 @@ class Style {
         this.underlined = flag(TextDecoration.UNDERLINED);
         this.strikethrough = flag(TextDecoration.STRIKETHROUGH);
         this.obfuscated = flag(TextDecoration.OBFUSCATED);
-        this.font = s.font() == null ? null : ResourceLocation.parse(s.font());
+        this.font = s.font() == null ? null : new ResourceLocation(s.font());
     }
 
     /** 바닐라의 비공개 생성자(코덱이 읽은 칸들). null 은 정하지 않음. */

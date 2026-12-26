@@ -1,7 +1,6 @@
 package org.bukkit.craftbukkit;
 
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import org.bukkit.inventory.EquipmentSlot;
 
 /** Paper CraftEquipmentSlot: NMS 장비 칸·손 ↔ Bukkit. */
@@ -17,7 +16,6 @@ public class CraftEquipmentSlot {
         set(EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.LEGS);
         set(EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.CHEST);
         set(EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.HEAD);
-        set(EquipmentSlot.BODY, net.minecraft.world.entity.EquipmentSlot.BODY);
     }
 
     private static void set(EquipmentSlot type, net.minecraft.world.entity.EquipmentSlot value) {
@@ -29,16 +27,8 @@ public class CraftEquipmentSlot {
         return enums[nms.ordinal()];
     }
 
-    public static org.bukkit.inventory.EquipmentSlotGroup getSlot(EquipmentSlotGroup nms) {
-        return org.bukkit.inventory.EquipmentSlotGroup.getByName(nms.getSerializedName());
-    }
-
     public static net.minecraft.world.entity.EquipmentSlot getNMS(EquipmentSlot slot) {
         return slots[slot.ordinal()];
-    }
-
-    public static EquipmentSlotGroup getNMSGroup(org.bukkit.inventory.EquipmentSlotGroup slot) {
-        return EquipmentSlotGroup.valueOf(slot.toString().toUpperCase(java.util.Locale.ROOT));
     }
 
     public static EquipmentSlot getHand(InteractionHand hand) {

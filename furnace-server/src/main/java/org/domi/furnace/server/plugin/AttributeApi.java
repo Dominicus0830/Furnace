@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import org.domi.furnace.api.entity.attribute.Attribute;
@@ -17,8 +18,6 @@ import org.domi.furnace.server.attribute.AttributeMap;
 
 final class AttributeApi {
     private AttributeApi() { }
-
-    static final String ALREADY_APPLIED = "Modifier is already applied on this attribute!";
 
     /** API 속성 → 서버 속성(키로 찾는다 — 서버 표와 같은 키여야 한다, AttributeApiTest 가 전부 대조). */
     static org.domi.furnace.server.attribute.Attribute server(Attribute a) {
@@ -45,26 +44,17 @@ final class AttributeApi {
         };
     }
 
-    /** API 가 id 를 맞추는 규칙(네임스페이스 없으면 minecraft:, 소문자 키 검사)을 그대로 쓴다. */
-    static String normalizeId(String id) { return new AttributeModifier(id, 0, Operation.ADD_VALUE).id(); }
-
     static org.domi.furnace.server.attribute.AttributeModifier server(AttributeModifier m) {
-        return new org.domi.furnace.server.attribute.AttributeModifier(m.id(), m.amount(), opId(m.operation()));
+        return new org.domi.furnace.server.attribute.AttributeModifier(m.id(), m.name(), m.amount(), opId(m.operation()));
     }
 
     static AttributeModifier api(org.domi.furnace.server.attribute.AttributeModifier m) {
-        return new AttributeModifier(m.id(), m.amount(), operation(m.operation()));
+        return new AttributeModifier(m.id(), m.name(), m.amount(), operation(m.operation()));
     }
 
-    static List<AttributeModifier> apiModifiers(Map<String, org.domi.furnace.server.attribute.AttributeModifier> mods) {
+    static List<AttributeModifier> apiModifiers(Map<UUID, org.domi.furnace.server.attribute.AttributeModifier> mods) {
         List<AttributeModifier> out = new ArrayList<>(mods.size());
-        for (var m : mods.values()) {
-            try {
-                out.add(api(m));
-            } catch (IllegalArgumentException e) {
-                // NBT 에서 읽은 키가 아닌 id 는 API 값으로 만들 수 없다 — 보이지 않을 뿐 계산에는 그대로 든다
-            }
-        }
+        for (var m : mods.values()) out.add(api(m));
         return List.copyOf(out);
     }
 
@@ -114,9 +104,9 @@ final class AttributeApi {
         }
 
         @Override
-        public Optional<AttributeModifier> modifier(String id) {
+        public Optional<AttributeModifier> modifier(UUID id) {
             check.run();
-            var m = i.getModifier(normalizeId(id));
+            var m = i.getModifier(id);
             return m == null ? Optional.empty() : Optional.of(api(m));
         }
 
@@ -124,23 +114,20 @@ final class AttributeApi {
         public void addModifier(AttributeModifier modifier) {
             java.util.Objects.requireNonNull(modifier, "modifier");
             check.run();
-            if (i.hasModifier(modifier.id())) throw new IllegalArgumentException(ALREADY_APPLIED);
-            i.addOrReplaceModifier(server(modifier));
+            i.addPermanentModifier(server(modifier));
         }
 
         @Override
-        public boolean isPermanent(String id) {
+        public boolean isPermanent(UUID id) {
             check.run();
-            String k = normalizeId(id);
-            return i.hasModifier(k) && !i.isTransient(k);
+            return i.hasModifier(id) && !i.isTransient(id);
         }
 
         @Override
         public void addTransientModifier(AttributeModifier modifier) {
             java.util.Objects.requireNonNull(modifier, "modifier");
             check.run();
-            if (i.hasModifier(modifier.id())) throw new IllegalArgumentException(ALREADY_APPLIED);
-            i.addOrReplaceTransientModifier(server(modifier));
+            i.addTransientModifier(server(modifier));
         }
 
         @Override
@@ -151,9 +138,9 @@ final class AttributeApi {
         }
 
         @Override
-        public boolean removeModifier(String id) {
+        public boolean removeModifier(UUID id) {
             check.run();
-            return i.removeModifier(normalizeId(id));
+            return i.removeModifier(id);
         }
     }
 

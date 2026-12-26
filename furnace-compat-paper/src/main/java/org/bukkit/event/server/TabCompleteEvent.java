@@ -19,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
  * advised to ensure the client does not have permission for the relevant
  * commands, or use {@link PlayerCommandSendEvent}.
  * @apiNote Only called for bukkit API commands {@link org.bukkit.command.Command} and
- * {@link org.bukkit.command.CommandExecutor} and not for brigadier commands ({@link io.papermc.paper.command.brigadier.Commands}).
+ * {@link org.bukkit.command.CommandExecutor} and not for brigadier commands.
  */
 public class TabCompleteEvent extends Event implements Cancellable {
 
@@ -44,7 +44,7 @@ public class TabCompleteEvent extends Event implements Cancellable {
 
         this.sender = sender;
         this.buffer = buffer;
-        this.completions = new java.util.ArrayList<>(completions); // Paper - Completions must be mutable
+        this.completions = completions;
     }
 
     /**
@@ -93,7 +93,7 @@ public class TabCompleteEvent extends Event implements Cancellable {
      */
     @org.jetbrains.annotations.Nullable
     public org.bukkit.Location getLocation() {
-        return this.loc != null ? this.loc.clone() : null;
+        return loc;
     }
     // Paper end
 

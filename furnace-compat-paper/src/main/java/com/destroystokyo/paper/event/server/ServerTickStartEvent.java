@@ -1,12 +1,14 @@
 package com.destroystokyo.paper.event.server;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.ApiStatus;
 
 public class ServerTickStartEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final int tickNumber;
 
@@ -19,15 +21,18 @@ public class ServerTickStartEvent extends Event {
      * @return What tick this is going be since start (first tick = 1)
      */
     public int getTickNumber() {
-        return this.tickNumber;
+        return tickNumber;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

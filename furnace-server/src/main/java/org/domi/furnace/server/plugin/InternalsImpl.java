@@ -822,7 +822,7 @@ public final class InternalsImpl implements Internals {
         java.util.Objects.requireNonNull(where, "where");
         var core = host.core();
         if (rid == null || core.functions().library().function(rid).isEmpty()) return false;
-        if (args != null) throw new UnsupportedOperationException("function macros are not available in 1.20.1");
+        if (args != null) throw new UnsupportedOperationException("function macros are not available in " + org.domi.furnace.api.GameVersion.MINECRAFT);
         Runnable run = () -> core.functions().library().function(rid).ifPresent(f -> {
             var src = VanillaArgs.source(host, where);
             if (permission >= 0 && permission != src.permissionLevel()) src = src.withPermission(permission);

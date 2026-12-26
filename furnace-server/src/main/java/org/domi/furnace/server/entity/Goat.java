@@ -102,7 +102,7 @@ public class Goat extends Animal {
         super.setYHeadRot(yBodyRot() + Math.clamp(diff, (float) -max, (float) max));
     }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:goat_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:wheat"); }
 
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
@@ -212,4 +212,9 @@ public class Goat extends Animal {
         brain.eraseMemory(MemoryModuleType.TEMPTING_PLAYER);
         brain.setActiveActivityIfPossible(org.domi.furnace.server.entity.ai.brain.Activity.RAM);
     }
+
+    private static final EntityDimensions LONG_JUMPING_DIMENSIONS = EntityDimensions.scalable(0.9F, 1.3F).scale(0.7F);
+
+    @Override
+    public EntityDimensions getDimensions(int pose) { return pose == POSE_LONG_JUMPING ? LONG_JUMPING_DIMENSIONS.scale(getScale()) : super.getDimensions(pose); }
 }

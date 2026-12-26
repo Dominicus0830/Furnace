@@ -157,7 +157,7 @@ class OnlineLoginTest {
         assertEquals("dGV4", Types.readString(b, 32767));
         assertTrue(b.readBoolean());
         assertEquals("c2ln", Types.readString(b, 1024));
-        assertTrue(b.readBoolean(), "strict error handling");
+        assertFalse(b.isReadable(), "프로필 뒤에 남는 것이 없다");
         assertFalse(seenQuery.get().contains("ip="), "prevent-proxy-connections 꺼짐이면 ip 를 보내지 않는다");
     }
 

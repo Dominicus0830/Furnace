@@ -48,23 +48,13 @@ class SmallParityGapsTest {
         var helmet = EnchantTools.enchant(item("minecraft:iron_helmet"), "minecraft:fire_protection", 4);
         z.setItemSlot(EquipmentSlot.HEAD, helmet);
         z.detectEquipmentUpdates();
-        // 화염 보호 IV: add_multiplied_base −0.15 − 0.15 × 3 = −0.6 → 0.4 배
-        assertEquals(0.4, z.attributeValue(Attribute.BURNING_TIME), 1e-6);
         z.igniteForSeconds(10.0F);
-        assertEquals(80, z.remainingFireTicks(), "ceil(200 × 0.4)");
+        assertEquals(80, z.remainingFireTicks(), "getFireAfterDampener: 200 − floor(200 × 4 × 0.15F)");
         z.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         z.detectEquipmentUpdates();
-        assertEquals(1.0, z.attributeValue(Attribute.BURNING_TIME), 1e-6, "벗으면 수정자가 떨어진다");
-    }
-
-    @Test
-    void blastProtectionAddsExplosionKnockbackResistanceToMobArmor() {
-        var level = new BlockPlacementTest.TestLevel();
-        var z = new Zombie(level, level.nextEntityId());
-        var chest = EnchantTools.enchant(item("minecraft:iron_chestplate"), "minecraft:blast_protection", 2);
-        z.setItemSlot(EquipmentSlot.CHEST, chest);
-        z.detectEquipmentUpdates();
-        assertEquals(0.3, z.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE), 1e-6, "linear(0.15, +0.15) 레벨 2 = 0.30");
+        z.clearFire();
+        z.igniteForSeconds(10.0F);
+        assertEquals(200, z.remainingFireTicks(), "벗으면 그대로");
     }
 
     // ------------------------------------------------------------------ 스폰 알 새끼

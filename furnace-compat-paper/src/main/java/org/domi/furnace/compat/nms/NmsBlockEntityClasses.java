@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.entity.DaylightDetectorBlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.DropperBlockEntity;
-import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
+import net.minecraft.world.level.block.entity.EnchantmentTableBlockEntity;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.HangingSignBlockEntity;
@@ -96,7 +96,7 @@ public final class NmsBlockEntityClasses {
             case "minecraft:decorated_pot" -> new DecoratedPotBlockEntity(pos, state);
             case "minecraft:dispenser" -> new DispenserBlockEntity(pos, state);
             case "minecraft:dropper" -> new DropperBlockEntity(pos, state);
-            case "minecraft:enchanting_table" -> new EnchantingTableBlockEntity(pos, state);
+            case "minecraft:enchanting_table" -> new EnchantmentTableBlockEntity(pos, state);
             case "minecraft:ender_chest" -> new EnderChestBlockEntity(pos, state);
             case "minecraft:end_portal" -> new TheEndPortalBlockEntity(pos, state);
             case "minecraft:end_gateway" -> new TheEndGatewayBlockEntity(pos, state);

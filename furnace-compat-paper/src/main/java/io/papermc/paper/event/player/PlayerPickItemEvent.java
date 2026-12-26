@@ -5,7 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerEvent;
-import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 
 /**
@@ -17,16 +17,12 @@ import org.jetbrains.annotations.Range;
  * Note: This event will not be fired for players in creative mode.
  */
 public class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
-
     private static final HandlerList HANDLER_LIST = new HandlerList();
-
     private int targetSlot;
     private int sourceSlot;
-
     private boolean cancelled;
 
-    @ApiStatus.Internal
-    public PlayerPickItemEvent(final Player player, final int targetSlot, final int sourceSlot) {
+    public PlayerPickItemEvent(@NotNull Player player, int targetSlot, int sourceSlot) {
         super(player);
         this.targetSlot = targetSlot;
         this.sourceSlot = sourceSlot;
@@ -37,7 +33,8 @@ public class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
      *
      * @return hotbar slot (0-8 inclusive)
      */
-    public @Range(from = 0, to = 8) int getTargetSlot() {
+    @Range(from = 0, to = 8)
+    public int getTargetSlot() {
         return this.targetSlot;
     }
 
@@ -46,7 +43,7 @@ public class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
      *
      * @param targetSlot hotbar slot (0-8 inclusive)
      */
-    public void setTargetSlot(final @Range(from = 0, to = 8) int targetSlot) {
+    public void setTargetSlot(@Range(from = 0, to = 8) int targetSlot) {
         Preconditions.checkArgument(targetSlot >= 0 && targetSlot <= 8, "Target slot must be in range 0 - 8 (inclusive)");
         this.targetSlot = targetSlot;
     }
@@ -56,7 +53,8 @@ public class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
      *
      * @return player inventory slot (0-35 inclusive)
      */
-    public @Range(from = 0, to = 35) int getSourceSlot() {
+    @Range(from = 0, to = 35)
+    public int getSourceSlot() {
         return this.sourceSlot;
     }
 
@@ -65,8 +63,8 @@ public class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
      *
      * @param sourceSlot player inventory slot (0-35 inclusive)
      */
-    public void setSourceSlot(final @Range(from = 0, to = 35) int sourceSlot) {
-        Preconditions.checkArgument(sourceSlot >= 0 && sourceSlot <= 35, "Source slot must be in range of the player's inventory slot");
+    public void setSourceSlot(@Range(from = 0, to = 35) int sourceSlot) {
+        Preconditions.checkArgument(sourceSlot >= 0 && sourceSlot <= 35, "Source slot must be in range of the players inventorys slot ids");
         this.sourceSlot = sourceSlot;
     }
 
@@ -76,15 +74,17 @@ public class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
+    public void setCancelled(boolean cancel) {
         this.cancelled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
         return HANDLER_LIST;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }

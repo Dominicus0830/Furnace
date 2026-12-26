@@ -1,157 +1,545 @@
 package org.bukkit.entity;
 
-/**
- * 갑옷 거치대. 플래그는 엔티티를 가진 region 스레드에서 지금 값을 읽고 쓴다(Entity 의 스레드 규칙).
- * 장비·자세(EulerAngle)·장비 잠금·canMove·canTick 은 아직 없다.
- */
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.EulerAngle;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 public interface ArmorStand extends LivingEntity {
 
+    /**
+     * Returns the item the armor stand is currently holding.
+     *
+     * @return the held item
+     * @see #getEquipment()
+     * @deprecated prefer {@link ArmorStand#getItem(EquipmentSlot)} // Paper
+     */
+    @NotNull
+    @Deprecated
+    ItemStack getItemInHand();
+
+    /**
+     * Sets the item the armor stand is currently holding.
+     *
+     * @param item the item to hold
+     * @see #getEquipment()
+     * @deprecated prefer
+     * {@link ArmorStand#setItem(EquipmentSlot, ItemStack)} // Paper
+     */
+    @Deprecated
+    void setItemInHand(@Nullable ItemStack item);
+
+    /**
+     * Returns the item currently being worn by the armor stand on its feet.
+     *
+     * @return the worn item
+     * @see #getEquipment()
+     * @deprecated prefer {@link EntityEquipment#getBoots()}
+     */
+    @NotNull
+    @Deprecated
+    ItemStack getBoots();
+
+    /**
+     * Sets the item currently being worn by the armor stand on its feet.
+     *
+     * @param item the item to wear
+     * @see #getEquipment()
+     * @deprecated prefer
+     * {@link EntityEquipment#setBoots(org.bukkit.inventory.ItemStack)}
+     */
+    @Deprecated
+    void setBoots(@Nullable ItemStack item);
+
+    /**
+     * Returns the item currently being worn by the armor stand on its legs.
+     *
+     * @return the worn item
+     * @see #getEquipment()
+     * @deprecated prefer {@link EntityEquipment#getLeggings()}
+     */
+    @NotNull
+    @Deprecated
+    ItemStack getLeggings();
+
+    /**
+     * Sets the item currently being worn by the armor stand on its legs.
+     *
+     * @param item the item to wear
+     * @see #getEquipment()
+     * @deprecated prefer
+     * {@link EntityEquipment#setLeggings(org.bukkit.inventory.ItemStack)}
+     */
+    @Deprecated
+    void setLeggings(@Nullable ItemStack item);
+
+    /**
+     * Returns the item currently being worn by the armor stand on its chest.
+     *
+     * @return the worn item
+     * @see #getEquipment()
+     * @deprecated prefer {@link EntityEquipment#getChestplate()}
+     */
+    @NotNull
+    @Deprecated
+    ItemStack getChestplate();
+
+    /**
+     * Sets the item currently being worn by the armor stand on its chest.
+     *
+     * @param item the item to wear
+     * @see #getEquipment()
+     * @deprecated prefer
+     * {@link EntityEquipment#setChestplate(org.bukkit.inventory.ItemStack)}
+     */
+    @Deprecated
+    void setChestplate(@Nullable ItemStack item);
+
+    /**
+     * Returns the item currently being worn by the armor stand on its head.
+     *
+     * @return the worn item
+     * @see #getEquipment()
+     * @deprecated prefer {@link EntityEquipment#getHelmet()}
+     */
+    @NotNull
+    @Deprecated
+    ItemStack getHelmet();
+
+    /**
+     * Sets the item currently being worn by the armor stand on its head.
+     *
+     * @param item the item to wear
+     * @see #getEquipment()
+     * @deprecated prefer
+     * {@link EntityEquipment#setHelmet(org.bukkit.inventory.ItemStack)}
+     */
+    @Deprecated
+    void setHelmet(@Nullable ItemStack item);
+
+    /**
+     * Returns the armor stand's body's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @return the current pose
+     */
+    @NotNull
+    EulerAngle getBodyPose();
+
+    /**
+     * Sets the armor stand's body's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @param pose the current pose
+     */
+    void setBodyPose(@NotNull EulerAngle pose);
+
+    /**
+     * Returns the armor stand's left arm's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @return the current pose
+     */
+    @NotNull
+    EulerAngle getLeftArmPose();
+
+    /**
+     * Sets the armor stand's left arm's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @param pose the current pose
+     */
+    void setLeftArmPose(@NotNull EulerAngle pose);
+
+    /**
+     * Returns the armor stand's right arm's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @return the current pose
+     */
+    @NotNull
+    EulerAngle getRightArmPose();
+
+    /**
+     * Sets the armor stand's right arm's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @param pose the current pose
+     */
+    void setRightArmPose(@NotNull EulerAngle pose);
+
+    /**
+     * Returns the armor stand's left leg's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @return the current pose
+     */
+    @NotNull
+    EulerAngle getLeftLegPose();
+
+    /**
+     * Sets the armor stand's left leg's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @param pose the current pose
+     */
+    void setLeftLegPose(@NotNull EulerAngle pose);
+
+    /**
+     * Returns the armor stand's right leg's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @return the current pose
+     */
+    @NotNull
+    EulerAngle getRightLegPose();
+
+    /**
+     * Sets the armor stand's right leg's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @param pose the current pose
+     */
+    void setRightLegPose(@NotNull EulerAngle pose);
+
+    /**
+     * Returns the armor stand's head's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @return the current pose
+     */
+    @NotNull
+    EulerAngle getHeadPose();
+
+    /**
+     * Sets the armor stand's head's current pose as a
+     * {@link org.bukkit.util.EulerAngle}.
+     *
+     * @param pose the current pose
+     */
+    void setHeadPose(@NotNull EulerAngle pose);
+
+    /**
+     * Returns whether the armor stand has a base plate.
+     *
+     * @return whether it has a base plate
+     */
     boolean hasBasePlate();
 
+    /**
+     * Sets whether the armor stand has a base plate.
+     *
+     * @param basePlate whether is has a base plate
+     */
     void setBasePlate(boolean basePlate);
 
-    /** 보이는가(NBT Invisible 의 반대). */
+    /**
+     * Returns whether the armor stand should be visible or not.
+     *
+     * @return whether the stand is visible or not
+     */
     boolean isVisible();
 
+    /**
+     * Sets whether the armor stand should be visible or not.
+     *
+     * @param visible whether the stand is visible or not
+     */
     void setVisible(boolean visible);
 
+    /**
+     * Returns whether this armor stand has arms.
+     *
+     * @return whether this has arms or not
+     */
     boolean hasArms();
 
+    /**
+     * Sets whether this armor stand has arms.
+     *
+     * @param arms whether this has arms or not
+     */
     void setArms(boolean arms);
 
+    /**
+     * Returns whether this armor stand is scaled down.
+     *
+     * @return whether this is scaled down
+     */
     boolean isSmall();
 
+    /**
+     * Sets whether this armor stand is scaled down.
+     *
+     * @param small whether this is scaled down
+     */
     void setSmall(boolean small);
 
-    /** 마커: 판정 상자가 없다(클릭·충돌 안 됨). */
+    /**
+     * Returns whether this armor stand is a marker, meaning it has a very small
+     * collision box.
+     *
+     * @return whether this is a marker
+     */
     boolean isMarker();
 
+    /**
+     * Sets whether this armor stand is a marker, meaning it has a very small
+     * collision box.
+     *
+     * @param marker whether this is a marker
+     */
     void setMarker(boolean marker);
 
-    // ---- 자세(Bukkit 은 라디안 EulerAngle, Paper 는 도 Rotations — 바닐라 값은 도)
+    /**
+     * Locks the equipment slot with the specified
+     * {@link LockType locking mechanism}.
+     *
+     * @param slot the equipment slot to lock
+     * @param lockType the LockType to lock the equipment slot with
+     */
+    void addEquipmentLock(@NotNull EquipmentSlot slot, @NotNull LockType lockType);
 
-    org.bukkit.util.EulerAngle getBodyPose();
+    /**
+     * Remove a {@link LockType locking mechanism}.
+     *
+     * @param slot the equipment slot to change
+     * @param lockType the LockType to remove
+     */
+    void removeEquipmentLock(@NotNull EquipmentSlot slot, @NotNull LockType lockType);
 
-    void setBodyPose(org.bukkit.util.EulerAngle pose);
+    /**
+     * Returns if the ArmorStand has the specified
+     * {@link LockType locking mechanism}.
+     *
+     * @param slot the EquipmentSlot to test
+     * @param lockType the LockType to test
+     * @return if the ArmorStand has been locked with the parameters specified
+     */
+    boolean hasEquipmentLock(@NotNull EquipmentSlot slot, @NotNull LockType lockType);
 
-    org.bukkit.util.EulerAngle getLeftArmPose();
+    /**
+     * Represents types of locking mechanisms for ArmorStand equipment.
+     */
+    public enum LockType {
 
-    void setLeftArmPose(org.bukkit.util.EulerAngle pose);
-
-    org.bukkit.util.EulerAngle getRightArmPose();
-
-    void setRightArmPose(org.bukkit.util.EulerAngle pose);
-
-    org.bukkit.util.EulerAngle getLeftLegPose();
-
-    void setLeftLegPose(org.bukkit.util.EulerAngle pose);
-
-    org.bukkit.util.EulerAngle getRightLegPose();
-
-    void setRightLegPose(org.bukkit.util.EulerAngle pose);
-
-    org.bukkit.util.EulerAngle getHeadPose();
-
-    void setHeadPose(org.bukkit.util.EulerAngle pose);
-
-    io.papermc.paper.math.Rotations getBodyRotations();
-
-    void setBodyRotations(io.papermc.paper.math.Rotations rotations);
-
-    io.papermc.paper.math.Rotations getLeftArmRotations();
-
-    void setLeftArmRotations(io.papermc.paper.math.Rotations rotations);
-
-    io.papermc.paper.math.Rotations getRightArmRotations();
-
-    void setRightArmRotations(io.papermc.paper.math.Rotations rotations);
-
-    io.papermc.paper.math.Rotations getLeftLegRotations();
-
-    void setLeftLegRotations(io.papermc.paper.math.Rotations rotations);
-
-    io.papermc.paper.math.Rotations getRightLegRotations();
-
-    void setRightLegRotations(io.papermc.paper.math.Rotations rotations);
-
-    io.papermc.paper.math.Rotations getHeadRotations();
-
-    void setHeadRotations(io.papermc.paper.math.Rotations rotations);
-
-    // ---- 장비
-
-    @Override
-    org.bukkit.inventory.EntityEquipment getEquipment();
-
-    @Deprecated
-    org.bukkit.inventory.ItemStack getItemInHand();
-
-    @Deprecated
-    void setItemInHand(org.bukkit.inventory.ItemStack item);
-
-    @Deprecated
-    org.bukkit.inventory.ItemStack getBoots();
-
-    @Deprecated
-    void setBoots(org.bukkit.inventory.ItemStack item);
-
-    @Deprecated
-    org.bukkit.inventory.ItemStack getLeggings();
-
-    @Deprecated
-    void setLeggings(org.bukkit.inventory.ItemStack item);
-
-    @Deprecated
-    org.bukkit.inventory.ItemStack getChestplate();
-
-    @Deprecated
-    void setChestplate(org.bukkit.inventory.ItemStack item);
-
-    @Deprecated
-    org.bukkit.inventory.ItemStack getHelmet();
-
-    @Deprecated
-    void setHelmet(org.bukkit.inventory.ItemStack item);
-
-    /** BODY 면 IllegalArgumentException("Cannot get body item"). */
-    org.bukkit.inventory.ItemStack getItem(org.bukkit.inventory.EquipmentSlot slot);
-
-    void setItem(org.bukkit.inventory.EquipmentSlot slot, org.bukkit.inventory.ItemStack item);
-
-    // ---- 잠긴 칸(바닐라 DisabledSlots)
-
-    java.util.Set<org.bukkit.inventory.EquipmentSlot> getDisabledSlots();
-
-    /** 보조 손은 건너뛴다(Paper). 칸마다 막힘·꺼내기·넣기 셋 다 잠근다. */
-    void setDisabledSlots(org.bukkit.inventory.EquipmentSlot... slots);
-
-    void addDisabledSlots(org.bukkit.inventory.EquipmentSlot... slots);
-
-    void removeDisabledSlots(org.bukkit.inventory.EquipmentSlot... slots);
-
-    /** 바닐라 isDisabled: 잠겼거나 팔이 없는데 손 칸이다. */
-    boolean isSlotDisabled(org.bukkit.inventory.EquipmentSlot slot);
-
-    void addEquipmentLock(org.bukkit.inventory.EquipmentSlot slot, LockType lockType);
-
-    void removeEquipmentLock(org.bukkit.inventory.EquipmentSlot slot, LockType lockType);
-
-    boolean hasEquipmentLock(org.bukkit.inventory.EquipmentSlot slot, LockType lockType);
-
-    // ---- Paper 움직임·틱 끄기
-
+        /**
+         * Prevents adding or changing the respective equipment - players cannot
+         * replace the empty slot with a new item or swap the items between
+         * themselves and the ArmorStand.
+         */
+        ADDING_OR_CHANGING,
+        /**
+         * Prevents removing or changing the respective equipment - players
+         * cannot take an item from the slot or swap the items between
+         * themselves and the ArmorStand.
+         */
+        REMOVING_OR_CHANGING,
+        /**
+         * Prevents adding the respective equipment - players cannot replace the
+         * empty slot with a new item, but can swap items between themselves and
+         * the ArmorStand.
+         */
+        ADDING;
+    }
+    // Paper start
+    /**
+     * Tests if this armor stand can move.
+     *
+     * <p>The default value is {@code true}.</p>
+     *
+     * @return {@code true} if this armour stand can move, {@code false} otherwise
+     */
     boolean canMove();
 
+    /**
+     * Sets if this armor stand can move.
+     *
+     * @param move {@code true} if this armour stand can move, {@code false} otherwise
+     */
     void setCanMove(boolean move);
 
+    @Override
+    org.bukkit.inventory.@NotNull EntityEquipment getEquipment();
+
+    /**
+     * Tests if this armor stand can tick.
+     *
+     * <p>The default value is defined in {@code paper.yml}.</p>
+     *
+     * @return {@code true} if this armour stand can tick, {@code false} otherwise
+     */
     boolean canTick();
 
-    void setCanTick(boolean tick);
+    /**
+     * Sets if this armor stand can tick.
+     *
+     * @param tick {@code true} if this armour stand can tick, {@code false} otherwise
+     */
+    void setCanTick(final boolean tick);
 
-    /** 잠금 종류(비트 = 칸 번호 + 순서 × 8). */
-    enum LockType {
-        ADDING_OR_CHANGING,
-        REMOVING_OR_CHANGING,
-        ADDING
-    }
+    /**
+     * Returns the item the armor stand has
+     * equip in the given equipment slot
+     *
+     * @param slot the equipment slot to get
+     * @return the ItemStack in the equipment slot
+     */
+    @NotNull
+    ItemStack getItem(@NotNull final org.bukkit.inventory.EquipmentSlot slot);
+
+    /**
+     * Sets the item the armor stand has
+     * equip in the given equipment slot
+     *
+     * @param slot the equipment slot to set
+     * @param item the item to hold
+     */
+    void setItem(@NotNull final org.bukkit.inventory.EquipmentSlot slot, @Nullable final ItemStack item);
+
+    /**
+     * Get the list of disabled slots
+     *
+     * @return list of disabled slots
+     */
+    @NotNull
+    java.util.Set<org.bukkit.inventory.EquipmentSlot> getDisabledSlots();
+
+    /**
+     * Set the disabled slots
+     *
+     * This makes it so a player is unable to interact with the Armor Stand to place, remove, or replace an item in the given slot(s)
+     * Note: Once a slot is disabled, the only way to get an item back it to break the armor stand.
+     *
+     * @param slots var-arg array of slots to lock
+     */
+    void setDisabledSlots(@NotNull org.bukkit.inventory.EquipmentSlot... slots);
+
+    /**
+     * Disable specific slots, adding them
+     * to the currently disabled slots
+     *
+     * This makes it so a player is unable to interact with the Armor Stand to place, remove, or replace an item in the given slot(s)
+     * Note: Once a slot is disabled, the only way to get an item back it to break the armor stand.
+     *
+     * @param slots var-arg array of slots to lock
+     */
+    void addDisabledSlots(@NotNull final org.bukkit.inventory.EquipmentSlot... slots);
+
+    /**
+     * Remove the given slots from the disabled
+     * slots list, enabling them.
+     *
+     * This makes it so a player is able to interact with the Armor Stand to place, remove, or replace an item in the given slot(s)
+     *
+     * @param slots var-arg array of slots to unlock
+     */
+    void removeDisabledSlots(@NotNull final org.bukkit.inventory.EquipmentSlot... slots);
+
+    /**
+     * Check if a specific slot is disabled
+     *
+     * @param slot The slot to check
+     * @return {@code true} if the slot is disabled, else {@code false}.
+     */
+    boolean isSlotDisabled(@NotNull org.bukkit.inventory.EquipmentSlot slot);
+
+    /**
+     * Returns the ArmorStand's body rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @return the current rotations
+     */
+    @NotNull io.papermc.paper.math.Rotations getBodyRotations();
+
+    /**
+     * Sets the ArmorStand's body rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @param rotations the current rotations
+     */
+    void setBodyRotations(@NotNull io.papermc.paper.math.Rotations rotations);
+
+    /**
+     * Returns the ArmorStand's left arm rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @return the current rotations
+     */
+    @NotNull io.papermc.paper.math.Rotations getLeftArmRotations();
+
+    /**
+     * Sets the ArmorStand's left arm rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @param rotations the current rotations
+     */
+    void setLeftArmRotations(@NotNull io.papermc.paper.math.Rotations rotations);
+
+    /**
+     * Returns the ArmorStand's right arm rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @return the current rotations
+     */
+    @NotNull io.papermc.paper.math.Rotations getRightArmRotations();
+
+    /**
+     * Sets the ArmorStand's right arm rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @param rotations the current rotations
+     */
+    void setRightArmRotations(@NotNull io.papermc.paper.math.Rotations rotations);
+
+    /**
+     * Returns the ArmorStand's left leg rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @return the current rotations
+     */
+    @NotNull io.papermc.paper.math.Rotations getLeftLegRotations();
+
+    /**
+     * Sets the ArmorStand's left leg rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @param rotations the current rotations
+     */
+    void setLeftLegRotations(@NotNull io.papermc.paper.math.Rotations rotations);
+
+    /**
+     * Returns the ArmorStand's right leg rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @return the current rotations
+     */
+    @NotNull io.papermc.paper.math.Rotations getRightLegRotations();
+
+    /**
+     * Sets the ArmorStand's right leg rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @param rotations the current rotations
+     */
+    void setRightLegRotations(@NotNull io.papermc.paper.math.Rotations rotations);
+
+    /**
+     * Returns the ArmorStand's head rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @return the current rotations
+     */
+    @NotNull io.papermc.paper.math.Rotations getHeadRotations();
+
+    /**
+     * Sets the ArmorStand's head rotations as
+     * {@link io.papermc.paper.math.Rotations}.
+     *
+     * @param rotations the current rotations
+     */
+    void setHeadRotations(@NotNull io.papermc.paper.math.Rotations rotations);
+    // Paper end
 }

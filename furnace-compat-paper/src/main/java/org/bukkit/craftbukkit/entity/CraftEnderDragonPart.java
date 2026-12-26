@@ -15,7 +15,6 @@ public class CraftEnderDragonPart extends org.bukkit.craftbukkit.entity.CraftCom
         return org.domi.furnace.compat.nms.NmsKinds.create("net.minecraft.world.entity.boss.EnderDragonPart", net.minecraft.world.entity.Entity.class, this);
     }
 
-    @Override public void damage(double amount, org.bukkit.damage.DamageSource source) { getParent().damage(amount, source); }
 
     @Override public void damage(double amount) { getParent().damage(amount); }
 

@@ -13,7 +13,7 @@ import java.util.UUID;
  */
 public class CompoundTag implements Tag {
 
-    /** 바닐라 {@code CompoundTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
+    /** 바닐라 {@code CompoundTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.20.1 jar 와 대조). */
     public static final TagType<CompoundTag> TYPE = new TagType<>() {
         @Override public String getName() { return "COMPOUND"; }
         @Override public String getPrettyName() { return "TAG_Compound"; }
@@ -76,38 +76,56 @@ public class CompoundTag implements Tag {
     /** null 값은 바닐라와 같은 문구로 IllegalArgumentException. 이전 값(없으면 null). */
     public Tag put(String key, Tag tag) {
         if (tag == null) throw new IllegalArgumentException("Invalid null NBT value with key " + key);
-        return tags.put(key, tag);
+        return store(key, tag);
     }
 
-    public void putByte(String key, byte v) { tags.put(key, ByteTag.valueOf(v)); }
+    /** 호환 모듈 전용: 이 묶음(과 안쪽)이 바뀔 때 부를 것 — 칸에 묶인 아이템 스택의 태그가 쓴다({@link NbtBridge#watch}). */
+    private Runnable watcher;
 
-    public void putShort(String key, short v) { tags.put(key, ShortTag.valueOf(v)); }
+    void furnaceWatch(Runnable w) {
+        watcher = w;
+        for (Tag t : tags.values()) NbtBridge.watch(t, w);
+    }
 
-    public void putInt(String key, int v) { tags.put(key, IntTag.valueOf(v)); }
+    private Tag store(String key, Tag tag) {
+        Tag old = tags.put(key, tag);
+        Runnable w = watcher;
+        if (w != null) {
+            NbtBridge.watch(tag, w);
+            w.run();
+        }
+        return old;
+    }
 
-    public void putLong(String key, long v) { tags.put(key, LongTag.valueOf(v)); }
+    public void putByte(String key, byte v) { store(key, ByteTag.valueOf(v)); }
 
-    public void putUUID(String key, UUID id) { tags.put(key, new IntArrayTag(uuidInts(id))); }
+    public void putShort(String key, short v) { store(key, ShortTag.valueOf(v)); }
 
-    public void putFloat(String key, float v) { tags.put(key, FloatTag.valueOf(v)); }
+    public void putInt(String key, int v) { store(key, IntTag.valueOf(v)); }
 
-    public void putDouble(String key, double v) { tags.put(key, DoubleTag.valueOf(v)); }
+    public void putLong(String key, long v) { store(key, LongTag.valueOf(v)); }
 
-    public void putString(String key, String v) { tags.put(key, StringTag.valueOf(v)); }
+    public void putUUID(String key, UUID id) { store(key, new IntArrayTag(uuidInts(id))); }
 
-    public void putByteArray(String key, byte[] v) { tags.put(key, new ByteArrayTag(v)); }
+    public void putFloat(String key, float v) { store(key, FloatTag.valueOf(v)); }
 
-    public void putByteArray(String key, java.util.List<Byte> v) { tags.put(key, new ByteArrayTag(v)); }
+    public void putDouble(String key, double v) { store(key, DoubleTag.valueOf(v)); }
 
-    public void putIntArray(String key, int[] v) { tags.put(key, new IntArrayTag(v)); }
+    public void putString(String key, String v) { store(key, StringTag.valueOf(v)); }
 
-    public void putIntArray(String key, java.util.List<Integer> v) { tags.put(key, new IntArrayTag(v)); }
+    public void putByteArray(String key, byte[] v) { store(key, new ByteArrayTag(v)); }
 
-    public void putLongArray(String key, long[] v) { tags.put(key, new LongArrayTag(v)); }
+    public void putByteArray(String key, java.util.List<Byte> v) { store(key, new ByteArrayTag(v)); }
 
-    public void putLongArray(String key, java.util.List<Long> v) { tags.put(key, new LongArrayTag(v)); }
+    public void putIntArray(String key, int[] v) { store(key, new IntArrayTag(v)); }
 
-    public void putBoolean(String key, boolean v) { tags.put(key, ByteTag.valueOf(v)); }
+    public void putIntArray(String key, java.util.List<Integer> v) { store(key, new IntArrayTag(v)); }
+
+    public void putLongArray(String key, long[] v) { store(key, new LongArrayTag(v)); }
+
+    public void putLongArray(String key, java.util.List<Long> v) { store(key, new LongArrayTag(v)); }
+
+    public void putBoolean(String key, boolean v) { store(key, ByteTag.valueOf(v)); }
 
     public Tag get(String key) { return tags.get(key); }
 
@@ -130,7 +148,7 @@ public class CompoundTag implements Tag {
     public boolean hasUUID(String key) { return tags.get(key) instanceof IntArrayTag a && a.getAsIntArray().length == 4; }
 
     /** int 4개 배열이 아니면 바닐라처럼 IllegalArgumentException. */
-    /** 바닐라 TagType.getName() — 1.21.1 jar 의 각 TagType 익명 클래스 상수로 확인. */
+    /** 바닐라 TagType.getName() — 1.20.1 jar 의 각 TagType 익명 클래스 상수로 확인. */
     static String typeName(byte id) {
         return switch (id) {
             case TAG_END -> "END";
@@ -152,7 +170,7 @@ public class CompoundTag implements Tag {
 
     public UUID getUUID(String key) {
         Tag t = tags.get(key);
-        // 바닐라 NbtUtils.loadUUID: 키가 없으면 NPE(tag.getType()), 종류 이름은 TagType.getName()("INT[]" 등) — 1.21.1 jar uq 로 확인
+        // 바닐라 NbtUtils.loadUUID: 키가 없으면 NPE(tag.getType()), 종류 이름은 TagType.getName()("INT[]" 등) — 1.20.1 jar uq 로 확인
         if (t == null) throw new NullPointerException();
         if (!(t instanceof IntArrayTag a)) throw new IllegalArgumentException("Expected UUID-Tag to be of type INT[], but found " + typeName(t.getId()) + ".");
         int[] v = a.getAsIntArray();
@@ -201,7 +219,9 @@ public class CompoundTag implements Tag {
 
     public boolean getBoolean(String key) { return getByte(key) != 0; }
 
-    public void remove(String key) { tags.remove(key); }
+    public void remove(String key) {
+        if (tags.remove(key) != null && watcher != null) watcher.run();
+    }
 
     @Override
     public CompoundTag copy() {

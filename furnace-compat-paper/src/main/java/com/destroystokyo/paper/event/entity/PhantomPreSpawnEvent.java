@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -22,9 +25,10 @@ public class PhantomPreSpawnEvent extends PreCreatureSpawnEvent {
     /**
      * Get the entity this phantom is spawning for
      *
-     * @return the Entity
+     * @return Entity
      */
+    @NotNull
     public Entity getSpawningEntity() {
-        return this.entity;
+        return entity;
     }
 }

@@ -37,17 +37,13 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
         return com.mojang.datafixers.util.Either.right(java.util.Collections.unmodifiableList(out));
     }
 
-    /** 바닐라처럼 상수 하나. */
-    @SuppressWarnings("unchecked")
-    static <T> HolderSet<T> empty() { return (HolderSet<T>) Direct.EMPTY; }
-
     @SafeVarargs
     static <T> Direct<T> direct(Holder<T>... holders) { return new Direct<>(List.of(holders)); }
 
     static <T> Direct<T> direct(List<? extends Holder<T>> holders) { return new Direct<>(List.copyOf(holders)); }
 
     /** 바닐라: 값마다 손잡이를 꺼내 바로 담은 묶음(예: {@code Block::builtInRegistryHolder}). */
-    static <E, T> Direct<T> direct(java.util.function.Function<E, Holder<T>> mapper, java.util.Collection<E> values) {
+    static <E, T> Direct<T> direct(java.util.function.Function<E, Holder<T>> mapper, List<E> values) {
         return direct(values.stream().map(mapper).toList());
     }
 
@@ -73,9 +69,7 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
         public Holder<T> get(int index) { return contents().get(index); }
     }
 
-    final class Direct<T> extends ListBacked<T> {
-
-        static final Direct<Object> EMPTY = new Direct<>(List.of());
+    class Direct<T> extends ListBacked<T> {
 
         private final List<Holder<T>> contents;
         private Set<Holder<T>> contentsSet;
@@ -97,12 +91,6 @@ public interface HolderSet<T> extends Iterable<Holder<T>> {
         @Override
         public String toString() { return "DirectSet[" + contents + "]"; }
 
-        /** 바닐라 jq$a: 상대도 직접 묶음이고 내용 목록이 같으면 같다. */
-        @Override
-        public boolean equals(Object o) { return this == o || o instanceof Direct<?> d && contents.equals(d.contents); }
-
-        @Override
-        public int hashCode() { return contents.hashCode(); }
     }
 
     /**

@@ -1,7 +1,7 @@
 // 바닐라 VillagerTrades: 직업(VillagerProfession) × 레벨(1~5)별 거래 후보(ItemListing)와 방랑 상인 거래표.
-// 거래표는 디컴파일 원본의 TRADES / WANDERING_TRADER_TRADES 를 그대로 옮겼다(trade_rebalance 실험용 표는 제외).
+// 거래표는 디컴파일 원본의 TRADES / WANDERING_TRADER_TRADES 를 그대로 옮겼다.
 // 후보 한 개는 getOffer(주민 정보, 난수) 로 거래를 만든다 — 난수는 호출 순서까지 바닐라와 같다.
-// 지도 거래(바다 탐험·삼림 탐험·시련 지도)는 ExplorerMaps 로 만든다. TODO(지도): skipKnown(이미 지도가 가리킨 구조물 건너뛰기)용 시작점 references 증가·저장은 아직 없다.
+// 지도 거래(바다 탐험·삼림 탐험)는 ExplorerMaps 로 만든다. TODO(지도): skipKnown(이미 지도가 가리킨 구조물 건너뛰기)용 시작점 references 증가·저장은 아직 없다.
 //   표의 칸은 그대로 두어 후보 뽑기(Villager.addOffersFromItemListings)의 난수 소비 순서는 유지한다.
 package org.domi.furnace.server.trade;
 
@@ -602,19 +602,15 @@ public final class VillagerTrades {
                 0, maxUses, true, 0, 0, mult, xp);
     }
 
-    /** DyedArmorForEmeralds: 가죽 방어구 — 염색 가능하면 무작위 염료 1~3 개로 물들인다(nextInt(16), nextFloat 순서). */
+    /** DyedArmorForEmeralds: 가죽 방어구(표의 것은 모두 DyeableArmorItem·DyeableHorseArmorItem) — 무작위 염료 1~3 개로 물들인다(nextInt(16), nextFloat 순서). */
     static ItemListing dyedArmorForEmeralds(String item, int emeralds, int maxUses, int xp) {
         return (ctx, r) -> {
             ItemStack s = stack(mc(item), 1);
-            Integer id = ItemContext.id("minecraft:item", mc(item));
-            if (id != null && DyedLeather.isDyeable(s)) {
-                List<Integer> dyes = new java.util.ArrayList<>();
-                dyes.add(r.nextInt(16));
-                if (r.nextFloat() > 0.7F) dyes.add(r.nextInt(16));
-                if (r.nextFloat() > 0.8F) dyes.add(r.nextInt(16));
-                s = DyedLeather.dyeArmor(s, dyes);
-            }
-            return new MerchantOffer(new ItemCost(EMERALD, emeralds), s, maxUses, xp, 0.2F);
+            List<Integer> dyes = new java.util.ArrayList<>();
+            dyes.add(r.nextInt(16));
+            if (r.nextFloat() > 0.7F) dyes.add(r.nextInt(16));
+            if (r.nextFloat() > 0.8F) dyes.add(r.nextInt(16));
+            return new MerchantOffer(new ItemCost(EMERALD, emeralds), DyedLeather.dyeArmor(s, dyes), maxUses, xp, 0.2F);
         };
     }
 
@@ -634,10 +630,10 @@ public final class VillagerTrades {
         };
     }
 
-    /** TippedArrowForItemsAndEmeralds: 에메랄드 + 화살 → 무작위 물약 화살(효과 있는 물약, 레지스트리 순서에서 nextInt). */
+    /** TippedArrowForItemsAndEmeralds: 에메랄드 + 화살 → 무작위 물약 화살(효과 있고 양조할 수 있는 물약 — 행운만 빠진다, 레지스트리 순서에서 nextInt). */
     static ItemListing tippedArrowForItemsAndEmeralds(String buy, int buyCount, String result, int resultCount, int emeralds, int maxUses, int xp) {
         return (ctx, r) -> {
-            List<String> potions = Potions.names().stream().filter(p -> !Potions.effectsOf(p).isEmpty()).toList();
+            List<String> potions = Potions.names().stream().filter(p -> !Potions.effectsOf(p).isEmpty() && !p.equals("minecraft:luck")).toList();
             String potion = potions.get(r.nextInt(potions.size()));
             ItemStack out = PotionItems.withPotion(stack(mc(result), resultCount), potion);
             return new MerchantOffer(new ItemCost(EMERALD, emeralds), Optional.of(new ItemCost(mc(buy), buyCount)), out, 0, maxUses, true, 0, 0, 0.05F, xp);
@@ -672,23 +668,21 @@ public final class VillagerTrades {
     }
 
     /**
-     * EnchantBookForEmeralds(tradeable 태그): 거래 가능한 인챈트 하나(nextInt(태그 크기)), 수준 nextIntBetweenInclusive(1, 최대),
-     * 비용 2 + nextInt(5 + 수준*10) + 3*수준(두 배 태그면 ×2, 최대 64). 태그가 비면 에메랄드 1 + 책 → 책.
+     * EnchantBookForEmeralds: 거래할 수 있는 인챈트 하나(레지스트리 순서에서 nextInt), 수준 Mth.nextInt(1, 최대 — 최대가 1이면 난수 없음),
+     * 비용 2 + nextInt(5 + 수준*10) + 3*수준(보물이면 ×2, 최대 64). 플러그인이 거래되는 것을 모두 껐으면 에메랄드 1 + 책 → 책.
      */
     static ItemListing enchantBookForEmeralds(int xp) {
         return (ctx, r) -> {
-            LootRegistries regs = ctx.loot() == null ? null : ctx.loot().registries();
-            List<String> tradeable = regs == null ? List.of()
-                    : org.domi.furnace.server.loot.EnchantmentToggles.enabledIds(regs.tag("minecraft:enchantment", "minecraft:tradeable"));
+            List<Enchantment> tradeable = Enchantment.VANILLA.values().stream()
+                    .filter(e -> e.tradeable() && !org.domi.furnace.server.loot.EnchantmentToggles.isDisabled(e.id())).toList();
             int cost;
             ItemStack book;
             if (!tradeable.isEmpty()) {
-                String id = tradeable.get(r.nextInt(tradeable.size()));
-                Enchantment e = regs.enchantment(id);
-                int level = r.nextIntBetweenInclusive(1, e.maxLevel());
-                book = EnchantTools.update(stack("minecraft:enchanted_book", 1), levels -> levels.put(id, level));
+                Enchantment e = tradeable.get(r.nextInt(tradeable.size()));
+                int level = e.maxLevel() <= 1 ? 1 : r.nextInt(e.maxLevel()) + 1;
+                book = EnchantTools.update(stack("minecraft:enchanted_book", 1), levels -> levels.put(e.id(), level));
                 cost = 2 + r.nextInt(5 + level * 10) + 3 * level;
-                if (regs.tag("minecraft:enchantment", "minecraft:double_trade_price").contains(id)) cost *= 2;
+                if (e.treasure()) cost *= 2;
                 if (cost > 64) cost = 64;
             } else {
                 cost = 1;

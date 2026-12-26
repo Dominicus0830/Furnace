@@ -1,7 +1,7 @@
 package net.minecraft;
 
 /**
- * 바닐라 오류 보고(Mojang 이름, Paper 1.21.1 {@code CrashReport} 바이트코드대로 — 항목(category)·보고서 글·파일 저장 포함).
+ * 바닐라 오류 보고(Mojang 이름, Paper 1.20.1 {@code CrashReport} 바이트코드대로 — 항목(category)과 보고서 글).
  * 항목·시스템 보고·보고 종류는 전체 껍데기 형식이라 이 클래스의 얇은 껍데기 시험에서는 {@link #addCategory} 등이 던진다(Paper 의 {@code new SystemReport()} 는
  * 생성자 안이 아니라 처음 쓸 때 만든다 — 비공개 필드라 보이는 차이 없음).
  */
@@ -9,7 +9,7 @@ public class CrashReport {
 
     private final String title;
     private final Throwable exception;
-    private java.nio.file.Path saveFile;
+    private java.io.File saveFile;
     private boolean trackingStackTrace = true;   // 바닐라 기본값(몸통 복사가 읽는다)
     private StackTraceElement[] uncategorizedStackTrace = new StackTraceElement[0];
     private final java.util.List<CrashReportCategory> details = new java.util.ArrayList<>();
@@ -97,50 +97,9 @@ public class CrashReport {
         try { if (w != null) w.close(); } catch (java.io.IOException ignored) { }
     }
 
-    public String getFriendlyReport(ReportType type, java.util.List<String> extra) {
-        StringBuilder sb = new StringBuilder();
-        type.appendHeader(sb, extra);
-        sb.append("Time: ");
-        sb.append(DATE_TIME_FORMATTER.format(java.time.ZonedDateTime.now()));
-        sb.append("\n");
-        sb.append("Description: ");
-        sb.append(title);
-        sb.append("\n\n");
-        sb.append(getExceptionMessage());
-        sb.append("\n\nA detailed walkthrough of the error, its code path and all known details is as follows:\n");
-        for (int i = 0; i < 87; i++) sb.append("-");
-        sb.append("\n\n");
-        getDetails(sb);
-        return sb.toString();
-    }
+    // getFriendlyReport·saveToFile(File)·preload 는 Paper 몸통을 그대로 쓴다(껍데기가 채운다)
 
-    public String getFriendlyReport(ReportType type) {
-        return getFriendlyReport(type, java.util.List.of());
-    }
-
-    public java.nio.file.Path getSaveFile() { return saveFile; }
-
-    public boolean saveToFile(java.nio.file.Path path, ReportType type, java.util.List<String> extra) {
-        if (saveFile != null) return false;
-        try {
-            if (path.getParent() != null) {   // FileUtil.createDirectoriesSafe
-                java.nio.file.Path dir = path.getParent();
-                java.nio.file.Files.createDirectories(java.nio.file.Files.exists(dir) ? dir.toRealPath() : dir);
-            }
-            try (java.io.BufferedWriter w = java.nio.file.Files.newBufferedWriter(path, java.nio.charset.StandardCharsets.UTF_8)) {
-                w.write(getFriendlyReport(type, extra));
-            }
-            saveFile = path;
-            return true;
-        } catch (Throwable t) {
-            LOGGER.error("Could not save crash report to {}", path, t);
-            return false;
-        }
-    }
-
-    public boolean saveToFile(java.nio.file.Path path, ReportType type) {
-        return saveToFile(path, type, java.util.List.of());
-    }
+    public java.io.File getSaveFile() { return saveFile; }
 
     public SystemReport getSystemReport() { return systemReport(); }
 
@@ -169,9 +128,5 @@ public class CrashReport {
         }
         details.add(category);
         return category;
-    }
-
-    public static void preload() {
-        new CrashReport("Don't panic!", new Throwable()).getFriendlyReport(ReportType.CRASH);
     }
 }

@@ -120,12 +120,13 @@ class JoinWorldTeleportTest {
                 Types.readString(f, 256);
                 String dim = Types.readString(f, 256);
                 f.skipBytes(8 + 1 + 1 + 1 + 1);
+                byte keep = f.readByte();
                 if (f.readBoolean()) {
                     Types.readString(f, 256);
                     f.skipBytes(8);
                 }
                 Types.readVarInt(f);
-                out.add(new Frame(id, dim, f.readByte(), Double.NaN, Double.NaN, -1, 0, 0));
+                out.add(new Frame(id, dim, keep, Double.NaN, Double.NaN, -1, 0, 0));
             } else if (id == SyncPlayerPosition.ID) {
                 double x = f.readDouble();
                 f.readDouble();

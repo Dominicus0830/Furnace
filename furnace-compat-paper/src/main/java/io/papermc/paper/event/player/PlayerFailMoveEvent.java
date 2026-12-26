@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -19,9 +21,9 @@ public class PlayerFailMoveEvent extends PlayerEvent {
     private boolean allowed;
     private boolean logWarning;
 
-    @ApiStatus.Internal
-    public PlayerFailMoveEvent(final Player player, final FailReason failReason, final boolean allowed, final boolean logWarning, final Location from, final Location to) {
-        super(player);
+    public PlayerFailMoveEvent(@NotNull Player who, @NotNull FailReason failReason, boolean allowed,
+                               boolean logWarning, @NotNull Location from, @NotNull Location to) {
+        super(who);
         this.failReason = failReason;
         this.allowed = allowed;
         this.logWarning = logWarning;
@@ -31,38 +33,37 @@ public class PlayerFailMoveEvent extends PlayerEvent {
 
     /**
      * Gets the reason this movement was prevented by the server
-     *
      * @return The reason the movement was prevented
      */
+    @NotNull
     public FailReason getFailReason() {
-        return this.failReason;
+        return failReason;
     }
 
     /**
      * Gets the location this player moved from
-     *
      * @return Location the player moved from
      */
+    @NotNull
     public Location getFrom() {
-        return this.from.clone();
+        return from.clone();
     }
 
     /**
      * Gets the location this player tried to move to
-     *
      * @return Location the player tried to move to
      */
+    @NotNull
     public Location getTo() {
-        return this.to.clone();
+        return to.clone();
     }
 
     /**
      * Gets if the check should be bypassed, allowing the movement
-     *
      * @return whether to bypass the check
      */
     public boolean isAllowed() {
-        return this.allowed;
+        return allowed;
     }
 
     /**
@@ -75,12 +76,11 @@ public class PlayerFailMoveEvent extends PlayerEvent {
     }
 
     /**
-     * Gets if warnings will be printed to console. e.g. "Player123 moved too quickly!"
-     *
+     * Gets if warnings will be printed to console. eg. "Player123 moved too quickly!"
      * @return whether to log warnings
      */
     public boolean getLogWarning() {
-        return this.logWarning;
+        return logWarning;
     }
 
     /**

@@ -77,7 +77,7 @@ class PacketValueShimsTest {
     @Test
     void entityTypeIsAKeyValueTiedToBukkitNames() {
         EntityType<?> zombie = EntityType.byString("zombie").orElseThrow();
-        assertEquals(ResourceLocation.parse("minecraft:zombie"), EntityType.getKey(zombie));
+        assertEquals(new ResourceLocation("minecraft:zombie"), EntityType.getKey(zombie));
         assertSame(zombie, EntityType.byString("minecraft:zombie").orElseThrow(), "같은 키는 같은 객체");
         // 키 없이 만들어진 객체(패킷 라이브러리가 필드를 빈 값으로 채울 때)는 바닐라 기본 레지스트리처럼 minecraft:pig
         var blank = assertDoesNotThrow(() -> {
@@ -85,7 +85,7 @@ class PacketValueShimsTest {
             ctor.setAccessible(true);
             return (EntityType<?>) ctor.newInstance((Object) null);
         });
-        assertEquals(ResourceLocation.parse("minecraft:pig"), EntityType.getKey(blank));
+        assertEquals(new ResourceLocation("minecraft:pig"), EntityType.getKey(blank));
         assertEquals("entity.minecraft.pig", blank.toString());
         assertTrue(EntityType.byString("nope").isEmpty());
         assertTrue(EntityType.byString(null).isEmpty());

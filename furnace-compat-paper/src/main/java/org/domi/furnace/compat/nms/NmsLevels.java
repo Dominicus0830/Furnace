@@ -13,7 +13,7 @@ public final class NmsLevels {
         java.nio.file.Path file = world.levelFolder().resolve("level.dat");
         if (!java.nio.file.Files.isRegularFile(file)) return null;
         try {
-            var data = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("Data");
+            var data = net.minecraft.nbt.NbtIo.readCompressed(file.toFile()).getCompound("Data");
             return data.contains("WorldGenSettings") ? data.getCompound("WorldGenSettings") : null;
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);

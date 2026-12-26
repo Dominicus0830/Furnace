@@ -55,8 +55,6 @@ public final class BukkitPluginAdapter extends FurnacePlugin implements org.domi
             // 주 스레드 표시와 함께 region 빌림 구간을 열어, 만진 region 을 틱 사이에 빌려 와 바로 읽고 쓴다(PrimaryThread)
             try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
                 plugin.onEnable();
-            } finally {
-                org.domi.furnace.compat.lifecycle.PluginLifecycleManager.onEnableReturned(plugin);   // Paper: onEnable 뒤로는 수명주기 처리기를 못 건다
             }
         } finally {
             org.domi.furnace.compat.nms.NmsReflect.pluginEnabled(bukkitDescription.getName());   // 켜는 동안 찔러 본 NMS 클래스를 한 줄로
@@ -70,7 +68,6 @@ public final class BukkitPluginAdapter extends FurnacePlugin implements org.domi
             runOnPrimary(plugin::onDisable);
         } finally {
             HandlerList.unregisterAll(plugin);
-            org.domi.furnace.compat.lifecycle.LifecycleRunner.unregisterAllEventHandlersFor(plugin);   // Paper 처럼 이름으로 — 서버 명령은 서버가 내린다
             bridged.clear();
             EventBridge.unwatchQuit(this);
             EventBridge.unwatchDamage(this);

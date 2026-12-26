@@ -1,6 +1,6 @@
 package org.bukkit.projectiles;
 
-import java.util.function.Consumer;
+import org.bukkit.util.Consumer;
 import org.bukkit.entity.Projectile;
 import org.bukkit.util.Vector;
 
@@ -12,5 +12,5 @@ public interface ProjectileSource {
     default <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity) { return launchProjectile(projectile, velocity, null); }
 
     /** Paper: 만든 투사체를 세계에 넣기 전에 function 으로 다듬는다. */
-    <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity, Consumer<? super T> function);
+    <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity, Consumer<T> function);
 }

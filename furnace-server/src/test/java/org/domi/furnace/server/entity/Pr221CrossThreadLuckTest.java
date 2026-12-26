@@ -22,7 +22,7 @@ class Pr221CrossThreadLuckTest {
         var p = new Player(5, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
         p.vitals().env(env);
         var luck = p.attributes().get(Attribute.LUCK);
-        for (int i = 0; i < 8; i++) luck.addOrReplaceModifier(new AttributeModifier("test:m" + i, 0.1, AttributeModifier.ADD_VALUE));   // /attribute 로 단 것
+        for (int i = 0; i < 8; i++) luck.addOrReplaceModifier(org.domi.furnace.server.attribute.TestModifiers.of("test:m" + i, 0.1, AttributeModifier.ADD_VALUE));   // /attribute 로 단 것
         AtomicBoolean stop = new AtomicBoolean();
         AtomicReference<Throwable> err = new AtomicReference<>();
         Thread mobRegion = new Thread(() -> {   // 몹이 죽는 다른 region: 마지막 때린 플레이어의 luck
@@ -38,8 +38,8 @@ class Pr221CrossThreadLuckTest {
             p.syncAttributes();
             p.vitals().removeEffect(MobEffect.LUCK);
             p.syncAttributes();
-            luck.removeModifier("test:m" + (i % 8));
-            luck.addOrReplaceModifier(new AttributeModifier("test:m" + (i++ % 8), 0.1, AttributeModifier.ADD_VALUE));
+            luck.removeModifier(org.domi.furnace.server.attribute.TestModifiers.id("test:m" + (i % 8)));
+            luck.addOrReplaceModifier(org.domi.furnace.server.attribute.TestModifiers.of("test:m" + (i++ % 8), 0.1, AttributeModifier.ADD_VALUE));
         }
         stop.set(true);
         mobRegion.join();

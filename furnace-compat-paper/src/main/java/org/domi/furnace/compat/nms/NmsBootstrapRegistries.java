@@ -61,7 +61,7 @@ final class NmsBootstrapRegistries {
     }
 
     private static NmsMappedRegistry<Object> empty(String name) {
-        ResourceKey<Registry<Object>> key = ResourceKey.createRegistryKey(ResourceLocation.parse(name));
+        ResourceKey<Registry<Object>> key = ResourceKey.createRegistryKey(new ResourceLocation(name));
         return new NmsMappedRegistry<>(key);
     }
 

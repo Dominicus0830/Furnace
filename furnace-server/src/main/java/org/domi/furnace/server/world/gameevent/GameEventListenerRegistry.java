@@ -83,7 +83,7 @@ public final class GameEventListenerRegistry {
         Optional<Vec3> lp = l.getListenerSource().getPosition(level);
         if (lp.isEmpty()) return Optional.empty();
         Vec3 v = lp.get();
-        double dx = Math.floor(v.x()) - Math.floor(pos.x()), dy = Math.floor(v.y()) - Math.floor(pos.y()), dz = Math.floor(v.z()) - Math.floor(pos.z());
+        double dx = v.x() - pos.x(), dy = v.y() - pos.y(), dz = v.z() - pos.z();   // 1.20.1 은 칸이 아니라 좌표 거리
         double d = dx * dx + dy * dy + dz * dz;
         int r = l.getListenerRadius() * l.getListenerRadius();
         return d > r ? Optional.empty() : lp;

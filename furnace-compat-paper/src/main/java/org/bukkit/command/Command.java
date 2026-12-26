@@ -1,5 +1,12 @@
 package org.bukkit.command;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableList;
+import org.bukkit.ChatColor;
+import org.bukkit.plugin.PluginDescriptionFile;
+import org.bukkit.util.StringUtil;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
@@ -248,7 +255,5 @@ public abstract class Command {
         }
     }
 
-    // Paper start
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public boolean canBeOverriden() { return false; }
+
 }

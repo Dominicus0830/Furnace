@@ -20,7 +20,7 @@ public class LeapAtTargetGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (mob.isPassenger()) return false;
+        if (mob.isVehicle()) return false;
         target = mob.getTarget();
         if (target == null) return false;
         double dx = mob.x() - target.x(), dy = mob.y() - target.y(), dz = mob.z() - target.z();

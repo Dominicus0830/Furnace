@@ -7,7 +7,7 @@ import org.bukkit.generator.structure.StructureType;
 public class CraftStructureType extends StructureType implements org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.level.levelgen.structure.StructureType<?>> {
 
     public static StructureType minecraftToBukkit(net.minecraft.world.level.levelgen.structure.StructureType<?> minecraft) {
-        return org.bukkit.Registry.STRUCTURE_TYPE.getOrThrow(NamespacedKey.fromString(minecraft.furnaceKey()));
+        return org.bukkit.Registry.STRUCTURE_TYPE.get(NamespacedKey.fromString(minecraft.furnaceKey()));
     }
 
     public static net.minecraft.world.level.levelgen.structure.StructureType<?> bukkitToMinecraft(StructureType bukkit) {

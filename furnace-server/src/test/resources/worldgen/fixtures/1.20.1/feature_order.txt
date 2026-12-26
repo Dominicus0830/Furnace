@@ -73,7 +73,7 @@ minecraft:ice_patch
 minecraft:desert_well
 minecraft:blue_ice
 STEP 5 0
-STEP 6 34
+STEP 6 33
 minecraft:ore_dirt
 minecraft:ore_gravel
 minecraft:ore_granite_upper
@@ -93,7 +93,6 @@ minecraft:ore_gold_lower
 minecraft:ore_redstone
 minecraft:ore_redstone_lower
 minecraft:ore_diamond
-minecraft:ore_diamond_medium
 minecraft:ore_diamond_large
 minecraft:ore_diamond_buried
 minecraft:ore_lapis

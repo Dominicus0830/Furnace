@@ -1,239 +1,482 @@
-// 이 파일은 tools/compat/gen-bukkit-registries.py 가 만든다 — 손으로 고치지 않는다.
-// 엔티티 종류 레지스트리 1.21.1. 상수 이름은 키를 대문자로 한 것이다(Bukkit 의 옛 별칭은 두지 않았다).
 package org.bukkit.entity;
 
+import com.google.common.base.Preconditions;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
+import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.minecart.*;
+import org.bukkit.Translatable;
+import org.bukkit.World;
+import org.bukkit.entity.minecart.CommandMinecart;
+import org.bukkit.entity.minecart.ExplosiveMinecart;
+import org.bukkit.entity.minecart.HopperMinecart;
+import org.bukkit.entity.minecart.PoweredMinecart;
+import org.bukkit.entity.minecart.RideableMinecart;
+import org.bukkit.entity.minecart.SpawnerMinecart;
+import org.bukkit.entity.minecart.StorageMinecart;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffectType;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-public enum EntityType implements Keyed, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable {
-    ALLAY("allay", Allay.class, -1),
-    AREA_EFFECT_CLOUD("area_effect_cloud", AreaEffectCloud.class, 3),
-    ARMADILLO("armadillo", Armadillo.class, -1),
-    ARMOR_STAND("armor_stand", ArmorStand.class, 30),
-    ARROW("arrow", Arrow.class, 10),
-    AXOLOTL("axolotl", Axolotl.class, -1),
-    BAT("bat", Bat.class, 65),
-    BEE("bee", Bee.class, -1),
-    BLAZE("blaze", Blaze.class, 61),
-    BLOCK_DISPLAY("block_display", BlockDisplay.class, -1),
-    BOAT("boat", Boat.class, 41),
-    BOGGED("bogged", Bogged.class, -1),
-    BREEZE("breeze", Breeze.class, -1),
-    BREEZE_WIND_CHARGE("breeze_wind_charge", BreezeWindCharge.class, -1),
-    CAMEL("camel", Camel.class, -1),
-    CAT("cat", Cat.class, -1),
-    CAVE_SPIDER("cave_spider", CaveSpider.class, 59),
-    CHEST_BOAT("chest_boat", ChestBoat.class, -1),
-    CHEST_MINECART("chest_minecart", org.bukkit.entity.minecart.StorageMinecart.class, 43),
-    CHICKEN("chicken", Chicken.class, 93),
-    COD("cod", Cod.class, -1),
-    COMMAND_BLOCK_MINECART("command_block_minecart", org.bukkit.entity.minecart.CommandMinecart.class, 40),
-    COW("cow", Cow.class, 92),
-    CREEPER("creeper", Creeper.class, 50),
-    DOLPHIN("dolphin", Dolphin.class, -1),
-    DONKEY("donkey", Donkey.class, 31),
-    DRAGON_FIREBALL("dragon_fireball", DragonFireball.class, 26),
-    DROWNED("drowned", Drowned.class, -1),
-    EGG("egg", Egg.class, 7),
-    ELDER_GUARDIAN("elder_guardian", ElderGuardian.class, 4),
-    END_CRYSTAL("end_crystal", EnderCrystal.class, 200),
-    ENDER_DRAGON("ender_dragon", EnderDragon.class, 63),
-    ENDER_PEARL("ender_pearl", EnderPearl.class, 14),
-    ENDERMAN("enderman", Enderman.class, 58),
-    ENDERMITE("endermite", Endermite.class, 67),
-    EVOKER("evoker", Evoker.class, 34),
-    EVOKER_FANGS("evoker_fangs", EvokerFangs.class, 33),
-    EXPERIENCE_BOTTLE("experience_bottle", ThrownExpBottle.class, 17),
+public enum EntityType implements Keyed, Translatable, net.kyori.adventure.translation.Translatable { // Paper - translatable
+
+    // These strings MUST match the strings in nms.EntityTypes and are case sensitive.
+    /**
+     * An item resting on the ground.
+     * <p>
+     * Spawn with {@link World#dropItem(Location, ItemStack)} or {@link
+     * World#dropItemNaturally(Location, ItemStack)}
+     */
+    DROPPED_ITEM("item", Item.class, 1, false),
+    /**
+     * An experience orb.
+     */
     EXPERIENCE_ORB("experience_orb", ExperienceOrb.class, 2),
-    EYE_OF_ENDER("eye_of_ender", EnderSignal.class, 15),
-    FALLING_BLOCK("falling_block", FallingBlock.class, 21),
+    /**
+     * @see AreaEffectCloud
+     */
+    AREA_EFFECT_CLOUD("area_effect_cloud", AreaEffectCloud.class, 3),
+    /**
+     * @see ElderGuardian
+     */
+    ELDER_GUARDIAN("elder_guardian", ElderGuardian.class, 4),
+    /**
+     * @see WitherSkeleton
+     */
+    WITHER_SKELETON("wither_skeleton", WitherSkeleton.class, 5),
+    /**
+     * @see Stray
+     */
+    STRAY("stray", Stray.class, 6),
+    /**
+     * A flying chicken egg.
+     */
+    EGG("egg", Egg.class, 7),
+    /**
+     * A leash attached to a fencepost.
+     */
+    LEASH_HITCH("leash_knot", LeashHitch.class, 8),
+    /**
+     * A painting on a wall.
+     */
+    PAINTING("painting", Painting.class, 9),
+    /**
+     * An arrow projectile; may get stuck in the ground.
+     */
+    ARROW("arrow", Arrow.class, 10),
+    /**
+     * A flying snowball.
+     */
+    SNOWBALL("snowball", Snowball.class, 11),
+    /**
+     * A flying large fireball, as thrown by a Ghast for example.
+     */
     FIREBALL("fireball", LargeFireball.class, 12),
-    FIREWORK_ROCKET("firework_rocket", Firework.class, 22),
-    FISHING_BOBBER("fishing_bobber", FishHook.class, -1, false),
-    FOX("fox", Fox.class, -1),
-    FROG("frog", Frog.class, -1),
-    FURNACE_MINECART("furnace_minecart", org.bukkit.entity.minecart.PoweredMinecart.class, 44),
-    GHAST("ghast", Ghast.class, 56),
+    /**
+     * A flying small fireball, such as thrown by a Blaze or player.
+     */
+    SMALL_FIREBALL("small_fireball", SmallFireball.class, 13),
+    /**
+     * A flying ender pearl.
+     */
+    ENDER_PEARL("ender_pearl", EnderPearl.class, 14),
+    /**
+     * An ender eye signal.
+     */
+    ENDER_SIGNAL("eye_of_ender", EnderSignal.class, 15),
+    /**
+     * A flying splash potion.
+     */
+    SPLASH_POTION("potion", ThrownPotion.class, 16, false),
+    /**
+     * A flying experience bottle.
+     */
+    THROWN_EXP_BOTTLE("experience_bottle", ThrownExpBottle.class, 17),
+    /**
+     * An item frame on a wall.
+     */
+    ITEM_FRAME("item_frame", ItemFrame.class, 18),
+    /**
+     * A flying wither skull projectile.
+     */
+    WITHER_SKULL("wither_skull", WitherSkull.class, 19),
+    /**
+     * Primed TNT that is about to explode.
+     */
+    PRIMED_TNT("tnt", TNTPrimed.class, 20),
+    /**
+     * A block that is going to or is about to fall.
+     */
+    FALLING_BLOCK("falling_block", FallingBlock.class, 21, false),
+    /**
+     * Internal representation of a Firework once it has been launched.
+     */
+    FIREWORK("firework_rocket", Firework.class, 22, false),
+    /**
+     * @see Husk
+     */
+    HUSK("husk", Husk.class, 23),
+    /**
+     * Like {@link #ARROW} but causes the {@link PotionEffectType#GLOWING} effect on all team members.
+     */
+    SPECTRAL_ARROW("spectral_arrow", SpectralArrow.class, 24),
+    /**
+     * Bullet fired by {@link #SHULKER}.
+     */
+    SHULKER_BULLET("shulker_bullet", ShulkerBullet.class, 25),
+    /**
+     * Like {@link #FIREBALL} but with added effects.
+     */
+    DRAGON_FIREBALL("dragon_fireball", DragonFireball.class, 26),
+    /**
+     * @see ZombieVillager
+     */
+    ZOMBIE_VILLAGER("zombie_villager", ZombieVillager.class, 27),
+    /**
+     * @see SkeletonHorse
+     */
+    SKELETON_HORSE("skeleton_horse", SkeletonHorse.class, 28),
+    /**
+     * @see ZombieHorse
+     */
+    ZOMBIE_HORSE("zombie_horse", ZombieHorse.class, 29),
+    /**
+     * Mechanical entity with an inventory for placing weapons / armor into.
+     */
+    ARMOR_STAND("armor_stand", ArmorStand.class, 30),
+    /**
+     * @see Donkey
+     */
+    DONKEY("donkey", Donkey.class, 31),
+    /**
+     * @see Mule
+     */
+    MULE("mule", Mule.class, 32),
+    /**
+     * @see EvokerFangs
+     */
+    EVOKER_FANGS("evoker_fangs", EvokerFangs.class, 33),
+    /**
+     * @see Evoker
+     */
+    EVOKER("evoker", Evoker.class, 34),
+    /**
+     * @see Vex
+     */
+    VEX("vex", Vex.class, 35),
+    /**
+     * @see Vindicator
+     */
+    VINDICATOR("vindicator", Vindicator.class, 36),
+    /**
+     * @see Illusioner
+     */
+    ILLUSIONER("illusioner", Illusioner.class, 37),
+    /**
+     * @see CommandMinecart
+     */
+    MINECART_COMMAND("command_block_minecart", CommandMinecart.class, 40),
+    /**
+     * A placed boat.
+     */
+    BOAT("boat", Boat.class, 41),
+    /**
+     * @see RideableMinecart
+     */
+    MINECART("minecart", RideableMinecart.class, 42),
+    /**
+     * @see StorageMinecart
+     */
+    MINECART_CHEST("chest_minecart", StorageMinecart.class, 43),
+    /**
+     * @see PoweredMinecart
+     */
+    MINECART_FURNACE("furnace_minecart", PoweredMinecart.class, 44),
+    /**
+     * @see ExplosiveMinecart
+     */
+    MINECART_TNT("tnt_minecart", ExplosiveMinecart.class, 45),
+    /**
+     * @see HopperMinecart
+     */
+    MINECART_HOPPER("hopper_minecart", HopperMinecart.class, 46),
+    /**
+     * @see SpawnerMinecart
+     */
+    MINECART_MOB_SPAWNER("spawner_minecart", SpawnerMinecart.class, 47),
+    CREEPER("creeper", Creeper.class, 50),
+    SKELETON("skeleton", Skeleton.class, 51),
+    SPIDER("spider", Spider.class, 52),
     GIANT("giant", Giant.class, 53),
+    ZOMBIE("zombie", Zombie.class, 54),
+    SLIME("slime", Slime.class, 55),
+    GHAST("ghast", Ghast.class, 56),
+    ZOMBIFIED_PIGLIN("zombified_piglin", PigZombie.class, 57),
+    ENDERMAN("enderman", Enderman.class, 58),
+    CAVE_SPIDER("cave_spider", CaveSpider.class, 59),
+    SILVERFISH("silverfish", Silverfish.class, 60),
+    BLAZE("blaze", Blaze.class, 61),
+    MAGMA_CUBE("magma_cube", MagmaCube.class, 62),
+    ENDER_DRAGON("ender_dragon", EnderDragon.class, 63),
+    WITHER("wither", Wither.class, 64),
+    BAT("bat", Bat.class, 65),
+    WITCH("witch", Witch.class, 66),
+    ENDERMITE("endermite", Endermite.class, 67),
+    GUARDIAN("guardian", Guardian.class, 68),
+    SHULKER("shulker", Shulker.class, 69),
+    PIG("pig", Pig.class, 90),
+    SHEEP("sheep", Sheep.class, 91),
+    COW("cow", Cow.class, 92),
+    CHICKEN("chicken", Chicken.class, 93),
+    SQUID("squid", Squid.class, 94),
+    WOLF("wolf", Wolf.class, 95),
+    MUSHROOM_COW("mooshroom", MushroomCow.class, 96),
+    SNOWMAN("snow_golem", Snowman.class, 97),
+    OCELOT("ocelot", Ocelot.class, 98),
+    IRON_GOLEM("iron_golem", IronGolem.class, 99),
+    HORSE("horse", Horse.class, 100),
+    RABBIT("rabbit", Rabbit.class, 101),
+    POLAR_BEAR("polar_bear", PolarBear.class, 102),
+    LLAMA("llama", Llama.class, 103),
+    LLAMA_SPIT("llama_spit", LlamaSpit.class, 104),
+    PARROT("parrot", Parrot.class, 105),
+    VILLAGER("villager", Villager.class, 120),
+    ENDER_CRYSTAL("end_crystal", EnderCrystal.class, 200),
+    TURTLE("turtle", Turtle.class, -1),
+    PHANTOM("phantom", Phantom.class, -1),
+    TRIDENT("trident", Trident.class, -1),
+    COD("cod", Cod.class, -1),
+    SALMON("salmon", Salmon.class, -1),
+    PUFFERFISH("pufferfish", PufferFish.class, -1),
+    TROPICAL_FISH("tropical_fish", TropicalFish.class, -1),
+    DROWNED("drowned", Drowned.class, -1),
+    DOLPHIN("dolphin", Dolphin.class, -1),
+    CAT("cat", Cat.class, -1),
+    PANDA("panda", Panda.class, -1),
+    PILLAGER("pillager", Pillager.class, -1),
+    RAVAGER("ravager", Ravager.class, -1),
+    TRADER_LLAMA("trader_llama", TraderLlama.class, -1),
+    WANDERING_TRADER("wandering_trader", WanderingTrader.class, -1),
+    FOX("fox", Fox.class, -1),
+    BEE("bee", Bee.class, -1),
+    HOGLIN("hoglin", Hoglin.class, -1),
+    PIGLIN("piglin", Piglin.class, -1),
+    STRIDER("strider", Strider.class, -1),
+    ZOGLIN("zoglin", Zoglin.class, -1),
+    PIGLIN_BRUTE("piglin_brute", PiglinBrute.class, -1),
+    AXOLOTL("axolotl", Axolotl.class, -1),
     GLOW_ITEM_FRAME("glow_item_frame", GlowItemFrame.class, -1),
     GLOW_SQUID("glow_squid", GlowSquid.class, -1),
     GOAT("goat", Goat.class, -1),
-    GUARDIAN("guardian", Guardian.class, 68),
-    HOGLIN("hoglin", Hoglin.class, -1),
-    HOPPER_MINECART("hopper_minecart", org.bukkit.entity.minecart.HopperMinecart.class, 46),
-    HORSE("horse", Horse.class, 100),
-    HUSK("husk", Husk.class, 23),
-    ILLUSIONER("illusioner", Illusioner.class, 37),
-    INTERACTION("interaction", Interaction.class, -1),
-    IRON_GOLEM("iron_golem", IronGolem.class, 99),
-    ITEM("item", Item.class, 1),
-    ITEM_DISPLAY("item_display", ItemDisplay.class, -1),
-    ITEM_FRAME("item_frame", ItemFrame.class, 18),
-    LEASH_KNOT("leash_knot", LeashHitch.class, 8),
-    LIGHTNING_BOLT("lightning_bolt", LightningStrike.class, -1),
-    LLAMA("llama", Llama.class, 103),
-    LLAMA_SPIT("llama_spit", LlamaSpit.class, 104),
-    MAGMA_CUBE("magma_cube", MagmaCube.class, 62),
     MARKER("marker", Marker.class, -1),
-    MINECART("minecart", org.bukkit.entity.minecart.RideableMinecart.class, 42),
-    MOOSHROOM("mooshroom", MushroomCow.class, 96),
-    MULE("mule", Mule.class, 32),
-    OCELOT("ocelot", Ocelot.class, 98),
-    OMINOUS_ITEM_SPAWNER("ominous_item_spawner", OminousItemSpawner.class, -1),
-    PAINTING("painting", Painting.class, 9),
-    PANDA("panda", Panda.class, -1),
-    PARROT("parrot", Parrot.class, 105),
-    PHANTOM("phantom", Phantom.class, -1),
-    PIG("pig", Pig.class, 90),
-    PIGLIN("piglin", Piglin.class, -1),
-    PIGLIN_BRUTE("piglin_brute", PiglinBrute.class, -1),
-    PILLAGER("pillager", Pillager.class, -1),
-    PLAYER("player", Player.class, -1, false),
-    POLAR_BEAR("polar_bear", PolarBear.class, 102),
-    POTION("potion", ThrownPotion.class, 16),
-    PUFFERFISH("pufferfish", PufferFish.class, -1),
-    RABBIT("rabbit", Rabbit.class, 101),
-    RAVAGER("ravager", Ravager.class, -1),
-    SALMON("salmon", Salmon.class, -1),
-    SHEEP("sheep", Sheep.class, 91),
-    SHULKER("shulker", Shulker.class, 69),
-    SHULKER_BULLET("shulker_bullet", ShulkerBullet.class, 25),
-    SILVERFISH("silverfish", Silverfish.class, 60),
-    SKELETON("skeleton", Skeleton.class, 51),
-    SKELETON_HORSE("skeleton_horse", SkeletonHorse.class, 28),
-    SLIME("slime", Slime.class, 55),
-    SMALL_FIREBALL("small_fireball", SmallFireball.class, 13),
-    SNIFFER("sniffer", Sniffer.class, -1),
-    SNOW_GOLEM("snow_golem", Snowman.class, 97),
-    SNOWBALL("snowball", Snowball.class, 11),
-    SPAWNER_MINECART("spawner_minecart", org.bukkit.entity.minecart.SpawnerMinecart.class, 47),
-    SPECTRAL_ARROW("spectral_arrow", SpectralArrow.class, 24),
-    SPIDER("spider", Spider.class, 52),
-    SQUID("squid", Squid.class, 94),
-    STRAY("stray", Stray.class, 6),
-    STRIDER("strider", Strider.class, -1),
+    ALLAY("allay", Allay.class, -1),
+    CHEST_BOAT("chest_boat", ChestBoat.class, -1),
+    FROG("frog", Frog.class, -1),
     TADPOLE("tadpole", Tadpole.class, -1),
-    TEXT_DISPLAY("text_display", TextDisplay.class, -1),
-    TNT("tnt", TNTPrimed.class, 20),
-    TNT_MINECART("tnt_minecart", org.bukkit.entity.minecart.ExplosiveMinecart.class, 45),
-    TRADER_LLAMA("trader_llama", TraderLlama.class, -1),
-    TRIDENT("trident", Trident.class, -1),
-    TROPICAL_FISH("tropical_fish", TropicalFish.class, -1),
-    TURTLE("turtle", Turtle.class, -1),
-    VEX("vex", Vex.class, 35),
-    VILLAGER("villager", Villager.class, 120),
-    VINDICATOR("vindicator", Vindicator.class, 36),
-    WANDERING_TRADER("wandering_trader", WanderingTrader.class, -1),
     WARDEN("warden", Warden.class, -1),
-    WIND_CHARGE("wind_charge", WindCharge.class, -1),
-    WITCH("witch", Witch.class, 66),
-    WITHER("wither", Wither.class, 64),
-    WITHER_SKELETON("wither_skeleton", WitherSkeleton.class, 5),
-    WITHER_SKULL("wither_skull", WitherSkull.class, 19),
-    WOLF("wolf", Wolf.class, 95),
-    ZOGLIN("zoglin", Zoglin.class, -1),
-    ZOMBIE("zombie", Zombie.class, 54),
-    ZOMBIE_HORSE("zombie_horse", ZombieHorse.class, 29),
-    ZOMBIE_VILLAGER("zombie_villager", ZombieVillager.class, 27),
-    ZOMBIFIED_PIGLIN("zombified_piglin", PigZombie.class, 57),
-    /** 알 수 없는 종류(Bukkit 과 같은 자리). 키는 없다. */
+    CAMEL("camel", Camel.class, -1),
+    BLOCK_DISPLAY("block_display", BlockDisplay.class, -1),
+    INTERACTION("interaction", Interaction.class, -1),
+    ITEM_DISPLAY("item_display", ItemDisplay.class, -1),
+    SNIFFER("sniffer", Sniffer.class, -1),
+    TEXT_DISPLAY("text_display", TextDisplay.class, -1),
+    /**
+     * A fishing line and bobber.
+     */
+    FISHING_HOOK("fishing_bobber", FishHook.class, -1, false),
+    /**
+     * A bolt of lightning.
+     * <p>
+     * Spawn with {@link World#strikeLightning(Location)}.
+     */
+    LIGHTNING("lightning_bolt", LightningStrike.class, -1, false),
+    PLAYER("player", Player.class, -1, false),
+    /**
+     * An unknown entity without an Entity Class
+     */
     UNKNOWN(null, null, -1, false);
 
-    private static final Map<String, EntityType> BY_KEY = new HashMap<>();
-    private static final Map<Short, EntityType> BY_ID = new HashMap<>();
-
+    private final String name;
     private final Class<? extends Entity> clazz;
     private final short typeId;
-    private final boolean living, spawnable;
+    private final boolean independent, living;
+    private final NamespacedKey key;
 
-    EntityType(String name, Class<? extends Entity> clazz, int typeId) {
+    private static final Map<String, EntityType> NAME_MAP = new HashMap<String, EntityType>();
+    private static final Map<Short, EntityType> ID_MAP = new HashMap<Short, EntityType>();
+
+    static {
+        for (EntityType type : values()) {
+            if (type.name != null) {
+                NAME_MAP.put(type.name.toLowerCase(java.util.Locale.ENGLISH), type);
+            }
+            if (type.typeId > 0) {
+                ID_MAP.put(type.typeId, type);
+            }
+        }
+
+        // Add legacy names
+        NAME_MAP.put("xp_orb", EXPERIENCE_ORB);
+        NAME_MAP.put("eye_of_ender_signal", ENDER_SIGNAL);
+        NAME_MAP.put("xp_bottle", THROWN_EXP_BOTTLE);
+        NAME_MAP.put("fireworks_rocket", FIREWORK);
+        NAME_MAP.put("evocation_fangs", EVOKER_FANGS);
+        NAME_MAP.put("evocation_illager", EVOKER);
+        NAME_MAP.put("vindication_illager", VINDICATOR);
+        NAME_MAP.put("illusion_illager", ILLUSIONER);
+        NAME_MAP.put("commandblock_minecart", MINECART_COMMAND);
+        NAME_MAP.put("snowman", SNOWMAN);
+        NAME_MAP.put("villager_golem", IRON_GOLEM);
+        NAME_MAP.put("ender_crystal", ENDER_CRYSTAL);
+        NAME_MAP.put("zombie_pigman", ZOMBIFIED_PIGLIN);
+    }
+
+    private EntityType(/*@Nullable*/ String name, /*@Nullable*/ Class<? extends Entity> clazz, int typeId) {
         this(name, clazz, typeId, true);
     }
 
-    EntityType(String name, Class<? extends Entity> clazz, int typeId, boolean spawnable) {
+    private EntityType(/*@Nullable*/ String name, /*@Nullable*/ Class<? extends Entity> clazz, int typeId, boolean independent) {
+        this.name = name;
         this.clazz = clazz;
         this.typeId = (short) typeId;
-        this.spawnable = spawnable;
+        this.independent = independent;
         this.living = clazz != null && LivingEntity.class.isAssignableFrom(clazz);
+        this.key = (name == null) ? null : NamespacedKey.minecraft(name);
     }
 
-    /** 이 종류의 Bukkit 엔티티 인터페이스(UNKNOWN 은 null). */
-    public Class<? extends Entity> getEntityClass() { return clazz; }
-
-    /** 옛 숫자 번호(Paper 표 그대로, 없으면 -1). */
+    /**
+     * Gets the entity type name.
+     *
+     * @return the entity type's name
+     * @deprecated Magic value
+     */
     @Deprecated
-    public short getTypeId() { return typeId; }
+    @Nullable
+    public String getName() {
+        return name;
+    }
 
-    /** 옛 숫자 번호로 찾는다. 없으면 null. */
+    @NotNull
+    @Override
+    public NamespacedKey getKey() {
+        Preconditions.checkArgument(key != null, "EntityType doesn't have key! Is it UNKNOWN?");
+
+        return key;
+    }
+
+    @Nullable
+    public Class<? extends Entity> getEntityClass() {
+        return clazz;
+    }
+
+    /**
+     * Gets the entity type id.
+     *
+     * @return the raw type id
+     * @deprecated Magic value
+     */
     @Deprecated
+    public short getTypeId() {
+        return typeId;
+    }
+
+    /**
+     * Gets an entity type from its name.
+     *
+     * @param name the entity type's name
+     * @return the matching entity type or null
+     * @deprecated Magic value
+     */
+    @Deprecated
+    @Contract("null -> null")
+    @Nullable
+    public static EntityType fromName(@Nullable String name) {
+        if (name == null) {
+            return null;
+        }
+        return NAME_MAP.get(name.toLowerCase(java.util.Locale.ENGLISH));
+    }
+
+    /**
+     * Gets an entity from its id.
+     *
+     * @param id the raw type id
+     * @return the matching entity type or null
+     * @deprecated Magic value
+     */
+    @Deprecated
+    @Nullable
     public static EntityType fromId(int id) {
-        if (id > Short.MAX_VALUE) return null;
-        return BY_ID.get((short) id);
+        if (id > Short.MAX_VALUE) {
+            return null;
+        }
+        return ID_MAP.get((short) id);
+    }
+
+    /**
+     * Some entities cannot be spawned using {@link
+     * World#spawnEntity(Location, EntityType)} or {@link
+     * World#spawn(Location, Class)}, usually because they require additional
+     * information in order to spawn.
+     *
+     * @return False if the entity type cannot be spawned
+     */
+    public boolean isSpawnable() {
+        return independent;
+    }
+
+    public boolean isAlive() {
+        return living;
     }
 
     @Override
-    public String translationKey() {
-        if (this == UNKNOWN) throw new IllegalArgumentException("UNKNOWN entities do not have translation keys");
+    @NotNull
+    @Deprecated(forRemoval = true) // Paper
+    public String getTranslationKey() {
         return Bukkit.getUnsafe().getTranslationKey(this);
     }
 
+    // Paper start
+    /**
+     * @throws IllegalArgumentException if the entity does not have a translation key (is probably a custom entity)
+     */
     @Override
-    @Deprecated(forRemoval = true)
-    public String getTranslationKey() { return Bukkit.getUnsafe().getTranslationKey(this); }
-
-    /** 살아 있는 엔티티(LivingEntity) 종류인가. UNKNOWN 은 false. */
-    public boolean isAlive() { return living; }
-
-    /** 서버가 따로 만들어 낼 수 있는 종류인가(Paper: 낚시찌·플레이어·UNKNOWN 만 false). */
-    public boolean isSpawnable() { return spawnable; }
-
-    static {
-        for (EntityType t : values()) {
-            if (t != UNKNOWN) BY_KEY.put(t.name().toLowerCase(Locale.ROOT), t);
-            if (t.typeId > 0) BY_ID.put(t.typeId, t);
-        }
+    public @NotNull String translationKey() {
+        Preconditions.checkArgument(this != UNKNOWN, "UNKNOWN entities do not have translation keys");
+        return org.bukkit.Bukkit.getUnsafe().getTranslationKey(this);
     }
 
-    /** 키가 없는 UNKNOWN 은 NullPointerException 이 아니라 IllegalArgumentException(Bukkit 과 같다). */
-    @Override
-    public NamespacedKey getKey() {
-        if (this == UNKNOWN) throw new IllegalArgumentException("UNKNOWN has no key");
-        return NamespacedKey.minecraft(name().toLowerCase(Locale.ROOT));
-    }
-
-    /** Paper 1.21.1: Bukkit.getUnsafe().hasDefaultEntityAttributes(key) 로 넘긴다(UNKNOWN 은 키가 없어 null — Paper 도 그 값을 그대로 넘긴다). */
+    /**
+     * Checks if the entity has default attributes.
+     *
+     * @return true if it has default attributes
+     */
     public boolean hasDefaultAttributes() {
-        return org.bukkit.Bukkit.getUnsafe().hasDefaultEntityAttributes(this == UNKNOWN ? null : getKey());
+        return org.bukkit.Bukkit.getUnsafe().hasDefaultEntityAttributes(this.key);
     }
 
-    /** Paper 1.21.1: Bukkit.getUnsafe().getDefaultEntityAttributes(key) — 기본 속성이 없으면 IllegalArgumentException. */
-    public org.bukkit.attribute.Attributable getDefaultAttributes() {
-        return org.bukkit.Bukkit.getUnsafe().getDefaultEntityAttributes(this == UNKNOWN ? null : getKey());
+    /**
+     * Gets the default attributes for the entity.
+     *
+     * @return an unmodifiable instance of Attributable for reading default attributes.
+     * @throws IllegalArgumentException if the entity does not exist of have default attributes (use {@link #hasDefaultAttributes()} first)
+     */
+    public @NotNull org.bukkit.attribute.Attributable getDefaultAttributes() {
+        return org.bukkit.Bukkit.getUnsafe().getDefaultEntityAttributes(this.key);
     }
+    // Paper end
 
-    /** Paper 1.21.1: Bukkit.getDataPackManager().isEnabledByFeature(this, world). */
-    public boolean isEnabledByFeature(org.bukkit.World world) {
-        return org.bukkit.Bukkit.getDataPackManager().isEnabledByFeature(this, world);
-    }
-
-    /** Bukkit 옛 이름(키의 경로 부분, 예 "zombie"). UNKNOWN 은 null. 패킷 라이브러리가 NMS 종류와 잇는 데 쓴다. */
-    @Deprecated
-    public String getName() { return this == UNKNOWN ? null : name().toLowerCase(Locale.ROOT); }
-
-    /** 옛 이름("zombie")으로 찾는다. 없으면 null. */
-    @Deprecated
-    public static EntityType fromName(String name) { return name == null ? null : BY_KEY.get(name.toLowerCase(Locale.ROOT)); }
-
-    /** "minecraft:zombie"·"zombie"·"ZOMBIE" 로 찾는다. 없으면 null. */
-    public static EntityType fromKey(String key) {
-        if (key == null) return null;
-        String k = key.strip().toLowerCase(Locale.ROOT);
-        if (k.startsWith("minecraft:")) k = k.substring("minecraft:".length());
-        return BY_KEY.get(k);
+    /**
+     * Gets if this EntityType is enabled by feature in a world.
+     *
+     * @param world the world to check
+     * @return true if this EntityType can be used to spawn an Entity for this World.
+     */
+    public boolean isEnabledByFeature(@NotNull World world) {
+        return Bukkit.getDataPackManager().isEnabledByFeature(this, world);
     }
 }

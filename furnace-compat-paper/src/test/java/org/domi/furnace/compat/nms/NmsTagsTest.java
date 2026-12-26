@@ -40,14 +40,14 @@ class NmsTagsTest {
     @Test
     void tagKeyIsInternedRecord() {
         assertEquals("TagKey[minecraft:block / minecraft:logs]", BlockTags.LOGS.toString());
-        assertSame(BlockTags.LOGS, TagKey.create(Registries.BLOCK, ResourceLocation.withDefaultNamespace("logs")));
+        assertSame(BlockTags.LOGS, TagKey.create(Registries.BLOCK, new ResourceLocation("logs")));
         assertTrue(BlockTags.LOGS.isFor(Registries.BLOCK));
         assertFalse(BlockTags.LOGS.isFor(Registries.ITEM));
         assertTrue(BlockTags.LOGS.cast(Registries.ITEM).isEmpty());
-        assertEquals(ResourceLocation.withDefaultNamespace("mineable/pickaxe"), BlockTags.MINEABLE_WITH_PICKAXE.location());
-        assertEquals(ResourceLocation.withDefaultNamespace("enchantable/sword"), ItemTags.SWORD_ENCHANTABLE.location());
-        assertEquals(ResourceLocation.withDefaultNamespace("dripstone_replaceable_blocks"), BlockTags.DRIPSTONE_REPLACEABLE.location(), "규칙 밖 이름(R1)");
-        assertEquals(ResourceLocation.withDefaultNamespace("noteblock_top_instruments"), ItemTags.NOTE_BLOCK_TOP_INSTRUMENTS.location());
+        assertEquals(new ResourceLocation("mineable/pickaxe"), BlockTags.MINEABLE_WITH_PICKAXE.location());
+        assertEquals(new ResourceLocation("enchantable/sword"), ItemTags.SWORD_ENCHANTABLE.location());
+        assertEquals(new ResourceLocation("dripstone_replaceable_blocks"), BlockTags.DRIPSTONE_REPLACEABLE.location(), "규칙 밖 이름(R1)");
+        assertEquals(new ResourceLocation("noteblock_top_instruments"), ItemTags.NOTE_BLOCK_TOP_INSTRUMENTS.location());
     }
 
     @Test
@@ -82,10 +82,10 @@ class NmsTagsTest {
         assertEquals(want.size(), logs.size());
         assertTrue(logs.contains(Blocks.OAK_LOG.builtInRegistryHolder()));
         assertFalse(logs.contains(Blocks.STONE.builtInRegistryHolder()));
-        assertSame(logs.get(0), reg.getHolder(ResourceLocation.parse(want.get(0))).orElseThrow());
+        assertSame(logs.get(0), reg.getHolder(new ResourceLocation(want.get(0))).orElseThrow());
         assertTrue(logs.toString().startsWith("NamedSet(TagKey[minecraft:block / minecraft:logs])[[Reference{ResourceKey[minecraft:block / "), logs.toString());
 
-        TagKey<Block> none = TagKey.create(Registries.BLOCK, ResourceLocation.withDefaultNamespace("no_such_tag"));
+        TagKey<Block> none = TagKey.create(Registries.BLOCK, new ResourceLocation("no_such_tag"));
         assertTrue(reg.getTag(none).isEmpty());
         assertFalse(reg.getTagOrEmpty(none).iterator().hasNext());
         HolderSet.Named<Block> created = reg.getOrCreateTag(none);

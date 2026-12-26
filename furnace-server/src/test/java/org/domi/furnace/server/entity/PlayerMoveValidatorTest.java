@@ -260,11 +260,6 @@ class PlayerMoveValidatorTest {
     }
 
     @Test
-    void maximumFlyingTicksIs80ForDefaultGravity() {
-        assertEquals(80, PlayerMoveValidator.maximumFlyingTicks(player(0.5, -60, 0.5, GameMode.SURVIVAL)));
-    }
-
-    @Test
     void rejectionAsksConnectionForTeleportAndHoldsUntilCleared() {
         var l = new Level();
         var p = player(0.5, -60, 0.5, GameMode.SURVIVAL);

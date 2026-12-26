@@ -20,7 +20,7 @@ public final class NmsMenuTypes {
         REGISTRY.fillOnFirstRead(reg -> {
             var ids = Furnace.server().gameRegistries().builtIn("minecraft:menu");
             if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the menu type registry list");
-            for (String id : ids) reg.add(ResourceLocation.parse(id), MenuType.furnaceOf(id));
+            for (String id : ids) reg.add(new ResourceLocation(id), MenuType.furnaceOf(id));
         });
     }
 

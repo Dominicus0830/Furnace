@@ -38,7 +38,7 @@ public class Evoker extends SpellcasterIllager {
         goalSelector.addGoal(5, new EvokerAttackSpellGoal());
         goalSelector.addGoal(6, new EvokerWololoSpellGoal());
         goalSelector.addGoal(8, new RandomStrollGoal(this, 0.6));
-        goalSelector.addGoal(9, new InteractGoal(this, 3.0F, 1.0F));
+        goalSelector.addGoal(9, new LookAtPlayerGoal(this, 3.0F, 1.0F));
         goalSelector.addGoal(10, new LookAtMobGoal(this, Mob.class, 8.0F, 0.02F));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Raider.class).setAlertOthers());
         targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true).setUnseenMemoryTicks(300));
@@ -131,8 +131,6 @@ public class Evoker extends SpellcasterIllager {
                 EvokerFangs fangs = new EvokerFangs(level, level.nextEntityId());
                 fangs.init(x, pos.y() + yOffset, z, angle, delay, Evoker.this);
                 level.addFreshEntity(fangs);
-                level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_PLACE, new Vec3(x, pos.y() + yOffset, z),
-                        org.domi.furnace.server.world.gameevent.GameEventContext.of(Evoker.this));
             }
         }
 
@@ -168,7 +166,6 @@ public class Evoker extends SpellcasterIllager {
                 vex.setBoundOrigin(pos);
                 vex.setLimitedLife(20 * (30 + random.nextInt(90)));
                 level.addFreshEntity(vex.spawnReason("SPELL"));
-                level.gameEventFrom("minecraft:entity_place", pos, Evoker.this, -1);
             }
         }
 

@@ -18,17 +18,11 @@ final class Batch10 {
         Reg.type("minecraft:stained_glass", StainedGlassBlock::new);
         Reg.type("minecraft:tinted_glass", TintedGlassBlock::new);
         Reg.type("minecraft:transparent", TransparentBlock::new);
-        Reg.type("minecraft:waterlogged_transparent", WaterloggedTransparentBlock::new);
-        Reg.type("minecraft:weathering_copper_grate", WeatheringCopperGrateBlock::new);
         Reg.type("minecraft:lectern", LecternBlock::new);
         Reg.type("minecraft:door", DoorBlock::new);
-        Reg.type("minecraft:weathering_copper_door", WeatheringCopperDoorBlock::new);
-        Reg.type("minecraft:crafter", CrafterBlock::new);
         Reg.type("minecraft:liquid", LiquidBlock::new);
         Reg.type("minecraft:turtle_egg", TurtleEggBlock::new);
         Reg.type("minecraft:sweet_berry_bush", SweetBerryBushBlock::new);
-        Reg.type("minecraft:copper_bulb_block", CopperBulbBlock::new);
-        Reg.type("minecraft:weathering_copper_bulb", WeatheringCopperBulbBlock::new);
         Reg.type("minecraft:sugar_cane", SugarCaneBlock::new);
         Reg.type("minecraft:jigsaw", JigsawBlock::new);
         Reg.type("minecraft:barrier", BarrierBlock::new);

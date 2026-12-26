@@ -1,4 +1,4 @@
-// 1.21.1 범용 패킷 코덱(E4): 중립 스키마(PacketSchema.current)의 필드 목록으로 타입 레코드가 없는 종류를 GenericPacket 으로 읽고 쓴다.
+// 1.20.1 범용 패킷 코덱(E4): 중립 스키마(PacketSchema.current)의 필드 목록으로 타입 레코드가 없는 종류를 GenericPacket 으로 읽고 쓴다.
 // 스키마에서 와이어가 필드 나열로 떨어지는 종류는 필드 목록으로, custom 종류는 GenericHand 의 손 코덱(E4b)으로 다룬다. 둘 다 아닌 것은
 // readable=false(리스너는 내용 없는 GenericPacket 을 받는다). 읽을 때 본문을 끝까지 다 읽지 못하면 실패로 본다(모양이 어긋난 것).
 // 값 종류는 api GenericPacket 머리말 표. 바닐라 와이어 근거는 docs/feature-parity/context-notes/2026-11-12-easy-nms-e4a.md.
@@ -46,8 +46,8 @@ import org.domi.furnace.server.world.ItemRegistry;
 
 public final class GenericCodec {
 
-    /** play 종류를 찾을 스키마 상태(앞쪽 우선). */
-    private static final List<String> PLAY_STATES = List.of("game", "common", "cookie", "ping");
+    /** play 종류를 찾을 스키마 상태. */
+    private static final List<String> PLAY_STATES = List.of("game");
     private static final int STRING_MAX = 32767;
 
     /** 레지스트리 번호로 나가는 타입(type 줄 wire=registry_id) → 레지스트리. 없는 것(블록 엔티티 종류 등)은 아직 못 읽는다. */
@@ -56,26 +56,15 @@ public final class GenericCodec {
             "net.minecraft.world.level.block.Block", "minecraft:block",
             "net.minecraft.world.entity.EntityType", "minecraft:entity_type",
             "net.minecraft.world.inventory.MenuType", "minecraft:menu",
+            "net.minecraft.world.effect.MobEffect", "minecraft:mob_effect",
             "net.minecraft.world.level.block.entity.BlockEntityType", "minecraft:block_entity_type");
 
-    /** ItemContext 에 없는(데이터 팩·레지스트리 파일이 아니라 코드로 고정된) 레지스트리의 1.21.1 순서. */
+    /** ItemContext 에 없는(데이터 팩·레지스트리 파일이 아니라 코드로 고정된) 레지스트리의 1.20.1 순서. */
     private static final Map<String, List<String>> FIXED_REGISTRIES = Map.of(
-            "minecraft:block_entity_type", List.of(org.domi.furnace.server.block.entity.BlockEntity.TYPES),
-            "minecraft:number_format_type", List.of("minecraft:blank", "minecraft:styled", "minecraft:fixed"));
+            "minecraft:block_entity_type", List.of(org.domi.furnace.server.block.entity.BlockEntity.TYPES));
 
-    /**
-     * Holder&lt;X&gt; 의 와이어(바닐라 X.STREAM_CODEC, 바이트코드로 확인). PLAIN = holderRegistry(번호 그대로),
-     * PLUS_ONE = holder(레지스트리, 직접 코덱)(등록된 것 번호 + 1, 0 = 직접 정의).
-     */
-    private enum HolderForm { PLAIN, PLUS_ONE }
-
-    private record HolderInfo(String registry, HolderForm form) {}
-
-    private static final Map<String, HolderInfo> HOLDERS = Map.of(
-            "MobEffect", new HolderInfo("minecraft:mob_effect", HolderForm.PLAIN),
-            "DimensionType", new HolderInfo("minecraft:dimension_type", HolderForm.PLAIN),
-            "SoundEvent", new HolderInfo("minecraft:sound_event", HolderForm.PLUS_ONE),
-            "Attribute", new HolderInfo("minecraft:attribute", HolderForm.PLAIN));
+    /** Holder&lt;SoundEvent&gt; 만 있다(바닐라 writeId(asHolderIdMap)): 등록된 것 번호 + 1, 0 = 직접 정의. */
+    private static final String SOUND_EVENTS = "minecraft:sound_event";
 
     /** 아직 다루지 않는 모양 — 그 종류는 readable=false. */
     static final class Unsupported extends RuntimeException {
@@ -282,7 +271,7 @@ public final class GenericCodec {
             if (names.contains(n)) throw new IllegalStateException("duplicate snake_case name: " + n);
             Limit limit = FIELD_LIMITS.get(owner + "#" + f.name());
             Node node = limit == null ? node(f.type(), f.wire(), pkg) : limited(f, limit);
-            if (f.nullable()) node = node == NBT ? NULLABLE_NBT : optional(node, true);
+            if (f.nullable()) node = node == NBT && !hasFlag(f) ? NULLABLE_NBT : optional(node, true);
             names.add(n);
             nodes.add(node);
             pf.add(PacketField.of(n, node.kind()));
@@ -291,15 +280,13 @@ public final class GenericCodec {
     }
 
     /**
-     * 필드별 길이 상한(바닐라 readUtf(n)·ByteBufCodecs.stringUtf8(n)·byteArray(n)·list(n), 바이트코드·1.21.1 소스로 확인 — 스키마에는 상한 표기가 없다).
-     * 필드 나열 종류만. 손 코덱 종류(set_player_team·set_structure_block·custom_report_details 등)는 손 코덱이 직접 검사한다.
+     * 필드별 길이 상한(바닐라 readUtf(n)·readByteArray(n) — 스키마에는 상한 표기가 없다).
+     * 필드 나열 종류만. 손 코덱 종류(set_player_team·set_structure_block 등)는 손 코덱이 직접 검사한다.
      * 이 밖의 문자열은 32767자(readUtf 기본), 바이트는 남은 길이까지. 읽기·쓰기 모두 검사한다 — chunks_biomes 버퍼는 바닐라가 읽기만 검사하지만
      * (쓰면 클라이언트가 읽다 끊는다) Furnace 는 끊김 대신 플러그인에 예외를 준다(묶음 안 묶음과 같은 방침).
      */
     private static final Map<String, Limit> FIELD_LIMITS = Map.of(
-            "net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket#hash", new Limit(40, 0),
-            "net.minecraft.network.protocol.common.ClientboundStoreCookiePacket#payload", new Limit(5120, 0),
-            "net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket#payload", new Limit(5120, 0),
+            "net.minecraft.network.protocol.game.ClientboundResourcePackPacket#hash", new Limit(40, 0),
             "net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket#command", new Limit(32500, 0),
             "net.minecraft.network.protocol.game.ClientboundChunksBiomesPacket$ChunkBiomeData#buffer", new Limit(2097152, 0),
             "net.minecraft.network.protocol.game.ServerboundEditBookPacket#pages", new Limit(8192, 200),
@@ -333,6 +320,9 @@ public final class GenericCodec {
             l.write(o, v);
         });
     }
+
+    /** 없음을 END 태그가 아니라 bool 머리로 쓰는 NBT 필드(writeNullable — FactorData). */
+    private static boolean hasFlag(FieldDef f) { return f.type().name().equals("MobEffectInstance.FactorData"); }
 
     /** Mojang camelCase → snake_case(cameraId → camera_id, yHeadRot → y_head_rot). */
     static String snake(String camel) {
@@ -420,11 +410,6 @@ public final class GenericCodec {
             case "Holder": return holder(t.arguments().get(0));
             case "ResourceKey": return plain(wire, "identifier", IDENTIFIER);
             case "Instant": return plain(wire, "i64", I64);   // 바닐라 FriendlyByteBuf.writeInstant = epoch 밀리초 i64
-            case "Map":
-                if (wire == null && t.arguments().size() == 2 && t.arguments().get(0).name().equals("String") && t.arguments().get(1).name().equals("String")) {
-                    return GenericHand.REPORT_DETAILS;   // Map<String,String> 은 custom_report_details 하나뿐
-                }
-                throw new Unsupported("Map " + t);
             default: break;
         }
         String bin;
@@ -452,15 +437,14 @@ public final class GenericCodec {
             if (w == null) throw new Unsupported("type without a wire " + bin);
             return switch (w) {
                 case "component" -> TEXT;
-                case "identifier" -> IDENTIFIER;
+                case "identifier", "registry_name" -> IDENTIFIER;
                 case "block_pos" -> BLOCK_POS;
                 case "global_pos" -> GLOBAL_POS;
                 case "item_stack" -> itemStack();
                 case "block_state" -> blockState();
-                case "nbt" -> NBT;
+                case "nbt", "registry_codec", "factor_data" -> NBT;
                 case "i64" -> I64;
                 case "vec3" -> VEC3;
-                case "number_format" -> NUMBER_FORMAT;
                 case "message_signature_packed" -> GenericHand.MESSAGE_SIGNATURE_PACKED;
                 case "chat_type_bound" -> GenericHand.CHAT_TYPE_BOUND;
                 case "map_decoration" -> GenericHand.MAP_DECORATION;
@@ -468,7 +452,6 @@ public final class GenericCodec {
                 case "attribute_modifier" -> GenericHand.ATTRIBUTE_MODIFIER;
                 case "argument_signatures" -> GenericHand.ARGUMENT_SIGNATURES;
                 case "last_seen_update" -> GenericHand.LAST_SEEN_UPDATE;
-                case "server_link" -> GenericHand.SERVER_LINK;
                 case "varint" -> integer("varint", Integer.class);
                 case "registry_id" -> {
                     String reg = REGISTRY_IDS.get(bin);
@@ -592,92 +575,6 @@ public final class GenericCodec {
         m.put("z", z);
         return m;
     }
-
-    /**
-     * 바닐라 NumberFormat(NumberFormatTypes.STREAM_CODEC: number_format_type 번호 + 내용) — {type:"minecraft:blank"},
-     * {type:"minecraft:styled", style:&lt;스타일 NBT&gt;}, {type:"minecraft:fixed", value:&lt;Text&gt;}.
-     */
-    static final Node NUMBER_FORMAT = node(PacketStruct.class, b -> {
-        String type = registryName("minecraft:number_format_type", Types.readVarInt(b));
-        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-        m.put("type", type);
-        switch (type) {
-            case "minecraft:styled" -> m.put("style", NBT.read(b));
-            case "minecraft:fixed" -> m.put("value", TEXT.read(b));
-            default -> { }
-        }
-        return PacketStruct.of(m);
-    }, (o, v) -> {
-        PacketStruct s = (PacketStruct) v;
-        if (!(s.asMap().get("type") instanceof String t)) throw new IllegalArgumentException("the number format has no type (String): " + s);
-        String type = identifier(t);
-        List<String> want = switch (type) {
-            case "minecraft:blank" -> List.of("type");
-            case "minecraft:styled" -> List.of("type", "style");
-            case "minecraft:fixed" -> List.of("type", "value");
-            default -> throw new IllegalArgumentException("unknown number format: " + t + " (blank·styled·fixed)");
-        };
-        if (!Set.copyOf(s.names()).equals(Set.copyOf(want))) throw new IllegalArgumentException(type + " number format fields must be " + want + ": " + s.names());
-        Types.writeVarInt(o, registryNumber("minecraft:number_format_type", type));
-        if (type.equals("minecraft:styled")) {
-            if (!(s.asMap().get("style") instanceof NbtCompound n)) throw new IllegalArgumentException("style must be an NbtCompound");
-            checkStyle(n);
-            NBT.write(o, n);
-        } else if (type.equals("minecraft:fixed")) {
-            if (!(s.asMap().get("value") instanceof Text x)) throw new IllegalArgumentException("value must be a Text");
-            TEXT.write(o, x);
-        }
-    });
-
-    /**
-     * 바닐라 Style.Serializer.CODEC 이 읽지 못하는 스타일 NBT 를 거부한다 — 바닐라 클라이언트는 디코드에 실패해 접속이 끊긴다(검토 R2).
-     * 아는 키의 종류·값을 보고(색 이름·#RRGGBB, 참거짓은 숫자 태그, font 는 이름 문법, 사건은 compound), 끝으로 서버 스타일 해석기로 읽어 본다.
-     * 모르는 키는 바닐라가 버리므로 그냥 둔다.
-     */
-    static void checkStyle(NbtCompound st) {
-        for (String k : st.keys()) {
-            Object v = st.get(k);
-            switch (k) {
-                case "color" -> {
-                    if (!(v instanceof String c) || !validColor(c)) throw new IllegalArgumentException("style.color must be one of the 16 color names or #RRGGBB: " + v);
-                }
-                case "bold", "italic", "underlined", "strikethrough", "obfuscated" -> {
-                    if (!(v instanceof Number)) throw new IllegalArgumentException("style." + k + " must be a number (boolean) tag: " + v);
-                }
-                case "insertion" -> {
-                    if (!(v instanceof String)) throw new IllegalArgumentException("style.insertion must be a string: " + v);
-                }
-                case "font" -> {
-                    if (!(v instanceof String f)) throw new IllegalArgumentException("style.font must be a name string: " + v);
-                    identifier(f);
-                }
-                case "clickEvent", "hoverEvent" -> {
-                    if (!(v instanceof NbtCompound)) throw new IllegalArgumentException("style." + k + " must be a compound: " + v);
-                }
-                default -> { }
-            }
-        }
-        if (org.domi.furnace.server.scores.TextTags.tagToStyle(ApiNbt.toServer(st)) == null) {
-            throw new IllegalArgumentException("NBT that cannot be read as a style: " + st);
-        }
-    }
-
-    /** 바닐라 TextColor.parseColor: "#" + 16진수(0~FFFFFF) 또는 색 이름(정확히 같은 글자). */
-    private static boolean validColor(String c) {
-        if (c.startsWith("#")) {
-            try {
-                int v = Integer.parseInt(c.substring(1), 16);
-                return v >= 0 && v <= 0xFFFFFF;
-            } catch (NumberFormatException e) {
-                return false;
-            }
-        }
-        return COLOR_NAMES.contains(c);
-    }
-
-    /** 바닐라 TextColor.NAMED_COLORS 의 키 — ChatFormatting 색 16개 이름 그대로(대소문자 구분, 바이트코드 xy.a(String) 확인). */
-    private static final Set<String> COLOR_NAMES = Set.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
-            "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white");
 
     static final Node BYTES = node(byte[].class, b -> {
         int n = Types.readVarInt(b);
@@ -809,18 +706,16 @@ public final class GenericCodec {
     }
 
     private static Node holder(TypeRef arg) {
-        HolderInfo h = HOLDERS.get(arg.name());
-        if (h == null) throw new Unsupported("Holder<" + arg + ">");
-        if (h.form() == HolderForm.PLAIN) return registryId(h.registry());
+        if (!arg.name().equals("SoundEvent")) throw new Unsupported("Holder<" + arg + ">");
         // holder(레지스트리, 직접 코덱): 등록된 것 = 번호 + 1, 0 = 직접 정의(소리: 이름 + 고정 범위 Optional<Float>).
         // 값: String = 이름(등록돼 있으면 번호, 아니면 범위 없는 직접 정의) · PacketStruct{sound_id, range Optional<Float>} = 언제나 직접 정의
         // (바닐라 Holder.direct 와 같은 바이트 — 이름이 등록돼 있어도 직접 정의로 쓴다). 읽기는 다시 쓰면 같은 바이트가 되는 쪽으로 고른다.
         Node plain = node(String.class, b -> {
             int v = Types.readVarInt(b);
-            if (v > 0) return registryName(h.registry(), v - 1);
+            if (v > 0) return registryName(SOUND_EVENTS, v - 1);
             String name = Types.readString(b, STRING_MAX);
             Optional<Float> range = b.readBoolean() ? Optional.of(b.readFloat()) : Optional.empty();
-            boolean registered = ItemContext.installed() && ItemContext.id(h.registry(), identifier(name)) != null;
+            boolean registered = ItemContext.installed() && ItemContext.id(SOUND_EVENTS, identifier(name)) != null;
             return range.isEmpty() && !registered ? name : directSound(name, range);
         }, (o, v) -> {
             if (v instanceof PacketStruct s) {
@@ -835,7 +730,7 @@ public final class GenericCodec {
             }
             if (!(v instanceof String str)) throw new IllegalArgumentException("a sound must be a name (String) or a direct-definition PacketStruct{sound_id, range}: " + v);
             String name = identifier(str);
-            Integer id = ItemContext.installed() ? ItemContext.id(h.registry(), name) : null;
+            Integer id = ItemContext.installed() ? ItemContext.id(SOUND_EVENTS, name) : null;
             if (id != null) {
                 Types.writeVarInt(o, id + 1);
             } else {   // 등록되지 않은 이름(리소스 팩 소리) — 바닐라처럼 직접 정의로

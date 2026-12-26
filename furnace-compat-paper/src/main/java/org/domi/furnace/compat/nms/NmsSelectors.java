@@ -114,7 +114,7 @@ public final class NmsSelectors {
 
     private static List<org.domi.furnace.api.entity.Entity> resolve(VanillaArg.Selector selector, net.minecraft.commands.CommandSourceStack source) throws CommandSyntaxException {
         try {
-            return selector.resolve(BrigadierCommands.selectorView((io.papermc.paper.command.brigadier.CommandSourceStack) (Object) source));
+            return selector.resolve(BrigadierCommands.selectorView(source));
         } catch (CommandParseException e) {
             throw BrigadierCommands.syntaxError(e);
         }

@@ -408,41 +408,41 @@ class AdvancementTriggerWiringTest {
     @Test
     void levitationAccumulatesDurationAndDistance(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        for (int t = 0; t < 3; t++) a.tickPlayer(tick(0, 64 + 30 * t, 0, 100 + t, true, 0.0F, true, 0, null, null));
+        for (int t = 0; t < 3; t++) a.tickPlayer(tick(0, 64 + 30 * t, 0, 100 + t, true, 0.0F, true, 0));
         assertFalse(done(a, "lev"), "높이 60 이지만 지속 2틱뿐");
-        a.tickPlayer(tick(0, 64 + 90, 0, 103, true, 0.0F, true, 0, null, null));
+        a.tickPlayer(tick(0, 64 + 90, 0, 103, true, 0.0F, true, 0));
         assertTrue(done(a, "lev"), "지속 3틱 이상, 높이 90");
     }
 
     @Test
     void fallFromHeightFiresWhenFallDistanceResets(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0, null, null));   // 떨어지기 시작(시작점 y=80)
-        a.tickPlayer(tick(0, 70, 0, 2, false, 18.0F, true, 0, null, null));
+        a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0));   // 떨어지기 시작(시작점 y=80)
+        a.tickPlayer(tick(0, 70, 0, 2, false, 18.0F, true, 0));
         assertFalse(done(a, "fall"), "아직 낙하 중");
-        a.tickPlayer(tick(0, 60, 0, 3, false, 0.0F, true, 0, null, null));   // 착지(낙하 거리 0)
+        a.tickPlayer(tick(0, 60, 0, 3, false, 0.0F, true, 0));   // 착지(낙하 거리 0)
         assertTrue(done(a, "fall"), "시작점과 y 차 20");
     }
 
     @Test
     void fallFromHeightNotWhenDead(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0, null, null));
-        a.tickPlayer(tick(0, 60, 0, 2, false, 0.0F, false, 0, null, null));   // 체력 0
+        a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0));
+        a.tickPlayer(tick(0, 60, 0, 2, false, 0.0F, false, 0));   // 체력 0
         assertFalse(done(a, "fall"));
     }
 
     @Test
     void rideEntityInLavaMeasuresFromEntry(@TempDir Path dir) {
         PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 64, 0, 1, false, 0.0F, true, 1, null, null));   // 용암에 들어간 첫 틱: 시작점만
+        a.tickPlayer(tick(0, 64, 0, 1, false, 0.0F, true, 1));   // 용암에 들어간 첫 틱: 시작점만
         assertFalse(done(a, "lava"));
-        a.tickPlayer(tick(5, 64, 0, 2, false, 0.0F, true, 1, null, null));
+        a.tickPlayer(tick(5, 64, 0, 2, false, 0.0F, true, 1));
         assertTrue(done(a, "lava"), "수평 5 이동");
         PlayerAdvancements b = newAdv(dir.resolve("out"), new Host());
-        b.tickPlayer(tick(0, 64, 0, 1, false, 0.0F, true, 1, null, null));
-        b.tickPlayer(tick(2, 64, 0, 2, false, 0.0F, true, -1, null, null));   // 용암 밖 → 기록 지움
-        b.tickPlayer(tick(9, 64, 0, 3, false, 0.0F, true, 1, null, null));   // 다시 들어감: 새 시작점
+        b.tickPlayer(tick(0, 64, 0, 1, false, 0.0F, true, 1));
+        b.tickPlayer(tick(2, 64, 0, 2, false, 0.0F, true, -1));   // 용암 밖 → 기록 지움
+        b.tickPlayer(tick(9, 64, 0, 3, false, 0.0F, true, 1));   // 다시 들어감: 새 시작점
         assertFalse(done(b, "lava"));
     }
 
@@ -455,9 +455,8 @@ class AdvancementTriggerWiringTest {
         assertTrue(done(a, "nether"));
     }
 
-    static PlayerAdvancements.TickState tick(double x, double y, double z, int tickCount, boolean levitating, float fall, boolean alive, int lava,
-                                             double[] impulse, LootEntity cause) {
-        return new PlayerAdvancements.TickState(new double[] {x, y, z}, tickCount, levitating, fall, alive, lava, impulse, cause);
+    static PlayerAdvancements.TickState tick(double x, double y, double z, int tickCount, boolean levitating, float fall, boolean alive, int lava) {
+        return new PlayerAdvancements.TickState(new double[] {x, y, z}, tickCount, levitating, fall, alive, lava);
     }
 
     // ------------------------------------------------------------------ 실제 Player 에서 부르는 호출 지점
@@ -516,7 +515,7 @@ class AdvancementTriggerWiringTest {
         p.advancements(a);
         p.inventory().set(5, new org.domi.furnace.server.entity.ItemStack(
                 org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:iron_helmet"), 1));
-        p.hurtArmor(8f);
+        p.hurtArmor("minecraft:generic", 8f, null);
         p.drainOwnerTasks();
         assertTrue(done(a, "durarm"), "방어구가 깎이면 item_durability_changed");
     }

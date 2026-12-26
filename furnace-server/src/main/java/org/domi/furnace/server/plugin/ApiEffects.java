@@ -4,6 +4,7 @@ package org.domi.furnace.server.plugin;
 import org.domi.furnace.api.audience.Sound;
 import org.domi.furnace.api.world.ParticleEffect;
 import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.net.protocol.play.LevelParticles;
 import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 import org.domi.furnace.server.net.protocol.play.SoundEntity;
 import org.domi.furnace.server.net.protocol.play.SoundPacket;
@@ -55,7 +56,27 @@ public final class ApiEffects {
         };
     }
 
-    /** API 입자(엔티티 데이터·폭발 패킷 꼴) → 와이어 옵션. 모르는 종류·블록·아이템이면 IllegalArgumentException. */
+    /**
+     * 입자 뿌리기 한 번 → 보낼 패킷들. 색 있는 entity_effect 는 1.20.1 에서 패킷 하나에 하나씩만 나간다(count 0, 색은 xDist·yDist·zDist, 속도 1).
+     * 그때 흩뿌리기는 클라이언트 대신 서버가 한다(클라이언트처럼 정규 분포 × offset).
+     */
+    static java.util.List<LevelParticles> packets(ParticleEffect e, BlockRegistry blocks, ItemRegistry items, boolean force,
+                                                  double x, double y, double z, int count, double ox, double oy, double oz, double speed) {
+        ParticleOptions opts = particle(e, blocks, items);
+        if (!(e instanceof ParticleEffect.ColorEffect c)) {
+            return java.util.List.of(new LevelParticles(force, x, y, z, (float) ox, (float) oy, (float) oz, (float) speed, count, opts));
+        }
+        int n = Math.max(1, count);
+        var rnd = java.util.concurrent.ThreadLocalRandom.current();
+        java.util.List<LevelParticles> l = new java.util.ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            double dx = count > 0 ? rnd.nextGaussian() * ox : 0, dy = count > 0 ? rnd.nextGaussian() * oy : 0, dz = count > 0 ? rnd.nextGaussian() * oz : 0;
+            l.add(new LevelParticles(force, x + dx, y + dy, z + dz, r(c.argb()), g(c.argb()), b(c.argb()), 1.0F, 0, opts));
+        }
+        return l;
+    }
+
+    /** API 입자(엔티티 데이터·입자 패킷 꼴) → 와이어 옵션. 모르는 종류·블록·아이템이면 IllegalArgumentException. */
     public static ParticleOptions particleOf(org.domi.furnace.api.particle.Particle p, BlockRegistry blocks, ItemRegistry items) {
         java.util.Objects.requireNonNull(p, "particle");
         if (!ParticleOptions.Registry.has(p.type())) throw new IllegalArgumentException("unknown particle type: " + p.type());
@@ -65,7 +86,7 @@ public final class ApiEffects {
             case org.domi.furnace.api.particle.Particle.Dust d -> new ParticleOptions.Dust(d.red(), d.green(), d.blue(), d.scale());
             case org.domi.furnace.api.particle.Particle.DustTransition d ->
                     new ParticleOptions.DustTransition(d.fromRed(), d.fromGreen(), d.fromBlue(), d.toRed(), d.toGreen(), d.toBlue(), d.scale());
-            case org.domi.furnace.api.particle.Particle.Color c -> new ParticleOptions.Color(c.argb());
+            case org.domi.furnace.api.particle.Particle.Color c -> throw new UnsupportedOperationException("particles do not carry a color in this Minecraft version");
             case org.domi.furnace.api.particle.Particle.Item i -> new ParticleOptions.Item(ApiConvert.item(i.item(), items));
             case org.domi.furnace.api.particle.Particle.SculkCharge s -> new ParticleOptions.SculkCharge(s.roll());
             case org.domi.furnace.api.particle.Particle.Shriek s -> new ParticleOptions.Shriek(s.delay());

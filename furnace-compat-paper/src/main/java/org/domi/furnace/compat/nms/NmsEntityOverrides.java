@@ -133,7 +133,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
     static net.minecraft.world.damagesource.DamageSource sourceOf(Hurt h) {
         var type = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
-                        net.minecraft.resources.ResourceLocation.parse(h.type())));
+                        new net.minecraft.resources.ResourceLocation(h.type())));
         double[] p = h.position();
         return new net.minecraft.world.damagesource.DamageSource(type, nms(h.direct()), nms(h.causing()),
                 p == null ? null : new net.minecraft.world.phys.Vec3(p[0], p[1], p[2])).furnaceOrigin(h.origin());

@@ -867,7 +867,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         @Override
         public boolean canUseSlot(String slot) {
             check();
-            return org.domi.furnace.server.entity.DispenserEquip.canUseSlot(le, slot(slot));
+            slot(slot);
+            return le instanceof org.domi.furnace.server.entity.Mob || le instanceof org.domi.furnace.server.entity.ArmorStand;
         }
 
         @Override
@@ -1911,7 +1912,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setTamed(boolean tamed) {
             if (!writable()) return;
             switch (m) {
-                case org.domi.furnace.server.entity.TamableAnimal t -> t.setTame(tamed, false);
+                case org.domi.furnace.server.entity.TamableAnimal t -> t.setTame(tamed);
                 case org.domi.furnace.server.entity.AbstractHorse h -> h.setTamed(tamed);
                 default -> throw new IllegalStateException(m.type().name() + " cannot be tamed");
             }

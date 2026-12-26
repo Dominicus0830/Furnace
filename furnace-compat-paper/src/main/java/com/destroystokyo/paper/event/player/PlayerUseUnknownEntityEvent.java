@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerEvent;
@@ -18,16 +20,15 @@ import org.jetbrains.annotations.Nullable;
  */
 public class PlayerUseUnknownEntityEvent extends PlayerEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final int entityId;
     private final boolean attack;
     private final EquipmentSlot hand;
     private final @Nullable Vector clickedPosition;
 
-    @ApiStatus.Internal
-    public PlayerUseUnknownEntityEvent(final Player player, final int entityId, final boolean attack, final EquipmentSlot hand, final @Nullable Vector clickedPosition) {
-        super(player);
+    public PlayerUseUnknownEntityEvent(@NotNull Player who, int entityId, boolean attack, @NotNull EquipmentSlot hand, @Nullable Vector clickedPosition) {
+        super(who);
         this.entityId = entityId;
         this.attack = attack;
         this.hand = hand;
@@ -72,12 +73,16 @@ public class PlayerUseUnknownEntityEvent extends PlayerEvent {
         return this.clickedPosition != null ? this.clickedPosition.clone() : null;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return HANDLERS;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return HANDLERS;
     }
+
+    private static final HandlerList HANDLERS = new HandlerList();
 }

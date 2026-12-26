@@ -41,10 +41,8 @@ public class SwimNodeEvaluator extends NodeEvaluator {
         }
         for (int i = 0; i < 4; i++) {
             int d = HORIZONTAL[i], cw = CLOCKWISE[i];
-            if (hasMalus(byDir[d]) && hasMalus(byDir[cw])) {
-                Node nb = findAcceptedNode(node.x + DX[d] + DX[cw], node.y, node.z + DZ[d] + DZ[cw]);
-                if (isNodeValid(nb)) out[n++] = nb;
-            }
+            Node nb = findAcceptedNode(node.x + DX[d] + DX[cw], node.y, node.z + DZ[d] + DZ[cw]);
+            if (isNodeValid(nb) && hasMalus(byDir[d]) && hasMalus(byDir[cw])) out[n++] = nb;
         }
         return n;
     }
@@ -79,7 +77,7 @@ public class SwimNodeEvaluator extends NodeEvaluator {
                 for (int pz = z; pz < z + entityDepth; pz++) {
                     state = ctx.getBlockState(new Pos(px, py, pz));
                     int fluid = ctx.level().getFluidState(new Pos(px, py, pz));
-                    if (Fluids.isEmpty(fluid) && Pathfinding.isPathfindable(state, Pathfinding.WATER) && B.isAir(state)) return PathType.BREACH;
+                    if (Fluids.isEmpty(fluid) && B.isAir(state) && Fluids.isWater(ctx.level().getFluidState(new Pos(px, py - 1, pz)))) return PathType.BREACH;   // 물 바로 위의 공기
                     if (!Fluids.isWater(fluid)) return PathType.BLOCKED;
                 }
             }

@@ -47,6 +47,13 @@ public final class EnchantTools {
     /** 걸린 인챈트나 담긴 인챈트가 있는가. */
     public static boolean hasAny(ItemStack s) { return !levels(s, ENCHANTMENTS).isEmpty() || !levels(s, STORED).isEmpty(); }
 
+    /** ItemStack.isEnchantable: 이미 인챈트가 있으면(모르는 것이라도) 안 되고, 책은 1개, 그 밖은 쌓이지 않는 내구도 아이템. 안 부서지는 것도 된다. */
+    public static boolean isEnchantable(ItemStack s) {
+        if (s.isEmpty() || ItemTools.isEnchanted(s)) return false;
+        if ("minecraft:book".equals(ItemTools.itemName(s))) return s.count() == 1;
+        return ItemStackCodecs.maxStackSize(s) == 1 && ItemTools.maxDamage(s) > 0;
+    }
+
     public static boolean isCurse(String enchantment) { return enchantment.equals("minecraft:binding_curse") || enchantment.equals("minecraft:vanishing_curse"); }
 
     /** Enchantment.getMaxLevel 이 1 인 인챈트. */
@@ -75,10 +82,12 @@ public final class EnchantTools {
         return l;
     }
 
-    /** 인챈트를 통째로 바꾼 스택(책이면 담긴 목록을, 아니면 걸린 목록을). 비면 그 키를 지운다. */
+    /** EnchantmentHelper.setEnchantments: 걸린 목록을 통째로 바꾼다(비면 지운다). 인챈트 책은 담긴 목록에 하나씩 더한다 — 있던 것을 지우지 못한다. */
     public static ItemStack set(ItemStack s, Map<String, Integer> levels) {
-        String key = keyFor(s);
-        return levels.isEmpty() ? s.withoutTagKey(key) : s.edit(t -> t.putList(key, list(levels)));
+        if (levels.isEmpty()) return s.withoutTagKey(ENCHANTMENTS);
+        if (!isBook(s)) return s.edit(t -> t.putList(ENCHANTMENTS, list(levels)));
+        for (var e : levels.entrySet()) s = addToBook(s, e.getKey(), e.getValue());
+        return s;
     }
 
     /** 인챈트를 읽어 고친 뒤 다시 쓴 스택. */
@@ -91,6 +100,7 @@ public final class EnchantTools {
     /** ItemStack.enchant(enchantment, level): 목록 끝에 붙인다(Paper 는 붙인 뒤 id 순으로 둔다). */
     public static ItemStack enchant(ItemStack s, String enchantment, int level) {
         return s.edit(t -> {
+            if (t.tags().get(ENCHANTMENTS) instanceof NbtList l && l.size() > 0 && l.elementType() != NbtIo.TAG_COMPOUND) return;   // 다른 종류의 목록이면 더한 것이 버려진다
             ItemTools.list(t, ENCHANTMENTS, NbtIo.TAG_COMPOUND).add(entry(enchantment, (byte) level));
             ItemTag.sortEnchantments(t);
         });

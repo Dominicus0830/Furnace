@@ -1,9 +1,9 @@
-// 바닐라 AnimalPanic: 공황 원인 피해를 받으면(또는 이미 공황이면) 도망갈 점으로 걸어간다.
+// 바닐라 AnimalPanic: 맞은 기억(HURT_BY)이 있고 도망칠 까닭(때린 생물·얼음·불)이 있으면 도망갈 점으로 걸어간다.
 package org.domi.furnace.server.entity.ai.behavior;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.Predicate;
 import org.domi.furnace.server.block.BlockInfo;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -12,7 +12,6 @@ import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.entity.ai.brain.MemoryStatus;
 import org.domi.furnace.server.entity.ai.brain.WalkTarget;
 import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
-import org.domi.furnace.server.entity.damage.DamageType;
 import org.domi.furnace.server.world.gen.feature.BlockPosIter;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.AnimalPanic")
@@ -22,22 +21,17 @@ public class AnimalPanic extends Behavior<PathfinderMob> {
     private static final int PANIC_DISTANCE_HORIZONTAL = 5;
     private static final int PANIC_DISTANCE_VERTICAL = 4;
     private final float speedMultiplier;
-    private final Function<PathfinderMob, String> panicCausesTag;
+    private final Predicate<PathfinderMob> shouldPanic;
 
-    public AnimalPanic(float speed) { this(speed, m -> "minecraft:panic_causes"); }
+    public AnimalPanic(float speed) { this(speed, m -> m.getLastHurtByMob() != null || m.isFreezing() || m.isOnFire()); }
 
-    public AnimalPanic(float speed, Function<PathfinderMob, String> tag) {
-        super(Map.of(MemoryModuleType.IS_PANICKING, MemoryStatus.REGISTERED, MemoryModuleType.HURT_BY, MemoryStatus.REGISTERED), PANIC_MIN_DURATION, PANIC_MAX_DURATION);
+    public AnimalPanic(float speed, Predicate<PathfinderMob> shouldPanic) {
+        super(Map.of(MemoryModuleType.IS_PANICKING, MemoryStatus.REGISTERED, MemoryModuleType.HURT_BY, MemoryStatus.VALUE_PRESENT), PANIC_MIN_DURATION, PANIC_MAX_DURATION);
         this.speedMultiplier = speed;
-        this.panicCausesTag = tag;
+        this.shouldPanic = shouldPanic;
     }
 
-    @Override
-    protected boolean checkExtraStartConditions(ChunkLevel level, PathfinderMob mob) {
-        var brain = mob.getBrain();
-        return brain.getMemory(MemoryModuleType.HURT_BY).map(d -> DamageType.byKey(d.type()).isInTag(panicCausesTag.apply(mob))).orElse(false)
-                || brain.hasMemoryValue(MemoryModuleType.IS_PANICKING);
-    }
+    @Override protected boolean checkExtraStartConditions(ChunkLevel level, PathfinderMob mob) { return shouldPanic.test(mob); }
 
     @Override protected boolean canStillUse(ChunkLevel level, PathfinderMob mob, long gameTime) { return true; }
 

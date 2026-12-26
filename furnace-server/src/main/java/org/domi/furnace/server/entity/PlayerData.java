@@ -509,11 +509,11 @@ public final class PlayerData {
      * 있을 때만 쓰는 필드 — 값이 없어지면 파일에서도 지워야 하는 것(안 지우면 끝난 효과·내려놓은 앵무새가 재접속 때 되살아난다).
      * Sleeping* 은 Furnace 가 쓰지 않지만 바닐라 파일에 남아 있으면 바닐라로 돌아갔을 때 그 자리에서 자는 상태가 된다.
      */
-    private static final String[] VITALS_KEYS = {"active_effects", "TicksFrozen", "current_explosion_impact_pos", "Silent", "NoGravity",
+    private static final String[] VITALS_KEYS = {"ActiveEffects", "TicksFrozen", "Silent", "NoGravity",
             "CustomNameVisible", "Glowing", "HasVisualFire", "SleepingX", "SleepingY", "SleepingZ", "ShoulderEntityLeft", "ShoulderEntityRight",
             "Bukkit.persist", "Bukkit.invisible", "Bukkit.MaxAirSupply", "Paper.FreezeLock", "Paper.FrictionState",
             "previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
-            "SpawnAngle", "SpawnDimension", "LastDeathLocation", "raid_omen_position", "enteredNetherPosition", "Tags", "BukkitValues"};
+            "SpawnAngle", "SpawnDimension", "LastDeathLocation", "enteredNetherPosition", "Tags", "BukkitValues"};
 
     /**
      * 저장의 바탕(모르는 필드를 보존). .dat 이 없거나 깨졌으면 .dat_old — 저장 이동 사이에 꺼진 뒤에도 이어 쓴다.

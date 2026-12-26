@@ -5,7 +5,7 @@ import org.domi.furnace.api.event.entity.DamageStage;
 import org.domi.furnace.api.event.entity.EntityDamageCalculateEvent;
 
 /**
- * 서버가 생물 피해마다 쓰는 피해 시점 단계 식(몹·플레이어 구현이 따로 있다). 처음 단계 값({@link #initial})은 이 식으로 Paper 1.21.1 과 같게 정하고,
+ * 서버가 생물 피해마다 쓰는 피해 시점 단계 식(몹·플레이어 구현이 따로 있다). 처음 단계 값({@link #initial})은 이 식으로 Paper 와 같게 정하고,
  * 피해 이벤트를 듣는 플러그인이 있으면 이벤트에 붙여 플러그인이 바꾼 값을 같은 배열로 돌려받는다. 체력에서 빠지는 값은 그 합이다.
  * 마법 단계는 Furnace 피해 계산 이벤트를 위해 보호 인챈트({@link #afterEnchantments})와 엔티티 고유({@link #afterEntity}, 마녀)로 나눠 둔다.
  */
@@ -14,13 +14,12 @@ public abstract class ServerDamagePreview implements org.domi.furnace.api.event.
     /** Paper getFinalDamage: 단계 순서대로 double 합. */
     public static double finalDamage(double[] m) { return org.domi.furnace.api.event.entity.DamagePreview.finalDamage(m); }
 
-    /** Paper computeAmountFromEntityDamageEvent: BASE + BLOCKING + FREEZING + HARD_HAT(각각 float 로). lastHurt 에 들어가는 값. */
+    /** BASE + BLOCKING + HARD_HAT. 방어구 내구도에 들어가는 값. */
     public static float preArmorAmount(double[] m) { return org.domi.furnace.api.event.entity.DamagePreview.preArmorAmount(m); }
 
-    /** 방어력 단계에 들어가는 값(Paper handleEntityDamage 의 누적 순서: BASE → FREEZING → HARD_HAT → BLOCKING, float). 피해 계산 이벤트의 base. */
+    /** 방어력 단계에 들어가는 값(Paper damageEntity0 의 누적 순서: BASE → HARD_HAT → BLOCKING, float). 피해 계산 이벤트의 base. */
     public static float beforeArmor(double[] m) {
         float a = (float) m[BASE];
-        a += (float) m[FREEZING];
         a += (float) m[HARD_HAT];
         return a + (float) m[BLOCKING];
     }

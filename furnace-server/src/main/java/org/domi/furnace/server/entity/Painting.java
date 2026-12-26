@@ -4,13 +4,12 @@ package org.domi.furnace.server.entity;
 import org.domi.furnace.api.GameVersion;
 import java.util.ArrayList;
 import java.util.List;
+import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Pos;
-import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
-import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.net.registry.TagSet;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.decoration.Painting")
@@ -35,10 +34,10 @@ public class Painting extends HangingEntity {
         }
     }
 
-    /** 바닐라 처음 값 registry.getAny(): 데이터 팩 레지스트리는 키 이름순으로 등록되므로 첫 항목(1.21.1 은 alban). */
+    /** 바닐라 처음 값 PaintingVariants.KEBAB(0번). */
     private String variant = defaultVariant();
 
-    static String defaultVariant() { return RegistrySet.current().entries(REGISTRY).get(0); }
+    static String defaultVariant() { return ItemContext.name(REGISTRY, 0); }
 
     public Painting(ChunkLevel level, int id) {
         super(EntityType.PAINTING, level, id);
@@ -58,7 +57,7 @@ public class Painting extends HangingEntity {
 
     public void setVariant(String name) {
         variant = name;
-        entityData.set(DATA_VARIANT, RegistrySet.current().indexOf(REGISTRY, name));
+        entityData.set(DATA_VARIANT, ItemContext.id(REGISTRY, name));
         if (blockPos != null) recalculate();   // 값이 같아 훅이 안 불려도(생성자) 맞춘다 — 같은 위치로 두 번 맞춰도 결과는 같다
     }
 
@@ -66,9 +65,8 @@ public class Painting extends HangingEntity {
     @Override
     protected void onSyncedDataUpdated(int index) {
         if (index == DATA_VARIANT) {
-            List<String> names = RegistrySet.current().entries(REGISTRY);
-            int i = (Integer) entityData.get(DATA_VARIANT);
-            if (i >= 0 && i < names.size()) variant = names.get(i);
+            String named = ItemContext.name(REGISTRY, (Integer) entityData.get(DATA_VARIANT));
+            if (named != null) variant = named;
             recalculate();
         }
         super.onSyncedDataUpdated(index);
@@ -121,7 +119,7 @@ public class Painting extends HangingEntity {
     }
 
     /** 레지스트리에 있는 변종인가. */
-    public static boolean known(String v) { return RegistrySet.current().indexOf(REGISTRY, v) >= 0; }
+    public static boolean known(String v) { return ItemContext.id(REGISTRY, v) != null; }
 
     /** Painting.create: 놓을 수 있는 모양 중 이 자리에 맞는 가장 넓은 것들에서 무작위. 없으면 null. */
     public static Painting create(ChunkLevel level, Pos pos, int dir) {
@@ -129,12 +127,14 @@ public class Painting extends HangingEntity {
         Painting painting = new Painting(level, level.nextEntityId(), pos);
         List<String> list = new ArrayList<>();
         // placeable 태그: 데이터 팩 태그가 걸려 있으면 그것(데이터 팩·플러그인이 바꾼 것 포함), 아니면 내장 태그
-        int[] ids = org.domi.furnace.server.item.ItemContext.hasTag(REGISTRY, "minecraft:placeable")
-                ? org.domi.furnace.server.item.ItemContext.tagEntries(REGISTRY, "minecraft:placeable")
+        int[] ids = ItemContext.hasTag(REGISTRY, "minecraft:placeable")
+                ? ItemContext.tagEntries(REGISTRY, "minecraft:placeable")
                 : Variants.TAGS.ids(REGISTRY, "minecraft:placeable");
         if (ids == null) return null;
-        List<String> all = RegistrySet.current().entries(REGISTRY);
-        for (int i : ids) if (i >= 0 && i < all.size()) list.add(all.get(i));
+        for (int i : ids) {
+            String name = ItemContext.name(REGISTRY, i);
+            if (name != null) list.add(name);
+        }
         if (list.isEmpty()) return null;
         painting.setDirection(dir);
         list.removeIf(v -> {
