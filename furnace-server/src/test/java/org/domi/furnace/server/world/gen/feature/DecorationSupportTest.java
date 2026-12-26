@@ -117,7 +117,7 @@ class DecorationSupportTest {
     @Test
     void motionBlockingHeightIgnoresGrass() {
         col.setBlock(8, 63, 8, id("grass_block"));
-        col.setBlock(8, 64, 8, id("short_grass"));
+        col.setBlock(8, 64, 8, id("grass"));
         List<BlockPos> at = new PlacementModifier.HeightmapPlacement(PlacementModifier.HeightmapPlacement.Type.MOTION_BLOCKING)
             .filter(view, random(0), new BlockPos(8, 0, 8)).toList();
         assertEquals(List.of(new BlockPos(8, 64, 8)), at);
@@ -126,14 +126,14 @@ class DecorationSupportTest {
     @Test
     void aDiskUnderGrassMarksTheGrassForPostProcessing() {
         col.setBlock(8, 63, 8, id("dirt"));
-        col.setBlock(8, 64, 8, id("short_grass"));
+        col.setBlock(8, 64, 8, id("grass"));
         new DiskFeature(new SimpleStateProvider(id("sand")), List.of(), new TreeIntProvider.Constant(1), 0,
             new BlockPredicate.MatchingStates(Set.of(id("dirt")), 0, 0, 0)).place(view, random(0), 8, 63, 8);
 
         List<int[]> marks = col.postProcessMarks();
         assertEquals(1, marks.size());
         assertEquals(64, marks.get(0)[1]);
-        assertEquals(StateIds.AIR, ShapeUpdater.updateFromNeighbourShapes(view, SHAPES, id("short_grass"), 8, 64, 8));
+        assertEquals(StateIds.AIR, ShapeUpdater.updateFromNeighbourShapes(view, SHAPES, id("grass"), 8, 64, 8));
     }
 
     @Test

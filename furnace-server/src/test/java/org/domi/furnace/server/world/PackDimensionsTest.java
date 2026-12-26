@@ -45,7 +45,7 @@ class PackDimensionsTest {
         if (packs != null) packs.close();
         Path world = tmp.resolve("w" + worlds++), pack = world.resolve("datapacks/p");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"\"}}");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"\"}}");
         for (int i = 0; i < files.length; i += 2) {
             Path f = pack.resolve("data/" + files[i] + ".json");
             Files.createDirectories(f.getParent());

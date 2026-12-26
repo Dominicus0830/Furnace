@@ -24,7 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ConnectionGapsTest {
 
-    private static final String FULL = "§1" + "\0" + "127" + "\0" + "1.21.1" + "\0" + "A Furnace" + "\0" + "0" + "\0" + "20";
+    private static final String FULL = "§1" + "\0" + "127" + "\0" + org.domi.furnace.api.GameVersion.MINECRAFT + "\0" + "A Furnace" + "\0" + "0" + "\0" + "20";
 
     @TempDir Path tmp;
     private FurnaceSchedulerImpl sched;
@@ -110,9 +110,9 @@ class ConnectionGapsTest {
     @Test
     void modernStatusStillWorksAfterLegacyHandler() throws Exception {
         try (TestClient c = TestClient.open(port)) {
-            c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); });
+            c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); });
             c.write(0x00, null);
-            assertTrue(Types.readString(c.await(0x00), 32767).contains("\"protocol\":767"));
+            assertTrue(Types.readString(c.await(0x00), 32767).contains("\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL));
         }
     }
 

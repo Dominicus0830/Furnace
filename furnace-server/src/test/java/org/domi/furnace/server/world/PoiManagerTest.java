@@ -114,8 +114,8 @@ class PoiManagerTest {
         l.poiManager().take(t -> t == PoiTypes.MEETING, (t, q) -> true, p, 1);
         ChunkColumn col = l.chunk(0, 0);
         assertTrue(col.poi().dirty());
-        NbtCompound root = col.poi().save(3955);
-        assertEquals(3955, root.getInt("DataVersion"));
+        NbtCompound root = col.poi().save(org.domi.furnace.api.GameVersion.DATA_VERSION);
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         NbtCompound sec = root.getCompound("Sections").getCompound("-4");
         assertEquals((byte) 1, sec.getByte("Valid"));
         var rec = (NbtCompound) sec.getList("Records").get(0);

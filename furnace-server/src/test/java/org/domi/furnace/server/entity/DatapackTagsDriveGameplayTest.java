@@ -48,24 +48,24 @@ class DatapackTagsDriveGameplayTest {
     void setUp() throws Exception {
         Path vanilla = tmp.resolve("vanilla");
         // 가짜 바닐라 태그: 각 레지스트리 하나씩
-        write(vanilla.resolve("data/minecraft/tags/block/climbable.json"), tag(false, "minecraft:ladder"));
-        write(vanilla.resolve("data/minecraft/tags/item/planks.json"), tag(false, "minecraft:oak_planks"));
-        write(vanilla.resolve("data/minecraft/tags/entity_type/non_controlling_rider.json"), tag(false, "minecraft:slime"));
+        write(vanilla.resolve("data/minecraft/tags/blocks/climbable.json"), tag(false, "minecraft:ladder"));
+        write(vanilla.resolve("data/minecraft/tags/items/planks.json"), tag(false, "minecraft:oak_planks"));
+        write(vanilla.resolve("data/minecraft/tags/entity_types/non_controlling_rider.json"), tag(false, "minecraft:slime"));
         write(vanilla.resolve("data/minecraft/tags/damage_type/is_fire.json"), tag(false, "minecraft:lava"));
-        write(vanilla.resolve("data/minecraft/tags/game_event/vibrations.json"), tag(false, "minecraft:step"));
-        write(vanilla.resolve("data/minecraft/tags/block/dead_bush_may_place_on.json"), tag(false, "minecraft:sand"));
+        write(vanilla.resolve("data/minecraft/tags/game_events/vibrations.json"), tag(false, "minecraft:step"));
+        write(vanilla.resolve("data/minecraft/tags/blocks/dead_bush_may_place_on.json"), tag(false, "minecraft:sand"));
         // 월드 데이터 팩 "tagger": 각 태그를 고친다
         Path pack = tmp.resolve("datapacks/tagger");
-        write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        write(pack.resolve("data/minecraft/tags/block/climbable.json"), tag(false, "minecraft:stone", "#minecraft:test_extra"));
-        write(pack.resolve("data/minecraft/tags/block/test_extra.json"), tag(false, "minecraft:glass"));
-        write(pack.resolve("data/minecraft/tags/item/planks.json"), tag(false, "minecraft:apple"));
-        write(pack.resolve("data/minecraft/tags/entity_type/non_controlling_rider.json"), tag(false, "minecraft:pig"));
+        write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        write(pack.resolve("data/minecraft/tags/blocks/climbable.json"), tag(false, "minecraft:stone", "#minecraft:test_extra"));
+        write(pack.resolve("data/minecraft/tags/blocks/test_extra.json"), tag(false, "minecraft:glass"));
+        write(pack.resolve("data/minecraft/tags/items/planks.json"), tag(false, "minecraft:apple"));
+        write(pack.resolve("data/minecraft/tags/entity_types/non_controlling_rider.json"), tag(false, "minecraft:pig"));
         write(pack.resolve("data/minecraft/tags/damage_type/is_fire.json"), tag(false, "minecraft:fall"));
-        write(pack.resolve("data/minecraft/tags/game_event/vibrations.json"), tag(false, "minecraft:swim"));
-        write(pack.resolve("data/minecraft/tags/block/dead_bush_may_place_on.json"), tag(false, "minecraft:stone"));
+        write(pack.resolve("data/minecraft/tags/game_events/vibrations.json"), tag(false, "minecraft:swim"));
+        write(pack.resolve("data/minecraft/tags/blocks/dead_bush_may_place_on.json"), tag(false, "minecraft:stone"));
         // 새 이름 태그(바닐라에 없는 것)도 질문할 수 있다
-        write(pack.resolve("data/custom/tags/block/rope.json"), tag(false, "minecraft:dirt"));
+        write(pack.resolve("data/custom/tags/blocks/rope.json"), tag(false, "minecraft:dirt"));
         packs = DataPackManager.start(vanilla, tmp, LevelData.create("world", 1L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL,
                 false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
                 RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
@@ -127,8 +127,8 @@ class DatapackTagsDriveGameplayTest {
 
     @Test
     void replaceTrueEmptiesTheVanillaTag() throws Exception {
-        write(tmp.resolve("datapacks/wipe/pack.mcmeta"), "{\"pack\":{\"description\":\"w\",\"pack_format\":48}}");
-        write(tmp.resolve("datapacks/wipe/data/minecraft/tags/block/climbable.json"), tag(true));
+        write(tmp.resolve("datapacks/wipe/pack.mcmeta"), "{\"pack\":{\"description\":\"w\",\"pack_format\":15}}");
+        write(tmp.resolve("datapacks/wipe/data/minecraft/tags/blocks/climbable.json"), tag(true));
         packs.repository().reload();
         reload("vanilla", "file/wipe");
         assertFalse(B.isTag(B.defaultState("minecraft:ladder"), "minecraft:climbable"), "replace:true 로 비운 태그");

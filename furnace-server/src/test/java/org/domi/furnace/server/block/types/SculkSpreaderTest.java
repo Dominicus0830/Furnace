@@ -275,12 +275,12 @@ class SculkSpreaderTest {
         assertTrue(cow.wasExperienceConsumed());
     }
 
-    /** 풀(short_grass)이 덮인 땅: 바닐라 SculkVeinSpreaderConfig 는 canBeReplaced 블록 자리에도 맥을 놓으므로 퍼진다. */
+    /** 풀(grass)이 덮인 땅: 바닐라 SculkVeinSpreaderConfig 는 canBeReplaced 블록 자리에도 맥을 놓으므로 퍼진다. */
     @Test
     void spreadsUnderShortGrass() {
         Lvl l = new Lvl();
         for (int x = -12; x <= 12; x++)
-            for (int z = -12; z <= 12; z++) l.setBlock(new Pos(x, -60, z), B.defaultState(B.id("short_grass")), 2);
+            for (int z = -12; z <= 12; z++) l.setBlock(new Pos(x, -60, z), B.defaultState(B.id("grass")), 2);
         int[] r = killNearCatalyst(l, new org.domi.furnace.server.entity.Zombie(l, l.nextEntityId()), 3.5, 0.5);
         System.out.println("T8 grass zombie=" + java.util.Arrays.toString(r));
         assertTrue(r[1] >= 1, "풀 아래 땅도 스컬크로: " + r[1]);

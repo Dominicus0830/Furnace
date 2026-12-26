@@ -72,7 +72,7 @@ class EnterPlayAsyncLoadTest {
 
     /** 구성 단계까지 진행하고 PLAY 진입 ack 를 보낸다. */
     private static void toAck(EmbeddedChannel ch) {
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost");
+        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
         ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
         ch.writeInbound(frame(0x03, null));
