@@ -226,6 +226,7 @@ class PacketApiTest {
                         new org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.Node(org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket.NodeType.LITERAL, true, List.of(), Optional.empty(), Optional.of("hi"), Optional.empty(), Optional.empty())), 0),
                 new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket(3, 1, 2, List.of(new org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket.Suggestion("a", Optional.of(Text.text("t"))))),
                 new ClientboundBlockEntityDataPacket(new org.domi.furnace.api.world.BlockPos(1, 2, 3), "minecraft:sign", new org.domi.furnace.api.nbt.NbtCompound()),
+                new org.domi.furnace.api.packet.clientbound.ClientboundAddPlayerPacket(9, u, 1.5, 64, -2.5, (byte) 64, (byte) -10),
                 ClientboundPlayerLookAtPacket.atPoint(ClientboundPlayerLookAtPacket.Anchor.EYES, 1, 2, 3),
                 new ClientboundServerDataPacket(Text.text("m"), null, false),
                 new ClientboundContainerSetContentPacket(2, 7, List.of(new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3), org.domi.furnace.api.item.ItemStack.EMPTY), org.domi.furnace.api.item.ItemStack.EMPTY),
@@ -475,7 +476,8 @@ class PacketApiTest {
         ByteBuf raw = Unpooled.buffer();
         raw.writeInt(2);
         raw.writeInt(3);
-        raw.writeByte(10);   // 하이트맵: 빈 compound
+        raw.writeByte(10);   // 하이트맵: 이름이 빈 루트의 빈 compound
+        raw.writeShort(0);
         raw.writeByte(0);
         for (int i = 0; i < 8; i++) Types.writeVarInt(raw, 0);   // buffer·블록 엔티티·마스크 넷·빛 목록 둘
         byte[] body = ByteBufUtil.getBytes(raw);

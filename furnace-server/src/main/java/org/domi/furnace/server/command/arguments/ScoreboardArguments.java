@@ -1,5 +1,5 @@
 // 점수판·팀 명령 인자(바닐라 ObjectiveArgument, ObjectiveCriteriaArgument, OperationArgument, ScoreboardSlotArgument,
-// TeamArgument, ColorArgument, StyleArgument). 점수 주인 인자는 ScoreHolderArgument.
+// TeamArgument, ColorArgument). 점수 주인 인자는 ScoreHolderArgument.
 package org.domi.furnace.server.command.arguments;
 
 import java.util.ArrayList;
@@ -7,9 +7,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import org.domi.furnace.api.text.Style;
 import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.SharedSuggestions;
 import org.domi.furnace.server.command.brigadier.ArgumentType;
@@ -28,7 +26,7 @@ import org.domi.furnace.server.scores.PlayerTeam;
 import org.domi.furnace.server.scores.ScoreAccess;
 import org.domi.furnace.server.VanillaPort;
 
-@VanillaPort({"net.minecraft.commands.arguments.ObjectiveArgument", "net.minecraft.commands.arguments.ObjectiveCriteriaArgument", "net.minecraft.commands.arguments.OperationArgument", "net.minecraft.commands.arguments.ScoreboardSlotArgument", "net.minecraft.commands.arguments.TeamArgument", "net.minecraft.commands.arguments.ColorArgument", "net.minecraft.commands.arguments.StyleArgument"})
+@VanillaPort({"net.minecraft.commands.arguments.ObjectiveArgument", "net.minecraft.commands.arguments.ObjectiveCriteriaArgument", "net.minecraft.commands.arguments.OperationArgument", "net.minecraft.commands.arguments.ScoreboardSlotArgument", "net.minecraft.commands.arguments.TeamArgument", "net.minecraft.commands.arguments.ColorArgument"})
 public final class ScoreboardArguments {
 
     private ScoreboardArguments() {}
@@ -225,27 +223,4 @@ public final class ScoreboardArguments {
     }
 
     public static ColorArgument color() { return new ColorArgument(); }
-
-    // ------------------------------------------------------------------ minecraft:style
-
-    public static final class StyleArgument implements ArgumentType<Style> {
-        public static final DynamicCommandExceptionType ERROR_INVALID = new DynamicCommandExceptionType(o -> Text.translatable("argument.style.invalid", o));
-
-        public Style parse(StringReader r) throws CommandSyntaxException {
-            try {
-                var p = JsonTextSerializer.json().deserializeStylePrefix(r.getString(), r.getCursor());
-                r.setCursor(p.end());
-                return p.style();
-            } catch (RuntimeException e) {
-                String msg = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
-                throw ERROR_INVALID.createWithContext(r, msg);
-            }
-        }
-
-        public Collection<String> getExamples() { return List.of("{\"bold\": true}\n"); }
-
-        public String networkId() { return "minecraft:style"; }
-    }
-
-    public static StyleArgument style() { return new StyleArgument(); }
 }

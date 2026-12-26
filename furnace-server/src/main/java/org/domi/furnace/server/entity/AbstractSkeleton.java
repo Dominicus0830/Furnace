@@ -124,7 +124,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
     @Override
     public void performRangedAttack(Targetable target, float power) {
         int hand = getWeaponHoldingHand("minecraft:bow");
-        AbstractArrow arrow = RangedWeapons.mobBowArrow(this, hand, power);
+        AbstractArrow arrow = RangedWeapons.mobBowArrow(this, power);
         prepareArrow(arrow);
         double dx = target.x() - x();
         double dy = target.y() + target.bbHeight() * (1.0 / 3.0) - arrow.y();

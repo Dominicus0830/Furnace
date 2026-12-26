@@ -361,15 +361,7 @@ public final class BlockBreaking {
         if (!ItemTools.isDamageable(stack) || player.instabuild()) return;
         if (amount > 0) {
             int original = amount;
-            int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-            if (unbreaking > 0) {
-                boolean armor = org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
-                float chance = armor ? (2.0F + 2.0F * (unbreaking - 1)) / (10.0F + 5.0F * (unbreaking - 1))
-                        : (float) unbreaking / (2.0F + (unbreaking - 1));
-                int removed = 0;
-                for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
-                amount -= removed;
-            }
+            amount = org.domi.furnace.server.entity.Enchants.afterUnbreaking(stack, amount, player.handle() instanceof org.domi.furnace.server.entity.Player holder ? holder.random() : level.random());
             // Paper PlayerItemDamageEvent: 내구성으로 줄인 뒤(0 이어도), 깎기 전
             amount = org.domi.furnace.server.entity.ItemDamage.fire(level.gameEvents(), player.handle(), stack, amount, original, cause, other);
             if (amount <= 0) return;

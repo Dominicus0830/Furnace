@@ -2165,17 +2165,18 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
-        if (!wEntityShootBow.on()) return true;
-        return !bus().call(new org.domi.furnace.api.event.entity.EntityShootBowEvent(host.player(p), ApiConvert.item(bow, items()), ApiConvert.item(ammo, items()),
-                EntityHandle.of(host, projectile), hand == 0, force)).isCancelled();
+    public Launch entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force, boolean consume) {
+        if (!wEntityShootBow.on()) return new Launch(false, consume);
+        var ev = bus().call(new org.domi.furnace.api.event.entity.EntityShootBowEvent(host.player(p), ApiConvert.item(bow, items()), ApiConvert.item(ammo, items()),
+                EntityHandle.of(host, projectile), hand == 0, force, consume));
+        return new Launch(ev.isCancelled(), ev.consumeItem());
     }
 
     @Override
     public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
         if (!wEntityShootBow.on()) return true;
         return !bus().call(new org.domi.furnace.api.event.entity.EntityShootBowEvent(EntityHandle.of(host, shooter), ApiConvert.item(bow, items()), ApiConvert.item(ammo, items()),
-                EntityHandle.of(host, projectile), hand == 0, force)).isCancelled();
+                EntityHandle.of(host, projectile), hand == 0, force, true)).isCancelled();
     }
 
     @Override

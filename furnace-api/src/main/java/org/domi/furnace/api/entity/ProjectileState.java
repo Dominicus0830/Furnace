@@ -1,11 +1,11 @@
-// 투사체(화살·눈덩이·불덩이·낚시찌·셜커 탄환·바람 돌격 등)의 지금 상태 손잡이. 같은 소유 스레드 규칙을 따른다.
+// 투사체(화살·눈덩이·불덩이·낚시찌·셜커 탄환 등)의 지금 상태 손잡이. 같은 소유 스레드 규칙을 따른다.
 package org.domi.furnace.api.entity;
 
 public interface ProjectileState extends EntityState {
 
     /**
      * 이 투사체가 그 엔티티를 맞출 수 있는가(Paper Projectile#canHitEntity — 종류마다 바닐라 규칙: 관통한 엔티티 제외, 물리 없는 대상 제외,
-     * 낚시찌는 아이템도, 바람 돌격은 바람 돌격·엔드 수정 제외, 소유자가 숨긴 플레이어 제외). 대상은 이 투사체와 같은 region 에 있어야 한다.
+     * 낚시찌는 아이템도, 소유자가 숨긴 플레이어 제외). 대상은 이 투사체와 같은 region 에 있어야 한다.
      */
     boolean canHitEntity(Entity target);
 
@@ -19,7 +19,7 @@ public interface ProjectileState extends EntityState {
 
     default void setSpectralArrowGlowingTicks(int value) { throw new UnsupportedOperationException("setSpectralArrowGlowingTicks"); }
 
-    // ---- 화살 공통(Paper CraftAbstractArrow) — 화살·분광 화살·삼지창만 지원한다.
+    // ---- 화살 공통(Paper CraftArrow) — 화살·분광 화살·삼지창만 지원한다.
 
     default boolean arrowCritical() { throw new UnsupportedOperationException("arrowCritical"); }
 
@@ -51,22 +51,19 @@ public interface ProjectileState extends EntityState {
 
     default void setArrowHitSound(String key) { throw new UnsupportedOperationException("setArrowHitSound"); }
 
-    /** 줍는 아이템(바닐라 pickupItemStack). 비었으면 그 화살의 기본 아이템. */
+    /** 줍는 아이템(바닐라 getPickupItem 의 사본). */
     default org.domi.furnace.api.item.ItemStack arrowPickupItem() { throw new UnsupportedOperationException("arrowPickupItem"); }
-
-    /** 줍는 아이템이 아직 expect 이면 next 로 바꾸고 true(Paper getItemStack 거울이 되쓰는 길). 그새 바뀌었으면 false. */
-    default boolean replaceArrowPickupItem(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) { throw new UnsupportedOperationException("replaceArrowPickupItem"); }
-
-    default void setArrowPickupItem(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setArrowPickupItem"); }
-
-    /** 쏜 무기. 없으면 null. */
-    default org.domi.furnace.api.item.ItemStack arrowWeapon() { throw new UnsupportedOperationException("arrowWeapon"); }
-
-    default void setArrowWeapon(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setArrowWeapon"); }
 
     default boolean arrowShotFromCrossbow() { throw new UnsupportedOperationException("arrowShotFromCrossbow"); }
 
-    // ---- 물약 화살(Paper CraftArrow)
+    default void setArrowShotFromCrossbow(boolean value) { throw new UnsupportedOperationException("setArrowShotFromCrossbow"); }
+
+    /** 밀치는 세기(바닐라 knockback, 밀어내기 활의 단계). */
+    default int arrowKnockback() { throw new UnsupportedOperationException("arrowKnockback"); }
+
+    default void setArrowKnockback(int value) { throw new UnsupportedOperationException("setArrowKnockback"); }
+
+    // ---- 물약 화살(Paper CraftTippedArrow)
 
     default java.util.List<MobEffect> arrowCustomEffects() { throw new UnsupportedOperationException("arrowCustomEffects"); }
 
@@ -99,13 +96,16 @@ public interface ProjectileState extends EntityState {
 
     default void setTridentDealtDamage(boolean value) { throw new UnsupportedOperationException("setTridentDealtDamage"); }
 
-    /** Paper CraftAbstractWindCharge.explode: 지금 자리에서 터뜨리고 EXPLODE 로 지운다. */
-    default void windChargeExplode() { throw new UnsupportedOperationException("windChargeExplode"); }
+    /** 던진 삼지창 아이템을 바꾼다(충성·반짝임 칸은 그대로다 — Paper CraftTrident#setItem). */
+    default void setTridentItem(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("setTridentItem"); }
 
     // ---- 불덩이(Paper CraftFireball·CraftSizedFireball)
 
-    /** 방향 벡터와 속도(=벡터 길이)로 이동 벡터를 정하고 속도를 바로 보낸다(Paper setAcceleration → assignDirectionalMovement + update). */
-    default void fireballAssignMovement(double x, double y, double z, double speed) { throw new UnsupportedOperationException("fireballAssignMovement"); }
+    /** 매 틱 더해지는 가속(바닐라 xPower·yPower·zPower, Paper CraftFireball#getDirection). */
+    default double[] fireballPower() { throw new UnsupportedOperationException("fireballPower"); }
+
+    /** 방향 벡터에 난수를 더해 0.1 길이 가속으로 정하고 속도를 바로 보낸다(Paper CraftFireball#setDirection). */
+    default void setFireballDirection(double x, double y, double z) { throw new UnsupportedOperationException("setFireballDirection"); }
 
     /** 크기 있는 불덩이(불 구슬·큰 불덩이)가 보이는 아이템. 비었으면 EMPTY. */
     default org.domi.furnace.api.item.ItemStack fireballDisplayItem() { throw new UnsupportedOperationException("fireballDisplayItem"); }
@@ -150,7 +150,7 @@ public interface ProjectileState extends EntityState {
     /** 주인 UUID. 없으면 null. */
     default java.util.UUID projectileOwner() { throw new UnsupportedOperationException("projectileOwner"); }
 
-    /** 주인을 바꾼다(null 이면 바닐라처럼 그대로 둔다). 같은 서버에서 못 찾는 UUID 도 그대로 둔다. */
+    /** 주인을 바꾼다. 화살은 주인이 플레이어면 줍기도 정해진다(null 이면 바닐라처럼 그대로 둔다). 같은 서버에서 못 찾는 UUID 도 그대로 둔다. */
     default void setProjectileOwner(java.util.UUID owner) { throw new UnsupportedOperationException("setProjectileOwner"); }
 
     /** 발사기가 쏜 투사체면 그 발사기 자리(Paper projectileSource). 아니면 null. 저장되지 않는다. */
@@ -158,9 +158,6 @@ public interface ProjectileState extends EntityState {
 
     /** 쏜 발사기 자리를 정한다(null 이면 지운다). */
     default void setProjectileDispenser(org.domi.furnace.api.world.BlockPos pos) { throw new UnsupportedOperationException("setProjectileDispenser"); }
-
-    /** 화살: 주인을 바꾸고 resetPickup 이면 줍기 규칙을 주인에 맞춰 되돌린다. */
-    default void setArrowOwner(java.util.UUID owner, boolean resetPickup) { throw new UnsupportedOperationException("setArrowOwner"); }
 
     default boolean projectileLeftOwner() { throw new UnsupportedOperationException("projectileLeftOwner"); }
 

@@ -28,10 +28,15 @@ public abstract class Projectile extends Entity {
 
     protected Projectile(EntityType type, ChunkLevel level, int id) { super(type, level, id); }
 
+    /** Paper: null 이면 주인·발사기 출처를 모두 지운다. */
     public void setOwner(Targetable o) {
         if (o != null) {
             ownerUUID = NeutralMob.uuidOf(o);
             owner = o;
+        } else {
+            ownerUUID = null;
+            owner = null;
+            dispenserSource = null;
         }
     }
 
@@ -43,84 +48,20 @@ public abstract class Projectile extends Entity {
 
     public UUID ownerUuid() { return ownerUUID; }
 
-    /** ProjectileDeflection: NONE 튕기지 않음, AIM 튕긴 쪽의 시선(단위), REVERSE 반대로 반 속도·방향 170~190도 틀기, BREEZE 브리즈 튕김 소리 + REVERSE. */
-    public enum Deflection { NONE, AIM, REVERSE, BREEZE }
-
-    /** tags/entity_type redirectable_projectile(fireball·wind_charge·breeze_wind_charge): 맞을 수 있고 튕겨 낼 수 있다(Projectile.isPickable). */
-    public boolean isRedirectable() {
-        String n = type().name();
-        return n.equals("minecraft:fireball") || n.equals("minecraft:wind_charge") || n.equals("minecraft:breeze_wind_charge");
-    }
-
-    @Override public boolean isPickable() { return isRedirectable(); }
-
-    private Targetable lastDeflectedBy;
-
-    /**
-     * Projectile.deflect(deflection, deflecter, owner, byAttack): 서버에서 방식대로 속도를 바꾸고 주인을 owner 로 바꾼 뒤 onDeflection.
-     * 튕김을 받지 않으면(canDeflect 거짓) false. AIM 은 튕긴 쪽이 없으면(null) 속도를 건드리지 않는다.
-     */
-    public boolean deflect(Deflection d, Targetable deflecter, Targetable newOwner, boolean byAttack) {
-        if (!canDeflect()) return false;
-        switch (d) {
-            case AIM -> {
-                if (deflecter != null) {
-                    double[] v = lookOf(deflecter);
-                    double len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-                    if (len < 1.0E-4) setDeltaMovement(0.0, 0.0, 0.0);
-                    else setDeltaMovement(v[0] / len, v[1] / len, v[2] / len);
-                    hasImpulse = true;
-                }
-            }
-            case BREEZE -> {
-                if (deflecter instanceof Entity e) level.playSound(null, e, "entity.breeze.deflect", "hostile", 1.0F, 1.0F);
-                reverse();
-            }
-            case REVERSE -> reverse();
-            case NONE -> { }
-        }
-        setOwner(newOwner);
-        onDeflection(byAttack);
-        return true;
-    }
-
-    /** ProjectileDeflection.REVERSE: 속도 -0.5배, 바라보는 방향 170 + 난수(0~20)도 틀기. */
-    private void reverse() {
-        float turn = 170.0F + random.nextFloat() * 20.0F;
-        setDeltaMovement(vx() * -0.5, vy() * -0.5, vz() * -0.5);
-        setYRot(yRot() + turn);
-        yRotO += turn;
-        hasImpulse = true;
-    }
-
-    private static double[] lookOf(Targetable t) {
+    /** 시선 방향 단위 벡터(getLookAngle). */
+    static double[] lookOf(Targetable t) {
         if (t instanceof Player p) return org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
-        if (t instanceof Entity e) return org.domi.furnace.server.block.Clip.viewVector(e.xRot(), e.yRot());
+        if (EntityTarget.unwrap(t) instanceof Entity e) return org.domi.furnace.server.block.Clip.viewVector(e.xRot(), e.yRot());
         return new double[] {0.0, 0.0, 0.0};
     }
 
-    /** Projectile.deflect(AIM_DEFLECT, deflecter, owner, byAttack): 시선 방향 단위 벡터가 속도가 된다(플레이어 공격). */
-    public boolean deflectAim(Player deflecter, Targetable newOwner, boolean byAttack) { return deflect(Deflection.AIM, deflecter, newOwner, byAttack); }
-
     /**
-     * Projectile.hitTargetOrDeflectSelf: 맞은 엔티티가 튕기는 쪽(브리즈)이면 이 투사체가 튕겨 나가고 onHit 은 부르지 않는다. 튕겼으면 true.
-     * 그 밖에는 redirectable_projectile 을 맞췄을 때 그쪽을 시선 방향으로 튕긴 뒤 onHit.
+     * Paper Projectile.preOnHit: ProjectileHitEvent 를 부르고 onHit 으로 넘긴다. 취소하면 엔티티 적중은 없던 일이 되고,
+     * 블록 적중은 블록 반응(onProjectileHit)만 빠진다(투사체는 그대로 박히거나 사라진다).
      */
-    protected boolean hitTargetOrDeflectSelf(Hit hit) {
+    protected void preOnHit(Hit hit) {
         hitCancelled = !pluginAllowsHit(hit);
-        if (hitCancelled) return false;   // 플러그인 ProjectileHitEvent 취소(Paper preHitTargetOrDeflectSelf): 이번 적중을 무시
-        if (hit.isEntity() && !(hit.target() instanceof EnderDragonPart)) {
-            Targetable t = hit.target();
-            Deflection d = t.projectileDeflection(this);
-            if (d != Deflection.NONE) {
-                if (t != lastDeflectedBy && deflect(d, t, getOwner(), false)) lastDeflectedBy = t;
-                return true;
-            }
-            // 바닐라: redirectable_projectile(불덩이·바람 돌격)을 맞히면 그것을 쏜 쪽의 시선 방향으로 튕긴 뒤 onHit
-            if (EntityTarget.unwrap(t) instanceof Projectile other && other.isRedirectable()) other.deflect(Deflection.AIM, getOwner(), getOwner(), true);
-        }
-        onHit(hit);
-        return false;
+        if (!hit.isEntity() || !hitCancelled) onHit(hit);
     }
 
     /** Paper Projectile.hitCancelled: 마지막 적중을 플러그인이 취소했는가(관통 화살이 다음 적중 때 본다). */
@@ -135,12 +76,6 @@ public abstract class Projectile extends Entity {
         Pos bp = hit.isEntity() ? null : hit.blockPos();
         return ge.projectileHit(this, hitEntity, hitPlayer, bp, bp == null ? 0 : level.getBlockState(bp), hit.face());
     }
-
-    /** 튕김을 받는가(바람 구슬은 처음 5틱 동안 거짓). */
-    protected boolean canDeflect() { return true; }
-
-    /** Projectile.onDeflection(entity, byAttack): 기본은 아무것도 안 한다. */
-    protected void onDeflection(boolean byAttack) {}
 
     /** 마지막으로 찾은 주인(살아 있는지 보지 않는다 — 바닐라 getOwner 는 제거되지 않았으면 죽었어도 돌려준다). */
     protected Targetable lastOwner() { return owner; }
@@ -254,14 +189,13 @@ public abstract class Projectile extends Entity {
     /** Projectile.shoot(x, y, z, speed, inaccuracy): 방향에 무작위 흩어짐(엔티티 난수 3번)을 더해 속도로. */
     public void shoot(double dx, double dy, double dz, float speed, float inaccuracy) {
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double nx = dx / len, ny = dy / len, nz = dz / len;
+        double nx = len < 1.0E-4 ? 0.0 : dx / len, ny = len < 1.0E-4 ? 0.0 : dy / len, nz = len < 1.0E-4 ? 0.0 : dz / len;   // Vec3.normalize
         double spread = 0.0172275 * inaccuracy;
         nx += random.triangle(0.0, spread);
         ny += random.triangle(0.0, spread);
         nz += random.triangle(0.0, spread);
         double sx = nx * speed, sy = ny * speed, sz = nz * speed;
         setDeltaMovement(sx, sy, sz);
-        hasImpulse = true;
         double h = Math.sqrt(sx * sx + sz * sz);
         setYRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(sx, sz) * (double) (180.0F / (float) Math.PI)));
         setXRot((float) (org.domi.furnace.server.entity.ai.control.Mth.atan2(sy, h) * (double) (180.0F / (float) Math.PI)));
@@ -270,7 +204,7 @@ public abstract class Projectile extends Entity {
     }
 
     /**
-     * Projectile.shootFromRotation: 쏜 쪽의 시선(xRot, yRot)과 z 오프셋으로 방향을 정해 shoot 하고, 쏜 쪽의 알려진 이동량을 더한다
+     * Projectile.shootFromRotation: 쏜 쪽의 시선(xRot, yRot)과 z 오프셋으로 방향을 정해 shoot 하고, 쏜 쪽의 속도(getDeltaMovement)를 더한다
      * (땅에 서 있으면 y 는 더하지 않는다).
      */
     public void shootFromRotation(float xRot, float yRot, float zOffset, float power, float inaccuracy, double[] shooterMovement, boolean shooterOnGround) {
@@ -339,9 +273,6 @@ public abstract class Projectile extends Entity {
 
     protected boolean shouldHit(Targetable t) { return true; }
 
-    /** Projectile.calculateHorizontalHurtKnockbackDirection: 기본은 투사체 속도 (x, z). 맞은 쪽은 이 반대로 밀린다. */
-    public double[] hurtKnockbackDirection(Targetable target) { return new double[] {vx(), vz()}; }
-
     /** ProjectileUtil.getEntityHitResult 의 한 칸: 상자를 0.3 키워 선분과 교차. 이미 상자 안에서 떠나면 맞지 않는다(들어가는 면이 없다). */
     protected static double[] clipTarget(Targetable t, double fx, double fy, double fz, double tx, double ty, double tz) {
         return t.boundingBox().inflate(0.3F).clip(fx, fy, fz, tx, ty, tz);
@@ -369,11 +300,18 @@ public abstract class Projectile extends Entity {
         }
     }
 
+    /** Entity.doEnchantDamageEffects(쏜 쪽, 맞은 쪽): 가시와 때린 뒤 마법. 둘 다 생물(플레이어 포함)일 때만. */
+    protected final void enchantDamageEffects(Targetable owner, Targetable target) {
+        if (!(owner instanceof LivingEntity || owner instanceof Player) || !(target instanceof LivingEntity || target instanceof Player)) return;
+        EnchantEffects.doPostHurt(level, target, owner);
+        EnchantEffects.doPostDamage(owner, target);
+    }
+
     protected void onHitEntity(Hit hit) {}
 
-    /** Projectile.onHitBlock: 맞은 블록의 onProjectileHit(하위 클래스는 super 를 부른다). */
+    /** Projectile.onHitBlock: 맞은 블록의 onProjectileHit(하위 클래스는 super 를 부른다). Paper: 적중 이벤트가 취소됐으면 블록은 반응하지 않는다. */
     protected void onHitBlock(Hit hit) {
-        if (hit.blockPos() == null || !(level instanceof org.domi.furnace.server.block.BlockLevel bl)) return;
+        if (hitCancelled || hit.blockPos() == null || !(level instanceof org.domi.furnace.server.block.BlockLevel bl)) return;
         int state = bl.getBlockState(hit.blockPos());
         org.domi.furnace.server.block.B.behavior(state).onProjectileHit(bl, state, hit, this);
     }
@@ -392,9 +330,9 @@ public abstract class Projectile extends Entity {
         return o == null || level.gameRule("mobGriefing");
     }
 
-    /** Projectile.mayBreak(level): impact_projectiles 종류이고 게임룰 projectilesCanBreakBlocks. */
+    /** 블록을 깰 수 있는 투사체(1.20.1 은 게임 규칙 없이 impact_projectiles 종류면 된다). */
     public boolean mayBreak(org.domi.furnace.server.block.BlockLevel level) {
-        return type().is("minecraft:impact_projectiles") && level.gameRule("projectilesCanBreakBlocks");
+        return type().is("minecraft:impact_projectiles");
     }
 
     /** ProjectileUtil.rotateTowardsMovement: 날아가는 방향으로 factor 만큼 튼다(updateRotation 과 각도 기준이 다르다). */

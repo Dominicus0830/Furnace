@@ -117,7 +117,7 @@ public sealed interface Recipe {
     static void writeIngredient(ByteBuf buf, Ingredient ing, RecipeContext ctx) {
         int[] ids = ing.itemIds(ctx);
         Types.writeVarInt(buf, ids.length);
-        for (int id : ids) writeStack(buf, id, 1);
+        for (int id : ids) org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, new org.domi.furnace.server.entity.ItemStack(id, 1));
     }
 
     enum CraftingCategory { BUILDING, REDSTONE, EQUIPMENT, MISC }

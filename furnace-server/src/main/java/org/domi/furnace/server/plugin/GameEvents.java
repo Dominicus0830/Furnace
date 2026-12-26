@@ -709,8 +709,8 @@ public interface GameEvents {
     /** 좀비류가 문을 부수기 직전(Paper callEntityBreakDoorEvent — EntityChangeBlockEvent 의 하위). false 면 취소. */
     default boolean entityBreakDoor(String dimension, LivingEntity who, Pos pos, int oldState, int newState) { return true; }
 
-    /** 플레이어가 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 발사 속도. false 면 취소(발사체는 버려진다). */
-    default boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }
+    /** 플레이어가 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). force 는 활은 당긴 힘, 쇠뇌는 소리 높이. consume 은 화살을 소비할 참인가. 취소면 발사체는 버려진다. */
+    default Launch entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force, boolean consume) { return new Launch(false, consume); }
 
     /** 몹이 활·쇠뇌로 쏜 발사체를 월드에 넣기 직전(Paper EntityShootBowEvent). false 면 취소(발사체는 버려지고 거기서 끝난다). */
     default boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) { return true; }

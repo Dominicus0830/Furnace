@@ -8,7 +8,6 @@ da189c1326bf	360850e7d641	옮김	사람	command.SharedSuggestions
 77e1340aa274	2da3e8f15cd6	옮김	사람	command.SharedSuggestions#suggestResource
 eda70f8a00aa	701ecd9adb1a	옮김	사람	command.SharedSuggestions#suggestResource,command.arguments.ResourceOrTagKeyArgument#listSuggestions
 b9cccedaa2d9	4f87a84db630	옮김	사람	command.arguments.EntitySelectorParser
-38da7ff09a95	54dfba4e05c4	옮김	이름	command.arguments.ItemArgument#readComponentType
 1df019ff4df7	cc854e65924d	옮김	이름	command.arguments.ResourceKeyArgument#<clinit>
 705688c5e5d9	d88425fbb3d1	옮김	사람	command.arguments.ResourceKeyArgument#get
 a80cf9dbcbaf	9b45a890cedd	옮김	사람	command.arguments.ResourceKeyArgument#get
@@ -44,9 +43,6 @@ a57d40175724	2eba4106c14c	옮김	이름	command.builtin.TeleportCommand#register
 3230a8128753	f4666c1ac4f0	옮김	사람	command.builtin.TeleportCommand#toEntityAsync
 7f4877cbbc8a	6673e8c4023c	옮김	사람	command.builtin.TeleportCommand#toPosition
 69b967a345dd	70c3e8a87165	옮김	주석	command.builtin.Teleports#teleport
-3b8e5446b447	b56d6ff5afe9	옮김	모양	command.builtin.TickCommand#nanosToMillis
-b4a270e1c186	a33e9bdeab96	옮김	이름	command.builtin.TickCommand#setTickingRate
-af2e6c32d33e	0ad3ca5d3c68	옮김	이름	command.builtin.TickCommand#tickQuery
 19ab09939f23	6cd88c729cd5	옮김	사람	command.builtin.WorldCommands
 35892aee2c40	7030c68a79d5	옮김	모양	command.builtin.WorldCommands#addGameRule
 4169e832a06d	41ff989ba61a	옮김	사람	command.exec.CommandQueue

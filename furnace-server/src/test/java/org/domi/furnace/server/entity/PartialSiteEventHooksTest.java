@@ -51,8 +51,8 @@ class PartialSiteEventHooksTest {
             @Override public boolean mobShootBow(LivingEntity shooter, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
                 return say("mobshoot:" + ItemTools.itemName(bow) + ":" + ItemTools.itemName(ammo) + ":" + hand + ":" + force);
             }
-            @Override public boolean entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force) {
-                return say("shoot:" + ItemTools.itemName(bow) + ":" + hand + ":" + force);
+            @Override public Launch entityShootBow(Player p, ItemStack bow, ItemStack ammo, Entity projectile, int hand, float force, boolean consume) {
+                return new Launch(!say("shoot:" + ItemTools.itemName(bow) + ":" + hand + ":" + force), consume);
             }
             @Override public boolean entityTransform(Entity from, Entity to, String reason) { return say("transform:" + to.getClass().getSimpleName() + ":" + reason); }
             @Override public int entityBreed(Entity child, LivingEntity mother, LivingEntity father, Player breeder, ItemStack bredWith, int xp) {

@@ -83,7 +83,7 @@ class RangedWeaponsTest {
         assertEquals(p.eyeY() - 0.1F, a.y(), 1e-6);
         assertEquals(4, p.inventory().get(9).count());
         assertEquals(1, ItemTools.damage(actor.itemInHand(0)));
-        assertEquals(2.0, a.modifyDamage(a.getBaseDamage()), 1e-9, "힘 없음");
+        assertEquals(2.0, a.getBaseDamage(), 1e-9, "힘 없음");
     }
 
     @Test
@@ -166,7 +166,7 @@ class RangedWeaponsTest {
         var actor = new PlayerActor(p, bow, ItemStack.EMPTY, 0);
         useFor(level, p, actor, 20);
         AbstractArrow a = arrows(level).get(0);
-        assertEquals(4.5, a.modifyDamage(a.getBaseDamage()), 1e-6, "힘 V: 2 + 0.5 × 5");
+        assertEquals(4.5, a.getBaseDamage(), 1e-6, "힘 V: 2 + 0.5 × 5");
         assertEquals(2000, a.remainingFireTicks(), "화염: 100초");
     }
 
@@ -176,7 +176,7 @@ class RangedWeaponsTest {
         var p = player(GameMode.SURVIVAL);
         p.inventory().set(9, stack("arrow", 5));
         var actor = new PlayerActor(p, stack("crossbow", 1), ItemStack.EMPTY, 0);
-        assertEquals(25, RangedWeapons.chargeDuration(actor.itemInHand(0)));
+        assertEquals(25, Crossbow.chargeDuration(actor.itemInHand(0)));
         assertTrue(RangedWeapons.use(level, actor, p, 0));
         assertEquals(28, p.usingTicks);
         for (int i = 0; i < 24; i++) RangedWeapons.tick(p, level, actor.itemInHand(0));
@@ -223,7 +223,7 @@ class RangedWeaponsTest {
         var p = player(GameMode.SURVIVAL);
         p.inventory().set(9, stack("arrow", 5));
         ItemStack cb = EnchantTools.update(stack("crossbow", 1), m -> { m.put("minecraft:quick_charge", 3); m.put("minecraft:piercing", 4); });
-        assertEquals(10, RangedWeapons.chargeDuration(cb));
+        assertEquals(10, Crossbow.chargeDuration(cb));
         assertEquals(13, RangedWeapons.crossbowUseDuration(cb));
         var actor = new PlayerActor(p, cb, ItemStack.EMPTY, 0);
         useFor(level, p, actor, 10);
