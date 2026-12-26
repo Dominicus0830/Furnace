@@ -25,10 +25,8 @@ public final class NmsDataDrivenRegistries {
     /** 레지스트리 이름 → 값 클래스(그 클래스의 DIRECT_CODEC, 없으면 CODEC 으로 정의를 읽는다). */
     static final Map<String, String> VALUE_CLASSES = Map.ofEntries(
             Map.entry("minecraft:chat_type", "net.minecraft.network.chat.ChatType"),
-            Map.entry("minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern"),
             Map.entry("minecraft:trim_material", "net.minecraft.world.item.armortrim.TrimMaterial"),
             Map.entry("minecraft:trim_pattern", "net.minecraft.world.item.armortrim.TrimPattern"),
-            Map.entry("minecraft:jukebox_song", "net.minecraft.world.item.JukeboxSong"),
             Map.entry("minecraft:worldgen/structure_set", "net.minecraft.world.level.levelgen.structure.StructureSet"),
             Map.entry("minecraft:worldgen/template_pool", "net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool"),
             Map.entry("minecraft:worldgen/noise_settings", "net.minecraft.world.level.levelgen.NoiseGeneratorSettings"),
@@ -38,14 +36,12 @@ public final class NmsDataDrivenRegistries {
 
     /** registries() 순서(바닐라 RegistryDataLoader.WORLDGEN_REGISTRIES 의 이것들의 순서). */
     static final List<String> ORDER = List.of("minecraft:chat_type", "minecraft:worldgen/structure_set", "minecraft:worldgen/template_pool", "minecraft:worldgen/noise_settings", "minecraft:worldgen/noise",
-            "minecraft:worldgen/density_function", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:worldgen/multi_noise_biome_source_parameter_list",
-            "minecraft:banner_pattern", "minecraft:jukebox_song");
+            "minecraft:worldgen/density_function", "minecraft:trim_pattern", "minecraft:trim_material", "minecraft:worldgen/multi_noise_biome_source_parameter_list");
 
     private static final String WORLDGEN = "minecraft:worldgen/";
     /** 같은 레지스트리의 다른 항목을 이름으로 가리키는 것 — 이름부터 모두 넣고 값을 채운다. */
     private static final java.util.Set<String> SELF_REFERENCING = java.util.Set.of("minecraft:worldgen/template_pool", "minecraft:worldgen/density_function");
     private static final String NOISE_SETTINGS = "minecraft:worldgen/noise_settings";
-    private static final String JUKEBOX_SONG = "minecraft:jukebox_song";
 
     private record Synced(Furnace server, List<String> ids, Registry<Object> registry) {
         boolean current(Furnace s, List<String> now) { return server == s && ids.equals(now); }
@@ -58,7 +54,7 @@ public final class NmsDataDrivenRegistries {
     /** 그 레지스트리(값 클래스가 없으면 empty). */
     public static Optional<Registry<Object>> registry(String name) {
         String valueClass = VALUE_CLASSES.get(name);
-        if (valueClass == null || !Lib.hasCodec(valueClass) && !name.equals(JUKEBOX_SONG)) return Optional.empty();
+        if (valueClass == null || !Lib.hasCodec(valueClass)) return Optional.empty();
         Furnace server = Furnace.server();
         var regs = server.gameRegistries();
         List<String> ids = name.startsWith(WORLDGEN) ? List.copyOf(regs.worldgen(name).keySet()) : regs.entries(name);

@@ -37,9 +37,9 @@ class AdventureTextsTest {
 
     private static void same(Component c) {
         Text direct = AdventureTexts.text(c), json = AdventureTexts.viaJson(c);
-        assertEquals(json, direct, () -> c.toString());
-        assertEquals(json.toJson(), direct.toJson(), () -> c.toString());
-        assertArrayEquals(json.networkNbt(), direct.networkNbt(), () -> c.toString());
+        assertEquals(json, direct, () -> json.toJson() + "\n" + direct.toJson());
+        assertEquals(json.toJson(), direct.toJson(), () -> json.toJson() + "\n" + direct.toJson());
+        assertArrayEquals(json.networkNbt(), direct.networkNbt(), () -> json.toJson() + "\n" + direct.toJson());
     }
 
     private static Component random(Random r, int depth) {

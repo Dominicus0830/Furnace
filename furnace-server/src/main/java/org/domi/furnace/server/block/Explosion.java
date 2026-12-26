@@ -292,6 +292,7 @@ public final class Explosion {
 
     /** Explosion.explode(): 부서질 칸과 엔티티 피해·밀림. */
     public void explode() {
+        if (radius < 0.1F) return;   // CraftBukkit
         ExplosionGrid g = null;
         if (radius >= 0.0F && radius <= MAX_GRID_RADIUS && Math.abs(x) < 2.9E7 && Math.abs(z) < 2.9E7 && Math.abs(y) < 1.0E6 && level.readsChunkBlocks()) {
             g = level.takeExplosionGrid(radius > SMALL_GRID_RADIUS);
@@ -329,10 +330,6 @@ public final class Explosion {
                 continue;
             }
             affectEntity(e, f2, g);
-            // 바닐라 Level.getEntities: 드래곤 바로 뒤에 그 파트들(상자 검사 없이). 파트마다 자기 위치·상자·눈높이로 피해, 밀림은 효과가 없어 생략
-            if (e instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
-                for (var part : dragon.subEntities) affect(part.x(), part.y(), part.eyeY(), part.z(), part.boundingBox(), f2, part, g);
-            }
             if (g != null) g.refresh(level);
         }
         List<Player> players = new ArrayList<>();
@@ -346,7 +343,7 @@ public final class Explosion {
             double pm = org.domi.furnace.server.entity.Enchants.explosionKnockback(p, kb[3]) * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
             if (p.vitals().isSpectator()) continue;   // 관전자는 ignoreExplosion 이라 밀림·이벤트·맞은 목록 대상이 아니다
-            // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터를 더하고 맞은 플레이어 목록(패킷)에도 그 벡터
+            // 밀림 이벤트가 바꾼 벡터를 더하고 맞은 플레이어 목록(패킷)에도 그 벡터
             vec = knockbackEvent(p, pm, p.motion().velocity(), vec);
             p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상의 deltaMovement 에 더한다(패킷과 같은 벡터)
             if (!p.vitals().isCreative() || !p.vitals().isFlying()) hitPlayers.put(p, vec);
@@ -540,7 +537,11 @@ public final class Explosion {
                 }
                 if ((visited[row] & bit) == 0) {
                     visited[row] |= bit;
-                    if (!spare || !spared(g, row, cx)) set.add(new VanillaPos(new Pos(cx + ox, cy + oy, cz + oz)));
+                    if (!spare || !spared(g, row, cx)) {
+                        Pos pos = new Pos(cx + ox, cy + oy, cz + oz);
+                        set.add(new VanillaPos(pos));
+                        if ((rows[row] & bit) != 0) addPistonBase(set, pos, level.getBlockState(pos));
+                    }
                 }
                 px += sx;
                 py += sy;
@@ -585,6 +586,14 @@ public final class Explosion {
         return g.resistance[cell] = blockResistance(pos, level.getBlockState(pos), level.getFluidState(pos));
     }
 
+    /** Paper(allow-headless-pistons=false): 움직이는 피스톤 머리가 터지면 받침도 함께 터진다(머리 없는 피스톤 방지). */
+    private void addPistonBase(Set<VanillaPos> set, Pos pos, int state) {
+        if (!(BlockBehaviors.of(state) instanceof org.domi.furnace.server.block.types.MovingPistonBlock)) return;
+        if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.PistonMovingBlockEntity be && be.isSourcePiston()) {
+            set.add(new VanillaPos(pos.relative(Dir.opposite(be.getDirection()))));
+        }
+    }
+
     /** 바닐라 그대로 칸마다 묻는 광선(계산기·큰 폭발). */
     private void castRays() {
         // 바닐라는 Sets.newHashSet() 에 BlockPos 를 모은 뒤 그 반복 순서대로 toBlow 에 넣는다 — 섞기(Util.shuffle) 전 순서가 곧
@@ -612,6 +621,7 @@ public final class Explosion {
                             if (!Float.isNaN(res)) f -= (res + 0.3F) * 0.3F;
                             if (f > 0.0F && shouldBlockExplode(pos, state, f)) {
                                 set.add(new VanillaPos(pos));
+                                addPistonBase(set, pos, state);
                             }
                             px += d0 * 0.3F;
                             py += d1 * 0.3F;
@@ -633,25 +643,21 @@ public final class Explosion {
         if (calculator != null) m *= calculator.knockbackMultiplier(e);
         double[] vec = {kb[0] * m, kb[1] * m, kb[2] * m};
         if (e instanceof LivingEntity le) {
-            // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터
+            // 밀림 이벤트가 바꾼 벡터
             vec = knockbackEvent(le, m, new double[] {e.vx(), e.vy(), e.vz()}, vec);
         }
         e.setDeltaMovement(e.vx() + vec[0], e.vy() + vec[1], e.vz() + vec[2]);
     }
 
-    /**
-     * Paper CraftEventFactory.callEntityKnockbackEvent(…, EXPLOSION, force, vec): Bukkit 이벤트가 최종 속도(지금 + vec)를 들고, 그 뒤 더할 벡터를 (최종 − 지금)으로
-     * 다시 구한다 — 구독자가 없어도 늘 거치는 그 덧셈·뺄셈을 그대로 한다(비트까지 같게). 취소면 0 벡터.
-     */
+    /** Furnace 이벤트만 부른다(Paper 1.20.1 은 폭발 밀림에 Bukkit 이벤트가 없다). 구독자가 없으면 vec 그대로, 취소면 0 벡터. */
     private double[] knockbackEvent(org.domi.furnace.server.entity.Rider target, double force, double[] velocity, double[] vec) {
-        double[] round = {(velocity[0] + vec[0]) - velocity[0], (velocity[1] + vec[1]) - velocity[1], (velocity[2] + vec[2]) - velocity[2]};
-        return level.gameEvents().entityKnockback(target, knockbackSource(), knockbackDamager(), "EXPLOSION", force, velocity, round);
+        return level.gameEvents().entityKnockback(target, knockbackSource(), knockbackDamager(), "EXPLOSION", force, velocity, vec);
     }
 
-    /** Paper 밀림 이벤트의 Bukkit 쪽 원인(EntityKnockbackByEntityEvent#getSourceEntity): 폭발한 엔티티. */
+    /** 밀림 이벤트의 원인: 폭발한 엔티티. */
     private org.domi.furnace.server.entity.Rider knockbackSource() { return source != null ? source : sourcePlayer; }
 
-    /** Paper 밀림 이벤트의 Paper 쪽 원인(getHitBy): 피해 출처의 원인 엔티티, 없으면 폭발한 엔티티. */
+    /** 밀림 이벤트의 때린 쪽: 피해 출처의 원인 엔티티, 없으면 폭발한 엔티티. */
     private org.domi.furnace.server.entity.Rider knockbackDamager() {
         org.domi.furnace.server.entity.Rider causing;
         if (customDamage != null) {
@@ -676,27 +682,40 @@ public final class Explosion {
         dx /= len;
         dy /= len;
         dz /= len;
-        // ClipContext(…, entity): 맞는 엔티티(엔더 드래곤 부위면 부위 — 생물이 아니라 발 높이만 문맥)
-        CollisionContext ctx = target instanceof org.domi.furnace.server.entity.Rider r ? CollisionContext.of(r)
-                : target instanceof org.domi.furnace.server.entity.EnderDragonPart part ? CollisionContext.atBottom(part.y()) : CollisionContext.EMPTY;
+        // ClipContext(…, entity): 맞는 엔티티
+        CollisionContext ctx = target instanceof org.domi.furnace.server.entity.Rider r ? CollisionContext.of(r) : CollisionContext.EMPTY;
         float seen = getSeenPercent(level, x, y, z, bb, ctx, null, g);
         double d10 = (1.0 - dist) * seen;
         float damage = (int) ((d10 * d10 + d10) / 2.0 * 7.0 * f2 + 1.0);   // 1.20.1: 소수점을 버린다
-        Object dmgTarget = target instanceof org.domi.furnace.server.entity.EnderDragonPart part ? part.parent : target;   // 파트는 부모 종류로 판정
         // Paper: 피해 이벤트가 취소된 대상은 밀지도 않는다(Entity.lastDamageCancelled — 피해를 주기 전에 지우고 준 뒤에 본다)
-        if (dmgTarget instanceof Player p) p.lastDamageCancelled = false;
-        else if (dmgTarget instanceof Entity e) e.lastDamageCancelled = false;
-        if (calculator != null && calculator.full()) {
+        if (target instanceof Player p) p.lastDamageCancelled = false;
+        else if (target instanceof Entity e) e.lastDamageCancelled = false;
+        if (target instanceof org.domi.furnace.server.entity.EnderDragon dragon) {
+            // CraftBukkit: 드래곤은 자기 자리가 범위 안일 때만 파트마다 자기 위치·상자로 피해를 받고, 몸 전체로는 따로 받지 않는다
+            for (var part : dragon.subEntities) hurtPart(part, f2, g);
+        } else if (calculator != null && calculator.full()) {
             // 플러그인 계산기(바닐라·Paper 몸통): 플레이어도 같은 판정, 피해량도 계산기가 정한다
-            if (calculator.shouldDamageTarget(dmgTarget)) {
-                int part = target instanceof org.domi.furnace.server.entity.EnderDragonPart p ? p.id() - p.parent.id() - 1 : -1;
-                hurtTarget(target, calculator.damageAmount(dmgTarget, part, damage));
+            if (calculator.shouldDamageTarget(target)) {
+                hurtTarget(target, calculator.damageAmount(target, -1, damage));
             }
-        } else if (calculator == null || !(dmgTarget instanceof Entity te) || calculator.shouldDamageEntity(te)) {
+        } else if (calculator == null || !(target instanceof Entity te) || calculator.shouldDamageEntity(te)) {
             if (!(calculator != null && target instanceof Player)) hurtTarget(target, damage);
         }
-        if (dmgTarget instanceof Player p ? p.lastDamageCancelled : dmgTarget instanceof Entity e && e.lastDamageCancelled) return null;
+        if (target instanceof Player p ? p.lastDamageCancelled : target instanceof Entity e && e.lastDamageCancelled) return null;
         return new double[] {dx, dy, dz, d10};
+    }
+
+    private void hurtPart(org.domi.furnace.server.entity.EnderDragonPart part, float f2, ExplosionGrid g) {
+        double dx = part.x() - x, dy = part.y() - y, dz = part.z() - z;
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz) / f2;
+        if (dist > 1.0) return;
+        double m = (1.0 - dist) * getSeenPercent(level, x, y, z, part.boundingBox(), CollisionContext.atBottom(part.y()), null, g);
+        float damage = (int) ((m * m + m) / 2.0 * 7.0 * f2 + 1.0);
+        if (calculator != null && calculator.full()) {
+            if (calculator.shouldDamageTarget(part.parent)) hurtTarget(part, calculator.damageAmount(part.parent, part.id() - part.parent.id() - 1, damage));
+        } else if (calculator == null || calculator.shouldDamageEntity(part.parent)) {
+            hurtTarget(part, damage);
+        }
     }
 
     protected boolean shouldBlockExplode(Pos pos, int state, float power) {

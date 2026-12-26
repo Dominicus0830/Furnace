@@ -50,6 +50,10 @@ final class DetachedStatePolicies {
                 causingPlayer effect flashes life""");
         put(out, "LightningState", Policy.WRITE, """
                 setCausingPlayer setFlashes setLife""");
+        put(out, "MobState", Policy.READ, """
+                fishMaxSchoolSize fishSchoolLeader fishSchoolSize""");
+        put(out, "MobState", Policy.WRITE, """
+                startFollowingFish stopFollowingFish""");
         put(out, "ObjectState", Policy.READ, """
                 crystalBeamTarget crystalShowBottom eyeDespawnTimer eyeDropItem eyeItem eyeSignalTo eyeTarget fallingAutoExpire fallingBlock
                 fallingCancelDrop fallingDamagePerBlock fallingDropItem fallingHurtEntities fallingMaxDamage fallingTileData frameDropChance
@@ -64,7 +68,7 @@ final class DetachedStatePolicies {
         put(out, "ProjectileState", Policy.READ, """
                 arrowBaseDamage arrowBasePotion arrowColor arrowCritical arrowCustomColor arrowCustomEffects arrowHitSound arrowInBlock arrowLife
                 arrowKnockback arrowNoPhysics
-                arrowPickup arrowPierceLevel arrowShotFromCrossbow canHitEntity fireballDisplayItem fireballPower fireworkAttachedTo
+                arrowPickup arrowPickupItem arrowPierceLevel arrowShotFromCrossbow canHitEntity fireballDisplayItem fireballPower fireworkAttachedTo
                 fireworkItem fireworkLife fireworkLifetime fireworkShotAtAngle fireworkSpawningEntity hookApplyLure hookBiteChance hookHookedEntity
                 hookInOpenWater hookMaxLureAngle hookMaxLureTime hookMaxWaitTime hookMinLureAngle hookMinLureTime hookMinWaitTime hookRainInfluenced
                 hookSkyInfluenced hookState hookTimeUntilBite hookWaitTime projectileDispenser projectileHasBeenShot projectileLeftOwner

@@ -64,7 +64,7 @@ public final class NmsExplosions {
      * explosion·player_explosion 은 직접 원인 = 폭발 엔티티이고 원인 엔티티가 있을 때만 player_explosion, bad_respawn_point 는 원인 없음 — 셋 다 Paper 덧붙임 없음.
      */
     private static String vanillaDamageType(DamageSource ds, Entity source) {
-        if (ds.getDirectBlock() != null || ds.getDirectBlockState() != null || ds.getCustomEventDamager() != ds.getDirectEntity()
+        if (ds.furnaceDirectBlock() != null || ds.explodedBlockState != null || ds.furnaceEventDamager() != ds.getDirectEntity()
                 || ds.isSweep() || ds.isCritical() || ds.isPoison() || ds.isMelting() || ds.sourcePositionRaw() != null) {
             return null;
         }
@@ -82,9 +82,9 @@ public final class NmsExplosions {
         String type = ds.typeHolder().unwrapKey().map(k -> k.location().toString())
                 .orElseThrow(() -> new IllegalArgumentException("Level#explode: damage type " + ds.type().msgId() + " is not registered"));
         Vec3 pos = ds.sourcePositionRaw();
-        var block = ds.getDirectBlock();
-        var state = ds.getDirectBlockState();
-        Entity damager = ds.getCustomEventDamager() != ds.getDirectEntity() ? ds.getCustomEventDamager() : null;
+        var block = ds.furnaceDirectBlock();
+        var state = ds.explodedBlockState;
+        Entity damager = ds.furnaceEventDamager() != ds.getDirectEntity() ? ds.furnaceEventDamager() : null;
         int flags = (ds.isSweep() ? 1 : 0) | (ds.isCritical() ? 2 : 0) | (ds.isPoison() ? 4 : 0) | (ds.isMelting() ? 8 : 0);
         return new ChunkInternals.ExplosionDamage(type, api(ds.getEntity()), api(ds.getDirectEntity()), pos == null ? null : new double[] {pos.x, pos.y, pos.z},
                 block == null ? null : new org.domi.furnace.api.world.BlockPos(block.getX(), block.getY(), block.getZ()),

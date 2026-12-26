@@ -125,10 +125,10 @@ public final class ShimPluginChunkProbe {
         server.loadChunk(3, -5);
         LevelChunk real = level.getChunk(3, -5);
         check("world untouched", Blocks.AIR.defaultBlockState(), real.getBlockState(new BlockPos(48 + 1, 200, -80 + 1)));
-        check("server light is a copy", 26, real.starlight$getSkyNibbles().length);
+        check("server light is a copy", 26, real.getSkyNibbles().length);
         boolean refused = false;
         try {
-            real.starlight$setSkyNibbles(c.starlight$getSkyNibbles());
+            real.setSkyNibbles(c.getSkyNibbles());
         } catch (UnsupportedOperationException e) {
             refused = true;
         }
@@ -224,15 +224,15 @@ public final class ShimPluginChunkProbe {
     }
 
     private static void light(ProtoChunk c) throws Exception {
-        SWMRNibbleArray[] sky = c.starlight$getSkyNibbles();
+        SWMRNibbleArray[] sky = c.getSkyNibbles();
         check("light sections", 26, sky.length);
         check("no light yet", true, call(sky[3], SWMRNibbleArray.class, "isNullNibbleVisible", NONE));
         SWMRNibbleArray[] mine = sky.clone();
-        c.starlight$setSkyNibbles(mine);
-        check("kept", true, mine == c.starlight$getSkyNibbles());
+        c.setSkyNibbles(mine);
+        check("kept", true, mine == c.getSkyNibbles());
         boolean[] empty = new boolean[24];
-        c.starlight$setBlockEmptinessMap(empty);
-        check("emptiness", true, empty == c.starlight$getBlockEmptinessMap());
+        c.setBlockEmptinessMap(empty);
+        check("emptiness", true, empty == c.getBlockEmptinessMap());
         c.setLightCorrect(true);
         check("light correct", true, c.isLightCorrect());
     }

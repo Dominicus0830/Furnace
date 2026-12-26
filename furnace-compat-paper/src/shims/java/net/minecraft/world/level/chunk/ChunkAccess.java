@@ -58,7 +58,7 @@ class ChunkAccess {
     /** Paper 필드: 생성 단계가 이 청크에 기억해 두는 노이즈 청크·동굴 바이옴 설정(부르는 쪽이 만들어 준다). */
     protected net.minecraft.world.level.levelgen.NoiseChunk noiseChunk;
     private net.minecraft.world.level.biome.BiomeGenerationSettings carverBiomeSettings;
-    /** Paper 필드(비공개): 플러그인이 만든 청크의 빛 배열(서버 청크는 서버 빛을 본다 — {@link #starlight$getBlockNibbles}). */
+    /** Paper 필드(비공개): 플러그인이 만든 청크의 빛 배열(서버 청크는 서버 빛을 본다 — {@link #getBlockNibbles}). */
     private volatile ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] blockNibbles;
     private volatile ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] skyNibbles;
     private volatile boolean[] skyEmptinessMap;
@@ -163,8 +163,8 @@ class ChunkAccess {
             else org.slf4j.LoggerFactory.getLogger(ChunkAccess.class).warn("Could not set level chunk sections, array length is {} instead of {}", sections.length, this.sections.length);
         }
         for (int i = 0; i < this.sections.length; i++) if (this.sections[i] == null) this.sections[i] = new LevelChunkSection(biomeRegistry);
-        starlight$setBlockNibbles(furnaceEmptyLight(heightAccessor));
-        starlight$setSkyNibbles(furnaceEmptyLight(heightAccessor));
+        setBlockNibbles(furnaceEmptyLight(heightAccessor));
+        setSkyNibbles(furnaceEmptyLight(heightAccessor));
     }
 
     /** 호환 모듈 전용: 다 만든 청크를 감싸는 덮개({@link ImposterProtoChunk}) — 섹션·표·거울까지 감싼 청크의 것을 그대로 쓴다. */
@@ -337,35 +337,35 @@ class ChunkAccess {
     // ------------------------------------------------------------------ 빛 배열(Paper StarlightChunk)
 
     /**
-     * Paper {@code starlight$getBlockNibbles}: 빛 섹션마다 하나(최저 섹션 − 1 부터). 플러그인이 만든 청크는 그 배열 그 자체, 서버 청크는 지금 서버 빛의 사본이다
-     * (배열에 써도 서버 빛은 바뀌지 않는다 — 빛은 {@code checkBlock}·{@code starlight$serverRelightChunks} 로 다시 계산시킨다).
+     * Paper {@code getBlockNibbles}: 빛 섹션마다 하나(최저 섹션 − 1 부터). 플러그인이 만든 청크는 그 배열 그 자체, 서버 청크는 지금 서버 빛의 사본이다
+     * (배열에 써도 서버 빛은 바뀌지 않는다 — 빛은 {@code checkBlock}·{@code ThreadedLevelLightEngine#relight} 로 다시 계산시킨다).
      */
-    public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] starlight$getBlockNibbles() { return furnaceLoose() ? blockNibbles : furnaceNibbles(false); }
+    public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] getBlockNibbles() { return furnaceLoose() ? blockNibbles : furnaceNibbles(false); }
 
-    public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] starlight$getSkyNibbles() { return furnaceLoose() ? skyNibbles : furnaceNibbles(true); }
+    public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] getSkyNibbles() { return furnaceLoose() ? skyNibbles : furnaceNibbles(true); }
 
-    public void starlight$setBlockNibbles(ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] nibbles) {
-        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setBlockNibbles");
+    public void setBlockNibbles(ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] nibbles) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#setBlockNibbles");
         blockNibbles = nibbles;
     }
 
-    public void starlight$setSkyNibbles(ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] nibbles) {
-        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setSkyNibbles");
+    public void setSkyNibbles(ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] nibbles) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#setSkyNibbles");
         skyNibbles = nibbles;
     }
 
-    /** Paper {@code starlight$getSkyEmptinessMap}: 섹션마다 비었는가(빛을 계산한 적이 없으면 null). 서버 청크는 지금 섹션에서 센다. */
-    public boolean[] starlight$getSkyEmptinessMap() { return furnaceLoose() ? skyEmptinessMap : furnaceEmptiness(true); }
+    /** Paper {@code getSkyEmptinessMap}: 섹션마다 비었는가(빛을 계산한 적이 없으면 null). 서버 청크는 지금 섹션에서 센다. */
+    public boolean[] getSkyEmptinessMap() { return furnaceLoose() ? skyEmptinessMap : furnaceEmptiness(true); }
 
-    public boolean[] starlight$getBlockEmptinessMap() { return furnaceLoose() ? blockEmptinessMap : furnaceEmptiness(false); }
+    public boolean[] getBlockEmptinessMap() { return furnaceLoose() ? blockEmptinessMap : furnaceEmptiness(false); }
 
-    public void starlight$setSkyEmptinessMap(boolean[] emptinessMap) {
-        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setSkyEmptinessMap");
+    public void setSkyEmptinessMap(boolean[] emptinessMap) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#setSkyEmptinessMap");
         skyEmptinessMap = emptinessMap;
     }
 
-    public void starlight$setBlockEmptinessMap(boolean[] emptinessMap) {
-        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setBlockEmptinessMap");
+    public void setBlockEmptinessMap(boolean[] emptinessMap) {
+        if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#setBlockEmptinessMap");
         blockEmptinessMap = emptinessMap;
     }
 
@@ -376,7 +376,7 @@ class ChunkAccess {
     private ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] furnaceNibbles(boolean sky) {
         int bottom = (getMinBuildHeight() >> 4) - 1, n = (getHeight() >> 4) + 2;
         var out = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray[n];
-        var view = furnaceForeignView(sky ? "ChunkAccess#starlight$getSkyNibbles" : "ChunkAccess#starlight$getBlockNibbles");
+        var view = furnaceForeignView(sky ? "ChunkAccess#getSkyNibbles" : "ChunkAccess#getBlockNibbles");
         for (int i = 0; i < n; i++) {
             byte[] layer = view != null ? view.lightLayer(sky, bottom + i) : NmsChunks.bridge().lightLayerNow(furnaceWorld, pos.x, bottom + i, pos.z, sky);
             out[i] = layer == null ? new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(null, true)

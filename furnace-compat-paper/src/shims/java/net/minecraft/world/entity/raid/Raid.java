@@ -115,19 +115,19 @@ class Raid {
 
     public boolean isInProgress() { return info().status() == RaidStatus.ONGOING; }
 
-    public int getRaidOmenLevel() { return info().omenLevel(); }
+    public int getBadOmenLevel() { return info().omenLevel(); }
 
-    public int getMaxRaidOmenLevel() { return 5; }
+    public int getMaxBadOmenLevel() { return 5; }
 
     /** 바닐라는 값을 그대로 넣는다. 서버 습격은 0..5 만 들므로 그 밖은 거절한다(거짓 단계를 만들지 않는다). */
-    public void setRaidOmenLevel(int level) {
-        if (level < 0 || level > getMaxRaidOmenLevel()) {
-            throw new UnsupportedNmsCall("Raid#setRaidOmenLevel(" + level + ")", "Furnace raids keep the omen level within 0.." + getMaxRaidOmenLevel());
+    public void setBadOmenLevel(int level) {
+        if (level < 0 || level > getMaxBadOmenLevel()) {
+            throw new UnsupportedNmsCall("Raid#setBadOmenLevel(" + level + ")", "Furnace raids keep the omen level within 0.." + getMaxBadOmenLevel());
         }
         access(a -> {
             a.setOmenLevel(level);
             return null;
-        }, "setRaidOmenLevel");
+        }, "setBadOmenLevel");
     }
 
     public int getTotalRaidersAlive() { return info().raidersAlive(); }

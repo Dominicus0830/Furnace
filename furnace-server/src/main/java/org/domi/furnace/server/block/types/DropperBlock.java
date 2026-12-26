@@ -31,12 +31,16 @@ public class DropperBlock extends DispenserBlock {
         HopperBlockEntity.Inv target = HopperBlockEntity.getContainerAt(level, pos.relative(dir));
         ItemStack rest;
         if (target == null) {
-            if (!level.gameEvents().blockPreDispense(level.dimension(), pos, stack, slot)) return;   // Paper: 앞에 용기가 없을 때만
             rest = DispenseBehaviors.DEFAULT.dispense(new BlockSource(level, pos, state, be, slot), stack);
         } else {
             // HopperBlockEntity.addItem(공급기, 앞 용기, 하나, 반대 면): 다 들어가면 하나 줄인다
-            ItemStack left = HopperBlockEntity.addItem(null, target, stack.withCount(1), Dir.opposite(dir));
-            rest = left.isEmpty() ? stack.withCount(stack.count() - 1) : stack;
+            ItemStack one = stack.withCount(1);
+            Pos tp = pos.relative(dir);
+            ItemStack moving = level.gameEvents().inventoryMove(level.dimension(), HopperBlockEntity.containerOf(level, be), pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5,
+                    target, tp.x() + 0.5, tp.y() + 0.5, tp.z() + 0.5, one, true);   // 플러그인 InventoryMoveItemEvent: 취소면 아무 일도 없다
+            if (moving == null) return;
+            ItemStack left = HopperBlockEntity.addItem(null, target, moving, Dir.opposite(dir));
+            rest = left.isEmpty() && moving.equals(one) ? stack.withCount(stack.count() - 1) : stack;   // 바꾼 아이템을 넣었으면 칸은 그대로(Paper)
         }
         setSlot(be, slot, rest, level);
     }

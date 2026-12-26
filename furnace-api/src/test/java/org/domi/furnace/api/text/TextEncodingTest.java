@@ -117,7 +117,12 @@ class TextEncodingTest {
         assertSame(NamedTextColor.RED, TextColor.color(0xFF5555), "16색 값은 이름 있는 색으로 정규화");
         assertSame(NamedTextColor.GRAY, TextColor.parse("gray"));
         assertEquals(0x00FF7F, TextColor.parse("#00ff7f").value());
-        assertNull(TextColor.parse("#12345"));
+        assertEquals("#012345", TextColor.parse("#12345").serialize(), "1.20.1 은 자릿수를 보지 않는다");
+        assertEquals("#12345678", TextColor.parse("#12345678").serialize());
+        assertEquals("#FF5555", TextColor.parse("#ff5555").serialize(), "16색과 값이 같아도 이름을 붙이지 않는다");
+        assertNull(TextColor.parse("#"));
+        assertNull(TextColor.parse("#ffffffff"), "int 를 넘는 값");
+        assertNull(TextColor.parse("#gggggg"));
         assertEquals("#00FF7F", TextColor.color(0x00FF7F).serialize());
         assertSame(NamedTextColor.GRAY, NamedTextColor.byName("grey"));
         assertEquals(NamedTextColor.GOLD, NamedTextColor.nearestTo(TextColor.color(0xFFA500)));

@@ -706,19 +706,16 @@ public final class CraftServer implements Server {
         return spec.isEmpty() ? null : org.domi.furnace.compat.paper.BukkitDefaultWorlds.biomeProvider(world, spec);
     }
 
-    /** 공급자의 WorldInfo 를 생긴 월드에 묶는다(CraftBukkit 은 CustomWorldChunkManager 에 그 CraftWorld 를 넘긴다). */
-    /** Paper: keepSpawnLoaded 가 FALSE 면 새로 만들든 다시 열든 그 월드의 스폰 둘레를 올려 두지 않는다(1.20.1 에는 spawnChunkRadius 규칙이 없다). */
+    /**
+     * Paper: 새로 만들든 다시 열든 그 월드의 keepSpawnInMemory 를 keepSpawnLoaded 로 정하고(NOT_SET 이면 지금 값), 켜져 있으면 스폰 둘레를 올려 둔다
+     * (없으면 만든 직후 그 월드의 블록을 읽는 플러그인이 실패한다 — Multiverse-Portals 의 안전 위치 검사).
+     */
     private static org.domi.furnace.api.world.World keepSpawn(org.bukkit.WorldCreator creator, org.domi.furnace.api.world.World w) {
-        if (creator.keepSpawnLoaded() == net.kyori.adventure.util.TriState.FALSE) {
-            Compat.world(w).setKeepSpawnInMemory(false);
-            return w;
-        }
-        // Paper CraftServer.createWorld → prepareLevels: 만든(다시 연) 월드도 스폰 둘레를 올려 둔다
-        // (없으면 만든 직후 그 월드의 블록을 읽는 플러그인이 실패한다 — Multiverse-Portals 의 안전 위치 검사)
-        w.enableSpawnChunks();
+        w.keepSpawnInMemory(creator.keepSpawnLoaded().toBooleanOrElse(w.keepsSpawnInMemory()));
         return w;
     }
 
+    /** 공급자의 WorldInfo 를 생긴 월드에 묶는다(CraftBukkit 은 CustomWorldChunkManager 에 그 CraftWorld 를 넘긴다). */
     private static World bound(World w, org.bukkit.craftbukkit.generator.CraftWorldInfo info) {
         if (info != null && w != null) org.domi.furnace.compat.paper.BukkitBiomeProviders.bind(info, w);
         return w;

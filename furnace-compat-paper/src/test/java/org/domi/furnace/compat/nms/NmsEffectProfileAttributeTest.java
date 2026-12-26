@@ -383,9 +383,8 @@ class NmsEffectProfileAttributeTest {
         assertFalse(data.wasModded());
         assertTrue(sld.isInitialized());
         var spawn = bukkit.getWorld().getSpawnLocation();
-        BlockPos sp = sld.getSpawnPos();
-        assertEquals(spawn.getBlockX(), sp.getX());
-        assertEquals(spawn.getBlockZ(), sp.getZ());
+        assertEquals(spawn.getBlockX(), sld.getXSpawn());
+        assertEquals(spawn.getBlockZ(), sld.getZSpawn());
         assertSame(data, level.serverLevelData.overworldData());
     }
 
@@ -398,13 +397,13 @@ class NmsEffectProfileAttributeTest {
         assertEquals("mine", mine.getLevelName());
         assertEquals(net.minecraft.world.level.GameType.CREATIVE, mine.getGameType());
         assertEquals(net.minecraft.world.Difficulty.HARD, mine.getDifficulty());
-        assertTrue(mine.isAllowCommands());
+        assertTrue(mine.getAllowCommands());
         mine.setDayTime(6000L);
         mine.setRaining(true);
         mine.setSpawn(new BlockPos(1, 2, 3), 90f);
         assertEquals(6000L, mine.getDayTime());
         assertTrue(mine.isRaining());
-        assertEquals(new BlockPos(1, 2, 3), mine.getSpawnPos());
+        assertEquals(new BlockPos(1, 2, 3), new BlockPos(mine.getXSpawn(), mine.getYSpawn(), mine.getZSpawn()));
         assertEquals(90f, mine.getSpawnAngle());
         assertEquals(42L, mine.worldGenOptions().seed());
     }
