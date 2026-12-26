@@ -199,17 +199,6 @@ public final class NmsServerState {
         }
     }
 
-    /** {@code DedicatedServer.serverLinks}: 서버 링크 목록(Bukkit {@code getServerLinks} 와 같은 값의 사본). */
-    public static net.minecraft.server.ServerLinks serverLinks(net.minecraft.server.dedicated.DedicatedServer self) {
-        var known = net.minecraft.server.ServerLinks.KnownLinkType.values();
-        var out = new java.util.ArrayList<net.minecraft.server.ServerLinks.Entry>();
-        for (var l : org.domi.furnace.compat.paper.Compat.furnace().serverLinks().links()) {
-            out.add(l.type() != null ? net.minecraft.server.ServerLinks.Entry.knownType(known[l.type().ordinal()], l.url())
-                    : net.minecraft.server.ServerLinks.Entry.custom(net.minecraft.network.chat.Component.fromFurnace(l.label()), l.url()));
-        }
-        return new net.minecraft.server.ServerLinks(out);
-    }
-
     /** {@code DedicatedServer.textFilterClient}: 바깥 글 거르기 서버(Realms 용) 연결 — Furnace 에는 없다. */
     public static net.minecraft.server.network.TextFilterClient textFilterClient(net.minecraft.server.dedicated.DedicatedServer self) { return null; }
 }

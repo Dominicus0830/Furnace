@@ -54,7 +54,7 @@ class EntityContentsSlotTest {
         a.addEffect(slow);
         assertEquals(slow.effect().color(), a.color());
         a.addEffect(poison);
-        assertEquals(Creeper.effectsColor(java.util.List.of(slow, poison)), a.color());
+        assertEquals(org.domi.furnace.server.item.PotionItems.color(java.util.List.of(slow, poison)), a.color());
         a.setEffectsFromItem(ContainerEntityParityTest.item("minecraft:arrow", 1));
         assertEquals(-1, a.color(), "보통 화살");
         a.setEffectsFromItem(org.domi.furnace.server.item.TagItems.with(ContainerEntityParityTest.item("minecraft:tipped_arrow", 1),

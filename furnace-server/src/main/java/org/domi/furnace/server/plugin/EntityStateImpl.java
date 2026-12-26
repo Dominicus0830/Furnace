@@ -1764,7 +1764,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setCustomColor(Integer rgb) { if (writable()) c.setPotionContents(c.potion(), c.customEffects(), rgb); }
 
-        @Override public int color() { check(); return c.contentsColor(); }
+        @Override public int color() { check(); return c.getColor(); }
 
         @Override public String particleType() { check(); return c.getParticle().type(); }
 
@@ -3075,7 +3075,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public boolean witherCharged() { check(); var x = asWitherBoss(); return x.isPowered(); }
 
-        @Override public boolean witherCanTravelThroughPortals() { check(); var x = asWitherBoss(); return x.canUsePortal(true); }
+        @Override public boolean witherCanTravelThroughPortals() { check(); var x = asWitherBoss(); return x.canTravelThroughPortals(); }
 
         @Override public void setWitherCanTravelThroughPortals(boolean v) { if (writable()) { var x = asWitherBoss(); x.setCanTravelThroughPortals(v); } }
 

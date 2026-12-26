@@ -6,7 +6,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import java.util.List;
 import java.util.Map;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). getArgument 의 형 검사·문구는 진짜와 같다. */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). getArgument 의 형 검사·문구는 진짜와 같다. */
 public class CommandContext<S> {
     private static final Map<Class<?>, Class<?>> PRIMITIVE_TO_WRAPPER = Map.of(
             boolean.class, Boolean.class, byte.class, Byte.class, short.class, Short.class, char.class, Character.class,

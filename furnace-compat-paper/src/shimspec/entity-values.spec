@@ -31,8 +31,8 @@ class net.minecraft.world.entity.MoverType
   SHULKER_BOX
   SHULKER
 class net.minecraft.world.entity.HumanoidArm
-  LEFT = (0, "left", "options.mainHand.left")
-  RIGHT = (1, "right", "options.mainHand.right")
+  LEFT = (0, "options.mainHand.left")
+  RIGHT = (1, "options.mainHand.right")
   getOpposite -> @hand pure
   getId -> @hand pure
   getKey -> @hand pure

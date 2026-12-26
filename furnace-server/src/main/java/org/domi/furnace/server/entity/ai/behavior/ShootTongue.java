@@ -99,7 +99,7 @@ public class ShootTongue extends Behavior<Frog> {
                     // target.setDeltaMovement(target.position().vectorTo(frog.position()).normalize().scale(0.75))
                     double fx = frog.x() - target.x(), fy = frog.y() - target.y(), fz = frog.z() - target.z();
                     double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
-                    double ux = fl < 1.0E-5F ? 0.0 : fx / fl, uy = fl < 1.0E-5F ? 0.0 : fy / fl, uz = fl < 1.0E-5F ? 0.0 : fz / fl;
+                    double ux = fl < 1.0E-4 ? 0.0 : fx / fl, uy = fl < 1.0E-4 ? 0.0 : fy / fl, uz = fl < 1.0E-4 ? 0.0 : fz / fl;
                     if (target instanceof Entity e) e.setDeltaMovement(ux * EATING_MOVEMENT_FACTOR, uy * EATING_MOVEMENT_FACTOR, uz * EATING_MOVEMENT_FACTOR);
                     else target.addDeltaMovement(ux * EATING_MOVEMENT_FACTOR - 0, uy * EATING_MOVEMENT_FACTOR, uz * EATING_MOVEMENT_FACTOR);
                     itemSpawnPos = new double[] {target.x(), target.y(), target.z()};

@@ -253,14 +253,14 @@ public class IronGolem extends AbstractGolem implements NeutralMob {
                     v -> v.type() == EntityType.VILLAGER && v.wantsToSpawnGolem(level.gameTime()));
             if (list.isEmpty()) return null;
             Villager v = list.get(level.random().nextInt(list.size()));
-            return LandRandomPos.getPosTowards(mob, 10, 7, new double[] {v.x(), v.y(), v.z()}, (float) (Math.PI / 2));
+            return LandRandomPos.getPosTowards(mob, 10, 7, new double[] {v.x(), v.y(), v.z()});
         }
 
         private double[] getPositionTowardsPoi() {
             int[] section = getRandomVillageSection();
             if (section == null) return null;
             Pos poi = getRandomPoiWithinSection(section);
-            return poi == null ? null : LandRandomPos.getPosTowards(mob, 10, 7, new double[] {poi.x() + 0.5, poi.y(), poi.z() + 0.5}, (float) (Math.PI / 2));
+            return poi == null ? null : LandRandomPos.getPosTowards(mob, 10, 7, new double[] {poi.x() + 0.5, poi.y(), poi.z() + 0.5});
         }
 
         /** SectionPos.cube(골렘 섹션, 2) 중 마을 거리 0 인 섹션(x → y → z 순) 하나를 무작위로. */

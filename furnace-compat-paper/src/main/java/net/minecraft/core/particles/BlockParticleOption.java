@@ -15,7 +15,7 @@ public class BlockParticleOption implements ParticleOptions {
 
         @Override
         public BlockParticleOption fromNetwork(ParticleType<BlockParticleOption> type, net.minecraft.network.FriendlyByteBuf buf) {
-            return new BlockParticleOption(type, BlockState.fromFurnace(buf.readVarInt()));
+            return new BlockParticleOption(type, (BlockState) net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.byId(buf.readVarInt()));
         }
     };
 

@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionFileStorage;
-import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import org.domi.furnace.api.internal.ChunkInternals;
 import org.domi.furnace.api.world.World;
 
@@ -64,13 +63,6 @@ public final class NmsLevelStorages {
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
-    }
-
-    /** 저장소가 무엇의 것인지(바닐라: 저장 손잡이의 레벨 이름·차원 키·종류). */
-    public static RegionStorageInfo info(ServerLevel level, String type) {
-        var access = level.convertable;
-        String name = access == null ? null : orNull(() -> access.levelDirectory.directoryName());
-        return new RegionStorageInfo(name != null ? name : level.getWorld().getName(), level.dimension(), type);
     }
 
     /** server.properties sync-chunk-writes. 서버 없는 시험이면 거짓. */
@@ -140,7 +132,6 @@ public final class NmsLevelStorages {
         Object call(String method, Object[] a) throws IOException {
             return switch (method) {
                 case "getRegionFile" -> file(((ChunkPos) a[0]).x, ((ChunkPos) a[0]).z, (Boolean) a[1]);
-                case "moonrise$getRegionFileIfExists" -> file((Integer) a[0], (Integer) a[1], true);
                 case "flush" -> flush();
                 default -> throw new UnsupportedOperationException("RegionFileStorage#" + method);
             };
@@ -154,6 +145,9 @@ public final class NmsLevelStorages {
             return files.computeIfAbsent(ChunkPos.asLong(chunkX >> 5, chunkZ >> 5), k -> {
                 RegionFile f = (RegionFile) NmsBoundBehaviors.allocate(RegionFile.class);
                 NmsBoundCalls.bind(f, new FileView(world, kind, path));
+                // 생성자 없이 만든 보기라 Paper 몸통이 그냥 읽는 공개 칸 둘을 채운다(파일 경로, 파일마다의 자물쇠)
+                NmsBoundFields.setNamed(f, RegionFile.class, "regionFile", "RegionFile#regionFile", path);
+                NmsBoundFields.setNamed(f, RegionFile.class, "fileLock", "RegionFile#fileLock", new java.util.concurrent.locks.ReentrantLock(true));
                 return f;
             });
         }
@@ -172,7 +166,6 @@ public final class NmsLevelStorages {
         Object call(String method, Object[] a) throws IOException {
             ChunkInternals br = NmsChunks.bridge();
             return switch (method) {
-                case "getPath" -> path;
                 case "hasChunk", "doesChunkExist" -> br.hasStored(world, kind, ((ChunkPos) a[0]).x, ((ChunkPos) a[0]).z);
                 case "getChunkDataInputStream" -> {
                     byte[] data = await(br.storedBytes(world, kind, ((ChunkPos) a[0]).x, ((ChunkPos) a[0]).z));
@@ -183,7 +176,7 @@ public final class NmsLevelStorages {
                 case "flush", "close" -> flush();
                 // Paper 의 옛 넘친 청크 곁 파일(.oversized.nbt)은 서버가 만들지 않는다. 머리 다시 세우기도 서버가 파일을 열 때 한다
                 case "isOversized", "recalculateHeader" -> false;
-                case "setOversized", "getOversizedData" -> null;
+                case "setOversized", "getOversizedData", "getStatusIfCached", "setStatus" -> null;
                 default -> throw new UnsupportedOperationException("RegionFile#" + method);
             };
         }
@@ -209,8 +202,8 @@ public final class NmsLevelStorages {
     public static RegionFileStorage own(ServerLevel level, int kind) {
         if (!level.furnaceScratch()) return null;
         return switch (kind) {
-            case ChunkInternals.STORED_CHUNK -> level.getChunkSource().chunkMap.moonrise$getRegionStorage();
-            case ChunkInternals.STORED_POI -> level.getPoiManager().moonrise$getRegionStorage();
+            case ChunkInternals.STORED_CHUNK -> level.getChunkSource().chunkMap.regionFileCache;
+            case ChunkInternals.STORED_POI -> level.getPoiManager();
             default -> null;
         };
     }

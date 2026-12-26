@@ -285,7 +285,8 @@ class PartialSiteEventHooksTest {
             level.log.clear();
             p.setItemSlot(EquipmentSlot.MAINHAND, loaded());
             Crossbow.performShooting(p, 0, 1.6F, 1.0F, target);
-            assertEquals(List.of("mobshoot:minecraft:crossbow:minecraft:arrow:0:1.0"), level.log, "Paper 는 힘 자리에 소리 높낮이를 준다");
+            // Paper 1.20.1 은 쇠뇌의 force 자리에 소리 높이를 넘긴다(가운데 발은 늘 1)
+            assertEquals(List.of("mobshoot:minecraft:crossbow:minecraft:arrow:0:1.0"), level.log);
             assertEquals(allow ? 1 : 0, level.count(Arrow.class));
         }
         level.log.clear();

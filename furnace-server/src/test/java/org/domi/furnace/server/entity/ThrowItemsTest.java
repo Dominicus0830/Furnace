@@ -77,7 +77,7 @@ class ThrowItemsTest {
     }
 
     @Test
-    void experienceBottlePotionAreThrown() {
+    void experienceBottleAndPotionAreThrown() {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
         use(level, p, stack("experience_bottle", 2), new Object[1]);
@@ -87,13 +87,14 @@ class ThrowItemsTest {
     }
 
     @Test
-    void playerMovementPacketsDoNotSpeedUpTheProjectile() {
+    void movingShooterAddsItsMovementWhenAirborne() {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
-        p.applyMove(0.5, -59.5, 0.5, 0, 0, false);   // 공중에서 위로 0.5 움직임(이동 패킷)
+        p.applyMove(0.5, -59.5, 0.5, 0, 0, false);
+        p.motion().setVelocity(0, 0.5, 0);   // 1.20.1 은 움직인 거리가 아니라 서버가 아는 속도(getDeltaMovement)를 더한다
         use(level, p, stack("snowball", 2), new Object[1]);
         Entity b = level.entities().tickSnapshot().get(0);
-        assertEquals(0.0, b.vy(), 0.1, "더하는 것은 서버의 deltaMovement 뿐이다(이동 패킷의 속도는 1.21 부터)");
+        assertTrue(b.vy() > 0.3, "공중이면 쏜 쪽의 y 속도가 더해진다: " + b.vy());
     }
 
     @Test

@@ -230,8 +230,9 @@ class CancelResyncE2ETest {
         int c = b.readByte();
         Types.readVarInt(b);
         int s = b.readShort();
-        int n = Types.readVarInt(b);
-        int item = n > 0 ? Types.readVarInt(b) : 0;
+        boolean present = b.readBoolean();   // 있음, 종류 번호, 개수(바이트), 태그
+        int item = present ? Types.readVarInt(b) : 0;
+        int n = present ? b.readByte() : 0;
         return new Slot(c, s, n, item);
     }
 

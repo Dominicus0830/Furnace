@@ -28,7 +28,6 @@ public class EndCrystal extends Entity implements ProjectileSolid {
     @Override
     public void tick() {
         time++;
-        checkInsideBlocks();
         Pos p = blockPosition();
         if (level.dragonFight() != null && org.domi.furnace.server.block.B.isAir(level.getBlockState(p))
                 && level.gameEvents().blockIgnite(level.dimension(), p, this)) {
@@ -85,14 +84,20 @@ public class EndCrystal extends Entity implements ProjectileSolid {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         Pos target = getBeamTarget();
-        if (target != null) tag.putIntArray("beam_target", new int[] {target.x(), target.y(), target.z()});
+        if (target != null) {   // NbtUtils.writeBlockPos
+            NbtCompound t = new NbtCompound();
+            t.putInt("X", target.x());
+            t.putInt("Y", target.y());
+            t.putInt("Z", target.z());
+            tag.putCompound("BeamTarget", t);
+        }
         tag.putBoolean("ShowBottom", showsBottom());
         if (generatedByDragonFight) tag.putBoolean("Paper.GeneratedByDragonFight", true);
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        if (tag.tags().get("beam_target") instanceof int[] p && p.length == 3) setBeamTarget(new Pos(p[0], p[1], p[2]));
+        if (tag.tags().get("BeamTarget") instanceof NbtCompound t) setBeamTarget(new Pos(t.getIntOr0("X"), t.getIntOr0("Y"), t.getIntOr0("Z")));
         if (tag.contains("ShowBottom")) setShowBottom(tag.getBoolean("ShowBottom"));
         if (tag.contains("Paper.GeneratedByDragonFight")) generatedByDragonFight = tag.getBoolean("Paper.GeneratedByDragonFight");
     }

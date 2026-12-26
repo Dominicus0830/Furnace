@@ -5,7 +5,7 @@ import java.util.EnumSet;
 import org.domi.furnace.server.entity.PathfinderMob;
 import org.domi.furnace.server.entity.Targetable;
 import org.domi.furnace.server.entity.ai.Goal;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.goal.MoveTowardsTargetGoal")
 public class MoveTowardsTargetGoal extends Goal {
@@ -27,7 +27,7 @@ public class MoveTowardsTargetGoal extends Goal {
         target = mob.getTarget();
         if (target == null) return false;
         if (distSqr(target) > within * within) return false;
-        double[] p = LandRandomPos.getPosTowards(mob, 16, 7, new double[] {target.x(), target.y(), target.z()}, (float) (Math.PI / 2));
+        double[] p = DefaultRandomPos.getPosTowards(mob, 16, 7, new double[] {target.x(), target.y(), target.z()}, (float) (Math.PI / 2));
         if (p == null) return false;
         wantedX = p[0];
         wantedY = p[1];

@@ -15,7 +15,10 @@ class CommandSourceStack {
     /** Paper 필드: 스레드마다 지금 실행 중인 명령 노드(처음엔 없음). */
     @SuppressWarnings("rawtypes")
     public java.util.Map<Thread, com.mojang.brigadier.tree.CommandNode> currentCommand = new java.util.concurrent.ConcurrentHashMap<>();
-    private net.minecraft.commands.CommandResultCallback resultCallback = (net.minecraft.commands.CommandResultCallback) staticOf(net.minecraft.commands.CommandResultCallback.class, "EMPTY");
+    /** 명령이 끝나면 부르는 것(바닐라 생성자의 빈 받이). */
+    private com.mojang.brigadier.ResultConsumer<CommandSourceStack> consumer = (context, success, result) -> { };
+    /** 바닐라 {@code /return} 값을 받는 것. */
+    private java.util.function.IntConsumer returnValueConsumer = value -> { };
     private net.minecraft.commands.arguments.EntityAnchorArgument.Anchor anchor = net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET;
     private net.minecraft.commands.CommandSigningContext signingContext = (net.minecraft.commands.CommandSigningContext) staticOf(net.minecraft.commands.CommandSigningContext.class, "ANONYMOUS");
 
@@ -75,17 +78,18 @@ class CommandSourceStack {
                               net.minecraft.server.level.ServerLevel level, int permission, String textName, Component displayName,
                               net.minecraft.server.MinecraftServer server, net.minecraft.world.entity.Entity entity) {
         this(source, position, rotation, level, permission, textName, displayName, server, entity, false,
-                (net.minecraft.commands.CommandResultCallback) staticOf(net.minecraft.commands.CommandResultCallback.class, "EMPTY"),
+                (context, success, result) -> { },
                 net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET,
                 (net.minecraft.commands.CommandSigningContext) staticOf(net.minecraft.commands.CommandSigningContext.class, "ANONYMOUS"),
-                immediateChainer());
+                immediateChainer(), value -> { });
     }
 
     protected CommandSourceStack(net.minecraft.commands.CommandSource source, net.minecraft.world.phys.Vec3 position, net.minecraft.world.phys.Vec2 rotation,
                                  net.minecraft.server.level.ServerLevel level, int permission, String textName, Component displayName,
                                  net.minecraft.server.MinecraftServer server, net.minecraft.world.entity.Entity entity, boolean silent,
-                                 net.minecraft.commands.CommandResultCallback callback, net.minecraft.commands.arguments.EntityAnchorArgument.Anchor anchor,
-                                 net.minecraft.commands.CommandSigningContext signingContext, net.minecraft.util.TaskChainer chainer) {
+                                 com.mojang.brigadier.ResultConsumer<CommandSourceStack> consumer, net.minecraft.commands.arguments.EntityAnchorArgument.Anchor anchor,
+                                 net.minecraft.commands.CommandSigningContext signingContext, net.minecraft.util.TaskChainer chainer,
+                                 java.util.function.IntConsumer returnValueConsumer) {
         this.sender = null;
         this.view = null;
         this.sourceOv = source;
@@ -98,10 +102,11 @@ class CommandSourceStack {
         this.entityOvSet = true;
         this.entityOv = entity;
         this.silentOv = silent;
-        this.resultCallback = callback;
+        this.consumer = consumer;
         this.anchor = anchor;
         this.signingContext = signingContext;
         this.chatMessageChainer = chainer;
+        this.returnValueConsumer = returnValueConsumer;
     }
 
     /**
@@ -128,7 +133,8 @@ class CommandSourceStack {
         this(o.sender, o.view);
         bypassSelectorPermissions = o.bypassSelectorPermissions;
         currentCommand = o.currentCommand;
-        resultCallback = o.resultCallback;
+        consumer = o.consumer;
+        returnValueConsumer = o.returnValueConsumer;
         anchor = o.anchor;
         signingContext = o.signingContext;
         chatMessageChainer = o.chatMessageChainer;
@@ -252,16 +258,29 @@ class CommandSourceStack {
         return c;
     }
 
-    public CommandSourceStack withCallback(net.minecraft.commands.CommandResultCallback callback) {
-        if (callback == resultCallback) return this;
+    public CommandSourceStack withCallback(com.mojang.brigadier.ResultConsumer<CommandSourceStack> consumer) {
+        if (java.util.Objects.equals(this.consumer, consumer)) return this;
         var c = copy();
-        c.resultCallback = callback;
+        c.consumer = consumer;
         return c;
     }
 
-    public CommandSourceStack withCallback(net.minecraft.commands.CommandResultCallback callback,
-            java.util.function.BinaryOperator<net.minecraft.commands.CommandResultCallback> merger) {
-        return withCallback(merger.apply(resultCallback, callback));
+    public CommandSourceStack withCallback(com.mojang.brigadier.ResultConsumer<CommandSourceStack> consumer,
+            java.util.function.BinaryOperator<com.mojang.brigadier.ResultConsumer<CommandSourceStack>> merger) {
+        return withCallback(merger.apply(this.consumer, consumer));
+    }
+
+    public CommandSourceStack withReturnValueConsumer(java.util.function.IntConsumer consumer) {
+        if (this.returnValueConsumer == consumer) return this;
+        var c = copy();
+        c.returnValueConsumer = consumer;
+        return c;
+    }
+
+    public java.util.function.IntConsumer getReturnValueConsumer() { return returnValueConsumer; }
+
+    public void onCommandComplete(com.mojang.brigadier.context.CommandContext<CommandSourceStack> context, boolean success, int result) {
+        if (consumer != null) consumer.onCommandComplete(context, success, result);
     }
 
     /** 바닐라 withSuppressedOutput: 이미 조용하거나 출처가 늘 받아들이면(alwaysAccepts) 그대로. */

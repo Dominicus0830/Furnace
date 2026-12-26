@@ -27,7 +27,7 @@ public final class OptionalDynamic<T> extends DynamicLike<T> {
     public DataResult<String> asString() { return flatMap(DynamicLike::asString); }
 
     @Override
-    public DataResult<Boolean> asBoolean() { return flatMap(DynamicLike::asBoolean); }
+    DataResult<Boolean> bool() { return flatMap(DynamicLike::bool); }
 
     @Override
     public DataResult<Stream<Dynamic<T>>> asStreamOpt() { return flatMap(DynamicLike::asStreamOpt); }

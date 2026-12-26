@@ -67,7 +67,7 @@ class ShootBowEventTest {
         assertEquals(5, before);
         RangedWeapons.bowRelease(level, actor, p, 0, RangedWeapons.BOW_USE_TICKS - 20);
         assertEquals(1, level.log.size());
-        assertTrue(level.log.get(0).startsWith("Arrow:3.0:0"), "힘 1 이면 속도 3: " + level.log.get(0));
+        assertTrue(level.log.get(0).startsWith("Arrow:1.0:0"), "Paper 는 당긴 힘을 넘긴다: " + level.log.get(0));
         assertEquals(4, arrows(p));
 
         level.cancel = true;

@@ -1287,7 +1287,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * 로그인·구성 단계: 플레이어 객체는 있지만 클라이언트가 아직 플레이 패킷을 읽지 못한다. 이때 플러그인이 보낸 것은 월드에 들어갈 때까지 모은다.
+     * 로그인 단계: 플레이어 객체는 있지만 클라이언트가 아직 플레이 패킷을 읽지 못한다. 이때 플러그인이 보낸 것은 월드에 들어갈 때까지 모은다.
      */
     private volatile boolean entering;
 
@@ -1848,7 +1848,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             int i = 3 - k, ws = 5 + i;
             ItemStack stack = inventory.get(ws);
             if (stack.isEmpty() || fire && org.domi.furnace.server.item.ItemTools.isFireResistant(stack)) continue;
-            if (!Enchants.isArmorItem(stack) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
+            if (!org.domi.furnace.server.loot.Enchantment.Category.isArmor(org.domi.furnace.server.item.ItemTools.itemName(stack)) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
             // ItemStack.hurtAndBreak: 내구성 인챈트 확률·PlayerItemDamageEvent·PlayerItemBreakEvent
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
@@ -3597,23 +3597,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!wakeThen(go)) go.run();
     }
 
-    /**
-     * 엔더 진주 순간이동(Paper ThrownEnderpearl, TeleportCause ENDER_PEARL): PlayerTeleportEvent 가 정한 도착 위치로 보낸다. 취소하거나 도착을 비우면
-     * 아무 일도 없다. leaving 은 옮기기 바로 앞, arrived 는 바로 뒤. 처리기가 다른 월드로 바꾸면 그 월드로 보낸다.
-     */
-    public void pearlTeleport(double x, double y, double z, Runnable leaving, Runnable arrived) {
-        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "ENDER_PEARL", 0);
-        if (t == null) return;
-        if (!t.dimension().equals(dimension())) {
-            var target = currentLevel instanceof org.domi.furnace.server.world.RegionLevel rl ? rl.world().otherWorld(t.dimension()) : null;
-            if (target == null || target.isUnloaded()) return;
-            leaving.run();
-            if (worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY, ok -> { })) arrived.run();
-            return;
-        }
-        leaving.run();
-        correctTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
-        arrived.run();
+    /** 엔더 진주 순간이동의 PlayerTeleportEvent(ENDER_PEARL): 정해진 도착 위치(좌표와 회전만 쓴다 — 월드는 못 바꾼다), 취소하거나 도착을 비우면 null. */
+    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget askPearlTeleport(double x, double y, double z) {
+        return vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "ENDER_PEARL", 0);
     }
 
     private void teleportTo0(double x, double y, double z) {

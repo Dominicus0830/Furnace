@@ -276,6 +276,13 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
         return addHolder(h);
     }
 
+    /** 바닐라 {@code registerMapping}: 번호는 서버가 정한 순서라 고를 수 없다 — 다음 번호일 때만 {@link #register} 와 같다. */
+    @Override
+    public Holder.Reference<T> registerMapping(int id, ResourceKey<T> k, T value, com.mojang.serialization.Lifecycle lifecycle) {
+        if (!frozen() && id != byId.size()) throw new UnsupportedOperationException("the server numbers " + key + " by insertion order (next is " + byId.size() + "): " + k + " -> " + id);
+        return register(k, value, lifecycle);
+    }
+
     /** 바닐라 resetTags: 바이옴은 뒤따르는 bindTags 가 태그 전부를 다시 정하므로 따로 할 일이 없다(가정: Paper 처럼 둘을 이어 부른다). */
     @Override
     public void resetTags() {

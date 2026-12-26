@@ -169,7 +169,9 @@ public class Painting extends HangingEntity {
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        if (tag.tags().get("variant") instanceof String v && known(v.indexOf(':') < 0 ? "minecraft:" + v : v)) setVariant(v.indexOf(':') < 0 ? "minecraft:" + v : v);
+        String v = tag.getString("variant");
+        if (v.indexOf(':') < 0) v = "minecraft:" + v;
+        setVariant(known(v) ? v : defaultVariant());
         super.readAdditionalSaveData(tag);
         setDirection(Dir.from2D(tag.getIntOr0("facing")));
     }

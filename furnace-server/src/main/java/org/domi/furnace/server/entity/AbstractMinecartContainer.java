@@ -58,7 +58,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
         super.destroy(source, attacker);
         if (level.gameRule("doEntityDrops")) {   // chestVehicleDestroyed: 규칙이 꺼져 있으면 피글린 분노도 없다
             dropContents();
-            if (attacker instanceof Player p) PiglinAi.angerNearbyPiglins(level, p, true);
+            if (directHit == null && attacker instanceof Player p) PiglinAi.angerNearbyPiglins(level, p, true);
         }
     }
 

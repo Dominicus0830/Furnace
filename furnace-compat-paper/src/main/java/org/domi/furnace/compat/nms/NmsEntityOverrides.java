@@ -59,8 +59,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
         return info.mask() == 0 ? null : new NmsEntityOverrides(info, shim);
     }
 
-    private static final Class<?>[] KNOCKBACK = {double.class, double.class, double.class, net.minecraft.world.entity.Entity.class,
-            io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.class};
+    private static final Class<?>[] KNOCKBACK = {double.class, double.class, double.class, net.minecraft.world.entity.Entity.class};
     private static final Class<?>[] DIE = {net.minecraft.world.damagesource.DamageSource.class};
 
     /** 접속시킨 플러그인 플레이어가 재정의한 메서드의 걸개(재정의하지 않은 것은 null). */
@@ -71,7 +70,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
                 invulnerable = override(shim, "isInvulnerableTo", DIE), enemy = override(shim, "canBeSeenAsEnemy"), anyone = override(shim, "canBeSeenByAnyone");
         return new org.domi.furnace.api.internal.PlayerLifecycle.Hooks(hurt,
                 knockback == null ? null : (strength, dx, dz, attacker, cause) ->
-                        invoke(() -> knockback.invoke(shim, strength, dx, dz, nms(attacker), io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.valueOf(cause))),
+                        invoke(() -> knockback.invoke(shim, strength, dx, dz, nms(attacker))),
                 die == null ? null : source -> invoke(() -> die.invoke(shim, sourceOf(source))),
                 pushable == null ? null : () -> (Boolean) invoke(() -> pushable.invoke(shim)),
                 invulnerable == null ? null : source -> (Boolean) invoke(() -> invulnerable.invoke(shim, sourceOf(source))),

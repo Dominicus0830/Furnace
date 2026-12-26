@@ -122,7 +122,7 @@ public class Ghast extends FlyingMob implements Enemy {
                     floatDuration += ghast.random().nextInt(5) + 2;
                     double dx = wantedX - ghast.x(), dy = wantedY - ghast.y(), dz = wantedZ - ghast.z();
                     double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    double nx = len < 1.0E-5F ? 0.0 : dx / len, ny = len < 1.0E-5F ? 0.0 : dy / len, nz = len < 1.0E-5F ? 0.0 : dz / len;
+                    double nx = len < 1.0E-4 ? 0.0 : dx / len, ny = len < 1.0E-4 ? 0.0 : dy / len, nz = len < 1.0E-4 ? 0.0 : dz / len;
                     if (canReach(nx, ny, nz, (int) Math.ceil(len))) {
                         ghast.setDeltaMovement(ghast.vx() + nx * 0.1, ghast.vy() + ny * 0.1, ghast.vz() + nz * 0.1);
                     } else {

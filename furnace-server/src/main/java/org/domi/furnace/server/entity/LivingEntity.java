@@ -2126,6 +2126,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public boolean isSleeping() { return getSleepingPos().isPresent(); }
 
+    @Override public boolean canUsePortal(boolean allowPassengers) { return super.canUsePortal(allowPassengers) && !isSleeping(); }
+
     /** startSleeping: 타고 있으면 내리고, 침대를 점유 상태로, 자는 자세, 침대 위(0.5, 0.6875, 0.5)로 옮기고 멈춘다. */
     public void startSleeping(org.domi.furnace.server.block.Pos pos) {
         if (isPassenger()) dismount(this, org.domi.furnace.api.event.entity.DismountReason.SLEEP);

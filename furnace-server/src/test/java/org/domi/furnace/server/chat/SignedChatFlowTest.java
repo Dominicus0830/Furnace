@@ -42,7 +42,7 @@ class SignedChatFlowTest {
         for (int i = 0; i < n; i++) if (Types.readVarInt(b) == 0) b.skipBytes(256);
         if (b.readBoolean()) throw new AssertionError("unsigned content 없음이 기대됨");
         assertEquals(0, Types.readVarInt(b), "filter pass-through");
-        int type = Types.readVarInt(b) - 1;
+        int type = Types.readVarInt(b);
         return new Chat(sender, index, signed, content, type, n);
     }
 
@@ -136,7 +136,7 @@ class SignedChatFlowTest {
                 Chat outgoing = readChat(a.await(PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT));
                 assertEquals(ChatType.MSG_COMMAND_OUTGOING.registryIndex(), outgoing.chatType());
 
-                // 6) 변조된 서명 → 앨리스에게 빨간 오류 시스템 메시지
+                // 6) 변조된 서명 → 앨리스 접속을 끊는다(1.20.1 decode 실패는 끊음)
                 Instant t4 = Instant.ofEpochMilli(System.currentTimeMillis() + 20);
                 MessageSignature bad = signer.sign(new SignedMessageBody("original", t4, 14L, LastSeenMessages.EMPTY));
                 // /msg 결과(수신·발신 서명 메시지)는 앨리스에게 발신분 하나만 온다 — 확인 상태는 그대로 유지(s1·s2), 새 발신분은 무시.
@@ -146,10 +146,7 @@ class SignedChatFlowTest {
                 byte[] ack3Bytes = java.util.Arrays.copyOf(ack3.toByteArray(), 3);
                 a.write(PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, "forged"); x.writeLong(t4.toEpochMilli()); x.writeLong(14L); x.writeBoolean(true);
                     bad.write(x); Types.writeVarInt(x, 1); x.writeBytes(ack3Bytes); });
-                ByteBuf sys = a.await(PacketIds.PLAY_CLIENTBOUND_SYSTEM_CHAT);
-                byte[] raw = new byte[sys.readableBytes()];
-                sys.readBytes(raw);
-                assertTrue(new String(raw, StandardCharsets.ISO_8859_1).contains("chat.disabled.invalid_signature"));
+                assertEquals("{\"translate\":\"multiplayer.disconnect.unsigned_chat\"}", Types.readString(a.await(PacketIds.PLAY_CLIENTBOUND_DISCONNECT), 262144));
             }
         } finally {
             if (server != null) server.stop();

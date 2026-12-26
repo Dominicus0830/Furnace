@@ -370,7 +370,7 @@ public final class BlockBreaking {
         if (!ItemTools.isDamageable(stack) || player.instabuild()) return;
         if (amount > 0) {
             int original = amount;
-            amount = org.domi.furnace.server.entity.Enchants.afterUnbreaking(stack, amount, randomOf(level, player.handle()));
+            amount -= org.domi.furnace.server.item.EnchantTools.unbreakingSaves(stack, amount, randomOf(level, player.handle()));
             // Paper PlayerItemDamageEvent: 내구성으로 줄인 뒤(0 이어도), 깎기 전
             amount = org.domi.furnace.server.entity.ItemDamage.fire(level.gameEvents(), player.handle(), stack, amount, original, cause, other);
             if (amount <= 0) return;

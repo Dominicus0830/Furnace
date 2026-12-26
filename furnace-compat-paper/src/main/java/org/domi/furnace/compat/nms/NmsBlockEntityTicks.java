@@ -3,9 +3,6 @@ package org.domi.furnace.compat.nms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -18,13 +15,5 @@ public final class NmsBlockEntityTicks {
 
     public static void beacon(Level level, BlockPos pos, BlockState state, BeaconBlockEntity be) {
         NmsBlockEntityFields.setNamed(be, "BeaconBlockEntity#tick", null);
-    }
-
-    /** 바닐라 TrialSpawnerBlock#getTicker: 형식이 다르면 null. */
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    public static BlockEntityTicker trialSpawnerTicker(Object block, Level level, BlockState state, BlockEntityType type) {
-        if (type != BlockEntityType.TRIAL_SPAWNER) return null;
-        BlockEntityTicker ticker = (l, p, s, be) -> NmsBlockEntityFields.setNamed((BlockEntity) be, "TrialSpawnerBlockEntity#tick", null);
-        return ticker;
     }
 }
