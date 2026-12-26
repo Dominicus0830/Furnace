@@ -76,7 +76,7 @@ class A15ConfigObjectLeafTest {
         c.addDefault("o.k", 1);
         c.set("o", new Unreg(1, "a"));
         c.options().copyDefaults(true);
-        assertEquals("o:\n  '==': " + Unreg.class.getName() + "\n  x: 1\n  s: a\n", c.saveToString());
+        assertEquals("o:\n  ==: " + Unreg.class.getName() + "\n  x: 1\n  s: a\n", c.saveToString());
     }
 
     // R4 객체는 잎이다 — getKeys(true)/getValues(true) 가 객체 안 키로 내려가지 않는다.
@@ -201,7 +201,7 @@ class A15ConfigObjectLeafTest {
         assertEquals(3, ((Late) a).x);
     }
 
-    // 검토 N3: Bukkit 이 아닌 ConfigurationSection 구현 안의 객체도 set 된다
+    // 검토 N3: Bukkit 이 아닌 ConfigurationSection 구현도 set 된다 — 참조 그대로 들고 있다가 쓸 때 getValues(false) 로 푼다(Paper)
     @Test
     void foreignSectionWithObjectCanBeSet() {
         YamlConfiguration src = new YamlConfiguration();
@@ -211,7 +211,8 @@ class A15ConfigObjectLeafTest {
                 (pr, m, args) -> m.getName().equals("getValues") ? src.getConfigurationSection("q").getValues(false) : null);
         YamlConfiguration c = new YamlConfiguration();
         c.set("f", foreign);
-        assertInstanceOf(Unreg.class, c.get("f.o"));
+        assertSame(foreign, c.get("f"));
+        assertSame(foreign, c.getConfigurationSection("f"));
     }
 
     @SerializableAs("A15LateReg2")
