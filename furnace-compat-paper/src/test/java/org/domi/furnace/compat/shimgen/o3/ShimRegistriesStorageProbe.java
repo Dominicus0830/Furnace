@@ -273,7 +273,7 @@ public final class ShimRegistriesStorageProbe {
 
         call(a, LevelStorageSource.LevelStorageAccess.class, "renameLevel", new Class<?>[] {String.class}, "second name");
         check("renamed", "second name", levelData(dir).get("LevelName").asString(""));
-        check("the old file is kept", true, Files.isRegularFile(dir.resolve("level.dat_old")));
+        check("renamed in place, no old file", false, Files.isRegularFile(dir.resolve("level.dat_old")));   // 1.20.1 renameLevel 은 level.dat 을 제자리에서 고친다
 
         PlayerDataStorage players = a.createPlayerStorage();
         check("player folder", a.getLevelPath(LevelResource.PLAYER_DATA_DIR).toFile(), players.getPlayerDir());

@@ -19,7 +19,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     private static final java.util.List<ResourceKey<? extends Registry<?>>> KEYS = java.util.List.of(
             Registries.BLOCK, Registries.ITEM, Registries.ENTITY_TYPE, Registries.FLUID, Registries.SOUND_EVENT, Registries.MOB_EFFECT, Registries.ENCHANTMENT,
-            Registries.VILLAGER_TYPE, Registries.VILLAGER_PROFESSION, Registries.CAT_VARIANT, Registries.FROG_VARIANT, Registries.PAINTING_VARIANT, Registries.DAMAGE_TYPE, Registries.ENCHANTMENT,
+            Registries.VILLAGER_TYPE, Registries.VILLAGER_PROFESSION, Registries.CAT_VARIANT, Registries.FROG_VARIANT, Registries.PAINTING_VARIANT, Registries.DAMAGE_TYPE,
             Registries.DIMENSION_TYPE, Registries.BIOME, Registries.CONFIGURED_FEATURE, Registries.PLACED_FEATURE, Registries.STRUCTURE, Registries.CONFIGURED_CARVER, NmsWorldgen.PROCESSOR_LIST,
             Registries.ATTRIBUTE, Registries.BLOCK_ENTITY_TYPE, Registries.CHUNK_STATUS, Registries.POINT_OF_INTEREST_TYPE);
 
@@ -98,7 +98,8 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private RegistryEntry<?> entry(ResourceKey<? extends Registry<?>> k) {
-        Registry r = (Registry) ((Optional) this.registry((ResourceKey) k)).orElseThrow();
+        Registry r = (Registry) ((Optional) this.registry((ResourceKey) k)).orElse(null);
+        if (r == null) throw new java.util.NoSuchElementException("registry " + k.location());
         return new RegistryEntry(k, r);
     }
 

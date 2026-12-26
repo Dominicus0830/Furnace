@@ -55,6 +55,31 @@ public final class ShimTextValuesProbe {
         }
     }
 
+    public static List<String> run() {
+        OUT.clear();
+        try {
+            server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
+            Bukkit.setServer(CraftServer.INSTANCE);
+            var world = (CraftWorld) Bukkit.getWorlds().get(0);
+            var player = server.join("TextValues");
+            server.awaitPlayersTicking();
+            part("adventure text", ShimTextValuesProbe::adventureText);
+            part("style", ShimTextValuesProbe::style);
+            part("hover", ShimTextValuesProbe::hover);
+            part("registries", ShimTextValuesProbe::registries);
+            part("upgrade data", ShimTextValuesProbe::upgradeData);
+            part("converter", ShimTextValuesProbe::converter);
+            part("server", () -> server(world));
+            part("brewing", ShimTextValuesProbe::brewing);
+            part("map", () -> map(world));
+        } catch (Throwable t) {
+            part("setup", () -> { throw t instanceof Exception x ? x : new RuntimeException(t); });
+        } finally {
+            if (server != null) server.close();
+        }
+        return List.copyOf(OUT);
+    }
+
     /** adventure 글을 감싼 NMS 글: JSON 으로 쓰고 다시 읽으면 같은 글이다. */
     private static void adventureText() {
         var component = net.kyori.adventure.text.Component.text("hi").color(net.kyori.adventure.text.format.NamedTextColor.RED);

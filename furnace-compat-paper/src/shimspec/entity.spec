@@ -375,6 +375,7 @@ class net.minecraft.world.entity.vehicle.ChestBoat  owner=org.domi.furnace.compa
 class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getDirection -> @hand read=owner
   rotate -> @hand write
+  pos => org.domi.furnace.compat.nms.NmsEntityFields.attachedPos read=owner write
   direction => org.domi.furnace.compat.nms.NmsEntityServerFields.hangingEntityDirection read=owner write
 class net.minecraft.world.entity.decoration.ItemFrame  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

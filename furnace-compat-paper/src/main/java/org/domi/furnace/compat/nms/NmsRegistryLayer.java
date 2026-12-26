@@ -14,8 +14,7 @@ public record NmsRegistryLayer(int from, int to) implements RegistryAccess.Froze
     public static final int COUNT = 4;
 
     /** 월드젠 층(바닐라 {@code RegistryDataLoader.WORLDGEN_REGISTRIES}) 가운데 이름이 {@code worldgen/} 으로 시작하지 않는 것. */
-    private static final Set<String> WORLDGEN = Set.of("dimension_type", "chat_type", "trim_pattern", "trim_material", "wolf_variant", "painting_variant", "damage_type",
-            "banner_pattern", "enchantment", "enchantment_provider", "jukebox_song");
+    private static final Set<String> WORLDGEN = Set.of("dimension_type", "chat_type", "trim_pattern", "trim_material", "damage_type");
     /** {@code worldgen/} 으로 시작하는 것 가운데 데이터 팩이 채우는 것 — 나머지(지형지물 종류표 등)는 내장이라 고정 층이다. */
     private static final Set<String> DATA_DRIVEN = Set.of("worldgen/biome", "worldgen/configured_carver", "worldgen/configured_feature", "worldgen/placed_feature",
             "worldgen/structure", "worldgen/structure_set", "worldgen/processor_list", "worldgen/template_pool", "worldgen/noise_settings", "worldgen/noise",

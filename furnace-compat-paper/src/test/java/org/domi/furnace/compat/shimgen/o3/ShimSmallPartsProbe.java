@@ -87,7 +87,7 @@ public final class ShimSmallPartsProbe {
         return out;
     }
 
-    /** Paper 가 모양에 더한 계산이 바닐라 격자와 같은 답을 내는가. */
+    /** 모양 합치기·옮기기가 바닐라 격자와 같은 답을 내는가. */
     private static void shapes(List<String> out) throws Exception {
         Class<?>[] six = {double.class, double.class, double.class, double.class, double.class, double.class};
         VoxelShape slab = (VoxelShape) call(null, Shapes.class, "box", six, 0.0, 0.0, 0.0, 1.0, 0.5, 1.0);
@@ -95,20 +95,11 @@ public final class ShimSmallPartsProbe {
         Class<?>[] two = {VoxelShape.class, VoxelShape.class};
         VoxelShape both = (VoxelShape) call(null, Shapes.class, "or", two, slab, post);
         Class<?>[] none = {};
-        // Paper: 격자가 한 칸(1×1×1)일 때만 상자 하나로 적어 둔다 — 반블록은 두 칸 격자라 아니다
-        check(out, "block single box", new AABB(0, 0, 0, 1, 1, 1), call(Shapes.block(), VoxelShape.class, "moonrise$getSingleAABBRepresentation", none));
-        check(out, "slab has no single box", null, call(slab, VoxelShape.class, "moonrise$getSingleAABBRepresentation", none));
-        check(out, "two boxes have no single box", null, call(both, VoxelShape.class, "moonrise$getSingleAABBRepresentation", none));
-        check(out, "block is full", true, call(Shapes.block(), VoxelShape.class, "moonrise$isFullBlock", none));
-        check(out, "slab is not full", false, call(slab, VoxelShape.class, "moonrise$isFullBlock", none));
-        check(out, "block occludes", true, call(Shapes.block(), VoxelShape.class, "moonrise$occludesFullBlock", none));
+        check(out, "block is full", true, net.minecraft.world.level.block.Block.isShapeFullBlock(Shapes.block()));
+        check(out, "slab is not full", false, net.minecraft.world.level.block.Block.isShapeFullBlock(slab));
         check(out, "boxes of the joined shape", List.of(new AABB(0, 0, 0, 1, 0.5, 1), new AABB(0.25, 0.5, 0.25, 0.75, 1, 0.75)).size(),
                 ((List<?>) call(both, VoxelShape.class, "toAabbs", none)).size());
-        VoxelShape or = (VoxelShape) call(slab, VoxelShape.class, "moonrise$orUnoptimized", new Class<?>[] {VoxelShape.class}, post);
-        check(out, "cached or is the same object", true, or == call(slab, VoxelShape.class, "moonrise$orUnoptimized", new Class<?>[] {VoxelShape.class}, post));
         VoxelShape moved = (VoxelShape) call(slab, VoxelShape.class, "move", new Class<?>[] {double.class, double.class, double.class}, 3.0, 4.0, 5.0);
-        check(out, "moved offset", List.of(3.0, 4.0, 5.0), List.of(call(moved, VoxelShape.class, "moonrise$offsetX", none),
-                call(moved, VoxelShape.class, "moonrise$offsetY", none), call(moved, VoxelShape.class, "moonrise$offsetZ", none)));
         check(out, "moved bounds", new AABB(3, 4, 5, 4, 4.5, 6), call(moved, VoxelShape.class, "bounds", none));
         check(out, "empty joined with empty", true, ((VoxelShape) call(null, Shapes.class, "or", two, Shapes.empty(), Shapes.empty())).isEmpty());
     }

@@ -71,7 +71,7 @@ public final class AdvancementsProbe {
             server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
             Bukkit.setServer(CraftServer.INSTANCE);
             Path vanilla = Path.of("../tools/vanilla-data/server-" + org.domi.furnace.api.GameVersion.MINECRAFT);
-            if (!Files.isDirectory(vanilla.resolve("data/minecraft/advancement"))) throw new IllegalStateException("vanilla data missing: " + vanilla.toAbsolutePath());
+            if (!Files.isDirectory(vanilla.resolve("data/minecraft/advancements"))) throw new IllegalStateException("vanilla data missing: " + vanilla.toAbsolutePath());
             var tmp = Files.createTempDirectory("adv-probe");
             var ld = org.domi.furnace.server.world.storage.LevelData.create("world", 1234L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL, false,
                     org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of());

@@ -46,11 +46,11 @@ public final class NmsMenuInner {
         List<Object> out = new ArrayList<>(found.size());
         try {
             var type = Class.forName("net.minecraft.world.item.enchantment.EnchantmentInstance", true, NmsMenuInner.class.getClassLoader());
-            var holderType = Class.forName("net.minecraft.core.Holder", true, NmsMenuInner.class.getClassLoader());
-            var make = type.getConstructor(holderType, int.class);
+            var valueType = Class.forName("net.minecraft.world.item.enchantment.Enchantment", true, NmsMenuInner.class.getClassLoader());
+            var make = type.getConstructor(valueType, int.class);   // 1.20.1 EnchantmentInstance 는 값을 바로 든다
             for (Object entry : found) {
                 Object[] pair = (Object[]) entry;
-                out.add(make.newInstance(holder("minecraft:enchantment", (String) pair[0]), pair[1]));
+                out.add(make.newInstance(NmsEnchantments.find((String) pair[0]), pair[1]));
             }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);

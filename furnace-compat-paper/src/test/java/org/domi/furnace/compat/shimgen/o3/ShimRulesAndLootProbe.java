@@ -1,10 +1,8 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import com.google.gson.JsonParser;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -166,11 +164,11 @@ public final class ShimRulesAndLootProbe {
               {"type":"minecraft:item","name":"minecraft:stick","weight":2},
               {"type":"minecraft:empty"}]}]}""";
 
-    /** 코덱으로 읽은 표를 Paper 몸통이 굴린다 — 같은 JSON 을 서버 전리품 엔진(바닐라 정답기로 확인된 것)이 굴린 것과 시드마다 같다. */
+    /** Gson 으로 읽은 표를(1.20.1 전리품 표는 코덱이 아니라 Gson) Paper 몸통이 굴린다 — 같은 JSON 을 서버 전리품 엔진(바닐라 정답기로 확인된 것)이 굴린 것과 시드마다 같다. */
     @SuppressWarnings("unchecked")
     static void pluginLoot(List<String> out, ServerLevel level) throws Exception {
-        Codec<LootTable> codec = (Codec<LootTable>) LootTable.class.getField("DIRECT_CODEC").get(null);
-        LootTable table = codec.parse(ops("com.mojang.serialization.JsonOps"), JsonParser.parseString(TABLE)).getOrThrow(false, bad -> { });
+        com.google.gson.Gson gson = lootGson();
+        LootTable table = gson.fromJson(TABLE, LootTable.class);
         check(out, "parameter set by name", true, table.getParamSet() == LootContextParamSets.CHEST);
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, new Vec3(8, 80, 8)).create(LootContextParamSets.CHEST);
         for (long seed = 1; seed <= 20; seed++) {
@@ -183,7 +181,12 @@ public final class ShimRulesAndLootProbe {
             for (int i = 0; i < 27; i++) cells.add(chest.getItem(i).isEmpty() ? "-" : text(chest.getItem(i)));
             check(out, "fill " + seed, ServerLootRolls.fill(TABLE, seed), cells);
         }
-        check(out, "written back", true, codec.encodeStart(ops("com.mojang.serialization.JsonOps"), table).getOrThrow(false, bad -> { }).toString().startsWith("{\"type\":\"minecraft:chest\""));
+        check(out, "written back", true, gson.toJson(table).startsWith("{\"type\":\"minecraft:chest\""));
+    }
+
+    /** 플러그인이 전리품 표를 읽고 쓰는 1.20.1 의 길. */
+    static com.google.gson.Gson lootGson() throws Exception {
+        return ((com.google.gson.GsonBuilder) Class.forName("net.minecraft.world.level.storage.loot.Deserializers").getMethod("createLootTableSerializer").invoke(null)).create();
     }
 
     static String text(ItemStack s) { return s.getCount() + " " + BuiltInRegistries.ITEM.getKey(s.getItem()); }
@@ -191,9 +194,9 @@ public final class ShimRulesAndLootProbe {
     /** 서버 데이터 팩 표의 손잡이는 내용을 읽으려 하면 조용히 빈 표가 되지 않고 던진다. */
     @SuppressWarnings("unchecked")
     static void serverLoot(List<String> out) throws Exception {
-        Codec<LootTable> codec = (Codec<LootTable>) LootTable.class.getField("DIRECT_CODEC").get(null);
+        com.google.gson.Gson gson = lootGson();
         try {
-            codec.encodeStart(ops("com.mojang.serialization.JsonOps"), LootTable.furnaceOf("minecraft:chests/simple_dungeon", LootContextParamSets.CHEST));
+            gson.toJson(LootTable.furnaceOf("minecraft:chests/simple_dungeon", LootContextParamSets.CHEST));
             out.add("encoding a server table did not throw");
         } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
             // 기대한 길
