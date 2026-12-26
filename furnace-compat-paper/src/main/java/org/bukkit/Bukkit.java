@@ -1,5 +1,55 @@
 package org.bukkit;
 
+import com.google.common.collect.ImmutableList; // api-copy:import
+import java.awt.image.BufferedImage; // api-copy:import
+import java.io.File; // api-copy:import
+import java.io.Serializable; // api-copy:import
+import java.net.InetAddress; // api-copy:import
+import java.util.Collections; // api-copy:import
+import java.util.Iterator; // api-copy:import
+import java.util.Map; // api-copy:import
+import java.util.Set; // api-copy:import
+import java.util.function.Consumer; // api-copy:import
+import org.bukkit.Warning.WarningState; // api-copy:import
+import org.bukkit.advancement.Advancement; // api-copy:import
+import org.bukkit.block.data.BlockData; // api-copy:import
+import org.bukkit.boss.BarColor; // api-copy:import
+import org.bukkit.boss.BarFlag; // api-copy:import
+import org.bukkit.boss.BarStyle; // api-copy:import
+import org.bukkit.boss.BossBar; // api-copy:import
+import org.bukkit.boss.KeyedBossBar; // api-copy:import
+import org.bukkit.command.CommandException; // api-copy:import
+import org.bukkit.command.PluginCommand; // api-copy:import
+import org.bukkit.entity.Entity; // api-copy:import
+import org.bukkit.entity.EntityFactory; // api-copy:import
+import org.bukkit.entity.EntitySnapshot; // api-copy:import
+import org.bukkit.entity.SpawnCategory; // api-copy:import
+import org.bukkit.event.inventory.InventoryType; // api-copy:import
+import org.bukkit.event.server.ServerListPingEvent; // api-copy:import
+import org.bukkit.generator.ChunkGenerator; // api-copy:import
+import org.bukkit.help.HelpMap; // api-copy:import
+import org.bukkit.inventory.Inventory; // api-copy:import
+import org.bukkit.inventory.InventoryHolder; // api-copy:import
+import org.bukkit.inventory.ItemCraftResult; // api-copy:import
+import org.bukkit.inventory.ItemFactory; // api-copy:import
+import org.bukkit.inventory.ItemStack; // api-copy:import
+import org.bukkit.inventory.MenuType; // api-copy:import
+import org.bukkit.inventory.Merchant; // api-copy:import
+import org.bukkit.inventory.Recipe; // api-copy:import
+import org.bukkit.inventory.meta.ItemMeta; // api-copy:import
+import org.bukkit.loot.LootTable; // api-copy:import
+import org.bukkit.map.MapView; // api-copy:import
+import org.bukkit.packs.DataPackManager; // api-copy:import
+import org.bukkit.packs.ResourcePack; // api-copy:import
+import org.bukkit.permissions.Permissible; // api-copy:import
+import org.bukkit.plugin.messaging.Messenger; // api-copy:import
+import org.bukkit.profile.PlayerProfile; // api-copy:import
+import org.bukkit.scoreboard.Criteria; // api-copy:import
+import org.bukkit.scoreboard.ScoreboardManager; // api-copy:import
+import org.bukkit.structure.StructureManager; // api-copy:import
+import org.bukkit.util.CachedServerIcon; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
+import org.jetbrains.annotations.Contract; // api-copy:import
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
@@ -496,4 +546,21 @@ public final class Bukkit {
     public static boolean removeRecipe(NamespacedKey key) { return s().removeRecipe(key); }
 
     public static boolean removeRecipe(NamespacedKey key, boolean resendRecipes) { return s().removeRecipe(key, resendRecipes); }
+
+    /**
+     * Creates an empty merchant.
+     *
+     * @return a new merchant
+     */
+    @NotNull
+    public static Merchant createMerchant() {
+        return server.createMerchant();
+    }
+
+    /**
+     * Restarts the server. If the server administrator has not configured restarting, the server will stop.
+     */
+    public static void restart() {
+        server.restart();
+    }
 }

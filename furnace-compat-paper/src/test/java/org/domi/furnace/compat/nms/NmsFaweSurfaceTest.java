@@ -126,7 +126,7 @@ class NmsFaweSurfaceTest {
     @Test
     void blockStatePropertiesMatchPaperAndAreTheBlocksOwnObjects() throws Exception {
         List<String> rows = lines("/n2b/" + GameVersion.RESOURCE_TAG + "/block-state-properties.tsv", false);
-        assertEquals(116, rows.size());
+        assertEquals(117, rows.size());
         List<String> seen = new ArrayList<>();
         for (Field f : BlockStateProperties.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || !(f.get(null) instanceof Property<?> p)) continue;
@@ -180,7 +180,7 @@ class NmsFaweSurfaceTest {
             }
             n++;
         }
-        assertEquals(27318, n);
+        assertEquals(27866, n);
         assertEquals(java.util.Map.of(), cols, () -> String.join("\n", diffs));
     }
 

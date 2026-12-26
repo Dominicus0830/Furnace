@@ -1049,4 +1049,8 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** Paper: 가장 가까운 바이옴. */
     @Nullable
     org.bukkit.util.BiomeSearchResult locateNearestBiome(@NotNull Location origin, int radius, int horizontalInterval, int verticalInterval, @NotNull org.bukkit.block.Biome... biomes);
+
+    org.bukkit.util.RayTraceResult rayTrace(java.util.function.Consumer<io.papermc.paper.raytracing.PositionedRayTraceConfigurationBuilder> builderConsumer);
+
+    void save(boolean flush);
 }

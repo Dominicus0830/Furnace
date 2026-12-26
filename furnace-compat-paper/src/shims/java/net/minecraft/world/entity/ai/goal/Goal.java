@@ -18,7 +18,7 @@ class Goal implements org.domi.furnace.compat.nms.NmsBoundView {
     /** Paper: 이 목표의 Paper 보기(처음 부를 때 만든다 — 같은 목표면 같은 객체). */
     private com.destroystokyo.paper.entity.ai.PaperVanillaGoal<?> vanillaGoal;
 
-    public Goal() {
+    protected Goal() {
         this.furnaceBacking = null;
         goalTypes.addUnchecked(Flag.UNKNOWN_BEHAVIOR);
     }

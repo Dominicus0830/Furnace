@@ -246,9 +246,9 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList list) {
+        if (tag.tags().get("Offers") instanceof NbtCompound w) {   // 1.21.4: Recipes 가 없으면 빈 거래 목록
             offers = new MerchantOffers();
-            for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
+            if (w.tags().get("Recipes") instanceof NbtList list) for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c) {
                 MerchantOffer o = Villager.readOffer(c);
                 if (o != null) offers.add(o);
             }

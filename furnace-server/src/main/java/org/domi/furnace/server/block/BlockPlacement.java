@@ -203,7 +203,10 @@ public final class BlockPlacement {
         if (!(org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:block_entity_data")
                 instanceof org.domi.furnace.server.net.io.nbt.NbtCompound data) || data.tags().isEmpty()) return false;
         if (!(level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be)) return false;
-        if (be.onlyOpCanSetNbt() && (player == null || !player.canUseGameMasterBlocks())) return false;
+        // 1.21.4: 데이터의 id 가 놓인 블록 엔티티 종류와 같아야 읽는다
+        String type = org.domi.furnace.server.item.OpItemData.blockEntityType(data);
+        if (type == null || !type.equals(be.type())) return false;
+        if (org.domi.furnace.server.item.OpItemData.opOnlyBlockEntity(type) && (player == null || !player.canUseGameMasterBlocks())) return false;
         return be.loadCustomDataInto(level, data);
     }
 

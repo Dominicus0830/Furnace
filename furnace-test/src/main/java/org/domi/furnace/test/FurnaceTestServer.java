@@ -277,7 +277,8 @@ public final class FurnaceTestServer implements AutoCloseable {
         tickUntil(() -> {
             for (TestPlayer p : players()) {
                 var sp = core.playerByName(p.name());
-                if (sp != null && sp.ownerRegion == null) return false;
+                // 1.21.4: 클라이언트가 player_loaded 를 보내기 전에는 서버가 피해(죽이기 포함)를 버린다
+                if (sp != null && (sp.ownerRegion == null || !sp.vitals().hasClientLoaded())) return false;
             }
             return true;
         }, "joined player attached to a region");

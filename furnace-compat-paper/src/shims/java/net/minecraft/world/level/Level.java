@@ -751,4 +751,8 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     @Override
     public String toString() { return getClass().getSimpleName() + "[" + world.getName() + "]"; }
+
+    /** Paper 1.21.4: 드래곤 부위(서버 레벨만 있다). */
+    public java.util.Collection<net.minecraft.world.entity.boss.EnderDragonPart> dragonParts() { return java.util.List.of(); }
+
 }

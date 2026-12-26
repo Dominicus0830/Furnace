@@ -1,2 +1,0 @@
-org.domi.furnace.compat.paper.DataComponentApiTest#everyTypeStoresAndReadsBack
-org.domi.furnace.compat.paper.ItemSerializationTest#metaMapShape

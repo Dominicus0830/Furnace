@@ -14,4 +14,8 @@ public interface ExplosiveMinecart extends org.bukkit.entity.Minecart, org.bukki
     void explode();
 
     void explode(double power);
+
+    float getExplosionSpeedFactor();
+
+    void setExplosionSpeedFactor(float factor);
 }

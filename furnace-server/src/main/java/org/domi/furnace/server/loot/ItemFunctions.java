@@ -53,6 +53,7 @@ final class ItemFunctions {
             case "minecraft:modify_contents" -> modifyContents(o, regs);
             case "minecraft:set_loot_table" -> setLootTable(o, regs);
             case "minecraft:set_lore" -> setLore(o);
+            case "minecraft:set_custom_model_data" -> setCustomModelData(o);
             case "minecraft:fill_player_head" -> fillPlayerHead(o);
             case "minecraft:set_banner_pattern" -> setBannerPattern(o);
             case "minecraft:set_fireworks" -> setFireworks(o);
@@ -429,6 +430,50 @@ final class ItemFunctions {
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------------ custom_model_data(1.21.4: 네 목록)
+
+    private record Part(ListOp op, List<Object> values) { }
+
+    private static Part part(JsonObject o, String key, java.util.function.Function<JsonElement, Object> value) {
+        if (!o.has(key)) return null;
+        JsonObject p = o.getAsJsonObject(key);
+        List<Object> values = new ArrayList<>();
+        for (JsonElement e : LootJson.req(p, "values").getAsJsonArray()) values.add(value.apply(e));
+        return new Part(ListOp.parse(p, Integer.MAX_VALUE), values);
+    }
+
+    /** ExtraCodecs.RGB_COLOR_CODEC 의 [r, g, b] 꼴 → 불투명 ARGB. 숫자·객체는 NumberProvider 로 읽는다. */
+    private static NumberProvider color(JsonElement e) {
+        if (!e.isJsonArray()) return NumberProvider.parse(e);
+        JsonArray a = e.getAsJsonArray();
+        if (a.size() != 3) throw new LootParseException("Input is not a list of 3 elements");
+        int rgb = 0xFF;
+        for (JsonElement x : a) rgb = rgb << 8 | (int) Math.floor(x.getAsFloat() * 255.0F) & 0xFF;
+        return new NumberProvider.Constant(rgb);
+    }
+
+    /** SetCustomModelDataFunction.run: 목록마다 있으면 ListOperation 을 적용한다. 난수는 floats 다음 colors 순서. */
+    private static LootFunction setCustomModelData(JsonObject o) {
+        Part floats = part(o, "floats", NumberProvider::parse), flags = part(o, "flags", JsonElement::getAsBoolean),
+                strings = part(o, "strings", JsonElement::getAsString), colors = part(o, "colors", ItemFunctions::color);
+        return (s, c) -> {
+            Map<?, ?> cur = s.get("minecraft:custom_model_data") instanceof Map<?, ?> m ? m : Map.of();
+            Map<String, Object> out = new LinkedHashMap<>();
+            apply(out, cur, "floats", floats, v -> ((NumberProvider) v).getFloat(c));
+            apply(out, cur, "flags", flags, v -> v);
+            apply(out, cur, "strings", strings, v -> v);
+            apply(out, cur, "colors", colors, v -> ((NumberProvider) v).getInt(c));
+            s.set("minecraft:custom_model_data", out);
+            return s;
+        };
+    }
+
+    private static void apply(Map<String, Object> out, Map<?, ?> cur, String key, Part part, java.util.function.Function<Object, Object> evaluate) {
+        List<Object> list = cur.get(key) instanceof List<?> l ? new ArrayList<>(l) : new ArrayList<>();
+        if (part != null) list = part.op().apply(list, part.values().stream().map(evaluate).toList(), Integer.MAX_VALUE);
+        if (!list.isEmpty()) out.put(key, list);
     }
 
     // ------------------------------------------------------------------ 이름·머리·깃발·폭죽·책

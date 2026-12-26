@@ -24,7 +24,7 @@ public final class V2533 {
                 for (int i = 0, len = attributes.size(); i < len; ++i) {
                     final MapType<String> attribute = attributes.getMap(i);
 
-                    if (!"follow_range".equals(attribute.getString("Name"))) {
+                    if (!"generic.follow_range".equals(attribute.getString("Name"))) {
                         continue;
                     }
 

@@ -227,7 +227,7 @@ public final class VanillaPacketProbe {
         for (ParticleOptions p : particles(stones)) {
             data(out, EntityDataSerializers.PARTICLE, p);
             data(out, EntityDataSerializers.PARTICLES, List.of(p, ParticleTypes.FLAME));
-            send(out, true, "level_particles", new ClientboundLevelParticlesPacket(p, true, 1, 2, 3, 0.1F, 0.2F, 0.3F, 0.5F, 7));
+            send(out, true, "level_particles", new ClientboundLevelParticlesPacket(p, true, false, 1, 2, 3, 0.1F, 0.2F, 0.3F, 0.5F, 7));
             send(out, true, "explode", new ClientboundExplodePacket(new net.minecraft.world.phys.Vec3(1, 2, 3), java.util.Optional.empty(), p, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE));
         }
         var bar = new net.minecraft.server.level.ServerBossEvent(tr, net.minecraft.world.BossEvent.BossBarColor.GREEN, net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);

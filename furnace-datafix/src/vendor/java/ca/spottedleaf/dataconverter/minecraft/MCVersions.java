@@ -552,7 +552,17 @@ public final class MCVersions {
     public static final int V1_21_2_RC1           = 4078;
     public static final int V1_21_2_RC2           = 4079;
     public static final int V1_21_2               = 4080;
-    public static final int V1_21_3               = 4082;   // Furnace: 원본 4072 는 24w40a 와 겹쳐 기동마다 경고가 났다
+    public static final int V1_21_3               = 4082;
+    public static final int V24W44A               = 4174;
+    public static final int V24W45A               = 4177;
+    public static final int V24W46A               = 4178;
+    public static final int V1_21_4_PRE1          = 4179;
+    public static final int V1_21_4_PRE2          = 4182;
+    public static final int V1_21_4_PRE3          = 4183;
+    public static final int V1_21_4_RC1           = 4184;
+    public static final int V1_21_4_RC2           = 4186;
+    public static final int V1_21_4_RC3           = 4188;
+    public static final int V1_21_4               = 4189;
 
     private MCVersions() {}
 }

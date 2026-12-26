@@ -135,12 +135,12 @@ class ChunkCornerLoadFollowupTest {
     /** 모서리 로드가 한 번 실패해도 잠시 뒤 다시 시도해 올라온다. */
     @Test
     void failedCornerLoad_isRetried() throws Exception {
-        Rig r = rig(GameMode.SURVIVAL, 6, 6, true);
+        Rig r = rig(GameMode.SURVIVAL, 8, 8, true);
         try {
             r.ticks(60);
-            assertTrue(r.w.loadedChunk(6, 6) == null, "첫 시도는 실패해 아직 없다");
+            assertTrue(r.w.loadedChunk(8, 8) == null, "첫 시도는 실패해 아직 없다");
             r.ticks(300);
-            assertEquals(List.of(), missingSquare(r.w, 0, 0, 6), "재시도로 정사각 전부 로드");
+            assertEquals(List.of(), missingSquare(r.w, 0, 0, 8), "재시도로 정사각 전부 로드");
         } finally {
             r.close();
         }

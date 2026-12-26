@@ -401,7 +401,7 @@ public final class ShimBlockProbe {
             Object worn = ((net.minecraft.world.item.Item) item).components().get(kind);
             if (worn == null) continue;
             out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) item)).append('\t')
-                    .append(worn.getClass().getMethod("slot").invoke(worn)).append(' ').append(worn.getClass().getMethod("model").invoke(worn)).append('\n');
+                    .append(worn.getClass().getMethod("slot").invoke(worn)).append(' ').append(worn.getClass().getMethod("assetId").invoke(worn)).append('\n');
         }
         return out.toString();
     }
@@ -605,7 +605,7 @@ public final class ShimBlockProbe {
         Object ing = ingredient.getMethod("of", like.getClass()).invoke(null, like);
         out.append("stackingIds\t").append(cell(() -> {   // 1.21.3 부터 쌓기 번호 대신 아이템 손잡이 목록
             java.util.List<Object> names = new java.util.ArrayList<>();
-            for (Object h : (java.util.List<?>) ingredient.getMethod("items").invoke(ing)) names.add(h.getClass().getMethod("getRegisteredName").invoke(h));
+            for (Object h : ((java.util.stream.Stream<?>) ingredient.getMethod("items").invoke(ing)).toList()) names.add(h.getClass().getMethod("getRegisteredName").invoke(h));
             return names;
         })).append('\n');
         return out.toString();

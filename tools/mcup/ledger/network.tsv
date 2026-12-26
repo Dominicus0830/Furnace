@@ -21,18 +21,22 @@ c4df5ba0e9e0	104590a47b88	옮김	사람	command.ComponentUtils
 c9ef7ff274cd	266594db8a21	옮김	사람	command.ComponentUtils
 d21c7615e93d	c056efe31606	옮김	사람	command.ComponentUtils
 e64054ee0411	fcdfd2036137	옮김	사람	command.ComponentUtils
+190328164554	9fa3e1b4eb0d	옮김	사람	data.JsonSources
+245bd09cc1ac	b85a7fc40580	옮김	사람	data.JsonSources
 34969dca6f03	81b9b903c2d0	옮김	사람	data.JsonSources
 3836185a803c	a451371b3008	옮김	사람	data.JsonSources
-58913b52bf4d	5ae88c7ec45c	옮김	사람	data.JsonSources
+58913b52bf4d	06799ce204ca	옮김	사람	data.JsonSources
 5e0b1fe3a952	feed028f0810	옮김	사람	data.JsonSources
 84282fe7d65a	796cf6b58b9f	옮김	사람	data.JsonSources
+a329a10548f6	1aa510dbd38e	옮김	사람	data.JsonSources
 c40065cb4741	70ceefd456a4	옮김	사람	data.JsonSources
 cb591f9bb079	543882975ab7	옮김	사람	data.JsonSources
+ec3c3da65c65	3c35a01e424a	옮김	사람	data.JsonSources
 6f896be4c201	b1466af57670	옮김	사람	entity.Player#handleClientTickEnd
 f0aa2dd2ce0d	7f1a10f3f207	옮김	사람	entity.Player#handlePlayerKnownMovement
 b72f519eb1ab	b43ba4b0f2b6	옮김	사람	entity.PlayerMoveValidator#handle
 c4946b5e40aa	ef58b856aa2d	옮김	사람	entity.PlayerMoveValidator#tick
-6e834ba71eb6	9a046065057f	옮김	사람	entity.VehicleMoves
+6e834ba71eb6	e854b296e251	옮김	사람	entity.VehicleMoves
 009185928452	6d2a1abeb3e3	옮김	사람	item.NCodec,net.io.Types
 017f673ed759	284e5e34c61b	옮김	사람	item.NCodec,net.io.Types
 073f262a322c	c1f00022e632	옮김	사람	item.NCodec,net.io.Types
@@ -173,6 +177,7 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 36f8339ff2ab	5d50eaf11934	옮김	사람	net.ConnectionHandler
 3d0aed6a04ce	2a8afec669bc	옮김	사람	net.ConnectionHandler
 4b16127ccb14	d8cd846e9369	옮김	사람	net.ConnectionHandler
+4f4165731e3e	4d075fd38ba8	옮김	사람	net.ConnectionHandler
 50bfe833fbaa	1c5a467f8d62	옮김	사람	net.ConnectionHandler
 51ac4feaeadd	a738242fc319	옮김	사람	net.ConnectionHandler
 51b55b0adc3a	8164897d862c	옮김	사람	net.ConnectionHandler
@@ -182,7 +187,8 @@ ffca294cd0a4	c6e07911e2b2	옮김	사람	item.NCodec,net.io.Types
 6af8a28a33d8	b56b3a4a5d99	옮김	사람	net.ConnectionHandler
 6b9135bdfc1e	4245af583864	옮김	사람	net.ConnectionHandler
 6b9633232bd8	b799e1291b57	옮김	사람	net.ConnectionHandler
-6dc826da6b35	181b11e87bdb	옮김	사람	net.ConnectionHandler
+6dc826da6b35	6dd51fdceff9	옮김	사람	net.ConnectionHandler
+71365ba34285	88f8532df999	옮김	사람	net.ConnectionHandler
 721e6112c2d4	4719426d8186	옮김	사람	net.ConnectionHandler
 7259388384ed	fa430fb74a42	옮김	사람	net.ConnectionHandler
 764720414b9f	61fd0ff5c0c5	옮김	사람	net.ConnectionHandler
@@ -201,15 +207,16 @@ aff924e77df5	484655afab50	옮김	사람	net.ConnectionHandler
 b55a60f980cb	f5017cf51d5e	옮김	사람	net.ConnectionHandler
 b733998ede5f	53ef50380db9	옮김	사람	net.ConnectionHandler
 bac2db70e310	cea3579773be	옮김	사람	net.ConnectionHandler
-bf4b6572d757	d6b3d3340dbc	옮김	사람	net.ConnectionHandler
 c320d86a2cd5	5c72b4b7fb2c	옮김	사람	net.ConnectionHandler
 c6a893d3bcfb	cd23be47fb28	옮김	사람	net.ConnectionHandler
 cb949cf42b65	ab69300428c4	옮김	사람	net.ConnectionHandler
 d1c5ea784d79	cc2e9ef3a07e	옮김	사람	net.ConnectionHandler
 d69e49028c7c	891a005eba58	옮김	사람	net.ConnectionHandler
 d76153255289	66977b34fb2e	옮김	사람	net.ConnectionHandler
+d9fcf6cb26ca	a14cfffaf5f8	옮김	사람	net.ConnectionHandler
+dab32dde8e3b	5cae3bcb10c9	옮김	사람	net.ConnectionHandler
 dc4d12c22e63	ffbfea7bae36	옮김	사람	net.ConnectionHandler
-dcdf46972420	233a9cb2f94e	옮김	사람	net.ConnectionHandler
+dcdf46972420	0b13cab672f6	옮김	사람	net.ConnectionHandler
 df169fc1e376	806364e3ed42	옮김	사람	net.ConnectionHandler
 e749b11ad27a	c542722e672f	옮김	사람	net.ConnectionHandler
 e8174493c216	90a31ccceb56	옮김	사람	net.ConnectionHandler
@@ -219,9 +226,9 @@ fa70a6cb6093	d6e777c3c020	옮김	사람	net.ConnectionHandler
 faec57c6aa1e	1d6116a6c8a0	옮김	사람	net.ConnectionHandler
 5c7879a1a761	0b1b0b6af026	옮김	사람	net.ConnectionHandler#<init>
 64aefc34bb5c	3b9e40fb2cf3	옮김	사람	net.ConnectionHandler#handleBundleItemSelected
-db91ec9dffb6	bdd9a049bff3	옮김	사람	net.ConnectionHandler#handleInteractEntity
+db91ec9dffb6	bf1a0da6f5a0	옮김	사람	net.ConnectionHandler#handleInteractEntity
 c3747d36dbce	b947206e84a3	옮김	사람	net.ConnectionHandler#handleTeleportToEntity
-cc95c4606ae2	0c01ed751433	옮김	사람	net.ConnectionHandler#handleUseItemOn
+cc95c4606ae2	8316e4191452	옮김	사람	net.ConnectionHandler#handleUseItemOn
 7dadec706d3d	eb4205d58815	옮김	사람	net.ConnectionHandler#interactEntity
 97049810cf09	f0dffdf127c6	옮김	사람	net.ConnectionHandler#onEnterPlay
 1c3258782ca7	75562c70eadd	옮김	사람	net.ConnectionHandler#teleportPlayerRelative
@@ -229,7 +236,7 @@ cc95c4606ae2	0c01ed751433	옮김	사람	net.ConnectionHandler#handleUseItemOn
 48b22a7065af	67c43c3268d0	옮김	사람	net.ConnectionHandler,ServerCore
 961a97d011c7	93ca300750aa	옮김	사람	net.ConnectionHandler,ServerCore
 d221a236bc67	5d2e9d15a00b	옮김	사람	net.ConnectionHandler,ServerCore
-693503f35fa7	610db9c7ecd8	옮김	사람	net.ConnectionHandler,entity.PlayerMoveValidator#handle
+693503f35fa7	0d0fdabe686a	옮김	사람	net.ConnectionHandler,entity.PlayerMoveValidator#handle
 99b39057fb7e	d365b05750d6	옮김	사람	net.ConnectionHandler,world.Region
 42d1afd3b134	a9258bb24cc1	옮김	사람	net.KeepAliveState
 cd7b5f6c364b	8312aef5bc0f	옮김	사람	net.KeepAliveState
@@ -372,7 +379,11 @@ f8f01dd4208a	83a2d1ab8e99	옮김	사람	net.protocol.play.UpdateRecipes
 c791333135d6	cbe3959b7e9d	옮김	사람	net.protocol.play.UpdateRecipes#<init>
 692d5897797e	6af8f4b0cd84	옮김	사람	recipe.RecipeBook
 764ddc92e75f	16272b2c5f86	옮김	사람	recipe.RecipeBook
-8ec833d37224	5996a8dd6717	옮김	사람	world.Region#handleUseItem
+252104344e84	d40783f41f53	옮김	사람	world.PickItems
+4ce29520a82a	a2923826c582	옮김	사람	world.PickItems
+e17242f78077	5131c019bf09	옮김	사람	world.PickItems
+f3b0f6835224	f342e7498752	옮김	사람	world.PickItems
+8ec833d37224	cdc4933c701f	옮김	사람	world.Region#handleUseItem
 084071e3c992	e020ab86bc64	표	사람	packets
 126cea2f249f	985a4b704953	표	사람	packets
 199f75138a5c	bb57918540bc	표	사람	packets
@@ -451,6 +462,7 @@ d308d232e2f3	6ff0c75f4956	표	사람	tables
 94e278a9b682	-	해당없음	사람	1.21.4 에서 사라져 정리함
 9850a49735ca	-	해당없음	사람	1.21.4 에서 사라져 정리함
 a77a94219133	-	해당없음	사람	1.21.4 에서 사라져 정리함
+bf4b6572d757	-	해당없음	사람	1.21.4 에서 사라져 정리함
 d30d5bd997d1	-	해당없음	사람	1.21.4 에서 사라져 정리함
 d45a0b8581ac	-	해당없음	사람	1.21.4 에서 사라져 정리함
 e1bac49b66b6	-	해당없음	사람	1.21.4 에서 사라져 정리함
@@ -461,6 +473,29 @@ f0eba9cd0956	-	해당없음	사람	1.21.4 에서 사라져 정리함
 f4232e88ed57	-	해당없음	사람	1.21.4 에서 사라져 정리함
 fbad99c7ca7f	-	해당없음	사람	1.21.4 에서 사라져 정리함
 ff923a0e9f8e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+04c1e950d060	229f59e7de6b	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+04e936a2dcff	2fd2f0aa0207	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+062ca8b24357	c0b4971a270e	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+1724c9b9c316	687c92ccd6c2	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+2c6cfc210ad1	3ac197616dea	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+30bfaedbfdbf	d90d5ef87174	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+4999a6156261	f6eeb50f1091	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+4a6c68b50e45	e9e633e17270	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+833332a838cd	215e787cd895	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+8b34d328016a	8fedb7244f20	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+94617c09ac2b	cc344755f461	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+989a34353614	6504b598fffd	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+9bb5f84d2e5d	df81b410388f	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+9f7aad09a949	a1fde72780bb	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+ae3d364fef3a	f5a6b66ff9d1	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+c84ebfe04e4e	3316520c00c8	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+cd9116ba2747	3df1057c88f5	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+d4dc680640dd	fa90c964ef8a	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+dbca83c1142c	2ff03d1aa22e	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+e7e8cd2a47fd	49871ffb629f	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+f0c86494a960	a752f3e0762c	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+f8d6dd93ee99	9838e03dbf26	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
+fffe63d43fca	37b76f703e85	해당없음	사람	furnace-api 의 text.Style·TextJson·TextNbt 에 있다(장부 위치는 서버 소스만 받는다)
 25b6cde3be5c	44ec973d682e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 46f1f8ae5a70	90b02fd4bb0a	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 4fc24692756b	23bdd4c47f5e	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
@@ -482,6 +517,12 @@ dabfb7c6d178	e53c2c60c637	해당없음	사람	데이터 다시 읽기 객체 구
 a4c67fb0061b	a8a92be729c3	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 e36364051953	fba65e3d300b	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
 f1d83183c764	fd7e7ceb26e2	해당없음	사람	디버그용: 바닐라 서버는 디버그 상수가 꺼져 있어 보내지 않는다
+38774baa6b3b	4a0781ae094b	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
+4e407fb76b6c	2cccf393ad16	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
+4eb0108f2849	da78e34bae89	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
+78e2f9f7b929	d21afce5684b	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
+91e9f788532f	d80c7e1d82aa	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
+d34c5bb2e796	b09ae17c419b	해당없음	사람	묶음 메타데이터 구역의 자료형만 바뀌었고 읽는 결과는 같다
 0f4c3ca45a0a	84dbd5fd94e7	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 1d66506c581b	db42944c8e0a	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
 2818ca94b883	0d2d6de654a6	해당없음	사람	이름·자료 구조만 바뀌었고 Furnace 는 자체 구조를 쓴다
@@ -519,6 +560,13 @@ fdff09566c92	90ee22943e3e	해당없음	사람	클라이언트 전용(화면 보�
 93109d78db0c	90ee22943e3e	해당없음	사람	클라이언트 화면에서만 쓴다
 a427f7967bda	88c282341d92	해당없음	사람	클라이언트 화면에서만 쓴다
 fb7681af5b7f	90ee22943e3e	해당없음	사람	클라이언트 화면에서만 쓴다
+4cd9e056ef7c	0c0b1b2e4887	해당없음	사람	한 프로세스 안(통합 서버) 연결용 갈래가 생긴 것뿐이다
+7b455c43376c	40e7a7c9cea8	해당없음	사람	한 프로세스 안(통합 서버) 연결용 갈래가 생긴 것뿐이다
+11138b3cebed	e128a3fba100	해당없음	사람	한 프로세스 안(통합 서버) 연결용이며 전용 서버에는 없다
+87ef257c56d8	e128a3fba100	해당없음	사람	한 프로세스 안(통합 서버) 연결용이며 전용 서버에는 없다
+93e8955cbcf2	d34eadb905f0	해당없음	사람	한 프로세스 안(통합 서버) 연결용이며 전용 서버에는 없다
+e863c8293510	f478625cd268	해당없음	사람	한 프로세스 안(통합 서버) 연결용이며 전용 서버에는 없다
+e9d42da5c41b	e2cd584727bf	해당없음	사람	한 프로세스 안(통합 서버) 연결용이며 전용 서버에는 없다
 044ea4cc5933	64b3decf7441	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 079160737120	6bb2eb6e762d	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 0d3cf83f2b2c	e3e6569b3c80	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다

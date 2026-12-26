@@ -98,7 +98,7 @@ public final class MapRenderer {
                                         int wx = wx0 + dx, wz = wz0 + dz;
                                         int y = level.surfaceHeight(wx, wz) + 1;
                                         int state;
-                                        if (y <= minY + 1) {
+                                        if (y <= minY) {
                                             state = BEDROCK;
                                         } else {
                                             do {

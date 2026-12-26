@@ -1,4 +1,4 @@
-// 바닐라 1.21.3 서버에서 뽑은 정답지(chest{LootTable,LootTableSeed} 를 연 결과 280건)와 Furnace 전리품 평가 결과가
+// 바닐라 1.21.4 서버에서 뽑은 정답지(chest{LootTable,LootTableSeed} 를 연 결과 280건)와 Furnace 전리품 평가 결과가
 // 칸·아이템·개수·컴포넌트까지 같은지. 이 시험은 월드 없이(NO_WORLD) 표만 평가하므로 보물 지도(exploration_map)는 칸만 확인한다
 // (지도 내용 — 가리키는 구조물·장식 — 은 map/ExplorationMapLootTest).
 package org.domi.furnace.server.loot;

@@ -143,6 +143,14 @@ public final class NmsLinkedNavigation {
 
         static boolean test(Linked v, String what) { return (Boolean) edit(v, "PathNavigation#" + what, new NavEdit.Test(what)); }
 
+        /** 1.21.4: 문 설정은 {@code getNodeEvaluator()} 로만 읽는다. 껍데기의 평가기에 서버 길찾기의 값을 맞춰 준다. */
+        static net.minecraft.world.level.pathfinder.NodeEvaluator evaluator(Linked v, net.minecraft.world.level.pathfinder.NodeEvaluator e) {
+            e.setCanOpenDoors(test(v, "canOpenDoors"));
+            e.setCanPassDoors(test(v, "canPassDoors"));
+            e.setCanFloat(test(v, "canFloat"));
+            return e;
+        }
+
         static boolean testPos(Linked v, String what, BlockPos pos) {
             return (Boolean) edit(v, "PathNavigation#" + what, new NavEdit.TestPos(what, api(pos)));
         }
@@ -308,6 +316,9 @@ public final class NmsLinkedNavigation {
         public void setCanFloat(boolean v) { L.flag(this, "setCanFloat", v); }
         @Override
         public boolean canFloat() { return L.test(this, "canFloat"); }
+
+        @Override
+        public net.minecraft.world.level.pathfinder.NodeEvaluator getNodeEvaluator() { return L.evaluator(this, super.getNodeEvaluator()); }
         @Override
         public boolean shouldRecomputePath(BlockPos pos) { return L.testPos(this, "shouldRecomputePath", pos); }
         @Override
@@ -384,6 +395,9 @@ public final class NmsLinkedNavigation {
         public void setCanFloat(boolean v) { L.flag(this, "setCanFloat", v); }
         @Override
         public boolean canFloat() { return L.test(this, "canFloat"); }
+
+        @Override
+        public net.minecraft.world.level.pathfinder.NodeEvaluator getNodeEvaluator() { return L.evaluator(this, super.getNodeEvaluator()); }
         @Override
         public boolean shouldRecomputePath(BlockPos pos) { return L.testPos(this, "shouldRecomputePath", pos); }
         @Override
@@ -460,6 +474,9 @@ public final class NmsLinkedNavigation {
         public void setCanFloat(boolean v) { L.flag(this, "setCanFloat", v); }
         @Override
         public boolean canFloat() { return L.test(this, "canFloat"); }
+
+        @Override
+        public net.minecraft.world.level.pathfinder.NodeEvaluator getNodeEvaluator() { return L.evaluator(this, super.getNodeEvaluator()); }
         @Override
         public boolean shouldRecomputePath(BlockPos pos) { return L.testPos(this, "shouldRecomputePath", pos); }
         @Override
@@ -540,6 +557,9 @@ public final class NmsLinkedNavigation {
         public void setCanFloat(boolean v) { L.flag(this, "setCanFloat", v); }
         @Override
         public boolean canFloat() { return L.test(this, "canFloat"); }
+
+        @Override
+        public net.minecraft.world.level.pathfinder.NodeEvaluator getNodeEvaluator() { return L.evaluator(this, super.getNodeEvaluator()); }
         @Override
         public boolean shouldRecomputePath(BlockPos pos) { return L.testPos(this, "shouldRecomputePath", pos); }
         @Override
@@ -610,6 +630,9 @@ public final class NmsLinkedNavigation {
         public void setCanFloat(boolean v) { L.flag(this, "setCanFloat", v); }
         @Override
         public boolean canFloat() { return L.test(this, "canFloat"); }
+
+        @Override
+        public net.minecraft.world.level.pathfinder.NodeEvaluator getNodeEvaluator() { return L.evaluator(this, super.getNodeEvaluator()); }
         @Override
         public boolean shouldRecomputePath(BlockPos pos) { return L.testPos(this, "shouldRecomputePath", pos); }
         @Override

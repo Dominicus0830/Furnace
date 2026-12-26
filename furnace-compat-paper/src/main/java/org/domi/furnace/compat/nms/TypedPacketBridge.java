@@ -111,7 +111,7 @@ public final class TypedPacketBridge {
             case org.domi.furnace.api.packet.clientbound.ClientboundPlayerInfoUpdatePacket t -> PlayerInfoBridge.fromFurnace(t);
             case org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket t -> new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(
                     new net.minecraft.network.protocol.common.custom.DiscardedPayload(net.minecraft.resources.ResourceLocation.parse(t.channel()),
-                            io.netty.buffer.Unpooled.wrappedBuffer(t.data())));
+                            t.data().clone()));
             default -> throw new UnsupportedNmsCall("fromFurnace(" + p.type() + ")", "this typed record kind cannot be converted back to the shim yet (2b-4)");
         };
     }
@@ -202,8 +202,7 @@ public final class TypedPacketBridge {
     }
 
     /**
-     * 플러그인 메시지 본문 → 채널·바이트. 바닐라·Paper 의 인코더는 {@code buf.writeBytes(payload.data())} 로 본문 버퍼의 읽기 위치를 끝까지 옮긴다 —
-     * 같은 패킷 객체를 두 번 보내면 두 번째는 빈 본문이 되는 것까지 같게, 여기서도 읽어서 옮긴다.
+     * 플러그인 메시지 본문 → 채널·바이트.
      * 바닐라 디버그·브랜드 본문이나 플러그인이 직접 만든 본문 클래스는 바꾸지 못한다(Paper 에서도 플러그인 본문 클래스는 인코더에서 ClassCastException).
      */
     private static org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket customPayloadToFurnace(Object payload) {
@@ -211,10 +210,7 @@ public final class TypedPacketBridge {
             throw new UnsupportedNmsCall("ClientboundCustomPayloadPacket(" + payload.getClass().getName() + ")",
                     "only DiscardedPayload (channel id + raw bytes) can be sent as a plugin message - Paper also cannot encode other payload classes");
         }
-        io.netty.buffer.ByteBuf b = d.data();
-        byte[] bytes = new byte[b.readableBytes()];
-        b.readBytes(bytes);
-        return new org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket(d.id().toString(), bytes);
+        return new org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket(d.id().toString(), d.data().clone());
     }
 
     private static ClientboundSoundPacket soundToFurnace(Object[] v, String at) {

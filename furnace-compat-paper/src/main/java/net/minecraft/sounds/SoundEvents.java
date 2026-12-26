@@ -400,6 +400,7 @@ public final class SoundEvents {
     public static final SoundEvent CREAKING_UNFREEZE = NmsSounds.event("entity.creaking.unfreeze");
     public static final SoundEvent CREAKING_SPAWN = NmsSounds.event("entity.creaking.spawn");
     public static final SoundEvent CREAKING_SWAY = NmsSounds.event("entity.creaking.sway");
+    public static final SoundEvent CREAKING_TWITCH = NmsSounds.event("entity.creaking.twitch");
     public static final SoundEvent CREAKING_HEART_BREAK = NmsSounds.event("block.creaking_heart.break");
     public static final SoundEvent CREAKING_HEART_FALL = NmsSounds.event("block.creaking_heart.fall");
     public static final SoundEvent CREAKING_HEART_HIT = NmsSounds.event("block.creaking_heart.hit");
@@ -538,6 +539,11 @@ public final class SoundEvents {
     public static final SoundEvent EVOKER_PREPARE_WOLOLO = NmsSounds.event("entity.evoker.prepare_wololo");
     public static final SoundEvent EXPERIENCE_BOTTLE_THROW = NmsSounds.event("entity.experience_bottle.throw");
     public static final SoundEvent EXPERIENCE_ORB_PICKUP = NmsSounds.event("entity.experience_orb.pickup");
+    public static final SoundEvent EYEBLOSSOM_OPEN_LONG = NmsSounds.event("block.eyeblossom.open_long");
+    public static final SoundEvent EYEBLOSSOM_OPEN = NmsSounds.event("block.eyeblossom.open");
+    public static final SoundEvent EYEBLOSSOM_CLOSE_LONG = NmsSounds.event("block.eyeblossom.close_long");
+    public static final SoundEvent EYEBLOSSOM_CLOSE = NmsSounds.event("block.eyeblossom.close");
+    public static final SoundEvent EYEBLOSSOM_IDLE = NmsSounds.event("block.eyeblossom.idle");
     public static final SoundEvent FENCE_GATE_CLOSE = NmsSounds.event("block.fence_gate.close");
     public static final SoundEvent FENCE_GATE_OPEN = NmsSounds.event("block.fence_gate.open");
     public static final SoundEvent FIRECHARGE_USE = NmsSounds.event("item.firecharge.use");
@@ -1331,6 +1337,15 @@ public final class SoundEvents {
     public static final SoundEvent SPAWNER_HIT = NmsSounds.event("block.spawner.hit");
     public static final SoundEvent SPAWNER_PLACE = NmsSounds.event("block.spawner.place");
     public static final SoundEvent SPAWNER_STEP = NmsSounds.event("block.spawner.step");
+    public static final SoundEvent RESIN_BREAK = NmsSounds.event("block.resin.break");
+    public static final SoundEvent RESIN_FALL = NmsSounds.event("block.resin.fall");
+    public static final SoundEvent RESIN_PLACE = NmsSounds.event("block.resin.place");
+    public static final SoundEvent RESIN_STEP = NmsSounds.event("block.resin.step");
+    public static final SoundEvent RESIN_BRICKS_BREAK = NmsSounds.event("block.resin_bricks.break");
+    public static final SoundEvent RESIN_BRICKS_FALL = NmsSounds.event("block.resin_bricks.fall");
+    public static final SoundEvent RESIN_BRICKS_HIT = NmsSounds.event("block.resin_bricks.hit");
+    public static final SoundEvent RESIN_BRICKS_PLACE = NmsSounds.event("block.resin_bricks.place");
+    public static final SoundEvent RESIN_BRICKS_STEP = NmsSounds.event("block.resin_bricks.step");
     public static final SoundEvent SPORE_BLOSSOM_BREAK = NmsSounds.event("block.spore_blossom.break");
     public static final SoundEvent SPORE_BLOSSOM_FALL = NmsSounds.event("block.spore_blossom.fall");
     public static final SoundEvent SPORE_BLOSSOM_HIT = NmsSounds.event("block.spore_blossom.hit");

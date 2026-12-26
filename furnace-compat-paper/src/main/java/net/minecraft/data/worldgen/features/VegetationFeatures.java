@@ -33,10 +33,13 @@ public class VegetationFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> FLOWER_PLAIN = key("flower_plain");
     public static final ResourceKey<ConfiguredFeature<?, ?>> FLOWER_MEADOW = key("flower_meadow");
     public static final ResourceKey<ConfiguredFeature<?, ?>> FLOWER_CHERRY = key("flower_cherry");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> FLOWER_PALE_GARDEN = key("flower_pale_garden");
     public static final ResourceKey<ConfiguredFeature<?, ?>> FOREST_FLOWERS = key("forest_flowers");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_FOREST_FLOWERS = key("pale_forest_flowers");
     public static final ResourceKey<ConfiguredFeature<?, ?>> DARK_FOREST_VEGETATION = key("dark_forest_vegetation");
     public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_GARDEN_VEGETATION = key("pale_garden_vegetation");
     public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_MOSS_VEGETATION = key("pale_moss_vegetation");
+    public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_MOSS_PATCH = key("pale_moss_patch");
     public static final ResourceKey<ConfiguredFeature<?, ?>> PALE_MOSS_PATCH_BONEMEAL = key("pale_moss_patch_bonemeal");
     public static final ResourceKey<ConfiguredFeature<?, ?>> TREES_FLOWER_FOREST = key("trees_flower_forest");
     public static final ResourceKey<ConfiguredFeature<?, ?>> MEADOW_TREES = key("meadow_trees");

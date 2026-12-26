@@ -296,7 +296,7 @@ class Entity {
         if (!saveAsPassenger(full)) {
             RemovalReason removed = org.domi.furnace.compat.nms.NmsEntityFields.entityRemovalReason(this);
             if (removed != null && !removed.shouldSave() && !forceSerialization) return false;
-            if (!getType().canSerialize() && !includeNonSaveable || !org.domi.furnace.compat.nms.NmsEntityFields.entityPersist(this) && !forceSerialization) return false;
+            if (!getType().canSerialize() && !includeNonSaveable || !forceSerialization && !org.domi.furnace.compat.nms.NmsEntityFields.entityPersist(this)) return false;   // 강제 저장이면 persist 를 묻지 않는다(접속 플레이어에는 없는 값)
             full = new net.minecraft.nbt.CompoundTag();
             full.putString("id", EntityType.getKey(getType()).toString());
             saveWithoutId(full);

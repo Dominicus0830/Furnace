@@ -87,4 +87,6 @@ interface VanillaArgumentProvider {
     ArgumentType<Mirror> templateMirror();
 
     ArgumentType<StructureRotation> templateRotation();
+
+    ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver> rotation();
 }

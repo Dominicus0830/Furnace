@@ -539,6 +539,9 @@ d5430d7d6467	094bc8f1e6a3	옮김	사람	block.types.MultifaceBlock#hasAnyVacantF
 007df0683ea9	ed66178dc3d8	옮김	사람	block.types.MultifaceBlock#hasFace
 2acdc11729aa	a8ca34f0d37d	옮김	사람	block.types.MultifaceBlock#updateShape
 cefdeb8ad531	5e87271fbb23	옮김	사람	block.types.MultifaceSpreadeableBlock
+2acdc11729aa	52b113c94e96	옮김	사람	block.types.MultifaceBlock#updateShape
+610e13cb3292	104d8a8a3a71	옮김	사람	block.types.MultifaceBlock#updateShape
+841e526f1c13	d7dd26b23ee5	옮김	사람	block.types.MultifaceBlock#updateShape
 8b3dbbb4c543	b7323e9609b8	옮김	이름	block.types.MushroomBlock#growMushroom
 c9a01e23e789	6096236d779e	옮김	사람	block.types.MushroomBlock#mayPlaceOn
 ead6dc244d0f	ab3ed4e55012	옮김	사람	block.types.NetherPortalBlock#getPortalTransitionTime

@@ -369,7 +369,7 @@ public final class EntityTracker {
                 pkt = MoveEntity.posRot(entity.id(), (short) ex, (short) ey, (short) ez, (byte) yr, (byte) xr, entity.onGround());
                 posSent = rotSent = true;
             }
-            if ((trackDelta || entity.hasImpulse) && tickCount > 0) {
+            if (entity.hasImpulse || trackDelta || entity instanceof LivingEntity le && le.isFallFlyingFlag()) {   // 1.21.4: 첫 틱에도
                 double vx = entity.vx(), vy = entity.vy(), vz = entity.vz();
                 double mx = vx - lastVx, my = vy - lastVy, mz = vz - lastVz;
                 double d = mx * mx + my * my + mz * mz;

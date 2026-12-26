@@ -174,7 +174,7 @@ class NmsGeyserGapsTest {
 
     @Test
     void cloneItemStackIsOneOfTheBlockItem() {
-        var stack = Blocks.STONE.getCloneItemStack(level, BlockPos.ZERO, Blocks.STONE.defaultBlockState());
+        var stack = Blocks.STONE.defaultBlockState().getCloneItemStack(level, BlockPos.ZERO, false);
         assertEquals(net.minecraft.world.item.Items.STONE, stack.getItem());
         assertEquals(1, stack.getCount());
     }

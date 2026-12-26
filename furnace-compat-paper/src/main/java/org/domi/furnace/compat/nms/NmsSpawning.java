@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import org.domi.furnace.compat.nms.link.LinkTarget;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerChunkCache.ChunkAndHolder;
@@ -44,6 +45,16 @@ public final class NmsSpawning {
         }
         return out;
     }
+
+    /** Paper PlatformHooks 의 플레이어 거리(Paper 는 청크 로더의 값, 여기서는 서버가 그 플레이어에게 쓰는 값). */
+    @LinkTarget(check = "read=any")
+    public static int viewDistance(Object self, net.minecraft.server.level.ServerPlayer p) { return p.getBukkitEntity().getViewDistance(); }
+
+    @LinkTarget(check = "read=any")
+    public static int tickViewDistance(Object self, net.minecraft.server.level.ServerPlayer p) { return p.getBukkitEntity().getSimulationDistance(); }
+
+    @LinkTarget(check = "read=any")
+    public static int sendViewDistance(Object self, net.minecraft.server.level.ServerPlayer p) { return p.getBukkitEntity().getSendViewDistance(); }
 
     /** 지금 플레이어 자리로 만든 표. */
     public static Near near(ServerLevel level, int tick) {

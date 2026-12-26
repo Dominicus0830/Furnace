@@ -8,7 +8,7 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Art;
 
-public class CraftArt implements Art, org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.entity.decoration.PaintingVariant> {
+public class CraftArt extends io.papermc.paper.util.OldEnumHolderable<Art, net.minecraft.world.entity.decoration.PaintingVariant> implements Art {
 
     private static final Map<String, Art> BY_NAME = new LinkedHashMap<>();
     private static final Map<NamespacedKey, Art> BY_KEY = new LinkedHashMap<>();
@@ -18,7 +18,7 @@ public class CraftArt implements Art, org.bukkit.craftbukkit.util.Handleable<net
     private final int ordinal;
     private net.minecraft.world.entity.decoration.PaintingVariant handle;
 
-    public CraftArt(NamespacedKey key, net.minecraft.world.entity.decoration.PaintingVariant handle) {
+    private CraftArt(NamespacedKey key, net.minecraft.world.entity.decoration.PaintingVariant handle) {
         this.key = key;
         this.handle = handle;
         this.name = key.getKey().toUpperCase(Locale.ROOT).replace('.', '_');
@@ -163,10 +163,10 @@ public class CraftArt implements Art, org.bukkit.craftbukkit.util.Handleable<net
     }
 
     @Override
-    public NamespacedKey getKey() { return key; }
+    public net.minecraft.core.Holder<net.minecraft.world.entity.decoration.PaintingVariant> getHolder() { return net.minecraft.core.Holder.direct(getHandle()); }
 
     @Override
-    public int compareTo(Art other) { return Integer.compare(ordinal, other.ordinal()); }
+    public NamespacedKey getKey() { return key; }
 
     @Override
     public String name() { return name; }

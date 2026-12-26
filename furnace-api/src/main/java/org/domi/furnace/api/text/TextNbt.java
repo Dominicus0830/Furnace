@@ -111,6 +111,7 @@ final class TextNbt {
     private static void putStyle(Style s, Map<String, Object> m) {
         if (s.isEmpty()) return;
         if (s.color() != null) m.put("color", s.color().serialize());
+        if (s.shadowColor() != null) m.put("shadow_color", s.shadowColor());
         bool("bold", s.decoration(TextDecoration.BOLD), m);
         bool("italic", s.decoration(TextDecoration.ITALIC), m);
         bool("underlined", s.decoration(TextDecoration.UNDERLINED), m);
