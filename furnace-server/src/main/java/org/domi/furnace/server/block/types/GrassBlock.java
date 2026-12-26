@@ -11,7 +11,7 @@ import org.domi.furnace.server.block.RandomSource;
 @VanillaPort("net.minecraft.world.level.block.GrassBlock")
 public class GrassBlock extends SpreadingSnowyDirtBlock implements BonemealableBlock {
 
-    private static final int SHORT_GRASS = B.id("short_grass");
+    private static final int SHORT_GRASS = B.id("grass");
 
     public GrassBlock(int block) { super(block); }
 
