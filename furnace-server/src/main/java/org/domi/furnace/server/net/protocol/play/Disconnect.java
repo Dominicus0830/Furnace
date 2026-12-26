@@ -1,4 +1,4 @@
-// S→C play 단계 연결 종료(0x1D). 사유 텍스트를 NBT 텍스트 컴포넌트로 보낸다(1.20.3+).
+// S→C play 단계 연결 종료(0x1A). 사유는 글(JSON).
 package org.domi.furnace.server.net.protocol.play;
 
 import org.domi.furnace.server.net.io.Types;

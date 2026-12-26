@@ -1,4 +1,4 @@
-// S→C 제목 지우기(0x0F) — reset 이면 시간 설정도 기본값으로.
+// S→C 제목 지우기(0x0E) — reset 이면 시간 설정도 기본값으로.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

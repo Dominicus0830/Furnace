@@ -1,4 +1,4 @@
-// 레시피 북이 재료가 모자라 못 채울 때 고스트 레시피를 보여 주라는 패킷(clientbound place_ghost_recipe 0x37).
+// 레시피 북이 재료가 모자라 못 채울 때 고스트 레시피를 보여 주라는 패킷(clientbound place_ghost_recipe 0x33).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
