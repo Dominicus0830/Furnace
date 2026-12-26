@@ -296,7 +296,7 @@ class Entity {
         if (!saveAsPassenger(full)) {
             RemovalReason removed = org.domi.furnace.compat.nms.NmsEntityFields.entityRemovalReason(this);
             if (removed != null && !removed.shouldSave() && !forceSerialization) return false;
-            if (!getType().canSerialize() && !includeNonSaveable || !persist && !forceSerialization) return false;
+            if (!getType().canSerialize() && !includeNonSaveable || !org.domi.furnace.compat.nms.NmsEntityFields.entityPersist(this) && !forceSerialization) return false;
             full = new net.minecraft.nbt.CompoundTag();
             full.putString("id", EntityType.getKey(getType()).toString());
             saveWithoutId(full);

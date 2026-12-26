@@ -1,4 +1,4 @@
-package com.destroystokyo.paper.antixray;
+package io.papermc.paper.antixray;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

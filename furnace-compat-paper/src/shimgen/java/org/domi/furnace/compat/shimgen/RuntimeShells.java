@@ -7,6 +7,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -32,8 +34,8 @@ import org.domi.furnace.tools.extract.Main;
 public final class RuntimeShells {
     static final String MC = "1.21.4";
     // 빌드의 서명표를 만든 Paper 와 같은 판(지문이 다르면 생성기가 멈춘다)
-    private static final String PAPERCLIP_SHA256 = "87e973e1d338e869e7fdbc4b8fadc1579d7bb0246a0e0cf6e5700ace6c8bc17e";
-    private static final String PAPERCLIP_URL = "https://fill-data.papermc.io/v1/objects/" + PAPERCLIP_SHA256 + "/paper-1.21.3-83.jar";
+    private static final String PAPERCLIP_SHA256 = "5ee4f542f628a14c644410b08c94ea42e772ef4d29fe92973636b6813d4eaffc";
+    private static final String PAPERCLIP_URL = "https://fill-data.papermc.io/v1/objects/" + PAPERCLIP_SHA256 + "/paper-" + MC + "-232.jar";
 
     private RuntimeShells() {}
 
@@ -109,7 +111,30 @@ public final class RuntimeShells {
         Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Dpaperclip.patchonly=true",
                 "-jar", clip.toString()).directory(work.toFile()).inheritIO().start();
         if (p.waitFor() != 0) throw new IOException("Paper patching failed (exit " + p.exitValue() + ")");
-        return work.resolve("versions/" + MC + "/paper-" + MC + ".jar");
+        Path server = work.resolve("versions/" + MC + "/paper-" + MC + ".jar");
+        addServerLibraries(server, work.resolve("libraries"));
+        return server;
+    }
+
+    /**
+     * Paper 가 서버 jar 에서 떼어 낸 라이브러리 가운데 서버 클래스의 선언이 가리키는 것(1.21.4 부터 concurrentutil)을 서버 jar 에 합친다 — 서명표와
+     * 몸통 복사는 서버 jar 하나만 읽는다. 클라우드·러너의 표는 {@code tools/cloud/merge-server-libs.py} 가 같은 일을 한다.
+     */
+    private static void addServerLibraries(Path server, Path libraries) throws IOException {
+        Path root = libraries.resolve("ca/spottedleaf/concurrentutil");
+        List<Path> jars;
+        try (Stream<Path> s = Files.walk(root)) {
+            jars = s.filter(f -> f.toString().endsWith(".jar")).toList();
+        }
+        if (jars.size() != 1) throw new IOException("expected one concurrentutil jar in " + root + ", found " + jars);
+        try (FileSystem to = FileSystems.newFileSystem(server); FileSystem from = FileSystems.newFileSystem(jars.getFirst());
+             Stream<Path> s = Files.walk(from.getPath("/ca"))) {
+            for (Path f : (Iterable<Path>) s::iterator) {
+                Path t = to.getPath(f.toString());
+                if (Files.isDirectory(f)) Files.createDirectories(t);
+                else Files.copy(f, t, StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
     }
 
     private static String sha256(Path f) throws IOException {

@@ -45,7 +45,7 @@ final class LinkWorld implements Links.World {
         if (c == null) return List.of();
         List<String> out = new ArrayList<>();
         if (c.superName() != null) out.add(c.superName());
-        for (String i : c.interfaces()) if (!i.startsWith(FullShells.DROPPED_SUPER_PREFIX)) out.add(i);
+        out.addAll(FullShells.keptInterfaces(n, c));
         return out;
     }
 

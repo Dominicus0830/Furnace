@@ -437,11 +437,11 @@ ac2757ee20b5	f9b5127abbd7	옮김	사람	entity.CreakingAi
 c630bf6a9e80	e128a3fba100	옮김	사람	entity.CreakingAi
 dd452a8770c4	857aaff91394	옮김	사람	entity.CreakingAi
 e19f3121d0b1	ede52eff96d4	옮김	사람	entity.CreakingAi
-2383497a8cf9	d429f602d8e4	옮김	사람	entity.CreakingTransient
-75f18f0c98f5	b5e746f8df42	옮김	사람	entity.CreakingTransient
-78788b694721	3085143018d3	옮김	사람	entity.CreakingTransient
-aa81eb1e7bd8	fea50c2c3438	옮김	사람	entity.CreakingTransient
-de4291bbbe89	e6b873c9fa55	옮김	사람	entity.CreakingTransient
+2383497a8cf9	d429f602d8e4	옮김	사람	entity.Creaking
+75f18f0c98f5	b5e746f8df42	옮김	사람	entity.Creaking
+78788b694721	3085143018d3	옮김	사람	entity.Creaking
+aa81eb1e7bd8	fea50c2c3438	옮김	사람	entity.Creaking
+de4291bbbe89	e6b873c9fa55	옮김	사람	entity.Creaking
 da875bde2f63	9a31ebb2a15c	옮김	사람	entity.Creeper#doHurtTarget
 cd0ece788d25	fda67d90fc95	옮김	사람	entity.Creeper#dropCustomDeathLoot
 0970bc3cbd0e	14627afdc27b	옮김	사람	entity.Creeper#explodeCreeper

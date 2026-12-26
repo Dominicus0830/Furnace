@@ -1,4 +1,4 @@
-package com.destroystokyo.paper.antixray;
+package io.papermc.paper.antixray;
 
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.world.level.chunk.LevelChunk;

@@ -54,6 +54,17 @@ public final class FullShells {
     /** Paper 내부 패치 인터페이스(moonrise 청크·추적) — Furnace 서버가 구현하지 않는다. NMS 껍데기의 상속 목록에서 뺀다(ShimLock 과 같은 규칙). 몸통이 부르는 것만 {@link InternalInterfaces} 가 되돌린다. */
     static final String DROPPED_SUPER_PREFIX = "ca/spottedleaf/";
 
+    /**
+     * 껍데기의 상속 목록에 남기는 인터페이스. 내부 인터페이스가 다른 내부 인터페이스를 늘린 것(1.21.4 의 PlatformHooks → ChunkSystemHooks)은 남긴다 —
+     * 빼면 옮겨 온 몸통이 앞의 것으로 부르는 뒤의 메서드를 찾지 못한다.
+     */
+    static List<String> keptInterfaces(String n, SigTable.Cls c) {
+        boolean internal = n.startsWith(DROPPED_SUPER_PREFIX) && isInterface(c.access());
+        List<String> out = new ArrayList<>();
+        for (String i : c.interfaces()) if (internal || !i.startsWith(DROPPED_SUPER_PREFIX)) out.add(i);
+        return out;
+    }
+
     /** 범위 종류(보고용). API = paper-api 의 클래스 가운데 호환 계층이 아직 재구현하지 않은 것(CraftBukkit 이 그것을 구현하므로 함께 필요하다). */
     enum Scope { NMS, MOJANG, PAPER_INTERNAL, API }
 
@@ -453,7 +464,7 @@ public final class FullShells {
         SigTable.Cls c = decl(n);
         List<String> supers = new ArrayList<>();
         if (c.superName() != null) supers.add(c.superName());
-        for (String i : c.interfaces()) if (!i.startsWith(DROPPED_SUPER_PREFIX)) supers.add(i);
+        supers.addAll(keptInterfaces(n, c));
         for (String s : supers) {
             boolean wantInterface = !s.equals(c.superName());
             if (shells.contains(s)) {
@@ -515,11 +526,10 @@ public final class FullShells {
         }
         int shellBefore = shellMembers;
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-        List<String> itfs = new ArrayList<>();
-        for (String i : c.interfaces()) if (!i.startsWith(DROPPED_SUPER_PREFIX)) itfs.add(i);
+        List<String> itfs = keptInterfaces(n, c);
         if (itfs.size() != c.interfaces().size()) deviation("Paper-internal ca/spottedleaf interfaces dropped", n);
         String sig = c.signature();
-        if (sig != null && sig.contains("L" + DROPPED_SUPER_PREFIX)) sig = null;   // 위에서 뺀 인터페이스를 서명이 가리키면 서명을 버린다(서술자는 같다)
+        if (sig != null && itfs.size() != c.interfaces().size() && sig.contains("L" + DROPPED_SUPER_PREFIX)) sig = null;   // 위에서 뺀 인터페이스를 서명이 가리키면 서명을 버린다(서술자는 같다)
         cw.visit(Opcodes.V21, access, n, sig, c.superName(), itfs.toArray(String[]::new));
         // 안쪽 클래스 관계: 자기 자신(안쪽이면)과 만들어지는 안쪽 클래스들
         // 바깥 클래스가 손으로 쓴 shim 이면 그쪽 InnerClasses 에 이 클래스가 없다 — 한쪽만 적으면 리플렉션이 IncompatibleClassChangeError 를 던지므로 적지 않는다

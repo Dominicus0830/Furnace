@@ -34,8 +34,8 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     public final boolean isClientSide;
 
     /** Paper 엑스레이 막기 조절기 필드(Axiom 이 읽는다). Furnace 에는 엑스레이 막기가 없어 늘 "아무것도 안 함" 조절기다. */
-    public final com.destroystokyo.paper.antixray.ChunkPacketBlockController chunkPacketBlockController =
-            com.destroystokyo.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
+    public final io.papermc.paper.antixray.ChunkPacketBlockController chunkPacketBlockController =
+            io.papermc.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
 
     /** Paper Level#spigotConfig: 이 월드의 Spigot 월드 설정. Furnace 는 spigot.yml 을 읽지 않아 모든 값이 기본값이다. */
     public final org.spigotmc.SpigotWorldConfig spigotConfig;

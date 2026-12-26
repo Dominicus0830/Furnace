@@ -238,7 +238,7 @@ class DataComponentsVanillaTest {
                         List.of(m("id", "speed", "amplifier", 3, "duration", 100, "hidden_effect", m("amplifier", 1, "duration", 200))))))));
         assertEquals("400000000103613a62",
                 net("minecraft:use_cooldown", m("seconds", 2, "cooldown_group", "a:b")));
-        assertEquals("01b5060000",
+        assertEquals("01be060000",
                 net("minecraft:use_remainder", m("id", "minecraft:bowl")));
         assertEquals("{types:\"#minecraft:is_fire\"}",
                 snbt("minecraft:damage_resistant", m("types", "#is_fire")));

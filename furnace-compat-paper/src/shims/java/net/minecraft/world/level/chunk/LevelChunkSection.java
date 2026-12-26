@@ -386,7 +386,7 @@ class LevelChunkSection {
     public void write(FriendlyByteBuf buf) { write(buf, null, 0); }
 
     /** Paper: 블록 컨테이너를 쓸 때 청크 패킷 정보도 적는다(바이옴은 적지 않는다). */
-    public void write(FriendlyByteBuf buf, com.destroystokyo.paper.antixray.ChunkPacketInfo<BlockState> info, int section) {
+    public void write(FriendlyByteBuf buf, io.papermc.paper.antixray.ChunkPacketInfo<BlockState> info, int section) {
         ChunkAccess c = liveChunk();
         if (c != null && biomes instanceof PalettedContainer<?> pb && pb.furnaceLiveNow() && furnaceOwnsBiomeSource(pb)) {
             boolean owner = c.furnaceOwner();

@@ -112,7 +112,7 @@ class DynamicRegistriesTest {
             java.util.Map.entry("minecraft:trim_material", "336184572856fcd0"),
             java.util.Map.entry("minecraft:trim_pattern", "d663fc1428126639"),
             java.util.Map.entry("minecraft:wolf_variant", "cd45678edf062a75"),
-            java.util.Map.entry("minecraft:worldgen/biome", "7c4751199009d7d1"));
+            java.util.Map.entry("minecraft:worldgen/biome", "3e6a772d6aef711b"));
 
     /** 키 순서를 없앤 글자 꼴: 숫자는 종류 글자 + 값(소수는 비트). */
     private static String canonical(Object v) {

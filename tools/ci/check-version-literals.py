@@ -8,7 +8,7 @@
 보는 것:
   1. tools/ci/version-values.tsv 에 지금 판의 줄이 있고 gradle/minecraft.properties 와 같은가. 판을 올리면 이 줄부터 새로 찾아 적어야 한다.
      두 판의 매핑 지문·접미사 같은 값이 겹치면(옛 값을 베낀 것) 실패한다.
-  2. furnace-*/src/main 의 Java 코드(주석 제외)에 표의 판 이름·접미사·지문이 문자열로, 프로토콜·데이터 버전이 숫자로 있는가.
+  2. furnace-*/src/{main,shimgen} 의 Java 코드(주석 제외)에 표의 판 이름·접미사·지문이 문자열로, 프로토콜·데이터 버전이 숫자로 있는가.
   3. 운영자 문구({furnace-lang,furnace-compat-lang}/*.properties)에 그 값이 있는가. 문구에는 {mc}·{craft}·{data} 를 쓴다.
 알려진 한계: "21" 과 "1" 처럼 쪼개 적은 판 번호는 못 잡는다(플러그인 api-version 상한은 PluginApiVersionTest 가 본다).
 예외는 tools/ci/version-literals.allow 에 "경로<탭>줄에 들어 있는 글귀<탭>이유" 로 적는다. 안 쓰이는 예외도 실패다.
@@ -43,7 +43,7 @@ def check_table(table, now):
 
 
 def patterns(table, now=None):
-    """(문자열에서 찾을 것, 코드의 숫자로 찾을 것). 내려받기 해시(7·8 칸)는 코드에 한 번 적는 값이라 지금 판이 아닌 것만 찾는다."""
+    """(문자열에서 찾을 것, 코드의 숫자로 찾을 것). 내려받기 해시(7 칸부터)는 코드에 한 번 적는 값이라 지금 판이 아닌 것만 찾는다."""
     words = [re.escape(r[0]) for r in table] + [re.escape(r[3]) for r in table] + [r[5] for r in table]
     words += [h for r in table if r[0] != now for h in r[6:]]
     nums = [n for r in table for n in (r[1], r[2])]
@@ -123,7 +123,7 @@ def main():
     allow = rows(read("tools/ci/version-literals.allow"))
     if any(len(a) != 3 or not a[2].strip() for a in allow):
         print("version-literals.allow: 줄은 경로<탭>글귀<탭>이유 여야 한다"); sys.exit(1)
-    paths = glob.glob(os.path.join(ROOT, "furnace-*", "src", "main", "java", "**", "*.java"), recursive=True)
+    paths = [p for part in ("main", "shimgen") for p in glob.glob(os.path.join(ROOT, "furnace-*", "src", part, "java", "**", "*.java"), recursive=True)]
     paths += glob.glob(os.path.join(ROOT, "furnace-*", "src", "main", "resources", "furnace*-lang", "*.properties"))
     paths = [p for p in paths if os.sep + "furnace-datafix" + os.sep not in p]   # 가져온 PaperMC DataConverter(판 번호 표가 본문이다)
     files = [(os.path.relpath(p, ROOT).replace(os.sep, "/"), open(p, encoding="utf-8").read()) for p in sorted(paths)]

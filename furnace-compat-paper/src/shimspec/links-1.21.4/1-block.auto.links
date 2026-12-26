@@ -285,7 +285,7 @@ class net.minecraft.world.level.block.SnowLayerBlock
   getVisualShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-array, net.minecraft.world.level.block.SnowLayerBlock.SHAPE_BY_LAYER, net.minecraft.world.level.block.state.properties.BlockStateProperties.LAYERS) pure via=G1 proof=shape
 class net.minecraft.world.level.block.SnowyDirtBlock
   createBlockStateDefinition(Lnet/minecraft/world/level/block/state/StateDefinition$Builder;)V -> @idiom(block-state-define, net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY) pure via=G1 proof=shape
-  #2f28a1f6d5(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-tag, net.minecraft.tags.BlockTags.SNOW) pure via=G1 proof=shape
+  isSnowySetting(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-tag, net.minecraft.tags.BlockTags.SNOW) pure via=G1 proof=shape
 class net.minecraft.world.level.block.SoulFireBlock
   canSurviveOnBlock(Lnet/minecraft/world/level/block/state/BlockState;)Z -> @idiom(block-state-tag, net.minecraft.tags.BlockTags.SOUL_FIRE_BASE_BLOCKS) pure via=G1 proof=shape
 class net.minecraft.world.level.block.SoulSandBlock
@@ -360,8 +360,6 @@ class net.minecraft.world.level.block.WeightedPressurePlateBlock
   setSignalForState(Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState; -> @idiom(block-state-set, net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER) pure via=G1 proof=shape
 class net.minecraft.world.level.block.entity.BeehiveBlockEntity
   getHoneyLevel(Lnet/minecraft/world/level/block/state/BlockState;)I -> @idiom(block-state-get, net.minecraft.world.level.block.state.properties.BlockStateProperties.LEVEL_HONEY) pure via=G1 proof=shape
-class net.minecraft.world.level.block.entity.DecoratedPotBlockEntity
-  setFromItem(Lnet/minecraft/world/item/ItemStack;)V -> this.applyComponentsFromItemStack pure via=G3 proof=shape
 class net.minecraft.world.level.block.piston.MovingPistonBlock
   getShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape; -> @idiom(block-shape-empty) pure via=G1 proof=shape
 class net.minecraft.world.level.block.piston.PistonBaseBlock

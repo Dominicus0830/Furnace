@@ -45,6 +45,8 @@ if [ ! -s "$PS" ]; then
   echo "[준비] ps.jar sha256 $(sha256sum "$PS" | cut -c1-8)…(1.21.1 빌드 133 은 020b6831)"
 fi
 
+python3 -I tools/cloud/merge-server-libs.py "$PS" "$PREP/x/META-INF/libraries"
+
 is_mc "$PS" || { echo "[준비] $PS 가 $MC 의 jar 가 아니다 — 지우고 다시 돌린다"; exit 1; }
 
 # 2) 서명표·채움표 — Paper 표는 paperweight 가 아니라 위에서 만든 jar 로 직접(오라클 없이)

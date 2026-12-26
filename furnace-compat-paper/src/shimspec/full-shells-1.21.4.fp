@@ -1,4 +1,4 @@
 # T-260 full shells: sha256 of the signature tables the shells are built from (no names - the tables are never committed)
-paper-server dccc30f78cbb50e21de0b2ae6bac9ee8b5372325b204cae8a6c2840818eeecc6
-vanilla 86c39b6b8f2d0e57e7d27a8e7d4e7c9bdf6f054cc0f9d9aabfe2ea6997ee82d0
-paper-api 59a6b01494babf657043fb0cbbd3ede7af36b9a449b508e2cd9e9332fb43ddc4
+paper-server 2324d5a9571dde7b0d8ae987dd9663a2a2903fa7539d7cd6319d5f6fb5f283d1
+vanilla 3062eea9f4a8b48de8ce1b0a86725269f8b0f5f3a0395343e9d7e225e313fa5e
+paper-api 09f1eebc02374b446eab369a3343fb174430d0bcc96e565906e0898364c265c0
