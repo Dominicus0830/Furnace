@@ -35,7 +35,7 @@ public final class DataComponentBridge {
 
     public static ItemAdventurePredicate.Builder itemAdventurePredicate() { return new ItemValues.AdventureBuilder(); }
 
-    public static CustomModelData customModelData(int id) { return new ItemValues.CustomModelDataImpl(id); }
+    public static CustomModelData.Builder customModelData() { return new ItemValues.CustomModelDataBuilder(); }
 
     public static Enchantable enchantable(int value) {
         Checks.check(value > 0, "value must be positive, was %s", value);

@@ -120,7 +120,9 @@ class DataComponentsVanillaTest {
                 net("minecraft:can_place_on", m("predicates", List.of(m("state", m("facing", "north", "age", m("min", "1", "max", "3"), "lit", m("min", "0")))))));
         assertEquals("01" + "00" + "03" + hex("a:b") + "4004000000000000" + "01" + "00" + "01",
                 net("minecraft:attribute_modifiers", List.of(m("type", "armor", "id", "a:b", "amount", 2.5, "operation", "add_multiplied_base"))));
-        assertEquals("fdffffff0f", net("minecraft:custom_model_data", -3));
+        assertEquals("013fc00000" + "0101" + "0101" + hex("a") + "01fffffffd",
+                net("minecraft:custom_model_data", m("floats", List.of(1.5f), "flags", List.of(true), "strings", List.of("a"), "colors", List.of(-3))));
+        assertEquals("{colors:[I;-33024]}", snbt("minecraft:custom_model_data", m("colors", List.of(List.of(1.0f, 0.5f, 0.0f)))), "실수 셋은 불투명 색으로");
         assertEquals("0a00", net("minecraft:intangible_projectile", m()));
         assertEquals("", net("minecraft:hide_tooltip", m("a", 1)));
         assertThrows(CodecException.class, () -> DataComponents.require("minecraft:hide_tooltip").normalize(true));
@@ -204,8 +206,8 @@ class DataComponentsVanillaTest {
         assertEquals("02" + "200e" + "00" + "10" + hex("minecraft:custom") + "1d" + hex("block.minecraft.banner.custom") + "0f",
                 net("minecraft:banner_patterns", List.of(m("color", "red", "pattern", "minecraft:stripe_bottom"),
                         m("color", "black", "pattern", m("asset_id", "minecraft:custom", "translation_key", "block.minecraft.banner.custom")))));
-        assertEquals("04b107b107b107b107", net("minecraft:pot_decorations", List.of()));
-        assertEquals("04b30ab107b107b107", net("minecraft:pot_decorations", List.of("minecraft:angler_pottery_sherd")));
+        assertEquals("04ba07ba07ba07ba07", net("minecraft:pot_decorations", List.of()));
+        assertEquals("04bd0aba07ba07ba07", net("minecraft:pot_decorations", List.of("minecraft:angler_pottery_sherd")));
         assertEquals("04" + "011c0000" + "00" + "00" + "02010000",
                 net("minecraft:container", List.of(m("slot", 3, "item", m("id", "stone", "count", 2)), m("slot", 0, "item", m("id", "dirt")))));
         assertEquals("[{item:{count:1,id:\"minecraft:dirt\"},slot:0},{item:{count:2,id:\"minecraft:stone\"},slot:3}]",
@@ -218,7 +220,7 @@ class DataComponentsVanillaTest {
         assertEquals("[{entity_data:{id:\"minecraft:bee\"},min_ticks_in_hive:600,ticks_in_hive:5},{min_ticks_in_hive:0,ticks_in_hive:0}]",
                 snbt("minecraft:bees", List.of(m("entity_data", "{id:\"minecraft:bee\"}", "ticks_in_hive", 5, "min_ticks_in_hive", 600),
                         m("entity_data", m(), "ticks_in_hive", 0, "min_ticks_in_hive", 0))));
-        assertEquals("0101b8060000", net("minecraft:charged_projectiles", List.of(m("id", "arrow", "count", 1))));
+        assertEquals("0101c1060000", net("minecraft:charged_projectiles", List.of(m("id", "arrow", "count", 1))));
         assertEquals("[{count:1,id:\"minecraft:arrow\"}]", snbt("minecraft:charged_projectiles", List.of(m("id", "arrow", "count", 100))), "범위 밖 개수는 1");
     }
 
@@ -226,9 +228,9 @@ class DataComponentsVanillaTest {
 
     @Test
     void consumeAndEquipComponents() {
-        assertEquals("3fcccccd01d4040100",
+        assertEquals("3fcccccd01da040100",
                 net("minecraft:consumable", m()));
-        assertEquals("3fcccccd01d404010201031213040003613a6200",
+        assertEquals("3fcccccd01da04010201031213040003613a6200",
                 net("minecraft:consumable", m("on_consume_effects", List.of(m("type", "remove_effects", "effects", List.of("poison", "wither")),
                         m("type", "play_sound", "sound", m("sound_id", "a:b"))))));
         assertEquals("{on_consume_effects:[{effects:[{amplifier:3b,duration:100,hidden_effect:{amplifier:1b,duration:200,show_icon:1b},id:\"minecraft:speed\",show_icon:1b}],type:\"minecraft:apply_effects\"}]}",
@@ -236,7 +238,7 @@ class DataComponentsVanillaTest {
                         List.of(m("id", "speed", "amplifier", 3, "duration", 100, "hidden_effect", m("amplifier", 1, "duration", 200))))))));
         assertEquals("400000000103613a62",
                 net("minecraft:use_cooldown", m("seconds", 2, "cooldown_group", "a:b")));
-        assertEquals("01b5060000",
+        assertEquals("01be060000",
                 net("minecraft:use_remainder", m("id", "minecraft:bowl")));
         assertEquals("{types:\"#minecraft:is_fire\"}",
                 snbt("minecraft:damage_resistant", m("types", "#is_fire")));
@@ -244,7 +246,7 @@ class DataComponentsVanillaTest {
                 net("minecraft:repairable", m("items", List.of("stone", "dirt"))));
         assertEquals("0447000000010101",
                 net("minecraft:equippable", m("slot", "head")));
-        assertEquals("064700000103408e01010101",
+        assertEquals("0647000001033f8d01010101",
                 net("minecraft:equippable", m("slot", "body", "allowed_entities", List.of("horse", "wolf"))));
         assertEquals("0202000109018407000101003f800000",
                 net("minecraft:death_protection", m("death_effects", List.of(m("type", "clear_all_effects"),

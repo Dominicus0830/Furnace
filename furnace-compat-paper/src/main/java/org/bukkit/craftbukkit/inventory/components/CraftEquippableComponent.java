@@ -34,7 +34,7 @@ public final class CraftEquippableComponent implements EquippableComponent {
         setSlot(EquipmentSlot.valueOf((String) slot));
         Object sound = map.get("equip-sound");
         setEquipSound(sound == null ? null : Registry.SOUNDS.get(NamespacedKey.fromString((String) sound)));
-        if (map.get("model") != null) handle.putString("model", (String) map.get("model"));
+        if (map.get("model") != null) handle.putString("asset_id", (String) map.get("model"));
         if (map.get("camera-overlay") != null) handle.putString("camera_overlay", (String) map.get("camera-overlay"));
         Object allowed = map.get("allowed-entities");
         if (allowed instanceof String s) handle.putString("allowed_entities", s);
@@ -106,10 +106,10 @@ public final class CraftEquippableComponent implements EquippableComponent {
     public void setEquipSound(Sound sound) { handle.putString("equip_sound", sound == null ? GENERIC_SOUND : sound.getKey().toString()); }
 
     @Override
-    public NamespacedKey getModel() { return key("model"); }
+    public NamespacedKey getModel() { return key("asset_id"); }
 
     @Override
-    public void setModel(NamespacedKey model) { put("model", model); }
+    public void setModel(NamespacedKey model) { put("asset_id", model); }
 
     @Override
     public NamespacedKey getCameraOverlay() { return key("camera_overlay"); }

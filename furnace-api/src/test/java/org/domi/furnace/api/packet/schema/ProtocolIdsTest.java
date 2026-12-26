@@ -15,9 +15,9 @@ class ProtocolIdsTest {
 
     @Test
     void entryCountsMatchVanilla() {
-        // 바닐라 1.21.3 GameProtocols·ConfigurationProtocols 등의 등록 수(tools/compat/protocol-ids-extract.py 로 센 값)
+        // 바닐라 1.21.4 GameProtocols·ConfigurationProtocols 등의 등록 수(tools/compat/protocol-ids-extract.py 로 센 값)
         assertEquals(131, IDS.entries("game", PacketDirection.CLIENTBOUND).size());
-        assertEquals(60, IDS.entries("game", PacketDirection.SERVERBOUND).size());
+        assertEquals(62, IDS.entries("game", PacketDirection.SERVERBOUND).size());
         assertEquals(17, IDS.entries("configuration", PacketDirection.CLIENTBOUND).size());
         assertEquals(8, IDS.entries("configuration", PacketDirection.SERVERBOUND).size());
         assertEquals(6, IDS.entries("login", PacketDirection.CLIENTBOUND).size());
@@ -50,7 +50,7 @@ class ProtocolIdsTest {
         Set<String> schema = new HashSet<>();
         for (PacketDef p : SCHEMA.packets()) schema.add(p.state() + "/" + p.direction() + "/" + p.wireName());
         assertEquals(schema, types);
-        assertEquals(211, types.size());
+        assertEquals(213, types.size());
     }
 
     @Test

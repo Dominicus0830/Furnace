@@ -148,6 +148,7 @@ class CancelResyncE2ETest {
             Thread.sleep(20);
         }
         ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));   // 스폰 텔레포트 확인
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }));
         ch.runPendingTasks();
         p = (Player) field("player");
         assertNotNull(p);
@@ -518,25 +519,6 @@ class CancelResyncE2ETest {
         }));
     }
 
-    /** 바닐라 handleInteract: 이 월드에서 꺼진 기능의 아이템을 들면 때리지도, 상호작용하지도 않는다. */
-    @Test
-    void disabledItemInHandDoesNothingToAnEntity() throws Exception {
-        Cow cow = beside(l -> new Cow(l, l.nextEntityId()));
-        List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
-        on(PlayerInteractEntityEvent.class, e -> log.add(e.target().type()));
-        Float full = at(r -> cow.health());
-        give(HOT0, "minecraft:pale_oak_planks", 1);
-        interact(cow, 0);
-        interact(cow, 1);
-        tick(3);
-        assertEquals(List.of(), log);
-        assertEquals(full, at(r -> cow.health()));
-        give(HOT0, "minecraft:oak_planks", 1);
-        interact(cow, 0);
-        interact(cow, 1);
-        until(() -> log.size() == 1 && cow.health() < full, "켜진 아이템이면 상호작용하고 때린다");
-    }
-
     /** Mob.checkAndHandleImportantInteractions 의 스폰 알은 SUCCESS_SERVER — 본인에게도 휘두르기가 간다. */
     @Test
     void spawnEggOnTheSameMobSwingsForTheClicker() throws Exception {
@@ -827,16 +809,18 @@ class CancelResyncE2ETest {
     /** Paper PlayerPickItemEvent: 취소하면 칸이 그대로, 바꾼 단축 칸으로 옮긴다. */
     @Test
     void pickItemCancelAndRedirect() throws Exception {
-        give(9, "minecraft:diamond", 1);   // 창 칸 9 = 인벤토리 번호 9
+        Pos block = new Pos(gx, GY + 1, gz);
+        at(r -> r.level().setBlock(block, B.defaultState("minecraft:diamond_block"), 3));
+        give(9, "minecraft:diamond_block", 1);   // 창 칸 9 = 인벤토리 번호 9
         boolean[] stop = {true};
         List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(org.domi.furnace.api.event.player.PlayerPickItemEvent.class, e -> { log.add(e.targetSlot() + " " + e.sourceSlot()); e.targetSlot(4); e.setCancelled(stop[0]); });
-        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM, b -> Types.writeVarInt(b, 9)));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM_FROM_BLOCK, b -> { Types.writeBlockPos(b, block.x(), block.y(), block.z()); b.writeBoolean(false); }));
         until(() -> log.size() == 1, "고르기 이벤트");
         tick(1);
         assertEquals(1, count(9));
         stop[0] = false;
-        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM, b -> Types.writeVarInt(b, 9)));
+        send(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PICK_ITEM_FROM_BLOCK, b -> { Types.writeBlockPos(b, block.x(), block.y(), block.z()); b.writeBoolean(false); }));
         until(() -> count(40) == 1, "넷째 단축 칸으로");
         assertEquals(4, p.inventory().selected());
         assertEquals("0 9", log.getFirst());

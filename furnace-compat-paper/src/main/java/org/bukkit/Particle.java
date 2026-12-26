@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// particle_type 레지스트리 1.21.3 의 111 종(순서는 1.21.3 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
+// particle_type 레지스트리 1.21.4 의 112 종(순서는 1.21.4 Bukkit 과 같다 — 레지스트리 순서가 아니다). 상수 이름은 키를 대문자로 한 것(1.20.5 이후 Bukkit 과 같다).
 // 옛 이름(REDSTONE·EXPLOSION_NORMAL …)은 Paper 처럼 클래스를 올릴 때 바꿔 준다(compat.nms.ApiRenames).
 package org.bukkit;
 
@@ -99,6 +99,7 @@ public enum Particle implements Keyed {
     SCULK_CHARGE_POP("sculk_charge_pop", Void.class),
     SHRIEK("shriek", Integer.class),
     CHERRY_LEAVES("cherry_leaves", Void.class),
+    PALE_OAK_LEAVES("pale_oak_leaves", Void.class),
     EGG_CRACK("egg_crack", Void.class),
     DUST_PLUME("dust_plume", Void.class),
     WHITE_SMOKE("white_smoke", Void.class),
@@ -113,7 +114,7 @@ public enum Particle implements Keyed {
     ITEM_COBWEB("item_cobweb", Void.class),
     DUST_PILLAR("dust_pillar", org.bukkit.block.data.BlockData.class),
     BLOCK_CRUMBLE("block_crumble", org.bukkit.block.data.BlockData.class),
-    TRAIL("trail", TargetColor.class),
+    TRAIL("trail", Trail.class),
     OMINOUS_SPAWNING("ominous_spawning", Void.class),
     RAID_OMEN("raid_omen", Void.class),
     TRIAL_OMEN("trial_omen", Void.class),
@@ -174,20 +175,24 @@ public enum Particle implements Keyed {
         public Color getToColor() { return toColor; }
     }
 
-    /** trail 입자가 향하는 곳과 색. */
-    public static class TargetColor {
+    /** trail 입자가 향하는 곳·색·걸리는 틱 수. */
+    public static class Trail {
         private final Location target;
         private final Color color;
+        private final int duration;
 
-        public TargetColor(Location target, Color color) {
+        public Trail(Location target, Color color, int duration) {
             if (target == null) throw new IllegalArgumentException("target");
             if (color == null) throw new IllegalArgumentException("color");
             this.target = target;
             this.color = color;
+            this.duration = duration;
         }
 
         public Location getTarget() { return target; }
 
         public Color getColor() { return color; }
+
+        public int getDuration() { return duration; }
     }
 }

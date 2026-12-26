@@ -61,7 +61,6 @@ class EntityType {
     public static final EntityType<net.minecraft.world.entity.vehicle.MinecartCommandBlock> COMMAND_BLOCK_MINECART = (EntityType) of(ResourceLocation.withDefaultNamespace("command_block_minecart"));
     public static final EntityType<net.minecraft.world.entity.animal.Cow> COW = (EntityType) of(ResourceLocation.withDefaultNamespace("cow"));
     public static final EntityType<net.minecraft.world.entity.monster.creaking.Creaking> CREAKING = (EntityType) of(ResourceLocation.withDefaultNamespace("creaking"));
-    public static final EntityType<net.minecraft.world.entity.monster.creaking.CreakingTransient> CREAKING_TRANSIENT = (EntityType) of(ResourceLocation.withDefaultNamespace("creaking_transient"));
     public static final EntityType<net.minecraft.world.entity.monster.Creeper> CREEPER = (EntityType) of(ResourceLocation.withDefaultNamespace("creeper"));
     public static final EntityType<net.minecraft.world.entity.vehicle.Boat> DARK_OAK_BOAT = (EntityType) of(ResourceLocation.withDefaultNamespace("dark_oak_boat"));
     public static final EntityType<net.minecraft.world.entity.vehicle.ChestBoat> DARK_OAK_CHEST_BOAT = (EntityType) of(ResourceLocation.withDefaultNamespace("dark_oak_chest_boat"));
@@ -182,8 +181,8 @@ class EntityType {
     public static final EntityType<net.minecraft.world.entity.monster.ZombieVillager> ZOMBIE_VILLAGER = (EntityType) of(ResourceLocation.withDefaultNamespace("zombie_villager"));
     public static final EntityType<net.minecraft.world.entity.monster.ZombifiedPiglin> ZOMBIFIED_PIGLIN = (EntityType) of(ResourceLocation.withDefaultNamespace("zombified_piglin"));
 
-    /** 바닐라 noSave 종류(저장하지 않는다): 1.21.3 바닐라 EntityType 의 noSave 다섯. */
-    private static final java.util.Set<String> NO_SAVE = java.util.Set.of("creaking_transient", "leash_knot", "lightning_bolt", "player", "fishing_bobber");
+    /** 바닐라 noSave 종류(저장하지 않는다): 1.21.4 바닐라 EntityType 의 noSave 넷. */
+    private static final java.util.Set<String> NO_SAVE = java.util.Set.of("leash_knot", "lightning_bolt", "player", "fishing_bobber");
 
     /** 바닐라 noLootTable 종류(배·뗏목은 {@link #getDefaultLootTable} 이 이름 끝으로 거른다): 1.21.3 바닐라 EntityType. */
     private static final java.util.Set<String> NO_LOOT_TABLE = java.util.Set.of("area_effect_cloud", "arrow", "block_display", "breeze_wind_charge",
@@ -287,10 +286,8 @@ class EntityType {
      * 바닐라 {@code EntityType#create(Level, EntitySpawnReason)}(T-212): 아직 월드에 없는 새 엔티티. 플레이어·낚시찌처럼 따로 만들 수 없는 종류는 null(바닐라 공장이 null).
      * 돌려준 엔티티는 {@code load}·{@code absMoveTo}·{@code setUUID} 를 기록했다가 {@code ServerLevel#addFreshEntity} 때 서버 엔티티로 만든다
      * (Furnace 엔티티는 넣을 region 의 레벨에 묶여 만들어지기 때문). 객체는 그 종류의 바닐라 클래스다(좀비는 Zombie — 그 Bukkit 객체의 getHandle 과 같은 클래스, T-232).
-     * 크리킹과 창백한 참나무 배는 winter_drop 데이터팩이 켜진 서버에서만 만든다(바닐라 {@code isEnabled}). reason 은 바닐라도 여기서 쓰지 않는다.
      */
     public Entity create(net.minecraft.world.level.Level level, EntitySpawnReason reason) {
-        if (!org.domi.furnace.compat.nms.NmsFeatureFlags.entity(key.getPath()).isSubsetOf(level.enabledFeatures())) return null;
         return furnaceBuild(level);
     }
 

@@ -2,7 +2,8 @@
 # 덮는 메서드와 생성자를 틀에 적는다(displayPackList 등 나머지는 Paper 몸통 그대로).
 ref net.minecraft.server.packs.repository.PackRepository
   <init>
-  reload
+  reload()V
+  reload(Z)V
   setSelected
   addPack
   removePack

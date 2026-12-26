@@ -39,7 +39,6 @@ public final class RegistryNbt {
         String key = path.substring(path.lastIndexOf('.') + 1);
         return switch (registry) {
             case "minecraft:damage_type" -> v.floatValue();               // exhaustion
-            case "minecraft:trim_material" -> key.equals("item_model_index") ? v.floatValue() : null;
             case "minecraft:painting_variant" -> v.intValue();
             case "minecraft:jukebox_song" -> switch (key) {
                 case "length_in_seconds" -> v.floatValue();
@@ -62,7 +61,7 @@ public final class RegistryNbt {
     private static Object biome(String path, String key, BigDecimal v) {
         if (path.startsWith(".effects.particle.options.")) return null;    // 입자 종류마다 다르다
         return switch (key) {
-            case "temperature", "downfall", "probability" -> v.floatValue();
+            case "temperature", "downfall", "probability", "music_volume" -> v.floatValue();
             case "tick_chance", "offset" -> v.doubleValue();
             case "range" -> v.floatValue();                                // SoundEvent.fixed_range
             default -> v.intValue();

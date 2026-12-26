@@ -422,6 +422,30 @@ public abstract class LivingEntity extends Entity implements Targetable {
         return afterHurt(source, attacker, !window, blocked, received, computed);
     }
 
+    /** 처리 중인 피해의 직접 원인(source.getDirectEntity)이 살아 있는 것이나 투사체인가. 직접 원인을 따로 받지 않았으면 때린 쪽 자신이다. */
+    protected final boolean hurtDirectlyByLivingOrProjectile(Targetable attacker) {
+        if (pendingDirect == null) return attacker != null && pendingDirectId != -2;
+        return pendingDirect instanceof LivingEntity || pendingDirect instanceof Projectile;
+    }
+
+    /** resolvePlayerResponsibleForDamage: 때린 플레이어(길들인 늑대면 주인)에게 100틱 동안 처치 자격을 준다. 플레이어 몫이 아니면 null. */
+    private Player blamePlayer(Targetable attacker) {
+        if (attacker instanceof Player pl) lastHurtByPlayer = pl;
+        else if (attacker instanceof Wolf wolf && wolf.isTame()) lastHurtByPlayer = wolf.getOwner();
+        else return null;
+        lastHurtByPlayerTime = 100;
+        return lastHurtByPlayer;
+    }
+
+    /** resolveMobResponsibleForDamage + resolvePlayerResponsibleForDamage: 다치지 않으면서 때린 쪽만 기록한다. */
+    protected final Player blameForDamage(Targetable attacker) {
+        if (attacker != null) setLastHurtByMob(attacker);
+        return blamePlayer(attacker);
+    }
+
+    /** 바닐라 Entity.canBeNameTagged: 이름표를 붙일 수 있는가. */
+    public boolean canBeNameTagged() { return true; }
+
     /** #is_freezing 피해이고 이 몹이 #freeze_hurts_extra_types(피해 5배)인가. */
     private boolean freezeExtra(Damage source) {
         return DamageType.keyHasTag(source.type(), "is_freezing") && typeInTag("minecraft:freeze_hurts_extra_types");
@@ -442,13 +466,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         }
         if (attacker != null) {   // 맞은 뒤 기록: 마지막으로 때린 몹, 플레이어면 100틱 동안 경험치·전리품 자격
             setLastHurtByMob(attacker);
-            if (attacker instanceof Player pl) {
-                lastHurtByPlayerTime = 100;
-                lastHurtByPlayer = pl;
-            } else if (attacker instanceof Wolf wolf && wolf.isTame()) {   // 바닐라: 길들인 늑대가 때리면 주인(플레이어면)에게 크레딧
-                lastHurtByPlayerTime = 100;
-                lastHurtByPlayer = wolf.getOwner();
-            }
+            blamePlayer(attacker);
         }
         if (fresh && !DamageType.byKey(source.type()).noKnockback()) {
             // 직접 원인이 투사체면 -calculateHorizontalHurtKnockbackDirection, 아니면 getSourcePosition − 자기 위치, 원인 없음은 (0, 0)

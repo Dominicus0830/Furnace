@@ -9,7 +9,7 @@ import org.domi.furnace.server.world.block.ShapeLevel;
 
 public class ShapeDiff {
     public static void main(String[] a) throws Exception {
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
         BlockShapes shapes = BlockShapes.of(reg);
         int show = a.length > 1 ? Integer.parseInt(a[1]) : 10;
         int total = 0, bad = 0;

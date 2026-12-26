@@ -925,7 +925,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
                 p.clientViewDistance(clamped);
                 p.viewDistance(Math.max(org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, Math.min(core().viewDistance(), clamped)));
                 p.chat().visibility(chatVisibility);
+                boolean hat = p.showsHat();
                 p.clientOptions(skinParts, mainHand);
+                if (p.showsHat() != hat) p.vitals().broadcastHat();
                 p.allowsListing(allowsListing);
                 p.clientInfoRaw(viewDistance, chatColors, textFiltering, particleStatus);
                 return null;
@@ -1069,7 +1071,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         var blocks = w != null ? w.blockRegistry() : core().world().blockRegistry();
         var items = w != null ? w.itemRegistry() : core().world().itemRegistry();
         var opts = ApiEffects.particle(particle, blocks, items);
-        p.send(new org.domi.furnace.server.net.protocol.play.LevelParticles(force, x, y, z, (float) offsetX, (float) offsetY, (float) offsetZ,
+        p.send(new org.domi.furnace.server.net.protocol.play.LevelParticles(force, false, x, y, z, (float) offsetX, (float) offsetY, (float) offsetZ,
                 (float) speed, count, opts));
     }
 

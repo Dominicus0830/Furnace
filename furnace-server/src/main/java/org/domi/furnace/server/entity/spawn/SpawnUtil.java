@@ -5,6 +5,7 @@ import java.util.function.BiFunction;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.entity.EntityType;
 import org.domi.furnace.server.entity.Mob;
 import org.domi.furnace.server.entity.ai.control.Mth;
 
@@ -38,12 +39,12 @@ public final class SpawnUtil {
 
     /** trySpawnMob: factory 는 (level, 칸) → 놓을 준비가 된 몹(EntityType.create 의 위치·회전·finalizeSpawn 까지). 성공하면 놓은 몹, 아니면 null. */
     public static <T extends Mob> T trySpawnMob(ChunkLevel level, Pos pos, int attempts, int xz, int yOffset, Strategy strategy, String type, String reason, BiFunction<ChunkLevel, Pos, T> factory) {
-        return trySpawnMob(level, pos, attempts, xz, yOffset, strategy, type, reason, SpawnReason.MOB_SUMMONED, factory);
+        return trySpawnMob(level, pos, attempts, xz, yOffset, strategy, type, reason, SpawnReason.MOB_SUMMONED, null, factory);
     }
 
-    /** trySpawnMob — checkSpawnRules 에 넘기는 까닭까지. */
+    /** trySpawnMob — checkSpawnRules 에 넘기는 까닭까지. checkCollision 이 있으면 그 종류의 몸이 들어갈 자리만 고른다. */
     public static <T extends Mob> T trySpawnMob(ChunkLevel level, Pos pos, int attempts, int xz, int yOffset, Strategy strategy, String type, String reason,
-            SpawnReason spawnReason, BiFunction<ChunkLevel, Pos, T> factory) {
+            SpawnReason spawnReason, EntityType checkCollision, BiFunction<ChunkLevel, Pos, T> factory) {
         for (int i = 0; i < attempts; i++) {
             int dx = level.random().nextIntBetweenInclusive(-xz, xz);
             int dz = level.random().nextIntBetweenInclusive(-xz, xz);
@@ -51,6 +52,7 @@ public final class SpawnUtil {
             if (!level.withinBorder(m)) continue;
             Pos found = moveToPossibleSpawnPosition(level, yOffset, m, strategy);
             if (found == null) continue;
+            if (checkCollision != null && !level.noCollision(null, checkCollision.spawnBox(found.x() + 0.5, found.y(), found.z() + 0.5))) continue;
             var pre = level.gameEvents().preCreatureSpawn(level.dimension(), found.x(), found.y(), found.z(), type, reason);
             if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) return null;
             if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;
@@ -58,6 +60,7 @@ public final class SpawnUtil {
             if (e != null) {
                 if (e.checkSpawnRules(level, spawnReason) && e.checkSpawnObstruction(level)) {
                     level.addFreshEntityWithPassengers(e);
+                    e.playAmbientSound();
                     return e;
                 }
                 e.discard();

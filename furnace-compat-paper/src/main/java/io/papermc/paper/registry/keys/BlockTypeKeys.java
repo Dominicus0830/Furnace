@@ -198,6 +198,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> CHISELED_POLISHED_BLACKSTONE = create(Key.key("chiseled_polished_blackstone"));
     public static final TypedKey<org.bukkit.block.BlockType> CHISELED_QUARTZ_BLOCK = create(Key.key("chiseled_quartz_block"));
     public static final TypedKey<org.bukkit.block.BlockType> CHISELED_RED_SANDSTONE = create(Key.key("chiseled_red_sandstone"));
+    public static final TypedKey<org.bukkit.block.BlockType> CHISELED_RESIN_BRICKS = create(Key.key("chiseled_resin_bricks"));
     public static final TypedKey<org.bukkit.block.BlockType> CHISELED_SANDSTONE = create(Key.key("chiseled_sandstone"));
     public static final TypedKey<org.bukkit.block.BlockType> CHISELED_STONE_BRICKS = create(Key.key("chiseled_stone_bricks"));
     public static final TypedKey<org.bukkit.block.BlockType> CHISELED_TUFF = create(Key.key("chiseled_tuff"));
@@ -205,6 +206,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> CHORUS_FLOWER = create(Key.key("chorus_flower"));
     public static final TypedKey<org.bukkit.block.BlockType> CHORUS_PLANT = create(Key.key("chorus_plant"));
     public static final TypedKey<org.bukkit.block.BlockType> CLAY = create(Key.key("clay"));
+    public static final TypedKey<org.bukkit.block.BlockType> CLOSED_EYEBLOSSOM = create(Key.key("closed_eyeblossom"));
     public static final TypedKey<org.bukkit.block.BlockType> COAL_BLOCK = create(Key.key("coal_block"));
     public static final TypedKey<org.bukkit.block.BlockType> COAL_ORE = create(Key.key("coal_ore"));
     public static final TypedKey<org.bukkit.block.BlockType> COARSE_DIRT = create(Key.key("coarse_dirt"));
@@ -630,6 +632,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> OBSERVER = create(Key.key("observer"));
     public static final TypedKey<org.bukkit.block.BlockType> OBSIDIAN = create(Key.key("obsidian"));
     public static final TypedKey<org.bukkit.block.BlockType> OCHRE_FROGLIGHT = create(Key.key("ochre_froglight"));
+    public static final TypedKey<org.bukkit.block.BlockType> OPEN_EYEBLOSSOM = create(Key.key("open_eyeblossom"));
     public static final TypedKey<org.bukkit.block.BlockType> ORANGE_BANNER = create(Key.key("orange_banner"));
     public static final TypedKey<org.bukkit.block.BlockType> ORANGE_BED = create(Key.key("orange_bed"));
     public static final TypedKey<org.bukkit.block.BlockType> ORANGE_CANDLE = create(Key.key("orange_candle"));
@@ -746,6 +749,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_BROWN_MUSHROOM = create(Key.key("potted_brown_mushroom"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_CACTUS = create(Key.key("potted_cactus"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_CHERRY_SAPLING = create(Key.key("potted_cherry_sapling"));
+    public static final TypedKey<org.bukkit.block.BlockType> POTTED_CLOSED_EYEBLOSSOM = create(Key.key("potted_closed_eyeblossom"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_CORNFLOWER = create(Key.key("potted_cornflower"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_CRIMSON_FUNGUS = create(Key.key("potted_crimson_fungus"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_CRIMSON_ROOTS = create(Key.key("potted_crimson_roots"));
@@ -758,6 +762,7 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_LILY_OF_THE_VALLEY = create(Key.key("potted_lily_of_the_valley"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_MANGROVE_PROPAGULE = create(Key.key("potted_mangrove_propagule"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_OAK_SAPLING = create(Key.key("potted_oak_sapling"));
+    public static final TypedKey<org.bukkit.block.BlockType> POTTED_OPEN_EYEBLOSSOM = create(Key.key("potted_open_eyeblossom"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_ORANGE_TULIP = create(Key.key("potted_orange_tulip"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_OXEYE_DAISY = create(Key.key("potted_oxeye_daisy"));
     public static final TypedKey<org.bukkit.block.BlockType> POTTED_PALE_OAK_SAPLING = create(Key.key("potted_pale_oak_sapling"));
@@ -845,6 +850,12 @@ public final class BlockTypeKeys {
     public static final TypedKey<org.bukkit.block.BlockType> REINFORCED_DEEPSLATE = create(Key.key("reinforced_deepslate"));
     public static final TypedKey<org.bukkit.block.BlockType> REPEATER = create(Key.key("repeater"));
     public static final TypedKey<org.bukkit.block.BlockType> REPEATING_COMMAND_BLOCK = create(Key.key("repeating_command_block"));
+    public static final TypedKey<org.bukkit.block.BlockType> RESIN_BLOCK = create(Key.key("resin_block"));
+    public static final TypedKey<org.bukkit.block.BlockType> RESIN_BRICK_SLAB = create(Key.key("resin_brick_slab"));
+    public static final TypedKey<org.bukkit.block.BlockType> RESIN_BRICK_STAIRS = create(Key.key("resin_brick_stairs"));
+    public static final TypedKey<org.bukkit.block.BlockType> RESIN_BRICK_WALL = create(Key.key("resin_brick_wall"));
+    public static final TypedKey<org.bukkit.block.BlockType> RESIN_BRICKS = create(Key.key("resin_bricks"));
+    public static final TypedKey<org.bukkit.block.BlockType> RESIN_CLUMP = create(Key.key("resin_clump"));
     public static final TypedKey<org.bukkit.block.BlockType> RESPAWN_ANCHOR = create(Key.key("respawn_anchor"));
     public static final TypedKey<org.bukkit.block.BlockType> ROOTED_DIRT = create(Key.key("rooted_dirt"));
     public static final TypedKey<org.bukkit.block.BlockType> ROSE_BUSH = create(Key.key("rose_bush"));

@@ -36,7 +36,6 @@ public final class Entities {
             case "minecraft:egg" -> new ThrownEgg(level, level.nextEntityId());
             case "minecraft:breeze" -> new Breeze(level, level.nextEntityId());
             case "minecraft:creaking" -> new Creaking(level, level.nextEntityId());
-            case "minecraft:creaking_transient" -> new CreakingTransient(level, level.nextEntityId());
             case "minecraft:wither" -> new WitherBoss(level, level.nextEntityId());
             case "minecraft:ominous_item_spawner" -> new OminousItemSpawner(level, level.nextEntityId());
             case "minecraft:firework_rocket" -> new FireworkRocketEntity(level, level.nextEntityId());
@@ -175,7 +174,6 @@ public final class Entities {
             case "minecraft:egg" -> new ThrownEgg(level, level.nextEntityId());
             case "minecraft:breeze" -> new Breeze(level, level.nextEntityId());
             case "minecraft:creaking" -> new Creaking(level, level.nextEntityId());
-            case "minecraft:creaking_transient" -> new CreakingTransient(level, level.nextEntityId());
             case "minecraft:wither" -> new WitherBoss(level, level.nextEntityId());
             case "minecraft:ominous_item_spawner" -> new OminousItemSpawner(level, level.nextEntityId());
             case "minecraft:firework_rocket" -> new FireworkRocketEntity(level, level.nextEntityId());

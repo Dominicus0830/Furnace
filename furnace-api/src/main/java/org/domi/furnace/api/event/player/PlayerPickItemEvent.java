@@ -21,7 +21,7 @@ public final class PlayerPickItemEvent extends PlayerEvent implements Cancellabl
 
     public void targetSlot(int targetSlot) { this.targetSlot = targetSlot; }
 
-    /** 아이템이 있는 인벤토리 칸(0~35). */
+    /** 아이템이 있는 인벤토리 칸(0~35). 인벤토리에 없으면 -1 이고, 그때 크리에이티브면 새로 만들어 손에 든다. */
     public int sourceSlot() { return sourceSlot; }
 
     public void sourceSlot(int sourceSlot) { this.sourceSlot = sourceSlot; }

@@ -299,6 +299,37 @@ public final class PlayerInventory {
                 && dest.count() < Math.min(maxStack, 99);
     }
 
+    /** Inventory.findSlotMatchingItem: 같은 아이템·컴포넌트가 든 0..35 칸(없으면 -1). */
+    public int findSlotMatchingItem(ItemStack stack) {
+        acquire();
+        try {
+            for (int i = 0; i < 36; i++) {
+                ItemStack cur = slots[windowSlot(i)];
+                if (!cur.isEmpty() && cur.sameItemSameComponents(stack)) return i;
+            }
+            return -1;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** Inventory.addAndPickItem(Paper: 올 핫바 칸을 정한 판): 그 칸에 있던 것은 빈 칸이 있으면 옮기고, 없으면 덮어쓴다. */
+    public void addAndPickItem(ItemStack stack, int hotbar) {
+        acquire();
+        try {
+            selected = hotbar;
+            int at = 36 + hotbar;
+            if (!slots[at].isEmpty()) {
+                int free = freeSlot();
+                if (free != -1) slots[windowSlot(free)] = slots[at];
+            }
+            slots[at] = stack;
+            changes++;
+        } finally {
+            lock.unlock();
+        }
+    }
+
     private int freeSlot() {
         for (int i = 0; i < 36; i++) if (slots[windowSlot(i)].isEmpty()) return i;
         return -1;

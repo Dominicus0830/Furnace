@@ -51,4 +51,10 @@ public class TallSeagrassBlock extends DoublePlantBlock {
 
     @Override
     public boolean placeLiquid(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos, int state, int fluidState) { return false; }
+
+    /** getCloneItemStack: 해초. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return itemNamed("minecraft:seagrass");
+    }
 }

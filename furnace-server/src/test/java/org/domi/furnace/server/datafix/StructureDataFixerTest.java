@@ -62,7 +62,7 @@ class StructureDataFixerTest {
 
     @Test
     void unsupportedVersionsAreLeftAsIs() {
-        for (int v : new int[] {500, 1343, 1451, org.domi.furnace.api.GameVersion.DATA_VERSION + 1, 4100}) {
+        for (int v : new int[] {500, 1343, 1451, org.domi.furnace.api.GameVersion.DATA_VERSION + 1, org.domi.furnace.api.GameVersion.DATA_VERSION + 100}) {
             NbtCompound root = template(v, "{Name:\"minecraft:grass_path\"}", null);
             String before = Snbt.write(root);
             assertFalse(StructureDataFixer.update(root, v), "범위 밖: " + v);

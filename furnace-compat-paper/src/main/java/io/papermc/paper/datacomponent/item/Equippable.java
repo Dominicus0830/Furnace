@@ -5,7 +5,7 @@ public interface Equippable extends io.papermc.paper.datacomponent.BuildableData
     static io.papermc.paper.datacomponent.item.Equippable.Builder equippable(org.bukkit.inventory.EquipmentSlot equipmentSlot) { return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.equippable(equipmentSlot); }
     org.bukkit.inventory.EquipmentSlot slot();
     net.kyori.adventure.key.Key equipSound();
-    net.kyori.adventure.key.Key model();
+    net.kyori.adventure.key.Key assetId();
     net.kyori.adventure.key.Key cameraOverlay();
     io.papermc.paper.registry.set.RegistryKeySet<org.bukkit.entity.EntityType> allowedEntities();
     boolean dispensable();
@@ -14,7 +14,7 @@ public interface Equippable extends io.papermc.paper.datacomponent.BuildableData
 
     interface Builder extends io.papermc.paper.datacomponent.DataComponentBuilder<io.papermc.paper.datacomponent.item.Equippable> {
         io.papermc.paper.datacomponent.item.Equippable.Builder equipSound(net.kyori.adventure.key.Key key);
-        io.papermc.paper.datacomponent.item.Equippable.Builder model(net.kyori.adventure.key.Key key);
+        io.papermc.paper.datacomponent.item.Equippable.Builder assetId(net.kyori.adventure.key.Key key);
         io.papermc.paper.datacomponent.item.Equippable.Builder cameraOverlay(net.kyori.adventure.key.Key key);
         io.papermc.paper.datacomponent.item.Equippable.Builder allowedEntities(io.papermc.paper.registry.set.RegistryKeySet<org.bukkit.entity.EntityType> registryKeySet);
         io.papermc.paper.datacomponent.item.Equippable.Builder dispensable(boolean flag);

@@ -54,7 +54,6 @@ public class WitherBoss extends Monster implements RangedAttackMob {
         FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
         nav.setCanOpenDoors(false);
         nav.setCanFloat(true);
-        nav.setCanPassDoors(true);
         return nav;
     }
 

@@ -345,12 +345,19 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.Ageable> MELON_STEM = org.domi.furnace.compat.paper.CraftTypes.block("MELON_STEM");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.MultipleFacing> VINE = org.domi.furnace.compat.paper.CraftTypes.block("VINE");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.GlowLichen> GLOW_LICHEN = org.domi.furnace.compat.paper.CraftTypes.block("GLOW_LICHEN");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.ResinClump> RESIN_CLUMP = org.domi.furnace.compat.paper.CraftTypes.block("RESIN_CLUMP");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Gate> OAK_FENCE_GATE = org.domi.furnace.compat.paper.CraftTypes.block("OAK_FENCE_GATE");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Stairs> BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.block("BRICK_STAIRS");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Stairs> STONE_BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.block("STONE_BRICK_STAIRS");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Stairs> MUD_BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.block("MUD_BRICK_STAIRS");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.Snowable> MYCELIUM = org.domi.furnace.compat.paper.CraftTypes.block("MYCELIUM");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> LILY_PAD = org.domi.furnace.compat.paper.CraftTypes.block("LILY_PAD");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> RESIN_BLOCK = org.domi.furnace.compat.paper.CraftTypes.block("RESIN_BLOCK");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> RESIN_BRICKS = org.domi.furnace.compat.paper.CraftTypes.block("RESIN_BRICKS");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Stairs> RESIN_BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.block("RESIN_BRICK_STAIRS");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Slab> RESIN_BRICK_SLAB = org.domi.furnace.compat.paper.CraftTypes.block("RESIN_BRICK_SLAB");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Wall> RESIN_BRICK_WALL = org.domi.furnace.compat.paper.CraftTypes.block("RESIN_BRICK_WALL");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> CHISELED_RESIN_BRICKS = org.domi.furnace.compat.paper.CraftTypes.block("CHISELED_RESIN_BRICKS");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> NETHER_BRICKS = org.domi.furnace.compat.paper.CraftTypes.block("NETHER_BRICKS");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Fence> NETHER_BRICK_FENCE = org.domi.furnace.compat.paper.CraftTypes.block("NETHER_BRICK_FENCE");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Stairs> NETHER_BRICK_STAIRS = org.domi.furnace.compat.paper.CraftTypes.block("NETHER_BRICK_STAIRS");
@@ -1096,6 +1103,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.TrialSpawner> TRIAL_SPAWNER = org.domi.furnace.compat.paper.CraftTypes.block("TRIAL_SPAWNER");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.type.Vault> VAULT = org.domi.furnace.compat.paper.CraftTypes.block("VAULT");
     org.bukkit.block.BlockType.Typed<org.bukkit.block.data.Waterlogged> HEAVY_CORE = org.domi.furnace.compat.paper.CraftTypes.block("HEAVY_CORE");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> OPEN_EYEBLOSSOM = org.domi.furnace.compat.paper.CraftTypes.block("OPEN_EYEBLOSSOM");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> CLOSED_EYEBLOSSOM = org.domi.furnace.compat.paper.CraftTypes.block("CLOSED_EYEBLOSSOM");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> POTTED_OPEN_EYEBLOSSOM = org.domi.furnace.compat.paper.CraftTypes.block("POTTED_OPEN_EYEBLOSSOM");
+    org.bukkit.block.BlockType.Typed<org.bukkit.block.data.BlockData> POTTED_CLOSED_EYEBLOSSOM = org.domi.furnace.compat.paper.CraftTypes.block("POTTED_CLOSED_EYEBLOSSOM");
     // </상수>
 
     /** 대응하는 재료. */

@@ -1,5 +1,7 @@
 # 판마다 다른 값의 표. 새 판으로 올릴 때 그 판의 줄을 더한다(check-version-literals.py 가 gradle/minecraft.properties 와 맞는지 본다).
 # paperMappings 는 그 판 Paper 서버의 CraftMagicNumbers.getMappingsVersion 이 돌려주는 상수(javap 로 읽는다).
-# version	protocol	dataVersion	craftPackageSuffix	packFormat.data	paperMappings
-1.21.1	767	3955	v1_21_R1	48	7092ff1ff9352ad7e2260dc150e6a3ec
-1.21.3	768	4082	v1_21_R2	57	61a218cda78417b6039da56e08194083
+# serverJarSha1·serverMappingsSha1 은 Mojang 버전 파일의 downloads.server·server_mappings 해시다(코드에는 VanillaData·SpigotMappingFiles 에 있고, 다른 판의 값이 남으면 실패한다). paperclipSha256 은 첫 기동 때 받는 Paper jar 다(RuntimeShells).
+# version	protocol	dataVersion	craftPackageSuffix	packFormat.data	paperMappings	serverJarSha1	serverMappingsSha1	paperclipSha256
+1.21.1	767	3955	v1_21_R1	48	7092ff1ff9352ad7e2260dc150e6a3ec	59353fb40c36d304f2035d51e7d6e6baa98dc05c	03f8985492bda0afc0898465341eb0acef35f570	39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9
+1.21.3	768	4082	v1_21_R2	57	61a218cda78417b6039da56e08194083	45810d238246d90e811d896f87b14695b7fb6839	c70e10f72ea65bb97e156143fd97c852dc958325	87e973e1d338e869e7fdbc4b8fadc1579d7bb0246a0e0cf6e5700ace6c8bc17e
+1.21.4	769	4189	v1_21_R3	61	60ac387ca8007aa018e6aeb394a6988c	4707d00eb834b446575d89a61a11b5d548d8c001	0b1e60cc509cfb0172573ae56b436c29febbc187	5ee4f542f628a14c644410b08c94ea42e772ef4d29fe92973636b6813d4eaffc

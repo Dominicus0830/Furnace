@@ -94,7 +94,7 @@ class CompatPluginTest {
             assertTrue(Bukkit.getPluginManager().isPluginEnabled("Recorder"));
             assertEquals(1, Bukkit.getPluginManager().getPlugins().length);
             assertEquals("Furnace", Bukkit.getName());
-            assertTrue(Bukkit.getVersion().contains("(MC: 1.21.3)"), Bukkit.getVersion());
+            assertTrue(Bukkit.getVersion().contains("(MC: 1.21.4)"), Bukkit.getVersion());
             assertEquals(GameVersion.RESOURCE_TAG + "-R0.1-SNAPSHOT", Bukkit.getBukkitVersion());
             assertEquals(List.of("world"), Bukkit.getWorlds().stream().map(org.bukkit.World::getName).toList());
             assertEquals(server.overworld().name(), Bukkit.getWorld("world").getName());
@@ -179,7 +179,7 @@ class CompatPluginTest {
                 name: Newer
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.ProbePlugin
-                api-version: '1.21.4'
+                api-version: '1.99'
                 """, ProbePlugin.class);
         Path wrongMain = Jars.bukkit(tmp.resolve("wrong.jar"), "plugin.yml", """
                 name: WrongMain

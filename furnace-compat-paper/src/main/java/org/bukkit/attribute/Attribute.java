@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// attribute 레지스트리 1.21.3 의 32 종.
+// attribute 레지스트리 1.21.4 의 32 종.
 package org.bukkit.attribute;
 
 public interface Attribute extends org.bukkit.util.OldEnum<Attribute>, org.bukkit.Keyed, org.bukkit.Translatable, net.kyori.adventure.translation.Translatable {

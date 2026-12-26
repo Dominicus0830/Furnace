@@ -3,7 +3,7 @@ package net.minecraft.world.level.block;
 import org.domi.furnace.compat.nms.NmsBlocks;
 
 /**
- * 블록 상수(Mojang 이름 shim, N0). 바닐라 1.21.3 블록 레지스트리 순서 그대로(1084개, 바닐라 클래스의 같은 타입 필드 수와 같다),
+ * 블록 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 블록 레지스트리 순서 그대로(1095개, 바닐라 클래스의 같은 타입 필드 수와 같다),
  * 필드 이름은 등록 이름 경로의 대문자다(가정: 필드 이름은 난독화 jar 에 없어 매핑 파일로 확인하지 못했다).
  * 값은 {@link NmsBlocks} 표의 같은 객체라 {@code ==} 로 비교된다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -344,12 +344,19 @@ class Blocks {
     public static final Block MELON_STEM = NmsBlocks.get("minecraft:melon_stem");
     public static final Block VINE = NmsBlocks.get("minecraft:vine");
     public static final Block GLOW_LICHEN = NmsBlocks.get("minecraft:glow_lichen");
+    public static final Block RESIN_CLUMP = NmsBlocks.get("minecraft:resin_clump");
     public static final Block OAK_FENCE_GATE = NmsBlocks.get("minecraft:oak_fence_gate");
     public static final Block BRICK_STAIRS = NmsBlocks.get("minecraft:brick_stairs");
     public static final Block STONE_BRICK_STAIRS = NmsBlocks.get("minecraft:stone_brick_stairs");
     public static final Block MUD_BRICK_STAIRS = NmsBlocks.get("minecraft:mud_brick_stairs");
     public static final Block MYCELIUM = NmsBlocks.get("minecraft:mycelium");
     public static final Block LILY_PAD = NmsBlocks.get("minecraft:lily_pad");
+    public static final Block RESIN_BLOCK = NmsBlocks.get("minecraft:resin_block");
+    public static final Block RESIN_BRICKS = NmsBlocks.get("minecraft:resin_bricks");
+    public static final Block RESIN_BRICK_STAIRS = NmsBlocks.get("minecraft:resin_brick_stairs");
+    public static final Block RESIN_BRICK_SLAB = NmsBlocks.get("minecraft:resin_brick_slab");
+    public static final Block RESIN_BRICK_WALL = NmsBlocks.get("minecraft:resin_brick_wall");
+    public static final Block CHISELED_RESIN_BRICKS = NmsBlocks.get("minecraft:chiseled_resin_bricks");
     public static final Block NETHER_BRICKS = NmsBlocks.get("minecraft:nether_bricks");
     public static final Block NETHER_BRICK_FENCE = NmsBlocks.get("minecraft:nether_brick_fence");
     public static final Block NETHER_BRICK_STAIRS = NmsBlocks.get("minecraft:nether_brick_stairs");
@@ -1095,4 +1102,8 @@ class Blocks {
     public static final Block PALE_MOSS_BLOCK = NmsBlocks.get("minecraft:pale_moss_block");
     public static final Block PALE_MOSS_CARPET = NmsBlocks.get("minecraft:pale_moss_carpet");
     public static final Block PALE_HANGING_MOSS = NmsBlocks.get("minecraft:pale_hanging_moss");
+    public static final Block OPEN_EYEBLOSSOM = NmsBlocks.get("minecraft:open_eyeblossom");
+    public static final Block CLOSED_EYEBLOSSOM = NmsBlocks.get("minecraft:closed_eyeblossom");
+    public static final Block POTTED_OPEN_EYEBLOSSOM = NmsBlocks.get("minecraft:potted_open_eyeblossom");
+    public static final Block POTTED_CLOSED_EYEBLOSSOM = NmsBlocks.get("minecraft:potted_closed_eyeblossom");
 }

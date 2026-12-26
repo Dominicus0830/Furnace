@@ -333,7 +333,7 @@ public class Axolotl extends Animal implements Bucketable {
     @Override protected void playAttackSound() { playSound("entity.axolotl.attack", 1.0F, 1.0F); }
 
     @Override
-    protected void playAmbientSound() {
+    public void playAmbientSound() {
         if (!isPlayingDead()) super.playAmbientSound();
     }
 }

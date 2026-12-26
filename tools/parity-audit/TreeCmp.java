@@ -7,8 +7,8 @@ public class TreeCmp {
   public static void main(String[] a) throws Exception {
     long seed = Long.parseLong(a[0]); int cx0=Integer.parseInt(a[1]),cx1=Integer.parseInt(a[2]),cz0=Integer.parseInt(a[3]),cz1=Integer.parseInt(a[4]);
     java.nio.file.Path w1 = java.nio.file.Path.of(a[5]), w2 = java.nio.file.Path.of(a[6]); String log = a[7], leaves = a[8];
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.4.txt");
     NoiseWorldSource src = NoiseWorldSource.overworld(seed, reg, r);
     long v1=0, v2=0, f=0, v1v2=0, v1f=0, lv1=0, lv2=0, lf=0, lv1v2=0, lv1f=0;
     for (int cz=cz0; cz<=cz1; cz++) for (int cx=cx0; cx<=cx1; cx++) {

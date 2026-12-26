@@ -3,17 +3,17 @@
 
   python3 tools/compat/extract-bukkit-material-lists.py <paper-server-mojmap.jar> <paper-api.jar>
 
-- bukkit-interactable-1.21.3.txt: Paper CraftBlockType.isInteractable — 블록 클래스(또는 BlockBehaviour 아래 상위 클래스)가
+- bukkit-interactable-1.21.4.txt: Paper CraftBlockType.isInteractable — 블록 클래스(또는 BlockBehaviour 아래 상위 클래스)가
   useWithoutItem·useItemOn 과 같은 매개변수의 메서드를 선언하면 참(Paper hasMethod 는 이름을 보지 않는다).
-- bukkit-block-desc-asitem-1.21.3.txt: 바닐라 getDescriptionId 를 asItem().getDescriptionId() 로 바꾼 블록(벽 횃불·벽 깃발·벽 머리 등).
-- bukkit-equipment-slot-1.21.3.txt: Paper Material.getEquipmentSlot 의 손 표(그 밖은 HAND).
-블록 클래스는 BlockTypes 의 등록(이름 → X.CODEC)으로 정한다. 정의 파일은 furnace-server 의 blocks/definitions_1.21.3.txt.
+- bukkit-block-desc-asitem-1.21.4.txt: 바닐라 getDescriptionId 를 asItem().getDescriptionId() 로 바꾼 블록(벽 횃불·벽 깃발·벽 머리 등).
+- bukkit-equipment-slot-1.21.4.txt: Paper Material.getEquipmentSlot 의 손 표(그 밖은 HAND).
+블록 클래스는 BlockTypes 의 등록(이름 → X.CODEC)으로 정한다. 정의 파일은 furnace-server 의 blocks/definitions_1.21.4.txt.
 """
 import subprocess, re, sys, os, tempfile, zipfile
 
 server_jar, api_jar = sys.argv[1], sys.argv[2]
 here = os.path.dirname(os.path.abspath(__file__))
-defs = os.path.join(here, "..", "..", "furnace-server", "src", "main", "resources", "blocks", "definitions_1.21.3.txt")
+defs = os.path.join(here, "..", "..", "furnace-server", "src", "main", "resources", "blocks", "definitions_1.21.4.txt")
 work = tempfile.mkdtemp()
 with zipfile.ZipFile(server_jar) as z:
     for n in z.namelist():
@@ -95,13 +95,13 @@ def write(fname, head, rows):
         f.write(head + "\n".join(rows) + "\n")
 
 
-write("bukkit-interactable-1.21.3.txt",
+write("bukkit-interactable-1.21.4.txt",
       "# Paper CraftBlockType.isInteractable 이 참인 블록(extract-bukkit-material-lists.py 가 Paper 1.21.1 jar 에서 뽑음). gen-bukkit-material.py 가 읽는다.\n",
       sorted(inter))
-write("bukkit-block-desc-asitem-1.21.3.txt",
+write("bukkit-block-desc-asitem-1.21.4.txt",
       "# 번역 키가 asItem() 아이템의 키인 블록(바닐라 getDescriptionId 재정의 — extract-bukkit-material-lists.py). gen-bukkit-material.py 가 읽는다.\n",
       sorted(asitem))
-write("bukkit-equipment-slot-1.21.3.txt",
+write("bukkit-equipment-slot-1.21.4.txt",
       "# Paper Material.getEquipmentSlot 의 손 표(extract-bukkit-material-lists.py). 이름 칸. 없는 상수는 HAND.\n",
       ["%s %s" % (k, slots[k]) for k in sorted(slots)])
 print(len(inter), len(asitem), len(slots))

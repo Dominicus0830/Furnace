@@ -1683,7 +1683,13 @@ public abstract class ChunkLevel implements BlockLevel {
     /** force(overrideLimiter)면 512 칸까지. 패킷은 (float) 로 줄인 퍼짐·속도를 싣는다. */
     public int sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions p, boolean force, double x, double y, double z,
             int count, double dx, double dy, double dz, double speed) {
-        var pkt = new org.domi.furnace.server.net.protocol.play.LevelParticles(force, x, y, z, (float) dx, (float) dy, (float) dz, (float) speed, count, p);
+        return sendParticles(p, force, false, x, y, z, count, dx, dy, dz, speed);
+    }
+
+    /** always 면 클라이언트의 입자 설정(최소)과 상관없이 보인다. */
+    public int sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions p, boolean force, boolean always, double x, double y, double z,
+            int count, double dx, double dy, double dz, double speed) {
+        var pkt = new org.domi.furnace.server.net.protocol.play.LevelParticles(force, always, x, y, z, (float) dx, (float) dy, (float) dz, (float) speed, count, p);
         return sendParticlePacket(pkt, force, x, y, z);
     }
 
@@ -2041,6 +2047,12 @@ public abstract class ChunkLevel implements BlockLevel {
     private static final java.util.concurrent.atomic.AtomicInteger FALLBACK_IDS = new java.util.concurrent.atomic.AtomicInteger(1 << 24);
 
     public EntityStore entities() { return entities; }
+
+    /** 이 레벨(region)의 엔티티를 UUID 로 찾는다(없으면 null). 모두 훑으므로 드문 일에만 쓴다. */
+    public org.domi.furnace.server.entity.Entity entityByUuid(java.util.UUID id) {
+        for (var e : entities.tickSnapshot()) if (id.equals(e.uuid()) && !e.isRemoved()) return e;
+        return null;
+    }
 
     /**
      * (x, z) 칸의 청크를 가진 region 스레드에서 task 를 돌린다(주인이 없으면 region 을 만든다). task 가 받는 것은 그 region 의 레벨이다 — 엔티티가 그새 다른 region 으로

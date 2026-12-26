@@ -18,6 +18,7 @@ public class WaterBoundPathNavigation extends PathNavigation {
     protected PathFinder createPathFinder(int maxVisitedNodes) {
         allowBreaching = mob.type() == EntityType.DOLPHIN;
         nodeEvaluator = new SwimNodeEvaluator(allowBreaching);
+        nodeEvaluator.setCanPassDoors(false);
         return new PathFinder(nodeEvaluator, maxVisitedNodes);
     }
 

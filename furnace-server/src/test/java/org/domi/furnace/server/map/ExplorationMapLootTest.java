@@ -95,7 +95,7 @@ class ExplorationMapLootTest {
         for (var w : List.of(core.world(), extra)) {
             var chest = new ChestBlockEntity(0, 100, 0, new ItemStack[27]);
             chest.lootTable = "minecraft:chests/shipwreck_map";
-            chest.lootSeed = 1L;   // 바닐라 정답지(chests-1.21.3.txt)에서 23번 칸이 지도인 시드
+            chest.lootSeed = 1L;   // 바닐라 정답지(chests-1.21.4.txt)에서 23번 칸이 지도인 시드
             core.unpackLoot(w, chest, null);
             Map<?, ?> deco = (Map<?, ?>) ItemTools.component(chest.items[23], "minecraft:map_decorations");
             Map<?, ?> plus = (Map<?, ?>) deco.get("+");

@@ -1,4 +1,4 @@
-// 블록별 destroyTime(바닐라 BlockBehaviour.Properties.destroyTime) — blocks/hardness_1.21.3.txt.
+// 블록별 destroyTime(바닐라 BlockBehaviour.Properties.destroyTime) — blocks/hardness_1.21.4.txt.
 package org.domi.furnace.server.world;
 
 import org.domi.furnace.api.GameVersion;

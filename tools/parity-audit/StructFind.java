@@ -5,8 +5,8 @@ import org.domi.furnace.server.world.*;
 import org.domi.furnace.server.world.gen.NoiseWorldSource;
 public class StructFind {
   public static void main(String[] a) throws Exception {
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.4.txt");
     String id = a[0];
     int from = Integer.parseInt(a[1]), to = Integer.parseInt(a[2]), rad = Integer.parseInt(a[3]);
     int maxPer = a.length > 4 ? Integer.parseInt(a[4]) : 3;

@@ -342,13 +342,15 @@ public final class PacketTypes {
         public static final PacketType<ServerboundMovePlayerPacket> MOVE_PLAYER = typed("move_player", ServerboundMovePlayerPacket.class);
         public static final PacketType<GenericPacket> MOVE_VEHICLE = generic("move_vehicle");
         public static final PacketType<GenericPacket> PADDLE_BOAT = generic("paddle_boat");
-        public static final PacketType<GenericPacket> PICK_ITEM = generic("pick_item");
+        public static final PacketType<GenericPacket> PICK_ITEM_FROM_BLOCK = generic("pick_item_from_block");
+        public static final PacketType<GenericPacket> PICK_ITEM_FROM_ENTITY = generic("pick_item_from_entity");
         public static final PacketType<GenericPacket> PING_REQUEST = generic("ping_request");
         public static final PacketType<GenericPacket> PLACE_RECIPE = generic("place_recipe");
         public static final PacketType<GenericPacket> PLAYER_ABILITIES = generic("player_abilities");
         public static final PacketType<ServerboundPlayerActionPacket> PLAYER_ACTION = typed("player_action", ServerboundPlayerActionPacket.class);
         public static final PacketType<ServerboundPlayerCommandPacket> PLAYER_COMMAND = typed("player_command", ServerboundPlayerCommandPacket.class);
         public static final PacketType<GenericPacket> PLAYER_INPUT = generic("player_input");
+        public static final PacketType<GenericPacket> PLAYER_LOADED = generic("player_loaded");
         public static final PacketType<GenericPacket> PONG = generic("pong");
         public static final PacketType<GenericPacket> RECIPE_BOOK_CHANGE_SETTINGS = generic("recipe_book_change_settings");
         public static final PacketType<GenericPacket> RECIPE_BOOK_SEEN_RECIPE = generic("recipe_book_seen_recipe");

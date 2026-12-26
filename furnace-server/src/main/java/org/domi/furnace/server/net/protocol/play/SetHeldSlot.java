@@ -5,6 +5,7 @@ import io.netty.buffer.ByteBuf;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.PacketIds;
+import org.domi.furnace.server.net.io.Types;
 
 @VanillaPort("net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket")
 public record SetHeldSlot(int slot) implements Packet {
@@ -18,6 +19,6 @@ public record SetHeldSlot(int slot) implements Packet {
 
     @Override
     public void write(ByteBuf buf) {
-        buf.writeByte(slot);
+        Types.writeVarInt(buf, slot);
     }
 }

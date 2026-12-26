@@ -7,12 +7,11 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Fluids;
-import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.SculkVeinBlock")
-public class SculkVeinBlock extends MultifaceBlock implements SculkBehaviour {
+public class SculkVeinBlock extends MultifaceSpreadeableBlock implements SculkBehaviour {
 
     private static final int SCULK = B.id("sculk"), SCULK_CATALYST = B.id("sculk_catalyst"), SCULK_VEIN = B.id("sculk_vein"),
             WATER = B.id("water");
@@ -95,15 +94,6 @@ public class SculkVeinBlock extends MultifaceBlock implements SculkBehaviour {
         }
         return false;
     }
-
-    @Override
-    public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        B.tickWaterlogged(state, level, pos);
-        return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
-    }
-
-    @Override
-    public boolean canBeReplaced(int state, PlaceContext ctx) { return !ctx.holding(block) || super.canBeReplaced(state, ctx); }
 
     /** SculkVeinSpreaderConfig: 스컬크·촉매·물 원천 아닌 유체·#fire 를 피하고, 맥이 아닌 블록도 번짐 원천이 된다. */
     private final class SculkVeinSpreaderConfig extends MultifaceSpreader.DefaultSpreaderConfig {

@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * 도구가 없던 표들. 인자: 출력 경로 15개 —
- * blocks blockstates fire items spawn_egg_colors entity_meta painting_variants entity_types particle_types biome_parameters biome_parameters_nether biome_parameters_winter_drop
+ * blocks blockstates fire items spawn_egg_colors entity_meta painting_variants entity_types particle_types biome_parameters biome_parameters_nether
  * biome_temperatures biome_spawners registries client-registries.
  */
 public class ExportTables {
@@ -52,7 +52,7 @@ public class ExportTables {
         try (PrintStream out = open(a[i++])) {
             for (var t : BuiltInRegistries.PARTICLE_TYPE) out.print(BuiltInRegistries.PARTICLE_TYPE.getKey(t) + "\n");
         }
-        biomes(data, a[i++], a[i++], a[i++], a[i++], a[i++]);
+        biomes(data, a[i++], a[i++], a[i++], a[i++]);
         registries(data, a[i++], a[i]);
     }
 
@@ -166,16 +166,13 @@ public class ExportTables {
         return t.get("color").getAsString() + ":" + t.get("translate").getAsString();
     }
 
-    static void biomes(HolderLookup.Provider data, String overworld, String nether, String winterDrop, String temperatures, String spawners) throws IOException {
+    static void biomes(HolderLookup.Provider data, String overworld, String nether, String temperatures, String spawners) throws IOException {
         var presets = MultiNoiseBiomeSourceParameterList.knownPresets();
         TreeSet<String> overworldBiomes = new TreeSet<>();
-        boolean hasWinterDrop = false;
         for (var e : presets.entrySet()) {
-            // 1.21.3 에는 실험 기능용 overworld_winter_drop 프리셋도 있다(그 팩을 켠 월드만 쓴다)
             String preset = (String) Vanilla.call(Vanilla.call(e.getKey(), "id"), "getPath");
-            String path = preset.equals("overworld") ? overworld : preset.equals("nether") ? nether : preset.equals("overworld_winter_drop") ? winterDrop : null;
+            String path = preset.equals("overworld") ? overworld : preset.equals("nether") ? nether : null;
             if (path == null) continue;
-            hasWinterDrop |= path.equals(winterDrop);
             List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> list = e.getValue().values();
             try (PrintStream out = open(path)) {
                 out.print("[\n");
@@ -190,8 +187,6 @@ public class ExportTables {
                 out.print("]\n");
             }
         }
-        // 그 프리셋이 없는 판은 빈 목록
-        if (!hasWinterDrop) try (PrintStream out = open(winterDrop)) { out.print("[]\n"); }
         HolderLookup.RegistryLookup<Biome> biomes = data.lookupOrThrow(Registries.BIOME);
         Map<String, Biome> all = new TreeMap<>();
         biomes.listElements().forEach(h -> all.put(Vanilla.location(h.key()).toString(), h.value()));

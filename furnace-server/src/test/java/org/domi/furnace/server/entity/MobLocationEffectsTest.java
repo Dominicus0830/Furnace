@@ -107,9 +107,6 @@ class MobLocationEffectsTest {
         var p = new Player(9, java.util.UUID.randomUUID(), "Alex", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
         p.vitals().env(new PlayerVitalsTest.TestEnv());
         p.vitals().loadGameTypes(null, org.domi.furnace.server.world.GameMode.SURVIVAL, false);
-        var spawn = PlayerVitals.class.getDeclaredField("spawnInvulnerableTime");   // 스폰 무적 해제(바닐라는 60틱 뒤)
-        spawn.setAccessible(true);
-        spawn.setInt(p.vitals(), 0);
         p.inventory().set(8, boots(FROST, 1));
         assertFalse(p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("minecraft:campfire"), 1.0F));
         p.inventory().set(8, ItemStack.EMPTY);

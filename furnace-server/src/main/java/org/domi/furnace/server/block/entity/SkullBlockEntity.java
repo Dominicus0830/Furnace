@@ -105,4 +105,12 @@ public class SkullBlockEntity extends BlockEntity {
 
     @Override
     public boolean hasUpdatePacket() { return true; }
+
+    /** 컴포넌트로 옮겨지는 저장 항목(removeComponentsFromTag). */
+    @Override
+    public void removeComponentsFromTag(NbtCompound tag) {
+        tag.tags().remove("profile");
+        tag.tags().remove("note_block_sound");
+        tag.tags().remove("custom_name");
+    }
 }

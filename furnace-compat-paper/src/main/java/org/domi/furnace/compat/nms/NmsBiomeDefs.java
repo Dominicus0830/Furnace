@@ -64,6 +64,15 @@ public final class NmsBiomeDefs {
         return h.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> h.value().location().toString());
     }
 
+    private static net.minecraft.util.random.SimpleWeightedRandomList<Music> musicPool(java.util.List<BiomeDefinition.WeightedMusic> pool) {
+        var b = net.minecraft.util.random.SimpleWeightedRandomList.<Music>builder();
+        for (var w : pool) {
+            var m = w.music();
+            b.add(new Music(sound(m.sound()), m.minDelay(), m.maxDelay(), m.replaceCurrentMusic()), w.weight());
+        }
+        return b.build();
+    }
+
     /** 색만 든 효과에 서버 정의의 소리·음악·입자를 더한다. */
     public static BiomeSpecialEffects withSounds(BiomeSpecialEffects colors, BiomeDefinition d) {
         Optional<AmbientParticleSettings> particle = Optional.empty();
@@ -79,7 +88,7 @@ public final class NmsBiomeDefs {
                 Optional.ofNullable(d.ambientSound()).map(NmsBiomeDefs::sound),
                 Optional.ofNullable(mood).map(m -> new AmbientMoodSettings(sound(m.sound()), m.tickDelay(), m.blockSearchExtent(), m.offset())),
                 Optional.ofNullable(add).map(a -> new AmbientAdditionsSettings(sound(a.sound()), a.tickChance())),
-                Optional.ofNullable(music).map(m -> new Music(sound(m.sound()), m.minDelay(), m.maxDelay(), m.replaceCurrentMusic())));
+                Optional.ofNullable(music).map(NmsBiomeDefs::musicPool), d.musicVolume());
     }
 
     /** 바이옴 shim → 서버 정의(기후·효과·스폰). 스폰은 빌더가 받은 MobSpawnSettings 에서(부모 바이옴 것이든 바닐라 빌더로 만든 것이든). */
@@ -106,8 +115,10 @@ public final class NmsBiomeDefs {
         b.getAmbientMood().ifPresent(m -> d.moodSound(new BiomeDefinition.MoodSound(soundId(m.getSoundEvent()), m.getTickDelay(),
                 m.getBlockSearchExtent(), m.getSoundPositionOffset())));
         b.getAmbientAdditions().ifPresent(a -> d.additionsSound(new BiomeDefinition.AdditionsSound(soundId(a.getSoundEvent()), a.getTickChance())));
-        b.getBackgroundMusic().ifPresent(m -> d.music(new BiomeDefinition.Music(soundId(m.getEvent()), m.getMinDelay(), m.getMaxDelay(),
-                m.replaceCurrentMusic())));
+        b.getBackgroundMusic().ifPresent(pool -> d.music(pool.unwrap().stream().map(w -> new BiomeDefinition.WeightedMusic(
+                new BiomeDefinition.Music(soundId(w.data().getEvent()), w.data().getMinDelay(), w.data().getMaxDelay(), w.data().replaceCurrentMusic()),
+                w.getWeight().asInt())).toList()));
+        d.musicVolume(b.getBackgroundMusicVolume());
         BiomeDefinition spawns = b.getMobSettings().furnaceSource();
         d.creatureSpawnProbability(spawns.creatureSpawnProbability());
         spawns.spawners().forEach((cat, list) -> list.forEach(s -> d.spawner(cat, s)));

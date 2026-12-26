@@ -1,4 +1,4 @@
-// T-264 P2b: 스케줄러(대기 목록 포함)·태그 객체의 실제 클래스가 Paper 관측표(craft-identity-paper-1.21.3.tsv)와 같은지 실제 Bukkit jar 로 확인한다.
+// T-264 P2b: 스케줄러(대기 목록 포함)·태그 객체의 실제 클래스가 Paper 관측표(craft-identity-paper-1.21.4.tsv)와 같은지 실제 Bukkit jar 로 확인한다.
 package org.domi.furnace.compat.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,7 +49,7 @@ class CraftSchedulerTagIdentityTest {
     /** Paper 관측표: 키 → 클래스 이름. */
     private static Map<String, String> paper() throws Exception {
         Map<String, String> out = new HashMap<>();
-        try (var in = CraftSchedulerTagIdentityTest.class.getResourceAsStream("/craft-identity-paper-1.21.3.tsv")) {
+        try (var in = CraftSchedulerTagIdentityTest.class.getResourceAsStream("/craft-identity-paper-1.21.4.tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 if (line.startsWith("#") || line.isBlank()) continue;
                 String[] t = line.split("\t");

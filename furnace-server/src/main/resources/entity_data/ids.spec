@@ -211,3 +211,5 @@ AbstractArrow_IN_GROUND 1df8a5219a
 Salmon_DATA_TYPE 6ada27eaf7
 Creaking_CAN_MOVE 83cd4b2eea
 Creaking_IS_ACTIVE 1e9232bb2f
+Creaking_IS_TEARING_DOWN c758ca1609
+Creaking_HOME_POS 37ee968492

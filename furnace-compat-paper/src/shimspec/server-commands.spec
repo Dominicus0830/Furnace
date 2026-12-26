@@ -231,7 +231,7 @@ class net.minecraft.server.players.PlayerList
 class net.minecraft.server.level.GenerationChunkHolder
 class net.minecraft.server.level.DistanceManager
   playersPerChunk:Lit/unimi/dsi/fastutil/longs/Long2ObjectMap; => org.domi.furnace.compat.nms.NmsLevelFields.playersPerChunk pure
-class net.minecraft.server.level.ChunkMap$ChunkDistanceManager
+class net.minecraft.server.level.ChunkMap$DistanceManager
 ref net.minecraft.server.SuppressedExceptionCollector
   <init>()V
 ref net.minecraft.server.level.Ticket
@@ -338,9 +338,10 @@ ref net.minecraft.server.level.PlayerMap
   getAllPlayers
   ignored
 # PackResources#getMetadataSection 의 인자(2026-12-23)
-ref net.minecraft.server.packs.metadata.MetadataSectionSerializer
-  getMetadataSectionName
-  fromJson
+ref net.minecraft.server.packs.metadata.MetadataSectionType
+  <init>
+  name()Ljava/lang/String;
+  codec()Lcom/mojang/serialization/Codec;
 # 프로파일러 결과(2026-12-23): MinecraftServer 의 /debug·/perf 메서드가 돌려준다
 ref net.minecraft.util.profiling.ProfileResults
 ref net.minecraft.util.profiling.ResultField

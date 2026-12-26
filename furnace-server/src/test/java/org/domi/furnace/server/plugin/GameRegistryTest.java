@@ -148,8 +148,12 @@ class GameRegistryTest {
         assertEquals("glow:ambient.hum", e.getCompound("ambient_sound").getString("sound_id"), "소리는 직접 형식");
         assertEquals("minecraft:ambient.cave", e.getCompound("mood_sound").getCompound("sound").getString("sound_id"));
         assertEquals(6000, e.getCompound("mood_sound").getInt("tick_delay"));
-        assertEquals(1200, e.getCompound("music").getInt("min_delay"));
-        assertFalse(e.getCompound("music").getBoolean("replace_current_music"));
+        assertEquals(1, e.getList("music").size());
+        var music = (org.domi.furnace.server.net.io.nbt.NbtCompound) e.getList("music").get(0);
+        assertEquals(1, music.getInt("weight"));
+        assertEquals(1200, music.getCompound("data").getInt("min_delay"));
+        assertFalse(music.getCompound("data").getBoolean("replace_current_music"));
+        assertEquals(1f, e.getFloat("music_volume"));
         assertFalse(e.contains("foliage_color"));
         assertFalse(set.data(BIOME, "glow:meadow").getBoolean("has_precipitation"));
 

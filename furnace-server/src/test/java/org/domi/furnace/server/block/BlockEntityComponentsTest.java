@@ -32,7 +32,7 @@ class BlockEntityComponentsTest {
     static int item(String n) { return ItemContext.id("minecraft:item", n); }
 
     static final Pos P = new Pos(0, 0, 0);
-    static final Map<String, Object> LEFTOVER = Map.of("minecraft:custom_model_data", 5);
+    static final Map<String, Object> LEFTOVER = Map.of("minecraft:repair_cost", 5);
 
     static ItemStack shulkerItem() {
         Map<String, Object> slot = new java.util.LinkedHashMap<>();

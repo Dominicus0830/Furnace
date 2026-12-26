@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * H6: Spigot(버전 접미사 {@code org.bukkit.craftbukkit.v1_21_R2}) 이름으로 컴파일된 플러그인과 문자열 리플렉션이 이 서버의 접미사 없는
+ * H6: Spigot(버전 접미사 {@code org.bukkit.craftbukkit.v1_21_R3}) 이름으로 컴파일된 플러그인과 문자열 리플렉션이 이 서버의 접미사 없는
  * CraftBukkit 클래스로 풀리는지. 플러그인은 시험 안에서 컴파일한 진짜 jar 이고, 접미사 클래스는 컴파일에만 쓰는 스텁이라 jar 에 없다
  * (실제 Spigot 플러그인 jar 와 같은 모양) — 플러그인 클래스로더의 변환이 없으면 NoClassDefFoundError 다.
  */
@@ -55,7 +55,7 @@ class NmsPluginLoadTest {
             import org.bukkit.Bukkit;
             import org.domi.furnace.compat.paper.fixtures.NmsProbe;
             public final class Reflect {
-                static String version = "v1_21_R2";
+                static String version = "v1_21_R3";
                 static void run() throws Exception {
                     String pkg = Bukkit.getServer().getClass().getPackage().getName();
                     NmsProbe.put("server.package", pkg);
@@ -89,8 +89,8 @@ class NmsPluginLoadTest {
     /** 바이트코드로 직접 부르는 쪽(Spigot API 로 컴파일된 모양): 캐스트·getHandle·정적 다리. */
     private static final String DIRECT = """
             package nmsuser;
-            import org.bukkit.craftbukkit.v1_21_R2.entity.CraftPlayer;
-            import org.bukkit.craftbukkit.v1_21_R2.inventory.CraftItemStack;
+            import org.bukkit.craftbukkit.v1_21_R3.entity.CraftPlayer;
+            import org.bukkit.craftbukkit.v1_21_R3.inventory.CraftItemStack;
             import org.bukkit.entity.Player;
             import org.domi.furnace.compat.paper.fixtures.NmsProbe;
             public final class Direct {
@@ -109,14 +109,14 @@ class NmsPluginLoadTest {
 
     // Spigot 이름 스텁 — 컴파일에만 쓴다(jar 에 넣지 않는다)
     private static final String STUB_PLAYER = """
-            package org.bukkit.craftbukkit.v1_21_R2.entity;
+            package org.bukkit.craftbukkit.v1_21_R3.entity;
             public class CraftPlayer {
                 public net.minecraft.server.level.ServerPlayer getHandle() { throw new AssertionError("stub"); }
             }
             """;
 
     private static final String STUB_ITEM = """
-            package org.bukkit.craftbukkit.v1_21_R2.inventory;
+            package org.bukkit.craftbukkit.v1_21_R3.inventory;
             public final class CraftItemStack extends org.bukkit.inventory.ItemStack {
                 private CraftItemStack() { super(org.bukkit.Material.AIR); }
                 public static net.minecraft.world.item.ItemStack asNMSCopy(org.bukkit.inventory.ItemStack s) { throw new AssertionError("stub"); }
@@ -135,9 +135,9 @@ class NmsPluginLoadTest {
     private FurnaceTestServer start(boolean nms) throws Exception {
         Path jar = JarCompiler.jar(tmp.resolve("nmsuser.jar"), YML,
                 Map.of("nmsuser.NmsUserPlugin", PLUGIN, "nmsuser.Reflect", REFLECT, "nmsuser.Direct", DIRECT,
-                        "org.bukkit.craftbukkit.v1_21_R2.entity.CraftPlayer", STUB_PLAYER,
-                        "org.bukkit.craftbukkit.v1_21_R2.inventory.CraftItemStack", STUB_ITEM),
-                Set.of("org.bukkit.craftbukkit.v1_21_R2."));
+                        "org.bukkit.craftbukkit.v1_21_R3.entity.CraftPlayer", STUB_PLAYER,
+                        "org.bukkit.craftbukkit.v1_21_R3.inventory.CraftItemStack", STUB_ITEM),
+                Set.of("org.bukkit.craftbukkit.v1_21_R3."));
         return FurnaceTestServer.builder().failFast(false).compatNms(nms).pluginJar(jar).start();
     }
 
@@ -146,7 +146,7 @@ class NmsPluginLoadTest {
         try (FurnaceTestServer server = start(false)) {
             // 변환이 없으면 리플렉션은 진짜 JVM 처럼 접미사 이름을 못 찾고, 직접 참조는 링크 때 실패한다
             Object failure = NmsProbe.get("enable.failure");
-            assertTrue(failure instanceof ClassNotFoundException cnfe && cnfe.getMessage().equals("org.bukkit.craftbukkit.v1_21_R2.entity.CraftPlayer"), String.valueOf(failure));
+            assertTrue(failure instanceof ClassNotFoundException cnfe && cnfe.getMessage().equals("org.bukkit.craftbukkit.v1_21_R3.entity.CraftPlayer"), String.valueOf(failure));
             Plugin plugin = Bukkit.getPluginManager().getPlugin("NmsUser");
             Class<?> direct = plugin.getClass().getClassLoader().loadClass("nmsuser.Direct");
             var e = org.junit.jupiter.api.Assertions.assertThrows(java.lang.reflect.InvocationTargetException.class,
@@ -169,7 +169,7 @@ class NmsPluginLoadTest {
                     "Mojang 이름 런타임 판정(reflection-remapper 가 쓰는 것)이 참이 된다");
             assertEquals("org.bukkit.craftbukkit.v1_20_R3.CraftServer", NmsProbe.get("forName.otherVersion"),
                     "다른 버전 접미사는 풀지 않는다 — 버전 모듈을 고르는 라이브러리가 엉뚱한 모듈을 고르지 않게");
-            assertEquals("org.bukkit.craftbukkit.v1_21_R2.Nope", NmsProbe.get("forName.missing"), "없는 이름은 원래 이름으로 ClassNotFoundException");
+            assertEquals("org.bukkit.craftbukkit.v1_21_R3.Nope", NmsProbe.get("forName.missing"), "없는 이름은 원래 이름으로 ClassNotFoundException");
             assertEquals("2 minecraft:apple", NmsProbe.get("reflect.asNMSCopy"));
         }
     }

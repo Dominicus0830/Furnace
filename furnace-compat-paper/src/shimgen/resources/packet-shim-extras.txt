@@ -118,9 +118,9 @@ static final it.unimi.dsi.fastutil.ints.Int2ObjectMap<Type> TYPES = new it.unimi
 //@ctor TYPES.put(id, this);
 
 @@ net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
-public <T extends net.minecraft.core.particles.ParticleOptions> ClientboundLevelParticlesPacket(T particle, boolean overrideLimiter,
+public <T extends net.minecraft.core.particles.ParticleOptions> ClientboundLevelParticlesPacket(T particle, boolean overrideLimiter, boolean alwaysShow,
         double x, double y, double z, float xDist, float yDist, float zDist, float maxSpeed, int count) {
-    this(x, y, z, xDist, yDist, zDist, maxSpeed, count, overrideLimiter, particle);
+    this(x, y, z, xDist, yDist, zDist, maxSpeed, count, overrideLimiter, alwaysShow, particle);
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket
@@ -166,8 +166,8 @@ public Rot(int entityId, byte yRot, byte xRot, boolean onGround) {
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket
-public ClientboundMoveVehiclePacket(net.minecraft.world.entity.Entity entity) {
-    this(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
+public static ClientboundMoveVehiclePacket fromEntity(net.minecraft.world.entity.Entity entity) {
+    return new ClientboundMoveVehiclePacket(entity.position(), entity.getYRot(), entity.getXRot());
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundPlayerLookAtPacket
@@ -254,8 +254,8 @@ public Rot(float yRot, float xRot, boolean onGround, boolean horizontalCollision
 public StatusOnly(boolean onGround, boolean horizontalCollision) { super(0.0, 0.0, 0.0, 0.0F, 0.0F, onGround, horizontalCollision, false, false); }
 
 @@ net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket
-public ServerboundMoveVehiclePacket(net.minecraft.world.entity.Entity entity) {
-    this(entity.getX(), entity.getY(), entity.getZ(), entity.getYRot(), entity.getXRot());
+public static ServerboundMoveVehiclePacket fromEntity(net.minecraft.world.entity.Entity entity) {
+    return new ServerboundMoveVehiclePacket(entity.position(), entity.getYRot(), entity.getXRot(), entity.onGround());
 }
 
 @@ net.minecraft.network.protocol.game.ServerboundPlayerActionPacket

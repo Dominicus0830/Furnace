@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// worldgen/biome 1.21.3 의 66 종(CUSTOM 과 winter_drop 실험의 PALE_GARDEN 포함).
+// worldgen/biome 1.21.4 의 66 종(CUSTOM 포함).
 package org.bukkit.block;
 
 public interface Biome extends org.bukkit.util.OldEnum<Biome>, org.bukkit.Keyed, net.kyori.adventure.translation.Translatable {
@@ -27,6 +27,7 @@ public interface Biome extends org.bukkit.util.OldEnum<Biome>, org.bukkit.Keyed,
     Biome SNOWY_BEACH = org.bukkit.craftbukkit.block.CraftBiome.create("snowy_beach");
     Biome BIRCH_FOREST = org.bukkit.craftbukkit.block.CraftBiome.create("birch_forest");
     Biome DARK_FOREST = org.bukkit.craftbukkit.block.CraftBiome.create("dark_forest");
+    Biome PALE_GARDEN = org.bukkit.craftbukkit.block.CraftBiome.create("pale_garden");
     Biome SNOWY_TAIGA = org.bukkit.craftbukkit.block.CraftBiome.create("snowy_taiga");
     Biome OLD_GROWTH_PINE_TAIGA = org.bukkit.craftbukkit.block.CraftBiome.create("old_growth_pine_taiga");
     Biome WINDSWEPT_FOREST = org.bukkit.craftbukkit.block.CraftBiome.create("windswept_forest");
@@ -68,7 +69,6 @@ public interface Biome extends org.bukkit.util.OldEnum<Biome>, org.bukkit.Keyed,
     Biome JAGGED_PEAKS = org.bukkit.craftbukkit.block.CraftBiome.create("jagged_peaks");
     Biome STONY_PEAKS = org.bukkit.craftbukkit.block.CraftBiome.create("stony_peaks");
     Biome CHERRY_GROVE = org.bukkit.craftbukkit.block.CraftBiome.create("cherry_grove");
-    Biome PALE_GARDEN = org.bukkit.craftbukkit.block.CraftBiome.create("pale_garden");
     Biome CUSTOM = org.bukkit.craftbukkit.block.CraftBiome.create("custom");
 
     /** 이름(상수 이름)으로 찾는다. 없으면 IllegalArgumentException, null 은 NullPointerException(열거형과 같다). */

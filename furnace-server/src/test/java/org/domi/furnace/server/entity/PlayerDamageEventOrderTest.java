@@ -92,11 +92,6 @@ class PlayerDamageEventOrderTest {
         env.difficulty = Difficulty.HARD;
         var seen = new java.util.ArrayList<Float>();
         var p = newPlayer(env, seen, 4.0F);
-        try {   // 스폰 무적 해제(바닐라는 60틱 뒤)
-            var f = PlayerVitals.class.getDeclaredField("spawnInvulnerableTime");
-            f.setAccessible(true);
-            f.setInt(p.vitals(), 0);
-        } catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
         float before = p.vitals().health();
         boolean res = p.vitals().hurt(scaled, 4.0F);
         assertTrue(res, "type=" + scaled.key() + " seen=" + seen + " hp=" + p.vitals().health());

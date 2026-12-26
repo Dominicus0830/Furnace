@@ -3,7 +3,7 @@ package net.minecraft.server.packs;
 import java.io.InputStream;
 import java.util.function.BiConsumer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.IoSupplier;
 
 /**
@@ -26,7 +26,7 @@ interface PackResources {
 
     java.util.Set<String> getNamespaces(PackType type);
 
-    <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) throws java.io.IOException;
+    <T> T getMetadataSection(MetadataSectionType<T> type) throws java.io.IOException;
 
     @Override
     void close();

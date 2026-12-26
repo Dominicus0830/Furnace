@@ -5,7 +5,7 @@ import org.domi.furnace.compat.nms.NmsSounds;
 
 /**
  * 바닐라 소리 상수(Mojang 이름 shim, easy-nms E4c-1b). 필드 1629개 — 선언 순서·필드 타입(SoundEvent · Holder.Reference · Holder)은 바닐라 1.21.3 서버 jar 의
- * SoundEvents 에서 옮겼고, 소리 이름은 서버 내장 레지스트리(builtin-1.21.3.txt, 바닐라 번호 순)와 같다. 값은 {@code BuiltInRegistries.SOUND_EVENT} 의 같은 객체다.
+ * SoundEvents 에서 옮겼고, 소리 이름은 서버 내장 레지스트리(builtin-1.21.4.txt, 바닐라 번호 순)와 같다. 값은 {@code BuiltInRegistries.SOUND_EVENT} 의 같은 객체다.
  * 필드 이름은 규칙(앞의 entity·block·item·event·particle·enchant 마디를 떼고 점을 _ 로)과 예외 표로 만들었고, 1.21.1 때 Mojang 이름 디컴파일 소스와
  * 1603개 모두 대조했다(PR #263 검토, docs/feature-parity/context-notes/2026-11-12-easy-nms-e4c.md).
  * {@code GOAT_HORN_SOUND_VARIANTS}(Guava ImmutableList)는 두지 않았다 — 서버 제공 Guava 는 그것을 쓰는 플러그인이 있을 때만 붙어, 필드 타입이

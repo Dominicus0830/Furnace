@@ -98,8 +98,8 @@ public final class ShimNavProbe {
                 check(out, "server canFloat", true, s.getNavigation().canFloat());
                 var ground = (GroundPathNavigation) nav;
                 ground.setCanOpenDoors(true);
-                check(out, "canOpenDoors", true, ground.canOpenDoors());
-                check(out, "canPassDoors", true, ground.canPassDoors());
+                check(out, "canOpenDoors", true, ShimDragonWitherProbe.call(ShimDragonWitherProbe.get(ground, "PathNavigation$nodeEvaluator"), "canOpenDoors"));
+                check(out, "canPassDoors", true, ShimDragonWitherProbe.call(ShimDragonWitherProbe.get(ground, "PathNavigation$nodeEvaluator"), "canPassDoors"));
                 return null;
             });
         } catch (Throwable t) {

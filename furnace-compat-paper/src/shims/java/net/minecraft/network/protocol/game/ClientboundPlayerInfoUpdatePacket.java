@@ -113,7 +113,8 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
         UPDATE_DISPLAY_NAME((builder, buf) -> builder.displayName = read(builder, buf, "UPDATE_DISPLAY_NAME").displayName(),
                 (buf, entry) -> write(buf, entry, "UPDATE_DISPLAY_NAME")),
         UPDATE_LIST_ORDER((builder, buf) -> builder.listOrder = read(builder, buf, "UPDATE_LIST_ORDER").listOrder(),
-                (buf, entry) -> write(buf, entry, "UPDATE_LIST_ORDER"));
+                (buf, entry) -> write(buf, entry, "UPDATE_LIST_ORDER")),
+        UPDATE_HAT((builder, buf) -> builder.showHat = read(builder, buf, "UPDATE_HAT").showHat(), (buf, entry) -> write(buf, entry, "UPDATE_HAT"));
 
         final Action.Reader reader;
         final Action.Writer writer;
@@ -136,7 +137,8 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
         private static void writeChat(RegistryFriendlyByteBuf buf, Entry entry) {
             RemoteChatSession.Data session = entry.chatSession();
             if (session != null && session.profilePublicKey().hasExpired()) {
-                entry = new Entry(entry.profileId(), entry.profile(), entry.listed(), entry.latency(), entry.gameMode(), entry.displayName(), entry.listOrder(), null);
+                entry = new Entry(entry.profileId(), entry.profile(), entry.listed(), entry.latency(), entry.gameMode(), entry.displayName(),
+                        entry.showHat(), entry.listOrder(), null);
             }
             write(buf, entry, "INITIALIZE_CHAT");
         }
@@ -158,24 +160,26 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
         int latency;
         GameType gameMode = GameType.DEFAULT_MODE;
         Component displayName;
+        boolean showHat;
         int listOrder;
         RemoteChatSession.Data chatSession;
 
         EntryBuilder(UUID profileId) { this.profileId = profileId; }
 
-        Entry build() { return new Entry(profileId, profile, listed, latency, gameMode, displayName, listOrder, chatSession); }
+        Entry build() { return new Entry(profileId, profile, listed, latency, gameMode, displayName, showHat, listOrder, chatSession); }
     }
 
     /**
      * 바닐라: 항목 하나. profile 은 ADD_PLAYER 때 이름·속성(스킨)을 싣는다(authlib 이 없으면 null), chatSession 은 INITIALIZE_CHAT(없으면 null).
      */
     public record Entry(UUID profileId, com.mojang.authlib.GameProfile profile, boolean listed, int latency, GameType gameMode, Component displayName,
-                        int listOrder, RemoteChatSession.Data chatSession) {
+                        boolean showHat, int listOrder, RemoteChatSession.Data chatSession) {
 
         /** 바닐라: 접속한 플레이어의 지금 값. 채팅 세션은 Furnace 플레이어 API 로 읽지 못해 null 이다. */
         Entry(ServerPlayer player) {
             this(player.getUUID(), player.getGameProfile(), true, player.getBukkitEntity().furnaceHandle().ping(),
-                    GameType.valueOf(player.getBukkitEntity().furnaceHandle().gameMode().name()), null, player.getTabListOrder(), null);
+                    GameType.valueOf(player.getBukkitEntity().furnaceHandle().gameMode().name()), null,
+                    (player.getBukkitEntity().furnaceHandle().skinParts() & 0x40) != 0, player.getTabListOrder(), null);
         }
     }
 }

@@ -209,4 +209,7 @@ public class Painting extends HangingEntity {
         super.readAdditionalSaveData(tag);
         setDirection(Dir.from2D(tag.getIntOr0("facing")));
     }
+
+    /** getPickResult: 그 아이템. */
+    @Override public ItemStack pickResult() { return plainItem("minecraft:painting"); }
 }

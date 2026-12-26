@@ -27,7 +27,7 @@ import java.io.IOException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
 import net.minecraft.server.packs.resources.IoSupplier;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -67,7 +67,7 @@ public final class NmsPackRepository extends PackRepository {
 
     private record Cached(DataPacks.Pack view, Internals.PackPlacement placement, Pack pack) {}
 
-    private NmsPackRepository() { super(new RepositorySource[0]); }
+    private NmsPackRepository() { super(null, new RepositorySource[0]); }
 
     private static DataPacks api() { return Compat.furnace().dataPacks(); }
 
@@ -207,15 +207,16 @@ public final class NmsPackRepository extends PackRepository {
 
         /** 바닐라 {@code AbstractPackResources.getMetadataSection}: pack.mcmeta 에 그 칸이 없거나 못 읽으면 null. */
         @Override
-        public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) throws IOException {
+        public <T> T getMetadataSection(MetadataSectionType<T> type) throws IOException {
             IoSupplier<InputStream> meta = getRootResource("pack.mcmeta");
             if (meta == null) return null;
             try (InputStream in = meta.get()) {
                 JsonObject all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-                String name = serializer.getMetadataSectionName();
-                return all.has(name) ? serializer.fromJson(all.getAsJsonObject(name)) : null;
+                if (!all.has(type.name())) return null;
+                return type.codec().parse(NmsAdvancementData.ops(), all.get(type.name()))
+                        .ifError(error -> LOG.log(System.Logger.Level.ERROR, "Couldn't load " + type.name() + " metadata: " + error)).result().orElse(null);
             } catch (RuntimeException e) {
-                LOG.log(System.Logger.Level.ERROR, "Couldn't load " + serializer.getMetadataSectionName() + " metadata", e);
+                LOG.log(System.Logger.Level.ERROR, "Couldn't load " + type.name() + " metadata", e);
                 return null;
             }
         }
@@ -234,8 +235,13 @@ public final class NmsPackRepository extends PackRepository {
     @Override
     public void reload() { api().refresh(); }
 
+    /** Paper: pendingReload 는 이벤트에 알리는 값일 뿐이다 — 하는 일은 {@link #reload()} 와 같다. */
     @Override
-    public void setSelected(Collection<String> enabled) { CompatInternals.get().packSetSelected(List.copyOf(enabled)); }
+    public void reload(boolean pendingReload) { reload(); }
+
+    /** pendingReload 는 {@link #reload(boolean)} 처럼 이벤트에 알리는 값일 뿐이다. */
+    @Override
+    public void setSelected(Collection<String> enabled, boolean pendingReload) { CompatInternals.get().packSetSelected(List.copyOf(enabled)); }
 
     @Override
     public boolean addPack(String profile) { return CompatInternals.get().packAdd(profile); }

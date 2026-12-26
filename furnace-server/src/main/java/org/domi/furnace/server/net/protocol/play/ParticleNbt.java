@@ -30,6 +30,7 @@ public final class ParticleNbt {
                 target.add(tr.targetX()); target.add(tr.targetY()); target.add(tr.targetZ());
                 t.putList("target", target);
                 t.putInt("color", tr.color());
+                t.putInt("duration", tr.duration());
             }
             case ParticleOptions.Color c -> t.putInt("color", c.argb());
             case ParticleOptions.Item i -> {

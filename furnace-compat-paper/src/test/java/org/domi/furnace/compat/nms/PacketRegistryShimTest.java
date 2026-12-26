@@ -146,7 +146,7 @@ class PacketRegistryShimTest {
                 total += expected.size();
             }
         }
-        assertEquals(232, total);
+        assertEquals(234, total);
     }
 
     @Test
@@ -156,7 +156,7 @@ class PacketRegistryShimTest {
             n += packetTypeClasses(holder).size();
         }
         assertEquals(IDS.types().size(), n);
-        assertEquals(211, n);
+        assertEquals(213, n);
         // 번들 종류(번호 없음)도 필드로 있다
         assertEquals("clientbound/minecraft:bundle", net.minecraft.network.protocol.game.GamePacketTypes.CLIENTBOUND_BUNDLE.toString());
         assertEquals("serverbound/minecraft:intention", net.minecraft.network.protocol.handshake.HandshakePacketTypes.SERVERBOUND_INTENTION.toString());

@@ -15,6 +15,12 @@ public record EntityType(String name, int id, float width, float height, float e
     private static final Map<String, Integer> IDS = loadIds();
     private static final Map<String, EntityType> BY_NAME = new HashMap<>();
 
+    /** getSpawnAABB: 발이 (x, y, z)에 놓인 몸 상자(크기를 따로 키워 재는 슬라임류는 부르는 쪽이 다룬다). */
+    public AABB spawnBox(double x, double y, double z) {
+        float half = width / 2.0F;
+        return new AABB(x - half, y, z - half, x + half, y + height, z + half);
+    }
+
     /** 이름(minecraft:zombie)으로 종류를 찾는다. 없으면 null. */
     public static EntityType byName(String name) { return BY_NAME.get(name); }
 
@@ -302,9 +308,8 @@ public record EntityType(String name, int id, float width, float height, float e
     /** FALLING_BLOCK: sized(0.98F, 0.98F). */
     public static final EntityType FALLING_BLOCK = of("minecraft:falling_block", 0.98F, 0.98F, 0.98F * 0.85F, 10, 20, true, false);
 
-    /** CREAKING(1.21.3 winter_drop): fireImmune, sized(0.9, 2.7).eyeHeight(2.3).clientTrackingRange(8). CREAKING_TRANSIENT 는 noSave·noSummon. */
-    public static final EntityType CREAKING = of("minecraft:creaking", 0.9F, 2.7F, 2.3F, 8, 3, true, true);
-    public static final EntityType CREAKING_TRANSIENT = of("minecraft:creaking_transient", 0.9F, 2.7F, 2.3F, 8, 3, true, true);
+    /** CREAKING: sized(0.9, 2.7).eyeHeight(2.3).clientTrackingRange(8). */
+    public static final EntityType CREAKING = of("minecraft:creaking", 0.9F, 2.7F, 2.3F, 8, 3, true, false);
 
     /** LIGHTNING_BOLT: noSave, sized(0.0F, 0.0F).clientTrackingRange(16).updateInterval(Integer.MAX_VALUE). */
     public static final EntityType LIGHTNING_BOLT = of("minecraft:lightning_bolt", 0.0F, 0.0F, 0.0F * 0.85F, 16, Integer.MAX_VALUE, true, false);

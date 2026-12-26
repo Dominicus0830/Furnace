@@ -224,4 +224,12 @@ public class CommandBlockEntity extends BlockEntity {
 
     /** openCommandBlock 이 보내는 태그와 같다(saveCustomOnly). */
     public NbtCompound screenTag() { return sanitizeSentNbt(saveCustomOnly()); }   // Paper: ClientboundBlockEntityDataPacket.create 가 sanitizeSentNbt
+
+    /** 컴포넌트로 옮겨지는 저장 항목(removeComponentsFromTag). */
+    @Override
+    public void removeComponentsFromTag(NbtCompound tag) {
+        tag.tags().remove("CustomName");
+        tag.tags().remove("conditionMet");
+        tag.tags().remove("powered");
+    }
 }

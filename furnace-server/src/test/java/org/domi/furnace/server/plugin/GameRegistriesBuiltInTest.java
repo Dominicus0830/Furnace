@@ -29,14 +29,14 @@ class GameRegistriesBuiltInTest {
     void builtInListsFollowVanillaProtocolOrder() {
         var g = new GameRegistriesImpl();
         var items = g.builtIn("minecraft:item");
-        assertEquals(1375, items.size());
+        assertEquals(1385, items.size());
         assertEquals("minecraft:air", items.get(0));
         assertEquals("minecraft:stone", items.get(1));
         assertEquals(items, g.builtIn("item"), "이름공간 생략");
         var blocks = g.builtIn("minecraft:block");
-        assertEquals(1084, blocks.size());
+        assertEquals(1095, blocks.size());
         assertEquals("minecraft:air", blocks.get(0));
-        assertEquals(150, g.builtIn("minecraft:entity_type").size());
+        assertEquals(149, g.builtIn("minecraft:entity_type").size());
         assertEquals(java.util.List.of("minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava"),
                 g.builtIn("minecraft:fluid"));
         assertTrue(g.builtIn("minecraft:worldgen/biome").isEmpty(), "동기화(데이터 팩) 레지스트리는 내장 목록이 아니다");

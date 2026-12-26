@@ -117,7 +117,7 @@ class CustomItemsApiTest {
         var s = t.stack(3);
         assertEquals("minecraft:stick", s.type());
         assertEquals(3, s.amount());
-        assertEquals(1001, s.get(org.domi.furnace.api.item.ItemComponents.CUSTOM_MODEL_DATA));
+        assertEquals(org.domi.furnace.api.item.CustomModelData.of(1001), s.get(org.domi.furnace.api.item.ItemComponents.CUSTOM_MODEL_DATA));
         assertEquals(16, s.get(org.domi.furnace.api.item.ItemComponents.MAX_STACK_SIZE));
         assertSame(t, api.typeOf(s).orElseThrow());
         assertTrue(t.is(s));

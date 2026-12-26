@@ -63,7 +63,7 @@ class ScenarioBot {
                                 rot[0] = (flags & 8) != 0 ? rot[0] + yaw : yaw;
                                 rot[1] = (flags & 16) != 0 ? rot[1] + pitch : pitch;
                             }
-                            c.write(0x00, b -> Types.writeVarInt(b, tid));
+                            c.write(0x00, b -> Types.writeVarInt(b, tid)); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { });
                             synchronized (lock) {
                                 double px = pos[0], py = pos[1], pz = pos[2];
                                 float yw = rot[0], pt = rot[1];

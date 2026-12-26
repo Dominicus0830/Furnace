@@ -14,7 +14,6 @@ public class AmphibiousPathNavigation extends PathNavigation {
     @Override
     protected PathFinder createPathFinder(int maxVisitedNodes) {
         nodeEvaluator = new AmphibiousNodeEvaluator(false);
-        nodeEvaluator.setCanPassDoors(true);
         return new PathFinder(nodeEvaluator, maxVisitedNodes);
     }
 

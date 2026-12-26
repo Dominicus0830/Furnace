@@ -43,7 +43,6 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
             IMITATIONS.put("minecraft:" + n, "entity.parrot.imitate." + n);
         }
         IMITATIONS.put("minecraft:cave_spider", "entity.parrot.imitate.spider");
-        IMITATIONS.put("minecraft:creaking_transient", "entity.parrot.imitate.creaking");
     }
 
     public Parrot(ChunkLevel level, int id) {
@@ -142,7 +141,6 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
         nav.setCanOpenDoors(false);
         nav.setCanFloat(true);
-        nav.setCanPassDoors(true);
         return nav;
     }
 

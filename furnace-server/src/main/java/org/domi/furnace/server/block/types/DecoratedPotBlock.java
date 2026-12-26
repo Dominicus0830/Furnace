@@ -121,4 +121,12 @@ public class DecoratedPotBlock extends BaseEntityBlock {
 
     @Override
     public boolean hasAnalogOutputSignal(int state) { return true; }
+
+    /** getCloneItemStack: 면 장식을 실은 단지. */
+    @Override
+    public ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        ItemStack stack = super.cloneItem(state, level, pos, includeData);
+        return level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.DecoratedPotBlockEntity pot
+                ? org.domi.furnace.server.item.ItemTools.with(stack, "minecraft:pot_decorations", java.util.List.of(pot.sherds)) : stack;
+    }
 }

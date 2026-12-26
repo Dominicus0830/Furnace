@@ -4,11 +4,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.resources.ResourceLocation;
 
-/** 바닐라 FeatureFlags(Mojang 이름 shim, T-211 3단계) — 1.21.3: vanilla · winter_drop · trade_rebalance · redstone_experiments · minecart_improvements(순서가 비트 자리다). 코덱은 없다. */
+/** 바닐라 FeatureFlags(Mojang 이름 shim, T-211 3단계) — 1.21.4: vanilla · trade_rebalance · redstone_experiments · minecart_improvements(순서가 비트 자리다). 코덱은 없다. */
 public class FeatureFlags {
 
     public static final FeatureFlag VANILLA;
-    public static final FeatureFlag WINTER_DROP;
     public static final FeatureFlag TRADE_REBALANCE;
     public static final FeatureFlag REDSTONE_EXPERIMENTS;
     public static final FeatureFlag MINECART_IMPROVEMENTS;
@@ -31,7 +30,6 @@ public class FeatureFlags {
     static {
         FeatureFlagRegistry.Builder builder = new FeatureFlagRegistry.Builder("main");
         VANILLA = builder.createVanilla("vanilla");
-        WINTER_DROP = builder.createVanilla("winter_drop");
         TRADE_REBALANCE = builder.createVanilla("trade_rebalance");
         REDSTONE_EXPERIMENTS = builder.createVanilla("redstone_experiments");
         MINECART_IMPROVEMENTS = builder.createVanilla("minecart_improvements");

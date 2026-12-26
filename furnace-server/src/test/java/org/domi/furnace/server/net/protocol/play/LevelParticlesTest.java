@@ -24,18 +24,19 @@ class LevelParticlesTest {
     @Test
     void id_and_registry_matchVanilla() {
         assertEquals(42, LevelParticles.ID);   // packets.json: minecraft:level_particles
-        assertEquals(111, ParticleOptions.Registry.names().size());
+        assertEquals(112, ParticleOptions.Registry.names().size());
         assertEquals(13, ParticleOptions.Registry.id("minecraft:dust"));
-        assertEquals(34, ParticleOptions.Registry.id("minecraft:sculk_soul"));
+        assertEquals(35, ParticleOptions.Registry.id("minecraft:sculk_soul"));
         assertEquals(27, ParticleOptions.Registry.id("minecraft:sonic_boom"));
-        assertEquals(45, ParticleOptions.Registry.id("minecraft:vibration"));
-        assertEquals(109, ParticleOptions.Registry.id("minecraft:trial_omen"));
+        assertEquals(46, ParticleOptions.Registry.id("minecraft:vibration"));
+        assertEquals(110, ParticleOptions.Registry.id("minecraft:trial_omen"));
     }
 
     @Test
     void simpleParticle_layout() {
-        ByteBuf b = encode(new LevelParticles(false, 1.5, 2.5, -3.5, 0.2F, 0.0F, 0.2F, 0.1F, 2, ParticleOptions.simple("sculk_soul")));
+        ByteBuf b = encode(new LevelParticles(false, true, 1.5, 2.5, -3.5, 0.2F, 0.0F, 0.2F, 0.1F, 2, ParticleOptions.simple("sculk_soul")));
         assertFalse(b.readBoolean());
+        assertTrue(b.readBoolean());   // 늘 보임
         assertEquals(1.5, b.readDouble());
         assertEquals(2.5, b.readDouble());
         assertEquals(-3.5, b.readDouble());
@@ -44,14 +45,14 @@ class LevelParticlesTest {
         assertEquals(0.2F, b.readFloat());
         assertEquals(0.1F, b.readFloat());
         assertEquals(2, b.readInt());
-        assertEquals(34, Types.readVarInt(b));
+        assertEquals(35, Types.readVarInt(b));
         assertEquals(0, b.readableBytes());
     }
 
     @Test
     void dust_floatsAndScaleClamp() {
-        ByteBuf b = encode(new LevelParticles(true, 0, 0, 0, 0, 0, 0, 0, 1, new ParticleOptions.Dust(1.0F, 0.5F, 0.25F, 9.0F)));
-        b.skipBytes(1 + 24 + 16 + 4);
+        ByteBuf b = encode(new LevelParticles(true, false, 0, 0, 0, 0, 0, 0, 0, 1, new ParticleOptions.Dust(1.0F, 0.5F, 0.25F, 9.0F)));
+        b.skipBytes(2 + 24 + 16 + 4);
         assertEquals(13, Types.readVarInt(b));
         assertEquals(0xFF8040, b.readInt());   // 색은 Int 하나
         assertEquals(4.0F, b.readFloat());   // 크기는 4 로 죈다
@@ -75,12 +76,12 @@ class LevelParticlesTest {
 
         b = Unpooled.buffer();
         new ParticleOptions.Shriek(5).write(b);
-        assertEquals(100, Types.readVarInt(b));
+        assertEquals(101, Types.readVarInt(b));
         assertEquals(5, Types.readVarInt(b));
 
         b = Unpooled.buffer();
         new ParticleOptions.SculkCharge(1.5F).write(b);
-        assertEquals(35, Types.readVarInt(b));
+        assertEquals(36, Types.readVarInt(b));
         assertEquals(1.5F, b.readFloat());
 
         b = Unpooled.buffer();
@@ -93,7 +94,7 @@ class LevelParticlesTest {
     void vibration_blockAndEntitySources() {
         ByteBuf b = Unpooled.buffer();
         ParticleOptions.Vibration.toBlock(10, 64, -5, 20).write(b);
-        assertEquals(45, Types.readVarInt(b));
+        assertEquals(46, Types.readVarInt(b));
         assertEquals(0, Types.readVarInt(b));
         assertArrayEquals(new int[] {10, 64, -5}, Types.readBlockPos(b));
         assertEquals(20, Types.readVarInt(b));
@@ -101,7 +102,7 @@ class LevelParticlesTest {
 
         b = Unpooled.buffer();
         ParticleOptions.Vibration.toEntity(77, 0.5F, 9).write(b);
-        assertEquals(45, Types.readVarInt(b));
+        assertEquals(46, Types.readVarInt(b));
         assertEquals(1, Types.readVarInt(b));
         assertEquals(77, Types.readVarInt(b));
         assertEquals(0.5F, b.readFloat());

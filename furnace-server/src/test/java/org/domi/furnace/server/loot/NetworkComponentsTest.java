@@ -38,21 +38,21 @@ class NetworkComponentsTest {
 
     @Test
     void encodesLikeVanilla() {
-        check("minecraft:iron_sword", 855, "020003250a022003270201",
+        check("minecraft:iron_sword", 864, "020003250a022003270201",
                 "minecraft:damage", 37,
                 "minecraft:enchantments", m("levels", m("minecraft:sharpness", 3, "minecraft:unbreaking", 2)));
-        check("minecraft:enchanted_book", 1156, "01002101160101",
+        check("minecraft:enchanted_book", 1165, "01002101160101",
                 "minecraft:stored_enchantments", m("levels", m("minecraft:mending", 1)));
-        check("minecraft:potion", 1039, "0100290112000000",
+        check("minecraft:potion", 1048, "0100290112000000",
                 "minecraft:potion_contents", m("potion", "minecraft:strong_slowness"));
-        check("minecraft:suspicious_stew", 1234, "01002a020e7816a001",
+        check("minecraft:suspicious_stew", 1244, "01002a020e7816a001",
                 "minecraft:suspicious_stew_effects", List.of(m("id", "minecraft:blindness", "duration", 120), m("id", "minecraft:saturation")));
-        check("minecraft:goat_horn", 1246, "01003204", "minecraft:instrument", "minecraft:feel_goat_horn");
-        check("minecraft:ominous_bottle", 1374, "01003304", "minecraft:ominous_bottle_amplifier", 4);
-        check("minecraft:map", 1143, "0100060a0800097472616e736c617465001a66696c6c65645f6d61702e6275726965645f747265617375726500",
+        check("minecraft:goat_horn", 1256, "01003204", "minecraft:instrument", "minecraft:feel_goat_horn");
+        check("minecraft:ominous_bottle", 1384, "01003304", "minecraft:ominous_bottle_amplifier", 4);
+        check("minecraft:map", 1152, "0100060a0800097472616e736c617465001a66696c6c65645f6d61702e6275726965645f747265617375726500",
                 "minecraft:item_name", "{\"translate\":\"filled_map.buried_treasure\"}");
-        check("minecraft:bee_nest", 1265, "01003f010b686f6e65795f6c6576656c0130", "minecraft:block_state", m("honey_level", "0"));
-        check("minecraft:iron_chestplate", 887, "02012d0201010a011b04010d",
+        check("minecraft:bee_nest", 1275, "01003f010b686f6e65795f6c6576656c0130", "minecraft:block_state", m("honey_level", "0"));
+        check("minecraft:iron_chestplate", 896, "02012d0201010a011b04010d",
                 "minecraft:trim", m("material", "minecraft:copper", "pattern", "minecraft:bolt"),
                 "minecraft:enchantments", m("levels", m("minecraft:protection", 4)),
                 "minecraft:attribute_modifiers", null);

@@ -101,7 +101,7 @@ public class Breeze extends Monster {
     }
 
     /** 바닐라는 playLocalSound(서버에서는 아무것도 하지 않음) — 클라이언트가 스스로 낸다. */
-    @Override protected void playAmbientSound() {}
+    @Override public void playAmbientSound() {}
 
     @Override
     public String getAmbientSound() {

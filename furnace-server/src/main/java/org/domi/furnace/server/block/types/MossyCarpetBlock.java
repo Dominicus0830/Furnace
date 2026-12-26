@@ -99,11 +99,13 @@ public class MossyCarpetBlock extends BlockBehavior implements BonemealableBlock
     }
 
     @Override
-    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) { return BASE.is(state); }
+    public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) {
+        return BASE.is(state) && !B.isAir(createTopper(level, pos, () -> true));
+    }
 
     @Override
     public boolean isBonemealSuccess(BlockLevel level, RandomSource random, Pos pos, int state) {
-        return !B.isAir(createTopper(level, pos, () -> true));
+        return true;
     }
 
     @Override

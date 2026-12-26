@@ -5,8 +5,8 @@ import org.domi.furnace.server.world.*;
 import org.domi.furnace.server.world.gen.NoiseWorldSource;
 public class DesertSeed {
   public static void main(String[] a) throws Exception {
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.4.txt");
     int from = Integer.parseInt(a[0]), to = Integer.parseInt(a[1]);
     for (int seed = from; seed <= to; seed++) {
       NoiseWorldSource src = NoiseWorldSource.overworld(seed, reg, r);

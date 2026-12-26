@@ -34,7 +34,8 @@ public final class DataComponents {
     public static final DataComponentType<Component> ITEM_NAME = new Type<>("minecraft:item_name", ItemComponents.ITEM_NAME,
             Component::fromFurnace, Component::furnace);
     public static final DataComponentType<CustomModelData> CUSTOM_MODEL_DATA = new Type<>("minecraft:custom_model_data",
-            ItemComponents.CUSTOM_MODEL_DATA, CustomModelData::new, CustomModelData::value);
+            ItemComponents.CUSTOM_MODEL_DATA, v -> new CustomModelData(v.floats(), v.flags(), v.strings(), v.colors()),
+            v -> new org.domi.furnace.api.item.CustomModelData(v.floats(), v.flags(), v.strings(), v.colors()));
     public static final DataComponentType<Unbreakable> UNBREAKABLE = new Type<org.domi.furnace.api.item.Unbreakable, Unbreakable>("minecraft:unbreakable", ItemComponents.UNBREAKABLE,
             u -> new Unbreakable(u.showInTooltip()), u -> new org.domi.furnace.api.item.Unbreakable(u.showInTooltip()));
     public static final DataComponentType<ItemLore> LORE = new Type<List<Text>, ItemLore>("minecraft:lore", ItemComponents.LORE, lines -> {

@@ -191,7 +191,9 @@ class Biome {
 
     public Optional<AmbientAdditionsSettings> getAmbientAdditions() { return effects().getAmbientAdditionsSettings(); }
 
-    public Optional<net.minecraft.sounds.Music> getBackgroundMusic() { return effects().getBackgroundMusic(); }
+    public Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> getBackgroundMusic() { return effects().getBackgroundMusic(); }
+
+    public float getBackgroundMusicVolume() { return effects().getBackgroundMusicVolume(); }
 
     // 키로 만든 바이옴의 소리·음악·입자는 처음 물을 때 서버 정의에서 채운다(색만 든 효과를 그대로 두지 않는다)
     private volatile BiomeSpecialEffects fullEffects;

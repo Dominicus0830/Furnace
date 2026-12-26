@@ -13,6 +13,8 @@ public final class SimpleBlockFeature implements ConfiguredFeature {
     private final Set<Integer> mushroomGrowGround;
     // 바닐라 BlockState.canSurvive 포팅(블록별 규칙) — null이면 위의 단순 validGround 판정(테스트 호환 경로).
     private final BlockSurvival survival;
+    /** 바닐라 schedule_tick: 놓은 뒤 그 칸에 1틱 뒤 블록 틱을 건다(눈꽃이 낮·밤에 맞춰 피고 진다). */
+    private final boolean scheduleTick;
 
     public SimpleBlockFeature(StateProvider provider, Set<Integer> validGround) {
         this(provider, validGround, null);
@@ -27,14 +29,18 @@ public final class SimpleBlockFeature implements ConfiguredFeature {
         this.validGround = Set.copyOf(validGround);
         this.mushroomGrowGround = mushroomGrowGround == null ? null : Set.copyOf(mushroomGrowGround);
         this.survival = null;
+        this.scheduleTick = false;
     }
 
     /** 바닐라 SimpleBlockFeature.place와 동일: canSurvive → (2칸 식물이면 위 칸이 비었는지 확인 후 아래·위 순서로 설치) → 단일 setBlock. */
-    public SimpleBlockFeature(StateProvider provider, BlockSurvival survival) {
+    public SimpleBlockFeature(StateProvider provider, BlockSurvival survival) { this(provider, survival, false); }
+
+    public SimpleBlockFeature(StateProvider provider, BlockSurvival survival, boolean scheduleTick) {
         this.provider = provider;
         this.validGround = Set.of();
         this.mushroomGrowGround = null;
         this.survival = survival;
+        this.scheduleTick = scheduleTick;
     }
 
     /** slice1 호환 — 상수 state. 기존 테스트·호출부 0수정 유지. */
@@ -64,6 +70,7 @@ public final class SimpleBlockFeature implements ConfiguredFeature {
             } else {
                 view.setBlock(x, y, z, stateId);
             }
+            if (scheduleTick) view.scheduleBlockTick(x, y, z);
             return true;
         }
         int below = view.getBlock(x, y - 1, z);

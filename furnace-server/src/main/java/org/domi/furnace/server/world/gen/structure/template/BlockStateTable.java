@@ -1,4 +1,4 @@
-// state id ↔ (블록 이름, 프로퍼티) 조회·변경 + 바닐라 BlockState.mirror().rotate() 결과표(blocktransforms_1.21.3.txt.gz).
+// state id ↔ (블록 이름, 프로퍼티) 조회·변경 + 바닐라 BlockState.mirror().rotate() 결과표(blocktransforms_1.21.4.txt.gz).
 package org.domi.furnace.server.world.gen.structure.template;
 
 import org.domi.furnace.api.GameVersion;

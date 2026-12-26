@@ -20,13 +20,14 @@ class BiomeSpecialEffects {
     private final Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent;
     private final Optional<AmbientMoodSettings> ambientMoodSettings;
     private final Optional<AmbientAdditionsSettings> ambientAdditionsSettings;
-    private final Optional<net.minecraft.sounds.Music> backgroundMusic;
+    private final Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> backgroundMusic;
+    private final float backgroundMusicVolume;
 
     /** 호환 모듈 전용(색만 — 소리·입자·음악 없음). */
     public BiomeSpecialEffects(int fogColor, int waterColor, int waterFogColor, int skyColor, Optional<Integer> foliageColorOverride,
                                Optional<Integer> grassColorOverride, GrassColorModifier grassColorModifier) {
         this(fogColor, waterColor, waterFogColor, skyColor, foliageColorOverride, grassColorOverride, grassColorModifier,
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), 1.0F);
     }
 
     /** 호환 모듈 전용 — 바닐라 생성자와 같은 성분 순서. */
@@ -35,7 +36,7 @@ class BiomeSpecialEffects {
                                Optional<AmbientParticleSettings> ambientParticleSettings,
                                Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent,
                                Optional<AmbientMoodSettings> ambientMoodSettings, Optional<AmbientAdditionsSettings> ambientAdditionsSettings,
-                               Optional<net.minecraft.sounds.Music> backgroundMusic) {
+                               Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> backgroundMusic, float backgroundMusicVolume) {
         this.fogColor = fogColor;
         this.waterColor = waterColor;
         this.waterFogColor = waterFogColor;
@@ -48,6 +49,7 @@ class BiomeSpecialEffects {
         this.ambientMoodSettings = ambientMoodSettings;
         this.ambientAdditionsSettings = ambientAdditionsSettings;
         this.backgroundMusic = backgroundMusic;
+        this.backgroundMusicVolume = backgroundMusicVolume;
     }
 
     public Optional<AmbientParticleSettings> getAmbientParticleSettings() { return ambientParticleSettings; }
@@ -58,7 +60,9 @@ class BiomeSpecialEffects {
 
     public Optional<AmbientAdditionsSettings> getAmbientAdditionsSettings() { return ambientAdditionsSettings; }
 
-    public Optional<net.minecraft.sounds.Music> getBackgroundMusic() { return backgroundMusic; }
+    public Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> getBackgroundMusic() { return backgroundMusic; }
+
+    public float getBackgroundMusicVolume() { return backgroundMusicVolume; }
 
     /** 바닐라 BiomeSpecialEffects.Builder: 안개·물·물속 안개·하늘 색은 꼭 정해야 한다. */
     public static class Builder {
@@ -73,7 +77,8 @@ class BiomeSpecialEffects {
         private Optional<net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>> ambientLoopSoundEvent = Optional.empty();
         private Optional<AmbientMoodSettings> ambientMoodSettings = Optional.empty();
         private Optional<AmbientAdditionsSettings> ambientAdditionsSettings = Optional.empty();
-        private Optional<net.minecraft.sounds.Music> backgroundMusic = Optional.empty();
+        private Optional<net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music>> backgroundMusic = Optional.empty();
+        private float backgroundMusicVolume = 1.0F;
 
         public Builder fogColor(int fogColor) { this.fogColor = OptionalInt.of(fogColor); return this; }
 
@@ -97,7 +102,18 @@ class BiomeSpecialEffects {
 
         public Builder ambientAdditionsSound(AmbientAdditionsSettings additions) { this.ambientAdditionsSettings = Optional.of(additions); return this; }
 
-        public Builder backgroundMusic(net.minecraft.sounds.Music music) { this.backgroundMusic = Optional.ofNullable(music); return this; }
+        public Builder backgroundMusic(net.minecraft.sounds.Music music) {
+            this.backgroundMusic = Optional.ofNullable(music).map(net.minecraft.util.random.SimpleWeightedRandomList::single);
+            return this;
+        }
+
+        public Builder silenceAllBackgroundMusic() {
+            return backgroundMusic(net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.sounds.Music>empty()).backgroundMusicVolume(0.0F);
+        }
+
+        public Builder backgroundMusic(net.minecraft.util.random.SimpleWeightedRandomList<net.minecraft.sounds.Music> music) { this.backgroundMusic = Optional.of(music); return this; }
+
+        public Builder backgroundMusicVolume(float volume) { this.backgroundMusicVolume = volume; return this; }
 
         public BiomeSpecialEffects build() {
             return new BiomeSpecialEffects(
@@ -106,7 +122,7 @@ class BiomeSpecialEffects {
                     waterFogColor.orElseThrow(() -> new IllegalStateException("Missing 'water fog' color.")),
                     skyColor.orElseThrow(() -> new IllegalStateException("Missing 'sky' color.")),
                     foliageColorOverride, grassColorOverride, grassColorModifier, ambientParticle, ambientLoopSoundEvent,
-                    ambientMoodSettings, ambientAdditionsSettings, backgroundMusic);
+                    ambientMoodSettings, ambientAdditionsSettings, backgroundMusic, backgroundMusicVolume);
         }
     }
 

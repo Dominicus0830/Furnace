@@ -8,8 +8,8 @@ public class PyrOut {
     long seed = Long.parseLong(a[0]); int px = Integer.parseInt(a[1]), pz = Integer.parseInt(a[2]);
     int[] bb = {Integer.parseInt(a[5]), Integer.parseInt(a[6]), Integer.parseInt(a[7]), Integer.parseInt(a[8]), Integer.parseInt(a[9]), Integer.parseInt(a[10])};
     java.nio.file.Path on = java.nio.file.Path.of(a[3]), off = java.nio.file.Path.of(a[4]);
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.4.txt");
     NoiseWorldSource src = NoiseWorldSource.overworld(seed, reg, r);
     long mmOn = 0, mmOff = 0, structOutside = 0, structOutsideFurnaceAdapted = 0, structOutsideFurnaceIsOff = 0;
     Map<String,Integer> notAdapted = new TreeMap<>();

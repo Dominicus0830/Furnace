@@ -93,6 +93,7 @@ class ConnectionInputTest {
             Thread.sleep(20);
         }
         ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));   // 스폰 텔레포트 confirm → 게이트 해제
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }));
         ch.runPendingTasks();
         assertEquals(-1, (int) field("pendingTeleportId"), "스폰 게이트가 풀려야 한다");
         p = (Player) field("player");
@@ -183,6 +184,7 @@ class ConnectionInputTest {
 
         int tpId = (int) field("correctionTpId");
         ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, tpId)));   // 클라가 보정 확인
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }));
         move(ch, x0 + 1, -60, 0);
         p.drainPending();
         assertEquals(x0 + 1, p.x(), "확인 후엔 정상 이동 수락 재개");
@@ -913,15 +915,15 @@ class ConnectionInputTest {
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
             b.writeShort(36); Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 14); Types.writeVarInt(b, 7);   // custom_model_data = 7
+            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 17); Types.writeVarInt(b, 7);   // repair_cost = 7
         }));
         if (ch.isActive()) settle();
-        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)), slotsOf()[36].patch());
+        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:repair_cost", 7)), slotsOf()[36].patch());
         ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);   // 변경 슬롯 0개
             Types.writeVarInt(b, 1); Types.writeVarInt(b, 1);   // carried: 컴포넌트 있음
-            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 14); Types.writeVarInt(b, 7);
+            Types.writeVarInt(b, 1); Types.writeVarInt(b, 0); Types.writeVarInt(b, 17); Types.writeVarInt(b, 7);
         }));
         if (ch.isActive()) settle();
         assertTrue(ch.isActive(), "컴포넌트 아이템 하나로 접속이 끊겼다");

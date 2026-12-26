@@ -1,18 +1,16 @@
-// Paper API 1.21.3 CreakingHeart: 값은 CompatBlockData 의 바닐라 속성에서 읽고 쓴다.
+// Paper API 1.21.4 CreakingHeart: 값은 CompatBlockData 의 바닐라 속성에서 읽고 쓴다.
 package org.bukkit.block.data.type;
 
 import org.bukkit.block.data.Orientable;
+import org.domi.furnace.compat.paper.CompatBlockData;
 
 public interface CreakingHeart extends Orientable {
 
-    enum Creaking { DISABLED, DORMANT, ACTIVE }
+    default boolean isActive() { return Boolean.parseBoolean(((CompatBlockData) this).rawProp("active")); }
 
-    default CreakingHeart.Creaking getCreaking() {
-        return CreakingHeart.Creaking.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("creaking").toUpperCase(java.util.Locale.ROOT));
-    }
+    default void setActive(boolean active) { ((CompatBlockData) this).setRawProp("active", Boolean.toString(active)); }
 
-    default void setCreaking(CreakingHeart.Creaking value) {
-        java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("creaking", value.name().toLowerCase(java.util.Locale.ROOT));
-    }
+    default boolean isNatural() { return Boolean.parseBoolean(((CompatBlockData) this).rawProp("natural")); }
+
+    default void setNatural(boolean natural) { ((CompatBlockData) this).setRawProp("natural", Boolean.toString(natural)); }
 }

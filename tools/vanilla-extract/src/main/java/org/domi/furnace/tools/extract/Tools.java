@@ -57,7 +57,6 @@ public final class Tools {
                 Output.of(S + "registries/particle_types-{mc}.txt"),
                 Output.of(S + "worldgen/{mc}/biome_parameters.json"),
                 Output.of(S + "worldgen/{mc}/biome_parameters_nether.json"),
-                Output.of(S + "worldgen/{mc}/biome_parameters_winter_drop.json"),
                 Output.of(S + "worldgen/{mc}/biome_temperatures.json"),
                 Output.of(S + "entities/biome_spawners-{mc}.json"),
                 Output.of(S + "registries/{mc}.txt"),

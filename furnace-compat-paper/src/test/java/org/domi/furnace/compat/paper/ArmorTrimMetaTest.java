@@ -87,7 +87,7 @@ class ArmorTrimMetaTest {
 
     @Test
     void registriesHoldTheVanillaValuesAsOneObjectPerKey() {
-        assertEquals(10, Registry.TRIM_MATERIAL.stream().count());
+        assertEquals(11, Registry.TRIM_MATERIAL.stream().count());
         assertEquals(18, Registry.TRIM_PATTERN.stream().count());
         assertSame(TrimMaterial.QUARTZ, Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("quartz")));
         assertSame(TrimPattern.SENTRY, Registry.TRIM_PATTERN.getOrThrow(NamespacedKey.minecraft("sentry")));
@@ -184,7 +184,7 @@ class ArmorTrimMetaTest {
         assertNull(component(bad), "되쓰면 장식이 사라진다");
         // 인라인 재료(레지스트리 키가 아닌 값)도 마찬가지
         ItemStack inline = org.domi.furnace.compat.paper.CompatItems.copyOf(boots.asFurnace().withComponent(TRIM,
-                "{material:{asset_name:\"x\",ingredient:\"minecraft:iron_ingot\",item_model_index:0.5f,description:\"x\"},pattern:\"minecraft:sentry\"}"));
+                "{material:{asset_name:\"x\",ingredient:\"minecraft:iron_ingot\",description:\"x\"},pattern:\"minecraft:sentry\"}"));
         assertFalse(((ArmorMeta) inline.getItemMeta()).hasTrim());
     }
 

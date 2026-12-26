@@ -1778,7 +1778,8 @@ public class OracleMain {
         net.minecraft.core.HolderSet<Biome> biomes = structure.biomes();
         java.util.function.Predicate<Holder<Biome>> validBiome = biomes::contains;
         net.minecraft.world.level.levelgen.structure.StructureStart structureStart = structure.generate(
-            registryAccess, generator, generator.getBiomeSource(), randomState, templateManager,
+            weightedEntry.structure(),
+            net.minecraft.world.level.Level.OVERWORLD, registryAccess, generator, generator.getBiomeSource(), randomState, templateManager,
             seed, chunkPos, references, chunk, validBiome);
         if (structureStart.isValid()) {
             structureManager.setStartForStructure(sectionPos, structure, structureStart, chunk);

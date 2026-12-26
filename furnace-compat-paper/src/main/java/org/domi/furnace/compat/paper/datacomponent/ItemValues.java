@@ -75,7 +75,48 @@ final class ItemValues {
         public Unbreakable build() { return new UnbreakableImpl(show); }
     }
 
-    record CustomModelDataImpl(int id) implements CustomModelData {}
+    record CustomModelDataImpl(List<Float> floats, List<Boolean> flags, List<String> strings, List<Color> colors) implements CustomModelData {
+        CustomModelDataImpl {
+            floats = List.copyOf(floats);
+            flags = List.copyOf(flags);
+            strings = List.copyOf(strings);
+            colors = List.copyOf(colors);
+        }
+    }
+
+    static final class CustomModelDataBuilder implements CustomModelData.Builder {
+        private final List<Float> floats = new ArrayList<>();
+        private final List<Boolean> flags = new ArrayList<>();
+        private final List<String> strings = new ArrayList<>();
+        private final List<Color> colors = new ArrayList<>();
+
+        @Override
+        public CustomModelData.Builder addFloat(float num) { floats.add(num); return this; }
+
+        @Override
+        public CustomModelData.Builder addFloats(List<Float> nums) { floats.addAll(nums); return this; }
+
+        @Override
+        public CustomModelData.Builder addFlag(boolean flag) { flags.add(flag); return this; }
+
+        @Override
+        public CustomModelData.Builder addFlags(List<Boolean> values) { flags.addAll(values); return this; }
+
+        @Override
+        public CustomModelData.Builder addString(String string) { strings.add(string); return this; }
+
+        @Override
+        public CustomModelData.Builder addStrings(List<String> values) { strings.addAll(values); return this; }
+
+        @Override
+        public CustomModelData.Builder addColor(Color color) { colors.add(Color.fromRGB(color.asRGB())); return this; }
+
+        @Override
+        public CustomModelData.Builder addColors(List<Color> values) { values.forEach(this::addColor); return this; }
+
+        @Override
+        public CustomModelData build() { return new CustomModelDataImpl(floats, flags, strings, colors); }
+    }
 
     record EnchantableImpl(int value) implements Enchantable {}
 
@@ -500,11 +541,11 @@ final class ItemValues {
         public Tool build() { return new ToolImpl(speed, damage, copy(rules)); }
     }
 
-    record EquippableImpl(EquipmentSlot slot, Key equipSound, Key model, Key cameraOverlay, RegistryKeySet<EntityType> allowedEntities,
+    record EquippableImpl(EquipmentSlot slot, Key equipSound, Key assetId, Key cameraOverlay, RegistryKeySet<EntityType> allowedEntities,
             boolean dispensable, boolean swappable, boolean damageOnHurt) implements Equippable {
         @Override
         public Equippable.Builder toBuilder() {
-            return new EquippableBuilder(slot).equipSound(equipSound).model(model).cameraOverlay(cameraOverlay).allowedEntities(allowedEntities)
+            return new EquippableBuilder(slot).equipSound(equipSound).assetId(assetId).cameraOverlay(cameraOverlay).allowedEntities(allowedEntities)
                     .dispensable(dispensable).swappable(swappable).damageOnHurt(damageOnHurt);
         }
     }
@@ -512,7 +553,7 @@ final class ItemValues {
     static final class EquippableBuilder implements Equippable.Builder {
         private final EquipmentSlot slot;
         private Key sound = Key.key("minecraft:item.armor.equip_generic");
-        private Key model;
+        private Key assetId;
         private Key overlay;
         private RegistryKeySet<EntityType> allowed;
         private boolean dispensable = true;
@@ -525,7 +566,7 @@ final class ItemValues {
         public Equippable.Builder equipSound(Key value) { sound = value; return this; }
 
         @Override
-        public Equippable.Builder model(Key value) { model = value; return this; }
+        public Equippable.Builder assetId(Key value) { assetId = value; return this; }
 
         @Override
         public Equippable.Builder cameraOverlay(Key value) { overlay = value; return this; }
@@ -543,7 +584,7 @@ final class ItemValues {
         public Equippable.Builder damageOnHurt(boolean value) { damageOnHurt = value; return this; }
 
         @Override
-        public Equippable build() { return new EquippableImpl(slot, sound, model, overlay, allowed, dispensable, swappable, damageOnHurt); }
+        public Equippable build() { return new EquippableImpl(slot, sound, assetId, overlay, allowed, dispensable, swappable, damageOnHurt); }
     }
 
     record RepairableImpl(RegistryKeySet<ItemType> types) implements Repairable {}

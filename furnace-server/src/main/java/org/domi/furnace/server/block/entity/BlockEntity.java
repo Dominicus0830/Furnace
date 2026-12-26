@@ -224,6 +224,9 @@ public abstract class BlockEntity {
     /** collectImplicitComponents: 종류별 필드를 컴포넌트로(null 은 넣지 않은 것과 같다). */
     protected void collectImplicitComponents(Map<String, Object> out) {}
 
+    /** removeComponentsFromTag: saveCustomOnly 에서 컴포넌트로 따로 실리는 항목을 뺀다. */
+    public void removeComponentsFromTag(NbtCompound tag) {}
+
     /** getUpdateTag — 청크 패킷에 싣는 내용(바닐라 기본은 빈 태그 → 패킷에는 null). */
     public NbtCompound updateTag() { return new NbtCompound(); }
 

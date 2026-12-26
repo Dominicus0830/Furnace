@@ -117,6 +117,11 @@ public final class JigsawStructure extends StructureType {
         int y = projectHeightmap != null ? y0 + c.terrain.firstFreeHeight(projectHeightmap, cx, cz) : sy;
         int bottom = bb.minY() + startPiece.groundLevelDelta;
         startPiece.move(0, y - bottom, 0);
+        // 바닐라 isStartTooCloseToWorldHeightLimits: 시작 조각이 차원 위아래 여백에 걸리면 구조물을 만들지 않는다
+        if (paddingBottom != 0 || paddingTop != 0) {
+            BoundingBox moved = startPiece.boundingBox();
+            if (moved.minY() < c.terrain.levelMinY() + paddingBottom || moved.maxY() > c.terrain.levelMaxY() - 1 - paddingTop) return Optional.empty();
+        }
         int stubY = y + offY;
 
         return Optional.of(new Stub(cx, stubY, cz, builder -> {

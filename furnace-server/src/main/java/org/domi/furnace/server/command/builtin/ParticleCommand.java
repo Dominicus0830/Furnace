@@ -57,7 +57,7 @@ public final class ParticleCommand {
     /** 바닐라 sendParticles(player, force, x,y,z, packet): 이 명령 레벨의 대상 중 칸 가운데가 (force ? 512 : 32) 미만인 플레이어에게만. */
     private static int send(CommandSource source, ParticleOptions p, double[] pos, double[] delta, float speed, int count, boolean force,
             Collection<Player> viewers) throws CommandSyntaxException {
-        var pkt = new LevelParticles(force, pos[0], pos[1], pos[2], (float) delta[0], (float) delta[1], (float) delta[2], speed, count, p);
+        var pkt = new LevelParticles(force, false, pos[0], pos[1], pos[2], (float) delta[0], (float) delta[1], (float) delta[2], speed, count, p);
         var level = source.level();
         Collection<Player> targets = viewers != null ? viewers : source.getServer().players();
         int n = 0;

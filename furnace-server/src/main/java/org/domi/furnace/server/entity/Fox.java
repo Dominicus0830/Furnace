@@ -417,7 +417,7 @@ public class Fox extends Animal {
     @Override protected String getDeathSound() { return "entity.fox.death"; }
 
     @Override
-    protected void playAmbientSound() {
+    public void playAmbientSound() {
         String s = getAmbientSound();
         if ("entity.fox.screech".equals(s)) playSound(s, 2.0F, getVoicePitch());
         else makeSound(s);

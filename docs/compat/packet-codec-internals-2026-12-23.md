@@ -61,7 +61,7 @@ Furnace 의 문제: **"그 스레드"가 하나가 아니다.** 월드 실행기
 
 ## 5. 청크 바이트 (4)
 
-막는 것은 `ChunkPacketInfo` 하나다. 배열 다섯 개와 읽기·쓰기 메서드뿐인 값 클래스이므로 호환 모듈에 진짜 클래스로 쓴다(`com.destroystokyo.paper.antixray`, 서버로 이을 것 없음).
+막는 것은 `ChunkPacketInfo` 하나다. 배열 다섯 개와 읽기·쓰기 메서드뿐인 값 클래스이므로 호환 모듈에 진짜 클래스로 쓴다(`io.papermc.paper.antixray`, 서버로 이을 것 없음).
 단원 수는 `chunk.getSectionsCount()` 다.
 
 - 그다음 막는 것은 `LevelChunkSection#write(buf, info, 바닥 단원 번호)` 와 `PalettedContainer#write(buf, info, 단원 번호)` 다. 둘은 **서버 부호기의 바이트**를 써야 한다.

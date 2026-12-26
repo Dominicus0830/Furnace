@@ -1,4 +1,4 @@
-// 바닐라에서 기계로 뽑은 패킷 와이어 모양(잠금 protocol-768.layout)으로 무작위 본문을 쓰고(잠금 기준 인코더),
+// 바닐라에서 기계로 뽑은 패킷 와이어 모양(잠금 protocol-769.layout)으로 무작위 본문을 쓰고(잠금 기준 인코더),
 // 서버 범용 코덱(스키마 기준)이 그 본문을 끝까지 읽고 같은 바이트로 되쓰는지 본다 — 두 쪽이 서로 어긋나면 어느 한쪽이 바닐라와 다른 것이다.
 // 레지스트리·안쪽 값 코덱이 필요한 토큰이 든 패킷은 건너뛴다(개수는 아래에서 지킨다). 바닐라 jar 는 필요 없다.
 package org.domi.furnace.server.plugin.packet;
@@ -241,7 +241,7 @@ class PacketLayoutBytesTest {
     }
 
     private static String readLock() {
-        try (var in = PacketLayoutLock.class.getResourceAsStream("protocol-768.layout")) {
+        try (var in = PacketLayoutLock.class.getResourceAsStream("protocol-769.layout")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);

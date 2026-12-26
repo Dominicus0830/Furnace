@@ -62,6 +62,16 @@ public final class PlayerRoster {
         }
     }
 
+    /**
+     * World 전용. {@link #put} 과 같되 이미 끊긴 플레이어는 넣지 않는다. 퇴장은 끊김 표시 → {@link #remove} 순서라, 이 잠금 안에서 아직 안 끊겼으면
+     * 빼는 일이 반드시 뒤에 온다 — 빠진 사람이 다시 올라 남는 일이 없다.
+     */
+    void putConnected(Player p) {
+        synchronized (map) {
+            if (!p.isDisconnected()) put(p);
+        }
+    }
+
     /** World 전용. */
     public void remove(int eid) {
         synchronized (map) {

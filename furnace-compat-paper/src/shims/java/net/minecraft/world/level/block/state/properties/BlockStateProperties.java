@@ -5,7 +5,7 @@ import org.domi.furnace.api.world.BlockType.PropertyInfo.Kind;
 import org.domi.furnace.compat.nms.NmsBlockProperties;
 
 /**
- * 블록 상태 속성 상수(Mojang 이름 shim, N2b-6). 필드 이름·종류·속성 이름·값은 바닐라 1.21.1 그대로이고(tools/compat 생성기 — Paper jar 의 바이트코드에서
+ * 블록 상태 속성 상수(Mojang 이름 shim, N2b-6). 필드 이름·종류·속성 이름·값은 바닐라 그대로이고(tools/compat 생성기 — Paper jar 의 바이트코드에서
  * 이름만 뽑았다), 값은 블록 상태가 쓰는 속성 객체와 같은 객체다(같은 이름·종류·값 집합이면 블록 표의 그 속성 — 바닐라에서도 블록들이 이 상수를 나눠 쓴다).
  * FAWE 는 이 클래스의 필드를 훑어 속성 이름 → 속성 목록 표를 만든다.
  */
@@ -14,7 +14,9 @@ class BlockStateProperties {
 
     public BlockStateProperties() {}
 
+    public static final BooleanProperty ACTIVE = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "active", "true", "false");
     public static final BooleanProperty ATTACHED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "attached", "true", "false");
+    public static final BooleanProperty NATURAL = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "natural", "true", "false");
     public static final BooleanProperty BOTTOM = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "bottom", "true", "false");
     public static final BooleanProperty CONDITIONAL = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "conditional", "true", "false");
     public static final BooleanProperty DISARMED = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "disarmed", "true", "false");
@@ -128,6 +130,5 @@ class BlockStateProperties {
     public static final BooleanProperty CRAFTING = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "crafting", "true", "false");
     public static final EnumProperty<net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState> TRIAL_SPAWNER_STATE = (EnumProperty<net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState>) NmsBlockProperties.vanillaEnum("trial_spawner_state", net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState.class);
     public static final EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState> VAULT_STATE = (EnumProperty<net.minecraft.world.level.block.entity.vault.VaultState>) NmsBlockProperties.vanillaEnum("vault_state", net.minecraft.world.level.block.entity.vault.VaultState.class);
-    public static final EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState> CREAKING = (EnumProperty<net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState>) NmsBlockProperties.vanillaEnum("creaking", net.minecraft.world.level.block.CreakingHeartBlock.CreakingHeartState.class);
     public static final BooleanProperty OMINOUS = (BooleanProperty) NmsBlockProperties.vanilla(Kind.BOOLEAN, "ominous", "true", "false");
 }

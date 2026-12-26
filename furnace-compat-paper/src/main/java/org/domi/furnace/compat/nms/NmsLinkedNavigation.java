@@ -317,12 +317,6 @@ public final class NmsLinkedNavigation {
         @Override
         public void setCanOpenDoors(boolean v) { L.flag(this, "setCanOpenDoors", v); }
         @Override
-        public boolean canPassDoors() { return L.test(this, "canPassDoors"); }
-        @Override
-        public void setCanPassDoors(boolean v) { L.flag(this, "setCanPassDoors", v); }
-        @Override
-        public boolean canOpenDoors() { return L.test(this, "canOpenDoors"); }
-        @Override
         public void setAvoidSun(boolean v) { L.flag(this, "setAvoidSun", v); }
         @Override
         public void setCanWalkOverFences(boolean v) { L.flag(this, "setCanWalkOverFences", v); }
@@ -399,12 +393,6 @@ public final class NmsLinkedNavigation {
         @Override
         public void setCanOpenDoors(boolean v) { L.flag(this, "setCanOpenDoors", v); }
         @Override
-        public boolean canPassDoors() { return L.test(this, "canPassDoors"); }
-        @Override
-        public void setCanPassDoors(boolean v) { L.flag(this, "setCanPassDoors", v); }
-        @Override
-        public boolean canOpenDoors() { return L.test(this, "canOpenDoors"); }
-        @Override
         public void setAvoidSun(boolean v) { L.flag(this, "setAvoidSun", v); }
         @Override
         public void setCanWalkOverFences(boolean v) { L.flag(this, "setCanWalkOverFences", v); }
@@ -480,12 +468,6 @@ public final class NmsLinkedNavigation {
         public boolean isStuck() { return L.test(this, "isStuck"); }
         @Override
         public void setCanOpenDoors(boolean v) { L.flag(this, "setCanOpenDoors", v); }
-        @Override
-        public boolean canPassDoors() { return L.test(this, "canPassDoors"); }
-        @Override
-        public void setCanPassDoors(boolean v) { L.flag(this, "setCanPassDoors", v); }
-        @Override
-        public boolean canOpenDoors() { return L.test(this, "canOpenDoors"); }
     }
 
     /** 서버 WaterBoundPathNavigation 에 잇는 보기. */

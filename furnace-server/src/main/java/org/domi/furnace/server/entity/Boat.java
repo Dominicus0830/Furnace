@@ -713,4 +713,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             leashPending = null;
         }
     }
+
+    /** getPickResult: 배 아이템. */
+    @Override public ItemStack pickResult() { return plainItem(dropItem()); }
 }

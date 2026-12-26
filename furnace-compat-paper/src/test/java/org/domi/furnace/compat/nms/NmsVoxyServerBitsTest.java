@@ -78,7 +78,7 @@ class NmsVoxyServerBitsTest {
     }
 
     @Test
-    void biomeKeysAreTheVanillaSixtyFourAndExistOnTheServer() throws Exception {
+    void biomeKeysAreTheVanillaOnesAndExistOnTheServer() throws Exception {
         List<ResourceKey<Biome>> keys = new ArrayList<>();
         for (Field f : Biomes.class.getFields()) {
             if (Modifier.isStatic(f.getModifiers()) && f.getType() == ResourceKey.class) {
@@ -86,12 +86,12 @@ class NmsVoxyServerBitsTest {
                 keys.add(k);
             }
         }
-        assertEquals(64, keys.size());
+        assertEquals(65, keys.size());
         assertEquals("minecraft:plains", Biomes.PLAINS.location().toString());
         assertEquals("minecraft:worldgen/biome", Biomes.PLAINS.registry().toString());
         var reg = RegistryAccess.SERVER.lookupOrThrow(Registries.BIOME);
         for (ResourceKey<Biome> k : keys) assertTrue(reg.get(k).isPresent(), "서버 바이옴에 있다: " + k);
-        assertEquals(reg.keySet().size(), keys.size(), "1.21.1 바이옴 수와 같다");
+        assertEquals(reg.keySet().size(), keys.size(), "서버 바이옴 수와 같다");
     }
 
     @Test

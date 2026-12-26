@@ -31,7 +31,7 @@ public class PlayerVitals {
 
     public static final float MAX_HEALTH = 20.0f;
     public static final int MAX_AIR = 300;
-    private static final int SPAWN_INVULNERABLE_TICKS = 60;
+    private static final int CLIENT_LOAD_TIMEOUT_TICKS = 60;
 
     /** 생존 상태가 서버에 묻거나 시키는 것. 스레드 안전해야 한다. */
     public interface Env {
@@ -189,7 +189,8 @@ public class PlayerVitals {
     public synchronized int hurtDuration() { return hurtDuration; }
 
     public synchronized void hurtDuration(int v) { hurtDuration = v; }
-    private int spawnInvulnerableTime = SPAWN_INVULNERABLE_TICKS;
+    private volatile boolean clientLoaded = true;   // 접속 처리기가 플레이어를 만들 때 거짓으로 바꾸고, 클라이언트의 player_loaded 가 참으로 되돌린다
+    private volatile int clientLoadedTimeoutTimer;
     private float lastHurt;
     private boolean invulnerableFlag;          // 엔티티 NBT "Invulnerable"
     private CombatTracker combat = newCombat();
@@ -859,6 +860,7 @@ public class PlayerVitals {
     /** 바닐라 Player.isInvulnerableTo(+ Entity): 무적 플래그(원인이 창조 모드 플레이어면 뚫린다)·게임룰(익사·낙하·불·동결 피해). */
     boolean isInvulnerableTo(DamageType type, Rider causing) {
         if (player.changingDimension && !type.key().equals("minecraft:ender_pearl")) return true;   // ServerPlayer.isInvulnerableTo: 차원을 옮기는 중(진주 피해만 받는다)
+        if (!hasClientLoaded()) return true;   // 접속·부활 뒤 클라이언트가 지형을 다 그릴 때까지
         if (invulnerableFlag && !type.bypassesInvulnerability() && !(causing instanceof Player c && c.vitals().instabuild())) return true;
         if (effects.containsKey(MobEffect.FIRE_RESISTANCE) && type.isFire()) return true;   // LivingEntity.hurt: 화염 저항
         if (EnchantEffects.immuneToDamage(player.equipment(EquipmentSlot.FEET), type.key())) return true;   // LivingEntity.isInvulnerableTo: 차가운 걸음
@@ -990,8 +992,6 @@ public class PlayerVitals {
     /** 피해 이벤트 앞의 순수 확인(상태를 바꾸지 않는다): 본문의 early return 과 같은 조건 + 쿨다운(Paper handleEntityDamage 앞). synchronized(this) 안에서. */
     private Gate passesEventGates(DamageType type, float amount, Targetable attacker, Rider causing) {
         if (isInvulnerableTo(type, causing)) return null;
-        boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
-        if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return null;
         if (attacker instanceof Player ap && !player.canHarmPlayer(ap, env.pvp(player.dimension()))) return null;
         if (abilities.invulnerable && !type.bypassesInvulnerability()) return null;
         if (health <= 0.0f) return null;
@@ -1057,9 +1057,7 @@ public class PlayerVitals {
         float shieldBase = -1.0f, shieldF = 0.0f;   // Paper actuallyHurt: 사람이 방패로 다 막았으면(f ≤ 0) 발전 과제를 (BASE, f, true) 로 한 번 더
         synchronized (this) {
             if (isInvulnerableTo(type, causing)) return false;
-            boolean fallOnPvpServer = env.pvp(player.dimension()) && type.isFall();
-            if (!fallOnPvpServer && spawnInvulnerableTime > 0 && !type.bypassesInvulnerability()) return false;
-            // ServerPlayer.hurt: 때린 쪽(화살이면 주인)이 플레이어인데 canHarmPlayer 가 거짓(pvp 꺼짐·같은 팀이고 아군 피해 꺼짐)이면 무시
+                // ServerPlayer.hurt: 때린 쪽(화살이면 주인)이 플레이어인데 canHarmPlayer 가 거짓(pvp 꺼짐·같은 팀이고 아군 피해 꺼짐)이면 무시
             if (attacker instanceof Player ap && !player.canHarmPlayer(ap, env.pvp(player.dimension()))) return false;
             if (abilities.invulnerable && !type.bypassesInvulnerability()) return false;
             if (health <= 0.0f) return false;
@@ -1380,6 +1378,7 @@ public class PlayerVitals {
         death.experience = outcome.dropExperience() ? outcome.droppedExp() : 0;   // 플러그인이 바꾼 경험치량(바닐라 expToDrop), shouldDropExperience=false 면 없음
         synchronized (this) {
             combat.recheckStatus(tickCount, false);
+            clientLoaded(false);   // ServerPlayer.die 끝
             lastDeathDimension = player.dimension();
             lastDeathPos = new int[]{(int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z())};
             keepLevelOnRespawn = outcome.keepLevel();
@@ -1861,10 +1860,27 @@ public class PlayerVitals {
         public static final TickParts FOOD = new TickParts(false, false, false, true);
     }
 
-    /** Paper {@code ServerPlayer#tick} 머리의 두 시계(스폰 무적·피격 무적). */
+    /** 바닐라 Player.hasClientLoaded: player_loaded 가 왔거나 60틱이 지났다. 거짓이면 이동·행동 패킷을 버리고 피해를 받지 않는다. */
+    public boolean hasClientLoaded() { return clientLoaded || clientLoadedTimeoutTimer <= 0; }
+
+    /** 바닐라 Player.setClientLoaded: 거짓이면 기다리는 시간도 다시 60틱. */
+    public void clientLoaded(boolean loaded) {
+        clientLoaded = loaded;
+        if (!loaded) clientLoadedTimeoutTimer = CLIENT_LOAD_TIMEOUT_TICKS;
+    }
+
+    /** 바닐라 Player.tickClientLoadTimeout. */
+    public synchronized void tickClientLoadTimeout() {
+        if (!clientLoaded) clientLoadedTimeoutTimer--;
+    }
+
+    /** 바닐라 broadcastAll(UPDATE_HAT). */
+    public void broadcastHat() { env.broadcastAll(PlayerInfoUpdate.updateHat(player.uuid(), player.showsHat())); }
+
+    /** Paper {@code ServerPlayer#tick} 머리의 두 시계(접속 완료 기다림·피격 무적). */
     public synchronized void tickTimers() {
         if (invulnerableTime > 0) invulnerableTime--;
-        if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
+        tickClientLoadTimeout();
     }
 
     public void tick(Surroundings s, TickParts parts) {
@@ -1883,7 +1899,7 @@ public class PlayerVitals {
                 tickCount++;
                 if (impulseGrace > 0) impulseGrace--;
                 if (invulnerableTime > 0) invulnerableTime--;
-                if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
+                tickClientLoadTimeout();
             }
             alive = health > 0.0f;
             if (parts.base()) {
@@ -2067,9 +2083,6 @@ public class PlayerVitals {
     }
 
     /** 엔티티 NBT "Invulnerable"(바닐라 Entity.invulnerable) — 플러그인 setInvulnerable. */
-    public synchronized void tickSpawnInvulnerable() {
-        if (spawnInvulnerableTime > 0) spawnInvulnerableTime--;
-    }
 
     public synchronized boolean invulnerableFlag() { return invulnerableFlag; }
 
@@ -2512,7 +2525,7 @@ public class PlayerVitals {
         hurtDuration = 0;
         lastHurt = 0;
         lastDamage = new LastDamage(null, 0L);
-        spawnInvulnerableTime = SPAWN_INVULNERABLE_TICKS;
+        clientLoaded(false);
         player.clearHurtRecords();
         player.runOnOwner(player::clearUserModifiersForRespawn);   // 바닐라 restoreFrom: 기본값만 옮기고 수정자는 사라진다
         inWater = false;

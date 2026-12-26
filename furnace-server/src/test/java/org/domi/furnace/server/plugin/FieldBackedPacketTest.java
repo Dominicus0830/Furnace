@@ -143,11 +143,11 @@ class FieldBackedPacketTest {
 
     @Test
     void levelParticlesCarryEveryParticleShape() {
-        var dust = new ClientboundLevelParticlesPacket(true, 1.5, -2.25, 1e7, 0.1f, 0.2f, 0.3f, 1f, 12, new Particle.Dust(1f, 0.5f, 0f, 2.5f));
-        assertEquals("013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d00ff800040200000",
+        var dust = new ClientboundLevelParticlesPacket(true, false, 1.5, -2.25, 1e7, 0.1f, 0.2f, 0.3f, 1f, 12, new Particle.Dust(1f, 0.5f, 0f, 2.5f));
+        assertEquals("01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d00ff800040200000",
                 ByteBufUtil.hexDump(body(dust)), "GenericComplexPacketTest 의 바닐라 바이트와 같고 색만 Color.asRGB 꼴(알파 0, 반올림)");
-        var toEntity = new ClientboundLevelParticlesPacket(false, 0, 0, 0, 0f, 0f, 0f, 0f, 0, Particle.Vibration.toEntity(42, 1.62f, 5));
-        assertEquals("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
+        var toEntity = new ClientboundLevelParticlesPacket(false, false, 0, 0, 0, 0f, 0f, 0f, 0f, 0, Particle.Vibration.toEntity(42, 1.62f, 5));
+        assertEquals("00".repeat(46) + "2e012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
         for (Particle p : List.of(Particle.of("flame"), Particle.block("minecraft:falling_dust", org.domi.furnace.api.world.BlockData.of("minecraft:sand")),
                 Particle.dustTransition(0xFF0000, 0x00FF00, 0.5f), Particle.entityEffect(0x80FF00FF), Particle.item(new org.domi.furnace.api.item.ItemStack("minecraft:apple", 1)),
                 new Particle.SculkCharge(0.5f), new Particle.Shriek(9), Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20), Particle.Vibration.toEntity(7, 0.5f, 3))) {
@@ -171,7 +171,7 @@ class FieldBackedPacketTest {
 
     @Test
     void viewAndTickPackets() {
-        assertEquals("fc", ByteBufUtil.hexDump(body(new ClientboundSetHeldSlotPacket(-4))), "i8");
+        assertEquals("fcffffff0f", ByteBufUtil.hexDump(body(new ClientboundSetHeldSlotPacket(-4))), "varint(음수는 5바이트)");
         assertEquals("0ff8ffffff0f", ByteBufUtil.hexDump(body(new ClientboundSetChunkCacheCenterPacket(15, -8))), "varint 두 개(음수는 5바이트)");
         assertEquals("0c", ByteBufUtil.hexDump(body(new ClientboundSetChunkCacheRadiusPacket(12))));
         assertEquals("0a", ByteBufUtil.hexDump(body(new ClientboundSetSimulationDistancePacket(10))));
@@ -185,8 +185,7 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundCooldownPacket("minecraft:ender_pearl", 20));
         roundTrip(new ClientboundTickingStatePacket(2.5f, false));
         roundTrip(new ClientboundTickingStepPacket(100));
-        ClientboundPacket bad = new ClientboundSetHeldSlotPacket(200);   // i8 범위 밖
-        assertThrows(IllegalArgumentException.class, () -> table.encode(bad, Unpooled.buffer()));
+        roundTrip(new ClientboundSetHeldSlotPacket(200));   // 1.21.4 부터 varint 라 큰 값도 실린다
     }
 
     @Test

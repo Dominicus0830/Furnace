@@ -84,4 +84,10 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
         EndPlatformFeature.createEndPlatform(end, new Pos(END_SPAWN_POINT.x(), END_SPAWN_POINT.y() - 1, END_SPAWN_POINT.z()), true, null);
         return new double[] {END_SPAWN_POINT.x() + 0.5, END_SPAWN_POINT.y() - 1.0, END_SPAWN_POINT.z() + 0.5, WEST_YROT};
     }
+
+    /** getCloneItemStack: 고를 아이템이 없다. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return org.domi.furnace.server.entity.ItemStack.EMPTY;
+    }
 }

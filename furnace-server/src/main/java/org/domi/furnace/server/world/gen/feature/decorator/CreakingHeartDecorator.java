@@ -1,4 +1,4 @@
-// 바닐라 CreakingHeartDecorator(1.21.3): 사방이 원목인 줄기 칸 하나에 잠든 크리킹 심장을 넣는다.
+// 바닐라 CreakingHeartDecorator: 사방이 원목인 줄기 칸 하나에 살아 있는(자연)  크리킹 심장을 넣는다.
 package org.domi.furnace.server.world.gen.feature.decorator;
 
 import java.util.ArrayList;
@@ -24,7 +24,7 @@ public record CreakingHeartDecorator(float probability) implements TreeDecorator
         for (int j = shuffled.size(); j > 1; j--) Collections.swap(shuffled, j - 1, context.random().nextInt(j));   // Util.shuffle
         for (BlockPos pos : shuffled) {
             if (!surrounded(context, pos)) continue;
-            context.setBlock(pos, CreakingHeartBlock.CREAKING.with(B.defaultState("minecraft:creaking_heart"), "dormant"));
+            context.setBlock(pos, CreakingHeartBlock.NATURAL.with(CreakingHeartBlock.ACTIVE.with(B.defaultState("minecraft:creaking_heart"), true), true));
             return;
         }
     }

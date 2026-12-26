@@ -173,4 +173,11 @@ public class BeehiveBlock extends BaseEntityBlock {
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
+
+    /** getCloneItemStack: 데이터까지 고르면 꿀의 양을 싣는다. */
+    @Override
+    public ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        ItemStack stack = super.cloneItem(state, level, pos, includeData);
+        return includeData ? org.domi.furnace.server.item.ItemTools.with(stack, "minecraft:block_state", java.util.Map.of("honey_level", Integer.toString(HONEY_LEVEL.intValue(state)))) : stack;
+    }
 }

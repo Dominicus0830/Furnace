@@ -53,7 +53,7 @@ class BukkitBlockStateKindsTest {
     void stateClassesMatchPaperObservation() throws Exception {
         java.util.List<String> wrong = new java.util.ArrayList<>();
         int matched = 0;
-        try (var in = BukkitBlockStateKindsTest.class.getResourceAsStream("/craft-identity-paper-1.21.3.tsv")) {
+        try (var in = BukkitBlockStateKindsTest.class.getResourceAsStream("/craft-identity-paper-1.21.4.tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 if (!line.startsWith("blockstate.")) continue;
                 String[] t = line.split("\t");

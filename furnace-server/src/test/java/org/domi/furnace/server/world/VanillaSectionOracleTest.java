@@ -130,9 +130,9 @@ class VanillaSectionOracleTest {
             if ((a[1] > 0 || a[2] > 0) != (b[1] > 0 || b[2] > 0)) tickingDiff++;
             if (c[2] < 0) negativeFluid++;
         }
-        assertEquals(291, nonEmptyDiff, "놓은 섹션과 읽은 섹션의 nonEmpty 가 다른 수");
-        assertEquals(120, tickingDiff, "놓은 섹션과 읽은 섹션의 무작위 틱 판정이 다른 수");
-        assertEquals(97, negativeFluid, "읽은 뒤 바꾼 섹션의 tickingFluid 음수 수");
+        assertEquals(289, nonEmptyDiff, "놓은 섹션과 읽은 섹션의 nonEmpty 가 다른 수");
+        assertEquals(122, tickingDiff, "놓은 섹션과 읽은 섹션의 무작위 틱 판정이 다른 수");
+        assertEquals(90, negativeFluid, "읽은 뒤 바꾼 섹션의 tickingFluid 음수 수");
     }
 
     /**
@@ -172,6 +172,7 @@ class VanillaSectionOracleTest {
         load();
         BlockBehaviors.ofBlock(0);
         int[] pool = pool(flags);
+        int skewed = 0;
         for (int ci = 0; ci < columns.size(); ci += 2) {
             String[] prime = columns.get(ci), after = columns.get(ci + 1);
             long seed = Long.parseLong(prime[1]);
@@ -185,13 +186,16 @@ class VanillaSectionOracleTest {
                 if (s != 0) col.setBlock(x, y - 64, z, s);
             }
             col.rebuildHeightmapsAfterSurface();   // 디스크에서 읽은 청크처럼 하이트맵을 내용에서 만든다(AnvilChunkCodec 과 같음)
-            assertHeightmaps(prime, col, "처음 seed=" + seed);
+            boolean[][] skew = VanillaPrimeSkew.of(cc.cells);
+            for (boolean[] t : skew) for (boolean b : t) if (b) skewed++;
+            assertHeightmaps(prime, col, skew, "처음 seed=" + seed);
             for (int k = 0; k < cc.opX.length; k++) col.setBlock(cc.opX[k], cc.opY[k] - 64, cc.opZ[k], cc.opState[k]);
-            assertHeightmaps(after, col, "바꾼 뒤 seed=" + seed);
+            assertHeightmaps(after, col, skew, "바꾼 뒤 seed=" + seed);
         }
+        assertEquals(2, skewed, "바닐라 primeHeightmaps 특이점으로 뺀 칸 수");
     }
 
-    private static void assertHeightmaps(String[] p, ChunkColumn col, String what) {
+    private static void assertHeightmaps(String[] p, ChunkColumn col, boolean[][] skew, String what) {
         long[][] mine = {col.worldSurfaceHeightmap(), col.oceanFloorHeightmap(), col.motionBlockingHeightmap(),
             col.motionBlockingNoLeavesHeightmap()};
         String[] names = {"WORLD_SURFACE", "OCEAN_FLOOR", "MOTION_BLOCKING", "MOTION_BLOCKING_NO_LEAVES"};
@@ -202,8 +206,9 @@ class VanillaSectionOracleTest {
             assertEquals(want.length, mine[t].length, names[t] + " 길이 " + what);
             for (int i = 0; i < 256; i++) {
                 int v = (int) (want[i / 7] >>> ((i % 7) * 9)) & 511, m = (int) (mine[t][i / 7] >>> ((i % 7) * 9)) & 511;
-                if (v == m) continue;
-                fail(names[t] + " " + what + " x=" + (i & 15) + " z=" + (i >> 4) + " 바닐라=" + v + " Furnace=" + m);
+                if (v == m || skew[t][i]) continue;
+                fail(names[t] + " " + what + " x=" + (i & 15) + " z=" + (i >> 4) + " 바닐라=" + v + " Furnace=" + m
+                    + " (Furnace 가 고른 칸 " + Blocks.get().describe(col.getBlock(i & 15, m - 65, i >> 4)) + ")");
             }
         }
     }

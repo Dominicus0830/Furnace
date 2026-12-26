@@ -156,4 +156,11 @@ public class DecoratedPotBlockEntity extends ContainerBlockEntity {
 
     /** 바닐라 getUpdatePacket: ClientboundBlockEntityDataPacket.create(this). */
     @Override public boolean hasUpdatePacket() { return true; }
+
+    /** 컴포넌트로 옮겨지는 저장 항목(removeComponentsFromTag). */
+    @Override
+    public void removeComponentsFromTag(NbtCompound tag) {
+        tag.tags().remove("sherds");
+        tag.tags().remove("item");
+    }
 }

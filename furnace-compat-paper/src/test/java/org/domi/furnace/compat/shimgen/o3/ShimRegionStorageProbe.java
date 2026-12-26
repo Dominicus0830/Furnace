@@ -231,11 +231,11 @@ public final class ShimRegionStorageProbe {
         check("stored status", "minecraft:full", stored.getString("Status"));
         check("same as the chunk map read", map.read(pos).get(60, TimeUnit.SECONDS).orElseThrow(), stored);
         check("never saved", null, st.read(far));
-        check("no region file for a read", null, st.getRegionFile(far, true));
+        check("no region file for a read", null, st.moonrise$getRegionFileIfExists(far.x, far.z));
         check("no file made", false, Files.exists(folder.resolve("r.125.125.mca")));
-        RegionFile file = st.getRegionFile(pos, false);
+        RegionFile file = st.getRegionFile(pos);
         check("region file path", folder.resolve("r.1.-2.mca"), file.getPath().toAbsolutePath().normalize());
-        check("one object per region", true, file == st.getRegionFile(second, true));
+        check("one object per region", true, file == st.getRegionFile(second));
         check("has the chunk", true, file.hasChunk(pos));
         check("exists", true, file.doesChunkExist(pos));
         check("does not have", false, file.hasChunk(new ChunkPos(60, -40)));
@@ -290,7 +290,7 @@ public final class ShimRegionStorageProbe {
             check("removed on disk", null, srv.readChunk(second.x, second.z));
         }
         try {
-            st.getRegionFile(new ChunkPos(-500, 0), false);
+            st.getRegionFile(new ChunkPos(-500, 0));
             OUT.add("a region file of an unloaded world was handed out");
         } catch (Exception expected) {
             // 저장소가 닫혔다

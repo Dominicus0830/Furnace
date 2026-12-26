@@ -2105,7 +2105,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public synchronized void tickDetached(String method) {
         switch (method) {
             case "tick" -> {
-                vitals.tickSpawnInvulnerable();
+                vitals.tickClientLoadTimeout();
                 wardenSpawnTracker().tick();
             }
             case "doTick" -> {
@@ -2432,6 +2432,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** ServerPlayer.updateOptions: 스킨 부위 비트와 주 손(0 왼손, 1 오른손). */
     public void setMainArm(int arm) { mainArm = (byte) (arm == 0 ? 0 : 1); }
     public byte skinParts() { return skinParts; }
+    /** 바닐라 isModelPartShown(PlayerModelPart.HAT). */
+    public boolean showsHat() { return (skinParts & 0x40) != 0; }
     public void setSkinParts(int parts) { skinParts = (byte) parts; }
     /** 플러그인의 entityData 어깨 칸 쓰기(Paper 처럼 값만 바꾼다 — 비우면 어깨의 앵무새는 되돌아오지 않는다). */
     public void nmsShoulder(boolean left, org.domi.furnace.server.net.io.nbt.NbtCompound t) { if (left) setShoulderLeft(t); else setShoulderRight(t); }

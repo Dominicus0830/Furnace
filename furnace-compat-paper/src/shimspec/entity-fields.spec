@@ -168,9 +168,11 @@ class net.minecraft.world.entity.monster.creaking.Creaking  owner=org.domi.furna
   attackAnimationRemainingTicks:I => server read=owner write
   attackAnimationState => client = new net.minecraft.world.entity.AnimationState()
   invulnerabilityAnimationState => client = new net.minecraft.world.entity.AnimationState()
-class net.minecraft.world.entity.monster.creaking.CreakingTransient  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  deathAnimationState => client = new net.minecraft.world.entity.AnimationState()
   invulnerabilityAnimationRemainingTicks:I => server read=owner write
-  homePos => org.domi.furnace.compat.nms.NmsEntityServerFields.creakingHome read=owner write
+  playerStuckCounter:I => server read=owner write
+  eyesGlowing:Z => client
+  nextFlickerTime:I => client
 class net.minecraft.world.entity.monster.Ravager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   stunnedTick:I => server read=owner write
   attackTick:I => server read=owner write

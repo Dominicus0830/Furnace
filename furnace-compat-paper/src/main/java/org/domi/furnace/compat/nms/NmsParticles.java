@@ -12,7 +12,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SculkChargeParticleOptions;
 import net.minecraft.core.particles.ShriekParticleOption;
-import net.minecraft.core.particles.TargetColorParticleOption;
+import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -101,7 +101,7 @@ public final class NmsParticles {
             case ItemParticleOption i -> new Particle.Item(i.getItem().furnaceValue());
             case SculkChargeParticleOptions s -> new Particle.SculkCharge(s.roll());
             case ShriekParticleOption s -> new Particle.Shriek(s.getDelay());
-            case TargetColorParticleOption t -> new Particle.Trail(t.target().x, t.target().y, t.target().z, t.color());
+            case TrailParticleOption t -> new Particle.Trail(t.target().x, t.target().y, t.target().z, t.color(), t.duration());
             default -> throw new UnsupportedNmsCall(at, "the " + type + " particle cannot be converted to Furnace yet (" + p.getClass().getName() + ")");
         };
     }
@@ -126,8 +126,8 @@ public final class NmsParticles {
                     (net.minecraft.world.item.ItemStack) SchemaPacketReverse.itemStack(i.item(), at));
             case Particle.SculkCharge s -> new SculkChargeParticleOptions(s.roll());
             case Particle.Shriek s -> new ShriekParticleOption(s.delay());
-            case Particle.Trail t -> new TargetColorParticleOption(
-                    new net.minecraft.world.phys.Vec3(t.targetX(), t.targetY(), t.targetZ()), t.color());
+            case Particle.Trail t -> new TrailParticleOption(
+                    new net.minecraft.world.phys.Vec3(t.targetX(), t.targetY(), t.targetZ()), t.color(), t.duration());
             case Particle.Vibration v -> throw new UnsupportedNmsCall(at, "vibration particles need position sources, which the shim does not have yet");
         };
     }

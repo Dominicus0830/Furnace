@@ -23,7 +23,12 @@ public class WitherRoseBlock extends FlowerBlock {
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
         if (level.difficulty() != 0 && entity instanceof org.domi.furnace.server.entity.LivingEntity le
                 && !le.isInvulnerableTo(org.domi.furnace.server.entity.Entity.Damage.WITHER)) {
-            le.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.WITHER, 40), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE);
+            le.addEffect(beeInteractionEffect(), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE);
         }
+    }
+
+    @Override
+    public org.domi.furnace.server.effect.MobEffectInstance beeInteractionEffect() {
+        return new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.WITHER, 40);
     }
 }

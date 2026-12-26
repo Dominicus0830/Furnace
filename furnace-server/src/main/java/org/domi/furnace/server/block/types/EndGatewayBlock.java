@@ -162,4 +162,10 @@ public class EndGatewayBlock extends BaseEntityBlock implements Portal {
         return new TeleportTransition(level, x, y, z, 0.0, 0.0, 0.0, 0.0F, 0.0F, t.enderPearl() ? 0 : Relative.DELTA | Relative.ROTATION, false,
                 new Pos(Entity.floor(x), Entity.floor(y), Entity.floor(z)), false, true);
     }
+
+    /** getCloneItemStack: 고를 아이템이 없다. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return org.domi.furnace.server.entity.ItemStack.EMPTY;
+    }
 }

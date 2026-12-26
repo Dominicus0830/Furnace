@@ -17,7 +17,6 @@ public class FlyingPathNavigation extends PathNavigation {
     @Override
     protected PathFinder createPathFinder(int maxVisitedNodes) {
         nodeEvaluator = new FlyNodeEvaluator();
-        nodeEvaluator.setCanPassDoors(true);
         return new PathFinder(nodeEvaluator, maxVisitedNodes);
     }
 
@@ -52,10 +51,6 @@ public class FlyingPathNavigation extends PathNavigation {
     }
 
     public void setCanOpenDoors(boolean v) { nodeEvaluator.setCanOpenDoors(v); }
-
-    public void setCanPassDoors(boolean v) { nodeEvaluator.setCanPassDoors(v); }
-
-    public boolean canPassDoors() { return nodeEvaluator.canPassDoors(); }
 
     public boolean canOpenDoors() { return nodeEvaluator.canOpenDoors(); }
 

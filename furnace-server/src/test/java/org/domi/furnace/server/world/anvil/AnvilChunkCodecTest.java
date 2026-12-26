@@ -62,7 +62,7 @@ class AnvilChunkCodecTest {
         ItemStack[] items = new ItemStack[27];
         java.util.Arrays.fill(items, ItemStack.EMPTY);
         items[0] = new ItemStack(5, 12, null);
-        items[26] = new ItemStack(9, 3, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 4)));
+        items[26] = new ItemStack(9, 3, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:repair_cost", 4)));
         col.putChest(new ChestBlockEntity(16, 5, 33, items));
 
         NbtCompound nbt = codec.toNbt(col, 1, 2);
@@ -76,7 +76,7 @@ class AnvilChunkCodecTest {
         assertTrue(restored.items[0].patch().isEmpty());
         assertEquals(9, restored.items[26].itemId());
         assertEquals(3, restored.items[26].count());
-        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 4)), restored.items[26].patch());
+        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:repair_cost", 4)), restored.items[26].patch());
     }
 
     /**

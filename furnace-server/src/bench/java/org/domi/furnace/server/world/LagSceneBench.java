@@ -84,13 +84,13 @@ class LagSceneBench {
             EntityActivationSettings.install(EntityActivationSettings.OFF);
             EntityHandleSettings.install(EntityHandleSettings.VANILLA);
         }
-        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.21.3.txt")));
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.21.4.txt")));
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
         var ioPool = Executors.newSingleThreadExecutor();
         var genPool = Executors.newFixedThreadPool(3);
         World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(2), sched, sched.regionThreadCount(), 16, view, view, reg.directBits(), 7, ioPool, genPool);
-        w.setRegistries(reg, ItemRegistry.load("items/1.21.3.txt"));
+        w.setRegistries(reg, ItemRegistry.load("items/1.21.4.txt"));
         w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
             @Override public boolean gameRule(String name) { return (f[0].equals("natural") || !name.equals("doMobSpawning")) && super.gameRule(name); }
             @Override public String biomeAt(int x, int y, int z) { return f[0].equals("natural") ? "minecraft:plains" : super.biomeAt(x, y, z); }

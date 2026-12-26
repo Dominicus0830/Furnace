@@ -269,6 +269,22 @@ public final class Explosion {
         return !(source instanceof org.domi.furnace.server.entity.BreezeWindCharge) || level.gameRule("mobGriefing");
     }
 
+    public BlockInteraction interaction() { return interaction; }
+
+    /** 바닐라 ServerExplosion.getDamageSource: 이 폭발의 피해 출처(원인·직접 엔티티까지). */
+    public org.domi.furnace.server.entity.damage.DamageSource damageSource() {
+        if (customDamage != null) return customDamage;
+        org.domi.furnace.server.entity.Targetable attacker = causingExact || causingOverride != null ? causingOverride : indirectSourceEntity();
+        org.domi.furnace.server.entity.Rider direct = source != null ? source : sourcePlayer;
+        return org.domi.furnace.server.entity.damage.DamageSource.by(effectiveDamageType(attacker), direct,
+                attacker instanceof org.domi.furnace.server.entity.Rider r ? r : null);
+    }
+
+    /** explosion(direct, causing): 둘 다 있으면 player_explosion(죽음 문구 death.attack.explosion.player). */
+    private DamageType effectiveDamageType(org.domi.furnace.server.entity.Targetable attacker) {
+        return damageType == DamageType.EXPLOSION && (source != null || sourcePlayer != null) && attacker != null ? DamageType.PLAYER_EXPLOSION : damageType;
+    }
+
     /** shouldAffectBlocklikeEntities 의 답(0 = 아직 모름, 1 = 참, -1 = 거짓): 폭발 하나가 엔티티 수만큼 묻는다. */
     private int affectsBlocklike;
 
@@ -794,8 +810,7 @@ public final class Explosion {
         }
         // 바닐라 DamageSources.explosion(this) = explosion(직접 원인, getIndirectSourceEntity): 원인을 따로 주지 않았으면 간접 원인(TNT 주인·생물·투사체의 생물 주인)
         org.domi.furnace.server.entity.Targetable attacker = causingExact || causingOverride != null ? causingOverride : indirectSourceEntity();
-        // explosion(direct, causing): 둘 다 있으면 player_explosion(죽음 문구 death.attack.explosion.player)
-        DamageType type = damageType == DamageType.EXPLOSION && (source != null || sourcePlayer != null) && attacker != null ? DamageType.PLAYER_EXPLOSION : damageType;
+        DamageType type = effectiveDamageType(attacker);
         Entity.Damage dmg = type == DamageType.BAD_RESPAWN_POINT ? BAD_RESPAWN_POINT_DAMAGE : type == DamageType.PLAYER_EXPLOSION ? PLAYER_EXPLOSION_DAMAGE : Entity.Damage.EXPLOSION;
         if (t instanceof org.domi.furnace.server.entity.EnderDragonPart part) {
             part.hurtVia(dmg, damage, attacker, source);
@@ -868,6 +883,7 @@ public final class Explosion {
                     level.sendBlockUpdated(pos);
                     continue;
                 }
+                b.beforeExplosionHit(state, level, pos, this);
                 destroyBlock(b, state, pos, byPlayer, drops);
             }
             b.onExplosionHit(state, level, pos, this);

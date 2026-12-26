@@ -38,8 +38,8 @@ public record CustomItemSpec(ItemStack prototype) {
     /** 설명 줄. 색·기울임을 안 정한 글은 바닐라처럼 보라색 기울임으로 보인다. */
     public CustomItemSpec lore(Text... lines) { return with(ItemComponents.LORE, List.of(lines)); }
 
-    /** 텍스처 번호(custom_model_data) — 자원 팩이 바탕 아이템 모델의 이 번호에 그림을 붙인다. */
-    public CustomItemSpec model(int customModelData) { return with(ItemComponents.CUSTOM_MODEL_DATA, customModelData); }
+    /** 텍스처 번호(custom_model_data 의 첫 수) — 자원 팩이 바탕 아이템 모델의 이 번호에 그림을 붙인다. */
+    public CustomItemSpec model(int customModelData) { return with(ItemComponents.CUSTOM_MODEL_DATA, org.domi.furnace.api.item.CustomModelData.of(customModelData)); }
 
     /** 한 칸에 겹치는 최대 개수(1~99). 내구도가 있는 바탕 아이템이면 1 만 된다. */
     public CustomItemSpec maxStackSize(int size) { return with(ItemComponents.MAX_STACK_SIZE, size); }

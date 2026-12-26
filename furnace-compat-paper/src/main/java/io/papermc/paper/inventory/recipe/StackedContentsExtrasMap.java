@@ -11,7 +11,7 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Recipe;
 
 /**
- * Paper StackedContentsExtrasMap(1.21.3, 바이트코드 기준): 정확히 맞춰야 하는 재료(exact choice)를 아이템 종류와 따로 세어 제작 책 채우기가 그 스택만 쓰게 한다.
+ * Paper StackedContentsExtrasMap(1.21.4, 바이트코드 기준): 정확히 맞춰야 하는 재료(exact choice)를 아이템 종류와 따로 세어 제작 책 채우기가 그 스택만 쓰게 한다.
  */
 public final class StackedContentsExtrasMap {
 
@@ -23,8 +23,8 @@ public final class StackedContentsExtrasMap {
 
     public void initialize(Recipe<?> recipe) {
         exactIngredients.clear();
-        for (var info : recipe.placementInfo().unpackedIngredients()) {
-            if (info.isExact()) exactIngredients.addAll(info.allowedItems().stream().map(i -> ((ItemOrExact.Exact) i).stack()).toList());
+        for (var ingredient : recipe.placementInfo().ingredients()) {
+            if (ingredient.isExact()) exactIngredients.addAll(ingredient.itemStacks());
         }
     }
 

@@ -61,4 +61,10 @@ public class PistonHeadBlock extends DirectionalBlock {
         int back = Dir.opposite(facing(state));
         level.neighborChanged(pos.relative(back), sourceBlock, ExperimentalRedstoneUtils.withFront(orientation, back));
     }
+
+    /** getCloneItemStack: 머리의 피스톤. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return itemNamed("sticky".equals(TYPE.valueName(state)) ? "minecraft:sticky_piston" : "minecraft:piston");
+    }
 }

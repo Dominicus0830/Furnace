@@ -2,7 +2,7 @@ package net.minecraft.network.protocol.game;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.destroystokyo.paper.antixray.ChunkPacketInfo;
+import io.papermc.paper.antixray.ChunkPacketInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.world.level.block.entity.BlockEntity;

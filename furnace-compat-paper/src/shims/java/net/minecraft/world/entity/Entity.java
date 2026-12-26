@@ -286,19 +286,28 @@ class Entity {
         return true;
     }
 
-    /** Paper {@code saveAsPassenger(tag, includeAll)}: includeAll 이 거짓이면 새 엔티티의 밑그림이 되게 자리·UUID 를 뺀다(승객까지). */
-    public boolean saveAsPassenger(net.minecraft.nbt.CompoundTag tag, boolean includeAll) {
+    /**
+     * Paper {@code saveAsPassenger(tag, includeAll, includeNonSaveable, forceSerialization)}: includeAll 이 거짓이면 새 엔티티의 밑그림이 되게 자리·UUID 를
+     * 뺀다(승객까지). includeNonSaveable 은 저장하지 않는 종류도, forceSerialization 은 지워졌거나 남기지 않는(persist=false) 엔티티도 적는다.
+     */
+    public boolean saveAsPassenger(net.minecraft.nbt.CompoundTag tag, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
-        if (includeAll) return saveAsPassenger(tag);
         var full = new net.minecraft.nbt.CompoundTag();
-        if (!saveAsPassenger(full)) return false;
-        org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, full.getString("id"));
+        if (!saveAsPassenger(full)) {
+            RemovalReason removed = org.domi.furnace.compat.nms.NmsEntityFields.entityRemovalReason(this);
+            if (removed != null && !removed.shouldSave() && !forceSerialization) return false;
+            if (!getType().canSerialize() && !includeNonSaveable || !org.domi.furnace.compat.nms.NmsEntityFields.entityPersist(this) && !forceSerialization) return false;
+            full = new net.minecraft.nbt.CompoundTag();
+            full.putString("id", EntityType.getKey(getType()).toString());
+            saveWithoutId(full);
+        }
+        if (!includeAll) org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, full.getString("id"));
         for (String k : full.getAllKeys()) tag.put(k, full.get(k));
         return true;
     }
 
-    /** Paper {@code saveWithoutId(tag, includeAll)}: 빼는 것은 {@link #saveAsPassenger(net.minecraft.nbt.CompoundTag, boolean)} 와 같다. */
-    public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag, boolean includeAll) {
+    /** Paper {@code saveWithoutId(tag, includeAll, includeNonSaveable, forceSerialization)}: 빼는 것은 {@link #saveAsPassenger(net.minecraft.nbt.CompoundTag, boolean, boolean, boolean)} 와 같다. */
+    public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
         if (includeAll) return saveWithoutId(tag);
         var full = saveWithoutId(new net.minecraft.nbt.CompoundTag());

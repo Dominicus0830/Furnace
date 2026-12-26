@@ -16,8 +16,8 @@ public class SegBox {
         long seed = Long.parseLong(a[0]);
         Path outDir = Path.of(a[2]);
         Files.createDirectories(outDir);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
-        RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
+        RegistrySet r = RegistrySet.load("registries/1.21.4.txt");
         NoiseWorldSource src = NoiseWorldSource.overworld(seed, reg, r);
         PrintStream orig = System.out;
         for (String line : Files.readAllLines(Path.of(a[1]))) {

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.destroystokyo.paper.antixray.ChunkPacketBlockController;
+import io.papermc.paper.antixray.ChunkPacketBlockController;
 import java.util.EnumSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;

@@ -83,9 +83,12 @@ public sealed interface ParticleEffect {
         @Override public String type() { return "minecraft:shriek"; }
     }
 
-    /** trail 입자가 향하는 곳과 색(0xRRGGBB). */
-    record Trail(double x, double y, double z, int rgb) implements ParticleEffect {
-        public Trail { rgb &= 0xFFFFFF; }
+    /** trail 입자가 향하는 곳과 색(0xRRGGBB), 날아가는 틱(1 이상). */
+    record Trail(double x, double y, double z, int rgb, int duration) implements ParticleEffect {
+        public Trail {
+            rgb &= 0xFFFFFF;
+            if (duration < 1) throw new IllegalArgumentException("trail duration must be positive: " + duration);
+        }
         @Override public String type() { return "minecraft:trail"; }
     }
 

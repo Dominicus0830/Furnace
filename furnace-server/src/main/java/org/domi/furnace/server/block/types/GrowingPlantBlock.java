@@ -128,6 +128,12 @@ public abstract class GrowingPlantBlock extends BlockBehavior {
 
         protected GrowingPlantBody(int block, Kind kind) { super(block, kind); }
 
+        /** getCloneItemStack: 덩굴 끝 블록의 아이템. */
+        @Override
+        public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+            return itemNamed(org.domi.furnace.server.block.BlockItems.asItem(kind.head));
+        }
+
         /** updateHeadAfterConvertedFromBody. */
         protected int headFromBody(int body, int head) { return head; }
 

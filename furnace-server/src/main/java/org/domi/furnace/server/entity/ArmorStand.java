@@ -482,4 +482,7 @@ public class ArmorStand extends LivingEntity {
             }
         }
     }
+
+    /** getPickResult: 그 아이템. */
+    @Override public ItemStack pickResult() { return plainItem("minecraft:armor_stand"); }
 }

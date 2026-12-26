@@ -507,7 +507,7 @@ public class CraftEntity implements Entity {
     /** Paper CraftEntity#copy(level): 위치·UUID 를 뺀 저장 태그로 새 엔티티(승객까지). */
     private net.minecraft.world.entity.Entity copy(net.minecraft.world.level.Level level) {
         var tag = new net.minecraft.nbt.CompoundTag();
-        getHandle().saveAsPassenger(tag, false);
+        getHandle().saveAsPassenger(tag, false, true, true);
         return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, net.minecraft.world.entity.EntitySpawnReason.LOAD, java.util.function.Function.identity());
     }
 
@@ -532,7 +532,7 @@ public class CraftEntity implements Entity {
     @Override
     public String getAsString() {
         var tag = new net.minecraft.nbt.CompoundTag();
-        return getHandle().saveAsPassenger(tag, false) ? tag.getAsString() : null;
+        return getHandle().saveAsPassenger(tag, false, false, false) ? tag.getAsString() : null;
     }
 
     /**
@@ -714,7 +714,7 @@ public class CraftEntity implements Entity {
     @Override
     public void playEffect(org.bukkit.EntityEffect type) {
         if (type == null) throw new IllegalArgumentException("Type cannot be null");
-        if (type.getApplicable().isInstance(this)) stWrite(s -> s.playEntityEvent(type.getData()), "Entity#playEffect");
+        if (type.getApplicableClasses().stream().anyMatch(c -> c.isInstance(this))) stWrite(s -> s.playEntityEvent(type.getData()), "Entity#playEffect");
     }
 
     @Override

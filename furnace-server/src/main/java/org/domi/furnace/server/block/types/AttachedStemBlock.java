@@ -35,4 +35,10 @@ public class AttachedStemBlock extends BushBlock {
 
     @Override
     protected boolean mayPlaceOn(int state, BlockLevel level, Pos pos) { return B.is(state, FARMLAND); }
+
+    /** getCloneItemStack: 이어진 줄기의 씨앗. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return itemNamed(org.domi.furnace.server.block.BlockItems.asItem(stem));
+    }
 }

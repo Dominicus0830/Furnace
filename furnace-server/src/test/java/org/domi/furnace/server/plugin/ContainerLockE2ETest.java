@@ -123,6 +123,7 @@ class ContainerLockE2ETest {
             Thread.sleep(20);
         }
         ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }));
         ch.runPendingTasks();
         p = (Player) field("player");
         assertNotNull(p);

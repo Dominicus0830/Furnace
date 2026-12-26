@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bukkit 블록 상태 인터페이스·CraftBukkit 블록 상태 클래스 생성기(T-141 E2).
 
-입력: tools/compat/bukkit-block-state-hierarchy-1.21.3.txt (Paper 1.21.1 CraftBlockStates 등록표·인터페이스 계층, 이름만).
+입력: tools/compat/bukkit-block-state-hierarchy-1.21.4.txt (Paper 1.21.1 CraftBlockStates 등록표·인터페이스 계층, 이름만).
 출력(furnace-compat-paper/src/main/java):
   - 손으로 쓴 것이 없는 인터페이스(org.bukkit.block.Chest·TileState·org.bukkit.loot.Lootable 등)를 표시 인터페이스(메서드 없음)로.
   - org/bukkit/craftbukkit/block/Craft*.java: 추상 칸(CraftBlockEntityState·CraftContainer·CraftLootable·CraftFurnace)과 종류별 클래스.
@@ -15,7 +15,7 @@ import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, 'furnace-compat-paper/src/main/java')
-DATA = os.path.join(ROOT, 'tools/compat/bukkit-block-state-hierarchy-1.21.3.txt')
+DATA = os.path.join(ROOT, 'tools/compat/bukkit-block-state-hierarchy-1.21.4.txt')
 HEADER = '// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.'
 CRAFT_PKG = 'org.bukkit.craftbukkit.block'
 CTOR_ARGS = 'String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data'

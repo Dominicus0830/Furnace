@@ -393,6 +393,18 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
         col.scheduleGeneratedFluidTick(worldX - cx * 16, worldY, worldZ - cz * 16, fluidType, d);
     }
 
+    /** 바닐라 level.scheduleTick(pos, 그 칸의 블록, 1) — 생성 중에는 청크의 예약 틱으로 남고, 실제 월드 격자(/place·뼛가루)에서는 옮겨 심을 때 예약한다. */
+    public void scheduleBlockTick(int worldX, int worldY, int worldZ) {
+        if (!inWorldY(worldY)) return;
+        int state = getBlock(worldX, worldY, worldZ);
+        if (gridCols != null) {
+            int nx = Math.floorDiv(worldX, 16), nz = Math.floorDiv(worldZ, 16);
+            if (inWriteRange(nx, nz) && cell(nx, nz) != null) cell(nx, nz).scheduleGeneratedBlockTick(worldX - nx * 16, worldY, worldZ - nz * 16, state);
+        } else if (inCenterChunk(worldX, worldZ)) {
+            col.scheduleGeneratedBlockTick(worldX - cx * 16, worldY, worldZ - cz * 16, state);
+        }
+    }
+
     /** 생성 중 updateShape 가 예약하는 블록 틱(나뭇잎·떨어지는 블록)과 유체 틱. 실제 월드에 심을 때는 그 레벨의 가장자리 갱신이 따로 예약한다. */
     public void scheduleShapeTicks(org.domi.furnace.server.world.block.BlockShapes shapes, int state, int neighbor, int worldX, int worldY, int worldZ) {
         if (!generating || gridCols == null || !inWorldY(worldY)) return;

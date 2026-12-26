@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 /** 창 줄(check=menu)의 플레이어 인자: 받는 규칙과 생성 몸통(인자 구간 PortGuards.argScope 로 감싼다). */
 class PortSpecMenuPlayerTest {
 
-    static final String H = "#furnace-ports 1 1.21.3 area=4";
+    static final String H = "#furnace-ports 1 1.21.4 area=4";
     static final String MENU = "class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu";
 
     static PortSpec spec(String... lines) { return PortSpec.parse("4-item-inventory.ports", List.of(lines)); }

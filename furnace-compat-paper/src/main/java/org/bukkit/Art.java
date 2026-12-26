@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-bukkit-values.py 가 만든다 — 손으로 고치지 않는다.
-// painting_variant 1.21.3 의 50 종. 크기는 데이터 값.
+// painting_variant 1.21.4 의 50 종. 크기는 데이터 값.
 package org.bukkit;
 
 public interface Art extends org.bukkit.util.OldEnum<Art>, org.bukkit.Keyed {

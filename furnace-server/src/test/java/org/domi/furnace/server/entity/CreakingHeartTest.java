@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.ItemContextExtension;
@@ -15,7 +14,6 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.entity.CreakingHeartBlockEntity;
 import org.domi.furnace.server.block.types.CreakingHeartBlock;
 import org.domi.furnace.server.data.DataPackManager;
-import org.domi.furnace.server.data.FeatureFlags;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.world.storage.LevelData;
 import org.junit.jupiter.api.AfterEach;
@@ -30,7 +28,7 @@ class CreakingHeartTest {
     @TempDir Path tmp;
     DataPackManager packs;
 
-    /** 겨울 드롭 태그(pale_oak_logs)만 둔 가짜 바닐라 루트를 올리고 기능을 켠다. */
+    /** pale_oak_logs 태그만 둔 가짜 바닐라 루트를 올린다. */
     @BeforeEach
     void enable() throws Exception {
         Path tag = tmp.resolve("vanilla/data/minecraft/tags/block/pale_oak_logs.json");
@@ -39,13 +37,11 @@ class CreakingHeartTest {
         packs = DataPackManager.start(tmp.resolve("vanilla"), tmp, LevelData.create("world", 1L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL,
                 false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
                 RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
-        FeatureFlags.install(Set.of("minecraft:vanilla", "minecraft:winter_drop"));
     }
 
     @AfterEach
     void reset() {
         if (packs != null) packs.close();
-        FeatureFlags.install(Set.of("minecraft:vanilla"));
     }
 
     static void look(Player p, double x, double y, double z, Entity target, boolean away) {
@@ -69,17 +65,18 @@ class CreakingHeartTest {
         level.setBlock(log, logState, 3);
         level.setBlock(heart, B.defaultState("minecraft:creaking_heart"), 3);
         level.setBlock(heart.above(), logState, 3);
-        assertEquals("dormant", CreakingHeartBlock.CREAKING.valueName(level.getBlockState(heart)), "원목 사이면 잠든 상태");
+        assertTrue(CreakingHeartBlock.ACTIVE.is(level.getBlockState(heart)), "원목 사이면 살아난다");
 
         var be = assertInstanceOf(CreakingHeartBlockEntity.class, level.getBlockEntity(heart));
-        CreakingTransient creaking = null;
+        Creaking creaking = null;
         for (int t = 0; t < 80 && creaking == null; t++) {
             be.tick(level);
             level.tickEntities(1);
-            for (Entity e : level.entities().tickSnapshot()) if (e instanceof CreakingTransient c && !c.isRemoved()) creaking = c;
+            for (Entity e : level.entities().tickSnapshot()) if (e instanceof Creaking c && !c.isRemoved()) creaking = c;
         }
         assertNotNull(creaking, "밤에 플레이어가 가까우면 크리킹을 부른다");
-        assertEquals("active", CreakingHeartBlock.CREAKING.valueName(level.getBlockState(heart)));
+        assertEquals(heart, creaking.getHomePos());
+        assertTrue(creaking.isHeartBound());
 
         double px = creaking.x() + 5, py = creaking.y(), pz = creaking.z();
         for (int t = 0; t < 60; t++) {
@@ -104,9 +101,12 @@ class CreakingHeartTest {
         assertTrue(creaking.canMove());
         assertTrue(Math.hypot(creaking.x() - px, creaking.z() - pz) < before, "안 보면 다가온다");
 
-        creaking.hurt(Entity.Damage.playerAttack(player), 10.0F);
+        creaking.hurtBy(Entity.Damage.playerAttack(player), 10.0F, player);
         assertFalse(creaking.isRemoved(), "심장이 불러낸 크리킹은 맞아도 죽지 않는다");
         assertEquals(1.0F, creaking.health());
+        int resin = 0;
+        for (Pos l : new Pos[] {log, heart.above()}) for (int d : org.domi.furnace.server.block.Dir.ALL) if (B.is(level.getBlockState(l.relative(d)), "minecraft:resin_clump")) resin++;
+        assertTrue(resin > 0, "맞으면 이어진 원목에 송진이 맺힌다");
 
         level.setBlock(heart, B.defaultState("minecraft:air"), 3);
         assertTrue(creaking.isRemoved(), "심장이 없어지면 사라진다");

@@ -1,8 +1,8 @@
 // 바닐라 내장 데이터(data/minecraft — 레시피·전리품·발전 과제·태그·동적 레지스트리…)를 서버 첫 실행 때 준비한다.
 // Mojang 데이터를 저장소에 넣어 재배포하지 않고, Paperclip 처럼 공식 서버 jar 에서 꺼낸다:
-//  1) cache/mojang_1.21.3.jar 가 있으면 그것, 없으면 -Dfurnace.vanillaJar=<경로> 의 jar, 그것도 없으면 Mojang 에서 내려받는다.
+//  1) cache/mojang_1.21.4.jar 가 있으면 그것, 없으면 -Dfurnace.vanillaJar=<경로> 의 jar, 그것도 없으면 Mojang 에서 내려받는다.
 //  2) jar 는 sha1 로, 그 안의 실제 서버 jar(번들러 META-INF/versions/…)는 versions.list 의 sha256 으로 검증한다.
-//  3) data/ 를 cache/vanilla-data-1.21.3/ 로 풀고 완료 표시를 남긴다(다음 실행부터는 바로 쓴다).
+//  3) data/ 를 cache/vanilla-data-1.21.4/ 로 풀고 완료 표시를 남긴다(다음 실행부터는 바로 쓴다).
 package org.domi.furnace.server.data;
 
 import org.domi.furnace.api.GameVersion;
@@ -36,7 +36,7 @@ public final class VanillaData {
 
     public static final String VERSION = GameVersion.MINECRAFT;
     /** 공식 1.21.1 서버 jar(번들러) sha1 — 버전 메타데이터의 downloads.server.sha1 과 같다. */
-    static final String SERVER_JAR_SHA1 = "45810d238246d90e811d896f87b14695b7fb6839";
+    static final String SERVER_JAR_SHA1 = "4707d00eb834b446575d89a61a11b5d548d8c001";
     /** 푼 폴더의 완료 표시. 푸는 범위를 바꾸면 끝의 번호를 올린다(2: 영어 언어 파일 추가). */
     static final String MARKER = SERVER_JAR_SHA1 + " 2";
     private static final String MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";

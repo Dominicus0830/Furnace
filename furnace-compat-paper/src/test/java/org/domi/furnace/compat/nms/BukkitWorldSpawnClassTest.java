@@ -53,7 +53,7 @@ class BukkitWorldSpawnClassTest {
     void everySpawnableClassSpawnsItsType() {
         List<String> wrong = new ArrayList<>();
         for (EntityType type : EntityType.values()) {
-            if (type == EntityType.UNKNOWN || type == EntityType.PLAYER || type == EntityType.FISHING_BOBBER || WINTER_DROP.contains(type)) continue;
+            if (type == EntityType.UNKNOWN || type == EntityType.PLAYER || type == EntityType.FISHING_BOBBER) continue;
             on(() -> {
                 try {
                     var e = world.spawn(loc(), type.getEntityClass());
@@ -66,20 +66,6 @@ class BukkitWorldSpawnClassTest {
             });
         }
         assertEquals(List.of(), wrong);
-    }
-
-    /** winter_drop 기능을 켜지 않은 월드에서는 Paper 도 만들지 않고 IllegalArgumentException. */
-    static final Set<EntityType> WINTER_DROP = Set.of(EntityType.CREAKING, EntityType.CREAKING_TRANSIENT, EntityType.PALE_OAK_BOAT, EntityType.PALE_OAK_CHEST_BOAT);
-
-    @Test
-    void kindsOfADisabledFeatureAreRefused() {
-        on(() -> {
-            for (EntityType type : WINTER_DROP) {
-                assertThrows(IllegalArgumentException.class, () -> world.spawn(loc(), type.getEntityClass()), type.name());
-                assertThrows(IllegalArgumentException.class, () -> world.createEntity(loc(), type.getEntityClass()), type.name());
-            }
-            return null;
-        });
     }
 
     @Test
@@ -103,7 +89,7 @@ class BukkitWorldSpawnClassTest {
     void createEntityMakesEveryKindWithoutAddingIt() {
         List<String> wrong = new ArrayList<>();
         for (EntityType type : EntityType.values()) {
-            if (type == EntityType.UNKNOWN || type == EntityType.PLAYER || type == EntityType.FISHING_BOBBER || WINTER_DROP.contains(type)) continue;
+            if (type == EntityType.UNKNOWN || type == EntityType.PLAYER || type == EntityType.FISHING_BOBBER) continue;
             on(() -> {
                 try {
                     var e = world.createEntity(loc(), type.getEntityClass());

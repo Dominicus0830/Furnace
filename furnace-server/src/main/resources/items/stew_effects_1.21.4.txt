@@ -1,0 +1,17 @@
+# 자동 생성(tools/vanilla-data/ExportStewEffects.java, 바닐라 1.21.4): 아이템 효과:지속틱 …
+minecraft:dandelion minecraft:saturation:7
+minecraft:open_eyeblossom minecraft:blindness:220
+minecraft:closed_eyeblossom minecraft:nausea:140
+minecraft:poppy minecraft:night_vision:100
+minecraft:blue_orchid minecraft:saturation:7
+minecraft:allium minecraft:fire_resistance:60
+minecraft:azure_bluet minecraft:blindness:220
+minecraft:red_tulip minecraft:weakness:140
+minecraft:orange_tulip minecraft:weakness:140
+minecraft:white_tulip minecraft:weakness:140
+minecraft:pink_tulip minecraft:weakness:140
+minecraft:oxeye_daisy minecraft:regeneration:140
+minecraft:cornflower minecraft:jump_boost:100
+minecraft:lily_of_the_valley minecraft:poison:220
+minecraft:wither_rose minecraft:wither:140
+minecraft:torchflower minecraft:night_vision:100

@@ -15,7 +15,7 @@ public final class FluidKinds {
 
     private static volatile FluidKinds shared;
 
-    /** 기본 블록 레지스트리(blocks/1.21.3.txt — 서버 전체가 같은 상태 번호)의 표. */
+    /** 기본 블록 레지스트리(blocks/1.21.4.txt — 서버 전체가 같은 상태 번호)의 표. */
     public static FluidKinds shared() {
         FluidKinds k = shared;
         if (k == null) {

@@ -67,7 +67,7 @@ class LazySnapshotIdentityTest {
         return switch (comp) {
             case "minecraft:damage" -> v * 7 % 500;
             case "minecraft:repair_cost" -> v % 40;
-            case "minecraft:custom_model_data" -> v * 104729 - 3;
+            case "minecraft:custom_model_data" -> m("floats", List.of(v * 0.5f), "colors", List.of(v * 104729 - 3));
             case "minecraft:custom_name" -> v % 2 == 0 ? "\"이름" + v + "\"" : "{\"text\":\"b" + v + "\",\"italic\":false,\"color\":\"gold\"}";
             case "minecraft:item_name" -> "{\"text\":\"n" + v + "\",\"bold\":true}";
             case "minecraft:lore" -> List.of("\"첫 줄 " + v + "\"", "{\"text\":\"둘째\",\"italic\":false}");

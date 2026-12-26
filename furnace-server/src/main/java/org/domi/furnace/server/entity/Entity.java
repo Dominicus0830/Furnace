@@ -3467,4 +3467,13 @@ public abstract non-sealed class Entity implements Rider {
     public String toString() {
         return getClass().getSimpleName() + "[" + id + " " + String.format("%.2f, %.2f, %.2f", x, y, z) + "]";
     }
+
+    /** getPickResult: 가운데 클릭으로 고를 아이템(기본은 없음). region 스레드. */
+    public ItemStack pickResult() { return ItemStack.EMPTY; }
+
+    /** 그 이름의 아이템 하나(없으면 빈 스택) — 엔티티 이름은 싣지 않는다. */
+    protected static ItemStack plainItem(String item) {
+        Integer id = org.domi.furnace.server.item.ItemContext.installed() ? org.domi.furnace.server.item.ItemContext.id("minecraft:item", item) : null;
+        return id == null ? ItemStack.EMPTY : new ItemStack(id, 1);
+    }
 }

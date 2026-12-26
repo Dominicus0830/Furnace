@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 class PristineBench {
     @Test
     void bench() throws Exception {
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.3.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.4.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.4.txt");
         NoiseWorldSource source = NoiseWorldSource.overworld(12345L, blocks, registries);
         source.structureEngine().setStructuresEnabled(false);
         for (int i = 0; i < 60; i++) { var g = source.generateWorldChunk(-300 + i, 300); source.applyCarvers(g, -300 + i, 300); }

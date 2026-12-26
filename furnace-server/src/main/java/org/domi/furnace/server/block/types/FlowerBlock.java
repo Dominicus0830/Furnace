@@ -2,9 +2,13 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.effect.MobEffectInstance;
 
 @VanillaPort("net.minecraft.world.level.block.FlowerBlock")
 public class FlowerBlock extends BushBlock {
 
     public FlowerBlock(int block) { super(block); }
+
+    /** getBeeInteractionEffect: 이 꽃을 먹거나 닿은 벌이 얻는 효과(없으면 null). */
+    public MobEffectInstance beeInteractionEffect() { return null; }
 }

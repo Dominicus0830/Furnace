@@ -67,6 +67,10 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
 
     void setCustomModelData(Integer data);
 
+    org.bukkit.inventory.meta.components.CustomModelDataComponent getCustomModelDataComponent();
+
+    void setCustomModelDataComponent(org.bukkit.inventory.meta.components.CustomModelDataComponent customModelData);
+
     boolean hasEnchants();
 
     boolean hasEnchant(Enchantment ench);

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** {@code null=<n>} 표지(2026-12-06): 바닐라가 null 을 받는 엔티티 인자 — 규칙과 호환·서버 생성물 모양. */
 class PortSpecNullArgTest {
 
-    static final String H = "#furnace-ports 1 1.21.3 area=2";
+    static final String H = "#furnace-ports 1 1.21.4 area=2";
     static final String ENT = "class net.minecraft.world.entity.Entity = entity.Entity kind=entity";
 
     @Test

@@ -523,4 +523,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
             if (read >= 0) frictionState = read;   // Paper: 모르는 이름은 그대로 둔다
         }
     }
+
+    /** getPickResult: 그 수레 아이템. 스포너 수레만 빈 수레다. */
+    @Override public ItemStack pickResult() { return plainItem(type().name()); }
 }

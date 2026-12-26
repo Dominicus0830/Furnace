@@ -1,4 +1,4 @@
-// 아이템 기본값 — 기본 컴포넌트(items/components_1.21.3.json.gz, 바닐라 데이터 생성기 items 보고서).
+// 아이템 기본값 — 기본 컴포넌트(items/components_1.21.4.json.gz, 바닐라 데이터 생성기 items 보고서).
 package org.domi.furnace.server.loot;
 
 import org.domi.furnace.api.GameVersion;

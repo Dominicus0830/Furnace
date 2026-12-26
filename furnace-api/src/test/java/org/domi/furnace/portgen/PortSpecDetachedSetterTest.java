@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** 월드 밖 엔티티 설정자(T-212·T-237): kind=entity 의 void set* 스텁만 기록·재생 줄을 앞에 둔다. */
 class PortSpecDetachedSetterTest {
 
-    static final String H = "#furnace-ports 1 1.21.3 area=2";
+    static final String H = "#furnace-ports 1 1.21.4 area=2";
     static final String AS = "class net.minecraft.world.entity.decoration.ArmorStand = entity.ArmorStand kind=entity";
     static final String SP = "class net.minecraft.server.level.ServerPlayer = entity.Player kind=player";
 
@@ -29,7 +29,7 @@ class PortSpecDetachedSetterTest {
 
     @Test
     void playerLinesDoNotDefer() {
-        PortSpec s = spec("#furnace-ports 1 1.21.3 area=8", SP, "  setCamera(Lnet/minecraft/world/entity/Entity;)V -> setCamera check=entity");
+        PortSpec s = spec("#furnace-ports 1 1.21.4 area=8", SP, "  setCamera(Lnet/minecraft/world/entity/Entity;)V -> setCamera check=entity");
         assertEquals(List.of(), s.problems);
         String stubs = PortGen.generate("compat", List.of(s)).values().stream().reduce("", String::concat);
         assertFalse(stubs.contains("deferDetached"), stubs);

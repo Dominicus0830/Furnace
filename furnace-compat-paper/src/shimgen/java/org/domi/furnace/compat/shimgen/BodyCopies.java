@@ -443,7 +443,7 @@ final class BodyCopies {
             // 1.21.3: 청크마다의 덤 자료(참조 수와 가까운 플레이어 표 한 칸)
             "ca/spottedleaf/moonrise/patches/chunk_system/level/chunk/ChunkData",
             // 폭발이 칸마다 적어 두는 값(필드뿐)과, 청크 패킷 하나의 구역 배치 기록(배열과 쓰기·읽기뿐)
-            "ca/spottedleaf/moonrise/patches/collisions/ExplosionBlockCache", "com/destroystokyo/paper/antixray/ChunkPacketInfo",
+            "ca/spottedleaf/moonrise/patches/collisions/ExplosionBlockCache", "io/papermc/paper/antixray/ChunkPacketInfo",
             // 모양 격자의 합치기·견주기 계산과 모양마다 적어 두는 값(배열·레코드뿐, 레벨을 읽는 셋은 손 CollisionUtil 이 갖는다)
             "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil", "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$1", "ca/spottedleaf/moonrise/patches/collisions/CollisionUtil$MergedVoxelCoordinateList",
             "ca/spottedleaf/moonrise/patches/collisions/shape/CachedShapeData", "ca/spottedleaf/moonrise/patches/collisions/shape/CachedToAABBs",

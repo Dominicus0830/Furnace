@@ -81,9 +81,10 @@ public final class PlayerInfoBridge {
             Component display = acts.contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME) || base == null
                     ? (e.displayName() == null ? null : Component.fromFurnace(e.displayName())) : base.displayName();
             int order = acts.contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LIST_ORDER) || base == null ? e.listOrder() : base.listOrder();
+            boolean hat = acts.contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_HAT) || base == null ? e.showHat() : base.showHat();
             RemoteChatSession.Data chat = acts.contains(ClientboundPlayerInfoUpdatePacket.Action.INITIALIZE_CHAT) || base == null
                     ? session(e.chatSession()) : base.chatSession();
-            out.add(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(e.uuid(), profile, listed, latency, mode, display, order, chat));
+            out.add(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(e.uuid(), profile, listed, latency, mode, display, hat, order, chat));
         }
         return net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.of(actions, out);
     }
@@ -115,8 +116,9 @@ public final class PlayerInfoBridge {
             var display = actions.contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME) && e.displayName() != null
                     ? Component.furnace(e.displayName()) : null;
             int order = actions.contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LIST_ORDER) ? e.listOrder() : 0;
+            boolean hat = actions.contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_HAT) && e.showHat();
             out.add(new ClientboundPlayerInfoUpdatePacket.Entry(need(e.profileId(), eat + ".profileId"), name, props, gm, listed, latency,
-                    display, order, chat ? session(e.chatSession(), eat + ".chatSession") : null));
+                    display, hat, order, chat ? session(e.chatSession(), eat + ".chatSession") : null));
         }
         return new ClientboundPlayerInfoUpdatePacket(actions, out);
     }
@@ -129,11 +131,11 @@ public final class PlayerInfoBridge {
         if (fp == null) return null;
         if (!(org.domi.furnace.compat.paper.Compat.player(fp) instanceof org.bukkit.craftbukkit.entity.CraftPlayer cp)) return null;
         // Entry(ServerPlayer) 와 같은 값: 같은 프로필 객체, listed=true, 지연, 모드. 탭 이름은 Furnace 에 아직 없어 null(Paper 기본도 null), 채팅 세션은 읽지 못해 null.
-        return new Base(cp.getHandle().getGameProfile(), true, fp.ping(), GameType.valueOf(fp.gameMode().name()), null, cp.getHandle().getTabListOrder(), null);
+        return new Base(cp.getHandle().getGameProfile(), true, fp.ping(), GameType.valueOf(fp.gameMode().name()), null, (fp.skinParts() & 0x40) != 0, cp.getHandle().getTabListOrder(), null);
     }
 
     private record Base(com.mojang.authlib.GameProfile profile, boolean listed, int latency, GameType gameMode, Component displayName,
-                        int listOrder, RemoteChatSession.Data chatSession) {}
+                        boolean showHat, int listOrder, RemoteChatSession.Data chatSession) {}
 
     /** ADD_PLAYER 항목이 그 플레이어 프로필과 같은 이름·속성인가(플러그인이 이름·스킨을 바꿔 보냈으면 그 값으로 새로 만든다). */
     private static boolean sameProfile(com.mojang.authlib.GameProfile gp, ClientboundPlayerInfoUpdatePacket.Entry e) {

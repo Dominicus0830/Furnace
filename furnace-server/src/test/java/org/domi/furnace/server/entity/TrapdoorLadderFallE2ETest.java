@@ -45,7 +45,7 @@ class TrapdoorLadderFallE2ETest {
         int id = Types.readVarInt(pos);
         double x = pos.readDouble(), y = pos.readDouble(), z = pos.readDouble();
         DBG.append("[tp id=").append(id).append(" y=").append(y).append("]");
-        c.write(0x00, b -> Types.writeVarInt(b, id));
+        c.write(0x00, b -> Types.writeVarInt(b, id)); c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { });
         return new double[] {x, y, z};
     }
 

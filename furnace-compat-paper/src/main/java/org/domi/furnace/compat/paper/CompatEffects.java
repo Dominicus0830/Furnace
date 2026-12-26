@@ -68,9 +68,9 @@ public final class CompatEffects {
         if (type == Float.class) return new ParticleEffect.SculkCharge((Float) data);
         if (type == Integer.class) return new ParticleEffect.Shriek((Integer) data);
         if (type == Vibration.class) return vibration((Vibration) data);
-        if (type == Particle.TargetColor.class) {
-            Particle.TargetColor t = (Particle.TargetColor) data;
-            return new ParticleEffect.Trail(t.getTarget().getX(), t.getTarget().getY(), t.getTarget().getZ(), t.getColor().asRGB());
+        if (type == Particle.Trail.class) {
+            Particle.Trail t = (Particle.Trail) data;
+            return new ParticleEffect.Trail(t.getTarget().getX(), t.getTarget().getY(), t.getTarget().getZ(), t.getColor().asRGB(), t.getDuration());
         }
         throw new IllegalArgumentException("data (" + data.getClass() + ") should be " + type);
     }

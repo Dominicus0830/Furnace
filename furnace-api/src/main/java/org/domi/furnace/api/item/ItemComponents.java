@@ -24,7 +24,7 @@ public final class ItemComponents {
     /** 닳은 내구도. */
     public static final ItemComponent<Integer> DAMAGE = new ItemComponent<>("damage", Integer.class);
     public static final ItemComponent<Integer> REPAIR_COST = new ItemComponent<>("repair_cost", Integer.class);
-    public static final ItemComponent<Integer> CUSTOM_MODEL_DATA = new ItemComponent<>("custom_model_data", Integer.class);
+    public static final ItemComponent<CustomModelData> CUSTOM_MODEL_DATA = new ItemComponent<>("custom_model_data", CustomModelData.class);
     public static final ItemComponent<Integer> MAP_COLOR = new ItemComponent<>("map_color", Integer.class);
     public static final ItemComponent<Integer> MAP_ID = new ItemComponent<>("map_id", Integer.class);
     public static final ItemComponent<Integer> OMINOUS_BOTTLE_AMPLIFIER = new ItemComponent<>("ominous_bottle_amplifier", Integer.class);

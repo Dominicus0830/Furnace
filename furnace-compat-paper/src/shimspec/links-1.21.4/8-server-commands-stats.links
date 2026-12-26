@@ -1,0 +1,87 @@
+#furnace-links 1 1.21.4 area=8
+# 손 줄(2026-12-18, 플레이어 발전 과제): 바닐라 <트리거>.trigger(player, …) 는 플레이어 리스너 표(PlayerAdvancements.criterionData)를 돌며 술어를 판정한다.
+# Furnace 는 판정을 서버 발전 과제가 게임 진행과 같은 코드로 한다 — 인자를 API 값으로 바꿔 서버 트리거로 보낸다(NmsAdvancements, 설계 docs/compat/player-advancements-shim-2026-12-18.md).
+class net.minecraft.advancements.critereon.AnyBlockInteractionTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.location api via=hand proof=review
+class net.minecraft.advancements.critereon.BeeNestDestroyedTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/ItemStack;I)V -> org.domi.furnace.compat.nms.NmsAdvancements.beeNestDestroyed api via=hand proof=review
+class net.minecraft.advancements.critereon.BredAnimalsTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/animal/Animal;Lnet/minecraft/world/entity/AgeableMob;)V -> org.domi.furnace.compat.nms.NmsAdvancements.bredAnimals api via=hand proof=review
+class net.minecraft.advancements.critereon.BrewedPotionTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/Holder;)V -> org.domi.furnace.compat.nms.NmsAdvancements.brewedPotion api via=hand proof=review
+class net.minecraft.advancements.critereon.ChangeDimensionTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/resources/ResourceKey;)V -> org.domi.furnace.compat.nms.NmsAdvancements.changedDimension api via=hand proof=review
+class net.minecraft.advancements.critereon.ChanneledLightningTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/Collection;)V -> org.domi.furnace.compat.nms.NmsAdvancements.victims api via=hand proof=review
+class net.minecraft.advancements.critereon.ConstructBeaconTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;I)V -> org.domi.furnace.compat.nms.NmsAdvancements.constructBeacon api via=hand proof=review
+class net.minecraft.advancements.critereon.ConsumeItemTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.item api via=hand proof=review
+class net.minecraft.advancements.critereon.CuredZombieVillagerTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/monster/Zombie;Lnet/minecraft/world/entity/npc/Villager;)V -> org.domi.furnace.compat.nms.NmsAdvancements.curedZombieVillager api via=hand proof=review
+class net.minecraft.advancements.critereon.DefaultBlockInteractionTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;)V -> org.domi.furnace.compat.nms.NmsAdvancements.defaultBlockUse api via=hand proof=review
+class net.minecraft.advancements.critereon.DistanceTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/phys/Vec3;)V -> org.domi.furnace.compat.nms.NmsAdvancements.distance api via=hand proof=review
+class net.minecraft.advancements.critereon.EffectsChangedTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;)V -> org.domi.furnace.compat.nms.NmsAdvancements.entity api via=hand proof=review
+class net.minecraft.advancements.critereon.EnchantedItemTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V -> org.domi.furnace.compat.nms.NmsAdvancements.itemValue api via=hand proof=review
+class net.minecraft.advancements.critereon.EnterBlockTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/block/state/BlockState;)V -> org.domi.furnace.compat.nms.NmsAdvancements.blockState api via=hand proof=review
+class net.minecraft.advancements.critereon.EntityHurtPlayerTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/damagesource/DamageSource;FFZ)V -> org.domi.furnace.compat.nms.NmsAdvancements.entityHurtPlayer api via=hand proof=review
+class net.minecraft.advancements.critereon.FallAfterExplosionTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;)V -> org.domi.furnace.compat.nms.NmsAdvancements.fallAfterExplosion api via=hand proof=review
+class net.minecraft.advancements.critereon.FilledBucketTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.item api via=hand proof=review
+class net.minecraft.advancements.critereon.FishingRodHookedTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/projectile/FishingHook;Ljava/util/Collection;)V -> org.domi.furnace.compat.nms.NmsAdvancements.fishingRodHooked api via=hand proof=review
+class net.minecraft.advancements.critereon.InventoryChangeTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.inventoryChanged api via=hand proof=review
+class net.minecraft.advancements.critereon.ItemDurabilityTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V -> org.domi.furnace.compat.nms.NmsAdvancements.itemValue api via=hand proof=review
+class net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.location api via=hand proof=review
+class net.minecraft.advancements.critereon.KilledByArrowTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/Collection;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.killedByArrow api via=hand proof=review
+class net.minecraft.advancements.critereon.KilledTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;)V -> org.domi.furnace.compat.nms.NmsAdvancements.killed api via=hand proof=review
+class net.minecraft.advancements.critereon.LevitationTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/phys/Vec3;I)V -> org.domi.furnace.compat.nms.NmsAdvancements.levitation api via=hand proof=review
+class net.minecraft.advancements.critereon.LightningStrikeTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/LightningBolt;Ljava/util/List;)V -> org.domi.furnace.compat.nms.NmsAdvancements.lightningStrike api via=hand proof=review
+class net.minecraft.advancements.critereon.LootTableTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/resources/ResourceKey;)V -> org.domi.furnace.compat.nms.NmsAdvancements.lootTable api via=hand proof=review
+class net.minecraft.advancements.critereon.PickedUpItemTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;)V -> org.domi.furnace.compat.nms.NmsAdvancements.itemEntity api via=hand proof=review
+class net.minecraft.advancements.critereon.PlayerHurtEntityTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;FFZ)V -> org.domi.furnace.compat.nms.NmsAdvancements.playerHurtEntity api via=hand proof=review
+class net.minecraft.advancements.critereon.PlayerInteractTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;)V -> org.domi.furnace.compat.nms.NmsAdvancements.itemEntity api via=hand proof=review
+class net.minecraft.advancements.critereon.PlayerTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;)V -> org.domi.furnace.compat.nms.NmsAdvancements.playerOnly api via=hand proof=review
+class net.minecraft.advancements.critereon.RecipeCraftedTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/resources/ResourceKey;Ljava/util/List;)V -> org.domi.furnace.compat.nms.NmsAdvancements.recipeCrafted api via=hand proof=review
+class net.minecraft.advancements.critereon.RecipeUnlockedTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/RecipeHolder;)V -> org.domi.furnace.compat.nms.NmsAdvancements.recipeUnlocked api via=hand proof=review
+class net.minecraft.advancements.critereon.ShotCrossbowTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.item api via=hand proof=review
+class net.minecraft.advancements.critereon.SlideDownBlockTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/block/state/BlockState;)V -> org.domi.furnace.compat.nms.NmsAdvancements.blockState api via=hand proof=review
+class net.minecraft.advancements.critereon.StartRidingTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;)V -> org.domi.furnace.compat.nms.NmsAdvancements.playerOnly api via=hand proof=review
+class net.minecraft.advancements.critereon.SummonedEntityTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;)V -> org.domi.furnace.compat.nms.NmsAdvancements.entity api via=hand proof=review
+class net.minecraft.advancements.critereon.TameAnimalTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/animal/Animal;)V -> org.domi.furnace.compat.nms.NmsAdvancements.tameAnimal api via=hand proof=review
+class net.minecraft.advancements.critereon.TargetBlockTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;I)V -> org.domi.furnace.compat.nms.NmsAdvancements.targetHit api via=hand proof=review
+class net.minecraft.advancements.critereon.TradeTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/npc/AbstractVillager;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.trade api via=hand proof=review
+class net.minecraft.advancements.critereon.UsedEnderEyeTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;)V -> org.domi.furnace.compat.nms.NmsAdvancements.usedEnderEye api via=hand proof=review
+class net.minecraft.advancements.critereon.UsedTotemTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.item api via=hand proof=review
+class net.minecraft.advancements.critereon.UsingItemTrigger
+  trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;)V -> org.domi.furnace.compat.nms.NmsAdvancements.item api via=hand proof=review

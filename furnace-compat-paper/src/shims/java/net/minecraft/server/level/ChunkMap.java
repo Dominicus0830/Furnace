@@ -154,14 +154,14 @@ class ChunkMap {
     public void move(ServerPlayer player) {}
 
     /** 이 레벨 청크들의 거리(티켓) 관리자. */
-    public final ChunkDistanceManager distanceManager = new ChunkDistanceManager(null, null);
+    public final DistanceManager distanceManager = new DistanceManager(null, null);
 
-    public DistanceManager getDistanceManager() { return distanceManager; }
+    public net.minecraft.server.level.DistanceManager getDistanceManager() { return distanceManager; }
 
     /** 바닐라: 청크 지도에 묶인 거리 관리자. 실행기는 쓰지 않는다(Paper 도 그렇다). */
-    public class ChunkDistanceManager extends DistanceManager {
+    public class DistanceManager extends net.minecraft.server.level.DistanceManager {
 
-        protected ChunkDistanceManager(java.util.concurrent.Executor workerExecutor, java.util.concurrent.Executor mainThreadExecutor) {
+        protected DistanceManager(java.util.concurrent.Executor workerExecutor, java.util.concurrent.Executor mainThreadExecutor) {
             super(workerExecutor, mainThreadExecutor);
         }
 

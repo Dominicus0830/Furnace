@@ -118,6 +118,7 @@ class DimensionChangeTest {
             Thread.sleep(20);
         }
         ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));   // 스폰 텔레포트 confirm
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }));
         ch.runPendingTasks();
         drain();
     }
@@ -208,6 +209,7 @@ class DimensionChangeTest {
         assertEquals(cooldown, p.portalCooldown, "확인 전에는 줄지 않음");
         int confirm = (int) field("correctionTpId");
         ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, confirm)));
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { }));
         drain();
         assertFalse(p.changingDimension);
         assertTrue(nether.submitAtChunk(new ChunkPos(0, 0), r -> p.vitals().hurt(source, 1.0F)).get(), "확인한 뒤에는 피해를 받는다");

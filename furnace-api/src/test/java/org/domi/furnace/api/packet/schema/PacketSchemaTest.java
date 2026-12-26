@@ -1,6 +1,7 @@
 // 프로토콜 768 중립 스키마: 읽기·이름 풀이·play 패킷 목록(PacketTypes)과 맞물림·문법 오류 보고.
 package org.domi.furnace.api.packet.schema;
 
+import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
@@ -22,9 +23,9 @@ class PacketSchemaTest {
     @Test
     void loadsEveryPacketOfTheCurrentProtocol() {
         PacketSchema s = PacketSchema.current();
-        assertEquals(768, s.protocol());
-        assertEquals(211, s.packets().size(), "1.21.3 패킷 종류 수(핸드셰이크 1 + 상태 2 + 핑 2 + 쿠키 2 + 로그인 9 + 설정 7 + 공통 16 + 게임 172)");
-        assertEquals(172, s.packets().stream().filter(p -> p.state().equals("game")).count());
+        assertEquals(GameVersion.PROTOCOL, s.protocol());
+        assertEquals(213, s.packets().size(), "1.21.4 패킷 종류 수(핸드셰이크 1 + 상태 2 + 핑 2 + 쿠키 2 + 로그인 9 + 설정 7 + 공통 16 + 게임 174)");
+        assertEquals(174, s.packets().stream().filter(p -> p.state().equals("game")).count());
         assertSame(s, PacketSchema.current());
         Set<String> classes = new HashSet<>();
         for (PacketDef p : s.packets()) {

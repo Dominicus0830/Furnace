@@ -82,8 +82,8 @@ public sealed interface Particle {
         }
     }
 
-    /** trail: 날아가 닿을 자리와 색 0xRRGGBB. */
-    record Trail(double targetX, double targetY, double targetZ, int color) implements Particle {
+    /** trail: 날아가 닿을 자리와 색 0xRRGGBB, 날아가는 틱. */
+    record Trail(double targetX, double targetY, double targetZ, int color, int duration) implements Particle {
         @Override public String type() { return "minecraft:trail"; }
     }
 

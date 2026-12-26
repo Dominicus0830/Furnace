@@ -53,8 +53,8 @@ public final class DarkOakTrunkPlacer extends TrunkPlacer {
                     for (int i = 0; i < branchH; i++) {
                         placeLog(view, random, new BlockPos(origin.x() + dx, topY - i - 1, origin.z() + dz), config, logs);
                     }
-                    // 잎 부착점은 굽은 줄기 꼭대기(x, z) 기준 + 오프셋 (가지 로그는 원점 기준)
-                    attachments.add(new FoliageAttachment(new BlockPos(x + dx, topY, z + dz), 0, false));
+                    // 잎 부착점도 가지 원목처럼 원점 기준이다(1.21.3 까지는 굽은 줄기 꼭대기 기준이었다)
+                    attachments.add(new FoliageAttachment(new BlockPos(origin.x() + dx, topY, origin.z() + dz), 0, false));
                 }
             }
         }

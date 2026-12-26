@@ -1,7 +1,7 @@
 plugins {
     id 'java'
     id 'application'
-    id 'io.papermc.paperweight.userdev' version '1.7.7'
+    id 'io.papermc.paperweight.userdev' version '2.0.0-beta.19'
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 application { mainClass = 'org.domi.oracle.OracleMain' }
@@ -21,8 +21,9 @@ dependencies {
 tasks.register('printPaperServerJar') {
     def jars = configurations.compileClasspath.incoming.artifactView { lenient = true }.files
     doLast {
-        def j = jars.files.find { it.name.startsWith('paper-server') }
-        if (j == null) throw new GradleException('paper-server jar 가 compileClasspath 에 없다')
+        // 개발 번들이 바뀌며 이름도 바뀌었다: 1.21.3 까지 paper-server-*.jar, 1.21.4 부터 mappedServerJar.jar
+        def j = jars.files.find { it.name.startsWith('paper-server') || it.name == 'mappedServerJar.jar' }
+        if (j == null) throw new GradleException('paper-server jar 가 compileClasspath 에 없다: ' + jars.files*.name)
         println "PAPER_SERVER_JAR=" + j.absolutePath
     }
 }

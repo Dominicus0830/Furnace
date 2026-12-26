@@ -1041,7 +1041,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     }
 
     /** Mob.playAmbientSound: 주변 소리를 낸다(여우 등이 재정의). */
-    protected void playAmbientSound() { makeSound(getAmbientSound()); }
+    public void playAmbientSound() { makeSound(getAmbientSound()); }
 
     @Override
     protected void playHurtSound(Damage source) {
@@ -1340,4 +1340,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         setNoAi(tag.getBoolean("NoAI"));
         if (tag.tags().containsKey("Bukkit.Aware")) aware = tag.getBoolean("Bukkit.Aware");
     }
+
+    /** getPickResult: 이 종류의 스폰 알(없는 종류는 빈 스택). */
+    @Override public ItemStack pickResult() { return plainItem(type().name() + "_spawn_egg"); }
 }

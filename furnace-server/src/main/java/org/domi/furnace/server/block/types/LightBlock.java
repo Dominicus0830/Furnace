@@ -32,4 +32,11 @@ public class LightBlock extends BlockBehavior {
         B.tickWaterlogged(state, level, pos);
         return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
+
+    /** getCloneItemStack: 밝기를 실은 빛 블록. */
+    @Override
+    public org.domi.furnace.server.entity.ItemStack cloneItem(int state, BlockLevel level, Pos pos, boolean includeData) {
+        return org.domi.furnace.server.item.ItemTools.with(super.cloneItem(state, level, pos, includeData), "minecraft:block_state",
+                java.util.Map.of("level", Integer.toString(LEVEL.intValue(state))));
+    }
 }

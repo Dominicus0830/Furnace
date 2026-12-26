@@ -13,7 +13,10 @@ public record ClientboundMoveVehiclePacket(double x, double y, double z, float y
     public PacketType<ClientboundMoveVehiclePacket> type() { return PacketTypes.Clientbound.MOVE_VEHICLE; }
 
     @Override
-    public PacketStruct fields() { return PacketStruct.of().with("x", x).with("y", y).with("z", z).with("y_rot", yRot).with("x_rot", xRot); }
+    public PacketStruct fields() { return PacketStruct.of().with("position", PacketStruct.of().with("x", x).with("y", y).with("z", z)).with("y_rot", yRot).with("x_rot", xRot); }
 
-    public static ClientboundMoveVehiclePacket of(PacketStruct f) { return new ClientboundMoveVehiclePacket((Double) f.get("x"), (Double) f.get("y"), (Double) f.get("z"), (Float) f.get("y_rot"), (Float) f.get("x_rot")); }
+    public static ClientboundMoveVehiclePacket of(PacketStruct f) {
+        PacketStruct at = (PacketStruct) f.get("position");
+        return new ClientboundMoveVehiclePacket((Double) at.get("x"), (Double) at.get("y"), (Double) at.get("z"), (Float) f.get("y_rot"), (Float) f.get("x_rot"));
+    }
 }

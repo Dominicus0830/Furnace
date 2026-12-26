@@ -47,4 +47,7 @@ public class MinecartSpawner extends AbstractMinecart {
         super.readAdditionalSaveData(tag);
         spawner.load(tag);
     }
+
+    /** getPickResult: 빈 수레. */
+    @Override public ItemStack pickResult() { return plainItem("minecraft:minecart"); }
 }
