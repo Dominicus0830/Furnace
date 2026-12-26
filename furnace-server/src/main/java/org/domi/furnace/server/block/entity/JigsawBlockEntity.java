@@ -119,7 +119,8 @@ public class JigsawBlockEntity extends BlockEntity {
         if (gen == null) return false;
         Pos at = pos.relative(frontOf(level.getBlockState(pos)));
         try {
-            return JigsawGenerate.generate(rl, gen, pool.toString(), target.toString(), levels, at.x(), at.y(), at.z(), keepJigsaws);
+            var placed = JigsawGenerate.generate(rl, gen, pool.toString(), target.toString(), levels, at.x(), at.y(), at.z(), keepJigsaws);
+            return !placed.isDone() || placed.join();   // 안 올라온 청크가 있으면 올린 뒤에 놓인다
         } catch (LiveGrid.GridException e) {
             return false;
         }

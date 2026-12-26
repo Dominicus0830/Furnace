@@ -275,6 +275,7 @@ f095b71331b4	5340e04fcc8a	옮김	이름	command.builtin.LootCommand#dropBlockLoo
 a05c156400f9	27c761fbc36f	옮김	사람	command.builtin.LootCommand#dropKillLoot
 876b849a83a1	f9e282e19552	옮김	사람	command.builtin.LootCommand#register
 e7126c3cbb9e	f4b9561eb2b4	옮김	사람	command.builtin.PlaceCommand
+c7b4f2a34ab1	03f1342e6e26	옮김	사람	command.builtin.PlaceCommand#placeJigsaw
 f851ac14ca02	e0804d923401	옮김	이름	command.builtin.PlaceCommand#placeStructure
 929514dfbe82	9ca479491ba0	옮김	사람	command.builtin.PlaceCommand#placeTemplate
 6119beaa27f8	e8d38922e18f	옮김	사람	command.builtin.PlaceCommand#register
@@ -770,4 +771,3 @@ a7d84238cfad	bef500879817	해당없음	사람	등록부 조회 틀이고 결과�
 e4b9d6188273	441b9adeae7a	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 ede8c57e4c78	d1b8a6333719	해당없음	사람	등록부 조회 틀이고 결과에 영향이 없다
 5834ba19545c	f7656056588b	해당없음	사람	통합 서버에서만 등록되는 명령이다
-c7b4f2a34ab1	03f1342e6e26	빠짐	사람	안 읽은 청크에 놓으면 바닐라는 청크를 읽지만 Furnace 는 not loaded 로 거절한다
