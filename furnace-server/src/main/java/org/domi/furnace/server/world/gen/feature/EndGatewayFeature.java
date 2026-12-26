@@ -41,7 +41,11 @@ public final class EndGatewayFeature implements ConfiguredFeature {
                         be.putInt("z", z);
                         be.putLong("Age", 0L);
                         if (exit != null) {
-                            be.put("exit_portal", new int[]{exit[0], exit[1], exit[2]});
+                            NbtCompound to = new NbtCompound();   // NbtUtils.writeBlockPos
+                            to.putInt("X", exit[0]);
+                            to.putInt("Y", exit[1]);
+                            to.putInt("Z", exit[2]);
+                            be.putCompound("ExitPortal", to);
                             if (exact) be.putByte("ExactTeleport", (byte) 1);
                         }
                         // 바닐라는 출구가 있을 때만 getBlockEntity(pos) instanceof TheEndGatewayBlockEntity 를 본다(플러그인 레벨 통로 — T-211)

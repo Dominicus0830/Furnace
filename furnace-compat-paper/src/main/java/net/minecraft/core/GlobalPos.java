@@ -21,6 +21,6 @@ public record GlobalPos(ResourceKey<Level> dimension, BlockPos pos) {
 
     /** 호환 모듈 전용: Furnace 값에서. */
     public static GlobalPos fromFurnace(org.domi.furnace.api.world.GlobalPos p) {
-        return new GlobalPos(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(p.dimension())), BlockPos.fromFurnace(p.pos()));
+        return new GlobalPos(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(p.dimension())), BlockPos.fromFurnace(p.pos()));
     }
 }

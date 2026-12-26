@@ -1,4 +1,4 @@
-// 몹·갑옷 거치대 장착 이벤트(LivingEntity.onEquipItem): 칸을 바꾸면(setItemSlot) 장착 소리와 equip/unequip, 제자리 수정(updateItemSlot)은 없음.
+// 몹·갑옷 거치대 장착 이벤트(LivingEntity.onEquipItem): 칸을 바꾸면(setItemSlot) 장착 소리와 equip(벗을 때는 없음), 제자리 수정(updateItemSlot)은 없음.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
@@ -34,7 +34,7 @@ class MobEquipGameEventsTest {
         }
 
         List<GameEvent> equipEvents() {
-            return events.stream().map(Ev::event).filter(e -> e == GameEvent.EQUIP || e == GameEvent.UNEQUIP).toList();
+            return events.stream().map(Ev::event).filter(e -> e == GameEvent.EQUIP).toList();
         }
 
         void clear() { events.clear(); sounds.clear(); }
@@ -58,7 +58,7 @@ class MobEquipGameEventsTest {
     private static ItemStack item(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", name), n); }
 
     @Test
-    void replacingSlotEmitsEquipOrUnequipBySourceMob() {
+    void replacingSlotEmitsEquipOnlyWhenWorn() {
         var level = new Level();
         Zombie z = spawn(level, "minecraft:zombie");
         z.setItemSlot(EquipmentSlot.HEAD, item("iron_helmet", 1));
@@ -66,12 +66,11 @@ class MobEquipGameEventsTest {
         assertSame(z, level.events.get(0).ctx().sourceEntity());
         assertEquals(List.of("minecraft:item.armor.equip_iron"), level.sounds);
         level.clear();
-        z.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);   // 벗기: unequip, 소리 없음
-        assertEquals(List.of(GameEvent.UNEQUIP), level.equipEvents());
+        z.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);   // 벗기: 이벤트도 소리도 없다
+        assertTrue(level.events.isEmpty());
         assertTrue(level.sounds.isEmpty());
-        level.clear();
-        z.setItemSlot(EquipmentSlot.MAINHAND, item("iron_sword", 1));   // 장착 아이템이 아니면 손에 들어도 unequip(바닐라와 같음)
-        assertEquals(List.of(GameEvent.UNEQUIP), level.equipEvents());
+        z.setItemSlot(EquipmentSlot.MAINHAND, item("iron_sword", 1));   // 장착 아이템이 아니면 없다
+        assertTrue(level.events.isEmpty());
         assertTrue(level.sounds.isEmpty());
     }
 
@@ -83,9 +82,9 @@ class MobEquipGameEventsTest {
         level.clear();
         z.setItemSlot(EquipmentSlot.HEAD, item("iron_helmet", 1));   // 같은 아이템·컴포넌트 → 없음
         assertTrue(level.equipEvents().isEmpty());
-        // 방어구를 손에: 소리 없이 equip(장착 아이템이지만 그 칸이 아니다)
+        // 방어구를 손에: 그 칸이 아니라 이벤트도 소리도 없다
         z.setItemSlot(EquipmentSlot.MAINHAND, item("diamond_boots", 1));
-        assertEquals(List.of(GameEvent.EQUIP), level.equipEvents());
+        assertTrue(level.equipEvents().isEmpty());
         assertTrue(level.sounds.isEmpty());
         level.clear();
         z.firstTick = true;
@@ -143,35 +142,7 @@ class MobEquipGameEventsTest {
         assertTrue(level.equipEvents().isEmpty(), level.events.toString());   // 새 몹은 첫 틱, 옛 몹은 copyAndClear
     }
 
-    @Test
-    void horseAndWolfBodyArmorOnce() {
-        var level = new Level();
-        Horse h = spawn(level, "minecraft:horse");
-        h.setBodyArmorItem(item("iron_horse_armor", 1));
-        assertEquals(List.of(GameEvent.EQUIP), level.equipEvents());
-        assertEquals(List.of("minecraft:item.armor.equip_iron"), level.sounds);
-        level.clear();
-        Wolf w = spawn(level, "minecraft:wolf");
-        w.setBodyArmorItem(item("wolf_armor", 1));
-        assertEquals(List.of(GameEvent.EQUIP), level.equipEvents());
-        assertEquals(List.of("minecraft:item.armor.equip_wolf"), level.sounds);
-        level.clear();
-        w.setBodyArmorItem(ItemStack.EMPTY);
-        assertEquals(List.of(GameEvent.UNEQUIP), level.equipEvents());
-    }
 
-    @Test
-    void llamaCarpetIsEquipable() {
-        var level = new Level();
-        Llama l = spawn(level, "minecraft:llama");
-        l.setItemSlot(EquipmentSlot.BODY, item("red_carpet", 1));
-        assertEquals(List.of(GameEvent.EQUIP), level.equipEvents());
-        assertEquals(List.of("minecraft:entity.llama.swag"), level.sounds);
-        level.clear();
-        l.setItemSlot(EquipmentSlot.BODY, item("moss_carpet", 1));   // 이끼 양탄자는 장착 아이템이 아니다
-        assertEquals(List.of(GameEvent.UNEQUIP), level.equipEvents());
-        assertTrue(level.sounds.isEmpty());
-    }
 
     @Test
     void armorStandSlotChangeEmits() {

@@ -1,5 +1,10 @@
 package org.bukkit.permissions;
 
+import com.google.common.base.Preconditions;
+import java.util.logging.Level;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -79,16 +84,30 @@ public class Permission {
         for (Permissible p : perms) p.recalculatePermissions();
     }
 
-    /** 이름의 권한(없으면 새로 만들어 올린다)에 이 권한을 자식으로 단다. */
-    public Permission addParent(String name, boolean value) {
+    /**
+     * Adds this permission to the specified parent permission.
+     * <p>
+     * If the parent permission does not exist, it will be created and
+     * registered.
+     *
+     * @param name Name of the parent permission
+     * @param value The value to set this permission to
+     * @return Parent permission it created or loaded
+     */
+    @NotNull
+    public Permission addParent(@NotNull String name, boolean value) {
         PluginManager pm = Bukkit.getServer().getPluginManager();
-        String lname = name.toLowerCase(Locale.ROOT);
+        String lname = name.toLowerCase(java.util.Locale.ENGLISH);
+
         Permission perm = pm.getPermission(lname);
+
         if (perm == null) {
             perm = new Permission(lname);
             pm.addPermission(perm);
         }
+
         addParent(perm, value);
+
         return perm;
     }
 

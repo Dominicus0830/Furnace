@@ -1,6 +1,6 @@
 package net.minecraft.server.level;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager;
+import io.papermc.paper.chunk.system.scheduling.ChunkHolderManager;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.SectionPos;

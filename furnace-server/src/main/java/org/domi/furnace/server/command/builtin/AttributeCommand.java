@@ -6,7 +6,7 @@ package org.domi.furnace.server.command.builtin;
 import static org.domi.furnace.server.command.Commands.argument;
 import static org.domi.furnace.server.command.Commands.literal;
 
-import java.util.List;
+import java.util.UUID;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeInstance;
@@ -16,7 +16,7 @@ import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.EntityOps;
 import org.domi.furnace.server.command.arguments.EntityArgument;
 import org.domi.furnace.server.command.arguments.ResourceArgument;
-import org.domi.furnace.server.command.arguments.ResourceLocationArgument;
+import org.domi.furnace.server.command.arguments.UuidArgument;
 import org.domi.furnace.server.command.brigadier.Arguments;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
@@ -61,41 +61,15 @@ public final class AttributeCommand {
                                                 .executes(c -> getBase(c, 1.0))
                                                 .then(argument("scale", dbl).executes(c -> getBase(c, c.getArgument("scale", Double.class))))))
                                 .then(literal("modifier")
-                                        .then(literal("add").then(argument("id", ResourceLocationArgument.id())
-                                                .then(argument("value", dbl)
-                                                        .then(literal("add_value").executes(c -> addModifier(c, AttributeModifier.ADD_VALUE)))
-                                                        .then(literal("add_multiplied_base").executes(c -> addModifier(c, AttributeModifier.ADD_MULTIPLIED_BASE)))
-                                                        .then(literal("add_multiplied_total").executes(c -> addModifier(c, AttributeModifier.ADD_MULTIPLIED_TOTAL))))))
-                                        .then(literal("remove").then(argument("id", ResourceLocationArgument.id()).suggests(AttributeCommand::suggestModifiers).executes(AttributeCommand::removeModifier)))
-                                        .then(literal("value").then(literal("get").then(argument("id", ResourceLocationArgument.id()).suggests(AttributeCommand::suggestModifiers)
+                                        .then(literal("add").then(argument("uuid", UuidArgument.uuid())
+                                                .then(argument("name", Arguments.string()).then(argument("value", dbl)
+                                                        .then(literal("add").executes(c -> addModifier(c, AttributeModifier.ADD_VALUE)))
+                                                        .then(literal("multiply").executes(c -> addModifier(c, AttributeModifier.ADD_MULTIPLIED_TOTAL)))
+                                                        .then(literal("multiply_base").executes(c -> addModifier(c, AttributeModifier.ADD_MULTIPLIED_BASE)))))))
+                                        .then(literal("remove").then(argument("uuid", UuidArgument.uuid()).executes(AttributeCommand::removeModifier)))
+                                        .then(literal("value").then(literal("get").then(argument("uuid", UuidArgument.uuid())
                                                 .executes(c -> getModifier(c, 1.0))
                                                 .then(argument("scale", dbl).executes(c -> getModifier(c, c.getArgument("scale", Double.class)))))))))));
-    }
-
-    /**
-     * 바닐라 getAttributeModifiers 제안: 고른 엔티티(하나)의 그 속성에 붙은 보정 id. 대상이 하나가 아니거나 살아 있는 것이 아니면 제안 없음.
-     * 일반 엔티티의 속성 맵은 주인 region 에서 읽는다.
-     */
-    private static java.util.concurrent.CompletableFuture<org.domi.furnace.server.command.brigadier.Suggestions> suggestModifiers(
-            CommandContext<CommandSource> c, org.domi.furnace.server.command.brigadier.SuggestionsBuilder b) {
-        try {
-            Attribute a = attribute(c);
-            CommandSource source = c.getSource();
-            return c.getArgument("target", org.domi.furnace.server.command.arguments.EntitySelector.class).findRiders(source).thenCompose(list -> {
-                if (list.size() != 1) return org.domi.furnace.server.command.brigadier.Suggestions.empty();
-                return EntityOps.onOwner(source, list.get(0), r -> {
-                    List<ResourceId> ids = new java.util.ArrayList<>();
-                    try {
-                        for (String id : instance(r, a).modifiers().keySet()) ids.add(ResourceId.parse(id));
-                    } catch (CommandSyntaxException e) {
-                        // 그 속성이 없거나 살아 있는 것이 아니면 제안 없음
-                    }
-                    return ids;
-                }).thenCompose(ids -> org.domi.furnace.server.command.SharedSuggestions.suggestResource(ids, b));
-            });
-        } catch (CommandSyntaxException | RuntimeException e) {
-            return org.domi.furnace.server.command.brigadier.Suggestions.empty();
-        }
     }
 
     /** 바닐라 ResourceArgument.getAttribute: 레지스트리에 없는 id 면 argument.resource.not_found. */
@@ -107,11 +81,6 @@ public final class AttributeCommand {
     }
 
     private static Text attrName(Attribute a) { return Text.translatable("attribute.name." + a.name().substring("minecraft:".length())); }
-
-    private static String modId(CommandContext<CommandSource> c) {
-        ResourceId id = ResourceLocationArgument.getId(c, "id");
-        return id.namespace() + ":" + id.path();
-    }
 
     /** 바닐라 getLivingEntity: 살아 있는 것이 아니면 failed.entity. 플레이어는 자기 속성 맵을 가진다. */
     private static AttributeMap mapOf(Rider r) throws CommandSyntaxException {
@@ -162,7 +131,7 @@ public final class AttributeCommand {
 
     private static int getModifier(CommandContext<CommandSource> c, double scale) throws CommandSyntaxException {
         Attribute a = attribute(c);
-        String id = modId(c);
+        UUID id = UuidArgument.getUuid(c, "uuid");
         return run(c, r -> opGetModifier(c.getSource(), r, a, id, scale));
     }
 
@@ -174,14 +143,14 @@ public final class AttributeCommand {
 
     private static int addModifier(CommandContext<CommandSource> c, int op) throws CommandSyntaxException {
         Attribute a = attribute(c);
-        String id = modId(c);
-        double value = c.getArgument("value", Double.class);
-        return run(c, r -> opAddModifier(c.getSource(), r, a, id, value, op));
+        UUID id = UuidArgument.getUuid(c, "uuid");
+        AttributeModifier m = new AttributeModifier(id, c.getArgument("name", String.class), c.getArgument("value", Double.class), op);
+        return run(c, r -> opAddModifier(c.getSource(), r, a, m));
     }
 
     private static int removeModifier(CommandContext<CommandSource> c) throws CommandSyntaxException {
         Attribute a = attribute(c);
-        String id = modId(c);
+        UUID id = UuidArgument.getUuid(c, "uuid");
         return run(c, r -> opRemoveModifier(c.getSource(), r, a, id));
     }
 
@@ -200,7 +169,7 @@ public final class AttributeCommand {
         return (int) (v * scale);
     }
 
-    static int opGetModifier(CommandSource s, Rider r, Attribute a, String id, double scale) throws CommandSyntaxException {
+    static int opGetModifier(CommandSource s, Rider r, Attribute a, UUID id, double scale) throws CommandSyntaxException {
         AttributeModifier m = instance(r, a).getModifier(id);
         if (m == null) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
         double v = m.amount();
@@ -210,21 +179,24 @@ public final class AttributeCommand {
 
     static int opSetBase(CommandSource s, Rider r, Attribute a, double value) throws CommandSyntaxException {
         instance(r, a).setBaseValue(value);
-        s.sendSuccess(() -> Text.translatable("commands.attribute.base_value.set.success", attrName(a), name(r), value), true);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.base_value.set.success", attrName(a), name(r), value), false);
         return 1;
     }
 
-    static int opAddModifier(CommandSource s, Rider r, Attribute a, String id, double value, int op) throws CommandSyntaxException {
+    static int opAddModifier(CommandSource s, Rider r, Attribute a, AttributeModifier m) throws CommandSyntaxException {
         AttributeInstance i = instance(r, a);
+        UUID id = m.id();
         if (i.hasModifier(id)) throw ERROR_MODIFIER_ALREADY_PRESENT.create(name(r), attrName(a), id);
-        i.addOrReplaceModifier(new AttributeModifier(id, value, op));
-        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.add.success", id, attrName(a), name(r)), true);
+        i.addPermanentModifier(m);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.add.success", id, attrName(a), name(r)), false);
         return 1;
     }
 
-    static int opRemoveModifier(CommandSource s, Rider r, Attribute a, String id) throws CommandSyntaxException {
-        if (!instance(r, a).materialize().removeModifier(id)) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
-        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.remove.success", id, attrName(a), name(r)), true);
+    static int opRemoveModifier(CommandSource s, Rider r, Attribute a, UUID id) throws CommandSyntaxException {
+        // removePermanentModifier: 장비·효과가 단 저장하지 않는 수정자는 없는 것으로 친다
+        AttributeInstance i = instance(r, a).materialize();
+        if (i.isTransient(id) || !i.removeModifier(id)) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.remove.success", id, attrName(a), name(r)), false);
         return 1;
     }
 

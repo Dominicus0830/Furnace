@@ -39,7 +39,7 @@ class ContainerBlockEntityTest {
     void barrelItemsRoundTripInVanillaFormat() {
         var barrel = new BarrelBlockEntity(new Pos(1, -60, 2), -1);
         barrel.items[0] = new ItemStack(id("stone"), 12);
-        barrel.items[26] = new ItemStack(id("diamond_sword"), 1, TagItems.tag("{CustomModelData:4}"));
+        barrel.items[26] = new ItemStack(id("diamond_sword"), 1, TagItems.tag("{CustomModelData:4,Damage:0}"));
         NbtCompound tag = barrel.saveWithFullMetadata();
         assertEquals("minecraft:barrel", tag.getString("id"));
         assertEquals(2, tag.getList("Items").size());

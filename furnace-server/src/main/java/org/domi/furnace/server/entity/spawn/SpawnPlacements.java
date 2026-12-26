@@ -1,6 +1,6 @@
 // 바닐라 SpawnPlacements: 종류별 배치 종류(땅·물·용암·제한 없음)와 자연 스폰 검사식(checkSpawnRules). 표는 바닐라 등록 순서 그대로.
 // 검사식 이름은 바닐라 정적 메서드(Monster.checkMonsterSpawnRules, Animal.checkAnimalSpawnRules …)를 따른다.
-// 블록별 isValidSpawn 예외는 바닐라 Blocks(dga) 정적 초기화의 술어(never·always·나뭇잎·얼음·마그마)를 이름 목록으로 옮긴 것이다(A10-03, 1.21.1 바이트코드 대조).
+// 블록별 isValidSpawn 예외는 바닐라 Blocks(dga) 정적 초기화의 술어(never·always·나뭇잎·얼음·마그마)를 이름 목록으로 옮긴 것이다(1.20.1 원문 대조).
 package org.domi.furnace.server.entity.spawn;
 
 import java.time.LocalDate;
@@ -73,8 +73,7 @@ public final class SpawnPlacements {
         for (int b = 0; b < bl.blockCount(); b++) {
             String n = bl.name(b);
             if (n.equals("minecraft:bedrock") || n.equals("minecraft:barrier") || n.equals("minecraft:glass") || n.equals("minecraft:tinted_glass")
-                    || n.endsWith("_stained_glass") || n.endsWith("_trapdoor") || n.equals("minecraft:scaffolding") || n.equals("minecraft:chorus_flower")
-                    || n.endsWith("copper_grate")) never.add(b);   // 구리 격자 8종: copper_grate 가 never, 나머지는 ofFullCopy 로 물려받는다
+                    || n.endsWith("_stained_glass") || n.endsWith("_trapdoor") || n.equals("minecraft:scaffolding") || n.equals("minecraft:chorus_flower")) never.add(b);
             // 바닐라 Blocks(dga) 의 always(dga.b) 는 이 다섯뿐이다. 발광석·바다 랜턴·신호기·버섯불·개구리불은 기본 술어(빛 < 14)라 불가
             if (n.equals("minecraft:soul_sand") || n.equals("minecraft:carved_pumpkin") || n.equals("minecraft:jack_o_lantern")
                     || n.equals("minecraft:redstone_lamp") || n.equals("minecraft:mud")) always.add(b);
@@ -154,13 +153,13 @@ public final class SpawnPlacements {
     }
 
     static boolean monster(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
-        return l.difficulty() != 0 && (r.ignoresLight() || darkEnough(l, p, rnd)) && mob(t, l, r, p, rnd);
+        return l.difficulty() != 0 && darkEnough(l, p, rnd) && mob(t, l, r, p, rnd);
     }
 
     static boolean anyLightMonster(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) { return l.difficulty() != 0 && mob(t, l, r, p, rnd); }
 
     static boolean animal(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
-        return belowIsTag(l, p, "minecraft:animals_spawnable_on") && (r.ignoresLight() || bright(l, p));
+        return belowIsTag(l, p, "minecraft:animals_spawnable_on") && bright(l, p);
     }
 
     private static Rule animalOn(String tag) {
@@ -182,7 +181,6 @@ public final class SpawnPlacements {
             case "mob" -> SpawnPlacements::mob;
             case "surfaceWater" -> SpawnPlacements::surfaceWater;
             case "axolotl" -> (t, l, r, p, rnd) -> belowIsTag(l, p, "minecraft:axolotls_spawnable_on");
-            case "armadillo" -> animalOn("minecraft:armadillo_spawnable_on");
             case "frog" -> animalOn("minecraft:frogs_spawnable_on");
             case "goat" -> animalOn("minecraft:goats_spawnable_on");
             case "mooshroom" -> animalOn("minecraft:mooshrooms_spawnable_on");
@@ -203,7 +201,7 @@ public final class SpawnPlacements {
             case "endermite" -> (t, l, r, p, rnd) -> anyLightMonster(t, l, r, p, rnd) && noPlayerNear(l, p);
             case "ghast" -> (t, l, r, p, rnd) -> l.difficulty() != 0 && rnd.nextInt(20) == 0 && anyLightMonster(t, l, r, p, rnd);
             case "glowSquid" -> (t, l, r, p, rnd) -> p.y() <= l.seaLevel() - 33 && l.getRawBrightness(p, 0) == 0 && B.is(l.getBlockState(p), "minecraft:water");
-            case "husk" -> (t, l, r, p, rnd) -> monster(t, l, r, p, rnd) && (r.isSpawner() || l.canSeeSky(p));
+            case "husk" -> (t, l, r, p, rnd) -> monster(t, l, r, p, rnd) && (r == SpawnReason.SPAWNER || l.canSeeSky(p));
             case "magmaCube" -> (t, l, r, p, rnd) -> l.difficulty() != 0;
             case "netherWart" -> (t, l, r, p, rnd) -> !B.is(l.getBlockState(p.below()), "minecraft:nether_wart_block");
             case "zombifiedPiglin" -> (t, l, r, p, rnd) -> l.difficulty() != 0 && !B.is(l.getBlockState(p.below()), "minecraft:nether_wart_block");
@@ -212,11 +210,10 @@ public final class SpawnPlacements {
             case "polarBear" -> (t, l, r, p, rnd) -> l.biomeIs(p, "minecraft:polar_bears_spawn_on_alternate_blocks")
                     ? bright(l, p) && belowIsTag(l, p, "minecraft:polar_bears_spawnable_on_alternate") : animal(t, l, r, p, rnd);
             case "silverfish" -> (t, l, r, p, rnd) -> anyLightMonster(t, l, r, p, rnd) && noPlayerNear(l, p);
-            case "horseUndead" -> (t, l, r, p, rnd) -> !r.isSpawner() ? animal(t, l, r, p, rnd) : r.ignoresLight() || bright(l, p);
             case "stray" -> (t, l, r, p, rnd) -> {
                 Pos q = p;
                 do q = q.above(); while (B.is(l.getBlockState(q), "minecraft:powder_snow"));
-                return monster(t, l, r, p, rnd) && (r.isSpawner() || l.canSeeSky(q.below()));
+                return monster(t, l, r, p, rnd) && (r == SpawnReason.SPAWNER || l.canSeeSky(q.below()));
             };
             case "strider" -> (t, l, r, p, rnd) -> {
                 Pos q = p;
@@ -224,12 +221,11 @@ public final class SpawnPlacements {
                 return B.isAir(l.getBlockState(q));
             };
             case "turtle" -> (t, l, r, p, rnd) -> p.y() < l.seaLevel() + 4 && belowIsTag(l, p, "minecraft:sand") && bright(l, p);
-            case "guardian" -> (t, l, r, p, rnd) -> (rnd.nextInt(20) == 0 || !l.canSeeSky(p)) && l.difficulty() != 0
-                    && (r.isSpawner() || Fluids.isWater(l.getFluidState(p))) && Fluids.isWater(l.getFluidState(p.below()));
+            case "guardian" -> (t, l, r, p, rnd) -> (rnd.nextInt(20) == 0 || !l.canSeeSkyFromBelowWater(p)) && l.difficulty() != 0
+                    && (r == SpawnReason.SPAWNER || Fluids.isWater(l.getFluidState(p))) && Fluids.isWater(l.getFluidState(p.below()));
             case "drowned" -> (t, l, r, p, rnd) -> {
-                if (!Fluids.isWater(l.getFluidState(p.below())) && !r.isSpawner()) return false;
-                boolean ok = l.difficulty() != 0 && (r.ignoresLight() || darkEnough(l, p, rnd)) && (r.isSpawner() || Fluids.isWater(l.getFluidState(p)));
-                if (ok && r.isSpawner()) return true;
+                if (!Fluids.isWater(l.getFluidState(p.below()))) return false;
+                boolean ok = l.difficulty() != 0 && darkEnough(l, p, rnd) && (r == SpawnReason.SPAWNER || Fluids.isWater(l.getFluidState(p)));
                 return l.biomeIs(p, "minecraft:more_frequent_drowned_spawns") ? rnd.nextInt(15) == 0 && ok : rnd.nextInt(40) == 0 && p.y() < l.seaLevel() - 5 && ok;
             };
             case "tropicalFish" -> (t, l, r, p, rnd) -> Fluids.isWater(l.getFluidState(p.below())) && B.is(l.getBlockState(p.above()), "minecraft:water")
@@ -241,7 +237,6 @@ public final class SpawnPlacements {
 
     /** Slime.checkSlimeSpawnRules: 늪(달 밝기에 비례), 슬라임 청크(y < 40). */
     private static boolean slime(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
-        if (r.isSpawner()) return mob(t, l, r, p, rnd);
         if (l.difficulty() == 0) return false;
         if (l.biomeIs(p, "minecraft:allows_surface_slime_spawns") && p.y() > 50 && p.y() < 70 && rnd.nextFloat() < 0.5F && rnd.nextFloat() < l.moonBrightness()
                 && l.getMaxLocalRawBrightness(p) <= rnd.nextInt(8)) return mob(t, l, r, p, rnd);
@@ -265,10 +260,9 @@ public final class SpawnPlacements {
         reg("elder_guardian", Type.IN_WATER, "guardian");
         reg("tropical_fish", Type.IN_WATER, "tropicalFish");
         reg("glow_squid", Type.IN_WATER, "glowSquid");
-        reg("armadillo", Type.ON_GROUND, "armadillo");
         reg("bat", Type.ON_GROUND, "bat");
         reg("blaze", Type.ON_GROUND, "anyLight");
-        for (String n : new String[] {"bogged", "cave_spider", "creeper", "enderman", "giant", "skeleton", "spider", "witch", "wither", "wither_skeleton", "zombie", "zombie_villager", "ravager"}) reg(n, Type.ON_GROUND, "monster");
+        for (String n : new String[] {"cave_spider", "creeper", "enderman", "giant", "skeleton", "spider", "witch", "wither", "wither_skeleton", "zombie", "zombie_villager", "ravager"}) reg(n, Type.ON_GROUND, "monster");
         for (String n : new String[] {"chicken", "cow", "donkey", "horse", "llama", "mule", "pig", "sheep", "cat"}) reg(n, Type.ON_GROUND, "animal");
         reg("endermite", Type.ON_GROUND, "endermite");
         reg("ender_dragon", Type.ON_GROUND, "mob");
@@ -287,8 +281,8 @@ public final class SpawnPlacements {
         reg("polar_bear", Type.ON_GROUND, "polarBear");
         reg("rabbit", Type.ON_GROUND, "rabbit");
         reg("silverfish", Type.ON_GROUND, "silverfish");
-        reg("skeleton_horse", Type.ON_GROUND, "horseUndead");
-        reg("zombie_horse", Type.ON_GROUND, "horseUndead");
+        reg("skeleton_horse", Type.ON_GROUND, "animal");
+        reg("zombie_horse", Type.ON_GROUND, "animal");
         reg("slime", Type.ON_GROUND, "slime");
         reg("snow_golem", Type.ON_GROUND, "mob");
         reg("stray", Type.ON_GROUND, "stray");

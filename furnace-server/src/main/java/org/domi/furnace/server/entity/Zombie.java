@@ -19,7 +19,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Zombie extends Monster {
     /** Zombie 엔티티 데이터: 16 아기, 17 특수 종류(int), 18 드라운드 변환 중. */
     public static final int DATA_BABY = EntityDataIds.Zombie_DATA_BABY_ID, DATA_SPECIAL_TYPE = EntityDataIds.Zombie_DATA_SPECIAL_TYPE_ID, DATA_DROWNED_CONVERSION = EntityDataIds.Zombie_DATA_DROWNED_CONVERSION_ID;
-    private static final String BABY_MODIFIER_ID = "minecraft:baby";
+    private static final java.util.UUID BABY_MODIFIER_ID = java.util.UUID.fromString("B9766B59-9566-4402-BC1F-2EE2A276D836");
 
     private boolean canBreakDoors;
     /** Paper Zombie.shouldBurnInDay(Bukkit setShouldBurnInDay): 기본 참 — 바닐라와 같다. */
@@ -142,13 +142,10 @@ public class Zombie extends Monster {
                         zombie.setTarget(target, TargetReason.REINFORCEMENT_TARGET, true);
                         zombie.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(zombie.blockPosition()));
                         level.addFreshEntityWithPassengers(zombie.spawnReason("REINFORCEMENTS"));
-                        var chance = attributes().get(Attribute.SPAWN_REINFORCEMENTS);
-                        var caller = chance.getModifier("minecraft:reinforcement_caller_charge");
-                        double charge = caller != null ? caller.amount() : 0.0;
-                        chance.removeModifier("minecraft:reinforcement_caller_charge");
-                        chance.addOrReplaceModifier(new AttributeModifier("minecraft:reinforcement_caller_charge", charge - 0.05, AttributeModifier.ADD_VALUE));
-                        zombie.attributes().get(Attribute.SPAWN_REINFORCEMENTS)
-                                .addOrReplaceModifier(new AttributeModifier("minecraft:reinforcement_callee_charge", -0.05F, AttributeModifier.ADD_VALUE));
+                        attributes().get(Attribute.SPAWN_REINFORCEMENTS).addPermanentModifier(
+                                AttributeModifier.random("Zombie reinforcement caller charge", -0.05F, AttributeModifier.ADD_VALUE));
+                        zombie.attributes().get(Attribute.SPAWN_REINFORCEMENTS).addPermanentModifier(
+                                AttributeModifier.random("Zombie reinforcement callee charge", -0.05F, AttributeModifier.ADD_VALUE));
                         break;
                     }
                 }
@@ -378,17 +375,17 @@ public class Zombie extends Monster {
     /** Zombie.handleAttributes: 지원군 확률·밀려남 저항·따라가기 범위·리더 좀비 보너스(엔티티 난수). */
     protected void handleAttributes(float special) {
         randomizeReinforcementsChance();
-        attributes().get(Attribute.KNOCKBACK_RESISTANCE).addOrReplaceModifier(new AttributeModifier("minecraft:random_spawn_bonus", random.nextDouble() * 0.05F,
+        attributes().get(Attribute.KNOCKBACK_RESISTANCE).addPermanentModifier(AttributeModifier.random("Random spawn bonus", random.nextDouble() * 0.05F,
                 AttributeModifier.ADD_VALUE));
         double d = random.nextDouble() * 1.5 * special;
         if (d > 1.0) {
-            attributes().get(Attribute.FOLLOW_RANGE).addOrReplaceModifier(new AttributeModifier("minecraft:zombie_random_spawn_bonus", d,
+            attributes().get(Attribute.FOLLOW_RANGE).addPermanentModifier(AttributeModifier.random("Random zombie-spawn bonus", d,
                     AttributeModifier.ADD_MULTIPLIED_TOTAL));
         }
         if (random.nextFloat() < special * 0.05F) {
-            attributes().get(Attribute.SPAWN_REINFORCEMENTS).addOrReplaceModifier(new AttributeModifier("minecraft:leader_zombie_bonus", random.nextDouble() * 0.25 + 0.5,
+            attributes().get(Attribute.SPAWN_REINFORCEMENTS).addPermanentModifier(AttributeModifier.random("Leader zombie bonus", random.nextDouble() * 0.25 + 0.5,
                     AttributeModifier.ADD_VALUE));
-            attributes().get(Attribute.MAX_HEALTH).addOrReplaceModifier(new AttributeModifier("minecraft:leader_zombie_bonus", random.nextDouble() * 3.0 + 1.0,
+            attributes().get(Attribute.MAX_HEALTH).addPermanentModifier(AttributeModifier.random("Leader zombie bonus", random.nextDouble() * 3.0 + 1.0,
                     AttributeModifier.ADD_MULTIPLIED_TOTAL));
             setCanBreakDoors(supportsBreakDoorGoal());
         }
@@ -403,7 +400,7 @@ public class Zombie extends Monster {
         entityData.set(DATA_BABY, baby);
         var speed = attributes().get(Attribute.MOVEMENT_SPEED);
         speed.materialize().removeModifier(BABY_MODIFIER_ID);
-        if (baby) speed.addOrReplaceTransientModifier(new AttributeModifier(BABY_MODIFIER_ID, 0.5, AttributeModifier.ADD_MULTIPLIED_BASE));
+        if (baby) speed.addOrReplaceTransientModifier(new AttributeModifier(BABY_MODIFIER_ID, "Baby speed boost", 0.5, AttributeModifier.ADD_MULTIPLIED_BASE));
     }
 
     /** Zombie.onSyncedDataUpdated: 아기 칸이 바뀌면 refreshDimensions. */
@@ -411,12 +408,6 @@ public class Zombie extends Monster {
     protected void onSyncedDataUpdated(int index) {
         if (index == DATA_BABY) refreshDimensions();
         super.onSyncedDataUpdated(index);
-    }
-
-    @Override
-    protected void refreshDimensions() {
-        if (isBaby()) setDimensions(0.3F, 0.975F, 0.93F);   // 크기 0.5 배, 눈높이 0.93
-        else setDimensions(0.6F, 1.95F, 1.74F);
     }
 
     /** Zombie.getExperienceReward: 아기는 xpReward 를 2.5 배로(바닐라는 필드 자체를 키운다). */
@@ -457,8 +448,8 @@ public class Zombie extends Monster {
 
     /** 충전 크리퍼 폭발에 죽으면 머리를 한 번 떨군다(바닐라 dropCustomDeathLoot). */
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         Creeper.dropSkullIfCharged(this, damageSourceEntity(), "zombie_head");
     }
 
@@ -468,4 +459,13 @@ public class Zombie extends Monster {
     /** Zombie.playStepSound: getStepSound 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound(getStepSound(), 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? 0.93F : 1.74F; }
+
+    @Override
+    public double getMyRidingOffset() { return isBaby() ? 0.0 : -0.45; }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
 }

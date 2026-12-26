@@ -54,7 +54,7 @@ public final class AxolotlAi {
     private static void initIdleActivity(Brain<Axolotl> brain) {
         brain.addActivity(Activity.IDLE, List.of(
                 p(0, SetEntityLookTargetSometimes.createPlayers(6.0F, UniformInt.of(30, 60))),
-                p(1, new AnimalMakeLove(EntityType.AXOLOTL, 0.2F, 2)),
+                p(1, new AnimalMakeLove(EntityType.AXOLOTL, 0.2F)),
                 p(2, new RunOne<Axolotl>(List.<Map.Entry<? extends BehaviorControl<? super Axolotl>, Integer>>of(w(new FollowTemptation(AxolotlAi::getSpeedModifierFollowingAdult), 1),
                         w(BabyFollowAdult.create(ADULT_FOLLOW_RANGE, AxolotlAi::getSpeedModifierFollowingAdult), 1)))),
                 p(3, StartAttacking.create((Axolotl a) -> BehaviorUtils.isBreeding(a) ? Optional.<Targetable>empty() : a.getBrain().getMemory(MemoryModuleType.NEAREST_ATTACKABLE))),
@@ -87,5 +87,5 @@ public final class AxolotlAi {
 
     private static float getSpeedModifierWalkTarget(Mob m) { return m.isInWater() ? 0.5F : 0.15F; }
 
-    public static boolean isFood(ItemStack s) { return org.domi.furnace.server.item.ItemTags.is(s, "minecraft:axolotl_food"); }
+    public static boolean isFood(ItemStack s) { return org.domi.furnace.server.item.ItemTags.is(s, "minecraft:axolotl_tempt_items"); }
 }

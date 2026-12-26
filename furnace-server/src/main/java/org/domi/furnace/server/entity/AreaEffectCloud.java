@@ -16,7 +16,6 @@ import org.domi.furnace.server.effect.Potions;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
-import org.domi.furnace.server.net.protocol.play.ParticleNbt;
 import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -62,8 +61,19 @@ public class AreaEffectCloud extends Entity {
     /** AreaEffectCloud.onSyncedDataUpdated: 반지름 칸이 바뀌면 refreshDimensions. */
     @Override
     protected void onSyncedDataUpdated(int index) {
-        if (index == DATA_RADIUS) setDimensions(getRadius() * 2.0F, 0.5F, dimEye);
+        if (index == DATA_RADIUS) refreshDimensions();
         super.onSyncedDataUpdated(index);
+    }
+
+    @Override
+    public EntityDimensions getDimensions(int pose) { return EntityDimensions.scalable(getRadius() * 2.0F, 0.5F); }
+
+    /** 크기가 바뀌어도 자리는 밀지 않는다. */
+    @Override
+    protected void refreshDimensions() {
+        double px = x(), py = y(), pz = z();
+        super.refreshDimensions();
+        setPos(px, py, pz);
     }
 
     /** 사용자 지정 효과만 둔다(바닐라 addEffect: 지속 시간을 줄이지 않는다). */
@@ -266,7 +276,7 @@ public class AreaEffectCloud extends Entity {
         tag.putFloat("RadiusOnUse", radiusOnUse);
         tag.putFloat("RadiusPerTick", radiusPerTick);
         tag.putFloat("Radius", getRadius());
-        tag.putCompound("Particle", ParticleNbt.encode(getParticle()));
+        tag.putString("Particle", ParticleArgument.writeToString(getParticle()));
         if (!contentsEmpty()) tag.putCompound("potion_contents", savePotionContents());
         if (ownerUUID != null) tag.putIntArray("Owner", new int[] {(int) (ownerUUID.getMostSignificantBits() >> 32), (int) ownerUUID.getMostSignificantBits(), (int) (ownerUUID.getLeastSignificantBits() >> 32), (int) ownerUUID.getLeastSignificantBits()});
     }
@@ -319,9 +329,12 @@ public class AreaEffectCloud extends Entity {
         radiusOnUse = tag.getFloat("RadiusOnUse");
         radiusPerTick = tag.getFloat("RadiusPerTick");
         setRadius(tag.getFloat("Radius"));
-        if (tag.tags().get("Particle") instanceof NbtCompound pc) {
-            ParticleOptions p = ParticleArgument.decodeNbt(pc);
-            if (p != null) entityData.set(DATA_PARTICLE, p);
+        if (tag.tags().get("Particle") instanceof String particle) {
+            try {
+                entityData.set(DATA_PARTICLE, ParticleArgument.read(new org.domi.furnace.server.command.brigadier.StringReader(particle)));
+            } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException | IllegalArgumentException e) {
+                org.slf4j.LoggerFactory.getLogger(AreaEffectCloud.class).warn("Couldn't load custom particle {}", particle, e);
+            }
         }
         if (tag.tags().get("potion_contents") instanceof String ps) {
             // 바닐라 PotionContents.CODEC 의 대체 형식: 물약 id 문자열만.

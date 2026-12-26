@@ -133,7 +133,7 @@ public final class ShimEntityCommonProbe {
     }
 
     private static net.minecraft.core.Holder<MobEffect> effect(String id) {
-        return BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(id)).orElseThrow();
+        return BuiltInRegistries.MOB_EFFECT.getHolder(new ResourceLocation(id)).orElseThrow();
     }
 
     private static void effects(List<String> out) {
@@ -180,7 +180,7 @@ public final class ShimEntityCommonProbe {
         try {
             var registry = (net.minecraft.core.Registry<?>) BuiltInRegistries.class.getField("POTION").get(null);
             return Class.forName("net.minecraft.world.item.alchemy.PotionContents", true, ShimEntityCommonProbe.class.getClassLoader())
-                    .getConstructor(net.minecraft.core.Holder.class).newInstance(registry.getHolder(ResourceLocation.parse(potion)).orElseThrow());
+                    .getConstructor(net.minecraft.core.Holder.class).newInstance(registry.getHolder(new ResourceLocation(potion)).orElseThrow());
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -188,8 +188,8 @@ public final class ShimEntityCommonProbe {
 
     private static void attributes(List<String> out) {
         LivingEntity from = (LivingEntity) spawn(EntityType.ZOMBIE), to = (LivingEntity) spawn(EntityType.HUSK);
-        var saved = new AttributeModifier(ResourceLocation.parse("test:saved"), 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        var brief = new AttributeModifier(ResourceLocation.parse("test:brief"), 2.0, AttributeModifier.Operation.ADD_VALUE);
+        var saved = new AttributeModifier(new ResourceLocation("test:saved"), 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        var brief = new AttributeModifier(new ResourceLocation("test:brief"), 2.0, AttributeModifier.Operation.ADD_VALUE);
         AttributeInstance speed = from.getAttribute(Attributes.MOVEMENT_SPEED);
         speed.setBaseValue(0.4);
         speed.addPermanentModifier(saved);
@@ -231,7 +231,7 @@ public final class ShimEntityCommonProbe {
     private static final class AttributeModifierTag {
         static AttributeModifier read(CompoundTag t) {
             for (var op : AttributeModifier.Operation.values()) {
-                if (op.getSerializedName().equals(t.getString("operation"))) return new AttributeModifier(ResourceLocation.parse(t.getString("id")), t.getDouble("amount"), op);
+                if (op.getSerializedName().equals(t.getString("operation"))) return new AttributeModifier(new ResourceLocation(t.getString("id")), t.getDouble("amount"), op);
             }
             return null;
         }
@@ -270,7 +270,7 @@ public final class ShimEntityCommonProbe {
         set(sheep, "Sheep$eatAnimationTick", 20);
         check(out, "sheep eats", 1.0F, call(sheep, "getHeadEatPositionScale", 0.0F));
         Entity arrow = make(EntityType.ARROW);
-        var bell = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse("minecraft:block.bell.use"));
+        var bell = BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("minecraft:block.bell.use"));
         check(out, "arrow sound", "minecraft:entity.arrow.hit", ((net.minecraft.sounds.SoundEvent) call(arrow, "getHitGroundSoundEvent")).getLocation().toString());
         call(arrow, "setSoundEvent", bell);
         level.addFreshEntity(arrow, SpawnReason.CUSTOM);

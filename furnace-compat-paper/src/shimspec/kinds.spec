@@ -9,9 +9,8 @@ class net.minecraft.world.level.block.CropBlock
   MAX_AGE = 7
   AGE = net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_7
 class net.minecraft.world.level.block.StemBlock
-  fruit:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.fruit pure
-  attachedStem:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.attachedStem pure
-  seed:Lnet/minecraft/resources/ResourceKey; => NmsBlockFields.seed pure
+  fruit:Lnet/minecraft/world/level/block/StemGrownBlock; => NmsBlockFields.fruit pure
+  seedSupplier:Ljava/util/function/Supplier; => NmsBlockFields.seed pure
   MAX_AGE = 7
   AGE = net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_7
 # 블록 엔티티가 있는 블록 전부(상자·표지판·침대…): 그 상태의 블록 엔티티 종류로 만든다(서버 블록 엔티티 표)

@@ -89,6 +89,18 @@ public final class DispenseBehaviors {
 
     private static void register(String item, DispenseItemBehavior b) { REGISTRY.put("minecraft:" + item, b); }
 
+    /**
+     * 빈 양동이·빈 병: 하나를 쓰고, 다 썼으면 그 칸은 채운 것이 된다. 남았으면 채운 것을 첫 빈 칸에 넣고(addItem), 빈 칸이 없으면 기본 동작으로 던진다.
+     */
+    private static ItemStack splitInto(BlockSource s, ItemStack stack, ItemStack filled) {
+        ItemStack rest = stack.withCount(stack.count() - 1);
+        if (rest.isEmpty()) return filled;
+        if (s.slot() < 0) return rest;   // 플러그인이 칸 없이 부른 동작(DISPENSER_REGISTRY.get(item).dispense): 채운 것을 넣을 칸이 없다
+        s.blockEntity().items[s.slot()] = rest;   // 바닐라는 같은 스택 객체를 줄인 채 둔다
+        if (s.blockEntity().addItem(filled, s.level()) < 0) DEFAULT.dispense(s, filled);
+        return s.blockEntity().items[s.slot()];
+    }
+
     private static boolean isEmptyBlock(BlockLevel level, Pos p) { return B.isAir(level.getBlockState(p)); }
 
     /** ItemStack.hurtAndBreak(amount, level, null, …): 내구성 확률로 줄인 뒤 깎고, 다 닳으면 하나 줄인다. */
@@ -188,7 +200,7 @@ public final class DispenseBehaviors {
             }
         };
         for (String m : new String[] {"leather", "iron", "golden", "diamond"}) register(m + "_horse_armor", horseArmor);
-        // 양탄자 16색: 라마 장식(몸통 칸) — 말 갑옷과 같은 동작(길들인 라마만, isBodyArmorItem 이 양털 카펫만 받는다)
+        // 양탄자 16색: 라마 장식(갑옷 칸) — 말 갑옷과 같은 동작(길들인 라마만, isArmor 가 양털 양탄자만 받는다)
         for (String c : new String[] {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
                 "blue", "brown", "green", "red", "black"}) register(c + "_carpet", horseArmor);
         register("chest", new OptionalDispenseItemBehavior() {
@@ -218,7 +230,7 @@ public final class DispenseBehaviors {
                             "minecraft:axolotl_bucket", "minecraft:tadpole_bucket" -> ItemUse.emptyMobBucketContents(s.level(), stack, p);
                     default -> emptyPowderSnow(s.level(), p);
                 };
-                if (ok) return consumeWithRemainder(s, stack, B.stack("bucket", 1));
+                if (ok) return B.stack("bucket", 1);   // 바닐라: 칸을 빈 양동이 하나로 바꾼다
                 return DEFAULT.dispense(s, stack);
             }
         };
@@ -238,7 +250,7 @@ public final class DispenseBehaviors {
                 String filled = BucketPickup.pickupBlock(null, level, p, state);
                 if (filled == null) return super.execute(s, stack);
                 level.gameEvent("minecraft:fluid_pickup", p, null, -1);
-                return consumeWithRemainder(s, stack, B.stack(filled, 1));
+                return splitInto(s, stack, B.stack(filled, 1));
             }
         });
         register("flint_and_steel", new OptionalDispenseItemBehavior() {
@@ -287,7 +299,7 @@ public final class DispenseBehaviors {
                     setSuccess(false);
                     return stack;
                 }
-                level.levelEvent(null, 1505, p, 15);
+                level.levelEvent(null, 1505, p, 0);
                 return stack.withCount(stack.count() - 1);
             }
         });
@@ -386,8 +398,8 @@ public final class DispenseBehaviors {
             }
 
             private ItemStack takeLiquid(BlockSource s, ItemStack stack, ItemStack filled) {
-                s.level().gameEvent("minecraft:fluid_pickup", s.pos(), null, -1);
-                return consumeWithRemainder(s, stack, filled);
+                if (stack.count() == 1) s.level().gameEvent("minecraft:fluid_pickup", s.pos(), null, -1);   // 바닐라: 마지막 병일 때만
+                return splitInto(s, stack, filled);
             }
         });
         register("glowstone", new OptionalDispenseItemBehavior() {
@@ -435,7 +447,7 @@ public final class DispenseBehaviors {
                 level.playSound(null, src, "minecraft:item.bottle.empty", "blocks", 1.0F, 1.0F);
                 level.gameEvent("minecraft:fluid_place", src, null, -1);
                 level.setBlockAndUpdate(p, B.defaultState("mud"));
-                return consumeWithRemainder(s, stack, B.stack("glass_bottle", 1));
+                return B.stack("glass_bottle", 1);   // 바닐라: 칸을 빈 병 하나로 바꾼다
             }
         });
     }
@@ -495,7 +507,6 @@ public final class DispenseBehaviors {
             boat.xo = x;
             boat.yo = y + dy;
             boat.zo = z;
-            org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, null, boat);   // BoatDispenseItemBehavior: createDefaultStackConfig
             boat.setVariant(Boat.Type.byName(type));
             boat.setYRot(BlockSource.toYRot(dir));
             cl.addFreshEntity(boat);

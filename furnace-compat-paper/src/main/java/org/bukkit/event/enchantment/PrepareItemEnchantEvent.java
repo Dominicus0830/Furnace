@@ -6,14 +6,16 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.inventory.InventoryEvent;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.view.EnchantmentView;
+import org.jetbrains.annotations.NotNull;
 
-/** 마법 부여대가 제안 세 가지를 정해 보여 주기 직전. getOffers() 의 칸을 고치면(null 은 제안 없음) 그대로 보인다. 취소하면 세 칸 모두 비운다. */
+/**
+ * Called when an ItemStack is inserted in an enchantment table - can be
+ * called multiple times
+ */
 public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellable {
-
     private static final HandlerList handlers = new HandlerList();
-
     private final Block table;
     private final ItemStack item;
     private final EnchantmentOffer[] offers;
@@ -21,7 +23,7 @@ public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellab
     private boolean cancelled;
     private final Player enchanter;
 
-    public PrepareItemEnchantEvent(Player enchanter, EnchantmentView view, Block table, ItemStack item, EnchantmentOffer[] offers, int bonus) {
+    public PrepareItemEnchantEvent(@NotNull final Player enchanter, @NotNull InventoryView view, @NotNull final Block table, @NotNull final ItemStack item, @org.jetbrains.annotations.Nullable final EnchantmentOffer @NotNull [] offers, final int bonus) { // Paper - offers can contain null values
         super(view);
         this.enchanter = enchanter;
         this.table = table;
@@ -30,36 +32,91 @@ public class PrepareItemEnchantEvent extends InventoryEvent implements Cancellab
         this.bonus = bonus;
     }
 
-    @Override
-    public EnchantmentView getView() { return (EnchantmentView) super.getView(); }
+    /**
+     * Gets the player enchanting the item
+     *
+     * @return enchanting player
+     */
+    @NotNull
+    public Player getEnchanter() {
+        return enchanter;
+    }
 
-    public Player getEnchanter() { return enchanter; }
+    /**
+     * Gets the block being used to enchant the item
+     *
+     * @return the block used for enchanting
+     */
+    @NotNull
+    public Block getEnchantBlock() {
+        return table;
+    }
 
-    public Block getEnchantBlock() { return table; }
+    /**
+     * Gets the item to be enchanted.
+     *
+     * @return ItemStack of item
+     */
+    @NotNull
+    public ItemStack getItem() {
+        return item;
+    }
 
-    public ItemStack getItem() { return item; }
-
-    /** 제안마다 비용(없는 칸은 0). 1.20.5 부터는 {@link #getOffers()} 를 쓴다. */
-    @Deprecated(since = "1.20.5")
+    /**
+     * Get a list of offered experience level costs of the enchantment.
+     *
+     * @return experience level costs offered
+     * @deprecated Use {@link #getOffers()} instead of this method
+     */
+    @Deprecated // Paper
+    @NotNull
     public int[] getExpLevelCostsOffered() {
         int[] levelOffers = new int[offers.length];
-        for (int i = 0; i < offers.length; i++) levelOffers[i] = offers[i] != null ? offers[i].getCost() : 0;
+        for (int i = 0; i < offers.length; i++) {
+            levelOffers[i] = offers[i] != null ? offers[i].getCost() : 0;
+        }
         return levelOffers;
     }
 
-    public EnchantmentOffer[] getOffers() { return offers; }
+    /**
+     * Get a list of available {@link EnchantmentOffer} for the player. You can
+     * modify the values to change the available offers for the player. An offer
+     * may be null, if there isn't an enchantment offer at a specific slot. There
+     * are 3 slots in the enchantment table available to modify.
+     *
+     * @return list of available enchantment offers
+     */
+    public @org.jetbrains.annotations.Nullable EnchantmentOffer @NotNull [] getOffers() { // Paper offers can contain null values
+        return offers;
+    }
 
-    /** 둘레 책장 수(최대 15). */
-    public int getEnchantmentBonus() { return bonus; }
+    /**
+     * Get enchantment bonus in effect - corresponds to number of bookshelves
+     *
+     * @return enchantment bonus
+     */
+    public int getEnchantmentBonus() {
+        return bonus;
+    }
 
     @Override
-    public boolean isCancelled() { return cancelled; }
+    public boolean isCancelled() {
+        return cancelled;
+    }
 
     @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    public void setCancelled(boolean cancel) {
+        this.cancelled = cancel;
+    }
 
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return handlers; }
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return handlers; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
 }

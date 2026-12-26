@@ -33,6 +33,13 @@ class CrossbowMobTest {
         return p;
     }
 
+    /** 바닐라는 겨눈 상대 없이 쏘지 않는다. */
+    private static Cow target(BlockPlacementTest.TestLevel level) {
+        var c = new Cow(level, level.nextEntityId());
+        c.moveTo(0.5, -60, 8.5, 0, 0);
+        return c;
+    }
+
     private static List<Entity> shots(BlockPlacementTest.TestLevel level) {
         return level.entities().tickSnapshot().stream().filter(e -> e instanceof AbstractArrow || e instanceof FireworkRocketEntity).toList();
     }
@@ -43,7 +50,7 @@ class CrossbowMobTest {
         var p = shooter(level, stack("crossbow", 1));
         Crossbow.releaseUsing(p, EquipmentSlot.MAINHAND, 25);
         assertTrue(Crossbow.isCharged(p.getItemBySlot(EquipmentSlot.MAINHAND)));
-        Crossbow.performShooting(p, 0, 1.6F, 0.0F, null);
+        Crossbow.performShooting(p, 0, 1.6F, 0.0F, target(level));
         assertFalse(Crossbow.isCharged(p.getItemBySlot(EquipmentSlot.MAINHAND)));
         assertEquals(1, shots(level).size());
         assertTrue(shots(level).get(0) instanceof Arrow);
@@ -64,19 +71,19 @@ class CrossbowMobTest {
         p.setItemSlot(EquipmentSlot.OFFHAND, stack("spectral_arrow", 3));
         Crossbow.releaseUsing(p, EquipmentSlot.MAINHAND, 25);
         assertEquals(2, p.getItemBySlot(EquipmentSlot.OFFHAND).count());
-        Crossbow.performShooting(p, 0, 1.6F, 0.0F, null);
+        Crossbow.performShooting(p, 0, 1.6F, 0.0F, target(level));
         assertTrue(shots(level).get(0) instanceof SpectralArrow);
     }
 
     @Test
-    void infinityLeavesTheArrowAndMakesItUnpickable() {
+    void infinityDoesNothingOnCrossbows() {
         var level = new BlockPlacementTest.TestLevel();
         var p = shooter(level, enchanted("crossbow", "infinity", 1));
         p.setItemSlot(EquipmentSlot.OFFHAND, stack("arrow", 3));
         Crossbow.releaseUsing(p, EquipmentSlot.MAINHAND, 25);
-        assertEquals(3, p.getItemBySlot(EquipmentSlot.OFFHAND).count());
-        Crossbow.performShooting(p, 0, 1.6F, 0.0F, null);
-        assertEquals(AbstractArrow.Pickup.CREATIVE_ONLY, ((AbstractArrow) shots(level).get(0)).pickup);
+        assertEquals(2, p.getItemBySlot(EquipmentSlot.OFFHAND).count(), "1.20.1 쇠뇌는 무한을 보지 않는다");
+        Crossbow.performShooting(p, 0, 1.6F, 0.0F, target(level));
+        assertEquals(AbstractArrow.Pickup.DISALLOWED, ((AbstractArrow) shots(level).get(0)).pickup);
     }
 
     @Test
@@ -86,7 +93,7 @@ class CrossbowMobTest {
         p.setItemSlot(EquipmentSlot.OFFHAND, stack("arrow", 5));
         Crossbow.releaseUsing(p, EquipmentSlot.MAINHAND, 25);
         assertEquals(4, p.getItemBySlot(EquipmentSlot.OFFHAND).count(), "첫 발만 진짜 화살을 쓴다");
-        Crossbow.performShooting(p, 0, 1.6F, 0.0F, null);
+        Crossbow.performShooting(p, 0, 1.6F, 0.0F, target(level));
         var s = shots(level);
         assertEquals(3, s.size());
         // 퍼짐 10°: 세 방향이 서로 다르다(가운데 + 양쪽)
@@ -102,7 +109,7 @@ class CrossbowMobTest {
         p.setItemSlot(EquipmentSlot.OFFHAND, stack("firework_rocket", 2));
         Crossbow.releaseUsing(p, EquipmentSlot.MAINHAND, 25);
         assertEquals(1, p.getItemBySlot(EquipmentSlot.OFFHAND).count());
-        Crossbow.performShooting(p, 0, 1.6F, 0.0F, null);
+        Crossbow.performShooting(p, 0, 1.6F, 0.0F, target(level));
         assertTrue(shots(level).get(0) instanceof FireworkRocketEntity);
         assertEquals("minecraft:crossbow", ItemTools.itemName(p.getItemBySlot(EquipmentSlot.MAINHAND)));
     }

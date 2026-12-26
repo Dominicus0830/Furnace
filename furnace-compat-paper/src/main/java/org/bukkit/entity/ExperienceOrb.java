@@ -1,5 +1,8 @@
 package org.bukkit.entity;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /** Paper 1.21.1 ExperienceOrb: 경험치 구슬 — 값·합친 개수·생긴 까닭·원인 엔티티. */
 public interface ExperienceOrb extends Entity {
 
@@ -7,9 +10,9 @@ public interface ExperienceOrb extends Entity {
 
     void setExperience(int value);
 
-    int getCount();
 
-    void setCount(int count);
+
+
 
     /** Paper: 경험치 병에서 나왔는가. */
     default boolean isFromBottle() { return getSpawnReason() == SpawnReason.EXP_BOTTLE; }

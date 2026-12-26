@@ -220,7 +220,6 @@ class FishingTridentTest {
         assertFalse(actor.itemInHand(0).isEmpty());
         assertEquals(1, ItemTools.damage(actor.itemInHand(0)));
         assertEquals(Tridents.SPIN_TICKS, p.autoSpinAttackTicks);
-        assertEquals(Tridents.SPIN_DAMAGE, p.autoSpinAttackDmg);
         assertEquals(4, p.livingFlags() & 4);
         assertEquals("item.trident.riptide_2", Tridents.sound(actor.itemInHand(0)));
     }
@@ -250,7 +249,7 @@ class FishingTridentTest {
     void riptideSpinExpiresAndNeedsWaterOnRelease() {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
-        p.startAutoSpinAttack(Tridents.SPIN_TICKS, Tridents.SPIN_DAMAGE, ItemStack.EMPTY);
+        p.startAutoSpinAttack(Tridents.SPIN_TICKS);
         var w = new PlayerMelee.World() {
             public org.domi.furnace.server.block.ChunkLevel level() { return level; }
             public Iterable<Player> players() { return java.util.List.of(p); }

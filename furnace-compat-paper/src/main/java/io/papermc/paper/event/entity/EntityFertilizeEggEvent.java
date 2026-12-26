@@ -1,5 +1,8 @@
 package io.papermc.paper.event.entity;
 
+import com.google.common.base.Preconditions;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Material;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -35,11 +38,14 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
     private final @Nullable ItemStack bredWith;
     private int experience;
 
-    private boolean cancelled;
 
-    @ApiStatus.Internal
-    public EntityFertilizeEggEvent(final LivingEntity mother, final LivingEntity father, final @Nullable Player breeder, final @Nullable ItemStack bredWith, final int experience) {
+
+    public EntityFertilizeEggEvent(@NotNull LivingEntity mother, @NotNull LivingEntity father, @Nullable Player breeder, @Nullable ItemStack bredWith, int experience) {
         super(mother);
+        Preconditions.checkArgument(mother != null, "Cannot have null mother");
+        Preconditions.checkArgument(father != null, "Cannot have null father");
+
+        // Breeder can be null in the case of spontaneous conception
         this.mother = mother;
         this.father = father;
         this.breeder = breeder;
@@ -47,9 +53,10 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
         this.experience = experience;
     }
 
+    @NotNull
     @Override
     public LivingEntity getEntity() {
-        return (LivingEntity) super.getEntity();
+        return (LivingEntity) entity;
     }
 
     /**
@@ -58,8 +65,9 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
      *
      * @return The "mother" entity.
      */
+    @NotNull
     public LivingEntity getMother() {
-        return this.mother;
+        return mother;
     }
 
     /**
@@ -68,27 +76,30 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
      *
      * @return the other parent
      */
+    @NotNull
     public LivingEntity getFather() {
-        return this.father;
+        return father;
     }
 
     /**
-     * Gets the Entity responsible for fertilization. Breeder is {@code null} for spontaneous
+     * Gets the Entity responsible for fertilization. Breeder is null for spontaneous
      * conception.
      *
-     * @return The Entity who initiated fertilization.
+     * @return The Entity who initiated breeding.
      */
-    public @Nullable Player getBreeder() {
-        return this.breeder;
+    @Nullable
+    public Player getBreeder() {
+        return breeder;
     }
 
     /**
      * The ItemStack that was used to initiate fertilization, if present.
      *
-     * @return ItemStack used to initiate fertilization.
+     * @return ItemStack used to initiate breeding.
      */
-    public @Nullable ItemStack getBredWith() {
-        return this.bredWith;
+    @Nullable
+    public ItemStack getBredWith() {
+        return bredWith;
     }
 
     /**
@@ -97,7 +108,7 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
      * @return experience amount
      */
     public int getExperience() {
-        return this.experience;
+        return experience;
     }
 
     /**
@@ -112,12 +123,12 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancel;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
     }
 
     @Override
@@ -128,4 +139,6 @@ public class EntityFertilizeEggEvent extends EntityEvent implements Cancellable 
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
+
+    private boolean cancel;
 }

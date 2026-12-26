@@ -4,7 +4,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -32,12 +31,12 @@ public final class NmsItemUse {
         return InteractionResult.valueOf(r.result());
     }
 
-    /** 바닐라 {@code BlockStateBase#useItemOn(stack, level, player, hand, hit)} — 그 상태 객체의 블록으로. */
-    public static ItemInteractionResult useItemOn(int state, ItemStack stack, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
-        String what = "BlockState#useItemOn";
+    /** 바닐라 {@code BlockStateBase#use(level, player, hand, hit)} — 그 상태 객체의 블록으로. 아이템은 그 손의 것이다. */
+    public static InteractionResult useBlock(int state, Level level, Player player, InteractionHand hand, BlockHitResult hit) {
+        String what = "BlockState#use";
         ServerPlayer fake = detached(player, what);
-        var r = call(fake, level, ChunkInternals.ItemUseKind.USE_ITEM_ON, hand, null, stack, state, hit, what);
-        return ItemInteractionResult.valueOf(r.result());
+        var r = call(fake, level, ChunkInternals.ItemUseKind.USE_ITEM_ON, hand, null, fake.getItemInHand(hand), state, hit, what);
+        return InteractionResult.valueOf(r.result());
     }
 
     /** 바닐라 {@code Item#use(level, player, hand)}. 돌려준 스택이 손의 것과 같은 종류면 그 손 객체다(바닐라: 그 자리에서 줄인 스택). */

@@ -173,8 +173,6 @@ f8a297db85f9	da8b081a85aa	옮김	이름	entity.Vec3#normalize
 c6e693fe4b68	bf16a162f7aa	옮김	사람	entity.ai.navigation.WalkNodeEvaluator
 be49c8cac671	fea0222776ae	옮김	이름	entity.ai.navigation.WalkNodeEvaluator#getPathTypeStatic
 346432c548a8	1899606576ad	옮김	이름	entity.ai.navigation.WalkNodeEvaluator#getStart
-9a8ff04db694	9ff0a282b1a2	옮김	이름	entity.ai.navigation.WalkNodeEvaluator#tryFindFirstGroundNodeBelow
-729eacaebb4b	d45a732510e0	옮김	이름	entity.ai.navigation.WalkNodeEvaluator#tryFindFirstNonWaterBelow
 325aec7df82a	81e229ec9d7b	옮김	사람	entity.spawn.NaturalSpawner
 bf0d9cc52fe2	abeed22ce112	옮김	이름	entity.spawn.NaturalSpawner#getMobForSpawn
 ac6ad90e9e8d	ccc324623e87	옮김	이름	entity.spawn.NaturalSpawner#isInNetherFortressBounds

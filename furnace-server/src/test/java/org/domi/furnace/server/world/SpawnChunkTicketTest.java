@@ -1,6 +1,6 @@
-// O08 정확성: 스폰 청크(게임 규칙 spawnChunkRadius 의 START 티켓)와 빈 차원 300 틱 규칙(ServerLevel.emptyTime)이 바닐라 1.21.1 과 같은가.
-// 바닐라 서버를 직접 띄워 확인한 것(2026-11-12, 평지, 스폰 (8, -60, 8), 플레이어 없음):
-//  - 반경 2 면 스폰 청크에서 체비셰프 ≤ 3 청크가 올라와 있고, ≤ 2 는 예약 틱(관측기·중계기·공급기)이 계속 돈다. 3 은 멈춰 있다(보더).
+// O08 정확성: 스폰 청크(START 티켓, 1.20.1 은 거리 11 고정)와 빈 차원 300 틱 규칙(ServerLevel.emptyTime)이 바닐라와 같은가.
+// 거리 11 은 1.20.1 ServerLevel.setDefaultSpawnPos 바이트코드, 빈 차원 동작은 바닐라 1.21.1 서버를 띄워 확인한 것(2026-11-12)이다:
+//  - 체비셰프 ≤ d 청크가 올라와 있고, ≤ d − 1 은 예약 틱(관측기·중계기·공급기)이 계속 돈다. d 는 멈춰 있다(보더).
 //  - 플레이어도 /forceload 도 없이 300 틱이 지나면 블록 엔티티·엔티티가 쉰다: 호퍼가 멈추고, 피스톤은 moving_piston 에 머문다(중계기는 켜진다).
 //    다른 곳에 /forceload 를 걸면 바로 다시 돈다(호퍼가 거리 ≤ 2 에서 움직이고, 떨어지는 아이템은 거리 ≤ 1 에서만 떨어진다).
 package org.domi.furnace.server.world;
@@ -15,7 +15,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.Blocks;
-import org.domi.furnace.server.block.LevelServices;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.item.ItemContext;
@@ -39,7 +38,6 @@ class SpawnChunkTicketTest {
     private FurnaceSchedulerImpl sched;
     private ExecutorService io;
     private World w;
-    private volatile int spawnChunkRadius = 2;
 
     @TempDir java.nio.file.Path tmp;
 
@@ -62,11 +60,6 @@ class SpawnChunkTicketTest {
         w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(1), sched, sched.regionThreadCount(), 16, 4, 4, reg.directBits(), 7, io);
         w.setRegistries(reg, ItemRegistry.load("items/" + GameVersion.RESOURCE_TAG + ".txt"));
         w.configurePersistence(1_000_000, 1);   // 퇴출 유예 1틱: 티켓 없는 청크는 곧 내려간다
-        LevelServices base = w.levelServices();
-        w.levelServices(new LevelServices.Delegating(base) {
-            @Override
-            public int gameRuleInt(String name) { return "spawnChunkRadius".equals(name) ? spawnChunkRadius : super.gameRuleInt(name); }
-        });
         w.defaultSpawn(new SpawnPoint(8, Y, 8, 0f));
     }
 
@@ -116,66 +109,42 @@ class SpawnChunkTicketTest {
         assertTrue(w.isChunkLoaded(cx, cz), "청크 " + cx + "," + cz + " 가 올라와야 한다");
     }
 
-    /** 반경 2: 체비셰프 ≤ 3 이 올라오고(구독자 없이도 내려가지 않는다), ≤ 2 의 피스톤·중계기가 돈다. 3 은 올라와 있기만 하다. */
+    /** 거리 11: 체비셰프 ≤ 11 이 올라오고(구독자 없이도 내려가지 않는다), ≤ 10 의 피스톤·중계기가 돈다. 11 은 올라와 있기만 하다. */
     @Test
     void spawnChunksKeepRedstoneRunningWithoutPlayers() throws Exception {
         world();
         w.enableSpawnChunks();
-        for (int d = 0; d <= 3; d++) {
+        int[] ds = {0, 1, 10, 11};
+        for (int d : ds) {
             awaitLoaded(d, 0);
             awaitLoaded(-d, -d);
         }
-        int[] ds = {0, 1, 2, 3};
         for (int d : ds) placeDevice(d);
         ticks(20);
-        assertTrue(w.isChunkLoaded(3, 3), "거리 3 은 티켓으로 붙잡혀 있다");
-        assertFalse(w.isChunkLoaded(4, 0), "거리 4 는 올리지 않는다");
+        assertTrue(w.isChunkLoaded(11, 11), "거리 11 은 티켓으로 붙잡혀 있다");
+        assertFalse(w.isChunkLoaded(12, 0), "거리 12 는 올리지 않는다");
         Map<Integer, String> want = new LinkedHashMap<>();
-        for (int d : ds) want.put(d, d <= 2 ? EXTENDED : IDLE);
+        for (int d : ds) want.put(d, d <= 10 ? EXTENDED : IDLE);
         assertEquals(want, devices(ds));
     }
 
-    /** 규칙 spawnChunkRadius 0 이면 티켓이 없다(바닐라: 거리 1 은 걸지 않는다) — 장치 청크를 따로 올려도 플레이어 없이는 아무것도 안 돈다. */
+    /** 티켓 범위: 올라옴 ≤ 11, 블록 틱 ≤ 10, 엔티티 틱 ≤ 9. 스폰이 바뀌면 옛 티켓을 놓고 새로 건다. */
     @Test
-    void radiusZeroMeansNoSpawnChunks() throws Exception {
-        spawnChunkRadius = 0;
-        world();
-        w.enableSpawnChunks();
-        assertNull(w.spawnTicket());
-        w.configurePersistence(1_000_000, 1_000_000);   // 장치 청크가 내려가지 않게
-        placeDevice(0);
-        ticks(20);
-        assertEquals(IDLE, device(0));
-    }
-
-    /** 티켓 범위: 올라옴 ≤ d, 블록 틱 ≤ d − 1, 엔티티 틱 ≤ d − 2(d = 반경 + 1). 규칙·스폰이 바뀌면 옛 티켓을 놓고 새로 건다. */
-    @Test
-    void ticketFollowsGameRuleAndSpawnMoves() throws Exception {
+    void ticketFollowsSpawnMoves() throws Exception {
         world();
         assertNull(w.spawnTicket(), "켜기 전(추가 차원·시험 월드)은 티켓이 없다");
         w.enableSpawnChunks();
-        assertEquals(new World.SpawnTicket(0, 0, 3), w.spawnTicket());
-        assertTrue(w.ticketed(Regionizer.chunkKey(-3, 3)));
-        assertFalse(w.ticketed(Regionizer.chunkKey(-4, 0)));
-        assertTrue(w.blockTicketed(2, -2));
-        assertFalse(w.blockTicketed(3, 0));
-        assertTrue(w.entityTicketed(1, 1));
-        assertFalse(w.entityTicketed(2, 0));
+        assertEquals(new World.SpawnTicket(0, 0, 11), w.spawnTicket());
+        assertTrue(w.ticketed(Regionizer.chunkKey(-11, 11)));
+        assertFalse(w.ticketed(Regionizer.chunkKey(-12, 0)));
+        assertTrue(w.blockTicketed(10, -10));
+        assertFalse(w.blockTicketed(11, 0));
+        assertTrue(w.entityTicketed(9, 9));
+        assertFalse(w.entityTicketed(10, 0));
 
-        spawnChunkRadius = 5;
-        w.refreshSpawnTicket();   // 규칙 콜백(ServerCore.onGameRuleChanged)
-        assertEquals(new World.SpawnTicket(0, 0, 6), w.spawnTicket());
-        assertTrue(w.entityTicketed(4, -4));
-        assertFalse(w.entityTicketed(5, 0));
-
-        w.defaultSpawn(new SpawnPoint(-100, Y, 40, 0f));   // /setworldspawn
-        assertEquals(new World.SpawnTicket(-7, 2, 6), w.spawnTicket());
-        assertFalse(w.ticketed(Regionizer.chunkKey(6, 0)), "옛 자리 티켓은 놓았다");
-
-        spawnChunkRadius = 0;
-        w.refreshSpawnTicket();
-        assertNull(w.spawnTicket());
-        assertFalse(w.ticketed(Regionizer.chunkKey(-7, 2)));
+        w.defaultSpawn(new SpawnPoint(-400, Y, 640, 0f));   // /setworldspawn
+        assertEquals(new World.SpawnTicket(-25, 40, 11), w.spawnTicket());
+        assertFalse(w.ticketed(Regionizer.chunkKey(0, 0)), "옛 자리 티켓은 놓았다");
     }
 
     /**
@@ -224,7 +193,7 @@ class SpawnChunkTicketTest {
         w.enableSpawnChunks();
         for (int i = 0; i < 301; i++) w.tickEmptyTime();
         int[] ds = {0, 2};
-        for (int d : ds) placeDevice(d);
+        for (int d : ds) { awaitLoaded(d, 0); placeDevice(d); }
         ticks(20);
         assertEquals(Map.of(0, MOVING, 2, MOVING), devices(ds));
 
@@ -233,21 +202,17 @@ class SpawnChunkTicketTest {
         assertEquals(Map.of(0, EXTENDED, 2, EXTENDED), devices(ds));
     }
 
-    /** 서버 배선: 전역 틱이 차원마다 emptyTime 을 세고, 게임 규칙 spawnChunkRadius 를 바꾸면(명령) 주 오버월드 티켓이 따라간다. */
+    /** 서버 배선: 전역 틱이 차원마다 emptyTime 을 세고, 스폰을 옮기면 주 오버월드 티켓이 따라간다. */
     @Test
-    void serverWiresGameRuleAndEmptyTime() throws Exception {
+    void serverWiresSpawnAndEmptyTime() throws Exception {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         var core = org.domi.furnace.server.TestServers.core(tmp, sched);
         World world = core.world();
         world.defaultSpawn(new SpawnPoint(40, Y, -20, 0f));
         world.enableSpawnChunks();
-        assertEquals(new World.SpawnTicket(2, -2, 3), world.spawnTicket(), "기본 규칙 2");
-        core.gameRules().set("spawnChunkRadius", 4);
-        assertEquals(new World.SpawnTicket(2, -2, 5), world.spawnTicket());
+        assertEquals(new World.SpawnTicket(2, -2, 11), world.spawnTicket());
         core.setWorldSpawn(-40, Y, 100, 0f);
-        assertEquals(new World.SpawnTicket(-3, 6, 5), world.spawnTicket());
-        core.gameRules().set("spawnChunkRadius", 0);
-        assertNull(world.spawnTicket());
+        assertEquals(new World.SpawnTicket(-3, 6, 11), world.spawnTicket());
 
         for (int i = 0; i < 300; i++) core.tick();
         assertFalse(world.emptyIdle());

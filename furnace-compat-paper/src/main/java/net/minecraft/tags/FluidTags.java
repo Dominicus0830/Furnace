@@ -12,5 +12,5 @@ public final class FluidTags {
     public static final TagKey<Fluid> WATER = create("water");
     public static final TagKey<Fluid> LAVA = create("lava");
 
-    private static TagKey<Fluid> create(String path) { return TagKey.create(Registries.FLUID, ResourceLocation.withDefaultNamespace(path)); }
+    private static TagKey<Fluid> create(String path) { return TagKey.create(Registries.FLUID, new ResourceLocation(path)); }
 }

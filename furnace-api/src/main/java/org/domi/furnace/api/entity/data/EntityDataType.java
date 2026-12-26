@@ -1,4 +1,4 @@
-// 엔티티 메타데이터 값 종류(바닐라 EntityDataSerializers 31종). 이름은 바닐라 필드 이름을 소문자로 쓴 것이며 버전과 상관없다.
+// 엔티티 메타데이터 값 종류(모든 판의 바닐라 EntityDataSerializers. 이 판에 없는 종류는 패킷에 쓰면 IllegalArgumentException 이다). 이름은 바닐라 필드 이름을 소문자로 쓴 것이며 버전과 상관없다.
 // 와이어 번호(직렬화기 id)는 서버가 버전마다 정하며 API 에는 드러나지 않는다.
 //
 // 자바 값은 다음과 같다.
@@ -114,7 +114,7 @@ public final class EntityDataType<T> {
 
     public static EntityDataType<?> byName(String name) { return BY_NAME.get(name); }
 
-    /** 31종 전부(바닐라 등록 순서). */
+    /** 전부(바닐라 등록 순서). 이 판(1.20.1)에 없는 particles·wolf_variant·armadillo_state 도 들어 있다. */
     public static java.util.Collection<EntityDataType<?>> all() { return Collections.unmodifiableCollection(BY_NAME.values()); }
 
     @Override

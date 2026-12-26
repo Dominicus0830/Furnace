@@ -1,5 +1,7 @@
 package io.papermc.paper.event.server;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -18,11 +20,10 @@ public class WhitelistStateUpdateEvent extends Event implements Cancellable {
     private final PlayerProfile playerProfile;
     private final WhitelistStatus status;
 
-    private boolean cancelled;
 
-    @ApiStatus.Internal
-    public WhitelistStateUpdateEvent(final PlayerProfile playerProfile, final WhitelistStatus status) {
-        this.playerProfile = playerProfile;
+
+    public WhitelistStateUpdateEvent(@NotNull PlayerProfile who, @NotNull WhitelistStatus status) {
+        this.playerProfile = who;
         this.status = status;
     }
 
@@ -31,8 +32,9 @@ public class WhitelistStateUpdateEvent extends Event implements Cancellable {
      *
      * @return the player whose status is being changed
      */
+    @NotNull
     public OfflinePlayer getPlayer() {
-        return Bukkit.getOfflinePlayer(this.playerProfile.getId());
+        return Bukkit.getOfflinePlayer(playerProfile.getId());
     }
 
     /**
@@ -40,8 +42,9 @@ public class WhitelistStateUpdateEvent extends Event implements Cancellable {
      *
      * @return the player profile whose status is being changed
      */
+    @NotNull
     public PlayerProfile getPlayerProfile() {
-        return this.playerProfile;
+        return playerProfile;
     }
 
     /**
@@ -49,18 +52,19 @@ public class WhitelistStateUpdateEvent extends Event implements Cancellable {
      *
      * @return the whitelist status
      */
+    @NotNull
     public WhitelistStatus getStatus() {
-        return this.status;
+        return status;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancel;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
     }
 
     @Override
@@ -78,4 +82,6 @@ public class WhitelistStateUpdateEvent extends Event implements Cancellable {
     public enum WhitelistStatus {
         ADDED, REMOVED
     }
+
+    private boolean cancel = false;
 }

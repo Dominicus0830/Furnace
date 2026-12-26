@@ -119,12 +119,12 @@ class TeamPvpRulesTest {
         Wolf wolf = spawn(level, "minecraft:wolf", 0.5);
         Cow cow = spawn(level, "minecraft:cow", 2.5), stranger = spawn(level, "minecraft:cow", 4.5);
         wolf.setOwnerUUID(owner.uuid());
-        wolf.setTame(true, false);
+        wolf.setTame(true);
         team(level, "red", true, owner.name(), cow.uuid().toString());
         assertTrue(wolf.isAlliedTo(owner), "주인");
         assertTrue(wolf.isAlliedTo(cow), "주인의 팀원");
         assertFalse(wolf.isAlliedTo(stranger));
-        wolf.setTame(false, false);
+        wolf.setTame(false);
         assertFalse(wolf.isAlliedTo(owner), "길들이지 않았으면 팀 규칙뿐");
     }
 
@@ -238,7 +238,7 @@ class TeamPvpRulesTest {
         Player owner = player(level, "Owner", -10);
         Wolf wolf = spawn(level, "minecraft:wolf", 0.5);
         wolf.setOwnerUUID(owner.uuid());
-        wolf.setTame(true, false);
+        wolf.setTame(true);
         PlayerTeam red = team(level, "red", true, owner.name());
         assertSame(red, wolf.getTeam(), "TamableAnimal.getTeam = 주인의 팀");
         assertSame(red, wolf.team());
@@ -246,7 +246,7 @@ class TeamPvpRulesTest {
         Player mate = player(level, "Mate", 2.5);
         level.board.addPlayerToTeam(mate.name(), red);
         assertTrue(mate.isAlliedTo(wolf));
-        wolf.setTame(false, false);
+        wolf.setTame(false);
         assertNull(wolf.getTeam());
     }
 

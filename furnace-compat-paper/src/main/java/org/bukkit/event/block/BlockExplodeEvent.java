@@ -1,49 +1,105 @@
 package org.bukkit.event.block;
 
 import java.util.List;
-import org.bukkit.ExplosionResult;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockState;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.NotNull;
 
-/** 블록이 터진다(침대·리스폰 정박기). blockList() 를 고치면 서버가 따른다. setYield 는 서버가 적용하지 않는다. */
+/**
+ * Called when a block explodes interacting with blocks. The
+ * event isn't called if the {@link org.bukkit.GameRule#MOB_GRIEFING}
+ * is disabled as no block interaction will occur.
+ * <p>
+ * The {@link Block} returned by this event is not necessarily
+ * the block that caused the explosion, just the block at the location where
+ * the explosion originated. See {@link #getExplodedBlockState()}
+ */
 public class BlockExplodeEvent extends BlockEvent implements Cancellable {
-
     private static final HandlerList handlers = new HandlerList();
-
-    @Override
-    public HandlerList getHandlers() { return handlers; }
-
-    public static HandlerList getHandlerList() { return handlers; }
-
-    private boolean cancelled;
-
-    @Override
-    public boolean isCancelled() { return cancelled; }
-
-    @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    private boolean cancel;
     private final List<Block> blocks;
     private float yield;
-    private final BlockState blockState;
-    private final ExplosionResult result;
+    private final org.bukkit.block.BlockState explodedBlockState; // Paper
 
-    public BlockExplodeEvent(Block what, BlockState blockState, List<Block> blocks, float yield, ExplosionResult result) {
+    @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper
+    public BlockExplodeEvent(@NotNull final Block what, @NotNull final List<Block> blocks, final float yield) {
+        // Paper start
+        this(what, blocks, yield, null);
+    }
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public BlockExplodeEvent(@NotNull final Block what, @NotNull final List<Block> blocks, final float yield, @org.jetbrains.annotations.Nullable org.bukkit.block.BlockState explodedBlockState) {
+        // Paper end
         super(what);
-        this.blockState = blockState;
         this.blocks = blocks;
         this.yield = yield;
-        this.result = result;
+        this.cancel = false;
+        this.explodedBlockState = explodedBlockState; // Paper
     }
 
-    public ExplosionResult getExplosionResult() { return result; }
+    @Override
+    public boolean isCancelled() {
+        return cancel;
+    }
 
-    public BlockState getExplodedBlockState() { return blockState; }
+    @Override
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
+    }
 
-    public List<Block> blockList() { return blocks; }
+    // Paper start
+    /**
+     * Get a capture of the block that directly caused
+     * the explosion, like a bed or respawn anchor. This
+     * block state is not placed so {@link org.bukkit.block.BlockState#isPlaced}
+     * will be false.
+     * <p>
+     * Can be null if no block directly caused the explosion.
+     *
+     * @return the exploded block state or null if not applicable
+     */
+    public @org.jetbrains.annotations.Nullable org.bukkit.block.BlockState getExplodedBlockState() {
+        return this.explodedBlockState;
+    }
+    // Paper end
 
-    public float getYield() { return yield; }
+    /**
+     * Returns the list of blocks that would have been removed or were removed
+     * from the explosion event.
+     *
+     * @return All blown-up blocks
+     */
+    @NotNull
+    public List<Block> blockList() {
+        return blocks;
+    }
 
-    public void setYield(float yield) { this.yield = yield; }
+    /**
+     * Returns the percentage of blocks to drop from this explosion
+     *
+     * @return The yield.
+     */
+    public float getYield() {
+        return yield;
+    }
+
+    /**
+     * Sets the percentage of blocks to drop from this explosion
+     *
+     * @param yield The new yield percentage
+     */
+    public void setYield(float yield) {
+        this.yield = yield;
+    }
+
+    @NotNull
+    @Override
+    public HandlerList getHandlers() {
+        return handlers;
+    }
+
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
 }

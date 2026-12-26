@@ -1,5 +1,8 @@
 package io.papermc.paper.util;
 
+import org.checkerframework.checker.nullness.qual.NonNull;
+import org.jetbrains.annotations.NotNull;
+
 import java.util.AbstractList;
 import java.util.Iterator;
 import java.util.List;
@@ -57,15 +60,15 @@ public final class TransformingRandomAccessList<F, T> extends AbstractList<T> im
     }
 
     @Override
-    public ListIterator<T> listIterator(final int index) {
-        return new TransformedListIterator<>(this.fromList.listIterator(index)) {
+    public @NotNull ListIterator<T> listIterator(int index) {
+        return new TransformedListIterator<F, T>(this.fromList.listIterator(index)) {
             @Override
-            T transform(final F from) {
+            T transform(F from) {
                 return TransformingRandomAccessList.this.toFunction.apply(from);
             }
 
             @Override
-            F transformBack(final T from) {
+            F transformBack(T from) {
                 return TransformingRandomAccessList.this.fromFunction.apply(from);
             }
         };

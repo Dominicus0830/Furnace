@@ -7,4 +7,7 @@ public class InstantenousMobEffect extends MobEffect {
 
     @Override
     public boolean isInstantenous() { return true; }
+
+    /** 바닐라: 지속이 1 이상이면 매 틱. */
+    public boolean isDurationEffectTick(int duration, int amplifier) { return duration >= 1; }
 }

@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Witch;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -13,10 +15,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public class WitchConsumePotionEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private @Nullable ItemStack potion;
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     @ApiStatus.Internal
     public WitchConsumePotionEvent(final Witch witch, final @Nullable ItemStack potion) {
@@ -32,8 +34,9 @@ public class WitchConsumePotionEvent extends EntityEvent implements Cancellable 
     /**
      * @return the potion the witch will consume and have the effects applied.
      */
-    public @Nullable ItemStack getPotion() {
-        return this.potion;
+    @Nullable
+    public ItemStack getPotion() {
+        return potion;
     }
 
     /**
@@ -46,24 +49,27 @@ public class WitchConsumePotionEvent extends EntityEvent implements Cancellable 
     }
 
     /**
-     * @return Event was cancelled or potion was {@code null}
+     * @return Event was cancelled or potion was null
      */
     @Override
     public boolean isCancelled() {
-        return this.cancelled || this.potion == null;
+        return cancelled || potion == null;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

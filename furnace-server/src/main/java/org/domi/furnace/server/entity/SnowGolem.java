@@ -124,4 +124,8 @@ public class SnowGolem extends AbstractGolem implements RangedAttackMob {
     @Override protected String getHurtSound(Damage source) { return "entity.snow_golem.hurt"; }
 
     @Override protected String getDeathSound() { return "entity.snow_golem.death"; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 1.7F; }
 }

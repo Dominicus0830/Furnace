@@ -91,7 +91,7 @@ public final class AdvancementsProbe {
                     .findVirtual(ServerPlayer.class, "getAdvancements", java.lang.invoke.MethodType.methodType(PlayerAdvancements.class)).invoke(sp));
 
             // 달성·취소 → 서버 진행
-            var mineStone = new AdvancementHolder(ResourceLocation.parse("minecraft:story/mine_stone"), null);
+            var mineStone = new AdvancementHolder(new ResourceLocation("minecraft:story/mine_stone"), null);
             check(out, "award", true, adv.award(mineStone, "get_stone"));
             check(out, "award again", false, adv.award(mineStone, "get_stone"));
             check(out, "done after award", true, api.progress(tp.player(), "minecraft:story/mine_stone").isDone());
@@ -117,12 +117,12 @@ public final class AdvancementsProbe {
             check(out, "revokeProgress", true, prog.revokeProgress("get_stone"));
             check(out, "progress live undone", false, prog.isDone());
             check(out, "remaining", List.of("get_stone"), list(prog.getRemainingCriteria()));
-            var unknown = adv.getOrStartProgress(new AdvancementHolder(ResourceLocation.parse("furnace:none"), null));
+            var unknown = adv.getOrStartProgress(new AdvancementHolder(new ResourceLocation("furnace:none"), null));
             check(out, "unknown advancement empty", java.util.Arrays.asList(false, 0.0F, null), java.util.Arrays.asList(unknown.isDone(), unknown.getPercent(), unknown.getProgressText()));
             check(out, "listener table empty", true, adv.criterionData.isEmpty());
 
             adv.flushDirty(sp);
-            adv.setSelectedTab(new AdvancementHolder(ResourceLocation.parse("minecraft:story/root"), null));
+            adv.setSelectedTab(new AdvancementHolder(new ResourceLocation("minecraft:story/root"), null));
             adv.save();
 
             // 트리거(시험 스레드 — 판정은 플레이어 다음 틱)
@@ -142,7 +142,7 @@ public final class AdvancementsProbe {
             check(out, "entered nether", true, api.progress(tp.player(), "minecraft:story/enter_the_nether").isDone());
 
             // 여러 요구사항 과제의 진행 글·비율(바닐라 advancements.progress)
-            var dietHolder = new AdvancementHolder(ResourceLocation.parse("minecraft:husbandry/balanced_diet"), null);
+            var dietHolder = new AdvancementHolder(new ResourceLocation("minecraft:husbandry/balanced_diet"), null);
             var dietProg = adv.getOrStartProgress(dietHolder);
             int groups = api.progress(tp.player(), "minecraft:husbandry/balanced_diet").snapshot().requirements().size();
             check(out, "diet percent", 1.0F / groups, dietProg.getPercent());

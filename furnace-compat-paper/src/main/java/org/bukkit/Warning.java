@@ -1,5 +1,9 @@
 package org.bukkit;
 
+import com.google.common.collect.ImmutableMap;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -30,11 +34,20 @@ public @interface Warning {
             return this == ON;
         }
 
-        public static WarningState value(final String value) {
+        /**
+         * This method returns the corresponding warning state for the given
+         * string value.
+         *
+         * @param value The string value to check
+         * @return {@link #DEFAULT} if not found, or the respective
+         *     WarningState
+         */
+        @NotNull
+        public static WarningState value(@Nullable final String value) {
             if (value == null) {
                 return DEFAULT;
             }
-            WarningState state = values.get(value.toLowerCase(Locale.ROOT));
+            WarningState state = values.get(value.toLowerCase());
             if (state == null) {
                 return DEFAULT;
             }

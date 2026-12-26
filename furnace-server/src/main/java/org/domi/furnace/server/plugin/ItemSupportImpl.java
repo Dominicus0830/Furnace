@@ -195,7 +195,7 @@ public final class ItemSupportImpl implements ItemSupport {
             if (component.isRaw()) {
                 tag.put(component.id(), Snbt.parse((String) value));
             } else if (adapter(component) == null || !ItemValues.set(stack.type(), tag, component.id(), adapter(component).write().apply(value))) {
-                throw new IllegalArgumentException("Minecraft 1.20.1 items cannot store " + component.id());
+                throw new IllegalArgumentException("Minecraft " + org.domi.furnace.api.GameVersion.MINECRAFT + " items cannot store " + component.id());
             }
         } catch (CodecException | ClassCastException e) {
             throw bad(component, e);

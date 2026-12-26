@@ -1,5 +1,8 @@
 package org.bukkit.event.enchantment;
 
+import com.google.common.base.Preconditions;
+import org.jetbrains.annotations.NotNull;
+
 import java.util.HashMap;
 import java.util.Map;
 import org.bukkit.block.Block;
@@ -45,11 +48,7 @@ public class EnchantItemEvent extends InventoryEvent implements Cancellable {
 
     public ItemStack getItem() { return item; }
 
-    /** Furnace: 마법을 부여할 아이템을 바꾸는 API 가 없다 — 다른 아이템이면 UnsupportedFeature. */
-    public void setItem(ItemStack item) {
-        if (java.util.Objects.equals(item, this.item)) return;
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("EnchantItemEvent#setItem", "the Furnace EnchantItemEvent cannot change the item to enchant");
-    }
+
 
     public int getExpLevelCost() { return level; }
 

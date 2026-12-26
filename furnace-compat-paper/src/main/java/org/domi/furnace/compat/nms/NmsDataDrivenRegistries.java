@@ -88,7 +88,7 @@ public final class NmsDataDrivenRegistries {
         static Registry<Object> build(String name, String valueClass, List<String> ids, org.domi.furnace.api.registry.GameRegistries regs) {
             com.mojang.serialization.Codec<Object> codec = codec(valueClass);
             @SuppressWarnings({"unchecked", "rawtypes"})
-            NmsMappedRegistry<Object> r = new NmsMappedRegistry<>((ResourceKey) ResourceKey.createRegistryKey(ResourceLocation.parse(name)));
+            NmsMappedRegistry<Object> r = new NmsMappedRegistry<>((ResourceKey) ResourceKey.createRegistryKey(new ResourceLocation(name)));
             var ops = net.minecraft.resources.RegistryOps.create(jsonOps(), net.minecraft.core.RegistryAccess.SERVER);
             var later = new java.util.LinkedHashMap<String, String>();
             for (String id : ids) {
@@ -99,7 +99,7 @@ public final class NmsDataDrivenRegistries {
             }
             // 조각 목록은 다음 목록을 이름으로 가리키고 서로 물리기도 한다(empty 는 자기 자신). 밀도 함수도 다른 밀도 함수를 이름으로 부른다
             boolean named = SELF_REFERENCING.contains(name);
-            if (named) ids.forEach(id -> r.reserve(ResourceLocation.parse(id)));
+            if (named) ids.forEach(id -> r.reserve(new ResourceLocation(id)));
             BUILDING.put(name, r);
             try {
                 // 다른 항목을 가리키는 정의(exclusion_zone)는 가리키는 것 뒤에 읽는다. 한 바퀴에 하나도 못 읽으면 서로 물고 있는 것이다
@@ -112,8 +112,8 @@ public final class NmsDataDrivenRegistries {
                         if (other != null && later.containsKey(other)) continue;
                         Object value = codec == null ? NmsJukeboxSongs.read(json.getAsJsonObject())   // 글 코덱이 막혀 있는 동안
                                 : codec.parse(ops, json).getOrThrow(m -> new IllegalStateException("Failed to read " + name + " " + e.getKey() + ": " + m));
-                        if (named) r.bind(ResourceLocation.parse(e.getKey()), value);
-                        else r.add(ResourceLocation.parse(e.getKey()), value);
+                        if (named) r.bind(new ResourceLocation(e.getKey()), value);
+                        else r.add(new ResourceLocation(e.getKey()), value);
                         it.remove();
                     }
                     if (later.size() == before) throw new IllegalStateException("Circular references in " + name + ": " + later.keySet());
@@ -128,7 +128,7 @@ public final class NmsDataDrivenRegistries {
         /** 구조물 묶음 정의가 떨어뜨리기 규칙으로 가리키는 다른 묶음(없으면 null). */
         private static String otherSet(com.google.gson.JsonObject json) {
             if (!(json.get("placement") instanceof com.google.gson.JsonObject p) || !(p.get("exclusion_zone") instanceof com.google.gson.JsonObject z)) return null;
-            return ResourceLocation.parse(z.get("other_set").getAsString()).toString();
+            return new ResourceLocation(z.get("other_set").getAsString()).toString();
         }
 
         /** DFU JsonOps.INSTANCE — 호환 모듈은 DFU 대역(JsonOps 없음)으로 컴파일하므로 실행 때 붙은 진짜 DFU 에서 반사로 읽는다. */

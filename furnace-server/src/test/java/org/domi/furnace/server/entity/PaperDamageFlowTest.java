@@ -114,23 +114,6 @@ class PaperDamageFlowTest {
     }
 
     @Test
-    void wolfArmorTakesTheFinalDamageAndTheHitEndsFalse() {
-        var level = new BlockPlacementTest.TestLevel();
-        Wolf w = new Wolf(level, level.nextEntityId());
-        level.addFreshEntity(w);
-        w.setItemSlot(EquipmentSlot.BODY, new ItemStack(ItemContext.id("minecraft:item", "wolf_armor"), 1));
-        float hp = w.health();
-        float armor = (float) w.attributeValue(Attribute.ARMOR);
-        w.setDeltaMovement(0, 0, 0);
-        assertFalse(w.hurtBy(new Entity.Damage("mob_attack", false, false, false), 5.0F, null), "Paper Wolf.actuallyHurt 는 false — hurt 도 false");
-        assertEquals(hp, w.health(), 0f);
-        assertEquals((int) Math.ceil(paperArmorOnly(5f, armor)), ItemTools.damage(w.getItemBySlot(EquipmentSlot.BODY)), "갑옷은 최종 피해(방어 뒤)의 올림만큼");
-        assertEquals(0.0, w.vx(), 0.0);
-        assertEquals(0.0, w.vz(), 0.0);
-        assertEquals(0, w.invulnerableTime, "false 로 끝나 무적 시간도 걸리지 않는다");
-    }
-
-    @Test
     void calculateEventDefaultsToTheModifiersTheDamageEventLeft() {
         var level = new EventLevel();
         List<EntityDamageCalculateEvent> seen = new ArrayList<>();

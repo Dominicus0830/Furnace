@@ -1,5 +1,8 @@
 package org.bukkit.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
@@ -29,11 +32,17 @@ public class ProjectileHitEvent extends EntityEvent implements Cancellable {
         this.hitFace = hitFace;
     }
 
-    public ProjectileHitEvent(Projectile projectile) { this(projectile, null, null, null); }
+    public ProjectileHitEvent(@NotNull final Projectile projectile) {
+        this(projectile, null, null);
+    }
 
-    public ProjectileHitEvent(Projectile projectile, Entity hitEntity) { this(projectile, hitEntity, null, null); }
+    public ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Entity hitEntity) {
+        this(projectile, hitEntity, null);
+    }
 
-    public ProjectileHitEvent(Projectile projectile, Block hitBlock) { this(projectile, null, hitBlock, null); }
+    public ProjectileHitEvent(@NotNull final Projectile projectile, @Nullable Block hitBlock) {
+        this(projectile, null, hitBlock);
+    }
 
     public ProjectileHitEvent(Projectile projectile, Entity hitEntity, Block hitBlock) { this(projectile, hitEntity, hitBlock, null); }
 

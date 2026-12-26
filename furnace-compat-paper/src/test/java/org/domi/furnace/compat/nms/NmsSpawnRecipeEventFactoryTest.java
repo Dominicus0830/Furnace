@@ -117,10 +117,10 @@ class NmsSpawnRecipeEventFactoryTest {
         assertTrue(settings.isOpen());
         assertFalse(settings.isFiltering());
 
-        assertTrue(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, ResourceLocation.withDefaultNamespace("stick")));
+        assertTrue(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, new ResourceLocation("stick")));
         assertEquals("minecraft:stick", ((PlayerRecipeDiscoverEvent) seen.get(1)).getRecipe().toString());
         cancel = true;
-        assertFalse(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, ResourceLocation.withDefaultNamespace("stick")), "막으면 false");
+        assertFalse(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, new ResourceLocation("stick")), "막으면 false");
     }
 
     @Test

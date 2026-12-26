@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority;
-import ca.spottedleaf.moonrise.common.util.ChunkSystem;
+import io.papermc.paper.chunk.system.ChunkSystem;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -130,7 +130,7 @@ class NmsChunkLoadsTest {
         assertSame(Blocks.DIAMOND_BLOCK, c.getSections()[slot].getStates().copy().get(4, 70 & 15, 9).getBlock());
         assertEquals(71, c.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE).getFirstAvailable(4, 9));
         assertTrue(c.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE));
-        assertTrue(proto.getNoiseBiome(diamond.getX() >> 2, 70 >> 2, diamond.getZ() >> 2).is(net.minecraft.resources.ResourceLocation.parse("plains")));
+        assertTrue(proto.getNoiseBiome(diamond.getX() >> 2, 70 >> 2, diamond.getZ() >> 2).is(new net.minecraft.resources.ResourceLocation("plains")));
         assertTrue(c.getBlockEntitiesPos().isEmpty());
         assertEquals(0L, c.getInhabitedTime());
 
@@ -183,7 +183,7 @@ class NmsChunkLoadsTest {
         assertTrue(ChunkSystem.getVisibleChunkHolders(level).stream().anyMatch(h -> h.getPos().x == cx && h.getPos().z == cz));
     }
 
-    private boolean TickThread(int cx, int cz) { return ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, cx, cz); }
+    private boolean TickThread(int cx, int cz) { return io.papermc.paper.util.TickThread.isTickThreadFor(level, cx, cz); }
 
     @Test
     void tickingStateLoadsTheRingAroundTheChunk() throws Exception {

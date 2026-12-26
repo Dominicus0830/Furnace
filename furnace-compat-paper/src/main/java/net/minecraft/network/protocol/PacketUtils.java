@@ -8,7 +8,7 @@ import net.minecraft.network.PacketListener;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.network.ServerCommonPacketListenerImpl;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.thread.BlockableEventLoop;
 import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.nms.NmsServerFields;
@@ -40,7 +40,7 @@ public class PacketUtils {
 
     public static <T extends PacketListener> void ensureRunningOnSameThread(Packet<T> packet, T listener, BlockableEventLoop<?> executor)
             throws RunningOnDifferentThreadException {
-        var player = executor instanceof MinecraftServer && listener instanceof ServerCommonPacketListenerImpl l ? l.furnacePlayer() : null;
+        var player = executor instanceof MinecraftServer && listener instanceof ServerGamePacketListenerImpl l ? l.furnacePlayer() : null;
         if (player != null) {
             if (ownsNow(player)) return;
             player.entityScheduler().execute(() -> process(packet, listener), null, 0);   // 떠났으면 버려진다
@@ -60,7 +60,7 @@ public class PacketUtils {
     private static <T extends PacketListener> void process(Packet<T> packet, T listener) {
         packetProcessing.push(listener);
         try {
-            if (listener instanceof ServerCommonPacketListenerImpl l && NmsServerFields.processedDisconnect(l)) return;
+            if (listener instanceof ServerGamePacketListenerImpl l && NmsServerFields.processedDisconnect(l)) return;
             if (!listener.shouldHandleMessage(packet)) return;
             try {
                 packet.handle(listener);

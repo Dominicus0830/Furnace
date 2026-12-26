@@ -216,7 +216,7 @@ public final class ShimAttributeLeashProbe {
             map.getAttributesToSync().clear();
             check(out, "cleared", 0, map.getAttributesToSync().size());
             check(out, "update list stays", 1, map.getAttributesToUpdate().size());
-            var id = net.minecraft.resources.ResourceLocation.parse("probe:more");
+            var id = new net.minecraft.resources.ResourceLocation("probe:more");
             call(health, "addModifier", new AttributeModifier(id, 4.0, AttributeModifier.Operation.ADD_VALUE));
             check(out, "calculated", 14.0, call(health, "calculateValue"));
             check(out, "by operation", 1, ((java.util.Collection<?>) call(health, "getModifiersOrEmpty", AttributeModifier.Operation.ADD_VALUE)).size());

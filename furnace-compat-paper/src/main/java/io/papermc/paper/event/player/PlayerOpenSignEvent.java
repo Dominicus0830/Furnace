@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;
 import org.bukkit.entity.HumanEntity;
@@ -22,7 +24,7 @@ public class PlayerOpenSignEvent extends PlayerEvent implements Cancellable {
     private final Side side;
     private final Cause cause;
 
-    private boolean cancelled;
+
 
     @ApiStatus.Internal
     public PlayerOpenSignEvent(final Player editor, final Sign sign, final Side side, final Cause cause) {
@@ -37,8 +39,9 @@ public class PlayerOpenSignEvent extends PlayerEvent implements Cancellable {
      *
      * @return {@link Sign} that was clicked
      */
+    @NotNull
     public Sign getSign() {
-        return this.sign;
+        return sign;
     }
 
     /**
@@ -47,8 +50,9 @@ public class PlayerOpenSignEvent extends PlayerEvent implements Cancellable {
      * @return {@link Side} that was clicked
      * @see Sign#getSide(Side)
      */
+    @NotNull
     public Side getSide() {
-        return this.side;
+        return side;
     }
 
     /**
@@ -56,18 +60,18 @@ public class PlayerOpenSignEvent extends PlayerEvent implements Cancellable {
      *
      * @return the cause
      */
-    public Cause getCause() {
-        return this.cause;
+    public @NotNull Cause getCause() {
+        return cause;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancel;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
     }
 
     @Override
@@ -100,4 +104,6 @@ public class PlayerOpenSignEvent extends PlayerEvent implements Cancellable {
          */
         UNKNOWN,
     }
+
+    private boolean cancel = false;
 }

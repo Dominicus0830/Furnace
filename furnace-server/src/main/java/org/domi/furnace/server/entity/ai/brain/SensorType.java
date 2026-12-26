@@ -34,16 +34,15 @@ public final class SensorType<U extends Sensor<?>> {
     public static final SensorType<SecondaryPoiSensor> SECONDARY_POIS = of("secondary_pois", SecondaryPoiSensor::new);
     public static final SensorType<GolemSensor> GOLEM_DETECTED = of("golem_detected", GolemSensor::new);
 
-    public static final SensorType<TemptingSensor> FROG_TEMPTATIONS = temptations("frog_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:frog_food"));
+    public static final SensorType<TemptingSensor> FROG_TEMPTATIONS = temptations("frog_temptations", s -> org.domi.furnace.server.entity.MobItems.is(s, "minecraft:slime_ball"));
     public static final SensorType<FrogAttackablesSensor> FROG_ATTACKABLES = of("frog_attackables", FrogAttackablesSensor::new);
-    public static final SensorType<TemptingSensor> GOAT_TEMPTATIONS = temptations("goat_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:goat_food"));
-    public static final SensorType<TemptingSensor> CAMEL_TEMPTATIONS = temptations("camel_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:camel_food"));
-    public static final SensorType<TemptingSensor> ARMADILLO_TEMPTATIONS = temptations("armadillo_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:armadillo_food"));
-    public static final SensorType<TemptingSensor> SNIFFER_TEMPTATIONS = temptations("sniffer_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:sniffer_food"));
+    public static final SensorType<TemptingSensor> GOAT_TEMPTATIONS = temptations("goat_temptations", s -> org.domi.furnace.server.entity.MobItems.is(s, "minecraft:wheat"));
+    public static final SensorType<TemptingSensor> CAMEL_TEMPTATIONS = temptations("camel_temptations", s -> org.domi.furnace.server.entity.MobItems.is(s, "minecraft:cactus"));
+    public static final SensorType<TemptingSensor> SNIFFER_TEMPTATIONS = temptations("sniffer_temptations", s -> org.domi.furnace.server.entity.MobItems.is(s, "minecraft:torchflower_seeds"));
     public static final SensorType<org.domi.furnace.server.entity.ai.sensing.HoglinSpecificSensor> HOGLIN_SPECIFIC = of("hoglin_specific_sensor", org.domi.furnace.server.entity.ai.sensing.HoglinSpecificSensor::new);
     public static final SensorType<org.domi.furnace.server.entity.ai.sensing.PiglinSpecificSensor> PIGLIN_SPECIFIC = of("piglin_specific_sensor", org.domi.furnace.server.entity.ai.sensing.PiglinSpecificSensor::new);
     public static final SensorType<org.domi.furnace.server.entity.ai.sensing.PiglinBruteSpecificSensor> PIGLIN_BRUTE_SPECIFIC = of("piglin_brute_specific_sensor", org.domi.furnace.server.entity.ai.sensing.PiglinBruteSpecificSensor::new);
-    public static final SensorType<TemptingSensor> AXOLOTL_TEMPTATIONS = temptations("axolotl_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:axolotl_food"));
+    public static final SensorType<TemptingSensor> AXOLOTL_TEMPTATIONS = temptations("axolotl_temptations", s -> org.domi.furnace.server.item.ItemTags.is(s, "minecraft:axolotl_tempt_items"));
     public static final SensorType<org.domi.furnace.server.entity.ai.sensing.AxolotlAttackablesSensor> AXOLOTL_ATTACKABLES = of("axolotl_attackables", org.domi.furnace.server.entity.ai.sensing.AxolotlAttackablesSensor::new);
 
     public static final SensorType<org.domi.furnace.server.entity.WardenAi.WardenEntitySensor> WARDEN_ENTITY_SENSOR =

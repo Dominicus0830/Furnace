@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.entity;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
@@ -61,6 +64,6 @@ public interface Pathfinder {
 
         Location getFinalPoint();
 
-        boolean canReachFinalPoint();
+
     }
 }

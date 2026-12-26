@@ -3,6 +3,7 @@
 // 서버는 회전만 맞추고 속도를 지운다). 길들이기는 RunAroundLikeCrazyGoal 의 템퍼 판정. 인벤토리 창은 HorseInventoryMenu(웅크려 우클릭·타고 인벤토리 키).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.entity.ai.control.Mth;
 import java.util.UUID;
 import java.util.function.DoubleSupplier;
 import java.util.function.IntUnaryOperator;
@@ -13,7 +14,6 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.entity.ai.targeting.TargetingConditions;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -26,7 +26,7 @@ public abstract class AbstractHorse extends Animal {
     public static final int DATA_ID_FLAGS = EntityDataIds.AbstractHorse_DATA_ID_FLAGS;
     public static final int FLAG_TAME = 2, FLAG_SADDLE = 4, FLAG_BRED = 8, FLAG_EATING = 16, FLAG_STANDING = 32, FLAG_OPEN_MOUTH = 64;
     private static final TargetingConditions MOMMY_TARGETING = TargetingConditions.forNonCombat().range(16.0).ignoreLineOfSight().selector(t -> t instanceof AbstractHorse h && h.isBred());
-    /** 한 줄에 놓이는 칸(저장·인벤토리 크기 계산에 쓰는 열 수)와 인벤토리: 0번 칸이 안장. */
+    /** 인벤토리: 0 안장, 1 갑옷(라마는 양탄자), 2.. 상자 칸. */
     protected ItemStack[] inventory;
     private int eatingCounter;
     private int mouthCounter;
@@ -46,6 +46,7 @@ public abstract class AbstractHorse extends Animal {
 
     protected AbstractHorse(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);
+        setMaxUpStep(1.0F);
         createInventory();
     }
 
@@ -64,7 +65,7 @@ public abstract class AbstractHorse extends Animal {
 
     protected void addBehaviourGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(3, new TemptGoal(this, 1.25, s -> ItemTags.is(s, "minecraft:horse_tempt_items"), false));
+        goalSelector.addGoal(3, new TemptGoal(this, 1.25, s -> MobItems.is(s, "minecraft:golden_carrot", "minecraft:golden_apple", "minecraft:enchanted_golden_apple"), false));
     }
 
     @Override
@@ -76,8 +77,7 @@ public abstract class AbstractHorse extends Animal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.JUMP_STRENGTH, 0.7).add(Attribute.MAX_HEALTH, 53.0).add(Attribute.MOVEMENT_SPEED, 0.225F).add(Attribute.STEP_HEIGHT, 1.0)
-                .add(Attribute.SAFE_FALL_DISTANCE, 6.0).add(Attribute.FALL_DAMAGE_MULTIPLIER, 0.5);
+        map.add(Attribute.JUMP_STRENGTH, 0.7).add(Attribute.MAX_HEALTH, 53.0).add(Attribute.MOVEMENT_SPEED, 0.225F);
     }
 
     // ------------------------------------------------------------------ 상태 비트
@@ -101,11 +101,10 @@ public abstract class AbstractHorse extends Animal {
 
     public void setEating(boolean v) { setFlag(FLAG_EATING, v); }
 
-    /** AbstractHorse.checkLeashDistance: 6칸 넘게 당기면 풀을 뜯다가 멈춘다(PathfinderMob 의 5칸 제한은 부르지 않는다). */
+    /** 6칸 넘게 당기면 풀을 뜯다가 멈춘다. */
     @Override
-    protected boolean checkLeashDistance(Rider holder, float dist) {
+    protected void onLeashDistance(float dist) {
         if (dist > 6.0F && isEating()) setEating(false);
-        return true;
     }
 
     public boolean isStanding() { return getFlag(FLAG_STANDING); }
@@ -187,10 +186,11 @@ public abstract class AbstractHorse extends Animal {
 
     protected String getSaddleSoundEvent() { return "entity.horse.saddle"; }
 
-    /** getControllingPassenger: 안장이 있고 첫 승객이 플레이어면 그가 조종한다. */
+    /** getControllingPassenger: 첫 승객이 몹이면 그 몹, 안장이 있고 플레이어면 그 플레이어. */
     @Override
     public Rider getControllingPassenger() {
-        return isSaddled() && firstPassenger() instanceof Player p ? p : super.getControllingPassenger();
+        if (firstPassenger() instanceof Mob m) return m;
+        return isSaddled() && firstPassenger() instanceof Player p ? p : null;
     }
 
     /** tickRidden: 몸·머리 방향을 탄 플레이어 시선(세로는 절반)으로. 서버에서는 조종이 클라이언트 쪽이라 점프·이동은 하지 않는다. */
@@ -201,18 +201,16 @@ public abstract class AbstractHorse extends Animal {
         yRotO = yBodyRot = yHeadRot = yRot();
     }
 
-    /** positionRider: 승객의 몸 방향을 내 몸 방향으로. */
+    /** AbstractHorse.positionRider: 뒷발로 선 정도(standAnimO)만큼 위·뒤로 옮기고 승객의 몸을 내 몸 방향으로. */
     @Override
     protected void placeRider(Rider r) {
         super.placeRider(r);
-        if (r instanceof LivingEntity le) le.yBodyRot = yBodyRot;
-    }
-
-    /** getPassengerAttachmentPoint: 뒷발로 선 정도(standAnimO)만큼 위·뒤로. */
-    @Override
-    protected Vec3 getPassengerAttachmentPoint(Rider r, float scale) {
-        return super.getPassengerAttachmentPoint(r, scale)
-                .add(new Vec3(0.0, 0.15 * standAnimO * scale, -0.7 * standAnimO * scale).yRot(-yRot() * (float) (Math.PI / 180.0)));
+        if (standAnimO > 0.0F) {
+            float sin = org.domi.furnace.server.entity.ai.control.Mth.sin(yBodyRot * (float) (Math.PI / 180.0)), cos = org.domi.furnace.server.entity.ai.control.Mth.cos(yBodyRot * (float) (Math.PI / 180.0));
+            float back = 0.7F * standAnimO, up = 0.15F * standAnimO;
+            r.setRidingPos(x() + back * sin, y() + getPassengersRidingOffset() + r.getMyRidingOffset() + up, z() - back * cos);
+            if (r instanceof LivingEntity le) le.yBodyRot = yBodyRot;
+        }
     }
 
     /** getDismountLocationForPassenger: 주 손 쪽 옆, 안 되면 반대쪽, 그래도 안 되면 내 자리. */
@@ -248,9 +246,13 @@ public abstract class AbstractHorse extends Animal {
         int dmg = calculateFallDamage(distance, multiplier);
         if (dmg <= 0) return false;
         hurtWithPassengers(source, dmg);
-        // TODO(소리): playBlockFallSound
+        playBlockFallSound();
         return true;
     }
+
+    /** AbstractHorse.calculateFallDamage: 떨어진 거리의 절반에서 3칸을 뺀 만큼. */
+    @Override
+    protected int calculateFallDamage(float distance, float multiplier) { return (int) Math.ceil((distance * 0.5F - 3.0F) * multiplier); }
 
     /** 나와(탔으면) 승객의 승객까지 같은 낙하 피해. */
     protected final void hurtWithPassengers(Damage fall, int dmg) {
@@ -269,7 +271,7 @@ public abstract class AbstractHorse extends Animal {
 
     public int inventoryColumns() { return 0; }
 
-    public final int getInventorySize() { return inventoryColumns() * 3 + 1; }
+    public final int getInventorySize() { return inventoryColumns() * 3 + 2; }
 
     protected void createInventory() {
         ItemStack[] old = inventory;
@@ -288,38 +290,30 @@ public abstract class AbstractHorse extends Animal {
 
     public boolean isSaddleItem(ItemStack s) { return !s.isEmpty() && ItemTools.itemName(s).equals("minecraft:saddle"); }
 
-    // ------------------------------------------------------------------ 인벤토리 창·몸통 갑옷
+    // ------------------------------------------------------------------ 인벤토리 창·갑옷 칸
 
-    /** 지금 인벤토리(0 안장, 1.. 상자 칸)를 메뉴용 Container 로 — 이 배열에 매인다(createInventory 로 바뀌면 hasInventoryChanged). */
+    /** 지금 인벤토리(0 안장, 1 갑옷, 2.. 상자 칸)를 메뉴용 Container 로 — 이 배열에 매인다(createInventory 로 바뀌면 hasInventoryChanged). */
     public org.domi.furnace.server.menu.Container inventoryContainer() { return new HorseContainer(this, inventory); }
 
     /**
-     * 플러그인 API 칸 번호(0 안장, 1 몸통 갑옷, 2.. 상자 칸 — HorseInventoryMenu 와 같은 차례)로 읽는다.
+     * 플러그인 API 칸 번호(인벤토리 칸 그대로)로 읽는다.
      * 인벤토리 배열이 바뀐 뒤(createInventory)에도 지금 배열을 읽는다.
      */
     public ItemStack containerSlot(int slot) {
-        if (slot == 1) return getItemBySlot(EquipmentSlot.BODY);
-        int i = slot == 0 ? 0 : slot - 1;
-        return i >= 0 && i < inventory.length ? inventory[i] : ItemStack.EMPTY;
+        return slot >= 0 && slot < inventory.length ? inventory[slot] : ItemStack.EMPTY;
     }
 
-    /** {@link #containerSlot} 의 쓰기: 몸통 갑옷은 setBodyArmorItem(장착 소리 포함), 나머지는 SimpleContainer.setItem 처럼 칸을 바꾸고 containerChanged. */
+    /** {@link #containerSlot} 의 쓰기: SimpleContainer.setItem 처럼 칸을 바꾸고 containerChanged. */
     public void setContainerSlot(int slot, ItemStack s) {
-        ItemStack v = s == null ? ItemStack.EMPTY : s;
-        if (slot == 1) {
-            setBodyArmorItem(v);
-            return;
-        }
-        int i = slot == 0 ? 0 : slot - 1;
-        if (i < 0 || i >= inventory.length) throw new IndexOutOfBoundsException("slot " + slot);
-        inventory[i] = v;
+        if (slot < 0 || slot >= inventory.length) throw new IndexOutOfBoundsException("slot " + slot);
+        inventory[slot] = s == null ? ItemStack.EMPTY : s;
         containerChanged();
     }
 
     /** hasInventoryChanged(container): 창이 쥔 인벤토리가 지금 것이 아니다. */
     public boolean hasInventoryChanged(org.domi.furnace.server.menu.Container c) { return !(c instanceof HorseContainer h && h.items == inventory); }
 
-    /** 바닐라 SimpleContainer + containerChanged 리스너: 칸이 바뀌면(setChanged) 말이 안장 상태를 다시 맞춘다. */
+    /** 바닐라 SimpleContainer + containerChanged 리스너: 칸이 바뀌면(setChanged) 말이 안장·갑옷 상태를 다시 맞춘다. */
     static final class HorseContainer implements org.domi.furnace.server.menu.Container {
         final AbstractHorse horse;
         final ItemStack[] items;
@@ -363,58 +357,22 @@ public abstract class AbstractHorse extends Animal {
         @Override public int[] containerPos() { return org.domi.furnace.server.world.MenuBlockContext.blockPos(horse); }
     }
 
-    /** getBodyArmorAccess: 몸통 갑옷 칸 하나짜리 용기. 놓으면 setBodyArmorItem, 떼면 그 자리 스택만 줄인다(소리 없음). */
-    public org.domi.furnace.server.menu.Container bodyArmorAccess() {
-        AbstractHorse self = this;
-        return new org.domi.furnace.server.menu.Container() {
-            @Override public int size() { return 1; }
+    /** canWearArmor: 갑옷 칸을 쓰는가(말·라마만). */
+    public boolean canWearArmor() { return false; }
 
-            @Override public ItemStack get(int i) { return i == 0 ? getItemBySlot(EquipmentSlot.BODY) : ItemStack.EMPTY; }
+    /** isArmor: 이 말이 갑옷 칸에 입는 아이템인가. */
+    public boolean isArmor(ItemStack s) { return false; }
 
-            @Override public void set(int i, ItemStack s) { if (i == 0) setBodyArmorItem(s == null ? ItemStack.EMPTY : s); }
+    /** isWearingArmor: 가슴 칸이 찼는가(라마는 인벤토리 1번 칸을 본다). */
+    public boolean isWearingArmor() { return !getItemBySlot(EquipmentSlot.CHEST).isEmpty(); }
 
-            @Override public ItemStack remove(int i, int amount) {
-                if (i != 0) return ItemStack.EMPTY;
-                ItemStack cur = get(0);
-                if (cur.isEmpty() || amount <= 0) return ItemStack.EMPTY;
-                int n = Math.min(amount, cur.count());
-                updateItemSlot(EquipmentSlot.BODY, cur.withCount(cur.count() - n));   // split: 그 자리에서 줄인다
-                return cur.withCount(n);
-            }
+    /** 갑옷 칸(인벤토리 1번)에 놓는다: setItem → containerChanged. */
+    public void setArmorItem(ItemStack s) { setContainerSlot(1, s); }
 
-            @Override public ItemStack removeNoUpdate(int i) { return remove(i, Integer.MAX_VALUE); }
-
-            @Override public void replaceInPlace(int i, ItemStack s) { if (i == 0) updateItemSlot(EquipmentSlot.BODY, s); }
-
-            @Override public void setChanged() { }
-
-            /** 타고 있거나 4칸 여유 안. */
-            @Override public boolean stillValid(org.domi.furnace.server.menu.MenuPlayer p) {
-                return p.isRiding(self) || p.canInteractWithEntity(boundingBox(), 4.0);
-            }
-
-            @Override public int[] containerPos() { return org.domi.furnace.server.world.MenuBlockContext.blockPos(self); }
-        };
-    }
-
-    /** canUseSlot(BODY): 몸통 갑옷을 입을 수 있는가(말만). */
-    public boolean canUseBodySlot() { return false; }
-
-    /** isBodyArmorItem: 이 말이 입는 몸통 갑옷인가. */
-    public boolean isBodyArmorItem(ItemStack s) { return false; }
-
-    /** isWearingBodyArmor. */
-    public boolean isWearingBodyArmor() { return !getItemBySlot(EquipmentSlot.BODY).isEmpty(); }
-
-    /** Mob.setBodyArmorItem → setItemSlotAndDropWhenKilled(BODY): setItemSlot 안에서 onEquipItem 이 장착 소리·equip/unequip 을 낸다. */
-    public void setBodyArmorItem(ItemStack s) { setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, s); }
-
-    /** ArmorSlot.setByPlayer 의 owner.onEquipItem(BODY, old, new) — 뒤따르는 set 의 setItemSlot 이 한 번 더 부른다(바닐라와 같음). */
-    public void onBodyArmorEquip(ItemStack oldItem, ItemStack newItem) { onEquipItem(EquipmentSlot.BODY, oldItem, newItem); }
-
-    /** equipBodyArmor(player, stack): 하나를 입히고 손의 것을 하나 쓴다(크리에이티브면 그대로). */
-    protected void equipBodyArmor(Player p, int hand, ItemStack held) {
-        setBodyArmorItem(held.withCount(1));
+    /** equipArmor(player, stack): 하나를 입히고 손의 것을 하나 쓴다(크리에이티브면 그대로). */
+    protected void equipArmor(Player p, int hand, ItemStack held) {
+        if (!isArmor(held)) return;
+        setArmorItem(held.withCount(1));
         usePlayerItem(p, hand, held);
     }
 
@@ -460,7 +418,8 @@ public abstract class AbstractHorse extends Animal {
     public void makeMad() {
         if (!isStanding()) {
             standIfPossible();
-            playSound(getAngrySound(), getSoundVolume(), getVoicePitch());
+            String angry = getAngrySound();
+            if (angry != null) playSound(angry, getSoundVolume(), getVoicePitch());
         }
     }
 
@@ -484,7 +443,7 @@ public abstract class AbstractHorse extends Animal {
         if (isAlive()) {
             if (random.nextInt(900) == 0 && deathTime == 0) heal(1.0F, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN);
             if (canEatGrass()) {
-                if (!isEating() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
+                if (!isEating() && !isVehicle() && random.nextInt(300) == 0 && B.is(level.getBlockState(blockPosition().below()), "minecraft:grass_block")) setEating(true);
                 if (isEating() && ++eatingCounter > 50) {
                     eatingCounter = 0;
                     setEating(false);
@@ -560,7 +519,7 @@ public abstract class AbstractHorse extends Animal {
     // ------------------------------------------------------------------ 먹이·상호작용
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:horse_food"); }
+    public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:wheat", "minecraft:sugar", "minecraft:hay_block", "minecraft:apple", "minecraft:golden_carrot", "minecraft:golden_apple", "minecraft:enchanted_golden_apple"); }
 
     /**
      * AbstractHorse.mobInteract: 누가 탔거나 아기면 동물 기본(먹이). 길들인 말에 웅크려 쓰면 인벤토리(TODO). 손에 든 것이 있으면
@@ -582,8 +541,8 @@ public abstract class AbstractHorse extends Animal {
                         org.domi.furnace.server.world.gameevent.GameEventContext.of(this));   // SaddleItem.interactLivingEntity
                 return true;
             }
-            if (canUseBodySlot() && isBodyArmorItem(held) && !isWearingBodyArmor()) {
-                equipBodyArmor(p, hand, held);
+            if (canWearArmor() && isArmor(held) && !isWearingArmor()) {
+                equipArmor(p, hand, held);
                 return true;
             }
         }
@@ -599,8 +558,8 @@ public abstract class AbstractHorse extends Animal {
         int temperDelta = 0;
         String n = ItemTools.itemName(s);
         switch (n) {
-            case "minecraft:sugar" -> { heal = 2.0F; age = 20; temperDelta = 3; }
-            case "minecraft:wheat" -> { heal = 1.0F; age = 30; temperDelta = 3; }
+            case "minecraft:wheat" -> { heal = 2.0F; age = 20; temperDelta = 3; }
+            case "minecraft:sugar" -> { heal = 1.0F; age = 30; temperDelta = 3; }
             case "minecraft:hay_block" -> { heal = 20.0F; age = 180; }
             case "minecraft:apple" -> { heal = 3.0F; age = 60; temperDelta = 3; }
             case "minecraft:golden_carrot" -> {
@@ -638,13 +597,11 @@ public abstract class AbstractHorse extends Animal {
         return used;
     }
 
-    /** 먹이 상호작용(소비 포함). */
+    /** 먹이 상호작용: 먹지 않았어도 손의 것은 하나 준다(1.20.1 fedFood). */
     protected boolean fedFood(Player p, int hand, ItemStack s) {
         boolean ok = handleEating(p, s);
-        if (ok) {
-            usePlayerItem(p, hand, s);
-            p.swing(hand, true);   // SUCCESS
-        }
+        usePlayerItem(p, hand, s);
+        if (ok) p.swing(hand, true);   // SUCCESS
         return ok;
     }
 
@@ -659,7 +616,7 @@ public abstract class AbstractHorse extends Animal {
     @Override
     protected void dropEquipment() {
         super.dropEquipment();
-        for (ItemStack s : inventory) if (!s.isEmpty()) spawnAtLocation(s);
+        for (ItemStack s : inventory) if (!s.isEmpty() && ItemTools.enchantmentLevel(s, "minecraft:vanishing_curse") == 0) spawnAtLocation(s);
     }
 
     // ------------------------------------------------------------------ 저장
@@ -716,7 +673,7 @@ public abstract class AbstractHorse extends Animal {
     }
 
     private void setOffspringAttribute(AgeableMob partner, AbstractHorse child, Attribute a, double min, double max) {
-        double v = createOffspringAttribute(attributeValue(a), ((AbstractHorse) partner).attributeValue(a), min, max, random);
+        double v = createOffspringAttribute(attributes().baseValue(a), partner.attributes().baseValue(a), min, max, random);
         child.attributes().get(a).setBaseValue(v);
     }
 
@@ -779,4 +736,8 @@ public abstract class AbstractHorse extends Animal {
     protected void playGallopSound(org.domi.furnace.server.block.BlockSounds.SoundType type) {
         playSound("minecraft:entity.horse.gallop", type.volume() * 0.15F, type.pitch());
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.95F; }
 }

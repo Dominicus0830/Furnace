@@ -77,17 +77,17 @@ final class NmsResourceManager implements CloseableResourceManager {
     @Override
     public Map<ResourceLocation, Resource> listResources(String dir, Predicate<ResourceLocation> filter) {
         Map<ResourceLocation, Resource> out = new TreeMap<>();
-        view.list(dir, s -> filter.test(ResourceLocation.parse(s))).forEach((k, v) -> out.put(ResourceLocation.parse(k), resource(v)));
+        view.list(dir, s -> filter.test(new ResourceLocation(s))).forEach((k, v) -> out.put(new ResourceLocation(k), resource(v)));
         return out;
     }
 
     @Override
     public Map<ResourceLocation, List<Resource>> listResourceStacks(String dir, Predicate<ResourceLocation> filter) {
         Map<ResourceLocation, List<Resource>> out = new TreeMap<>();
-        view.listStacks(dir, s -> filter.test(ResourceLocation.parse(s))).forEach((k, v) -> {
+        view.listStacks(dir, s -> filter.test(new ResourceLocation(s))).forEach((k, v) -> {
             List<Resource> list = new ArrayList<>(v.size());
             for (var r : v) list.add(resource(r));
-            out.put(ResourceLocation.parse(k), list);
+            out.put(new ResourceLocation(k), list);
         });
         return out;
     }

@@ -72,7 +72,7 @@ class NbtTypesAndSoundShimTest {
     @Test
     void craftSoundConvertsBothWays() {
         SoundEvent pig = CraftSound.bukkitToMinecraft(Sound.ENTITY_PIG_AMBIENT);
-        assertEquals(ResourceLocation.withDefaultNamespace("entity.pig.ambient"), pig.getLocation());
+        assertEquals(new ResourceLocation("entity.pig.ambient"), pig.getLocation());
         assertSame(Sound.ENTITY_PIG_AMBIENT, CraftSound.minecraftToBukkit(pig));
         Holder<SoundEvent> h = CraftSound.bukkitToMinecraftHolder(Sound.BLOCK_NOTE_BLOCK_HARP);
         assertTrue(h instanceof Holder.Reference<SoundEvent>);
@@ -83,7 +83,7 @@ class NbtTypesAndSoundShimTest {
     @Test
     void unregisteredSoundFailsLikePaper() {
         // Paper: 레지스트리에 없는 직접 만든 소리는 Optional.orElseThrow 의 NoSuchElementException(ProtocolLib 은 이것을 잡아 null 로 바꾼다)
-        SoundEvent custom = SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("myplugin", "boom"));
+        SoundEvent custom = SoundEvent.createVariableRangeEvent(new ResourceLocation("myplugin", "boom"));
         assertThrows(NoSuchElementException.class, () -> CraftSound.minecraftToBukkit(custom));
         assertThrows(IllegalArgumentException.class, () -> CraftSound.minecraftToBukkit(null));
     }

@@ -6,8 +6,3 @@ ref net.minecraft.server.level.ServerEntity
   removePairing
   addPairing
   sendPairingData
-  getPositionBase
-  getLastSentMovement
-  getLastSentXRot
-  getLastSentYRot
-  getLastSentYHeadRot

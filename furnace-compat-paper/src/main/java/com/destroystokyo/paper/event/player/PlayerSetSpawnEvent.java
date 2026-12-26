@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -18,8 +21,8 @@ public class PlayerSetSpawnEvent extends PlayerEvent implements Cancellable {
     private Component notification;
     private boolean cancelled;
 
-    public PlayerSetSpawnEvent(Player player, Cause cause, Location location, boolean forced, boolean notifyPlayer, Component notification) {
-        super(player);
+    public PlayerSetSpawnEvent(@NotNull Player who, @NotNull Cause cause, @Nullable Location location, boolean forced, boolean notifyPlayer, @Nullable Component notification) {
+        super(who);
         this.cause = cause;
         this.location = location;
         this.forced = forced;

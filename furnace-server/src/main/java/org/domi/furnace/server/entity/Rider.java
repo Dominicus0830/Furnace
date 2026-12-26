@@ -77,13 +77,16 @@ public sealed interface Rider permits Entity, Player {
 
     default boolean isPassenger() { return vehicle() != null; }
 
-    /** 바닐라 승객 쪽 getVehicleAttachmentPoint(vehicle): 승객 발에서 탈것에 닿는 점까지. */
-    Vec3 vehicleAttachmentPoint(Rider vehicle);
+    /** getPassengersRidingOffset: 승객이 앉는 높이(내 발에서). */
+    double getPassengersRidingOffset();
+
+    /** getMyRidingOffset: 탈것의 앉는 높이에 더해 내 발을 두는 값. */
+    double getMyRidingOffset();
 
     /** positionRider 의 MoveFunction(Entity::setPos). */
     void setRidingPos(double x, double y, double z);
 
-    /** positionRider(passenger): 내 승객이면 승객 자리(getPassengerRidingPosition − 승객의 탈것 부착점)로 옮긴다. */
+    /** positionRider(passenger): 내 승객이면 승객 자리(앉는 높이 + 승객의 탑승 값)로 옮긴다. */
     void positionRider(Rider r);
 
     /** getDismountLocationForPassenger: 이 탈것에서 내릴 자리. */
