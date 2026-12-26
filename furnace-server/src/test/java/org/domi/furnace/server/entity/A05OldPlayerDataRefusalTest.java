@@ -40,7 +40,7 @@ class A05OldPlayerDataRefusalTest {
     @Test
     void newerPlayerFile_isRefused() throws Exception {
         UUID id = UUID.randomUUID();
-        saveWithDataVersion(id, 4190);
+        saveWithDataVersion(id, org.domi.furnace.api.GameVersion.DATA_VERSION + 1);
         assertThrows(NewerDataVersionException.class, () -> PlayerData.load(world, id));
         assertTrue(Files.exists(dat(id)));
     }

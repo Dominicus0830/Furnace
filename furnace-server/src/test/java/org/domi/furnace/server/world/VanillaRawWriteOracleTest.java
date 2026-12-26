@@ -75,6 +75,7 @@ class VanillaRawWriteOracleTest {
             ChunkColumn col = new ChunkColumn(0);
             for (int si = 0; si < 24; si++) col.loadSectionBlocks(si, Arrays.copyOfRange(rc.cells, si * 4096, si * 4096 + 4096));
             col.rebuildHeightmapsAfterSurface();   // 디스크에서 읽은 청크(AnvilChunkCodec 과 같은 순서)
+            boolean[][] skew = VanillaPrimeSkew.of(rc.cells);   // 바닐라 primeHeightmaps 의 특이점 칸은 뺀다
             for (int k = 0; k < rc.kind.length; k++) {
                 int x = rc.x[k], y = rc.y[k], z = rc.z[k], st = rc.state[k], wy = y - 64, si = y >> 4;
                 int cell = (y & 15) * 256 + z * 16 + x;
@@ -88,7 +89,16 @@ class VanillaRawWriteOracleTest {
                     case 1 -> col.setSectionStateRaw(si, cell, st, true);
                     case 2 -> col.setSectionStateRaw(si, cell, st, false);
                     case 3 -> col.heightmapUpdate(types[rc.type[k]], x, wy, z, st);
-                    case 4, 5 -> assertEquals(rc.kind[k] == 4, col.setHeightmapRaw(types[rc.type[k]], rc.raw[k].clone()));
+                    case 4, 5 -> {
+                        assertEquals(rc.kind[k] == 4, col.setHeightmapRaw(types[rc.type[k]], rc.raw[k].clone()));
+                        if (rc.kind[k] == 5) {   // 길이가 다르면 바닐라도 그 종류 하나를 지금 블록에서 다시 만든다
+                            int[] now = new int[384 * 256];
+                            for (int c = 0; c < now.length; c++) now[c] = col.getBlock(c & 15, (c >> 8) - 64, (c >> 4) & 15);
+                            skew[rc.type[k]] = VanillaPrimeSkew.of(now, rc.type[k])[rc.type[k]];
+                        } else {
+                            skew[rc.type[k]] = new boolean[256];
+                        }
+                    }
                     case 6 -> col.setSectionVanillaCounts(si, rc.counts[k][0], rc.counts[k][1], rc.counts[k][2]);
                     default -> fail();
                 }
@@ -97,11 +107,13 @@ class VanillaRawWriteOracleTest {
             for (int t = 0; t < 4; t++) {
                 long[] want = hex(p[3 + t]);
                 if (!Arrays.equals(want, mine[t])) {
+                    boolean any = false;
                     for (int i = 0; i < 256; i++) {
                         int v = (int) (want[i / 7] >>> ((i % 7) * 9)) & 511, m = (int) (mine[t][i / 7] >>> ((i % 7) * 9)) & 511;
-                        if (v != m) fail(names[t] + " seed=" + seed + " x=" + (i & 15) + " z=" + (i >> 4) + " 바닐라=" + v + " Furnace=" + m);
+                        if (v != m && !skew[t][i]) fail(names[t] + " seed=" + seed + " x=" + (i & 15) + " z=" + (i >> 4) + " 바닐라=" + v + " Furnace=" + m);
                     }
-                    fail(names[t] + " seed=" + seed + " raw 다름");
+                    for (boolean b : skew[t]) any |= b;
+                    assertTrue(any, names[t] + " seed=" + seed + " raw 다름");
                 }
             }
             String[] cnt = p[7].split(",");

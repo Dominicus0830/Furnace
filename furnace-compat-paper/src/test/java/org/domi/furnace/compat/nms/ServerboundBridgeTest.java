@@ -194,7 +194,7 @@ class ServerboundBridgeTest {
             tp.sync();
             assertEquals(Map.of(), failures);
             assertTrue(tp.isConnected(), "넣은 패킷으로 연결이 끊기지 않았다: " + tp.disconnectReason());
-            assertEquals(14, checked.size(), checked.toString());
+            assertEquals(16, checked.size(), checked.toString());
         }
     }
 

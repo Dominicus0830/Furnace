@@ -70,12 +70,12 @@ class DamageCommandTest {
     void playerTargetGoesThroughVitals() throws Exception {
         var console = CommandSource.console(core);
         Player p = player(GameMode.SURVIVAL);
-        // 클라이언트가 아직 지형을 못 그린 플레이어는 낙하까지 모두 무적(바닐라 1.21.4 ServerPlayer.isInvulnerableTo)
+        // 클라이언트가 지형을 다 그렸다고 알릴 때까지는 아무 피해도 받지 않는다(바닐라 ServerPlayer.isInvulnerableTo)
         p.vitals().clientLoaded(false);
         assertEquals("commands.damage.invulnerable",
-                key(assertThrows(CommandSyntaxException.class, () -> applyNow(console, p, 4.0f, DamageSource.of(DamageType.FALL)))));
+                key(assertThrows(CommandSyntaxException.class, () -> applyNow(console, p, 4.0f, DamageSource.of(DamageType.MAGIC)))));
         p.vitals().clientLoaded(true);
-        assertEquals(1, applyNow(console, p, 4.0f, DamageSource.of(DamageType.MAGIC)));
+        assertEquals(1, applyNow(console, p, 4.0f, DamageSource.of(DamageType.FALL)));
         assertEquals(16.0f, p.vitals().health());
         // 크리에이티브는 막힌다 → invulnerable
         Player c = player(GameMode.CREATIVE);

@@ -41,7 +41,7 @@ class BlockTypeTableTest {
     void materialTableMatchesMatchMaterialForEveryState() {
         var types = server.api().blockTypes();
         int n = types.stateCount();
-        assertTrue(n > 26_000, "1.21.3 은 27318 개 상태");
+        assertTrue(n > 26_000, "1.21.4 는 27866 개 상태");
         int checked = 0, unsupported = 0;
         for (int i = 0; i < n; i++) {
             String type = types.byStateId(i).orElseThrow().type();

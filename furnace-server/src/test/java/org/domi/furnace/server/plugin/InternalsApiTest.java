@@ -207,9 +207,9 @@ class InternalsApiTest {
         assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, in.dataVersion());
         assertTrue(in.isMinecraft("1.21", org.domi.furnace.api.GameVersion.MINECRAFT));
         in.requireMinecraft(org.domi.furnace.api.GameVersion.MINECRAFT);
-        var ex = assertThrows(UnsupportedVersionException.class, () -> in.requireMinecraft("1.21.4", "1.21.5"));
+        var ex = assertThrows(UnsupportedVersionException.class, () -> in.requireMinecraft("9.9.8", "9.9.9"));
         assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, ex.actual());
-        assertTrue(ex.getMessage().contains("1.21.4"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("9.9.8"), ex.getMessage());
         assertTrue(in.users().isEmpty(), "플러그인 클래스로더가 아닌 곳에서 부르면 이름을 남기지 않는다");
     }
 

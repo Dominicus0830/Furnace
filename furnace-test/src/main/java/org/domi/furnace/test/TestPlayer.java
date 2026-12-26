@@ -88,6 +88,7 @@ public final class TestPlayer implements AutoCloseable {
             p.subscribe();
             p.login();
             p.awaitOnline();
+            p.reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, null);   // 지형을 다 그렸다 — 클라이언트가 늘 알린다. 안 보내면 60틱 동안 행동·피해가 막힌다
             return p;
         } catch (Exception e) {
             if (p != null) p.closeQuietly();
@@ -199,6 +200,7 @@ public final class TestPlayer implements AutoCloseable {
                             int tp = Types.readVarInt(f);
                             reply(0x00, b -> Types.writeVarInt(b, tp));
                         }
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_RESPAWN -> reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, null);   // 부활·차원 이동 뒤에도 알린다
                         case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_FINISHED -> reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED, b -> b.writeFloat(25.0f));   // chunk_batch_finished → chunk_batch_received
                         case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT -> {   // disconnect
                             disconnectReason = "disconnect";
