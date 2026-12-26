@@ -1,5 +1,7 @@
 package org.bukkit.event.player;
 
+import com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.MainHand;
@@ -12,11 +14,11 @@ public class PlayerChangedMainHandEvent extends PlayerEvent {
 
     private static final HandlerList handlers = new HandlerList();
     //
-    private final MainHand mainHand;
+    private final MainHand newMainHand;
 
-    public PlayerChangedMainHandEvent(@NotNull Player who, @NotNull MainHand mainHand) {
+    public PlayerChangedMainHandEvent(@NotNull Player who, @NotNull MainHand newMainHand) {
         super(who);
-        this.mainHand = mainHand;
+        this.newMainHand = newMainHand;
     }
 
     /**
@@ -27,7 +29,7 @@ public class PlayerChangedMainHandEvent extends PlayerEvent {
      */
     @NotNull
     public MainHand getMainHand() {
-        return mainHand;
+        return newMainHand == MainHand.LEFT ? MainHand.RIGHT : MainHand.LEFT;
     }
 
     @NotNull
@@ -39,5 +41,15 @@ public class PlayerChangedMainHandEvent extends PlayerEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return handlers;
+    }
+
+    /**
+     * Gets the new main hand of the player.
+     *
+     * @return the new {@link MainHand} of the player
+     */
+    @NotNull
+    public MainHand getNewMainHand() {
+        return newMainHand;
     }
 }

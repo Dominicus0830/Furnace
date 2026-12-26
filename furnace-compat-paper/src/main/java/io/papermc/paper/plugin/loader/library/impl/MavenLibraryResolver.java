@@ -44,4 +44,13 @@ public class MavenLibraryResolver implements ClassPathLibrary {
         }
         for (Path jar : jars) store.addLibrary(jar);
     }
+
+    /** Paper: 환경 변수·시스템 속성으로 바꿀 수 있는 Maven Central 미러 주소. */
+    public static final String MAVEN_CENTRAL_DEFAULT_MIRROR = defaultMirror();
+
+    private static String defaultMirror() {
+        String central = System.getenv("PAPER_DEFAULT_CENTRAL_REPOSITORY");
+        if (central == null) central = System.getProperty("org.bukkit.plugin.java.LibraryLoader.centralURL");
+        return central == null ? "https://maven-central.storage-download.googleapis.com/maven2" : central;
+    }
 }

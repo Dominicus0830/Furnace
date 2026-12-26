@@ -204,4 +204,10 @@ public interface UnsafeValues {
     }
 
 
+
+    byte[] serializeEntity(org.bukkit.entity.Entity entity, io.papermc.paper.entity.EntitySerializationFlag... serializationFlags);
+
+    org.bukkit.entity.Entity deserializeEntity(byte[] data, org.bukkit.World world, boolean preserveUUID, boolean preservePassengers);
+
+    <B extends org.bukkit.Keyed> B get(io.papermc.paper.registry.RegistryKey<B> registry, org.bukkit.NamespacedKey key);
 }

@@ -30,6 +30,7 @@ python3 tools/mcup/mcup.py todo 1.21.4 --pack <묶음>
 
 - `mcup.py` 는 `python3 -I` 로 돌리면 옆 모듈을 못 찾는다. `-I` 없이 돌린다.
 - 줄기만 하는 목록은 `tools/ci/known-failures/<모듈>/<묶음>.txt` 와 `tools/mcup/ledger/REMAINING` 이다. 자기 고침으로 다른 묶음의 시험이 통과하면 그 줄도 지운다. `REMAINING` 은 뼈대 스레드가 내린다.
+- 서명 관문의 기준선(`shim-signature-baseline.txt`)에서 이유가 "1.21.4 에서 바닐라·Paper 모양이 바뀜" 인 33줄도 호환 묶음의 할 일이다. 고치면 그 줄을 지운다.
 - 카드에는 클라이언트에서만 쓰는 메서드도 섞여 있다. 서버가 안 부르면 `해당없음` 으로 적고 까닭을 남긴다.
 - 끝난 것으로 보는 기준: `todo --pack <묶음>` 이 0, 자기 이름의 known-failures 파일이 모두 없어짐, 아래 묶음별 확인이 통과.
 

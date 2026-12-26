@@ -155,7 +155,8 @@ class ItemSerializationTest {
         List<String> lore = (List<String>) mm.get("lore");
         assertEquals(2, lore.size());
         assertEquals("§7first", Compat.legacy(JsonTextSerializer.json().deserialize(lore.get(0))));
-        assertEquals(12, mm.get("custom-model-data"));
+        assertEquals(List.of(12F),
+                ((org.bukkit.inventory.meta.components.CustomModelDataComponent) mm.get("custom-model-data")).getFloats());
         assertEquals(Map.of("minecraft:sharpness", 5, "minecraft:unbreaking", 3), mm.get("enchants"));
         assertEquals(3, mm.get("repair-cost"));
         assertEquals(List.of("HIDE_ENCHANTS", "HIDE_UNBREAKABLE"), mm.get("ItemFlags"));

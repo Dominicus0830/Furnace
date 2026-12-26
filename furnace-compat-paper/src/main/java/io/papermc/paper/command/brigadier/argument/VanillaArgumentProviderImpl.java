@@ -335,4 +335,9 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
                     .thenApply(org.domi.furnace.compat.paper.PaperChat::adventureView);
         }
     }
+
+    @Override
+    public ArgumentType<io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver> rotation() {
+        throw new UnsupportedOperationException("ArgumentTypes#rotation is not supported by Furnace yet");
+    }
 }

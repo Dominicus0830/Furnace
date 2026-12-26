@@ -80,4 +80,12 @@ public class CraftBlockType<B extends BlockData> implements BlockType.Typed<B>, 
 
     @Override
     public String toString() { return "CraftBlockType{" + this.getKey() + "}"; }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public java.util.Collection<B> createBlockDataStates() {
+        var out = com.google.common.collect.ImmutableList.<B>builder();
+        for (var state : getHandle().getStateDefinition().getPossibleStates()) out.add((B) org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state));
+        return out.build();
+    }
 }

@@ -1,5 +1,21 @@
 package org.bukkit.inventory;
 
+import com.google.common.base.Preconditions; // api-copy:import
+import io.papermc.paper.registry.RegistryKey; // api-copy:import
+import java.util.Locale; // api-copy:import
+import java.util.function.Consumer; // api-copy:import
+import java.util.function.Predicate; // api-copy:import
+import net.kyori.adventure.text.Component; // api-copy:import
+import org.bukkit.Bukkit; // api-copy:import
+import org.bukkit.NamespacedKey; // api-copy:import
+import org.bukkit.Translatable; // api-copy:import
+import org.bukkit.UndefinedNullability; // api-copy:import
+import org.bukkit.Utility; // api-copy:import
+import org.bukkit.inventory.meta.Damageable; // api-copy:import
+import org.bukkit.material.MaterialData; // api-copy:import
+import org.bukkit.persistence.PersistentDataContainer; // api-copy:import
+import org.jetbrains.annotations.NotNull; // api-copy:import
+import org.jetbrains.annotations.Nullable; // api-copy:import
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -524,5 +540,56 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         var s = slot.get();
         return "ItemStack{" + s.type().substring(s.type().indexOf(':') + 1).toUpperCase(java.util.Locale.ROOT) + " x " + getAmount()
                 + (hasItemMeta() ? ", " + s.components() : "") + "}";
+    }
+
+    /**
+     * Edits the {@link PersistentDataContainer} of this stack. The
+     * {@link PersistentDataContainer} instance is only valid inside the
+     * consumer.
+     *
+     * @param consumer the persistent data container consumer
+     * @return {@code true} if the edit was successful, {@code false} otherwise. Failure to edit the persistent data
+     * container may be caused by empty or invalid itemstacks.
+     */
+    public boolean editPersistentDataContainer(@NotNull Consumer<PersistentDataContainer> consumer) {
+        return editMeta(meta -> consumer.accept(meta.getPersistentDataContainer()));
+    }
+
+    /**
+     * Gets the effective name of this item stack shown to player in inventory.
+     * It takes into account the display name (with italics) from the item meta,
+     * the potion effect, translatable name, rarity etc.
+     *
+     * @return the effective name of this item stack
+     */
+    public @NotNull Component effectiveName() {
+        throw new UnsupportedOperationException("ItemStack#effectiveName is not supported by Furnace yet");
+    }
+
+    /**
+     * Copies component values and component removals from the provided ItemStack.
+     * <p>
+     * Example:
+     * <pre>{@code
+     * Set<DataComponentType> types = Set.of(
+     *     DataComponentTypes.CONSUMABLE,
+     *     DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE,
+     *     DataComponentTypes.RARITY
+     * );
+     *
+     * ItemStack source = ItemStack.of(Material.ENCHANTED_GOLDEN_APPLE);
+     * ItemStack target = ItemStack.of(Material.GOLDEN_CARROT);
+     *
+     * target.copyDataFrom(source, types::contains);
+     * }</pre>
+     *
+     * @param source the item stack to copy from
+     * @param filter predicate for which components to copy
+     */
+    @org.jetbrains.annotations.ApiStatus.Experimental
+    public void copyDataFrom(final @NotNull ItemStack source, final @NotNull Predicate<io.papermc.paper.datacomponent.@NotNull DataComponentType> filter) {
+        com.google.common.base.Preconditions.checkArgument(source != null, "source cannot be null");
+        com.google.common.base.Preconditions.checkArgument(filter != null, "filter cannot be null");
+        if (!isEmpty()) replaceData(org.domi.furnace.compat.paper.datacomponent.ComponentAccess.copyFrom(slot.get(), source.slot.get(), filter));
     }
 }

@@ -169,4 +169,22 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
         if (noteBlockSound != null) n.putString("note_block_sound", noteBlockSound.toString());
         else n.remove("note_block_sound");
     }
+
+    /** 머리의 이름은 저장 키 custom_name(JSON 글)이다(용기의 CustomName 과 다르다). */
+    @Override
+    public net.kyori.adventure.text.Component customName() {
+        if (!(snapshotNbt().get("custom_name") instanceof String json)) return null;
+        try {
+            return org.domi.furnace.compat.paper.AdventureBridge.component(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
+        } catch (RuntimeException badJson) {
+            return null;
+        }
+    }
+
+    @Override
+    public void customName(net.kyori.adventure.text.Component customName) {
+        if (customName == null) snapshotNbt().remove("custom_name");
+        else snapshotNbt().putString("custom_name", org.domi.furnace.api.text.serializer.JsonTextSerializer.json()
+                .serialize(org.domi.furnace.compat.paper.AdventureBridge.text(customName)));
+    }
 }

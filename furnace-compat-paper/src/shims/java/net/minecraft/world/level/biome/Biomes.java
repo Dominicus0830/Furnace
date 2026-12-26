@@ -4,7 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 
-/** 바닐라 바이옴 열쇠 64개(1.21.1, 차례도 바닐라와 같다 — NMS shim 5e: voxy 가 섹션 바이옴 기본값으로 PLAINS 를 쓴다). */
+/** 바닐라 바이옴 열쇠 65개(1.21.4, 차례도 바닐라와 같다 — NMS shim 5e: voxy 가 섹션 바이옴 기본값으로 PLAINS 를 쓴다). */
 class Biomes {
     public static final ResourceKey<Biome> THE_VOID = register("the_void");
     public static final ResourceKey<Biome> PLAINS = register("plains");

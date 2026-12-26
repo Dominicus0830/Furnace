@@ -1,5 +1,38 @@
 package io.papermc.paper.registry;
 
+import io.papermc.paper.datacomponent.DataComponentType; // api-copy:import
+import io.papermc.paper.registry.tag.TagKey; // api-copy:import
+import net.kyori.adventure.key.Key; // api-copy:import
+import net.kyori.adventure.key.KeyPattern; // api-copy:import
+import org.bukkit.Art; // api-copy:import
+import org.bukkit.Fluid; // api-copy:import
+import org.bukkit.GameEvent; // api-copy:import
+import org.bukkit.JukeboxSong; // api-copy:import
+import org.bukkit.MusicInstrument; // api-copy:import
+import org.bukkit.Particle; // api-copy:import
+import org.bukkit.Sound; // api-copy:import
+import org.bukkit.attribute.Attribute; // api-copy:import
+import org.bukkit.block.Biome; // api-copy:import
+import org.bukkit.block.BlockType; // api-copy:import
+import org.bukkit.block.banner.PatternType; // api-copy:import
+import org.bukkit.damage.DamageType; // api-copy:import
+import org.bukkit.enchantments.Enchantment; // api-copy:import
+import org.bukkit.entity.Cat; // api-copy:import
+import org.bukkit.entity.EntityType; // api-copy:import
+import org.bukkit.entity.Frog; // api-copy:import
+import org.bukkit.entity.Villager; // api-copy:import
+import org.bukkit.entity.Wolf; // api-copy:import
+import org.bukkit.entity.memory.MemoryKey; // api-copy:import
+import org.bukkit.generator.structure.Structure; // api-copy:import
+import org.bukkit.generator.structure.StructureType; // api-copy:import
+import org.bukkit.inventory.ItemType; // api-copy:import
+import org.bukkit.inventory.MenuType; // api-copy:import
+import org.bukkit.inventory.meta.trim.TrimMaterial; // api-copy:import
+import org.bukkit.inventory.meta.trim.TrimPattern; // api-copy:import
+import org.bukkit.map.MapCursor; // api-copy:import
+import org.bukkit.potion.PotionEffectType; // api-copy:import
+import org.bukkit.potion.PotionType; // api-copy:import
+import static io.papermc.paper.registry.RegistryKeyImpl.create; // api-copy:import
 import net.kyori.adventure.key.Keyed;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -41,4 +74,46 @@ public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
     RegistryKey<org.bukkit.entity.memory.MemoryKey<?>> MEMORY_MODULE_TYPE = RegistryKeyImpl.create("memory_module_type");
     RegistryKey<org.bukkit.inventory.MenuType> MENU = RegistryKeyImpl.create("menu");
     RegistryKey<io.papermc.paper.datacomponent.DataComponentType> DATA_COMPONENT_TYPE = RegistryKeyImpl.create("data_component_type");
+
+    /**
+     * Constructs a new {@link TypedKey} for this registry given the typed key's key.
+     *
+     * @param key the key of the typed key.
+     * @return the constructed typed key.
+     */
+    default TypedKey<T> typedKey(final Key key) {
+        return TypedKey.create(this, key);
+    }
+
+    /**
+     * Constructs a new {@link TypedKey} for this registry given the typed key's key.
+     *
+     * @param key the string representation of the key that will be passed to {@link Key#key(String)}.
+     * @return the constructed typed key.
+     */
+    default TypedKey<T> typedKey(@KeyPattern final String key) {
+        return TypedKey.create(this, key);
+    }
+
+    /**
+     * Constructs a new {@link TagKey} for this registry given the tag key's key.
+     *
+     * @param key the key of the typed key.
+     * @return the constructed tag key.
+     */
+    @ApiStatus.Experimental
+    default TagKey<T> tagKey(final Key key) {
+        return TagKey.create(this, key);
+    }
+
+    /**
+     * Constructs a new {@link TagKey} for this registry given the tag key's key.
+     *
+     * @param key the string representation of the key that will be passed to {@link Key#key(String)}.
+     * @return the constructed tag key.
+     */
+    @ApiStatus.Experimental
+    default TagKey<T> tagKey(@KeyPattern final String key) {
+        return TagKey.create(this, key);
+    }
 }

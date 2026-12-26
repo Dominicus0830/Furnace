@@ -120,6 +120,7 @@ class JoinTabOrderTest {
             Types.readVarInt(b);   // 지연
             if (b.readBoolean()) return out;   // 표시 이름(없음)
             Types.readVarInt(b);   // 목록 순서
+            b.readBoolean();       // 모자 겹
         }
         return out;
     }

@@ -67,7 +67,6 @@ public final class TestPlayer implements AutoCloseable {
     private final java.util.ArrayDeque<String> decodeFailureLog = new java.util.ArrayDeque<>();
     private volatile boolean connected;
     private volatile String disconnectReason;
-    private boolean loading = true;   // 읽기 스레드만: 아직 player_loaded 를 안 보냈다
     private Thread reader;
 
     private TestPlayer(FurnaceTestServer server, String name, Socket socket, String[] configChannels) throws IOException {
@@ -89,6 +88,7 @@ public final class TestPlayer implements AutoCloseable {
             p.subscribe();
             p.login();
             p.awaitOnline();
+            p.reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, null);   // 지형을 다 그렸다 — 클라이언트가 늘 알린다. 안 보내면 60틱 동안 행동·피해가 막힌다
             return p;
         } catch (Exception e) {
             if (p != null) p.closeQuietly();
@@ -199,12 +199,8 @@ public final class TestPlayer implements AutoCloseable {
                         case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION -> {   // player_position → accept_teleportation
                             int tp = Types.readVarInt(f);
                             reply(0x00, b -> Types.writeVarInt(b, tp));
-                            if (loading) {   // 1.21.4: 클라이언트는 접속·부활·차원 이동 뒤 지형을 다 그리면 player_loaded 를 보낸다(그전 행동은 서버가 버린다)
-                                loading = false;
-                                reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { });
-                            }
                         }
-                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_RESPAWN -> loading = true;
+                        case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_RESPAWN -> reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, null);   // 부활·차원 이동 뒤에도 알린다
                         case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_CHUNK_BATCH_FINISHED -> reply(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHUNK_BATCH_RECEIVED, b -> b.writeFloat(25.0f));   // chunk_batch_finished → chunk_batch_received
                         case org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_DISCONNECT -> {   // disconnect
                             disconnectReason = "disconnect";
