@@ -344,7 +344,7 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.EntityTransformEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTransformEvent(pig, pig,
                     org.domi.furnace.api.event.entity.EntityTransformEvent.Reason.UNKNOWN));
             fire.put(org.bukkit.event.entity.EntityShootBowEvent.class, () -> new org.domi.furnace.api.event.entity.EntityShootBowEvent(p, org.domi.furnace.api.item.ItemStack.of("minecraft:bow"),
-                    org.domi.furnace.api.item.ItemStack.of("minecraft:arrow"), pig, true, 3.0F));
+                    org.domi.furnace.api.item.ItemStack.of("minecraft:arrow"), pig, true, 3.0F, true));
             fire.put(org.bukkit.event.entity.EntityUnleashEvent.class, () -> new org.domi.furnace.api.event.entity.EntityUnleashEvent(pig,
                     org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, null, null));
             fire.put(org.bukkit.event.player.PlayerUnleashEntityEvent.class, () -> new org.domi.furnace.api.event.entity.EntityUnleashEvent(pig,
