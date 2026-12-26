@@ -27,9 +27,9 @@ class HarnessCanaryTest {
 
     /** 예외 종류만 다르다(바닐라·shim 은 ResourceLocationException). */
     public static final class WrongException {
-        public static net.minecraft.resources.ResourceLocation parse(String s) {
+        public static net.minecraft.resources.ResourceLocation of(String s, char separator) {
             try {
-                return net.minecraft.resources.ResourceLocation.parse(s);
+                return net.minecraft.resources.ResourceLocation.of(s, separator);
             } catch (net.minecraft.ResourceLocationException e) {
                 throw new IllegalArgumentException(e);
             }
@@ -64,7 +64,7 @@ class HarnessCanaryTest {
         public static net.minecraft.nbt.CompoundTag read(java.io.DataInput in) throws java.io.IOException {
             try {
                 return net.minecraft.nbt.NbtIo.read(in);
-            } catch (net.minecraft.nbt.ReportedNbtException e) {
+            } catch (net.minecraft.ReportedException e) {
                 throw new IllegalArgumentException(e);
             }
         }
@@ -90,7 +90,7 @@ class HarnessCanaryTest {
 
     @Test
     void wrongExceptionKindIsCaught() throws Exception {
-        MemberResult m = run(WrongException.class, "net.minecraft.resources.ResourceLocation", "parse", String.class);
+        MemberResult m = run(WrongException.class, "net.minecraft.resources.ResourceLocation", "of", String.class, char.class);
         assertEquals(Status.DIFF, m.status(), String.valueOf(m));
     }
 
@@ -133,7 +133,7 @@ class HarnessCanaryTest {
         DiffRunner r = new DiffRunner(rt.loader(), HarnessCanaryTest.class.getClassLoader(), 1L);
         try {
             MemberResult res = r.run(vc, shim, m, 500, java.util.List.of(
-                    new DiffRunner.Allowance("net.minecraft.nbt.ReportedNbtException", "java.lang.IllegalArgumentException", when)));
+                    new DiffRunner.Allowance("net.minecraft.ReportedException", "java.lang.IllegalArgumentException", when)));
             System.out.println("[vanilla-diff canary] " + shim.getSimpleName() + " when=" + when + " -> " + res);
             return res;
         } finally {

@@ -96,10 +96,10 @@ public final class TypeKit {
         factory("net.minecraft.world.phys.Vec3", "<init>", new String[]{"double", "double", "double"}, d, d, d);
         factory("net.minecraft.world.phys.Vec2", "<init>", new String[]{"float", "float"}, PRIMS.get("float"), PRIMS.get("float"));
         factory("net.minecraft.world.phys.AABB", "<init>", new String[]{"double", "double", "double", "double", "double", "double"}, d, d, d, d, d, d);
-        factory("net.minecraft.resources.ResourceLocation", "parse", new String[]{"java.lang.String"},
+        factory("net.minecraft.resources.ResourceLocation", "<init>", new String[]{"java.lang.String"},
                 (r, b) -> b >= 0 ? new String[]{"minecraft:stone", "air", "furnace:a/b", "x:y.z", "minecraft:block/oak_log"}[b % 5] : randomId(r));
         factory("com.mojang.brigadier.StringReader", "<init>", new String[]{"java.lang.String"}, PRIMS.get("java.lang.String"));
-        factory("net.minecraft.nbt.NbtAccounter", "create", new String[]{"long"},
+        factory("net.minecraft.nbt.NbtAccounter", "<init>", new String[]{"long"},
                 // 고정 훑기(경계값 0~15)는 정해진 한도: 0·8 은 무제한, 4·12 는 1MiB(이름표는 지나고 큰 배열에서 걸림) — NbtKit 큰 배열 입력과 짝
                 (r, b) -> b >= 0 && b < 16 ? (b % 8 == 0 ? Long.MAX_VALUE : 1L << 20)
                         : switch (r.nextInt(3)) { case 0 -> Long.MAX_VALUE; case 1 -> (long) r.nextInt(0, 64); default -> (long) r.nextInt(0, 4096); });
@@ -122,7 +122,7 @@ public final class TypeKit {
         LOWERERS.put("java.util.UUID", new String[]{"toString()"});
         LOWERERS.put("org.joml.Quaternionf", new String[]{"x()", "y()", "z()", "w()"});
         LOWERERS.put("net.minecraft.nbt.TagType", new String[]{"getName()", "getPrettyName()", "isValue()"});
-        LOWERERS.put("net.minecraft.nbt.NbtAccounter", new String[]{"getUsage()", "getDepth()"});
+        LOWERERS.put("net.minecraft.nbt.NbtAccounter", new String[]{"usage"});
         LOWERERS.put("com.mojang.brigadier.StringReader", new String[]{"getString()", "getCursor()"});
         LOWERERS.put("net.minecraft.resources.ResourceLocation", new String[]{"getNamespace()", "getPath()"});
     }
