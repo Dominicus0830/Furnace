@@ -176,7 +176,7 @@ class BukkitCreeperTest {
                 server.tick();
                 java.util.concurrent.locks.LockSupport.parkNanos(2_000_000L);
             }
-            assertEquals(List.of("TNT:2.5:true"), log, "TNT 는 yield·isIncendiary 로 ExplosionPrimeEvent");
+            assertEquals(List.of("PRIMED_TNT:2.5:true"), log, "TNT 는 yield·isIncendiary 로 ExplosionPrimeEvent");
             server.tick(2);
             assertFalse(server.onRegion(pos, t::isValid), "취소해도 TNT 는 사라진다(Paper)");
         }

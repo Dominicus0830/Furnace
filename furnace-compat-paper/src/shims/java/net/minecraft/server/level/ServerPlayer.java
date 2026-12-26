@@ -16,6 +16,8 @@ class ServerPlayer {
     private volatile boolean furnaceDetached;
     /** 플러그인이 만들어 placeNewPlayer 로 접속시킨 플레이어인가. */
     private volatile boolean furnacePluginMade;
+    /** 호환 모듈 전용: 월드에 없는 플레이어의 {@code latency} 칸. */
+    public volatile int furnaceLatency;
 
     /** 바닐라처럼 공개 필드(Paper 도 같다): 게임 모드·블록 부수기(NMS shim 3번 묶음). */
     public final ServerPlayerGameMode gameMode;

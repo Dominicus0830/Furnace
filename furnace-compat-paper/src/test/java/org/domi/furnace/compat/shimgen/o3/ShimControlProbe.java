@@ -125,7 +125,7 @@ public final class ShimControlProbe {
                 // 길 종류별 비용(Mob.getPathfindingMalus·setPathfindingMalus): 서버 몹의 표, 표에 없으면 종류 기본값
                 var water = net.minecraft.world.level.pathfinder.BlockPathTypes.valueOf("WATER");
                 var lava = net.minecraft.world.level.pathfinder.BlockPathTypes.valueOf("LAVA");
-                check(out, "malus default water", 8.0F, chicken.getPathfindingMalus(water));
+                check(out, "malus default water", 0.0F, chicken.getPathfindingMalus(water));
                 check(out, "malus default lava", -1.0F, chicken.getPathfindingMalus(lava));
                 chicken.setPathfindingMalus(water, 3.5F);
                 check(out, "malus after set", 3.5F, chicken.getPathfindingMalus(water));
@@ -510,10 +510,13 @@ public final class ShimControlProbe {
                 frameTag.putInt("TileY", at.y() + 1);
                 frameTag.putInt("TileZ", at.z() + 9);
                 frameTag.putByte("Facing", (byte) 2);
+                var framePos = new net.minecraft.nbt.ListTag();   // 1.20.1: 걸린 칸이 엔티티 자리에서 16칸 안이 아니면 버린다
+                for (int v : new int[] {at.x() + 9, at.y() + 1, at.z() + 9}) framePos.add(net.minecraft.nbt.DoubleTag.valueOf(v));
+                frameTag.put("Pos", framePos);
                 frame.load(frameTag);
-                check(out, "attached pos", new net.minecraft.core.BlockPos(at.x() + 9, at.y() + 1, at.z() + 9), redirect("get$HangingEntity$pos", frame));
+                check(out, "attached pos", new net.minecraft.core.BlockPos(at.x() + 9, at.y() + 1, at.z() + 9), FieldRedirects.get$HangingEntity$pos(frame));
                 try {
-                    redirect("set$HangingEntity$pos", frame, new net.minecraft.core.BlockPos(1, 2, 3));
+                    FieldRedirects.set$HangingEntity$pos(frame, new net.minecraft.core.BlockPos(1, 2, 3));
                     out.add("attached pos write of another cell must be refused");
                 } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
                     // 서버가 정한다

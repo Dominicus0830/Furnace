@@ -622,9 +622,11 @@ F	net/minecraft/server/level/ServerPlayer	keepLevel	Z	1	-
 F	net/minecraft/server/level/ServerPlayer	lastSentExp	I	1	-
 F	net/minecraft/server/level/ServerPlayer	lastSentFood	I	2	-
 F	net/minecraft/server/level/ServerPlayer	lastSentHealth	F	2	-
+F	net/minecraft/server/level/ServerPlayer	latency	I	1	-
 F	net/minecraft/server/level/ServerPlayer	levitationStartPos	Lnet/minecraft/world/phys/Vec3;	2	-
 F	net/minecraft/server/level/ServerPlayer	levitationStartTime	I	2	-
 F	net/minecraft/server/level/ServerPlayer	listName	Lnet/minecraft/network/chat/Component;	1	-
+F	net/minecraft/server/level/ServerPlayer	locale	Ljava/lang/String;	1	-
 F	net/minecraft/server/level/ServerPlayer	newExp	I	1	-
 F	net/minecraft/server/level/ServerPlayer	newLevel	I	1	-
 F	net/minecraft/server/level/ServerPlayer	newTotalExp	I	1	-
@@ -682,6 +684,7 @@ F	net/minecraft/server/network/ServerConnectionListener	server	Lnet/minecraft/se
 C	net/minecraft/server/network/ServerGamePacketListenerImpl	33	java/lang/Object	net/minecraft/server/network/ServerPlayerConnection,net/minecraft/network/TickablePacketListener,net/minecraft/network/protocol/game/ServerGamePacketListener	-	-	paper-server-1.20.1
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	chatMessageChain	Lnet/minecraft/util/FutureChain;	18	-
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	chatSession	Lnet/minecraft/network/chat/RemoteChatSession;	2	-
+F	net/minecraft/server/network/ServerGamePacketListenerImpl	clientBrandName	Ljava/lang/String;	2	-
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	keepAliveChallenge	J	2	-
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	keepAlivePending	Z	2	-
 F	net/minecraft/server/network/ServerGamePacketListenerImpl	keepAliveTime	J	2	-
@@ -1142,6 +1145,7 @@ F	net/minecraft/world/entity/Entity	DATA_POSE	Lnet/minecraft/network/syncher/Ent
 F	net/minecraft/world/entity/Entity	DATA_SHARED_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
 F	net/minecraft/world/entity/Entity	activatedImmunityTick	J	1	-
 F	net/minecraft/world/entity/Entity	activatedTick	J	1	-
+F	net/minecraft/world/entity/Entity	addedToWorldStack	Ljava/lang/Throwable;	1	-
 F	net/minecraft/world/entity/Entity	bb	Lnet/minecraft/world/phys/AABB;	2	-
 F	net/minecraft/world/entity/Entity	blocksBuilding	Z	1	-
 F	net/minecraft/world/entity/Entity	boardingCooldown	I	4	-
@@ -1160,6 +1164,7 @@ F	net/minecraft/world/entity/Entity	flyDist	F	1	-
 F	net/minecraft/world/entity/Entity	freezeLocked	Z	1	-
 F	net/minecraft/world/entity/Entity	fromNetherPortal	Z	1	-
 F	net/minecraft/world/entity/Entity	generation	Z	1	-
+F	net/minecraft/world/entity/Entity	hardCollides	Z	18	-
 F	net/minecraft/world/entity/Entity	hasGlowingTag	Z	2	-
 F	net/minecraft/world/entity/Entity	hasImpulse	Z	1	-
 F	net/minecraft/world/entity/Entity	hasVisualFire	Z	1	-
@@ -1170,11 +1175,14 @@ F	net/minecraft/world/entity/Entity	invulnerable	Z	2	-
 F	net/minecraft/world/entity/Entity	invulnerableTime	I	1	-
 F	net/minecraft/world/entity/Entity	isInPowderSnow	Z	1	-
 F	net/minecraft/world/entity/Entity	isInsidePortal	Z	1	-
+F	net/minecraft/world/entity/Entity	isLegacyTrackingEntity	Z	1	-
 F	net/minecraft/world/entity/Entity	lastCrystalSoundPlayTick	I	2	-
 F	net/minecraft/world/entity/Entity	lastDamageCancelled	Z	1	-
 F	net/minecraft/world/entity/Entity	lastLavaContact	Lnet/minecraft/core/BlockPos;	1	-
+F	net/minecraft/world/entity/Entity	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	1	-
 F	net/minecraft/world/entity/Entity	mainSupportingBlockPos	Ljava/util/Optional;	1	Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
 F	net/minecraft/world/entity/Entity	maxAirTicks	I	1	-
+F	net/minecraft/world/entity/Entity	maxUpStep	F	2	-
 F	net/minecraft/world/entity/Entity	moveDist	F	1	-
 F	net/minecraft/world/entity/Entity	noCulling	Z	1	-
 F	net/minecraft/world/entity/Entity	noPhysics	Z	1	-
@@ -1553,6 +1561,7 @@ F	net/minecraft/world/entity/LivingEntity	eatStartTime	J	4	-
 F	net/minecraft/world/entity/LivingEntity	effectsDirty	Z	1	-
 F	net/minecraft/world/entity/LivingEntity	expToDrop	I	1	-
 F	net/minecraft/world/entity/LivingEntity	fallFlyTicks	I	4	-
+F	net/minecraft/world/entity/LivingEntity	forceDrops	Z	1	-
 F	net/minecraft/world/entity/LivingEntity	frictionState	Lnet/kyori/adventure/util/TriState;	1	-
 F	net/minecraft/world/entity/LivingEntity	hurtDuration	I	1	-
 F	net/minecraft/world/entity/LivingEntity	hurtTime	I	1	-
@@ -1624,6 +1633,7 @@ F	net/minecraft/world/entity/Mob	armorDropChances	[F	17	-
 F	net/minecraft/world/entity/Mob	armorItems	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/entity/Mob	aware	Z	1	-
 F	net/minecraft/world/entity/Mob	bodyRotationControl	Lnet/minecraft/world/entity/ai/control/BodyRotationControl;	18	-
+F	net/minecraft/world/entity/Mob	delayedLeashHolderId	I	2	-
 F	net/minecraft/world/entity/Mob	goalFloat	Lnet/minecraft/world/entity/ai/goal/FloatGoal;	1	-
 F	net/minecraft/world/entity/Mob	goalSelector	Lnet/minecraft/world/entity/ai/goal/GoalSelector;	1	-
 F	net/minecraft/world/entity/Mob	handDropChances	[F	17	-
@@ -3067,6 +3077,7 @@ C	net/minecraft/world/entity/decoration/GlowItemFrame	33	net/minecraft/world/ent
 M	net/minecraft/world/entity/decoration/GlowItemFrame	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/ItemFrame;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/decoration/HangingEntity	1057	net/minecraft/world/entity/Entity	-	-	-	paper-server-1.20.1
 F	net/minecraft/world/entity/decoration/HangingEntity	direction	Lnet/minecraft/core/Direction;	4	-
+F	net/minecraft/world/entity/decoration/HangingEntity	pos	Lnet/minecraft/core/BlockPos;	1	-
 M	net/minecraft/world/entity/decoration/HangingEntity	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/decoration/HangingEntity;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/decoration/HangingEntity	getDirection	()Lnet/minecraft/core/Direction;	1	-
 M	net/minecraft/world/entity/decoration/HangingEntity	rotate	(Lnet/minecraft/world/level/block/Rotation;)F	1	-
@@ -3100,6 +3111,7 @@ F	net/minecraft/world/entity/item/ItemEntity	canMobPickup	Z	1	-
 F	net/minecraft/world/entity/item/ItemEntity	despawnRate	I	2	-
 F	net/minecraft/world/entity/item/ItemEntity	frictionState	Lnet/kyori/adventure/util/TriState;	1	-
 F	net/minecraft/world/entity/item/ItemEntity	health	I	1	-
+F	net/minecraft/world/entity/item/ItemEntity	lastTick	I	2	-
 F	net/minecraft/world/entity/item/ItemEntity	pickupDelay	I	1	-
 F	net/minecraft/world/entity/item/ItemEntity	target	Ljava/util/UUID;	1	-
 F	net/minecraft/world/entity/item/ItemEntity	thrower	Ljava/util/UUID;	1	-
@@ -3271,12 +3283,14 @@ F	net/minecraft/world/entity/monster/Zombie	breakDoorGoal	Lnet/minecraft/world/e
 F	net/minecraft/world/entity/monster/Zombie	canBreakDoors	Z	2	-
 F	net/minecraft/world/entity/monster/Zombie	conversionTime	I	1	-
 F	net/minecraft/world/entity/monster/Zombie	inWaterTime	I	2	-
+F	net/minecraft/world/entity/monster/Zombie	lastTick	I	2	-
 F	net/minecraft/world/entity/monster/Zombie	shouldBurnInDay	Z	2	-
 M	net/minecraft/world/entity/monster/Zombie	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/monster/Zombie;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/monster/ZombieVillager	33	net/minecraft/world/entity/monster/Zombie	net/minecraft/world/entity/npc/VillagerDataHolder	-	-	paper-server-1.20.1
 F	net/minecraft/world/entity/monster/ZombieVillager	DATA_CONVERTING_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	25	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Boolean;>;
 F	net/minecraft/world/entity/monster/ZombieVillager	conversionStarter	Ljava/util/UUID;	1	-
 F	net/minecraft/world/entity/monster/ZombieVillager	gossips	Lnet/minecraft/nbt/Tag;	2	-
+F	net/minecraft/world/entity/monster/ZombieVillager	lastTick	I	2	-
 F	net/minecraft/world/entity/monster/ZombieVillager	tradeOffers	Lnet/minecraft/nbt/CompoundTag;	2	-
 F	net/minecraft/world/entity/monster/ZombieVillager	villagerConversionTime	I	1	-
 F	net/minecraft/world/entity/monster/ZombieVillager	villagerXp	I	2	-
@@ -3518,6 +3532,9 @@ F	net/minecraft/world/entity/projectile/AbstractHurtingProjectile	yPower	D	1	-
 F	net/minecraft/world/entity/projectile/AbstractHurtingProjectile	zPower	D	1	-
 M	net/minecraft/world/entity/projectile/AbstractHurtingProjectile	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/AbstractHurtingProjectile;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/Arrow	33	net/minecraft/world/entity/projectile/AbstractArrow	-	-	-	paper-server-1.20.1
+F	net/minecraft/world/entity/projectile/Arrow	effects	Ljava/util/Set;	17	Ljava/util/Set<Lnet/minecraft/world/effect/MobEffectInstance;>;
+F	net/minecraft/world/entity/projectile/Arrow	fixedColor	Z	2	-
+F	net/minecraft/world/entity/projectile/Arrow	potion	Lnet/minecraft/world/item/alchemy/Potion;	1	-
 M	net/minecraft/world/entity/projectile/Arrow	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/Arrow;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/DragonFireball	33	net/minecraft/world/entity/projectile/AbstractHurtingProjectile	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/entity/projectile/DragonFireball	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/DragonFireball;>;Lnet/minecraft/world/level/Level;)V

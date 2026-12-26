@@ -8,6 +8,12 @@
 import org.domi.furnace.compat.nms.NmsEntityOps
 import org.domi.furnace.compat.nms.NmsEntityFields
 class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # 상자 수레·상자 보트의 Paper 전리품 기록(1.20.1 은 Entity 의 칸, 그 밖의 엔티티는 null)
+  lootableData => org.domi.furnace.compat.nms.NmsLootables.entity read=any write
+  maxUpStep:F => server read=owner write
+  hardCollides:Z => org.domi.furnace.compat.nms.NmsEntitySections.isHardColliding read=any
+  isLegacyTrackingEntity:Z => client
+  addedToWorldStack:Ljava/lang/Throwable; => client
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
   DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
@@ -207,6 +213,8 @@ ref net.minecraft.world.damagesource.CombatTracker
   getCombatDuration
   recheckStatus
 class net.minecraft.world.entity.LivingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # 1.20.1 은 이 칸이 LivingEntity 에 있다
+  forceDrops:Z => org.domi.furnace.compat.nms.NmsEntityFields.forceDrops read=any write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_ARROW_COUNT_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_ARROW_COUNT_ID")
   DATA_HEALTH_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.LivingEntity.class, "DATA_HEALTH_ID")
@@ -338,6 +346,7 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   reducedDebugInfo:Z => org.domi.furnace.compat.nms.NmsEntityFields.reducedDebugInfo read=owner write
   flyingFallDamage:Lnet/kyori/adventure/util/TriState; => org.domi.furnace.compat.nms.NmsEntityFields.flyingFallDamage read=owner write
 class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  lastTick:I => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastTick read=any write
   changeDimension -> org.domi.furnace.compat.nms.NmsEntityOps.changeDimension write
   age:I => server read=owner write
   health:I => server read=owner write
@@ -373,6 +382,7 @@ class net.minecraft.world.entity.vehicle.ChestBoat  owner=org.domi.furnace.compa
   transaction => org.domi.furnace.compat.nms.NmsEntityItems.viewers read=owner write
 # 걸이 엔티티(Axiom 이 소환·조작 때 돌린다): 방향·돌림. 월드 밖 엔티티는 조각이 태그대로 들고 조작을 기록한다
 class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  pos => org.domi.furnace.compat.nms.NmsEntityFields.attachedPos read=owner write
   getDirection -> @hand read=owner
   rotate -> @hand write
   direction => org.domi.furnace.compat.nms.NmsEntityServerFields.hangingEntityDirection read=owner write
@@ -446,7 +456,7 @@ class net.minecraft.world.entity.decoration.ArmorStand  owner=org.domi.furnace.c
 class net.minecraft.world.entity.AreaEffectCloud  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   potion => org.domi.furnace.compat.nms.NmsEntityCommonFields.cloudPotion read=owner write
   effects:Ljava/util/List; => org.domi.furnace.compat.nms.NmsEntityCommonFields.cloudEffects read=owner
-  fixedColor:Z => org.domi.furnace.compat.nms.NmsEntityCommonFields.cloudFixedColor read=owner write
+  fixedColor:Z => server read=owner write
   duration:I => server read=owner write
   <init>(Lnet/minecraft/world/level/Level;DDD)V -> @hand
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)

@@ -296,7 +296,7 @@ public final class ShimHeldPartsProbe {
         Class<?> cart = net.minecraft.world.entity.vehicle.AbstractMinecart.class;
         for (var type : net.minecraft.world.entity.vehicle.AbstractMinecart.Type.values()) {
             on(() -> {
-                var made = (Entity) callStatic(cart, "createMinecart", level, at.x() + 0.5, (double) at.y(), at.z() + 0.5, type, new ItemStack(Items.MINECART), null);
+                var made = (Entity) callStatic(cart, "createMinecart", level, at.x() + 0.5, (double) at.y(), at.z() + 0.5, type);
                 check(out, type + " cart type", type, call(made, "getMinecartType"));
                 if (type == net.minecraft.world.entity.vehicle.AbstractMinecart.Type.SPAWNER) {
                     Object spawner = call(made, "getSpawner");

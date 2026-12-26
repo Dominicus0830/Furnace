@@ -49,6 +49,9 @@ class ServerGamePacketListenerImpl {
     /** 호환 모듈 전용. */
     public boolean compatOwn() { return furnaceOwn; }
 
+    /** 호환 모듈 전용: 플러그인이 만든 처리기의 {@code clientBrandName} 칸. */
+    public volatile String furnaceBrand;
+
     /** 호환 모듈 전용. */
     public org.domi.furnace.api.internal.Internals.KeepAlive compatKeepAlive() { return furnaceKeepAlive; }
 
