@@ -34,6 +34,14 @@ public final class PlayerFire {
         } else {
             p.lastLavaContact = null;   // Paper Entity.baseTick
         }
+        // LivingEntity.baseTick: 탄 채로도 비·거품 기둥에서 꺼진다(타지 않았으면 같은 틱의 서버 move 가 afterMove 에서 끈다)
+        if (level != null && p.vehicle() != null && p.isOnFire() && (isInRain(level, p) || isInBubbleColumn(level, p))) p.clearFire();
+    }
+
+    /** Entity.extinguishFire: 불타고 있었으면 꺼지는 소리를 내고 불을 끈다. */
+    static void extinguish(Player p, ChunkLevel level) {
+        if (p.isOnFire() && level != null) extinguishedSound(p, level);
+        p.clearFire();
     }
 
     /** Entity.lavaHurt: 15초 불붙이고 용암 피해 4(피해가 들어갔으면 타는 소리). */

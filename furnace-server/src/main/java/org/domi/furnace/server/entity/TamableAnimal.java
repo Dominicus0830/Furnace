@@ -33,10 +33,7 @@ public abstract class TamableAnimal extends Animal {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        UUID owner = null;
-        if (tag.tags().get("Owner") instanceof int[] u && u.length == 4) {
-            owner = new UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        }
+        UUID owner = org.domi.furnace.server.players.MobOwners.read(tag.tags().get("Owner"));
         if (owner != null) {
             setOwnerUUID(owner);
             setTame(true);

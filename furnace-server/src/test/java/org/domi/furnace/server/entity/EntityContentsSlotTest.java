@@ -20,7 +20,20 @@ class EntityContentsSlotTest {
         assertNull(ItemSlots.of(p, 305), "가방은 5칸");
         assertNotNull(ItemSlots.of(p, 98), "장비 칸은 그대로");
         assertTrue(ItemSlots.of(p, 304).set(item("minecraft:ender_pearl", 40)));
-        assertEquals(16, ItemSlots.of(p, 304).get().count(), "진주 최대 16 으로 자른다");
+        assertEquals(40, ItemSlots.of(p, 304).get().count(), "SimpleContainer.setItem 은 용기의 최대 개수(64)로만 자른다");
+    }
+
+    /** LivingEntity.createEquipmentSlotAccess: 가슴·다리·발 칸은 그 칸에 입는 것만 받고, 머리와 두 손은 무엇이든 받는다. */
+    @Test
+    void armorSlotsTakeOnlyTheirArmor() {
+        var level = new ContainerEntityParityTest.Lvl();
+        var p = new Pillager(level, level.nextEntityId());
+        assertFalse(ItemSlots.of(p, 102).set(item("minecraft:stone", 1)), "가슴에 돌");
+        assertFalse(ItemSlots.of(p, 100).set(item("minecraft:iron_leggings", 1)), "발에 각반");
+        assertTrue(ItemSlots.of(p, 102).set(item("minecraft:elytra", 1)));
+        assertTrue(ItemSlots.of(p, 102).set(ItemStack.EMPTY));
+        assertTrue(ItemSlots.of(p, 103).set(item("minecraft:stone", 1)), "머리에는 무엇이든");
+        assertTrue(ItemSlots.of(p, 99).set(item("minecraft:stone", 1)));
     }
 
     @Test

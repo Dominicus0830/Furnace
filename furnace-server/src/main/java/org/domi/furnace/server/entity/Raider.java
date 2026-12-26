@@ -258,7 +258,11 @@ public abstract class Raider extends Monster {
 
     public boolean isPatrolLeader() { return patrolLeader; }
 
-    public void setPatrolLeader(boolean v) { patrolLeader = v; }
+    /** PatrollingMonster.setPatrolLeader: 대장으로 세우든 내리든 순찰 중이 된다. */
+    public void setPatrolLeader(boolean v) {
+        patrolLeader = v;
+        patrolling = true;
+    }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {

@@ -40,8 +40,11 @@ public final class SpawnPlacements {
         return e == null ? Type.NO_RESTRICTIONS : e.type;
     }
 
-    public static boolean isSpawnPositionOk(String type, ChunkLevel level, Pos pos) {
-        switch (typeOf(type)) {
+    public static boolean isSpawnPositionOk(String type, ChunkLevel level, Pos pos) { return isSpawnPositionOk(typeOf(type), type, level, pos); }
+
+    /** 바닐라 NaturalSpawner.isSpawnPositionOk(배치, 레벨, 칸, 종류): 종류에 등록된 배치 대신 부르는 쪽이 정한 배치로 본다(습격·방랑 상인은 ON_GROUND). */
+    public static boolean isSpawnPositionOk(Type placement, String type, ChunkLevel level, Pos pos) {
+        switch (placement) {
             case NO_RESTRICTIONS:
                 return true;
             case IN_WATER:
@@ -262,7 +265,7 @@ public final class SpawnPlacements {
         reg("glow_squid", Type.IN_WATER, "glowSquid");
         reg("bat", Type.ON_GROUND, "bat");
         reg("blaze", Type.ON_GROUND, "anyLight");
-        for (String n : new String[] {"cave_spider", "creeper", "enderman", "giant", "skeleton", "spider", "witch", "wither", "wither_skeleton", "zombie", "zombie_villager", "ravager"}) reg(n, Type.ON_GROUND, "monster");
+        for (String n : new String[] {"cave_spider", "creeper", "enderman", "giant", "skeleton", "spider", "witch", "wither", "wither_skeleton", "zombie", "zombie_villager"}) reg(n, Type.ON_GROUND, "monster");
         for (String n : new String[] {"chicken", "cow", "donkey", "horse", "llama", "mule", "pig", "sheep", "cat"}) reg(n, Type.ON_GROUND, "animal");
         reg("endermite", Type.ON_GROUND, "endermite");
         reg("ender_dragon", Type.ON_GROUND, "mob");
@@ -295,12 +298,13 @@ public final class SpawnPlacements {
         reg("illusioner", Type.NO_RESTRICTIONS, "monster");
         reg("vex", Type.NO_RESTRICTIONS, "monster");
         reg("vindicator", Type.NO_RESTRICTIONS, "monster");
+        reg("ravager", Type.NO_RESTRICTIONS, "monster");
         reg("fox", Type.NO_RESTRICTIONS, "fox");
         reg("panda", Type.NO_RESTRICTIONS, "animal");
         reg("trader_llama", Type.NO_RESTRICTIONS, "animal");
         reg("phantom", Type.NO_RESTRICTIONS, "mob");
         reg("shulker", Type.NO_RESTRICTIONS, "mob");
         reg("warden", Type.NO_RESTRICTIONS, "mob");
-        reg("wandering_trader", Type.ON_GROUND, "mob");
+        reg("wandering_trader", Type.NO_RESTRICTIONS, "mob");
     }
 }
