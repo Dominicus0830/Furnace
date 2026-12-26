@@ -469,7 +469,6 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
                 b.setItem(i, s, level);
                 return;
             }
-            if (be instanceof CrafterBlockEntity c) c.beforeSetItem(i, level);
             unpack();
             ItemStack old = get(i);
             if (be instanceof HopperBlockEntity) {   // 깔때기 setItem: limitSize, setChanged 없음
@@ -538,7 +537,6 @@ public class HopperBlockEntity extends ContainerBlockEntity implements Hopper {
         @Override
         public boolean canPlaceItem(int slot, ItemStack s) {
             if (be instanceof ChiseledBookShelfBlockEntity b) return b.canPlaceItem(slot, s);
-            if (be instanceof CrafterBlockEntity c) return c.canPlaceItem(slot, s);
             if (be instanceof FurnaceBlockEntity) {
                 // AbstractFurnaceBlockEntity.canPlaceItem: 결과 칸 불가, 연료 칸은 연료 또는 (연료 칸이 양동이가 아닐 때) 양동이
                 if (slot == 2) return false;

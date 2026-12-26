@@ -1,12 +1,10 @@
-// 바닐라 DispenserBlockEntity: 9칸 용기. 무작위 칸 고르기(getRandomSlot)와 남은 것 넣기(insertItem).
+// 바닐라 DispenserBlockEntity: 9칸 용기. 무작위 칸 고르기(getRandomSlot)와 빈 칸에 넣기(addItem).
 package org.domi.furnace.server.block.entity;
 
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.item.ItemStackCodecs;
-import org.domi.furnace.server.menu.Stacks;
 
 @VanillaPort("net.minecraft.world.level.block.entity.DispenserBlockEntity")
 public class DispenserBlockEntity extends ContainerBlockEntity {
@@ -34,21 +32,15 @@ public class DispenserBlockEntity extends ContainerBlockEntity {
         return slot;
     }
 
-    /** insertItem(stack): 빈 칸이나 같은 아이템 칸에 앞에서부터 최대 수량까지 넣고 남은 것을 돌려준다. */
-    public ItemStack insertItem(ItemStack stack, BlockLevel level) {
-        int max = Math.min(99, ItemStackCodecs.maxStackSize(stack));
+    /** addItem(stack): 첫 빈 칸에 넣고 그 칸 번호, 빈 칸이 없으면 -1(같은 아이템에 합치지 않는다). */
+    public int addItem(ItemStack stack, BlockLevel level) {
         for (int i = 0; i < items.length; i++) {
-            ItemStack cur = items[i];
-            if (cur.isEmpty() || Stacks.isSameItemSameComponents(stack, cur)) {
-                int n = Math.min(stack.count(), max - cur.count());
-                if (n > 0) {
-                    items[i] = cur.isEmpty() ? stack.withCount(n) : cur.withCount(cur.count() + n);
-                    stack = stack.withCount(stack.count() - n);
-                    if (cur.isEmpty()) setChanged(level);   // 바닐라: 빈 칸은 setItem(setChanged), 합칠 때는 grow 만
-                }
-                if (stack.isEmpty()) break;
+            if (items[i].isEmpty()) {
+                items[i] = stack;
+                setChanged(level);
+                return i;
             }
         }
-        return stack;
+        return -1;
     }
 }

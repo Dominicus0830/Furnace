@@ -55,8 +55,6 @@ class net.minecraft.world.level.block.ChiseledBookShelfBlock = block.types.Chise
   onRemove(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onRemove check=pos
 class net.minecraft.world.level.block.ComposterBlock = block.types.ComposterBlock kind=block
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
-class net.minecraft.world.level.block.CopperBulbBlock = block.types.CopperBulbBlock kind=block
-  getAnalogOutputSignal(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)I -> getAnalogOutputSignal check=pos
 class net.minecraft.world.level.block.FrostedIceBlock = block.types.FrostedIceBlock kind=block
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
 class net.minecraft.world.level.block.FungusBlock = block.types.FungusBlock kind=block
@@ -106,8 +104,6 @@ class net.minecraft.world.level.block.TurtleEggBlock = block.types.TurtleEggBloc
   static isSand(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z -> isSand check=pos
 class net.minecraft.world.level.block.WetSpongeBlock = block.types.WetSpongeBlock kind=block
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
-class net.minecraft.world.level.block.entity.CrafterBlockEntity = block.entity.CrafterBlockEntity kind=blockentity
-  isSlotDisabled(I)Z -> isSlotDisabled check=pos
 class net.minecraft.world.level.block.entity.HopperBlockEntity = block.entity.HopperBlockEntity kind=blockentity
   getLevelX()D -> levelX check=pos
   getLevelY()D -> levelY check=pos
@@ -223,10 +219,6 @@ class net.minecraft.world.level.block.ComparatorBlock = block.types.ComparatorBl
   tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
 class net.minecraft.world.level.block.ComposterBlock = block.types.ComposterBlock kind=block
   tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
-class net.minecraft.world.level.block.CopperBulbBlock = block.types.CopperBulbBlock kind=block
-  neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
-  onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
-  checkAndFlip(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V -> checkAndFlip check=pos
 class net.minecraft.world.level.block.CoralFanBlock = block.types.CoralFanBlock kind=block
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
 class net.minecraft.world.level.block.CoralPlantBlock = block.types.CoralPlantBlock kind=block
@@ -301,9 +293,6 @@ class net.minecraft.world.level.block.SweetBerryBushBlock = block.types.SweetBer
 class net.minecraft.world.level.block.TallFlowerBlock = block.types.TallFlowerBlock kind=block
   performBonemeal(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> performBonemeal check=pos
 class net.minecraft.world.level.block.TallSeagrassBlock = block.types.TallSeagrassBlock kind=block
-class net.minecraft.world.level.block.entity.CrafterBlockEntity = block.entity.CrafterBlockEntity kind=blockentity
-  getRedstoneSignal()I -> redstoneSignal check=pos
-  setCraftingTicksRemaining(I)V -> setCraftingTicksRemaining check=pos
 class net.minecraft.world.level.block.entity.HopperBlockEntity = block.entity.HopperBlockEntity kind=blockentity
 class net.minecraft.world.level.block.entity.LecternBlockEntity = block.entity.LecternBlockEntity kind=blockentity
   getPage()I -> page check=pos
@@ -373,8 +362,6 @@ class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWi
 class net.minecraft.world.level.block.piston.PistonBaseBlock = block.types.PistonBaseBlock kind=block
   neighborChanged(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;Z)V -> neighborChanged check=pos
   onPlace(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V -> onPlace check=pos
-class net.minecraft.world.level.block.CrafterBlock = block.types.CrafterBlock kind=block
-  tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> tick check=pos
 class net.minecraft.world.level.block.CactusBlock = block.types.CactusBlock kind=block
   randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V -> randomTick check=pos
 class net.minecraft.world.level.block.CarvedPumpkinBlock = block.types.CarvedPumpkinBlock kind=block
@@ -397,8 +384,6 @@ class net.minecraft.world.level.block.FungusBlock = block.types.FungusBlock kind
   performBonemeal(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> performBonemeal check=pos
 class net.minecraft.world.level.block.DropperBlock = block.types.DropperBlock kind=block
   dispenseFrom(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V -> dispenseFrom check=pos
-class net.minecraft.world.level.block.CrafterBlock = block.types.CrafterBlock kind=block
-  dispenseFrom(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V -> dispenseFrom check=pos
 class net.minecraft.world.level.block.piston.PistonBaseBlock = block.types.PistonBaseBlock kind=block
   #145b872701(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V -> checkIfExtend check=pos
 class net.minecraft.world.level.block.RedStoneWireBlock = block.types.RedStoneWireBlock kind=block

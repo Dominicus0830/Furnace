@@ -481,18 +481,8 @@ public interface GameEvents {
     /** Bukkit FireworkExplodeEvent: 불꽃 로켓이 터지기 직전. 취소(거짓)면 터지지 않는다. */
     default boolean fireworkExplode(org.domi.furnace.server.entity.Entity firework) { return true; }
 
-    /** Paper EntityDamageItemEvent(플레이어가 아닌 살아 있는 개체): 줄인 뒤 피해량 → 실제 피해량(0 이하면 안 깎는다), 취소면 -1. */
-    default void vaultStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.VaultState oldState, org.domi.furnace.server.block.entity.VaultState newState) {}
-
-    default void trialSpawnerStateChange(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.block.entity.TrialSpawnerState oldState,
-                                         org.domi.furnace.server.block.entity.TrialSpawnerState newState, boolean ominous) {}
-
     default void snifferStateChange(org.domi.furnace.server.entity.Sniffer sniffer, org.domi.furnace.server.entity.Sniffer.State oldState,
                                     org.domi.furnace.server.entity.Sniffer.State newState) {}
-
-    /** 자동 제작기가 만들기 직전. 반환: 내놓을 결과, 취소면 null. */
-    default org.domi.furnace.server.entity.ItemStack crafterCraft(String dimension, org.domi.furnace.server.block.Pos pos, org.domi.furnace.server.data.ResourceId recipe,
-                                                                  org.domi.furnace.server.entity.ItemStack[] matrix, org.domi.furnace.server.entity.ItemStack result) { return result; }
 
     default void inventoryMoved(String dimension, double sx, double sy, double sz, double dx, double dy, double dz, org.domi.furnace.server.entity.ItemStack item) {}
 
@@ -1088,12 +1078,6 @@ public interface GameEvents {
 
     default boolean wantsBlockBreakProgress() { return false; }
 
-    /** 금고·시련 생성기가 보상을 내기 직전(BlockDispenseLootEvent): 낼 아이템, 취소면 null. who 는 없으면 null. */
-    default java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot) { return loot; }
-
-    /** 금고의 전시 아이템을 바꾸기 직전(VaultDisplayItemEvent): 보일 아이템, 취소면 null. */
-    default ItemStack vaultDisplayItem(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack item) { return item; }
-
     /** 발사기 가위를 듣는 처리기가 있는가. */
     default boolean wantsBlockShear() { return false; }
 
@@ -1484,9 +1468,6 @@ public interface GameEvents {
 
     /** 스포너가 만든 엔티티를 넣기 직전(SpawnerSpawnEvent). 스포너 수레면 spawner 가 null. 취소면 false. */
     default boolean spawnerSpawn(Entity e, String dimension, Pos spawner) { return true; }
-
-    /** 시련 스포너가 만든 엔티티를 넣기 직전(TrialSpawnerSpawnEvent). 취소면 false. */
-    default boolean trialSpawnerSpawn(Entity e, String dimension, Pos spawner) { return true; }
 
     /** 번개를 맞은 돼지·주민이 바뀌기 직전(Paper PigZapEvent·EntityZapEvent). 취소면 false. */
     default boolean entityZap(Entity e, Entity bolt, Entity replacement) { return true; }
