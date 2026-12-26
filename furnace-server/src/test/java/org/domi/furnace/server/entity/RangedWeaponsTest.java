@@ -166,7 +166,7 @@ class RangedWeaponsTest {
         var actor = new PlayerActor(p, bow, ItemStack.EMPTY, 0);
         useFor(level, p, actor, 20);
         AbstractArrow a = arrows(level).get(0);
-        assertEquals(4.5, a.getBaseDamage(), 1e-6, "힘 V: 2 + 0.5 × 5");
+        assertEquals(5.0, a.getBaseDamage(), 1e-6, "힘 V: 2 + 0.5 × 5 + 0.5");
         assertEquals(2000, a.remainingFireTicks(), "화염: 100초");
     }
 

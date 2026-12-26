@@ -87,13 +87,13 @@ class ThrowItemsTest {
     }
 
     @Test
-    void movingShooterAddsItsMovementWhenAirborne() {
+    void playerMovementPacketsDoNotSpeedUpTheProjectile() {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
-        p.applyMove(0.5, -59.5, 0.5, 0, 0, false);   // 공중에서 위로 0.5 움직임
+        p.applyMove(0.5, -59.5, 0.5, 0, 0, false);   // 공중에서 위로 0.5 움직임(이동 패킷)
         use(level, p, stack("snowball", 2), new Object[1]);
         Entity b = level.entities().tickSnapshot().get(0);
-        assertTrue(b.vy() > 0.3, "공중이면 쏜 쪽의 y 속도가 더해진다: " + b.vy());
+        assertEquals(0.0, b.vy(), 0.1, "더하는 것은 서버의 deltaMovement 뿐이다(이동 패킷의 속도는 1.21 부터)");
     }
 
     @Test

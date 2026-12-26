@@ -703,12 +703,17 @@ public class PlayerVitals {
     /** saturation 은 최종 포화량(영양 × 포화 배수 × 2). */
     public synchronized void eatFood(int nutrition, float saturation) { food.add(nutrition, saturation); }
 
-    /** Paper FoodData.eat: FoodLevelChangeEvent(허기 + 영양)를 먼저 부르고, 취소가 아니면 이벤트의 수치와 지금 수치의 차이만큼 더한다. */
-    public synchronized void eatFood(int nutrition, float saturation, ItemStack stack) {
+    /**
+     * Paper FoodData.eat: FoodLevelChangeEvent(허기 + 영양)를 먼저 부르고, 취소가 아니면 이벤트의 수치와 지금 수치의 차이로 FoodData.eat —
+     * 포화도도 그 차이에 배율을 곱한다. 플러그인이 포화도를 직접 정했으면 그 값.
+     */
+    public synchronized void eatFood(org.domi.furnace.server.item.ItemProps.Food f, ItemStack stack) {
         int old = food.foodLevel();
-        float[] sat = {saturation};
-        int lvl = env.gameEvents().foodLevelChange(player, nutrition + old, stack, sat);
-        if (lvl != Integer.MIN_VALUE) food.add(lvl - old, sat[0]);
+        float[] sat = {f.saturation()};
+        int lvl = env.gameEvents().foodLevelChange(player, f.nutrition() + old, stack, sat);
+        if (lvl == Integer.MIN_VALUE) return;
+        if (sat[0] == f.saturation()) food.eat(lvl - old, f.saturationModifier());
+        else food.add(lvl - old, sat[0]);
     }
 
     /** CraftBukkit(케이크·포화 효과): FoodLevelChangeEvent(허기 + 영양, 아이템 없음)를 부르고, 취소가 아니면 이벤트의 수치와 지금 수치의 차이로 FoodData.eat. */

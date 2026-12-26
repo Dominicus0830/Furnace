@@ -285,7 +285,7 @@ class PartialSiteEventHooksTest {
             level.log.clear();
             p.setItemSlot(EquipmentSlot.MAINHAND, loaded());
             Crossbow.performShooting(p, 0, 1.6F, 1.0F, target);
-            assertEquals(List.of("mobshoot:minecraft:crossbow:minecraft:arrow:0:1.6"), level.log);
+            assertEquals(List.of("mobshoot:minecraft:crossbow:minecraft:arrow:0:1.0"), level.log, "Paper 는 힘 자리에 소리 높낮이를 준다");
             assertEquals(allow ? 1 : 0, level.count(Arrow.class));
         }
         level.log.clear();
@@ -302,7 +302,7 @@ class PartialSiteEventHooksTest {
         pl.inventory().set(pl.inventory().heldWindowSlot(), loaded());
         var actor = new PlayerActor(pl, loaded(), ItemStack.EMPTY, 0);
         RangedWeapons.performShooting(level, actor, pl, 0, 3.15F, 1.0F);
-        assertEquals(List.of("shoot:minecraft:crossbow:0:3.15"), level.log);
+        assertEquals(List.of("shoot:minecraft:crossbow:0:1.0"), level.log);
         assertEquals(1, level.count(Arrow.class), "취소한 화살은 없다");
         assertFalse(RangedWeapons.isCharged(actor.itemInHand(0)), "Paper: 막아도 장전은 비었다");
     }

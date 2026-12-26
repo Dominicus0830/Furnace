@@ -82,18 +82,18 @@ class FishingTridentTest {
     @Test
     void lureAndLuckFromEnchantments() {
         var rod = EnchantTools.update(stack("fishing_rod", 1), m -> { m.put("minecraft:lure", 3); m.put("minecraft:luck_of_the_sea", 2); });
-        assertEquals(300, FishingRods.lureSpeed(rod));
+        assertEquals(3, FishingRods.lureSpeed(rod));
         assertEquals(2, FishingRods.luck(rod));
         assertEquals(0, FishingRods.lureSpeed(stack("fishing_rod", 1)));
     }
 
-    /** 첫 catchingFish: 비(nextFloat)·하늘(nextFloat) 뒤 timeUntilLured = nextInt(501) + 100 − 미끼. 이후 단계별 범위. */
+    /** 첫 catchingFish: 비(nextFloat)·하늘(nextFloat) 뒤 timeUntilLured = nextInt(501) + 100 − 미끼 단계 × 100. 이후 단계별 범위. */
     @Test
     void biteTimersFollowVanillaRandomOrder() {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
         holding(p, stack("fishing_rod", 1));
-        var hook = new FishingHook(p, level, level.nextEntityId(), 0, 100);
+        var hook = new FishingHook(p, level, level.nextEntityId(), 0, 1);
         level.addFreshEntity(hook);
         ((LegacyRandomSource) hook.random()).setSeed(42L);
         var ref = new LegacyRandomSource(42L);
