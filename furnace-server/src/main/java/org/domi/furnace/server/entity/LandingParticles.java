@@ -2,7 +2,7 @@
 // 발 밑 블록 입자(minecraft:block)를 개수 = (int)(150 × min(0.2F + ceil(낙하 - 3)/15F, 2.5)), 퍼짐 0, 속도 0.15000000596046448 로 뿌린다.
 // 위치는 엔티티 (x,y,z) 인데, 발밑 칸(getOnPosLegacy)이 엔티티가 선 칸과 x·z 가 다르면(모서리에 걸쳐 선 경우) 그 칸 위 가장자리로 당긴다.
 // 몹(LivingEntity.checkFallDamage)과 플레이어(ServerPlayer.doCheckFallDamage → super.checkFallDamage)가 같은 식을 쓴다.
-// 차이(미구현): 같은 메서드의 onChangedBlock(착지 때 위치 변경 효과 재실행)·updateInWaterStateAndDoWaterCurrentPushing 는 여기서 하지 않는다.
+// 같은 메서드의 영혼 가속 다시 붙이기는 LocationEffects·PlayerLocationEffects, 물 상태 갱신은 각 틱이 한다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.B;
