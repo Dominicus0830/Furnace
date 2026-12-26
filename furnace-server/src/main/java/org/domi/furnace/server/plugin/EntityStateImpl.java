@@ -981,29 +981,15 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setArrowHitSound(String key) { if (writable()) arrow().setSoundEvent(key); }
 
-        @Override public org.domi.furnace.api.item.ItemStack arrowPickupItem() { check(); return ApiConvert.item(arrow().pickupItemStack(), host.core().world().itemRegistry()); }
-
-        @Override
-        public boolean replaceArrowPickupItem(org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) {
-            check();
-            var reg = host.core().world().itemRegistry();
-            if (!ApiConvert.item(arrow().pickupItemStack(), reg).equals(expect)) return false;
-            if (writable()) arrow().setPickupItemStack(next == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(next, reg));
-            return true;
-        }
-
-        @Override public void setArrowPickupItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setPickupItemStack((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
-
-        @Override
-        public org.domi.furnace.api.item.ItemStack arrowWeapon() {
-            check();
-            var w = arrow().getWeaponItem();
-            return w == null ? null : ApiConvert.item(w, host.core().world().itemRegistry());
-        }
-
-        @Override public void setArrowWeapon(org.domi.furnace.api.item.ItemStack stack) { if (writable()) arrow().setFiredFromWeapon((stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry()))); }
+        @Override public org.domi.furnace.api.item.ItemStack arrowPickupItem() { check(); return ApiConvert.item(arrow().getPickupItem(), host.core().world().itemRegistry()); }
 
         @Override public boolean arrowShotFromCrossbow() { check(); return arrow().isShotFromCrossbow(); }
+
+        @Override public void setArrowShotFromCrossbow(boolean v) { if (writable()) arrow().setShotFromCrossbow(v); }
+
+        @Override public int arrowKnockback() { check(); return arrow().getKnockback(); }
+
+        @Override public void setArrowKnockback(int v) { if (writable()) arrow().setKnockback(v); }
 
         @Override
         public java.util.List<org.domi.furnace.api.entity.MobEffect> arrowCustomEffects() {
@@ -1060,6 +1046,8 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
         @Override public void setTridentDealtDamage(boolean v) { if (writable()) trident().setDealtDamage(v); }
 
+        @Override public void setTridentItem(org.domi.furnace.api.item.ItemStack stack) { if (writable()) trident().setTridentItem(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack, host.core().world().itemRegistry())); }
+
         @Override public java.util.UUID projectileOwner() { check(); return p.ownerUuid(); }
 
         @Override
@@ -1078,12 +1066,6 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
         public void setProjectileOwner(java.util.UUID owner) {
             if (!writable() || owner == null) return;
             if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) p.setOwner(t);
-        }
-
-        @Override
-        public void setArrowOwner(java.util.UUID owner, boolean resetPickup) {
-            if (!writable() || owner == null) return;
-            if (p.level().getTargetableByUuid(owner) instanceof org.domi.furnace.server.entity.Targetable t) arrow().setOwner(t, resetPickup);
         }
 
         @Override public boolean projectileLeftOwner() { check(); return p.leftOwner; }
@@ -1242,17 +1224,13 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             return x;
         }
 
-        @Override
-        public void windChargeExplode() {
-            if (!writable()) return;
-            throw new IllegalStateException(p.type().name() + " is not a wind charge");   // 1.20.1 에는 윈드 차지가 없다
-        }
+        @Override public double[] fireballPower() { check(); var h = hurting(); return new double[] {h.xPower, h.yPower, h.zPower}; }
 
         @Override
-        public void fireballAssignMovement(double x, double y, double z, double speed) {
+        public void setFireballDirection(double x, double y, double z) {
             if (!writable()) return;
             var h = hurting();
-            h.assignDirectionalMovement(x, y, z, speed);
+            h.setDirection(x, y, z);
             h.markHurt();
         }
 

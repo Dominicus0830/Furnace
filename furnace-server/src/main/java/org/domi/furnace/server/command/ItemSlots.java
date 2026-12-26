@@ -56,12 +56,11 @@ public final class ItemSlots {
                 };
             }
         }
-        // 아이템 엔티티·아이템 액자·아이템 디스플레이·화살·던진 아이템: 칸 0(contents)만 SlotAccess.of(getItem, setItem)
+        // 아이템 엔티티·아이템 액자·아이템 디스플레이·던진 아이템: 칸 0(contents)만 SlotAccess.of(getItem, setItem)
         if (slot == 0) {
             if (r instanceof org.domi.furnace.server.entity.ItemEntity e) return item(e::getItem, e::setItem);
             if (r instanceof org.domi.furnace.server.entity.ItemFrame f) return item(f::getItem, f::setItem);
             if (r instanceof org.domi.furnace.server.entity.Display.ItemDisplay d) return item(d::getItem, d::setItem);
-            if (r instanceof org.domi.furnace.server.entity.AbstractArrow a) return item(a::pickupItemStack, a::setPickupItemStack);
             if (r instanceof org.domi.furnace.server.entity.ThrowableProjectile t) return item(t::getItem, t::setItem);
         }
         if (r instanceof org.domi.furnace.server.entity.ContainerEntity ce) {

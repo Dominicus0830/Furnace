@@ -65,9 +65,6 @@ public interface Targetable {
 
     default int getLastHurtMobTimestamp() { return 0; }
 
-    /** Entity.deflection(projectile): 맞은 투사체를 튕겨 내는 방식(브리즈만 다르다). */
-    default Projectile.Deflection projectileDeflection(Projectile p) { return Projectile.Deflection.NONE; }
-
     /** Entity.getTeam: 점수판 팀(없으면 null). Player·LivingEntity 가 채운다. */
     default org.domi.furnace.server.scores.PlayerTeam team() { return null; }
 

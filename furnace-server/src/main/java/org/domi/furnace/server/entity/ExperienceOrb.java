@@ -92,8 +92,8 @@ public final class ExperienceOrb extends Entity {
 
     /** 클라이언트에 보내는 값은 합친 개수를 뺀 이 구슬 하나의 값(add_experience_orb 의 short). */
     @Override
-    public org.domi.furnace.server.net.protocol.Packet customSpawnPacket(double bx, double by, double bz) {
-        return new org.domi.furnace.server.net.protocol.play.AddExperienceOrb(id(), bx, by, bz, value);
+    public org.domi.furnace.server.net.protocol.Packet customSpawnPacket() {
+        return new org.domi.furnace.server.net.protocol.play.AddExperienceOrb(id(), x(), y(), z(), value);
     }
 
     @Override

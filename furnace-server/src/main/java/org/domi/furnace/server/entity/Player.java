@@ -3599,20 +3599,22 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * 엔더 진주 순간이동(Paper ServerPlayer.changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 가 정한 도착 위치, 취소하거나 도착을 비우면 null.
-     * 처리기가 다른 월드로 바꾸면 그 월드로 보낸다(그 월드가 없으면 null).
+     * 엔더 진주 순간이동(Paper ThrownEnderpearl, TeleportCause ENDER_PEARL): PlayerTeleportEvent 가 정한 도착 위치로 보낸다. 취소하거나 도착을 비우면
+     * 아무 일도 없다. leaving 은 옮기기 바로 앞, arrived 는 바로 뒤. 처리기가 다른 월드로 바꾸면 그 월드로 보낸다.
      */
-    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget pearlTeleport(double x, double y, double z) {
+    public void pearlTeleport(double x, double y, double z, Runnable leaving, Runnable arrived) {
         var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "ENDER_PEARL", 0);
-        if (t == null) return null;
+        if (t == null) return;
         if (!t.dimension().equals(dimension())) {
             var target = currentLevel instanceof org.domi.furnace.server.world.RegionLevel rl ? rl.world().otherWorld(t.dimension()) : null;
-            if (target == null || target.isUnloaded()) return null;
-            return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY, ok -> { }) ? t : null;
+            if (target == null || target.isUnloaded()) return;
+            leaving.run();
+            if (worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY, ok -> { })) arrived.run();
+            return;
         }
-        if (t.x() == x && t.y() == y && t.z() == z && t.yaw() == yaw() && t.pitch() == pitch()) teleportTo0(x, y, z);
-        else correctTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
-        return t;
+        leaving.run();
+        correctTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
+        arrived.run();
     }
 
     private void teleportTo0(double x, double y, double z) {
