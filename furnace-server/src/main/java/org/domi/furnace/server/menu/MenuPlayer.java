@@ -23,6 +23,9 @@ public interface MenuPlayer {
     /** Inventory.placeItemBackInInventory: 인벤토리에 넣고, 넘치면 던진다. */
     void placeItemBackInInventory(ItemStack stack);
 
+    /** {@code send} 가 아니면 채운 칸을 바로 알리지 않는다(조합책으로 격자를 비울 때). */
+    default void placeItemBackInInventory(ItemStack stack, boolean send) { placeItemBackInInventory(stack); }
+
     /** Inventory.add(stack) — 넣고 남은 스택(다 넣었으면 EMPTY). */
     ItemStack addToInventory(ItemStack stack);
 

@@ -224,7 +224,6 @@ fabf237e5dcf	4cb421967dc6	옮김	이름	menu.CartographyMenu#quickMoveStack
 ea2b0b1b6c35	8d341110a982	옮김	이름	menu.CraftingMenu#<init>
 98a0b8bf8e06	c3643adf53e9	옮김	이름	menu.CraftingMenu#clearCraftingContent
 68b6ab464b1a	2dbcbbda97db	옮김	이름	menu.CraftingMenu#fillCraftSlotsStackedContents
-25d431519725	ad95c38a58fb	옮김	이름	menu.CraftingMenu#finishPlacingRecipe
 0fb6beb1512f	9ca0c7b416e7	옮김	사람	menu.CraftingMenu#gridHeight
 b096f38370ba	1edcef858f0a	옮김	사람	menu.CraftingMenu#gridWidth
 07a4c04dbf00	d3513cba7aa8	옮김	이름	menu.CraftingMenu#recipeMatches
@@ -281,8 +280,6 @@ a22e20a8295e	7a4c0f5fa07b	옮김	이름	menu.MerchantMenu#<init>
 b428f128bfbb	cd39dbebe7d2	옮김	사람	menu.RecipeBookMenu
 c50455012a58	700ad2eececa	옮김	사람	menu.RecipeBookMenu
 d372771a323c	f18af8da0b23	옮김	사람	menu.RecipeBookMenu
-538ca058379d	d53cdcbf204e	옮김	이름	menu.RecipeBookMenu#beginPlacingRecipe
-e992ab597361	d53cdcbf204e	옮김	이름	menu.RecipeBookMenu#finishPlacingRecipe
 8c466bd3b2a8	ede3092aee75	옮김	사람	menu.ResultContainer
 46d3660b1a4c	ea6390ae0783	옮김	이름	menu.ResultSlot#onTake
 b70baa5ba6b0	cca35e0b9fa2	옮김	사람	menu.ServerPlaceRecipe
