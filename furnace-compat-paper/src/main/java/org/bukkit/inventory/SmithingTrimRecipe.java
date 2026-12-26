@@ -16,27 +16,27 @@ public class SmithingTrimRecipe extends SmithingRecipe implements ComplexRecipe 
      * Create a smithing recipe to produce the specified result ItemStack.
      *
      * @param key The unique recipe key
-     * @param template The template item ({@link RecipeChoice#empty()} can be used)
-     * @param base The base ingredient ({@link RecipeChoice#empty()} can be used)
-     * @param addition The addition ingredient ({@link RecipeChoice#empty()} can be used)
+     * @param template The template item.
+     * @param base The base ingredient
+     * @param addition The addition ingredient
      */
-    public SmithingTrimRecipe(@NotNull NamespacedKey key, @NotNull RecipeChoice template, @NotNull RecipeChoice base, @NotNull RecipeChoice addition) { // Paper - fix issues with recipe api - prevent null choices
+    public SmithingTrimRecipe(@NotNull NamespacedKey key, @NotNull RecipeChoice template, @NotNull RecipeChoice base, @NotNull RecipeChoice addition) {
         super(key, new ItemStack(Material.AIR), base, addition);
-        this.template = template == null ? RecipeChoice.empty() : template.validate(true).clone(); // Paper
+        this.template = template;
     }
     // Paper start
     /**
      * Create a smithing recipe to produce the specified result ItemStack.
      *
      * @param key The unique recipe key
-     * @param template The template item. ({@link RecipeChoice#empty()} can be used)
-     * @param base The base ingredient ({@link RecipeChoice#empty()} can be used)
-     * @param addition The addition ingredient ({@link RecipeChoice#empty()} can be used)
-     * @param copyDataComponents whether to copy the data components from the input base item to the output
+     * @param template The template item.
+     * @param base The base ingredient
+     * @param addition The addition ingredient
+     * @param copyNbt whether to copy the nbt from the input base item to the output
      */
-    public SmithingTrimRecipe(@NotNull NamespacedKey key, @NotNull RecipeChoice template, @NotNull RecipeChoice base, @NotNull RecipeChoice addition, boolean copyDataComponents) { // Paper - fix issues with recipe api - prevent null choices
-        super(key, new ItemStack(Material.AIR), base, addition, copyDataComponents);
-        this.template = template == null ? RecipeChoice.empty() : template.validate(true).clone(); // Paper
+    public SmithingTrimRecipe(@NotNull NamespacedKey key, @NotNull RecipeChoice template, @NotNull RecipeChoice base, @NotNull RecipeChoice addition, boolean copyNbt) {
+        super(key, new ItemStack(Material.AIR), base, addition, copyNbt);
+        this.template = template;
     }
     // Paper end
 
@@ -45,8 +45,8 @@ public class SmithingTrimRecipe extends SmithingRecipe implements ComplexRecipe 
      *
      * @return template choice
      */
-    @NotNull // Paper - fix issues with recipe api - prevent null choices
+    @NotNull
     public RecipeChoice getTemplate() {
-        return (template != null) ? template.clone() : null;
+        return template.clone();
     }
 }

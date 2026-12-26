@@ -1,5 +1,7 @@
 package io.papermc.paper.event.packet;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Chunk;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerChunkUnloadEvent extends ChunkEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Player player;
 
@@ -24,16 +26,21 @@ public class PlayerChunkUnloadEvent extends ChunkEvent {
         this.player = player;
     }
 
+    @NotNull
     public Player getPlayer() {
-        return this.player;
+        return player;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

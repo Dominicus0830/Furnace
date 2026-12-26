@@ -1,11 +1,14 @@
 package org.bukkit.scoreboard;
 
+import net.kyori.adventure.text.format.NamedTextColor;
+
 /**
  * 점수판 표시 칸(Paper 와 같은 상수·순서·id). Paper 의 {@code NAMES}(Adventure Index)는 Adventure 가 늘 있지 않아 두지 않는다 — 클래스 초기화에서
  * Adventure 를 부르면 Adventure 없는 서버에서 이 열거형 자체가 실패한다.
  */
 public enum DisplaySlot {
-    BELOW_NAME("below_name"),
+    // Paper start
+    BELOW_NAME("belowName"),
     PLAYER_LIST("list"),
     SIDEBAR("sidebar"),
     SIDEBAR_TEAM_BLACK("sidebar.team.black"),

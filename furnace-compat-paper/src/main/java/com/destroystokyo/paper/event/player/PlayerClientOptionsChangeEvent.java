@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.ClientOption;
 import com.destroystokyo.paper.ClientOption.ChatVisibility;
 import com.destroystokyo.paper.SkinParts;
@@ -15,7 +17,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerClientOptionsChangeEvent extends PlayerEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final String locale;
     private final int viewDistance;
@@ -53,76 +55,84 @@ public class PlayerClientOptionsChangeEvent extends PlayerEvent {
         this.textFilteringEnabled = (boolean) options.get(ClientOption.TEXT_FILTERING_ENABLED);
     }
 
+    @NotNull
     public String getLocale() {
-        return this.locale;
+        return locale;
     }
 
     public boolean hasLocaleChanged() {
-        return !this.locale.equals(this.player.getClientOption(ClientOption.LOCALE));
+        return !locale.equals(player.getClientOption(ClientOption.LOCALE));
     }
 
     public int getViewDistance() {
-        return this.viewDistance;
+        return viewDistance;
     }
 
     public boolean hasViewDistanceChanged() {
-        return this.viewDistance != this.player.getClientOption(ClientOption.VIEW_DISTANCE);
+        return viewDistance != player.getClientOption(ClientOption.VIEW_DISTANCE);
     }
 
+    @NotNull
     public ChatVisibility getChatVisibility() {
-        return this.chatVisibility;
+        return chatVisibility;
     }
 
     public boolean hasChatVisibilityChanged() {
-        return this.chatVisibility != this.player.getClientOption(ClientOption.CHAT_VISIBILITY);
+        return chatVisibility != player.getClientOption(ClientOption.CHAT_VISIBILITY);
     }
 
     public boolean hasChatColorsEnabled() {
-        return this.chatColors;
+        return chatColors;
     }
 
     public boolean hasChatColorsEnabledChanged() {
-        return this.chatColors != this.player.getClientOption(ClientOption.CHAT_COLORS_ENABLED);
+        return chatColors != player.getClientOption(ClientOption.CHAT_COLORS_ENABLED);
     }
 
+    @NotNull
     public SkinParts getSkinParts() {
-        return this.skinparts;
+        return skinparts;
     }
 
     public boolean hasSkinPartsChanged() {
-        return this.skinparts.getRaw() != this.player.getClientOption(ClientOption.SKIN_PARTS).getRaw();
+        return skinparts.getRaw() != player.getClientOption(ClientOption.SKIN_PARTS).getRaw();
     }
 
+    @NotNull
     public MainHand getMainHand() {
-        return this.mainHand;
+        return mainHand;
     }
 
     public boolean hasMainHandChanged() {
-        return this.mainHand != this.player.getClientOption(ClientOption.MAIN_HAND);
+        return mainHand != player.getClientOption(ClientOption.MAIN_HAND);
     }
 
     public boolean allowsServerListings() {
-        return this.allowsServerListings;
+        return allowsServerListings;
     }
 
     public boolean hasAllowServerListingsChanged() {
-        return this.allowsServerListings != this.player.getClientOption(ClientOption.ALLOW_SERVER_LISTINGS);
+        return allowsServerListings != player.getClientOption(ClientOption.ALLOW_SERVER_LISTINGS);
     }
 
     public boolean hasTextFilteringEnabled() {
-        return this.textFilteringEnabled;
+        return textFilteringEnabled;
     }
 
     public boolean hasTextFilteringChanged() {
-        return this.textFilteringEnabled != this.player.getClientOption(ClientOption.TEXT_FILTERING_ENABLED);
+        return textFilteringEnabled != player.getClientOption(ClientOption.TEXT_FILTERING_ENABLED);
     }
 
     @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

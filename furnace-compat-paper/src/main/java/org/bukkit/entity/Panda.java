@@ -1,5 +1,7 @@
 package org.bukkit.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 /** Paper 1.21.1 Panda — 유전자·재채기·먹기·구르기·눕기·언짢음. */
 public interface Panda extends Animals, Sittable {
 
@@ -53,7 +55,7 @@ public interface Panda extends Animals, Sittable {
     @Override
     boolean isSitting();
 
-    Gene getCombinedGene();
+
 
     /** 판다 유전자(바닐라 차례). */
     enum Gene {

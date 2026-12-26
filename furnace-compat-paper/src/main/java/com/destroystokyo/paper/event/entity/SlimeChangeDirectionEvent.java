@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.bukkit.event.Cancellable;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Slime;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -25,7 +28,7 @@ public class SlimeChangeDirectionEvent extends SlimePathfindEvent {
      * @return Chosen yaw
      */
     public float getNewYaw() {
-        return this.yaw;
+        return yaw;
     }
 
     /**

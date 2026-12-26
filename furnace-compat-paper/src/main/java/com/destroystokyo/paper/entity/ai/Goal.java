@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.entity.ai;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.EnumSet;
 import org.bukkit.entity.Mob;
 
@@ -21,7 +23,7 @@ public interface Goal<T extends Mob> {
      * @return if this goal should stay active
      */
     default boolean shouldStayActive() {
-        return this.shouldActivate();
+        return shouldActivate();
     }
 
     /**

@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 @Deprecated(forRemoval = true, since = "1.19.4")
 public class TNTPrimeEvent extends BlockEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     @NotNull private final PrimeReason reason;
     @Nullable private final Entity primerEntity;
@@ -83,15 +83,15 @@ public class TNTPrimeEvent extends BlockEvent implements Cancellable {
         this.cancelled = cancel;
     }
 
-    @NotNull
+    @Nullable
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
-    @NotNull
+    @Nullable
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
     public enum PrimeReason {
@@ -122,4 +122,6 @@ public class TNTPrimeEvent extends BlockEvent implements Cancellable {
          */
         REDSTONE
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

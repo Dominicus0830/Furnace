@@ -1,5 +1,11 @@
 package org.bukkit.block;
 
+import org.bukkit.material.MaterialData;
+import org.bukkit.metadata.Metadatable;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -44,11 +50,9 @@ public interface BlockState extends org.bukkit.metadata.Metadatable {
 
     boolean isPlaced();
 
-    /** 지금 스냅숏의 사본(같은 자리·같은 값, 고쳐도 서로 닿지 않는다). */
-    BlockState copy();
 
-    /** 사본을 location 에 놓인 상태로 만든다(world 가 null 이면 놓이지 않은 상태). */
-    BlockState copy(Location location);
+
+
 
     @Deprecated
     org.bukkit.material.MaterialData getData();

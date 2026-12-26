@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Witch;
 import org.bukkit.event.Cancellable;
@@ -14,11 +16,11 @@ import org.jetbrains.annotations.Nullable;
  */
 public class WitchThrowPotionEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final LivingEntity target;
     private @Nullable ItemStack potion;
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     @ApiStatus.Internal
     public WitchThrowPotionEvent(final Witch witch, final LivingEntity target, final @Nullable ItemStack potion) {
@@ -35,15 +37,17 @@ public class WitchThrowPotionEvent extends EntityEvent implements Cancellable {
     /**
      * @return The target of the potion
      */
+    @NotNull
     public LivingEntity getTarget() {
-        return this.target;
+        return target;
     }
 
     /**
      * @return The potion the witch will throw at a player
      */
-    public @Nullable ItemStack getPotion() {
-        return this.potion;
+    @Nullable
+    public ItemStack getPotion() {
+        return potion;
     }
 
     /**
@@ -56,24 +60,27 @@ public class WitchThrowPotionEvent extends EntityEvent implements Cancellable {
     }
 
     /**
-     * @return Event was cancelled or potion was {@code null}
+     * @return Event was cancelled or potion was null
      */
     @Override
     public boolean isCancelled() {
-        return this.cancelled || this.potion == null;
+        return cancelled || potion == null;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

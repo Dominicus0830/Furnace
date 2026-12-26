@@ -1,5 +1,16 @@
 package org.bukkit;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.function.Predicate;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.util.Consumer;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Random;
 import org.bukkit.block.Biome;
 import org.bukkit.block.BlockState;
@@ -32,18 +43,11 @@ public interface RegionAccessor extends Keyed {
 
     default BlockState getBlockState(Location location) { return getBlockState(location.getBlockX(), location.getBlockY(), location.getBlockZ()); }
 
-    /** Paper: 그 칸의 유체 상태. */
-    default io.papermc.paper.block.fluid.FluidData getFluidData(int x, int y, int z) {
-        throw new UnsupportedFeature("RegionAccessor#getFluidData", "fluid states are not available in this compatibility layer yet (T-218)");
-    }
 
-    default io.papermc.paper.block.fluid.FluidData getFluidData(io.papermc.paper.math.Position position) {
-        return getFluidData(position.blockX(), position.blockY(), position.blockZ());
-    }
 
-    default io.papermc.paper.block.fluid.FluidData getFluidData(Location location) {
-        return getFluidData(location.getBlockX(), location.getBlockY(), location.getBlockZ());
-    }
+
+
+
 
     BlockData getBlockData(int x, int y, int z);
 
@@ -97,9 +101,7 @@ public interface RegionAccessor extends Keyed {
         throw new UnsupportedFeature("RegionAccessor#getEntitiesByClasses", "entities in a region being generated are not available yet (T-218)");
     }
 
-    default <T extends org.bukkit.entity.Entity> T createEntity(Location location, Class<T> clazz) {
-        throw new UnsupportedFeature("RegionAccessor#createEntity", "entities in a region being generated are not available yet (T-218)");
-    }
+
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz) {
         throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
@@ -142,9 +144,7 @@ public interface RegionAccessor extends Keyed {
         throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
     }
 
-    default <T extends org.bukkit.entity.Entity> T addEntity(T entity) {
-        throw new UnsupportedFeature("RegionAccessor#addEntity", "entities in a region being generated are not available yet (T-218)");
-    }
+
 
     /** Paper: 지금 날짜의 달 위상. */
     default io.papermc.paper.world.MoonPhase getMoonPhase() {

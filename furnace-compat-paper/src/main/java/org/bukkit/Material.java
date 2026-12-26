@@ -1,2115 +1,5730 @@
-// 이 파일은 tools/compat/gen-bukkit-material.py 가 만든다 — 손으로 고치지 않는다.
-// Bukkit Material 과 같은 상수 이름(레지스트리 키를 대문자로). 블록·아이템 레지스트리 1.21.1 의 합집합.
 package org.bukkit;
 
-import java.util.HashMap;
+import com.google.common.base.Preconditions;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Multimap;
+import java.lang.reflect.Constructor;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.Ageable;
+import org.bukkit.block.data.AnaloguePowerable;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Brushable;
+import org.bukkit.block.data.Directional;
+import org.bukkit.block.data.Hatchable;
+import org.bukkit.block.data.Levelled;
+import org.bukkit.block.data.Lightable;
+import org.bukkit.block.data.MultipleFacing;
+import org.bukkit.block.data.Orientable;
+import org.bukkit.block.data.Powerable;
+import org.bukkit.block.data.Rail;
+import org.bukkit.block.data.Rotatable;
+import org.bukkit.block.data.Snowable;
+import org.bukkit.block.data.Waterlogged;
+import org.bukkit.block.data.type.AmethystCluster;
+import org.bukkit.block.data.type.Bamboo;
+import org.bukkit.block.data.type.Barrel;
+import org.bukkit.block.data.type.Bed;
+import org.bukkit.block.data.type.Beehive;
+import org.bukkit.block.data.type.Bell;
+import org.bukkit.block.data.type.BigDripleaf;
+import org.bukkit.block.data.type.BrewingStand;
+import org.bukkit.block.data.type.BubbleColumn;
+import org.bukkit.block.data.type.Cake;
+import org.bukkit.block.data.type.CalibratedSculkSensor;
+import org.bukkit.block.data.type.Campfire;
+import org.bukkit.block.data.type.Candle;
+import org.bukkit.block.data.type.CaveVines;
+import org.bukkit.block.data.type.CaveVinesPlant;
+import org.bukkit.block.data.type.Chain;
+import org.bukkit.block.data.type.Chest;
+import org.bukkit.block.data.type.ChiseledBookshelf;
+import org.bukkit.block.data.type.Cocoa;
+import org.bukkit.block.data.type.CommandBlock;
+import org.bukkit.block.data.type.Comparator;
+import org.bukkit.block.data.type.CoralWallFan;
+import org.bukkit.block.data.type.DaylightDetector;
+import org.bukkit.block.data.type.DecoratedPot;
+import org.bukkit.block.data.type.Dispenser;
+import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.Dripleaf;
+import org.bukkit.block.data.type.EndPortalFrame;
+import org.bukkit.block.data.type.EnderChest;
+import org.bukkit.block.data.type.Farmland;
+import org.bukkit.block.data.type.Fence;
+import org.bukkit.block.data.type.Fire;
+import org.bukkit.block.data.type.Furnace;
+import org.bukkit.block.data.type.Gate;
+import org.bukkit.block.data.type.GlassPane;
+import org.bukkit.block.data.type.GlowLichen;
+import org.bukkit.block.data.type.Grindstone;
+import org.bukkit.block.data.type.HangingSign;
+import org.bukkit.block.data.type.Hopper;
+import org.bukkit.block.data.type.Jigsaw;
+import org.bukkit.block.data.type.Jukebox;
+import org.bukkit.block.data.type.Ladder;
+import org.bukkit.block.data.type.Lantern;
+import org.bukkit.block.data.type.Leaves;
+import org.bukkit.block.data.type.Lectern;
+import org.bukkit.block.data.type.Light;
+import org.bukkit.block.data.type.LightningRod;
+import org.bukkit.block.data.type.MangrovePropagule;
+import org.bukkit.block.data.type.NoteBlock;
+import org.bukkit.block.data.type.Observer;
+import org.bukkit.block.data.type.PinkPetals;
+import org.bukkit.block.data.type.Piston;
+import org.bukkit.block.data.type.PistonHead;
+import org.bukkit.block.data.type.PitcherCrop;
+import org.bukkit.block.data.type.PointedDripstone;
+import org.bukkit.block.data.type.RedstoneRail;
+import org.bukkit.block.data.type.RedstoneWallTorch;
+import org.bukkit.block.data.type.RedstoneWire;
+import org.bukkit.block.data.type.Repeater;
+import org.bukkit.block.data.type.RespawnAnchor;
+import org.bukkit.block.data.type.Sapling;
+import org.bukkit.block.data.type.Scaffolding;
+import org.bukkit.block.data.type.SculkCatalyst;
+import org.bukkit.block.data.type.SculkSensor;
+import org.bukkit.block.data.type.SculkShrieker;
+import org.bukkit.block.data.type.SculkVein;
+import org.bukkit.block.data.type.SeaPickle;
+import org.bukkit.block.data.type.Sign;
+import org.bukkit.block.data.type.Slab;
+import org.bukkit.block.data.type.SmallDripleaf;
+import org.bukkit.block.data.type.Snow;
+import org.bukkit.block.data.type.Stairs;
+import org.bukkit.block.data.type.StructureBlock;
+import org.bukkit.block.data.type.Switch;
+import org.bukkit.block.data.type.TNT;
+import org.bukkit.block.data.type.TechnicalPiston;
+import org.bukkit.block.data.type.TrapDoor;
+import org.bukkit.block.data.type.Tripwire;
+import org.bukkit.block.data.type.TripwireHook;
+import org.bukkit.block.data.type.TurtleEgg;
+import org.bukkit.block.data.type.Wall;
+import org.bukkit.block.data.type.WallHangingSign;
+import org.bukkit.block.data.type.WallSign;
+import org.bukkit.inventory.CreativeCategory;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.material.MaterialData;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-public enum Material implements Keyed, Translatable, net.kyori.adventure.translation.Translatable {
-    ACACIA_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    ACACIA_BUTTON(true, true, 64, 0, 672, 0.5F, 0.5F, 0.6F),
-    ACACIA_CHEST_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    ACACIA_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    ACACIA_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    ACACIA_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    ACACIA_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    ACACIA_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    ACACIA_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    ACACIA_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    ACACIA_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    ACACIA_SAPLING(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    ACACIA_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    ACACIA_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    ACACIA_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    ACACIA_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    ACACIA_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    ACACIA_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    ACACIA_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    ACTIVATOR_RAIL(true, true, 64, 0, 544, 0.7F, 0.7F, 0.6F),
-    AIR(true, true, 1, 0, 544, 0.0F, 0.0F, 0.6F),
-    ALLAY_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ALLIUM(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    AMETHYST_BLOCK(true, true, 64, 0, 585, 1.5F, 1.5F, 0.6F),
-    AMETHYST_CLUSTER(true, true, 64, 0, 577, 1.5F, 1.5F, 0.6F),
-    AMETHYST_SHARD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ANCIENT_DEBRIS(true, true, 64, 0, 585, 30.0F, 1200.0F, 0.6F),
-    ANDESITE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    ANDESITE_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    ANDESITE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    ANDESITE_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    ANGLER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ANVIL(true, true, 64, 0, 721, 5.0F, 1200.0F, 0.6F),
-    APPLE(false, true, 64, 0, 256, 0F, 0F, 0F),
-    ARCHER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ARMADILLO_SCUTE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ARMADILLO_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ARMOR_STAND(false, true, 16, 0, 0, 0F, 0F, 0F),
-    ARMS_UP_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ARROW(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ATTACHED_MELON_STEM(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    ATTACHED_PUMPKIN_STEM(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    AXOLOTL_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    AXOLOTL_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    AZALEA(true, true, 64, 0, 580, 0.0F, 0.0F, 0.6F),
-    AZALEA_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    AZURE_BLUET(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    BAKED_POTATO(false, true, 64, 0, 256, 0F, 0F, 0F),
-    BAMBOO(true, true, 64, 0, 583, 1.0F, 1.0F, 0.6F),
-    BAMBOO_BLOCK(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    BAMBOO_BUTTON(true, true, 64, 0, 640, 0.5F, 0.5F, 0.6F),
-    BAMBOO_CHEST_RAFT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    BAMBOO_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    BAMBOO_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    BAMBOO_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    BAMBOO_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    BAMBOO_MOSAIC(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    BAMBOO_MOSAIC_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    BAMBOO_MOSAIC_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    BAMBOO_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    BAMBOO_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    BAMBOO_RAFT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    BAMBOO_SAPLING(true, false, 64, 0, 2, 1.0F, 1.0F, 0.6F),
-    BAMBOO_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    BAMBOO_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    BAMBOO_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    BAMBOO_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    BAMBOO_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    BAMBOO_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    BARREL(true, true, 64, 0, 715, 2.5F, 2.5F, 0.6F),
-    BARRIER(true, true, 64, 0, 617, -1.0F, 3600000.8F, 0.6F),
-    BASALT(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    BAT_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BEACON(true, true, 64, 0, 705, 3.0F, 3.0F, 0.6F),
-    BEDROCK(true, true, 64, 0, 585, -1.0F, 3600000.0F, 0.6F),
-    BEE_NEST(true, true, 64, 0, 719, 0.3F, 0.3F, 0.6F),
-    BEE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BEEF(false, true, 64, 0, 256, 0F, 0F, 0F),
-    BEEHIVE(true, true, 64, 0, 719, 0.6F, 0.6F, 0.6F),
-    BEETROOT(false, true, 64, 0, 256, 0F, 0F, 0F),
-    BEETROOT_SEEDS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BEETROOT_SOUP(false, true, 1, 0, 256, 0F, 0F, 0F),
-    BEETROOTS(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    BELL(true, true, 64, 0, 705, 5.0F, 5.0F, 0.6F),
-    BIG_DRIPLEAF(true, true, 64, 0, 580, 0.1F, 0.1F, 0.6F),
-    BIG_DRIPLEAF_STEM(true, false, 64, 0, 4, 0.1F, 0.1F, 0.6F),
-    BIRCH_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    BIRCH_BUTTON(true, true, 64, 0, 672, 0.5F, 0.5F, 0.6F),
-    BIRCH_CHEST_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    BIRCH_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    BIRCH_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    BIRCH_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    BIRCH_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    BIRCH_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    BIRCH_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    BIRCH_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    BIRCH_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    BIRCH_SAPLING(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    BIRCH_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    BIRCH_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    BIRCH_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    BIRCH_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    BIRCH_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    BIRCH_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    BIRCH_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    BLACK_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    BLACK_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    BLACK_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    BLACK_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    BLACK_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    BLACK_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    BLACK_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    BLACK_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BLACK_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    BLACK_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    BLACK_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    BLACK_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    BLACK_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    BLACK_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    BLACK_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    BLACKSTONE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    BLACKSTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    BLACKSTONE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    BLACKSTONE_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    BLADE_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BLAST_FURNACE(true, true, 64, 0, 713, 3.5F, 3.5F, 0.6F),
-    BLAZE_POWDER(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BLAZE_ROD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BLAZE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BLUE_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    BLUE_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    BLUE_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    BLUE_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    BLUE_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    BLUE_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    BLUE_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    BLUE_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BLUE_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    BLUE_ICE(true, true, 64, 0, 585, 2.8F, 2.8F, 0.989F),
-    BLUE_ORCHID(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    BLUE_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    BLUE_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    BLUE_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    BLUE_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    BLUE_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    BLUE_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    BOGGED_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BOLT_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BONE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BONE_BLOCK(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    BONE_MEAL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BOOK(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BOOKSHELF(true, true, 64, 0, 591, 1.5F, 1.5F, 0.6F),
-    BOW(false, true, 1, 384, 0, 0F, 0F, 0F),
-    BOWL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BRAIN_CORAL(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    BRAIN_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    BRAIN_CORAL_FAN(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    BRAIN_CORAL_WALL_FAN(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    BREAD(false, true, 64, 0, 256, 0F, 0F, 0F),
-    BREEZE_ROD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BREEZE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BREWER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BREWING_STAND(true, true, 64, 0, 705, 0.5F, 0.5F, 0.6F),
-    BRICK(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BRICK_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    BRICK_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    BRICK_WALL(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    BRICKS(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    BROWN_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    BROWN_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    BROWN_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    BROWN_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    BROWN_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    BROWN_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    BROWN_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    BROWN_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    BROWN_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    BROWN_MUSHROOM(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    BROWN_MUSHROOM_BLOCK(true, true, 64, 0, 587, 0.2F, 0.2F, 0.6F),
-    BROWN_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    BROWN_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    BROWN_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    BROWN_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    BROWN_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    BROWN_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    BRUSH(false, true, 1, 64, 0, 0F, 0F, 0F),
-    BUBBLE_COLUMN(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    BUBBLE_CORAL(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    BUBBLE_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    BUBBLE_CORAL_FAN(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    BUBBLE_CORAL_WALL_FAN(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    BUCKET(false, true, 16, 0, 0, 0F, 0F, 0F),
-    BUDDING_AMETHYST(true, true, 64, 0, 585, 1.5F, 1.5F, 0.6F),
-    BUNDLE(false, true, 1, 0, 0, 0F, 0F, 0F),
-    BURN_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CACTUS(true, true, 64, 0, 577, 0.4F, 0.4F, 0.6F),
-    CAKE(true, true, 1, 0, 705, 0.5F, 0.5F, 0.6F),
-    CALCITE(true, true, 64, 0, 585, 0.75F, 0.75F, 0.6F),
-    CALIBRATED_SCULK_SENSOR(true, true, 64, 0, 577, 1.5F, 1.5F, 0.6F),
-    CAMEL_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CAMPFIRE(true, true, 64, 0, 707, 2.0F, 2.0F, 0.6F),
-    CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    CARROT(false, true, 64, 0, 256, 0F, 0F, 0F),
-    CARROT_ON_A_STICK(false, true, 1, 25, 0, 0F, 0F, 0F),
-    CARROTS(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    CARTOGRAPHY_TABLE(true, true, 64, 0, 715, 2.5F, 2.5F, 0.6F),
-    CARVED_PUMPKIN(true, true, 64, 0, 585, 1.0F, 1.0F, 0.6F),
-    CAT_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CAULDRON(true, true, 64, 0, 705, 2.0F, 2.0F, 0.6F),
-    CAVE_AIR(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    CAVE_SPIDER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CAVE_VINES(true, false, 64, 0, 132, 0.0F, 0.0F, 0.6F),
-    CAVE_VINES_PLANT(true, false, 64, 0, 132, 0.0F, 0.0F, 0.6F),
-    CHAIN(true, true, 64, 0, 577, 5.0F, 6.0F, 0.6F),
-    CHAIN_COMMAND_BLOCK(true, true, 64, 0, 713, -1.0F, 3600000.0F, 0.6F),
-    CHAINMAIL_BOOTS(false, true, 1, 195, 0, 0F, 0F, 0F),
-    CHAINMAIL_CHESTPLATE(false, true, 1, 240, 0, 0F, 0F, 0F),
-    CHAINMAIL_HELMET(false, true, 1, 165, 0, 0F, 0F, 0F),
-    CHAINMAIL_LEGGINGS(false, true, 1, 225, 0, 0F, 0F, 0F),
-    CHARCOAL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CHERRY_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    CHERRY_BUTTON(true, true, 64, 0, 640, 0.5F, 0.5F, 0.6F),
-    CHERRY_CHEST_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    CHERRY_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    CHERRY_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    CHERRY_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    CHERRY_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    CHERRY_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    CHERRY_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    CHERRY_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    CHERRY_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    CHERRY_SAPLING(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    CHERRY_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    CHERRY_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    CHERRY_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    CHERRY_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    CHERRY_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    CHERRY_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    CHERRY_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    CHEST(true, true, 64, 0, 707, 2.5F, 2.5F, 0.6F),
-    CHEST_MINECART(false, true, 1, 0, 0, 0F, 0F, 0F),
-    CHICKEN(false, true, 64, 0, 256, 0F, 0F, 0F),
-    CHICKEN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CHIPPED_ANVIL(true, true, 64, 0, 721, 5.0F, 1200.0F, 0.6F),
-    CHISELED_BOOKSHELF(true, true, 64, 0, 715, 1.5F, 1.5F, 0.6F),
-    CHISELED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    CHISELED_DEEPSLATE(true, true, 64, 0, 585, 3.5F, 6.0F, 0.6F),
-    CHISELED_NETHER_BRICKS(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    CHISELED_POLISHED_BLACKSTONE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    CHISELED_QUARTZ_BLOCK(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    CHISELED_RED_SANDSTONE(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    CHISELED_SANDSTONE(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    CHISELED_STONE_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    CHISELED_TUFF(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    CHISELED_TUFF_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    CHORUS_FLOWER(true, true, 64, 0, 608, 0.4F, 0.4F, 0.6F),
-    CHORUS_FRUIT(false, true, 64, 0, 256, 0F, 0F, 0F),
-    CHORUS_PLANT(true, true, 64, 0, 608, 0.4F, 0.4F, 0.6F),
-    CLAY(true, true, 64, 0, 585, 0.6F, 0.6F, 0.6F),
-    CLAY_BALL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CLOCK(false, true, 64, 0, 0, 0F, 0F, 0F),
-    COAL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    COAL_BLOCK(true, true, 64, 0, 589, 5.0F, 6.0F, 0.6F),
-    COAL_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    COARSE_DIRT(true, true, 64, 0, 585, 0.5F, 0.5F, 0.6F),
-    COAST_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    COBBLED_DEEPSLATE(true, true, 64, 0, 585, 3.5F, 6.0F, 0.6F),
-    COBBLED_DEEPSLATE_SLAB(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    COBBLED_DEEPSLATE_STAIRS(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    COBBLED_DEEPSLATE_WALL(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    COBBLESTONE(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    COBBLESTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    COBBLESTONE_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    COBBLESTONE_WALL(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    COBWEB(true, true, 64, 0, 512, 4.0F, 4.0F, 0.6F),
-    COCOA(true, false, 64, 0, 96, 0.2F, 3.0F, 0.6F),
-    COCOA_BEANS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    COD(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COD_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    COD_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    COMMAND_BLOCK(true, true, 64, 0, 713, -1.0F, 3600000.0F, 0.6F),
-    COMMAND_BLOCK_MINECART(false, true, 1, 0, 0, 0F, 0F, 0F),
-    COMPARATOR(true, true, 64, 0, 736, 0.0F, 0.0F, 0.6F),
-    COMPASS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    COMPOSTER(true, true, 64, 0, 711, 0.6F, 0.6F, 0.6F),
-    CONDUIT(true, true, 64, 0, 577, 3.0F, 3.0F, 0.6F),
-    COOKED_BEEF(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COOKED_CHICKEN(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COOKED_COD(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COOKED_MUTTON(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COOKED_PORKCHOP(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COOKED_RABBIT(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COOKED_SALMON(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COOKIE(false, true, 64, 0, 256, 0F, 0F, 0F),
-    COPPER_BLOCK(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    COPPER_BULB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    COPPER_DOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    COPPER_GRATE(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    COPPER_INGOT(false, true, 64, 0, 0, 0F, 0F, 0F),
-    COPPER_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    COPPER_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    CORNFLOWER(true, true, 64, 0, 516, 0.0F, 0.0F, 0.6F),
-    COW_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CRACKED_DEEPSLATE_BRICKS(true, true, 64, 0, 585, 3.5F, 6.0F, 0.6F),
-    CRACKED_DEEPSLATE_TILES(true, true, 64, 0, 585, 3.5F, 6.0F, 0.6F),
-    CRACKED_NETHER_BRICKS(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    CRACKED_POLISHED_BLACKSTONE_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    CRACKED_STONE_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    CRAFTER(true, true, 64, 0, 713, 1.5F, 3.5F, 0.6F),
-    CRAFTING_TABLE(true, true, 64, 0, 715, 2.5F, 2.5F, 0.6F),
-    CREEPER_BANNER_PATTERN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    CREEPER_HEAD(true, true, 64, 0, 608, 1.0F, 1.0F, 0.6F),
-    CREEPER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CREEPER_WALL_HEAD(true, false, 64, 0, 96, 1.0F, 1.0F, 0.6F),
-    CRIMSON_BUTTON(true, true, 64, 0, 640, 0.5F, 0.5F, 0.6F),
-    CRIMSON_DOOR(true, true, 64, 0, 705, 3.0F, 3.0F, 0.6F),
-    CRIMSON_FENCE(true, true, 64, 0, 705, 2.0F, 3.0F, 0.6F),
-    CRIMSON_FENCE_GATE(true, true, 64, 0, 705, 2.0F, 3.0F, 0.6F),
-    CRIMSON_FUNGUS(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    CRIMSON_HANGING_SIGN(true, true, 16, 0, 641, 1.0F, 1.0F, 0.6F),
-    CRIMSON_HYPHAE(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    CRIMSON_NYLIUM(true, true, 64, 0, 585, 0.4F, 0.4F, 0.6F),
-    CRIMSON_PLANKS(true, true, 64, 0, 585, 2.0F, 3.0F, 0.6F),
-    CRIMSON_PRESSURE_PLATE(true, true, 64, 0, 513, 0.5F, 0.5F, 0.6F),
-    CRIMSON_ROOTS(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    CRIMSON_SIGN(true, true, 16, 0, 641, 1.0F, 1.0F, 0.6F),
-    CRIMSON_SLAB(true, true, 64, 0, 577, 2.0F, 3.0F, 0.6F),
-    CRIMSON_STAIRS(true, true, 64, 0, 577, 2.0F, 3.0F, 0.6F),
-    CRIMSON_STEM(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    CRIMSON_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 3.0F, 0.6F),
-    CRIMSON_WALL_HANGING_SIGN(true, false, 64, 0, 129, 1.0F, 1.0F, 0.6F),
-    CRIMSON_WALL_SIGN(true, false, 64, 0, 129, 1.0F, 1.0F, 0.6F),
-    CROSSBOW(false, true, 1, 465, 0, 0F, 0F, 0F),
-    CRYING_OBSIDIAN(true, true, 64, 0, 585, 50.0F, 1200.0F, 0.6F),
-    CUT_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    CUT_COPPER_SLAB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    CUT_COPPER_STAIRS(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    CUT_RED_SANDSTONE(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    CUT_RED_SANDSTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    CUT_SANDSTONE(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    CUT_SANDSTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    CYAN_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    CYAN_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    CYAN_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    CYAN_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    CYAN_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    CYAN_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    CYAN_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    CYAN_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    CYAN_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    CYAN_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    CYAN_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    CYAN_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    CYAN_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    CYAN_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    CYAN_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    DAMAGED_ANVIL(true, true, 64, 0, 721, 5.0F, 1200.0F, 0.6F),
-    DANDELION(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    DANGER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    DARK_OAK_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    DARK_OAK_BUTTON(true, true, 64, 0, 672, 0.5F, 0.5F, 0.6F),
-    DARK_OAK_CHEST_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    DARK_OAK_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    DARK_OAK_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    DARK_OAK_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    DARK_OAK_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    DARK_OAK_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    DARK_OAK_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    DARK_OAK_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    DARK_OAK_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    DARK_OAK_SAPLING(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    DARK_OAK_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    DARK_OAK_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    DARK_OAK_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    DARK_OAK_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    DARK_OAK_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    DARK_OAK_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    DARK_OAK_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    DARK_PRISMARINE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    DARK_PRISMARINE_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    DARK_PRISMARINE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    DAYLIGHT_DETECTOR(true, true, 64, 0, 707, 0.2F, 0.2F, 0.6F),
-    DEAD_BRAIN_CORAL(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_BRAIN_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    DEAD_BRAIN_CORAL_FAN(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_BRAIN_CORAL_WALL_FAN(true, false, 64, 0, 1, 0.0F, 0.0F, 0.6F),
-    DEAD_BUBBLE_CORAL(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_BUBBLE_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    DEAD_BUBBLE_CORAL_FAN(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_BUBBLE_CORAL_WALL_FAN(true, false, 64, 0, 1, 0.0F, 0.0F, 0.6F),
-    DEAD_BUSH(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    DEAD_FIRE_CORAL(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_FIRE_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    DEAD_FIRE_CORAL_FAN(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_FIRE_CORAL_WALL_FAN(true, false, 64, 0, 1, 0.0F, 0.0F, 0.6F),
-    DEAD_HORN_CORAL(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_HORN_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    DEAD_HORN_CORAL_FAN(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_HORN_CORAL_WALL_FAN(true, false, 64, 0, 1, 0.0F, 0.0F, 0.6F),
-    DEAD_TUBE_CORAL(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_TUBE_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    DEAD_TUBE_CORAL_FAN(true, true, 64, 0, 513, 0.0F, 0.0F, 0.6F),
-    DEAD_TUBE_CORAL_WALL_FAN(true, false, 64, 0, 1, 0.0F, 0.0F, 0.6F),
-    DEBUG_STICK(false, true, 1, 0, 0, 0F, 0F, 0F),
-    DECORATED_POT(true, true, 64, 0, 705, 0.0F, 0.0F, 0.6F),
-    DEEPSLATE(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    DEEPSLATE_BRICK_SLAB(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    DEEPSLATE_BRICK_STAIRS(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    DEEPSLATE_BRICK_WALL(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    DEEPSLATE_BRICKS(true, true, 64, 0, 585, 3.5F, 6.0F, 0.6F),
-    DEEPSLATE_COAL_ORE(true, true, 64, 0, 585, 4.5F, 3.0F, 0.6F),
-    DEEPSLATE_COPPER_ORE(true, true, 64, 0, 585, 4.5F, 3.0F, 0.6F),
-    DEEPSLATE_DIAMOND_ORE(true, true, 64, 0, 585, 4.5F, 3.0F, 0.6F),
-    DEEPSLATE_EMERALD_ORE(true, true, 64, 0, 585, 4.5F, 3.0F, 0.6F),
-    DEEPSLATE_GOLD_ORE(true, true, 64, 0, 585, 4.5F, 3.0F, 0.6F),
-    DEEPSLATE_IRON_ORE(true, true, 64, 0, 585, 4.5F, 3.0F, 0.6F),
-    DEEPSLATE_LAPIS_ORE(true, true, 64, 0, 585, 4.5F, 3.0F, 0.6F),
-    DEEPSLATE_REDSTONE_ORE(true, true, 64, 0, 713, 4.5F, 3.0F, 0.6F),
-    DEEPSLATE_TILE_SLAB(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    DEEPSLATE_TILE_STAIRS(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    DEEPSLATE_TILE_WALL(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    DEEPSLATE_TILES(true, true, 64, 0, 585, 3.5F, 6.0F, 0.6F),
-    DETECTOR_RAIL(true, true, 64, 0, 544, 0.7F, 0.7F, 0.6F),
-    DIAMOND(false, true, 64, 0, 0, 0F, 0F, 0F),
-    DIAMOND_AXE(false, true, 1, 1561, 0, 0F, 0F, 0F),
-    DIAMOND_BLOCK(true, true, 64, 0, 585, 5.0F, 6.0F, 0.6F),
-    DIAMOND_BOOTS(false, true, 1, 429, 0, 0F, 0F, 0F),
-    DIAMOND_CHESTPLATE(false, true, 1, 528, 0, 0F, 0F, 0F),
-    DIAMOND_HELMET(false, true, 1, 363, 0, 0F, 0F, 0F),
-    DIAMOND_HOE(false, true, 1, 1561, 0, 0F, 0F, 0F),
-    DIAMOND_HORSE_ARMOR(false, true, 1, 0, 0, 0F, 0F, 0F),
-    DIAMOND_LEGGINGS(false, true, 1, 495, 0, 0F, 0F, 0F),
-    DIAMOND_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    DIAMOND_PICKAXE(false, true, 1, 1561, 0, 0F, 0F, 0F),
-    DIAMOND_SHOVEL(false, true, 1, 1561, 0, 0F, 0F, 0F),
-    DIAMOND_SWORD(false, true, 1, 1561, 0, 0F, 0F, 0F),
-    DIORITE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    DIORITE_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    DIORITE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    DIORITE_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    DIRT(true, true, 64, 0, 585, 0.5F, 0.5F, 0.6F),
-    DIRT_PATH(true, true, 64, 0, 577, 0.65F, 0.65F, 0.6F),
-    DISC_FRAGMENT_5(false, true, 64, 0, 0, 0F, 0F, 0F),
-    DISPENSER(true, true, 64, 0, 713, 3.5F, 3.5F, 0.6F),
-    DOLPHIN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    DONKEY_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    DRAGON_BREATH(false, true, 64, 0, 0, 0F, 0F, 0F),
-    DRAGON_EGG(true, true, 64, 0, 721, 3.0F, 9.0F, 0.6F),
-    DRAGON_HEAD(true, true, 64, 0, 608, 1.0F, 1.0F, 0.6F),
-    DRAGON_WALL_HEAD(true, false, 64, 0, 96, 1.0F, 1.0F, 0.6F),
-    DRIED_KELP(false, true, 64, 0, 256, 0F, 0F, 0F),
-    DRIED_KELP_BLOCK(true, true, 64, 0, 589, 0.5F, 2.5F, 0.6F),
-    DRIPSTONE_BLOCK(true, true, 64, 0, 585, 1.5F, 1.0F, 0.6F),
-    DROPPER(true, true, 64, 0, 713, 3.5F, 3.5F, 0.6F),
-    DROWNED_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    DUNE_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ECHO_SHARD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    EGG(false, true, 16, 0, 0, 0F, 0F, 0F),
-    ELDER_GUARDIAN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ELYTRA(false, true, 1, 432, 0, 0F, 0F, 0F),
-    EMERALD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    EMERALD_BLOCK(true, true, 64, 0, 585, 5.0F, 6.0F, 0.6F),
-    EMERALD_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    ENCHANTED_BOOK(false, true, 1, 0, 0, 0F, 0F, 0F),
-    ENCHANTED_GOLDEN_APPLE(false, true, 64, 0, 256, 0F, 0F, 0F),
-    ENCHANTING_TABLE(true, true, 64, 0, 705, 5.0F, 1200.0F, 0.6F),
-    END_CRYSTAL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    END_GATEWAY(true, false, 64, 0, 32, -1.0F, 3600000.0F, 0.6F),
-    END_PORTAL(true, false, 64, 0, 32, -1.0F, 3600000.0F, 0.6F),
-    END_PORTAL_FRAME(true, true, 64, 0, 577, -1.0F, 3600000.0F, 0.6F),
-    END_ROD(true, true, 64, 0, 608, 0.0F, 0.0F, 0.6F),
-    END_STONE(true, true, 64, 0, 585, 3.0F, 9.0F, 0.6F),
-    END_STONE_BRICK_SLAB(true, true, 64, 0, 577, 3.0F, 9.0F, 0.6F),
-    END_STONE_BRICK_STAIRS(true, true, 64, 0, 577, 3.0F, 9.0F, 0.6F),
-    END_STONE_BRICK_WALL(true, true, 64, 0, 577, 3.0F, 9.0F, 0.6F),
-    END_STONE_BRICKS(true, true, 64, 0, 585, 3.0F, 9.0F, 0.6F),
-    ENDER_CHEST(true, true, 64, 0, 705, 22.5F, 600.0F, 0.6F),
-    ENDER_DRAGON_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ENDER_EYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ENDER_PEARL(false, true, 16, 0, 0, 0F, 0F, 0F),
-    ENDERMAN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ENDERMITE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    EVOKER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    EXPERIENCE_BOTTLE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    EXPLORER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    EXPOSED_CHISELED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    EXPOSED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    EXPOSED_COPPER_BULB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    EXPOSED_COPPER_DOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    EXPOSED_COPPER_GRATE(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    EXPOSED_COPPER_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    EXPOSED_CUT_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    EXPOSED_CUT_COPPER_SLAB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    EXPOSED_CUT_COPPER_STAIRS(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    EYE_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FARMLAND(true, true, 64, 0, 577, 0.6F, 0.6F, 0.6F),
-    FEATHER(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FERMENTED_SPIDER_EYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FERN(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    FILLED_MAP(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FIRE(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    FIRE_CHARGE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FIRE_CORAL(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    FIRE_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    FIRE_CORAL_FAN(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    FIRE_CORAL_WALL_FAN(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    FIREWORK_ROCKET(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FIREWORK_STAR(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FISHING_ROD(false, true, 1, 64, 0, 0F, 0F, 0F),
-    FLETCHING_TABLE(true, true, 64, 0, 715, 2.5F, 2.5F, 0.6F),
-    FLINT(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FLINT_AND_STEEL(false, true, 1, 64, 0, 0F, 0F, 0F),
-    FLOW_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FLOW_BANNER_PATTERN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    FLOW_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FLOWER_BANNER_PATTERN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    FLOWER_POT(true, true, 64, 0, 736, 0.0F, 0.0F, 0.6F),
-    FLOWERING_AZALEA(true, true, 64, 0, 580, 0.0F, 0.0F, 0.6F),
-    FLOWERING_AZALEA_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    FOX_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FRIEND_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FROG_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    FROGSPAWN(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    FROSTED_ICE(true, false, 64, 0, 65, 0.5F, 0.5F, 0.98F),
-    FURNACE(true, true, 64, 0, 713, 3.5F, 3.5F, 0.6F),
-    FURNACE_MINECART(false, true, 1, 0, 0, 0F, 0F, 0F),
-    GHAST_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GHAST_TEAR(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GILDED_BLACKSTONE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    GLASS_BOTTLE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    GLISTERING_MELON_SLICE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GLOBE_BANNER_PATTERN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    GLOW_BERRIES(false, true, 64, 0, 256, 0F, 0F, 0F),
-    GLOW_INK_SAC(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GLOW_ITEM_FRAME(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GLOW_LICHEN(true, true, 64, 0, 518, 0.2F, 0.2F, 0.6F),
-    GLOW_SQUID_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GLOWSTONE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    GLOWSTONE_DUST(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GOAT_HORN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    GOAT_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GOLD_BLOCK(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    GOLD_INGOT(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GOLD_NUGGET(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GOLD_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    GOLDEN_APPLE(false, true, 64, 0, 256, 0F, 0F, 0F),
-    GOLDEN_AXE(false, true, 1, 32, 0, 0F, 0F, 0F),
-    GOLDEN_BOOTS(false, true, 1, 91, 0, 0F, 0F, 0F),
-    GOLDEN_CARROT(false, true, 64, 0, 256, 0F, 0F, 0F),
-    GOLDEN_CHESTPLATE(false, true, 1, 112, 0, 0F, 0F, 0F),
-    GOLDEN_HELMET(false, true, 1, 77, 0, 0F, 0F, 0F),
-    GOLDEN_HOE(false, true, 1, 32, 0, 0F, 0F, 0F),
-    GOLDEN_HORSE_ARMOR(false, true, 1, 0, 0, 0F, 0F, 0F),
-    GOLDEN_LEGGINGS(false, true, 1, 105, 0, 0F, 0F, 0F),
-    GOLDEN_PICKAXE(false, true, 1, 32, 0, 0F, 0F, 0F),
-    GOLDEN_SHOVEL(false, true, 1, 32, 0, 0F, 0F, 0F),
-    GOLDEN_SWORD(false, true, 1, 32, 0, 0F, 0F, 0F),
-    GRANITE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    GRANITE_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    GRANITE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    GRANITE_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    GRASS_BLOCK(true, true, 64, 0, 585, 0.6F, 0.6F, 0.6F),
-    GRAVEL(true, true, 64, 0, 601, 0.6F, 0.6F, 0.6F),
-    GRAY_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    GRAY_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    GRAY_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    GRAY_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    GRAY_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    GRAY_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    GRAY_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    GRAY_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GRAY_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    GRAY_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    GRAY_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    GRAY_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    GRAY_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    GRAY_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    GRAY_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    GREEN_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    GREEN_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    GREEN_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    GREEN_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    GREEN_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    GREEN_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    GREEN_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    GREEN_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GREEN_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    GREEN_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    GREEN_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    GREEN_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    GREEN_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    GREEN_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    GREEN_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    GRINDSTONE(true, true, 64, 0, 705, 2.0F, 6.0F, 0.6F),
-    GUARDIAN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GUNPOWDER(false, true, 64, 0, 0, 0F, 0F, 0F),
-    GUSTER_BANNER_PATTERN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    GUSTER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HANGING_ROOTS(true, true, 64, 0, 518, 0.0F, 0.0F, 0.6F),
-    HAY_BLOCK(true, true, 64, 0, 589, 0.5F, 0.5F, 0.6F),
-    HEART_OF_THE_SEA(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HEART_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HEARTBREAK_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HEAVY_CORE(true, true, 64, 0, 576, 10.0F, 1200.0F, 0.6F),
-    HEAVY_WEIGHTED_PRESSURE_PLATE(true, true, 64, 0, 513, 0.5F, 0.5F, 0.6F),
-    HOGLIN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HONEY_BLOCK(true, true, 64, 0, 577, 0.0F, 0.0F, 0.6F),
-    HONEY_BOTTLE(false, true, 16, 0, 256, 0F, 0F, 0F),
-    HONEYCOMB(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HONEYCOMB_BLOCK(true, true, 64, 0, 585, 0.6F, 0.6F, 0.6F),
-    HOPPER(true, true, 64, 0, 705, 3.0F, 4.8F, 0.6F),
-    HOPPER_MINECART(false, true, 1, 0, 0, 0F, 0F, 0F),
-    HORN_CORAL(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    HORN_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    HORN_CORAL_FAN(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    HORN_CORAL_WALL_FAN(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    HORSE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HOST_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HOWL_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    HUSK_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ICE(true, true, 64, 0, 577, 0.5F, 0.5F, 0.98F),
-    INFESTED_CHISELED_STONE_BRICKS(true, true, 64, 0, 585, 0.75F, 0.75F, 0.6F),
-    INFESTED_COBBLESTONE(true, true, 64, 0, 585, 1.0F, 0.75F, 0.6F),
-    INFESTED_CRACKED_STONE_BRICKS(true, true, 64, 0, 585, 0.75F, 0.75F, 0.6F),
-    INFESTED_DEEPSLATE(true, true, 64, 0, 585, 1.5F, 0.75F, 0.6F),
-    INFESTED_MOSSY_STONE_BRICKS(true, true, 64, 0, 585, 0.75F, 0.75F, 0.6F),
-    INFESTED_STONE(true, true, 64, 0, 585, 0.75F, 0.75F, 0.6F),
-    INFESTED_STONE_BRICKS(true, true, 64, 0, 585, 0.75F, 0.75F, 0.6F),
-    INK_SAC(false, true, 64, 0, 0, 0F, 0F, 0F),
-    IRON_AXE(false, true, 1, 250, 0, 0F, 0F, 0F),
-    IRON_BARS(true, true, 64, 0, 577, 5.0F, 6.0F, 0.6F),
-    IRON_BLOCK(true, true, 64, 0, 585, 5.0F, 6.0F, 0.6F),
-    IRON_BOOTS(false, true, 1, 195, 0, 0F, 0F, 0F),
-    IRON_CHESTPLATE(false, true, 1, 240, 0, 0F, 0F, 0F),
-    IRON_DOOR(true, true, 64, 0, 705, 5.0F, 5.0F, 0.6F),
-    IRON_GOLEM_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    IRON_HELMET(false, true, 1, 165, 0, 0F, 0F, 0F),
-    IRON_HOE(false, true, 1, 250, 0, 0F, 0F, 0F),
-    IRON_HORSE_ARMOR(false, true, 1, 0, 0, 0F, 0F, 0F),
-    IRON_INGOT(false, true, 64, 0, 0, 0F, 0F, 0F),
-    IRON_LEGGINGS(false, true, 1, 225, 0, 0F, 0F, 0F),
-    IRON_NUGGET(false, true, 64, 0, 0, 0F, 0F, 0F),
-    IRON_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    IRON_PICKAXE(false, true, 1, 250, 0, 0F, 0F, 0F),
-    IRON_SHOVEL(false, true, 1, 250, 0, 0F, 0F, 0F),
-    IRON_SWORD(false, true, 1, 250, 0, 0F, 0F, 0F),
-    IRON_TRAPDOOR(true, true, 64, 0, 705, 5.0F, 5.0F, 0.6F),
-    ITEM_FRAME(false, true, 64, 0, 0, 0F, 0F, 0F),
-    JACK_O_LANTERN(true, true, 64, 0, 585, 1.0F, 1.0F, 0.6F),
-    JIGSAW(true, true, 64, 0, 713, -1.0F, 3600000.0F, 0.6F),
-    JUKEBOX(true, true, 64, 0, 715, 2.0F, 6.0F, 0.6F),
-    JUNGLE_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    JUNGLE_BUTTON(true, true, 64, 0, 672, 0.5F, 0.5F, 0.6F),
-    JUNGLE_CHEST_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    JUNGLE_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    JUNGLE_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    JUNGLE_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    JUNGLE_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    JUNGLE_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    JUNGLE_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    JUNGLE_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    JUNGLE_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    JUNGLE_SAPLING(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    JUNGLE_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    JUNGLE_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    JUNGLE_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    JUNGLE_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    JUNGLE_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    JUNGLE_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    JUNGLE_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    KELP(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    KELP_PLANT(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    KNOWLEDGE_BOOK(false, true, 1, 0, 0, 0F, 0F, 0F),
-    LADDER(true, true, 64, 0, 608, 0.4F, 0.4F, 0.6F),
-    LANTERN(true, true, 64, 0, 577, 3.5F, 3.5F, 0.6F),
-    LAPIS_BLOCK(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    LAPIS_LAZULI(false, true, 64, 0, 0, 0F, 0F, 0F),
-    LAPIS_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    LARGE_AMETHYST_BUD(true, true, 64, 0, 577, 1.5F, 1.5F, 0.6F),
-    LARGE_FERN(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    LAVA(true, false, 64, 0, 0, 100.0F, 100.0F, 0.6F),
-    LAVA_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    LAVA_CAULDRON(true, false, 64, 0, 193, 2.0F, 2.0F, 0.6F),
-    LEAD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    LEATHER(false, true, 64, 0, 0, 0F, 0F, 0F),
-    LEATHER_BOOTS(false, true, 1, 65, 0, 0F, 0F, 0F),
-    LEATHER_CHESTPLATE(false, true, 1, 80, 0, 0F, 0F, 0F),
-    LEATHER_HELMET(false, true, 1, 55, 0, 0F, 0F, 0F),
-    LEATHER_HORSE_ARMOR(false, true, 1, 0, 0, 0F, 0F, 0F),
-    LEATHER_LEGGINGS(false, true, 1, 75, 0, 0F, 0F, 0F),
-    LECTERN(true, true, 64, 0, 711, 2.5F, 2.5F, 0.6F),
-    LEVER(true, true, 64, 0, 672, 0.5F, 0.5F, 0.6F),
-    LIGHT(true, true, 64, 0, 704, -1.0F, 3600000.8F, 0.6F),
-    LIGHT_BLUE_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    LIGHT_BLUE_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    LIGHT_BLUE_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    LIGHT_BLUE_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    LIGHT_BLUE_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    LIGHT_BLUE_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    LIGHT_BLUE_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    LIGHT_BLUE_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    LIGHT_BLUE_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    LIGHT_BLUE_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    LIGHT_BLUE_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    LIGHT_BLUE_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    LIGHT_BLUE_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    LIGHT_BLUE_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    LIGHT_BLUE_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    LIGHT_GRAY_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    LIGHT_GRAY_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    LIGHT_GRAY_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    LIGHT_GRAY_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    LIGHT_GRAY_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    LIGHT_GRAY_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    LIGHT_GRAY_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    LIGHT_GRAY_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    LIGHT_GRAY_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    LIGHT_GRAY_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    LIGHT_GRAY_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    LIGHT_GRAY_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    LIGHT_GRAY_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    LIGHT_GRAY_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    LIGHT_GRAY_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    LIGHT_WEIGHTED_PRESSURE_PLATE(true, true, 64, 0, 513, 0.5F, 0.5F, 0.6F),
-    LIGHTNING_ROD(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    LILAC(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    LILY_OF_THE_VALLEY(true, true, 64, 0, 516, 0.0F, 0.0F, 0.6F),
-    LILY_PAD(true, true, 64, 0, 608, 0.0F, 0.0F, 0.6F),
-    LIME_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    LIME_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    LIME_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    LIME_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    LIME_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    LIME_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    LIME_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    LIME_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    LIME_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    LIME_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    LIME_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    LIME_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    LIME_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    LIME_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    LIME_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    LINGERING_POTION(false, true, 1, 0, 0, 0F, 0F, 0F),
-    LLAMA_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    LODESTONE(true, true, 64, 0, 585, 3.5F, 3.5F, 0.6F),
-    LOOM(true, true, 64, 0, 715, 2.5F, 2.5F, 0.6F),
-    MACE(false, true, 1, 500, 0, 0F, 0F, 0F),
-    MAGENTA_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    MAGENTA_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    MAGENTA_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    MAGENTA_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    MAGENTA_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    MAGENTA_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    MAGENTA_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    MAGENTA_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MAGENTA_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    MAGENTA_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    MAGENTA_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    MAGENTA_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    MAGENTA_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    MAGENTA_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    MAGENTA_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    MAGMA_BLOCK(true, true, 64, 0, 585, 0.5F, 0.5F, 0.6F),
-    MAGMA_CREAM(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MAGMA_CUBE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MANGROVE_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MANGROVE_BUTTON(true, true, 64, 0, 640, 0.5F, 0.5F, 0.6F),
-    MANGROVE_CHEST_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MANGROVE_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    MANGROVE_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    MANGROVE_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    MANGROVE_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    MANGROVE_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    MANGROVE_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    MANGROVE_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    MANGROVE_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    MANGROVE_PROPAGULE(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    MANGROVE_ROOTS(true, true, 64, 0, 591, 0.7F, 0.7F, 0.6F),
-    MANGROVE_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    MANGROVE_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    MANGROVE_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    MANGROVE_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    MANGROVE_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    MANGROVE_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    MANGROVE_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    MAP(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MEDIUM_AMETHYST_BUD(true, true, 64, 0, 577, 1.5F, 1.5F, 0.6F),
-    MELON(true, true, 64, 0, 585, 1.0F, 1.0F, 0.6F),
-    MELON_SEEDS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MELON_SLICE(false, true, 64, 0, 256, 0F, 0F, 0F),
-    MELON_STEM(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    MILK_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MINECART(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MINER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MOJANG_BANNER_PATTERN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MOOSHROOM_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MOSS_BLOCK(true, true, 64, 0, 585, 0.1F, 0.1F, 0.6F),
-    MOSS_CARPET(true, true, 64, 0, 576, 0.1F, 0.1F, 0.6F),
-    MOSSY_COBBLESTONE(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    MOSSY_COBBLESTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    MOSSY_COBBLESTONE_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    MOSSY_COBBLESTONE_WALL(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    MOSSY_STONE_BRICK_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    MOSSY_STONE_BRICK_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    MOSSY_STONE_BRICK_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    MOSSY_STONE_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    MOURNER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MOVING_PISTON(true, false, 64, 0, 193, -1.0F, 0.0F, 0.6F),
-    MUD(true, true, 64, 0, 585, 0.5F, 0.5F, 0.6F),
-    MUD_BRICK_SLAB(true, true, 64, 0, 577, 1.5F, 3.0F, 0.6F),
-    MUD_BRICK_STAIRS(true, true, 64, 0, 577, 1.5F, 3.0F, 0.6F),
-    MUD_BRICK_WALL(true, true, 64, 0, 577, 1.5F, 3.0F, 0.6F),
-    MUD_BRICKS(true, true, 64, 0, 585, 1.5F, 3.0F, 0.6F),
-    MUDDY_MANGROVE_ROOTS(true, true, 64, 0, 585, 0.7F, 0.7F, 0.6F),
-    MULE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    MUSHROOM_STEM(true, true, 64, 0, 587, 0.2F, 0.2F, 0.6F),
-    MUSHROOM_STEW(false, true, 1, 0, 256, 0F, 0F, 0F),
-    MUSIC_DISC_11(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_13(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_5(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_BLOCKS(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_CAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_CHIRP(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_CREATOR(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_CREATOR_MUSIC_BOX(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_FAR(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_MALL(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_MELLOHI(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_OTHERSIDE(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_PIGSTEP(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_PRECIPICE(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_RELIC(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_STAL(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_STRAD(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_WAIT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUSIC_DISC_WARD(false, true, 1, 0, 0, 0F, 0F, 0F),
-    MUTTON(false, true, 64, 0, 256, 0F, 0F, 0F),
-    MYCELIUM(true, true, 64, 0, 585, 0.6F, 0.6F, 0.6F),
-    NAME_TAG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    NAUTILUS_SHELL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    NETHER_BRICK(false, true, 64, 0, 0, 0F, 0F, 0F),
-    NETHER_BRICK_FENCE(true, true, 64, 0, 705, 2.0F, 6.0F, 0.6F),
-    NETHER_BRICK_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    NETHER_BRICK_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    NETHER_BRICK_WALL(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    NETHER_BRICKS(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    NETHER_GOLD_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    NETHER_PORTAL(true, false, 64, 0, 32, -1.0F, 0.0F, 0.6F),
-    NETHER_QUARTZ_ORE(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    NETHER_SPROUTS(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    NETHER_STAR(false, true, 64, 0, 0, 0F, 0F, 0F),
-    NETHER_WART(true, true, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    NETHER_WART_BLOCK(true, true, 64, 0, 585, 1.0F, 1.0F, 0.6F),
-    NETHERITE_AXE(false, true, 1, 2031, 0, 0F, 0F, 0F),
-    NETHERITE_BLOCK(true, true, 64, 0, 585, 50.0F, 1200.0F, 0.6F),
-    NETHERITE_BOOTS(false, true, 1, 481, 0, 0F, 0F, 0F),
-    NETHERITE_CHESTPLATE(false, true, 1, 592, 0, 0F, 0F, 0F),
-    NETHERITE_HELMET(false, true, 1, 407, 0, 0F, 0F, 0F),
-    NETHERITE_HOE(false, true, 1, 2031, 0, 0F, 0F, 0F),
-    NETHERITE_INGOT(false, true, 64, 0, 0, 0F, 0F, 0F),
-    NETHERITE_LEGGINGS(false, true, 1, 555, 0, 0F, 0F, 0F),
-    NETHERITE_PICKAXE(false, true, 1, 2031, 0, 0F, 0F, 0F),
-    NETHERITE_SCRAP(false, true, 64, 0, 0, 0F, 0F, 0F),
-    NETHERITE_SHOVEL(false, true, 1, 2031, 0, 0F, 0F, 0F),
-    NETHERITE_SWORD(false, true, 1, 2031, 0, 0F, 0F, 0F),
-    NETHERITE_UPGRADE_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    NETHERRACK(true, true, 64, 0, 585, 0.4F, 0.4F, 0.6F),
-    NOTE_BLOCK(true, true, 64, 0, 715, 0.8F, 0.8F, 0.6F),
-    OAK_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    OAK_BUTTON(true, true, 64, 0, 672, 0.5F, 0.5F, 0.6F),
-    OAK_CHEST_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    OAK_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    OAK_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    OAK_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    OAK_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    OAK_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    OAK_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    OAK_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    OAK_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    OAK_SAPLING(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    OAK_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    OAK_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    OAK_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    OAK_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    OAK_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    OAK_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    OAK_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    OBSERVER(true, true, 64, 0, 577, 3.0F, 3.0F, 0.6F),
-    OBSIDIAN(true, true, 64, 0, 585, 50.0F, 1200.0F, 0.6F),
-    OCELOT_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    OCHRE_FROGLIGHT(true, true, 64, 0, 585, 0.3F, 0.3F, 0.6F),
-    OMINOUS_BOTTLE(false, true, 64, 0, 256, 0F, 0F, 0F),
-    OMINOUS_TRIAL_KEY(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ORANGE_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    ORANGE_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    ORANGE_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    ORANGE_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    ORANGE_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    ORANGE_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    ORANGE_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    ORANGE_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ORANGE_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    ORANGE_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    ORANGE_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    ORANGE_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    ORANGE_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    ORANGE_TULIP(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    ORANGE_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    ORANGE_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    OXEYE_DAISY(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    OXIDIZED_CHISELED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    OXIDIZED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    OXIDIZED_COPPER_BULB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    OXIDIZED_COPPER_DOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    OXIDIZED_COPPER_GRATE(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    OXIDIZED_COPPER_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    OXIDIZED_CUT_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    OXIDIZED_CUT_COPPER_SLAB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    OXIDIZED_CUT_COPPER_STAIRS(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    PACKED_ICE(true, true, 64, 0, 585, 0.5F, 0.5F, 0.98F),
-    PACKED_MUD(true, true, 64, 0, 585, 1.0F, 3.0F, 0.6F),
-    PAINTING(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PANDA_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PAPER(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PARROT_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PEARLESCENT_FROGLIGHT(true, true, 64, 0, 585, 0.3F, 0.3F, 0.6F),
-    PEONY(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    PETRIFIED_OAK_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    PHANTOM_MEMBRANE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PHANTOM_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PIG_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PIGLIN_BANNER_PATTERN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    PIGLIN_BRUTE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PIGLIN_HEAD(true, true, 64, 0, 576, 1.0F, 1.0F, 0.6F),
-    PIGLIN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PIGLIN_WALL_HEAD(true, false, 64, 0, 64, 1.0F, 1.0F, 0.6F),
-    PILLAGER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PINK_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    PINK_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    PINK_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    PINK_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    PINK_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    PINK_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    PINK_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    PINK_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PINK_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    PINK_PETALS(true, true, 64, 0, 516, 0.0F, 0.0F, 0.6F),
-    PINK_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    PINK_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    PINK_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    PINK_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    PINK_TULIP(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    PINK_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    PINK_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    PISTON(true, true, 64, 0, 577, 1.5F, 1.5F, 0.6F),
-    PISTON_HEAD(true, false, 64, 0, 65, 1.5F, 1.5F, 0.6F),
-    PITCHER_CROP(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    PITCHER_PLANT(true, true, 64, 0, 518, 0.0F, 0.0F, 0.6F),
-    PITCHER_POD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PLAYER_HEAD(true, true, 64, 0, 608, 1.0F, 1.0F, 0.6F),
-    PLAYER_WALL_HEAD(true, false, 64, 0, 96, 1.0F, 1.0F, 0.6F),
-    PLENTY_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PODZOL(true, true, 64, 0, 585, 0.5F, 0.5F, 0.6F),
-    POINTED_DRIPSTONE(true, true, 64, 0, 593, 1.5F, 3.0F, 0.6F),
-    POISONOUS_POTATO(false, true, 64, 0, 256, 0F, 0F, 0F),
-    POLAR_BEAR_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    POLISHED_ANDESITE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    POLISHED_ANDESITE_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_ANDESITE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_BASALT(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    POLISHED_BLACKSTONE(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    POLISHED_BLACKSTONE_BRICK_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    POLISHED_BLACKSTONE_BRICK_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_BLACKSTONE_BRICK_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_BLACKSTONE_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    POLISHED_BLACKSTONE_BUTTON(true, true, 64, 0, 640, 0.5F, 0.5F, 0.6F),
-    POLISHED_BLACKSTONE_PRESSURE_PLATE(true, true, 64, 0, 513, 0.5F, 0.5F, 0.6F),
-    POLISHED_BLACKSTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    POLISHED_BLACKSTONE_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    POLISHED_BLACKSTONE_WALL(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    POLISHED_DEEPSLATE(true, true, 64, 0, 585, 3.5F, 6.0F, 0.6F),
-    POLISHED_DEEPSLATE_SLAB(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    POLISHED_DEEPSLATE_STAIRS(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    POLISHED_DEEPSLATE_WALL(true, true, 64, 0, 577, 3.5F, 6.0F, 0.6F),
-    POLISHED_DIORITE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    POLISHED_DIORITE_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_DIORITE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_GRANITE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    POLISHED_GRANITE_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_GRANITE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_TUFF(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    POLISHED_TUFF_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_TUFF_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POLISHED_TUFF_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    POPPED_CHORUS_FRUIT(false, true, 64, 0, 0, 0F, 0F, 0F),
-    POPPY(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    PORKCHOP(false, true, 64, 0, 256, 0F, 0F, 0F),
-    POTATO(false, true, 64, 0, 256, 0F, 0F, 0F),
-    POTATOES(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    POTION(false, true, 1, 0, 0, 0F, 0F, 0F),
-    POTTED_ACACIA_SAPLING(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_ALLIUM(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_AZALEA_BUSH(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_AZURE_BLUET(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_BAMBOO(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_BIRCH_SAPLING(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_BLUE_ORCHID(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_BROWN_MUSHROOM(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_CACTUS(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_CHERRY_SAPLING(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_CORNFLOWER(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_CRIMSON_FUNGUS(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_CRIMSON_ROOTS(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_DANDELION(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_DARK_OAK_SAPLING(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_DEAD_BUSH(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_FERN(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_FLOWERING_AZALEA_BUSH(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_JUNGLE_SAPLING(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_LILY_OF_THE_VALLEY(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_MANGROVE_PROPAGULE(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_OAK_SAPLING(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_ORANGE_TULIP(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_OXEYE_DAISY(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_PINK_TULIP(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_POPPY(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_RED_MUSHROOM(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_RED_TULIP(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_SPRUCE_SAPLING(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_TORCHFLOWER(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_WARPED_FUNGUS(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_WARPED_ROOTS(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POTTED_WHITE_TULIP(true, false, 64, 0, 224, 0.0F, 0.0F, 0.6F),
-    POTTED_WITHER_ROSE(true, false, 64, 0, 192, 0.0F, 0.0F, 0.6F),
-    POWDER_SNOW(true, false, 64, 0, 64, 0.25F, 0.25F, 0.6F),
-    POWDER_SNOW_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    POWDER_SNOW_CAULDRON(true, false, 64, 0, 193, 2.0F, 2.0F, 0.6F),
-    POWERED_RAIL(true, true, 64, 0, 544, 0.7F, 0.7F, 0.6F),
-    PRISMARINE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    PRISMARINE_BRICK_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    PRISMARINE_BRICK_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    PRISMARINE_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    PRISMARINE_CRYSTALS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PRISMARINE_SHARD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PRISMARINE_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    PRISMARINE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    PRISMARINE_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    PRIZE_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PUFFERFISH(false, true, 64, 0, 256, 0F, 0F, 0F),
-    PUFFERFISH_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    PUFFERFISH_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PUMPKIN(true, true, 64, 0, 713, 1.0F, 1.0F, 0.6F),
-    PUMPKIN_PIE(false, true, 64, 0, 256, 0F, 0F, 0F),
-    PUMPKIN_SEEDS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PUMPKIN_STEM(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    PURPLE_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    PURPLE_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    PURPLE_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    PURPLE_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    PURPLE_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    PURPLE_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    PURPLE_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    PURPLE_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    PURPLE_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    PURPLE_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    PURPLE_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    PURPLE_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    PURPLE_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    PURPLE_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    PURPLE_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    PURPUR_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    PURPUR_PILLAR(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    PURPUR_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    PURPUR_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    QUARTZ(false, true, 64, 0, 0, 0F, 0F, 0F),
-    QUARTZ_BLOCK(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    QUARTZ_BRICKS(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    QUARTZ_PILLAR(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    QUARTZ_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    QUARTZ_STAIRS(true, true, 64, 0, 577, 0.8F, 0.8F, 0.6F),
-    RABBIT(false, true, 64, 0, 256, 0F, 0F, 0F),
-    RABBIT_FOOT(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RABBIT_HIDE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RABBIT_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RABBIT_STEW(false, true, 1, 0, 256, 0F, 0F, 0F),
-    RAIL(true, true, 64, 0, 544, 0.7F, 0.7F, 0.6F),
-    RAISER_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RAVAGER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RAW_COPPER(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RAW_COPPER_BLOCK(true, true, 64, 0, 585, 5.0F, 6.0F, 0.6F),
-    RAW_GOLD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RAW_GOLD_BLOCK(true, true, 64, 0, 585, 5.0F, 6.0F, 0.6F),
-    RAW_IRON(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RAW_IRON_BLOCK(true, true, 64, 0, 585, 5.0F, 6.0F, 0.6F),
-    RECOVERY_COMPASS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RED_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    RED_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    RED_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    RED_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    RED_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    RED_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    RED_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    RED_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    RED_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    RED_MUSHROOM(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    RED_MUSHROOM_BLOCK(true, true, 64, 0, 587, 0.2F, 0.2F, 0.6F),
-    RED_NETHER_BRICK_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    RED_NETHER_BRICK_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    RED_NETHER_BRICK_WALL(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    RED_NETHER_BRICKS(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    RED_SAND(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    RED_SANDSTONE(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    RED_SANDSTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    RED_SANDSTONE_STAIRS(true, true, 64, 0, 577, 0.8F, 0.8F, 0.6F),
-    RED_SANDSTONE_WALL(true, true, 64, 0, 577, 0.8F, 0.8F, 0.6F),
-    RED_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    RED_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    RED_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    RED_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    RED_TULIP(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    RED_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    RED_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    REDSTONE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    REDSTONE_BLOCK(true, true, 64, 0, 577, 5.0F, 6.0F, 0.6F),
-    REDSTONE_LAMP(true, true, 64, 0, 585, 0.3F, 0.3F, 0.6F),
-    REDSTONE_ORE(true, true, 64, 0, 713, 3.0F, 3.0F, 0.6F),
-    REDSTONE_TORCH(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    REDSTONE_WALL_TORCH(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    REDSTONE_WIRE(true, false, 64, 0, 160, 0.0F, 0.0F, 0.6F),
-    REINFORCED_DEEPSLATE(true, true, 64, 0, 585, 55.0F, 1200.0F, 0.6F),
-    REPEATER(true, true, 64, 0, 736, 0.0F, 0.0F, 0.6F),
-    REPEATING_COMMAND_BLOCK(true, true, 64, 0, 713, -1.0F, 3600000.0F, 0.6F),
-    RESPAWN_ANCHOR(true, true, 64, 0, 713, 50.0F, 1200.0F, 0.6F),
-    RIB_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ROOTED_DIRT(true, true, 64, 0, 585, 0.5F, 0.5F, 0.6F),
-    ROSE_BUSH(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    ROTTEN_FLESH(false, true, 64, 0, 256, 0F, 0F, 0F),
-    SADDLE(false, true, 1, 0, 0, 0F, 0F, 0F),
-    SALMON(false, true, 64, 0, 256, 0F, 0F, 0F),
-    SALMON_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    SALMON_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SAND(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    SANDSTONE(true, true, 64, 0, 585, 0.8F, 0.8F, 0.6F),
-    SANDSTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    SANDSTONE_STAIRS(true, true, 64, 0, 577, 0.8F, 0.8F, 0.6F),
-    SANDSTONE_WALL(true, true, 64, 0, 577, 0.8F, 0.8F, 0.6F),
-    SCAFFOLDING(true, true, 64, 0, 516, 0.0F, 0.0F, 0.6F),
-    SCRAPE_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SCULK(true, true, 64, 0, 585, 0.2F, 0.2F, 0.6F),
-    SCULK_CATALYST(true, true, 64, 0, 585, 3.0F, 3.0F, 0.6F),
-    SCULK_SENSOR(true, true, 64, 0, 577, 1.5F, 1.5F, 0.6F),
-    SCULK_SHRIEKER(true, true, 64, 0, 577, 3.0F, 3.0F, 0.6F),
-    SCULK_VEIN(true, true, 64, 0, 513, 0.2F, 0.2F, 0.6F),
-    SEA_LANTERN(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    SEA_PICKLE(true, true, 64, 0, 576, 0.0F, 0.0F, 0.6F),
-    SEAGRASS(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SHEAF_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SHEARS(false, true, 1, 238, 0, 0F, 0F, 0F),
-    SHEEP_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SHELTER_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SHIELD(false, true, 1, 336, 0, 0F, 0F, 0F),
-    SHORT_GRASS(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    SHROOMLIGHT(true, true, 64, 0, 585, 1.0F, 1.0F, 0.6F),
-    SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    SHULKER_SHELL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SHULKER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SILVERFISH_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SKELETON_HORSE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SKELETON_SKULL(true, true, 64, 0, 608, 1.0F, 1.0F, 0.6F),
-    SKELETON_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SKELETON_WALL_SKULL(true, false, 64, 0, 96, 1.0F, 1.0F, 0.6F),
-    SKULL_BANNER_PATTERN(false, true, 1, 0, 0, 0F, 0F, 0F),
-    SKULL_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SLIME_BALL(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SLIME_BLOCK(true, true, 64, 0, 585, 0.0F, 0.0F, 0.8F),
-    SLIME_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SMALL_AMETHYST_BUD(true, true, 64, 0, 577, 1.5F, 1.5F, 0.6F),
-    SMALL_DRIPLEAF(true, true, 64, 0, 516, 0.0F, 0.0F, 0.6F),
-    SMITHING_TABLE(true, true, 64, 0, 715, 2.5F, 2.5F, 0.6F),
-    SMOKER(true, true, 64, 0, 713, 3.5F, 3.5F, 0.6F),
-    SMOOTH_BASALT(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    SMOOTH_QUARTZ(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    SMOOTH_QUARTZ_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    SMOOTH_QUARTZ_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    SMOOTH_RED_SANDSTONE(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    SMOOTH_RED_SANDSTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    SMOOTH_RED_SANDSTONE_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    SMOOTH_SANDSTONE(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    SMOOTH_SANDSTONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    SMOOTH_SANDSTONE_STAIRS(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    SMOOTH_STONE(true, true, 64, 0, 585, 2.0F, 6.0F, 0.6F),
-    SMOOTH_STONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    SNIFFER_EGG(true, true, 64, 0, 577, 0.5F, 0.5F, 0.6F),
-    SNIFFER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SNORT_POTTERY_SHERD(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SNOW(true, true, 64, 0, 608, 0.1F, 0.1F, 0.6F),
-    SNOW_BLOCK(true, true, 64, 0, 585, 0.2F, 0.2F, 0.6F),
-    SNOW_GOLEM_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SNOWBALL(false, true, 16, 0, 0, 0F, 0F, 0F),
-    SOUL_CAMPFIRE(true, true, 64, 0, 707, 2.0F, 2.0F, 0.6F),
-    SOUL_FIRE(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    SOUL_LANTERN(true, true, 64, 0, 577, 3.5F, 3.5F, 0.6F),
-    SOUL_SAND(true, true, 64, 0, 585, 0.5F, 0.5F, 0.6F),
-    SOUL_SOIL(true, true, 64, 0, 585, 0.5F, 0.5F, 0.6F),
-    SOUL_TORCH(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    SOUL_WALL_TORCH(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    SPAWNER(true, true, 64, 0, 585, 5.0F, 5.0F, 0.6F),
-    SPECTRAL_ARROW(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SPIDER_EYE(false, true, 64, 0, 256, 0F, 0F, 0F),
-    SPIDER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SPLASH_POTION(false, true, 1, 0, 0, 0F, 0F, 0F),
-    SPONGE(true, true, 64, 0, 585, 0.6F, 0.6F, 0.6F),
-    SPORE_BLOSSOM(true, true, 64, 0, 516, 0.0F, 0.0F, 0.6F),
-    SPRUCE_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    SPRUCE_BUTTON(true, true, 64, 0, 672, 0.5F, 0.5F, 0.6F),
-    SPRUCE_CHEST_BOAT(false, true, 1, 0, 0, 0F, 0F, 0F),
-    SPRUCE_DOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    SPRUCE_FENCE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    SPRUCE_FENCE_GATE(true, true, 64, 0, 711, 2.0F, 3.0F, 0.6F),
-    SPRUCE_HANGING_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    SPRUCE_LEAVES(true, true, 64, 0, 583, 0.2F, 0.2F, 0.6F),
-    SPRUCE_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    SPRUCE_PLANKS(true, true, 64, 0, 591, 2.0F, 3.0F, 0.6F),
-    SPRUCE_PRESSURE_PLATE(true, true, 64, 0, 515, 0.5F, 0.5F, 0.6F),
-    SPRUCE_SAPLING(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    SPRUCE_SIGN(true, true, 16, 0, 643, 1.0F, 1.0F, 0.6F),
-    SPRUCE_SLAB(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    SPRUCE_STAIRS(true, true, 64, 0, 583, 2.0F, 3.0F, 0.6F),
-    SPRUCE_TRAPDOOR(true, true, 64, 0, 707, 3.0F, 3.0F, 0.6F),
-    SPRUCE_WALL_HANGING_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    SPRUCE_WALL_SIGN(true, false, 64, 0, 131, 1.0F, 1.0F, 0.6F),
-    SPRUCE_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    SPYGLASS(false, true, 1, 0, 0, 0F, 0F, 0F),
-    SQUID_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    STICK(false, true, 64, 0, 0, 0F, 0F, 0F),
-    STICKY_PISTON(true, true, 64, 0, 577, 1.5F, 1.5F, 0.6F),
-    STONE(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    STONE_AXE(false, true, 1, 131, 0, 0F, 0F, 0F),
-    STONE_BRICK_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    STONE_BRICK_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    STONE_BRICK_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    STONE_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    STONE_BUTTON(true, true, 64, 0, 672, 0.5F, 0.5F, 0.6F),
-    STONE_HOE(false, true, 1, 131, 0, 0F, 0F, 0F),
-    STONE_PICKAXE(false, true, 1, 131, 0, 0F, 0F, 0F),
-    STONE_PRESSURE_PLATE(true, true, 64, 0, 513, 0.5F, 0.5F, 0.6F),
-    STONE_SHOVEL(false, true, 1, 131, 0, 0F, 0F, 0F),
-    STONE_SLAB(true, true, 64, 0, 577, 2.0F, 6.0F, 0.6F),
-    STONE_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    STONE_SWORD(false, true, 1, 131, 0, 0F, 0F, 0F),
-    STONECUTTER(true, true, 64, 0, 705, 3.5F, 3.5F, 0.6F),
-    STRAY_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    STRIDER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    STRING(false, true, 64, 0, 0, 0F, 0F, 0F),
-    STRIPPED_ACACIA_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_ACACIA_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_BAMBOO_BLOCK(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_BIRCH_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_BIRCH_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_CHERRY_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_CHERRY_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_CRIMSON_HYPHAE(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    STRIPPED_CRIMSON_STEM(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    STRIPPED_DARK_OAK_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_DARK_OAK_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_JUNGLE_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_JUNGLE_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_MANGROVE_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_MANGROVE_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_OAK_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_OAK_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_SPRUCE_LOG(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_SPRUCE_WOOD(true, true, 64, 0, 591, 2.0F, 2.0F, 0.6F),
-    STRIPPED_WARPED_HYPHAE(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    STRIPPED_WARPED_STEM(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    STRUCTURE_BLOCK(true, true, 64, 0, 713, -1.0F, 3600000.0F, 0.6F),
-    STRUCTURE_VOID(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    SUGAR(false, true, 64, 0, 0, 0F, 0F, 0F),
-    SUGAR_CANE(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    SUNFLOWER(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    SUSPICIOUS_GRAVEL(true, true, 64, 0, 601, 0.25F, 0.25F, 0.6F),
-    SUSPICIOUS_SAND(true, true, 64, 0, 601, 0.25F, 0.25F, 0.6F),
-    SUSPICIOUS_STEW(false, true, 1, 0, 256, 0F, 0F, 0F),
-    SWEET_BERRIES(false, true, 64, 0, 256, 0F, 0F, 0F),
-    SWEET_BERRY_BUSH(true, false, 64, 0, 132, 0.0F, 0.0F, 0.6F),
-    TADPOLE_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    TADPOLE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TALL_GRASS(true, true, 64, 0, 550, 0.0F, 0.0F, 0.6F),
-    TALL_SEAGRASS(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    TARGET(true, true, 64, 0, 589, 0.5F, 0.5F, 0.6F),
-    TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    TIDE_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TINTED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    TIPPED_ARROW(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TNT(true, true, 64, 0, 711, 0.0F, 0.0F, 0.6F),
-    TNT_MINECART(false, true, 1, 0, 0, 0F, 0F, 0F),
-    TORCH(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    TORCHFLOWER(true, true, 64, 0, 516, 0.0F, 0.0F, 0.6F),
-    TORCHFLOWER_CROP(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    TORCHFLOWER_SEEDS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TOTEM_OF_UNDYING(false, true, 1, 0, 0, 0F, 0F, 0F),
-    TRADER_LLAMA_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TRAPPED_CHEST(true, true, 64, 0, 707, 2.5F, 2.5F, 0.6F),
-    TRIAL_KEY(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TRIAL_SPAWNER(true, true, 64, 0, 585, 50.0F, 50.0F, 0.6F),
-    TRIDENT(false, true, 1, 250, 0, 0F, 0F, 0F),
-    TRIPWIRE(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    TRIPWIRE_HOOK(true, true, 64, 0, 544, 0.0F, 0.0F, 0.6F),
-    TROPICAL_FISH(false, true, 64, 0, 256, 0F, 0F, 0F),
-    TROPICAL_FISH_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    TROPICAL_FISH_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TUBE_CORAL(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    TUBE_CORAL_BLOCK(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    TUBE_CORAL_FAN(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    TUBE_CORAL_WALL_FAN(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    TUFF(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    TUFF_BRICK_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    TUFF_BRICK_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    TUFF_BRICK_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    TUFF_BRICKS(true, true, 64, 0, 585, 1.5F, 6.0F, 0.6F),
-    TUFF_SLAB(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    TUFF_STAIRS(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    TUFF_WALL(true, true, 64, 0, 577, 1.5F, 6.0F, 0.6F),
-    TURTLE_EGG(true, true, 64, 0, 577, 0.5F, 0.5F, 0.6F),
-    TURTLE_HELMET(false, true, 1, 275, 0, 0F, 0F, 0F),
-    TURTLE_SCUTE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TURTLE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    TWISTING_VINES(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    TWISTING_VINES_PLANT(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    VAULT(true, true, 64, 0, 713, 50.0F, 50.0F, 0.6F),
-    VERDANT_FROGLIGHT(true, true, 64, 0, 585, 0.3F, 0.3F, 0.6F),
-    VEX_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    VEX_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    VILLAGER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    VINDICATOR_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    VINE(true, true, 64, 0, 550, 0.2F, 0.2F, 0.6F),
-    VOID_AIR(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    WALL_TORCH(true, false, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    WANDERING_TRADER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WARD_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WARDEN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WARPED_BUTTON(true, true, 64, 0, 640, 0.5F, 0.5F, 0.6F),
-    WARPED_DOOR(true, true, 64, 0, 705, 3.0F, 3.0F, 0.6F),
-    WARPED_FENCE(true, true, 64, 0, 705, 2.0F, 3.0F, 0.6F),
-    WARPED_FENCE_GATE(true, true, 64, 0, 705, 2.0F, 3.0F, 0.6F),
-    WARPED_FUNGUS(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    WARPED_FUNGUS_ON_A_STICK(false, true, 1, 100, 0, 0F, 0F, 0F),
-    WARPED_HANGING_SIGN(true, true, 16, 0, 641, 1.0F, 1.0F, 0.6F),
-    WARPED_HYPHAE(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    WARPED_NYLIUM(true, true, 64, 0, 585, 0.4F, 0.4F, 0.6F),
-    WARPED_PLANKS(true, true, 64, 0, 585, 2.0F, 3.0F, 0.6F),
-    WARPED_PRESSURE_PLATE(true, true, 64, 0, 513, 0.5F, 0.5F, 0.6F),
-    WARPED_ROOTS(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    WARPED_SIGN(true, true, 16, 0, 641, 1.0F, 1.0F, 0.6F),
-    WARPED_SLAB(true, true, 64, 0, 577, 2.0F, 3.0F, 0.6F),
-    WARPED_STAIRS(true, true, 64, 0, 577, 2.0F, 3.0F, 0.6F),
-    WARPED_STEM(true, true, 64, 0, 585, 2.0F, 2.0F, 0.6F),
-    WARPED_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 3.0F, 0.6F),
-    WARPED_WALL_HANGING_SIGN(true, false, 64, 0, 129, 1.0F, 1.0F, 0.6F),
-    WARPED_WALL_SIGN(true, false, 64, 0, 129, 1.0F, 1.0F, 0.6F),
-    WARPED_WART_BLOCK(true, true, 64, 0, 585, 1.0F, 1.0F, 0.6F),
-    WATER(true, false, 64, 0, 0, 100.0F, 100.0F, 0.6F),
-    WATER_BUCKET(false, true, 1, 0, 0, 0F, 0F, 0F),
-    WATER_CAULDRON(true, false, 64, 0, 193, 2.0F, 2.0F, 0.6F),
-    WAXED_CHISELED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_COPPER_BLOCK(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_COPPER_BULB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_COPPER_DOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WAXED_COPPER_GRATE(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_COPPER_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WAXED_CUT_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_CUT_COPPER_SLAB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_CUT_COPPER_STAIRS(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_CHISELED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_COPPER_BULB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_COPPER_DOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_COPPER_GRATE(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_COPPER_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_CUT_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_CUT_COPPER_SLAB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_EXPOSED_CUT_COPPER_STAIRS(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_CHISELED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_COPPER_BULB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_COPPER_DOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_COPPER_GRATE(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_COPPER_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_CUT_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_CUT_COPPER_SLAB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_OXIDIZED_CUT_COPPER_STAIRS(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_CHISELED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_COPPER_BULB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_COPPER_DOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_COPPER_GRATE(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_COPPER_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_CUT_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_CUT_COPPER_SLAB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAXED_WEATHERED_CUT_COPPER_STAIRS(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WEATHERED_CHISELED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WEATHERED_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WEATHERED_COPPER_BULB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WEATHERED_COPPER_DOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WEATHERED_COPPER_GRATE(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WEATHERED_COPPER_TRAPDOOR(true, true, 64, 0, 705, 3.0F, 6.0F, 0.6F),
-    WEATHERED_CUT_COPPER(true, true, 64, 0, 585, 3.0F, 6.0F, 0.6F),
-    WEATHERED_CUT_COPPER_SLAB(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WEATHERED_CUT_COPPER_STAIRS(true, true, 64, 0, 577, 3.0F, 6.0F, 0.6F),
-    WEEPING_VINES(true, true, 64, 0, 512, 0.0F, 0.0F, 0.6F),
-    WEEPING_VINES_PLANT(true, false, 64, 0, 0, 0.0F, 0.0F, 0.6F),
-    WET_SPONGE(true, true, 64, 0, 585, 0.6F, 0.6F, 0.6F),
-    WHEAT(true, true, 64, 0, 32, 0.0F, 0.0F, 0.6F),
-    WHEAT_SEEDS(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WHITE_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    WHITE_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    WHITE_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    WHITE_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    WHITE_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    WHITE_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    WHITE_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    WHITE_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WHITE_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    WHITE_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    WHITE_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    WHITE_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    WHITE_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    WHITE_TULIP(true, true, 64, 0, 548, 0.0F, 0.0F, 0.6F),
-    WHITE_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    WHITE_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    WILD_ARMOR_TRIM_SMITHING_TEMPLATE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WIND_CHARGE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WITCH_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WITHER_ROSE(true, true, 64, 0, 516, 0.0F, 0.0F, 0.6F),
-    WITHER_SKELETON_SKULL(true, true, 64, 0, 608, 1.0F, 1.0F, 0.6F),
-    WITHER_SKELETON_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WITHER_SKELETON_WALL_SKULL(true, false, 64, 0, 96, 1.0F, 1.0F, 0.6F),
-    WITHER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WOLF_ARMOR(false, true, 1, 64, 0, 0F, 0F, 0F),
-    WOLF_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    WOODEN_AXE(false, true, 1, 59, 0, 0F, 0F, 0F),
-    WOODEN_HOE(false, true, 1, 59, 0, 0F, 0F, 0F),
-    WOODEN_PICKAXE(false, true, 1, 59, 0, 0F, 0F, 0F),
-    WOODEN_SHOVEL(false, true, 1, 59, 0, 0F, 0F, 0F),
-    WOODEN_SWORD(false, true, 1, 59, 0, 0F, 0F, 0F),
-    WRITABLE_BOOK(false, true, 1, 0, 0, 0F, 0F, 0F),
-    WRITTEN_BOOK(false, true, 16, 0, 0, 0F, 0F, 0F),
-    YELLOW_BANNER(true, true, 16, 0, 515, 1.0F, 1.0F, 0.6F),
-    YELLOW_BED(true, true, 1, 0, 707, 0.2F, 0.2F, 0.6F),
-    YELLOW_CANDLE(true, true, 64, 0, 704, 0.1F, 0.1F, 0.6F),
-    YELLOW_CANDLE_CAKE(true, false, 64, 0, 193, 0.5F, 0.5F, 0.6F),
-    YELLOW_CARPET(true, true, 64, 0, 614, 0.1F, 0.1F, 0.6F),
-    YELLOW_CONCRETE(true, true, 64, 0, 585, 1.8F, 1.8F, 0.6F),
-    YELLOW_CONCRETE_POWDER(true, true, 64, 0, 601, 0.5F, 0.5F, 0.6F),
-    YELLOW_DYE(false, true, 64, 0, 0, 0F, 0F, 0F),
-    YELLOW_GLAZED_TERRACOTTA(true, true, 64, 0, 585, 1.4F, 1.4F, 0.6F),
-    YELLOW_SHULKER_BOX(true, true, 1, 0, 713, 2.0F, 2.0F, 0.6F),
-    YELLOW_STAINED_GLASS(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    YELLOW_STAINED_GLASS_PANE(true, true, 64, 0, 577, 0.3F, 0.3F, 0.6F),
-    YELLOW_TERRACOTTA(true, true, 64, 0, 585, 1.25F, 4.2F, 0.6F),
-    YELLOW_WALL_BANNER(true, false, 64, 0, 3, 1.0F, 1.0F, 0.6F),
-    YELLOW_WOOL(true, true, 64, 0, 591, 0.8F, 0.8F, 0.6F),
-    ZOGLIN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ZOMBIE_HEAD(true, true, 64, 0, 608, 1.0F, 1.0F, 0.6F),
-    ZOMBIE_HORSE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ZOMBIE_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ZOMBIE_VILLAGER_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    ZOMBIE_WALL_HEAD(true, false, 64, 0, 96, 1.0F, 1.0F, 0.6F),
-    ZOMBIFIED_PIGLIN_SPAWN_EGG(false, true, 64, 0, 0, 0F, 0F, 0F),
-    // ----- Legacy Separator (Paper 1.21.1 의 LEGACY_* 463개; 표는 tools/compat/data/legacy-material-constants.tsv) -----
-    LEGACY_AIR(0, 0, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_STONE(1, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GRASS(2, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DIRT(3, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_COBBLESTONE(4, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_WOOD(5, 64, 0, org.bukkit.material.Wood.class, true),
-    LEGACY_SAPLING(6, 64, 0, org.bukkit.material.Sapling.class, true),
-    LEGACY_BEDROCK(7, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_WATER(8, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_STATIONARY_WATER(9, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LAVA(10, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_STATIONARY_LAVA(11, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SAND(12, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GRAVEL(13, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GOLD_ORE(14, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_IRON_ORE(15, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_COAL_ORE(16, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LOG(17, 64, 0, org.bukkit.material.Tree.class, true),
-    LEGACY_LEAVES(18, 64, 0, org.bukkit.material.Leaves.class, true),
-    LEGACY_SPONGE(19, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GLASS(20, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LAPIS_ORE(21, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LAPIS_BLOCK(22, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DISPENSER(23, 64, 0, org.bukkit.material.Dispenser.class, true),
-    LEGACY_SANDSTONE(24, 64, 0, org.bukkit.material.Sandstone.class, true),
-    LEGACY_NOTE_BLOCK(25, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BED_BLOCK(26, 64, 0, org.bukkit.material.Bed.class, true),
-    LEGACY_POWERED_RAIL(27, 64, 0, org.bukkit.material.PoweredRail.class, true),
-    LEGACY_DETECTOR_RAIL(28, 64, 0, org.bukkit.material.DetectorRail.class, true),
-    LEGACY_PISTON_STICKY_BASE(29, 64, 0, org.bukkit.material.PistonBaseMaterial.class, true),
-    LEGACY_WEB(30, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LONG_GRASS(31, 64, 0, org.bukkit.material.LongGrass.class, true),
-    LEGACY_DEAD_BUSH(32, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PISTON_BASE(33, 64, 0, org.bukkit.material.PistonBaseMaterial.class, true),
-    LEGACY_PISTON_EXTENSION(34, 64, 0, org.bukkit.material.PistonExtensionMaterial.class, true),
-    LEGACY_WOOL(35, 64, 0, org.bukkit.material.Wool.class, true),
-    LEGACY_PISTON_MOVING_PIECE(36, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_YELLOW_FLOWER(37, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_RED_ROSE(38, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BROWN_MUSHROOM(39, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_RED_MUSHROOM(40, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GOLD_BLOCK(41, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_IRON_BLOCK(42, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DOUBLE_STEP(43, 64, 0, org.bukkit.material.Step.class, true),
-    LEGACY_STEP(44, 64, 0, org.bukkit.material.Step.class, true),
-    LEGACY_BRICK(45, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_TNT(46, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BOOKSHELF(47, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_MOSSY_COBBLESTONE(48, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_OBSIDIAN(49, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_TORCH(50, 64, 0, org.bukkit.material.Torch.class, true),
-    LEGACY_FIRE(51, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_MOB_SPAWNER(52, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_WOOD_STAIRS(53, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_CHEST(54, 64, 0, org.bukkit.material.Chest.class, true),
-    LEGACY_REDSTONE_WIRE(55, 64, 0, org.bukkit.material.RedstoneWire.class, true),
-    LEGACY_DIAMOND_ORE(56, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DIAMOND_BLOCK(57, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_WORKBENCH(58, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CROPS(59, 64, 0, org.bukkit.material.Crops.class, true),
-    LEGACY_SOIL(60, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_FURNACE(61, 64, 0, org.bukkit.material.Furnace.class, true),
-    LEGACY_BURNING_FURNACE(62, 64, 0, org.bukkit.material.Furnace.class, true),
-    LEGACY_SIGN_POST(63, 64, 0, org.bukkit.material.Sign.class, true),
-    LEGACY_WOODEN_DOOR(64, 64, 0, org.bukkit.material.Door.class, true),
-    LEGACY_LADDER(65, 64, 0, org.bukkit.material.Ladder.class, true),
-    LEGACY_RAILS(66, 64, 0, org.bukkit.material.Rails.class, true),
-    LEGACY_COBBLESTONE_STAIRS(67, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_WALL_SIGN(68, 64, 0, org.bukkit.material.Sign.class, true),
-    LEGACY_LEVER(69, 64, 0, org.bukkit.material.Lever.class, true),
-    LEGACY_STONE_PLATE(70, 64, 0, org.bukkit.material.PressurePlate.class, true),
-    LEGACY_IRON_DOOR_BLOCK(71, 64, 0, org.bukkit.material.Door.class, true),
-    LEGACY_WOOD_PLATE(72, 64, 0, org.bukkit.material.PressurePlate.class, true),
-    LEGACY_REDSTONE_ORE(73, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GLOWING_REDSTONE_ORE(74, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_REDSTONE_TORCH_OFF(75, 64, 0, org.bukkit.material.RedstoneTorch.class, true),
-    LEGACY_REDSTONE_TORCH_ON(76, 64, 0, org.bukkit.material.RedstoneTorch.class, true),
-    LEGACY_STONE_BUTTON(77, 64, 0, org.bukkit.material.Button.class, true),
-    LEGACY_SNOW(78, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_ICE(79, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SNOW_BLOCK(80, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CACTUS(81, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CLAY(82, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SUGAR_CANE_BLOCK(83, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_JUKEBOX(84, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_FENCE(85, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PUMPKIN(86, 64, 0, org.bukkit.material.Pumpkin.class, true),
-    LEGACY_NETHERRACK(87, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SOUL_SAND(88, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GLOWSTONE(89, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PORTAL(90, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_JACK_O_LANTERN(91, 64, 0, org.bukkit.material.Pumpkin.class, true),
-    LEGACY_CAKE_BLOCK(92, 64, 0, org.bukkit.material.Cake.class, true),
-    LEGACY_DIODE_BLOCK_OFF(93, 64, 0, org.bukkit.material.Diode.class, true),
-    LEGACY_DIODE_BLOCK_ON(94, 64, 0, org.bukkit.material.Diode.class, true),
-    LEGACY_STAINED_GLASS(95, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_TRAP_DOOR(96, 64, 0, org.bukkit.material.TrapDoor.class, true),
-    LEGACY_MONSTER_EGGS(97, 64, 0, org.bukkit.material.MonsterEggs.class, true),
-    LEGACY_SMOOTH_BRICK(98, 64, 0, org.bukkit.material.SmoothBrick.class, true),
-    LEGACY_HUGE_MUSHROOM_1(99, 64, 0, org.bukkit.material.Mushroom.class, true),
-    LEGACY_HUGE_MUSHROOM_2(100, 64, 0, org.bukkit.material.Mushroom.class, true),
-    LEGACY_IRON_FENCE(101, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_THIN_GLASS(102, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_MELON_BLOCK(103, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PUMPKIN_STEM(104, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_MELON_STEM(105, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_VINE(106, 64, 0, org.bukkit.material.Vine.class, true),
-    LEGACY_FENCE_GATE(107, 64, 0, org.bukkit.material.Gate.class, true),
-    LEGACY_BRICK_STAIRS(108, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_SMOOTH_STAIRS(109, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_MYCEL(110, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_WATER_LILY(111, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_NETHER_BRICK(112, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_NETHER_FENCE(113, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_NETHER_BRICK_STAIRS(114, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_NETHER_WARTS(115, 64, 0, org.bukkit.material.NetherWarts.class, true),
-    LEGACY_ENCHANTMENT_TABLE(116, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BREWING_STAND(117, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CAULDRON(118, 64, 0, org.bukkit.material.Cauldron.class, true),
-    LEGACY_ENDER_PORTAL(119, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_ENDER_PORTAL_FRAME(120, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_ENDER_STONE(121, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DRAGON_EGG(122, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_REDSTONE_LAMP_OFF(123, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_REDSTONE_LAMP_ON(124, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_WOOD_DOUBLE_STEP(125, 64, 0, org.bukkit.material.Wood.class, true),
-    LEGACY_WOOD_STEP(126, 64, 0, org.bukkit.material.WoodenStep.class, true),
-    LEGACY_COCOA(127, 64, 0, org.bukkit.material.CocoaPlant.class, true),
-    LEGACY_SANDSTONE_STAIRS(128, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_EMERALD_ORE(129, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_ENDER_CHEST(130, 64, 0, org.bukkit.material.EnderChest.class, true),
-    LEGACY_TRIPWIRE_HOOK(131, 64, 0, org.bukkit.material.TripwireHook.class, true),
-    LEGACY_TRIPWIRE(132, 64, 0, org.bukkit.material.Tripwire.class, true),
-    LEGACY_EMERALD_BLOCK(133, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SPRUCE_WOOD_STAIRS(134, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_BIRCH_WOOD_STAIRS(135, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_JUNGLE_WOOD_STAIRS(136, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_COMMAND(137, 64, 0, org.bukkit.material.Command.class, true),
-    LEGACY_BEACON(138, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_COBBLE_WALL(139, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_FLOWER_POT(140, 64, 0, org.bukkit.material.FlowerPot.class, true),
-    LEGACY_CARROT(141, 64, 0, org.bukkit.material.Crops.class, true),
-    LEGACY_POTATO(142, 64, 0, org.bukkit.material.Crops.class, true),
-    LEGACY_WOOD_BUTTON(143, 64, 0, org.bukkit.material.Button.class, true),
-    LEGACY_SKULL(144, 64, 0, org.bukkit.material.Skull.class, true),
-    LEGACY_ANVIL(145, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_TRAPPED_CHEST(146, 64, 0, org.bukkit.material.Chest.class, true),
-    LEGACY_GOLD_PLATE(147, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_IRON_PLATE(148, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_REDSTONE_COMPARATOR_OFF(149, 64, 0, org.bukkit.material.Comparator.class, true),
-    LEGACY_REDSTONE_COMPARATOR_ON(150, 64, 0, org.bukkit.material.Comparator.class, true),
-    LEGACY_DAYLIGHT_DETECTOR(151, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_REDSTONE_BLOCK(152, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_QUARTZ_ORE(153, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_HOPPER(154, 64, 0, org.bukkit.material.Hopper.class, true),
-    LEGACY_QUARTZ_BLOCK(155, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_QUARTZ_STAIRS(156, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_ACTIVATOR_RAIL(157, 64, 0, org.bukkit.material.PoweredRail.class, true),
-    LEGACY_DROPPER(158, 64, 0, org.bukkit.material.Dispenser.class, true),
-    LEGACY_STAINED_CLAY(159, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_STAINED_GLASS_PANE(160, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LEAVES_2(161, 64, 0, org.bukkit.material.Leaves.class, true),
-    LEGACY_LOG_2(162, 64, 0, org.bukkit.material.Tree.class, true),
-    LEGACY_ACACIA_STAIRS(163, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_DARK_OAK_STAIRS(164, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_SLIME_BLOCK(165, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BARRIER(166, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_IRON_TRAPDOOR(167, 64, 0, org.bukkit.material.TrapDoor.class, true),
-    LEGACY_PRISMARINE(168, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SEA_LANTERN(169, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_HAY_BLOCK(170, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CARPET(171, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_HARD_CLAY(172, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_COAL_BLOCK(173, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PACKED_ICE(174, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DOUBLE_PLANT(175, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_STANDING_BANNER(176, 64, 0, org.bukkit.material.Banner.class, true),
-    LEGACY_WALL_BANNER(177, 64, 0, org.bukkit.material.Banner.class, true),
-    LEGACY_DAYLIGHT_DETECTOR_INVERTED(178, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_RED_SANDSTONE(179, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_RED_SANDSTONE_STAIRS(180, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_DOUBLE_STONE_SLAB2(181, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_STONE_SLAB2(182, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SPRUCE_FENCE_GATE(183, 64, 0, org.bukkit.material.Gate.class, true),
-    LEGACY_BIRCH_FENCE_GATE(184, 64, 0, org.bukkit.material.Gate.class, true),
-    LEGACY_JUNGLE_FENCE_GATE(185, 64, 0, org.bukkit.material.Gate.class, true),
-    LEGACY_DARK_OAK_FENCE_GATE(186, 64, 0, org.bukkit.material.Gate.class, true),
-    LEGACY_ACACIA_FENCE_GATE(187, 64, 0, org.bukkit.material.Gate.class, true),
-    LEGACY_SPRUCE_FENCE(188, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BIRCH_FENCE(189, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_JUNGLE_FENCE(190, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DARK_OAK_FENCE(191, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_ACACIA_FENCE(192, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SPRUCE_DOOR(193, 64, 0, org.bukkit.material.Door.class, true),
-    LEGACY_BIRCH_DOOR(194, 64, 0, org.bukkit.material.Door.class, true),
-    LEGACY_JUNGLE_DOOR(195, 64, 0, org.bukkit.material.Door.class, true),
-    LEGACY_ACACIA_DOOR(196, 64, 0, org.bukkit.material.Door.class, true),
-    LEGACY_DARK_OAK_DOOR(197, 64, 0, org.bukkit.material.Door.class, true),
-    LEGACY_END_ROD(198, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CHORUS_PLANT(199, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CHORUS_FLOWER(200, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PURPUR_BLOCK(201, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PURPUR_PILLAR(202, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PURPUR_STAIRS(203, 64, 0, org.bukkit.material.Stairs.class, true),
-    LEGACY_PURPUR_DOUBLE_SLAB(204, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PURPUR_SLAB(205, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_END_BRICKS(206, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BEETROOT_BLOCK(207, 64, 0, org.bukkit.material.Crops.class, true),
-    LEGACY_GRASS_PATH(208, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_END_GATEWAY(209, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_COMMAND_REPEATING(210, 64, 0, org.bukkit.material.Command.class, true),
-    LEGACY_COMMAND_CHAIN(211, 64, 0, org.bukkit.material.Command.class, true),
-    LEGACY_FROSTED_ICE(212, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_MAGMA(213, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_NETHER_WART_BLOCK(214, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_RED_NETHER_BRICK(215, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BONE_BLOCK(216, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_STRUCTURE_VOID(217, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_OBSERVER(218, 64, 0, org.bukkit.material.Observer.class, true),
-    LEGACY_WHITE_SHULKER_BOX(219, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_ORANGE_SHULKER_BOX(220, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_MAGENTA_SHULKER_BOX(221, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LIGHT_BLUE_SHULKER_BOX(222, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_YELLOW_SHULKER_BOX(223, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LIME_SHULKER_BOX(224, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PINK_SHULKER_BOX(225, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GRAY_SHULKER_BOX(226, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SILVER_SHULKER_BOX(227, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CYAN_SHULKER_BOX(228, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PURPLE_SHULKER_BOX(229, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BLUE_SHULKER_BOX(230, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BROWN_SHULKER_BOX(231, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GREEN_SHULKER_BOX(232, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_RED_SHULKER_BOX(233, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BLACK_SHULKER_BOX(234, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_WHITE_GLAZED_TERRACOTTA(235, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_ORANGE_GLAZED_TERRACOTTA(236, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_MAGENTA_GLAZED_TERRACOTTA(237, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LIGHT_BLUE_GLAZED_TERRACOTTA(238, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_YELLOW_GLAZED_TERRACOTTA(239, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_LIME_GLAZED_TERRACOTTA(240, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PINK_GLAZED_TERRACOTTA(241, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GRAY_GLAZED_TERRACOTTA(242, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_SILVER_GLAZED_TERRACOTTA(243, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CYAN_GLAZED_TERRACOTTA(244, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PURPLE_GLAZED_TERRACOTTA(245, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BLUE_GLAZED_TERRACOTTA(246, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BROWN_GLAZED_TERRACOTTA(247, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_GREEN_GLAZED_TERRACOTTA(248, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_RED_GLAZED_TERRACOTTA(249, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BLACK_GLAZED_TERRACOTTA(250, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CONCRETE(251, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CONCRETE_POWDER(252, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_STRUCTURE_BLOCK(255, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_IRON_SPADE(256, 1, 250, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_PICKAXE(257, 1, 250, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_AXE(258, 1, 250, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FLINT_AND_STEEL(259, 1, 64, org.bukkit.material.MaterialData.class, false),
-    LEGACY_APPLE(260, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOW(261, 1, 384, org.bukkit.material.MaterialData.class, false),
-    LEGACY_ARROW(262, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_COAL(263, 64, 0, org.bukkit.material.Coal.class, false),
-    LEGACY_DIAMOND(264, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_INGOT(265, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_INGOT(266, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_SWORD(267, 1, 250, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WOOD_SWORD(268, 1, 59, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WOOD_SPADE(269, 1, 59, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WOOD_PICKAXE(270, 1, 59, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WOOD_AXE(271, 1, 59, org.bukkit.material.MaterialData.class, false),
-    LEGACY_STONE_SWORD(272, 1, 131, org.bukkit.material.MaterialData.class, false),
-    LEGACY_STONE_SPADE(273, 1, 131, org.bukkit.material.MaterialData.class, false),
-    LEGACY_STONE_PICKAXE(274, 1, 131, org.bukkit.material.MaterialData.class, false),
-    LEGACY_STONE_AXE(275, 1, 131, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_SWORD(276, 1, 1561, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_SPADE(277, 1, 1561, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_PICKAXE(278, 1, 1561, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_AXE(279, 1, 1561, org.bukkit.material.MaterialData.class, false),
-    LEGACY_STICK(280, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOWL(281, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MUSHROOM_SOUP(282, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_SWORD(283, 1, 32, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_SPADE(284, 1, 32, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_PICKAXE(285, 1, 32, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_AXE(286, 1, 32, org.bukkit.material.MaterialData.class, false),
-    LEGACY_STRING(287, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FEATHER(288, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SULPHUR(289, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WOOD_HOE(290, 1, 59, org.bukkit.material.MaterialData.class, false),
-    LEGACY_STONE_HOE(291, 1, 131, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_HOE(292, 1, 250, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_HOE(293, 1, 1561, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_HOE(294, 1, 32, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SEEDS(295, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WHEAT(296, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BREAD(297, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_LEATHER_HELMET(298, 1, 55, org.bukkit.material.MaterialData.class, false),
-    LEGACY_LEATHER_CHESTPLATE(299, 1, 80, org.bukkit.material.MaterialData.class, false),
-    LEGACY_LEATHER_LEGGINGS(300, 1, 75, org.bukkit.material.MaterialData.class, false),
-    LEGACY_LEATHER_BOOTS(301, 1, 65, org.bukkit.material.MaterialData.class, false),
-    LEGACY_CHAINMAIL_HELMET(302, 1, 165, org.bukkit.material.MaterialData.class, false),
-    LEGACY_CHAINMAIL_CHESTPLATE(303, 1, 240, org.bukkit.material.MaterialData.class, false),
-    LEGACY_CHAINMAIL_LEGGINGS(304, 1, 225, org.bukkit.material.MaterialData.class, false),
-    LEGACY_CHAINMAIL_BOOTS(305, 1, 195, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_HELMET(306, 1, 165, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_CHESTPLATE(307, 1, 240, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_LEGGINGS(308, 1, 225, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_BOOTS(309, 1, 195, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_HELMET(310, 1, 363, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_CHESTPLATE(311, 1, 528, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_LEGGINGS(312, 1, 495, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_BOOTS(313, 1, 429, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_HELMET(314, 1, 77, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_CHESTPLATE(315, 1, 112, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_LEGGINGS(316, 1, 105, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_BOOTS(317, 1, 91, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FLINT(318, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_PORK(319, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GRILLED_PORK(320, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_PAINTING(321, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLDEN_APPLE(322, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SIGN(323, 16, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_WOOD_DOOR(324, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BUCKET(325, 16, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WATER_BUCKET(326, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_LAVA_BUCKET(327, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MINECART(328, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SADDLE(329, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_DOOR(330, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_REDSTONE(331, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SNOW_BALL(332, 16, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOAT(333, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_LEATHER(334, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MILK_BUCKET(335, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_CLAY_BRICK(336, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_CLAY_BALL(337, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SUGAR_CANE(338, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_PAPER(339, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOOK(340, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SLIME_BALL(341, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_STORAGE_MINECART(342, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_POWERED_MINECART(343, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_EGG(344, 16, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_COMPASS(345, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FISHING_ROD(346, 1, 64, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WATCH(347, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GLOWSTONE_DUST(348, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RAW_FISH(349, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_COOKED_FISH(350, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_INK_SACK(351, 64, 0, org.bukkit.material.Dye.class, false),
-    LEGACY_BONE(352, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SUGAR(353, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_CAKE(354, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BED(355, 1, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DIODE(356, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_COOKIE(357, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MAP(358, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SHEARS(359, 1, 238, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MELON(360, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_PUMPKIN_SEEDS(361, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MELON_SEEDS(362, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RAW_BEEF(363, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_COOKED_BEEF(364, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RAW_CHICKEN(365, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_COOKED_CHICKEN(366, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_ROTTEN_FLESH(367, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_ENDER_PEARL(368, 16, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BLAZE_ROD(369, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GHAST_TEAR(370, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_NUGGET(371, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_NETHER_STALK(372, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_POTION(373, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GLASS_BOTTLE(374, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SPIDER_EYE(375, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FERMENTED_SPIDER_EYE(376, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BLAZE_POWDER(377, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MAGMA_CREAM(378, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BREWING_STAND_ITEM(379, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CAULDRON_ITEM(380, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_EYE_OF_ENDER(381, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SPECKLED_MELON(382, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MONSTER_EGG(383, 64, 0, org.bukkit.material.SpawnEgg.class, false),
-    LEGACY_EXP_BOTTLE(384, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FIREBALL(385, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOOK_AND_QUILL(386, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_WRITTEN_BOOK(387, 16, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_EMERALD(388, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_ITEM_FRAME(389, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FLOWER_POT_ITEM(390, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CARROT_ITEM(391, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_POTATO_ITEM(392, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BAKED_POTATO(393, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_POISONOUS_POTATO(394, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_EMPTY_MAP(395, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLDEN_CARROT(396, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SKULL_ITEM(397, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CARROT_STICK(398, 1, 25, org.bukkit.material.MaterialData.class, false),
-    LEGACY_NETHER_STAR(399, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_PUMPKIN_PIE(400, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FIREWORK(401, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_FIREWORK_CHARGE(402, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_ENCHANTED_BOOK(403, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_REDSTONE_COMPARATOR(404, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_NETHER_BRICK_ITEM(405, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_QUARTZ(406, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_EXPLOSIVE_MINECART(407, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_HOPPER_MINECART(408, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_PRISMARINE_SHARD(409, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_PRISMARINE_CRYSTALS(410, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RABBIT(411, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_COOKED_RABBIT(412, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RABBIT_STEW(413, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RABBIT_FOOT(414, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RABBIT_HIDE(415, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_ARMOR_STAND(416, 16, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_BARDING(417, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_BARDING(418, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DIAMOND_BARDING(419, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_LEASH(420, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_NAME_TAG(421, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_COMMAND_MINECART(422, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_MUTTON(423, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_COOKED_MUTTON(424, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BANNER(425, 16, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_END_CRYSTAL(426, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SPRUCE_DOOR_ITEM(427, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_BIRCH_DOOR_ITEM(428, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_JUNGLE_DOOR_ITEM(429, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_ACACIA_DOOR_ITEM(430, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_DARK_OAK_DOOR_ITEM(431, 64, 0, org.bukkit.material.MaterialData.class, true),
-    LEGACY_CHORUS_FRUIT(432, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_CHORUS_FRUIT_POPPED(433, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BEETROOT(434, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BEETROOT_SEEDS(435, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BEETROOT_SOUP(436, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_DRAGONS_BREATH(437, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SPLASH_POTION(438, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SPECTRAL_ARROW(439, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_TIPPED_ARROW(440, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_LINGERING_POTION(441, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SHIELD(442, 1, 336, org.bukkit.material.MaterialData.class, false),
-    LEGACY_ELYTRA(443, 1, 431, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOAT_SPRUCE(444, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOAT_BIRCH(445, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOAT_JUNGLE(446, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOAT_ACACIA(447, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_BOAT_DARK_OAK(448, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_TOTEM(449, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_SHULKER_SHELL(450, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_IRON_NUGGET(452, 64, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_KNOWLEDGE_BOOK(453, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GOLD_RECORD(2256, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_GREEN_RECORD(2257, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_3(2258, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_4(2259, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_5(2260, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_6(2261, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_7(2262, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_8(2263, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_9(2264, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_10(2265, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_11(2266, 1, 0, org.bukkit.material.MaterialData.class, false),
-    LEGACY_RECORD_12(2267, 1, 0, org.bukkit.material.MaterialData.class, false);
-    /** Paper 의 옛(1.13 전) 상수 이름 앞붙이. 옛 상수는 현대 상수 뒤에 있다. */
+/**
+ * An enum of all material IDs accepted by the official server and client
+ */
+@SuppressWarnings({"DeprecatedIsStillUsed", "deprecation"}) // Paper
+public enum Material implements Keyed, Translatable, net.kyori.adventure.translation.Translatable { // Paper
+    //<editor-fold desc="Materials" defaultstate="collapsed">
+    AIR(9648, 0),
+    STONE(22948),
+    GRANITE(21091),
+    POLISHED_GRANITE(5477),
+    DIORITE(24688),
+    POLISHED_DIORITE(31615),
+    ANDESITE(25975),
+    POLISHED_ANDESITE(8335),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    DEEPSLATE(26842, Orientable.class),
+    COBBLED_DEEPSLATE(8021),
+    POLISHED_DEEPSLATE(31772),
+    CALCITE(20311),
+    TUFF(24364),
+    DRIPSTONE_BLOCK(26227),
+    /**
+     * BlockData: {@link Snowable}
+     */
+    GRASS_BLOCK(28346, Snowable.class),
+    DIRT(10580),
+    COARSE_DIRT(15411),
+    /**
+     * BlockData: {@link Snowable}
+     */
+    PODZOL(24068, Snowable.class),
+    ROOTED_DIRT(11410),
+    MUD(32418),
+    CRIMSON_NYLIUM(18139),
+    WARPED_NYLIUM(26396),
+    COBBLESTONE(32147),
+    OAK_PLANKS(14905),
+    SPRUCE_PLANKS(14593),
+    BIRCH_PLANKS(29322),
+    JUNGLE_PLANKS(26445),
+    ACACIA_PLANKS(31312),
+    CHERRY_PLANKS(8354),
+    DARK_OAK_PLANKS(20869),
+    MANGROVE_PLANKS(7078),
+    BAMBOO_PLANKS(8520),
+    CRIMSON_PLANKS(18812),
+    WARPED_PLANKS(16045),
+    BAMBOO_MOSAIC(10715),
+    /**
+     * BlockData: {@link Sapling}
+     */
+    OAK_SAPLING(9636, Sapling.class),
+    /**
+     * BlockData: {@link Sapling}
+     */
+    SPRUCE_SAPLING(19874, Sapling.class),
+    /**
+     * BlockData: {@link Sapling}
+     */
+    BIRCH_SAPLING(31533, Sapling.class),
+    /**
+     * BlockData: {@link Sapling}
+     */
+    JUNGLE_SAPLING(17951, Sapling.class),
+    /**
+     * BlockData: {@link Sapling}
+     */
+    ACACIA_SAPLING(20806, Sapling.class),
+    /**
+     * BlockData: {@link Sapling}
+     */
+    CHERRY_SAPLING(25204, Sapling.class),
+    /**
+     * BlockData: {@link Sapling}
+     */
+    DARK_OAK_SAPLING(14933, Sapling.class),
+    /**
+     * BlockData: {@link MangrovePropagule}
+     */
+    MANGROVE_PROPAGULE(18688, MangrovePropagule.class),
+    BEDROCK(23130),
+    SAND(11542),
+    /**
+     * BlockData: {@link Brushable}
+     */
+    SUSPICIOUS_SAND(18410, Brushable.class),
+    /**
+     * BlockData: {@link Brushable}
+     */
+    SUSPICIOUS_GRAVEL(7353, Brushable.class),
+    RED_SAND(16279),
+    GRAVEL(7804),
+    COAL_ORE(30965),
+    DEEPSLATE_COAL_ORE(16823),
+    IRON_ORE(19834),
+    DEEPSLATE_IRON_ORE(26021),
+    COPPER_ORE(32666),
+    DEEPSLATE_COPPER_ORE(6588),
+    GOLD_ORE(32625),
+    DEEPSLATE_GOLD_ORE(13582),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    REDSTONE_ORE(10887, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    DEEPSLATE_REDSTONE_ORE(6331, Lightable.class),
+    EMERALD_ORE(16630),
+    DEEPSLATE_EMERALD_ORE(5299),
+    LAPIS_ORE(22934),
+    DEEPSLATE_LAPIS_ORE(13598),
+    DIAMOND_ORE(9292),
+    DEEPSLATE_DIAMOND_ORE(17792),
+    NETHER_GOLD_ORE(4185),
+    NETHER_QUARTZ_ORE(4807),
+    ANCIENT_DEBRIS(18198),
+    COAL_BLOCK(27968),
+    RAW_IRON_BLOCK(32210),
+    RAW_COPPER_BLOCK(17504),
+    RAW_GOLD_BLOCK(23246),
+    AMETHYST_BLOCK(18919),
+    BUDDING_AMETHYST(13963),
+    IRON_BLOCK(24754),
+    COPPER_BLOCK(12880),
+    GOLD_BLOCK(27392),
+    DIAMOND_BLOCK(5944),
+    NETHERITE_BLOCK(6527),
+    EXPOSED_COPPER(28488),
+    WEATHERED_COPPER(19699),
+    OXIDIZED_COPPER(19490),
+    CUT_COPPER(32519),
+    EXPOSED_CUT_COPPER(18000),
+    WEATHERED_CUT_COPPER(21158),
+    OXIDIZED_CUT_COPPER(5382),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    CUT_COPPER_STAIRS(25925, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    EXPOSED_CUT_COPPER_STAIRS(31621, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    WEATHERED_CUT_COPPER_STAIRS(5851, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    OXIDIZED_CUT_COPPER_STAIRS(25379, Stairs.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    CUT_COPPER_SLAB(28988, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    EXPOSED_CUT_COPPER_SLAB(26694, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    WEATHERED_CUT_COPPER_SLAB(4602, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    OXIDIZED_CUT_COPPER_SLAB(29642, Slab.class),
+    WAXED_COPPER_BLOCK(14638),
+    WAXED_EXPOSED_COPPER(27989),
+    WAXED_WEATHERED_COPPER(5960),
+    WAXED_OXIDIZED_COPPER(25626),
+    WAXED_CUT_COPPER(11030),
+    WAXED_EXPOSED_CUT_COPPER(30043),
+    WAXED_WEATHERED_CUT_COPPER(13823),
+    WAXED_OXIDIZED_CUT_COPPER(22582),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    WAXED_CUT_COPPER_STAIRS(23125, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    WAXED_EXPOSED_CUT_COPPER_STAIRS(15532, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    WAXED_WEATHERED_CUT_COPPER_STAIRS(29701, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    WAXED_OXIDIZED_CUT_COPPER_STAIRS(9842, Stairs.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    WAXED_CUT_COPPER_SLAB(6271, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    WAXED_EXPOSED_CUT_COPPER_SLAB(22091, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    WAXED_WEATHERED_CUT_COPPER_SLAB(20035, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    WAXED_OXIDIZED_CUT_COPPER_SLAB(11202, Slab.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    OAK_LOG(26723, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    SPRUCE_LOG(9726, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    BIRCH_LOG(26727, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    JUNGLE_LOG(20721, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    ACACIA_LOG(8385, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    CHERRY_LOG(20847, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    DARK_OAK_LOG(14831, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    MANGROVE_LOG(23890, Orientable.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    MANGROVE_ROOTS(22124, Waterlogged.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    MUDDY_MANGROVE_ROOTS(23244, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    CRIMSON_STEM(27920, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    WARPED_STEM(28920, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    BAMBOO_BLOCK(20770, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_OAK_LOG(20523, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_SPRUCE_LOG(6140, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_BIRCH_LOG(8838, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_JUNGLE_LOG(15476, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_ACACIA_LOG(18167, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_CHERRY_LOG(18061, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_DARK_OAK_LOG(6492, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_MANGROVE_LOG(15197, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_CRIMSON_STEM(16882, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_WARPED_STEM(15627, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_OAK_WOOD(31455, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_SPRUCE_WOOD(6467, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_BIRCH_WOOD(22350, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_JUNGLE_WOOD(30315, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_ACACIA_WOOD(27193, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_CHERRY_WOOD(19647, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_DARK_OAK_WOOD(16000, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_MANGROVE_WOOD(4828, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_CRIMSON_HYPHAE(27488, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_WARPED_HYPHAE(7422, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    STRIPPED_BAMBOO_BLOCK(14799, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    OAK_WOOD(7378, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    SPRUCE_WOOD(32328, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    BIRCH_WOOD(20913, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    JUNGLE_WOOD(10341, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    ACACIA_WOOD(9541, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    CHERRY_WOOD(9826, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    DARK_OAK_WOOD(16995, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    MANGROVE_WOOD(25484, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    CRIMSON_HYPHAE(6550, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    WARPED_HYPHAE(18439, Orientable.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    OAK_LEAVES(4385, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    SPRUCE_LEAVES(20039, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    BIRCH_LEAVES(12601, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    JUNGLE_LEAVES(5133, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    ACACIA_LEAVES(16606, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    CHERRY_LEAVES(20856, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    DARK_OAK_LEAVES(22254, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    MANGROVE_LEAVES(15310, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    AZALEA_LEAVES(23001, Leaves.class),
+    /**
+     * BlockData: {@link Leaves}
+     */
+    FLOWERING_AZALEA_LEAVES(7139, Leaves.class),
+    SPONGE(15860),
+    WET_SPONGE(9043),
+    GLASS(6195),
+    TINTED_GLASS(19154),
+    LAPIS_BLOCK(14485),
+    SANDSTONE(13141),
+    CHISELED_SANDSTONE(31763),
+    CUT_SANDSTONE(6118),
+    COBWEB(9469),
+    GRASS(6155),
+    FERN(15794),
+    AZALEA(29386),
+    FLOWERING_AZALEA(28270),
+    DEAD_BUSH(22888),
+    SEAGRASS(23942),
+    /**
+     * BlockData: {@link SeaPickle}
+     */
+    SEA_PICKLE(19562, SeaPickle.class),
+    WHITE_WOOL(8624),
+    ORANGE_WOOL(23957),
+    MAGENTA_WOOL(11853),
+    LIGHT_BLUE_WOOL(21073),
+    YELLOW_WOOL(29507),
+    LIME_WOOL(10443),
+    PINK_WOOL(7611),
+    GRAY_WOOL(27209),
+    LIGHT_GRAY_WOOL(22936),
+    CYAN_WOOL(12221),
+    PURPLE_WOOL(11922),
+    BLUE_WOOL(15738),
+    BROWN_WOOL(32638),
+    GREEN_WOOL(25085),
+    RED_WOOL(11621),
+    BLACK_WOOL(16693),
+    DANDELION(30558),
+    POPPY(12851),
+    BLUE_ORCHID(13432),
+    ALLIUM(6871),
+    AZURE_BLUET(17608),
+    RED_TULIP(16781),
+    ORANGE_TULIP(26038),
+    WHITE_TULIP(31495),
+    PINK_TULIP(27319),
+    OXEYE_DAISY(11709),
+    CORNFLOWER(15405),
+    LILY_OF_THE_VALLEY(7185),
+    WITHER_ROSE(8619),
+    TORCHFLOWER(4501),
+    /**
+     * BlockData: {@link Bisected}
+     */
+    PITCHER_PLANT(28172, Bisected.class),
+    SPORE_BLOSSOM(20627),
+    BROWN_MUSHROOM(9665),
+    RED_MUSHROOM(19728),
+    CRIMSON_FUNGUS(26268),
+    WARPED_FUNGUS(19799),
+    CRIMSON_ROOTS(14064),
+    WARPED_ROOTS(13932),
+    NETHER_SPROUTS(10431),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    WEEPING_VINES(29267, Ageable.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    TWISTING_VINES(27283, Ageable.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    SUGAR_CANE(7726, Ageable.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    KELP(21916, Ageable.class),
+    MOSS_CARPET(8221),
+    /**
+     * BlockData: {@link PinkPetals}
+     */
+    PINK_PETALS(10420, PinkPetals.class),
+    MOSS_BLOCK(9175),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    HANGING_ROOTS(15498, Waterlogged.class),
+    /**
+     * BlockData: {@link BigDripleaf}
+     */
+    BIG_DRIPLEAF(26173, BigDripleaf.class),
+    /**
+     * BlockData: {@link SmallDripleaf}
+     */
+    SMALL_DRIPLEAF(17540, SmallDripleaf.class),
+    /**
+     * BlockData: {@link Bamboo}
+     */
+    BAMBOO(18728, Bamboo.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    OAK_SLAB(12002, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    SPRUCE_SLAB(28798, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    BIRCH_SLAB(13807, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    JUNGLE_SLAB(19117, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    ACACIA_SLAB(23730, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    CHERRY_SLAB(16673, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    DARK_OAK_SLAB(28852, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    MANGROVE_SLAB(13704, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    BAMBOO_SLAB(17798, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    BAMBOO_MOSAIC_SLAB(22118, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    CRIMSON_SLAB(4691, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    WARPED_SLAB(27150, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    STONE_SLAB(19838, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    SMOOTH_STONE_SLAB(24129, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    SANDSTONE_SLAB(29830, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    CUT_SANDSTONE_SLAB(30944, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    PETRIFIED_OAK_SLAB(18658, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    COBBLESTONE_SLAB(6340, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    BRICK_SLAB(26333, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    STONE_BRICK_SLAB(19676, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    MUD_BRICK_SLAB(10611, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    NETHER_BRICK_SLAB(26586, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    QUARTZ_SLAB(4423, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    RED_SANDSTONE_SLAB(17550, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    CUT_RED_SANDSTONE_SLAB(7220, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    PURPUR_SLAB(11487, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    PRISMARINE_SLAB(31323, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    PRISMARINE_BRICK_SLAB(25624, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    DARK_PRISMARINE_SLAB(7577, Slab.class),
+    SMOOTH_QUARTZ(14415),
+    SMOOTH_RED_SANDSTONE(25180),
+    SMOOTH_SANDSTONE(30039),
+    SMOOTH_STONE(21910),
+    BRICKS(14165),
+    BOOKSHELF(10069),
+    /**
+     * BlockData: {@link ChiseledBookshelf}
+     */
+    CHISELED_BOOKSHELF(8099, ChiseledBookshelf.class),
+    /**
+     * BlockData: {@link DecoratedPot}
+     */
+    DECORATED_POT(8720, 1, DecoratedPot.class),
+    MOSSY_COBBLESTONE(21900),
+    OBSIDIAN(32723),
+    TORCH(6063),
+    /**
+     * BlockData: {@link Directional}
+     */
+    END_ROD(24832, Directional.class),
+    /**
+     * BlockData: {@link MultipleFacing}
+     */
+    CHORUS_PLANT(28243, MultipleFacing.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    CHORUS_FLOWER(28542, Ageable.class),
+    PURPUR_BLOCK(7538),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    PURPUR_PILLAR(26718, Orientable.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    PURPUR_STAIRS(8921, Stairs.class),
+    SPAWNER(7018),
+    /**
+     * BlockData: {@link Chest}
+     */
+    CHEST(22969, Chest.class),
+    CRAFTING_TABLE(20706),
+    /**
+     * BlockData: {@link Farmland}
+     */
+    FARMLAND(31166, Farmland.class),
+    /**
+     * BlockData: {@link Furnace}
+     */
+    FURNACE(8133, Furnace.class),
+    /**
+     * BlockData: {@link Ladder}
+     */
+    LADDER(23599, Ladder.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    COBBLESTONE_STAIRS(24715, Stairs.class),
+    /**
+     * BlockData: {@link Snow}
+     */
+    SNOW(14146, Snow.class),
+    ICE(30428),
+    SNOW_BLOCK(19913),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    CACTUS(12191, Ageable.class),
+    CLAY(27880),
+    /**
+     * BlockData: {@link Jukebox}
+     */
+    JUKEBOX(19264, Jukebox.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    OAK_FENCE(6442, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    SPRUCE_FENCE(25416, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    BIRCH_FENCE(17347, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    JUNGLE_FENCE(14358, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    ACACIA_FENCE(4569, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    CHERRY_FENCE(32047, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    DARK_OAK_FENCE(21767, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    MANGROVE_FENCE(15021, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    BAMBOO_FENCE(17207, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    CRIMSON_FENCE(21075, Fence.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    WARPED_FENCE(18438, Fence.class),
+    PUMPKIN(19170),
+    /**
+     * BlockData: {@link Directional}
+     */
+    CARVED_PUMPKIN(25833, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    JACK_O_LANTERN(13758, Directional.class),
+    NETHERRACK(23425),
+    SOUL_SAND(16841),
+    SOUL_SOIL(31140),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    BASALT(28478, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    POLISHED_BASALT(11659, Orientable.class),
+    SMOOTH_BASALT(13617),
+    SOUL_TORCH(14292),
+    GLOWSTONE(32713),
+    INFESTED_STONE(18440),
+    INFESTED_COBBLESTONE(4348),
+    INFESTED_STONE_BRICKS(19749),
+    INFESTED_MOSSY_STONE_BRICKS(9850),
+    INFESTED_CRACKED_STONE_BRICKS(7476),
+    INFESTED_CHISELED_STONE_BRICKS(4728),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    INFESTED_DEEPSLATE(9472, Orientable.class),
+    STONE_BRICKS(6962),
+    MOSSY_STONE_BRICKS(16415),
+    CRACKED_STONE_BRICKS(27869),
+    CHISELED_STONE_BRICKS(9087),
+    PACKED_MUD(7472),
+    MUD_BRICKS(29168),
+    DEEPSLATE_BRICKS(13193),
+    CRACKED_DEEPSLATE_BRICKS(17105),
+    DEEPSLATE_TILES(11250),
+    CRACKED_DEEPSLATE_TILES(26249),
+    CHISELED_DEEPSLATE(23825),
+    REINFORCED_DEEPSLATE(10949),
+    /**
+     * BlockData: {@link MultipleFacing}
+     */
+    BROWN_MUSHROOM_BLOCK(6291, MultipleFacing.class),
+    /**
+     * BlockData: {@link MultipleFacing}
+     */
+    RED_MUSHROOM_BLOCK(20766, MultipleFacing.class),
+    /**
+     * BlockData: {@link MultipleFacing}
+     */
+    MUSHROOM_STEM(16543, MultipleFacing.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    IRON_BARS(9378, Fence.class),
+    /**
+     * BlockData: {@link Chain}
+     */
+    CHAIN(28265, Chain.class),
+    /**
+     * BlockData: {@link Fence}
+     */
+    GLASS_PANE(5709, Fence.class),
+    MELON(25172),
+    /**
+     * BlockData: {@link MultipleFacing}
+     */
+    VINE(14564, MultipleFacing.class),
+    /**
+     * BlockData: {@link GlowLichen}
+     */
+    GLOW_LICHEN(19165, GlowLichen.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    BRICK_STAIRS(21534, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    STONE_BRICK_STAIRS(27032, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    MUD_BRICK_STAIRS(13620, Stairs.class),
+    /**
+     * BlockData: {@link Snowable}
+     */
+    MYCELIUM(9913, Snowable.class),
+    LILY_PAD(19271),
+    NETHER_BRICKS(27802),
+    CRACKED_NETHER_BRICKS(10888),
+    CHISELED_NETHER_BRICKS(21613),
+    /**
+     * BlockData: {@link Fence}
+     */
+    NETHER_BRICK_FENCE(5286, Fence.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    NETHER_BRICK_STAIRS(12085, Stairs.class),
+    SCULK(17870),
+    /**
+     * BlockData: {@link SculkVein}
+     */
+    SCULK_VEIN(11615, SculkVein.class),
+    /**
+     * BlockData: {@link SculkCatalyst}
+     */
+    SCULK_CATALYST(12017, SculkCatalyst.class),
+    /**
+     * BlockData: {@link SculkShrieker}
+     */
+    SCULK_SHRIEKER(20985, SculkShrieker.class),
+    ENCHANTING_TABLE(16255),
+    /**
+     * BlockData: {@link EndPortalFrame}
+     */
+    END_PORTAL_FRAME(15480, EndPortalFrame.class),
+    END_STONE(29686),
+    END_STONE_BRICKS(20314),
+    DRAGON_EGG(29946),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    SANDSTONE_STAIRS(18474, Stairs.class),
+    /**
+     * BlockData: {@link EnderChest}
+     */
+    ENDER_CHEST(32349, EnderChest.class),
+    EMERALD_BLOCK(9914),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    OAK_STAIRS(5449, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    SPRUCE_STAIRS(11192, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    BIRCH_STAIRS(7657, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    JUNGLE_STAIRS(20636, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    ACACIA_STAIRS(17453, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    CHERRY_STAIRS(18380, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    DARK_OAK_STAIRS(22921, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    MANGROVE_STAIRS(27641, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    BAMBOO_STAIRS(25674, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    BAMBOO_MOSAIC_STAIRS(20977, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    CRIMSON_STAIRS(32442, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    WARPED_STAIRS(17721, Stairs.class),
+    /**
+     * BlockData: {@link CommandBlock}
+     */
+    COMMAND_BLOCK(4355, CommandBlock.class),
+    BEACON(6608),
+    /**
+     * BlockData: {@link Wall}
+     */
+    COBBLESTONE_WALL(12616, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    MOSSY_COBBLESTONE_WALL(11536, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    BRICK_WALL(18995, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    PRISMARINE_WALL(18184, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    RED_SANDSTONE_WALL(4753, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    MOSSY_STONE_BRICK_WALL(18259, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    GRANITE_WALL(23279, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    STONE_BRICK_WALL(29073, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    MUD_BRICK_WALL(18292, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    NETHER_BRICK_WALL(10398, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    ANDESITE_WALL(14938, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    RED_NETHER_BRICK_WALL(4580, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    SANDSTONE_WALL(18470, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    END_STONE_BRICK_WALL(27225, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    DIORITE_WALL(17412, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    BLACKSTONE_WALL(17327, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    POLISHED_BLACKSTONE_WALL(15119, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    POLISHED_BLACKSTONE_BRICK_WALL(9540, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    COBBLED_DEEPSLATE_WALL(21893, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    POLISHED_DEEPSLATE_WALL(6574, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    DEEPSLATE_BRICK_WALL(13304, Wall.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    DEEPSLATE_TILE_WALL(17077, Wall.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    ANVIL(18718, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    CHIPPED_ANVIL(10623, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    DAMAGED_ANVIL(10274, Directional.class),
+    CHISELED_QUARTZ_BLOCK(30964),
+    QUARTZ_BLOCK(11987),
+    QUARTZ_BRICKS(23358),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    QUARTZ_PILLAR(16452, Orientable.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    QUARTZ_STAIRS(24079, Stairs.class),
+    WHITE_TERRACOTTA(20975),
+    ORANGE_TERRACOTTA(18684),
+    MAGENTA_TERRACOTTA(25900),
+    LIGHT_BLUE_TERRACOTTA(31779),
+    YELLOW_TERRACOTTA(32129),
+    LIME_TERRACOTTA(24013),
+    PINK_TERRACOTTA(23727),
+    GRAY_TERRACOTTA(18004),
+    LIGHT_GRAY_TERRACOTTA(26388),
+    CYAN_TERRACOTTA(25940),
+    PURPLE_TERRACOTTA(10387),
+    BLUE_TERRACOTTA(5236),
+    BROWN_TERRACOTTA(23664),
+    GREEN_TERRACOTTA(4105),
+    RED_TERRACOTTA(5086),
+    BLACK_TERRACOTTA(26691),
+    BARRIER(26453),
+    /**
+     * BlockData: {@link Light}
+     */
+    LIGHT(17829, Light.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    HAY_BLOCK(17461, Orientable.class),
+    WHITE_CARPET(15117),
+    ORANGE_CARPET(24752),
+    MAGENTA_CARPET(6180),
+    LIGHT_BLUE_CARPET(21194),
+    YELLOW_CARPET(18149),
+    LIME_CARPET(15443),
+    PINK_CARPET(27381),
+    GRAY_CARPET(26991),
+    LIGHT_GRAY_CARPET(11317),
+    CYAN_CARPET(9742),
+    PURPLE_CARPET(5574),
+    BLUE_CARPET(13292),
+    BROWN_CARPET(23352),
+    GREEN_CARPET(7780),
+    RED_CARPET(5424),
+    BLACK_CARPET(6056),
+    TERRACOTTA(16544),
+    PACKED_ICE(28993),
+    DIRT_PATH(10846),
+    /**
+     * BlockData: {@link Bisected}
+     */
+    SUNFLOWER(7408, Bisected.class),
+    /**
+     * BlockData: {@link Bisected}
+     */
+    LILAC(22837, Bisected.class),
+    /**
+     * BlockData: {@link Bisected}
+     */
+    ROSE_BUSH(6080, Bisected.class),
+    /**
+     * BlockData: {@link Bisected}
+     */
+    PEONY(21155, Bisected.class),
+    /**
+     * BlockData: {@link Bisected}
+     */
+    TALL_GRASS(21559, Bisected.class),
+    /**
+     * BlockData: {@link Bisected}
+     */
+    LARGE_FERN(30177, Bisected.class),
+    WHITE_STAINED_GLASS(31190),
+    ORANGE_STAINED_GLASS(25142),
+    MAGENTA_STAINED_GLASS(26814),
+    LIGHT_BLUE_STAINED_GLASS(17162),
+    YELLOW_STAINED_GLASS(12182),
+    LIME_STAINED_GLASS(24266),
+    PINK_STAINED_GLASS(16164),
+    GRAY_STAINED_GLASS(29979),
+    LIGHT_GRAY_STAINED_GLASS(5843),
+    CYAN_STAINED_GLASS(30604),
+    PURPLE_STAINED_GLASS(21845),
+    BLUE_STAINED_GLASS(7107),
+    BROWN_STAINED_GLASS(20945),
+    GREEN_STAINED_GLASS(22503),
+    RED_STAINED_GLASS(9717),
+    BLACK_STAINED_GLASS(13941),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    WHITE_STAINED_GLASS_PANE(10557, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    ORANGE_STAINED_GLASS_PANE(21089, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    MAGENTA_STAINED_GLASS_PANE(14082, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    LIGHT_BLUE_STAINED_GLASS_PANE(18721, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    YELLOW_STAINED_GLASS_PANE(20298, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    LIME_STAINED_GLASS_PANE(10610, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    PINK_STAINED_GLASS_PANE(24637, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    GRAY_STAINED_GLASS_PANE(25272, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    LIGHT_GRAY_STAINED_GLASS_PANE(19008, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    CYAN_STAINED_GLASS_PANE(11784, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    PURPLE_STAINED_GLASS_PANE(10948, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    BLUE_STAINED_GLASS_PANE(28484, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    BROWN_STAINED_GLASS_PANE(17557, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    GREEN_STAINED_GLASS_PANE(4767, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    RED_STAINED_GLASS_PANE(8630, GlassPane.class),
+    /**
+     * BlockData: {@link GlassPane}
+     */
+    BLACK_STAINED_GLASS_PANE(13201, GlassPane.class),
+    PRISMARINE(7539),
+    PRISMARINE_BRICKS(29118),
+    DARK_PRISMARINE(19940),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    PRISMARINE_STAIRS(19217, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    PRISMARINE_BRICK_STAIRS(15445, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    DARK_PRISMARINE_STAIRS(26511, Stairs.class),
+    SEA_LANTERN(20780),
+    RED_SANDSTONE(9092),
+    CHISELED_RED_SANDSTONE(15529),
+    CUT_RED_SANDSTONE(29108),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    RED_SANDSTONE_STAIRS(25466, Stairs.class),
+    /**
+     * BlockData: {@link CommandBlock}
+     */
+    REPEATING_COMMAND_BLOCK(12405, CommandBlock.class),
+    /**
+     * BlockData: {@link CommandBlock}
+     */
+    CHAIN_COMMAND_BLOCK(26798, CommandBlock.class),
+    MAGMA_BLOCK(25927),
+    NETHER_WART_BLOCK(15486),
+    WARPED_WART_BLOCK(15463),
+    RED_NETHER_BRICKS(18056),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    BONE_BLOCK(17312, Orientable.class),
+    STRUCTURE_VOID(30806),
+    /**
+     * BlockData: {@link Directional}
+     */
+    SHULKER_BOX(7776, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    WHITE_SHULKER_BOX(31750, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    ORANGE_SHULKER_BOX(21673, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    MAGENTA_SHULKER_BOX(21566, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIGHT_BLUE_SHULKER_BOX(18226, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    YELLOW_SHULKER_BOX(28700, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIME_SHULKER_BOX(28360, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    PINK_SHULKER_BOX(24968, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    GRAY_SHULKER_BOX(12754, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIGHT_GRAY_SHULKER_BOX(21345, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    CYAN_SHULKER_BOX(28123, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    PURPLE_SHULKER_BOX(10373, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BLUE_SHULKER_BOX(11476, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BROWN_SHULKER_BOX(24230, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    GREEN_SHULKER_BOX(9377, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    RED_SHULKER_BOX(32448, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BLACK_SHULKER_BOX(24076, 1, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    WHITE_GLAZED_TERRACOTTA(11326, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    ORANGE_GLAZED_TERRACOTTA(27451, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    MAGENTA_GLAZED_TERRACOTTA(8067, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIGHT_BLUE_GLAZED_TERRACOTTA(4336, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    YELLOW_GLAZED_TERRACOTTA(10914, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIME_GLAZED_TERRACOTTA(13861, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    PINK_GLAZED_TERRACOTTA(10260, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    GRAY_GLAZED_TERRACOTTA(6256, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIGHT_GRAY_GLAZED_TERRACOTTA(10707, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    CYAN_GLAZED_TERRACOTTA(9550, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    PURPLE_GLAZED_TERRACOTTA(4818, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BLUE_GLAZED_TERRACOTTA(23823, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BROWN_GLAZED_TERRACOTTA(5655, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    GREEN_GLAZED_TERRACOTTA(6958, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    RED_GLAZED_TERRACOTTA(24989, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BLACK_GLAZED_TERRACOTTA(29678, Directional.class),
+    WHITE_CONCRETE(6281),
+    ORANGE_CONCRETE(19914),
+    MAGENTA_CONCRETE(20591),
+    LIGHT_BLUE_CONCRETE(29481),
+    YELLOW_CONCRETE(15722),
+    LIME_CONCRETE(5863),
+    PINK_CONCRETE(5227),
+    GRAY_CONCRETE(13959),
+    LIGHT_GRAY_CONCRETE(14453),
+    CYAN_CONCRETE(26522),
+    PURPLE_CONCRETE(20623),
+    BLUE_CONCRETE(18756),
+    BROWN_CONCRETE(19006),
+    GREEN_CONCRETE(17949),
+    RED_CONCRETE(8032),
+    BLACK_CONCRETE(13338),
+    WHITE_CONCRETE_POWDER(10363),
+    ORANGE_CONCRETE_POWDER(30159),
+    MAGENTA_CONCRETE_POWDER(8272),
+    LIGHT_BLUE_CONCRETE_POWDER(31206),
+    YELLOW_CONCRETE_POWDER(10655),
+    LIME_CONCRETE_POWDER(28859),
+    PINK_CONCRETE_POWDER(6421),
+    GRAY_CONCRETE_POWDER(13031),
+    LIGHT_GRAY_CONCRETE_POWDER(21589),
+    CYAN_CONCRETE_POWDER(15734),
+    PURPLE_CONCRETE_POWDER(26808),
+    BLUE_CONCRETE_POWDER(17773),
+    BROWN_CONCRETE_POWDER(21485),
+    GREEN_CONCRETE_POWDER(6904),
+    RED_CONCRETE_POWDER(13286),
+    BLACK_CONCRETE_POWDER(16150),
+    /**
+     * BlockData: {@link TurtleEgg}
+     */
+    TURTLE_EGG(32101, TurtleEgg.class),
+    /**
+     * BlockData: {@link Hatchable}
+     */
+    SNIFFER_EGG(12980, Hatchable.class),
+    DEAD_TUBE_CORAL_BLOCK(28350),
+    DEAD_BRAIN_CORAL_BLOCK(12979),
+    DEAD_BUBBLE_CORAL_BLOCK(28220),
+    DEAD_FIRE_CORAL_BLOCK(5307),
+    DEAD_HORN_CORAL_BLOCK(15103),
+    TUBE_CORAL_BLOCK(23723),
+    BRAIN_CORAL_BLOCK(30618),
+    BUBBLE_CORAL_BLOCK(15437),
+    FIRE_CORAL_BLOCK(12119),
+    HORN_CORAL_BLOCK(19958),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    TUBE_CORAL(23048, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    BRAIN_CORAL(31316, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    BUBBLE_CORAL(12464, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    FIRE_CORAL(29151, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    HORN_CORAL(19511, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_BRAIN_CORAL(9116, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_BUBBLE_CORAL(30583, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_FIRE_CORAL(8365, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_HORN_CORAL(5755, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_TUBE_CORAL(18028, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    TUBE_CORAL_FAN(19929, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    BRAIN_CORAL_FAN(13849, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    BUBBLE_CORAL_FAN(10795, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    FIRE_CORAL_FAN(11112, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    HORN_CORAL_FAN(13610, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_TUBE_CORAL_FAN(17628, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_BRAIN_CORAL_FAN(26150, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_BUBBLE_CORAL_FAN(17322, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_FIRE_CORAL_FAN(27073, Waterlogged.class),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    DEAD_HORN_CORAL_FAN(11387, Waterlogged.class),
+    BLUE_ICE(22449),
+    /**
+     * BlockData: {@link Waterlogged}
+     */
+    CONDUIT(5148, Waterlogged.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    POLISHED_GRANITE_STAIRS(29588, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    SMOOTH_RED_SANDSTONE_STAIRS(17561, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    MOSSY_STONE_BRICK_STAIRS(27578, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    POLISHED_DIORITE_STAIRS(4625, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    MOSSY_COBBLESTONE_STAIRS(29210, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    END_STONE_BRICK_STAIRS(28831, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    STONE_STAIRS(23784, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    SMOOTH_SANDSTONE_STAIRS(21183, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    SMOOTH_QUARTZ_STAIRS(19560, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    GRANITE_STAIRS(21840, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    ANDESITE_STAIRS(17747, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    RED_NETHER_BRICK_STAIRS(26374, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    POLISHED_ANDESITE_STAIRS(7573, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    DIORITE_STAIRS(13134, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    COBBLED_DEEPSLATE_STAIRS(20699, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    POLISHED_DEEPSLATE_STAIRS(19513, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    DEEPSLATE_BRICK_STAIRS(29624, Stairs.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    DEEPSLATE_TILE_STAIRS(6361, Stairs.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    POLISHED_GRANITE_SLAB(4521, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    SMOOTH_RED_SANDSTONE_SLAB(16304, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    MOSSY_STONE_BRICK_SLAB(14002, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    POLISHED_DIORITE_SLAB(18303, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    MOSSY_COBBLESTONE_SLAB(12139, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    END_STONE_BRICK_SLAB(23239, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    SMOOTH_SANDSTONE_SLAB(9030, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    SMOOTH_QUARTZ_SLAB(26543, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    GRANITE_SLAB(10901, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    ANDESITE_SLAB(32124, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    RED_NETHER_BRICK_SLAB(12462, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    POLISHED_ANDESITE_SLAB(24573, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    DIORITE_SLAB(25526, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    COBBLED_DEEPSLATE_SLAB(17388, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    POLISHED_DEEPSLATE_SLAB(32201, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    DEEPSLATE_BRICK_SLAB(23910, Slab.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    DEEPSLATE_TILE_SLAB(13315, Slab.class),
+    /**
+     * BlockData: {@link Scaffolding}
+     */
+    SCAFFOLDING(15757, Scaffolding.class),
+    REDSTONE(11233),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    REDSTONE_TORCH(22547, Lightable.class),
+    REDSTONE_BLOCK(19496),
+    /**
+     * BlockData: {@link Repeater}
+     */
+    REPEATER(28823, Repeater.class),
+    /**
+     * BlockData: {@link Comparator}
+     */
+    COMPARATOR(18911, Comparator.class),
+    /**
+     * BlockData: {@link Piston}
+     */
+    PISTON(21130, Piston.class),
+    /**
+     * BlockData: {@link Piston}
+     */
+    STICKY_PISTON(18127, Piston.class),
+    SLIME_BLOCK(31892),
+    HONEY_BLOCK(30615),
+    /**
+     * BlockData: {@link Observer}
+     */
+    OBSERVER(10726, Observer.class),
+    /**
+     * BlockData: {@link Hopper}
+     */
+    HOPPER(31974, Hopper.class),
+    /**
+     * BlockData: {@link Dispenser}
+     */
+    DISPENSER(20871, Dispenser.class),
+    /**
+     * BlockData: {@link Dispenser}
+     */
+    DROPPER(31273, Dispenser.class),
+    /**
+     * BlockData: {@link Lectern}
+     */
+    LECTERN(23490, Lectern.class),
+    /**
+     * BlockData: {@link AnaloguePowerable}
+     */
+    TARGET(22637, AnaloguePowerable.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    LEVER(15319, Switch.class),
+    /**
+     * BlockData: {@link LightningRod}
+     */
+    LIGHTNING_ROD(30770, LightningRod.class),
+    /**
+     * BlockData: {@link DaylightDetector}
+     */
+    DAYLIGHT_DETECTOR(8864, DaylightDetector.class),
+    /**
+     * BlockData: {@link SculkSensor}
+     */
+    SCULK_SENSOR(5598, SculkSensor.class),
+    /**
+     * BlockData: {@link CalibratedSculkSensor}
+     */
+    CALIBRATED_SCULK_SENSOR(21034, CalibratedSculkSensor.class),
+    /**
+     * BlockData: {@link TripwireHook}
+     */
+    TRIPWIRE_HOOK(8130, TripwireHook.class),
+    /**
+     * BlockData: {@link Chest}
+     */
+    TRAPPED_CHEST(18970, Chest.class),
+    /**
+     * BlockData: {@link TNT}
+     */
+    TNT(7896, TNT.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    REDSTONE_LAMP(8217, Lightable.class),
+    /**
+     * BlockData: {@link NoteBlock}
+     */
+    NOTE_BLOCK(20979, NoteBlock.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    STONE_BUTTON(12279, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    POLISHED_BLACKSTONE_BUTTON(20760, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    OAK_BUTTON(13510, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    SPRUCE_BUTTON(23281, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    BIRCH_BUTTON(26934, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    JUNGLE_BUTTON(25317, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    ACACIA_BUTTON(13993, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    CHERRY_BUTTON(9058, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    DARK_OAK_BUTTON(6214, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    MANGROVE_BUTTON(9838, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    BAMBOO_BUTTON(21810, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    CRIMSON_BUTTON(26799, Switch.class),
+    /**
+     * BlockData: {@link Switch}
+     */
+    WARPED_BUTTON(25264, Switch.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    STONE_PRESSURE_PLATE(22591, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    POLISHED_BLACKSTONE_PRESSURE_PLATE(32340, Powerable.class),
+    /**
+     * BlockData: {@link AnaloguePowerable}
+     */
+    LIGHT_WEIGHTED_PRESSURE_PLATE(14875, AnaloguePowerable.class),
+    /**
+     * BlockData: {@link AnaloguePowerable}
+     */
+    HEAVY_WEIGHTED_PRESSURE_PLATE(16970, AnaloguePowerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    OAK_PRESSURE_PLATE(20108, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    SPRUCE_PRESSURE_PLATE(15932, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    BIRCH_PRESSURE_PLATE(9664, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    JUNGLE_PRESSURE_PLATE(11376, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    ACACIA_PRESSURE_PLATE(17586, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    CHERRY_PRESSURE_PLATE(8651, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    DARK_OAK_PRESSURE_PLATE(31375, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    MANGROVE_PRESSURE_PLATE(9748, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    BAMBOO_PRESSURE_PLATE(26740, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    CRIMSON_PRESSURE_PLATE(18316, Powerable.class),
+    /**
+     * BlockData: {@link Powerable}
+     */
+    WARPED_PRESSURE_PLATE(29516, Powerable.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    IRON_DOOR(4788, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    OAK_DOOR(20341, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    SPRUCE_DOOR(10642, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    BIRCH_DOOR(14759, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    JUNGLE_DOOR(28163, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    ACACIA_DOOR(23797, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    CHERRY_DOOR(12684, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    DARK_OAK_DOOR(10669, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    MANGROVE_DOOR(18964, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    BAMBOO_DOOR(19971, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    CRIMSON_DOOR(19544, Door.class),
+    /**
+     * BlockData: {@link Door}
+     */
+    WARPED_DOOR(15062, Door.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    IRON_TRAPDOOR(17095, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    OAK_TRAPDOOR(16927, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    SPRUCE_TRAPDOOR(10289, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    BIRCH_TRAPDOOR(32585, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    JUNGLE_TRAPDOOR(8626, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    ACACIA_TRAPDOOR(18343, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    CHERRY_TRAPDOOR(6293, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    DARK_OAK_TRAPDOOR(10355, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    MANGROVE_TRAPDOOR(17066, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    BAMBOO_TRAPDOOR(9174, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    CRIMSON_TRAPDOOR(25056, TrapDoor.class),
+    /**
+     * BlockData: {@link TrapDoor}
+     */
+    WARPED_TRAPDOOR(7708, TrapDoor.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    OAK_FENCE_GATE(16689, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    SPRUCE_FENCE_GATE(26423, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    BIRCH_FENCE_GATE(6322, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    JUNGLE_FENCE_GATE(21360, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    ACACIA_FENCE_GATE(14145, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    CHERRY_FENCE_GATE(28222, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    DARK_OAK_FENCE_GATE(10679, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    MANGROVE_FENCE_GATE(28476, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    BAMBOO_FENCE_GATE(14290, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    CRIMSON_FENCE_GATE(15602, Gate.class),
+    /**
+     * BlockData: {@link Gate}
+     */
+    WARPED_FENCE_GATE(11115, Gate.class),
+    /**
+     * BlockData: {@link RedstoneRail}
+     */
+    POWERED_RAIL(11064, RedstoneRail.class),
+    /**
+     * BlockData: {@link RedstoneRail}
+     */
+    DETECTOR_RAIL(13475, RedstoneRail.class),
+    /**
+     * BlockData: {@link Rail}
+     */
+    RAIL(13285, Rail.class),
+    /**
+     * BlockData: {@link RedstoneRail}
+     */
+    ACTIVATOR_RAIL(5834, RedstoneRail.class),
+    SADDLE(30206, 1),
+    MINECART(14352, 1),
+    CHEST_MINECART(4497, 1),
+    FURNACE_MINECART(14196, 1),
+    TNT_MINECART(4277, 1),
+    HOPPER_MINECART(19024, 1),
+    CARROT_ON_A_STICK(27809, 1, 25),
+    WARPED_FUNGUS_ON_A_STICK(11706, 1, 100),
+    ELYTRA(23829, 1, 432),
+    OAK_BOAT(17570, 1),
+    OAK_CHEST_BOAT(7765, 1),
+    SPRUCE_BOAT(31427, 1),
+    SPRUCE_CHEST_BOAT(30841, 1),
+    BIRCH_BOAT(28104, 1),
+    BIRCH_CHEST_BOAT(18546, 1),
+    JUNGLE_BOAT(4495, 1),
+    JUNGLE_CHEST_BOAT(20133, 1),
+    ACACIA_BOAT(27326, 1),
+    ACACIA_CHEST_BOAT(28455, 1),
+    CHERRY_BOAT(13628, 1),
+    CHERRY_CHEST_BOAT(7165, 1),
+    DARK_OAK_BOAT(28618, 1),
+    DARK_OAK_CHEST_BOAT(8733, 1),
+    MANGROVE_BOAT(20792, 1),
+    MANGROVE_CHEST_BOAT(18572, 1),
+    BAMBOO_RAFT(25901, 1),
+    BAMBOO_CHEST_RAFT(20056, 1),
+    /**
+     * BlockData: {@link StructureBlock}
+     */
+    STRUCTURE_BLOCK(26831, StructureBlock.class),
+    /**
+     * BlockData: {@link Jigsaw}
+     */
+    JIGSAW(17398, Jigsaw.class),
+    TURTLE_HELMET(30120, 1, 275),
+    SCUTE(11914),
+    FLINT_AND_STEEL(28620, 1, 64),
+    APPLE(7720),
+    BOW(8745, 1, 384),
+    ARROW(31091),
+    COAL(29067),
+    CHARCOAL(5390),
+    DIAMOND(20865),
+    EMERALD(5654),
+    LAPIS_LAZULI(11075),
+    QUARTZ(23608),
+    AMETHYST_SHARD(7613),
+    RAW_IRON(5329),
+    IRON_INGOT(24895),
+    RAW_COPPER(6162),
+    COPPER_INGOT(12611),
+    RAW_GOLD(19564),
+    GOLD_INGOT(28927),
+    NETHERITE_INGOT(32457),
+    NETHERITE_SCRAP(29331),
+    WOODEN_SWORD(7175, 1, 59),
+    WOODEN_SHOVEL(28432, 1, 59),
+    WOODEN_PICKAXE(12792, 1, 59),
+    WOODEN_AXE(6292, 1, 59),
+    WOODEN_HOE(16043, 1, 59),
+    STONE_SWORD(25084, 1, 131),
+    STONE_SHOVEL(9520, 1, 131),
+    STONE_PICKAXE(14611, 1, 131),
+    STONE_AXE(6338, 1, 131),
+    STONE_HOE(22855, 1, 131),
+    GOLDEN_SWORD(10505, 1, 32),
+    GOLDEN_SHOVEL(15597, 1, 32),
+    GOLDEN_PICKAXE(25898, 1, 32),
+    GOLDEN_AXE(4878, 1, 32),
+    GOLDEN_HOE(19337, 1, 32),
+    IRON_SWORD(10904, 1, 250),
+    IRON_SHOVEL(30045, 1, 250),
+    IRON_PICKAXE(8842, 1, 250),
+    IRON_AXE(15894, 1, 250),
+    IRON_HOE(11339, 1, 250),
+    DIAMOND_SWORD(27707, 1, 1561),
+    DIAMOND_SHOVEL(25415, 1, 1561),
+    DIAMOND_PICKAXE(24291, 1, 1561),
+    DIAMOND_AXE(27277, 1, 1561),
+    DIAMOND_HOE(24050, 1, 1561),
+    NETHERITE_SWORD(23871, 1, 2031),
+    NETHERITE_SHOVEL(29728, 1, 2031),
+    NETHERITE_PICKAXE(9930, 1, 2031),
+    NETHERITE_AXE(29533, 1, 2031),
+    NETHERITE_HOE(27385, 1, 2031),
+    STICK(9773),
+    BOWL(32661),
+    MUSHROOM_STEW(16336, 1),
+    STRING(12806),
+    FEATHER(30548),
+    GUNPOWDER(29974),
+    WHEAT_SEEDS(28742),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    WHEAT(27709, Ageable.class),
+    BREAD(32049),
+    LEATHER_HELMET(11624, 1, 55),
+    LEATHER_CHESTPLATE(29275, 1, 80),
+    LEATHER_LEGGINGS(28210, 1, 75),
+    LEATHER_BOOTS(15282, 1, 65),
+    CHAINMAIL_HELMET(26114, 1, 165),
+    CHAINMAIL_CHESTPLATE(23602, 1, 240),
+    CHAINMAIL_LEGGINGS(19087, 1, 225),
+    CHAINMAIL_BOOTS(17953, 1, 195),
+    IRON_HELMET(12025, 1, 165),
+    IRON_CHESTPLATE(28112, 1, 240),
+    IRON_LEGGINGS(18951, 1, 225),
+    IRON_BOOTS(8531, 1, 195),
+    DIAMOND_HELMET(10755, 1, 363),
+    DIAMOND_CHESTPLATE(32099, 1, 528),
+    DIAMOND_LEGGINGS(26500, 1, 495),
+    DIAMOND_BOOTS(16522, 1, 429),
+    GOLDEN_HELMET(7945, 1, 77),
+    GOLDEN_CHESTPLATE(4507, 1, 112),
+    GOLDEN_LEGGINGS(21002, 1, 105),
+    GOLDEN_BOOTS(7859, 1, 91),
+    NETHERITE_HELMET(15907, 1, 407),
+    NETHERITE_CHESTPLATE(6106, 1, 592),
+    NETHERITE_LEGGINGS(25605, 1, 555),
+    NETHERITE_BOOTS(8923, 1, 481),
+    FLINT(23596),
+    PORKCHOP(30896),
+    COOKED_PORKCHOP(27231),
+    PAINTING(23945),
+    GOLDEN_APPLE(27732),
+    ENCHANTED_GOLDEN_APPLE(8280),
+    /**
+     * BlockData: {@link Sign}
+     */
+    OAK_SIGN(8192, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    SPRUCE_SIGN(21502, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    BIRCH_SIGN(11351, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    JUNGLE_SIGN(24717, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    ACACIA_SIGN(29808, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    CHERRY_SIGN(16520, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    DARK_OAK_SIGN(15127, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    MANGROVE_SIGN(21975, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    BAMBOO_SIGN(26139, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    CRIMSON_SIGN(12162, 16, Sign.class),
+    /**
+     * BlockData: {@link Sign}
+     */
+    WARPED_SIGN(10407, 16, Sign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    OAK_HANGING_SIGN(20116, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    SPRUCE_HANGING_SIGN(24371, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    BIRCH_HANGING_SIGN(17938, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    JUNGLE_HANGING_SIGN(27671, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    ACACIA_HANGING_SIGN(30257, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    CHERRY_HANGING_SIGN(5088, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    DARK_OAK_HANGING_SIGN(23360, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    MANGROVE_HANGING_SIGN(25106, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    BAMBOO_HANGING_SIGN(4726, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    CRIMSON_HANGING_SIGN(20696, 16, HangingSign.class),
+    /**
+     * BlockData: {@link HangingSign}
+     */
+    WARPED_HANGING_SIGN(8195, 16, HangingSign.class),
+    BUCKET(15215, 16),
+    WATER_BUCKET(8802, 1),
+    LAVA_BUCKET(9228, 1),
+    POWDER_SNOW_BUCKET(31101, 1),
+    SNOWBALL(19487, 16),
+    LEATHER(16414),
+    MILK_BUCKET(9680, 1),
+    PUFFERFISH_BUCKET(8861, 1),
+    SALMON_BUCKET(9606, 1),
+    COD_BUCKET(28601, 1),
+    TROPICAL_FISH_BUCKET(29995, 1),
+    AXOLOTL_BUCKET(20669, 1),
+    TADPOLE_BUCKET(9731, 1),
+    BRICK(6820),
+    CLAY_BALL(24603),
+    DRIED_KELP_BLOCK(12966),
+    PAPER(9923),
+    BOOK(23097),
+    SLIME_BALL(5242),
+    EGG(21603, 16),
+    COMPASS(24139),
+    RECOVERY_COMPASS(12710),
+    BUNDLE(16835, 1),
+    FISHING_ROD(4167, 1, 64),
+    CLOCK(14980),
+    SPYGLASS(27490, 1),
+    GLOWSTONE_DUST(6665),
+    COD(24691),
+    SALMON(18516),
+    TROPICAL_FISH(24879),
+    PUFFERFISH(8115),
+    COOKED_COD(9681),
+    COOKED_SALMON(5615),
+    INK_SAC(7184),
+    GLOW_INK_SAC(9686),
+    COCOA_BEANS(30186),
+    WHITE_DYE(10758),
+    ORANGE_DYE(13866),
+    MAGENTA_DYE(11788),
+    LIGHT_BLUE_DYE(28738),
+    YELLOW_DYE(5952),
+    LIME_DYE(6147),
+    PINK_DYE(31151),
+    GRAY_DYE(9184),
+    LIGHT_GRAY_DYE(27643),
+    CYAN_DYE(8043),
+    PURPLE_DYE(6347),
+    BLUE_DYE(11588),
+    BROWN_DYE(7648),
+    GREEN_DYE(23215),
+    RED_DYE(5728),
+    BLACK_DYE(6202),
+    BONE_MEAL(32458),
+    BONE(5686),
+    SUGAR(30638),
+    /**
+     * BlockData: {@link Cake}
+     */
+    CAKE(27048, 1, Cake.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    WHITE_BED(8185, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    ORANGE_BED(11194, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    MAGENTA_BED(20061, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    LIGHT_BLUE_BED(20957, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    YELLOW_BED(30410, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    LIME_BED(27860, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    PINK_BED(13795, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    GRAY_BED(15745, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    LIGHT_GRAY_BED(5090, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    CYAN_BED(16746, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    PURPLE_BED(29755, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    BLUE_BED(12714, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    BROWN_BED(26672, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    GREEN_BED(13797, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    RED_BED(30910, 1, Bed.class),
+    /**
+     * BlockData: {@link Bed}
+     */
+    BLACK_BED(20490, 1, Bed.class),
+    COOKIE(27431),
+    FILLED_MAP(23504),
+    SHEARS(27971, 1, 238),
+    MELON_SLICE(5347),
+    DRIED_KELP(21042),
+    PUMPKIN_SEEDS(28985),
+    MELON_SEEDS(18340),
+    BEEF(4803),
+    COOKED_BEEF(21595),
+    CHICKEN(17281),
+    COOKED_CHICKEN(16984),
+    ROTTEN_FLESH(21591),
+    ENDER_PEARL(5259, 16),
+    BLAZE_ROD(8289),
+    GHAST_TEAR(18222),
+    GOLD_NUGGET(28814),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    NETHER_WART(29227, Ageable.class),
+    POTION(24020, 1),
+    GLASS_BOTTLE(6116),
+    SPIDER_EYE(9318),
+    FERMENTED_SPIDER_EYE(19386),
+    BLAZE_POWDER(18941),
+    MAGMA_CREAM(25097),
+    /**
+     * BlockData: {@link BrewingStand}
+     */
+    BREWING_STAND(14539, BrewingStand.class),
+    CAULDRON(26531),
+    ENDER_EYE(24860),
+    GLISTERING_MELON_SLICE(20158),
+    ALLAY_SPAWN_EGG(7909),
+    AXOLOTL_SPAWN_EGG(30381),
+    BAT_SPAWN_EGG(14607),
+    BEE_SPAWN_EGG(22924),
+    BLAZE_SPAWN_EGG(4759),
+    CAT_SPAWN_EGG(29583),
+    CAMEL_SPAWN_EGG(14760),
+    CAVE_SPIDER_SPAWN_EGG(23341),
+    CHICKEN_SPAWN_EGG(5462),
+    COD_SPAWN_EGG(27248),
+    COW_SPAWN_EGG(14761),
+    CREEPER_SPAWN_EGG(9653),
+    DOLPHIN_SPAWN_EGG(20787),
+    DONKEY_SPAWN_EGG(14513),
+    DROWNED_SPAWN_EGG(19368),
+    ELDER_GUARDIAN_SPAWN_EGG(11418),
+    ENDER_DRAGON_SPAWN_EGG(28092),
+    ENDERMAN_SPAWN_EGG(29488),
+    ENDERMITE_SPAWN_EGG(16617),
+    EVOKER_SPAWN_EGG(21271),
+    FOX_SPAWN_EGG(22376),
+    FROG_SPAWN_EGG(26682),
+    GHAST_SPAWN_EGG(9970),
+    GLOW_SQUID_SPAWN_EGG(31578),
+    GOAT_SPAWN_EGG(30639),
+    GUARDIAN_SPAWN_EGG(20113),
+    HOGLIN_SPAWN_EGG(14088),
+    HORSE_SPAWN_EGG(25981),
+    HUSK_SPAWN_EGG(20178),
+    IRON_GOLEM_SPAWN_EGG(12781),
+    LLAMA_SPAWN_EGG(23640),
+    MAGMA_CUBE_SPAWN_EGG(26638),
+    MOOSHROOM_SPAWN_EGG(22125),
+    MULE_SPAWN_EGG(11229),
+    OCELOT_SPAWN_EGG(30080),
+    PANDA_SPAWN_EGG(23759),
+    PARROT_SPAWN_EGG(23614),
+    PHANTOM_SPAWN_EGG(24648),
+    PIG_SPAWN_EGG(22584),
+    PIGLIN_SPAWN_EGG(16193),
+    PIGLIN_BRUTE_SPAWN_EGG(30230),
+    PILLAGER_SPAWN_EGG(28659),
+    POLAR_BEAR_SPAWN_EGG(17015),
+    PUFFERFISH_SPAWN_EGG(24570),
+    RABBIT_SPAWN_EGG(26496),
+    RAVAGER_SPAWN_EGG(8726),
+    SALMON_SPAWN_EGG(18739),
+    SHEEP_SPAWN_EGG(24488),
+    SHULKER_SPAWN_EGG(31848),
+    SILVERFISH_SPAWN_EGG(14537),
+    SKELETON_SPAWN_EGG(15261),
+    SKELETON_HORSE_SPAWN_EGG(21356),
+    SLIME_SPAWN_EGG(17196),
+    SNIFFER_SPAWN_EGG(27473),
+    SNOW_GOLEM_SPAWN_EGG(24732),
+    SPIDER_SPAWN_EGG(14984),
+    SQUID_SPAWN_EGG(10682),
+    STRAY_SPAWN_EGG(30153),
+    STRIDER_SPAWN_EGG(6203),
+    TADPOLE_SPAWN_EGG(32467),
+    TRADER_LLAMA_SPAWN_EGG(8439),
+    TROPICAL_FISH_SPAWN_EGG(19713),
+    TURTLE_SPAWN_EGG(17324),
+    VEX_SPAWN_EGG(27751),
+    VILLAGER_SPAWN_EGG(30348),
+    VINDICATOR_SPAWN_EGG(25324),
+    WANDERING_TRADER_SPAWN_EGG(17904),
+    WARDEN_SPAWN_EGG(27553),
+    WITCH_SPAWN_EGG(11837),
+    WITHER_SPAWN_EGG(8024),
+    WITHER_SKELETON_SPAWN_EGG(10073),
+    WOLF_SPAWN_EGG(21692),
+    ZOGLIN_SPAWN_EGG(7442),
+    ZOMBIE_SPAWN_EGG(5814),
+    ZOMBIE_HORSE_SPAWN_EGG(4275),
+    ZOMBIE_VILLAGER_SPAWN_EGG(10311),
+    ZOMBIFIED_PIGLIN_SPAWN_EGG(6626),
+    EXPERIENCE_BOTTLE(12858),
+    FIRE_CHARGE(4842),
+    WRITABLE_BOOK(13393, 1),
+    WRITTEN_BOOK(24164, 16),
+    ITEM_FRAME(27318),
+    GLOW_ITEM_FRAME(26473),
+    FLOWER_POT(30567),
+    CARROT(22824),
+    POTATO(21088),
+    BAKED_POTATO(14624),
+    POISONOUS_POTATO(32640),
+    MAP(21655),
+    GOLDEN_CARROT(5300),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    SKELETON_SKULL(13270, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    WITHER_SKELETON_SKULL(31487, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    PLAYER_HEAD(21174, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    ZOMBIE_HEAD(9304, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    CREEPER_HEAD(29146, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    DRAGON_HEAD(20084, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    PIGLIN_HEAD(5512, Rotatable.class),
+    NETHER_STAR(12469),
+    PUMPKIN_PIE(28725),
+    FIREWORK_ROCKET(23841),
+    FIREWORK_STAR(12190),
+    ENCHANTED_BOOK(11741, 1),
+    NETHER_BRICK(19996),
+    PRISMARINE_SHARD(10993),
+    PRISMARINE_CRYSTALS(31546),
+    RABBIT(23068),
+    COOKED_RABBIT(4454),
+    RABBIT_STEW(25318, 1),
+    RABBIT_FOOT(13864),
+    RABBIT_HIDE(12467),
+    ARMOR_STAND(12852, 16),
+    IRON_HORSE_ARMOR(30108, 1),
+    GOLDEN_HORSE_ARMOR(7996, 1),
+    DIAMOND_HORSE_ARMOR(10321, 1),
+    LEATHER_HORSE_ARMOR(30667, 1),
+    LEAD(29539),
+    NAME_TAG(30731),
+    COMMAND_BLOCK_MINECART(7992, 1),
+    MUTTON(4792),
+    COOKED_MUTTON(31447),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    WHITE_BANNER(17562, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    ORANGE_BANNER(4839, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    MAGENTA_BANNER(15591, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    LIGHT_BLUE_BANNER(18060, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    YELLOW_BANNER(30382, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    LIME_BANNER(18887, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    PINK_BANNER(19439, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    GRAY_BANNER(12053, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    LIGHT_GRAY_BANNER(11417, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    CYAN_BANNER(9839, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    PURPLE_BANNER(29027, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    BLUE_BANNER(18481, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    BROWN_BANNER(11481, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    GREEN_BANNER(10698, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    RED_BANNER(26961, 16, Rotatable.class),
+    /**
+     * BlockData: {@link Rotatable}
+     */
+    BLACK_BANNER(9365, 16, Rotatable.class),
+    END_CRYSTAL(19090),
+    CHORUS_FRUIT(7652),
+    POPPED_CHORUS_FRUIT(27844),
+    TORCHFLOWER_SEEDS(18153),
+    PITCHER_POD(7977),
+    BEETROOT(23305),
+    BEETROOT_SEEDS(21282),
+    BEETROOT_SOUP(16036, 1),
+    DRAGON_BREATH(20154),
+    SPLASH_POTION(30248, 1),
+    SPECTRAL_ARROW(4568),
+    TIPPED_ARROW(25164),
+    LINGERING_POTION(25857, 1),
+    SHIELD(29943, 1, 336),
+    TOTEM_OF_UNDYING(10139, 1),
+    SHULKER_SHELL(27848),
+    IRON_NUGGET(13715),
+    KNOWLEDGE_BOOK(12646, 1),
+    DEBUG_STICK(24562, 1),
+    MUSIC_DISC_13(16359, 1),
+    MUSIC_DISC_CAT(16246, 1),
+    MUSIC_DISC_BLOCKS(26667, 1),
+    MUSIC_DISC_CHIRP(19436, 1),
+    MUSIC_DISC_FAR(31742, 1),
+    MUSIC_DISC_MALL(11517, 1),
+    MUSIC_DISC_MELLOHI(26117, 1),
+    MUSIC_DISC_STAL(14989, 1),
+    MUSIC_DISC_STRAD(16785, 1),
+    MUSIC_DISC_WARD(24026, 1),
+    MUSIC_DISC_11(27426, 1),
+    MUSIC_DISC_WAIT(26499, 1),
+    MUSIC_DISC_OTHERSIDE(12974, 1),
+    MUSIC_DISC_RELIC(8200, 1),
+    MUSIC_DISC_5(9212, 1),
+    MUSIC_DISC_PIGSTEP(21323, 1),
+    DISC_FRAGMENT_5(29729),
+    TRIDENT(7534, 1, 250),
+    PHANTOM_MEMBRANE(18398),
+    NAUTILUS_SHELL(19989),
+    HEART_OF_THE_SEA(11807),
+    CROSSBOW(4340, 1, 465),
+    SUSPICIOUS_STEW(8173, 1),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LOOM(14276, Directional.class),
+    FLOWER_BANNER_PATTERN(5762, 1),
+    CREEPER_BANNER_PATTERN(15774, 1),
+    SKULL_BANNER_PATTERN(7680, 1),
+    MOJANG_BANNER_PATTERN(11903, 1),
+    GLOBE_BANNER_PATTERN(27753, 1),
+    PIGLIN_BANNER_PATTERN(22028, 1),
+    GOAT_HORN(28237, 1),
+    /**
+     * BlockData: {@link Levelled}
+     */
+    COMPOSTER(31247, Levelled.class),
+    /**
+     * BlockData: {@link Barrel}
+     */
+    BARREL(22396, Barrel.class),
+    /**
+     * BlockData: {@link Furnace}
+     */
+    SMOKER(24781, Furnace.class),
+    /**
+     * BlockData: {@link Furnace}
+     */
+    BLAST_FURNACE(31157, Furnace.class),
+    CARTOGRAPHY_TABLE(28529),
+    FLETCHING_TABLE(30838),
+    /**
+     * BlockData: {@link Grindstone}
+     */
+    GRINDSTONE(26260, Grindstone.class),
+    SMITHING_TABLE(9082),
+    /**
+     * BlockData: {@link Directional}
+     */
+    STONECUTTER(25170, Directional.class),
+    /**
+     * BlockData: {@link Bell}
+     */
+    BELL(20000, Bell.class),
+    /**
+     * BlockData: {@link Lantern}
+     */
+    LANTERN(5992, Lantern.class),
+    /**
+     * BlockData: {@link Lantern}
+     */
+    SOUL_LANTERN(27778, Lantern.class),
+    SWEET_BERRIES(19747),
+    GLOW_BERRIES(11584),
+    /**
+     * BlockData: {@link Campfire}
+     */
+    CAMPFIRE(8488, Campfire.class),
+    /**
+     * BlockData: {@link Campfire}
+     */
+    SOUL_CAMPFIRE(4238, Campfire.class),
+    SHROOMLIGHT(20424),
+    HONEYCOMB(9482),
+    /**
+     * BlockData: {@link Beehive}
+     */
+    BEE_NEST(8825, Beehive.class),
+    /**
+     * BlockData: {@link Beehive}
+     */
+    BEEHIVE(11830, Beehive.class),
+    HONEY_BOTTLE(22927, 16),
+    HONEYCOMB_BLOCK(28780),
+    LODESTONE(23127),
+    CRYING_OBSIDIAN(31545),
+    BLACKSTONE(7354),
+    /**
+     * BlockData: {@link Slab}
+     */
+    BLACKSTONE_SLAB(11948, Slab.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    BLACKSTONE_STAIRS(14646, Stairs.class),
+    GILDED_BLACKSTONE(8498),
+    POLISHED_BLACKSTONE(18144),
+    /**
+     * BlockData: {@link Slab}
+     */
+    POLISHED_BLACKSTONE_SLAB(23430, Slab.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    POLISHED_BLACKSTONE_STAIRS(8653, Stairs.class),
+    CHISELED_POLISHED_BLACKSTONE(21942),
+    POLISHED_BLACKSTONE_BRICKS(19844),
+    /**
+     * BlockData: {@link Slab}
+     */
+    POLISHED_BLACKSTONE_BRICK_SLAB(12219, Slab.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    POLISHED_BLACKSTONE_BRICK_STAIRS(17983, Stairs.class),
+    CRACKED_POLISHED_BLACKSTONE_BRICKS(16846),
+    /**
+     * BlockData: {@link RespawnAnchor}
+     */
+    RESPAWN_ANCHOR(4099, RespawnAnchor.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    CANDLE(16122, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    WHITE_CANDLE(26410, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    ORANGE_CANDLE(22668, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    MAGENTA_CANDLE(25467, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    LIGHT_BLUE_CANDLE(28681, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    YELLOW_CANDLE(14351, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    LIME_CANDLE(21778, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    PINK_CANDLE(28259, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    GRAY_CANDLE(10721, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    LIGHT_GRAY_CANDLE(10031, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    CYAN_CANDLE(24765, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    PURPLE_CANDLE(19606, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    BLUE_CANDLE(29047, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    BROWN_CANDLE(26145, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    GREEN_CANDLE(29756, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    RED_CANDLE(4214, Candle.class),
+    /**
+     * BlockData: {@link Candle}
+     */
+    BLACK_CANDLE(12617, Candle.class),
+    /**
+     * BlockData: {@link AmethystCluster}
+     */
+    SMALL_AMETHYST_BUD(14958, AmethystCluster.class),
+    /**
+     * BlockData: {@link AmethystCluster}
+     */
+    MEDIUM_AMETHYST_BUD(8429, AmethystCluster.class),
+    /**
+     * BlockData: {@link AmethystCluster}
+     */
+    LARGE_AMETHYST_BUD(7279, AmethystCluster.class),
+    /**
+     * BlockData: {@link AmethystCluster}
+     */
+    AMETHYST_CLUSTER(13142, AmethystCluster.class),
+    /**
+     * BlockData: {@link PointedDripstone}
+     */
+    POINTED_DRIPSTONE(18755, PointedDripstone.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    OCHRE_FROGLIGHT(25330, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    VERDANT_FROGLIGHT(22793, Orientable.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    PEARLESCENT_FROGLIGHT(21441, Orientable.class),
+    FROGSPAWN(8350),
+    ECHO_SHARD(12529),
+    BRUSH(30569, 1, 64),
+    NETHERITE_UPGRADE_SMITHING_TEMPLATE(7615),
+    SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE(16124),
+    DUNE_ARMOR_TRIM_SMITHING_TEMPLATE(30925),
+    COAST_ARMOR_TRIM_SMITHING_TEMPLATE(25501),
+    WILD_ARMOR_TRIM_SMITHING_TEMPLATE(5870),
+    WARD_ARMOR_TRIM_SMITHING_TEMPLATE(24534),
+    EYE_ARMOR_TRIM_SMITHING_TEMPLATE(14663),
+    VEX_ARMOR_TRIM_SMITHING_TEMPLATE(25818),
+    TIDE_ARMOR_TRIM_SMITHING_TEMPLATE(20420),
+    SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE(14386),
+    RIB_ARMOR_TRIM_SMITHING_TEMPLATE(6010),
+    SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE(29143),
+    WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE(4957),
+    SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE(20537),
+    SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE(7070),
+    RAISER_ARMOR_TRIM_SMITHING_TEMPLATE(29116),
+    HOST_ARMOR_TRIM_SMITHING_TEMPLATE(12165),
+    ANGLER_POTTERY_SHERD(9952),
+    ARCHER_POTTERY_SHERD(21629),
+    ARMS_UP_POTTERY_SHERD(5484),
+    BLADE_POTTERY_SHERD(25079),
+    BREWER_POTTERY_SHERD(23429),
+    BURN_POTTERY_SHERD(21259),
+    DANGER_POTTERY_SHERD(30506),
+    EXPLORER_POTTERY_SHERD(5124),
+    FRIEND_POTTERY_SHERD(18221),
+    HEART_POTTERY_SHERD(17607),
+    HEARTBREAK_POTTERY_SHERD(21108),
+    HOWL_POTTERY_SHERD(24900),
+    MINER_POTTERY_SHERD(30602),
+    MOURNER_POTTERY_SHERD(23993),
+    PLENTY_POTTERY_SHERD(28236),
+    PRIZE_POTTERY_SHERD(4341),
+    SHEAF_POTTERY_SHERD(23652),
+    SHELTER_POTTERY_SHERD(28390),
+    SKULL_POTTERY_SHERD(16980),
+    SNORT_POTTERY_SHERD(15921),
+    /**
+     * BlockData: {@link Levelled}
+     */
+    WATER(24998, Levelled.class),
+    /**
+     * BlockData: {@link Levelled}
+     */
+    LAVA(8415, Levelled.class),
+    /**
+     * BlockData: {@link Bisected}
+     */
+    TALL_SEAGRASS(27189, Bisected.class),
+    /**
+     * BlockData: {@link PistonHead}
+     */
+    PISTON_HEAD(30226, PistonHead.class),
+    /**
+     * BlockData: {@link TechnicalPiston}
+     */
+    MOVING_PISTON(13831, TechnicalPiston.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    WALL_TORCH(25890, Directional.class),
+    /**
+     * BlockData: {@link Fire}
+     */
+    FIRE(16396, Fire.class),
+    SOUL_FIRE(30163),
+    /**
+     * BlockData: {@link RedstoneWire}
+     */
+    REDSTONE_WIRE(25984, RedstoneWire.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    OAK_WALL_SIGN(12984, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    SPRUCE_WALL_SIGN(7352, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    BIRCH_WALL_SIGN(9887, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    ACACIA_WALL_SIGN(20316, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    CHERRY_WALL_SIGN(20188, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    JUNGLE_WALL_SIGN(29629, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    DARK_OAK_WALL_SIGN(9508, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    MANGROVE_WALL_SIGN(27203, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    BAMBOO_WALL_SIGN(18857, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    OAK_WALL_HANGING_SIGN(15637, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    SPRUCE_WALL_HANGING_SIGN(18833, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    BIRCH_WALL_HANGING_SIGN(15937, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    ACACIA_WALL_HANGING_SIGN(22477, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    CHERRY_WALL_HANGING_SIGN(10953, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    JUNGLE_WALL_HANGING_SIGN(16691, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    DARK_OAK_WALL_HANGING_SIGN(14296, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    MANGROVE_WALL_HANGING_SIGN(16974, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    CRIMSON_WALL_HANGING_SIGN(28982, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    WARPED_WALL_HANGING_SIGN(20605, WallHangingSign.class),
+    /**
+     * BlockData: {@link WallHangingSign}
+     */
+    BAMBOO_WALL_HANGING_SIGN(6669, WallHangingSign.class),
+    /**
+     * BlockData: {@link RedstoneWallTorch}
+     */
+    REDSTONE_WALL_TORCH(7595, RedstoneWallTorch.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    SOUL_WALL_TORCH(27500, Directional.class),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    NETHER_PORTAL(19469, Orientable.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    ATTACHED_PUMPKIN_STEM(12724, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    ATTACHED_MELON_STEM(30882, Directional.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    PUMPKIN_STEM(19021, Ageable.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    MELON_STEM(8247, Ageable.class),
+    /**
+     * BlockData: {@link Levelled}
+     */
+    WATER_CAULDRON(32008, Levelled.class),
+    LAVA_CAULDRON(4514),
+    /**
+     * BlockData: {@link Levelled}
+     */
+    POWDER_SNOW_CAULDRON(31571, Levelled.class),
+    END_PORTAL(16782),
+    /**
+     * BlockData: {@link Cocoa}
+     */
+    COCOA(29709, Cocoa.class),
+    /**
+     * BlockData: {@link Tripwire}
+     */
+    TRIPWIRE(8810, Tripwire.class),
+    POTTED_TORCHFLOWER(21278),
+    POTTED_OAK_SAPLING(11905),
+    POTTED_SPRUCE_SAPLING(29498),
+    POTTED_BIRCH_SAPLING(32484),
+    POTTED_JUNGLE_SAPLING(7525),
+    POTTED_ACACIA_SAPLING(14096),
+    POTTED_CHERRY_SAPLING(30785),
+    POTTED_DARK_OAK_SAPLING(6486),
+    POTTED_MANGROVE_PROPAGULE(22003),
+    POTTED_FERN(23315),
+    POTTED_DANDELION(9727),
+    POTTED_POPPY(7457),
+    POTTED_BLUE_ORCHID(6599),
+    POTTED_ALLIUM(13184),
+    POTTED_AZURE_BLUET(8754),
+    POTTED_RED_TULIP(28594),
+    POTTED_ORANGE_TULIP(28807),
+    POTTED_WHITE_TULIP(24330),
+    POTTED_PINK_TULIP(10089),
+    POTTED_OXEYE_DAISY(19707),
+    POTTED_CORNFLOWER(28917),
+    POTTED_LILY_OF_THE_VALLEY(9364),
+    POTTED_WITHER_ROSE(26876),
+    POTTED_RED_MUSHROOM(22881),
+    POTTED_BROWN_MUSHROOM(14481),
+    POTTED_DEAD_BUSH(13020),
+    POTTED_CACTUS(8777),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    CARROTS(17258, Ageable.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    POTATOES(10879, Ageable.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    SKELETON_WALL_SKULL(31650, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    WITHER_SKELETON_WALL_SKULL(9326, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    ZOMBIE_WALL_HEAD(16296, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    PLAYER_WALL_HEAD(13164, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    CREEPER_WALL_HEAD(30123, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    DRAGON_WALL_HEAD(19818, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    PIGLIN_WALL_HEAD(4446, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    WHITE_WALL_BANNER(15967, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    ORANGE_WALL_BANNER(9936, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    MAGENTA_WALL_BANNER(23291, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIGHT_BLUE_WALL_BANNER(12011, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    YELLOW_WALL_BANNER(32004, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIME_WALL_BANNER(21422, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    PINK_WALL_BANNER(9421, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    GRAY_WALL_BANNER(24275, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    LIGHT_GRAY_WALL_BANNER(31088, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    CYAN_WALL_BANNER(10889, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    PURPLE_WALL_BANNER(14298, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BLUE_WALL_BANNER(17757, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BROWN_WALL_BANNER(14731, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    GREEN_WALL_BANNER(15046, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    RED_WALL_BANNER(4378, Directional.class),
+    /**
+     * BlockData: {@link Directional}
+     */
+    BLACK_WALL_BANNER(4919, Directional.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    TORCHFLOWER_CROP(28460, Ageable.class),
+    /**
+     * BlockData: {@link PitcherCrop}
+     */
+    PITCHER_CROP(15420, PitcherCrop.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    BEETROOTS(22075, Ageable.class),
+    END_GATEWAY(26605),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    FROSTED_ICE(21814, Ageable.class),
+    KELP_PLANT(29697),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    DEAD_TUBE_CORAL_WALL_FAN(5128, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    DEAD_BRAIN_CORAL_WALL_FAN(23718, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    DEAD_BUBBLE_CORAL_WALL_FAN(18453, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    DEAD_FIRE_CORAL_WALL_FAN(23375, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    DEAD_HORN_CORAL_WALL_FAN(27550, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    TUBE_CORAL_WALL_FAN(25282, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    BRAIN_CORAL_WALL_FAN(22685, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    BUBBLE_CORAL_WALL_FAN(20382, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    FIRE_CORAL_WALL_FAN(20100, CoralWallFan.class),
+    /**
+     * BlockData: {@link CoralWallFan}
+     */
+    HORN_CORAL_WALL_FAN(28883, CoralWallFan.class),
+    BAMBOO_SAPLING(8478),
+    POTTED_BAMBOO(22542),
+    VOID_AIR(13668),
+    CAVE_AIR(17422),
+    /**
+     * BlockData: {@link BubbleColumn}
+     */
+    BUBBLE_COLUMN(31612, BubbleColumn.class),
+    /**
+     * BlockData: {@link Ageable}
+     */
+    SWEET_BERRY_BUSH(11958, Ageable.class),
+    WEEPING_VINES_PLANT(19437),
+    TWISTING_VINES_PLANT(25338),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    CRIMSON_WALL_SIGN(19242, 16, WallSign.class),
+    /**
+     * BlockData: {@link WallSign}
+     */
+    WARPED_WALL_SIGN(13534, 16, WallSign.class),
+    POTTED_CRIMSON_FUNGUS(5548),
+    POTTED_WARPED_FUNGUS(30800),
+    POTTED_CRIMSON_ROOTS(13852),
+    POTTED_WARPED_ROOTS(6403),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    CANDLE_CAKE(25423, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    WHITE_CANDLE_CAKE(12674, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    ORANGE_CANDLE_CAKE(24982, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    MAGENTA_CANDLE_CAKE(11022, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    LIGHT_BLUE_CANDLE_CAKE(7787, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    YELLOW_CANDLE_CAKE(17157, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    LIME_CANDLE_CAKE(14309, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    PINK_CANDLE_CAKE(20405, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    GRAY_CANDLE_CAKE(6777, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    LIGHT_GRAY_CANDLE_CAKE(11318, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    CYAN_CANDLE_CAKE(21202, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    PURPLE_CANDLE_CAKE(22663, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    BLUE_CANDLE_CAKE(26425, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    BROWN_CANDLE_CAKE(26024, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    GREEN_CANDLE_CAKE(16334, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    RED_CANDLE_CAKE(24151, Lightable.class),
+    /**
+     * BlockData: {@link Lightable}
+     */
+    BLACK_CANDLE_CAKE(15191, Lightable.class),
+    POWDER_SNOW(24077),
+    /**
+     * BlockData: {@link CaveVines}
+     */
+    CAVE_VINES(7339, CaveVines.class),
+    /**
+     * BlockData: {@link CaveVinesPlant}
+     */
+    CAVE_VINES_PLANT(30645, CaveVinesPlant.class),
+    /**
+     * BlockData: {@link Dripleaf}
+     */
+    BIG_DRIPLEAF_STEM(13167, Dripleaf.class),
+    POTTED_AZALEA_BUSH(20430),
+    POTTED_FLOWERING_AZALEA_BUSH(10609),
+    // ----- Legacy Separator -----
+    @Deprecated
+    LEGACY_AIR(0, 0),
+    @Deprecated
+    LEGACY_STONE(1),
+    @Deprecated
+    LEGACY_GRASS(2),
+    @Deprecated
+    LEGACY_DIRT(3),
+    @Deprecated
+    LEGACY_COBBLESTONE(4),
+    @Deprecated
+    LEGACY_WOOD(5, org.bukkit.material.Wood.class),
+    @Deprecated
+    LEGACY_SAPLING(6, org.bukkit.material.Sapling.class),
+    @Deprecated
+    LEGACY_BEDROCK(7),
+    @Deprecated
+    LEGACY_WATER(8, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_STATIONARY_WATER(9, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_LAVA(10, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_STATIONARY_LAVA(11, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_SAND(12),
+    @Deprecated
+    LEGACY_GRAVEL(13),
+    @Deprecated
+    LEGACY_GOLD_ORE(14),
+    @Deprecated
+    LEGACY_IRON_ORE(15),
+    @Deprecated
+    LEGACY_COAL_ORE(16),
+    @Deprecated
+    LEGACY_LOG(17, org.bukkit.material.Tree.class),
+    @Deprecated
+    LEGACY_LEAVES(18, org.bukkit.material.Leaves.class),
+    @Deprecated
+    LEGACY_SPONGE(19),
+    @Deprecated
+    LEGACY_GLASS(20),
+    @Deprecated
+    LEGACY_LAPIS_ORE(21),
+    @Deprecated
+    LEGACY_LAPIS_BLOCK(22),
+    @Deprecated
+    LEGACY_DISPENSER(23, org.bukkit.material.Dispenser.class),
+    @Deprecated
+    LEGACY_SANDSTONE(24, org.bukkit.material.Sandstone.class),
+    @Deprecated
+    LEGACY_NOTE_BLOCK(25),
+    @Deprecated
+    LEGACY_BED_BLOCK(26, org.bukkit.material.Bed.class),
+    @Deprecated
+    LEGACY_POWERED_RAIL(27, org.bukkit.material.PoweredRail.class),
+    @Deprecated
+    LEGACY_DETECTOR_RAIL(28, org.bukkit.material.DetectorRail.class),
+    @Deprecated
+    LEGACY_PISTON_STICKY_BASE(29, org.bukkit.material.PistonBaseMaterial.class),
+    @Deprecated
+    LEGACY_WEB(30),
+    @Deprecated
+    LEGACY_LONG_GRASS(31, org.bukkit.material.LongGrass.class),
+    @Deprecated
+    LEGACY_DEAD_BUSH(32),
+    @Deprecated
+    LEGACY_PISTON_BASE(33, org.bukkit.material.PistonBaseMaterial.class),
+    @Deprecated
+    LEGACY_PISTON_EXTENSION(34, org.bukkit.material.PistonExtensionMaterial.class),
+    @Deprecated
+    LEGACY_WOOL(35, org.bukkit.material.Wool.class),
+    @Deprecated
+    LEGACY_PISTON_MOVING_PIECE(36),
+    @Deprecated
+    LEGACY_YELLOW_FLOWER(37),
+    @Deprecated
+    LEGACY_RED_ROSE(38),
+    @Deprecated
+    LEGACY_BROWN_MUSHROOM(39),
+    @Deprecated
+    LEGACY_RED_MUSHROOM(40),
+    @Deprecated
+    LEGACY_GOLD_BLOCK(41),
+    @Deprecated
+    LEGACY_IRON_BLOCK(42),
+    @Deprecated
+    LEGACY_DOUBLE_STEP(43, org.bukkit.material.Step.class),
+    @Deprecated
+    LEGACY_STEP(44, org.bukkit.material.Step.class),
+    @Deprecated
+    LEGACY_BRICK(45),
+    @Deprecated
+    LEGACY_TNT(46),
+    @Deprecated
+    LEGACY_BOOKSHELF(47),
+    @Deprecated
+    LEGACY_MOSSY_COBBLESTONE(48),
+    @Deprecated
+    LEGACY_OBSIDIAN(49),
+    @Deprecated
+    LEGACY_TORCH(50, org.bukkit.material.Torch.class),
+    @Deprecated
+    LEGACY_FIRE(51),
+    @Deprecated
+    LEGACY_MOB_SPAWNER(52),
+    @Deprecated
+    LEGACY_WOOD_STAIRS(53, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_CHEST(54, org.bukkit.material.Chest.class),
+    @Deprecated
+    LEGACY_REDSTONE_WIRE(55, org.bukkit.material.RedstoneWire.class),
+    @Deprecated
+    LEGACY_DIAMOND_ORE(56),
+    @Deprecated
+    LEGACY_DIAMOND_BLOCK(57),
+    @Deprecated
+    LEGACY_WORKBENCH(58),
+    @Deprecated
+    LEGACY_CROPS(59, org.bukkit.material.Crops.class),
+    @Deprecated
+    LEGACY_SOIL(60, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_FURNACE(61, org.bukkit.material.Furnace.class),
+    @Deprecated
+    LEGACY_BURNING_FURNACE(62, org.bukkit.material.Furnace.class),
+    @Deprecated
+    LEGACY_SIGN_POST(63, 64, org.bukkit.material.Sign.class),
+    @Deprecated
+    LEGACY_WOODEN_DOOR(64, org.bukkit.material.Door.class),
+    @Deprecated
+    LEGACY_LADDER(65, org.bukkit.material.Ladder.class),
+    @Deprecated
+    LEGACY_RAILS(66, org.bukkit.material.Rails.class),
+    @Deprecated
+    LEGACY_COBBLESTONE_STAIRS(67, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_WALL_SIGN(68, 64, org.bukkit.material.Sign.class),
+    @Deprecated
+    LEGACY_LEVER(69, org.bukkit.material.Lever.class),
+    @Deprecated
+    LEGACY_STONE_PLATE(70, org.bukkit.material.PressurePlate.class),
+    @Deprecated
+    LEGACY_IRON_DOOR_BLOCK(71, org.bukkit.material.Door.class),
+    @Deprecated
+    LEGACY_WOOD_PLATE(72, org.bukkit.material.PressurePlate.class),
+    @Deprecated
+    LEGACY_REDSTONE_ORE(73),
+    @Deprecated
+    LEGACY_GLOWING_REDSTONE_ORE(74),
+    @Deprecated
+    LEGACY_REDSTONE_TORCH_OFF(75, org.bukkit.material.RedstoneTorch.class),
+    @Deprecated
+    LEGACY_REDSTONE_TORCH_ON(76, org.bukkit.material.RedstoneTorch.class),
+    @Deprecated
+    LEGACY_STONE_BUTTON(77, org.bukkit.material.Button.class),
+    @Deprecated
+    LEGACY_SNOW(78),
+    @Deprecated
+    LEGACY_ICE(79),
+    @Deprecated
+    LEGACY_SNOW_BLOCK(80),
+    @Deprecated
+    LEGACY_CACTUS(81, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_CLAY(82),
+    @Deprecated
+    LEGACY_SUGAR_CANE_BLOCK(83, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_JUKEBOX(84),
+    @Deprecated
+    LEGACY_FENCE(85),
+    @Deprecated
+    LEGACY_PUMPKIN(86, org.bukkit.material.Pumpkin.class),
+    @Deprecated
+    LEGACY_NETHERRACK(87),
+    @Deprecated
+    LEGACY_SOUL_SAND(88),
+    @Deprecated
+    LEGACY_GLOWSTONE(89),
+    @Deprecated
+    LEGACY_PORTAL(90),
+    @Deprecated
+    LEGACY_JACK_O_LANTERN(91, org.bukkit.material.Pumpkin.class),
+    @Deprecated
+    LEGACY_CAKE_BLOCK(92, 64, org.bukkit.material.Cake.class),
+    @Deprecated
+    LEGACY_DIODE_BLOCK_OFF(93, org.bukkit.material.Diode.class),
+    @Deprecated
+    LEGACY_DIODE_BLOCK_ON(94, org.bukkit.material.Diode.class),
+    @Deprecated
+    LEGACY_STAINED_GLASS(95),
+    @Deprecated
+    LEGACY_TRAP_DOOR(96, org.bukkit.material.TrapDoor.class),
+    @Deprecated
+    LEGACY_MONSTER_EGGS(97, org.bukkit.material.MonsterEggs.class),
+    @Deprecated
+    LEGACY_SMOOTH_BRICK(98, org.bukkit.material.SmoothBrick.class),
+    @Deprecated
+    LEGACY_HUGE_MUSHROOM_1(99, org.bukkit.material.Mushroom.class),
+    @Deprecated
+    LEGACY_HUGE_MUSHROOM_2(100, org.bukkit.material.Mushroom.class),
+    @Deprecated
+    LEGACY_IRON_FENCE(101),
+    @Deprecated
+    LEGACY_THIN_GLASS(102),
+    @Deprecated
+    LEGACY_MELON_BLOCK(103),
+    @Deprecated
+    LEGACY_PUMPKIN_STEM(104, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_MELON_STEM(105, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_VINE(106, org.bukkit.material.Vine.class),
+    @Deprecated
+    LEGACY_FENCE_GATE(107, org.bukkit.material.Gate.class),
+    @Deprecated
+    LEGACY_BRICK_STAIRS(108, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_SMOOTH_STAIRS(109, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_MYCEL(110),
+    @Deprecated
+    LEGACY_WATER_LILY(111),
+    @Deprecated
+    LEGACY_NETHER_BRICK(112),
+    @Deprecated
+    LEGACY_NETHER_FENCE(113),
+    @Deprecated
+    LEGACY_NETHER_BRICK_STAIRS(114, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_NETHER_WARTS(115, org.bukkit.material.NetherWarts.class),
+    @Deprecated
+    LEGACY_ENCHANTMENT_TABLE(116),
+    @Deprecated
+    LEGACY_BREWING_STAND(117, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_CAULDRON(118, org.bukkit.material.Cauldron.class),
+    @Deprecated
+    LEGACY_ENDER_PORTAL(119),
+    @Deprecated
+    LEGACY_ENDER_PORTAL_FRAME(120),
+    @Deprecated
+    LEGACY_ENDER_STONE(121),
+    @Deprecated
+    LEGACY_DRAGON_EGG(122),
+    @Deprecated
+    LEGACY_REDSTONE_LAMP_OFF(123),
+    @Deprecated
+    LEGACY_REDSTONE_LAMP_ON(124),
+    @Deprecated
+    LEGACY_WOOD_DOUBLE_STEP(125, org.bukkit.material.Wood.class),
+    @Deprecated
+    LEGACY_WOOD_STEP(126, org.bukkit.material.WoodenStep.class),
+    @Deprecated
+    LEGACY_COCOA(127, org.bukkit.material.CocoaPlant.class),
+    @Deprecated
+    LEGACY_SANDSTONE_STAIRS(128, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_EMERALD_ORE(129),
+    @Deprecated
+    LEGACY_ENDER_CHEST(130, org.bukkit.material.EnderChest.class),
+    @Deprecated
+    LEGACY_TRIPWIRE_HOOK(131, org.bukkit.material.TripwireHook.class),
+    @Deprecated
+    LEGACY_TRIPWIRE(132, org.bukkit.material.Tripwire.class),
+    @Deprecated
+    LEGACY_EMERALD_BLOCK(133),
+    @Deprecated
+    LEGACY_SPRUCE_WOOD_STAIRS(134, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_BIRCH_WOOD_STAIRS(135, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_JUNGLE_WOOD_STAIRS(136, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_COMMAND(137, org.bukkit.material.Command.class),
+    @Deprecated
+    LEGACY_BEACON(138),
+    @Deprecated
+    LEGACY_COBBLE_WALL(139),
+    @Deprecated
+    LEGACY_FLOWER_POT(140, org.bukkit.material.FlowerPot.class),
+    @Deprecated
+    LEGACY_CARROT(141, org.bukkit.material.Crops.class),
+    @Deprecated
+    LEGACY_POTATO(142, org.bukkit.material.Crops.class),
+    @Deprecated
+    LEGACY_WOOD_BUTTON(143, org.bukkit.material.Button.class),
+    @Deprecated
+    LEGACY_SKULL(144, org.bukkit.material.Skull.class),
+    @Deprecated
+    LEGACY_ANVIL(145),
+    @Deprecated
+    LEGACY_TRAPPED_CHEST(146, org.bukkit.material.Chest.class),
+    @Deprecated
+    LEGACY_GOLD_PLATE(147),
+    @Deprecated
+    LEGACY_IRON_PLATE(148),
+    @Deprecated
+    LEGACY_REDSTONE_COMPARATOR_OFF(149, org.bukkit.material.Comparator.class),
+    @Deprecated
+    LEGACY_REDSTONE_COMPARATOR_ON(150, org.bukkit.material.Comparator.class),
+    @Deprecated
+    LEGACY_DAYLIGHT_DETECTOR(151),
+    @Deprecated
+    LEGACY_REDSTONE_BLOCK(152),
+    @Deprecated
+    LEGACY_QUARTZ_ORE(153),
+    @Deprecated
+    LEGACY_HOPPER(154, org.bukkit.material.Hopper.class),
+    @Deprecated
+    LEGACY_QUARTZ_BLOCK(155),
+    @Deprecated
+    LEGACY_QUARTZ_STAIRS(156, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_ACTIVATOR_RAIL(157, org.bukkit.material.PoweredRail.class),
+    @Deprecated
+    LEGACY_DROPPER(158, org.bukkit.material.Dispenser.class),
+    @Deprecated
+    LEGACY_STAINED_CLAY(159),
+    @Deprecated
+    LEGACY_STAINED_GLASS_PANE(160),
+    @Deprecated
+    LEGACY_LEAVES_2(161, org.bukkit.material.Leaves.class),
+    @Deprecated
+    LEGACY_LOG_2(162, org.bukkit.material.Tree.class),
+    @Deprecated
+    LEGACY_ACACIA_STAIRS(163, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_DARK_OAK_STAIRS(164, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_SLIME_BLOCK(165),
+    @Deprecated
+    LEGACY_BARRIER(166),
+    @Deprecated
+    LEGACY_IRON_TRAPDOOR(167, org.bukkit.material.TrapDoor.class),
+    @Deprecated
+    LEGACY_PRISMARINE(168),
+    @Deprecated
+    LEGACY_SEA_LANTERN(169),
+    @Deprecated
+    LEGACY_HAY_BLOCK(170),
+    @Deprecated
+    LEGACY_CARPET(171),
+    @Deprecated
+    LEGACY_HARD_CLAY(172),
+    @Deprecated
+    LEGACY_COAL_BLOCK(173),
+    @Deprecated
+    LEGACY_PACKED_ICE(174),
+    @Deprecated
+    LEGACY_DOUBLE_PLANT(175),
+    @Deprecated
+    LEGACY_STANDING_BANNER(176, org.bukkit.material.Banner.class),
+    @Deprecated
+    LEGACY_WALL_BANNER(177, org.bukkit.material.Banner.class),
+    @Deprecated
+    LEGACY_DAYLIGHT_DETECTOR_INVERTED(178),
+    @Deprecated
+    LEGACY_RED_SANDSTONE(179),
+    @Deprecated
+    LEGACY_RED_SANDSTONE_STAIRS(180, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_DOUBLE_STONE_SLAB2(181),
+    @Deprecated
+    LEGACY_STONE_SLAB2(182),
+    @Deprecated
+    LEGACY_SPRUCE_FENCE_GATE(183, org.bukkit.material.Gate.class),
+    @Deprecated
+    LEGACY_BIRCH_FENCE_GATE(184, org.bukkit.material.Gate.class),
+    @Deprecated
+    LEGACY_JUNGLE_FENCE_GATE(185, org.bukkit.material.Gate.class),
+    @Deprecated
+    LEGACY_DARK_OAK_FENCE_GATE(186, org.bukkit.material.Gate.class),
+    @Deprecated
+    LEGACY_ACACIA_FENCE_GATE(187, org.bukkit.material.Gate.class),
+    @Deprecated
+    LEGACY_SPRUCE_FENCE(188),
+    @Deprecated
+    LEGACY_BIRCH_FENCE(189),
+    @Deprecated
+    LEGACY_JUNGLE_FENCE(190),
+    @Deprecated
+    LEGACY_DARK_OAK_FENCE(191),
+    @Deprecated
+    LEGACY_ACACIA_FENCE(192),
+    @Deprecated
+    LEGACY_SPRUCE_DOOR(193, org.bukkit.material.Door.class),
+    @Deprecated
+    LEGACY_BIRCH_DOOR(194, org.bukkit.material.Door.class),
+    @Deprecated
+    LEGACY_JUNGLE_DOOR(195, org.bukkit.material.Door.class),
+    @Deprecated
+    LEGACY_ACACIA_DOOR(196, org.bukkit.material.Door.class),
+    @Deprecated
+    LEGACY_DARK_OAK_DOOR(197, org.bukkit.material.Door.class),
+    @Deprecated
+    LEGACY_END_ROD(198),
+    @Deprecated
+    LEGACY_CHORUS_PLANT(199),
+    @Deprecated
+    LEGACY_CHORUS_FLOWER(200),
+    @Deprecated
+    LEGACY_PURPUR_BLOCK(201),
+    @Deprecated
+    LEGACY_PURPUR_PILLAR(202),
+    @Deprecated
+    LEGACY_PURPUR_STAIRS(203, org.bukkit.material.Stairs.class),
+    @Deprecated
+    LEGACY_PURPUR_DOUBLE_SLAB(204),
+    @Deprecated
+    LEGACY_PURPUR_SLAB(205),
+    @Deprecated
+    LEGACY_END_BRICKS(206),
+    @Deprecated
+    LEGACY_BEETROOT_BLOCK(207, org.bukkit.material.Crops.class),
+    @Deprecated
+    LEGACY_GRASS_PATH(208),
+    @Deprecated
+    LEGACY_END_GATEWAY(209),
+    @Deprecated
+    LEGACY_COMMAND_REPEATING(210, org.bukkit.material.Command.class),
+    @Deprecated
+    LEGACY_COMMAND_CHAIN(211, org.bukkit.material.Command.class),
+    @Deprecated
+    LEGACY_FROSTED_ICE(212),
+    @Deprecated
+    LEGACY_MAGMA(213),
+    @Deprecated
+    LEGACY_NETHER_WART_BLOCK(214),
+    @Deprecated
+    LEGACY_RED_NETHER_BRICK(215),
+    @Deprecated
+    LEGACY_BONE_BLOCK(216),
+    @Deprecated
+    LEGACY_STRUCTURE_VOID(217),
+    @Deprecated
+    LEGACY_OBSERVER(218, org.bukkit.material.Observer.class),
+    @Deprecated
+    LEGACY_WHITE_SHULKER_BOX(219, 1),
+    @Deprecated
+    LEGACY_ORANGE_SHULKER_BOX(220, 1),
+    @Deprecated
+    LEGACY_MAGENTA_SHULKER_BOX(221, 1),
+    @Deprecated
+    LEGACY_LIGHT_BLUE_SHULKER_BOX(222, 1),
+    @Deprecated
+    LEGACY_YELLOW_SHULKER_BOX(223, 1),
+    @Deprecated
+    LEGACY_LIME_SHULKER_BOX(224, 1),
+    @Deprecated
+    LEGACY_PINK_SHULKER_BOX(225, 1),
+    @Deprecated
+    LEGACY_GRAY_SHULKER_BOX(226, 1),
+    @Deprecated
+    LEGACY_SILVER_SHULKER_BOX(227, 1),
+    @Deprecated
+    LEGACY_CYAN_SHULKER_BOX(228, 1),
+    @Deprecated
+    LEGACY_PURPLE_SHULKER_BOX(229, 1),
+    @Deprecated
+    LEGACY_BLUE_SHULKER_BOX(230, 1),
+    @Deprecated
+    LEGACY_BROWN_SHULKER_BOX(231, 1),
+    @Deprecated
+    LEGACY_GREEN_SHULKER_BOX(232, 1),
+    @Deprecated
+    LEGACY_RED_SHULKER_BOX(233, 1),
+    @Deprecated
+    LEGACY_BLACK_SHULKER_BOX(234, 1),
+    @Deprecated
+    LEGACY_WHITE_GLAZED_TERRACOTTA(235),
+    @Deprecated
+    LEGACY_ORANGE_GLAZED_TERRACOTTA(236),
+    @Deprecated
+    LEGACY_MAGENTA_GLAZED_TERRACOTTA(237),
+    @Deprecated
+    LEGACY_LIGHT_BLUE_GLAZED_TERRACOTTA(238),
+    @Deprecated
+    LEGACY_YELLOW_GLAZED_TERRACOTTA(239),
+    @Deprecated
+    LEGACY_LIME_GLAZED_TERRACOTTA(240),
+    @Deprecated
+    LEGACY_PINK_GLAZED_TERRACOTTA(241),
+    @Deprecated
+    LEGACY_GRAY_GLAZED_TERRACOTTA(242),
+    @Deprecated
+    LEGACY_SILVER_GLAZED_TERRACOTTA(243),
+    @Deprecated
+    LEGACY_CYAN_GLAZED_TERRACOTTA(244),
+    @Deprecated
+    LEGACY_PURPLE_GLAZED_TERRACOTTA(245),
+    @Deprecated
+    LEGACY_BLUE_GLAZED_TERRACOTTA(246),
+    @Deprecated
+    LEGACY_BROWN_GLAZED_TERRACOTTA(247),
+    @Deprecated
+    LEGACY_GREEN_GLAZED_TERRACOTTA(248),
+    @Deprecated
+    LEGACY_RED_GLAZED_TERRACOTTA(249),
+    @Deprecated
+    LEGACY_BLACK_GLAZED_TERRACOTTA(250),
+    @Deprecated
+    LEGACY_CONCRETE(251),
+    @Deprecated
+    LEGACY_CONCRETE_POWDER(252),
+    @Deprecated
+    LEGACY_STRUCTURE_BLOCK(255),
+    // ----- Item Separator -----
+    @Deprecated
+    LEGACY_IRON_SPADE(256, 1, 250),
+    @Deprecated
+    LEGACY_IRON_PICKAXE(257, 1, 250),
+    @Deprecated
+    LEGACY_IRON_AXE(258, 1, 250),
+    @Deprecated
+    LEGACY_FLINT_AND_STEEL(259, 1, 64),
+    @Deprecated
+    LEGACY_APPLE(260),
+    @Deprecated
+    LEGACY_BOW(261, 1, 384),
+    @Deprecated
+    LEGACY_ARROW(262),
+    @Deprecated
+    LEGACY_COAL(263, org.bukkit.material.Coal.class),
+    @Deprecated
+    LEGACY_DIAMOND(264),
+    @Deprecated
+    LEGACY_IRON_INGOT(265),
+    @Deprecated
+    LEGACY_GOLD_INGOT(266),
+    @Deprecated
+    LEGACY_IRON_SWORD(267, 1, 250),
+    @Deprecated
+    LEGACY_WOOD_SWORD(268, 1, 59),
+    @Deprecated
+    LEGACY_WOOD_SPADE(269, 1, 59),
+    @Deprecated
+    LEGACY_WOOD_PICKAXE(270, 1, 59),
+    @Deprecated
+    LEGACY_WOOD_AXE(271, 1, 59),
+    @Deprecated
+    LEGACY_STONE_SWORD(272, 1, 131),
+    @Deprecated
+    LEGACY_STONE_SPADE(273, 1, 131),
+    @Deprecated
+    LEGACY_STONE_PICKAXE(274, 1, 131),
+    @Deprecated
+    LEGACY_STONE_AXE(275, 1, 131),
+    @Deprecated
+    LEGACY_DIAMOND_SWORD(276, 1, 1561),
+    @Deprecated
+    LEGACY_DIAMOND_SPADE(277, 1, 1561),
+    @Deprecated
+    LEGACY_DIAMOND_PICKAXE(278, 1, 1561),
+    @Deprecated
+    LEGACY_DIAMOND_AXE(279, 1, 1561),
+    @Deprecated
+    LEGACY_STICK(280),
+    @Deprecated
+    LEGACY_BOWL(281),
+    @Deprecated
+    LEGACY_MUSHROOM_SOUP(282, 1),
+    @Deprecated
+    LEGACY_GOLD_SWORD(283, 1, 32),
+    @Deprecated
+    LEGACY_GOLD_SPADE(284, 1, 32),
+    @Deprecated
+    LEGACY_GOLD_PICKAXE(285, 1, 32),
+    @Deprecated
+    LEGACY_GOLD_AXE(286, 1, 32),
+    @Deprecated
+    LEGACY_STRING(287),
+    @Deprecated
+    LEGACY_FEATHER(288),
+    @Deprecated
+    LEGACY_SULPHUR(289),
+    @Deprecated
+    LEGACY_WOOD_HOE(290, 1, 59),
+    @Deprecated
+    LEGACY_STONE_HOE(291, 1, 131),
+    @Deprecated
+    LEGACY_IRON_HOE(292, 1, 250),
+    @Deprecated
+    LEGACY_DIAMOND_HOE(293, 1, 1561),
+    @Deprecated
+    LEGACY_GOLD_HOE(294, 1, 32),
+    @Deprecated
+    LEGACY_SEEDS(295),
+    @Deprecated
+    LEGACY_WHEAT(296),
+    @Deprecated
+    LEGACY_BREAD(297),
+    @Deprecated
+    LEGACY_LEATHER_HELMET(298, 1, 55),
+    @Deprecated
+    LEGACY_LEATHER_CHESTPLATE(299, 1, 80),
+    @Deprecated
+    LEGACY_LEATHER_LEGGINGS(300, 1, 75),
+    @Deprecated
+    LEGACY_LEATHER_BOOTS(301, 1, 65),
+    @Deprecated
+    LEGACY_CHAINMAIL_HELMET(302, 1, 165),
+    @Deprecated
+    LEGACY_CHAINMAIL_CHESTPLATE(303, 1, 240),
+    @Deprecated
+    LEGACY_CHAINMAIL_LEGGINGS(304, 1, 225),
+    @Deprecated
+    LEGACY_CHAINMAIL_BOOTS(305, 1, 195),
+    @Deprecated
+    LEGACY_IRON_HELMET(306, 1, 165),
+    @Deprecated
+    LEGACY_IRON_CHESTPLATE(307, 1, 240),
+    @Deprecated
+    LEGACY_IRON_LEGGINGS(308, 1, 225),
+    @Deprecated
+    LEGACY_IRON_BOOTS(309, 1, 195),
+    @Deprecated
+    LEGACY_DIAMOND_HELMET(310, 1, 363),
+    @Deprecated
+    LEGACY_DIAMOND_CHESTPLATE(311, 1, 528),
+    @Deprecated
+    LEGACY_DIAMOND_LEGGINGS(312, 1, 495),
+    @Deprecated
+    LEGACY_DIAMOND_BOOTS(313, 1, 429),
+    @Deprecated
+    LEGACY_GOLD_HELMET(314, 1, 77),
+    @Deprecated
+    LEGACY_GOLD_CHESTPLATE(315, 1, 112),
+    @Deprecated
+    LEGACY_GOLD_LEGGINGS(316, 1, 105),
+    @Deprecated
+    LEGACY_GOLD_BOOTS(317, 1, 91),
+    @Deprecated
+    LEGACY_FLINT(318),
+    @Deprecated
+    LEGACY_PORK(319),
+    @Deprecated
+    LEGACY_GRILLED_PORK(320),
+    @Deprecated
+    LEGACY_PAINTING(321),
+    @Deprecated
+    LEGACY_GOLDEN_APPLE(322),
+    @Deprecated
+    LEGACY_SIGN(323, 16),
+    @Deprecated
+    LEGACY_WOOD_DOOR(324, 64),
+    @Deprecated
+    LEGACY_BUCKET(325, 16),
+    @Deprecated
+    LEGACY_WATER_BUCKET(326, 1),
+    @Deprecated
+    LEGACY_LAVA_BUCKET(327, 1),
+    @Deprecated
+    LEGACY_MINECART(328, 1),
+    @Deprecated
+    LEGACY_SADDLE(329, 1),
+    @Deprecated
+    LEGACY_IRON_DOOR(330, 64),
+    @Deprecated
+    LEGACY_REDSTONE(331),
+    @Deprecated
+    LEGACY_SNOW_BALL(332, 16),
+    @Deprecated
+    LEGACY_BOAT(333, 1),
+    @Deprecated
+    LEGACY_LEATHER(334),
+    @Deprecated
+    LEGACY_MILK_BUCKET(335, 1),
+    @Deprecated
+    LEGACY_CLAY_BRICK(336),
+    @Deprecated
+    LEGACY_CLAY_BALL(337),
+    @Deprecated
+    LEGACY_SUGAR_CANE(338),
+    @Deprecated
+    LEGACY_PAPER(339),
+    @Deprecated
+    LEGACY_BOOK(340),
+    @Deprecated
+    LEGACY_SLIME_BALL(341),
+    @Deprecated
+    LEGACY_STORAGE_MINECART(342, 1),
+    @Deprecated
+    LEGACY_POWERED_MINECART(343, 1),
+    @Deprecated
+    LEGACY_EGG(344, 16),
+    @Deprecated
+    LEGACY_COMPASS(345),
+    @Deprecated
+    LEGACY_FISHING_ROD(346, 1, 64),
+    @Deprecated
+    LEGACY_WATCH(347),
+    @Deprecated
+    LEGACY_GLOWSTONE_DUST(348),
+    @Deprecated
+    LEGACY_RAW_FISH(349),
+    @Deprecated
+    LEGACY_COOKED_FISH(350),
+    @Deprecated
+    LEGACY_INK_SACK(351, org.bukkit.material.Dye.class),
+    @Deprecated
+    LEGACY_BONE(352),
+    @Deprecated
+    LEGACY_SUGAR(353),
+    @Deprecated
+    LEGACY_CAKE(354, 1),
+    @Deprecated
+    LEGACY_BED(355, 1),
+    @Deprecated
+    LEGACY_DIODE(356),
+    @Deprecated
+    LEGACY_COOKIE(357),
+    /**
+     * @see org.bukkit.map.MapView
+     */
+    @Deprecated
+    LEGACY_MAP(358, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_SHEARS(359, 1, 238),
+    @Deprecated
+    LEGACY_MELON(360),
+    @Deprecated
+    LEGACY_PUMPKIN_SEEDS(361),
+    @Deprecated
+    LEGACY_MELON_SEEDS(362),
+    @Deprecated
+    LEGACY_RAW_BEEF(363),
+    @Deprecated
+    LEGACY_COOKED_BEEF(364),
+    @Deprecated
+    LEGACY_RAW_CHICKEN(365),
+    @Deprecated
+    LEGACY_COOKED_CHICKEN(366),
+    @Deprecated
+    LEGACY_ROTTEN_FLESH(367),
+    @Deprecated
+    LEGACY_ENDER_PEARL(368, 16),
+    @Deprecated
+    LEGACY_BLAZE_ROD(369),
+    @Deprecated
+    LEGACY_GHAST_TEAR(370),
+    @Deprecated
+    LEGACY_GOLD_NUGGET(371),
+    @Deprecated
+    LEGACY_NETHER_STALK(372),
+    @Deprecated
+    LEGACY_POTION(373, 1, org.bukkit.material.MaterialData.class),
+    @Deprecated
+    LEGACY_GLASS_BOTTLE(374),
+    @Deprecated
+    LEGACY_SPIDER_EYE(375),
+    @Deprecated
+    LEGACY_FERMENTED_SPIDER_EYE(376),
+    @Deprecated
+    LEGACY_BLAZE_POWDER(377),
+    @Deprecated
+    LEGACY_MAGMA_CREAM(378),
+    @Deprecated
+    LEGACY_BREWING_STAND_ITEM(379),
+    @Deprecated
+    LEGACY_CAULDRON_ITEM(380),
+    @Deprecated
+    LEGACY_EYE_OF_ENDER(381),
+    @Deprecated
+    LEGACY_SPECKLED_MELON(382),
+    @Deprecated
+    LEGACY_MONSTER_EGG(383, 64, org.bukkit.material.SpawnEgg.class),
+    @Deprecated
+    LEGACY_EXP_BOTTLE(384, 64),
+    @Deprecated
+    LEGACY_FIREBALL(385, 64),
+    @Deprecated
+    LEGACY_BOOK_AND_QUILL(386, 1),
+    @Deprecated
+    LEGACY_WRITTEN_BOOK(387, 16),
+    @Deprecated
+    LEGACY_EMERALD(388, 64),
+    @Deprecated
+    LEGACY_ITEM_FRAME(389),
+    @Deprecated
+    LEGACY_FLOWER_POT_ITEM(390),
+    @Deprecated
+    LEGACY_CARROT_ITEM(391),
+    @Deprecated
+    LEGACY_POTATO_ITEM(392),
+    @Deprecated
+    LEGACY_BAKED_POTATO(393),
+    @Deprecated
+    LEGACY_POISONOUS_POTATO(394),
+    @Deprecated
+    LEGACY_EMPTY_MAP(395),
+    @Deprecated
+    LEGACY_GOLDEN_CARROT(396),
+    @Deprecated
+    LEGACY_SKULL_ITEM(397),
+    @Deprecated
+    LEGACY_CARROT_STICK(398, 1, 25),
+    @Deprecated
+    LEGACY_NETHER_STAR(399),
+    @Deprecated
+    LEGACY_PUMPKIN_PIE(400),
+    @Deprecated
+    LEGACY_FIREWORK(401),
+    @Deprecated
+    LEGACY_FIREWORK_CHARGE(402),
+    @Deprecated
+    LEGACY_ENCHANTED_BOOK(403, 1),
+    @Deprecated
+    LEGACY_REDSTONE_COMPARATOR(404),
+    @Deprecated
+    LEGACY_NETHER_BRICK_ITEM(405),
+    @Deprecated
+    LEGACY_QUARTZ(406),
+    @Deprecated
+    LEGACY_EXPLOSIVE_MINECART(407, 1),
+    @Deprecated
+    LEGACY_HOPPER_MINECART(408, 1),
+    @Deprecated
+    LEGACY_PRISMARINE_SHARD(409),
+    @Deprecated
+    LEGACY_PRISMARINE_CRYSTALS(410),
+    @Deprecated
+    LEGACY_RABBIT(411),
+    @Deprecated
+    LEGACY_COOKED_RABBIT(412),
+    @Deprecated
+    LEGACY_RABBIT_STEW(413, 1),
+    @Deprecated
+    LEGACY_RABBIT_FOOT(414),
+    @Deprecated
+    LEGACY_RABBIT_HIDE(415),
+    @Deprecated
+    LEGACY_ARMOR_STAND(416, 16),
+    @Deprecated
+    LEGACY_IRON_BARDING(417, 1),
+    @Deprecated
+    LEGACY_GOLD_BARDING(418, 1),
+    @Deprecated
+    LEGACY_DIAMOND_BARDING(419, 1),
+    @Deprecated
+    LEGACY_LEASH(420),
+    @Deprecated
+    LEGACY_NAME_TAG(421),
+    @Deprecated
+    LEGACY_COMMAND_MINECART(422, 1),
+    @Deprecated
+    LEGACY_MUTTON(423),
+    @Deprecated
+    LEGACY_COOKED_MUTTON(424),
+    @Deprecated
+    LEGACY_BANNER(425, 16),
+    @Deprecated
+    LEGACY_END_CRYSTAL(426),
+    @Deprecated
+    LEGACY_SPRUCE_DOOR_ITEM(427),
+    @Deprecated
+    LEGACY_BIRCH_DOOR_ITEM(428),
+    @Deprecated
+    LEGACY_JUNGLE_DOOR_ITEM(429),
+    @Deprecated
+    LEGACY_ACACIA_DOOR_ITEM(430),
+    @Deprecated
+    LEGACY_DARK_OAK_DOOR_ITEM(431),
+    @Deprecated
+    LEGACY_CHORUS_FRUIT(432),
+    @Deprecated
+    LEGACY_CHORUS_FRUIT_POPPED(433),
+    @Deprecated
+    LEGACY_BEETROOT(434),
+    @Deprecated
+    LEGACY_BEETROOT_SEEDS(435),
+    @Deprecated
+    LEGACY_BEETROOT_SOUP(436, 1),
+    @Deprecated
+    LEGACY_DRAGONS_BREATH(437),
+    @Deprecated
+    LEGACY_SPLASH_POTION(438, 1),
+    @Deprecated
+    LEGACY_SPECTRAL_ARROW(439),
+    @Deprecated
+    LEGACY_TIPPED_ARROW(440),
+    @Deprecated
+    LEGACY_LINGERING_POTION(441, 1),
+    @Deprecated
+    LEGACY_SHIELD(442, 1, 336),
+    @Deprecated
+    LEGACY_ELYTRA(443, 1, 431),
+    @Deprecated
+    LEGACY_BOAT_SPRUCE(444, 1),
+    @Deprecated
+    LEGACY_BOAT_BIRCH(445, 1),
+    @Deprecated
+    LEGACY_BOAT_JUNGLE(446, 1),
+    @Deprecated
+    LEGACY_BOAT_ACACIA(447, 1),
+    @Deprecated
+    LEGACY_BOAT_DARK_OAK(448, 1),
+    @Deprecated
+    LEGACY_TOTEM(449, 1),
+    @Deprecated
+    LEGACY_SHULKER_SHELL(450),
+    @Deprecated
+    LEGACY_IRON_NUGGET(452),
+    @Deprecated
+    LEGACY_KNOWLEDGE_BOOK(453, 1),
+    @Deprecated
+    LEGACY_GOLD_RECORD(2256, 1),
+    @Deprecated
+    LEGACY_GREEN_RECORD(2257, 1),
+    @Deprecated
+    LEGACY_RECORD_3(2258, 1),
+    @Deprecated
+    LEGACY_RECORD_4(2259, 1),
+    @Deprecated
+    LEGACY_RECORD_5(2260, 1),
+    @Deprecated
+    LEGACY_RECORD_6(2261, 1),
+    @Deprecated
+    LEGACY_RECORD_7(2262, 1),
+    @Deprecated
+    LEGACY_RECORD_8(2263, 1),
+    @Deprecated
+    LEGACY_RECORD_9(2264, 1),
+    @Deprecated
+    LEGACY_RECORD_10(2265, 1),
+    @Deprecated
+    LEGACY_RECORD_11(2266, 1),
+    @Deprecated
+    LEGACY_RECORD_12(2267, 1),
+    ;
+    //</editor-fold>
+
+    @Deprecated
     public static final String LEGACY_PREFIX = "LEGACY_";
 
-    private static final Map<String, Material> BY_KEY = new HashMap<>();
+    private final int id;
+    private final Constructor<? extends MaterialData> ctor;
+    private static final Map<String, Material> BY_NAME = Maps.newHashMap();
+    private final int maxStack;
+    private final short durability;
+    public final Class<?> data;
+    private final boolean legacy;
+    private final NamespacedKey key;
+    private boolean isBlock; // Paper
 
-    /** 상수 이름 → 상수. Paper 와 같은 이름의 필드 — 리플렉션으로 읽는 플러그인(OneBlock)이 있다. */
-    private static final Map<String, Material> BY_NAME = new HashMap<>();
+    private Material(final int id) {
+        this(id, 64);
+    }
 
-    static {
-        for (Material m : values()) {
-            BY_NAME.put(m.name(), m);
-            if (!m.legacy) BY_KEY.put(m.name().toLowerCase(Locale.ROOT), m);
+    private Material(final int id, final int stack) {
+        this(id, stack, MaterialData.class);
+    }
+
+    private Material(final int id, final int stack, final int durability) {
+        this(id, stack, durability, MaterialData.class);
+    }
+
+    private Material(final int id, /*@NotNull*/ final Class<?> data) {
+        this(id, 64, data);
+    }
+
+    private Material(final int id, final int stack, /*@NotNull*/ final Class<?> data) {
+        this(id, stack, 0, data);
+    }
+
+    private Material(final int id, final int stack, final int durability, /*@NotNull*/ final Class<?> data) {
+        this.id = id;
+        this.durability = (short) durability;
+        this.maxStack = stack;
+        this.data = data;
+        this.legacy = this.name().startsWith(LEGACY_PREFIX);
+        this.key = NamespacedKey.minecraft(this.name().toLowerCase(Locale.ROOT));
+        // try to cache the constructor for this material
+        try {
+            if (MaterialData.class.isAssignableFrom(data)) {
+                this.ctor = (Constructor<? extends MaterialData>) data.getConstructor(Material.class, byte.class);
+            } else {
+                this.ctor = null;
+            }
+        } catch (NoSuchMethodException ex) {
+            throw new AssertionError(ex);
+        } catch (SecurityException ex) {
+            throw new AssertionError(ex);
         }
     }
 
-    private final boolean block;
-    private final boolean item;
-    private final int maxStack;
-    private final int maxDurability;
-    private final int flags;
-    private final float hardness, blastResistance, slipperiness;
-    /** 옛 상수의 번호(현대 상수는 -1). */
-    private final int legacyId;
-    private final boolean legacy;
-    /** 옛 상수의 MaterialData 클래스(현대 상수는 null). */
-    private final Class<? extends org.bukkit.material.MaterialData> dataClass;
-    private java.lang.reflect.Constructor<? extends org.bukkit.material.MaterialData> dataCtor;
-    /** Paper: 블록 데이터 인터페이스(없으면 MaterialData). 플러그인이 직접 읽는다. */
-    public final Class<?> data;
+    // Paper start
 
-    private static final int SOLID = 1, FLAMMABLE = 2, BURNABLE = 4, OCCLUDING = 8, GRAVITY = 16, TRANSPARENT = 32, COLLISION = 64,
-            INTERACTABLE = 128, EDIBLE = 256, ITEM_KEY_BLOCK = 512;
-
-    Material(boolean block, boolean item, int maxStack, int maxDurability, int flags, float hardness, float blastResistance, float slipperiness) {
-        this.block = block;
-        this.item = item;
-        this.maxStack = maxStack;
-        this.maxDurability = maxDurability;
-        this.flags = flags;
-        this.hardness = hardness;
-        this.blastResistance = blastResistance;
-        this.slipperiness = slipperiness;
-        this.legacyId = -1;
-        this.legacy = false;
-        this.dataClass = null;
-        this.data = MaterialDataClasses.of(name());
+    /**
+     * @return If the type is either AIR, CAVE_AIR or VOID_AIR
+     */
+    public boolean isEmpty() {
+        switch (this) {
+            case AIR:
+            case CAVE_AIR:
+            case VOID_AIR:
+                return true;
+        }
+        return false;
     }
 
-    /** 옛 상수(LEGACY_*): 번호·최대 개수·내구도·MaterialData 클래스·블록 여부(Paper 가 같은 값을 준다). */
-    Material(int id, int maxStack, int maxDurability, Class<?> data, boolean block) {
-        this.block = block;
-        this.item = true;
-        this.maxStack = maxStack;
-        this.maxDurability = maxDurability;
-        this.flags = 0;
-        this.hardness = 0F;
-        this.blastResistance = 0F;
-        this.slipperiness = 0.6F;
-        this.legacyId = id;
-        this.legacy = true;
-        @SuppressWarnings("unchecked")
-        Class<? extends org.bukkit.material.MaterialData> d = (Class<? extends org.bukkit.material.MaterialData>) data;
-        this.dataClass = d;
-        this.data = d;
+    @Override
+    public @NotNull String translationKey() {
+        if (this.isItem()) {
+            return Bukkit.getUnsafe().getItemTranslationKey(this);
+        } else {
+            return Bukkit.getUnsafe().getBlockTranslationKey(this);
+        }
     }
 
-    /** 한 칸에 쌓는 최대 개수(아이템이 아니면 64). */
-    public int getMaxStackSize() { return maxStack; }
+    /**
+     * Returns the item rarity for the item. The Material <b>MUST</b> be an Item not a block.
+     * Use {@link #isItem()} before this.
+     *
+     * @return the item rarity
+     */
+    @NotNull
+    public io.papermc.paper.inventory.ItemRarity getItemRarity() {
+        return Bukkit.getUnsafe().getItemRarity(this);
+    }
 
-    /** 최대 내구도(내구도가 없으면 0). */
-    public short getMaxDurability() { return (short) maxDurability; }
+    /**
+     * Returns an immutable multimap of attributes for the slot.
+     * {@link #isItem()} must be true for this material.
+     *
+     * @param equipmentSlot the slot to get the attributes for
+     * @throws IllegalArgumentException if {@link #isItem()} is false
+     * @return an immutable multimap of attributes
+     * @deprecated use {@link #getDefaultAttributeModifiers(EquipmentSlot)}
+     */
+    @NotNull
+    @Deprecated
+    public Multimap<Attribute, AttributeModifier> getItemAttributes(@NotNull EquipmentSlot equipmentSlot) {
+        return Bukkit.getUnsafe().getItemAttributes(this, equipmentSlot);
+    }
+
+    /**
+     * Checks if this material is collidable.
+     *
+     * @return true if collidable
+     * @throws IllegalArgumentException if {@link #isBlock()} is false
+     */
+    public boolean isCollidable() {
+        return Bukkit.getUnsafe().isCollidable(this);
+    }
+    // Paper end
+
+    /**
+     * Do not use for any reason.
+     *
+     * @return ID of this material
+     * @deprecated Magic value
+     */
+    @Deprecated
+    public int getId() {
+        Preconditions.checkArgument(legacy, "Cannot get ID of Modern Material");
+        return id;
+    }
+
+    /**
+     * Checks if this constant is a legacy material.
+     *
+     * @return legacy status
+     */
+    // @Deprecated // Paper - this is useful, don't deprecate
+    public boolean isLegacy() {
+        return legacy;
+    }
+
+    @NotNull
+    @Override
+    public NamespacedKey getKey() {
+        Preconditions.checkArgument(!legacy, "Cannot get key of Legacy Material");
+        return key;
+    }
+
+    /**
+     * Gets the maximum amount of this material that can be held in a stack
+     *
+     * @return Maximum stack size for this material
+     */
+    public int getMaxStackSize() {
+        return maxStack;
+    }
+
+    /**
+     * Gets the maximum durability of this material
+     *
+     * @return Maximum durability for this material
+     */
+    public short getMaxDurability() {
+        return durability;
+    }
 
     /** 기본 상태의 블록 데이터(블록이 아니면 IllegalArgumentException). */
     public org.bukkit.block.data.BlockData createBlockData() { return org.domi.furnace.compat.paper.CompatBlockData.create(this); }
 
+    /**
+     * Creates a new {@link BlockData} instance for this Material, with
+     * all properties initialized to unspecified defaults.
+     *
+     * @param consumer consumer to run on new instance before returning
+     * @return new data instance
+     */
+    @NotNull
+    public BlockData createBlockData(@Nullable Consumer<BlockData> consumer) {
+        return Bukkit.createBlockData(this, consumer);
+    }
+
     /** 속성 문자열("[facing=north]")을 입힌 블록 데이터. */
     public org.bukkit.block.data.BlockData createBlockData(String data) { return org.domi.furnace.compat.paper.CompatBlockData.create(this, data); }
 
-    /** 블록으로 놓을 수 있는 종류인가(블록 레지스트리에 있다). */
-    public boolean isBlock() { return block; }
-
-    /** 아이템으로 가질 수 있는 종류인가(아이템 레지스트리에 있다). */
-    public boolean isItem() { return item; }
-
-    /** Paper: 이 월드에서 기능 플래그로 켜져 있는가(아이템이면 아이템 종류, 아니면 블록 종류로 묻는다). */
-    public boolean isEnabledByFeature(World world) {
-        com.google.common.base.Preconditions.checkArgument(isItem() || isBlock(), "material need to be a item or block");
-        return isItem() ? Bukkit.getDataPackManager().isEnabledByFeature(asItemType(), world)
-                : Bukkit.getDataPackManager().isEnabledByFeature(asBlockType(), world);
-    }
-
-    public boolean isAir() { return this == AIR || this == CAVE_AIR || this == VOID_AIR; }
-
-    // ---- 블록 성질(Paper 1.21.1: Material → BlockType → CraftBlockType 가 바닐라 블록의 기본 상태를 읽는다). 블록이 아니면 false.
-
-    /** 움직임을 막는가(바닐라 기본 상태 blocksMotion). */
-    public boolean isSolid() { return (flags & SOLID) != 0; }
-
-    /** 용암에 불붙는가(기본 상태 ignitedByLava). */
-    public boolean isFlammable() { return (flags & FLAMMABLE) != 0; }
-
-    /** 불에 타 없어질 수 있는가(바닐라 FireBlock 의 불붙음 확률이 0 보다 큼). */
-    public boolean isBurnable() { return (flags & BURNABLE) != 0; }
-
-    /** 빛·시야를 막는 꽉 찬 블록인가(기본 상태 isRedstoneConductor). */
-    public boolean isOccluding() { return (flags & OCCLUDING) != 0; }
-
-    /** 중력을 받는가(바닐라 Fallable 블록: 모래·자갈·콘크리트 가루·모루·용 알·뾰족한 점적석·수상한 모래/자갈). */
-    public boolean hasGravity() { return (flags & GRAVITY) != 0; }
-
-    /** 빛을 막지 않는 블록인가 — Paper 도 바닐라 값이 아닌 손으로 관리되는 옛 목록이다(@Deprecated). */
-    @Deprecated
-    public boolean isTransparent() { return (flags & TRANSPARENT) != 0; }
-
-    /** 충돌 상자가 있는가(Paper isCollidable API: 바닐라 Block.hasCollision). 블록이 아니면 IllegalArgumentException. */
-    public boolean isCollidable() {
-        if (!block) throw new IllegalArgumentException(this + " isn't a block type");
-        return (flags & COLLISION) != 0;
-    }
-
-    /** 단단함(부수는 시간의 바탕, -1 = 부술 수 없음). 블록이 아니면 IllegalArgumentException. */
-    public float getHardness() {
-        if (!block) throw new IllegalArgumentException("The Material is not a block!");
-        return hardness;
-    }
-
-    /** 폭발 저항. 블록이 아니면 IllegalArgumentException. */
-    public float getBlastResistance() {
-        if (!block) throw new IllegalArgumentException("The Material is not a block!");
-        return blastResistance;
-    }
-
-    /** 미끄러움(바닐라 friction, 보통 0.6·얼음 0.98). 블록이 아니면 IllegalArgumentException. */
-    public float getSlipperiness() {
-        if (!block) throw new IllegalArgumentException("The Material is not a block!");
-        return slipperiness;
+    /**
+     * Gets the MaterialData class associated with this Material
+     *
+     * @return MaterialData associated with this Material
+     * @deprecated use {@link #createBlockData()}
+     */
+    @NotNull
+    @Deprecated // Paper
+    public Class<? extends MaterialData> getData() {
+        Preconditions.checkArgument(legacy, "Cannot get data class of Modern Material");
+        return ctor.getDeclaringClass();
     }
 
     /**
-     * 옛(1.13 전) 상수인가 — Paper 는 이름이 LEGACY_ 로 시작하는 상수만 참. Furnace 는 LEGACY_ 상수를 두지 않아 늘 false
-     * (Paper 의 지금 상수와 같은 답이다).
+     * Constructs a new MaterialData relevant for this Material, with the
+     * given initial data
+     *
+     * @param raw Initial data to construct the MaterialData with
+     * @return New MaterialData with the given data
+     * @deprecated Magic value
      */
-    public boolean isLegacy() { return legacy; }
-
-    /** 음반인가(Paper: 아이템이 jukebox_playable 을 가짐). 1.21.1 바닐라에서 그 구성 요소를 가진 아이템은 MUSIC_DISC_* 뿐이다. */
-    public boolean isRecord() { return item && name().startsWith("MUSIC_DISC_"); }
-
-    @Override
-    public NamespacedKey getKey() {
-        if (legacy) throw new IllegalArgumentException("Cannot get key of Legacy Material");
-        return NamespacedKey.minecraft(name().toLowerCase(Locale.ROOT));
+    @Deprecated
+    @NotNull
+    public MaterialData getNewData(final byte raw) {
+        Preconditions.checkArgument(legacy, "Cannot get new data of Modern Material");
+        try {
+            return ctor.newInstance(this, raw);
+        } catch (InstantiationException ex) {
+            final Throwable t = ex.getCause();
+            if (t instanceof RuntimeException) {
+                throw (RuntimeException) t;
+            }
+            if (t instanceof Error) {
+                throw (Error) t;
+            }
+            throw new AssertionError(t);
+        } catch (Throwable t) {
+            throw new AssertionError(t);
+        }
     }
 
-    /** 이름("STONE", "minecraft:stone", "stone")으로 찾는다. 없으면 null. */
-    public static Material matchMaterial(String name) {
-        if (name == null) return null;
-        String n = name.strip().toLowerCase(Locale.ROOT);
-        if (n.startsWith("minecraft:")) n = n.substring("minecraft:".length());
-        return BY_KEY.get(n.replace(' ', '_'));
+    /**
+     * Checks if this Material is a placable block
+     *
+     * @return true if this material is a block
+     */
+    public boolean isBlock() {
+    // Paper start - cache isBlock
+        return this.isBlock;
+    }
+    private boolean isBlock0() {
+    // Paper end
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isBlock">
+            case ACACIA_BUTTON:
+            case ACACIA_DOOR:
+            case ACACIA_FENCE:
+            case ACACIA_FENCE_GATE:
+            case ACACIA_HANGING_SIGN:
+            case ACACIA_LEAVES:
+            case ACACIA_LOG:
+            case ACACIA_PLANKS:
+            case ACACIA_PRESSURE_PLATE:
+            case ACACIA_SAPLING:
+            case ACACIA_SIGN:
+            case ACACIA_SLAB:
+            case ACACIA_STAIRS:
+            case ACACIA_TRAPDOOR:
+            case ACACIA_WALL_HANGING_SIGN:
+            case ACACIA_WALL_SIGN:
+            case ACACIA_WOOD:
+            case ACTIVATOR_RAIL:
+            case AIR:
+            case ALLIUM:
+            case AMETHYST_BLOCK:
+            case AMETHYST_CLUSTER:
+            case ANCIENT_DEBRIS:
+            case ANDESITE:
+            case ANDESITE_SLAB:
+            case ANDESITE_STAIRS:
+            case ANDESITE_WALL:
+            case ANVIL:
+            case ATTACHED_MELON_STEM:
+            case ATTACHED_PUMPKIN_STEM:
+            case AZALEA:
+            case AZALEA_LEAVES:
+            case AZURE_BLUET:
+            case BAMBOO:
+            case BAMBOO_BLOCK:
+            case BAMBOO_BUTTON:
+            case BAMBOO_DOOR:
+            case BAMBOO_FENCE:
+            case BAMBOO_FENCE_GATE:
+            case BAMBOO_HANGING_SIGN:
+            case BAMBOO_MOSAIC:
+            case BAMBOO_MOSAIC_SLAB:
+            case BAMBOO_MOSAIC_STAIRS:
+            case BAMBOO_PLANKS:
+            case BAMBOO_PRESSURE_PLATE:
+            case BAMBOO_SAPLING:
+            case BAMBOO_SIGN:
+            case BAMBOO_SLAB:
+            case BAMBOO_STAIRS:
+            case BAMBOO_TRAPDOOR:
+            case BAMBOO_WALL_HANGING_SIGN:
+            case BAMBOO_WALL_SIGN:
+            case BARREL:
+            case BARRIER:
+            case BASALT:
+            case BEACON:
+            case BEDROCK:
+            case BEEHIVE:
+            case BEETROOTS:
+            case BEE_NEST:
+            case BELL:
+            case BIG_DRIPLEAF:
+            case BIG_DRIPLEAF_STEM:
+            case BIRCH_BUTTON:
+            case BIRCH_DOOR:
+            case BIRCH_FENCE:
+            case BIRCH_FENCE_GATE:
+            case BIRCH_HANGING_SIGN:
+            case BIRCH_LEAVES:
+            case BIRCH_LOG:
+            case BIRCH_PLANKS:
+            case BIRCH_PRESSURE_PLATE:
+            case BIRCH_SAPLING:
+            case BIRCH_SIGN:
+            case BIRCH_SLAB:
+            case BIRCH_STAIRS:
+            case BIRCH_TRAPDOOR:
+            case BIRCH_WALL_HANGING_SIGN:
+            case BIRCH_WALL_SIGN:
+            case BIRCH_WOOD:
+            case BLACKSTONE:
+            case BLACKSTONE_SLAB:
+            case BLACKSTONE_STAIRS:
+            case BLACKSTONE_WALL:
+            case BLACK_BANNER:
+            case BLACK_BED:
+            case BLACK_CANDLE:
+            case BLACK_CANDLE_CAKE:
+            case BLACK_CARPET:
+            case BLACK_CONCRETE:
+            case BLACK_CONCRETE_POWDER:
+            case BLACK_GLAZED_TERRACOTTA:
+            case BLACK_SHULKER_BOX:
+            case BLACK_STAINED_GLASS:
+            case BLACK_STAINED_GLASS_PANE:
+            case BLACK_TERRACOTTA:
+            case BLACK_WALL_BANNER:
+            case BLACK_WOOL:
+            case BLAST_FURNACE:
+            case BLUE_BANNER:
+            case BLUE_BED:
+            case BLUE_CANDLE:
+            case BLUE_CANDLE_CAKE:
+            case BLUE_CARPET:
+            case BLUE_CONCRETE:
+            case BLUE_CONCRETE_POWDER:
+            case BLUE_GLAZED_TERRACOTTA:
+            case BLUE_ICE:
+            case BLUE_ORCHID:
+            case BLUE_SHULKER_BOX:
+            case BLUE_STAINED_GLASS:
+            case BLUE_STAINED_GLASS_PANE:
+            case BLUE_TERRACOTTA:
+            case BLUE_WALL_BANNER:
+            case BLUE_WOOL:
+            case BONE_BLOCK:
+            case BOOKSHELF:
+            case BRAIN_CORAL:
+            case BRAIN_CORAL_BLOCK:
+            case BRAIN_CORAL_FAN:
+            case BRAIN_CORAL_WALL_FAN:
+            case BREWING_STAND:
+            case BRICKS:
+            case BRICK_SLAB:
+            case BRICK_STAIRS:
+            case BRICK_WALL:
+            case BROWN_BANNER:
+            case BROWN_BED:
+            case BROWN_CANDLE:
+            case BROWN_CANDLE_CAKE:
+            case BROWN_CARPET:
+            case BROWN_CONCRETE:
+            case BROWN_CONCRETE_POWDER:
+            case BROWN_GLAZED_TERRACOTTA:
+            case BROWN_MUSHROOM:
+            case BROWN_MUSHROOM_BLOCK:
+            case BROWN_SHULKER_BOX:
+            case BROWN_STAINED_GLASS:
+            case BROWN_STAINED_GLASS_PANE:
+            case BROWN_TERRACOTTA:
+            case BROWN_WALL_BANNER:
+            case BROWN_WOOL:
+            case BUBBLE_COLUMN:
+            case BUBBLE_CORAL:
+            case BUBBLE_CORAL_BLOCK:
+            case BUBBLE_CORAL_FAN:
+            case BUBBLE_CORAL_WALL_FAN:
+            case BUDDING_AMETHYST:
+            case CACTUS:
+            case CAKE:
+            case CALCITE:
+            case CALIBRATED_SCULK_SENSOR:
+            case CAMPFIRE:
+            case CANDLE:
+            case CANDLE_CAKE:
+            case CARROTS:
+            case CARTOGRAPHY_TABLE:
+            case CARVED_PUMPKIN:
+            case CAULDRON:
+            case CAVE_AIR:
+            case CAVE_VINES:
+            case CAVE_VINES_PLANT:
+            case CHAIN:
+            case CHAIN_COMMAND_BLOCK:
+            case CHERRY_BUTTON:
+            case CHERRY_DOOR:
+            case CHERRY_FENCE:
+            case CHERRY_FENCE_GATE:
+            case CHERRY_HANGING_SIGN:
+            case CHERRY_LEAVES:
+            case CHERRY_LOG:
+            case CHERRY_PLANKS:
+            case CHERRY_PRESSURE_PLATE:
+            case CHERRY_SAPLING:
+            case CHERRY_SIGN:
+            case CHERRY_SLAB:
+            case CHERRY_STAIRS:
+            case CHERRY_TRAPDOOR:
+            case CHERRY_WALL_HANGING_SIGN:
+            case CHERRY_WALL_SIGN:
+            case CHERRY_WOOD:
+            case CHEST:
+            case CHIPPED_ANVIL:
+            case CHISELED_BOOKSHELF:
+            case CHISELED_DEEPSLATE:
+            case CHISELED_NETHER_BRICKS:
+            case CHISELED_POLISHED_BLACKSTONE:
+            case CHISELED_QUARTZ_BLOCK:
+            case CHISELED_RED_SANDSTONE:
+            case CHISELED_SANDSTONE:
+            case CHISELED_STONE_BRICKS:
+            case CHORUS_FLOWER:
+            case CHORUS_PLANT:
+            case CLAY:
+            case COAL_BLOCK:
+            case COAL_ORE:
+            case COARSE_DIRT:
+            case COBBLED_DEEPSLATE:
+            case COBBLED_DEEPSLATE_SLAB:
+            case COBBLED_DEEPSLATE_STAIRS:
+            case COBBLED_DEEPSLATE_WALL:
+            case COBBLESTONE:
+            case COBBLESTONE_SLAB:
+            case COBBLESTONE_STAIRS:
+            case COBBLESTONE_WALL:
+            case COBWEB:
+            case COCOA:
+            case COMMAND_BLOCK:
+            case COMPARATOR:
+            case COMPOSTER:
+            case CONDUIT:
+            case COPPER_BLOCK:
+            case COPPER_ORE:
+            case CORNFLOWER:
+            case CRACKED_DEEPSLATE_BRICKS:
+            case CRACKED_DEEPSLATE_TILES:
+            case CRACKED_NETHER_BRICKS:
+            case CRACKED_POLISHED_BLACKSTONE_BRICKS:
+            case CRACKED_STONE_BRICKS:
+            case CRAFTING_TABLE:
+            case CREEPER_HEAD:
+            case CREEPER_WALL_HEAD:
+            case CRIMSON_BUTTON:
+            case CRIMSON_DOOR:
+            case CRIMSON_FENCE:
+            case CRIMSON_FENCE_GATE:
+            case CRIMSON_FUNGUS:
+            case CRIMSON_HANGING_SIGN:
+            case CRIMSON_HYPHAE:
+            case CRIMSON_NYLIUM:
+            case CRIMSON_PLANKS:
+            case CRIMSON_PRESSURE_PLATE:
+            case CRIMSON_ROOTS:
+            case CRIMSON_SIGN:
+            case CRIMSON_SLAB:
+            case CRIMSON_STAIRS:
+            case CRIMSON_STEM:
+            case CRIMSON_TRAPDOOR:
+            case CRIMSON_WALL_HANGING_SIGN:
+            case CRIMSON_WALL_SIGN:
+            case CRYING_OBSIDIAN:
+            case CUT_COPPER:
+            case CUT_COPPER_SLAB:
+            case CUT_COPPER_STAIRS:
+            case CUT_RED_SANDSTONE:
+            case CUT_RED_SANDSTONE_SLAB:
+            case CUT_SANDSTONE:
+            case CUT_SANDSTONE_SLAB:
+            case CYAN_BANNER:
+            case CYAN_BED:
+            case CYAN_CANDLE:
+            case CYAN_CANDLE_CAKE:
+            case CYAN_CARPET:
+            case CYAN_CONCRETE:
+            case CYAN_CONCRETE_POWDER:
+            case CYAN_GLAZED_TERRACOTTA:
+            case CYAN_SHULKER_BOX:
+            case CYAN_STAINED_GLASS:
+            case CYAN_STAINED_GLASS_PANE:
+            case CYAN_TERRACOTTA:
+            case CYAN_WALL_BANNER:
+            case CYAN_WOOL:
+            case DAMAGED_ANVIL:
+            case DANDELION:
+            case DARK_OAK_BUTTON:
+            case DARK_OAK_DOOR:
+            case DARK_OAK_FENCE:
+            case DARK_OAK_FENCE_GATE:
+            case DARK_OAK_HANGING_SIGN:
+            case DARK_OAK_LEAVES:
+            case DARK_OAK_LOG:
+            case DARK_OAK_PLANKS:
+            case DARK_OAK_PRESSURE_PLATE:
+            case DARK_OAK_SAPLING:
+            case DARK_OAK_SIGN:
+            case DARK_OAK_SLAB:
+            case DARK_OAK_STAIRS:
+            case DARK_OAK_TRAPDOOR:
+            case DARK_OAK_WALL_HANGING_SIGN:
+            case DARK_OAK_WALL_SIGN:
+            case DARK_OAK_WOOD:
+            case DARK_PRISMARINE:
+            case DARK_PRISMARINE_SLAB:
+            case DARK_PRISMARINE_STAIRS:
+            case DAYLIGHT_DETECTOR:
+            case DEAD_BRAIN_CORAL:
+            case DEAD_BRAIN_CORAL_BLOCK:
+            case DEAD_BRAIN_CORAL_FAN:
+            case DEAD_BRAIN_CORAL_WALL_FAN:
+            case DEAD_BUBBLE_CORAL:
+            case DEAD_BUBBLE_CORAL_BLOCK:
+            case DEAD_BUBBLE_CORAL_FAN:
+            case DEAD_BUBBLE_CORAL_WALL_FAN:
+            case DEAD_BUSH:
+            case DEAD_FIRE_CORAL:
+            case DEAD_FIRE_CORAL_BLOCK:
+            case DEAD_FIRE_CORAL_FAN:
+            case DEAD_FIRE_CORAL_WALL_FAN:
+            case DEAD_HORN_CORAL:
+            case DEAD_HORN_CORAL_BLOCK:
+            case DEAD_HORN_CORAL_FAN:
+            case DEAD_HORN_CORAL_WALL_FAN:
+            case DEAD_TUBE_CORAL:
+            case DEAD_TUBE_CORAL_BLOCK:
+            case DEAD_TUBE_CORAL_FAN:
+            case DEAD_TUBE_CORAL_WALL_FAN:
+            case DECORATED_POT:
+            case DEEPSLATE:
+            case DEEPSLATE_BRICKS:
+            case DEEPSLATE_BRICK_SLAB:
+            case DEEPSLATE_BRICK_STAIRS:
+            case DEEPSLATE_BRICK_WALL:
+            case DEEPSLATE_COAL_ORE:
+            case DEEPSLATE_COPPER_ORE:
+            case DEEPSLATE_DIAMOND_ORE:
+            case DEEPSLATE_EMERALD_ORE:
+            case DEEPSLATE_GOLD_ORE:
+            case DEEPSLATE_IRON_ORE:
+            case DEEPSLATE_LAPIS_ORE:
+            case DEEPSLATE_REDSTONE_ORE:
+            case DEEPSLATE_TILES:
+            case DEEPSLATE_TILE_SLAB:
+            case DEEPSLATE_TILE_STAIRS:
+            case DEEPSLATE_TILE_WALL:
+            case DETECTOR_RAIL:
+            case DIAMOND_BLOCK:
+            case DIAMOND_ORE:
+            case DIORITE:
+            case DIORITE_SLAB:
+            case DIORITE_STAIRS:
+            case DIORITE_WALL:
+            case DIRT:
+            case DIRT_PATH:
+            case DISPENSER:
+            case DRAGON_EGG:
+            case DRAGON_HEAD:
+            case DRAGON_WALL_HEAD:
+            case DRIED_KELP_BLOCK:
+            case DRIPSTONE_BLOCK:
+            case DROPPER:
+            case EMERALD_BLOCK:
+            case EMERALD_ORE:
+            case ENCHANTING_TABLE:
+            case ENDER_CHEST:
+            case END_GATEWAY:
+            case END_PORTAL:
+            case END_PORTAL_FRAME:
+            case END_ROD:
+            case END_STONE:
+            case END_STONE_BRICKS:
+            case END_STONE_BRICK_SLAB:
+            case END_STONE_BRICK_STAIRS:
+            case END_STONE_BRICK_WALL:
+            case EXPOSED_COPPER:
+            case EXPOSED_CUT_COPPER:
+            case EXPOSED_CUT_COPPER_SLAB:
+            case EXPOSED_CUT_COPPER_STAIRS:
+            case FARMLAND:
+            case FERN:
+            case FIRE:
+            case FIRE_CORAL:
+            case FIRE_CORAL_BLOCK:
+            case FIRE_CORAL_FAN:
+            case FIRE_CORAL_WALL_FAN:
+            case FLETCHING_TABLE:
+            case FLOWERING_AZALEA:
+            case FLOWERING_AZALEA_LEAVES:
+            case FLOWER_POT:
+            case FROGSPAWN:
+            case FROSTED_ICE:
+            case FURNACE:
+            case GILDED_BLACKSTONE:
+            case GLASS:
+            case GLASS_PANE:
+            case GLOWSTONE:
+            case GLOW_LICHEN:
+            case GOLD_BLOCK:
+            case GOLD_ORE:
+            case GRANITE:
+            case GRANITE_SLAB:
+            case GRANITE_STAIRS:
+            case GRANITE_WALL:
+            case GRASS:
+            case GRASS_BLOCK:
+            case GRAVEL:
+            case GRAY_BANNER:
+            case GRAY_BED:
+            case GRAY_CANDLE:
+            case GRAY_CANDLE_CAKE:
+            case GRAY_CARPET:
+            case GRAY_CONCRETE:
+            case GRAY_CONCRETE_POWDER:
+            case GRAY_GLAZED_TERRACOTTA:
+            case GRAY_SHULKER_BOX:
+            case GRAY_STAINED_GLASS:
+            case GRAY_STAINED_GLASS_PANE:
+            case GRAY_TERRACOTTA:
+            case GRAY_WALL_BANNER:
+            case GRAY_WOOL:
+            case GREEN_BANNER:
+            case GREEN_BED:
+            case GREEN_CANDLE:
+            case GREEN_CANDLE_CAKE:
+            case GREEN_CARPET:
+            case GREEN_CONCRETE:
+            case GREEN_CONCRETE_POWDER:
+            case GREEN_GLAZED_TERRACOTTA:
+            case GREEN_SHULKER_BOX:
+            case GREEN_STAINED_GLASS:
+            case GREEN_STAINED_GLASS_PANE:
+            case GREEN_TERRACOTTA:
+            case GREEN_WALL_BANNER:
+            case GREEN_WOOL:
+            case GRINDSTONE:
+            case HANGING_ROOTS:
+            case HAY_BLOCK:
+            case HEAVY_WEIGHTED_PRESSURE_PLATE:
+            case HONEYCOMB_BLOCK:
+            case HONEY_BLOCK:
+            case HOPPER:
+            case HORN_CORAL:
+            case HORN_CORAL_BLOCK:
+            case HORN_CORAL_FAN:
+            case HORN_CORAL_WALL_FAN:
+            case ICE:
+            case INFESTED_CHISELED_STONE_BRICKS:
+            case INFESTED_COBBLESTONE:
+            case INFESTED_CRACKED_STONE_BRICKS:
+            case INFESTED_DEEPSLATE:
+            case INFESTED_MOSSY_STONE_BRICKS:
+            case INFESTED_STONE:
+            case INFESTED_STONE_BRICKS:
+            case IRON_BARS:
+            case IRON_BLOCK:
+            case IRON_DOOR:
+            case IRON_ORE:
+            case IRON_TRAPDOOR:
+            case JACK_O_LANTERN:
+            case JIGSAW:
+            case JUKEBOX:
+            case JUNGLE_BUTTON:
+            case JUNGLE_DOOR:
+            case JUNGLE_FENCE:
+            case JUNGLE_FENCE_GATE:
+            case JUNGLE_HANGING_SIGN:
+            case JUNGLE_LEAVES:
+            case JUNGLE_LOG:
+            case JUNGLE_PLANKS:
+            case JUNGLE_PRESSURE_PLATE:
+            case JUNGLE_SAPLING:
+            case JUNGLE_SIGN:
+            case JUNGLE_SLAB:
+            case JUNGLE_STAIRS:
+            case JUNGLE_TRAPDOOR:
+            case JUNGLE_WALL_HANGING_SIGN:
+            case JUNGLE_WALL_SIGN:
+            case JUNGLE_WOOD:
+            case KELP:
+            case KELP_PLANT:
+            case LADDER:
+            case LANTERN:
+            case LAPIS_BLOCK:
+            case LAPIS_ORE:
+            case LARGE_AMETHYST_BUD:
+            case LARGE_FERN:
+            case LAVA:
+            case LAVA_CAULDRON:
+            case LECTERN:
+            case LEVER:
+            case LIGHT:
+            case LIGHTNING_ROD:
+            case LIGHT_BLUE_BANNER:
+            case LIGHT_BLUE_BED:
+            case LIGHT_BLUE_CANDLE:
+            case LIGHT_BLUE_CANDLE_CAKE:
+            case LIGHT_BLUE_CARPET:
+            case LIGHT_BLUE_CONCRETE:
+            case LIGHT_BLUE_CONCRETE_POWDER:
+            case LIGHT_BLUE_GLAZED_TERRACOTTA:
+            case LIGHT_BLUE_SHULKER_BOX:
+            case LIGHT_BLUE_STAINED_GLASS:
+            case LIGHT_BLUE_STAINED_GLASS_PANE:
+            case LIGHT_BLUE_TERRACOTTA:
+            case LIGHT_BLUE_WALL_BANNER:
+            case LIGHT_BLUE_WOOL:
+            case LIGHT_GRAY_BANNER:
+            case LIGHT_GRAY_BED:
+            case LIGHT_GRAY_CANDLE:
+            case LIGHT_GRAY_CANDLE_CAKE:
+            case LIGHT_GRAY_CARPET:
+            case LIGHT_GRAY_CONCRETE:
+            case LIGHT_GRAY_CONCRETE_POWDER:
+            case LIGHT_GRAY_GLAZED_TERRACOTTA:
+            case LIGHT_GRAY_SHULKER_BOX:
+            case LIGHT_GRAY_STAINED_GLASS:
+            case LIGHT_GRAY_STAINED_GLASS_PANE:
+            case LIGHT_GRAY_TERRACOTTA:
+            case LIGHT_GRAY_WALL_BANNER:
+            case LIGHT_GRAY_WOOL:
+            case LIGHT_WEIGHTED_PRESSURE_PLATE:
+            case LILAC:
+            case LILY_OF_THE_VALLEY:
+            case LILY_PAD:
+            case LIME_BANNER:
+            case LIME_BED:
+            case LIME_CANDLE:
+            case LIME_CANDLE_CAKE:
+            case LIME_CARPET:
+            case LIME_CONCRETE:
+            case LIME_CONCRETE_POWDER:
+            case LIME_GLAZED_TERRACOTTA:
+            case LIME_SHULKER_BOX:
+            case LIME_STAINED_GLASS:
+            case LIME_STAINED_GLASS_PANE:
+            case LIME_TERRACOTTA:
+            case LIME_WALL_BANNER:
+            case LIME_WOOL:
+            case LODESTONE:
+            case LOOM:
+            case MAGENTA_BANNER:
+            case MAGENTA_BED:
+            case MAGENTA_CANDLE:
+            case MAGENTA_CANDLE_CAKE:
+            case MAGENTA_CARPET:
+            case MAGENTA_CONCRETE:
+            case MAGENTA_CONCRETE_POWDER:
+            case MAGENTA_GLAZED_TERRACOTTA:
+            case MAGENTA_SHULKER_BOX:
+            case MAGENTA_STAINED_GLASS:
+            case MAGENTA_STAINED_GLASS_PANE:
+            case MAGENTA_TERRACOTTA:
+            case MAGENTA_WALL_BANNER:
+            case MAGENTA_WOOL:
+            case MAGMA_BLOCK:
+            case MANGROVE_BUTTON:
+            case MANGROVE_DOOR:
+            case MANGROVE_FENCE:
+            case MANGROVE_FENCE_GATE:
+            case MANGROVE_HANGING_SIGN:
+            case MANGROVE_LEAVES:
+            case MANGROVE_LOG:
+            case MANGROVE_PLANKS:
+            case MANGROVE_PRESSURE_PLATE:
+            case MANGROVE_PROPAGULE:
+            case MANGROVE_ROOTS:
+            case MANGROVE_SIGN:
+            case MANGROVE_SLAB:
+            case MANGROVE_STAIRS:
+            case MANGROVE_TRAPDOOR:
+            case MANGROVE_WALL_HANGING_SIGN:
+            case MANGROVE_WALL_SIGN:
+            case MANGROVE_WOOD:
+            case MEDIUM_AMETHYST_BUD:
+            case MELON:
+            case MELON_STEM:
+            case MOSSY_COBBLESTONE:
+            case MOSSY_COBBLESTONE_SLAB:
+            case MOSSY_COBBLESTONE_STAIRS:
+            case MOSSY_COBBLESTONE_WALL:
+            case MOSSY_STONE_BRICKS:
+            case MOSSY_STONE_BRICK_SLAB:
+            case MOSSY_STONE_BRICK_STAIRS:
+            case MOSSY_STONE_BRICK_WALL:
+            case MOSS_BLOCK:
+            case MOSS_CARPET:
+            case MOVING_PISTON:
+            case MUD:
+            case MUDDY_MANGROVE_ROOTS:
+            case MUD_BRICKS:
+            case MUD_BRICK_SLAB:
+            case MUD_BRICK_STAIRS:
+            case MUD_BRICK_WALL:
+            case MUSHROOM_STEM:
+            case MYCELIUM:
+            case NETHERITE_BLOCK:
+            case NETHERRACK:
+            case NETHER_BRICKS:
+            case NETHER_BRICK_FENCE:
+            case NETHER_BRICK_SLAB:
+            case NETHER_BRICK_STAIRS:
+            case NETHER_BRICK_WALL:
+            case NETHER_GOLD_ORE:
+            case NETHER_PORTAL:
+            case NETHER_QUARTZ_ORE:
+            case NETHER_SPROUTS:
+            case NETHER_WART:
+            case NETHER_WART_BLOCK:
+            case NOTE_BLOCK:
+            case OAK_BUTTON:
+            case OAK_DOOR:
+            case OAK_FENCE:
+            case OAK_FENCE_GATE:
+            case OAK_HANGING_SIGN:
+            case OAK_LEAVES:
+            case OAK_LOG:
+            case OAK_PLANKS:
+            case OAK_PRESSURE_PLATE:
+            case OAK_SAPLING:
+            case OAK_SIGN:
+            case OAK_SLAB:
+            case OAK_STAIRS:
+            case OAK_TRAPDOOR:
+            case OAK_WALL_HANGING_SIGN:
+            case OAK_WALL_SIGN:
+            case OAK_WOOD:
+            case OBSERVER:
+            case OBSIDIAN:
+            case OCHRE_FROGLIGHT:
+            case ORANGE_BANNER:
+            case ORANGE_BED:
+            case ORANGE_CANDLE:
+            case ORANGE_CANDLE_CAKE:
+            case ORANGE_CARPET:
+            case ORANGE_CONCRETE:
+            case ORANGE_CONCRETE_POWDER:
+            case ORANGE_GLAZED_TERRACOTTA:
+            case ORANGE_SHULKER_BOX:
+            case ORANGE_STAINED_GLASS:
+            case ORANGE_STAINED_GLASS_PANE:
+            case ORANGE_TERRACOTTA:
+            case ORANGE_TULIP:
+            case ORANGE_WALL_BANNER:
+            case ORANGE_WOOL:
+            case OXEYE_DAISY:
+            case OXIDIZED_COPPER:
+            case OXIDIZED_CUT_COPPER:
+            case OXIDIZED_CUT_COPPER_SLAB:
+            case OXIDIZED_CUT_COPPER_STAIRS:
+            case PACKED_ICE:
+            case PACKED_MUD:
+            case PEARLESCENT_FROGLIGHT:
+            case PEONY:
+            case PETRIFIED_OAK_SLAB:
+            case PIGLIN_HEAD:
+            case PIGLIN_WALL_HEAD:
+            case PINK_BANNER:
+            case PINK_BED:
+            case PINK_CANDLE:
+            case PINK_CANDLE_CAKE:
+            case PINK_CARPET:
+            case PINK_CONCRETE:
+            case PINK_CONCRETE_POWDER:
+            case PINK_GLAZED_TERRACOTTA:
+            case PINK_PETALS:
+            case PINK_SHULKER_BOX:
+            case PINK_STAINED_GLASS:
+            case PINK_STAINED_GLASS_PANE:
+            case PINK_TERRACOTTA:
+            case PINK_TULIP:
+            case PINK_WALL_BANNER:
+            case PINK_WOOL:
+            case PISTON:
+            case PISTON_HEAD:
+            case PITCHER_CROP:
+            case PITCHER_PLANT:
+            case PLAYER_HEAD:
+            case PLAYER_WALL_HEAD:
+            case PODZOL:
+            case POINTED_DRIPSTONE:
+            case POLISHED_ANDESITE:
+            case POLISHED_ANDESITE_SLAB:
+            case POLISHED_ANDESITE_STAIRS:
+            case POLISHED_BASALT:
+            case POLISHED_BLACKSTONE:
+            case POLISHED_BLACKSTONE_BRICKS:
+            case POLISHED_BLACKSTONE_BRICK_SLAB:
+            case POLISHED_BLACKSTONE_BRICK_STAIRS:
+            case POLISHED_BLACKSTONE_BRICK_WALL:
+            case POLISHED_BLACKSTONE_BUTTON:
+            case POLISHED_BLACKSTONE_PRESSURE_PLATE:
+            case POLISHED_BLACKSTONE_SLAB:
+            case POLISHED_BLACKSTONE_STAIRS:
+            case POLISHED_BLACKSTONE_WALL:
+            case POLISHED_DEEPSLATE:
+            case POLISHED_DEEPSLATE_SLAB:
+            case POLISHED_DEEPSLATE_STAIRS:
+            case POLISHED_DEEPSLATE_WALL:
+            case POLISHED_DIORITE:
+            case POLISHED_DIORITE_SLAB:
+            case POLISHED_DIORITE_STAIRS:
+            case POLISHED_GRANITE:
+            case POLISHED_GRANITE_SLAB:
+            case POLISHED_GRANITE_STAIRS:
+            case POPPY:
+            case POTATOES:
+            case POTTED_ACACIA_SAPLING:
+            case POTTED_ALLIUM:
+            case POTTED_AZALEA_BUSH:
+            case POTTED_AZURE_BLUET:
+            case POTTED_BAMBOO:
+            case POTTED_BIRCH_SAPLING:
+            case POTTED_BLUE_ORCHID:
+            case POTTED_BROWN_MUSHROOM:
+            case POTTED_CACTUS:
+            case POTTED_CHERRY_SAPLING:
+            case POTTED_CORNFLOWER:
+            case POTTED_CRIMSON_FUNGUS:
+            case POTTED_CRIMSON_ROOTS:
+            case POTTED_DANDELION:
+            case POTTED_DARK_OAK_SAPLING:
+            case POTTED_DEAD_BUSH:
+            case POTTED_FERN:
+            case POTTED_FLOWERING_AZALEA_BUSH:
+            case POTTED_JUNGLE_SAPLING:
+            case POTTED_LILY_OF_THE_VALLEY:
+            case POTTED_MANGROVE_PROPAGULE:
+            case POTTED_OAK_SAPLING:
+            case POTTED_ORANGE_TULIP:
+            case POTTED_OXEYE_DAISY:
+            case POTTED_PINK_TULIP:
+            case POTTED_POPPY:
+            case POTTED_RED_MUSHROOM:
+            case POTTED_RED_TULIP:
+            case POTTED_SPRUCE_SAPLING:
+            case POTTED_TORCHFLOWER:
+            case POTTED_WARPED_FUNGUS:
+            case POTTED_WARPED_ROOTS:
+            case POTTED_WHITE_TULIP:
+            case POTTED_WITHER_ROSE:
+            case POWDER_SNOW:
+            case POWDER_SNOW_CAULDRON:
+            case POWERED_RAIL:
+            case PRISMARINE:
+            case PRISMARINE_BRICKS:
+            case PRISMARINE_BRICK_SLAB:
+            case PRISMARINE_BRICK_STAIRS:
+            case PRISMARINE_SLAB:
+            case PRISMARINE_STAIRS:
+            case PRISMARINE_WALL:
+            case PUMPKIN:
+            case PUMPKIN_STEM:
+            case PURPLE_BANNER:
+            case PURPLE_BED:
+            case PURPLE_CANDLE:
+            case PURPLE_CANDLE_CAKE:
+            case PURPLE_CARPET:
+            case PURPLE_CONCRETE:
+            case PURPLE_CONCRETE_POWDER:
+            case PURPLE_GLAZED_TERRACOTTA:
+            case PURPLE_SHULKER_BOX:
+            case PURPLE_STAINED_GLASS:
+            case PURPLE_STAINED_GLASS_PANE:
+            case PURPLE_TERRACOTTA:
+            case PURPLE_WALL_BANNER:
+            case PURPLE_WOOL:
+            case PURPUR_BLOCK:
+            case PURPUR_PILLAR:
+            case PURPUR_SLAB:
+            case PURPUR_STAIRS:
+            case QUARTZ_BLOCK:
+            case QUARTZ_BRICKS:
+            case QUARTZ_PILLAR:
+            case QUARTZ_SLAB:
+            case QUARTZ_STAIRS:
+            case RAIL:
+            case RAW_COPPER_BLOCK:
+            case RAW_GOLD_BLOCK:
+            case RAW_IRON_BLOCK:
+            case REDSTONE_BLOCK:
+            case REDSTONE_LAMP:
+            case REDSTONE_ORE:
+            case REDSTONE_TORCH:
+            case REDSTONE_WALL_TORCH:
+            case REDSTONE_WIRE:
+            case RED_BANNER:
+            case RED_BED:
+            case RED_CANDLE:
+            case RED_CANDLE_CAKE:
+            case RED_CARPET:
+            case RED_CONCRETE:
+            case RED_CONCRETE_POWDER:
+            case RED_GLAZED_TERRACOTTA:
+            case RED_MUSHROOM:
+            case RED_MUSHROOM_BLOCK:
+            case RED_NETHER_BRICKS:
+            case RED_NETHER_BRICK_SLAB:
+            case RED_NETHER_BRICK_STAIRS:
+            case RED_NETHER_BRICK_WALL:
+            case RED_SAND:
+            case RED_SANDSTONE:
+            case RED_SANDSTONE_SLAB:
+            case RED_SANDSTONE_STAIRS:
+            case RED_SANDSTONE_WALL:
+            case RED_SHULKER_BOX:
+            case RED_STAINED_GLASS:
+            case RED_STAINED_GLASS_PANE:
+            case RED_TERRACOTTA:
+            case RED_TULIP:
+            case RED_WALL_BANNER:
+            case RED_WOOL:
+            case REINFORCED_DEEPSLATE:
+            case REPEATER:
+            case REPEATING_COMMAND_BLOCK:
+            case RESPAWN_ANCHOR:
+            case ROOTED_DIRT:
+            case ROSE_BUSH:
+            case SAND:
+            case SANDSTONE:
+            case SANDSTONE_SLAB:
+            case SANDSTONE_STAIRS:
+            case SANDSTONE_WALL:
+            case SCAFFOLDING:
+            case SCULK:
+            case SCULK_CATALYST:
+            case SCULK_SENSOR:
+            case SCULK_SHRIEKER:
+            case SCULK_VEIN:
+            case SEAGRASS:
+            case SEA_LANTERN:
+            case SEA_PICKLE:
+            case SHROOMLIGHT:
+            case SHULKER_BOX:
+            case SKELETON_SKULL:
+            case SKELETON_WALL_SKULL:
+            case SLIME_BLOCK:
+            case SMALL_AMETHYST_BUD:
+            case SMALL_DRIPLEAF:
+            case SMITHING_TABLE:
+            case SMOKER:
+            case SMOOTH_BASALT:
+            case SMOOTH_QUARTZ:
+            case SMOOTH_QUARTZ_SLAB:
+            case SMOOTH_QUARTZ_STAIRS:
+            case SMOOTH_RED_SANDSTONE:
+            case SMOOTH_RED_SANDSTONE_SLAB:
+            case SMOOTH_RED_SANDSTONE_STAIRS:
+            case SMOOTH_SANDSTONE:
+            case SMOOTH_SANDSTONE_SLAB:
+            case SMOOTH_SANDSTONE_STAIRS:
+            case SMOOTH_STONE:
+            case SMOOTH_STONE_SLAB:
+            case SNIFFER_EGG:
+            case SNOW:
+            case SNOW_BLOCK:
+            case SOUL_CAMPFIRE:
+            case SOUL_FIRE:
+            case SOUL_LANTERN:
+            case SOUL_SAND:
+            case SOUL_SOIL:
+            case SOUL_TORCH:
+            case SOUL_WALL_TORCH:
+            case SPAWNER:
+            case SPONGE:
+            case SPORE_BLOSSOM:
+            case SPRUCE_BUTTON:
+            case SPRUCE_DOOR:
+            case SPRUCE_FENCE:
+            case SPRUCE_FENCE_GATE:
+            case SPRUCE_HANGING_SIGN:
+            case SPRUCE_LEAVES:
+            case SPRUCE_LOG:
+            case SPRUCE_PLANKS:
+            case SPRUCE_PRESSURE_PLATE:
+            case SPRUCE_SAPLING:
+            case SPRUCE_SIGN:
+            case SPRUCE_SLAB:
+            case SPRUCE_STAIRS:
+            case SPRUCE_TRAPDOOR:
+            case SPRUCE_WALL_HANGING_SIGN:
+            case SPRUCE_WALL_SIGN:
+            case SPRUCE_WOOD:
+            case STICKY_PISTON:
+            case STONE:
+            case STONECUTTER:
+            case STONE_BRICKS:
+            case STONE_BRICK_SLAB:
+            case STONE_BRICK_STAIRS:
+            case STONE_BRICK_WALL:
+            case STONE_BUTTON:
+            case STONE_PRESSURE_PLATE:
+            case STONE_SLAB:
+            case STONE_STAIRS:
+            case STRIPPED_ACACIA_LOG:
+            case STRIPPED_ACACIA_WOOD:
+            case STRIPPED_BAMBOO_BLOCK:
+            case STRIPPED_BIRCH_LOG:
+            case STRIPPED_BIRCH_WOOD:
+            case STRIPPED_CHERRY_LOG:
+            case STRIPPED_CHERRY_WOOD:
+            case STRIPPED_CRIMSON_HYPHAE:
+            case STRIPPED_CRIMSON_STEM:
+            case STRIPPED_DARK_OAK_LOG:
+            case STRIPPED_DARK_OAK_WOOD:
+            case STRIPPED_JUNGLE_LOG:
+            case STRIPPED_JUNGLE_WOOD:
+            case STRIPPED_MANGROVE_LOG:
+            case STRIPPED_MANGROVE_WOOD:
+            case STRIPPED_OAK_LOG:
+            case STRIPPED_OAK_WOOD:
+            case STRIPPED_SPRUCE_LOG:
+            case STRIPPED_SPRUCE_WOOD:
+            case STRIPPED_WARPED_HYPHAE:
+            case STRIPPED_WARPED_STEM:
+            case STRUCTURE_BLOCK:
+            case STRUCTURE_VOID:
+            case SUGAR_CANE:
+            case SUNFLOWER:
+            case SUSPICIOUS_GRAVEL:
+            case SUSPICIOUS_SAND:
+            case SWEET_BERRY_BUSH:
+            case TALL_GRASS:
+            case TALL_SEAGRASS:
+            case TARGET:
+            case TERRACOTTA:
+            case TINTED_GLASS:
+            case TNT:
+            case TORCH:
+            case TORCHFLOWER:
+            case TORCHFLOWER_CROP:
+            case TRAPPED_CHEST:
+            case TRIPWIRE:
+            case TRIPWIRE_HOOK:
+            case TUBE_CORAL:
+            case TUBE_CORAL_BLOCK:
+            case TUBE_CORAL_FAN:
+            case TUBE_CORAL_WALL_FAN:
+            case TUFF:
+            case TURTLE_EGG:
+            case TWISTING_VINES:
+            case TWISTING_VINES_PLANT:
+            case VERDANT_FROGLIGHT:
+            case VINE:
+            case VOID_AIR:
+            case WALL_TORCH:
+            case WARPED_BUTTON:
+            case WARPED_DOOR:
+            case WARPED_FENCE:
+            case WARPED_FENCE_GATE:
+            case WARPED_FUNGUS:
+            case WARPED_HANGING_SIGN:
+            case WARPED_HYPHAE:
+            case WARPED_NYLIUM:
+            case WARPED_PLANKS:
+            case WARPED_PRESSURE_PLATE:
+            case WARPED_ROOTS:
+            case WARPED_SIGN:
+            case WARPED_SLAB:
+            case WARPED_STAIRS:
+            case WARPED_STEM:
+            case WARPED_TRAPDOOR:
+            case WARPED_WALL_HANGING_SIGN:
+            case WARPED_WALL_SIGN:
+            case WARPED_WART_BLOCK:
+            case WATER:
+            case WATER_CAULDRON:
+            case WAXED_COPPER_BLOCK:
+            case WAXED_CUT_COPPER:
+            case WAXED_CUT_COPPER_SLAB:
+            case WAXED_CUT_COPPER_STAIRS:
+            case WAXED_EXPOSED_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER_SLAB:
+            case WAXED_EXPOSED_CUT_COPPER_STAIRS:
+            case WAXED_OXIDIZED_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER_SLAB:
+            case WAXED_OXIDIZED_CUT_COPPER_STAIRS:
+            case WAXED_WEATHERED_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER_SLAB:
+            case WAXED_WEATHERED_CUT_COPPER_STAIRS:
+            case WEATHERED_COPPER:
+            case WEATHERED_CUT_COPPER:
+            case WEATHERED_CUT_COPPER_SLAB:
+            case WEATHERED_CUT_COPPER_STAIRS:
+            case WEEPING_VINES:
+            case WEEPING_VINES_PLANT:
+            case WET_SPONGE:
+            case WHEAT:
+            case WHITE_BANNER:
+            case WHITE_BED:
+            case WHITE_CANDLE:
+            case WHITE_CANDLE_CAKE:
+            case WHITE_CARPET:
+            case WHITE_CONCRETE:
+            case WHITE_CONCRETE_POWDER:
+            case WHITE_GLAZED_TERRACOTTA:
+            case WHITE_SHULKER_BOX:
+            case WHITE_STAINED_GLASS:
+            case WHITE_STAINED_GLASS_PANE:
+            case WHITE_TERRACOTTA:
+            case WHITE_TULIP:
+            case WHITE_WALL_BANNER:
+            case WHITE_WOOL:
+            case WITHER_ROSE:
+            case WITHER_SKELETON_SKULL:
+            case WITHER_SKELETON_WALL_SKULL:
+            case YELLOW_BANNER:
+            case YELLOW_BED:
+            case YELLOW_CANDLE:
+            case YELLOW_CANDLE_CAKE:
+            case YELLOW_CARPET:
+            case YELLOW_CONCRETE:
+            case YELLOW_CONCRETE_POWDER:
+            case YELLOW_GLAZED_TERRACOTTA:
+            case YELLOW_SHULKER_BOX:
+            case YELLOW_STAINED_GLASS:
+            case YELLOW_STAINED_GLASS_PANE:
+            case YELLOW_TERRACOTTA:
+            case YELLOW_WALL_BANNER:
+            case YELLOW_WOOL:
+            case ZOMBIE_HEAD:
+            case ZOMBIE_WALL_HEAD:
+            //</editor-fold>
+                return true;
+            default:
+                return 0 <= id && id < 256;
+        }
+    }
+
+    /**
+     * Checks if this Material is edible.
+     *
+     * @return true if this Material is edible.
+     */
+    public boolean isEdible() {
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isEdible">
+            case APPLE:
+            case BAKED_POTATO:
+            case BEEF:
+            case BEETROOT:
+            case BEETROOT_SOUP:
+            case BREAD:
+            case CARROT:
+            case CHICKEN:
+            case CHORUS_FRUIT:
+            case COD:
+            case COOKED_BEEF:
+            case COOKED_CHICKEN:
+            case COOKED_COD:
+            case COOKED_MUTTON:
+            case COOKED_PORKCHOP:
+            case COOKED_RABBIT:
+            case COOKED_SALMON:
+            case COOKIE:
+            case DRIED_KELP:
+            case ENCHANTED_GOLDEN_APPLE:
+            case GLOW_BERRIES:
+            case GOLDEN_APPLE:
+            case GOLDEN_CARROT:
+            case HONEY_BOTTLE:
+            case MELON_SLICE:
+            case MUSHROOM_STEW:
+            case MUTTON:
+            case POISONOUS_POTATO:
+            case PORKCHOP:
+            case POTATO:
+            case PUFFERFISH:
+            case PUMPKIN_PIE:
+            case RABBIT:
+            case RABBIT_STEW:
+            case ROTTEN_FLESH:
+            case SALMON:
+            case SPIDER_EYE:
+            case SUSPICIOUS_STEW:
+            case SWEET_BERRIES:
+            case TROPICAL_FISH:
+            // ----- Legacy Separator -----
+            case LEGACY_BREAD:
+            case LEGACY_CARROT_ITEM:
+            case LEGACY_BAKED_POTATO:
+            case LEGACY_POTATO_ITEM:
+            case LEGACY_POISONOUS_POTATO:
+            case LEGACY_GOLDEN_CARROT:
+            case LEGACY_PUMPKIN_PIE:
+            case LEGACY_COOKIE:
+            case LEGACY_MELON:
+            case LEGACY_MUSHROOM_SOUP:
+            case LEGACY_RAW_CHICKEN:
+            case LEGACY_COOKED_CHICKEN:
+            case LEGACY_RAW_BEEF:
+            case LEGACY_COOKED_BEEF:
+            case LEGACY_RAW_FISH:
+            case LEGACY_COOKED_FISH:
+            case LEGACY_PORK:
+            case LEGACY_GRILLED_PORK:
+            case LEGACY_APPLE:
+            case LEGACY_GOLDEN_APPLE:
+            case LEGACY_ROTTEN_FLESH:
+            case LEGACY_SPIDER_EYE:
+            case LEGACY_RABBIT:
+            case LEGACY_COOKED_RABBIT:
+            case LEGACY_RABBIT_STEW:
+            case LEGACY_MUTTON:
+            case LEGACY_COOKED_MUTTON:
+            case LEGACY_BEETROOT:
+            case LEGACY_CHORUS_FRUIT:
+            case LEGACY_BEETROOT_SOUP:
+            //</editor-fold>
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Attempts to get the Material with the given name.
+     * <p>
+     * This is a normal lookup, names must be the precise name they are given
+     * in the enum.
+     *
+     * @param name Name of the material to get
+     * @return Material if found, or null
+     */
+    @Nullable
+    public static Material getMaterial(@NotNull final String name) {
+        return getMaterial(name, false);
     }
 
     /** Paper: getMaterial(name, legacyName). 옛 이름 표가 없어 legacyName 은 상수 이름 찾기와 같다. */
@@ -2122,71 +5737,4954 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         return getMaterial(name);
     }
 
-    /** Paper: adventure Keyed#key — getKey() 와 같다. */
-    public net.kyori.adventure.key.Key key() { return getKey(); }
-
-    /** Paper: matchMaterial(name, legacyName). 옛 이름 표가 없어 legacyName 은 지금 이름 찾기와 같다(지금 Material 만 있다). */
-    public static Material matchMaterial(String name, boolean legacyName) {
-        if (!legacyName) return matchMaterial(name);
-        if (name == null) throw new IllegalArgumentException("Name cannot be null");
-        String filtered = name;
-        if (filtered.startsWith("minecraft:")) filtered = filtered.substring("minecraft:".length());
-        filtered = filtered.toUpperCase(Locale.ROOT).replaceAll("\\s+", "_").replaceAll("\\W", "");
-        return getMaterial(filtered, true);
+    /**
+     * Attempts to match the Material with the given name.
+     * <p>
+     * This is a match lookup; names will be stripped of the "minecraft:"
+     * namespace, converted to uppercase, then stripped of special characters in
+     * an attempt to format it like the enum.
+     *
+     * @param name Name of the material to get
+     * @return Material if found, or null
+     */
+    @Nullable
+    public static Material matchMaterial(@NotNull final String name) {
+        return matchMaterial(name, false);
     }
 
-    /** Paper: 레거시 데이터 값은 레거시 Material 에만 뜻이 있다 — 지금 상수는 IllegalArgumentException("Cannot get new data of Modern Material"). */
-    @Deprecated
-    public org.bukkit.material.MaterialData getNewData(byte raw) {
-        if (!legacy) throw new IllegalArgumentException("Cannot get new data of Modern Material");
-        try {
-            java.lang.reflect.Constructor<? extends org.bukkit.material.MaterialData> c = dataCtor;
-            if (c == null) dataCtor = c = dataClass.getConstructor(Material.class, byte.class);
-            return c.newInstance(this, raw);
-        } catch (java.lang.reflect.InvocationTargetException ex) {
-            Throwable t = ex.getCause();
-            if (t instanceof RuntimeException r) throw r;
-            if (t instanceof Error e) throw e;
-            throw new AssertionError(t);
-        } catch (ReflectiveOperationException ex) {
-            throw new AssertionError(ex);
+    /**
+     * Attempts to match the Material with the given name.
+     * <p>
+     * This is a match lookup; names will be stripped of the "minecraft:"
+     * namespace, converted to uppercase, then stripped of special characters in
+     * an attempt to format it like the enum.
+     *
+     * @param name Name of the material to get
+     * @param legacyName whether this is a legacy name (see
+     * {@link #getMaterial(java.lang.String, boolean)}
+     * @return Material if found, or null
+     */
+    @Nullable
+    public static Material matchMaterial(@NotNull final String name, boolean legacyName) {
+        Preconditions.checkArgument(name != null, "Name cannot be null");
+
+        String filtered = name;
+        if (filtered.startsWith(NamespacedKey.MINECRAFT + ":")) {
+            filtered = filtered.substring((NamespacedKey.MINECRAFT + ":").length());
+        }
+
+        filtered = filtered.toUpperCase(java.util.Locale.ENGLISH);
+
+        filtered = filtered.replaceAll("\\s+", "_").replaceAll("\\W", "");
+        return getMaterial(filtered, legacyName);
+    }
+
+    static {
+        for (Material material : values()) {
+            BY_NAME.put(material.name(), material);
+            material.isBlock = material.isBlock0(); // Paper
         }
     }
 
-    /** Paper: 옛 상수의 MaterialData 클래스. 현대 상수는 IllegalArgumentException("Cannot get data class of Modern Material"). */
+    /**
+     * @return True if this material represents a playable music disk.
+     */
+    public boolean isRecord() {
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isRecord">
+            case MUSIC_DISC_5:
+            case MUSIC_DISC_11:
+            case MUSIC_DISC_13:
+            case MUSIC_DISC_BLOCKS:
+            case MUSIC_DISC_CAT:
+            case MUSIC_DISC_CHIRP:
+            case MUSIC_DISC_FAR:
+            case MUSIC_DISC_MALL:
+            case MUSIC_DISC_MELLOHI:
+            case MUSIC_DISC_OTHERSIDE:
+            case MUSIC_DISC_PIGSTEP:
+            case MUSIC_DISC_RELIC:
+            case MUSIC_DISC_STAL:
+            case MUSIC_DISC_STRAD:
+            case MUSIC_DISC_WAIT:
+            case MUSIC_DISC_WARD:
+            //</editor-fold>
+                return true;
+            default:
+                return id >= LEGACY_GOLD_RECORD.id && id <= LEGACY_RECORD_12.id;
+        }
+    }
+
+    /**
+     * Check if the material is a block and solid (can be built upon)
+     *
+     * @return True if this material is a block and solid
+     */
+    public boolean isSolid() {
+        if (!isBlock() || id == 0) {
+            return false;
+        }
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isSolid">
+            case ACACIA_DOOR:
+            case ACACIA_FENCE:
+            case ACACIA_FENCE_GATE:
+            case ACACIA_HANGING_SIGN:
+            case ACACIA_LEAVES:
+            case ACACIA_LOG:
+            case ACACIA_PLANKS:
+            case ACACIA_PRESSURE_PLATE:
+            case ACACIA_SIGN:
+            case ACACIA_SLAB:
+            case ACACIA_STAIRS:
+            case ACACIA_TRAPDOOR:
+            case ACACIA_WALL_HANGING_SIGN:
+            case ACACIA_WALL_SIGN:
+            case ACACIA_WOOD:
+            case AMETHYST_BLOCK:
+            case AMETHYST_CLUSTER:
+            case ANCIENT_DEBRIS:
+            case ANDESITE:
+            case ANDESITE_SLAB:
+            case ANDESITE_STAIRS:
+            case ANDESITE_WALL:
+            case ANVIL:
+            case AZALEA_LEAVES:
+            case BAMBOO:
+            case BAMBOO_BLOCK:
+            case BAMBOO_DOOR:
+            case BAMBOO_FENCE:
+            case BAMBOO_FENCE_GATE:
+            case BAMBOO_HANGING_SIGN:
+            case BAMBOO_MOSAIC:
+            case BAMBOO_MOSAIC_SLAB:
+            case BAMBOO_MOSAIC_STAIRS:
+            case BAMBOO_PLANKS:
+            case BAMBOO_PRESSURE_PLATE:
+            case BAMBOO_SIGN:
+            case BAMBOO_SLAB:
+            case BAMBOO_STAIRS:
+            case BAMBOO_TRAPDOOR:
+            case BAMBOO_WALL_HANGING_SIGN:
+            case BAMBOO_WALL_SIGN:
+            case BARREL:
+            case BARRIER:
+            case BASALT:
+            case BEACON:
+            case BEDROCK:
+            case BEEHIVE:
+            case BEE_NEST:
+            case BELL:
+            case BIRCH_DOOR:
+            case BIRCH_FENCE:
+            case BIRCH_FENCE_GATE:
+            case BIRCH_HANGING_SIGN:
+            case BIRCH_LEAVES:
+            case BIRCH_LOG:
+            case BIRCH_PLANKS:
+            case BIRCH_PRESSURE_PLATE:
+            case BIRCH_SIGN:
+            case BIRCH_SLAB:
+            case BIRCH_STAIRS:
+            case BIRCH_TRAPDOOR:
+            case BIRCH_WALL_HANGING_SIGN:
+            case BIRCH_WALL_SIGN:
+            case BIRCH_WOOD:
+            case BLACKSTONE:
+            case BLACKSTONE_SLAB:
+            case BLACKSTONE_STAIRS:
+            case BLACKSTONE_WALL:
+            case BLACK_BANNER:
+            case BLACK_BED:
+            case BLACK_CANDLE_CAKE:
+            case BLACK_CONCRETE:
+            case BLACK_CONCRETE_POWDER:
+            case BLACK_GLAZED_TERRACOTTA:
+            case BLACK_SHULKER_BOX:
+            case BLACK_STAINED_GLASS:
+            case BLACK_STAINED_GLASS_PANE:
+            case BLACK_TERRACOTTA:
+            case BLACK_WALL_BANNER:
+            case BLACK_WOOL:
+            case BLAST_FURNACE:
+            case BLUE_BANNER:
+            case BLUE_BED:
+            case BLUE_CANDLE_CAKE:
+            case BLUE_CONCRETE:
+            case BLUE_CONCRETE_POWDER:
+            case BLUE_GLAZED_TERRACOTTA:
+            case BLUE_ICE:
+            case BLUE_SHULKER_BOX:
+            case BLUE_STAINED_GLASS:
+            case BLUE_STAINED_GLASS_PANE:
+            case BLUE_TERRACOTTA:
+            case BLUE_WALL_BANNER:
+            case BLUE_WOOL:
+            case BONE_BLOCK:
+            case BOOKSHELF:
+            case BRAIN_CORAL_BLOCK:
+            case BREWING_STAND:
+            case BRICKS:
+            case BRICK_SLAB:
+            case BRICK_STAIRS:
+            case BRICK_WALL:
+            case BROWN_BANNER:
+            case BROWN_BED:
+            case BROWN_CANDLE_CAKE:
+            case BROWN_CONCRETE:
+            case BROWN_CONCRETE_POWDER:
+            case BROWN_GLAZED_TERRACOTTA:
+            case BROWN_MUSHROOM_BLOCK:
+            case BROWN_SHULKER_BOX:
+            case BROWN_STAINED_GLASS:
+            case BROWN_STAINED_GLASS_PANE:
+            case BROWN_TERRACOTTA:
+            case BROWN_WALL_BANNER:
+            case BROWN_WOOL:
+            case BUBBLE_CORAL_BLOCK:
+            case BUDDING_AMETHYST:
+            case CACTUS:
+            case CAKE:
+            case CALCITE:
+            case CALIBRATED_SCULK_SENSOR:
+            case CAMPFIRE:
+            case CANDLE_CAKE:
+            case CARTOGRAPHY_TABLE:
+            case CARVED_PUMPKIN:
+            case CAULDRON:
+            case CHAIN:
+            case CHAIN_COMMAND_BLOCK:
+            case CHERRY_DOOR:
+            case CHERRY_FENCE:
+            case CHERRY_FENCE_GATE:
+            case CHERRY_HANGING_SIGN:
+            case CHERRY_LEAVES:
+            case CHERRY_LOG:
+            case CHERRY_PLANKS:
+            case CHERRY_PRESSURE_PLATE:
+            case CHERRY_SIGN:
+            case CHERRY_SLAB:
+            case CHERRY_STAIRS:
+            case CHERRY_TRAPDOOR:
+            case CHERRY_WALL_HANGING_SIGN:
+            case CHERRY_WALL_SIGN:
+            case CHERRY_WOOD:
+            case CHEST:
+            case CHIPPED_ANVIL:
+            case CHISELED_BOOKSHELF:
+            case CHISELED_DEEPSLATE:
+            case CHISELED_NETHER_BRICKS:
+            case CHISELED_POLISHED_BLACKSTONE:
+            case CHISELED_QUARTZ_BLOCK:
+            case CHISELED_RED_SANDSTONE:
+            case CHISELED_SANDSTONE:
+            case CHISELED_STONE_BRICKS:
+            case CLAY:
+            case COAL_BLOCK:
+            case COAL_ORE:
+            case COARSE_DIRT:
+            case COBBLED_DEEPSLATE:
+            case COBBLED_DEEPSLATE_SLAB:
+            case COBBLED_DEEPSLATE_STAIRS:
+            case COBBLED_DEEPSLATE_WALL:
+            case COBBLESTONE:
+            case COBBLESTONE_SLAB:
+            case COBBLESTONE_STAIRS:
+            case COBBLESTONE_WALL:
+            case COMMAND_BLOCK:
+            case COMPOSTER:
+            case CONDUIT:
+            case COPPER_BLOCK:
+            case COPPER_ORE:
+            case CRACKED_DEEPSLATE_BRICKS:
+            case CRACKED_DEEPSLATE_TILES:
+            case CRACKED_NETHER_BRICKS:
+            case CRACKED_POLISHED_BLACKSTONE_BRICKS:
+            case CRACKED_STONE_BRICKS:
+            case CRAFTING_TABLE:
+            case CRIMSON_DOOR:
+            case CRIMSON_FENCE:
+            case CRIMSON_FENCE_GATE:
+            case CRIMSON_HANGING_SIGN:
+            case CRIMSON_HYPHAE:
+            case CRIMSON_NYLIUM:
+            case CRIMSON_PLANKS:
+            case CRIMSON_PRESSURE_PLATE:
+            case CRIMSON_SIGN:
+            case CRIMSON_SLAB:
+            case CRIMSON_STAIRS:
+            case CRIMSON_STEM:
+            case CRIMSON_TRAPDOOR:
+            case CRIMSON_WALL_HANGING_SIGN:
+            case CRIMSON_WALL_SIGN:
+            case CRYING_OBSIDIAN:
+            case CUT_COPPER:
+            case CUT_COPPER_SLAB:
+            case CUT_COPPER_STAIRS:
+            case CUT_RED_SANDSTONE:
+            case CUT_RED_SANDSTONE_SLAB:
+            case CUT_SANDSTONE:
+            case CUT_SANDSTONE_SLAB:
+            case CYAN_BANNER:
+            case CYAN_BED:
+            case CYAN_CANDLE_CAKE:
+            case CYAN_CONCRETE:
+            case CYAN_CONCRETE_POWDER:
+            case CYAN_GLAZED_TERRACOTTA:
+            case CYAN_SHULKER_BOX:
+            case CYAN_STAINED_GLASS:
+            case CYAN_STAINED_GLASS_PANE:
+            case CYAN_TERRACOTTA:
+            case CYAN_WALL_BANNER:
+            case CYAN_WOOL:
+            case DAMAGED_ANVIL:
+            case DARK_OAK_DOOR:
+            case DARK_OAK_FENCE:
+            case DARK_OAK_FENCE_GATE:
+            case DARK_OAK_HANGING_SIGN:
+            case DARK_OAK_LEAVES:
+            case DARK_OAK_LOG:
+            case DARK_OAK_PLANKS:
+            case DARK_OAK_PRESSURE_PLATE:
+            case DARK_OAK_SIGN:
+            case DARK_OAK_SLAB:
+            case DARK_OAK_STAIRS:
+            case DARK_OAK_TRAPDOOR:
+            case DARK_OAK_WALL_HANGING_SIGN:
+            case DARK_OAK_WALL_SIGN:
+            case DARK_OAK_WOOD:
+            case DARK_PRISMARINE:
+            case DARK_PRISMARINE_SLAB:
+            case DARK_PRISMARINE_STAIRS:
+            case DAYLIGHT_DETECTOR:
+            case DEAD_BRAIN_CORAL:
+            case DEAD_BRAIN_CORAL_BLOCK:
+            case DEAD_BRAIN_CORAL_FAN:
+            case DEAD_BRAIN_CORAL_WALL_FAN:
+            case DEAD_BUBBLE_CORAL:
+            case DEAD_BUBBLE_CORAL_BLOCK:
+            case DEAD_BUBBLE_CORAL_FAN:
+            case DEAD_BUBBLE_CORAL_WALL_FAN:
+            case DEAD_FIRE_CORAL:
+            case DEAD_FIRE_CORAL_BLOCK:
+            case DEAD_FIRE_CORAL_FAN:
+            case DEAD_FIRE_CORAL_WALL_FAN:
+            case DEAD_HORN_CORAL:
+            case DEAD_HORN_CORAL_BLOCK:
+            case DEAD_HORN_CORAL_FAN:
+            case DEAD_HORN_CORAL_WALL_FAN:
+            case DEAD_TUBE_CORAL:
+            case DEAD_TUBE_CORAL_BLOCK:
+            case DEAD_TUBE_CORAL_FAN:
+            case DEAD_TUBE_CORAL_WALL_FAN:
+            case DECORATED_POT:
+            case DEEPSLATE:
+            case DEEPSLATE_BRICKS:
+            case DEEPSLATE_BRICK_SLAB:
+            case DEEPSLATE_BRICK_STAIRS:
+            case DEEPSLATE_BRICK_WALL:
+            case DEEPSLATE_COAL_ORE:
+            case DEEPSLATE_COPPER_ORE:
+            case DEEPSLATE_DIAMOND_ORE:
+            case DEEPSLATE_EMERALD_ORE:
+            case DEEPSLATE_GOLD_ORE:
+            case DEEPSLATE_IRON_ORE:
+            case DEEPSLATE_LAPIS_ORE:
+            case DEEPSLATE_REDSTONE_ORE:
+            case DEEPSLATE_TILES:
+            case DEEPSLATE_TILE_SLAB:
+            case DEEPSLATE_TILE_STAIRS:
+            case DEEPSLATE_TILE_WALL:
+            case DIAMOND_BLOCK:
+            case DIAMOND_ORE:
+            case DIORITE:
+            case DIORITE_SLAB:
+            case DIORITE_STAIRS:
+            case DIORITE_WALL:
+            case DIRT:
+            case DIRT_PATH:
+            case DISPENSER:
+            case DRAGON_EGG:
+            case DRIED_KELP_BLOCK:
+            case DRIPSTONE_BLOCK:
+            case DROPPER:
+            case EMERALD_BLOCK:
+            case EMERALD_ORE:
+            case ENCHANTING_TABLE:
+            case ENDER_CHEST:
+            case END_PORTAL_FRAME:
+            case END_STONE:
+            case END_STONE_BRICKS:
+            case END_STONE_BRICK_SLAB:
+            case END_STONE_BRICK_STAIRS:
+            case END_STONE_BRICK_WALL:
+            case EXPOSED_COPPER:
+            case EXPOSED_CUT_COPPER:
+            case EXPOSED_CUT_COPPER_SLAB:
+            case EXPOSED_CUT_COPPER_STAIRS:
+            case FARMLAND:
+            case FIRE_CORAL_BLOCK:
+            case FLETCHING_TABLE:
+            case FLOWERING_AZALEA_LEAVES:
+            case FROSTED_ICE:
+            case FURNACE:
+            case GILDED_BLACKSTONE:
+            case GLASS:
+            case GLASS_PANE:
+            case GLOWSTONE:
+            case GOLD_BLOCK:
+            case GOLD_ORE:
+            case GRANITE:
+            case GRANITE_SLAB:
+            case GRANITE_STAIRS:
+            case GRANITE_WALL:
+            case GRASS_BLOCK:
+            case GRAVEL:
+            case GRAY_BANNER:
+            case GRAY_BED:
+            case GRAY_CANDLE_CAKE:
+            case GRAY_CONCRETE:
+            case GRAY_CONCRETE_POWDER:
+            case GRAY_GLAZED_TERRACOTTA:
+            case GRAY_SHULKER_BOX:
+            case GRAY_STAINED_GLASS:
+            case GRAY_STAINED_GLASS_PANE:
+            case GRAY_TERRACOTTA:
+            case GRAY_WALL_BANNER:
+            case GRAY_WOOL:
+            case GREEN_BANNER:
+            case GREEN_BED:
+            case GREEN_CANDLE_CAKE:
+            case GREEN_CONCRETE:
+            case GREEN_CONCRETE_POWDER:
+            case GREEN_GLAZED_TERRACOTTA:
+            case GREEN_SHULKER_BOX:
+            case GREEN_STAINED_GLASS:
+            case GREEN_STAINED_GLASS_PANE:
+            case GREEN_TERRACOTTA:
+            case GREEN_WALL_BANNER:
+            case GREEN_WOOL:
+            case GRINDSTONE:
+            case HAY_BLOCK:
+            case HEAVY_WEIGHTED_PRESSURE_PLATE:
+            case HONEYCOMB_BLOCK:
+            case HONEY_BLOCK:
+            case HOPPER:
+            case HORN_CORAL_BLOCK:
+            case ICE:
+            case INFESTED_CHISELED_STONE_BRICKS:
+            case INFESTED_COBBLESTONE:
+            case INFESTED_CRACKED_STONE_BRICKS:
+            case INFESTED_DEEPSLATE:
+            case INFESTED_MOSSY_STONE_BRICKS:
+            case INFESTED_STONE:
+            case INFESTED_STONE_BRICKS:
+            case IRON_BARS:
+            case IRON_BLOCK:
+            case IRON_DOOR:
+            case IRON_ORE:
+            case IRON_TRAPDOOR:
+            case JACK_O_LANTERN:
+            case JIGSAW:
+            case JUKEBOX:
+            case JUNGLE_DOOR:
+            case JUNGLE_FENCE:
+            case JUNGLE_FENCE_GATE:
+            case JUNGLE_HANGING_SIGN:
+            case JUNGLE_LEAVES:
+            case JUNGLE_LOG:
+            case JUNGLE_PLANKS:
+            case JUNGLE_PRESSURE_PLATE:
+            case JUNGLE_SIGN:
+            case JUNGLE_SLAB:
+            case JUNGLE_STAIRS:
+            case JUNGLE_TRAPDOOR:
+            case JUNGLE_WALL_HANGING_SIGN:
+            case JUNGLE_WALL_SIGN:
+            case JUNGLE_WOOD:
+            case LANTERN:
+            case LAPIS_BLOCK:
+            case LAPIS_ORE:
+            case LARGE_AMETHYST_BUD:
+            case LAVA_CAULDRON:
+            case LECTERN:
+            case LIGHTNING_ROD:
+            case LIGHT_BLUE_BANNER:
+            case LIGHT_BLUE_BED:
+            case LIGHT_BLUE_CANDLE_CAKE:
+            case LIGHT_BLUE_CONCRETE:
+            case LIGHT_BLUE_CONCRETE_POWDER:
+            case LIGHT_BLUE_GLAZED_TERRACOTTA:
+            case LIGHT_BLUE_SHULKER_BOX:
+            case LIGHT_BLUE_STAINED_GLASS:
+            case LIGHT_BLUE_STAINED_GLASS_PANE:
+            case LIGHT_BLUE_TERRACOTTA:
+            case LIGHT_BLUE_WALL_BANNER:
+            case LIGHT_BLUE_WOOL:
+            case LIGHT_GRAY_BANNER:
+            case LIGHT_GRAY_BED:
+            case LIGHT_GRAY_CANDLE_CAKE:
+            case LIGHT_GRAY_CONCRETE:
+            case LIGHT_GRAY_CONCRETE_POWDER:
+            case LIGHT_GRAY_GLAZED_TERRACOTTA:
+            case LIGHT_GRAY_SHULKER_BOX:
+            case LIGHT_GRAY_STAINED_GLASS:
+            case LIGHT_GRAY_STAINED_GLASS_PANE:
+            case LIGHT_GRAY_TERRACOTTA:
+            case LIGHT_GRAY_WALL_BANNER:
+            case LIGHT_GRAY_WOOL:
+            case LIGHT_WEIGHTED_PRESSURE_PLATE:
+            case LIME_BANNER:
+            case LIME_BED:
+            case LIME_CANDLE_CAKE:
+            case LIME_CONCRETE:
+            case LIME_CONCRETE_POWDER:
+            case LIME_GLAZED_TERRACOTTA:
+            case LIME_SHULKER_BOX:
+            case LIME_STAINED_GLASS:
+            case LIME_STAINED_GLASS_PANE:
+            case LIME_TERRACOTTA:
+            case LIME_WALL_BANNER:
+            case LIME_WOOL:
+            case LODESTONE:
+            case LOOM:
+            case MAGENTA_BANNER:
+            case MAGENTA_BED:
+            case MAGENTA_CANDLE_CAKE:
+            case MAGENTA_CONCRETE:
+            case MAGENTA_CONCRETE_POWDER:
+            case MAGENTA_GLAZED_TERRACOTTA:
+            case MAGENTA_SHULKER_BOX:
+            case MAGENTA_STAINED_GLASS:
+            case MAGENTA_STAINED_GLASS_PANE:
+            case MAGENTA_TERRACOTTA:
+            case MAGENTA_WALL_BANNER:
+            case MAGENTA_WOOL:
+            case MAGMA_BLOCK:
+            case MANGROVE_DOOR:
+            case MANGROVE_FENCE:
+            case MANGROVE_FENCE_GATE:
+            case MANGROVE_HANGING_SIGN:
+            case MANGROVE_LEAVES:
+            case MANGROVE_LOG:
+            case MANGROVE_PLANKS:
+            case MANGROVE_PRESSURE_PLATE:
+            case MANGROVE_ROOTS:
+            case MANGROVE_SIGN:
+            case MANGROVE_SLAB:
+            case MANGROVE_STAIRS:
+            case MANGROVE_TRAPDOOR:
+            case MANGROVE_WALL_HANGING_SIGN:
+            case MANGROVE_WALL_SIGN:
+            case MANGROVE_WOOD:
+            case MEDIUM_AMETHYST_BUD:
+            case MELON:
+            case MOSSY_COBBLESTONE:
+            case MOSSY_COBBLESTONE_SLAB:
+            case MOSSY_COBBLESTONE_STAIRS:
+            case MOSSY_COBBLESTONE_WALL:
+            case MOSSY_STONE_BRICKS:
+            case MOSSY_STONE_BRICK_SLAB:
+            case MOSSY_STONE_BRICK_STAIRS:
+            case MOSSY_STONE_BRICK_WALL:
+            case MOSS_BLOCK:
+            case MOVING_PISTON:
+            case MUD:
+            case MUDDY_MANGROVE_ROOTS:
+            case MUD_BRICKS:
+            case MUD_BRICK_SLAB:
+            case MUD_BRICK_STAIRS:
+            case MUD_BRICK_WALL:
+            case MUSHROOM_STEM:
+            case MYCELIUM:
+            case NETHERITE_BLOCK:
+            case NETHERRACK:
+            case NETHER_BRICKS:
+            case NETHER_BRICK_FENCE:
+            case NETHER_BRICK_SLAB:
+            case NETHER_BRICK_STAIRS:
+            case NETHER_BRICK_WALL:
+            case NETHER_GOLD_ORE:
+            case NETHER_QUARTZ_ORE:
+            case NETHER_WART_BLOCK:
+            case NOTE_BLOCK:
+            case OAK_DOOR:
+            case OAK_FENCE:
+            case OAK_FENCE_GATE:
+            case OAK_HANGING_SIGN:
+            case OAK_LEAVES:
+            case OAK_LOG:
+            case OAK_PLANKS:
+            case OAK_PRESSURE_PLATE:
+            case OAK_SIGN:
+            case OAK_SLAB:
+            case OAK_STAIRS:
+            case OAK_TRAPDOOR:
+            case OAK_WALL_HANGING_SIGN:
+            case OAK_WALL_SIGN:
+            case OAK_WOOD:
+            case OBSERVER:
+            case OBSIDIAN:
+            case OCHRE_FROGLIGHT:
+            case ORANGE_BANNER:
+            case ORANGE_BED:
+            case ORANGE_CANDLE_CAKE:
+            case ORANGE_CONCRETE:
+            case ORANGE_CONCRETE_POWDER:
+            case ORANGE_GLAZED_TERRACOTTA:
+            case ORANGE_SHULKER_BOX:
+            case ORANGE_STAINED_GLASS:
+            case ORANGE_STAINED_GLASS_PANE:
+            case ORANGE_TERRACOTTA:
+            case ORANGE_WALL_BANNER:
+            case ORANGE_WOOL:
+            case OXIDIZED_COPPER:
+            case OXIDIZED_CUT_COPPER:
+            case OXIDIZED_CUT_COPPER_SLAB:
+            case OXIDIZED_CUT_COPPER_STAIRS:
+            case PACKED_ICE:
+            case PACKED_MUD:
+            case PEARLESCENT_FROGLIGHT:
+            case PETRIFIED_OAK_SLAB:
+            case PINK_BANNER:
+            case PINK_BED:
+            case PINK_CANDLE_CAKE:
+            case PINK_CONCRETE:
+            case PINK_CONCRETE_POWDER:
+            case PINK_GLAZED_TERRACOTTA:
+            case PINK_SHULKER_BOX:
+            case PINK_STAINED_GLASS:
+            case PINK_STAINED_GLASS_PANE:
+            case PINK_TERRACOTTA:
+            case PINK_WALL_BANNER:
+            case PINK_WOOL:
+            case PISTON:
+            case PISTON_HEAD:
+            case PODZOL:
+            case POINTED_DRIPSTONE:
+            case POLISHED_ANDESITE:
+            case POLISHED_ANDESITE_SLAB:
+            case POLISHED_ANDESITE_STAIRS:
+            case POLISHED_BASALT:
+            case POLISHED_BLACKSTONE:
+            case POLISHED_BLACKSTONE_BRICKS:
+            case POLISHED_BLACKSTONE_BRICK_SLAB:
+            case POLISHED_BLACKSTONE_BRICK_STAIRS:
+            case POLISHED_BLACKSTONE_BRICK_WALL:
+            case POLISHED_BLACKSTONE_PRESSURE_PLATE:
+            case POLISHED_BLACKSTONE_SLAB:
+            case POLISHED_BLACKSTONE_STAIRS:
+            case POLISHED_BLACKSTONE_WALL:
+            case POLISHED_DEEPSLATE:
+            case POLISHED_DEEPSLATE_SLAB:
+            case POLISHED_DEEPSLATE_STAIRS:
+            case POLISHED_DEEPSLATE_WALL:
+            case POLISHED_DIORITE:
+            case POLISHED_DIORITE_SLAB:
+            case POLISHED_DIORITE_STAIRS:
+            case POLISHED_GRANITE:
+            case POLISHED_GRANITE_SLAB:
+            case POLISHED_GRANITE_STAIRS:
+            case POWDER_SNOW_CAULDRON:
+            case PRISMARINE:
+            case PRISMARINE_BRICKS:
+            case PRISMARINE_BRICK_SLAB:
+            case PRISMARINE_BRICK_STAIRS:
+            case PRISMARINE_SLAB:
+            case PRISMARINE_STAIRS:
+            case PRISMARINE_WALL:
+            case PUMPKIN:
+            case PURPLE_BANNER:
+            case PURPLE_BED:
+            case PURPLE_CANDLE_CAKE:
+            case PURPLE_CONCRETE:
+            case PURPLE_CONCRETE_POWDER:
+            case PURPLE_GLAZED_TERRACOTTA:
+            case PURPLE_SHULKER_BOX:
+            case PURPLE_STAINED_GLASS:
+            case PURPLE_STAINED_GLASS_PANE:
+            case PURPLE_TERRACOTTA:
+            case PURPLE_WALL_BANNER:
+            case PURPLE_WOOL:
+            case PURPUR_BLOCK:
+            case PURPUR_PILLAR:
+            case PURPUR_SLAB:
+            case PURPUR_STAIRS:
+            case QUARTZ_BLOCK:
+            case QUARTZ_BRICKS:
+            case QUARTZ_PILLAR:
+            case QUARTZ_SLAB:
+            case QUARTZ_STAIRS:
+            case RAW_COPPER_BLOCK:
+            case RAW_GOLD_BLOCK:
+            case RAW_IRON_BLOCK:
+            case REDSTONE_BLOCK:
+            case REDSTONE_LAMP:
+            case REDSTONE_ORE:
+            case RED_BANNER:
+            case RED_BED:
+            case RED_CANDLE_CAKE:
+            case RED_CONCRETE:
+            case RED_CONCRETE_POWDER:
+            case RED_GLAZED_TERRACOTTA:
+            case RED_MUSHROOM_BLOCK:
+            case RED_NETHER_BRICKS:
+            case RED_NETHER_BRICK_SLAB:
+            case RED_NETHER_BRICK_STAIRS:
+            case RED_NETHER_BRICK_WALL:
+            case RED_SAND:
+            case RED_SANDSTONE:
+            case RED_SANDSTONE_SLAB:
+            case RED_SANDSTONE_STAIRS:
+            case RED_SANDSTONE_WALL:
+            case RED_SHULKER_BOX:
+            case RED_STAINED_GLASS:
+            case RED_STAINED_GLASS_PANE:
+            case RED_TERRACOTTA:
+            case RED_WALL_BANNER:
+            case RED_WOOL:
+            case REINFORCED_DEEPSLATE:
+            case REPEATING_COMMAND_BLOCK:
+            case RESPAWN_ANCHOR:
+            case ROOTED_DIRT:
+            case SAND:
+            case SANDSTONE:
+            case SANDSTONE_SLAB:
+            case SANDSTONE_STAIRS:
+            case SANDSTONE_WALL:
+            case SCULK:
+            case SCULK_CATALYST:
+            case SCULK_SENSOR:
+            case SCULK_SHRIEKER:
+            case SCULK_VEIN:
+            case SEA_LANTERN:
+            case SHROOMLIGHT:
+            case SHULKER_BOX:
+            case SLIME_BLOCK:
+            case SMALL_AMETHYST_BUD:
+            case SMITHING_TABLE:
+            case SMOKER:
+            case SMOOTH_BASALT:
+            case SMOOTH_QUARTZ:
+            case SMOOTH_QUARTZ_SLAB:
+            case SMOOTH_QUARTZ_STAIRS:
+            case SMOOTH_RED_SANDSTONE:
+            case SMOOTH_RED_SANDSTONE_SLAB:
+            case SMOOTH_RED_SANDSTONE_STAIRS:
+            case SMOOTH_SANDSTONE:
+            case SMOOTH_SANDSTONE_SLAB:
+            case SMOOTH_SANDSTONE_STAIRS:
+            case SMOOTH_STONE:
+            case SMOOTH_STONE_SLAB:
+            case SNIFFER_EGG:
+            case SNOW_BLOCK:
+            case SOUL_CAMPFIRE:
+            case SOUL_LANTERN:
+            case SOUL_SAND:
+            case SOUL_SOIL:
+            case SPAWNER:
+            case SPONGE:
+            case SPRUCE_DOOR:
+            case SPRUCE_FENCE:
+            case SPRUCE_FENCE_GATE:
+            case SPRUCE_HANGING_SIGN:
+            case SPRUCE_LEAVES:
+            case SPRUCE_LOG:
+            case SPRUCE_PLANKS:
+            case SPRUCE_PRESSURE_PLATE:
+            case SPRUCE_SIGN:
+            case SPRUCE_SLAB:
+            case SPRUCE_STAIRS:
+            case SPRUCE_TRAPDOOR:
+            case SPRUCE_WALL_HANGING_SIGN:
+            case SPRUCE_WALL_SIGN:
+            case SPRUCE_WOOD:
+            case STICKY_PISTON:
+            case STONE:
+            case STONECUTTER:
+            case STONE_BRICKS:
+            case STONE_BRICK_SLAB:
+            case STONE_BRICK_STAIRS:
+            case STONE_BRICK_WALL:
+            case STONE_PRESSURE_PLATE:
+            case STONE_SLAB:
+            case STONE_STAIRS:
+            case STRIPPED_ACACIA_LOG:
+            case STRIPPED_ACACIA_WOOD:
+            case STRIPPED_BAMBOO_BLOCK:
+            case STRIPPED_BIRCH_LOG:
+            case STRIPPED_BIRCH_WOOD:
+            case STRIPPED_CHERRY_LOG:
+            case STRIPPED_CHERRY_WOOD:
+            case STRIPPED_CRIMSON_HYPHAE:
+            case STRIPPED_CRIMSON_STEM:
+            case STRIPPED_DARK_OAK_LOG:
+            case STRIPPED_DARK_OAK_WOOD:
+            case STRIPPED_JUNGLE_LOG:
+            case STRIPPED_JUNGLE_WOOD:
+            case STRIPPED_MANGROVE_LOG:
+            case STRIPPED_MANGROVE_WOOD:
+            case STRIPPED_OAK_LOG:
+            case STRIPPED_OAK_WOOD:
+            case STRIPPED_SPRUCE_LOG:
+            case STRIPPED_SPRUCE_WOOD:
+            case STRIPPED_WARPED_HYPHAE:
+            case STRIPPED_WARPED_STEM:
+            case STRUCTURE_BLOCK:
+            case SUSPICIOUS_GRAVEL:
+            case SUSPICIOUS_SAND:
+            case TARGET:
+            case TERRACOTTA:
+            case TINTED_GLASS:
+            case TNT:
+            case TRAPPED_CHEST:
+            case TUBE_CORAL_BLOCK:
+            case TUFF:
+            case TURTLE_EGG:
+            case VERDANT_FROGLIGHT:
+            case WARPED_DOOR:
+            case WARPED_FENCE:
+            case WARPED_FENCE_GATE:
+            case WARPED_HANGING_SIGN:
+            case WARPED_HYPHAE:
+            case WARPED_NYLIUM:
+            case WARPED_PLANKS:
+            case WARPED_PRESSURE_PLATE:
+            case WARPED_SIGN:
+            case WARPED_SLAB:
+            case WARPED_STAIRS:
+            case WARPED_STEM:
+            case WARPED_TRAPDOOR:
+            case WARPED_WALL_HANGING_SIGN:
+            case WARPED_WALL_SIGN:
+            case WARPED_WART_BLOCK:
+            case WATER_CAULDRON:
+            case WAXED_COPPER_BLOCK:
+            case WAXED_CUT_COPPER:
+            case WAXED_CUT_COPPER_SLAB:
+            case WAXED_CUT_COPPER_STAIRS:
+            case WAXED_EXPOSED_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER_SLAB:
+            case WAXED_EXPOSED_CUT_COPPER_STAIRS:
+            case WAXED_OXIDIZED_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER_SLAB:
+            case WAXED_OXIDIZED_CUT_COPPER_STAIRS:
+            case WAXED_WEATHERED_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER_SLAB:
+            case WAXED_WEATHERED_CUT_COPPER_STAIRS:
+            case WEATHERED_COPPER:
+            case WEATHERED_CUT_COPPER:
+            case WEATHERED_CUT_COPPER_SLAB:
+            case WEATHERED_CUT_COPPER_STAIRS:
+            case WET_SPONGE:
+            case WHITE_BANNER:
+            case WHITE_BED:
+            case WHITE_CANDLE_CAKE:
+            case WHITE_CONCRETE:
+            case WHITE_CONCRETE_POWDER:
+            case WHITE_GLAZED_TERRACOTTA:
+            case WHITE_SHULKER_BOX:
+            case WHITE_STAINED_GLASS:
+            case WHITE_STAINED_GLASS_PANE:
+            case WHITE_TERRACOTTA:
+            case WHITE_WALL_BANNER:
+            case WHITE_WOOL:
+            case YELLOW_BANNER:
+            case YELLOW_BED:
+            case YELLOW_CANDLE_CAKE:
+            case YELLOW_CONCRETE:
+            case YELLOW_CONCRETE_POWDER:
+            case YELLOW_GLAZED_TERRACOTTA:
+            case YELLOW_SHULKER_BOX:
+            case YELLOW_STAINED_GLASS:
+            case YELLOW_STAINED_GLASS_PANE:
+            case YELLOW_TERRACOTTA:
+            case YELLOW_WALL_BANNER:
+            case YELLOW_WOOL:
+            // ----- Legacy Separator -----
+            case LEGACY_STONE:
+            case LEGACY_GRASS:
+            case LEGACY_DIRT:
+            case LEGACY_COBBLESTONE:
+            case LEGACY_WOOD:
+            case LEGACY_BEDROCK:
+            case LEGACY_SAND:
+            case LEGACY_GRAVEL:
+            case LEGACY_GOLD_ORE:
+            case LEGACY_IRON_ORE:
+            case LEGACY_COAL_ORE:
+            case LEGACY_LOG:
+            case LEGACY_LEAVES:
+            case LEGACY_SPONGE:
+            case LEGACY_GLASS:
+            case LEGACY_LAPIS_ORE:
+            case LEGACY_LAPIS_BLOCK:
+            case LEGACY_DISPENSER:
+            case LEGACY_SANDSTONE:
+            case LEGACY_NOTE_BLOCK:
+            case LEGACY_BED_BLOCK:
+            case LEGACY_PISTON_STICKY_BASE:
+            case LEGACY_PISTON_BASE:
+            case LEGACY_PISTON_EXTENSION:
+            case LEGACY_WOOL:
+            case LEGACY_PISTON_MOVING_PIECE:
+            case LEGACY_GOLD_BLOCK:
+            case LEGACY_IRON_BLOCK:
+            case LEGACY_DOUBLE_STEP:
+            case LEGACY_STEP:
+            case LEGACY_BRICK:
+            case LEGACY_TNT:
+            case LEGACY_BOOKSHELF:
+            case LEGACY_MOSSY_COBBLESTONE:
+            case LEGACY_OBSIDIAN:
+            case LEGACY_MOB_SPAWNER:
+            case LEGACY_WOOD_STAIRS:
+            case LEGACY_CHEST:
+            case LEGACY_DIAMOND_ORE:
+            case LEGACY_DIAMOND_BLOCK:
+            case LEGACY_WORKBENCH:
+            case LEGACY_SOIL:
+            case LEGACY_FURNACE:
+            case LEGACY_BURNING_FURNACE:
+            case LEGACY_SIGN_POST:
+            case LEGACY_WOODEN_DOOR:
+            case LEGACY_COBBLESTONE_STAIRS:
+            case LEGACY_WALL_SIGN:
+            case LEGACY_STONE_PLATE:
+            case LEGACY_IRON_DOOR_BLOCK:
+            case LEGACY_WOOD_PLATE:
+            case LEGACY_REDSTONE_ORE:
+            case LEGACY_GLOWING_REDSTONE_ORE:
+            case LEGACY_ICE:
+            case LEGACY_SNOW_BLOCK:
+            case LEGACY_CACTUS:
+            case LEGACY_CLAY:
+            case LEGACY_JUKEBOX:
+            case LEGACY_FENCE:
+            case LEGACY_PUMPKIN:
+            case LEGACY_NETHERRACK:
+            case LEGACY_SOUL_SAND:
+            case LEGACY_GLOWSTONE:
+            case LEGACY_JACK_O_LANTERN:
+            case LEGACY_CAKE_BLOCK:
+            case LEGACY_STAINED_GLASS:
+            case LEGACY_TRAP_DOOR:
+            case LEGACY_MONSTER_EGGS:
+            case LEGACY_SMOOTH_BRICK:
+            case LEGACY_HUGE_MUSHROOM_1:
+            case LEGACY_HUGE_MUSHROOM_2:
+            case LEGACY_IRON_FENCE:
+            case LEGACY_THIN_GLASS:
+            case LEGACY_MELON_BLOCK:
+            case LEGACY_FENCE_GATE:
+            case LEGACY_BRICK_STAIRS:
+            case LEGACY_SMOOTH_STAIRS:
+            case LEGACY_MYCEL:
+            case LEGACY_NETHER_BRICK:
+            case LEGACY_NETHER_FENCE:
+            case LEGACY_NETHER_BRICK_STAIRS:
+            case LEGACY_ENCHANTMENT_TABLE:
+            case LEGACY_BREWING_STAND:
+            case LEGACY_CAULDRON:
+            case LEGACY_ENDER_PORTAL_FRAME:
+            case LEGACY_ENDER_STONE:
+            case LEGACY_DRAGON_EGG:
+            case LEGACY_REDSTONE_LAMP_OFF:
+            case LEGACY_REDSTONE_LAMP_ON:
+            case LEGACY_WOOD_DOUBLE_STEP:
+            case LEGACY_WOOD_STEP:
+            case LEGACY_SANDSTONE_STAIRS:
+            case LEGACY_EMERALD_ORE:
+            case LEGACY_ENDER_CHEST:
+            case LEGACY_EMERALD_BLOCK:
+            case LEGACY_SPRUCE_WOOD_STAIRS:
+            case LEGACY_BIRCH_WOOD_STAIRS:
+            case LEGACY_JUNGLE_WOOD_STAIRS:
+            case LEGACY_COMMAND:
+            case LEGACY_BEACON:
+            case LEGACY_COBBLE_WALL:
+            case LEGACY_ANVIL:
+            case LEGACY_TRAPPED_CHEST:
+            case LEGACY_GOLD_PLATE:
+            case LEGACY_IRON_PLATE:
+            case LEGACY_DAYLIGHT_DETECTOR:
+            case LEGACY_REDSTONE_BLOCK:
+            case LEGACY_QUARTZ_ORE:
+            case LEGACY_HOPPER:
+            case LEGACY_QUARTZ_BLOCK:
+            case LEGACY_QUARTZ_STAIRS:
+            case LEGACY_DROPPER:
+            case LEGACY_STAINED_CLAY:
+            case LEGACY_HAY_BLOCK:
+            case LEGACY_HARD_CLAY:
+            case LEGACY_COAL_BLOCK:
+            case LEGACY_STAINED_GLASS_PANE:
+            case LEGACY_LEAVES_2:
+            case LEGACY_LOG_2:
+            case LEGACY_ACACIA_STAIRS:
+            case LEGACY_DARK_OAK_STAIRS:
+            case LEGACY_PACKED_ICE:
+            case LEGACY_RED_SANDSTONE:
+            case LEGACY_SLIME_BLOCK:
+            case LEGACY_BARRIER:
+            case LEGACY_IRON_TRAPDOOR:
+            case LEGACY_PRISMARINE:
+            case LEGACY_SEA_LANTERN:
+            case LEGACY_DOUBLE_STONE_SLAB2:
+            case LEGACY_RED_SANDSTONE_STAIRS:
+            case LEGACY_STONE_SLAB2:
+            case LEGACY_SPRUCE_FENCE_GATE:
+            case LEGACY_BIRCH_FENCE_GATE:
+            case LEGACY_JUNGLE_FENCE_GATE:
+            case LEGACY_DARK_OAK_FENCE_GATE:
+            case LEGACY_ACACIA_FENCE_GATE:
+            case LEGACY_SPRUCE_FENCE:
+            case LEGACY_BIRCH_FENCE:
+            case LEGACY_JUNGLE_FENCE:
+            case LEGACY_DARK_OAK_FENCE:
+            case LEGACY_ACACIA_FENCE:
+            case LEGACY_STANDING_BANNER:
+            case LEGACY_WALL_BANNER:
+            case LEGACY_DAYLIGHT_DETECTOR_INVERTED:
+            case LEGACY_SPRUCE_DOOR:
+            case LEGACY_BIRCH_DOOR:
+            case LEGACY_JUNGLE_DOOR:
+            case LEGACY_ACACIA_DOOR:
+            case LEGACY_DARK_OAK_DOOR:
+            case LEGACY_PURPUR_BLOCK:
+            case LEGACY_PURPUR_PILLAR:
+            case LEGACY_PURPUR_STAIRS:
+            case LEGACY_PURPUR_DOUBLE_SLAB:
+            case LEGACY_PURPUR_SLAB:
+            case LEGACY_END_BRICKS:
+            case LEGACY_GRASS_PATH:
+            case LEGACY_STRUCTURE_BLOCK:
+            case LEGACY_COMMAND_REPEATING:
+            case LEGACY_COMMAND_CHAIN:
+            case LEGACY_FROSTED_ICE:
+            case LEGACY_MAGMA:
+            case LEGACY_NETHER_WART_BLOCK:
+            case LEGACY_RED_NETHER_BRICK:
+            case LEGACY_BONE_BLOCK:
+            case LEGACY_OBSERVER:
+            case LEGACY_WHITE_SHULKER_BOX:
+            case LEGACY_ORANGE_SHULKER_BOX:
+            case LEGACY_MAGENTA_SHULKER_BOX:
+            case LEGACY_LIGHT_BLUE_SHULKER_BOX:
+            case LEGACY_YELLOW_SHULKER_BOX:
+            case LEGACY_LIME_SHULKER_BOX:
+            case LEGACY_PINK_SHULKER_BOX:
+            case LEGACY_GRAY_SHULKER_BOX:
+            case LEGACY_SILVER_SHULKER_BOX:
+            case LEGACY_CYAN_SHULKER_BOX:
+            case LEGACY_PURPLE_SHULKER_BOX:
+            case LEGACY_BLUE_SHULKER_BOX:
+            case LEGACY_BROWN_SHULKER_BOX:
+            case LEGACY_GREEN_SHULKER_BOX:
+            case LEGACY_RED_SHULKER_BOX:
+            case LEGACY_BLACK_SHULKER_BOX:
+            case LEGACY_WHITE_GLAZED_TERRACOTTA:
+            case LEGACY_ORANGE_GLAZED_TERRACOTTA:
+            case LEGACY_MAGENTA_GLAZED_TERRACOTTA:
+            case LEGACY_LIGHT_BLUE_GLAZED_TERRACOTTA:
+            case LEGACY_YELLOW_GLAZED_TERRACOTTA:
+            case LEGACY_LIME_GLAZED_TERRACOTTA:
+            case LEGACY_PINK_GLAZED_TERRACOTTA:
+            case LEGACY_GRAY_GLAZED_TERRACOTTA:
+            case LEGACY_SILVER_GLAZED_TERRACOTTA:
+            case LEGACY_CYAN_GLAZED_TERRACOTTA:
+            case LEGACY_PURPLE_GLAZED_TERRACOTTA:
+            case LEGACY_BLUE_GLAZED_TERRACOTTA:
+            case LEGACY_BROWN_GLAZED_TERRACOTTA:
+            case LEGACY_GREEN_GLAZED_TERRACOTTA:
+            case LEGACY_RED_GLAZED_TERRACOTTA:
+            case LEGACY_BLACK_GLAZED_TERRACOTTA:
+            case LEGACY_CONCRETE:
+            case LEGACY_CONCRETE_POWDER:
+            //</editor-fold>
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Check if the material is an air block.
+     *
+     * @return True if this material is an air block.
+     */
+    public boolean isAir() {
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isAir">
+            case AIR:
+            case CAVE_AIR:
+            case VOID_AIR:
+            // ----- Legacy Separator -----
+            case LEGACY_AIR:
+                //</editor-fold>
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Check if the material is a block and does not block any light
+     *
+     * @return True if this material is a block and does not block any light
+     * @deprecated currently does not have an implementation which is well
+     * linked to the underlying server. Contributions welcome.
+     */
     @Deprecated
-    public Class<? extends org.bukkit.material.MaterialData> getData() {
-        if (!legacy) throw new IllegalArgumentException("Cannot get data class of Modern Material");
-        return dataClass;
+    public boolean isTransparent() {
+        if (!isBlock()) {
+            return false;
+        }
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isTransparent">
+            case ACACIA_BUTTON:
+            case ACACIA_SAPLING:
+            case ACTIVATOR_RAIL:
+            case AIR:
+            case ALLIUM:
+            case ATTACHED_MELON_STEM:
+            case ATTACHED_PUMPKIN_STEM:
+            case AZURE_BLUET:
+            case BARRIER:
+            case BEETROOTS:
+            case BIRCH_BUTTON:
+            case BIRCH_SAPLING:
+            case BLACK_CARPET:
+            case BLUE_CARPET:
+            case BLUE_ORCHID:
+            case BROWN_CARPET:
+            case BROWN_MUSHROOM:
+            case CARROTS:
+            case CAVE_AIR:
+            case CHORUS_FLOWER:
+            case CHORUS_PLANT:
+            case COCOA:
+            case COMPARATOR:
+            case CREEPER_HEAD:
+            case CREEPER_WALL_HEAD:
+            case CYAN_CARPET:
+            case DANDELION:
+            case DARK_OAK_BUTTON:
+            case DARK_OAK_SAPLING:
+            case DEAD_BUSH:
+            case DETECTOR_RAIL:
+            case DRAGON_HEAD:
+            case DRAGON_WALL_HEAD:
+            case END_GATEWAY:
+            case END_PORTAL:
+            case END_ROD:
+            case FERN:
+            case FIRE:
+            case FLOWER_POT:
+            case GRASS:
+            case GRAY_CARPET:
+            case GREEN_CARPET:
+            case JUNGLE_BUTTON:
+            case JUNGLE_SAPLING:
+            case LADDER:
+            case LARGE_FERN:
+            case LEVER:
+            case LIGHT_BLUE_CARPET:
+            case LIGHT_GRAY_CARPET:
+            case LILAC:
+            case LILY_PAD:
+            case LIME_CARPET:
+            case MAGENTA_CARPET:
+            case MELON_STEM:
+            case NETHER_PORTAL:
+            case NETHER_WART:
+            case OAK_BUTTON:
+            case OAK_SAPLING:
+            case ORANGE_CARPET:
+            case ORANGE_TULIP:
+            case OXEYE_DAISY:
+            case PEONY:
+            case PINK_CARPET:
+            case PINK_TULIP:
+            case PLAYER_HEAD:
+            case PLAYER_WALL_HEAD:
+            case POPPY:
+            case POTATOES:
+            case POTTED_ACACIA_SAPLING:
+            case POTTED_ALLIUM:
+            case POTTED_AZALEA_BUSH:
+            case POTTED_AZURE_BLUET:
+            case POTTED_BIRCH_SAPLING:
+            case POTTED_BLUE_ORCHID:
+            case POTTED_BROWN_MUSHROOM:
+            case POTTED_CACTUS:
+            case POTTED_DANDELION:
+            case POTTED_DARK_OAK_SAPLING:
+            case POTTED_DEAD_BUSH:
+            case POTTED_FERN:
+            case POTTED_FLOWERING_AZALEA_BUSH:
+            case POTTED_JUNGLE_SAPLING:
+            case POTTED_OAK_SAPLING:
+            case POTTED_ORANGE_TULIP:
+            case POTTED_OXEYE_DAISY:
+            case POTTED_PINK_TULIP:
+            case POTTED_POPPY:
+            case POTTED_RED_MUSHROOM:
+            case POTTED_RED_TULIP:
+            case POTTED_SPRUCE_SAPLING:
+            case POTTED_WHITE_TULIP:
+            case POWERED_RAIL:
+            case PUMPKIN_STEM:
+            case PURPLE_CARPET:
+            case RAIL:
+            case REDSTONE_TORCH:
+            case REDSTONE_WALL_TORCH:
+            case REDSTONE_WIRE:
+            case RED_CARPET:
+            case RED_MUSHROOM:
+            case RED_TULIP:
+            case REPEATER:
+            case ROSE_BUSH:
+            case SKELETON_SKULL:
+            case SKELETON_WALL_SKULL:
+            case SNOW:
+            case SPRUCE_BUTTON:
+            case SPRUCE_SAPLING:
+            case STONE_BUTTON:
+            case STRUCTURE_VOID:
+            case SUGAR_CANE:
+            case SUNFLOWER:
+            case TALL_GRASS:
+            case TORCH:
+            case TRIPWIRE:
+            case TRIPWIRE_HOOK:
+            case VINE:
+            case VOID_AIR:
+            case WALL_TORCH:
+            case WHEAT:
+            case WHITE_CARPET:
+            case WHITE_TULIP:
+            case WITHER_SKELETON_SKULL:
+            case WITHER_SKELETON_WALL_SKULL:
+            case YELLOW_CARPET:
+            case ZOMBIE_HEAD:
+            case ZOMBIE_WALL_HEAD:
+            // ----- Legacy Separator -----
+            case LEGACY_AIR:
+            case LEGACY_SAPLING:
+            case LEGACY_POWERED_RAIL:
+            case LEGACY_DETECTOR_RAIL:
+            case LEGACY_LONG_GRASS:
+            case LEGACY_DEAD_BUSH:
+            case LEGACY_YELLOW_FLOWER:
+            case LEGACY_RED_ROSE:
+            case LEGACY_BROWN_MUSHROOM:
+            case LEGACY_RED_MUSHROOM:
+            case LEGACY_TORCH:
+            case LEGACY_FIRE:
+            case LEGACY_REDSTONE_WIRE:
+            case LEGACY_CROPS:
+            case LEGACY_LADDER:
+            case LEGACY_RAILS:
+            case LEGACY_LEVER:
+            case LEGACY_REDSTONE_TORCH_OFF:
+            case LEGACY_REDSTONE_TORCH_ON:
+            case LEGACY_STONE_BUTTON:
+            case LEGACY_SNOW:
+            case LEGACY_SUGAR_CANE_BLOCK:
+            case LEGACY_PORTAL:
+            case LEGACY_DIODE_BLOCK_OFF:
+            case LEGACY_DIODE_BLOCK_ON:
+            case LEGACY_PUMPKIN_STEM:
+            case LEGACY_MELON_STEM:
+            case LEGACY_VINE:
+            case LEGACY_WATER_LILY:
+            case LEGACY_NETHER_WARTS:
+            case LEGACY_ENDER_PORTAL:
+            case LEGACY_COCOA:
+            case LEGACY_TRIPWIRE_HOOK:
+            case LEGACY_TRIPWIRE:
+            case LEGACY_FLOWER_POT:
+            case LEGACY_CARROT:
+            case LEGACY_POTATO:
+            case LEGACY_WOOD_BUTTON:
+            case LEGACY_SKULL:
+            case LEGACY_REDSTONE_COMPARATOR_OFF:
+            case LEGACY_REDSTONE_COMPARATOR_ON:
+            case LEGACY_ACTIVATOR_RAIL:
+            case LEGACY_CARPET:
+            case LEGACY_DOUBLE_PLANT:
+            case LEGACY_END_ROD:
+            case LEGACY_CHORUS_PLANT:
+            case LEGACY_CHORUS_FLOWER:
+            case LEGACY_BEETROOT_BLOCK:
+            case LEGACY_END_GATEWAY:
+            case LEGACY_STRUCTURE_VOID:
+            //</editor-fold>
+                return true;
+            default:
+                return false;
+        }
     }
 
-    /** Paper: 대응하는 블록 종류(Registry.BLOCK), 블록이 아니면 null. */
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public org.bukkit.block.BlockType asBlockType() { return Registry.BLOCK.get(getKey()); }
-
-    /** 정확한 상수 이름으로만 찾는다(Bukkit 의 getMaterial). 없으면 null. */
-    public static Material getMaterial(String name) {
-        return BY_NAME.get(name);
+    /**
+     * Check if the material is a block and can catch fire
+     *
+     * @return True if this material is a block and can catch fire
+     */
+    public boolean isFlammable() {
+        if (!isBlock()) {
+            return false;
+        }
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isFlammable">
+            case ACACIA_DOOR:
+            case ACACIA_FENCE:
+            case ACACIA_FENCE_GATE:
+            case ACACIA_HANGING_SIGN:
+            case ACACIA_LEAVES:
+            case ACACIA_LOG:
+            case ACACIA_PLANKS:
+            case ACACIA_PRESSURE_PLATE:
+            case ACACIA_SIGN:
+            case ACACIA_SLAB:
+            case ACACIA_STAIRS:
+            case ACACIA_TRAPDOOR:
+            case ACACIA_WALL_HANGING_SIGN:
+            case ACACIA_WALL_SIGN:
+            case ACACIA_WOOD:
+            case AZALEA_LEAVES:
+            case BAMBOO:
+            case BAMBOO_BLOCK:
+            case BAMBOO_DOOR:
+            case BAMBOO_FENCE:
+            case BAMBOO_FENCE_GATE:
+            case BAMBOO_HANGING_SIGN:
+            case BAMBOO_MOSAIC:
+            case BAMBOO_MOSAIC_SLAB:
+            case BAMBOO_MOSAIC_STAIRS:
+            case BAMBOO_PLANKS:
+            case BAMBOO_PRESSURE_PLATE:
+            case BAMBOO_SAPLING:
+            case BAMBOO_SIGN:
+            case BAMBOO_SLAB:
+            case BAMBOO_STAIRS:
+            case BAMBOO_TRAPDOOR:
+            case BAMBOO_WALL_HANGING_SIGN:
+            case BAMBOO_WALL_SIGN:
+            case BARREL:
+            case BEEHIVE:
+            case BEE_NEST:
+            case BIRCH_DOOR:
+            case BIRCH_FENCE:
+            case BIRCH_FENCE_GATE:
+            case BIRCH_HANGING_SIGN:
+            case BIRCH_LEAVES:
+            case BIRCH_LOG:
+            case BIRCH_PLANKS:
+            case BIRCH_PRESSURE_PLATE:
+            case BIRCH_SIGN:
+            case BIRCH_SLAB:
+            case BIRCH_STAIRS:
+            case BIRCH_TRAPDOOR:
+            case BIRCH_WALL_HANGING_SIGN:
+            case BIRCH_WALL_SIGN:
+            case BIRCH_WOOD:
+            case BLACK_BANNER:
+            case BLACK_BED:
+            case BLACK_CARPET:
+            case BLACK_WALL_BANNER:
+            case BLACK_WOOL:
+            case BLUE_BANNER:
+            case BLUE_BED:
+            case BLUE_CARPET:
+            case BLUE_WALL_BANNER:
+            case BLUE_WOOL:
+            case BOOKSHELF:
+            case BROWN_BANNER:
+            case BROWN_BED:
+            case BROWN_CARPET:
+            case BROWN_MUSHROOM_BLOCK:
+            case BROWN_WALL_BANNER:
+            case BROWN_WOOL:
+            case CAMPFIRE:
+            case CARTOGRAPHY_TABLE:
+            case CHERRY_DOOR:
+            case CHERRY_FENCE:
+            case CHERRY_FENCE_GATE:
+            case CHERRY_HANGING_SIGN:
+            case CHERRY_LEAVES:
+            case CHERRY_LOG:
+            case CHERRY_PLANKS:
+            case CHERRY_PRESSURE_PLATE:
+            case CHERRY_SIGN:
+            case CHERRY_SLAB:
+            case CHERRY_STAIRS:
+            case CHERRY_TRAPDOOR:
+            case CHERRY_WALL_HANGING_SIGN:
+            case CHERRY_WALL_SIGN:
+            case CHERRY_WOOD:
+            case CHEST:
+            case CHISELED_BOOKSHELF:
+            case COMPOSTER:
+            case CRAFTING_TABLE:
+            case CYAN_BANNER:
+            case CYAN_BED:
+            case CYAN_CARPET:
+            case CYAN_WALL_BANNER:
+            case CYAN_WOOL:
+            case DARK_OAK_DOOR:
+            case DARK_OAK_FENCE:
+            case DARK_OAK_FENCE_GATE:
+            case DARK_OAK_HANGING_SIGN:
+            case DARK_OAK_LEAVES:
+            case DARK_OAK_LOG:
+            case DARK_OAK_PLANKS:
+            case DARK_OAK_PRESSURE_PLATE:
+            case DARK_OAK_SIGN:
+            case DARK_OAK_SLAB:
+            case DARK_OAK_STAIRS:
+            case DARK_OAK_TRAPDOOR:
+            case DARK_OAK_WALL_HANGING_SIGN:
+            case DARK_OAK_WALL_SIGN:
+            case DARK_OAK_WOOD:
+            case DAYLIGHT_DETECTOR:
+            case DEAD_BUSH:
+            case FERN:
+            case FLETCHING_TABLE:
+            case FLOWERING_AZALEA_LEAVES:
+            case GLOW_LICHEN:
+            case GRASS:
+            case GRAY_BANNER:
+            case GRAY_BED:
+            case GRAY_CARPET:
+            case GRAY_WALL_BANNER:
+            case GRAY_WOOL:
+            case GREEN_BANNER:
+            case GREEN_BED:
+            case GREEN_CARPET:
+            case GREEN_WALL_BANNER:
+            case GREEN_WOOL:
+            case HANGING_ROOTS:
+            case JUKEBOX:
+            case JUNGLE_DOOR:
+            case JUNGLE_FENCE:
+            case JUNGLE_FENCE_GATE:
+            case JUNGLE_HANGING_SIGN:
+            case JUNGLE_LEAVES:
+            case JUNGLE_LOG:
+            case JUNGLE_PLANKS:
+            case JUNGLE_PRESSURE_PLATE:
+            case JUNGLE_SIGN:
+            case JUNGLE_SLAB:
+            case JUNGLE_STAIRS:
+            case JUNGLE_TRAPDOOR:
+            case JUNGLE_WALL_HANGING_SIGN:
+            case JUNGLE_WALL_SIGN:
+            case JUNGLE_WOOD:
+            case LARGE_FERN:
+            case LECTERN:
+            case LIGHT_BLUE_BANNER:
+            case LIGHT_BLUE_BED:
+            case LIGHT_BLUE_CARPET:
+            case LIGHT_BLUE_WALL_BANNER:
+            case LIGHT_BLUE_WOOL:
+            case LIGHT_GRAY_BANNER:
+            case LIGHT_GRAY_BED:
+            case LIGHT_GRAY_CARPET:
+            case LIGHT_GRAY_WALL_BANNER:
+            case LIGHT_GRAY_WOOL:
+            case LILAC:
+            case LIME_BANNER:
+            case LIME_BED:
+            case LIME_CARPET:
+            case LIME_WALL_BANNER:
+            case LIME_WOOL:
+            case LOOM:
+            case MAGENTA_BANNER:
+            case MAGENTA_BED:
+            case MAGENTA_CARPET:
+            case MAGENTA_WALL_BANNER:
+            case MAGENTA_WOOL:
+            case MANGROVE_DOOR:
+            case MANGROVE_FENCE:
+            case MANGROVE_FENCE_GATE:
+            case MANGROVE_HANGING_SIGN:
+            case MANGROVE_LEAVES:
+            case MANGROVE_LOG:
+            case MANGROVE_PLANKS:
+            case MANGROVE_PRESSURE_PLATE:
+            case MANGROVE_ROOTS:
+            case MANGROVE_SIGN:
+            case MANGROVE_SLAB:
+            case MANGROVE_STAIRS:
+            case MANGROVE_TRAPDOOR:
+            case MANGROVE_WALL_HANGING_SIGN:
+            case MANGROVE_WALL_SIGN:
+            case MANGROVE_WOOD:
+            case MUSHROOM_STEM:
+            case NOTE_BLOCK:
+            case OAK_DOOR:
+            case OAK_FENCE:
+            case OAK_FENCE_GATE:
+            case OAK_HANGING_SIGN:
+            case OAK_LEAVES:
+            case OAK_LOG:
+            case OAK_PLANKS:
+            case OAK_PRESSURE_PLATE:
+            case OAK_SIGN:
+            case OAK_SLAB:
+            case OAK_STAIRS:
+            case OAK_TRAPDOOR:
+            case OAK_WALL_HANGING_SIGN:
+            case OAK_WALL_SIGN:
+            case OAK_WOOD:
+            case ORANGE_BANNER:
+            case ORANGE_BED:
+            case ORANGE_CARPET:
+            case ORANGE_WALL_BANNER:
+            case ORANGE_WOOL:
+            case PEONY:
+            case PINK_BANNER:
+            case PINK_BED:
+            case PINK_CARPET:
+            case PINK_WALL_BANNER:
+            case PINK_WOOL:
+            case PITCHER_PLANT:
+            case PURPLE_BANNER:
+            case PURPLE_BED:
+            case PURPLE_CARPET:
+            case PURPLE_WALL_BANNER:
+            case PURPLE_WOOL:
+            case RED_BANNER:
+            case RED_BED:
+            case RED_CARPET:
+            case RED_MUSHROOM_BLOCK:
+            case RED_WALL_BANNER:
+            case RED_WOOL:
+            case ROSE_BUSH:
+            case SMITHING_TABLE:
+            case SOUL_CAMPFIRE:
+            case SPRUCE_DOOR:
+            case SPRUCE_FENCE:
+            case SPRUCE_FENCE_GATE:
+            case SPRUCE_HANGING_SIGN:
+            case SPRUCE_LEAVES:
+            case SPRUCE_LOG:
+            case SPRUCE_PLANKS:
+            case SPRUCE_PRESSURE_PLATE:
+            case SPRUCE_SIGN:
+            case SPRUCE_SLAB:
+            case SPRUCE_STAIRS:
+            case SPRUCE_TRAPDOOR:
+            case SPRUCE_WALL_HANGING_SIGN:
+            case SPRUCE_WALL_SIGN:
+            case SPRUCE_WOOD:
+            case STRIPPED_ACACIA_LOG:
+            case STRIPPED_ACACIA_WOOD:
+            case STRIPPED_BAMBOO_BLOCK:
+            case STRIPPED_BIRCH_LOG:
+            case STRIPPED_BIRCH_WOOD:
+            case STRIPPED_CHERRY_LOG:
+            case STRIPPED_CHERRY_WOOD:
+            case STRIPPED_DARK_OAK_LOG:
+            case STRIPPED_DARK_OAK_WOOD:
+            case STRIPPED_JUNGLE_LOG:
+            case STRIPPED_JUNGLE_WOOD:
+            case STRIPPED_MANGROVE_LOG:
+            case STRIPPED_MANGROVE_WOOD:
+            case STRIPPED_OAK_LOG:
+            case STRIPPED_OAK_WOOD:
+            case STRIPPED_SPRUCE_LOG:
+            case STRIPPED_SPRUCE_WOOD:
+            case SUNFLOWER:
+            case TALL_GRASS:
+            case TNT:
+            case TRAPPED_CHEST:
+            case VINE:
+            case WHITE_BANNER:
+            case WHITE_BED:
+            case WHITE_CARPET:
+            case WHITE_WALL_BANNER:
+            case WHITE_WOOL:
+            case YELLOW_BANNER:
+            case YELLOW_BED:
+            case YELLOW_CARPET:
+            case YELLOW_WALL_BANNER:
+            case YELLOW_WOOL:
+            // ----- Legacy Separator -----
+            case LEGACY_WOOD:
+            case LEGACY_LOG:
+            case LEGACY_LEAVES:
+            case LEGACY_NOTE_BLOCK:
+            case LEGACY_BED_BLOCK:
+            case LEGACY_LONG_GRASS:
+            case LEGACY_DEAD_BUSH:
+            case LEGACY_WOOL:
+            case LEGACY_TNT:
+            case LEGACY_BOOKSHELF:
+            case LEGACY_WOOD_STAIRS:
+            case LEGACY_CHEST:
+            case LEGACY_WORKBENCH:
+            case LEGACY_SIGN_POST:
+            case LEGACY_WOODEN_DOOR:
+            case LEGACY_WALL_SIGN:
+            case LEGACY_WOOD_PLATE:
+            case LEGACY_JUKEBOX:
+            case LEGACY_FENCE:
+            case LEGACY_TRAP_DOOR:
+            case LEGACY_HUGE_MUSHROOM_1:
+            case LEGACY_HUGE_MUSHROOM_2:
+            case LEGACY_VINE:
+            case LEGACY_FENCE_GATE:
+            case LEGACY_WOOD_DOUBLE_STEP:
+            case LEGACY_WOOD_STEP:
+            case LEGACY_SPRUCE_WOOD_STAIRS:
+            case LEGACY_BIRCH_WOOD_STAIRS:
+            case LEGACY_JUNGLE_WOOD_STAIRS:
+            case LEGACY_TRAPPED_CHEST:
+            case LEGACY_DAYLIGHT_DETECTOR:
+            case LEGACY_CARPET:
+            case LEGACY_LEAVES_2:
+            case LEGACY_LOG_2:
+            case LEGACY_ACACIA_STAIRS:
+            case LEGACY_DARK_OAK_STAIRS:
+            case LEGACY_DOUBLE_PLANT:
+            case LEGACY_SPRUCE_FENCE_GATE:
+            case LEGACY_BIRCH_FENCE_GATE:
+            case LEGACY_JUNGLE_FENCE_GATE:
+            case LEGACY_DARK_OAK_FENCE_GATE:
+            case LEGACY_ACACIA_FENCE_GATE:
+            case LEGACY_SPRUCE_FENCE:
+            case LEGACY_BIRCH_FENCE:
+            case LEGACY_JUNGLE_FENCE:
+            case LEGACY_DARK_OAK_FENCE:
+            case LEGACY_ACACIA_FENCE:
+            case LEGACY_STANDING_BANNER:
+            case LEGACY_WALL_BANNER:
+            case LEGACY_DAYLIGHT_DETECTOR_INVERTED:
+            case LEGACY_SPRUCE_DOOR:
+            case LEGACY_BIRCH_DOOR:
+            case LEGACY_JUNGLE_DOOR:
+            case LEGACY_ACACIA_DOOR:
+            case LEGACY_DARK_OAK_DOOR:
+            //</editor-fold>
+                return true;
+            default:
+                return false;
+        }
     }
 
-    /** Paper: 옛(LEGACY_) 상수만 번호가 있다 — 지금 상수는 IllegalArgumentException("Cannot get ID of Modern Material"). */
-    @Deprecated
-    public int getId() {
-        if (!legacy) throw new IllegalArgumentException("Cannot get ID of Modern Material");
-        return legacyId;
+    /**
+     * Check if the material is a block and can burn away
+     *
+     * @return True if this material is a block and can burn away
+     */
+    public boolean isBurnable() {
+        if (!isBlock()) {
+            return false;
+        }
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isBurnable">
+            case ACACIA_FENCE:
+            case ACACIA_FENCE_GATE:
+            case ACACIA_LEAVES:
+            case ACACIA_LOG:
+            case ACACIA_PLANKS:
+            case ACACIA_SLAB:
+            case ACACIA_STAIRS:
+            case ACACIA_WOOD:
+            case ALLIUM:
+            case AZALEA:
+            case AZALEA_LEAVES:
+            case AZURE_BLUET:
+            case BAMBOO:
+            case BAMBOO_BLOCK:
+            case BAMBOO_FENCE:
+            case BAMBOO_FENCE_GATE:
+            case BAMBOO_MOSAIC:
+            case BAMBOO_MOSAIC_SLAB:
+            case BAMBOO_MOSAIC_STAIRS:
+            case BAMBOO_PLANKS:
+            case BAMBOO_SLAB:
+            case BAMBOO_STAIRS:
+            case BEEHIVE:
+            case BEE_NEST:
+            case BIG_DRIPLEAF:
+            case BIG_DRIPLEAF_STEM:
+            case BIRCH_FENCE:
+            case BIRCH_FENCE_GATE:
+            case BIRCH_LEAVES:
+            case BIRCH_LOG:
+            case BIRCH_PLANKS:
+            case BIRCH_SLAB:
+            case BIRCH_STAIRS:
+            case BIRCH_WOOD:
+            case BLACK_CARPET:
+            case BLACK_WOOL:
+            case BLUE_CARPET:
+            case BLUE_ORCHID:
+            case BLUE_WOOL:
+            case BOOKSHELF:
+            case BROWN_CARPET:
+            case BROWN_WOOL:
+            case CAVE_VINES:
+            case CAVE_VINES_PLANT:
+            case CHERRY_FENCE:
+            case CHERRY_FENCE_GATE:
+            case CHERRY_LEAVES:
+            case CHERRY_LOG:
+            case CHERRY_PLANKS:
+            case CHERRY_SLAB:
+            case CHERRY_STAIRS:
+            case CHERRY_WOOD:
+            case COAL_BLOCK:
+            case COMPOSTER:
+            case CORNFLOWER:
+            case CYAN_CARPET:
+            case CYAN_WOOL:
+            case DANDELION:
+            case DARK_OAK_FENCE:
+            case DARK_OAK_FENCE_GATE:
+            case DARK_OAK_LEAVES:
+            case DARK_OAK_LOG:
+            case DARK_OAK_PLANKS:
+            case DARK_OAK_SLAB:
+            case DARK_OAK_STAIRS:
+            case DARK_OAK_WOOD:
+            case DEAD_BUSH:
+            case DRIED_KELP_BLOCK:
+            case FERN:
+            case FLOWERING_AZALEA:
+            case FLOWERING_AZALEA_LEAVES:
+            case GLOW_LICHEN:
+            case GRASS:
+            case GRAY_CARPET:
+            case GRAY_WOOL:
+            case GREEN_CARPET:
+            case GREEN_WOOL:
+            case HANGING_ROOTS:
+            case HAY_BLOCK:
+            case JUNGLE_FENCE:
+            case JUNGLE_FENCE_GATE:
+            case JUNGLE_LEAVES:
+            case JUNGLE_LOG:
+            case JUNGLE_PLANKS:
+            case JUNGLE_SLAB:
+            case JUNGLE_STAIRS:
+            case JUNGLE_WOOD:
+            case LARGE_FERN:
+            case LECTERN:
+            case LIGHT_BLUE_CARPET:
+            case LIGHT_BLUE_WOOL:
+            case LIGHT_GRAY_CARPET:
+            case LIGHT_GRAY_WOOL:
+            case LILAC:
+            case LILY_OF_THE_VALLEY:
+            case LIME_CARPET:
+            case LIME_WOOL:
+            case MAGENTA_CARPET:
+            case MAGENTA_WOOL:
+            case MANGROVE_FENCE:
+            case MANGROVE_FENCE_GATE:
+            case MANGROVE_LEAVES:
+            case MANGROVE_LOG:
+            case MANGROVE_PLANKS:
+            case MANGROVE_ROOTS:
+            case MANGROVE_SLAB:
+            case MANGROVE_STAIRS:
+            case MANGROVE_WOOD:
+            case OAK_FENCE:
+            case OAK_FENCE_GATE:
+            case OAK_LEAVES:
+            case OAK_LOG:
+            case OAK_PLANKS:
+            case OAK_SLAB:
+            case OAK_STAIRS:
+            case OAK_WOOD:
+            case ORANGE_CARPET:
+            case ORANGE_TULIP:
+            case ORANGE_WOOL:
+            case OXEYE_DAISY:
+            case PEONY:
+            case PINK_CARPET:
+            case PINK_PETALS:
+            case PINK_TULIP:
+            case PINK_WOOL:
+            case PITCHER_PLANT:
+            case POPPY:
+            case PURPLE_CARPET:
+            case PURPLE_WOOL:
+            case RED_CARPET:
+            case RED_TULIP:
+            case RED_WOOL:
+            case ROSE_BUSH:
+            case SCAFFOLDING:
+            case SMALL_DRIPLEAF:
+            case SPORE_BLOSSOM:
+            case SPRUCE_FENCE:
+            case SPRUCE_FENCE_GATE:
+            case SPRUCE_LEAVES:
+            case SPRUCE_LOG:
+            case SPRUCE_PLANKS:
+            case SPRUCE_SLAB:
+            case SPRUCE_STAIRS:
+            case SPRUCE_WOOD:
+            case STRIPPED_ACACIA_LOG:
+            case STRIPPED_ACACIA_WOOD:
+            case STRIPPED_BAMBOO_BLOCK:
+            case STRIPPED_BIRCH_LOG:
+            case STRIPPED_BIRCH_WOOD:
+            case STRIPPED_CHERRY_LOG:
+            case STRIPPED_CHERRY_WOOD:
+            case STRIPPED_DARK_OAK_LOG:
+            case STRIPPED_DARK_OAK_WOOD:
+            case STRIPPED_JUNGLE_LOG:
+            case STRIPPED_JUNGLE_WOOD:
+            case STRIPPED_MANGROVE_LOG:
+            case STRIPPED_MANGROVE_WOOD:
+            case STRIPPED_OAK_LOG:
+            case STRIPPED_OAK_WOOD:
+            case STRIPPED_SPRUCE_LOG:
+            case STRIPPED_SPRUCE_WOOD:
+            case SUNFLOWER:
+            case SWEET_BERRY_BUSH:
+            case TALL_GRASS:
+            case TARGET:
+            case TNT:
+            case TORCHFLOWER:
+            case VINE:
+            case WHITE_CARPET:
+            case WHITE_TULIP:
+            case WHITE_WOOL:
+            case WITHER_ROSE:
+            case YELLOW_CARPET:
+            case YELLOW_WOOL:
+            // ----- Legacy Separator -----
+            case LEGACY_WOOD:
+            case LEGACY_LOG:
+            case LEGACY_LEAVES:
+            case LEGACY_LONG_GRASS:
+            case LEGACY_WOOL:
+            case LEGACY_YELLOW_FLOWER:
+            case LEGACY_RED_ROSE:
+            case LEGACY_TNT:
+            case LEGACY_BOOKSHELF:
+            case LEGACY_WOOD_STAIRS:
+            case LEGACY_FENCE:
+            case LEGACY_VINE:
+            case LEGACY_WOOD_DOUBLE_STEP:
+            case LEGACY_WOOD_STEP:
+            case LEGACY_SPRUCE_WOOD_STAIRS:
+            case LEGACY_BIRCH_WOOD_STAIRS:
+            case LEGACY_JUNGLE_WOOD_STAIRS:
+            case LEGACY_HAY_BLOCK:
+            case LEGACY_COAL_BLOCK:
+            case LEGACY_LEAVES_2:
+            case LEGACY_LOG_2:
+            case LEGACY_CARPET:
+            case LEGACY_DOUBLE_PLANT:
+            case LEGACY_DEAD_BUSH:
+            case LEGACY_FENCE_GATE:
+            case LEGACY_SPRUCE_FENCE_GATE:
+            case LEGACY_BIRCH_FENCE_GATE:
+            case LEGACY_JUNGLE_FENCE_GATE:
+            case LEGACY_DARK_OAK_FENCE_GATE:
+            case LEGACY_ACACIA_FENCE_GATE:
+            case LEGACY_SPRUCE_FENCE:
+            case LEGACY_BIRCH_FENCE:
+            case LEGACY_JUNGLE_FENCE:
+            case LEGACY_DARK_OAK_FENCE:
+            case LEGACY_ACACIA_FENCE:
+            case LEGACY_ACACIA_STAIRS:
+            case LEGACY_DARK_OAK_STAIRS:
+            //</editor-fold>
+                return true;
+            default:
+                return false;
+        }
     }
-
-    /** 손에 들고 쓰면 반응하는 블록인가(Paper CraftBlockType: 블록 클래스가 useWithoutItem·useItemOn 을 재정의). 블록이 아니면 거짓. */
-    public boolean isInteractable() { return (flags & INTERACTABLE) != 0; }
-
-    /** Paper: AIR·CAVE_AIR·VOID_AIR. */
-    public boolean isEmpty() { return isAir(); }
-
-    /** 음식 구성 요소가 있는 아이템인가. */
-    public boolean isEdible() { return (flags & EDIBLE) != 0; }
 
     /** 화로 연료인가(바닐라 AbstractFurnaceBlockEntity.isFuel). 아이템이 아니면 거짓. */
     public boolean isFuel() { return item && org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().fuelBurnTime(getKey().toString()) > 0; }
+
+    /**
+     * Check if the material is a block and occludes light in the lighting engine.
+     * <p>
+     * Generally speaking, most full blocks will occlude light. Non-full blocks are
+     * not occluding (e.g. anvils, chests, tall grass, stairs, etc.), nor are specific
+     * full blocks such as barriers or spawners which block light despite their texture.
+     * <p>
+     * An occluding block will have the following effects:
+     * <ul>
+     *   <li>Chests cannot be opened if an occluding block is above it.
+     *   <li>Mobs cannot spawn inside of occluding blocks.
+     *   <li>Only occluding blocks can be "powered" ({@link Block#isBlockPowered()}).
+     * </ul>
+     * This list may be inconclusive. For a full list of the side effects of an occluding
+     * block, see the <a href="https://minecraft.fandom.com/wiki/Opacity">Minecraft Wiki</a>.
+     *
+     * @return True if this material is a block and occludes light
+     */
+    public boolean isOccluding() {
+        if (!isBlock()) {
+            return false;
+        }
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isOccluding">
+            case ACACIA_LOG:
+            case ACACIA_PLANKS:
+            case ACACIA_WOOD:
+            case AMETHYST_BLOCK:
+            case ANCIENT_DEBRIS:
+            case ANDESITE:
+            case BAMBOO_BLOCK:
+            case BAMBOO_MOSAIC:
+            case BAMBOO_PLANKS:
+            case BARREL:
+            case BARRIER:
+            case BASALT:
+            case BEDROCK:
+            case BEEHIVE:
+            case BEE_NEST:
+            case BIRCH_LOG:
+            case BIRCH_PLANKS:
+            case BIRCH_WOOD:
+            case BLACKSTONE:
+            case BLACK_CONCRETE:
+            case BLACK_CONCRETE_POWDER:
+            case BLACK_GLAZED_TERRACOTTA:
+            case BLACK_SHULKER_BOX:
+            case BLACK_TERRACOTTA:
+            case BLACK_WOOL:
+            case BLAST_FURNACE:
+            case BLUE_CONCRETE:
+            case BLUE_CONCRETE_POWDER:
+            case BLUE_GLAZED_TERRACOTTA:
+            case BLUE_ICE:
+            case BLUE_SHULKER_BOX:
+            case BLUE_TERRACOTTA:
+            case BLUE_WOOL:
+            case BONE_BLOCK:
+            case BOOKSHELF:
+            case BRAIN_CORAL_BLOCK:
+            case BRICKS:
+            case BROWN_CONCRETE:
+            case BROWN_CONCRETE_POWDER:
+            case BROWN_GLAZED_TERRACOTTA:
+            case BROWN_MUSHROOM_BLOCK:
+            case BROWN_SHULKER_BOX:
+            case BROWN_TERRACOTTA:
+            case BROWN_WOOL:
+            case BUBBLE_CORAL_BLOCK:
+            case BUDDING_AMETHYST:
+            case CALCITE:
+            case CARTOGRAPHY_TABLE:
+            case CARVED_PUMPKIN:
+            case CHAIN_COMMAND_BLOCK:
+            case CHERRY_LOG:
+            case CHERRY_PLANKS:
+            case CHERRY_WOOD:
+            case CHISELED_BOOKSHELF:
+            case CHISELED_DEEPSLATE:
+            case CHISELED_NETHER_BRICKS:
+            case CHISELED_POLISHED_BLACKSTONE:
+            case CHISELED_QUARTZ_BLOCK:
+            case CHISELED_RED_SANDSTONE:
+            case CHISELED_SANDSTONE:
+            case CHISELED_STONE_BRICKS:
+            case CLAY:
+            case COAL_BLOCK:
+            case COAL_ORE:
+            case COARSE_DIRT:
+            case COBBLED_DEEPSLATE:
+            case COBBLESTONE:
+            case COMMAND_BLOCK:
+            case COPPER_BLOCK:
+            case COPPER_ORE:
+            case CRACKED_DEEPSLATE_BRICKS:
+            case CRACKED_DEEPSLATE_TILES:
+            case CRACKED_NETHER_BRICKS:
+            case CRACKED_POLISHED_BLACKSTONE_BRICKS:
+            case CRACKED_STONE_BRICKS:
+            case CRAFTING_TABLE:
+            case CRIMSON_HYPHAE:
+            case CRIMSON_NYLIUM:
+            case CRIMSON_PLANKS:
+            case CRIMSON_STEM:
+            case CRYING_OBSIDIAN:
+            case CUT_COPPER:
+            case CUT_RED_SANDSTONE:
+            case CUT_SANDSTONE:
+            case CYAN_CONCRETE:
+            case CYAN_CONCRETE_POWDER:
+            case CYAN_GLAZED_TERRACOTTA:
+            case CYAN_SHULKER_BOX:
+            case CYAN_TERRACOTTA:
+            case CYAN_WOOL:
+            case DARK_OAK_LOG:
+            case DARK_OAK_PLANKS:
+            case DARK_OAK_WOOD:
+            case DARK_PRISMARINE:
+            case DEAD_BRAIN_CORAL_BLOCK:
+            case DEAD_BUBBLE_CORAL_BLOCK:
+            case DEAD_FIRE_CORAL_BLOCK:
+            case DEAD_HORN_CORAL_BLOCK:
+            case DEAD_TUBE_CORAL_BLOCK:
+            case DEEPSLATE:
+            case DEEPSLATE_BRICKS:
+            case DEEPSLATE_COAL_ORE:
+            case DEEPSLATE_COPPER_ORE:
+            case DEEPSLATE_DIAMOND_ORE:
+            case DEEPSLATE_EMERALD_ORE:
+            case DEEPSLATE_GOLD_ORE:
+            case DEEPSLATE_IRON_ORE:
+            case DEEPSLATE_LAPIS_ORE:
+            case DEEPSLATE_REDSTONE_ORE:
+            case DEEPSLATE_TILES:
+            case DIAMOND_BLOCK:
+            case DIAMOND_ORE:
+            case DIORITE:
+            case DIRT:
+            case DISPENSER:
+            case DRIED_KELP_BLOCK:
+            case DRIPSTONE_BLOCK:
+            case DROPPER:
+            case EMERALD_BLOCK:
+            case EMERALD_ORE:
+            case END_STONE:
+            case END_STONE_BRICKS:
+            case EXPOSED_COPPER:
+            case EXPOSED_CUT_COPPER:
+            case FIRE_CORAL_BLOCK:
+            case FLETCHING_TABLE:
+            case FURNACE:
+            case GILDED_BLACKSTONE:
+            case GOLD_BLOCK:
+            case GOLD_ORE:
+            case GRANITE:
+            case GRASS_BLOCK:
+            case GRAVEL:
+            case GRAY_CONCRETE:
+            case GRAY_CONCRETE_POWDER:
+            case GRAY_GLAZED_TERRACOTTA:
+            case GRAY_SHULKER_BOX:
+            case GRAY_TERRACOTTA:
+            case GRAY_WOOL:
+            case GREEN_CONCRETE:
+            case GREEN_CONCRETE_POWDER:
+            case GREEN_GLAZED_TERRACOTTA:
+            case GREEN_SHULKER_BOX:
+            case GREEN_TERRACOTTA:
+            case GREEN_WOOL:
+            case HAY_BLOCK:
+            case HONEYCOMB_BLOCK:
+            case HORN_CORAL_BLOCK:
+            case INFESTED_CHISELED_STONE_BRICKS:
+            case INFESTED_COBBLESTONE:
+            case INFESTED_CRACKED_STONE_BRICKS:
+            case INFESTED_DEEPSLATE:
+            case INFESTED_MOSSY_STONE_BRICKS:
+            case INFESTED_STONE:
+            case INFESTED_STONE_BRICKS:
+            case IRON_BLOCK:
+            case IRON_ORE:
+            case JACK_O_LANTERN:
+            case JIGSAW:
+            case JUKEBOX:
+            case JUNGLE_LOG:
+            case JUNGLE_PLANKS:
+            case JUNGLE_WOOD:
+            case LAPIS_BLOCK:
+            case LAPIS_ORE:
+            case LIGHT_BLUE_CONCRETE:
+            case LIGHT_BLUE_CONCRETE_POWDER:
+            case LIGHT_BLUE_GLAZED_TERRACOTTA:
+            case LIGHT_BLUE_SHULKER_BOX:
+            case LIGHT_BLUE_TERRACOTTA:
+            case LIGHT_BLUE_WOOL:
+            case LIGHT_GRAY_CONCRETE:
+            case LIGHT_GRAY_CONCRETE_POWDER:
+            case LIGHT_GRAY_GLAZED_TERRACOTTA:
+            case LIGHT_GRAY_SHULKER_BOX:
+            case LIGHT_GRAY_TERRACOTTA:
+            case LIGHT_GRAY_WOOL:
+            case LIME_CONCRETE:
+            case LIME_CONCRETE_POWDER:
+            case LIME_GLAZED_TERRACOTTA:
+            case LIME_SHULKER_BOX:
+            case LIME_TERRACOTTA:
+            case LIME_WOOL:
+            case LODESTONE:
+            case LOOM:
+            case MAGENTA_CONCRETE:
+            case MAGENTA_CONCRETE_POWDER:
+            case MAGENTA_GLAZED_TERRACOTTA:
+            case MAGENTA_SHULKER_BOX:
+            case MAGENTA_TERRACOTTA:
+            case MAGENTA_WOOL:
+            case MAGMA_BLOCK:
+            case MANGROVE_LOG:
+            case MANGROVE_PLANKS:
+            case MANGROVE_ROOTS:
+            case MANGROVE_WOOD:
+            case MELON:
+            case MOSSY_COBBLESTONE:
+            case MOSSY_STONE_BRICKS:
+            case MOSS_BLOCK:
+            case MUD:
+            case MUDDY_MANGROVE_ROOTS:
+            case MUD_BRICKS:
+            case MUSHROOM_STEM:
+            case MYCELIUM:
+            case NETHERITE_BLOCK:
+            case NETHERRACK:
+            case NETHER_BRICKS:
+            case NETHER_GOLD_ORE:
+            case NETHER_QUARTZ_ORE:
+            case NETHER_WART_BLOCK:
+            case NOTE_BLOCK:
+            case OAK_LOG:
+            case OAK_PLANKS:
+            case OAK_WOOD:
+            case OBSIDIAN:
+            case OCHRE_FROGLIGHT:
+            case ORANGE_CONCRETE:
+            case ORANGE_CONCRETE_POWDER:
+            case ORANGE_GLAZED_TERRACOTTA:
+            case ORANGE_SHULKER_BOX:
+            case ORANGE_TERRACOTTA:
+            case ORANGE_WOOL:
+            case OXIDIZED_COPPER:
+            case OXIDIZED_CUT_COPPER:
+            case PACKED_ICE:
+            case PACKED_MUD:
+            case PEARLESCENT_FROGLIGHT:
+            case PINK_CONCRETE:
+            case PINK_CONCRETE_POWDER:
+            case PINK_GLAZED_TERRACOTTA:
+            case PINK_SHULKER_BOX:
+            case PINK_TERRACOTTA:
+            case PINK_WOOL:
+            case PODZOL:
+            case POLISHED_ANDESITE:
+            case POLISHED_BASALT:
+            case POLISHED_BLACKSTONE:
+            case POLISHED_BLACKSTONE_BRICKS:
+            case POLISHED_DEEPSLATE:
+            case POLISHED_DIORITE:
+            case POLISHED_GRANITE:
+            case PRISMARINE:
+            case PRISMARINE_BRICKS:
+            case PUMPKIN:
+            case PURPLE_CONCRETE:
+            case PURPLE_CONCRETE_POWDER:
+            case PURPLE_GLAZED_TERRACOTTA:
+            case PURPLE_SHULKER_BOX:
+            case PURPLE_TERRACOTTA:
+            case PURPLE_WOOL:
+            case PURPUR_BLOCK:
+            case PURPUR_PILLAR:
+            case QUARTZ_BLOCK:
+            case QUARTZ_BRICKS:
+            case QUARTZ_PILLAR:
+            case RAW_COPPER_BLOCK:
+            case RAW_GOLD_BLOCK:
+            case RAW_IRON_BLOCK:
+            case REDSTONE_LAMP:
+            case REDSTONE_ORE:
+            case RED_CONCRETE:
+            case RED_CONCRETE_POWDER:
+            case RED_GLAZED_TERRACOTTA:
+            case RED_MUSHROOM_BLOCK:
+            case RED_NETHER_BRICKS:
+            case RED_SAND:
+            case RED_SANDSTONE:
+            case RED_SHULKER_BOX:
+            case RED_TERRACOTTA:
+            case RED_WOOL:
+            case REINFORCED_DEEPSLATE:
+            case REPEATING_COMMAND_BLOCK:
+            case RESPAWN_ANCHOR:
+            case ROOTED_DIRT:
+            case SAND:
+            case SANDSTONE:
+            case SCULK:
+            case SCULK_CATALYST:
+            case SHROOMLIGHT:
+            case SHULKER_BOX:
+            case SLIME_BLOCK:
+            case SMITHING_TABLE:
+            case SMOKER:
+            case SMOOTH_BASALT:
+            case SMOOTH_QUARTZ:
+            case SMOOTH_RED_SANDSTONE:
+            case SMOOTH_SANDSTONE:
+            case SMOOTH_STONE:
+            case SNOW_BLOCK:
+            case SOUL_SAND:
+            case SOUL_SOIL:
+            case SPAWNER:
+            case SPONGE:
+            case SPRUCE_LOG:
+            case SPRUCE_PLANKS:
+            case SPRUCE_WOOD:
+            case STONE:
+            case STONE_BRICKS:
+            case STRIPPED_ACACIA_LOG:
+            case STRIPPED_ACACIA_WOOD:
+            case STRIPPED_BAMBOO_BLOCK:
+            case STRIPPED_BIRCH_LOG:
+            case STRIPPED_BIRCH_WOOD:
+            case STRIPPED_CHERRY_LOG:
+            case STRIPPED_CHERRY_WOOD:
+            case STRIPPED_CRIMSON_HYPHAE:
+            case STRIPPED_CRIMSON_STEM:
+            case STRIPPED_DARK_OAK_LOG:
+            case STRIPPED_DARK_OAK_WOOD:
+            case STRIPPED_JUNGLE_LOG:
+            case STRIPPED_JUNGLE_WOOD:
+            case STRIPPED_MANGROVE_LOG:
+            case STRIPPED_MANGROVE_WOOD:
+            case STRIPPED_OAK_LOG:
+            case STRIPPED_OAK_WOOD:
+            case STRIPPED_SPRUCE_LOG:
+            case STRIPPED_SPRUCE_WOOD:
+            case STRIPPED_WARPED_HYPHAE:
+            case STRIPPED_WARPED_STEM:
+            case STRUCTURE_BLOCK:
+            case SUSPICIOUS_GRAVEL:
+            case SUSPICIOUS_SAND:
+            case TARGET:
+            case TERRACOTTA:
+            case TUBE_CORAL_BLOCK:
+            case TUFF:
+            case VERDANT_FROGLIGHT:
+            case WARPED_HYPHAE:
+            case WARPED_NYLIUM:
+            case WARPED_PLANKS:
+            case WARPED_STEM:
+            case WARPED_WART_BLOCK:
+            case WAXED_COPPER_BLOCK:
+            case WAXED_CUT_COPPER:
+            case WAXED_EXPOSED_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER:
+            case WAXED_OXIDIZED_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER:
+            case WAXED_WEATHERED_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER:
+            case WEATHERED_COPPER:
+            case WEATHERED_CUT_COPPER:
+            case WET_SPONGE:
+            case WHITE_CONCRETE:
+            case WHITE_CONCRETE_POWDER:
+            case WHITE_GLAZED_TERRACOTTA:
+            case WHITE_SHULKER_BOX:
+            case WHITE_TERRACOTTA:
+            case WHITE_WOOL:
+            case YELLOW_CONCRETE:
+            case YELLOW_CONCRETE_POWDER:
+            case YELLOW_GLAZED_TERRACOTTA:
+            case YELLOW_SHULKER_BOX:
+            case YELLOW_TERRACOTTA:
+            case YELLOW_WOOL:
+            // ----- Legacy Separator -----
+            case LEGACY_STONE:
+            case LEGACY_GRASS:
+            case LEGACY_DIRT:
+            case LEGACY_COBBLESTONE:
+            case LEGACY_WOOD:
+            case LEGACY_BEDROCK:
+            case LEGACY_SAND:
+            case LEGACY_GRAVEL:
+            case LEGACY_GOLD_ORE:
+            case LEGACY_IRON_ORE:
+            case LEGACY_COAL_ORE:
+            case LEGACY_LOG:
+            case LEGACY_SPONGE:
+            case LEGACY_LAPIS_ORE:
+            case LEGACY_LAPIS_BLOCK:
+            case LEGACY_DISPENSER:
+            case LEGACY_SANDSTONE:
+            case LEGACY_NOTE_BLOCK:
+            case LEGACY_WOOL:
+            case LEGACY_GOLD_BLOCK:
+            case LEGACY_IRON_BLOCK:
+            case LEGACY_DOUBLE_STEP:
+            case LEGACY_BRICK:
+            case LEGACY_BOOKSHELF:
+            case LEGACY_MOSSY_COBBLESTONE:
+            case LEGACY_OBSIDIAN:
+            case LEGACY_MOB_SPAWNER:
+            case LEGACY_DIAMOND_ORE:
+            case LEGACY_DIAMOND_BLOCK:
+            case LEGACY_WORKBENCH:
+            case LEGACY_FURNACE:
+            case LEGACY_BURNING_FURNACE:
+            case LEGACY_REDSTONE_ORE:
+            case LEGACY_GLOWING_REDSTONE_ORE:
+            case LEGACY_SNOW_BLOCK:
+            case LEGACY_CLAY:
+            case LEGACY_JUKEBOX:
+            case LEGACY_PUMPKIN:
+            case LEGACY_NETHERRACK:
+            case LEGACY_SOUL_SAND:
+            case LEGACY_JACK_O_LANTERN:
+            case LEGACY_MONSTER_EGGS:
+            case LEGACY_SMOOTH_BRICK:
+            case LEGACY_HUGE_MUSHROOM_1:
+            case LEGACY_HUGE_MUSHROOM_2:
+            case LEGACY_MELON_BLOCK:
+            case LEGACY_MYCEL:
+            case LEGACY_NETHER_BRICK:
+            case LEGACY_ENDER_STONE:
+            case LEGACY_REDSTONE_LAMP_OFF:
+            case LEGACY_REDSTONE_LAMP_ON:
+            case LEGACY_WOOD_DOUBLE_STEP:
+            case LEGACY_EMERALD_ORE:
+            case LEGACY_EMERALD_BLOCK:
+            case LEGACY_COMMAND:
+            case LEGACY_QUARTZ_ORE:
+            case LEGACY_QUARTZ_BLOCK:
+            case LEGACY_DROPPER:
+            case LEGACY_STAINED_CLAY:
+            case LEGACY_HAY_BLOCK:
+            case LEGACY_HARD_CLAY:
+            case LEGACY_COAL_BLOCK:
+            case LEGACY_LOG_2:
+            case LEGACY_PACKED_ICE:
+            case LEGACY_SLIME_BLOCK:
+            case LEGACY_BARRIER:
+            case LEGACY_PRISMARINE:
+            case LEGACY_RED_SANDSTONE:
+            case LEGACY_DOUBLE_STONE_SLAB2:
+            case LEGACY_PURPUR_BLOCK:
+            case LEGACY_PURPUR_PILLAR:
+            case LEGACY_PURPUR_DOUBLE_SLAB:
+            case LEGACY_END_BRICKS:
+            case LEGACY_STRUCTURE_BLOCK:
+            case LEGACY_COMMAND_REPEATING:
+            case LEGACY_COMMAND_CHAIN:
+            case LEGACY_MAGMA:
+            case LEGACY_NETHER_WART_BLOCK:
+            case LEGACY_RED_NETHER_BRICK:
+            case LEGACY_BONE_BLOCK:
+            case LEGACY_WHITE_GLAZED_TERRACOTTA:
+            case LEGACY_ORANGE_GLAZED_TERRACOTTA:
+            case LEGACY_MAGENTA_GLAZED_TERRACOTTA:
+            case LEGACY_LIGHT_BLUE_GLAZED_TERRACOTTA:
+            case LEGACY_YELLOW_GLAZED_TERRACOTTA:
+            case LEGACY_LIME_GLAZED_TERRACOTTA:
+            case LEGACY_PINK_GLAZED_TERRACOTTA:
+            case LEGACY_GRAY_GLAZED_TERRACOTTA:
+            case LEGACY_SILVER_GLAZED_TERRACOTTA:
+            case LEGACY_CYAN_GLAZED_TERRACOTTA:
+            case LEGACY_PURPLE_GLAZED_TERRACOTTA:
+            case LEGACY_BLUE_GLAZED_TERRACOTTA:
+            case LEGACY_BROWN_GLAZED_TERRACOTTA:
+            case LEGACY_GREEN_GLAZED_TERRACOTTA:
+            case LEGACY_RED_GLAZED_TERRACOTTA:
+            case LEGACY_BLACK_GLAZED_TERRACOTTA:
+            case LEGACY_CONCRETE:
+            case LEGACY_CONCRETE_POWDER:
+            //</editor-fold>
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * @return True if this material is affected by gravity.
+     */
+    public boolean hasGravity() {
+        if (!isBlock()) {
+            return false;
+        }
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="hasGravity">
+            case ANVIL:
+            case BLACK_CONCRETE_POWDER:
+            case BLUE_CONCRETE_POWDER:
+            case BROWN_CONCRETE_POWDER:
+            case CHIPPED_ANVIL:
+            case CYAN_CONCRETE_POWDER:
+            case DAMAGED_ANVIL:
+            case DRAGON_EGG:
+            case GRAVEL:
+            case GRAY_CONCRETE_POWDER:
+            case GREEN_CONCRETE_POWDER:
+            case LIGHT_BLUE_CONCRETE_POWDER:
+            case LIGHT_GRAY_CONCRETE_POWDER:
+            case LIME_CONCRETE_POWDER:
+            case MAGENTA_CONCRETE_POWDER:
+            case ORANGE_CONCRETE_POWDER:
+            case PINK_CONCRETE_POWDER:
+            case PURPLE_CONCRETE_POWDER:
+            case RED_CONCRETE_POWDER:
+            case RED_SAND:
+            case SAND:
+            case WHITE_CONCRETE_POWDER:
+            case YELLOW_CONCRETE_POWDER:
+            // ----- Legacy Separator -----
+            case LEGACY_SAND:
+            case LEGACY_GRAVEL:
+            case LEGACY_ANVIL:
+            case LEGACY_CONCRETE_POWDER:
+            //</editor-fold>
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Checks if this Material is an obtainable item.
+     *
+     * @return true if this material is an item
+     */
+    public boolean isItem() {
+        switch (this) {
+            //<editor-fold defaultstate="collapsed" desc="isItem">
+            case ACACIA_WALL_HANGING_SIGN:
+            case ACACIA_WALL_SIGN:
+            case ATTACHED_MELON_STEM:
+            case ATTACHED_PUMPKIN_STEM:
+            case BAMBOO_SAPLING:
+            case BAMBOO_WALL_HANGING_SIGN:
+            case BAMBOO_WALL_SIGN:
+            case BEETROOTS:
+            case BIG_DRIPLEAF_STEM:
+            case BIRCH_WALL_HANGING_SIGN:
+            case BIRCH_WALL_SIGN:
+            case BLACK_CANDLE_CAKE:
+            case BLACK_WALL_BANNER:
+            case BLUE_CANDLE_CAKE:
+            case BLUE_WALL_BANNER:
+            case BRAIN_CORAL_WALL_FAN:
+            case BROWN_CANDLE_CAKE:
+            case BROWN_WALL_BANNER:
+            case BUBBLE_COLUMN:
+            case BUBBLE_CORAL_WALL_FAN:
+            case CANDLE_CAKE:
+            case CARROTS:
+            case CAVE_AIR:
+            case CAVE_VINES:
+            case CAVE_VINES_PLANT:
+            case CHERRY_WALL_HANGING_SIGN:
+            case CHERRY_WALL_SIGN:
+            case COCOA:
+            case CREEPER_WALL_HEAD:
+            case CRIMSON_WALL_HANGING_SIGN:
+            case CRIMSON_WALL_SIGN:
+            case CYAN_CANDLE_CAKE:
+            case CYAN_WALL_BANNER:
+            case DARK_OAK_WALL_HANGING_SIGN:
+            case DARK_OAK_WALL_SIGN:
+            case DEAD_BRAIN_CORAL_WALL_FAN:
+            case DEAD_BUBBLE_CORAL_WALL_FAN:
+            case DEAD_FIRE_CORAL_WALL_FAN:
+            case DEAD_HORN_CORAL_WALL_FAN:
+            case DEAD_TUBE_CORAL_WALL_FAN:
+            case DRAGON_WALL_HEAD:
+            case END_GATEWAY:
+            case END_PORTAL:
+            case FIRE:
+            case FIRE_CORAL_WALL_FAN:
+            case FROSTED_ICE:
+            case GRAY_CANDLE_CAKE:
+            case GRAY_WALL_BANNER:
+            case GREEN_CANDLE_CAKE:
+            case GREEN_WALL_BANNER:
+            case HORN_CORAL_WALL_FAN:
+            case JUNGLE_WALL_HANGING_SIGN:
+            case JUNGLE_WALL_SIGN:
+            case KELP_PLANT:
+            case LAVA:
+            case LAVA_CAULDRON:
+            case LIGHT_BLUE_CANDLE_CAKE:
+            case LIGHT_BLUE_WALL_BANNER:
+            case LIGHT_GRAY_CANDLE_CAKE:
+            case LIGHT_GRAY_WALL_BANNER:
+            case LIME_CANDLE_CAKE:
+            case LIME_WALL_BANNER:
+            case MAGENTA_CANDLE_CAKE:
+            case MAGENTA_WALL_BANNER:
+            case MANGROVE_WALL_HANGING_SIGN:
+            case MANGROVE_WALL_SIGN:
+            case MELON_STEM:
+            case MOVING_PISTON:
+            case NETHER_PORTAL:
+            case OAK_WALL_HANGING_SIGN:
+            case OAK_WALL_SIGN:
+            case ORANGE_CANDLE_CAKE:
+            case ORANGE_WALL_BANNER:
+            case PIGLIN_WALL_HEAD:
+            case PINK_CANDLE_CAKE:
+            case PINK_WALL_BANNER:
+            case PISTON_HEAD:
+            case PITCHER_CROP:
+            case PLAYER_WALL_HEAD:
+            case POTATOES:
+            case POTTED_ACACIA_SAPLING:
+            case POTTED_ALLIUM:
+            case POTTED_AZALEA_BUSH:
+            case POTTED_AZURE_BLUET:
+            case POTTED_BAMBOO:
+            case POTTED_BIRCH_SAPLING:
+            case POTTED_BLUE_ORCHID:
+            case POTTED_BROWN_MUSHROOM:
+            case POTTED_CACTUS:
+            case POTTED_CHERRY_SAPLING:
+            case POTTED_CORNFLOWER:
+            case POTTED_CRIMSON_FUNGUS:
+            case POTTED_CRIMSON_ROOTS:
+            case POTTED_DANDELION:
+            case POTTED_DARK_OAK_SAPLING:
+            case POTTED_DEAD_BUSH:
+            case POTTED_FERN:
+            case POTTED_FLOWERING_AZALEA_BUSH:
+            case POTTED_JUNGLE_SAPLING:
+            case POTTED_LILY_OF_THE_VALLEY:
+            case POTTED_MANGROVE_PROPAGULE:
+            case POTTED_OAK_SAPLING:
+            case POTTED_ORANGE_TULIP:
+            case POTTED_OXEYE_DAISY:
+            case POTTED_PINK_TULIP:
+            case POTTED_POPPY:
+            case POTTED_RED_MUSHROOM:
+            case POTTED_RED_TULIP:
+            case POTTED_SPRUCE_SAPLING:
+            case POTTED_TORCHFLOWER:
+            case POTTED_WARPED_FUNGUS:
+            case POTTED_WARPED_ROOTS:
+            case POTTED_WHITE_TULIP:
+            case POTTED_WITHER_ROSE:
+            case POWDER_SNOW:
+            case POWDER_SNOW_CAULDRON:
+            case PUMPKIN_STEM:
+            case PURPLE_CANDLE_CAKE:
+            case PURPLE_WALL_BANNER:
+            case REDSTONE_WALL_TORCH:
+            case REDSTONE_WIRE:
+            case RED_CANDLE_CAKE:
+            case RED_WALL_BANNER:
+            case SKELETON_WALL_SKULL:
+            case SOUL_FIRE:
+            case SOUL_WALL_TORCH:
+            case SPRUCE_WALL_HANGING_SIGN:
+            case SPRUCE_WALL_SIGN:
+            case SWEET_BERRY_BUSH:
+            case TALL_SEAGRASS:
+            case TORCHFLOWER_CROP:
+            case TRIPWIRE:
+            case TUBE_CORAL_WALL_FAN:
+            case TWISTING_VINES_PLANT:
+            case VOID_AIR:
+            case WALL_TORCH:
+            case WARPED_WALL_HANGING_SIGN:
+            case WARPED_WALL_SIGN:
+            case WATER:
+            case WATER_CAULDRON:
+            case WEEPING_VINES_PLANT:
+            case WHITE_CANDLE_CAKE:
+            case WHITE_WALL_BANNER:
+            case WITHER_SKELETON_WALL_SKULL:
+            case YELLOW_CANDLE_CAKE:
+            case YELLOW_WALL_BANNER:
+            case ZOMBIE_WALL_HEAD:
+            // ----- Legacy Separator -----
+            case LEGACY_ACACIA_DOOR:
+            case LEGACY_BED_BLOCK:
+            case LEGACY_BEETROOT_BLOCK:
+            case LEGACY_BIRCH_DOOR:
+            case LEGACY_BREWING_STAND:
+            case LEGACY_BURNING_FURNACE:
+            case LEGACY_CAKE_BLOCK:
+            case LEGACY_CARROT:
+            case LEGACY_CAULDRON:
+            case LEGACY_COCOA:
+            case LEGACY_CROPS:
+            case LEGACY_DARK_OAK_DOOR:
+            case LEGACY_DAYLIGHT_DETECTOR_INVERTED:
+            case LEGACY_DIODE_BLOCK_OFF:
+            case LEGACY_DIODE_BLOCK_ON:
+            case LEGACY_DOUBLE_STEP:
+            case LEGACY_DOUBLE_STONE_SLAB2:
+            case LEGACY_ENDER_PORTAL:
+            case LEGACY_END_GATEWAY:
+            case LEGACY_FIRE:
+            case LEGACY_FLOWER_POT:
+            case LEGACY_FROSTED_ICE:
+            case LEGACY_GLOWING_REDSTONE_ORE:
+            case LEGACY_IRON_DOOR_BLOCK:
+            case LEGACY_JUNGLE_DOOR:
+            case LEGACY_LAVA:
+            case LEGACY_MELON_STEM:
+            case LEGACY_NETHER_WARTS:
+            case LEGACY_PISTON_EXTENSION:
+            case LEGACY_PISTON_MOVING_PIECE:
+            case LEGACY_PORTAL:
+            case LEGACY_POTATO:
+            case LEGACY_PUMPKIN_STEM:
+            case LEGACY_PURPUR_DOUBLE_SLAB:
+            case LEGACY_REDSTONE_COMPARATOR_OFF:
+            case LEGACY_REDSTONE_COMPARATOR_ON:
+            case LEGACY_REDSTONE_LAMP_ON:
+            case LEGACY_REDSTONE_TORCH_OFF:
+            case LEGACY_REDSTONE_WIRE:
+            case LEGACY_SIGN_POST:
+            case LEGACY_SKULL:
+            case LEGACY_SPRUCE_DOOR:
+            case LEGACY_STANDING_BANNER:
+            case LEGACY_STATIONARY_LAVA:
+            case LEGACY_STATIONARY_WATER:
+            case LEGACY_SUGAR_CANE_BLOCK:
+            case LEGACY_TRIPWIRE:
+            case LEGACY_WALL_BANNER:
+            case LEGACY_WALL_SIGN:
+            case LEGACY_WATER:
+            case LEGACY_WOODEN_DOOR:
+            case LEGACY_WOOD_DOUBLE_STEP:
+            //</editor-fold>
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    /**
+     * Checks if this Material can be interacted with.
+     *
+     * Interactable materials include those with functionality when they are
+     * interacted with by a player such as chests, furnaces, etc.
+     *
+     * Some blocks such as piston heads and stairs are considered interactable
+     * though may not perform any additional functionality.
+     *
+     * Note that the interactability of some materials may be dependant on their
+     * state as well. This method will return true if there is at least one
+     * state in which additional interact handling is performed for the
+     * material.
+     *
+     * @return true if this material can be interacted with.
+     */
+    public boolean isInteractable() {
+        switch (this) {
+            // <editor-fold defaultstate="collapsed" desc="isInteractable">
+            case ACACIA_BUTTON:
+            case ACACIA_DOOR:
+            case ACACIA_FENCE:
+            case ACACIA_FENCE_GATE:
+            case ACACIA_HANGING_SIGN:
+            case ACACIA_SIGN:
+            case ACACIA_STAIRS:
+            case ACACIA_TRAPDOOR:
+            case ACACIA_WALL_HANGING_SIGN:
+            case ACACIA_WALL_SIGN:
+            case ANDESITE_STAIRS:
+            case ANVIL:
+            case BAMBOO_BUTTON:
+            case BAMBOO_DOOR:
+            case BAMBOO_FENCE:
+            case BAMBOO_FENCE_GATE:
+            case BAMBOO_HANGING_SIGN:
+            case BAMBOO_MOSAIC_STAIRS:
+            case BAMBOO_SIGN:
+            case BAMBOO_STAIRS:
+            case BAMBOO_TRAPDOOR:
+            case BAMBOO_WALL_HANGING_SIGN:
+            case BAMBOO_WALL_SIGN:
+            case BARREL:
+            case BEACON:
+            case BEEHIVE:
+            case BEE_NEST:
+            case BELL:
+            case BIRCH_BUTTON:
+            case BIRCH_DOOR:
+            case BIRCH_FENCE:
+            case BIRCH_FENCE_GATE:
+            case BIRCH_HANGING_SIGN:
+            case BIRCH_SIGN:
+            case BIRCH_STAIRS:
+            case BIRCH_TRAPDOOR:
+            case BIRCH_WALL_HANGING_SIGN:
+            case BIRCH_WALL_SIGN:
+            case BLACKSTONE_STAIRS:
+            case BLACK_BED:
+            case BLACK_CANDLE:
+            case BLACK_CANDLE_CAKE:
+            case BLACK_SHULKER_BOX:
+            case BLAST_FURNACE:
+            case BLUE_BED:
+            case BLUE_CANDLE:
+            case BLUE_CANDLE_CAKE:
+            case BLUE_SHULKER_BOX:
+            case BREWING_STAND:
+            case BRICK_STAIRS:
+            case BROWN_BED:
+            case BROWN_CANDLE:
+            case BROWN_CANDLE_CAKE:
+            case BROWN_SHULKER_BOX:
+            case CAKE:
+            case CAMPFIRE:
+            case CANDLE:
+            case CANDLE_CAKE:
+            case CARTOGRAPHY_TABLE:
+            case CAULDRON:
+            case CAVE_VINES:
+            case CAVE_VINES_PLANT:
+            case CHAIN_COMMAND_BLOCK:
+            case CHERRY_BUTTON:
+            case CHERRY_DOOR:
+            case CHERRY_FENCE:
+            case CHERRY_FENCE_GATE:
+            case CHERRY_HANGING_SIGN:
+            case CHERRY_SIGN:
+            case CHERRY_STAIRS:
+            case CHERRY_TRAPDOOR:
+            case CHERRY_WALL_HANGING_SIGN:
+            case CHERRY_WALL_SIGN:
+            case CHEST:
+            case CHIPPED_ANVIL:
+            case CHISELED_BOOKSHELF:
+            case COBBLED_DEEPSLATE_STAIRS:
+            case COBBLESTONE_STAIRS:
+            case COMMAND_BLOCK:
+            case COMPARATOR:
+            case COMPOSTER:
+            case CRAFTING_TABLE:
+            case CRIMSON_BUTTON:
+            case CRIMSON_DOOR:
+            case CRIMSON_FENCE:
+            case CRIMSON_FENCE_GATE:
+            case CRIMSON_HANGING_SIGN:
+            case CRIMSON_SIGN:
+            case CRIMSON_STAIRS:
+            case CRIMSON_TRAPDOOR:
+            case CRIMSON_WALL_HANGING_SIGN:
+            case CRIMSON_WALL_SIGN:
+            case CUT_COPPER_STAIRS:
+            case CYAN_BED:
+            case CYAN_CANDLE:
+            case CYAN_CANDLE_CAKE:
+            case CYAN_SHULKER_BOX:
+            case DAMAGED_ANVIL:
+            case DARK_OAK_BUTTON:
+            case DARK_OAK_DOOR:
+            case DARK_OAK_FENCE:
+            case DARK_OAK_FENCE_GATE:
+            case DARK_OAK_HANGING_SIGN:
+            case DARK_OAK_SIGN:
+            case DARK_OAK_STAIRS:
+            case DARK_OAK_TRAPDOOR:
+            case DARK_OAK_WALL_HANGING_SIGN:
+            case DARK_OAK_WALL_SIGN:
+            case DARK_PRISMARINE_STAIRS:
+            case DAYLIGHT_DETECTOR:
+            case DEEPSLATE_BRICK_STAIRS:
+            case DEEPSLATE_REDSTONE_ORE:
+            case DEEPSLATE_TILE_STAIRS:
+            case DIORITE_STAIRS:
+            case DISPENSER:
+            case DRAGON_EGG:
+            case DROPPER:
+            case ENCHANTING_TABLE:
+            case ENDER_CHEST:
+            case END_STONE_BRICK_STAIRS:
+            case EXPOSED_CUT_COPPER_STAIRS:
+            case FLETCHING_TABLE:
+            case FLOWER_POT:
+            case FURNACE:
+            case GRANITE_STAIRS:
+            case GRAY_BED:
+            case GRAY_CANDLE:
+            case GRAY_CANDLE_CAKE:
+            case GRAY_SHULKER_BOX:
+            case GREEN_BED:
+            case GREEN_CANDLE:
+            case GREEN_CANDLE_CAKE:
+            case GREEN_SHULKER_BOX:
+            case GRINDSTONE:
+            case HOPPER:
+            case IRON_DOOR:
+            case IRON_TRAPDOOR:
+            case JIGSAW:
+            case JUKEBOX:
+            case JUNGLE_BUTTON:
+            case JUNGLE_DOOR:
+            case JUNGLE_FENCE:
+            case JUNGLE_FENCE_GATE:
+            case JUNGLE_HANGING_SIGN:
+            case JUNGLE_SIGN:
+            case JUNGLE_STAIRS:
+            case JUNGLE_TRAPDOOR:
+            case JUNGLE_WALL_HANGING_SIGN:
+            case JUNGLE_WALL_SIGN:
+            case LAVA_CAULDRON:
+            case LECTERN:
+            case LEVER:
+            case LIGHT:
+            case LIGHT_BLUE_BED:
+            case LIGHT_BLUE_CANDLE:
+            case LIGHT_BLUE_CANDLE_CAKE:
+            case LIGHT_BLUE_SHULKER_BOX:
+            case LIGHT_GRAY_BED:
+            case LIGHT_GRAY_CANDLE:
+            case LIGHT_GRAY_CANDLE_CAKE:
+            case LIGHT_GRAY_SHULKER_BOX:
+            case LIME_BED:
+            case LIME_CANDLE:
+            case LIME_CANDLE_CAKE:
+            case LIME_SHULKER_BOX:
+            case LOOM:
+            case MAGENTA_BED:
+            case MAGENTA_CANDLE:
+            case MAGENTA_CANDLE_CAKE:
+            case MAGENTA_SHULKER_BOX:
+            case MANGROVE_BUTTON:
+            case MANGROVE_DOOR:
+            case MANGROVE_FENCE:
+            case MANGROVE_FENCE_GATE:
+            case MANGROVE_HANGING_SIGN:
+            case MANGROVE_SIGN:
+            case MANGROVE_STAIRS:
+            case MANGROVE_TRAPDOOR:
+            case MANGROVE_WALL_HANGING_SIGN:
+            case MANGROVE_WALL_SIGN:
+            case MOSSY_COBBLESTONE_STAIRS:
+            case MOSSY_STONE_BRICK_STAIRS:
+            case MOVING_PISTON:
+            case MUD_BRICK_STAIRS:
+            case NETHER_BRICK_FENCE:
+            case NETHER_BRICK_STAIRS:
+            case NOTE_BLOCK:
+            case OAK_BUTTON:
+            case OAK_DOOR:
+            case OAK_FENCE:
+            case OAK_FENCE_GATE:
+            case OAK_HANGING_SIGN:
+            case OAK_SIGN:
+            case OAK_STAIRS:
+            case OAK_TRAPDOOR:
+            case OAK_WALL_HANGING_SIGN:
+            case OAK_WALL_SIGN:
+            case ORANGE_BED:
+            case ORANGE_CANDLE:
+            case ORANGE_CANDLE_CAKE:
+            case ORANGE_SHULKER_BOX:
+            case OXIDIZED_CUT_COPPER_STAIRS:
+            case PINK_BED:
+            case PINK_CANDLE:
+            case PINK_CANDLE_CAKE:
+            case PINK_SHULKER_BOX:
+            case POLISHED_ANDESITE_STAIRS:
+            case POLISHED_BLACKSTONE_BRICK_STAIRS:
+            case POLISHED_BLACKSTONE_BUTTON:
+            case POLISHED_BLACKSTONE_STAIRS:
+            case POLISHED_DEEPSLATE_STAIRS:
+            case POLISHED_DIORITE_STAIRS:
+            case POLISHED_GRANITE_STAIRS:
+            case POTTED_ACACIA_SAPLING:
+            case POTTED_ALLIUM:
+            case POTTED_AZALEA_BUSH:
+            case POTTED_AZURE_BLUET:
+            case POTTED_BAMBOO:
+            case POTTED_BIRCH_SAPLING:
+            case POTTED_BLUE_ORCHID:
+            case POTTED_BROWN_MUSHROOM:
+            case POTTED_CACTUS:
+            case POTTED_CHERRY_SAPLING:
+            case POTTED_CORNFLOWER:
+            case POTTED_CRIMSON_FUNGUS:
+            case POTTED_CRIMSON_ROOTS:
+            case POTTED_DANDELION:
+            case POTTED_DARK_OAK_SAPLING:
+            case POTTED_DEAD_BUSH:
+            case POTTED_FERN:
+            case POTTED_FLOWERING_AZALEA_BUSH:
+            case POTTED_JUNGLE_SAPLING:
+            case POTTED_LILY_OF_THE_VALLEY:
+            case POTTED_MANGROVE_PROPAGULE:
+            case POTTED_OAK_SAPLING:
+            case POTTED_ORANGE_TULIP:
+            case POTTED_OXEYE_DAISY:
+            case POTTED_PINK_TULIP:
+            case POTTED_POPPY:
+            case POTTED_RED_MUSHROOM:
+            case POTTED_RED_TULIP:
+            case POTTED_SPRUCE_SAPLING:
+            case POTTED_TORCHFLOWER:
+            case POTTED_WARPED_FUNGUS:
+            case POTTED_WARPED_ROOTS:
+            case POTTED_WHITE_TULIP:
+            case POTTED_WITHER_ROSE:
+            case POWDER_SNOW_CAULDRON:
+            case PRISMARINE_BRICK_STAIRS:
+            case PRISMARINE_STAIRS:
+            case PUMPKIN:
+            case PURPLE_BED:
+            case PURPLE_CANDLE:
+            case PURPLE_CANDLE_CAKE:
+            case PURPLE_SHULKER_BOX:
+            case PURPUR_STAIRS:
+            case QUARTZ_STAIRS:
+            case REDSTONE_ORE:
+            case REDSTONE_WIRE:
+            case RED_BED:
+            case RED_CANDLE:
+            case RED_CANDLE_CAKE:
+            case RED_NETHER_BRICK_STAIRS:
+            case RED_SANDSTONE_STAIRS:
+            case RED_SHULKER_BOX:
+            case REPEATER:
+            case REPEATING_COMMAND_BLOCK:
+            case RESPAWN_ANCHOR:
+            case SANDSTONE_STAIRS:
+            case SHULKER_BOX:
+            case SMITHING_TABLE:
+            case SMOKER:
+            case SMOOTH_QUARTZ_STAIRS:
+            case SMOOTH_RED_SANDSTONE_STAIRS:
+            case SMOOTH_SANDSTONE_STAIRS:
+            case SOUL_CAMPFIRE:
+            case SPRUCE_BUTTON:
+            case SPRUCE_DOOR:
+            case SPRUCE_FENCE:
+            case SPRUCE_FENCE_GATE:
+            case SPRUCE_HANGING_SIGN:
+            case SPRUCE_SIGN:
+            case SPRUCE_STAIRS:
+            case SPRUCE_TRAPDOOR:
+            case SPRUCE_WALL_HANGING_SIGN:
+            case SPRUCE_WALL_SIGN:
+            case STONECUTTER:
+            case STONE_BRICK_STAIRS:
+            case STONE_BUTTON:
+            case STONE_STAIRS:
+            case STRUCTURE_BLOCK:
+            case SWEET_BERRY_BUSH:
+            case TNT:
+            case TRAPPED_CHEST:
+            case WARPED_BUTTON:
+            case WARPED_DOOR:
+            case WARPED_FENCE:
+            case WARPED_FENCE_GATE:
+            case WARPED_HANGING_SIGN:
+            case WARPED_SIGN:
+            case WARPED_STAIRS:
+            case WARPED_TRAPDOOR:
+            case WARPED_WALL_HANGING_SIGN:
+            case WARPED_WALL_SIGN:
+            case WATER_CAULDRON:
+            case WAXED_CUT_COPPER_STAIRS:
+            case WAXED_EXPOSED_CUT_COPPER_STAIRS:
+            case WAXED_OXIDIZED_CUT_COPPER_STAIRS:
+            case WAXED_WEATHERED_CUT_COPPER_STAIRS:
+            case WEATHERED_CUT_COPPER_STAIRS:
+            case WHITE_BED:
+            case WHITE_CANDLE:
+            case WHITE_CANDLE_CAKE:
+            case WHITE_SHULKER_BOX:
+            case YELLOW_BED:
+            case YELLOW_CANDLE:
+            case YELLOW_CANDLE_CAKE:
+            case YELLOW_SHULKER_BOX:
+                // </editor-fold>
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Obtains the block's hardness level (also known as "strength").
+     * <br>
+     * This number is used to calculate the time required to break each block.
+     * <br>
+     * Only available when {@link #isBlock()} is true.
+     *
+     * @return the hardness of that material.
+     */
+    public float getHardness() {
+        Preconditions.checkArgument(isBlock(), "The Material is not a block!");
+        switch (this) {
+            // <editor-fold defaultstate="collapsed" desc="getBlockHardness">
+            case BARRIER:
+            case BEDROCK:
+            case CHAIN_COMMAND_BLOCK:
+            case COMMAND_BLOCK:
+            case END_GATEWAY:
+            case END_PORTAL:
+            case END_PORTAL_FRAME:
+            case JIGSAW:
+            case LIGHT:
+            case MOVING_PISTON:
+            case NETHER_PORTAL:
+            case REPEATING_COMMAND_BLOCK:
+            case STRUCTURE_BLOCK:
+                return -1.0F;
+            case BIG_DRIPLEAF:
+            case BIG_DRIPLEAF_STEM:
+            case BLACK_CANDLE:
+            case BLACK_CARPET:
+            case BLUE_CANDLE:
+            case BLUE_CARPET:
+            case BROWN_CANDLE:
+            case BROWN_CARPET:
+            case CANDLE:
+            case CYAN_CANDLE:
+            case CYAN_CARPET:
+            case GRAY_CANDLE:
+            case GRAY_CARPET:
+            case GREEN_CANDLE:
+            case GREEN_CARPET:
+            case LIGHT_BLUE_CANDLE:
+            case LIGHT_BLUE_CARPET:
+            case LIGHT_GRAY_CANDLE:
+            case LIGHT_GRAY_CARPET:
+            case LIME_CANDLE:
+            case LIME_CARPET:
+            case MAGENTA_CANDLE:
+            case MAGENTA_CARPET:
+            case MOSS_BLOCK:
+            case MOSS_CARPET:
+            case ORANGE_CANDLE:
+            case ORANGE_CARPET:
+            case PINK_CANDLE:
+            case PINK_CARPET:
+            case PURPLE_CANDLE:
+            case PURPLE_CARPET:
+            case RED_CANDLE:
+            case RED_CARPET:
+            case SNOW:
+            case WHITE_CANDLE:
+            case WHITE_CARPET:
+            case YELLOW_CANDLE:
+            case YELLOW_CARPET:
+                return 0.1F;
+            case ACACIA_LEAVES:
+            case AZALEA_LEAVES:
+            case BIRCH_LEAVES:
+            case BLACK_BED:
+            case BLUE_BED:
+            case BROWN_BED:
+            case BROWN_MUSHROOM_BLOCK:
+            case CHERRY_LEAVES:
+            case COCOA:
+            case CYAN_BED:
+            case DARK_OAK_LEAVES:
+            case DAYLIGHT_DETECTOR:
+            case FLOWERING_AZALEA_LEAVES:
+            case GLOW_LICHEN:
+            case GRAY_BED:
+            case GREEN_BED:
+            case JUNGLE_LEAVES:
+            case LIGHT_BLUE_BED:
+            case LIGHT_GRAY_BED:
+            case LIME_BED:
+            case MAGENTA_BED:
+            case MANGROVE_LEAVES:
+            case MUSHROOM_STEM:
+            case OAK_LEAVES:
+            case ORANGE_BED:
+            case PINK_BED:
+            case PURPLE_BED:
+            case RED_BED:
+            case RED_MUSHROOM_BLOCK:
+            case SCULK:
+            case SCULK_VEIN:
+            case SNOW_BLOCK:
+            case SPRUCE_LEAVES:
+            case VINE:
+            case WHITE_BED:
+            case YELLOW_BED:
+                return 0.2F;
+            case POWDER_SNOW:
+            case SUSPICIOUS_GRAVEL:
+            case SUSPICIOUS_SAND:
+                return 0.25F;
+            case BEE_NEST:
+            case BLACK_STAINED_GLASS:
+            case BLACK_STAINED_GLASS_PANE:
+            case BLUE_STAINED_GLASS:
+            case BLUE_STAINED_GLASS_PANE:
+            case BROWN_STAINED_GLASS:
+            case BROWN_STAINED_GLASS_PANE:
+            case CYAN_STAINED_GLASS:
+            case CYAN_STAINED_GLASS_PANE:
+            case GLASS:
+            case GLASS_PANE:
+            case GLOWSTONE:
+            case GRAY_STAINED_GLASS:
+            case GRAY_STAINED_GLASS_PANE:
+            case GREEN_STAINED_GLASS:
+            case GREEN_STAINED_GLASS_PANE:
+            case LIGHT_BLUE_STAINED_GLASS:
+            case LIGHT_BLUE_STAINED_GLASS_PANE:
+            case LIGHT_GRAY_STAINED_GLASS:
+            case LIGHT_GRAY_STAINED_GLASS_PANE:
+            case LIME_STAINED_GLASS:
+            case LIME_STAINED_GLASS_PANE:
+            case MAGENTA_STAINED_GLASS:
+            case MAGENTA_STAINED_GLASS_PANE:
+            case OCHRE_FROGLIGHT:
+            case ORANGE_STAINED_GLASS:
+            case ORANGE_STAINED_GLASS_PANE:
+            case PEARLESCENT_FROGLIGHT:
+            case PINK_STAINED_GLASS:
+            case PINK_STAINED_GLASS_PANE:
+            case PURPLE_STAINED_GLASS:
+            case PURPLE_STAINED_GLASS_PANE:
+            case REDSTONE_LAMP:
+            case RED_STAINED_GLASS:
+            case RED_STAINED_GLASS_PANE:
+            case SEA_LANTERN:
+            case TINTED_GLASS:
+            case VERDANT_FROGLIGHT:
+            case WHITE_STAINED_GLASS:
+            case WHITE_STAINED_GLASS_PANE:
+            case YELLOW_STAINED_GLASS:
+            case YELLOW_STAINED_GLASS_PANE:
+                return 0.3F;
+            case CACTUS:
+            case CHORUS_FLOWER:
+            case CHORUS_PLANT:
+            case CRIMSON_NYLIUM:
+            case LADDER:
+            case NETHERRACK:
+            case WARPED_NYLIUM:
+                return 0.4F;
+            case ACACIA_BUTTON:
+            case ACACIA_PRESSURE_PLATE:
+            case BAMBOO_BUTTON:
+            case BAMBOO_PRESSURE_PLATE:
+            case BIRCH_BUTTON:
+            case BIRCH_PRESSURE_PLATE:
+            case BLACK_CANDLE_CAKE:
+            case BLACK_CONCRETE_POWDER:
+            case BLUE_CANDLE_CAKE:
+            case BLUE_CONCRETE_POWDER:
+            case BREWING_STAND:
+            case BROWN_CANDLE_CAKE:
+            case BROWN_CONCRETE_POWDER:
+            case CAKE:
+            case CANDLE_CAKE:
+            case CHERRY_BUTTON:
+            case CHERRY_PRESSURE_PLATE:
+            case COARSE_DIRT:
+            case CRIMSON_BUTTON:
+            case CRIMSON_PRESSURE_PLATE:
+            case CYAN_CANDLE_CAKE:
+            case CYAN_CONCRETE_POWDER:
+            case DARK_OAK_BUTTON:
+            case DARK_OAK_PRESSURE_PLATE:
+            case DIRT:
+            case DRIED_KELP_BLOCK:
+            case FROSTED_ICE:
+            case GRAY_CANDLE_CAKE:
+            case GRAY_CONCRETE_POWDER:
+            case GREEN_CANDLE_CAKE:
+            case GREEN_CONCRETE_POWDER:
+            case HAY_BLOCK:
+            case HEAVY_WEIGHTED_PRESSURE_PLATE:
+            case ICE:
+            case JUNGLE_BUTTON:
+            case JUNGLE_PRESSURE_PLATE:
+            case LEVER:
+            case LIGHT_BLUE_CANDLE_CAKE:
+            case LIGHT_BLUE_CONCRETE_POWDER:
+            case LIGHT_GRAY_CANDLE_CAKE:
+            case LIGHT_GRAY_CONCRETE_POWDER:
+            case LIGHT_WEIGHTED_PRESSURE_PLATE:
+            case LIME_CANDLE_CAKE:
+            case LIME_CONCRETE_POWDER:
+            case MAGENTA_CANDLE_CAKE:
+            case MAGENTA_CONCRETE_POWDER:
+            case MAGMA_BLOCK:
+            case MANGROVE_BUTTON:
+            case MANGROVE_PRESSURE_PLATE:
+            case MUD:
+            case OAK_BUTTON:
+            case OAK_PRESSURE_PLATE:
+            case ORANGE_CANDLE_CAKE:
+            case ORANGE_CONCRETE_POWDER:
+            case PACKED_ICE:
+            case PINK_CANDLE_CAKE:
+            case PINK_CONCRETE_POWDER:
+            case PODZOL:
+            case POLISHED_BLACKSTONE_BUTTON:
+            case POLISHED_BLACKSTONE_PRESSURE_PLATE:
+            case PURPLE_CANDLE_CAKE:
+            case PURPLE_CONCRETE_POWDER:
+            case RED_CANDLE_CAKE:
+            case RED_CONCRETE_POWDER:
+            case RED_SAND:
+            case ROOTED_DIRT:
+            case SAND:
+            case SNIFFER_EGG:
+            case SOUL_SAND:
+            case SOUL_SOIL:
+            case SPRUCE_BUTTON:
+            case SPRUCE_PRESSURE_PLATE:
+            case STONE_BUTTON:
+            case STONE_PRESSURE_PLATE:
+            case TARGET:
+            case TURTLE_EGG:
+            case WARPED_BUTTON:
+            case WARPED_PRESSURE_PLATE:
+            case WHITE_CANDLE_CAKE:
+            case WHITE_CONCRETE_POWDER:
+            case YELLOW_CANDLE_CAKE:
+            case YELLOW_CONCRETE_POWDER:
+                return 0.5F;
+            case BEEHIVE:
+            case CLAY:
+            case COMPOSTER:
+            case FARMLAND:
+            case GRASS_BLOCK:
+            case GRAVEL:
+            case HONEYCOMB_BLOCK:
+            case MYCELIUM:
+            case SPONGE:
+            case WET_SPONGE:
+                return 0.6F;
+            case DIRT_PATH:
+                return 0.65F;
+            case ACTIVATOR_RAIL:
+            case DETECTOR_RAIL:
+            case MANGROVE_ROOTS:
+            case MUDDY_MANGROVE_ROOTS:
+            case POWERED_RAIL:
+            case RAIL:
+                return 0.7F;
+            case CALCITE:
+            case INFESTED_CHISELED_STONE_BRICKS:
+            case INFESTED_CRACKED_STONE_BRICKS:
+            case INFESTED_MOSSY_STONE_BRICKS:
+            case INFESTED_STONE:
+            case INFESTED_STONE_BRICKS:
+                return 0.75F;
+            case BLACK_WOOL:
+            case BLUE_WOOL:
+            case BROWN_WOOL:
+            case CHISELED_QUARTZ_BLOCK:
+            case CHISELED_RED_SANDSTONE:
+            case CHISELED_SANDSTONE:
+            case CUT_RED_SANDSTONE:
+            case CUT_SANDSTONE:
+            case CYAN_WOOL:
+            case GRAY_WOOL:
+            case GREEN_WOOL:
+            case LIGHT_BLUE_WOOL:
+            case LIGHT_GRAY_WOOL:
+            case LIME_WOOL:
+            case MAGENTA_WOOL:
+            case NOTE_BLOCK:
+            case ORANGE_WOOL:
+            case PINK_WOOL:
+            case PURPLE_WOOL:
+            case QUARTZ_BLOCK:
+            case QUARTZ_BRICKS:
+            case QUARTZ_PILLAR:
+            case QUARTZ_STAIRS:
+            case RED_SANDSTONE:
+            case RED_SANDSTONE_STAIRS:
+            case RED_SANDSTONE_WALL:
+            case RED_WOOL:
+            case SANDSTONE:
+            case SANDSTONE_STAIRS:
+            case SANDSTONE_WALL:
+            case WHITE_WOOL:
+            case YELLOW_WOOL:
+                return 0.8F;
+            case ACACIA_HANGING_SIGN:
+            case ACACIA_SIGN:
+            case ACACIA_WALL_HANGING_SIGN:
+            case ACACIA_WALL_SIGN:
+            case BAMBOO:
+            case BAMBOO_HANGING_SIGN:
+            case BAMBOO_SAPLING:
+            case BAMBOO_SIGN:
+            case BAMBOO_WALL_HANGING_SIGN:
+            case BAMBOO_WALL_SIGN:
+            case BIRCH_HANGING_SIGN:
+            case BIRCH_SIGN:
+            case BIRCH_WALL_HANGING_SIGN:
+            case BIRCH_WALL_SIGN:
+            case BLACK_BANNER:
+            case BLACK_WALL_BANNER:
+            case BLUE_BANNER:
+            case BLUE_WALL_BANNER:
+            case BROWN_BANNER:
+            case BROWN_WALL_BANNER:
+            case CARVED_PUMPKIN:
+            case CHERRY_HANGING_SIGN:
+            case CHERRY_SIGN:
+            case CHERRY_WALL_HANGING_SIGN:
+            case CHERRY_WALL_SIGN:
+            case CREEPER_HEAD:
+            case CREEPER_WALL_HEAD:
+            case CRIMSON_HANGING_SIGN:
+            case CRIMSON_SIGN:
+            case CRIMSON_WALL_HANGING_SIGN:
+            case CRIMSON_WALL_SIGN:
+            case CYAN_BANNER:
+            case CYAN_WALL_BANNER:
+            case DARK_OAK_HANGING_SIGN:
+            case DARK_OAK_SIGN:
+            case DARK_OAK_WALL_HANGING_SIGN:
+            case DARK_OAK_WALL_SIGN:
+            case DRAGON_HEAD:
+            case DRAGON_WALL_HEAD:
+            case GRAY_BANNER:
+            case GRAY_WALL_BANNER:
+            case GREEN_BANNER:
+            case GREEN_WALL_BANNER:
+            case INFESTED_COBBLESTONE:
+            case JACK_O_LANTERN:
+            case JUNGLE_HANGING_SIGN:
+            case JUNGLE_SIGN:
+            case JUNGLE_WALL_HANGING_SIGN:
+            case JUNGLE_WALL_SIGN:
+            case LIGHT_BLUE_BANNER:
+            case LIGHT_BLUE_WALL_BANNER:
+            case LIGHT_GRAY_BANNER:
+            case LIGHT_GRAY_WALL_BANNER:
+            case LIME_BANNER:
+            case LIME_WALL_BANNER:
+            case MAGENTA_BANNER:
+            case MAGENTA_WALL_BANNER:
+            case MANGROVE_HANGING_SIGN:
+            case MANGROVE_SIGN:
+            case MANGROVE_WALL_HANGING_SIGN:
+            case MANGROVE_WALL_SIGN:
+            case MELON:
+            case NETHER_WART_BLOCK:
+            case OAK_HANGING_SIGN:
+            case OAK_SIGN:
+            case OAK_WALL_HANGING_SIGN:
+            case OAK_WALL_SIGN:
+            case ORANGE_BANNER:
+            case ORANGE_WALL_BANNER:
+            case PACKED_MUD:
+            case PIGLIN_HEAD:
+            case PIGLIN_WALL_HEAD:
+            case PINK_BANNER:
+            case PINK_WALL_BANNER:
+            case PLAYER_HEAD:
+            case PLAYER_WALL_HEAD:
+            case PUMPKIN:
+            case PURPLE_BANNER:
+            case PURPLE_WALL_BANNER:
+            case RED_BANNER:
+            case RED_WALL_BANNER:
+            case SHROOMLIGHT:
+            case SKELETON_SKULL:
+            case SKELETON_WALL_SKULL:
+            case SPRUCE_HANGING_SIGN:
+            case SPRUCE_SIGN:
+            case SPRUCE_WALL_HANGING_SIGN:
+            case SPRUCE_WALL_SIGN:
+            case WARPED_HANGING_SIGN:
+            case WARPED_SIGN:
+            case WARPED_WALL_HANGING_SIGN:
+            case WARPED_WALL_SIGN:
+            case WARPED_WART_BLOCK:
+            case WHITE_BANNER:
+            case WHITE_WALL_BANNER:
+            case WITHER_SKELETON_SKULL:
+            case WITHER_SKELETON_WALL_SKULL:
+            case YELLOW_BANNER:
+            case YELLOW_WALL_BANNER:
+            case ZOMBIE_HEAD:
+            case ZOMBIE_WALL_HEAD:
+                return 1.0F;
+            case BASALT:
+            case BLACK_TERRACOTTA:
+            case BLUE_TERRACOTTA:
+            case BROWN_TERRACOTTA:
+            case CYAN_TERRACOTTA:
+            case GRAY_TERRACOTTA:
+            case GREEN_TERRACOTTA:
+            case LIGHT_BLUE_TERRACOTTA:
+            case LIGHT_GRAY_TERRACOTTA:
+            case LIME_TERRACOTTA:
+            case MAGENTA_TERRACOTTA:
+            case ORANGE_TERRACOTTA:
+            case PINK_TERRACOTTA:
+            case POLISHED_BASALT:
+            case PURPLE_TERRACOTTA:
+            case RED_TERRACOTTA:
+            case SMOOTH_BASALT:
+            case TERRACOTTA:
+            case WHITE_TERRACOTTA:
+            case YELLOW_TERRACOTTA:
+                return 1.25F;
+            case BLACK_GLAZED_TERRACOTTA:
+            case BLUE_GLAZED_TERRACOTTA:
+            case BROWN_GLAZED_TERRACOTTA:
+            case CYAN_GLAZED_TERRACOTTA:
+            case GRAY_GLAZED_TERRACOTTA:
+            case GREEN_GLAZED_TERRACOTTA:
+            case LIGHT_BLUE_GLAZED_TERRACOTTA:
+            case LIGHT_GRAY_GLAZED_TERRACOTTA:
+            case LIME_GLAZED_TERRACOTTA:
+            case MAGENTA_GLAZED_TERRACOTTA:
+            case ORANGE_GLAZED_TERRACOTTA:
+            case PINK_GLAZED_TERRACOTTA:
+            case PURPLE_GLAZED_TERRACOTTA:
+            case RED_GLAZED_TERRACOTTA:
+            case WHITE_GLAZED_TERRACOTTA:
+            case YELLOW_GLAZED_TERRACOTTA:
+                return 1.4F;
+            case AMETHYST_BLOCK:
+            case AMETHYST_CLUSTER:
+            case ANDESITE:
+            case ANDESITE_SLAB:
+            case ANDESITE_STAIRS:
+            case ANDESITE_WALL:
+            case BLACKSTONE:
+            case BLACKSTONE_STAIRS:
+            case BLACKSTONE_WALL:
+            case BOOKSHELF:
+            case BRAIN_CORAL_BLOCK:
+            case BUBBLE_CORAL_BLOCK:
+            case BUDDING_AMETHYST:
+            case CALIBRATED_SCULK_SENSOR:
+            case CHISELED_BOOKSHELF:
+            case CHISELED_POLISHED_BLACKSTONE:
+            case CHISELED_STONE_BRICKS:
+            case CRACKED_POLISHED_BLACKSTONE_BRICKS:
+            case CRACKED_STONE_BRICKS:
+            case DARK_PRISMARINE:
+            case DARK_PRISMARINE_SLAB:
+            case DARK_PRISMARINE_STAIRS:
+            case DEAD_BRAIN_CORAL_BLOCK:
+            case DEAD_BUBBLE_CORAL_BLOCK:
+            case DEAD_FIRE_CORAL_BLOCK:
+            case DEAD_HORN_CORAL_BLOCK:
+            case DEAD_TUBE_CORAL_BLOCK:
+            case DIORITE:
+            case DIORITE_SLAB:
+            case DIORITE_STAIRS:
+            case DIORITE_WALL:
+            case DRIPSTONE_BLOCK:
+            case FIRE_CORAL_BLOCK:
+            case GILDED_BLACKSTONE:
+            case GRANITE:
+            case GRANITE_SLAB:
+            case GRANITE_STAIRS:
+            case GRANITE_WALL:
+            case HORN_CORAL_BLOCK:
+            case INFESTED_DEEPSLATE:
+            case LARGE_AMETHYST_BUD:
+            case MEDIUM_AMETHYST_BUD:
+            case MOSSY_STONE_BRICKS:
+            case MOSSY_STONE_BRICK_SLAB:
+            case MOSSY_STONE_BRICK_STAIRS:
+            case MOSSY_STONE_BRICK_WALL:
+            case MUD_BRICKS:
+            case MUD_BRICK_SLAB:
+            case MUD_BRICK_STAIRS:
+            case MUD_BRICK_WALL:
+            case PISTON:
+            case PISTON_HEAD:
+            case POINTED_DRIPSTONE:
+            case POLISHED_ANDESITE:
+            case POLISHED_ANDESITE_SLAB:
+            case POLISHED_ANDESITE_STAIRS:
+            case POLISHED_BLACKSTONE_BRICKS:
+            case POLISHED_BLACKSTONE_BRICK_STAIRS:
+            case POLISHED_BLACKSTONE_BRICK_WALL:
+            case POLISHED_DIORITE:
+            case POLISHED_DIORITE_SLAB:
+            case POLISHED_DIORITE_STAIRS:
+            case POLISHED_GRANITE:
+            case POLISHED_GRANITE_SLAB:
+            case POLISHED_GRANITE_STAIRS:
+            case PRISMARINE:
+            case PRISMARINE_BRICKS:
+            case PRISMARINE_BRICK_SLAB:
+            case PRISMARINE_BRICK_STAIRS:
+            case PRISMARINE_SLAB:
+            case PRISMARINE_STAIRS:
+            case PRISMARINE_WALL:
+            case PURPUR_BLOCK:
+            case PURPUR_PILLAR:
+            case PURPUR_STAIRS:
+            case SCULK_SENSOR:
+            case SMALL_AMETHYST_BUD:
+            case STICKY_PISTON:
+            case STONE:
+            case STONE_BRICKS:
+            case STONE_BRICK_STAIRS:
+            case STONE_BRICK_WALL:
+            case STONE_STAIRS:
+            case TUBE_CORAL_BLOCK:
+            case TUFF:
+                return 1.5F;
+            case BLACK_CONCRETE:
+            case BLUE_CONCRETE:
+            case BROWN_CONCRETE:
+            case CYAN_CONCRETE:
+            case GRAY_CONCRETE:
+            case GREEN_CONCRETE:
+            case LIGHT_BLUE_CONCRETE:
+            case LIGHT_GRAY_CONCRETE:
+            case LIME_CONCRETE:
+            case MAGENTA_CONCRETE:
+            case ORANGE_CONCRETE:
+            case PINK_CONCRETE:
+            case PURPLE_CONCRETE:
+            case RED_CONCRETE:
+            case WHITE_CONCRETE:
+            case YELLOW_CONCRETE:
+                return 1.8F;
+            case ACACIA_FENCE:
+            case ACACIA_FENCE_GATE:
+            case ACACIA_LOG:
+            case ACACIA_PLANKS:
+            case ACACIA_SLAB:
+            case ACACIA_STAIRS:
+            case ACACIA_WOOD:
+            case BAMBOO_BLOCK:
+            case BAMBOO_FENCE:
+            case BAMBOO_FENCE_GATE:
+            case BAMBOO_MOSAIC:
+            case BAMBOO_MOSAIC_SLAB:
+            case BAMBOO_MOSAIC_STAIRS:
+            case BAMBOO_PLANKS:
+            case BAMBOO_SLAB:
+            case BAMBOO_STAIRS:
+            case BIRCH_FENCE:
+            case BIRCH_FENCE_GATE:
+            case BIRCH_LOG:
+            case BIRCH_PLANKS:
+            case BIRCH_SLAB:
+            case BIRCH_STAIRS:
+            case BIRCH_WOOD:
+            case BLACKSTONE_SLAB:
+            case BLACK_SHULKER_BOX:
+            case BLUE_SHULKER_BOX:
+            case BONE_BLOCK:
+            case BRICKS:
+            case BRICK_SLAB:
+            case BRICK_STAIRS:
+            case BRICK_WALL:
+            case BROWN_SHULKER_BOX:
+            case CAMPFIRE:
+            case CAULDRON:
+            case CHERRY_FENCE:
+            case CHERRY_FENCE_GATE:
+            case CHERRY_LOG:
+            case CHERRY_PLANKS:
+            case CHERRY_SLAB:
+            case CHERRY_STAIRS:
+            case CHERRY_WOOD:
+            case CHISELED_NETHER_BRICKS:
+            case COBBLESTONE:
+            case COBBLESTONE_SLAB:
+            case COBBLESTONE_STAIRS:
+            case COBBLESTONE_WALL:
+            case CRACKED_NETHER_BRICKS:
+            case CRIMSON_FENCE:
+            case CRIMSON_FENCE_GATE:
+            case CRIMSON_HYPHAE:
+            case CRIMSON_PLANKS:
+            case CRIMSON_SLAB:
+            case CRIMSON_STAIRS:
+            case CRIMSON_STEM:
+            case CUT_RED_SANDSTONE_SLAB:
+            case CUT_SANDSTONE_SLAB:
+            case CYAN_SHULKER_BOX:
+            case DARK_OAK_FENCE:
+            case DARK_OAK_FENCE_GATE:
+            case DARK_OAK_LOG:
+            case DARK_OAK_PLANKS:
+            case DARK_OAK_SLAB:
+            case DARK_OAK_STAIRS:
+            case DARK_OAK_WOOD:
+            case GRAY_SHULKER_BOX:
+            case GREEN_SHULKER_BOX:
+            case GRINDSTONE:
+            case JUKEBOX:
+            case JUNGLE_FENCE:
+            case JUNGLE_FENCE_GATE:
+            case JUNGLE_LOG:
+            case JUNGLE_PLANKS:
+            case JUNGLE_SLAB:
+            case JUNGLE_STAIRS:
+            case JUNGLE_WOOD:
+            case LAVA_CAULDRON:
+            case LIGHT_BLUE_SHULKER_BOX:
+            case LIGHT_GRAY_SHULKER_BOX:
+            case LIME_SHULKER_BOX:
+            case MAGENTA_SHULKER_BOX:
+            case MANGROVE_FENCE:
+            case MANGROVE_FENCE_GATE:
+            case MANGROVE_LOG:
+            case MANGROVE_PLANKS:
+            case MANGROVE_SLAB:
+            case MANGROVE_STAIRS:
+            case MANGROVE_WOOD:
+            case MOSSY_COBBLESTONE:
+            case MOSSY_COBBLESTONE_SLAB:
+            case MOSSY_COBBLESTONE_STAIRS:
+            case MOSSY_COBBLESTONE_WALL:
+            case NETHER_BRICKS:
+            case NETHER_BRICK_FENCE:
+            case NETHER_BRICK_SLAB:
+            case NETHER_BRICK_STAIRS:
+            case NETHER_BRICK_WALL:
+            case OAK_FENCE:
+            case OAK_FENCE_GATE:
+            case OAK_LOG:
+            case OAK_PLANKS:
+            case OAK_SLAB:
+            case OAK_STAIRS:
+            case OAK_WOOD:
+            case ORANGE_SHULKER_BOX:
+            case PETRIFIED_OAK_SLAB:
+            case PINK_SHULKER_BOX:
+            case POLISHED_BLACKSTONE:
+            case POLISHED_BLACKSTONE_BRICK_SLAB:
+            case POLISHED_BLACKSTONE_SLAB:
+            case POLISHED_BLACKSTONE_STAIRS:
+            case POLISHED_BLACKSTONE_WALL:
+            case POWDER_SNOW_CAULDRON:
+            case PURPLE_SHULKER_BOX:
+            case PURPUR_SLAB:
+            case QUARTZ_SLAB:
+            case RED_NETHER_BRICKS:
+            case RED_NETHER_BRICK_SLAB:
+            case RED_NETHER_BRICK_STAIRS:
+            case RED_NETHER_BRICK_WALL:
+            case RED_SANDSTONE_SLAB:
+            case RED_SHULKER_BOX:
+            case SANDSTONE_SLAB:
+            case SHULKER_BOX:
+            case SMOOTH_QUARTZ:
+            case SMOOTH_QUARTZ_SLAB:
+            case SMOOTH_QUARTZ_STAIRS:
+            case SMOOTH_RED_SANDSTONE:
+            case SMOOTH_RED_SANDSTONE_SLAB:
+            case SMOOTH_RED_SANDSTONE_STAIRS:
+            case SMOOTH_SANDSTONE:
+            case SMOOTH_SANDSTONE_SLAB:
+            case SMOOTH_SANDSTONE_STAIRS:
+            case SMOOTH_STONE:
+            case SMOOTH_STONE_SLAB:
+            case SOUL_CAMPFIRE:
+            case SPRUCE_FENCE:
+            case SPRUCE_FENCE_GATE:
+            case SPRUCE_LOG:
+            case SPRUCE_PLANKS:
+            case SPRUCE_SLAB:
+            case SPRUCE_STAIRS:
+            case SPRUCE_WOOD:
+            case STONE_BRICK_SLAB:
+            case STONE_SLAB:
+            case STRIPPED_ACACIA_LOG:
+            case STRIPPED_ACACIA_WOOD:
+            case STRIPPED_BAMBOO_BLOCK:
+            case STRIPPED_BIRCH_LOG:
+            case STRIPPED_BIRCH_WOOD:
+            case STRIPPED_CHERRY_LOG:
+            case STRIPPED_CHERRY_WOOD:
+            case STRIPPED_CRIMSON_HYPHAE:
+            case STRIPPED_CRIMSON_STEM:
+            case STRIPPED_DARK_OAK_LOG:
+            case STRIPPED_DARK_OAK_WOOD:
+            case STRIPPED_JUNGLE_LOG:
+            case STRIPPED_JUNGLE_WOOD:
+            case STRIPPED_MANGROVE_LOG:
+            case STRIPPED_MANGROVE_WOOD:
+            case STRIPPED_OAK_LOG:
+            case STRIPPED_OAK_WOOD:
+            case STRIPPED_SPRUCE_LOG:
+            case STRIPPED_SPRUCE_WOOD:
+            case STRIPPED_WARPED_HYPHAE:
+            case STRIPPED_WARPED_STEM:
+            case WARPED_FENCE:
+            case WARPED_FENCE_GATE:
+            case WARPED_HYPHAE:
+            case WARPED_PLANKS:
+            case WARPED_SLAB:
+            case WARPED_STAIRS:
+            case WARPED_STEM:
+            case WATER_CAULDRON:
+            case WHITE_SHULKER_BOX:
+            case YELLOW_SHULKER_BOX:
+                return 2.0F;
+            case BARREL:
+            case CARTOGRAPHY_TABLE:
+            case CHEST:
+            case CRAFTING_TABLE:
+            case FLETCHING_TABLE:
+            case LECTERN:
+            case LOOM:
+            case SMITHING_TABLE:
+            case TRAPPED_CHEST:
+                return 2.5F;
+            case BLUE_ICE:
+                return 2.8F;
+            case ACACIA_DOOR:
+            case ACACIA_TRAPDOOR:
+            case BAMBOO_DOOR:
+            case BAMBOO_TRAPDOOR:
+            case BEACON:
+            case BIRCH_DOOR:
+            case BIRCH_TRAPDOOR:
+            case CHERRY_DOOR:
+            case CHERRY_TRAPDOOR:
+            case COAL_ORE:
+            case CONDUIT:
+            case COPPER_BLOCK:
+            case COPPER_ORE:
+            case CRIMSON_DOOR:
+            case CRIMSON_TRAPDOOR:
+            case CUT_COPPER:
+            case CUT_COPPER_SLAB:
+            case CUT_COPPER_STAIRS:
+            case DARK_OAK_DOOR:
+            case DARK_OAK_TRAPDOOR:
+            case DEEPSLATE:
+            case DIAMOND_ORE:
+            case DRAGON_EGG:
+            case EMERALD_ORE:
+            case END_STONE:
+            case END_STONE_BRICKS:
+            case END_STONE_BRICK_SLAB:
+            case END_STONE_BRICK_STAIRS:
+            case END_STONE_BRICK_WALL:
+            case EXPOSED_COPPER:
+            case EXPOSED_CUT_COPPER:
+            case EXPOSED_CUT_COPPER_SLAB:
+            case EXPOSED_CUT_COPPER_STAIRS:
+            case GOLD_BLOCK:
+            case GOLD_ORE:
+            case HOPPER:
+            case IRON_ORE:
+            case JUNGLE_DOOR:
+            case JUNGLE_TRAPDOOR:
+            case LAPIS_BLOCK:
+            case LAPIS_ORE:
+            case LIGHTNING_ROD:
+            case MANGROVE_DOOR:
+            case MANGROVE_TRAPDOOR:
+            case NETHER_GOLD_ORE:
+            case NETHER_QUARTZ_ORE:
+            case OAK_DOOR:
+            case OAK_TRAPDOOR:
+            case OBSERVER:
+            case OXIDIZED_COPPER:
+            case OXIDIZED_CUT_COPPER:
+            case OXIDIZED_CUT_COPPER_SLAB:
+            case OXIDIZED_CUT_COPPER_STAIRS:
+            case REDSTONE_ORE:
+            case SCULK_CATALYST:
+            case SCULK_SHRIEKER:
+            case SPRUCE_DOOR:
+            case SPRUCE_TRAPDOOR:
+            case WARPED_DOOR:
+            case WARPED_TRAPDOOR:
+            case WAXED_COPPER_BLOCK:
+            case WAXED_CUT_COPPER:
+            case WAXED_CUT_COPPER_SLAB:
+            case WAXED_CUT_COPPER_STAIRS:
+            case WAXED_EXPOSED_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER_SLAB:
+            case WAXED_EXPOSED_CUT_COPPER_STAIRS:
+            case WAXED_OXIDIZED_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER_SLAB:
+            case WAXED_OXIDIZED_CUT_COPPER_STAIRS:
+            case WAXED_WEATHERED_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER_SLAB:
+            case WAXED_WEATHERED_CUT_COPPER_STAIRS:
+            case WEATHERED_COPPER:
+            case WEATHERED_CUT_COPPER:
+            case WEATHERED_CUT_COPPER_SLAB:
+            case WEATHERED_CUT_COPPER_STAIRS:
+                return 3.0F;
+            case BLAST_FURNACE:
+            case CHISELED_DEEPSLATE:
+            case COBBLED_DEEPSLATE:
+            case COBBLED_DEEPSLATE_SLAB:
+            case COBBLED_DEEPSLATE_STAIRS:
+            case COBBLED_DEEPSLATE_WALL:
+            case CRACKED_DEEPSLATE_BRICKS:
+            case CRACKED_DEEPSLATE_TILES:
+            case DEEPSLATE_BRICKS:
+            case DEEPSLATE_BRICK_SLAB:
+            case DEEPSLATE_BRICK_STAIRS:
+            case DEEPSLATE_BRICK_WALL:
+            case DEEPSLATE_TILES:
+            case DEEPSLATE_TILE_SLAB:
+            case DEEPSLATE_TILE_STAIRS:
+            case DEEPSLATE_TILE_WALL:
+            case DISPENSER:
+            case DROPPER:
+            case FURNACE:
+            case LANTERN:
+            case LODESTONE:
+            case POLISHED_DEEPSLATE:
+            case POLISHED_DEEPSLATE_SLAB:
+            case POLISHED_DEEPSLATE_STAIRS:
+            case POLISHED_DEEPSLATE_WALL:
+            case SMOKER:
+            case SOUL_LANTERN:
+            case STONECUTTER:
+                return 3.5F;
+            case COBWEB:
+                return 4.0F;
+            case DEEPSLATE_COAL_ORE:
+            case DEEPSLATE_COPPER_ORE:
+            case DEEPSLATE_DIAMOND_ORE:
+            case DEEPSLATE_EMERALD_ORE:
+            case DEEPSLATE_GOLD_ORE:
+            case DEEPSLATE_IRON_ORE:
+            case DEEPSLATE_LAPIS_ORE:
+            case DEEPSLATE_REDSTONE_ORE:
+                return 4.5F;
+            case ANVIL:
+            case BELL:
+            case CHAIN:
+            case CHIPPED_ANVIL:
+            case COAL_BLOCK:
+            case DAMAGED_ANVIL:
+            case DIAMOND_BLOCK:
+            case EMERALD_BLOCK:
+            case ENCHANTING_TABLE:
+            case IRON_BARS:
+            case IRON_BLOCK:
+            case IRON_DOOR:
+            case IRON_TRAPDOOR:
+            case RAW_COPPER_BLOCK:
+            case RAW_GOLD_BLOCK:
+            case RAW_IRON_BLOCK:
+            case REDSTONE_BLOCK:
+            case SPAWNER:
+                return 5.0F;
+            case ENDER_CHEST:
+                return 22.5F;
+            case ANCIENT_DEBRIS:
+                return 30.0F;
+            case CRYING_OBSIDIAN:
+            case NETHERITE_BLOCK:
+            case OBSIDIAN:
+            case RESPAWN_ANCHOR:
+                return 50.0F;
+            case REINFORCED_DEEPSLATE:
+                return 55.0F;
+            case LAVA:
+            case WATER:
+                return 100.0F;
+            default:
+                return 0F;
+            // </editor-fold>
+        }
+    }
+
+    /**
+     * Obtains the blast resistance value (also known as block "durability").
+     * <br>
+     * This value is used in explosions to calculate whether a block should be
+     * broken or not.
+     * <br>
+     * Only available when {@link #isBlock()} is true.
+     *
+     * @return the blast resistance of that material.
+     */
+    public float getBlastResistance() {
+        Preconditions.checkArgument(isBlock(), "The Material is not a block!");
+        switch (this) {
+            // <editor-fold defaultstate="collapsed" desc="getBlastResistance">
+            case BIG_DRIPLEAF:
+            case BIG_DRIPLEAF_STEM:
+            case BLACK_CANDLE:
+            case BLACK_CARPET:
+            case BLUE_CANDLE:
+            case BLUE_CARPET:
+            case BROWN_CANDLE:
+            case BROWN_CARPET:
+            case CANDLE:
+            case CYAN_CANDLE:
+            case CYAN_CARPET:
+            case GRAY_CANDLE:
+            case GRAY_CARPET:
+            case GREEN_CANDLE:
+            case GREEN_CARPET:
+            case LIGHT_BLUE_CANDLE:
+            case LIGHT_BLUE_CARPET:
+            case LIGHT_GRAY_CANDLE:
+            case LIGHT_GRAY_CARPET:
+            case LIME_CANDLE:
+            case LIME_CARPET:
+            case MAGENTA_CANDLE:
+            case MAGENTA_CARPET:
+            case MOSS_BLOCK:
+            case MOSS_CARPET:
+            case ORANGE_CANDLE:
+            case ORANGE_CARPET:
+            case PINK_CANDLE:
+            case PINK_CARPET:
+            case PURPLE_CANDLE:
+            case PURPLE_CARPET:
+            case RED_CANDLE:
+            case RED_CARPET:
+            case SNOW:
+            case WHITE_CANDLE:
+            case WHITE_CARPET:
+            case YELLOW_CANDLE:
+            case YELLOW_CARPET:
+                return 0.1F;
+            case ACACIA_LEAVES:
+            case AZALEA_LEAVES:
+            case BIRCH_LEAVES:
+            case BLACK_BED:
+            case BLUE_BED:
+            case BROWN_BED:
+            case BROWN_MUSHROOM_BLOCK:
+            case CHERRY_LEAVES:
+            case CYAN_BED:
+            case DARK_OAK_LEAVES:
+            case DAYLIGHT_DETECTOR:
+            case FLOWERING_AZALEA_LEAVES:
+            case GLOW_LICHEN:
+            case GRAY_BED:
+            case GREEN_BED:
+            case JUNGLE_LEAVES:
+            case LIGHT_BLUE_BED:
+            case LIGHT_GRAY_BED:
+            case LIME_BED:
+            case MAGENTA_BED:
+            case MANGROVE_LEAVES:
+            case MUSHROOM_STEM:
+            case OAK_LEAVES:
+            case ORANGE_BED:
+            case PINK_BED:
+            case PURPLE_BED:
+            case RED_BED:
+            case RED_MUSHROOM_BLOCK:
+            case SCULK:
+            case SCULK_VEIN:
+            case SNOW_BLOCK:
+            case SPRUCE_LEAVES:
+            case VINE:
+            case WHITE_BED:
+            case YELLOW_BED:
+                return 0.2F;
+            case POWDER_SNOW:
+            case SUSPICIOUS_GRAVEL:
+            case SUSPICIOUS_SAND:
+                return 0.25F;
+            case BEE_NEST:
+            case BLACK_STAINED_GLASS:
+            case BLACK_STAINED_GLASS_PANE:
+            case BLUE_STAINED_GLASS:
+            case BLUE_STAINED_GLASS_PANE:
+            case BROWN_STAINED_GLASS:
+            case BROWN_STAINED_GLASS_PANE:
+            case CYAN_STAINED_GLASS:
+            case CYAN_STAINED_GLASS_PANE:
+            case GLASS:
+            case GLASS_PANE:
+            case GLOWSTONE:
+            case GRAY_STAINED_GLASS:
+            case GRAY_STAINED_GLASS_PANE:
+            case GREEN_STAINED_GLASS:
+            case GREEN_STAINED_GLASS_PANE:
+            case LIGHT_BLUE_STAINED_GLASS:
+            case LIGHT_BLUE_STAINED_GLASS_PANE:
+            case LIGHT_GRAY_STAINED_GLASS:
+            case LIGHT_GRAY_STAINED_GLASS_PANE:
+            case LIME_STAINED_GLASS:
+            case LIME_STAINED_GLASS_PANE:
+            case MAGENTA_STAINED_GLASS:
+            case MAGENTA_STAINED_GLASS_PANE:
+            case OCHRE_FROGLIGHT:
+            case ORANGE_STAINED_GLASS:
+            case ORANGE_STAINED_GLASS_PANE:
+            case PEARLESCENT_FROGLIGHT:
+            case PINK_STAINED_GLASS:
+            case PINK_STAINED_GLASS_PANE:
+            case PURPLE_STAINED_GLASS:
+            case PURPLE_STAINED_GLASS_PANE:
+            case REDSTONE_LAMP:
+            case RED_STAINED_GLASS:
+            case RED_STAINED_GLASS_PANE:
+            case SEA_LANTERN:
+            case TINTED_GLASS:
+            case VERDANT_FROGLIGHT:
+            case WHITE_STAINED_GLASS:
+            case WHITE_STAINED_GLASS_PANE:
+            case YELLOW_STAINED_GLASS:
+            case YELLOW_STAINED_GLASS_PANE:
+                return 0.3F;
+            case CACTUS:
+            case CHORUS_FLOWER:
+            case CHORUS_PLANT:
+            case CRIMSON_NYLIUM:
+            case LADDER:
+            case NETHERRACK:
+            case WARPED_NYLIUM:
+                return 0.4F;
+            case ACACIA_BUTTON:
+            case ACACIA_PRESSURE_PLATE:
+            case BAMBOO_BUTTON:
+            case BAMBOO_PRESSURE_PLATE:
+            case BIRCH_BUTTON:
+            case BIRCH_PRESSURE_PLATE:
+            case BLACK_CANDLE_CAKE:
+            case BLACK_CONCRETE_POWDER:
+            case BLUE_CANDLE_CAKE:
+            case BLUE_CONCRETE_POWDER:
+            case BREWING_STAND:
+            case BROWN_CANDLE_CAKE:
+            case BROWN_CONCRETE_POWDER:
+            case CAKE:
+            case CANDLE_CAKE:
+            case CHERRY_BUTTON:
+            case CHERRY_PRESSURE_PLATE:
+            case COARSE_DIRT:
+            case CRIMSON_BUTTON:
+            case CRIMSON_PRESSURE_PLATE:
+            case CYAN_CANDLE_CAKE:
+            case CYAN_CONCRETE_POWDER:
+            case DARK_OAK_BUTTON:
+            case DARK_OAK_PRESSURE_PLATE:
+            case DIRT:
+            case FROSTED_ICE:
+            case GRAY_CANDLE_CAKE:
+            case GRAY_CONCRETE_POWDER:
+            case GREEN_CANDLE_CAKE:
+            case GREEN_CONCRETE_POWDER:
+            case HAY_BLOCK:
+            case HEAVY_WEIGHTED_PRESSURE_PLATE:
+            case ICE:
+            case JUNGLE_BUTTON:
+            case JUNGLE_PRESSURE_PLATE:
+            case LEVER:
+            case LIGHT_BLUE_CANDLE_CAKE:
+            case LIGHT_BLUE_CONCRETE_POWDER:
+            case LIGHT_GRAY_CANDLE_CAKE:
+            case LIGHT_GRAY_CONCRETE_POWDER:
+            case LIGHT_WEIGHTED_PRESSURE_PLATE:
+            case LIME_CANDLE_CAKE:
+            case LIME_CONCRETE_POWDER:
+            case MAGENTA_CANDLE_CAKE:
+            case MAGENTA_CONCRETE_POWDER:
+            case MAGMA_BLOCK:
+            case MANGROVE_BUTTON:
+            case MANGROVE_PRESSURE_PLATE:
+            case MUD:
+            case OAK_BUTTON:
+            case OAK_PRESSURE_PLATE:
+            case ORANGE_CANDLE_CAKE:
+            case ORANGE_CONCRETE_POWDER:
+            case PACKED_ICE:
+            case PINK_CANDLE_CAKE:
+            case PINK_CONCRETE_POWDER:
+            case PODZOL:
+            case POLISHED_BLACKSTONE_BUTTON:
+            case POLISHED_BLACKSTONE_PRESSURE_PLATE:
+            case PURPLE_CANDLE_CAKE:
+            case PURPLE_CONCRETE_POWDER:
+            case RED_CANDLE_CAKE:
+            case RED_CONCRETE_POWDER:
+            case RED_SAND:
+            case ROOTED_DIRT:
+            case SAND:
+            case SNIFFER_EGG:
+            case SOUL_SAND:
+            case SOUL_SOIL:
+            case SPRUCE_BUTTON:
+            case SPRUCE_PRESSURE_PLATE:
+            case STONE_BUTTON:
+            case STONE_PRESSURE_PLATE:
+            case TARGET:
+            case TURTLE_EGG:
+            case WARPED_BUTTON:
+            case WARPED_PRESSURE_PLATE:
+            case WHITE_CANDLE_CAKE:
+            case WHITE_CONCRETE_POWDER:
+            case YELLOW_CANDLE_CAKE:
+            case YELLOW_CONCRETE_POWDER:
+                return 0.5F;
+            case BEEHIVE:
+            case CLAY:
+            case COMPOSTER:
+            case FARMLAND:
+            case GRASS_BLOCK:
+            case GRAVEL:
+            case HONEYCOMB_BLOCK:
+            case MYCELIUM:
+            case SPONGE:
+            case WET_SPONGE:
+                return 0.6F;
+            case DIRT_PATH:
+                return 0.65F;
+            case ACTIVATOR_RAIL:
+            case DETECTOR_RAIL:
+            case MANGROVE_ROOTS:
+            case MUDDY_MANGROVE_ROOTS:
+            case POWERED_RAIL:
+            case RAIL:
+                return 0.7F;
+            case CALCITE:
+            case INFESTED_CHISELED_STONE_BRICKS:
+            case INFESTED_COBBLESTONE:
+            case INFESTED_CRACKED_STONE_BRICKS:
+            case INFESTED_DEEPSLATE:
+            case INFESTED_MOSSY_STONE_BRICKS:
+            case INFESTED_STONE:
+            case INFESTED_STONE_BRICKS:
+                return 0.75F;
+            case BLACK_WOOL:
+            case BLUE_WOOL:
+            case BROWN_WOOL:
+            case CHISELED_QUARTZ_BLOCK:
+            case CHISELED_RED_SANDSTONE:
+            case CHISELED_SANDSTONE:
+            case CUT_RED_SANDSTONE:
+            case CUT_SANDSTONE:
+            case CYAN_WOOL:
+            case GRAY_WOOL:
+            case GREEN_WOOL:
+            case LIGHT_BLUE_WOOL:
+            case LIGHT_GRAY_WOOL:
+            case LIME_WOOL:
+            case MAGENTA_WOOL:
+            case NOTE_BLOCK:
+            case ORANGE_WOOL:
+            case PINK_WOOL:
+            case PURPLE_WOOL:
+            case QUARTZ_BLOCK:
+            case QUARTZ_BRICKS:
+            case QUARTZ_PILLAR:
+            case QUARTZ_STAIRS:
+            case RED_SANDSTONE:
+            case RED_SANDSTONE_STAIRS:
+            case RED_SANDSTONE_WALL:
+            case RED_WOOL:
+            case SANDSTONE:
+            case SANDSTONE_STAIRS:
+            case SANDSTONE_WALL:
+            case WHITE_WOOL:
+            case YELLOW_WOOL:
+                return 0.8F;
+            case ACACIA_HANGING_SIGN:
+            case ACACIA_SIGN:
+            case ACACIA_WALL_HANGING_SIGN:
+            case ACACIA_WALL_SIGN:
+            case BAMBOO:
+            case BAMBOO_HANGING_SIGN:
+            case BAMBOO_SAPLING:
+            case BAMBOO_SIGN:
+            case BAMBOO_WALL_HANGING_SIGN:
+            case BAMBOO_WALL_SIGN:
+            case BIRCH_HANGING_SIGN:
+            case BIRCH_SIGN:
+            case BIRCH_WALL_HANGING_SIGN:
+            case BIRCH_WALL_SIGN:
+            case BLACK_BANNER:
+            case BLACK_WALL_BANNER:
+            case BLUE_BANNER:
+            case BLUE_WALL_BANNER:
+            case BROWN_BANNER:
+            case BROWN_WALL_BANNER:
+            case CARVED_PUMPKIN:
+            case CHERRY_HANGING_SIGN:
+            case CHERRY_SIGN:
+            case CHERRY_WALL_HANGING_SIGN:
+            case CHERRY_WALL_SIGN:
+            case CREEPER_HEAD:
+            case CREEPER_WALL_HEAD:
+            case CRIMSON_HANGING_SIGN:
+            case CRIMSON_SIGN:
+            case CRIMSON_WALL_HANGING_SIGN:
+            case CRIMSON_WALL_SIGN:
+            case CYAN_BANNER:
+            case CYAN_WALL_BANNER:
+            case DARK_OAK_HANGING_SIGN:
+            case DARK_OAK_SIGN:
+            case DARK_OAK_WALL_HANGING_SIGN:
+            case DARK_OAK_WALL_SIGN:
+            case DRAGON_HEAD:
+            case DRAGON_WALL_HEAD:
+            case DRIPSTONE_BLOCK:
+            case GRAY_BANNER:
+            case GRAY_WALL_BANNER:
+            case GREEN_BANNER:
+            case GREEN_WALL_BANNER:
+            case JACK_O_LANTERN:
+            case JUNGLE_HANGING_SIGN:
+            case JUNGLE_SIGN:
+            case JUNGLE_WALL_HANGING_SIGN:
+            case JUNGLE_WALL_SIGN:
+            case LIGHT_BLUE_BANNER:
+            case LIGHT_BLUE_WALL_BANNER:
+            case LIGHT_GRAY_BANNER:
+            case LIGHT_GRAY_WALL_BANNER:
+            case LIME_BANNER:
+            case LIME_WALL_BANNER:
+            case MAGENTA_BANNER:
+            case MAGENTA_WALL_BANNER:
+            case MANGROVE_HANGING_SIGN:
+            case MANGROVE_SIGN:
+            case MANGROVE_WALL_HANGING_SIGN:
+            case MANGROVE_WALL_SIGN:
+            case MELON:
+            case NETHER_WART_BLOCK:
+            case OAK_HANGING_SIGN:
+            case OAK_SIGN:
+            case OAK_WALL_HANGING_SIGN:
+            case OAK_WALL_SIGN:
+            case ORANGE_BANNER:
+            case ORANGE_WALL_BANNER:
+            case PIGLIN_HEAD:
+            case PIGLIN_WALL_HEAD:
+            case PINK_BANNER:
+            case PINK_WALL_BANNER:
+            case PLAYER_HEAD:
+            case PLAYER_WALL_HEAD:
+            case PUMPKIN:
+            case PURPLE_BANNER:
+            case PURPLE_WALL_BANNER:
+            case RED_BANNER:
+            case RED_WALL_BANNER:
+            case SHROOMLIGHT:
+            case SKELETON_SKULL:
+            case SKELETON_WALL_SKULL:
+            case SPRUCE_HANGING_SIGN:
+            case SPRUCE_SIGN:
+            case SPRUCE_WALL_HANGING_SIGN:
+            case SPRUCE_WALL_SIGN:
+            case WARPED_HANGING_SIGN:
+            case WARPED_SIGN:
+            case WARPED_WALL_HANGING_SIGN:
+            case WARPED_WALL_SIGN:
+            case WARPED_WART_BLOCK:
+            case WHITE_BANNER:
+            case WHITE_WALL_BANNER:
+            case WITHER_SKELETON_SKULL:
+            case WITHER_SKELETON_WALL_SKULL:
+            case YELLOW_BANNER:
+            case YELLOW_WALL_BANNER:
+            case ZOMBIE_HEAD:
+            case ZOMBIE_WALL_HEAD:
+                return 1.0F;
+            case BLACK_GLAZED_TERRACOTTA:
+            case BLUE_GLAZED_TERRACOTTA:
+            case BROWN_GLAZED_TERRACOTTA:
+            case CYAN_GLAZED_TERRACOTTA:
+            case GRAY_GLAZED_TERRACOTTA:
+            case GREEN_GLAZED_TERRACOTTA:
+            case LIGHT_BLUE_GLAZED_TERRACOTTA:
+            case LIGHT_GRAY_GLAZED_TERRACOTTA:
+            case LIME_GLAZED_TERRACOTTA:
+            case MAGENTA_GLAZED_TERRACOTTA:
+            case ORANGE_GLAZED_TERRACOTTA:
+            case PINK_GLAZED_TERRACOTTA:
+            case PURPLE_GLAZED_TERRACOTTA:
+            case RED_GLAZED_TERRACOTTA:
+            case WHITE_GLAZED_TERRACOTTA:
+            case YELLOW_GLAZED_TERRACOTTA:
+                return 1.4F;
+            case AMETHYST_BLOCK:
+            case AMETHYST_CLUSTER:
+            case BOOKSHELF:
+            case BUDDING_AMETHYST:
+            case CALIBRATED_SCULK_SENSOR:
+            case CHISELED_BOOKSHELF:
+            case LARGE_AMETHYST_BUD:
+            case MEDIUM_AMETHYST_BUD:
+            case PISTON:
+            case PISTON_HEAD:
+            case SCULK_SENSOR:
+            case SMALL_AMETHYST_BUD:
+            case STICKY_PISTON:
+                return 1.5F;
+            case BLACK_CONCRETE:
+            case BLUE_CONCRETE:
+            case BROWN_CONCRETE:
+            case CYAN_CONCRETE:
+            case GRAY_CONCRETE:
+            case GREEN_CONCRETE:
+            case LIGHT_BLUE_CONCRETE:
+            case LIGHT_GRAY_CONCRETE:
+            case LIME_CONCRETE:
+            case MAGENTA_CONCRETE:
+            case ORANGE_CONCRETE:
+            case PINK_CONCRETE:
+            case PURPLE_CONCRETE:
+            case RED_CONCRETE:
+            case WHITE_CONCRETE:
+            case YELLOW_CONCRETE:
+                return 1.8F;
+            case ACACIA_LOG:
+            case ACACIA_WOOD:
+            case BAMBOO_BLOCK:
+            case BIRCH_LOG:
+            case BIRCH_WOOD:
+            case BLACK_SHULKER_BOX:
+            case BLUE_SHULKER_BOX:
+            case BONE_BLOCK:
+            case BROWN_SHULKER_BOX:
+            case CAMPFIRE:
+            case CAULDRON:
+            case CHERRY_LOG:
+            case CHERRY_WOOD:
+            case CRIMSON_HYPHAE:
+            case CRIMSON_STEM:
+            case CYAN_SHULKER_BOX:
+            case DARK_OAK_LOG:
+            case DARK_OAK_WOOD:
+            case GRAY_SHULKER_BOX:
+            case GREEN_SHULKER_BOX:
+            case JUNGLE_LOG:
+            case JUNGLE_WOOD:
+            case LAVA_CAULDRON:
+            case LIGHT_BLUE_SHULKER_BOX:
+            case LIGHT_GRAY_SHULKER_BOX:
+            case LIME_SHULKER_BOX:
+            case MAGENTA_SHULKER_BOX:
+            case MANGROVE_LOG:
+            case MANGROVE_WOOD:
+            case OAK_LOG:
+            case OAK_WOOD:
+            case ORANGE_SHULKER_BOX:
+            case PINK_SHULKER_BOX:
+            case POWDER_SNOW_CAULDRON:
+            case PURPLE_SHULKER_BOX:
+            case RED_SHULKER_BOX:
+            case SHULKER_BOX:
+            case SOUL_CAMPFIRE:
+            case SPRUCE_LOG:
+            case SPRUCE_WOOD:
+            case STRIPPED_ACACIA_LOG:
+            case STRIPPED_ACACIA_WOOD:
+            case STRIPPED_BAMBOO_BLOCK:
+            case STRIPPED_BIRCH_LOG:
+            case STRIPPED_BIRCH_WOOD:
+            case STRIPPED_CHERRY_LOG:
+            case STRIPPED_CHERRY_WOOD:
+            case STRIPPED_CRIMSON_HYPHAE:
+            case STRIPPED_CRIMSON_STEM:
+            case STRIPPED_DARK_OAK_LOG:
+            case STRIPPED_DARK_OAK_WOOD:
+            case STRIPPED_JUNGLE_LOG:
+            case STRIPPED_JUNGLE_WOOD:
+            case STRIPPED_MANGROVE_LOG:
+            case STRIPPED_MANGROVE_WOOD:
+            case STRIPPED_OAK_LOG:
+            case STRIPPED_OAK_WOOD:
+            case STRIPPED_SPRUCE_LOG:
+            case STRIPPED_SPRUCE_WOOD:
+            case STRIPPED_WARPED_HYPHAE:
+            case STRIPPED_WARPED_STEM:
+            case WARPED_HYPHAE:
+            case WARPED_STEM:
+            case WATER_CAULDRON:
+            case WHITE_SHULKER_BOX:
+            case YELLOW_SHULKER_BOX:
+                return 2.0F;
+            case BARREL:
+            case CARTOGRAPHY_TABLE:
+            case CHEST:
+            case CRAFTING_TABLE:
+            case DRIED_KELP_BLOCK:
+            case FLETCHING_TABLE:
+            case LECTERN:
+            case LOOM:
+            case SMITHING_TABLE:
+            case TRAPPED_CHEST:
+                return 2.5F;
+            case BLUE_ICE:
+                return 2.8F;
+            case ACACIA_DOOR:
+            case ACACIA_FENCE:
+            case ACACIA_FENCE_GATE:
+            case ACACIA_PLANKS:
+            case ACACIA_SLAB:
+            case ACACIA_STAIRS:
+            case ACACIA_TRAPDOOR:
+            case BAMBOO_DOOR:
+            case BAMBOO_FENCE:
+            case BAMBOO_FENCE_GATE:
+            case BAMBOO_MOSAIC:
+            case BAMBOO_MOSAIC_SLAB:
+            case BAMBOO_MOSAIC_STAIRS:
+            case BAMBOO_PLANKS:
+            case BAMBOO_SLAB:
+            case BAMBOO_STAIRS:
+            case BAMBOO_TRAPDOOR:
+            case BEACON:
+            case BIRCH_DOOR:
+            case BIRCH_FENCE:
+            case BIRCH_FENCE_GATE:
+            case BIRCH_PLANKS:
+            case BIRCH_SLAB:
+            case BIRCH_STAIRS:
+            case BIRCH_TRAPDOOR:
+            case CHERRY_DOOR:
+            case CHERRY_FENCE:
+            case CHERRY_FENCE_GATE:
+            case CHERRY_PLANKS:
+            case CHERRY_SLAB:
+            case CHERRY_STAIRS:
+            case CHERRY_TRAPDOOR:
+            case COAL_ORE:
+            case COCOA:
+            case CONDUIT:
+            case COPPER_ORE:
+            case CRIMSON_DOOR:
+            case CRIMSON_FENCE:
+            case CRIMSON_FENCE_GATE:
+            case CRIMSON_PLANKS:
+            case CRIMSON_SLAB:
+            case CRIMSON_STAIRS:
+            case CRIMSON_TRAPDOOR:
+            case DARK_OAK_DOOR:
+            case DARK_OAK_FENCE:
+            case DARK_OAK_FENCE_GATE:
+            case DARK_OAK_PLANKS:
+            case DARK_OAK_SLAB:
+            case DARK_OAK_STAIRS:
+            case DARK_OAK_TRAPDOOR:
+            case DEEPSLATE_COAL_ORE:
+            case DEEPSLATE_COPPER_ORE:
+            case DEEPSLATE_DIAMOND_ORE:
+            case DEEPSLATE_EMERALD_ORE:
+            case DEEPSLATE_GOLD_ORE:
+            case DEEPSLATE_IRON_ORE:
+            case DEEPSLATE_LAPIS_ORE:
+            case DEEPSLATE_REDSTONE_ORE:
+            case DIAMOND_ORE:
+            case EMERALD_ORE:
+            case GOLD_ORE:
+            case IRON_ORE:
+            case JUNGLE_DOOR:
+            case JUNGLE_FENCE:
+            case JUNGLE_FENCE_GATE:
+            case JUNGLE_PLANKS:
+            case JUNGLE_SLAB:
+            case JUNGLE_STAIRS:
+            case JUNGLE_TRAPDOOR:
+            case LAPIS_BLOCK:
+            case LAPIS_ORE:
+            case MANGROVE_DOOR:
+            case MANGROVE_FENCE:
+            case MANGROVE_FENCE_GATE:
+            case MANGROVE_PLANKS:
+            case MANGROVE_SLAB:
+            case MANGROVE_STAIRS:
+            case MANGROVE_TRAPDOOR:
+            case MUD_BRICKS:
+            case MUD_BRICK_SLAB:
+            case MUD_BRICK_STAIRS:
+            case MUD_BRICK_WALL:
+            case NETHER_GOLD_ORE:
+            case NETHER_QUARTZ_ORE:
+            case OAK_DOOR:
+            case OAK_FENCE:
+            case OAK_FENCE_GATE:
+            case OAK_PLANKS:
+            case OAK_SLAB:
+            case OAK_STAIRS:
+            case OAK_TRAPDOOR:
+            case OBSERVER:
+            case PACKED_MUD:
+            case POINTED_DRIPSTONE:
+            case REDSTONE_ORE:
+            case SCULK_CATALYST:
+            case SCULK_SHRIEKER:
+            case SPRUCE_DOOR:
+            case SPRUCE_FENCE:
+            case SPRUCE_FENCE_GATE:
+            case SPRUCE_PLANKS:
+            case SPRUCE_SLAB:
+            case SPRUCE_STAIRS:
+            case SPRUCE_TRAPDOOR:
+            case WARPED_DOOR:
+            case WARPED_FENCE:
+            case WARPED_FENCE_GATE:
+            case WARPED_PLANKS:
+            case WARPED_SLAB:
+            case WARPED_STAIRS:
+            case WARPED_TRAPDOOR:
+                return 3.0F;
+            case BLAST_FURNACE:
+            case DISPENSER:
+            case DROPPER:
+            case FURNACE:
+            case LANTERN:
+            case LODESTONE:
+            case SMOKER:
+            case SOUL_LANTERN:
+            case STONECUTTER:
+                return 3.5F;
+            case COBWEB:
+                return 4.0F;
+            case BASALT:
+            case BLACK_TERRACOTTA:
+            case BLUE_TERRACOTTA:
+            case BROWN_TERRACOTTA:
+            case CYAN_TERRACOTTA:
+            case GRAY_TERRACOTTA:
+            case GREEN_TERRACOTTA:
+            case LIGHT_BLUE_TERRACOTTA:
+            case LIGHT_GRAY_TERRACOTTA:
+            case LIME_TERRACOTTA:
+            case MAGENTA_TERRACOTTA:
+            case ORANGE_TERRACOTTA:
+            case PINK_TERRACOTTA:
+            case POLISHED_BASALT:
+            case PURPLE_TERRACOTTA:
+            case RED_TERRACOTTA:
+            case SMOOTH_BASALT:
+            case TERRACOTTA:
+            case WHITE_TERRACOTTA:
+            case YELLOW_TERRACOTTA:
+                return 4.2F;
+            case HOPPER:
+                return 4.8F;
+            case BELL:
+            case IRON_DOOR:
+            case IRON_TRAPDOOR:
+            case SPAWNER:
+                return 5.0F;
+            case ANDESITE:
+            case ANDESITE_SLAB:
+            case ANDESITE_STAIRS:
+            case ANDESITE_WALL:
+            case BLACKSTONE:
+            case BLACKSTONE_SLAB:
+            case BLACKSTONE_STAIRS:
+            case BLACKSTONE_WALL:
+            case BRAIN_CORAL_BLOCK:
+            case BRICKS:
+            case BRICK_SLAB:
+            case BRICK_STAIRS:
+            case BRICK_WALL:
+            case BUBBLE_CORAL_BLOCK:
+            case CHAIN:
+            case CHISELED_DEEPSLATE:
+            case CHISELED_NETHER_BRICKS:
+            case CHISELED_POLISHED_BLACKSTONE:
+            case CHISELED_STONE_BRICKS:
+            case COAL_BLOCK:
+            case COBBLED_DEEPSLATE:
+            case COBBLED_DEEPSLATE_SLAB:
+            case COBBLED_DEEPSLATE_STAIRS:
+            case COBBLED_DEEPSLATE_WALL:
+            case COBBLESTONE:
+            case COBBLESTONE_SLAB:
+            case COBBLESTONE_STAIRS:
+            case COBBLESTONE_WALL:
+            case COPPER_BLOCK:
+            case CRACKED_DEEPSLATE_BRICKS:
+            case CRACKED_DEEPSLATE_TILES:
+            case CRACKED_NETHER_BRICKS:
+            case CRACKED_POLISHED_BLACKSTONE_BRICKS:
+            case CRACKED_STONE_BRICKS:
+            case CUT_COPPER:
+            case CUT_COPPER_SLAB:
+            case CUT_COPPER_STAIRS:
+            case CUT_RED_SANDSTONE_SLAB:
+            case CUT_SANDSTONE_SLAB:
+            case DARK_PRISMARINE:
+            case DARK_PRISMARINE_SLAB:
+            case DARK_PRISMARINE_STAIRS:
+            case DEAD_BRAIN_CORAL_BLOCK:
+            case DEAD_BUBBLE_CORAL_BLOCK:
+            case DEAD_FIRE_CORAL_BLOCK:
+            case DEAD_HORN_CORAL_BLOCK:
+            case DEAD_TUBE_CORAL_BLOCK:
+            case DEEPSLATE:
+            case DEEPSLATE_BRICKS:
+            case DEEPSLATE_BRICK_SLAB:
+            case DEEPSLATE_BRICK_STAIRS:
+            case DEEPSLATE_BRICK_WALL:
+            case DEEPSLATE_TILES:
+            case DEEPSLATE_TILE_SLAB:
+            case DEEPSLATE_TILE_STAIRS:
+            case DEEPSLATE_TILE_WALL:
+            case DIAMOND_BLOCK:
+            case DIORITE:
+            case DIORITE_SLAB:
+            case DIORITE_STAIRS:
+            case DIORITE_WALL:
+            case EMERALD_BLOCK:
+            case EXPOSED_COPPER:
+            case EXPOSED_CUT_COPPER:
+            case EXPOSED_CUT_COPPER_SLAB:
+            case EXPOSED_CUT_COPPER_STAIRS:
+            case FIRE_CORAL_BLOCK:
+            case GILDED_BLACKSTONE:
+            case GOLD_BLOCK:
+            case GRANITE:
+            case GRANITE_SLAB:
+            case GRANITE_STAIRS:
+            case GRANITE_WALL:
+            case GRINDSTONE:
+            case HORN_CORAL_BLOCK:
+            case IRON_BARS:
+            case IRON_BLOCK:
+            case JUKEBOX:
+            case LIGHTNING_ROD:
+            case MOSSY_COBBLESTONE:
+            case MOSSY_COBBLESTONE_SLAB:
+            case MOSSY_COBBLESTONE_STAIRS:
+            case MOSSY_COBBLESTONE_WALL:
+            case MOSSY_STONE_BRICKS:
+            case MOSSY_STONE_BRICK_SLAB:
+            case MOSSY_STONE_BRICK_STAIRS:
+            case MOSSY_STONE_BRICK_WALL:
+            case NETHER_BRICKS:
+            case NETHER_BRICK_FENCE:
+            case NETHER_BRICK_SLAB:
+            case NETHER_BRICK_STAIRS:
+            case NETHER_BRICK_WALL:
+            case OXIDIZED_COPPER:
+            case OXIDIZED_CUT_COPPER:
+            case OXIDIZED_CUT_COPPER_SLAB:
+            case OXIDIZED_CUT_COPPER_STAIRS:
+            case PETRIFIED_OAK_SLAB:
+            case POLISHED_ANDESITE:
+            case POLISHED_ANDESITE_SLAB:
+            case POLISHED_ANDESITE_STAIRS:
+            case POLISHED_BLACKSTONE:
+            case POLISHED_BLACKSTONE_BRICKS:
+            case POLISHED_BLACKSTONE_BRICK_SLAB:
+            case POLISHED_BLACKSTONE_BRICK_STAIRS:
+            case POLISHED_BLACKSTONE_BRICK_WALL:
+            case POLISHED_BLACKSTONE_SLAB:
+            case POLISHED_BLACKSTONE_STAIRS:
+            case POLISHED_BLACKSTONE_WALL:
+            case POLISHED_DEEPSLATE:
+            case POLISHED_DEEPSLATE_SLAB:
+            case POLISHED_DEEPSLATE_STAIRS:
+            case POLISHED_DEEPSLATE_WALL:
+            case POLISHED_DIORITE:
+            case POLISHED_DIORITE_SLAB:
+            case POLISHED_DIORITE_STAIRS:
+            case POLISHED_GRANITE:
+            case POLISHED_GRANITE_SLAB:
+            case POLISHED_GRANITE_STAIRS:
+            case PRISMARINE:
+            case PRISMARINE_BRICKS:
+            case PRISMARINE_BRICK_SLAB:
+            case PRISMARINE_BRICK_STAIRS:
+            case PRISMARINE_SLAB:
+            case PRISMARINE_STAIRS:
+            case PRISMARINE_WALL:
+            case PURPUR_BLOCK:
+            case PURPUR_PILLAR:
+            case PURPUR_SLAB:
+            case PURPUR_STAIRS:
+            case QUARTZ_SLAB:
+            case RAW_COPPER_BLOCK:
+            case RAW_GOLD_BLOCK:
+            case RAW_IRON_BLOCK:
+            case REDSTONE_BLOCK:
+            case RED_NETHER_BRICKS:
+            case RED_NETHER_BRICK_SLAB:
+            case RED_NETHER_BRICK_STAIRS:
+            case RED_NETHER_BRICK_WALL:
+            case RED_SANDSTONE_SLAB:
+            case SANDSTONE_SLAB:
+            case SMOOTH_QUARTZ:
+            case SMOOTH_QUARTZ_SLAB:
+            case SMOOTH_QUARTZ_STAIRS:
+            case SMOOTH_RED_SANDSTONE:
+            case SMOOTH_RED_SANDSTONE_SLAB:
+            case SMOOTH_RED_SANDSTONE_STAIRS:
+            case SMOOTH_SANDSTONE:
+            case SMOOTH_SANDSTONE_SLAB:
+            case SMOOTH_SANDSTONE_STAIRS:
+            case SMOOTH_STONE:
+            case SMOOTH_STONE_SLAB:
+            case STONE:
+            case STONE_BRICKS:
+            case STONE_BRICK_SLAB:
+            case STONE_BRICK_STAIRS:
+            case STONE_BRICK_WALL:
+            case STONE_SLAB:
+            case STONE_STAIRS:
+            case TUBE_CORAL_BLOCK:
+            case TUFF:
+            case WAXED_COPPER_BLOCK:
+            case WAXED_CUT_COPPER:
+            case WAXED_CUT_COPPER_SLAB:
+            case WAXED_CUT_COPPER_STAIRS:
+            case WAXED_EXPOSED_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER:
+            case WAXED_EXPOSED_CUT_COPPER_SLAB:
+            case WAXED_EXPOSED_CUT_COPPER_STAIRS:
+            case WAXED_OXIDIZED_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER:
+            case WAXED_OXIDIZED_CUT_COPPER_SLAB:
+            case WAXED_OXIDIZED_CUT_COPPER_STAIRS:
+            case WAXED_WEATHERED_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER:
+            case WAXED_WEATHERED_CUT_COPPER_SLAB:
+            case WAXED_WEATHERED_CUT_COPPER_STAIRS:
+            case WEATHERED_COPPER:
+            case WEATHERED_CUT_COPPER:
+            case WEATHERED_CUT_COPPER_SLAB:
+            case WEATHERED_CUT_COPPER_STAIRS:
+                return 6.0F;
+            case DRAGON_EGG:
+            case END_STONE:
+            case END_STONE_BRICKS:
+            case END_STONE_BRICK_SLAB:
+            case END_STONE_BRICK_STAIRS:
+            case END_STONE_BRICK_WALL:
+                return 9.0F;
+            case LAVA:
+            case WATER:
+                return 100.0F;
+            case ENDER_CHEST:
+                return 600.0F;
+            case ANCIENT_DEBRIS:
+            case ANVIL:
+            case CHIPPED_ANVIL:
+            case CRYING_OBSIDIAN:
+            case DAMAGED_ANVIL:
+            case ENCHANTING_TABLE:
+            case NETHERITE_BLOCK:
+            case OBSIDIAN:
+            case REINFORCED_DEEPSLATE:
+            case RESPAWN_ANCHOR:
+                return 1200.0F;
+            case BEDROCK:
+            case CHAIN_COMMAND_BLOCK:
+            case COMMAND_BLOCK:
+            case END_GATEWAY:
+            case END_PORTAL:
+            case END_PORTAL_FRAME:
+            case JIGSAW:
+            case REPEATING_COMMAND_BLOCK:
+            case STRUCTURE_BLOCK:
+                return 3600000.0F;
+            case BARRIER:
+            case LIGHT:
+                return 3600000.8F;
+            default:
+                return 0;
+            // </editor-fold>
+        }
+    }
+
+    /**
+     * Returns a value that represents how 'slippery' the block is.
+     *
+     * Blocks with higher slipperiness, like {@link Material#ICE} can be slid on
+     * further by the player and other entities.
+     *
+     * Most blocks have a default slipperiness of {@code 0.6f}.
+     *
+     * Only available when {@link #isBlock()} is true.
+     *
+     * @return the slipperiness of this block
+     */
+    public float getSlipperiness() {
+        Preconditions.checkArgument(isBlock(), "The Material is not a block!");
+        switch (this) {
+            // <editor-fold defaultstate="collapsed" desc="getSlipperiness">
+            default:
+                return 0.6F;
+            case SLIME_BLOCK:
+                return 0.8F;
+            case FROSTED_ICE:
+            case ICE:
+            case PACKED_ICE:
+                return 0.98F;
+            case BLUE_ICE:
+                return 0.989F;
+            // </editor-fold>
+        }
+    }
+
+    /**
+     * Determines the remaining item in a crafting grid after crafting with this
+     * ingredient.
+     * <br>
+     * Only available when {@link #isItem()} is true.
+     *
+     * @return the item left behind when crafting, or null if nothing is.
+     */
+    @Nullable
+    public Material getCraftingRemainingItem() {
+        Preconditions.checkArgument(isItem(), "The Material is not an item!");
+        switch (this) {
+            // <editor-fold defaultstate="collapsed" desc="getCraftingRemainingItem">
+            case WATER_BUCKET:
+            case LAVA_BUCKET:
+            case MILK_BUCKET:
+                return BUCKET;
+            case DRAGON_BREATH:
+            case HONEY_BOTTLE:
+                return GLASS_BOTTLE;
+            default:
+                return null;
+            // </editor-fold>
+        }
+    }
+
+    /**
+     * Get the best suitable slot for this Material.
+     *
+     * For most items this will be {@link EquipmentSlot#HAND}.
+     *
+     * @return the best EquipmentSlot for this Material
+     */
+    @NotNull
+    public EquipmentSlot getEquipmentSlot() {
+        Preconditions.checkArgument(isItem(), "The Material is not an item!");
+        switch (this) {
+            // <editor-fold defaultstate="collapsed" desc="getEquipmentSlot">
+            case CARVED_PUMPKIN:
+            case CHAINMAIL_HELMET:
+            case CREEPER_HEAD:
+            case DIAMOND_HELMET:
+            case DRAGON_HEAD:
+            case GOLDEN_HELMET:
+            case IRON_HELMET:
+            case LEATHER_HELMET:
+            case NETHERITE_HELMET:
+            case PLAYER_HEAD:
+            case PIGLIN_HEAD:
+            case SKELETON_SKULL:
+            case TURTLE_HELMET:
+            case WITHER_SKELETON_SKULL:
+            case ZOMBIE_HEAD:
+                return EquipmentSlot.HEAD;
+            case CHAINMAIL_CHESTPLATE:
+            case DIAMOND_CHESTPLATE:
+            case ELYTRA:
+            case GOLDEN_CHESTPLATE:
+            case IRON_CHESTPLATE:
+            case LEATHER_CHESTPLATE:
+            case NETHERITE_CHESTPLATE:
+                return EquipmentSlot.CHEST;
+            case CHAINMAIL_LEGGINGS:
+            case DIAMOND_LEGGINGS:
+            case GOLDEN_LEGGINGS:
+            case IRON_LEGGINGS:
+            case LEATHER_LEGGINGS:
+            case NETHERITE_LEGGINGS:
+                return EquipmentSlot.LEGS;
+            case CHAINMAIL_BOOTS:
+            case DIAMOND_BOOTS:
+            case GOLDEN_BOOTS:
+            case IRON_BOOTS:
+            case LEATHER_BOOTS:
+            case NETHERITE_BOOTS:
+                return EquipmentSlot.FEET;
+            case SHIELD:
+                return EquipmentSlot.OFF_HAND;
+            default:
+                return EquipmentSlot.HAND;
+            // </editor-fold>
+        }
+    }
+
+    /**
+     * Return an immutable copy of all default {@link Attribute}s and their
+     * {@link AttributeModifier}s for a given {@link EquipmentSlot}.
+     *
+     * Default attributes are those that are always preset on some items, such
+     * as the attack damage on weapons or the armor value on armor.
+     *
+     * Only available when {@link #isItem()} is true.
+     *
+     * @param slot the {@link EquipmentSlot} to check
+     * @return the immutable {@link Multimap} with the respective default
+     * Attributes and modifiers, or an empty map if no attributes are set.
+     */
+    @NotNull
+    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(@NotNull EquipmentSlot slot) {
+        Preconditions.checkArgument(isItem(), "The Material is not an item!");
+
+        return Bukkit.getUnsafe().getDefaultAttributeModifiers(this, slot);
+    }
+
+    /**
+     * Get the {@link CreativeCategory} to which this material belongs.
+     *
+     * @return the creative category. null if does not belong to a category
+     */
+    @Nullable
+    public CreativeCategory getCreativeCategory() {
+        return Bukkit.getUnsafe().getCreativeCategory(this);
+    }
+
+    /**
+     * Get the translation key of the item or block associated with this
+     * material.
+     *
+     * If this material has both an item and a block form, the item form is
+     * used.
+     *
+     * @return the translation key of the item or block associated with this
+     * material
+     * @see #getBlockTranslationKey()
+     * @see #getItemTranslationKey()
+     * @deprecated use {@link #translationKey()}
+     */
+    @Override
+    @NotNull
+    @Deprecated(forRemoval = true) // Paper
+    public String getTranslationKey() {
+        if (this.isItem()) {
+            return Bukkit.getUnsafe().getItemTranslationKey(this);
+        } else {
+            return Bukkit.getUnsafe().getBlockTranslationKey(this);
+        }
+    }
+
+    /**
+     * Get the translation key of the block associated with this material, or
+     * null if this material does not have an associated block.
+     *
+     * @return the translation key of the block associated with this material,
+     * or null if this material does not have an associated block
+     */
+    @Nullable
+    public String getBlockTranslationKey() {
+        return Bukkit.getUnsafe().getBlockTranslationKey(this);
+    }
+
+    /**
+     * Get the translation key of the item associated with this material, or
+     * null if this material does not have an associated item.
+     *
+     * @return the translation key of the item associated with this material, or
+     * null if this material does not have an associated item.
+     */
+    @Nullable
+    public String getItemTranslationKey() {
+        return Bukkit.getUnsafe().getItemTranslationKey(this);
+    }
+
+    /**
+     * Gets if the Material is enabled by the features in a world.
+     *
+     * @param world the world to check
+     * @return true if this material can be used in this World.
+     */
+    public boolean isEnabledByFeature(@NotNull World world) {
+        return Bukkit.getDataPackManager().isEnabledByFeature(this, world);
+    }
 
     /** 퇴비통에 넣을 수 있는가(바닐라 ComposterBlock.COMPOSTABLES). */
     public boolean isCompostable() { return item && org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().compostChance(getKey().toString()) >= 0F; }
@@ -2197,133 +10695,5 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         float c = org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().compostChance(getKey().toString());
         if (c < 0F) throw new IllegalArgumentException("The item type " + getKey() + " is not compostable");
         return c;
-    }
-
-    /** 제작에 쓰면 남는 아이템(양동이·유리병, 없으면 null). 아이템이 아니면 IllegalArgumentException. */
-    public Material getCraftingRemainingItem() {
-        if (!item) throw new IllegalArgumentException("The Material is not an item!");
-        return switch (this) {
-            case LAVA_BUCKET, MILK_BUCKET, WATER_BUCKET -> BUCKET;
-            case DRAGON_BREATH, HONEY_BOTTLE -> GLASS_BOTTLE;
-            default -> null;
-        };
-    }
-
-    /** 착용 칸(Paper 손 표 — 갑옷·머리·겉날개·방패·말 갑옷·양탄자, 그 밖은 HAND). 아이템이 아니면 IllegalArgumentException. */
-    public org.bukkit.inventory.EquipmentSlot getEquipmentSlot() {
-        if (!item) throw new IllegalArgumentException("The Material is not an item!");
-        return switch (this) {
-            case BLACK_CARPET, BLUE_CARPET, BROWN_CARPET, CYAN_CARPET, DIAMOND_HORSE_ARMOR, GOLDEN_HORSE_ARMOR, GRAY_CARPET, GREEN_CARPET, IRON_HORSE_ARMOR, LEATHER_HORSE_ARMOR, LIGHT_BLUE_CARPET, LIGHT_GRAY_CARPET, LIME_CARPET, MAGENTA_CARPET, ORANGE_CARPET, PINK_CARPET, PURPLE_CARPET, RED_CARPET, WHITE_CARPET, WOLF_ARMOR, YELLOW_CARPET -> org.bukkit.inventory.EquipmentSlot.BODY;
-            case CHAINMAIL_CHESTPLATE, DIAMOND_CHESTPLATE, ELYTRA, GOLDEN_CHESTPLATE, IRON_CHESTPLATE, LEATHER_CHESTPLATE, NETHERITE_CHESTPLATE -> org.bukkit.inventory.EquipmentSlot.CHEST;
-            case CHAINMAIL_BOOTS, DIAMOND_BOOTS, GOLDEN_BOOTS, IRON_BOOTS, LEATHER_BOOTS, NETHERITE_BOOTS -> org.bukkit.inventory.EquipmentSlot.FEET;
-            case CARVED_PUMPKIN, CHAINMAIL_HELMET, CREEPER_HEAD, DIAMOND_HELMET, DRAGON_HEAD, GOLDEN_HELMET, IRON_HELMET, LEATHER_HELMET, NETHERITE_HELMET, PIGLIN_HEAD, PLAYER_HEAD, SKELETON_SKULL, TURTLE_HELMET, WITHER_SKELETON_SKULL, ZOMBIE_HEAD -> org.bukkit.inventory.EquipmentSlot.HEAD;
-            case CHAINMAIL_LEGGINGS, DIAMOND_LEGGINGS, GOLDEN_LEGGINGS, IRON_LEGGINGS, LEATHER_LEGGINGS, NETHERITE_LEGGINGS -> org.bukkit.inventory.EquipmentSlot.LEGS;
-            case SHIELD -> org.bukkit.inventory.EquipmentSlot.OFF_HAND;
-            default -> org.bukkit.inventory.EquipmentSlot.HAND;
-        };
-    }
-
-    /** 번역 키(아이템이면 아이템 키, 아니면 블록 키). */
-    @Override
-    public String getTranslationKey() { return item ? itemKey() : blockKey(); }
-
-    @Override
-    public String translationKey() { return getTranslationKey(); }
-
-    /** 아이템 번역 키(바닐라 Item.getDescriptionId, 아이템이 아니면 null). */
-    public String getItemTranslationKey() { return item ? itemKey() : null; }
-
-    /** 블록 번역 키(바닐라 Block.getDescriptionId, 블록이 아니면 null). */
-    public String getBlockTranslationKey() { return block ? blockKey() : null; }
-
-    private String itemKey() {
-        return ((flags & ITEM_KEY_BLOCK) != 0 ? "block.minecraft." : "item.minecraft.") + name().toLowerCase(Locale.ROOT);
-    }
-
-    private String blockKey() {
-        return switch (this) {
-            case ACACIA_WALL_HANGING_SIGN -> "block.minecraft.acacia_hanging_sign";
-            case ACACIA_WALL_SIGN -> "block.minecraft.acacia_sign";
-            case BAMBOO_WALL_HANGING_SIGN -> "block.minecraft.bamboo_hanging_sign";
-            case BAMBOO_WALL_SIGN -> "block.minecraft.bamboo_sign";
-            case BIRCH_WALL_HANGING_SIGN -> "block.minecraft.birch_hanging_sign";
-            case BIRCH_WALL_SIGN -> "block.minecraft.birch_sign";
-            case BLACK_WALL_BANNER -> "block.minecraft.black_banner";
-            case BLUE_WALL_BANNER -> "block.minecraft.blue_banner";
-            case BROWN_WALL_BANNER -> "block.minecraft.brown_banner";
-            case CHERRY_WALL_HANGING_SIGN -> "block.minecraft.cherry_hanging_sign";
-            case CHERRY_WALL_SIGN -> "block.minecraft.cherry_sign";
-            case CREEPER_WALL_HEAD -> "block.minecraft.creeper_head";
-            case CRIMSON_WALL_HANGING_SIGN -> "block.minecraft.crimson_hanging_sign";
-            case CRIMSON_WALL_SIGN -> "block.minecraft.crimson_sign";
-            case CYAN_WALL_BANNER -> "block.minecraft.cyan_banner";
-            case DARK_OAK_WALL_HANGING_SIGN -> "block.minecraft.dark_oak_hanging_sign";
-            case DARK_OAK_WALL_SIGN -> "block.minecraft.dark_oak_sign";
-            case DRAGON_WALL_HEAD -> "block.minecraft.dragon_head";
-            case GRAY_WALL_BANNER -> "block.minecraft.gray_banner";
-            case GREEN_WALL_BANNER -> "block.minecraft.green_banner";
-            case JUNGLE_WALL_HANGING_SIGN -> "block.minecraft.jungle_hanging_sign";
-            case JUNGLE_WALL_SIGN -> "block.minecraft.jungle_sign";
-            case LIGHT_BLUE_WALL_BANNER -> "block.minecraft.light_blue_banner";
-            case LIGHT_GRAY_WALL_BANNER -> "block.minecraft.light_gray_banner";
-            case LIME_WALL_BANNER -> "block.minecraft.lime_banner";
-            case MAGENTA_WALL_BANNER -> "block.minecraft.magenta_banner";
-            case MANGROVE_WALL_HANGING_SIGN -> "block.minecraft.mangrove_hanging_sign";
-            case MANGROVE_WALL_SIGN -> "block.minecraft.mangrove_sign";
-            case OAK_WALL_HANGING_SIGN -> "block.minecraft.oak_hanging_sign";
-            case OAK_WALL_SIGN -> "block.minecraft.oak_sign";
-            case ORANGE_WALL_BANNER -> "block.minecraft.orange_banner";
-            case PIGLIN_WALL_HEAD -> "block.minecraft.piglin_head";
-            case PINK_WALL_BANNER -> "block.minecraft.pink_banner";
-            case PLAYER_WALL_HEAD -> "block.minecraft.player_head";
-            case PURPLE_WALL_BANNER -> "block.minecraft.purple_banner";
-            case RED_WALL_BANNER -> "block.minecraft.red_banner";
-            case REDSTONE_WALL_TORCH -> "block.minecraft.redstone_torch";
-            case SKELETON_WALL_SKULL -> "block.minecraft.skeleton_skull";
-            case SOUL_WALL_TORCH -> "block.minecraft.soul_torch";
-            case SPRUCE_WALL_HANGING_SIGN -> "block.minecraft.spruce_hanging_sign";
-            case SPRUCE_WALL_SIGN -> "block.minecraft.spruce_sign";
-            case WALL_TORCH -> "block.minecraft.torch";
-            case WARPED_WALL_HANGING_SIGN -> "block.minecraft.warped_hanging_sign";
-            case WARPED_WALL_SIGN -> "block.minecraft.warped_sign";
-            case WHITE_WALL_BANNER -> "block.minecraft.white_banner";
-            case WITHER_SKELETON_WALL_SKULL -> "block.minecraft.wither_skeleton_skull";
-            case YELLOW_WALL_BANNER -> "block.minecraft.yellow_banner";
-            case ZOMBIE_WALL_HEAD -> "block.minecraft.zombie_head";
-            default -> "block.minecraft." + name().toLowerCase(Locale.ROOT);
-        };
-    }
-
-    /** 기본 상태 블록 데이터를 만들고 consumer 에 넘긴 뒤 돌려준다(Paper CraftServer.createBlockData). consumer 는 null 이어도 된다. */
-    public org.bukkit.block.data.BlockData createBlockData(java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer) {
-        org.bukkit.block.data.BlockData data = createBlockData();
-        if (consumer != null) consumer.accept(data);
-        return data;
-    }
-
-    // ---- 아이템 기본 속성(Paper 1.21.1 Material → ItemType)
-
-    /** Paper: 대응하는 아이템 종류(Registry.ITEM), 아이템이 아니면 null. */
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public org.bukkit.inventory.ItemType asItemType() { return Registry.ITEM.get(getKey()); }
-
-    /** Paper: 기본 속성 수정자(모든 칸). 아이템이 아니면 IllegalArgumentException. */
-    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers() {
-        final org.bukkit.inventory.ItemType type = this.asItemType();
-        com.google.common.base.Preconditions.checkArgument(type != null, "The Material is not an item!");
-        return type.getDefaultAttributeModifiers();
-    }
-
-    /** Paper: 그 칸의 기본 속성 수정자. 아이템이 아니면 IllegalArgumentException. */
-    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getDefaultAttributeModifiers(org.bukkit.inventory.EquipmentSlot slot) {
-        org.bukkit.inventory.ItemType type = asItemType();
-        com.google.common.base.Preconditions.checkArgument(type != null, "The Material is not an item!");
-        return type.getDefaultAttributeModifiers(slot);
-    }
-
-    /** Paper(옛 이름): {@link #getDefaultAttributeModifiers(org.bukkit.inventory.EquipmentSlot)}. */
-    @Deprecated(forRemoval = true, since = "1.20.5")
-    public com.google.common.collect.Multimap<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getItemAttributes(org.bukkit.inventory.EquipmentSlot equipmentSlot) {
-        return this.getDefaultAttributeModifiers(equipmentSlot);
     }
 }

@@ -1,5 +1,7 @@
 package org.bukkit.plugin;
 
+import org.jetbrains.annotations.Nullable;
+
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.jetbrains.annotations.NotNull;
@@ -25,8 +27,7 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
     @Override
     io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta();
 
-    /** Paper: 이 플러그인의 수명주기 처리기 등록 창구(onEnable 이 끝나기 전까지만 걸 수 있다). */
-    io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<Plugin> getLifecycleManager();
+
 
     FileConfiguration getConfig();
 
@@ -82,17 +83,7 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
     /** 그 바이옴 공급자판. 기본 없음. */
     default org.bukkit.generator.BiomeProvider getDefaultBiomeProvider(String worldName, String id) { return null; }
 
-    // Paper start - add getDataPath()
-    /**
-     * Returns the path that the plugin data files are located in.
-     * The folder may not yet exist.
-     *
-     * @see #getDataFolder()
-     * @return The folder
-     */
-    default @NotNull java.nio.file.Path getDataPath() {
-        return getDataFolder().toPath();
-    }
+
 
 
 

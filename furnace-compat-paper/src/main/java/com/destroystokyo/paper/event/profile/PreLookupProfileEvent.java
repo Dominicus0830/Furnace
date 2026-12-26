@@ -1,5 +1,9 @@
 package com.destroystokyo.paper.event.profile;
 
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.google.common.collect.ArrayListMultimap;
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.profile.ProfileProperty;
 import java.util.HashSet;
 import java.util.Set;
@@ -22,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class PreLookupProfileEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final String name;
 
@@ -38,19 +42,21 @@ public class PreLookupProfileEvent extends Event {
     /**
      * @return Name of the profile
      */
+    @NotNull
     public String getName() {
-        return this.name;
+        return name;
     }
 
     /**
-     * If this value is left {@code null} by the completion of the event call, then the server will
+     * If this value is left null by the completion of the event call, then the server will
      * trigger a call to the Mojang API to look up the UUID (Network Request), and subsequently, fire a
      * {@link LookupProfileEvent}
      *
      * @return The UUID of the profile if it has already been provided by a plugin
      */
-    public @Nullable UUID getUUID() {
-        return this.uuid;
+    @Nullable
+    public UUID getUUID() {
+        return uuid;
     }
 
     /**
@@ -93,13 +99,17 @@ public class PreLookupProfileEvent extends Event {
         this.properties.addAll(properties);
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+
+    private static final HandlerList handlers = new HandlerList();
 }

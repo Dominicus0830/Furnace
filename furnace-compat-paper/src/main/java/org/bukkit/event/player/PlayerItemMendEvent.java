@@ -24,25 +24,15 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
     private final ExperienceOrb experienceOrb;
     private int repairAmount;
     private boolean cancelled;
-    private final int consumedExperience; // Paper
+ // Paper
 
     @Deprecated // Paper
     public PlayerItemMendEvent(@NotNull Player who, @NotNull ItemStack item, @NotNull EquipmentSlot slot, @NotNull ExperienceOrb experienceOrb, int repairAmount) {
         // Paper start
-        this(who, item, slot, experienceOrb, repairAmount, repairAmount / 2);
+        this(who, item, slot, experienceOrb, repairAmount, amount -> amount / 2);
     }
 
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public PlayerItemMendEvent(@NotNull Player who, @NotNull ItemStack item, @NotNull EquipmentSlot slot, @NotNull ExperienceOrb experienceOrb, int repairAmount, int consumedExperience) {
-        // Paper end
-        super(who);
-        this.item = item;
-        this.slot = slot;
-        this.experienceOrb = experienceOrb;
-        this.repairAmount = repairAmount;
-        // Paper start
-        this.consumedExperience = consumedExperience;
-    }
+
 
     /**
      * Get the operation used to calculate xp used based on
@@ -50,13 +40,9 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
      * an XP orb will be consumed by this mend operation.
      *
      * @return the durability-to-xp operation
-     * @deprecated the mending enchantment uses enchantment effects to compute how much durability is granted per xp.
-     * The enchantment effects operation are too complex to reliably offer the inverse function.
      */
-    @Contract("-> fail")
-    @Deprecated(forRemoval = true, since = "1.21")
     public @NotNull java.util.function.IntUnaryOperator getDurabilityToXpOperation() {
-        throw new UnsupportedOperationException("Enchantments use effects to compute xp to durability since 1.21.");
+        return this.durabilityToXpOp;
     }
 
     /**
@@ -65,13 +51,10 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
      * an XP orb will be consumed by this mend operation.
      *
      * @param durabilityToXpOp the durability-to-xp operation
-     * @deprecated the mending enchantment uses enchantment effects to compute how much durability is granted per xp.
-     * The enchantment effects operation are too complex to reliably offer the inverse function.
      */
-    @Contract("_ -> fail")
-    @Deprecated(forRemoval = true, since = "1.21")
     public void setDurabilityToXpOperation(@NotNull java.util.function.IntUnaryOperator durabilityToXpOp) {
-        throw new UnsupportedOperationException("Enchantments use effects to compute xp to durability since 1.21.");
+        com.google.common.base.Preconditions.checkNotNull(durabilityToXpOp);
+        this.durabilityToXpOp = durabilityToXpOp;
     }
 
     /**
@@ -82,7 +65,7 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
      * @return the amount of xp that will be consumed
      */
     public int getConsumedExperience() {
-         return this.consumedExperience;
+        return this.durabilityToXpOp.applyAsInt(this.getRepairAmount());
     }
     // Paper end
 
@@ -166,5 +149,19 @@ public class PlayerItemMendEvent extends PlayerEvent implements Cancellable {
     @NotNull
     public static HandlerList getHandlerList() {
         return handlers;
+    }
+
+    private java.util.function.IntUnaryOperator durabilityToXpOp;
+
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public PlayerItemMendEvent(@NotNull Player who, @NotNull ItemStack item, @NotNull EquipmentSlot slot, @NotNull ExperienceOrb experienceOrb, int repairAmount, @NotNull java.util.function.IntUnaryOperator durabilityToXpOp) {
+        // Paper end
+        super(who);
+        this.item = item;
+        this.slot = slot;
+        this.experienceOrb = experienceOrb;
+        this.repairAmount = repairAmount;
+        // Paper start
+        this.durabilityToXpOp = durabilityToXpOp;
     }
 }

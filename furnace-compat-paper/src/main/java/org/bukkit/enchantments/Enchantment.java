@@ -2,6 +2,12 @@
 // 마법 부여 레지스트리 1.21.1. 상수 이름은 키를 대문자로 한 것이다.
 package org.bukkit.enchantments;
 
+import java.util.HashMap;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -17,48 +23,48 @@ public class Enchantment implements Keyed {
 
     private static final Map<String, Enchantment> BY_KEY = new LinkedHashMap<>();
 
-    public static final Enchantment AQUA_AFFINITY = create("aqua_affinity");
-    public static final Enchantment BANE_OF_ARTHROPODS = create("bane_of_arthropods");
+
+
     public static final Enchantment BINDING_CURSE = create("binding_curse");
-    public static final Enchantment BLAST_PROTECTION = create("blast_protection");
-    public static final Enchantment BREACH = create("breach");
+
+
     public static final Enchantment CHANNELING = create("channeling");
-    public static final Enchantment DENSITY = create("density");
+
     public static final Enchantment DEPTH_STRIDER = create("depth_strider");
-    public static final Enchantment EFFICIENCY = create("efficiency");
-    public static final Enchantment FEATHER_FALLING = create("feather_falling");
+
+
     public static final Enchantment FIRE_ASPECT = create("fire_aspect");
-    public static final Enchantment FIRE_PROTECTION = create("fire_protection");
-    public static final Enchantment FLAME = create("flame");
-    public static final Enchantment FORTUNE = create("fortune");
+
+
+
     public static final Enchantment FROST_WALKER = create("frost_walker");
     public static final Enchantment IMPALING = create("impaling");
-    public static final Enchantment INFINITY = create("infinity");
+
     public static final Enchantment KNOCKBACK = create("knockback");
-    public static final Enchantment LOOTING = create("looting");
+
     public static final Enchantment LOYALTY = create("loyalty");
-    public static final Enchantment LUCK_OF_THE_SEA = create("luck_of_the_sea");
+
     public static final Enchantment LURE = create("lure");
     public static final Enchantment MENDING = create("mending");
     public static final Enchantment MULTISHOT = create("multishot");
     public static final Enchantment PIERCING = create("piercing");
-    public static final Enchantment POWER = create("power");
-    public static final Enchantment PROJECTILE_PROTECTION = create("projectile_protection");
-    public static final Enchantment PROTECTION = create("protection");
-    public static final Enchantment PUNCH = create("punch");
+
+
+
+
     public static final Enchantment QUICK_CHARGE = create("quick_charge");
-    public static final Enchantment RESPIRATION = create("respiration");
+
     public static final Enchantment RIPTIDE = create("riptide");
-    public static final Enchantment SHARPNESS = create("sharpness");
+
     public static final Enchantment SILK_TOUCH = create("silk_touch");
-    public static final Enchantment SMITE = create("smite");
+
     public static final Enchantment SOUL_SPEED = create("soul_speed");
     public static final Enchantment SWEEPING_EDGE = create("sweeping_edge");
     public static final Enchantment SWIFT_SNEAK = create("swift_sneak");
     public static final Enchantment THORNS = create("thorns");
-    public static final Enchantment UNBREAKING = create("unbreaking");
+
     public static final Enchantment VANISHING_CURSE = create("vanishing_curse");
-    public static final Enchantment WIND_BURST = create("wind_burst");
+
 
     private final NamespacedKey key;
 
@@ -135,13 +141,13 @@ public class Enchantment implements Keyed {
 
     public boolean isCursed() { return registries().isTagged("minecraft:enchantment", "minecraft:curse", key.toString()); }
 
-    public int getWeight() { return definition().weight(); }
 
-    public int getAnvilCost() { return definition().anvilCost(); }
 
-    public int getMinModifiedCost(int level) { return definition().minCost().at(level); }
 
-    public int getMaxModifiedCost(int level) { return definition().maxCost().at(level); }
+
+
+
+
 
     /** Paper: Registry.ENCHANTMENT 순서의 배열. */
     public static Enchantment[] values() { return BY_KEY.values().toArray(new Enchantment[0]); }
@@ -175,8 +181,7 @@ public class Enchantment implements Keyed {
         };
     }
 
-    /** 바닐라 Enchantment.description(정의의 설명 글). */
-    public net.kyori.adventure.text.Component description() { return org.domi.furnace.compat.paper.AdventureBridge.component(definition().description()); }
+
 
     /**
      * 바닐라 Enchantment.getFullname: 설명 글에 색이 없으면 저주는 빨강·나머지는 회색, 레벨이 1 이 아니거나 최대 레벨이 1 이 아니면
@@ -191,11 +196,7 @@ public class Enchantment implements Keyed {
         return name;
     }
 
-    /** Paper: 설명 글이 번역 글이면 그 키, 아니면 UnsupportedOperationException. */
-    public String translationKey() {
-        if (description() instanceof net.kyori.adventure.text.TranslatableComponent t) return t.key();
-        throw new UnsupportedOperationException("Description isn't translatable!");
-    }
+
 
     /** 바닐라 태그 minecraft:tradeable. */
     public boolean isTradeable() { return registries().isTagged("minecraft:enchantment", "minecraft:tradeable", key.toString()); }
@@ -209,12 +210,7 @@ public class Enchantment implements Keyed {
         return false;
     }
 
-    /** 정의의 적용 칸 묶음(any·mainhand·armor …). */
-    public java.util.Set<org.bukkit.inventory.EquipmentSlotGroup> getActiveSlotGroups() {
-        java.util.Set<org.bukkit.inventory.EquipmentSlotGroup> out = new java.util.HashSet<>();
-        for (String slot : definition().slots()) out.add(org.bukkit.inventory.EquipmentSlotGroup.getByName(slot));
-        return out;
-    }
+
 
     /** @deprecated Paper: 적용 칸 묶음에 드는 칸. */
     @Deprecated
@@ -235,4 +231,139 @@ public class Enchantment implements Keyed {
 
     @Override
     public String toString() { return "Enchantment[" + key + "]"; }
+
+    /**
+     * Provides protection against environmental damage
+     */
+    public static final Enchantment PROTECTION_ENVIRONMENTAL = new EnchantmentWrapper("protection");
+
+    /**
+     * Provides protection against fire damage
+     */
+    public static final Enchantment PROTECTION_FIRE = new EnchantmentWrapper("fire_protection");
+
+    /**
+     * Provides protection against fall damage
+     */
+    public static final Enchantment PROTECTION_FALL = new EnchantmentWrapper("feather_falling");
+
+    /**
+     * Provides protection against explosive damage
+     */
+    public static final Enchantment PROTECTION_EXPLOSIONS = new EnchantmentWrapper("blast_protection");
+
+    /**
+     * Provides protection against projectile damage
+     */
+    public static final Enchantment PROTECTION_PROJECTILE = new EnchantmentWrapper("projectile_protection");
+
+    /**
+     * Decreases the rate of air loss whilst underwater
+     */
+    public static final Enchantment OXYGEN = new EnchantmentWrapper("respiration");
+
+    /**
+     * Increases the speed at which a player may mine underwater
+     */
+    public static final Enchantment WATER_WORKER = new EnchantmentWrapper("aqua_affinity");
+
+    /**
+     * Increases damage against all targets
+     */
+    public static final Enchantment DAMAGE_ALL = new EnchantmentWrapper("sharpness");
+
+    /**
+     * Increases damage against undead targets
+     */
+    public static final Enchantment DAMAGE_UNDEAD = new EnchantmentWrapper("smite");
+
+    /**
+     * Increases damage against arthropod targets
+     */
+    public static final Enchantment DAMAGE_ARTHROPODS = new EnchantmentWrapper("bane_of_arthropods");
+
+    /**
+     * Provides a chance of gaining extra loot when killing monsters
+     */
+    public static final Enchantment LOOT_BONUS_MOBS = new EnchantmentWrapper("looting");
+
+    /**
+     * Increases the rate at which you mine/dig
+     */
+    public static final Enchantment DIG_SPEED = new EnchantmentWrapper("efficiency");
+
+    /**
+     * Decreases the rate at which a tool looses durability
+     */
+    public static final Enchantment DURABILITY = new EnchantmentWrapper("unbreaking");
+
+    /**
+     * Provides a chance of gaining extra loot when destroying blocks
+     */
+    public static final Enchantment LOOT_BONUS_BLOCKS = new EnchantmentWrapper("fortune");
+
+    /**
+     * Provides extra damage when shooting arrows from bows
+     */
+    public static final Enchantment ARROW_DAMAGE = new EnchantmentWrapper("power");
+
+    /**
+     * Provides a knockback when an entity is hit by an arrow from a bow
+     */
+    public static final Enchantment ARROW_KNOCKBACK = new EnchantmentWrapper("punch");
+
+    /**
+     * Sets entities on fire when hit by arrows shot from a bow
+     */
+    public static final Enchantment ARROW_FIRE = new EnchantmentWrapper("flame");
+
+    /**
+     * Provides infinite arrows when shooting a bow
+     */
+    public static final Enchantment ARROW_INFINITE = new EnchantmentWrapper("infinity");
+
+    /**
+     * Decreases odds of catching worthless junk
+     */
+    public static final Enchantment LUCK = new EnchantmentWrapper("luck_of_the_sea");
+
+    private static final Map<NamespacedKey, Enchantment> byKey = new HashMap<NamespacedKey, Enchantment>();
+
+    private static final Map<String, Enchantment> byName = new HashMap<String, Enchantment>();
+
+    private static boolean acceptingNew = true;
+
+    /**
+     * Registers an enchantment with the given ID and object.
+     * <p>
+     * Generally not to be used from within a plugin.
+     *
+     * @param enchantment Enchantment to register
+     */
+    public static void registerEnchantment(@NotNull Enchantment enchantment) {
+        if (byKey.containsKey(enchantment.key) || byName.containsKey(enchantment.getName())) {
+            throw new IllegalArgumentException("Cannot set already-set enchantment");
+        } else if (!isAcceptingRegistrations()) {
+            throw new IllegalStateException("No longer accepting new enchantments (can only be done by the server implementation)");
+        }
+
+        byKey.put(enchantment.key, enchantment);
+        byName.put(enchantment.getName(), enchantment);
+    }
+
+    /**
+     * Checks if this is accepting Enchantment registrations.
+     *
+     * @return True if the server Implementation may add enchantments
+     */
+    public static boolean isAcceptingRegistrations() {
+        return acceptingNew;
+    }
+
+    /**
+     * Stops accepting any enchantment registrations
+     */
+    public static void stopAcceptingRegistrations() {
+        acceptingNew = false;
+    }
 }

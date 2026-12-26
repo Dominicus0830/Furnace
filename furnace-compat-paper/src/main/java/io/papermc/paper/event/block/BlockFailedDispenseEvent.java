@@ -1,5 +1,7 @@
 package io.papermc.paper.event.block;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Block;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.block.BlockEvent;
@@ -10,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class BlockFailedDispenseEvent extends BlockEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private boolean shouldPlayEffect = true;
 
@@ -45,11 +47,15 @@ public class BlockFailedDispenseEvent extends BlockEvent {
     }
 
     @Override
-    public HandlerList getHandlers() {
-        return HANDLER_LIST;
+    public @NotNull
+    HandlerList getHandlers() {
+        return handlers;
     }
 
-    public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+    public static @NotNull
+    HandlerList getHandlerList() {
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

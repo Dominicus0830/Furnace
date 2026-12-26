@@ -1,5 +1,7 @@
 package org.bukkit.inventory.meta.trim;
 
+import org.bukkit.Material;
+
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -24,13 +26,10 @@ public interface TrimPattern extends Keyed, Translatable {
     TrimPattern SILENCE = getTrimPattern("silence");
     TrimPattern RAISER = getTrimPattern("raiser");
     TrimPattern HOST = getTrimPattern("host");
-    TrimPattern FLOW = getTrimPattern("flow");
-    TrimPattern BOLT = getTrimPattern("bolt");
 
-    private static TrimPattern getTrimPattern(String key) {
-        return Registry.TRIM_PATTERN.getOrThrow(NamespacedKey.minecraft(key));
-    }
 
-    @Override
-    NamespacedKey getKey();
+
+
+
+
 }

@@ -1,5 +1,7 @@
 package org.bukkit.event.inventory;
 
+import org.bukkit.inventory.InventoryView;
+
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.Merchant;
 import org.bukkit.inventory.MerchantInventory;
@@ -19,10 +21,7 @@ public class TradeSelectEvent extends InventoryInteractEvent {
     //
     private final int index;
 
-    public TradeSelectEvent(@NotNull MerchantView transaction, int newIndex) {
-        super(transaction);
-        this.index = newIndex;
-    }
+
 
     /**
      * Used to get the index of the trade the player clicked on.
@@ -49,11 +48,7 @@ public class TradeSelectEvent extends InventoryInteractEvent {
         return getInventory().getMerchant();
     }
 
-    @NotNull
-    @Override
-    public MerchantView getView() {
-        return (MerchantView) super.getView();
-    }
+
 
     @NotNull
     @Override
@@ -64,5 +59,10 @@ public class TradeSelectEvent extends InventoryInteractEvent {
     @NotNull
     public static HandlerList getHandlerList() {
         return handlers;
+    }
+
+    public TradeSelectEvent(@NotNull InventoryView transaction, int newIndex) {
+        super(transaction);
+        this.index = newIndex;
     }
 }

@@ -1,5 +1,8 @@
 package io.papermc.paper.event.player;
 
+import org.apache.commons.lang3.Validate;
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Preconditions;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -46,8 +49,8 @@ public class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
      *
      * @param targetSlot hotbar slot (0-8 inclusive)
      */
-    public void setTargetSlot(final @Range(from = 0, to = 8) int targetSlot) {
-        Preconditions.checkArgument(targetSlot >= 0 && targetSlot <= 8, "Target slot must be in range 0 - 8 (inclusive)");
+    public void setTargetSlot(@Range(from = 0, to = 8) int targetSlot) {
+        Validate.isTrue(targetSlot >= 0 && targetSlot <= 8, "Target slot must be in range 0 - 8 (inclusive)");
         this.targetSlot = targetSlot;
     }
 
@@ -65,8 +68,8 @@ public class PlayerPickItemEvent extends PlayerEvent implements Cancellable {
      *
      * @param sourceSlot player inventory slot (0-35 inclusive)
      */
-    public void setSourceSlot(final @Range(from = 0, to = 35) int sourceSlot) {
-        Preconditions.checkArgument(sourceSlot >= 0 && sourceSlot <= 35, "Source slot must be in range of the player's inventory slot");
+    public void setSourceSlot(@Range(from = 0, to = 35) int sourceSlot) {
+        Validate.isTrue(sourceSlot >= 0 && sourceSlot <= 35, "Source slot must be in range of the players inventorys slot ids");
         this.sourceSlot = sourceSlot;
     }
 

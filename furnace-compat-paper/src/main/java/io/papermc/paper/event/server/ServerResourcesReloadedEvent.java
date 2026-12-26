@@ -1,5 +1,7 @@
 package io.papermc.paper.event.server;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.server.ServerEvent;
 import org.jetbrains.annotations.ApiStatus;
@@ -25,8 +27,9 @@ public class ServerResourcesReloadedEvent extends ServerEvent {
      *
      * @return the reload cause
      */
+    @NotNull
     public Cause getCause() {
-        return this.cause;
+        return cause;
     }
 
     public static HandlerList getHandlerList() {

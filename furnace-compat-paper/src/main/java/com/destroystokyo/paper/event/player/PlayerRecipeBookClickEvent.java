@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -12,12 +14,12 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerRecipeBookClickEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private NamespacedKey recipe;
     private boolean makeAll;
 
-    private boolean cancelled;
+
 
     @ApiStatus.Internal
     public PlayerRecipeBookClickEvent(final Player player, final NamespacedKey recipe, final boolean makeAll) {
@@ -31,8 +33,9 @@ public class PlayerRecipeBookClickEvent extends PlayerEvent implements Cancellab
      *
      * @return The namespaced key of the recipe
      */
+    @NotNull
     public NamespacedKey getRecipe() {
-        return this.recipe;
+        return recipe;
     }
 
     /**
@@ -45,13 +48,13 @@ public class PlayerRecipeBookClickEvent extends PlayerEvent implements Cancellab
     }
 
     /**
-     * Gets a boolean which indicates whether the player requested to make the maximum amount of results. This is
-     * {@code true} if shift is pressed while the recipe is clicked in the recipe book
+     * Gets a boolean which indicates whether or not the player requested to make the maximum amount of results. This is
+     * true if shift is pressed while the recipe is clicked in the recipe book
      *
      * @return {@code true} if shift is pressed while the recipe is clicked
      */
     public boolean isMakeAll() {
-        return this.makeAll;
+        return makeAll;
     }
 
     /**
@@ -66,20 +69,26 @@ public class PlayerRecipeBookClickEvent extends PlayerEvent implements Cancellab
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancel;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    private boolean cancel = false;
 }

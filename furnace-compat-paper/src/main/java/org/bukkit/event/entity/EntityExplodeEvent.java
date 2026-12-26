@@ -1,5 +1,7 @@
 package org.bukkit.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.List;
 import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
@@ -25,15 +27,9 @@ public class EntityExplodeEvent extends EntityEvent implements Cancellable {
     private final Location location;
     private final List<Block> blocks;
     private float yield;
-    private final ExplosionResult result;
 
-    public EntityExplodeEvent(Entity what, Location location, List<Block> blocks, float yield, ExplosionResult result) {
-        super(what);
-        this.location = location;
-        this.blocks = blocks;
-        this.yield = yield;
-        this.result = result;
-    }
+
+
 
     @Override
     public boolean isCancelled() { return cancelled; }
@@ -41,13 +37,32 @@ public class EntityExplodeEvent extends EntityEvent implements Cancellable {
     @Override
     public void setCancelled(boolean cancel) { this.cancelled = cancel; }
 
-    public ExplosionResult getExplosionResult() { return result; }
+
 
     public List<Block> blockList() { return blocks; }
 
-    public Location getLocation() { return location.clone(); }
+    /**
+     * Returns the location where the explosion happened.
+     * <p>
+     * It is not possible to get this value from the Entity as the Entity no
+     * longer exists in the world.
+     *
+     * @return The location of the explosion
+     */
+    @NotNull
+    public Location getLocation() {
+        return location;
+    }
 
     public float getYield() { return yield; }
 
     public void setYield(float yield) { this.yield = yield; }
+
+    public EntityExplodeEvent(@NotNull final Entity what, @NotNull final Location location, @NotNull final List<Block> blocks, final float yield) {
+        super(what);
+        this.location = location;
+        this.blocks = blocks;
+        this.yield = yield;
+        this.cancel = false;
+    }
 }

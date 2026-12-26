@@ -1,5 +1,16 @@
 package org.bukkit;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import org.bukkit.ban.ProfileBanList;
+import org.bukkit.configuration.serialization.ConfigurationSerializable;
+import org.bukkit.entity.AnimalTamer;
+import org.bukkit.entity.EntityType;
+import org.bukkit.profile.PlayerProfile;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.UUID;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.ServerOperator;
@@ -25,12 +36,7 @@ public interface OfflinePlayer extends ServerOperator, org.bukkit.entity.AnimalT
      */
     com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile();
 
-    /**
-     * 이 플레이어의 영속 데이터 읽기 전용 보기(Paper 와 같다). 접속 중이면 지금 값, 아니면 읽을 때마다 디스크의 저장 데이터(없으면 빈 데이터)를
-     * 읽는다 — **읽기 호출이 블로킹 IO** 다(Paper 도 같다). 서버 스레드에서 부르면 틱이 그만큼 멈춘다.
-     */
-    @Override
-    io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer();
+
 
     // ---- 접속 기록(밀리초, Paper 와 같다 — 접속 중이면 지금 값, 아니면 저장 파일의 "bukkit"·"Paper" 묶음, 없으면 파일을 고친 때, 파일이 없으면 0)
 
@@ -53,8 +59,7 @@ public interface OfflinePlayer extends ServerOperator, org.bukkit.entity.AnimalT
     @Deprecated
     Location getBedSpawnLocation();
 
-    /** 저장 파일의 리스폰 지점(블록이 있는지는 보지 않는다). 없으면 null. 접속 중인 플레이어는 지금 되살아날 자리. */
-    Location getRespawnLocation();
+
 
     // ---- 통계(Paper OfflinePlayer — 접속 중이면 지금 통계, 아니면 저장 파일을 읽고 쓴다)
 
@@ -135,6 +140,5 @@ public interface OfflinePlayer extends ServerOperator, org.bukkit.entity.AnimalT
     /** 저장 파일에 적힌 마지막 죽은 자리. 없으면 null. */
     Location getLastDeathLocation();
 
-    /** 저장 파일에 적힌 마지막 위치(접속 중인 플레이어 객체는 지금 위치). 알 수 없으면 null. */
-    Location getLocation();
+
 }

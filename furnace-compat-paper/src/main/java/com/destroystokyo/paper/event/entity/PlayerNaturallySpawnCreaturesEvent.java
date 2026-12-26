@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.bukkit.event.Event;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -11,10 +14,10 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerNaturallySpawnCreaturesEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private byte radius;
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     @ApiStatus.Internal
     public PlayerNaturallySpawnCreaturesEvent(final Player player, final byte radius) {
@@ -26,7 +29,7 @@ public class PlayerNaturallySpawnCreaturesEvent extends PlayerEvent implements C
      * @return The radius of chunks around this player to be included in natural spawn selection
      */
     public byte getSpawnRadius() {
-        return this.radius;
+        return radius;
     }
 
     /**
@@ -37,27 +40,30 @@ public class PlayerNaturallySpawnCreaturesEvent extends PlayerEvent implements C
     }
 
     /**
-     * @return If this player's chunks will be excluded from natural spawns
+     * @return If this players chunks will be excluded from natural spawns
      */
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     /**
-     * @param cancel {@code true} if you wish to cancel this event, and not include this player's chunks for natural spawning
+     * @param cancel true if you wish to cancel this event, and not include this players chunks for natural spawning
      */
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

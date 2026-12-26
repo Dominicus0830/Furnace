@@ -18,7 +18,7 @@ import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
-import io.papermc.paper.command.brigadier.CommandSourceStack;
+import net.minecraft.commands.CommandSourceStack;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;

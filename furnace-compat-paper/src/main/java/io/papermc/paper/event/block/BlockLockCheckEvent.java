@@ -3,6 +3,16 @@
 // 막히면 lockedMessage 를 액션 바에 띄우고 lockedSound 를 그 플레이어에게 들려준다(null 이면 없음).
 package io.papermc.paper.event.block;
 
+import com.google.common.base.Preconditions;
+import net.kyori.adventure.sound.Sound;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Nameable;
+import org.bukkit.block.Lockable;
+import org.bukkit.block.TileState;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import java.util.Objects;
+
 import io.papermc.paper.block.LockableTileState;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -31,9 +41,7 @@ public class BlockLockCheckEvent extends BlockEvent {
         this.lockedSound = lockedSound;
     }
 
-    public BlockLockCheckEvent(Block block, Player player, net.kyori.adventure.text.Component lockedMessage, net.kyori.adventure.sound.Sound lockedSound) {
-        this(block, player, null, lockedMessage, lockedSound);
-    }
+
 
     public LockableTileState getBlockState() {
         BlockState state = getBlock().getState();
@@ -83,4 +91,14 @@ public class BlockLockCheckEvent extends BlockEvent {
     public HandlerList getHandlers() { return HANDLER_LIST; }
 
     public static HandlerList getHandlerList() { return HANDLER_LIST; }
+
+    private final LockableTileState state;
+
+    public BlockLockCheckEvent(final @NotNull Block block, final @NotNull LockableTileState state, final @NotNull Player player, final @NotNull Component lockedMessage, final @NotNull Sound lockedSound) {
+        super(block);
+        this.state = state;
+        this.player = player;
+        this.lockedMessage = lockedMessage;
+        this.lockedSound = lockedSound;
+    }
 }

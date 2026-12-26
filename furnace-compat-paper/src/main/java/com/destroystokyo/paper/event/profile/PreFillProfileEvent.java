@@ -23,6 +23,8 @@
 
 package com.destroystokyo.paper.event.profile;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import java.util.Collection;
@@ -37,7 +39,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PreFillProfileEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final PlayerProfile profile;
 
@@ -50,27 +52,31 @@ public class PreFillProfileEvent extends Event {
     /**
      * @return The profile that needs its properties filled
      */
+    @NotNull
     public PlayerProfile getPlayerProfile() {
-        return this.profile;
+        return profile;
     }
 
     /**
      * Sets the properties on the profile, avoiding the call to the Mojang API
      * Same as .getPlayerProfile().setProperties(properties);
-     *
-     * @param properties The properties to set/append
+     * 
      * @see PlayerProfile#setProperties(Collection)
+     * @param properties The properties to set/append
      */
-    public void setProperties(final Collection<ProfileProperty> properties) {
-        this.profile.setProperties(properties);
+    public void setProperties(@NotNull Collection<ProfileProperty> properties) {
+        profile.setProperties(properties);
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

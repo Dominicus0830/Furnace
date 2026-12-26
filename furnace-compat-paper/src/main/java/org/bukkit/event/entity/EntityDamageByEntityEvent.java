@@ -17,48 +17,38 @@ public class EntityDamageByEntityEvent extends EntityDamageEvent {
     private final Entity damager;
     private final boolean critical;
 
-    @Deprecated(forRemoval = true)
-    public EntityDamageByEntityEvent(@NotNull Entity damager, @NotNull Entity damagee, @NotNull DamageCause cause, double damage) {
-        this(damager, damagee, cause, DamageSource.builder(DamageType.GENERIC).withCausingEntity(damager).withDirectEntity(damager).build(), damage);
-    }
-
-    @Deprecated
-    public EntityDamageByEntityEvent(@NotNull Entity damager, @NotNull Entity damagee, @NotNull DamageCause cause, @NotNull DamageSource damageSource, double damage) {
-        super(damagee, cause, damageSource, damage);
+    @Deprecated // Paper - add critical damage API
+    public EntityDamageByEntityEvent(@NotNull final Entity damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage) {
+        super(damagee, cause, damage);
         this.damager = damager;
-        this.critical = false;
+        this.critical = false; // Paper - add critical damage API
     }
 
-    @Deprecated(forRemoval = true)
-    public EntityDamageByEntityEvent(@NotNull Entity damager, @NotNull Entity damagee, @NotNull DamageCause cause, @NotNull Map<DamageModifier, Double> modifiers,
-                                     @NotNull Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
-        this(damager, damagee, cause, DamageSource.builder(DamageType.GENERIC).withCausingEntity(damager).withDirectEntity(damager).build(), modifiers, modifierFunctions);
+
+
+    @Deprecated // Paper - add critical damage API
+    public EntityDamageByEntityEvent(@NotNull final Entity damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
+        // Paper start - add critical damage API
+        this(damager, damagee, cause, modifiers, modifierFunctions, false);
     }
 
-    @Deprecated
-    public EntityDamageByEntityEvent(@NotNull Entity damager, @NotNull Entity damagee, @NotNull DamageCause cause, @NotNull DamageSource damageSource,
-                                     @NotNull Map<DamageModifier, Double> modifiers, @NotNull Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
-        super(damagee, cause, damageSource, modifiers, modifierFunctions);
-        this.damager = damager;
-        this.critical = false;
-    }
 
-    @ApiStatus.Internal
-    public EntityDamageByEntityEvent(@NotNull Entity damager, @NotNull Entity damagee, @NotNull DamageCause cause, @NotNull DamageSource damageSource,
-                                     @NotNull Map<DamageModifier, Double> modifiers, @NotNull Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions,
-                                     boolean critical) {
-        super(damagee, cause, damageSource, modifiers, modifierFunctions);
-        this.damager = damager;
-        this.critical = critical;
-    }
+
+
 
     /** 치명타(점프 공격)였는가. Furnace 이벤트가 알리지 않아 다리에서는 늘 false. */
     public boolean isCritical() { return critical; }
 
-    @NotNull
-    @Override
-    public DamageSource getDamageSource() { return super.getDamageSource(); }
+
 
     @NotNull
     public Entity getDamager() { return damager; }
+
+    public EntityDamageByEntityEvent(@NotNull final Entity damager, @NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions, boolean critical) {
+        // Paper end
+        super(damagee, cause, modifiers, modifierFunctions);
+        this.damager = damager;
+        // Paper start - add critical damage API
+        this.critical = critical;
+    }
 }

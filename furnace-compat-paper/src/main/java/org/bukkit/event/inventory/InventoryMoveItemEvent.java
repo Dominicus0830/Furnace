@@ -1,5 +1,8 @@
 package org.bukkit.event.inventory;
 
+import com.google.common.base.Preconditions;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
@@ -30,7 +33,17 @@ public class InventoryMoveItemEvent extends Event implements Cancellable {
 
     public Inventory getSource() { return sourceInventory; }
 
-    public ItemStack getItem() { return itemStack; }
+    /**
+     * Gets the ItemStack being moved; if modified, the original item will not
+     * be removed from the source inventory.
+     *
+     * @return ItemStack
+     */
+    @NotNull
+    public ItemStack getItem() {
+        calledGetItem = true; // Paper - record this method was used for auto detection of mode
+        return itemStack; // Paper - Removed clone, handled better in Server
+    }
 
     public void setItem(ItemStack itemStack) {
         if (itemStack == null) throw new IllegalArgumentException("ItemStack cannot be null. Cancel the event if you want nothing to be transferred.");
@@ -52,4 +65,8 @@ public class InventoryMoveItemEvent extends Event implements Cancellable {
     public HandlerList getHandlers() { return handlers; }
 
     public static HandlerList getHandlerList() { return handlers; }
+
+    public boolean calledGetItem;
+
+    public boolean calledSetItem;
 }

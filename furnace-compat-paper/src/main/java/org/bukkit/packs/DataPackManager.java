@@ -62,27 +62,9 @@ public interface DataPackManager {
      */
     public boolean isEnabledByFeature(@NotNull Material material, @NotNull World world);
 
-    /**
-     * Gets if the ItemType is enabled for use by the features in World.
-     *
-     * @param itemType ItemType to check
-     * @param world World to check
-     * @return {@code True} if the ItemType is enabled
-     * @apiNote this method is not ready for public usage yet
-     */
-    @ApiStatus.Internal
-    public boolean isEnabledByFeature(@NotNull ItemType itemType, @NotNull World world);
 
-    /**
-     * Gets if the BlockType is enabled for use by the features in World.
-     *
-     * @param blockType BlockType to check
-     * @param world World to check
-     * @return {@code True} if the BlockType is enabled
-     * @apiNote this method is not ready for public usage yet
-     */
-    @ApiStatus.Internal
-    public boolean isEnabledByFeature(@NotNull BlockType blockType, @NotNull World world);
+
+
 
     /**
      * Gets if the EntityType is enabled for use by the Features in World.

@@ -1,5 +1,7 @@
 package org.bukkit.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
@@ -75,7 +77,6 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
         INVALID_PLAYER_MOVEMENT,
         INVALID_ENTITY_ATTACKED,
         INVALID_PAYLOAD,
-        INVALID_COOKIE,
         SPAM,
         ILLEGAL_ACTION,
         ILLEGAL_CHARACTERS,
@@ -88,7 +89,13 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
         SELF_INTERACTION,
         DUPLICATE_LOGIN,
         RESOURCE_PACK_REJECTION,
+        /**
+         * Spigot's restart command
+         */
         RESTART_COMMAND,
+        /**
+         * Fallback cause
+         */
         UNKNOWN;
     }
 }

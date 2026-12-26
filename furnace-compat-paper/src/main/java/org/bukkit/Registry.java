@@ -1,5 +1,24 @@
 package org.bukkit;
 
+import com.google.common.base.Preconditions;
+import com.google.common.base.Predicates;
+import com.google.common.collect.ImmutableMap;
+import java.util.Arrays;
+import java.util.Objects;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.boss.KeyedBossBar;
+import org.bukkit.entity.Frog;
+import org.bukkit.entity.Villager;
+import org.bukkit.entity.memory.MemoryKey;
+import org.bukkit.generator.structure.Structure;
+import org.bukkit.generator.structure.StructureType;
+import org.bukkit.inventory.meta.trim.TrimMaterial;
+import org.bukkit.inventory.meta.trim.TrimPattern;
+import org.bukkit.loot.LootTables;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -46,13 +65,10 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<Art> ART = new SimpleRegistry<>(Art.class);
     /** 엔티티 속성. */
     Registry<Attribute> ATTRIBUTE = new SimpleRegistry<>(Attribute.class);
-    /** 현수막 무늬 종류(데이터 팩이 더한 것까지). */
-    Registry<org.bukkit.block.banner.PatternType> BANNER_PATTERN = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.BannerPatternRegistry());
+
     /** 바닐라 바이옴(CUSTOM 은 없다). */
     Registry<Biome> BIOME = new SimpleRegistry<>(Biome.class, b -> b != Biome.CUSTOM);
-    /** 고양이 무늬 종류(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Cat.Type> CAT_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Cat.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.CAT, null, k -> new org.bukkit.craftbukkit.entity.CraftCat.CraftType(k, null)));
+
     /** 마법부여. */
     Registry<Enchantment> ENCHANTMENT = org.domi.furnace.compat.paper.CompatRegistries.fixedWritable(Enchantment.class, Enchantment.all());
     /** 엔티티 종류(UNKNOWN 은 없다). */
@@ -122,29 +138,18 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         @Override
         public Stream<org.bukkit.entity.memory.MemoryKey> stream() { return StreamSupport.stream(spliterator(), false); }
     };
-    /** 창(메뉴) 종류(Paper 1.21.1 MenuType 25개). */
-    Registry<org.bukkit.inventory.MenuType> MENU = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.inventory.MenuType.class, org.domi.furnace.compat.paper.CompatMenuType.all());
+
     /** 개구리 변종(바닐라 고정 목록). */
     Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.entity.Frog.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FROG, null, k -> new org.bukkit.craftbukkit.entity.CraftFrog.CraftVariant(k, null)));
-    /** 늑대 변종(데이터 팩이 더한 것까지). */
-    Registry<org.bukkit.entity.Wolf.Variant> WOLF_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Wolf.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.WOLF, org.domi.furnace.api.registry.GameRegistries.WOLF_VARIANT,
-            k -> new org.bukkit.craftbukkit.entity.CraftWolf.CraftVariant(k, null)));
+
     /** 게임 이벤트(플러그인이 RegistryEvents.GAME_EVENT 로 더한 것까지). */
     Registry<GameEvent> GAME_EVENT = org.domi.furnace.compat.paper.CompatRegistries.writable(new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values));
     /** 유체. */
     Registry<Fluid> FLUID = new SimpleRegistry<>(Fluid.class);
-    /** 아이템 종류(재료 중 아이템인 것). */
-    Registry<org.bukkit.inventory.ItemType> ITEM = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.inventory.ItemType.class,
-            java.util.Arrays.stream(Material.values()).filter(Material::isItem).filter(m -> !m.isLegacy()).<org.bukkit.inventory.ItemType>map(org.domi.furnace.compat.paper.CraftTypes::item).toList());
-    /** 블록 종류(재료 중 블록인 것). */
-    Registry<org.bukkit.block.BlockType> BLOCK = org.domi.furnace.compat.paper.CompatRegistries.fixed(org.bukkit.block.BlockType.class,
-            java.util.Arrays.stream(Material.values()).filter(Material::isBlock).filter(m -> !m.isLegacy()).<org.bukkit.block.BlockType>map(org.domi.furnace.compat.paper.CraftTypes::block).toList());
-    /** 지도 표식 종류(바닐라 고정 목록). */
-    Registry<org.bukkit.map.MapCursor.Type> MAP_DECORATION_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.map.MapCursor.Type.class, org.bukkit.craftbukkit.map.CraftMapCursor.NAMES, null,
-            k -> new org.bukkit.craftbukkit.map.CraftMapCursor.CraftType(k, null)));
+
+
+
     /** 구조물(바닐라 1.21.1 worldgen/structure). */
     Registry<org.bukkit.generator.structure.Structure> STRUCTURE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.generator.structure.Structure.class, org.domi.furnace.compat.paper.StructureNames.STRUCTURES, null,
@@ -153,26 +158,40 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.generator.structure.StructureType> STRUCTURE_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.generator.structure.StructureType.class, org.domi.furnace.compat.paper.StructureNames.TYPE_NAMES, null,
             k -> new org.bukkit.craftbukkit.generator.structure.CraftStructureType(k, null)));
-    /** 상태 효과 종류. */
-    Registry<PotionEffectType> EFFECT = org.domi.furnace.compat.paper.CompatRegistries.fixed(PotionEffectType.class, PotionEffectType.all());
 
-    /** {@link #EFFECT} 의 Paper 이름. */
-    Registry<PotionEffectType> POTION_EFFECT_TYPE = EFFECT;
-    /** 입자 종류. */
-    Registry<Particle> PARTICLE_TYPE = new SimpleRegistry<>(Particle.class);
-    /** 물약 종류. */
-    Registry<PotionType> POTION = new SimpleRegistry<>(PotionType.class);
-    /** 피해 유형(바닐라 damage_type 고정 목록). */
-    Registry<org.bukkit.damage.DamageType> DAMAGE_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.damage.DamageType.class, org.domi.furnace.compat.paper.DamageTypeTable.keys(), null, org.bukkit.craftbukkit.damage.CraftDamageType::of));
+
+    /**
+     * Potion effect types.
+     *
+     * @see org.bukkit.potion.PotionEffectType
+     */
+    Registry<org.bukkit.potion.PotionEffectType> POTION_EFFECT_TYPE = new Registry<org.bukkit.potion.PotionEffectType>() {
+
+        @Nullable
+        @Override
+        public org.bukkit.potion.PotionEffectType get(@NotNull NamespacedKey key) {
+            return org.bukkit.potion.PotionEffectType.getByKey(key);
+        }
+
+        @NotNull
+        @Override
+        public Iterator<org.bukkit.potion.PotionEffectType> iterator() {
+            return Arrays.stream(org.bukkit.potion.PotionEffectType.values()).iterator();
+        }
+
+        @Override
+        public @NotNull Stream<org.bukkit.potion.PotionEffectType> stream() {
+            return StreamSupport.stream(this.spliterator(), false);
+        }
+    };
+
+
+
     /** 염소 뿔 악기(바닐라 instrument). */
     Registry<MusicInstrument> INSTRUMENT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             MusicInstrument.class, java.util.List.of("ponder_goat_horn", "sing_goat_horn", "seek_goat_horn", "feel_goat_horn", "admire_goat_horn",
             "call_goat_horn", "yearn_goat_horn", "dream_goat_horn"), null, k -> new org.bukkit.craftbukkit.CraftMusicInstrument(k, null)));
-    /** 음반 곡(바닐라 jukebox_song). */
-    Registry<JukeboxSong> JUKEBOX_SONG = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            JukeboxSong.class, java.util.List.of("13", "cat", "blocks", "chirp", "far", "mall", "mellohi", "stal", "strad", "ward", "11", "wait",
-            "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box"), null, k -> new org.bukkit.craftbukkit.CraftJukeboxSong(k, null)));
+
     /** 소리. */
     Registry<Sound> SOUNDS = new SimpleRegistry<>(Sound.class);
     /** 방어구 장식 재료(데이터 팩이 더한 것까지). */
@@ -183,26 +202,11 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 키의 값(없으면 null). */
     T get(NamespacedKey key);
 
-    /** 키의 값 — 없으면 IllegalArgumentException(Bukkit 과 같다). */
-    default T getOrThrow(NamespacedKey key) {
-        T value = get(key);
-        if (value == null) throw new IllegalArgumentException("No registry entry found for key " + key + ".");
-        return value;
-    }
 
-    /** 값의 키(Paper). 레지스트리 밖 값이면 null. */
-    default NamespacedKey getKey(T value) {
-        if (value == null) throw new IllegalArgumentException("value cannot be null");
-        return value.getKey();
-    }
 
-    /** 값의 키(Paper) — 없으면 NoSuchElementException. */
-    default NamespacedKey getKeyOrThrow(T value) {
-        if (value == null) throw new IllegalArgumentException("value cannot be null");
-        NamespacedKey key = getKey(value);
-        if (key == null) throw new NoSuchElementException(value + " has no key in " + this);
-        return key;
-    }
+
+
+
 
     Stream<T> stream();
 
@@ -224,7 +228,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 열거형 값의 레지스트리(Bukkit 과 같은 이름 — 플러그인이 직접 만들기도 한다). */
     class SimpleRegistry<T extends Enum<T> & Keyed> implements Registry<T> {
 
-        private final Class<T> type;
+
         private final Map<NamespacedKey, T> map;
 
         public SimpleRegistry(Class<T> type) { this(type, t -> true); }
@@ -239,8 +243,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         @Override
         public T get(NamespacedKey key) { return map.get(key); }
 
-        @Override
-        public NamespacedKey getKey(T value) { return value.getKey(); }
+
 
         @Override
         public Stream<T> stream() { return StreamSupport.stream(spliterator(), false); }
@@ -248,7 +251,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         @Override
         public Iterator<T> iterator() { return map.values().iterator(); }
 
-        public Class<T> getType() { return type; }
+
 
         @Override
         @SuppressWarnings("deprecation")
@@ -262,4 +265,13 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
             return tag;
         }
     }
+
+    // Paper start
+    /**
+     * Configured structures.
+     * @see io.papermc.paper.world.structure.ConfiguredStructure
+     * @deprecated use {@link #STRUCTURE}
+     */
+    @Deprecated(forRemoval = true)
+    Registry<io.papermc.paper.world.structure.ConfiguredStructure> CONFIGURED_STRUCTURE = Bukkit.getRegistry(io.papermc.paper.world.structure.ConfiguredStructure.class);
 }

@@ -44,7 +44,7 @@ public class TabCompleteEvent extends Event implements Cancellable {
 
         this.sender = sender;
         this.buffer = buffer;
-        this.completions = new java.util.ArrayList<>(completions); // Paper - Completions must be mutable
+        this.completions = completions;
     }
 
     /**
@@ -93,7 +93,7 @@ public class TabCompleteEvent extends Event implements Cancellable {
      */
     @org.jetbrains.annotations.Nullable
     public org.bukkit.Location getLocation() {
-        return this.loc != null ? this.loc.clone() : null;
+        return loc;
     }
     // Paper end
 

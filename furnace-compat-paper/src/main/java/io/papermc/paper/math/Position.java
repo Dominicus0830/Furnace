@@ -1,5 +1,10 @@
 package io.papermc.paper.math;
 
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.util.NumberConversions;
@@ -46,8 +51,7 @@ public interface Position {
 
     default Location toLocation(World world) { return new Location(world, x(), y(), z()); }
 
-    /** 세 좌표가 모두 유한한가(Paper 와 같다 — Location 은 yaw·pitch 도 본다). */
-    default boolean isFinite() { return Double.isFinite(x()) && Double.isFinite(y()) && Double.isFinite(z()); }
+
 
     /** 같은 좌표의 Vector. */
     default org.bukkit.util.Vector toVector() { return new org.bukkit.util.Vector(x(), y(), z()); }

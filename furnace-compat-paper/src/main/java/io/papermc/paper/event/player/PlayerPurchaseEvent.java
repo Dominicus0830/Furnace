@@ -1,5 +1,8 @@
 package io.papermc.paper.event.player;
 
+import java.util.Objects;
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Preconditions;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -13,7 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerPurchaseEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private boolean rewardExp;
     private boolean increaseTradeUses;
@@ -21,10 +24,12 @@ public class PlayerPurchaseEvent extends PlayerEvent implements Cancellable {
 
     private boolean cancelled;
 
-    @ApiStatus.Internal
-    public PlayerPurchaseEvent(final Player player, final MerchantRecipe trade, final boolean rewardExp, final boolean increaseTradeUses) {
-        super(player);
-        this.trade = trade;
+    public PlayerPurchaseEvent(@NotNull Player player,
+                               @NotNull MerchantRecipe trade,
+                               boolean rewardExp,
+                               boolean increaseTradeUses) {
+        super(Objects.requireNonNull(player, "Player cannot be null!"));
+        setTrade(trade);
         this.rewardExp = rewardExp;
         this.increaseTradeUses = increaseTradeUses;
     }
@@ -40,12 +45,10 @@ public class PlayerPurchaseEvent extends PlayerEvent implements Cancellable {
 
     /**
      * Sets the trade. This is then used to determine the next prices
-     *
      * @param trade the trade to use
      */
-    public void setTrade(final MerchantRecipe trade) {
-        Preconditions.checkArgument(trade != null, "Trade cannot be null!");
-        this.trade = trade;
+    public void setTrade(@NotNull MerchantRecipe trade) {
+        this.trade = Objects.requireNonNull(trade, "Trade cannot be null!");
     }
 
     /**
@@ -90,13 +93,17 @@ public class PlayerPurchaseEvent extends PlayerEvent implements Cancellable {
         this.cancelled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+
+    private static final HandlerList handlers = new HandlerList();
 }

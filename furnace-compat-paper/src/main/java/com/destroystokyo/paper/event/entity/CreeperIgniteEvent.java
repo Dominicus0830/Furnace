@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Creeper;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -8,10 +10,10 @@ import org.bukkit.event.entity.EntityEvent;
 /** 크리퍼 점화 상태가 바뀌기 직전(Paper). 취소하면 그대로, ignited 를 바꾸면 그 값이 된다. */
 public class CreeperIgniteEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private boolean ignited;
-    private boolean cancelled;
+
 
     public CreeperIgniteEvent(Creeper creeper, boolean ignited) {
         super(creeper);
@@ -31,8 +33,18 @@ public class CreeperIgniteEvent extends EntityEvent implements Cancellable {
     @Override
     public void setCancelled(boolean cancel) { cancelled = cancel; }
 
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return HANDLER_LIST; }
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return HANDLER_LIST; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    private boolean canceled;
 }

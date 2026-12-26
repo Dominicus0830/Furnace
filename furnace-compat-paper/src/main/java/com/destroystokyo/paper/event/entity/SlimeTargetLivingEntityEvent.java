@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.bukkit.event.Cancellable;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Slime;
 import org.jetbrains.annotations.ApiStatus;
@@ -25,7 +28,8 @@ public class SlimeTargetLivingEntityEvent extends SlimePathfindEvent {
      *
      * @return Targeted entity
      */
+    @NotNull
     public LivingEntity getTarget() {
-        return this.target;
+        return target;
     }
 }

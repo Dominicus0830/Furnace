@@ -1,5 +1,8 @@
 package io.papermc.paper.event.player;
 
+import org.bukkit.Material;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -14,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class PlayerItemFrameChangeEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final ItemFrame itemFrame;
     private final ItemFrameChangeAction action;
@@ -32,47 +35,46 @@ public class PlayerItemFrameChangeEvent extends PlayerEvent implements Cancellab
 
     /**
      * Gets the {@link ItemFrame} involved in this event.
-     *
      * @return the {@link ItemFrame}
      */
+    @NotNull
     public ItemFrame getItemFrame() {
-        return this.itemFrame;
+        return itemFrame;
     }
 
     /**
      * Gets the {@link ItemStack} involved in this event.
      * This is the item being added, rotated, or removed from the {@link ItemFrame}.
-     * <p>
-     * If this method returns air, then the resulting item in the ItemFrame will be empty.
-     *
+     * <p>If this method returns air, then the resulting item in the ItemFrame will be empty.</p>
      * @return the {@link ItemStack} being added, rotated, or removed
      */
+    @NotNull
     public ItemStack getItemStack() {
-        return this.itemStack;
+        return itemStack;
     }
 
     /**
      * Sets the {@link ItemStack} that this {@link ItemFrame} holds.
-     * If {@code null} is provided, the ItemStack will become air and the result in the ItemFrame will be empty.
-     *
+     * If null is provided, the ItemStack will become air and the result in the ItemFrame will be empty.
      * @param itemStack {@link ItemFrame} item
      */
-    public void setItemStack(final @Nullable ItemStack itemStack) {
-        this.itemStack = itemStack == null ? ItemStack.empty() : itemStack;
+    public void setItemStack(@Nullable ItemStack itemStack) {
+        this.itemStack = itemStack == null ? new ItemStack(Material.AIR) : itemStack;
     }
 
     /**
      * Gets the action that was performed on this {@link ItemFrame}.
-     *
+     * @see ItemFrameChangeAction
      * @return action performed on the item frame in this event
      */
+    @NotNull
     public ItemFrameChangeAction getAction() {
-        return this.action;
+        return action;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
@@ -81,12 +83,14 @@ public class PlayerItemFrameChangeEvent extends PlayerEvent implements Cancellab
     }
 
     @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return HANDLERS;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return HANDLERS;
     }
 
     public enum ItemFrameChangeAction {
@@ -94,4 +98,6 @@ public class PlayerItemFrameChangeEvent extends PlayerEvent implements Cancellab
         REMOVE,
         ROTATE
     }
+
+    private static final HandlerList HANDLERS = new HandlerList();
 }

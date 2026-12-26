@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.profile;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Event;
@@ -15,7 +17,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class LookupProfileEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final PlayerProfile profile;
 
@@ -28,16 +30,21 @@ public class LookupProfileEvent extends Event {
     /**
      * @return The profile that was recently looked up. This profile can be mutated
      */
+    @NotNull
     public PlayerProfile getPlayerProfile() {
-        return this.profile;
+        return profile;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

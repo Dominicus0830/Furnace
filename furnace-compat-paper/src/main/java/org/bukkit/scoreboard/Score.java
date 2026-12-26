@@ -1,5 +1,8 @@
 package org.bukkit.scoreboard;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.OfflinePlayer;
 
@@ -23,17 +26,15 @@ public interface Score {
 
     void resetScore();
 
-    boolean isTriggerable();
 
-    void setTriggerable(boolean triggerable);
 
-    Component customName();
+
+
+
 
     void customName(Component customName);
 
-    /** 이 점수만의 숫자 모양(점수가 없거나 정하지 않았으면 null). */
-    io.papermc.paper.scoreboard.numbers.NumberFormat numberFormat();
 
-    /** null 이면 목표의 모양을 따른다. */
-    void numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat format);
+
+
 }

@@ -1,5 +1,12 @@
 package org.bukkit.boss;
 
+import java.util.Collection;
+import org.bukkit.Location;
+import org.bukkit.entity.EnderCrystal;
+import org.bukkit.entity.EnderDragon;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /** Paper 1.21.1 DragonBattle: 엔드 드래곤 전투. */
 public interface DragonBattle {
 
@@ -13,7 +20,7 @@ public interface DragonBattle {
 
     boolean hasBeenPreviouslyKilled();
 
-    void setPreviouslyKilled(boolean previouslyKilled);
+
 
     void initiateRespawn();
 

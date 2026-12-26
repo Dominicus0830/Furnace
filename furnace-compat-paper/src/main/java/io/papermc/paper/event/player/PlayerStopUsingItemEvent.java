@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerEvent;
@@ -11,7 +13,7 @@ import org.bukkit.inventory.ItemStack;
  */
 public class PlayerStopUsingItemEvent extends PlayerEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final ItemStack item;
     private final int ticksHeldFor;
@@ -27,8 +29,9 @@ public class PlayerStopUsingItemEvent extends PlayerEvent {
      *
      * @return ItemStack the exact item the player released
      */
+    @NotNull
     public ItemStack getItem() {
-        return this.item;
+        return item;
     }
 
     /**
@@ -37,15 +40,19 @@ public class PlayerStopUsingItemEvent extends PlayerEvent {
      * @return int the number of ticks the item was held for
      */
     public int getTicksHeldFor() {
-        return this.ticksHeldFor;
+        return ticksHeldFor;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

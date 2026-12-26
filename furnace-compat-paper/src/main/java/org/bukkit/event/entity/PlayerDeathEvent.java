@@ -1,5 +1,9 @@
 package org.bukkit.event.entity;
 
+import org.bukkit.GameMode;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import java.util.List;
@@ -23,51 +27,21 @@ public class PlayerDeathEvent extends EntityDeathEvent {
     private final List<ItemStack> itemsToKeep = new java.util.ArrayList<>();
     private boolean doExpDrop = true;
 
-    public PlayerDeathEvent(Player player, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp, @org.jetbrains.annotations.Nullable Component deathMessage) {
-        this(player, damageSource, drops, droppedExp, 0, deathMessage);
-    }
 
-    public PlayerDeathEvent(Player player, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp, int newExp, @org.jetbrains.annotations.Nullable Component deathMessage) {
-        this(player, damageSource, drops, droppedExp, newExp, 0, 0, deathMessage);
-    }
 
-    public PlayerDeathEvent(Player player, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp, int newExp, int newTotalExp, int newLevel,
-                            @org.jetbrains.annotations.Nullable Component deathMessage) {
-        this(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, true);
-    }
 
-    public PlayerDeathEvent(Player player, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp, int newExp, int newTotalExp, int newLevel,
-                            @org.jetbrains.annotations.Nullable Component deathMessage, boolean doExpDrop) {
-        super(player, damageSource, drops, droppedExp);
-        this.newExp = newExp;
-        this.newTotalExp = newTotalExp;
-        this.newLevel = newLevel;
-        deathMessage(deathMessage);
-        this.doExpDrop = doExpDrop;
-    }
 
-    public PlayerDeathEvent(Player player, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp, @org.jetbrains.annotations.Nullable String deathMessage) {
-        this(player, damageSource, drops, droppedExp, 0, deathMessage);
-    }
 
-    public PlayerDeathEvent(Player player, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp, int newExp, @org.jetbrains.annotations.Nullable String deathMessage) {
-        this(player, damageSource, drops, droppedExp, newExp, 0, 0, deathMessage);
-    }
 
-    public PlayerDeathEvent(Player player, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp, int newExp, int newTotalExp, int newLevel,
-                            @org.jetbrains.annotations.Nullable String deathMessage) {
-        this(player, damageSource, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, true);
-    }
 
-    public PlayerDeathEvent(Player player, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp, int newExp, int newTotalExp, int newLevel,
-                            @org.jetbrains.annotations.Nullable String deathMessage, boolean doExpDrop) {
-        super(player, damageSource, drops, droppedExp);
-        this.newExp = newExp;
-        this.newTotalExp = newTotalExp;
-        this.newLevel = newLevel;
-        this.deathMessage = deathMessage;
-        this.doExpDrop = doExpDrop;
-    }
+
+
+
+
+
+
+
+
 
     @Override
     public Player getEntity() { return (Player) entity; }
@@ -116,4 +90,59 @@ public class PlayerDeathEvent extends EntityDeathEvent {
     public boolean shouldDropExperience() { return doExpDrop; }
 
     public void setShouldDropExperience(boolean doExpDrop) { this.doExpDrop = doExpDrop; }
+
+    private net.kyori.adventure.text.Component adventure$deathMessage;
+
+    public PlayerDeathEvent(@NotNull final Player player, @NotNull final List<ItemStack> drops, final int droppedExp, @Nullable final net.kyori.adventure.text.Component adventure$deathMessage) {
+        this(player, drops, droppedExp, 0, adventure$deathMessage, null);
+    }
+
+    public PlayerDeathEvent(@NotNull final Player player, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, @Nullable final net.kyori.adventure.text.Component adventure$deathMessage, @Nullable String deathMessage) {
+        this(player, drops, droppedExp, newExp, 0, 0, adventure$deathMessage, deathMessage);
+    }
+
+    public PlayerDeathEvent(@NotNull final Player player, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final net.kyori.adventure.text.Component adventure$deathMessage, @Nullable String deathMessage) {
+        this(player, drops, droppedExp, newExp, newTotalExp, newLevel, adventure$deathMessage, deathMessage, true);
+    }
+
+    public PlayerDeathEvent(@NotNull final Player player, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final net.kyori.adventure.text.Component adventure$deathMessage, @Nullable String deathMessage, boolean doExpDrop) {
+        super(player, drops, droppedExp);
+        this.newExp = newExp;
+        this.newTotalExp = newTotalExp;
+        this.newLevel = newLevel;
+        this.deathMessage = deathMessage;
+        this.adventure$deathMessage = adventure$deathMessage;
+        this.doExpDrop = doExpDrop;
+    }
+
+    // Paper end
+
+    public PlayerDeathEvent(@NotNull final Player player, @NotNull final List<ItemStack> drops, final int droppedExp, @Nullable final String deathMessage) {
+        this(player, drops, droppedExp, 0, deathMessage);
+    }
+
+    @Deprecated // Paper
+    public PlayerDeathEvent(@NotNull final Player player, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, @Nullable final String deathMessage) {
+        this(player, drops, droppedExp, newExp, 0, 0, deathMessage);
+    }
+
+    @Deprecated // Paper
+    public PlayerDeathEvent(@NotNull final Player player, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final String deathMessage) {
+        this(player, drops, droppedExp, newExp, newTotalExp, newLevel, deathMessage, true);
+    }
+
+    @Deprecated // Paper
+    public PlayerDeathEvent(@NotNull final Player player, @NotNull final List<ItemStack> drops, final int droppedExp, final int newExp, final int newTotalExp, final int newLevel, @Nullable final String deathMessage, boolean doExpDrop) {
+        super(player, drops, droppedExp);
+        this.newExp = newExp;
+        this.newTotalExp = newTotalExp;
+        this.newLevel = newLevel;
+        this.deathMessage = deathMessage;
+        this.adventure$deathMessage = deathMessage != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(deathMessage) : null; // Paper
+    }
+
+    // Paper start //TODO: add translation API to drop String deathMessage in favor of just Adventure
+    private static String getDeathMessageString(net.kyori.adventure.text.Component component) {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(component);
+    }
 }

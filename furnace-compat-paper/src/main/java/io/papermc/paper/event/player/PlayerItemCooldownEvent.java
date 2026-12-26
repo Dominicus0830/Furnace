@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Preconditions;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -13,7 +15,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerItemCooldownEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Material type;
     private int cooldown;
@@ -32,8 +34,9 @@ public class PlayerItemCooldownEvent extends PlayerEvent implements Cancellable 
      *
      * @return material affected by the cooldown
      */
+    @NotNull
     public Material getType() {
-        return this.type;
+        return type;
     }
 
     /**
@@ -42,7 +45,7 @@ public class PlayerItemCooldownEvent extends PlayerEvent implements Cancellable 
      * @return cooldown in ticks
      */
     public int getCooldown() {
-        return this.cooldown;
+        return cooldown;
     }
 
     /**
@@ -58,7 +61,7 @@ public class PlayerItemCooldownEvent extends PlayerEvent implements Cancellable 
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
@@ -66,12 +69,16 @@ public class PlayerItemCooldownEvent extends PlayerEvent implements Cancellable 
         this.cancelled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

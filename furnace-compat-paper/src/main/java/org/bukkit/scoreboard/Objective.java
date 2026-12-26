@@ -1,5 +1,8 @@
 package org.bukkit.scoreboard;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Entity;
@@ -45,13 +48,11 @@ public interface Objective {
 
     Score getScoreFor(Entity entity);
 
-    boolean willAutoUpdateDisplay();
 
-    void setAutoUpdateDisplay(boolean autoUpdateDisplay);
 
-    /** 이 목표 점수의 숫자 모양(없으면 null — 기본 숫자). */
-    io.papermc.paper.scoreboard.numbers.NumberFormat numberFormat();
 
-    /** null 이면 기본 숫자. */
-    void numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat format);
+
+
+
+
 }

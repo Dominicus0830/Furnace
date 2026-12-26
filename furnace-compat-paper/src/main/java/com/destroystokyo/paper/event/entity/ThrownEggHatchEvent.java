@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Preconditions;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.EntityType;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class ThrownEggHatchEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Egg egg;
     private boolean hatching;
@@ -34,8 +36,9 @@ public class ThrownEggHatchEvent extends Event {
      *
      * @return the egg involved in this event
      */
+    @NotNull
     public Egg getEgg() {
-        return this.egg;
+        return egg;
     }
 
     /**
@@ -45,7 +48,7 @@ public class ThrownEggHatchEvent extends Event {
      * @return boolean Whether the egg is going to hatch or not
      */
     public boolean isHatching() {
-        return this.hatching;
+        return hatching;
     }
 
     /**
@@ -59,12 +62,13 @@ public class ThrownEggHatchEvent extends Event {
     }
 
     /**
-     * Get the type of the mob being hatched ({@link EntityType#CHICKEN} by default)
+     * Get the type of the mob being hatched (EntityType.CHICKEN by default)
      *
      * @return The type of the mob being hatched by the egg
      */
+    @NotNull
     public EntityType getHatchingType() {
-        return this.hatchType;
+        return hatchType;
     }
 
     /**
@@ -72,24 +76,24 @@ public class ThrownEggHatchEvent extends Event {
      *
      * @param hatchType The type of the mob being hatched by the egg
      */
-    public void setHatchingType(final EntityType hatchType) {
-        Preconditions.checkArgument(hatchType.isSpawnable(), "Can't spawn that entity type from an egg!");
+    public void setHatchingType(@NotNull EntityType hatchType) {
+        if (!hatchType.isSpawnable()) throw new IllegalArgumentException("Can't spawn that entity type from an egg!");
         this.hatchType = hatchType;
     }
 
     /**
-     * Get the number of mob hatches from the egg. By default, the number will
+     * Get the number of mob hatches from the egg. By default the number will
      * be the number the server would've done
      * <ul>
-     *  <li>7/8 chance of being 0
-     *  <li>31/256 ~= 1/8 chance to be 1
-     *  <li>1/256 chance to be 4
+     * <li>7/8 chance of being 0
+     * <li>31/256 ~= 1/8 chance to be 1
+     * <li>1/256 chance to be 4
      * </ul>
      *
      * @return The number of mobs going to be hatched by the egg
      */
     public byte getNumHatches() {
-        return this.numHatches;
+        return numHatches;
     }
 
     /**
@@ -104,12 +108,16 @@ public class ThrownEggHatchEvent extends Event {
         this.numHatches = numHatches;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

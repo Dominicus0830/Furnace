@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.player;
 
+import com.google.common.base.Preconditions;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -9,7 +12,7 @@ import org.bukkit.event.player.PlayerEvent;
 /** Paper PlayerJumpEvent: 점프 속도를 쓰기 전에, 취소하면 from 으로 되돌린다. */
 public class PlayerJumpEvent extends PlayerEvent implements Cancellable {
 
-    private boolean cancelled;
+
     private Location from;
     private Location to;
 
@@ -32,8 +35,19 @@ public class PlayerJumpEvent extends PlayerEvent implements Cancellable {
     @Override
     public boolean isCancelled() { return cancelled; }
 
-    @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    /**
+     * Sets the cancellation state of this event. A cancelled event will not
+     * be executed in the server, but will still pass to other plugins
+     * <p>
+     * If a jump event is cancelled, the player will be moved or
+     * teleported back to the Location as defined by getFrom(). This will not
+     * fire an event
+     *
+     * @param cancel true if you wish to cancel this event
+     */
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
+    }
 
     private static final HandlerList handlers = new HandlerList();
 
@@ -41,4 +55,11 @@ public class PlayerJumpEvent extends PlayerEvent implements Cancellable {
     public HandlerList getHandlers() { return handlers; }
 
     public static HandlerList getHandlerList() { return handlers; }
+
+    private boolean cancel = false;
+
+    private void validateLocation(Location loc) {
+        Preconditions.checkArgument(loc != null, "Cannot use null location!");
+        Preconditions.checkArgument(loc.getWorld() != null, "Cannot use location with null world!");
+    }
 }

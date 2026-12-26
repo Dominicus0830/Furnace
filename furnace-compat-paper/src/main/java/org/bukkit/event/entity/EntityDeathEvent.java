@@ -1,5 +1,8 @@
 package org.bukkit.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.Cancellable;
@@ -24,19 +27,13 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
     private float deathSoundVolume;
     private float deathSoundPitch;
 
-    private final org.bukkit.damage.DamageSource damageSource;
 
-    public EntityDeathEvent(LivingEntity livingEntity, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops) { this(livingEntity, damageSource, drops, 0); }
 
-    public EntityDeathEvent(LivingEntity what, org.bukkit.damage.DamageSource damageSource, List<ItemStack> drops, int droppedExp) {
-        super(what);
-        this.damageSource = damageSource;
-        this.drops = drops;
-        this.dropExp = droppedExp;
-    }
 
-    /** 죽인 피해(서버가 부른 이벤트는 Furnace 사망 이벤트의 killingDamage). */
-    public org.bukkit.damage.DamageSource getDamageSource() { return damageSource; }
+
+
+
+
 
     @Override
     public LivingEntity getEntity() { return (LivingEntity) entity; }
@@ -112,4 +109,16 @@ public class EntityDeathEvent extends EntityEvent implements Cancellable {
     public HandlerList getHandlers() { return handlers; }
 
     public static HandlerList getHandlerList() { return handlers; }
+
+    // Paper end
+
+    public EntityDeathEvent(@NotNull final LivingEntity entity, @NotNull final List<ItemStack> drops) {
+        this(entity, drops, 0);
+    }
+
+    public EntityDeathEvent(@NotNull final LivingEntity what, @NotNull final List<ItemStack> drops, final int droppedExp) {
+        super(what);
+        this.drops = drops;
+        this.dropExp = droppedExp;
+    }
 }

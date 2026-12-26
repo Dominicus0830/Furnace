@@ -1,5 +1,30 @@
 package org.bukkit;
 
+import com.google.common.collect.ImmutableList;
+import java.awt.image.BufferedImage;
+import java.io.Serializable;
+import java.net.InetAddress;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.function.Consumer;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.boss.KeyedBossBar;
+import org.bukkit.command.CommandException;
+import org.bukkit.entity.SpawnCategory;
+import org.bukkit.event.server.ServerListPingEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Merchant;
+import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.loot.LootTable;
+import org.bukkit.map.MapView;
+import org.bukkit.packs.DataPackManager;
+import org.bukkit.permissions.Permissible;
+import org.bukkit.structure.StructureManager;
+import org.bukkit.util.CachedServerIcon;
+import org.jetbrains.annotations.Contract;
+
 import java.io.File;
 import java.util.Set;
 import org.bukkit.Warning.WarningState;
@@ -306,8 +331,16 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** 월드에 묶이지 않은 새 경계(가상 경계: 크기·중심만 가지며 어떤 월드에도 적용되지 않는다, getWorld() 는 null). */
     WorldBorder createWorldBorder();
 
-    /** 블록 데이터를 만들고 consumer 로 고친 뒤 돌려준다(consumer 가 null 이면 그대로). */
-    org.bukkit.block.data.BlockData createBlockData(Material material, java.util.function.Consumer<? super org.bukkit.block.data.BlockData> consumer);
+    /**
+     * Creates a new {@link BlockData} instance for the specified Material, with
+     * all properties initialized to unspecified defaults.
+     *
+     * @param material the material
+     * @param consumer consumer to run on new instance before returning
+     * @return new data instance
+     */
+    @NotNull
+    public BlockData createBlockData(@NotNull Material material, @Nullable Consumer<BlockData> consumer);
 
     /** 지금 있는 이름 붙은 보스바. */
     java.util.Iterator<org.bukkit.boss.KeyedBossBar> getBossBars();
@@ -370,11 +403,11 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     void setDefaultGameMode(GameMode mode);
 
-    boolean isLoggingIPs();
+
 
     boolean isEnforcingSecureProfiles();
 
-    boolean isAcceptingTransfers();
+
 
     boolean getHideOnlinePlayers();
 
@@ -412,8 +445,7 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** 최근 틱 소요 시간 표본(나노초, 길이 100). */
     long[] getTickTimes();
 
-    /** 서버 틱 속도·정지·sprint 제어(/tick). */
-    ServerTickManager getServerTickManager();
+
 
     net.kyori.adventure.text.Component motd();
 
@@ -438,8 +470,7 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     @Deprecated
     <T extends BanList<?>> T getBanList(BanList.Type type);
 
-    /** Paper: 형으로 고르는 밴 목록. */
-    <B extends BanList<E>, E> B getBanList(io.papermc.paper.ban.BanListType<B> type);
+
 
     /** Paper: IP 를 밴한다(목록에만 쓴다). */
     void banIP(String address);
@@ -472,8 +503,7 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: 플러그인 폴더 아래 업데이트 폴더. */
     java.io.File getUpdateFolderFile();
 
-    /** Paper: 서버 설정의 리소스 팩(없으면 null). */
-    @org.jetbrains.annotations.Nullable org.bukkit.packs.ResourcePack getServerResourcePack();
+
 
     /** Paper: 명령 결과 글을 feedback 으로 넘기는 발신자(권한은 콘솔과 같다). */
     org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback);
@@ -496,8 +526,7 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     /** Paper: 데이터 팩 키로 전리품 표를 찾는다. 없는 키는 null. */
     @org.jetbrains.annotations.Nullable org.bukkit.loot.LootTable getLootTable(org.bukkit.NamespacedKey key);
 
-    /** Paper: EntitySnapshot 을 문자열에서 만드는 공장. */
-    @org.jetbrains.annotations.NotNull org.bukkit.entity.EntityFactory getEntityFactory();
+
 
     /** 선택자(@e[...] 따위)로 엔티티를 고른다. 틀리면 IllegalArgumentException. */
     @org.jetbrains.annotations.NotNull java.util.List<org.bukkit.entity.Entity> selectEntities(@org.jetbrains.annotations.NotNull org.bukkit.command.CommandSender sender,
@@ -539,12 +568,17 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
 
     int getTicksPerAmbientSpawns();
 
-    // ---- 이름 키로 월드 찾기·지역 소유(Paper·Folia API)
+    // Paper start
+    /**
+     * Gets the world from the given NamespacedKey
+     *
+     * @param worldKey the NamespacedKey of the world to retrieve
+     * @return a world with the given NamespacedKey, or null if none exists
+     */
+    @Nullable
+    public World getWorld(@NotNull NamespacedKey worldKey);
 
-    /** 차원 키(예 minecraft:overworld)로 월드. */
-    default World getWorld(NamespacedKey worldKey) { return getWorld((net.kyori.adventure.key.Key) worldKey); }
 
-    World getWorld(net.kyori.adventure.key.Key worldKey);
 
     /** 지금 스레드가 그 위치의 청크를 가진 region 스레드인가(전역 빌림 구간이면 빌려 본다). */
     boolean isOwnedByCurrentRegion(Location location);
@@ -636,13 +670,7 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     }
 
 
-    /**
-     * Gets the server links that are sent to the client in the pause menu.
-     *
-     * @return the server links
-     */
-    @NotNull
-    ServerLinks getServerLinks();
+
 
     /**
      * Get the advancement specified by this key.
@@ -724,15 +752,11 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     org.bukkit.inventory.ItemStack craftItem(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world,
             @org.jetbrains.annotations.NotNull org.bukkit.entity.Player player);
 
-    @org.jetbrains.annotations.NotNull
-    org.bukkit.inventory.ItemStack craftItem(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world);
 
-    @org.jetbrains.annotations.NotNull
-    org.bukkit.inventory.ItemCraftResult craftItemResult(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world,
-            @org.jetbrains.annotations.NotNull org.bukkit.entity.Player player);
 
-    @org.jetbrains.annotations.NotNull
-    org.bukkit.inventory.ItemCraftResult craftItemResult(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack[] craftingMatrix, @org.jetbrains.annotations.NotNull World world);
+
+
+
 
     @org.jetbrains.annotations.NotNull
     java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator();
@@ -744,4 +768,19 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     boolean removeRecipe(@org.jetbrains.annotations.NotNull NamespacedKey key);
 
     boolean removeRecipe(@org.jetbrains.annotations.NotNull NamespacedKey key, boolean resendRecipes);
+
+    // Paper start
+    /**
+     * Create a ChunkData for use in a generator, that is populated by the vanilla generator for that world.
+     *
+     * @param world the world to create the ChunkData for
+     * @param x the x coordinate of the chunk
+     * @param z the z coordinate of the chunk
+     * @return a new ChunkData for the world
+     * @deprecated The new multi-stage worldgen API allows a similar effect by overriding all of the "shouldGenerate..." methods to
+     * return true, and then modifying the chunkdata in a later stage such as surface or bedrock generation.
+     */
+    @NotNull
+    @Deprecated(forRemoval = true)
+    ChunkGenerator.ChunkData createVanillaChunkData(@NotNull World world, int x, int z);
 }

@@ -1,5 +1,8 @@
 package com.destroystokyo.paper;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Lists;
 import java.util.Collection;
@@ -31,30 +34,55 @@ public class ParticleBuilder implements Cloneable {
         this.particle = particle;
     }
 
-    /** 지금 설정으로 보낸다. 받는 사람을 정하지 않았으면 그 월드 모두. */
+    /**
+     * Sends the particle to all receiving players (or all). This method is safe to use
+     * Asynchronously
+     *
+     * @return a reference to this object.
+     */
+    @NotNull
     public ParticleBuilder spawn() {
         if (this.location == null) {
             throw new IllegalStateException("Please specify location for this particle");
         }
-        this.location.getWorld().spawnParticle(this.particle, this.receivers, this.source,
-                this.location.getX(), this.location.getY(), this.location.getZ(),
-                this.count, this.offsetX, this.offsetY, this.offsetZ, this.extra, this.data, this.force);
+        location.getWorld().spawnParticle(particle, receivers, source,
+            location.getX(), location.getY(), location.getZ(),
+            count, offsetX, offsetY, offsetZ, extra, data, force
+        );
         return this;
     }
 
-    public Particle particle() { return this.particle; }
+    /**
+     * @return The particle going to be sent
+     */
+    @NotNull
+    public Particle particle() {
+        return particle;
+    }
 
     public ParticleBuilder particle(final Particle particle) {
         this.particle = particle;
         return this;
     }
 
-    public List<Player> receivers() { return this.receivers; }
+    /**
+     * @return List of players who will receive the particle, or null for all in world
+     */
+    @Nullable
+    public List<Player> receivers() {
+        return receivers;
+    }
 
-    /** 보낼 사람이 있는가(정하지 않았으면 그 월드에 플레이어가 있는가). */
+    /**
+     * Example use:
+     *
+     * builder.receivers(16); if (builder.hasReceivers()) { sendParticleAsync(builder); }
+     *
+     * @return If this particle is going to be sent to someone
+     */
     public boolean hasReceivers() {
-        return (this.receivers == null && this.location != null && !this.location.getWorld().getPlayers().isEmpty())
-                || (this.receivers != null && !this.receivers.isEmpty());
+        return (receivers == null && !location.getWorld().getPlayers().isEmpty()) || (
+            receivers != null && !receivers.isEmpty());
     }
 
     /** 받는 사람을 그 월드 모두로 되돌린다. */
@@ -78,9 +106,17 @@ public class ParticleBuilder implements Cloneable {
         return this;
     }
 
-    /** 위치에서 정육면체 반경 안의 플레이어. */
-    public ParticleBuilder receivers(final int radius) {
-        return this.receivers(radius, radius);
+    /**
+     * Selects all players within a cuboid selection around the particle location, within the
+     * specified bounding box. If you want a more spherical check, see {@link #receivers(int,
+     * boolean)}
+     *
+     * @param radius amount to add on all axis
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder receivers(int radius) {
+        return receivers(radius, radius);
     }
 
     /** byDistance 면 구(거리), 아니면 정육면체 반경. */
@@ -103,8 +139,19 @@ public class ParticleBuilder implements Cloneable {
         }
     }
 
-    public ParticleBuilder receivers(final int xzRadius, final int yRadius) {
-        return this.receivers(xzRadius, yRadius, xzRadius);
+    /**
+     * Selects all players within a cuboid selection around the particle location, within the
+     * specified bounding box. Allows specifying a different Y size than X and Z If you want a more
+     * cylinder check, see {@link #receivers(int, int, boolean)} If you want a more spherical check,
+     * see {@link #receivers(int, boolean)}
+     *
+     * @param xzRadius amount to add on the x/z axis
+     * @param yRadius amount to add on the y axis
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder receivers(int xzRadius, int yRadius) {
+        return receivers(xzRadius, yRadius, xzRadius);
     }
 
     /** byDistance 면 원기둥(수평 거리·높이), 아니면 상자. */
@@ -129,21 +176,44 @@ public class ParticleBuilder implements Cloneable {
         }
     }
 
-    public ParticleBuilder receivers(final int xRadius, final int yRadius, final int zRadius) {
-        if (this.location == null) {
+    /**
+     * Selects all players within a cuboid selection around the particle location, within the
+     * specified bounding box. If you want a more cylinder check, see {@link #receivers(int, int,
+     * boolean)} If you want a more spherical check, see {@link #receivers(int, boolean)}
+     *
+     * @param xRadius amount to add on the x axis
+     * @param yRadius amount to add on the y axis
+     * @param zRadius amount to add on the z axis
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder receivers(int xRadius, int yRadius, int zRadius) {
+        if (location == null) {
             throw new IllegalStateException("Please set location first");
         }
-        return this.receivers(this.location.getWorld().getNearbyPlayers(this.location, xRadius, yRadius, zRadius));
+        return receivers(location.getWorld().getNearbyPlayers(location, xRadius, yRadius, zRadius));
     }
 
-    public Player source() { return this.source; }
+    /**
+     * @return The player considered the source of this particle (for Visibility concerns), or null
+     */
+    @Nullable
+    public Player source() {
+        return source;
+    }
 
     public ParticleBuilder source(final Player source) {
         this.source = source;
         return this;
     }
 
-    public Location location() { return this.location; }
+    /**
+     * @return Location of where the particle will spawn
+     */
+    @Nullable
+    public Location location() {
+        return location;
+    }
 
     public ParticleBuilder location(final Location location) {
         this.location = location.clone();
@@ -155,18 +225,44 @@ public class ParticleBuilder implements Cloneable {
         return this;
     }
 
-    public int count() { return this.count; }
+    /**
+     * @return Number of particles to spawn
+     */
+    public int count() {
+        return count;
+    }
 
     public ParticleBuilder count(final int count) {
         this.count = count;
         return this;
     }
 
-    public double offsetX() { return this.offsetX; }
+    /**
+     * Particle offset X. Varies by particle on how this is used
+     *
+     * @return Particle offset X.
+     */
+    public double offsetX() {
+        return offsetX;
+    }
 
-    public double offsetY() { return this.offsetY; }
+    /**
+     * Particle offset Y. Varies by particle on how this is used
+     *
+     * @return Particle offset Y.
+     */
+    public double offsetY() {
+        return offsetY;
+    }
 
-    public double offsetZ() { return this.offsetZ; }
+    /**
+     * Particle offset Z. Varies by particle on how this is used
+     *
+     * @return Particle offset Z.
+     */
+    public double offsetZ() {
+        return offsetZ;
+    }
 
     public ParticleBuilder offset(final double offsetX, final double offsetY, final double offsetZ) {
         this.offsetX = offsetX;
@@ -175,96 +271,109 @@ public class ParticleBuilder implements Cloneable {
         return this;
     }
 
-    public double extra() { return this.extra; }
+    /**
+     * Gets the Particle extra data. Varies by particle on how this is used
+     *
+     * @return the extra particle data
+     */
+    public double extra() {
+        return extra;
+    }
 
     public ParticleBuilder extra(final double extra) {
         this.extra = extra;
         return this;
     }
 
-    @SuppressWarnings("unchecked")
-    public <T> T data() { return (T) this.data; }
+    /**
+     * Gets the particle custom data. Varies by particle on how this is used
+     *
+     * @param <T> The Particle data type
+     * @return the ParticleData for this particle
+     */
+    @Nullable
+    public <T> T data() {
+        //noinspection unchecked
+        return (T) data;
+    }
 
     public <T> ParticleBuilder data(final T data) {
         this.data = data;
         return this;
     }
 
-    public boolean force() { return this.force; }
+    /**
+     * @return whether the particle is forcefully shown to players.
+     */
+    public boolean force() {
+        return force;
+    }
 
     public ParticleBuilder force(final boolean force) {
         this.force = force;
         return this;
     }
 
-    /** 색: 입자 자료형이 Color 면 그 색, 아니면 크기 1 의 DustOptions. */
-    public ParticleBuilder color(final Color color) {
-        if (this.particle.getDataType() == Color.class) {
-            return this.data(color);
-        }
-        return this.color(color, 1);
+    /**
+     * Sets the particle Color. Only valid for REDSTONE.
+     *
+     * @param color the new particle color
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder color(@Nullable Color color) {
+        return color(color, 1);
     }
 
-    public ParticleBuilder color(final Color color, final float size) {
-        if (this.particle.getDataType() != Particle.DustOptions.class && color != null) {
-            throw new IllegalStateException("The combination of Color and size cannot be set on this particle type.");
+    /**
+     * Sets the particle Color and size. Only valid for REDSTONE.
+     *
+     * @param color the new particle color
+     * @param size the size of the particle
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder color(@Nullable Color color, float size) {
+        if (particle != Particle.REDSTONE && color != null) {
+            throw new IllegalStateException("Color may only be set on REDSTONE");
         }
-        // 색이 null 이면 자료를 지운다
+
+        // We don't officially support reusing these objects, but here we go
         if (color == null) {
-            if (this.data instanceof Particle.DustOptions) {
-                return this.data(null);
+            if (data instanceof Particle.DustOptions) {
+                return data(null);
             } else {
                 return this;
             }
         }
-        return this.data(new Particle.DustOptions(color, size));
+
+        return data(new Particle.DustOptions(color, size));
     }
 
-    public ParticleBuilder color(final int r, final int g, final int b) {
-        return this.color(Color.fromRGB(r, g, b));
+    /**
+     * Sets the particle Color.
+     * Only valid for REDSTONE.
+     * @param r red color component
+     * @param g green color component
+     * @param b blue color component
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder color(int r, int g, int b) {
+        return color(Color.fromRGB(r, g, b));
     }
 
-    /** RGB 또는 ARGB 정수(알파 바이트가 0 이면 RGB). */
-    public ParticleBuilder color(final int rgb) {
-        final int alpha = (rgb >> 24) & 0xFF;
-        if (alpha == 0) {
-            return this.color(Color.fromRGB(rgb));
-        }
-        return this.color(Color.fromARGB(rgb));
-    }
 
-    public ParticleBuilder color(final int a, final int r, final int g, final int b) {
-        return this.color(Color.fromARGB(a, r, g, b));
-    }
 
-    public ParticleBuilder colorTransition(final Color fromColor, final Color toColor) {
-        return this.colorTransition(fromColor, toColor, 1);
-    }
 
-    public ParticleBuilder colorTransition(final int fromR, final int fromG, final int fromB, final int toR, final int toG, final int toB) {
-        return this.colorTransition(Color.fromRGB(fromR, fromG, fromB), Color.fromRGB(toR, toG, toB));
-    }
 
-    public ParticleBuilder colorTransition(final int fromRgb, final int toRgb) {
-        return this.colorTransition(Color.fromRGB(fromRgb), Color.fromRGB(toRgb));
-    }
 
-    public ParticleBuilder colorTransition(final Color fromColor, final Color toColor, final float size) {
-        Preconditions.checkArgument(fromColor != null, "Cannot define color transition with null fromColor.");
-        Preconditions.checkArgument(toColor != null, "Cannot define color transition with null toColor.");
-        Preconditions.checkArgument(this.particle() == Particle.DUST_COLOR_TRANSITION, "Can only define a color transition on particle DUST_COLOR_TRANSITION.");
-        return this.data(new Particle.DustTransition(fromColor, toColor, size));
-    }
 
-    @Override
-    public ParticleBuilder clone() {
-        try {
-            final ParticleBuilder builder = (ParticleBuilder) super.clone();
-            if (this.location != null) builder.location = this.location.clone();
-            if (this.receivers != null) builder.receivers = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(this.receivers);
-            return builder;
-        } catch (final CloneNotSupportedException e) {
-            throw new AssertionError();
-        }
-    }
+
+
+
+
+
+
+
 }

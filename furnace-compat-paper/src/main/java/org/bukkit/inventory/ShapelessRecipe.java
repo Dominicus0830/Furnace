@@ -19,7 +19,7 @@ public class ShapelessRecipe extends CraftingRecipe {
 
     @Deprecated
     public ShapelessRecipe(@NotNull ItemStack result) {
-        this(NamespacedKey.randomKey(), result);
+        super(NamespacedKey.randomKey(), result);
         new Throwable("Warning: A plugin is creating a recipe using a Deprecated method. This will cause you to receive warnings stating 'Tried to load unrecognized recipe: bukkit:<ID>'. Please ask the author to give their recipe a static key using NamespacedKey.").printStackTrace(); // Paper
     }
 
@@ -30,13 +30,12 @@ public class ShapelessRecipe extends CraftingRecipe {
      *
      * @param key the unique recipe key
      * @param result The item you want the recipe to create.
-     * @exception IllegalArgumentException if the {@code result} is an empty item (AIR)
      * @see ShapelessRecipe#addIngredient(Material)
      * @see ShapelessRecipe#addIngredient(int,Material)
      * @see ShapelessRecipe#addIngredient(RecipeChoice)
      */
     public ShapelessRecipe(@NotNull NamespacedKey key, @NotNull ItemStack result) {
-        super(key, checkResult(result));
+        super(key, result);
     }
 
     /**
@@ -132,7 +131,7 @@ public class ShapelessRecipe extends CraftingRecipe {
     public ShapelessRecipe addIngredient(@NotNull RecipeChoice ingredient) {
         Preconditions.checkArgument(ingredients.size() + 1 <= 9, "Shapeless recipes cannot have more than 9 ingredients");
 
-        ingredients.add(ingredient.validate(false).clone()); // Paper
+        ingredients.add(ingredient);
         return this;
     }
 
@@ -145,8 +144,6 @@ public class ShapelessRecipe extends CraftingRecipe {
     @NotNull
     public ShapelessRecipe addIngredient(int count, @NotNull ItemStack item) {
         Preconditions.checkArgument(ingredients.size() + count <= 9, "Shapeless recipes cannot have more than 9 ingredients");
-        Preconditions.checkArgument(!item.getType().isAir(), "Item cannot be air"); // Paper
-        item = item.clone(); // Paper
         while (count-- > 0) {
             ingredients.add(new RecipeChoice.ExactChoice(item));
         }

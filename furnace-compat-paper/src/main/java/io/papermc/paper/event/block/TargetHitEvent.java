@@ -1,5 +1,8 @@
 package io.papermc.paper.event.block;
 
+import org.bukkit.event.Cancellable;
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Preconditions;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -18,7 +21,7 @@ import org.jetbrains.annotations.Range;
  */
 public class TargetHitEvent extends ProjectileHitEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private int signalStrength;
 
@@ -33,8 +36,8 @@ public class TargetHitEvent extends ProjectileHitEvent {
      *
      * @return the strength of the redstone signal to be emitted
      */
-    public @Range(from = 0, to = 15) int getSignalStrength() {
-        return this.signalStrength;
+    public int getSignalStrength() {
+        return signalStrength;
     }
 
     /**
@@ -42,17 +45,35 @@ public class TargetHitEvent extends ProjectileHitEvent {
      *
      * @param signalStrength the strength of the redstone signal to be emitted
      */
-    public void setSignalStrength(final @Range(from = 0, to = 15) int signalStrength) {
-        Preconditions.checkArgument(signalStrength >= 0 && signalStrength <= 15, "Signal strength out of range (%s), must be in range [0,15]", signalStrength);
+    public void setSignalStrength(int signalStrength) {
+        if (signalStrength < 0 || signalStrength > 15) {
+            throw new IllegalArgumentException("Signal strength out of range (" + signalStrength + "), must be in range [0,15]");
+        }
         this.signalStrength = signalStrength;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
+    }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    private boolean cancelled;
+
+    @Override
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    @Override
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 }

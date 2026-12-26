@@ -23,6 +23,9 @@
 
 package com.destroystokyo.paper.event.player;
 
+import org.bukkit.event.Event;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -34,12 +37,12 @@ import org.bukkit.inventory.ItemStack;
  */
 public class PlayerReadyArrowEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final ItemStack bow;
     private final ItemStack arrow;
 
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     public PlayerReadyArrowEvent(final Player player, final ItemStack bow, final ItemStack arrow) {
         super(player);
@@ -50,41 +53,45 @@ public class PlayerReadyArrowEvent extends PlayerEvent implements Cancellable {
     /**
      * @return the player is using to fire the arrow
      */
+    @NotNull
     public ItemStack getBow() {
-        return this.bow;
+        return bow;
     }
 
     /**
      * @return the arrow that is attempting to be used
      */
+    @NotNull
     public ItemStack getArrow() {
-        return this.arrow;
+        return arrow;
     }
 
     /**
-     * {@inheritDoc}
-     * <br>
-     * Whether use of this arrow is cancelled. On cancel, the server will try the next arrow available and fire another event.
+     * Whether or not use of this arrow is cancelled. On cancel, the server will try the next arrow available and fire another event.
      */
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     /**
      * Cancel use of this arrow. On cancel, the server will try the next arrow available and fire another event.
+     * @param cancel true if you wish to cancel this event
      */
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

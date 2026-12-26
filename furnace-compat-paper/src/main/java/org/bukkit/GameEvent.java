@@ -2,6 +2,11 @@
 // Bukkit GameEvent(1.21.1): 게임 이벤트 레지스트리 항목마다 상수 하나(이름 = 키 대문자).
 package org.bukkit;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.Lists;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -52,7 +57,7 @@ public abstract class GameEvent implements Keyed {
 
     public static final GameEvent ENTITY_PLACE = register("entity_place", 16, 14);
 
-    public static final GameEvent ENTITY_ACTION = register("entity_action", 16, 4);
+
 
     public static final GameEvent EQUIP = register("equip", 16, 5);
 
@@ -100,7 +105,7 @@ public abstract class GameEvent implements Keyed {
 
     public static final GameEvent TELEPORT = register("teleport", 16, 14);
 
-    public static final GameEvent UNEQUIP = register("unequip", 16, 4);
+
 
     public static final GameEvent RESONATE_1 = register("resonate_1", 16, 1);
 
@@ -218,11 +223,9 @@ public abstract class GameEvent implements Keyed {
         return e;
     }
 
-    /** 알림 반경(바닐라 notificationRadius, 블록). */
-    public abstract int getRange();
 
-    /** 진동 세기 1..15(VibrationSystem 의 빈도, 진동 표에 없으면 0). */
-    public abstract int getVibrationLevel();
+
+
 
     /**
      * 플러그인이 Paper 의 RegistryEvents.GAME_EVENT 고정 사건에서 더한 게임 이벤트(진동 세기 0). 서버 시작 때만 불린다. 키가 이미 있으면 IllegalArgumentException.

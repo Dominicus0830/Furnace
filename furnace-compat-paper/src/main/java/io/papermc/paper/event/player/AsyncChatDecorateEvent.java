@@ -1,5 +1,10 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -17,12 +22,7 @@ public class AsyncChatDecorateEvent extends ServerEvent implements Cancellable {
     private Component result;
     private boolean cancelled;
 
-    public AsyncChatDecorateEvent(Player player, Component originalMessage) {
-        super(true);
-        this.player = player;
-        this.originalMessage = originalMessage;
-        this.result = originalMessage;
-    }
+
 
     public Player player() { return this.player; }
 
@@ -42,4 +42,25 @@ public class AsyncChatDecorateEvent extends ServerEvent implements Cancellable {
     public HandlerList getHandlers() { return HANDLER_LIST; }
 
     public static HandlerList getHandlerList() { return HANDLER_LIST; }
+
+    @ApiStatus.Internal
+    public AsyncChatDecorateEvent(final boolean async, final @Nullable Player player, final @NotNull Component originalMessage, final @NotNull Component result) {
+        super(async);
+        this.player = player;
+        this.originalMessage = originalMessage;
+        this.result = result;
+    }
+
+    /**
+     * If this decorating is part of a preview request/response.
+     *
+     * @return true if part of previewing
+     * @deprecated chat preview was removed in 1.19.3
+     */
+    @Deprecated(forRemoval = true)
+    @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
+    @Contract(value = "-> false", pure = true)
+    public boolean isPreview() {
+        return false;
+    }
 }

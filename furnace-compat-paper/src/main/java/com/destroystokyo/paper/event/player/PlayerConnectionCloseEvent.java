@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.net.InetAddress;
 import java.util.UUID;
 import org.bukkit.event.Event;
@@ -35,7 +37,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerConnectionCloseEvent extends Event {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final UUID playerUniqueId;
     private final String playerName;
@@ -70,12 +72,16 @@ public class PlayerConnectionCloseEvent extends Event {
         return this.ipAddress;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return HANDLERS;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return HANDLERS;
     }
+
+    private static final HandlerList HANDLERS = new HandlerList();
 }

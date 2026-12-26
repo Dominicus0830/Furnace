@@ -19,15 +19,14 @@ import org.jetbrains.annotations.NotNull;
 @Deprecated(since = "1.19.3")
 public class ProjectileCollideEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     @NotNull private final Entity collidedWith;
 
-    private boolean cancelled;
+    private boolean cancelled = false;
 
-    @ApiStatus.Internal
-    public ProjectileCollideEvent(@NotNull Projectile projectile, @NotNull Entity collidedWith) {
-        super(projectile);
+    public ProjectileCollideEvent(@NotNull Projectile what, @NotNull Entity collidedWith) {
+        super(what);
         this.collidedWith = collidedWith;
     }
 
@@ -48,12 +47,12 @@ public class ProjectileCollideEvent extends EntityEvent implements Cancellable {
      */
     @NotNull
     public Entity getCollidedWith() {
-        return this.collidedWith;
+        return collidedWith;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
@@ -63,12 +62,14 @@ public class ProjectileCollideEvent extends EntityEvent implements Cancellable {
 
     @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlerList;
     }
 
     @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlerList;
     }
+
+    private static final HandlerList handlerList = new HandlerList();
 }

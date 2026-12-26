@@ -8,13 +8,25 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface PersistentDataType<P, C> {
 
-    Class<P> getPrimitiveType();
+    /**
+     * Returns the primitive data type of this tag.
+     *
+     * @return the class
+     */
+    @NotNull
+    Class<T> getPrimitiveType();
 
-    Class<C> getComplexType();
+    /**
+     * Returns the complex object type the primitive value resembles.
+     *
+     * @return the class type
+     */
+    @NotNull
+    Class<Z> getComplexType();
 
-    P toPrimitive(C complex, PersistentDataAdapterContext context);
 
-    C fromPrimitive(P primitive, PersistentDataAdapterContext context);
+
+
 
     PersistentDataType<Byte, Byte> BYTE = new Primitive<>(Byte.class);
     PersistentDataType<Short, Short> SHORT = new Primitive<>(Short.class);
@@ -35,8 +47,7 @@ public interface PersistentDataType<P, C> {
     @Deprecated
     PersistentDataType<PersistentDataContainer[], PersistentDataContainer[]> TAG_CONTAINER_ARRAY =
             new Primitive<>(PersistentDataContainer[].class);
-    /** 목록 종류를 만드는 입구: {@code LIST.strings()}, {@code LIST.listTypeFrom(종류)}. */
-    ListPersistentDataTypeProvider LIST = new ListPersistentDataTypeProvider();
+
 
     /** 기본 종류 그대로 쓰는 종류. */
     final class Primitive<T> implements PersistentDataType<T, T> {
@@ -135,34 +146,59 @@ public interface PersistentDataType<P, C> {
      */
     class PrimitivePersistentDataType<P> implements PersistentDataType<P, P> {
 
-        private final Class<P> primitiveType;
+        private final Class<T> primitiveType;
 
-        PrimitivePersistentDataType(@NotNull Class<P> primitiveType) {
+        PrimitivePersistentDataType(@NotNull Class<T> primitiveType) {
             this.primitiveType = primitiveType;
         }
 
         @NotNull
         @Override
-        public Class<P> getPrimitiveType() {
+        public Class<T> getPrimitiveType() {
             return primitiveType;
         }
 
         @NotNull
         @Override
-        public Class<P> getComplexType() {
+        public Class<T> getComplexType() {
             return primitiveType;
         }
 
+
+
+
+    
         @NotNull
         @Override
-        public P toPrimitive(@NotNull P complex, @NotNull PersistentDataAdapterContext context) {
+        public T toPrimitive(@NotNull T complex, @NotNull PersistentDataAdapterContext context) {
             return complex;
         }
 
         @NotNull
         @Override
-        public P fromPrimitive(@NotNull P primitive, @NotNull PersistentDataAdapterContext context) {
+        public T fromPrimitive(@NotNull T primitive, @NotNull PersistentDataAdapterContext context) {
             return primitive;
         }
-    }
+}
+
+    /**
+     * Returns the primitive data that resembles the complex object passed to
+     * this method.
+     *
+     * @param complex the complex object instance
+     * @param context the context this operation is running in
+     * @return the primitive value
+     */
+    @NotNull
+    T toPrimitive(@NotNull Z complex, @NotNull PersistentDataAdapterContext context);
+
+    /**
+     * Creates a complex object based of the passed primitive value
+     *
+     * @param primitive the primitive value
+     * @param context the context this operation is running in
+     * @return the complex object instance
+     */
+    @NotNull
+    Z fromPrimitive(@NotNull T primitive, @NotNull PersistentDataAdapterContext context);
 }

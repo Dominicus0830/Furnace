@@ -1,5 +1,23 @@
 package org.bukkit.entity;
 
+import java.util.Set;
+import org.bukkit.Chunk;
+import org.bukkit.EntityEffect;
+import org.bukkit.Nameable;
+import org.bukkit.Server;
+import org.bukkit.Sound;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.PistonMoveReaction;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
+import org.bukkit.material.Directional;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.Location;
@@ -30,11 +48,7 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     @org.jetbrains.annotations.NotNull
     SpawnCategory getSpawnCategory();
 
-    /**
-     * Paper: 이 엔티티를 지금 클라이언트에 보내고 있는(추적하는) 플레이어들. 비어 있을 수 있다.
-     */
-    @org.jetbrains.annotations.NotNull
-    java.util.Set<Player> getTrackedBy();
+
 
     /** Paper: 추적 범위 안의 플레이어들. */
     @Deprecated
@@ -76,8 +90,7 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     boolean isValid();
 
-    /** Paper: 월드에 붙어 있는지(죽는 중이어도 지워지기 전까지 true). */
-    default boolean isInWorld() { return isValid(); }
+
 
     boolean isDead();
 
@@ -313,19 +326,17 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
 
     void setVisualFire(boolean fire);
 
-    // ---- 모습·저장·물리
 
-    boolean isInvisible();
 
-    void setInvisible(boolean invisible);
+
 
     boolean isPersistent();
 
     void setPersistent(boolean persistent);
 
-    boolean hasNoPhysics();
 
-    void setNoPhysics(boolean noPhysics);
+
+
 
     void setSneaking(boolean sneak);
 
@@ -370,25 +381,13 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     /** 마지막 피해 이벤트를 바꾼다(null 이면 지운다). */
     void setLastDamageCause(@org.jetbrains.annotations.Nullable org.bukkit.event.entity.EntityDamageEvent event);
 
-    /** Paper: 이 엔티티의 지금 상태 스냅샷(저장할 수 없는 엔티티는 null). */
-    @org.jetbrains.annotations.Nullable
-    @org.jetbrains.annotations.ApiStatus.Experimental
-    EntitySnapshot createSnapshot();
 
-    /** 같은 상태의 새 엔티티를 만든다(새 UUID, 월드에는 아직 없다 — {@link #spawnAt} 으로 넣는다). */
-    @org.jetbrains.annotations.ApiStatus.Experimental
-    @org.jetbrains.annotations.NotNull
-    Entity copy();
 
-    /** 같은 상태의 새 엔티티를 그 자리에 넣는다(스폰 이유 CUSTOM). */
-    @org.jetbrains.annotations.ApiStatus.Experimental
-    @org.jetbrains.annotations.NotNull
-    Entity copy(@org.jetbrains.annotations.NotNull Location to);
 
-    /** 이 엔티티의 NBT 글(위치·UUID 는 뺀다). 저장할 수 없는 엔티티는 null. */
-    @org.jetbrains.annotations.ApiStatus.Experimental
-    @org.jetbrains.annotations.Nullable
-    String getAsString();
+
+
+
+
 
     // ---- Paper: 스폰·겹침·소리·이름
 
@@ -406,8 +405,7 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     /** 이 엔티티가 그 상자를 차지한다면 걸리는가. */
     boolean wouldCollideUsing(@org.jetbrains.annotations.NotNull org.bukkit.util.BoundingBox boundingBox);
 
-    /** 이 엔티티가 맞는 흔들림을 그 플레이어들에게만 보낸다. 자기 자신은 넣을 수 없다. */
-    void broadcastHurtAnimation(@org.jetbrains.annotations.NotNull java.util.Collection<Player> players);
+
 
     /** 헤엄칠 때 나는 소리. */
     @org.jetbrains.annotations.NotNull

@@ -1,5 +1,8 @@
 package io.papermc.paper.event.block;
 
+import org.bukkit.event.Cancellable;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -19,7 +22,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class DragonEggFormEvent extends BlockFormEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final DragonBattle dragonBattle;
 
@@ -29,23 +32,40 @@ public class DragonEggFormEvent extends BlockFormEvent {
         this.dragonBattle = dragonBattle;
     }
 
-    /**
-     * Gets the {@link DragonBattle} associated with this event.
-     * Keep in mind that the {@link EnderDragon} is already dead
-     * when this event is called.
-     *
-     * @return the dragon battle
-     */
-    public DragonBattle getDragonBattle() {
-        return this.dragonBattle;
-    }
+	/**
+	 * Gets the {@link DragonBattle} associated with this event.
+	 * Keep in mind that the {@link EnderDragon} is already dead
+	 * when this event is called.
+	 *
+	 * @return the dragon battle
+	 */
+	@NotNull
+	public DragonBattle getDragonBattle() {
+		return dragonBattle;
+	}
 
-    @Override
-    public HandlerList getHandlers() {
-        return HANDLER_LIST;
-    }
+	@NotNull
+	@Override
+	public HandlerList getHandlers() {
+		return handlers;
+	}
 
-    public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
-    }
+	@NotNull
+	public static HandlerList getHandlerList() {
+		return handlers;
+	}
+
+	private static final HandlerList handlers = new HandlerList();
+
+	private boolean cancelled;
+
+	@Override
+	public boolean isCancelled() {
+		return cancelled;
+	}
+
+	@Override
+	public void setCancelled(boolean cancelled) {
+		this.cancelled = cancelled;
+	}
 }
