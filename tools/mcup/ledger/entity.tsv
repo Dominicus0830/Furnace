@@ -272,6 +272,9 @@ ea8a7d7534e4	2e9bbc4e2b7f	옮김	이름	entity.ChestBoat#openCustomInventoryScre
 1cb3384f3e94	82ae624c0b00	옮김	이름	entity.Chicken#createAttributes
 b72e881484b1	0c7d873c5648	옮김	이름	entity.Chicken#getBreedOffspring
 d80b83e4550d	5fb9e147c0e4	옮김	사람	entity.Chicken#getExperienceReward
+55bf70954767	a41ad64edf89	옮김	사람	entity.Consuming
+8809a99a9f04	a34fbf775d3e	옮김	사람	entity.Consuming
+881a818aaf93	d3e5ed139872	옮김	사람	entity.Consuming
 ecb9849e947b	7fad6d4162c1	옮김	사람	entity.Consuming#tick
 f052acabd21b	63ee4478e18e	옮김	사람	entity.Consuming#tick,entity.PlayerVitals#eat
 6832a35df94b	d53cdcbf204e	옮김	사람	entity.ContainerEntity
@@ -1064,9 +1067,6 @@ fa25fe7e32a8	f27bd53fc2ab	옮김	이름	entity.spawn.CatSpawner#spawnCat
 806927e893e3	2380ca3ede4b	옮김	주석	entity.spawn.SpawnPlacements#mob
 10b36986377e	91de0f8b83f3	옮김	주석	entity.spawn.SpawnPlacements#slime
 a5c287981ace	f996bbdd064a	옮김	사람	entity.spawn.SpawnReason
-55bf70954767	a41ad64edf89	옮김	사람	entity.Consuming
-8809a99a9f04	a34fbf775d3e	옮김	사람	entity.Consuming
-881a818aaf93	d3e5ed139872	옮김	사람	entity.Consuming
 5dc869b5300b	c2f0c0507204	옮김	사람	item.ItemNames
 8a1ed1b1abd5	67d11b310081	옮김	사람	menu.MenuPlayer
 98873ee05d3c	32d41f3d6098	옮김	사람	menu.MenuPlayer

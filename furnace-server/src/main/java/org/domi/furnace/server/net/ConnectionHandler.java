@@ -1539,7 +1539,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (login.core == null) return plain;
         var spot = new org.domi.furnace.server.world.RespawnFinder.Spot[1];
         org.domi.furnace.server.world.RespawnFinder.worldSpawn(world, world.levelServices().gameRuleInt("spawnRadius"), world.levelServices().worldAdventure(),
-                org.domi.furnace.server.block.CollisionContext.newPlayer(ws.y() + 1), ws.x() + 0.5, ws.z() + 0.5, true, s -> spot[0] = s);
+                false, true, s -> spot[0] = s);
         return spot[0] != null ? spot[0] : plain;
     }
 
@@ -1683,7 +1683,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     final var s = saved;
                     final Throwable f = fail;
                     if (s == null && f == null && login.core != null && !driven) {
-                        // 처음 들어오는 플레이어: ServerPlayer 생성자의 adjustSpawnLocation(오버월드 공유 스폰) — 오버월드 region 에서 계산
+                        // 처음 들어오는 플레이어: ServerPlayer 생성자의 fudgeSpawnLocation(오버월드 공유 스폰) — 오버월드 region 에서 계산
                         // 계산이 늦으면(청크 생성 대기) FIRST_SPAWN_TIMEOUT_MS 뒤 흩뿌리지 않은 월드 스폰으로 들어간다 — 클라이언트 읽기 시간 초과(30초) 방지
                         World over = login.core.world();
                         java.util.concurrent.atomic.AtomicBoolean once = new java.util.concurrent.atomic.AtomicBoolean();
@@ -1705,8 +1705,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         }
                         org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"),
                                 over.levelServices().worldAdventure(),
-                                // Player 생성자가 이미 공유 스폰 (x+0.5, y+1, z+0.5) 에 놓았다 — 그 자리의 갓 만든 플레이어 문맥·보더 판정
-                                org.domi.furnace.server.block.CollisionContext.newPlayer(ws.y() + 1), ws.x() + 0.5, ws.z() + 0.5, spot -> {
+                                false, spot -> {
                                     try {
                                         onLoop(ctx, () -> {
                                             if (!once.compareAndSet(false, true)) return;
@@ -5176,10 +5175,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 ask(o, o.world(), t.x(), t.y(), t.z(), t.yRot());
                 return;
             }
-            // 리스폰 블록 없음: 오버월드 월드 스폰에서 흩뿌린 자리(adjustSpawnLocation — 블록을 읽으므로 오버월드 region 에서)
+            // 리스폰 블록 없음: 오버월드 월드 스폰에서 흩뿌린 자리(fudgeSpawnLocation — 블록을 읽으므로 오버월드 region 에서)
             World over = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
             org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"), over.levelServices().worldAdventure(),
-                    org.domi.furnace.server.block.CollisionContext.of(p).snapshot(), p.x(), p.z(), here, s -> loop(() -> {
+                    true, here, s -> loop(() -> {
                         if (!gone()) ask(o, over, s.x(), s.y(), s.z(), s.yaw());
                     }));
         }
@@ -5231,7 +5230,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             ChunkPos c = ChunkPos.ofBlock(tr.x(), tr.z());
             send(ctx, new SetCenterChunk(c.x(), c.z()));
             p.lastCenter(c);
-            if (!keepAll) sendDepleteSound(ctx, depleteSeed(arrived, tr.x(), tr.y(), tr.z()), tr.x(), tr.y(), tr.z());
             sendPluginWorldChangeTail(ctx, p);
             String left = from.dimension();
             adoptAt(arrived, tr.x(), tr.z(), here, r -> r.adoptAfterDimensionChange(p, tr, arrived.dimension(), left));
@@ -5250,23 +5248,24 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (l.equals(first)) return at;
         World to = core.world(l.dimension());
         if (to == null || worldGone(core, to)) return at;   // 그사이 내린 월드
-        return new Landing(to, l.x(), l.y(), l.z(), l.yaw(), l.pitch(), at.missing(), depleteSeed(to, l.x(), l.y(), l.z()), at.worldSpawn(), at.kind());
+        var free = raised(to, l.x(), l.y(), l.z());
+        return new Landing(to, free.x(), free.y(), free.z(), l.yaw(), l.pitch(), at.missing(), null, at.worldSpawn(), at.kind());   // 자리를 바꾸면 정박기 소리 없음
     }
 
-    /** PlayerList.respawn: 되살아나는 칸이 정박기면 그 소리의 씨앗(레벨 난수). 그 칸을 지금 읽을 수 없으면(안 올라왔거나 남의 region) 소리 없음. */
-    private static Long depleteSeed(World w, double x, double y, double z) {
-        var pos = new org.domi.furnace.server.block.Pos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
-        int cx = pos.x() >> 4, cz = pos.z() >> 4;
-        if (!w.isChunkLoaded(cx, cz) || !org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cx, cz)) return null;
-        var level = w.regionizer().ownerOf(cx, cz).level();
-        return org.domi.furnace.server.block.B.is(level.getBlockState(pos), "minecraft:respawn_anchor") ? level.random().nextLong() : null;
+    /** Paper PlayerList.respawn(avoidSuffocation): 처리기가 정한 자리가 막혀 있으면 올린다. 그 칸을 지금 읽을 수 없으면(안 올라왔거나 남의 region) 그대로. */
+    private static org.domi.furnace.server.entity.Vec3 raised(World w, double x, double y, double z) {
+        var pos = new org.domi.furnace.server.entity.Vec3(x, y, z);
+        int cx = (int) Math.floor(x) >> 4, cz = (int) Math.floor(z) >> 4;
+        if (!w.isChunkLoaded(cx, cz) || !org.domi.furnace.server.world.RegionBorrow.claimChunk(w, cx, cz)) return pos;
+        return org.domi.furnace.server.block.SpawnLocation.raise(w.regionizer().ownerOf(cx, cz).level(), pos);
     }
 
-    private void sendDepleteSound(ChannelHandlerContext ctx, Long seed, double x, double y, double z) {
-        if (seed == null) return;   // 리스폰 자리 칸이 정박기: 그 칸 좌표에서 deplete 소리(본인에게만)
+    /** 되살아난 블록이 정박기면 그 정박기 자리에서 deplete 소리(본인에게만). */
+    private void sendDepleteSound(ChannelHandlerContext ctx, Long seed, int[] anchor) {
+        if (seed == null || anchor == null) return;
         send(ctx, new org.domi.furnace.server.net.protocol.play.SoundPacket(
                 org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", "minecraft:block.respawn_anchor.deplete"), null,
-                org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), Math.floor(x), Math.floor(y), Math.floor(z), 1.0F, 1.0F, seed));
+                org.domi.furnace.server.net.protocol.play.SoundPacket.source("blocks"), anchor[0], anchor[1], anchor[2], 1.0F, 1.0F, seed));
     }
 
     /** 편입: here 면 그 칸 region 을 빌려 이 자리에서, 못 빌리거나 here 가 아니면 그 region 의 다음 차례에. */
@@ -5668,7 +5667,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (core != null) core.sendPlayerPermissionLevel(p);
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
         send(ctx, new SetHeldSlot(inv.selected()));
-        sendDepleteSound(ctx, at.depleteSeed(), x, y, z);
+        sendDepleteSound(ctx, at.depleteSeed(), vitals.respawnPos());
         if (here) placeServerPosition(p);   // 부른 쪽이 돌아가자마자 보는 위치
         if (core != null && core.difficultyOf(core.world()).hardcore()) {   // handleClientCommand: 하드코어에서 죽으면 관전자로
             vitals.setGameMode(org.domi.furnace.server.world.GameMode.SPECTATOR, org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH, null);
