@@ -143,6 +143,8 @@ class BukkitEntityProjectileMembersTest {
 
                 bolt.setLifeTicks(1);
                 assertEquals(1, bolt.getLifeTicks());
+                assertTrue(bolt.getFlashCount() >= 1 && bolt.getFlashCount() <= 3, "번쩍임 횟수는 만들 때 난수로 1~3");
+                bolt.setFlashCount(2);
                 assertEquals(2, bolt.getFlashCount());
                 assertThrows(IllegalArgumentException.class, () -> bolt.setFlashCount(-1));
                 bolt.setCausingPlayer(Bukkit.getPlayer("ProjA"));
