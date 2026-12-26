@@ -59,6 +59,10 @@ public final class Main {
         if (o.mode == Options.Mode.BODY_TABLE) return BodyTableCommand.run(o);
         if (o.mode == Options.Mode.PACKET_LAYOUT) return PacketLayoutCommand.run(o);
         if (o.mode == Options.Mode.FILL_TABLE) return FillTableCommand.run(o);
+        if (o.mode == Options.Mode.PLAIN_CRAFT) {
+            CraftPackage.strip(o.sigJar);
+            return true;
+        }
         if (o.mode == Options.Mode.DATA) return VanillaDataCommand.run(o);
         if (o.mode == Options.Mode.JARS) {
             Prepared p = new Preparer(o).prepare(false);

@@ -94,17 +94,17 @@ class ExecuteE2Test {
 
     private void loadPacks(String predicateName, String predicateJson) throws IOException {
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         // 가짜 바닐라 팩에는 시험이 묻는 블록 태그만 둔다(태그는 이제 데이터 팩 표를 따르므로 jar 의 바닐라 표로 채워 주지 않는다)
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/block"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/block/guarded_by_piglins.json"), "{\"values\":[\"minecraft:chest\"]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/blocks"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/blocks/guarded_by_piglins.json"), "{\"values\":[\"minecraft:chest\"]}");
         Path pack = tmp.resolve("datapacks/mine");
-        Files.createDirectories(pack.resolve("data/test/predicate"));
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        Files.writeString(pack.resolve("data/test/predicate/" + predicateName + ".json"), predicateJson);
-        Files.createDirectories(pack.resolve("data/test/loot_table"));
-        Files.writeString(pack.resolve("data/test/loot_table/chest.json"), "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:stone\","
+        Files.createDirectories(pack.resolve("data/test/predicates"));
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        Files.writeString(pack.resolve("data/test/predicates/" + predicateName + ".json"), predicateJson);
+        Files.createDirectories(pack.resolve("data/test/loot_tables"));
+        Files.writeString(pack.resolve("data/test/loot_tables/chest.json"), "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:stone\","
                 + "\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":5}]}]}]}");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                 org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),

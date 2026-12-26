@@ -73,7 +73,7 @@ class LoginFlowTest {
     @Test
     void loginAcknowledgedWithoutLoginStart_isRejected() {
         EmbeddedChannel ch = newConn();
-        handshake(ch, 767, 2);
+        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
         ch.writeInbound(frame(0x03, null));
         assertFalse(ch.isActive(), "로그인 시작 없이 Login Acknowledged를 보내면 연결을 닫아야 한다");
         assertEquals(0, world.onlinePlayers().size());
@@ -82,7 +82,7 @@ class LoginFlowTest {
     @Test
     void enterPlayWithoutFinishingConfiguration_isRejected() {
         EmbeddedChannel ch = newConn();
-        handshake(ch, 767, 2);
+        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
         loginStart(ch, "Tester");
         ch.writeInbound(frame(0x03, null));      // → CONFIGURATION
         ch.writeInbound(frame(0x03, null));      // Finish를 보내기도 전에 PLAY 진입 시도
@@ -93,7 +93,7 @@ class LoginFlowTest {
     @Test
     void invalidName_isKickedWithReason() {
         EmbeddedChannel ch = newConn();
-        handshake(ch, 767, 2);
+        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
         loginStart(ch, "Bad Name");
         List<ByteBuf> out = drain(ch);
         assertFalse(ch.isActive());
@@ -112,7 +112,7 @@ class LoginFlowTest {
         assertFalse(ch.isActive());
         ByteBuf b = out.get(0);
         assertEquals(0x00, Types.readVarInt(b));
-        assertTrue(Types.readString(b, 262144).contains("1.21.1"));
+        assertTrue(Types.readString(b, 262144).contains(org.domi.furnace.api.GameVersion.MINECRAFT));
     }
 
     @Test
@@ -127,7 +127,7 @@ class LoginFlowTest {
     @Test
     void knownPacksResponseTwice_doesNotResendRegistries() {
         EmbeddedChannel ch = newConn();
-        handshake(ch, 767, 2);
+        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
         loginStart(ch, "Tester");
         ch.writeInbound(frame(0x03, null));
         drain(ch);
@@ -150,7 +150,7 @@ class LoginFlowTest {
     @Test
     void configurationSequence_matchesVanillaOrder() {
         EmbeddedChannel ch = newConn();
-        handshake(ch, 767, 2);
+        handshake(ch, org.domi.furnace.api.GameVersion.PROTOCOL, 2);
         loginStart(ch, "Tester");
         ch.writeInbound(frame(0x03, null));
         List<Integer> first = new ArrayList<>();

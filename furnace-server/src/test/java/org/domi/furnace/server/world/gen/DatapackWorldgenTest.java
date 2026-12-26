@@ -53,7 +53,7 @@ class DatapackWorldgenTest {
         if (pack == null) {
             pack = tmp.resolve("datapacks/land");
             Files.createDirectories(pack);
-            Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
+            Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
         }
         Path p = pack.resolve("data/" + path + ".json");
         Files.createDirectories(p.getParent());

@@ -163,12 +163,12 @@ class FeatureSpillParityTest {
     /**
      * (2,0): tree-overlap-residual task round2에서 root cause 확정 — origin(3,0)의 trees_birch_and_oak
      * count-loop 후보(world 58,72,1)에서 SurfaceWaterDepthFilterPlacement가 OCEAN_FLOOR와 WORLD_SURFACE를
-     * 동일한 값(둘 다 71)으로 오판해 통과시켰다. 원인은 `ChunkColumn.isOceanFloorBlock`이 short_grass/fern/
+     * 동일한 값(둘 다 71)으로 오판해 통과시켰다. 원인은 `ChunkColumn.isOceanFloorBlock`이 grass/fern/
      * dead_bush 같은 non-motion-blocking 지상 식물을 "바닥"으로 잘못 세는 것 — vanilla OCEAN_FLOOR 술어
      * (BlockBehaviour::blocksMotion)는 이들을 바닥에서 제외하므로, 이웃 origin(3,-1)의 patch_grass_forest가
-     * 심은 short_grass(y=71) 위에서 vanilla는 diff=1(>max_water_depth=0)로 이 후보를 스킵하지만 Furnace는
+     * 심은 grass(y=71) 위에서 vanilla는 diff=1(>max_water_depth=0)로 이 후보를 스킵하지만 Furnace는
      * diff=0으로 통과시켜 RNG 소비 순서가 call27부터 어긋났다(FURNACE nextFloat vs ORACLE nextInt(16)).
-     * `isOceanFloorBlock`에 short_grass/fern/dead_bush 제외를 추가해 0 mismatch(exact) 도달.
+     * `isOceanFloorBlock`에 grass/fern/dead_bush 제외를 추가해 0 mismatch(exact) 도달.
      */
     // mca-groundtruth-migration(2026-08-17): 위 root cause 확정은 oracle fixture 기준. 실서버 .mca 기준
     // 재측정 409 mismatch — 원인 미조사(backlog), 상한만 실측치로 고정.

@@ -68,7 +68,7 @@ class A05OldPlayerDataRefusalTest {
     void boundary_3944Upgraded_3945And3953ReadAsIs() throws Exception {   // 바닐라 1.21.1 DataFixers 마지막 스키마 3945
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
         saveWithDataVersion(a, 3944);
-        assertEquals(3955, PlayerData.load(world, a).root().getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, PlayerData.load(world, a).root().getInt("DataVersion"));
         saveWithDataVersion(b, 3945);
         assertNotNull(PlayerData.load(world, b));
         saveWithDataVersion(c, 3953);

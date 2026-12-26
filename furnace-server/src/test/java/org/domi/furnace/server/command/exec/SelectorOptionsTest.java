@@ -141,17 +141,17 @@ class SelectorOptionsTest {
 
     private void loadPacks() throws Exception {
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         Path pack = tmp.resolve("datapacks/mine");
-        Files.createDirectories(pack.resolve("data/test/predicate"));
-        Files.createDirectories(pack.resolve("data/test/advancement"));
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        Files.writeString(pack.resolve("data/test/predicate/is_player.json"),
+        Files.createDirectories(pack.resolve("data/test/predicates"));
+        Files.createDirectories(pack.resolve("data/test/advancements"));
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        Files.writeString(pack.resolve("data/test/predicates/is_player.json"),
                 "{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"type\":\"minecraft:player\"}}");
-        Files.writeString(pack.resolve("data/test/predicate/is_cow.json"),
+        Files.writeString(pack.resolve("data/test/predicates/is_cow.json"),
                 "{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"type\":\"minecraft:cow\"}}");
-        Files.writeString(pack.resolve("data/test/advancement/two.json"),
+        Files.writeString(pack.resolve("data/test/advancements/two.json"),
                 "{\"criteria\":{\"x\":{\"trigger\":\"minecraft:impossible\"},\"y\":{\"trigger\":\"minecraft:impossible\"}}}");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                 org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),

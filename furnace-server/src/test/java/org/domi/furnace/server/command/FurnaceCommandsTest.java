@@ -33,7 +33,7 @@ class FurnaceCommandsTest {
             CommandSource nobody = CommandSource.forProfile(core, "Nobody", 0);
             assertEquals(true, root.getChild("version").canUse(nobody));
             assertEquals(true, root.getChild("version").getChild("plugin").canUse(nobody));
-            assertEquals("Furnace " + core.plugins().version() + " (Minecraft 1.21.1)", FurnaceCommands.versionLine(core.plugins()));
+            assertEquals("Furnace " + core.plugins().version() + " (Minecraft " + org.domi.furnace.api.GameVersion.MINECRAFT + ")", FurnaceCommands.versionLine(core.plugins()));
             assertEquals("Plugins (0)", FurnaceCommands.pluginsLine(java.util.List.of(), core.plugins().plugins()));
             try {
                 Lang.forceForTest("ko");

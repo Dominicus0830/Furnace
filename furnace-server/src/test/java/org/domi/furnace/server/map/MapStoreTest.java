@@ -46,7 +46,7 @@ class MapStoreTest {
         MapStore.saveDirty();
         NbtCompound root = readRoot(dir.resolve("data/idcounts.dat"));
         assertEquals(2, root.getCompound("data").getInt("map"), "idcounts 의 map 은 마지막으로 준 번호");
-        assertEquals(3955, root.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         MapStore.uninstall();
         MapStore.install(dir);
         assertEquals(3, MapStore.nextId());
@@ -97,7 +97,7 @@ class MapStoreTest {
         assertEquals((byte) 0, data.getByte("locked"));
         assertEquals(0, data.getList("banners").size());
         assertEquals(0, data.getList("frames").size());
-        assertEquals(3955, root.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         // 다시 읽기
         MapStore.uninstall();
         MapStore.install(dir);

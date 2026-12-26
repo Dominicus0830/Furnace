@@ -13,7 +13,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.horse.Llama")
 public class Llama extends AbstractChestedHorse implements RangedAttackMob {
-    public static final int DATA_STRENGTH_ID = EntityDataIds.Llama_DATA_STRENGTH_ID, DATA_VARIANT_ID = EntityDataIds.Llama_DATA_VARIANT_ID;
+    public static final int DATA_STRENGTH_ID = EntityDataIds.Llama_DATA_STRENGTH_ID, DATA_SWAG_ID = EntityDataIds.Llama_DATA_SWAG_ID, DATA_VARIANT_ID = EntityDataIds.Llama_DATA_VARIANT_ID;
     public boolean didSpit;
     private Llama caravanHead, caravanTail;
 
@@ -27,6 +27,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(DATA_STRENGTH_ID, SetEntityData.SERIALIZER_INT, 0);
+        entityData.define(DATA_SWAG_ID, SetEntityData.SERIALIZER_INT, -1);   // 카펫 색 번호(없으면 -1)
         entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_INT, 0);
     }
 

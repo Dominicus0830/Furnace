@@ -74,9 +74,9 @@ class LevelStorageTest {
             assertTrue(back.initialized);
             NbtCompound data = back.toNbt(1L);
             assertEquals("x", data.getString("Bukkit.Version"));
-            assertEquals(3955, data.getInt("DataVersion"));
+            assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, data.getInt("DataVersion"));
             assertEquals(19133, data.getInt("version"));
-            assertEquals("1.21.1", data.getCompound("Version").getString("Name"));
+            assertEquals(org.domi.furnace.api.GameVersion.MINECRAFT, data.getCompound("Version").getString("Name"));
             assertTrue(data.getCompound("WorldGenSettings").getCompound("dimensions").contains("minecraft:the_end"));
         }
     }
