@@ -19,6 +19,7 @@ MC, PACK_FORMAT = PROPS['mc.version'], PROPS['mc.packFormat.data']
 BUILDS = {
     '1.21.1': (133, '39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9', 2329, 'dc0026462cac76c869335feb43388a76'),
     '1.21.3': (83, '87e973e1d338e869e7fdbc4b8fadc1579d7bb0246a0e0cf6e5700ace6c8bc17e', 2358, '7212e71081f6e1560d9b09a2aa316a4f'),
+    '1.21.4': (232, '5ee4f542f628a14c644410b08c94ea42e772ef4d29fe92973636b6813d4eaffc', 2416, 'e3832b46efa4a2a56d31bc7ce26df6f0'),
 }
 PAPER, PAPER_SHA, PURPUR, PURPUR_MD5 = BUILDS[MC]
 DOWNLOADS = {
@@ -270,7 +271,7 @@ def server_properties(server, world, view, extra):
     p = {'online-mode': 'false', 'enforce-secure-profile': 'false', 'server-port': str(PORT), 'level-seed': str(SEED), 'spawn-protection': '0',
          'max-players': '400', 'view-distance': str(view), 'simulation-distance': '10', 'allow-flight': 'true', 'sync-chunk-writes': 'false',
          'network-compression-threshold': '256', 'region-file-compression': 'deflate', 'max-tick-time': '-1', 'difficulty': 'easy',
-         'function-permission-level': '2', 'rate-limit': '0'}
+         'function-permission-level': '2', 'rate-limit': '0', 'pause-when-empty-seconds': '-1'}   # 마지막 것은 1.21.2 부터: 비면 틱이 멈춰 봇 없는 장면을 못 잰다
     if world == 'flat':
         p['level-type'] = 'minecraft\\:flat'; p['generate-structures'] = 'false'
     p.update(extra or {})

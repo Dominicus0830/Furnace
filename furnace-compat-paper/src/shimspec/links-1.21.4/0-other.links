@@ -18,6 +18,6 @@ class ca.spottedleaf.moonrise.paper.util.BaseChunkSystemHooks
   getViewDistance(Lnet/minecraft/server/level/ServerPlayer;)I -> org.domi.furnace.compat.nms.NmsSpawning.viewDistance read=any via=hand proof=review
   getTickViewDistance(Lnet/minecraft/server/level/ServerPlayer;)I -> org.domi.furnace.compat.nms.NmsSpawning.tickViewDistance read=any via=hand proof=review
   getSendViewDistance(Lnet/minecraft/server/level/ServerPlayer;)I -> org.domi.furnace.compat.nms.NmsSpawning.sendViewDistance read=any via=hand proof=review
-# 1.21.4: 저장소 reload 가 PaperDatapackRegistrar(초기화가 던지는 껍데기)를 거쳐 /datapack·/reload 명령 등록까지 죽는 것을 막는다
+# 1.21.4: 플러그인이 만든 저장소의 팩 찾기. Paper 몸통은 PaperDatapackRegistrar 로 이벤트를 부르는데 그 부분은 Furnace 의 수명주기 구현이 한다
 class net.minecraft.server.packs.repository.PackRepository
-  reload(Z)V -> org.domi.furnace.compat.nms.NmsPackRepository.reloadPluginMade api via=hand proof=review
+  #64051e511c()Ljava/util/Map; -> org.domi.furnace.compat.nms.NmsPackDiscovery.discover api via=hand proof=review
