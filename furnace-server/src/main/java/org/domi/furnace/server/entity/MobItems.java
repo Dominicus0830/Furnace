@@ -14,6 +14,11 @@ import org.domi.furnace.server.loot.LootStack;
 public final class MobItems {
     private MobItems() { }
 
+    /** getMobType() == UNDEAD. */
+    static boolean isUndead(Object e) {
+        return e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof WitherBoss || e instanceof Phantom || e instanceof Zoglin || e instanceof SkeletonHorse || e instanceof ZombieHorse;
+    }
+
     /** Item.isEdible 이면서 FoodProperties.isMeat 인 것(Foods 의 meat()). */
     private static final Set<String> MEAT = Set.of("minecraft:beef", "minecraft:cooked_beef", "minecraft:chicken", "minecraft:cooked_chicken", "minecraft:mutton", "minecraft:cooked_mutton",
             "minecraft:porkchop", "minecraft:cooked_porkchop", "minecraft:rabbit", "minecraft:cooked_rabbit", "minecraft:rotten_flesh");

@@ -33,7 +33,7 @@ public class Ravager extends Raider {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, true));
+        goalSelector.addGoal(4, new RavagerMeleeAttackGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.4));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, 6.0F));
         goalSelector.addGoal(10, new LookAtMobGoal(this, Mob.class, 8.0F, 0.02F));
@@ -188,6 +188,17 @@ public class Ravager extends Raider {
         broadcastEntityEvent((byte) 4);
         playSound("entity.ravager.attack", 1.0F, 1.0F);
         return super.doHurtTarget(t);
+    }
+
+    /** RavagerMeleeAttackGoal: 닿는 거리² = (너비 - 0.1)² × 4 + 대상 너비. */
+    private final class RavagerMeleeAttackGoal extends MeleeAttackGoal {
+        RavagerMeleeAttackGoal() { super(Ravager.this, 1.0, true); }
+
+        @Override
+        protected double getAttackReachSqr(Targetable t) {
+            float f = Ravager.this.bbWidth() - 0.1F;
+            return f * 2.0F * (f * 2.0F) + t.bbWidth();
+        }
     }
 
     public void setAttackTick(int t) { attackTick = t; }

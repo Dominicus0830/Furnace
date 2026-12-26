@@ -238,7 +238,8 @@ public class Enderman extends Monster implements NeutralMob {
         super.dropCustomDeathLoot(source, byPlayer);
         Integer st = getCarriedBlock();
         if (st != null) {
-            for (ItemStack s : org.domi.furnace.server.block.BlockBehaviors.of(st).getDrops(st, level, blockPosition(), null, null, ItemStack.EMPTY)) spawnAtLocation(s);
+            ItemStack axe = org.domi.furnace.server.item.EnchantTools.update(stackOf("minecraft:diamond_axe"), levels -> levels.put("minecraft:silk_touch", 1));
+            for (ItemStack s : org.domi.furnace.server.block.BlockBehaviors.of(st).getDrops(st, level, blockPosition(), null, null, axe)) spawnAtLocation(s);
         }
     }
 

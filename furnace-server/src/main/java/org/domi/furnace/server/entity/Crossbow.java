@@ -12,14 +12,10 @@ import org.domi.furnace.server.item.ItemTools;
 public final class Crossbow {
     private Crossbow() {}
 
-    private static final String CHARGED = "minecraft:charged_projectiles", INTANGIBLE = "minecraft:intangible_projectile";
+    private static final String CHARGED = "minecraft:charged_projectiles";
 
-    /** CrossbowItem.getChargeDuration: 1.25초 − 0.25초 × 빠른 장전 레벨(0 아래로는 안 내려감). */
-    public static int chargeDuration(ItemStack crossbow) {
-        int quick = ItemTools.enchantmentLevel(crossbow, "minecraft:quick_charge");
-        float seconds = Math.max(0.0F, 1.25F - 0.25F * quick);
-        return (int) Math.ceil(seconds * 20.0F);
-    }
+    /** CrossbowItem.getChargeDuration: 25 − 5 × 빠른 장전 레벨(6 부터는 음수라 장전되지 않는다). */
+    public static int chargeDuration(ItemStack crossbow) { return 25 - 5 * ItemTools.enchantmentLevel(crossbow, "minecraft:quick_charge"); }
 
     public static boolean isCharged(ItemStack crossbow) {
         return ItemTools.component(crossbow, CHARGED) instanceof List<?> l && !l.isEmpty();
@@ -39,41 +35,19 @@ public final class Crossbow {
     }
 
     /**
-     * ProjectileWeaponItem.draw(weapon, ammo, shooter): 다중 발사면 개수만큼 — 첫 발은 진짜 탄약에서(무한이면 줍지 못하는 사본),
-     * 나머지는 줍기 불가 사본. 손에 든 탄약은 그 손에서 줄인다(몹은 무한 재료가 아니다).
+     * CrossbowItem.tryLoadProjectiles: 손에 든 화살·폭죽(없으면 일반 화살 하나)을 장전한다. 다중 발사면 셋 — 첫 발만 손의 탄약을 하나 쓰고,
+     * 나머지는 쓰기 전 묶음의 사본(개수까지)이다. consume 이 거짓(플러그인)이면 첫 발도 사본이다.
      */
-    private static List<ItemStack> draw(Mob mob, ItemStack weapon, EquipmentSlot ammoSlot, ItemStack ammo, boolean consume) {
-        if (ammo.isEmpty()) return List.of();
-        int n = RangedWeapons.projectileCount(weapon);
-        List<ItemStack> list = new ArrayList<>(n);
-        for (int j = 0; j < n; j++) {
-            ItemStack s;
-            if (j > 0) {
-                s = ItemTools.with(ammo.withCount(1), INTANGIBLE, Map.of());   // 사본은 늘 줍기 불가
-            } else {
-                int use = consume ? RangedWeapons.ammoUse(weapon, ammo) : 0;
-                if (use > ammo.count()) {
-                    s = ItemStack.EMPTY;
-                } else if (use == 0) {
-                    s = ItemTools.with(ammo.withCount(1), INTANGIBLE, Map.of());
-                } else {
-                    s = ammo.withCount(use);
-                    if (ammoSlot != null) mob.updateItemSlot(ammoSlot, ammo.withCount(ammo.count() - use));
-                }
-            }
-            if (!s.isEmpty()) list.add(s);
-        }
-        return list;
-    }
-
-    /** CrossbowItem.tryLoadProjectiles: 손에 든 화살·폭죽(없으면 일반 화살 하나)을 장전한다. */
     private static boolean tryLoadProjectiles(Mob mob, EquipmentSlot slot, ItemStack crossbow, boolean consume) {
         EquipmentSlot ammoSlot = heldProjectileSlot(mob);
         ItemStack ammo = ammoSlot != null ? mob.getItemBySlot(ammoSlot) : new ItemStack(ItemContext.id("minecraft:item", "arrow"), 1);   // Mob.getProjectile
-        List<ItemStack> list = draw(mob, crossbow, ammoSlot, ammo, consume);
-        if (list.isEmpty()) return false;
-        List<Object> raw = new ArrayList<>(list.size());
-        for (ItemStack s : list) raw.add(ItemStackCodecs.toCanonical(s));
+        int n = ItemTools.enchantmentLevel(crossbow, "minecraft:multishot") == 0 ? 1 : 3;
+        List<Object> raw = new ArrayList<>();
+        for (int k = 0; k < n; k++) {
+            boolean split = k == 0 && consume;
+            raw.add(ItemStackCodecs.toCanonical(split ? ammo.withCount(1) : ammo));
+            if (split && ammoSlot != null) mob.updateItemSlot(ammoSlot, ammo.withCount(ammo.count() - 1));
+        }
         mob.updateItemSlot(slot, ItemTools.with(mob.getItemBySlot(slot), CHARGED, raw));   // 장전은 스택을 그 자리에서 고친다
         return true;
     }
@@ -81,11 +55,11 @@ public final class Crossbow {
     /** CrossbowItem.releaseUsing: 충분히 당겼고 비었으면 탄약을 장전하고 소리를 낸다. */
     public static void releaseUsing(Mob mob, EquipmentSlot slot, int ticksUsed) {
         ItemStack crossbow = mob.getItemBySlot(slot);
-        float power = Math.min(1.0F, (float) ticksUsed / chargeDuration(crossbow));
+        float power = (float) ticksUsed / chargeDuration(crossbow);
         if (power >= 1.0F && !isCharged(crossbow)) {
             int load = mob.level().gameEvents().loadCrossbow(mob, crossbow, slot == EquipmentSlot.OFFHAND ? 1 : 0);   // Paper EntityLoadCrossbowEvent
             if (load < 0 || !tryLoadProjectiles(mob, slot, crossbow, load == 1) || load == 0) return;   // Paper: 화살을 쓰지 않으면 소리도 없다
-            mob.level().playSound(null, mob.x(), mob.y(), mob.z(), "item.crossbow.loading_end", mob.soundSource(), 1.0F,
+            mob.level().playSound(null, mob.x(), mob.y(), mob.z(), "item.crossbow.loading_end", "hostile", 1.0F,
                     1.0F / (mob.level().random().nextFloat() * 0.5F + 1.0F) + 0.2F);
         }
     }
@@ -100,62 +74,52 @@ public final class Crossbow {
     }
 
     /**
-     * CrossbowItem.performShooting → ProjectileWeaponItem.shoot: 장전을 비우고, 장전돼 있던 것을 퍼짐 각(다중 발사) 순서(가운데, 왼쪽, 오른쪽, …)로 쏜다.
-     * 발마다 쇠뇌 내구도(폭죽 3, 화살 1). 부서지면 멈춘다. 몹이라 치명타는 없다.
+     * CrossbowItem.performShooting: 음높이 셋을 먼저 뽑고, 장전된 것을 가운데·왼쪽(-10°)·오른쪽(+10°) 순서로 쏜 뒤 장전을 비운다.
+     * 발마다 쇠뇌 내구도(폭죽 3, 화살 1)를 깎고, 도중에 부서져도 남은 발은 나간다.
      */
     public static void performShooting(Mob shooter, int hand, float speed, float inaccuracy, Targetable target) {
         EquipmentSlot slot = hand == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
         ItemStack crossbow = shooter.getItemBySlot(slot);
         List<ItemStack> list = charged(crossbow);
-        if (list.isEmpty()) return;
-        crossbow = ItemTools.with(crossbow, CHARGED, List.of());
-        shooter.updateItemSlot(slot, crossbow);
-        float spread = RangedWeapons.projectileSpread(crossbow);
-        float step = list.size() == 1 ? 0.0F : 2.0F * spread / (list.size() - 1);
-        float offset = (list.size() - 1) % 2 * step / 2.0F;
-        float sign = 1.0F;
-        for (int j = 0; j < list.size(); j++) {
-            ItemStack ammo = list.get(j);
-            if (ammo.isEmpty()) continue;
-            float angle = offset + sign * ((j + 1) / 2) * step;
-            sign = -sign;
-            Projectile proj;
-            if (isFirework(ammo)) {
-                var rocket = new FireworkRocketEntity(shooter.level(), shooter.level().nextEntityId(), shooter.x(), shooter.eyeY() - 0.15F, shooter.z(), ammo);
-                rocket.setOwner(shooter);
-                rocket.spawnedBy(shooter.uuid());
-                rocket.setShotAtAngle(true);
-                proj = rocket;
-            } else {
-                AbstractArrow arrow = RangedWeapons.createArrow(shooter.level(), shooter, shooter.x(), shooter.eyeY() - 0.1F, shooter.z(), ammo, crossbow);
-                arrow.setSoundEvent("item.crossbow.hit");
-                proj = arrow;
-            }
-            shootProjectile(shooter, proj, j, speed, inaccuracy, angle, target);
-            // Paper ProjectileWeaponItem.shoot: EntityShootBowEvent 나 발사체 넣기가 막히면 남은 발도 없이 끝(장전은 이미 비었다)
-            if (!shooter.level().gameEvents().mobShootBow(shooter, crossbow, ammo, proj, hand, speed) || !shooter.level().addFreshEntity(proj)) return;
-            shooter.hurtEquipped(slot, isFirework(ammo) ? 3 : 1);
-            if (shooter.getItemBySlot(slot).isEmpty()) break;
+        boolean flag = shooter.random().nextBoolean();
+        float[] pitches = {1.0F, randomShotPitch(shooter, flag), randomShotPitch(shooter, !flag)};
+        for (int i = 0; i < list.size() && i < 3; i++) {
+            if (!list.get(i).isEmpty()) shootProjectile(shooter, hand, slot, crossbow, list.get(i), pitches[i], speed, inaccuracy, i == 0 ? 0.0F : i == 1 ? -10.0F : 10.0F, target);
         }
+        ItemStack left = shooter.getItemBySlot(slot);
+        if (isCharged(left)) shooter.updateItemSlot(slot, ItemTools.with(left, CHARGED, List.of()));
     }
 
-    /** CrossbowItem.shootProjectile: 대상이 있으면 대상 쪽(+ 포물선 보정) 방향을 각도만큼 돌려, 없으면 시선 방향을 위쪽 벡터 축으로 돌려 쏜다. */
-    private static void shootProjectile(Mob shooter, Projectile proj, int index, float velocity, float inaccuracy, float angle, Targetable target) {
-        float[] v;
-        if (target != null) {
-            double dx = target.x() - shooter.x();
-            double dz = target.z() - shooter.z();
-            double h = Math.sqrt(dx * dx + dz * dz);
-            double dy = target.y() + target.bbHeight() * 0.3333333333333333 - proj.y() + h * 0.2F;
-            v = projectileShotVector(shooter, (float) dx, (float) dy, (float) dz, angle);
+    /** CrossbowItem.getRandomShotPitch. */
+    private static float randomShotPitch(Mob shooter, boolean high) { return 1.0F / (shooter.random().nextFloat() * 0.5F + 1.8F) + (high ? 0.63F : 0.43F); }
+
+    /** CrossbowItem.shootProjectile → CrossbowAttackMob.shootCrossbowProjectile: 대상 쪽(+ 포물선 보정) 방향을 각도만큼 돌려 쏜다. */
+    private static void shootProjectile(Mob shooter, int hand, EquipmentSlot slot, ItemStack crossbow, ItemStack ammo, float pitch, float speed, float inaccuracy, float angle, Targetable target) {
+        boolean firework = isFirework(ammo);
+        Projectile proj;
+        if (firework) {
+            var rocket = new FireworkRocketEntity(shooter.level(), shooter.level().nextEntityId(), shooter.x(), shooter.eyeY() - 0.15F, shooter.z(), ammo);
+            rocket.setOwner(shooter);
+            rocket.spawnedBy(shooter.uuid());
+            rocket.setShotAtAngle(true);
+            proj = rocket;
         } else {
-            float[] up = RangedWeapons.viewVector(shooter.xRot() - 90.0F, shooter.yRot());
-            float[] view = RangedWeapons.viewVector(shooter.xRot(), shooter.yRot());
-            v = RangedWeapons.rotate(view, angle * (float) (Math.PI / 180.0), up);
+            AbstractArrow arrow = RangedWeapons.createArrow(shooter.level(), shooter, shooter.x(), shooter.eyeY() - 0.1F, shooter.z(), ammo, crossbow);
+            arrow.setSoundEvent("item.crossbow.hit");
+            if (angle != 0.0F) arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+            proj = arrow;
         }
-        proj.shoot(v[0], v[1], v[2], velocity, inaccuracy);
-        shooter.level().playSound(null, shooter.x(), shooter.y(), shooter.z(), "item.crossbow.shoot", shooter.soundSource(), 1.0F,
-                RangedWeapons.shotPitch(shooter.random(), index));
+        double dx = target.x() - shooter.x();
+        double dz = target.z() - shooter.z();
+        double dy = target.y() + target.bbHeight() * 0.3333333333333333 - proj.y() + Math.sqrt(dx * dx + dz * dz) * 0.2F;
+        float[] v = projectileShotVector(shooter, (float) dx, (float) dy, (float) dz, angle);
+        proj.shoot(v[0], v[1], v[2], speed, inaccuracy);
+        shooter.playSound("item.crossbow.shoot", 1.0F, 1.0F / (shooter.random().nextFloat() * 0.4F + 0.8F));
+        // Paper CrossbowItem.shootProjectile: EntityShootBowEvent 가 취소되면 이 발만 사라지고 남은 발은 계속 쏜다
+        if (!shooter.level().gameEvents().mobShootBow(shooter, crossbow, ammo, proj, hand, speed)) return;
+        shooter.hurtEquipped(slot, firework ? 3 : 1);
+        if (!shooter.level().addFreshEntity(proj)) return;
+        shooter.level().playSound(null, shooter.x(), shooter.y(), shooter.z(), "item.crossbow.shoot", "players", 1.0F, pitch);
     }
 
     /**

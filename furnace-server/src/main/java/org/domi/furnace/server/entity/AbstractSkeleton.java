@@ -111,8 +111,8 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
             goalSelector.removeGoal(meleeGoal);
             goalSelector.removeGoal(bowGoal);
             if (isHolding("minecraft:bow")) {
-                int interval = getHardAttackInterval();
-                if (level.difficulty() != 3) interval = getAttackInterval();
+                int interval = 20;
+                if (level.difficulty() != 3) interval = 40;
                 bowGoal.setMinAttackInterval(interval);
                 goalSelector.addGoal(4, bowGoal);
             } else {
@@ -120,10 +120,6 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
             }
         }
     }
-
-    protected int getHardAttackInterval() { return 20; }
-
-    protected int getAttackInterval() { return 40; }
 
     @Override
     public void performRangedAttack(Targetable target, float power) {
@@ -141,7 +137,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         playSound("entity.skeleton.shoot", 1.0F, 1.0F / (random.nextFloat() * 0.4F + 0.8F));
     }
 
-    /** 종류별로 화살에 효과를 더한다(방랑자 느림, 늪 해골 독, 위더 해골 불). */
+    /** 종류별로 화살에 효과를 더한다(방랑자 느림, 위더 해골 불). */
     protected void prepareArrow(AbstractArrow arrow) {}
 
     @Override

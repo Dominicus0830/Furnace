@@ -259,8 +259,13 @@ public abstract class Raider extends Monster {
         tag.putBoolean("CanJoinRaid", canJoinRaid);
         if (currentRaid != null) tag.putInt("RaidId", currentRaid.id());
         else if (pendingRaidId >= 0) tag.putInt("RaidId", pendingRaidId);
-        // 1.20.5+ NbtUtils.writeBlockPos: 정수 배열 [x, y, z], 키 patrol_target
-        if (patrolTarget != null) tag.putIntArray("patrol_target", new int[] {patrolTarget.x(), patrolTarget.y(), patrolTarget.z()});
+        if (patrolTarget != null) {   // NbtUtils.writeBlockPos: {X, Y, Z}
+            NbtCompound t = new NbtCompound();
+            t.putInt("X", patrolTarget.x());
+            t.putInt("Y", patrolTarget.y());
+            t.putInt("Z", patrolTarget.z());
+            tag.put("PatrolTarget", t);
+        }
         tag.putBoolean("PatrolLeader", patrolLeader);
         tag.putBoolean("Patrolling", patrolling);
     }
@@ -270,7 +275,7 @@ public abstract class Raider extends Monster {
         super.readAdditionalSaveData(tag);
         wave = tag.getIntOr0("Wave");
         canJoinRaid = tag.getBoolean("CanJoinRaid");
-        patrolTarget = tag.tags().get("patrol_target") instanceof int[] a && a.length == 3 ? new Pos(a[0], a[1], a[2]) : null;
+        if (tag.contains("PatrolTarget")) patrolTarget = tag.tags().get("PatrolTarget") instanceof NbtCompound t ? new Pos(t.getInt("X"), t.getInt("Y"), t.getInt("Z")) : new Pos(0, 0, 0);
         patrolLeader = tag.getBoolean("PatrolLeader");
         patrolling = tag.getBoolean("Patrolling");
         // Raider.readAdditionalSaveData: RaidId(int) 가 있으면 그 습격에 다시 들어간다(지도자면 파도 대장으로)

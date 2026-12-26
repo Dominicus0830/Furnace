@@ -46,8 +46,6 @@ public class RangedCrossbowAttackGoal<T extends Mob & CrossbowAttackMob> extends
         if (mob.isUsingItem()) {
             mob.stopUsingItem();
             mob.setChargingCrossbow(false);
-            EquipmentSlot slot = mob.getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-            mob.updateItemSlot(slot, org.domi.furnace.server.item.ItemTools.with(mob.getItemBySlot(slot), "minecraft:charged_projectiles", java.util.List.of()));
         }
     }
 

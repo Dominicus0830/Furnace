@@ -112,12 +112,14 @@ public class Slime extends Mob implements Enemy {
         wasOnGround = tag.getBoolean("wasOnGround");
     }
 
-    @Override public String soundSource() { return "hostile"; }
-
     @Override
     public void tick() {
         super.tick();
         if (onGround() && !wasOnGround) {
+            for (int i = 0; i < getSize() * 8; i++) {   // 튀는 입자는 클라이언트가 그리지만 난수는 서버도 같은 만큼 쓴다
+                random.nextFloat();
+                random.nextFloat();
+            }
             playSound(getSquishSound(), getSoundVolume(), ((random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F) / 0.8F);
         }
         wasOnGround = onGround();
@@ -129,8 +131,7 @@ public class Slime extends Mob implements Enemy {
     public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
         int size = getSize();
         if (level != null && size > 1 && isDeadOrDying()) {
-            float w = bbWidth();
-            float half = w / 2.0F;
+            float half = size / 4.0F;
             int newSize = size / 2;
             int count = level.gameEvents().slimeSplit(this, 2 + random.nextInt(3));   // Paper SlimeSplitEvent
             var children = new java.util.ArrayList<Slime>(count);
@@ -170,10 +171,12 @@ public class Slime extends Mob implements Enemy {
     }
 
     protected void dealDamage(Targetable t) {
-        if (isAlive() && isWithinMeleeAttackRange(t) && hasLineOfSight(t)) {
-            if (t.hurtByMob(new Entity.Damage("mob_attack", false, false, false), getAttackDamage(), this)) {
-                playSound("entity.slime.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
-            }
+        if (!isAlive()) return;
+        int i = getSize();
+        double dx = t.x() - x(), dy = t.y() - y(), dz = t.z() - z();
+        if (dx * dx + dy * dy + dz * dz < 0.6 * i * (0.6 * i) && hasLineOfSight(t) && t.hurtByMob(mobAttack(), getAttackDamage(), this)) {
+            playSound("entity.slime.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+            enchantDamageEffects(t);
         }
     }
 

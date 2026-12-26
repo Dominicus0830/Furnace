@@ -144,6 +144,8 @@ public class Spider extends Monster {
             }
             return super.canContinueToUse();
         }
+
+        @Override protected double getAttackReachSqr(Targetable t) { return 4.0F + t.bbWidth(); }
     }
 
     private static final class SpiderTargetGoal extends NearestAttackableTargetGoal {

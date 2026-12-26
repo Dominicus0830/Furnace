@@ -261,7 +261,7 @@ public class Guardian extends Monster {
                     if (guardian.level().difficulty() == 3) dmg += 2.0F;
                     if (elder) dmg += 2.0F;
                     t.hurtByMob(new Damage("indirect_magic", false, false, false), dmg, guardian);
-                    guardian.doHurtTarget(t);
+                    t.hurtByMob(guardian.mobAttack(), (float) guardian.attributeValue(Attribute.ATTACK_DAMAGE), guardian);
                     guardian.setTarget(null);
                 }
             }

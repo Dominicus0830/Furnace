@@ -26,7 +26,7 @@ public class Vindicator extends AbstractIllager {
         goalSelector.addGoal(1, new VindicatorBreakDoorGoal(this));
         goalSelector.addGoal(2, new RaiderOpenDoorGoal(this));
         goalSelector.addGoal(3, new HoldGroundAttackGoal(this, 10.0F));
-        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, false));
+        goalSelector.addGoal(4, new VindicatorMeleeAttackGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Raider.class).setAlertOthers());
         targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Villager.class, true));
@@ -83,10 +83,8 @@ public class Vindicator extends AbstractIllager {
         var raid = getCurrentRaid();
         if (raid == null) return;
         if (random.nextFloat() <= raid.getEnchantOdds()) {
-            // 파도가 보통 난이도의 습격 수(5)를 넘으면 post_wave_5 제공자
-            String provider = wave > org.domi.furnace.server.world.raid.Raid.getNumGroups(2) ? "minecraft:raid/vindicator_post_wave_5" : "minecraft:raid/vindicator";
-            var difficulty = level.getCurrentDifficultyAt(blockPosition());
-            axe = org.domi.furnace.server.item.EnchantTools.enchantFromProvider(axe, level.lootData(), provider, difficulty.specialMultiplier(), random);
+            int level = wave > org.domi.furnace.server.world.raid.Raid.getNumGroups(2) ? 2 : 1;   // 파도가 보통 난이도의 습격 수(5)를 넘으면 날카로움 II
+            axe = org.domi.furnace.server.item.EnchantTools.update(axe, levels -> levels.put("minecraft:sharpness", level));
         }
         setItemSlot(EquipmentSlot.MAINHAND, axe);
     }
@@ -118,6 +116,23 @@ public class Vindicator extends AbstractIllager {
         public void start() {
             super.start();
             vindicator.setNoActionTime(0);
+        }
+    }
+
+    /** VindicatorMeleeAttackGoal: 파괴수를 탔으면 파괴수의 닿는 거리. */
+    private static final class VindicatorMeleeAttackGoal extends MeleeAttackGoal {
+        private final Vindicator vindicator;
+
+        VindicatorMeleeAttackGoal(Vindicator mob) {
+            super(mob, 1.0, false);
+            this.vindicator = mob;
+        }
+
+        @Override
+        protected double getAttackReachSqr(Targetable t) {
+            if (!(vindicator.vehicle() instanceof Ravager r)) return super.getAttackReachSqr(t);
+            float f = r.bbWidth() - 0.1F;
+            return f * 2.0F * (f * 2.0F) + t.bbWidth();
         }
     }
 

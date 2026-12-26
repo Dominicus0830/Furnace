@@ -25,7 +25,7 @@ public final class PiglinAi {
     public static final String BARTERING_ITEM = "minecraft:gold_ingot";
     private static final int PLAYER_ANGER_RANGE = 16;
     private static final int ANGER_DURATION = 600;
-    private static final int ADMIRE_DURATION = 119;
+    private static final int ADMIRE_DURATION = 120;
     private static final int MAX_DISTANCE_TO_WALK_TO_ITEM = 9;
     private static final int MAX_TIME_TO_WALK_TO_ITEM = 200;
     private static final int HOW_LONG_TIME_TO_DISABLE_ADMIRE_WALKING_IF_CANT_REACH_ITEM = 200;

@@ -41,6 +41,9 @@ public class MagmaCube extends Slime {
         }
     }
 
+    @Override
+    public boolean checkSpawnObstruction(ChunkLevel level) { return level.isUnobstructed(org.domi.furnace.server.entity.spawn.NaturalSpawner.shapeOf(boundingBox())) && !level.containsAnyLiquid(boundingBox()); }
+
     @Override protected boolean isDealsDamage() { return isEffectiveAi(); }
 
     @Override protected float getAttackDamage() { return super.getAttackDamage() + 2.0F; }
