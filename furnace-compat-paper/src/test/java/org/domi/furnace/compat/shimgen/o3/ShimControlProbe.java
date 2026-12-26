@@ -869,9 +869,9 @@ public final class ShimControlProbe {
                 // 몹 종류별 설정(MobCall): 슬라임 크기·고양이 길들임·벌 구르기가 서버 몹에 닿는다
                 ((net.minecraft.world.entity.monster.Slime) slimeMob).setSize(3, true);
                 check(out, "server slime size", 3, ((org.domi.furnace.server.entity.Slime) serverMob(slimeMob)).getSize());
-                ((net.minecraft.world.entity.animal.Cat) catMob).setTame(true, false);
+                ((net.minecraft.world.entity.animal.Cat) catMob).setTame(true);
                 check(out, "server cat tame", true, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
-                ((net.minecraft.world.entity.animal.Cat) catMob).setTame(false, false);
+                ((net.minecraft.world.entity.animal.Cat) catMob).setTame(false);
                 check(out, "server cat untame", false, ((org.domi.furnace.server.entity.TamableAnimal) serverMob(catMob)).isTame());
                 ((net.minecraft.world.entity.animal.Bee) beeSpawned).setRolling(true);
                 check(out, "server bee rolling", true, ((org.domi.furnace.server.entity.Bee) serverMob(beeSpawned)).isRolling());

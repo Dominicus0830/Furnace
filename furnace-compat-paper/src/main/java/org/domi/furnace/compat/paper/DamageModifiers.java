@@ -25,7 +25,7 @@ final class DamageModifiers {
 
     private DamageModifiers() {}
 
-    /** 생물 피해: 값은 서버가 정한(앞 처리기가 바꾼) 단계 값 8칸, 식은 서버 단계 식(Paper 와 같은 double 식). 붙지 않는 단계는 담지 않는다. */
+    /** 생물 피해: 값은 서버가 정한(앞 처리기가 바꾼) 단계 값 일곱 칸, 식은 서버 단계 식(Paper 와 같은 double 식). 붙지 않는 단계는 담지 않는다. */
     static DamageModifiers living(DamagePreview p, double[] values) {
         DamageModifiers m = new DamageModifiers();
         for (DamageModifier k : DamageModifier.values()) {

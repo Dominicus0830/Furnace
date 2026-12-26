@@ -406,20 +406,14 @@ class NmsMobGoalsTest {
         }
     }
 
-    /** M2b-2: TemptGoal 의 아이템 판정 — Ingredient 는 서버가 종류로, 람다는 주인 스레드에서 스택 사본으로. 판정 예외는 그 목표만 멈춘다. */
+    /** M2b-2: TemptGoal 의 아이템 판정 — Ingredient 는 서버가 종류로 견준다(1.20.1 은 Ingredient 만 받는다). */
     @Test
     void temptGoalItemTests() {
         Mob m = spawnChicken(-2.5);   // 플레이어 곁(유혹 10칸 안)
         try {
             m.goalSelector.removeAllGoals(g -> true);
             var pm = (net.minecraft.world.entity.PathfinderMob) m;
-            List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
             var byIngredient = new TemptGoal(pm, 1.0, net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.DIAMOND), false);
-            var byLambda = new TemptGoal(pm, 1.0, st -> {
-                seen.add(Thread.currentThread().getName());
-                return st.is(net.minecraft.world.item.Items.EMERALD);
-            }, false);
-            var throwing = new TemptGoal(pm, 1.0, st -> { throw new IllegalStateException("boom"); }, false);
             assertTrue(byIngredient.getFlags().hasElement(Goal.Flag.MOVE));
             assertEquals(java.util.Set.of("minecraft:diamond"), NmsGoals.items(net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.DIAMOND)).items());
             var bukkit = org.domi.furnace.compat.paper.Compat.player(tp.player());
@@ -429,17 +423,12 @@ class NmsMobGoalsTest {
             });
             server.tick(1);
             assertTrue(byIngredient.canUse(), "다이아몬드를 든 플레이어");
-            assertFalse(byLambda.canUse());
-            assertFalse(throwing.canUse(), "예외는 거짓");
             on(() -> {
                 bukkit.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.EMERALD));
                 return null;
             });
             server.tick(1);
             assertFalse(byIngredient.canUse());
-            assertTrue(byLambda.canUse(), "람다 판정");
-            assertFalse(seen.isEmpty());
-            assertFalse(throwing.canUse());
         } finally {
             remove(m);
         }
@@ -686,21 +675,6 @@ class NmsMobGoalsTest {
     abstract static class MyZombie extends net.minecraft.world.entity.monster.Zombie {
         MyZombie() { super(null, null); }
     }
-    /** 검토 후속: TemptGoal 의 플러그인 아이템 판정도 유혹 거리(10) 밖 플레이어에게 불린다(바닐라는 거리보다 먼저 selector). */
-    @Test
-    void temptItemTestIsCalledForFarPlayersToo() {
-        Mob m = spawnChicken(40.5);
-        try {
-            m.goalSelector.removeAllGoals(g -> true);
-            var calls = new java.util.concurrent.atomic.AtomicInteger();
-            var tempt = new TemptGoal((net.minecraft.world.entity.PathfinderMob) m, 1.0, st -> calls.incrementAndGet() < 0, false);
-            assertFalse(tempt.canUse());
-            assertEquals(2, calls.get(), "주 손·보조 손 한 번씩(바닐라 shouldFollow)");
-        } finally {
-            remove(m);
-        }
-    }
-
     /** 검토 후속: Panic 태그 함수의 예외는 로그 한 번 뒤 다시 부르지 않고, 플러그인이 꺼지면 부르지 않고 목표가 빠진다. */
     @Test
     void panicTagFunctionFailureAndDisabledPlugin() {

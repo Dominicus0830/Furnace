@@ -1,79 +1,91 @@
 package org.bukkit.craftbukkit.entity;
 
-/** ARROW 의 감싸개(Paper CraftArrow 이름·상위). */
-public class CraftArrow extends org.bukkit.craftbukkit.entity.CraftAbstractArrow implements org.bukkit.entity.Arrow {
+/** Paper 1.20.1 CraftArrow: 화살류(화살·분광 화살·삼지창)의 공통 몸통. */
+public class CraftArrow extends org.bukkit.craftbukkit.entity.AbstractProjectile implements org.bukkit.entity.AbstractArrow {
 
     public CraftArrow(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
-    private java.util.List<org.domi.furnace.api.entity.MobEffect> customEffects() {
-        return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowCustomEffects, java.util.List.<org.domi.furnace.api.entity.MobEffect>of(), "Arrow#getCustomEffects");
+    @Override public int getKnockbackStrength() { return 0; }
+
+    @Override public void setKnockbackStrength(int knockbackStrength) { }
+
+    @Override public double getDamage() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowBaseDamage, 2.0, "AbstractArrow#getDamage"); }
+
+    @Override
+    public void setDamage(double damage) {
+        if (!(damage >= 0)) throw new IllegalArgumentException(String.format("Damage value (%s) must be positive", damage));
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowBaseDamage(damage), "AbstractArrow#setDamage");
     }
 
-    private static int indexOf(java.util.List<org.domi.furnace.api.entity.MobEffect> list, org.bukkit.potion.PotionEffectType type) {
-        String key = type.getKey().toString();
-        for (int i = 0; i < list.size(); i++) if (list.get(i).type().equals(key)) return i;
-        return -1;
+    @Override public int getPierceLevel() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowPierceLevel, 0, "AbstractArrow#getPierceLevel"); }
+
+    @Override
+    public void setPierceLevel(int pierceLevel) {
+        if (!(0 <= pierceLevel && pierceLevel <= 127)) throw new IllegalArgumentException(String.format("Pierce level (%s) out of range, expected 0 < level < 127", pierceLevel));
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowPierceLevel(pierceLevel), "AbstractArrow#setPierceLevel");
+    }
+
+    @Override public boolean isCritical() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowCritical, false, "AbstractArrow#isCritical"); }
+
+    @Override public void setCritical(boolean critical) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowCritical(critical), "AbstractArrow#setCritical"); }
+
+    @Override public boolean isInBlock() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowInBlock, false, "AbstractArrow#isInBlock"); }
+
+    @Override
+    public org.bukkit.block.Block getAttachedBlock() {
+        if (!isInBlock()) return null;
+        org.bukkit.Location l = getLocation();
+        return getWorld().getBlockAt(l.getBlockX(), l.getBlockY(), l.getBlockZ());
     }
 
     @Override
-    public boolean addCustomEffect(org.bukkit.potion.PotionEffect effect, boolean override) {
-        if (hasCustomEffect(effect.getType())) {
-            if (!override) return false;
-            removeCustomEffect(effect.getType());
-        }
-        java.util.List<org.domi.furnace.api.entity.MobEffect> list = new java.util.ArrayList<>(customEffects());
-        list.add(CraftLivingEntity.toFurnace(effect));
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowCustomEffects(list), "Arrow#addCustomEffect");
-        return true;
-    }
-
-    @Override public void clearCustomEffects() { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowCustomEffects(java.util.List.of()), "Arrow#clearCustomEffects"); }
-
-    @Override
-    public org.bukkit.potion.PotionData getBasePotionData() {
-        String key = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowBasePotion, null, "Arrow#getBasePotionData");
-        return key == null ? new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER) : org.bukkit.craftbukkit.potion.CraftPotionUtil.toBukkit(key);
+    public org.bukkit.entity.AbstractArrow.PickupStatus getPickupStatus() {
+        return org.bukkit.entity.AbstractArrow.PickupStatus.values()[org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowPickup, 0, "AbstractArrow#getPickupStatus")];
     }
 
     @Override
-    public org.bukkit.Color getColor() {
-        int c = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowColor, -1, "Arrow#getColor");
-        return c == -1 ? null : org.bukkit.Color.fromARGB(c);
+    public void setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus status) {
+        if (status == null) throw new IllegalArgumentException("PickupStatus cannot be null");
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowPickup(status.ordinal()), "AbstractArrow#setPickupStatus");
+    }
+
+    @Override public boolean isShotFromCrossbow() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowShotFromCrossbow, false, "AbstractArrow#isShotFromCrossbow"); }
+
+    @Override public void setShotFromCrossbow(boolean shotFromCrossbow) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowShotFromCrossbow(shotFromCrossbow), "AbstractArrow#setShotFromCrossbow"); }
+
+    /** Paper: {@code CraftItemStack.asCraftMirror(handle.getPickupItem())} — 1.20.1 은 부를 때마다 새로 만든 스택이라 고쳐도 화살은 그대로다. */
+    @Override
+    public org.bukkit.craftbukkit.inventory.CraftItemStack getItemStack() {
+        org.domi.furnace.api.item.ItemStack now = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowPickupItem, org.domi.furnace.api.item.ItemStack.EMPTY, "AbstractArrow#getItemStack");
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(net.minecraft.world.item.ItemStack.fromFurnace(now, now.amount()));
     }
 
     @Override
-    public java.util.List<org.bukkit.potion.PotionEffect> getCustomEffects() {
-        java.util.List<org.bukkit.potion.PotionEffect> out = new java.util.ArrayList<>();
-        for (var m : customEffects()) out.add(CraftLivingEntity.toBukkit(m));
-        return java.util.List.copyOf(out);
-    }
-
-    @Override public boolean hasCustomEffect(org.bukkit.potion.PotionEffectType type) { return indexOf(customEffects(), type) != -1; }
-
-    @Override public boolean hasCustomEffects() { return !customEffects().isEmpty(); }
-
-    @Override
-    public boolean removeCustomEffect(org.bukkit.potion.PotionEffectType type) {
-        java.util.List<org.domi.furnace.api.entity.MobEffect> list = new java.util.ArrayList<>(customEffects());
-        int i = indexOf(list, type);
-        if (i == -1) return false;
-        list.remove(i);
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowCustomEffects(list), "Arrow#removeCustomEffect");
-        return true;
+    public org.bukkit.Sound getHitSound() {
+        String key = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowHitSound, "entity.arrow.hit", "AbstractArrow#getHitSound");
+        return org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.minecraft(key));
     }
 
     @Override
-    public void setBasePotionData(org.bukkit.potion.PotionData data) {
-        if (data == null) throw new IllegalArgumentException("PotionData cannot be null");
-        String key = org.bukkit.craftbukkit.potion.CraftPotionUtil.fromBukkit(data);
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowBasePotion(key), "Arrow#setBasePotionData");
+    public void setHitSound(org.bukkit.Sound sound) {
+        String key = sound.getKey().getKey();
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowHitSound(key), "AbstractArrow#setHitSound");
+    }
+
+    @Override public int getLifetimeTicks() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowLife, 0, "AbstractArrow#getLifetimeTicks"); }
+
+    @Override public void setLifetimeTicks(int ticks) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowLife(ticks), "AbstractArrow#setLifetimeTicks"); }
+
+
+    @Override
+    public boolean hasNoPhysics() {
+        return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowNoPhysics, false, "AbstractArrow#hasNoPhysics");
     }
 
     @Override
-    public void setColor(org.bukkit.Color color) {
-        int argb = color == null ? -1 : color.asARGB();
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowCustomColor(argb), "Arrow#setColor");
+    public void setNoPhysics(boolean noPhysics) {
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.EntityState.class, s -> s.setNoPhysics(noPhysics), "AbstractArrow#setNoPhysics");
     }
 }

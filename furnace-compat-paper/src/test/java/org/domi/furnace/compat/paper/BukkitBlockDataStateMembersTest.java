@@ -99,9 +99,6 @@ class BukkitBlockDataStateMembersTest {
         assertThrows(IllegalArgumentException.class, () -> base.merge(Material.OAK_STAIRS.createBlockData()));
         assertThrows(IllegalArgumentException.class, () -> base.merge(Bukkit.createBlockData("minecraft:stone")));
 
-        org.bukkit.block.data.BlockData target = Bukkit.createBlockData("minecraft:spruce_stairs[facing=east]");
-        assertEquals("minecraft:spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]", target.getAsString());
-
         assertEquals(Material.OAK_STAIRS, base.getPlacementMaterial());
         assertEquals(Material.AIR, Material.WATER.createBlockData().getPlacementMaterial());
         assertEquals(Material.WHEAT_SEEDS, Material.WHEAT.createBlockData().getPlacementMaterial());

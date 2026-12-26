@@ -369,8 +369,6 @@ public class WitherBoss extends Monster implements RangedAttackMob {
         else noActionTime = 0;
     }
 
-    @Override public boolean removeWhenFarAway(double distSqr) { return false; }
-
     @Override
     public boolean canBeAffected(MobEffectInstance i) { return i.effect() != MobEffect.WITHER && super.canBeAffected(i); }
 

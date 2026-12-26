@@ -3321,7 +3321,8 @@ public final class Region {
         if (!actor.handChanged(hand) || p.usingHand >= 0 || p.inventoryMenu() == null) return;
         ItemStack before = hand == org.domi.furnace.server.block.BlockActor.MAIN_HAND ? actor.originalMainHand() : actor.originalOffHand(), now = actor.itemInHand(hand);
         if (before.itemId() == now.itemId() && before.count() == now.count()
-                && org.domi.furnace.server.item.ItemTools.damage(before) == org.domi.furnace.server.item.ItemTools.damage(now)) return;
+                && org.domi.furnace.server.item.ItemTools.damage(before) == org.domi.furnace.server.item.ItemTools.damage(now)
+                && org.domi.furnace.server.entity.MobItemUse.duration(now) <= 0) return;   // 오래 쓰는 아이템(크리에이티브 쇠뇌 발사)은 개수·내구가 같아도 보낸다
         try (var menuHeld = p.menuLock().hold()) { p.inventoryMenu().sendAllDataToRemote(); }
     }
 

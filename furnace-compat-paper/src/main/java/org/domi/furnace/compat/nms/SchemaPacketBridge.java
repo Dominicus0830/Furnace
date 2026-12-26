@@ -41,15 +41,15 @@ public final class SchemaPacketBridge {
     /** 서버 범용 코덱이 play 연결로 다루는 단계(GenericCodec.PLAY_STATES 와 같다). */
     private static final Set<String> PLAY_STATES = Set.of("game");
 
-    /** 서버 범용 코덱의 Holder 표와 같다(그 밖의 Holder 는 서버도 못 쓴다). */
-    private static final Set<String> HOLDERS = Set.of("MobEffect", "DimensionType", "SoundEvent", "Attribute");
+    /** 1.20.1 패킷 필드에 나오는 Holder 는 소리뿐이다. */
+    private static final Set<String> HOLDERS = Set.of("SoundEvent");
 
     /** 이 다리가 값을 바꿀 줄 아는 타입 와이어(나머지 — global_pos 등 — 는 shim 이 아직 빈 껍데기다). */
     private static final Set<String> WIRES = Set.of("component", "identifier", "block_pos", "item_stack", "block_state", "nbt", "i64", "vec3", "registry_id",
-            "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound");
+            "argument_signatures", "chat_session", "last_seen_update", "message_signature_packed", "chat_type_bound", "factor_data");
 
     private static final Set<String> REGISTRY_IDS = Set.of("net.minecraft.world.item.Item", "net.minecraft.world.level.block.Block",
-            "net.minecraft.world.entity.EntityType", "net.minecraft.world.inventory.MenuType");
+            "net.minecraft.world.entity.EntityType", "net.minecraft.world.inventory.MenuType", "net.minecraft.world.effect.MobEffect");
 
     /** 값 하나의 변환(at = 오류 글에 쓸 자리). */
     private interface Conv {
@@ -256,6 +256,7 @@ public final class SchemaPacketBridge {
             case "set_equipment" -> SchemaPacketBridge::equipment;
             case "section_blocks_update" -> SchemaPacketBridge::sectionBlocks;
             case "damage_event" -> SchemaPacketBridge::damageEvent;
+            case "command_suggestions" -> SchemaPacketBridge::commandSuggestions;
             case "player_chat" -> SchemaPacketBridge::playerChat;
             case "set_player_team" -> SchemaPacketBridge::playerTeam;
             case "set_objective" -> SchemaPacketBridge::objective;
@@ -397,11 +398,35 @@ public final class SchemaPacketBridge {
         return m;
     }
 
-    /** entityId, sourceType(Holder&lt;DamageType&gt;), sourceCauseId, sourceDirectId, sourcePosition → 같은 순서. 피해 종류는 등록된 Reference 의 이름. */
+    /** 피해 종류 레지스트리 이름. 1.20.1 패킷은 이 레지스트리의 번호를 그대로 싣는다. */
+    static final String DAMAGE_TYPE = "minecraft:damage_type";
+
+    /** id, suggestions(Brigadier: 바꿀 글자 범위와 후보) → id start length suggestions List<{text, tooltip}>. 바닐라 write 와 같은 순서다. */
+    private static LinkedHashMap<String, Object> commandSuggestions(Object[] v, Plan p, String at) {
+        var all = (com.mojang.brigadier.suggestion.Suggestions) need(v[1], at + ".suggestions");
+        List<Object> out = new ArrayList<>();
+        for (var one : all.getList()) {
+            LinkedHashMap<String, Object> e = new LinkedHashMap<>();
+            e.put("text", one.getText());
+            e.put("tooltip", Optional.ofNullable(one.getTooltip()).map(t -> net.minecraft.network.chat.Component.furnace(net.minecraft.network.chat.ComponentUtils.fromMessage(t))));
+            out.add(PacketStruct.of(e));
+        }
+        LinkedHashMap<String, Object> m = new LinkedHashMap<>();
+        m.put("id", v[0]);
+        m.put("start", all.getRange().getStart());
+        m.put("length", all.getRange().getLength());
+        m.put("suggestions", out);
+        return m;
+    }
+
+    /** entityId, sourceTypeId(피해 종류 레지스트리 번호), sourceCauseId, sourceDirectId, sourcePosition → 같은 순서. 서버 코덱은 피해 종류를 이름으로 받는다. */
     private static LinkedHashMap<String, Object> damageEvent(Object[] v, Plan p, String at) {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("entity_id", v[0]);
-        m.put("source_type", referenceName(v[1], "DamageType", at + ".sourceType"));
+        List<String> types = Furnace.server().gameRegistries().entries(DAMAGE_TYPE);
+        int type = (Integer) v[1];
+        if (type < 0 || type >= types.size()) throw new IllegalArgumentException(at + ".sourceTypeId: no damage type has the id " + type);
+        m.put("source_type", types.get(type));
         m.put("source_cause_id", v[2]);
         m.put("source_direct_id", v[3]);
         m.put("source_position", g(v, p, 4, at));
@@ -546,16 +571,6 @@ public final class SchemaPacketBridge {
         return loc.toString();
     }
 
-    /** 레지스트리 shim 이 아직 없는 종류의 Holder: 등록된 Reference 의 이름만(직접 정의는 바닐라가 번호로 바꾸는 값인지 Furnace 가 알 수 없어 거절). */
-    private static String referenceName(Object h, String registry, String at) {
-        if (h instanceof net.minecraft.core.Holder<?> holder) {
-            var key = holder.unwrapKey();
-            if (key.isPresent()) return key.get().location().toString();
-            throw new IllegalArgumentException(at + ": " + registry + " direct definition - Furnace cannot look up this registry value yet. Send a Holder.Reference: " + h);
-        }
-        throw new IllegalArgumentException(at + ": " + registry + " is not a Holder or is null: " + h);
-    }
-
     /**
      * 이 패킷 정의를 보낼 수 있게 바꿀 수 있는가(스키마만 보고 정한다 — 서버 없이도 된다). play 연결 clientbound, 타입 레코드가 아닌 종류,
      * 필드 나열이면 모든 필드 타입을 이 다리가 아는 것, 손 코덱(custom)이면 대응표가 있는 것.
@@ -669,7 +684,8 @@ public final class SchemaPacketBridge {
                     m.put("z", p.z);
                     return PacketStruct.of(m);
                 };
-                case "registry_id" -> (v, at) -> registryName(need(v, at));
+                case "registry_id" -> (v, at) -> registryName(need(v, at), at);
+                case "factor_data" -> (v, at) -> ((net.minecraft.world.effect.MobEffectInstance.FactorData) need(v, at)).furnaceSave().furnace();
                 case "argument_signatures" -> ChatValues::argumentSignatures;
                 case "chat_session" -> ChatValues::chatSession;
                 case "last_seen_update" -> ChatValues::lastSeen;
@@ -779,8 +795,6 @@ public final class SchemaPacketBridge {
      * Holder → 서버 코덱 값. 등록된 것(Reference)은 키 이름 — 소리는 그 이름이 소리 레지스트리에 있어야 한다(바닐라 holder 코덱은 레지스트리에 없는
      * Reference 의 번호를 못 찾아 인코딩이 실패한다. 서버 코덱은 모르는 이름을 직접 정의로 써 주므로 여기서 막는다, 검토 R3).
      * 직접 정의(Direct) 소리는 PacketStruct{sound_id, range}로 넘겨 서버 코덱이 바닐라처럼 언제나 직접 정의(0 + 이름 + 고정 범위 Optional)로 쓴다.
-     * 다른 레지스트리(holderRegistry — asHolderIdMap.getId(value()))는 바닐라가 직접 정의라도 값이 레지스트리에 있으면 그 번호로 보낸다:
-     * 효과는 MOB_EFFECT 에서 같은 객체의 이름을 찾는다. 레지스트리 shim 이 아직 없는 Attribute·DimensionType 의 직접 정의는 거절한다(검토 PR #263 R3).
      */
     private static Object holder(Object v, String registry, String at) {
         if (v instanceof net.minecraft.core.Holder<?> h) {
@@ -798,15 +812,6 @@ public final class SchemaPacketBridge {
                 m.put("sound_id", s.getLocation().toString());
                 m.put("range", fixedRange(s));
                 return PacketStruct.of(m);
-            }
-            if (registry.equals("MobEffect") && h.value() instanceof net.minecraft.world.effect.MobEffect e) {
-                var loc = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(e);
-                if (loc == null) throw new IllegalArgumentException(at + ": effect missing from the effect registry (vanilla also fails to encode it without an id): " + e);
-                return loc.toString();
-            }
-            if (h.value() != null) {
-                throw new IllegalArgumentException(at + ": " + registry + " direct definition - vanilla sends the registry id when the value is in the registry, but Furnace cannot find values of this registry yet."
-                        + " Send it as a Holder.Reference: " + v);
             }
         }
         throw new IllegalArgumentException(at + ": " + registry + " is not a Holder or has no value: " + v);
@@ -853,7 +858,12 @@ public final class SchemaPacketBridge {
         return v;
     }
 
-    private static String registryName(Object x) {
+    private static String registryName(Object x, String at) {
+        if (x instanceof net.minecraft.world.effect.MobEffect e) {
+            var loc = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(e);
+            if (loc == null) throw new IllegalArgumentException(at + ": effect missing from the effect registry (vanilla also fails to encode it without an id): " + e);
+            return loc.toString();
+        }
         if (x instanceof net.minecraft.world.item.Item i) return i.furnaceKey();
         if (x instanceof net.minecraft.world.level.block.Block b) return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).toString();
         if (x instanceof net.minecraft.world.entity.EntityType<?> e) return e.furnaceKey().toString();

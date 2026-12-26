@@ -36,7 +36,7 @@ class PortBridgeItemSelfTest {
     @AfterAll
     void stop() { server.close(); }
 
-    static ItemStack stack(String id, int n) { return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(id, n, Map.of(), Set.of()), n); }
+    static ItemStack stack(String id, int n) { return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(id, n), n); }
 
     @Test
     void readsTheStackAsItIsNow() {
@@ -48,7 +48,7 @@ class PortBridgeItemSelfTest {
         assertEquals(1.0F, ItemInventoryPorts.ItemStack$getDestroySpeed(pick, Blocks.DIRT.defaultBlockState()));
         assertEquals(1.0F, ItemInventoryPorts.ItemStack$getDestroySpeed(stack("minecraft:stick", 1), Blocks.STONE.defaultBlockState()));
         // 그 순간 값: 바뀐 뒤 부르면 바뀐 값으로
-        pick.furnaceSet(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 1, Map.of(), Set.of()));
+        pick.furnaceSet(new org.domi.furnace.api.item.ItemStack("minecraft:stick", 1));
         assertFalse(ItemInventoryPorts.ItemStack$isDamageableItem(pick));
         assertThrows(NullPointerException.class, () -> ItemInventoryPorts.ItemStack$isDamageableItem(null));
     }
@@ -56,12 +56,12 @@ class PortBridgeItemSelfTest {
     @Test
     void writeBackChangesOnlyThatStack() {
         ItemStack s = stack("minecraft:stick", 1);
-        Peers.itemBack(s, new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3, Map.of(), Set.of()));
+        Peers.itemBack(s, new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3));
         assertSame(Items.DIAMOND, s.getItem());
         assertEquals(3, s.getCount());
         Peers.itemBack(s, org.domi.furnace.api.item.ItemStack.EMPTY);
         assertTrue(s.isEmpty());
-        Peers.itemBack(ItemStack.EMPTY, new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3, Map.of(), Set.of()));
+        Peers.itemBack(ItemStack.EMPTY, new org.domi.furnace.api.item.ItemStack("minecraft:diamond", 3));
         assertTrue(ItemStack.EMPTY.isEmpty(), "EMPTY is never written");
     }
 }

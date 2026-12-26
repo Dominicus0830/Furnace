@@ -1,7 +1,6 @@
 package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,30 +28,28 @@ class ApiRenamesTest {
                 checked++;
             }
         }
-        assertEquals(111, checked);
+        assertEquals(21, checked);
     }
 
     @Test
-    void valueOfBridgesTakeOldAndNewNames() {
-        assertEquals(org.bukkit.Particle.EXPLOSION_NORMAL, ApiRenames.valueOfParticle("EXPLOSION_NORMAL"));
-        assertEquals(org.bukkit.Particle.REDSTONE, ApiRenames.valueOfParticle("REDSTONE"));
-        assertEquals(org.bukkit.block.Biome.NETHER_WASTES, ApiRenames.valueOfBiome("NETHER"));
-        assertEquals(org.bukkit.entity.EntityType.ZOMBIFIED_PIGLIN, ApiRenames.valueOfEntityType("PIG_ZOMBIE"));
-        assertEquals(org.bukkit.potion.PotionType.JUMP, ApiRenames.valueOfPotionType("JUMP"));
-        assertThrows(IllegalArgumentException.class, () -> ApiRenames.valueOfParticle("NOPE"));
-        assertThrows(NullPointerException.class, () -> ApiRenames.valueOfBiome(null));   // Enum.valueOf 와 같다
-        // Paper FieldRenameData 는 대문자로 바꾼 뒤 찾는다
-        assertEquals(org.bukkit.entity.EntityType.ZOMBIE, ApiRenames.valueOfEntityType("zombie"));
-        assertEquals(org.bukkit.block.Biome.NETHER_WASTES, ApiRenames.valueOfBiome("nether"));
-        assertEquals(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS, ApiRenames.valueOfItemFlag("hide_enchants"));
-        assertEquals(org.bukkit.attribute.Attribute.HORSE_JUMP_STRENGTH, ApiRenames.valueOfAttribute("horse.jump_strength"));
-        assertEquals(org.bukkit.potion.PotionEffectType.SLOW, ApiRenames.getByNamePotionEffectType("slow"));
-        assertEquals(org.bukkit.potion.PotionEffectType.SLOW, ApiRenames.getByNamePotionEffectType("minecraft:slowness"));
-        assertEquals(org.bukkit.enchantments.Enchantment.DAMAGE_ALL, ApiRenames.getByNameEnchantment("DAMAGE_ALL"));
-        assertEquals(org.bukkit.enchantments.Enchantment.SWEEPING_EDGE, ApiRenames.getByNameEnchantment("sweeping"));
-        assertNull(ApiRenames.getByNameEnchantment(null));
+    void namesAreTranslatedLikePaper() {
+        assertEquals("NETHER_WASTES", ApiRenames.field("org/bukkit/block/Biome", "NETHER"));
+        assertEquals("ZOMBIFIED_PIGLIN", ApiRenames.field("org/bukkit/entity/EntityType", "PIG_ZOMBIE"));
+        assertEquals("SIDEBAR_TEAM_RED", ApiRenames.field("org/bukkit/scoreboard/DisplaySlot", "SIDEBAR_RED"));
+        assertEquals("OAK_SIGN", ApiRenames.field("org/bukkit/Material", "SIGN"));
+        // 1.20.1 에 그대로 있는 이름은 건드리지 않는다
         assertEquals("DAMAGE_ALL", ApiRenames.field("org/bukkit/enchantments/Enchantment", "DAMAGE_ALL"));
         assertEquals("INCREASE_DAMAGE", ApiRenames.field("org/bukkit/potion/PotionEffectType", "INCREASE_DAMAGE"));
         assertEquals("STONE", ApiRenames.field("org/bukkit/Material", "STONE"));
+        // 입자 상수 이름 → 레지스트리 키 이름
+        assertEquals("DUST", ApiRenames.particle("REDSTONE"));
+        assertEquals("FLAME", ApiRenames.particle("FLAME"));
+    }
+
+    @Test
+    void materialValuesAndOrdinalHideLegacyConstants() {
+        for (org.bukkit.Material m : ApiRenames.valuesMaterial()) assertTrue(!m.isLegacy(), m.name());
+        assertEquals(org.bukkit.Material.STONE.ordinal(), ApiRenames.ordinalMaterial(org.bukkit.Material.STONE));
+        assertThrows(NoSuchFieldError.class, () -> ApiRenames.ordinalMaterial(org.bukkit.Material.LEGACY_STONE));
     }
 }

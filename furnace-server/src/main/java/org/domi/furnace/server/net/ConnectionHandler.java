@@ -2128,7 +2128,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             public void saveData(java.util.concurrent.CompletableFuture<Void> written) {
                 onConnection(() -> {   // 위치(ix…)는 이 연결 스레드의 것
                     World w = world;
-                    writePlayerSnapshot(p, w, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
+                    double[] at = savedPosition(p);
+                    writePlayerSnapshot(p, w, at[0], at[1], at[2], iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq(), false, written);
                     var io = w.playerIo();
                     var dir = w.worldDir();
                     p.runOnOwner(() -> org.domi.furnace.server.entity.PlayerVehicleSave.autosave(p, io, dir));   // RootVehicle 은 주인 region 이 덧쓴다
@@ -6497,7 +6498,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 그 사이 같은 UUID 의 다시 접속·플러그인 읽기는 이 저장이 IO 에 들어갈 때까지 기다린다(PlayerData.QuitSave — 뜨면 그 자리를 푼다). 줄에 넣지 못하면 바로 뜬다.
      */
     private void saveOnLine(Player p, org.domi.furnace.server.entity.PlayerData.QuitSave quitSave) {
-        final double sx = ix, sy = iy, sz = iz;
+        final double[] at = savedPosition(p);
+        final double sx = at[0], sy = at[1], sz = at[2];
         final float syaw = iyaw, spitch = ipitch;
         final long seq = org.domi.furnace.server.entity.PlayerData.nextSeq();
         final World w = world;
@@ -6534,7 +6536,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player p = player;
         if (p == null) return;
         // IO 전용 최신 위치(Player.x()는 region drain 전이면 0,0,0)
-        writePlayerSnapshot(p, world, ix, iy, iz, iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq());
+        double[] at = savedPosition(p);
+        writePlayerSnapshot(p, world, at[0], at[1], at[2], iyaw, ipitch, org.domi.furnace.server.entity.PlayerData.nextSeq());
+    }
+
+    /** 저장할 자리: 탄 동안은 탈것이 옮긴 자리(클라이언트가 자리를 보내지 않는다), 아니면 이 연결의 최신 자리. */
+    private double[] savedPosition(Player p) {
+        return p.vehicle() != null ? new double[] {p.x(), p.y(), p.z()} : new double[] {ix, iy, iz};
     }
 
     /** 인벤토리·나머지 필드를 지금 떠서 플레이어 데이터 직렬 실행기에 넣는다. 위치·순서 번호는 부르는 쪽이 뜬 값. 어느 스레드에서나. */

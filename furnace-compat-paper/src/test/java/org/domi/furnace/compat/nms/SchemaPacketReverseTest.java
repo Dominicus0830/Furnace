@@ -132,7 +132,15 @@ class SchemaPacketReverseTest {
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSoundEntityPacket(net.minecraft.core.Holder.direct(
                         net.minecraft.sounds.SoundEvent.createFixedRangeEvent(rl.apply("myplugin:far"), 64f)), neutral, handle, 1f, 1f, 5L));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(p.getEntityId(), net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
-                conn.send(new net.minecraft.network.protocol.status.ClientboundPongResponsePacket(4242L));
+                conn.send(new net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket(p.getEntityId(),
+                        new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 200, 1)));
+                conn.send(new net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket(p.getEntityId(), new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.DARKNESS, 300, 0, false, true, true, null,
+                        java.util.Optional.of(new net.minecraft.world.effect.MobEffectInstance.FactorData(22, 0.25f, 1f, 0.5f, 3, 0.125f, true)))));
+                var range = com.mojang.brigadier.context.StringRange.between(5, 8);
+                conn.send(new net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket(17, new com.mojang.brigadier.suggestion.Suggestions(range, List.of(
+                        new com.mojang.brigadier.suggestion.Suggestion(range, "alpha"),
+                        new com.mojang.brigadier.suggestion.Suggestion(range, "beta", net.minecraft.network.chat.Component.literal("tip"))))));
                 conn.send(construct(net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket.class, true, false, true, false, 0.07f, 0.1f));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(0.5f, 30, 2));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(rl.apply("minecraft:entity.pig.ambient"), null));
@@ -179,7 +187,7 @@ class SchemaPacketReverseTest {
             api.sendPacket(new ClientboundSoundPacket("myplugin:boom", 32f, SoundCategory.BLOCKS, 0, 0, 0, 1f, 1f, 78L));
             api.sendPacket(new ClientboundSoundPacket("myplugin:quiet", null, SoundCategory.AMBIENT, 0, 0, 0, 1f, 1f, 79L));
             tp.awaitPacket(PacketTypes.Clientbound.SOUND, g -> g.seed() == 79L);
-            tp.awaitPacket(PacketTypes.Clientbound.SET_SCORE, g -> "o2".equals(g.get("objective_name")));
+            tp.awaitPacket(PacketTypes.Clientbound.SET_SCORE, g -> "o2".equals(g.objectiveName()));
             tp.awaitPacket(PacketTypes.Clientbound.CUSTOM_PAYLOAD, g -> "axiom:hello".equals(g.channel()) && java.util.Arrays.equals(g.data(), new byte[] {4, 5, 6}));
             server.tick(2);
             tp.flushReceived();
@@ -197,7 +205,7 @@ class SchemaPacketReverseTest {
             // 접속 때 서버가 보내는 것(청크·엔티티·시간 등)과 위 표본을 모두 돌렸다
             for (String must : List.of("minecraft:set_health", "minecraft:game_event", "minecraft:container_set_slot", "minecraft:sound_entity", "minecraft:player_abilities",
                     "minecraft:stop_sound", "minecraft:player_look_at", "minecraft:move_entity_pos_rot", "minecraft:set_equipment", "minecraft:section_blocks_update",
-                    "minecraft:damage_event", "minecraft:set_score", "minecraft:pong_response", "minecraft:set_title_text",
+                    "minecraft:damage_event", "minecraft:set_score", "minecraft:update_mob_effect", "minecraft:remove_mob_effect", "minecraft:command_suggestions", "minecraft:set_title_text",
                     "minecraft:set_entity_motion", "minecraft:add_entity", "minecraft:teleport_entity", "minecraft:block_update", "minecraft:sound",
                     "minecraft:disconnect", "minecraft:set_time", "minecraft:set_entity_motion", "minecraft:player_position", "minecraft:custom_payload")) {
                 assertTrue(checked.contains(must), must + " 를 돌려 보지 못했다: " + checked);
@@ -219,7 +227,7 @@ class SchemaPacketReverseTest {
             assertEquals(new TreeSet<>(List.of(
                     // 타입 레코드는 모두 된다: 메타데이터는 EntityDataBridge(2026-11-14), 탭 목록은 PlayerInfoBridge(T-181), 플러그인 메시지는 1번 묶음(2026-11-20)
                     // 값 shim 이 빈 껍데기(toFurnace 도 없다)
-                    "block_entity_data", "login", "open_screen", "respawn", "server_links",
+                    "block_entity_data", "login", "open_screen", "respawn",
                     // 손 코덱: toFurnace 도 없다(보스바), 역변환이 아직 없다(팀·목표·지도). 속성은 serverEntity 3단계(2026-12-18), 통계는 2026-12-21 에서 됨
                     "boss_event", "map_item_data", "set_objective", "set_player_team",
                     // 범용 코덱이 새로 읽게 된 손 코덱 와이어·빈 값 shim(shim → Furnace 도 없다) — 구분자는 서버가 넣는다

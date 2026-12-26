@@ -136,7 +136,7 @@ public final class OptionKeys {
             new Option("plugins.compat.nms.enabled", "ON/OFF", "true"),
             new Option("plugins.compat.nms.strict", "ON/OFF", "false"),
             new Option("plugins.compat.nms.missing-class-log", "text", "summary"),
-            new Option("plugins.compat.nms.version-package", "text", "plain"),
+            new Option("plugins.compat.nms.version-package", "text", "versioned"),
             new Option("plugins.compat.nms.spigot-mappings", "text", "download"),
             new Option("plugins.compat.nms.spigot-mappings.files", "text", ""),
             new Option("plugins.chunk-tickets.max-per-plugin", "number", "16384"),
