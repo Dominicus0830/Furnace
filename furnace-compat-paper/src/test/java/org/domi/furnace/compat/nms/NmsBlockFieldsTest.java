@@ -82,7 +82,7 @@ class NmsBlockFieldsTest {
         int n = 0;
         for (var f : net.minecraft.world.level.block.entity.BlockEntityType.class.getFields()) {
             if (f.getType() != net.minecraft.world.level.block.entity.BlockEntityType.class) continue;
-            var id = net.minecraft.resources.ResourceLocation.withDefaultNamespace(f.getName().toLowerCase(java.util.Locale.ROOT));
+            var id = new net.minecraft.resources.ResourceLocation(f.getName().toLowerCase(java.util.Locale.ROOT));
             assertSame(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id), f.get(null), f.getName());
             n++;
         }

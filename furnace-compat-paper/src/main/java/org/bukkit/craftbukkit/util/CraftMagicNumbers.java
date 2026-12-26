@@ -42,7 +42,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     public static Block getBlock(Material material) {
         if (material == null || !material.isBlock()) return null;
-        return NmsBlocks.registry().getOptional(net.minecraft.resources.ResourceLocation.parse(material.getKey().toString())).orElse(null);
+        return NmsBlocks.registry().getOptional(new net.minecraft.resources.ResourceLocation(material.getKey().toString())).orElse(null);
     }
 
     public static Item getItem(Material material) {
@@ -135,7 +135,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     private net.minecraft.nbt.CompoundTag deserializeNbtFromBytes(byte[] data) {
         try {
-            return net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(data), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            return net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(data));
         } catch (java.io.IOException e) {
             throw new RuntimeException(e);
         }

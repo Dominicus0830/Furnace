@@ -50,7 +50,7 @@ public final class NmsAttributes {
                             var a = org.domi.furnace.api.entity.attribute.Attribute.find(id)
                                     .orElseThrow(() -> new IllegalStateException("server attribute without a definition: " + id));
                             String path = id.substring(id.indexOf(':') + 1);
-                            reg.add(ResourceLocation.parse(id), new RangedAttribute("attribute.name." + path, a.defaultValue(), a.minValue(), a.maxValue())
+                            reg.add(new ResourceLocation(id), new RangedAttribute("attribute.name." + path, a.defaultValue(), a.minValue(), a.maxValue())
                                     .setSyncable(!NOT_SYNCED.contains(id)).setSentiment(sentiment(id)));
                         }
                     });
@@ -68,7 +68,7 @@ public final class NmsAttributes {
 
     /** Attributes 상수용: 이름의 등록된 손잡이. */
     public static Holder<Attribute> holder(String id) {
-        return mapped().getHolder(ResourceLocation.parse(id)).orElseThrow(() -> new IllegalStateException("name missing from the server attribute registry: " + id));
+        return mapped().getHolder(new ResourceLocation(id)).orElseThrow(() -> new IllegalStateException("name missing from the server attribute registry: " + id));
     }
 
     /** 손잡이 → Furnace 속성(등록되지 않은 손잡이는 IllegalArgumentException — 플러그인이 직접 만든 속성은 서버에 없다). */

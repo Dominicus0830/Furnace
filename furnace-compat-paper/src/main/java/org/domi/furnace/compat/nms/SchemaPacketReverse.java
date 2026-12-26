@@ -436,7 +436,7 @@ final class SchemaPacketReverse {
                 String mh = here + ".modifiers[" + j++ + "]";
                 var e = (PacketStruct) need(mo, mh);
                 mods.add(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                        net.minecraft.resources.ResourceLocation.parse((String) need(e.get("id"), mh + ".id")), num(e.get("amount"), mh + ".amount").doubleValue(),
+                        new net.minecraft.resources.ResourceLocation((String) need(e.get("id"), mh + ".id")), num(e.get("amount"), mh + ".amount").doubleValue(),
                         net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.valueOf((String) need(e.get("operation"), mh + ".operation"))));
             }
             @SuppressWarnings("unchecked")
@@ -570,7 +570,7 @@ final class SchemaPacketReverse {
             String w = String.valueOf(decl.wire());
             return switch (w) {
                 case "component" -> (v, at) -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) need(v, at));
-                case "identifier" -> (v, at) -> net.minecraft.resources.ResourceLocation.parse((String) need(v, at));
+                case "identifier" -> (v, at) -> new net.minecraft.resources.ResourceLocation((String) need(v, at));
                 case "block_pos" -> (v, at) -> net.minecraft.core.BlockPos.fromFurnace((org.domi.furnace.api.world.BlockPos) need(v, at));
                 case "item_stack" -> SchemaPacketReverse::itemStack;
                 case "block_state" -> SchemaPacketReverse::blockState;
@@ -653,7 +653,7 @@ final class SchemaPacketReverse {
         return switch (bin) {
             case "net.minecraft.world.item.Item" -> (v, at) -> net.minecraft.world.item.Item.byKey((String) need(v, at));
             case "net.minecraft.world.level.block.Block" ->
-                    (v, at) -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse((String) need(v, at)));
+                    (v, at) -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation((String) need(v, at)));
             case "net.minecraft.world.entity.EntityType" -> (v, at) -> net.minecraft.world.entity.EntityType.byString((String) need(v, at))
                     .orElseThrow(() -> new IllegalArgumentException(at + ": unknown entity type " + v));
             default -> throw new NoBridge("registry id " + bin);
@@ -690,14 +690,14 @@ final class SchemaPacketReverse {
      */
     private static Object holder(Object v, String registry, String at) {
         if (v instanceof PacketStruct s && registry.equals("SoundEvent")) {
-            var loc = net.minecraft.resources.ResourceLocation.parse((String) need(s.get("sound_id"), at + ".sound_id"));
+            var loc = new net.minecraft.resources.ResourceLocation((String) need(s.get("sound_id"), at + ".sound_id"));
             Optional<?> range = (Optional<?>) need(s.get("range"), at + ".range");
             var ev = range.isPresent() ? net.minecraft.sounds.SoundEvent.createFixedRangeEvent(loc, num(range.get(), at + ".range").floatValue())
                     : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(loc);
             return net.minecraft.core.Holder.direct(ev);
         }
         if (!(v instanceof String name)) throw new IllegalArgumentException(at + ": " + registry + " value must be a name: " + v);
-        var loc = net.minecraft.resources.ResourceLocation.parse(name);
+        var loc = new net.minecraft.resources.ResourceLocation(name);
         return switch (registry) {
             case "SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the sound registry " + name));
@@ -712,12 +712,12 @@ final class SchemaPacketReverse {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object reference(net.minecraft.resources.ResourceKey registry, String name, Object value) {
-        return new net.minecraft.core.Holder.Reference(net.minecraft.resources.ResourceKey.create(registry, net.minecraft.resources.ResourceLocation.parse(name)), value);
+        return new net.minecraft.core.Holder.Reference(net.minecraft.resources.ResourceKey.create(registry, new net.minecraft.resources.ResourceLocation(name)), value);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object resourceKey(net.minecraft.resources.ResourceKey registry, String name) {
-        return net.minecraft.resources.ResourceKey.create(registry, net.minecraft.resources.ResourceLocation.parse(name));
+        return net.minecraft.resources.ResourceKey.create(registry, new net.minecraft.resources.ResourceLocation(name));
     }
 
     static Number num(Object v, String at) {

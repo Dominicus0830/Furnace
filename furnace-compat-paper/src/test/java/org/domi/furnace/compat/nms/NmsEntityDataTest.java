@@ -278,8 +278,8 @@ class NmsEntityDataTest {
         SynchedEntityData d = wolf.getEntityData();
         var slot = new EntityDataAccessor<net.minecraft.core.Holder<net.minecraft.world.entity.animal.WolfVariant>>(org.domi.furnace.server.entity.Wolf.DATA_VARIANT_ID, EntityDataSerializers.WOLF_VARIANT);
         var wolves = org.domi.furnace.compat.nms.NmsVariants.wolves();
-        assertSame(wolves.getHolder(net.minecraft.resources.ResourceLocation.parse("minecraft:pale")).orElseThrow(), d.get(slot));
-        var woods = wolves.getHolder(net.minecraft.resources.ResourceLocation.parse("minecraft:woods")).orElseThrow();
+        assertSame(wolves.getHolder(new net.minecraft.resources.ResourceLocation("minecraft:pale")).orElseThrow(), d.get(slot));
+        var woods = wolves.getHolder(new net.minecraft.resources.ResourceLocation("minecraft:woods")).orElseThrow();
         d.set(slot, woods);
         assertSame(woods, d.get(slot));
         assertEquals("minecraft:textures/entity/wolf/wolf_woods.png", d.get(slot).value().wildTexture().toString());

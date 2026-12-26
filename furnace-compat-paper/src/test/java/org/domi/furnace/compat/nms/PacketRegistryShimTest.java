@@ -134,7 +134,7 @@ class PacketRegistryShimTest {
                     PacketType<?> type = (PacketType<?>) entryField(entries.get(i), "type");
                     assertSame(listed.get(i), type, "번호 " + i);
                     assertEquals(d == PacketDirection.CLIENTBOUND ? PacketFlow.CLIENTBOUND : PacketFlow.SERVERBOUND, type.flow());
-                    assertEquals(ResourceLocation.withDefaultNamespace(e.wireName()), type.id(), protocol + " " + d + " #" + i);
+                    assertEquals(new ResourceLocation(e.wireName()), type.id(), protocol + " " + d + " #" + i);
                     assertInstanceOf(StreamCodec.class, entryField(entries.get(i), "serializer"));
 
                     // 종류 상수는 그 holder 의 *PacketTypes 필드와 같은 객체이고, 제네릭 인자가 스키마의 패킷 클래스다
@@ -164,8 +164,8 @@ class PacketRegistryShimTest {
 
     @Test
     void idDispatchCodecWritesVarIntIdThenBody() {
-        PacketType<?> a = new PacketType<>(PacketFlow.CLIENTBOUND, ResourceLocation.withDefaultNamespace("a"));
-        PacketType<?> b = new PacketType<>(PacketFlow.CLIENTBOUND, ResourceLocation.withDefaultNamespace("b"));
+        PacketType<?> a = new PacketType<>(PacketFlow.CLIENTBOUND, new ResourceLocation("a"));
+        PacketType<?> b = new PacketType<>(PacketFlow.CLIENTBOUND, new ResourceLocation("b"));
         StreamCodec<ByteBuf, Object> bytes = StreamCodec.of((buf, v) -> buf.writeByte((Integer) v), buf -> (int) buf.readByte());
         StreamCodec<ByteBuf, Object> broken = StreamCodec.of((buf, v) -> { throw new IllegalArgumentException("x"); }, buf -> { throw new IllegalArgumentException("x"); });
         IdDispatchCodec<ByteBuf, Object, Object> codec = IdDispatchCodec.<ByteBuf, Object, Object>builder(x -> x.equals(7) ? b : x.equals(8) ? a : "nope").add(a, broken).add(b, bytes).build();
@@ -214,7 +214,7 @@ class PacketRegistryShimTest {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
         buf.writeVarInt(0).writeVarInt(127).writeVarInt(128).writeVarInt(-1).writeVarInt(Integer.MAX_VALUE)
                 .writeVarLong(-1L).writeVarLong(300L).writeUtf("héllo 월드").writeUUID(id).writeByteArray(new byte[] {1, 2, 3})
-                .writeBlockPos(new BlockPos(-5, 70, 12345)).writeResourceLocation(ResourceLocation.withDefaultNamespace("stone"))
+                .writeBlockPos(new BlockPos(-5, 70, 12345)).writeResourceLocation(new ResourceLocation("stone"))
                 .writeVarIntArray(new int[] {1, 300}).writeLongArray(new long[] {7L, -7L}).writeEnum(PacketFlow.CLIENTBOUND);
         // 바닐라 와이어와 같은 바이트: 128 → 0x80 0x01, -1 → ff ff ff ff 0f
         ByteBuf probe = Unpooled.buffer();
@@ -239,7 +239,7 @@ class PacketRegistryShimTest {
         assertEquals(-5, pos.getX());
         assertEquals(70, pos.getY());
         assertEquals(12345, pos.getZ());
-        assertEquals(ResourceLocation.withDefaultNamespace("stone"), buf.readResourceLocation());
+        assertEquals(new ResourceLocation("stone"), buf.readResourceLocation());
         assertArrayEquals(new int[] {1, 300}, buf.readVarIntArray());
         assertArrayEquals(new long[] {7L, -7L}, buf.readLongArray());
         assertEquals(PacketFlow.CLIENTBOUND, buf.readEnum(PacketFlow.class));

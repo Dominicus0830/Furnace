@@ -89,7 +89,7 @@ public final class NmsCodecs {
         String id = s.result().get();
         ResourceLocation loc;
         try {
-            loc = ResourceLocation.parse(id);
+            loc = new ResourceLocation(id);
         } catch (ResourceLocationException e) {
             String m = e.getMessage();
             return DataResult.error(() -> "Not a valid resource location: " + id + " " + m);

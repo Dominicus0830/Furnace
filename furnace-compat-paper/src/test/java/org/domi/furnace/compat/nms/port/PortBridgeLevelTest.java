@@ -224,7 +224,7 @@ class PortBridgeLevelTest {
         var be = (net.minecraft.world.level.block.entity.StructureBlockEntity) on(p, () -> level.getBlockEntity(p));
         run(p, () -> {
             org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$structureSize(be, new net.minecraft.core.Vec3i(3, 4, 5));
-            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$structureName(be, net.minecraft.resources.ResourceLocation.parse("test:house"));
+            org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$structureName(be, new net.minecraft.resources.ResourceLocation("test:house"));
             org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$author(be, "me");
             org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$mode(be, net.minecraft.world.level.block.state.properties.StructureMode.SAVE);
             org.domi.furnace.compat.nms.gen.FieldRedirects.set$StructureBlockEntity$rotation(be, net.minecraft.world.level.block.Rotation.CLOCKWISE_90);

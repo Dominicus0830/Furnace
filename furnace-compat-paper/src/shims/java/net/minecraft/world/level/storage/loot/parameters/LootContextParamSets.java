@@ -9,7 +9,7 @@ class LootContextParamSets {
 
     /** 호환 모듈 전용: 서버가 알려 준 매개변수 집합 이름(minecraft:chest …)의 집합. 모르는 이름이면 바닐라처럼 generic 이 아니라 오류. */
     public static LootContextParamSet furnaceByName(String name) {
-        LootContextParamSet set = REGISTRY.get(ResourceLocation.parse(name));
+        LootContextParamSet set = REGISTRY.get(new ResourceLocation(name));
         if (set == null) throw new IllegalArgumentException("Unknown loot parameter set: " + name);
         return set;
     }
@@ -42,7 +42,7 @@ class LootContextParamSets {
     public static final LootContextParamSet HIT_BLOCK = register("hit_block", LootContextParamSet.builder().required(LootContextParams.THIS_ENTITY).required(LootContextParams.ENCHANTMENT_LEVEL).required(LootContextParams.ORIGIN).required(LootContextParams.BLOCK_STATE).build());
 
     private static LootContextParamSet register(String name, LootContextParamSet set) {
-        ResourceLocation key = ResourceLocation.withDefaultNamespace(name);
+        ResourceLocation key = new ResourceLocation(name);
         if (REGISTRY.put(key, set) != null) throw new IllegalStateException("Loot table parameter set " + key + " is already registered");
         return set;
     }

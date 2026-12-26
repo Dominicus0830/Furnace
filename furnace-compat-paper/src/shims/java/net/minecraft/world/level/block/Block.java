@@ -66,7 +66,7 @@ class Block {
      * {@code baseStateId + 순번} 이 서버의 상태 번호와 같은지 확인한다(어긋나면 IllegalStateException).
      */
     private Block(BlockType type, org.domi.furnace.api.world.BlockTypes types) {
-        this.key = ResourceLocation.parse(type.id());
+        this.key = new ResourceLocation(type.id());
         this.itemKey = type.item();
         this.air = type.id().equals("minecraft:air") || type.id().equals("minecraft:cave_air") || type.id().equals("minecraft:void_air");
         List<BlockType.PropertyInfo> infos = type.properties();

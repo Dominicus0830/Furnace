@@ -177,7 +177,7 @@ public final class ShimMobValuesProbe {
         Mob cow = (Mob) spawn(EntityType.COW, 2.5, 2.5);
         on(() -> {
             var own = call(cow, "getLootTable");
-            var pig = net.minecraft.resources.ResourceKey.create(((net.minecraft.resources.ResourceKey<?>) own).registryKey(), net.minecraft.resources.ResourceLocation.parse("minecraft:entities/pig"));
+            var pig = net.minecraft.resources.ResourceKey.create(((net.minecraft.resources.ResourceKey<?>) own).registryKey(), new net.minecraft.resources.ResourceLocation("minecraft:entities/pig"));
             set(cow, "Mob$lootTable", pig);
             set(cow, "Mob$lootTableSeed", 77L);
             check(out, "loot table", pig, call(cow, "getLootTable"));

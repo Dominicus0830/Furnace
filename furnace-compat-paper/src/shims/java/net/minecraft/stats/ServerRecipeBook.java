@@ -99,7 +99,7 @@ class ServerRecipeBook {
             java.util.Iterator<String> it = new ArrayList<>(keys()).iterator();
             return new java.util.Iterator<>() {
                 @Override public boolean hasNext() { return it.hasNext(); }
-                @Override public ResourceLocation next() { return ResourceLocation.parse(it.next()); }
+                @Override public ResourceLocation next() { return new ResourceLocation(it.next()); }
             };
         }
 

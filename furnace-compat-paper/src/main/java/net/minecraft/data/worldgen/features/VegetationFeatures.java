@@ -54,6 +54,6 @@ public class VegetationFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> MANGROVE_VEGETATION = key("mangrove_vegetation");
 
     private static ResourceKey<ConfiguredFeature<?, ?>> key(String name) {
-        return ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CONFIGURED_FEATURE, new ResourceLocation(name));
     }
 }

@@ -70,7 +70,7 @@ public final class CraftConvert {
     private static Object bukkitToMinecraft(Object bukkit, Registry<Object> nms, String where) {
         if (!(bukkit instanceof Keyed keyed)) throw NmsShell.unsupported(where);
         NamespacedKey k = keyed.getKey();
-        return nms.getOptional(ResourceLocation.fromNamespaceAndPath(k.getNamespace(), k.getKey())).orElseThrow();
+        return nms.getOptional(new ResourceLocation(k.getNamespace(), k.getKey())).orElseThrow();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

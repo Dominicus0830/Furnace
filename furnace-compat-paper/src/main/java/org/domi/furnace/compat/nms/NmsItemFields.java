@@ -96,14 +96,14 @@ public final class NmsItemFields {
         String p = path(self);
         if (!p.endsWith("_banner_pattern")) throw new IllegalStateException("not a banner pattern item: " + p);
         return net.minecraft.tags.TagKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.BANNER_PATTERN,
-                ResourceLocation.withDefaultNamespace("pattern_item/" + p.substring(0, p.length() - "_banner_pattern".length())));
+                new ResourceLocation("pattern_item/" + p.substring(0, p.length() - "_banner_pattern".length())));
     }
 
     /** 바닐라 InstrumentItem.instruments: 1.21.1 의 악기 아이템은 염소 뿔 하나(태그 goat_horns). */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static net.minecraft.tags.TagKey instruments(Item self) {
         if (!path(self).equals("goat_horn")) throw new IllegalStateException("not an instrument item: " + path(self));
-        return net.minecraft.tags.TagKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.INSTRUMENT, ResourceLocation.withDefaultNamespace("goat_horns"));
+        return net.minecraft.tags.TagKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.INSTRUMENT, new ResourceLocation("goat_horns"));
     }
 
     /** 바닐라 MinecartItem.type: 아이템 이름이 수레 종류를 정한다. */
@@ -127,7 +127,7 @@ public final class NmsItemFields {
     }
 
     private static net.minecraft.world.entity.EntityType<?> entity(String path) {
-        ResourceLocation id = ResourceLocation.withDefaultNamespace(path);
+        ResourceLocation id = new ResourceLocation(path);
         if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) throw new IllegalStateException("unknown entity type " + id);
         return BuiltInRegistries.ENTITY_TYPE.get(id);
     }
@@ -172,11 +172,11 @@ public final class NmsItemFields {
     public static net.minecraft.world.entity.EntityType<?> hangingType(Item self) { return entity(path(self)); }
 
     // 동물 갑옷 그림(바닐라 AnimalArmorItem 생성자): 늑대는 고정 경로, 말은 재질 이름이 붙고, 덧그림은 늑대 갑옷만.
-    public static ResourceLocation armorTexture(Item self) { return ResourceLocation.withDefaultNamespace(armorTexturePath(path(self)) + ".png"); }
+    public static ResourceLocation armorTexture(Item self) { return new ResourceLocation(armorTexturePath(path(self)) + ".png"); }
 
     public static ResourceLocation armorOverlayTexture(Item self) {
         String p = path(self);
-        return p.equals("wolf_armor") ? ResourceLocation.withDefaultNamespace(armorTexturePath(p) + "_overlay.png") : null;
+        return p.equals("wolf_armor") ? new ResourceLocation(armorTexturePath(p) + "_overlay.png") : null;
     }
 
     private static String armorTexturePath(String p) {
@@ -219,7 +219,7 @@ public final class NmsItemFields {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.core.Holder<?> armorMaterial(Item self) {
         net.minecraft.core.Registry r = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.ARMOR_MATERIAL);
-        ResourceLocation id = ResourceLocation.withDefaultNamespace(armorMaterial(path(self)));
+        ResourceLocation id = new ResourceLocation(armorMaterial(path(self)));
         java.util.Optional<net.minecraft.core.Holder<?>> h = r.getHolder(id);
         return h.orElseThrow(() -> new IllegalStateException("unknown armor material " + id));
     }

@@ -70,7 +70,7 @@ public final class ShimStructureTemplatesProbe {
     private static final Class<?> M = StructureTemplateManager.class, T = StructureTemplate.class;
     private static final Class<?>[] ID = {ResourceLocation.class};
 
-    static ResourceLocation id(String s) { return ResourceLocation.parse(s); }
+    static ResourceLocation id(String s) { return new ResourceLocation(s); }
 
     static Optional<StructureTemplate> get(StructureTemplateManager m, String id) throws Exception { return call(m, M, "get", ID, id(id)); }
 

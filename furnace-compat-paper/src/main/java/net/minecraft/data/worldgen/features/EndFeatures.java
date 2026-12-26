@@ -16,6 +16,6 @@ public class EndFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> END_ISLAND = key("end_island");
 
     private static ResourceKey<ConfiguredFeature<?, ?>> key(String name) {
-        return ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CONFIGURED_FEATURE, new ResourceLocation(name));
     }
 }

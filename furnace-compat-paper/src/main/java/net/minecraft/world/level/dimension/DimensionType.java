@@ -114,12 +114,12 @@ public final class DimensionType implements org.domi.furnace.compat.nms.port.Por
     /** 바닐라 infiniburn: 그 위에서 불이 꺼지지 않는 블록 태그. */
     public net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> infiniburn() {
         if (made != null) return made.infiniburn();
-        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, net.minecraft.resources.ResourceLocation.parse(extras().infiniburn()));
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, new net.minecraft.resources.ResourceLocation(extras().infiniburn()));
     }
 
     /** 바닐라 effectsLocation: 클라이언트 하늘 효과 키(minecraft:overworld · the_nether · the_end). */
     public net.minecraft.resources.ResourceLocation effectsLocation() {
-        return made != null ? made.effectsLocation() : net.minecraft.resources.ResourceLocation.parse(extras().effects());
+        return made != null ? made.effectsLocation() : new net.minecraft.resources.ResourceLocation(extras().effects());
     }
 
     /**

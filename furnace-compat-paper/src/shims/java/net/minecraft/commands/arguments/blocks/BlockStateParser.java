@@ -60,7 +60,7 @@ class BlockStateParser {
     private final boolean allowNbt;
     private final Map<Property<?>, Comparable<?>> properties = new LinkedHashMap<>();
     private final Map<String, String> vagueProperties = new HashMap<>();
-    private ResourceLocation id = ResourceLocation.withDefaultNamespace("");
+    private ResourceLocation id = new ResourceLocation("");
     private StateDefinition<Block, BlockState> definition;
     private BlockState state;
     private CompoundTag nbt;

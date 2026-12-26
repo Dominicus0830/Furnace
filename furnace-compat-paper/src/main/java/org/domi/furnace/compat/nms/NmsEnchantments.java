@@ -35,7 +35,7 @@ public final class NmsEnchantments {
             if (c != null && c.server() == server && c.ids().equals(ids)) return c.registry();
             NmsMappedRegistry<Enchantment> r = new NmsMappedRegistry<>(Registries.ENCHANTMENT);
             for (String id : ids) {
-                ResourceLocation rl = ResourceLocation.parse(id);
+                ResourceLocation rl = new ResourceLocation(id);
                 r.add(rl, new Enchantment(rl));
             }
             cache = new Synced(server, ids, r);
@@ -45,7 +45,7 @@ public final class NmsEnchantments {
 
     /** 이름의 손잡이: 서버 레지스트리에 있으면 그 손잡이(바닐라처럼 같은 객체), 없으면(서버 없음·모르는 이름) 이름만 든 묶이는 손잡이. */
     public static Holder<Enchantment> holder(String id) {
-        ResourceLocation rl = ResourceLocation.parse(id);
+        ResourceLocation rl = new ResourceLocation(id);
         if (Furnace.serverOrNull() != null) {
             var h = registry().getHolder(rl);
             if (h.isPresent()) return h.get();
@@ -59,10 +59,10 @@ public final class NmsEnchantments {
      */
     public static <T> HolderSet<T> holderSet(Registry<T> registry, ResourceKey<? extends Registry<T>> key, List<String> set) {
         if (set.size() == 1 && set.get(0).startsWith("#")) {
-            return registry.getOrCreateTag(TagKey.create(key, ResourceLocation.parse(set.get(0).substring(1))));
+            return registry.getOrCreateTag(TagKey.create(key, new ResourceLocation(set.get(0).substring(1))));
         }
         List<Holder<T>> out = new ArrayList<>(set.size());
-        for (String id : set) registry.getHolder(ResourceLocation.parse(id)).ifPresent(out::add);
+        for (String id : set) registry.getHolder(new ResourceLocation(id)).ifPresent(out::add);
         return HolderSet.direct(out);
     }
 

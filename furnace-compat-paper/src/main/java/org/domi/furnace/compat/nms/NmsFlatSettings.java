@@ -25,15 +25,15 @@ public final class NmsFlatSettings {
         if (from == null) throw new UnsupportedNmsCall("FlatLevelSource#settings", "the world has no flat generator settings");
         Optional<HolderSet<StructureSet>> structures = Optional.empty();
         if (from.structureSets() != null) {
-            ResourceKey<Registry<StructureSet>> registry = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("worldgen/structure_set"));
+            ResourceKey<Registry<StructureSet>> registry = ResourceKey.createRegistryKey(new ResourceLocation("worldgen/structure_set"));
             var sets = RegistryAccess.SERVER.<StructureSet>lookupOrThrow(registry);
             structures = Optional.of(HolderSet.direct(from.structureSets().stream()
-                    .<Holder<StructureSet>>map(id -> sets.getOrThrow(ResourceKey.create(registry, ResourceLocation.parse(id)))).toList()));
+                    .<Holder<StructureSet>>map(id -> sets.getOrThrow(ResourceKey.create(registry, new ResourceLocation(id)))).toList()));
         }
         var out = new FlatLevelGeneratorSettings(structures, NmsChunks.biome(from.biome()),
                 FlatLevelGeneratorSettings.createLakesList(RegistryAccess.SERVER.lookupOrThrow(Registries.PLACED_FEATURE)));
         for (var layer : from.layers()) {
-            out.getLayersInfo().add(new FlatLayerInfo(layer.height(), BuiltInRegistries.BLOCK.get(ResourceLocation.parse(layer.block()))));
+            out.getLayersInfo().add(new FlatLayerInfo(layer.height(), BuiltInRegistries.BLOCK.get(new ResourceLocation(layer.block()))));
         }
         if (from.features()) out.setDecoration();
         if (from.lakes()) out.setAddLakes();

@@ -58,7 +58,7 @@ class LevelStorageSource {
      * 올리는데 여기서는 나머지와 같은 데이터 픽서로 올린다.
      */
     static com.mojang.serialization.Dynamic<?> readLevelDataTagFixed(Path path, com.mojang.datafixers.DataFixer dataFixer) throws java.io.IOException {
-        var data = net.minecraft.nbt.NbtIo.readCompressed(path, net.minecraft.nbt.NbtAccounter.create(104857600L)).getCompound("Data");
+        var data = net.minecraft.nbt.NbtIo.readCompressed(path.toFile()).getCompound("Data");
         return org.domi.furnace.compat.nms.NmsLevelCodecs.fixLevelData(data, dataFixer);   // DFU 를 쓰는 몸은 불릴 때만 올라간다
     }
 
@@ -146,7 +146,7 @@ class LevelStorageSource {
         private void modifyLevelDataWithoutDatafix(java.util.function.Consumer<net.minecraft.nbt.CompoundTag> nbtProcessor) throws java.io.IOException {
             checkLock();
             refuseServerWorld("modifyLevelDataWithoutDatafix", SERVER_WRITES);
-            var tag = net.minecraft.nbt.NbtIo.readCompressed(levelDirectory.dataFile(), net.minecraft.nbt.NbtAccounter.create(104857600L));
+            var tag = net.minecraft.nbt.NbtIo.readCompressed(levelDirectory.dataFile().toFile());
             nbtProcessor.accept(tag.getCompound("Data"));
             saveLevelData(tag);
         }

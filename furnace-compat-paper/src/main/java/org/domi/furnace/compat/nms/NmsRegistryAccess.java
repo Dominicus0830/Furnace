@@ -25,9 +25,9 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
 
     /** 다시 읽히는 층(바닐라 RegistryLayer.RELOADABLE — 서버 registryAccess 에 함께 보인다, {@link NmsLootRegistries}). */
     private static final java.util.List<ResourceKey<? extends Registry<?>>> RELOADABLE = java.util.List.of(
-            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("loot_table")),
-            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("predicate")),
-            ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("item_modifier")));
+            ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("loot_table")),
+            ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("predicate")),
+            ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("item_modifier")));
 
     @SuppressWarnings("unchecked")
     @Override
@@ -102,7 +102,7 @@ public final class NmsRegistryAccess implements RegistryAccess.Frozen {
         // 값 클래스가 Paper 몸통에만 있는 데이터 팩 레지스트리는 전체 껍데기에서만 있다(NmsDataDrivenRegistries)
         Stream<ResourceKey<? extends Registry<?>>> dataDriven = Stream.concat(NmsDataDrivenRegistries.ORDER.stream().filter(n -> NmsDataDrivenRegistries.registry(n).isPresent()),
                         NmsBootstrapRegistries.LISTED.stream().filter(n -> NmsBootstrapRegistries.registry(n).isPresent()))
-                .map(n -> ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.parse(n)));
+                .map(n -> ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation(n)));
         return Stream.of(KEYS.stream(), dataDriven, RELOADABLE.stream()).flatMap(x -> x).<RegistryEntry<?>>map(this::entry);
     }
 

@@ -32,7 +32,7 @@ public final class BuiltInRegistries {
      * 번호는 이 shim 의 만든 순서다(바닐라는 BuiltInRegistries 정적 초기화의 등록 순서).
      */
     private static final org.domi.furnace.compat.nms.NmsMappedRegistry<net.minecraft.core.WritableRegistry<?>> ROOT =
-            new org.domi.furnace.compat.nms.NmsMappedRegistry<>(ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("root")));
+            new org.domi.furnace.compat.nms.NmsMappedRegistry<>(ResourceKey.createRegistryKey(new ResourceLocation("root")));
     private static final net.minecraft.core.WritableRegistry<net.minecraft.core.WritableRegistry<?>> WRITABLE_REGISTRY = ROOT;
     public static final Registry<? extends Registry<?>> REGISTRY = WRITABLE_REGISTRY;
 
@@ -78,7 +78,7 @@ public final class BuiltInRegistries {
     }
 
     private static <T> DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId, RegistryBootstrap<T> bootstrap) {
-        return root((DefaultedRegistry<T>) org.domi.furnace.compat.nms.NmsBootstrapRegistry.defaulted(key, ResourceLocation.parse(defaultId), bootstrap::run));
+        return root((DefaultedRegistry<T>) org.domi.furnace.compat.nms.NmsBootstrapRegistry.defaulted(key, new ResourceLocation(defaultId), bootstrap::run));
     }
 
     /** 바닐라 internalRegister 의 루트 등록: 만든 레지스트리를 루트에 이름(키 위치)으로 넣는다. */

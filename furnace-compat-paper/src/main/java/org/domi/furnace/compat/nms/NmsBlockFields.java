@@ -12,7 +12,7 @@ public final class NmsBlockFields {
     private NmsBlockFields() {}
 
     private static final net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<Object>> LOOT_TABLE =
-            net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("loot_table"));
+            net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("loot_table"));
 
     private static int stateId(BlockBehaviour self) { return ((Block) self).defaultBlockState().furnaceStateId(); }
 
@@ -63,7 +63,7 @@ public final class NmsBlockFields {
 
     /** 전리품 표 열쇠. Registries.LOOT_TABLE 은 껍데기 멤버라 손 코드가 이름으로 못 부른다 — 열쇠는 내부 표로 같은 객체가 된다. */
     static net.minecraft.resources.ResourceKey<?> lootTable(String id) {
-        return net.minecraft.resources.ResourceKey.create(LOOT_TABLE, net.minecraft.resources.ResourceLocation.parse(id));
+        return net.minecraft.resources.ResourceKey.create(LOOT_TABLE, new net.minecraft.resources.ResourceLocation(id));
     }
 
     /** 바닐라 FlowerPotBlock.potted: 화분에 든 블록(빈 화분은 공기) — 블록 정의 인자 potted. */
@@ -231,8 +231,8 @@ public final class NmsBlockFields {
 
     private static <T> net.minecraft.resources.ResourceKey<T> key(String registry, String id) {
         net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<T>> r =
-                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace(registry));
-        return net.minecraft.resources.ResourceKey.create(r, net.minecraft.resources.ResourceLocation.parse(id));
+                net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation(registry));
+        return net.minecraft.resources.ResourceKey.create(r, new net.minecraft.resources.ResourceLocation(id));
     }
 
     /** 균류·거대 버섯의 지형지물 열쇠(정의 인자 feature, worldgen/configured_feature 레지스트리). */
@@ -279,7 +279,7 @@ public final class NmsBlockFields {
         String id = NmsBlockStates.bridge().blockEntityType(stateId(self));
         if (id == null) throw new IllegalStateException("chest block without a block entity: " + self);
         net.minecraft.world.level.block.entity.BlockEntityType<?> t =
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse(id));
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.get(new net.minecraft.resources.ResourceLocation(id));
         return () -> t;
     }
 
@@ -499,7 +499,7 @@ public final class NmsBlockFields {
             String id = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/id");
             if (id == null) break;
             String d = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/duration");
-            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse(id))
+            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(new net.minecraft.resources.ResourceLocation(id))
                     .orElseThrow(() -> new IllegalStateException("unknown effect " + id + " of " + self));
             out.add(new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(effect, d == null ? 160 : Integer.parseInt(d)));
         }

@@ -213,7 +213,7 @@ public final class ShimSmallPartsProbe {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void pools(List<String> out, ServerLevel level) throws Exception {
         net.minecraft.core.Registry<Object> pools = (net.minecraft.core.Registry) level.registryAccess().registryOrThrow((net.minecraft.resources.ResourceKey)
-                net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen/template_pool")));
+                net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("worldgen/template_pool")));
         check(out, "pool names", org.domi.furnace.api.Furnace.server().gameRegistries().worldgen("minecraft:worldgen/template_pool").keySet(),
                 pools.keySet().stream().map(Object::toString).collect(java.util.stream.Collectors.toSet()));
         Class<?> type = Class.forName("net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool");
@@ -221,7 +221,7 @@ public final class ShimSmallPartsProbe {
             Holder<?> next = (Holder<?>) call(pool, type, "getFallback", new Class<?>[0]);
             check(out, pools.getKey(pool) + " fallback", true, next.isBound() && pools.getKey(next.value()) != null && pools.getHolder(next.unwrapKey().get().location()).get() == next);
         }
-        Object empty = pools.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("empty"));
+        Object empty = pools.get(new net.minecraft.resources.ResourceLocation("empty"));
         check(out, "empty pool leads to itself", empty, ((Holder<?>) call(empty, type, "getFallback", new Class<?>[0])).value());
         check(out, "empty pool size", 0, call(empty, type, "size", new Class<?>[0]));
         check(out, "listed among the registries", 1L, level.registryAccess().registries().filter(e -> e.key().location().getPath().equals("worldgen/template_pool")).count());

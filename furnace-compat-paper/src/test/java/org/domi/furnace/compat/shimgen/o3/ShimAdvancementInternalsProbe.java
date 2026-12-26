@@ -45,7 +45,7 @@ public final class ShimAdvancementInternalsProbe {
         var from = ((CraftPlayer) Bukkit.getPlayerExact("AdvFrom")).getHandle();
         var to = ((CraftPlayer) Bukkit.getPlayerExact("AdvTo")).getHandle();
         PlayerAdvancements a = NmsAdvancements.playerAdvancements(from), b = NmsAdvancements.playerAdvancements(to);
-        var key = ResourceLocation.parse("probe:one");
+        var key = new ResourceLocation("probe:one");
         var bukkitAdvancement = Bukkit.getUnsafe().loadAdvancement(new org.bukkit.NamespacedKey("probe", "one"),
                 "{\"criteria\":{\"a\":{\"trigger\":\"minecraft:impossible\"},\"b\":{\"trigger\":\"minecraft:impossible\"}}}");
         if (bukkitAdvancement == null) {

@@ -87,7 +87,7 @@ public final class NmsMenuInner {
             return seen.computeIfAbsent(id, k -> {
                 Object manager = NmsMenuCalls.call(net.minecraft.server.MinecraftServer.getServer(), "getRecipeManager");
                 Optional<?> found = (Optional<?>) NmsMenuCalls.call(manager, "byKey", net.minecraft.resources.ResourceLocation.class,
-                        net.minecraft.resources.ResourceLocation.parse(k));
+                        new net.minecraft.resources.ResourceLocation(k));
                 return found.orElseThrow(() -> new IllegalStateException(k + " is not a recipe of this server"));
             });
         }
@@ -159,7 +159,7 @@ public final class NmsMenuInner {
         Object values = registry.equals("minecraft:enchantment") ? NmsEnchantments.registry()
                 : NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
         Optional<?> found = (Optional<?>) NmsMenuCalls.call(values, "getHolder", net.minecraft.resources.ResourceLocation.class,
-                net.minecraft.resources.ResourceLocation.parse(name));
+                new net.minecraft.resources.ResourceLocation(name));
         return found.orElseThrow(() -> new IllegalStateException(name + " is not in " + registry));
     }
 }

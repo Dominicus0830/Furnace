@@ -26,7 +26,7 @@ public final class FurnaceStructureType implements StructureType<Structure> {
         net.minecraft.core.Registry<StructureType<?>> r = paperRegistry();
         if (r == null) return null;
         try {
-            return r.get(net.minecraft.resources.ResourceLocation.parse(key));
+            return r.get(new net.minecraft.resources.ResourceLocation(key));
         } catch (RuntimeException | LinkageError e) {
             return null;
         }

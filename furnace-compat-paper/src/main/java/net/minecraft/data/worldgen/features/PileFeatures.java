@@ -15,6 +15,6 @@ public class PileFeatures {
     public static final ResourceKey<ConfiguredFeature<?, ?>> PILE_PUMPKIN = key("pile_pumpkin");
 
     private static ResourceKey<ConfiguredFeature<?, ?>> key(String name) {
-        return ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.withDefaultNamespace(name));
+        return ResourceKey.create(Registries.CONFIGURED_FEATURE, new ResourceLocation(name));
     }
 }

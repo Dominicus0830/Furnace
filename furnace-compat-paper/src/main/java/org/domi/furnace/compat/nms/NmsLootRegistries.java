@@ -60,7 +60,7 @@ public final class NmsLootRegistries {
                     r.add(id, LootTable.furnaceOf(s, LootContextParamSets.furnaceByName(bridge.lootParamSet(s))));
                 }
             }
-            if (r.getHolder(ResourceLocation.withDefaultNamespace("empty")).isEmpty()) r.add(ResourceLocation.withDefaultNamespace("empty"), LootTable.EMPTY);
+            if (r.getHolder(new ResourceLocation("empty")).isEmpty()) r.add(new ResourceLocation("empty"), LootTable.EMPTY);
             tables = new Built(server, src, r);
             return r;
         }
@@ -96,7 +96,7 @@ public final class NmsLootRegistries {
         Map<ResourceLocation, JsonElement> out = new HashMap<>();
         src.forEach((id, text) -> {
             try {
-                out.put(ResourceLocation.parse(id), JsonParser.parseString(text));
+                out.put(new ResourceLocation(id), JsonParser.parseString(text));
             } catch (RuntimeException e) {
                 org.slf4j.LoggerFactory.getLogger("net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener")
                         .error("Couldn't parse data file {} from {}", id, id, e);
@@ -111,7 +111,7 @@ public final class NmsLootRegistries {
 
     @SuppressWarnings("unchecked")
     private static ResourceKey<Registry<Object>> key(String name) {
-        return (ResourceKey<Registry<Object>>) (ResourceKey<?>) ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace(name));
+        return (ResourceKey<Registry<Object>>) (ResourceKey<?>) ResourceKey.createRegistryKey(new ResourceLocation(name));
     }
 
     /**

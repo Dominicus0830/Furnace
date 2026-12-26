@@ -53,6 +53,6 @@ public final class NmsSmithingTemplates {
     }
 
     private static List<ResourceLocation> icons(String... names) {
-        return Arrays.stream(names).map(n -> ResourceLocation.withDefaultNamespace("item/empty_" + n)).toList();
+        return Arrays.stream(names).map(n -> new ResourceLocation("item/empty_" + n)).toList();
     }
 }

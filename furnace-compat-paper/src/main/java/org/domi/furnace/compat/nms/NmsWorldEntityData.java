@@ -31,7 +31,8 @@ public final class NmsWorldEntityData extends SynchedEntityData {
     private final BitSet written = new BitSet();
 
     private NmsWorldEntityData(net.minecraft.world.entity.Entity entity, String kind, ChunkInternals.WatchedEntityData watched, List<ChunkInternals.EntityDataSlot> slots) {
-        super(entity, NmsEntityData.items(kind, slots));
+        super(entity);
+        furnaceDefine(NmsEntityData.items(kind, slots));
         this.entity = entity;
         this.kind = kind;
         this.watched = watched;
@@ -67,7 +68,7 @@ public final class NmsWorldEntityData extends SynchedEntityData {
         var op = (ChunkInternals.EntityOp.SetData) NmsEntityData.setOp(accessor, value);
         boolean changed = entity.furnaceDataEdit("SynchedEntityData#set", new ChunkInternals.EntityOp.SetData(op.index(), op.value(), force));
         synchronized (this) {
-            if (changed) written.set(accessor.id());
+            if (changed) written.set(accessor.getId());
             refresh();
         }
     }
@@ -75,9 +76,9 @@ public final class NmsWorldEntityData extends SynchedEntityData {
     /** 바이트 칸 깃발 하나: 주인 스레드의 한 번의 조작(D5 — 다른 스레드의 깃발 쓰기와 엇갈려도 비트를 잃지 않는다). */
     void setFlag(EntityDataAccessor<Byte> slot, int mask, boolean value) {
         NmsEntityOwner.write(entity, "SynchedEntityData#set");
-        boolean changed = entity.furnaceDataEdit("SynchedEntityData#set", new ChunkInternals.EntityEdit.SetDataFlag(slot.id(), mask, value));
+        boolean changed = entity.furnaceDataEdit("SynchedEntityData#set", new ChunkInternals.EntityEdit.SetDataFlag(slot.getId(), mask, value));
         synchronized (this) {
-            if (changed) written.set(slot.id());
+            if (changed) written.set(slot.getId());
             refresh();
         }
     }

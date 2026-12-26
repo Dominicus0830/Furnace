@@ -422,6 +422,6 @@ class AttributeInstance {
     }
 
     private static AttributeModifier nms(org.domi.furnace.api.entity.attribute.AttributeModifier m) {
-        return new AttributeModifier(ResourceLocation.parse(m.id()), m.amount(), AttributeModifier.Operation.valueOf(m.operation().name()));
+        return new AttributeModifier(new ResourceLocation(m.id()), m.amount(), AttributeModifier.Operation.valueOf(m.operation().name()));
     }
 }

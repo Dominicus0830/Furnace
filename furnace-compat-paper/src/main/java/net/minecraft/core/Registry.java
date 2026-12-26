@@ -18,7 +18,7 @@ public interface Registry<T> extends IdMap<T> {
      * 얼린 레지스트리 오류다 — {@link org.domi.furnace.compat.nms.NmsRegistryWrites}.
      */
     static <T> T register(Registry<? super T> registry, String id, T value) {
-        return register(registry, ResourceLocation.parse(id), value);
+        return register(registry, new ResourceLocation(id), value);
     }
 
     @SuppressWarnings("unchecked")

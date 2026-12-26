@@ -92,7 +92,7 @@ public final class NmsMobEffects {
                             MobEffect effect = row.instant() ? new InstantenousMobEffect(row.category(), row.color()) : new MobEffect(row.category(), row.color()) {};
                             // 속성 수정자는 서버 효과 데이터(바닐라 MobEffects 의 addAttributeModifier 줄)에서
                             for (var m : Furnace.server().gameRegistries().mobEffectAttributeModifiers(id)) {
-                                effect.addAttributeModifier(NmsAttributes.holder("minecraft:" + m.attribute()), ResourceLocation.parse(m.id()), m.amount(),
+                                effect.addAttributeModifier(NmsAttributes.holder("minecraft:" + m.attribute()), new ResourceLocation(m.id()), m.amount(),
                                         AttributeModifier.Operation.BY_ID.apply(m.operation()));
                             }
                             if (id.equals("minecraft:darkness")) effect.setBlendDuration(22);   // 바닐라 MobEffects.DARKNESS
@@ -102,7 +102,7 @@ public final class NmsMobEffects {
                                 case "minecraft:raid_omen" -> effect.withSoundOnAdded(SoundEvents.APPLY_EFFECT_RAID_OMEN);
                                 default -> { }
                             }
-                            reg.add(ResourceLocation.parse(id), effect);
+                            reg.add(new ResourceLocation(id), effect);
                         }
                     });
                     registry = r;
@@ -114,6 +114,6 @@ public final class NmsMobEffects {
 
     /** MobEffects 상수용: 이름의 등록된 손잡이. */
     public static Holder<MobEffect> holder(String id) {
-        return mapped().getHolder(ResourceLocation.parse(id)).orElseThrow(() -> new IllegalStateException("name missing from the server effect registry: " + id));
+        return mapped().getHolder(new ResourceLocation(id)).orElseThrow(() -> new IllegalStateException("name missing from the server effect registry: " + id));
     }
 }

@@ -83,7 +83,7 @@ public final class ShimOwnerlessProbe {
             check(out, "server stat untouched", 0, p.getStatistic(org.bukkit.Statistic.JUMP));
 
             RecipeBook book = new RecipeBook();
-            var id = net.minecraft.resources.ResourceLocation.parse("minecraft:stick");
+            var id = new net.minecraft.resources.ResourceLocation("minecraft:stick");
             var crafting = net.minecraft.world.inventory.RecipeBookType.CRAFTING;
             check(out, "new book", false, call(book, "contains", id));
             check(out, "new book open", false, call(book, "isOpen", crafting));

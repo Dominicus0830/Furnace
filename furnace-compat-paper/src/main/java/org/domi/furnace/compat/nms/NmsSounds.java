@@ -31,7 +31,7 @@ public final class NmsSounds {
                         var ids = Furnace.server().gameRegistries().builtIn("minecraft:sound_event");
                         if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the sound registry list");
                         for (String id : ids) {
-                            ResourceLocation loc = ResourceLocation.parse(id);
+                            ResourceLocation loc = new ResourceLocation(id);
                             reg.add(loc, SoundEvent.createVariableRangeEvent(loc));
                         }
                     });
@@ -50,7 +50,7 @@ public final class NmsSounds {
 
     /** SoundEvents 상수용: 이름의 등록된 손잡이. */
     public static Holder.Reference<SoundEvent> reference(String path) {
-        return mapped().getHolder(ResourceLocation.withDefaultNamespace(path))
+        return mapped().getHolder(new ResourceLocation(path))
                 .orElseThrow(() -> new IllegalStateException("name missing from the server sound registry: " + path));
     }
 }

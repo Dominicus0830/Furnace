@@ -81,7 +81,7 @@ public final class NmsRecipeManager extends RecipeManager {
             List<RecipeHolder<?>> added = new ArrayList<>();
             for (String id : src.order()) {
                 String json = src.json().get(id);
-                ResourceLocation key = ResourceLocation.parse(id);
+                ResourceLocation key = new ResourceLocation(id);
                 if (json != null) {
                     try {
                         Recipe<?> recipe = codec.parse(ops, com.google.gson.JsonParser.parseString(json)).getOrThrow(com.google.gson.JsonParseException::new);

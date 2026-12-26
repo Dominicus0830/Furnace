@@ -150,7 +150,7 @@ class HoverEvent {
         public EntityTooltipInfo(net.minecraft.world.entity.EntityType<?> type, UUID id, Component name) { this(type, id, Optional.ofNullable(name)); }
 
         EntityTooltipInfo(org.domi.furnace.api.text.HoverEvent.ShowEntity e) {
-            this(net.minecraft.world.entity.EntityType.of(net.minecraft.resources.ResourceLocation.parse(e.type())), e.id(),
+            this(net.minecraft.world.entity.EntityType.of(new net.minecraft.resources.ResourceLocation(e.type())), e.id(),
                     Optional.ofNullable(e.name() == null ? null : Component.fromFurnace(e.name())));
         }
 

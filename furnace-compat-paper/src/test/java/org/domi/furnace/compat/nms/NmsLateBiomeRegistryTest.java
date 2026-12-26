@@ -56,8 +56,8 @@ class NmsLateBiomeRegistryTest {
         MappedRegistry<?> mapped = (MappedRegistry<?>) reg;
         var frozen = MethodHandles.privateLookupIn(MappedRegistry.class, MethodHandles.lookup()).findSetter(MappedRegistry.class, "frozen", boolean.class);
 
-        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("terra", "test/plains_like"));
-        Biome plains = reg.get(ResourceLocation.withDefaultNamespace("plains"));
+        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation("terra", "test/plains_like"));
+        Biome plains = reg.get(new ResourceLocation("plains"));
         assertNotNull(plains);
         assertThrows(IllegalStateException.class, () -> reg.register(key, plains, net.minecraft.core.RegistrationInfo.BUILT_IN));
 
@@ -85,16 +85,16 @@ class NmsLateBiomeRegistryTest {
         // 부모의 스폰을 물려받았다
         assertFalse(Furnace().registries().biomeDefinition("terra:test/plains_like").spawners().isEmpty());
         assertThrows(IllegalStateException.class, () -> reg.register(
-                ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("terra", "test/late")), made, net.minecraft.core.RegistrationInfo.BUILT_IN));
+                ResourceKey.create(Registries.BIOME, new ResourceLocation("terra", "test/late")), made, net.minecraft.core.RegistrationInfo.BUILT_IN));
 
         // 부모 태그에 넣기(Terra "tag garbage")
         Map<TagKey<Biome>, List<Holder<Biome>>> tags = new HashMap<>();
         reg.getTags().forEach(p -> tags.put(p.getFirst(), new ArrayList<>(p.getSecond().stream().toList())));
-        Holder<Biome> vanilla = reg.getHolder(ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("plains"))).orElseThrow();
+        Holder<Biome> vanilla = reg.getHolder(ResourceKey.create(Registries.BIOME, new ResourceLocation("plains"))).orElseThrow();
         vanilla.tags().forEach(t -> tags.computeIfAbsent(t, k -> new ArrayList<>()).add(h));
         reg.resetTags();
         reg.bindTags(Map.copyOf(tags));
-        TagKey<Biome> village = TagKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("has_structure/village_plains"));
+        TagKey<Biome> village = TagKey.create(Registries.BIOME, new ResourceLocation("has_structure/village_plains"));
         assertTrue(h.is(village));
         assertTrue(Furnace().registries().biomeTags().get("minecraft:has_structure/village_plains").contains("terra:test/plains_like"));
     }

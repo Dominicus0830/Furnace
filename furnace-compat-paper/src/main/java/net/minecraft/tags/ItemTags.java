@@ -13,7 +13,7 @@ public final class ItemTags {
 
     private ItemTags() {}
 
-    private static TagKey<Item> create(String path) { return TagKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace(path)); }
+    private static TagKey<Item> create(String path) { return TagKey.create(Registries.ITEM, new ResourceLocation(path)); }
 
     public static final TagKey<Item> ACACIA_LOGS = create("acacia_logs");
     public static final TagKey<Item> ANVIL = create("anvil");

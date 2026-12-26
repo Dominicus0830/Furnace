@@ -28,7 +28,7 @@ public final class NmsMapDecorations {
         }
 
         private static void row(String name, String asset, boolean showOnItemFrame, int mapColor, boolean trackCount, boolean explorationMapElement) {
-            ROWS.put("minecraft:" + name, new MapDecorationType(ResourceLocation.withDefaultNamespace(asset), showOnItemFrame, mapColor, explorationMapElement, trackCount));
+            ROWS.put("minecraft:" + name, new MapDecorationType(new ResourceLocation(asset), showOnItemFrame, mapColor, explorationMapElement, trackCount));
         }
 
         static {   // 바닐라 1.21.1 MapDecorationTypes 정의
@@ -74,7 +74,7 @@ public final class NmsMapDecorations {
                         for (String id : ids) {
                             MapDecorationType row = Defs.ROWS.get(id);
                             if (row == null) throw new IllegalStateException("server map decoration type without a definition: " + id);
-                            reg.add(ResourceLocation.parse(id), row);
+                            reg.add(new ResourceLocation(id), row);
                         }
                     });
                     registry = r;
@@ -86,7 +86,7 @@ public final class NmsMapDecorations {
 
     /** MapDecorationTypes 상수용: 이름의 등록된 손잡이. */
     public static Holder<MapDecorationType> holder(String name) {
-        return mapped().getHolder(ResourceLocation.withDefaultNamespace(name))
+        return mapped().getHolder(new ResourceLocation(name))
                 .orElseThrow(() -> new IllegalStateException("name missing from the server map decoration type registry: " + name));
     }
 }

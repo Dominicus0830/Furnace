@@ -179,11 +179,11 @@ public final class NmsMobValueFields {
 
     // ---- 몹 전리품 표(NBT DeathLootTable)
 
-    private static final ResourceKey<net.minecraft.core.Registry<LootTable>> LOOT_TABLES = ResourceKey.createRegistryKey(ResourceLocation.parse("minecraft:loot_table"));
+    private static final ResourceKey<net.minecraft.core.Registry<LootTable>> LOOT_TABLES = ResourceKey.createRegistryKey(new ResourceLocation("minecraft:loot_table"));
 
     public static ResourceKey<LootTable> lootTable(Mob self) {
         String id = text(self, "LivingEntity#deathLootTable");
-        return id == null ? null : ResourceKey.create(LOOT_TABLES, ResourceLocation.parse(id));
+        return id == null ? null : ResourceKey.create(LOOT_TABLES, new ResourceLocation(id));
     }
 
     public static void lootTable(Mob self, ResourceKey<LootTable> value) { set(self, "LivingEntity#deathLootTable", value == null ? null : value.location().toString()); }
@@ -201,7 +201,7 @@ public final class NmsMobValueFields {
         var out = new ArrayList<SuspiciousStewEffects.Entry>();
         for (String e : split(v)) {
             int at = e.indexOf('=');
-            var effect = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(e.substring(0, at))).orElseThrow();
+            var effect = BuiltInRegistries.MOB_EFFECT.getHolder(new ResourceLocation(e.substring(0, at))).orElseThrow();
             out.add(new SuspiciousStewEffects.Entry(effect, Integer.parseInt(e.substring(at + 1))));
         }
         return new SuspiciousStewEffects(out);

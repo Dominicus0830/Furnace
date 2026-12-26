@@ -22,7 +22,7 @@ public class PaperRegistryListenerManager {
     private PaperRegistryListenerManager() {}
 
     public <M> M registerWithListeners(final Registry<M> registry, final String id, final M nms) {
-        return registerWithListeners(registry, ResourceLocation.withDefaultNamespace(id), nms);
+        return registerWithListeners(registry, new ResourceLocation(id), nms);
     }
 
     public <M> M registerWithListeners(final Registry<M> registry, final ResourceLocation id, final M nms) {

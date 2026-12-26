@@ -167,7 +167,7 @@ class Entity {
     /** 바닐라: 엔티티 종류(키로 같은 객체). */
     public EntityType<?> getType() {
         Detached d = detached;
-        return d != null ? d.type : EntityType.of(net.minecraft.resources.ResourceLocation.parse(f().type()));
+        return d != null ? d.type : EntityType.of(new net.minecraft.resources.ResourceLocation(f().type()));
     }
 
     /** 바닐라 CommandSource: 엔티티는 명령 출력을 받지 않는다(플레이어만 {@code ServerPlayer} 가 덮는다). */

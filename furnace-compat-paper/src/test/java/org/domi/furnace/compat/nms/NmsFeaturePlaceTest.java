@@ -79,9 +79,9 @@ class NmsFeaturePlaceTest {
         return at;
     }
 
-    static ConfiguredFeature<?, ?> configured(String id) { return NmsWorldgen.configuredFeatures().get(ResourceLocation.parse(id)); }
+    static ConfiguredFeature<?, ?> configured(String id) { return NmsWorldgen.configuredFeatures().get(new ResourceLocation(id)); }
 
-    static PlacedFeature placed(String id) { return NmsWorldgen.placedFeatures().get(ResourceLocation.parse(id)); }
+    static PlacedFeature placed(String id) { return NmsWorldgen.placedFeatures().get(new ResourceLocation(id)); }
 
     /** 서버의 Paper generateTree 기록(월드 안 바꿈): "x,y,z 상태번호". */
     List<String> serverCapture(String id, BlockPos at, long seed) {

@@ -9,7 +9,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.entity.player.Player;
 import org.domi.furnace.compat.i18n.CompatLang;
@@ -74,7 +73,7 @@ public record NmsPluginPlayerFiles(File dir) {
         }
         if (!file.isFile()) return Optional.empty();
         try {
-            CompoundTag tag = NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
+            CompoundTag tag = NbtIo.readCompressed(file);
             if (offline) file.renameTo(new File(file.getPath() + ".offline-read"));   // Paper: 한 번 읽은 오프라인 파일은 이름을 바꿔 둔다
             return Optional.of(tag);
         } catch (IOException | RuntimeException e) {

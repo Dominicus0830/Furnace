@@ -48,7 +48,7 @@ final class NmsBlockEntityState {
 
     static ResourceLocation name(BlockEntity be, String key, String tag) {
         String s = text(be, key, tag);
-        return s == null || s.isEmpty() ? null : ResourceLocation.parse(s);
+        return s == null || s.isEmpty() ? null : new ResourceLocation(s);
     }
 
     static void name(BlockEntity be, String key, String tag, ResourceLocation v) { text(be, key, tag, v == null ? null : v.toString()); }

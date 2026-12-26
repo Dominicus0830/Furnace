@@ -76,7 +76,7 @@ class Item {
     public static Item byBlock(net.minecraft.world.level.block.Block block) { return block.asItem(); }
 
     public net.minecraft.core.Holder.Reference<Item> builtInRegistryHolder() {
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getHolder(net.minecraft.resources.ResourceLocation.parse(key)).orElseThrow();
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getHolder(new net.minecraft.resources.ResourceLocation(key)).orElseThrow();
     }
 
     /**
@@ -87,7 +87,7 @@ class Item {
      */
     public String getDescriptionId() {
         boolean block = !ITEM_NAMED.contains(key)
-                && net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(net.minecraft.resources.ResourceLocation.parse(key));
+                && net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(new net.minecraft.resources.ResourceLocation(key));
         int c = key.indexOf(':');
         return (block ? "block." : "item.") + key.substring(0, c) + "." + key.substring(c + 1).replace('/', '.');
     }

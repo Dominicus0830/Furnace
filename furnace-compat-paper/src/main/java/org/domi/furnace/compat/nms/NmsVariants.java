@@ -32,7 +32,7 @@ public final class NmsVariants {
         if (r == null) {
             synchronized (NmsVariants.class) {
                 if ((r = cats) == null) cats = r = build(Registries.CAT_VARIANT, "minecraft:cat_variant",
-                        p -> new CatVariant(ResourceLocation.withDefaultNamespace("textures/entity/cat/" + p + ".png")));
+                        p -> new CatVariant(new ResourceLocation("textures/entity/cat/" + p + ".png")));
             }
         }
         return r;
@@ -43,7 +43,7 @@ public final class NmsVariants {
         if (r == null) {
             synchronized (NmsVariants.class) {
                 if ((r = frogs) == null) frogs = r = build(Registries.FROG_VARIANT, "minecraft:frog_variant",
-                        p -> new FrogVariant(ResourceLocation.withDefaultNamespace("textures/entity/frog/" + p + "_frog.png")));
+                        p -> new FrogVariant(new ResourceLocation("textures/entity/frog/" + p + "_frog.png")));
             }
         }
         return r;
@@ -77,8 +77,8 @@ public final class NmsVariants {
             NmsMappedRegistry<WolfVariant> r = new NmsMappedRegistry<>(Registries.WOLF_VARIANT);
             for (String id : ids) {
                 var d = regs.wolfVariant(id).orElseThrow(() -> new IllegalStateException("the server has no definition for wolf variant " + id));
-                r.add(ResourceLocation.parse(id), new WolfVariant(ResourceLocation.parse(d.wildTexture()), ResourceLocation.parse(d.tameTexture()),
-                        ResourceLocation.parse(d.angryTexture()), biomes(d.biomes())));
+                r.add(new ResourceLocation(id), new WolfVariant(new ResourceLocation(d.wildTexture()), new ResourceLocation(d.tameTexture()),
+                        new ResourceLocation(d.angryTexture()), biomes(d.biomes())));
             }
             wolves = new Synced<>(server, ids, r);
             return r;
@@ -98,7 +98,7 @@ public final class NmsVariants {
             NmsMappedRegistry<PaintingVariant> r = new NmsMappedRegistry<>(Registries.PAINTING_VARIANT);
             for (String id : ids) {
                 var d = regs.paintingVariant(id).orElseThrow(() -> new IllegalStateException("the server has no definition for painting variant " + id));
-                r.add(ResourceLocation.parse(id), new PaintingVariant(d.width(), d.height(), ResourceLocation.parse(d.assetId())));
+                r.add(new ResourceLocation(id), new PaintingVariant(d.width(), d.height(), new ResourceLocation(d.assetId())));
             }
             paintings = new Synced<>(server, ids, r);
             return r;
@@ -112,10 +112,10 @@ public final class NmsVariants {
     static HolderSet<Biome> biomes(java.util.List<String> set) {
         Registry<Biome> biomes = NmsBiomes.registry();
         if (set.size() == 1 && set.get(0).startsWith("#")) {
-            return biomes.getOrCreateTag(TagKey.create(Registries.BIOME, ResourceLocation.parse(set.get(0).substring(1))));
+            return biomes.getOrCreateTag(TagKey.create(Registries.BIOME, new ResourceLocation(set.get(0).substring(1))));
         }
         java.util.List<Holder<Biome>> out = new java.util.ArrayList<>(set.size());
-        for (String id : set) biomes.getHolder(ResourceLocation.parse(id)).ifPresent(out::add);
+        for (String id : set) biomes.getHolder(new ResourceLocation(id)).ifPresent(out::add);
         return HolderSet.direct(out);
     }
 
@@ -125,7 +125,7 @@ public final class NmsVariants {
         r.fillOnFirstRead(reg -> {
             var ids = Furnace.server().gameRegistries().builtIn(name);
             if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the " + name + " registry list");
-            for (String id : ids) reg.add(ResourceLocation.parse(id), make.apply(id.substring(id.indexOf(':') + 1)));
+            for (String id : ids) reg.add(new ResourceLocation(id), make.apply(id.substring(id.indexOf(':') + 1)));
         });
         return r;
     }
@@ -139,7 +139,7 @@ public final class NmsVariants {
 
     /** 레지스트리 이름 → 등록된 손잡이(없는 이름이면 IllegalArgumentException). */
     public static <T> Holder<T> holder(Registry<T> registry, String name, String at) {
-        return registry.getHolder(ResourceLocation.parse(name)).<Holder<T>>map(h -> h)
+        return registry.getHolder(new ResourceLocation(name)).<Holder<T>>map(h -> h)
                 .orElseThrow(() -> new IllegalArgumentException(at + ": no " + name + " in registry " + registry.key()));
     }
 }

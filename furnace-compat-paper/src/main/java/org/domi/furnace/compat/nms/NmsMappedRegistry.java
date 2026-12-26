@@ -488,7 +488,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
             if (c[0] == ids) return (List<Holder<T>>) c[1];
             List<Holder<T>> out = new ArrayList<>(ids.size());
             for (String id : ids) {
-                Holder.Reference<T> h = byLocation.get(ResourceLocation.parse(id));
+                Holder.Reference<T> h = byLocation.get(new ResourceLocation(id));
                 if (h != null) out.add(h);
             }
             List<Holder<T>> result = List.copyOf(out);

@@ -13,7 +13,7 @@ public final class BlockTags {
 
     private BlockTags() {}
 
-    private static TagKey<Block> create(String path) { return TagKey.create(Registries.BLOCK, ResourceLocation.withDefaultNamespace(path)); }
+    private static TagKey<Block> create(String path) { return TagKey.create(Registries.BLOCK, new ResourceLocation(path)); }
 
     public static final TagKey<Block> ACACIA_LOGS = create("acacia_logs");
     public static final TagKey<Block> AIR = create("air");

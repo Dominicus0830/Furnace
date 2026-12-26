@@ -20,7 +20,7 @@ public final class NmsBlockEntityTypes {
 
     /** 이름 → 종류(모르면 IllegalArgumentException — 어디서 왔는지 at 에 적는다). */
     public static BlockEntityType<?> byName(String name, String at) {
-        BlockEntityType<?> t = mapped().get(ResourceLocation.parse(name));
+        BlockEntityType<?> t = mapped().get(new ResourceLocation(name));
         if (t == null) throw new IllegalArgumentException(at + " is an unknown block entity type: " + name);
         return t;
     }
@@ -44,7 +44,7 @@ public final class NmsBlockEntityTypes {
                         var ids = Furnace.server().gameRegistries().builtIn("minecraft:block_entity_type");
                         if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the block entity type registry list");
                         for (String id : ids) {
-                            ResourceLocation loc = ResourceLocation.parse(id);
+                            ResourceLocation loc = new ResourceLocation(id);
                             reg.add(loc, BlockEntityType.furnaceTyped(loc));
                         }
                     });
