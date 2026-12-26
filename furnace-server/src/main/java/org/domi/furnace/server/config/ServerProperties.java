@@ -1,4 +1,4 @@
-// 바닐라 DedicatedServerProperties 이식 — server.properties 의 키·기본값·정규화 규칙이 1.21.1 과 같다.
+// 바닐라 DedicatedServerProperties 이식 — server.properties 의 키·기본값·정규화 규칙이 1.20.1 과 같다.
 package org.domi.furnace.server.config;
 
 import com.google.gson.JsonObject;
@@ -41,7 +41,6 @@ public final class ServerProperties extends VanillaSettings {
     public final boolean pvp = get("pvp", true);
     public final boolean allowFlight = get("allow-flight", false);
     public final String motd = get("motd", "A Minecraft Server");
-    public final String bugReportLink = get("bug-report-link", "");
     public final boolean forceGameMode = get("force-gamemode", false);
     public final boolean enforceWhitelist = get("enforce-whitelist", false);
     public final Difficulty difficulty = get("difficulty",
@@ -96,7 +95,6 @@ public final class ServerProperties extends VanillaSettings {
     public final boolean generateStructures;
     public final JsonObject generatorSettings;
     public final String levelType;
-    public boolean acceptsTransfers = get("accepts-transfers", false);
 
     public ServerProperties(Properties properties) {
         super(properties);
@@ -106,7 +104,6 @@ public final class ServerProperties extends VanillaSettings {
         this.generatorSettings = get("generator-settings", s -> parseJsonObject(!s.isEmpty() ? s : "{}"), new JsonObject());
         this.levelType = get("level-type", s -> s.toLowerCase(Locale.ROOT), "minecraft:normal");
         this.serverResourcePackInfo = getServerPackInfo(
-                get("resource-pack-id", ""),
                 get("resource-pack", ""),
                 get("resource-pack-sha1", ""),
                 getLegacyString("resource-pack-hash"),
@@ -162,7 +159,7 @@ public final class ServerProperties extends VanillaSettings {
         }
     }
 
-    private static Optional<ResourcePackInfo> getServerPackInfo(String id, String url, String sha1, String legacyHash,
+    private static Optional<ResourcePackInfo> getServerPackInfo(String url, String sha1, String legacyHash,
                                                                 boolean required, String prompt) {
         if (url.isEmpty()) return Optional.empty();
         String hash;
@@ -183,18 +180,8 @@ public final class ServerProperties extends VanillaSettings {
             log.warn("Invalid sha1 for resource-pack-sha1");
         }
         String validPrompt = validatePrompt(prompt);
-        UUID uuid;
-        if (id.isEmpty()) {
-            uuid = UUID.nameUUIDFromBytes(url.getBytes(StandardCharsets.UTF_8));
-            log.warn("resource-pack-id missing, using default of {}", uuid);
-        } else {
-            try {
-                uuid = UUID.fromString(id);
-            } catch (IllegalArgumentException e) {
-                log.warn("Failed to parse '{}' into UUID", id);
-                return Optional.empty();
-            }
-        }
+        // 1.20.1 에는 resource-pack-id 가 없다 — 플러그인 API 가 쓰는 번호만 주소로 만든다
+        UUID uuid = UUID.nameUUIDFromBytes(url.getBytes(StandardCharsets.UTF_8));
         return Optional.of(new ResourcePackInfo(uuid, url, hash, required, validPrompt));
     }
 }

@@ -69,7 +69,7 @@ final class VanillaArgs {
             case ITEM_PREDICATE -> ItemPredicateArgument.itemPredicate();
             case COLOR -> ScoreboardArguments.color();
             case COMPONENT -> ComponentArgument.textComponent();
-            case STYLE -> ScoreboardArguments.style();
+            case STYLE -> throw new UnsupportedOperationException("the style argument is not available in 1.20.1");
             case MESSAGE -> MessageArgument.message();
             case SCOREBOARD_SLOT -> ScoreboardArguments.displaySlot();
             case RESOURCE_LOCATION -> ResourceLocationArgument.id();

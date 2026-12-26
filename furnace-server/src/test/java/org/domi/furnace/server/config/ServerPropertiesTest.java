@@ -1,4 +1,4 @@
-// server.properties 가 바닐라 1.21.1 과 같은 키·기본값·정규화·파일 형식으로 읽히고 쓰이는지.
+// server.properties 가 바닐라 1.20.1 과 같은 키·기본값·정규화·파일 형식으로 읽히고 쓰이는지.
 package org.domi.furnace.server.config;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,11 +14,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ServerPropertiesTest {
 
-    /** 바닐라 1.21.1 서버가 빈 server.properties 에서 만든 파일(날짜 줄 제외). */
+    /**
+     * 바닐라 1.20.1 서버가 빈 server.properties 에서 만든 파일(날짜 줄 제외). 다른 점: sync-chunk-writes 는 Paper 처럼 false,
+     * log-ips·region-file-compression 은 1.20.1 바닐라에 없지만 IP 가리기·zstd 때문에 남겨 둔 Furnace 항목.
+     */
     private static final List<String> VANILLA_DEFAULT = List.of(
             "#Minecraft server properties",
-            "accepts-transfers=false", "allow-flight=false", "allow-nether=true", "broadcast-console-to-ops=true",
-            "broadcast-rcon-to-ops=true", "bug-report-link=", "debug=false", "difficulty=easy", "enable-command-block=false",
+            "allow-flight=false", "allow-nether=true", "broadcast-console-to-ops=true",
+            "broadcast-rcon-to-ops=true", "debug=false", "difficulty=easy", "enable-command-block=false",
             "enable-jmx-monitoring=false", "enable-query=false", "enable-rcon=false", "enable-status=true",
             "enforce-secure-profile=true", "enforce-whitelist=false", "entity-broadcast-range-percentage=100",
             "force-gamemode=false", "function-permission-level=2", "gamemode=survival", "generate-structures=true",
@@ -28,7 +31,7 @@ class ServerPropertiesTest {
             "max-world-size=29999984", "motd=A Minecraft Server", "network-compression-threshold=256",
             "online-mode=true", "op-permission-level=4", "player-idle-timeout=0", "prevent-proxy-connections=false",
             "pvp=true", "query.port=25565", "rate-limit=0", "rcon.password=", "rcon.port=25575",
-            "region-file-compression=deflate", "require-resource-pack=false", "resource-pack=", "resource-pack-id=",
+            "region-file-compression=deflate", "require-resource-pack=false", "resource-pack=",
             "resource-pack-prompt=", "resource-pack-sha1=", "server-ip=", "server-port=25565",
             "simulation-distance=10", "spawn-animals=true", "spawn-monsters=true", "spawn-npcs=true",
             "spawn-protection=16", "sync-chunk-writes=false", "text-filtering-config=", "use-native-transport=true",
@@ -97,7 +100,7 @@ class ServerPropertiesTest {
     }
 
     @Test
-    void resourcePack_defaultIdFromUrl(@TempDir Path dir) throws Exception {
+    void resourcePack_idFromUrl(@TempDir Path dir) throws Exception {
         Path f = dir.resolve("server.properties");
         Files.writeString(f, "resource-pack=https\\://example.com/p.zip\nresource-pack-sha1=0123456789abcdef0123456789abcdef01234567\n");
         var info = ServerProperties.fromFile(f).serverResourcePackInfo.orElseThrow();

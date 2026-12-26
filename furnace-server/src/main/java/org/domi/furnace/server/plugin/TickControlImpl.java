@@ -1,4 +1,4 @@
-// TickControl 구현 — /tick 명령(TickCommand)과 같은 상태(TickState)를 같은 순서로 바꾼다. 메시지는 보내지 않는다(명령 소스가 없다).
+// TickControl 구현 — 틱 상태(TickState)를 바꾼다(Furnace API 전용. 1.20.1 에는 /tick 명령이 없다).
 package org.domi.furnace.server.plugin;
 
 import org.domi.furnace.api.world.TickControl;

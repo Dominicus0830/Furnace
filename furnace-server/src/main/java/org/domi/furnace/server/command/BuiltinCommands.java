@@ -47,7 +47,6 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.ParticleCommand.register(d);
         org.domi.furnace.server.command.builtin.PlaceCommand.register(d);
         org.domi.furnace.server.command.builtin.SoundCommands.registerPlaySound(d);
-        org.domi.furnace.server.command.builtin.RandomCommand.register(d);
         org.domi.furnace.server.command.builtin.DataPackCommands.registerReload(d);
         org.domi.furnace.server.command.builtin.RecipeCommands.register(d);
         org.domi.furnace.server.command.builtin.FunctionCommands.registerReturn(d);
@@ -68,7 +67,6 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.TeamCommand.register(d);
         org.domi.furnace.server.command.builtin.TeamMsgCommand.register(d);
         org.domi.furnace.server.command.builtin.TeleportCommand.register(d);
-        org.domi.furnace.server.command.builtin.TickCommand.register(d);
         org.domi.furnace.server.command.builtin.WorldCommands.registerTime(d);
         org.domi.furnace.server.command.builtin.TextCommands.registerTitle(d);
         org.domi.furnace.server.command.builtin.TriggerCommand.register(d);
