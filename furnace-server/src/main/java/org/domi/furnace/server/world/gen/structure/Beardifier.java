@@ -7,7 +7,7 @@ import java.util.List;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.levelgen.Beardifier")
 public final class Beardifier {
 
-    public static final int NONE = 0, BURY = 1, BEARD_THIN = 2, BEARD_BOX = 3, ENCAPSULATE = 4;
+    public static final int NONE = 0, BURY = 1, BEARD_THIN = 2, BEARD_BOX = 3;
 
     private static final float[] KERNEL = new float[24 * 24 * 24];
 
@@ -23,7 +23,6 @@ public final class Beardifier {
             case "bury" -> BURY;
             case "beard_thin" -> BEARD_THIN;
             case "beard_box" -> BEARD_BOX;
-            case "encapsulate" -> ENCAPSULATE;
             default -> NONE;
         };
     }
@@ -96,14 +95,12 @@ public final class Beardifier {
             int yDist = switch (g.adaptation) {
                 case NONE -> 0;
                 case BURY, BEARD_THIN -> dy;
-                case BEARD_BOX -> Math.max(0, Math.max(y0 - y, y - g.maxY));
-                default -> Math.max(0, Math.max(g.minY - y, y - g.maxY));   // ENCAPSULATE
+                default -> Math.max(0, Math.max(y0 - y, y - g.maxY));   // BEARD_BOX
             };
             d += switch (g.adaptation) {
                 case NONE -> 0.0;
                 case BURY -> getBuryContribution(dx, yDist / 2.0, dz);
-                case BEARD_THIN, BEARD_BOX -> getBeardContribution(dx, yDist, dz, dy) * 0.8;
-                default -> getBuryContribution(dx / 2.0, yDist / 2.0, dz / 2.0) * 0.8;
+                default -> getBeardContribution(dx, yDist, dz, dy) * 0.8;   // BEARD_THIN, BEARD_BOX
             };
         }
         for (Joint j : joints) {

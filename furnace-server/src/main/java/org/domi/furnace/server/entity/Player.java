@@ -4111,7 +4111,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public boolean isOnPortalCooldown() { return portalCooldown > 0; }
 
-    /** Entity.setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
+    /** 이번 틱에 몸이 닿은 엔드 차원문의 칸(Paper portalBlock) — 포털 처리의 끝에서 떠난다. */
+    public org.domi.furnace.server.block.Pos endPortalEntry;
+
+    /** Entity.handleInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
     public void setAsInsidePortal(Portal portal, org.domi.furnace.server.block.Pos pos) {
         if (isOnPortalCooldown()) {
             portalCooldown = DIMENSION_CHANGING_DELAY;

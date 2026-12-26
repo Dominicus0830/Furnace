@@ -757,8 +757,8 @@ public abstract non-sealed class Entity implements Rider {
 
     public boolean isOnPortalCooldown() { return portalCooldown > 0; }
 
-    /** canUsePortal(allowPassengers): 탄 것이 아니고(허용 시 예외) 살아 있다. */
-    public boolean canUsePortal(boolean allowPassengers) { return (allowPassengers || vehicle == null) && isAlive(); }
+    /** 차원문에 들 수 있는가(Paper canChangeDimensions): 탄 것도 태운 것도 없이 살아 있다. allowPassengers 는 탄 채도 허용. */
+    public boolean canUsePortal(boolean allowPassengers) { return (allowPassengers || vehicle == null && passengers.isEmpty()) && isAlive(); }
 
     /** canChangeDimensions(old, new): 기본은 언제나. */
     public boolean canChangeDimensions(ChunkLevel from, ChunkLevel to) { return canChangeDimensions(from.dimension(), to.dimension()); }
@@ -766,7 +766,7 @@ public abstract non-sealed class Entity implements Rider {
     /** 차원 이름판(목적 레벨이 다른 스레드 소유일 때). */
     public boolean canChangeDimensions(String from, String to) { return true; }
 
-    /** setAsInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 들어온 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
+    /** handleInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 들어온 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
     public void setAsInsidePortal(Portal portal, Pos pos) {
         if (isOnPortalCooldown()) {
             setPortalCooldown();
@@ -778,55 +778,96 @@ public abstract non-sealed class Entity implements Rider {
         }
     }
 
+    /** 이번 틱에 몸이 닿은 엔드 차원문(Paper portalBlock) — 다음 handlePortal 의 끝에서 떠난다. */
+    private org.domi.furnace.server.block.types.EndPortalBlock endPortal;
+    private Pos endPortalEntry;
+    /** 도착 자리를 목적 차원에 묻는 중(플러그인 이벤트 때문에 먼저 묻는 길) — 엔드 차원문은 재사용 대기가 없어 그동안 또 떠나지 않게 막는다. */
+    private volatile boolean askingArrival;
+
+    /** 엔드 차원문에 닿았다(재사용 대기는 보지 않는다). */
+    public void enterEndPortal(org.domi.furnace.server.block.types.EndPortalBlock portal, Pos pos) {
+        endPortal = portal;
+        endPortalEntry = pos;
+    }
+
     /**
-     * handlePortal: 대기를 줄이고, 시간이 차면 대기를 걸고 목적지로 넘어간다. 오래 벗어나 있으면 잊는다.
+     * handleNetherPortal: 지옥문에 머문 시간이 차면 재사용 대기를 걸고 넘어간다. 그다음 대기를 1 줄이고(processPortalCooldown) 엔드 차원문을 처리한다(Paper tickEndPortal).
      * 서버(다른 차원이 다른 region 스레드 소유)에서는 원천 쪽 계획만 여기서 만들고 목적 차원 스레드로 넘긴다(travelAcross).
      */
     protected void handlePortal() {
         if (level == null) return;
-        if (portalCooldown > 0) portalCooldown--;
-        if (portalProcess == null) return;
-        if (portalProcess.processPortalTeleportation(level, this, canUsePortal(false))) {
-            setPortalCooldown();
-            var travel = level.dimensionTravel();
-            int cause = portalProcess.portal() instanceof org.domi.furnace.server.block.types.EndPortalBlock ? org.domi.furnace.server.plugin.GameEvents.PORTAL_END
-                    : portalProcess.portal().withinLevel() ? org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY : org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER;
-            if (travel != null && portalProcess.portal().withinLevel()) {
-                if (!level.gameEvents().entityPortal(this, level.dimension(), cause)) return;   // 플러그인 EntityPortalEvent 취소
-                teleportWithinLevel(portalProcess.portal(), portalProcess.getEntryPosition(), travel);
-                return;
-            }
-            if (travel != null) {
-                boolean[] cancelled = {false};
-                PortalTravel plan = portalProcess.prepareTravel(level, Traveler.of(this), this, cancelled);
-                if (cancelled[0]) portalProcess = null;
-                if (plan == null || plan.targetDimension().equals(level.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return;
-                if (plan.exit() == null && level.gameEvents().listensEntityPortal()) {
-                    // 엔드에서 나가는 문: 도착 높이는 목적 차원만 안다 — 거기서 정해 돌아온 뒤 묻는다(다음 틱에 떠난다)
-                    final String sourceDim = level.dimension();
-                    final EntityTasks q = apiTasks();
-                    final int why = cause;
-                    travel.travel(plan, (target, t) -> {
-                        if (t == null) return;
-                        var exit = new PortalTravel.Exit(t.newLevel().dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot(), 0, true, 0);
-                        q.schedule(() -> {
-                            if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
-                            askThenTravel(org.domi.furnace.server.block.types.EndPortalBlock.redirected(Traveler.of(this), exit), travel, why);
-                        }, null, 0, 0);
-                    });
-                    return;
-                }
-                askThenTravel(plan, travel, cause);
-                return;
-            }
-            DimensionTransition t = portalProcess.getPortalDestination(level, this);
-            if (t != null) {
-                ChunkLevel target = t.newLevel();
-                if (target == level || target.dimension().equals(level.dimension()) || canChangeDimensions(level, target)) changeDimension(t);
-            }
-        } else if (portalProcess.hasExpired()) {
-            portalProcess = null;
+        if (portalProcess != null) {
+            if (portalProcess.processPortalTeleportation(level, this, vehicle == null)) usePortal();
+            else if (portalProcess.hasExpired() && !portalProcess.isInsidePortalThisTick()) portalProcess = null;
         }
+        if (portalCooldown > 0) portalCooldown--;
+        tickEndPortal();
+    }
+
+    /** 시간이 찬 지옥문(또는 엔드 관문)으로 떠난다. */
+    private void usePortal() {
+        var travel = level.dimensionTravel();
+        Portal portal = portalProcess.portal();
+        if (travel == null) {
+            setPortalCooldown();
+            changeDimensionHere(portalProcess.getPortalDestination(level, this));
+        } else if (portal.withinLevel()) {
+            setPortalCooldown();
+            if (!level.gameEvents().entityPortal(this, level.dimension(), org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY)) return;   // 플러그인 EntityPortalEvent 취소
+            teleportWithinLevel(portal, portalProcess.getEntryPosition(), travel);
+        } else {
+            boolean[] cancelled = {false};
+            PortalTravel plan = portalProcess.prepareTravel(level, Traveler.of(this), this, cancelled);
+            if (cancelled[0]) {   // EntityPortalReadyEvent 취소: 머문 시간만 0 으로
+                portalProcess = null;
+                return;
+            }
+            setPortalCooldown();
+            if (plan == null || plan.targetDimension().equals(level.dimension()) || !travel.isLevelEnabled(plan.targetDimension())) return;
+            askThenTravel(plan, travel, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER);
+        }
+    }
+
+    /** 앞 틱에 닿은 엔드 차원문으로 떠난다. 머무는 시간도 재사용 대기도 없다. */
+    private void tickEndPortal() {
+        Pos pos = endPortalEntry;
+        if (pos == null) return;
+        var portal = endPortal;
+        endPortalEntry = null;
+        endPortal = null;
+        final int cause = org.domi.furnace.server.plugin.GameEvents.PORTAL_END;
+        if (askingArrival || isRemoved() || !canUsePortal(false) || !level.gameEvents().entityPortalEnter(this, pos, cause)) return;
+        var travel = level.dimensionTravel();
+        if (travel == null) {
+            changeDimensionHere(portal.getPortalDestination(level, this, pos));
+            return;
+        }
+        PortalTravel plan = portal.prepareTravel(level, Traveler.of(this), pos);
+        if (plan == null || !travel.isLevelEnabled(plan.targetDimension())) return;
+        if (plan.exit() != null || !level.gameEvents().listensEntityPortal()) {
+            askThenTravel(plan, travel, cause);
+            return;
+        }
+        // 엔드에서 나가는 문: 도착 높이는 목적 차원만 안다 — 거기서 정해 돌아온 뒤 묻는다(다음 틱에 떠난다)
+        final String sourceDim = level.dimension();
+        final EntityTasks q = apiTasks();
+        askingArrival = true;
+        travel.travel(plan, (target, t) -> {
+            askingArrival = false;
+            if (t == null) return;
+            var exit = new PortalTravel.Exit(t.newLevel().dimension(), t.x(), t.y(), t.z(), 0.0F, 0.0F, 0, false, 0);
+            q.schedule(() -> {
+                if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
+                askThenTravel(org.domi.furnace.server.block.types.EndPortalBlock.to(level, Traveler.of(this), exit), travel, cause);
+            }, null, 0, 0);
+        });
+    }
+
+    /** 목적 레벨을 같은 스레드에서 쓸 수 있을 때(시험 레벨). */
+    private void changeDimensionHere(DimensionTransition t) {
+        if (t == null) return;
+        ChunkLevel target = t.newLevel();
+        if (target == level || target.dimension().equals(level.dimension()) || canChangeDimensions(level, target)) changeDimension(t);
     }
 
     /** EntityPortalEvent(취소·바뀐 도착 자리·반경)를 묻고 떠난다. */
@@ -836,27 +877,26 @@ public abstract non-sealed class Entity implements Rider {
             return;
         }
         PortalTravel.Exit to = level.gameEvents().entityPortal(this, plan.exit(), cause);
-        // Paper 는 엔드로 가는 문의 단상을 이벤트 앞에서 만든다 — 취소하거나 다른 곳으로 돌려도 단상은 새로 깔린다
-        if (plan.createRadius() > 0 && cause == org.domi.furnace.server.plugin.GameEvents.PORTAL_END && !plan.exit().equals(to)) travel.travel(plan, (target, t) -> { });
         if (to == null || !isAlive() || isRemoved() || !travel.isLevelEnabled(to.dimension())) return;
         PortalTravel go = to.equals(plan.exit()) ? plan : plan.redirect().apply(to);
         if (go.targetDimension().equals(level.dimension()) || canChangeDimensions(level.dimension(), go.targetDimension())) travelAcross(go, travel);
     }
 
     /**
-     * 다른 스레드 소유 차원으로(바닐라 changeDimension 의 create + restoreFrom + addDuringTeleport): 승객을 내리고 저장 데이터를 떠서 이쪽은
-     * CHANGED_DIMENSION 으로 뺀 뒤, 목적 region 스레드에서 같은 종류를 새로 만들어 넣는다. 승객도 같은 목적지로 함께 건너가 새 탈것에
-     * 다시 탄다(carryPassengers). 목적지가 없으면 원천에 되돌린다.
+     * 다른 스레드 소유 차원으로(바닐라 changeDimension 의 create + restoreFrom + addDuringTeleport): 승객을 내리고(함께 건너가지 않는다) 저장 데이터를
+     * 떠서 이쪽은 CHANGED_DIMENSION 으로 뺀 뒤, 목적 region 스레드에서 같은 종류를 새로 만들어 넣는다. 지옥문은 못 찾을 수 있어(엔티티는 새로 만들지
+     * 않는다) 도착 자리를 먼저 정하고 떠난다 — 못 찾으면 아무 일도 없다.
      */
     private void travelAcross(PortalTravel plan, org.domi.furnace.server.block.LevelServices.DimensionTravel travel) {
-        if (level.gameEvents().listensEntityChangeDimension()) {
+        if (plan.searchRadius() > 0 || level.gameEvents().listensEntityChangeDimension()) {
             final String sourceDim = level.dimension();
             final Pos gateway = endGatewayEntry();   // 바닐라는 같은 틱 안이라 지금 본다(돌아올 때는 포털 처리가 끝났을 수 있다)
             final EntityTasks q = apiTasks();   // 소유 스레드에서 미리 만든다(목적 스레드에서 처음 만들면 depart 와 겹쳐 은퇴되지 않는 대기열이 생길 수 있다)
+            askingArrival = true;
             travel.travel(plan, (target, t) -> returnWithDestination(q, t, travel, sourceDim, gateway));
             return;
         }
-        moveAcross(arrive -> travel.travel(plan, arrive), travel, PORTAL_PLACE, null, plan.targetDimension(), true);
+        moveAcross(arrive -> travel.travel(plan, arrive), travel, PORTAL_PLACE, null, plan.targetDimension(), false);
     }
 
     /**
@@ -867,6 +907,7 @@ public abstract non-sealed class Entity implements Rider {
      * 이 길을 타지 않는다). 그 사이 엔티티가 사라졌거나 목적지가 없으면 아무 일도 없다(바닐라도 목적지가 없으면 그대로).
      */
     private void returnWithDestination(EntityTasks q, DimensionTransition t, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String sourceDim, Pos gateway) {
+        askingArrival = false;
         if (t == null) return;
         q.schedule(() -> {
             if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
@@ -893,7 +934,7 @@ public abstract non-sealed class Entity implements Rider {
             moveAcross(arrive -> travel.withLoadedChunks(floor(ax), floor(az), 0,
                     lvl -> arrive.accept(lvl, lvl == null ? null : fixed.complete().apply(lvl))), travel, PORTAL_PLACE, null, dest, true);
         } else {
-            moveAcross(arrive -> travel.travel(fixed, arrive), travel, PORTAL_PLACE, null, dest, true);
+            moveAcross(arrive -> travel.travel(fixed, arrive), travel, PORTAL_PLACE, null, dest, false);
         }
     }
 
@@ -955,7 +996,7 @@ public abstract non-sealed class Entity implements Rider {
         final float xr = xRot();
         PortalTravel plan = new PortalTravel(dimension, floor(tx), floor(tz), 0, 0,
                 lvl -> new DimensionTransition(lvl, tx, ty, tz, vx, vy, vz, yRot, xr));
-        moveAcross(arrive -> travel.travel(plan, arrive), travel, PORTAL_PLACE, done, dimension, true);
+        moveAcross(arrive -> travel.travel(plan, arrive), travel, PORTAL_PLACE, done, dimension, false);
         return true;
     }
 
@@ -975,7 +1016,7 @@ public abstract non-sealed class Entity implements Rider {
     private sealed interface Carried permits CarriedEntity, CarriedPlayer { }
 
     /** 떠난 엔티티: 저장 데이터·포털 대기·종류, 그리고 함께 건너가는 그 승객들(바닐라 getPassengers 순서). */
-    private record CarriedEntity(NbtCompound tag, int cooldown, PortalProcessor process, String typeName,
+    private record CarriedEntity(NbtCompound tag, int cooldown, PortalProcessor process, String fromDimension, String typeName,
                                  java.util.List<Carried> passengers, EntityTasks tasks) implements Carried { }
 
     private record CarriedPlayer(Player player) implements Carried { }
@@ -1000,7 +1041,7 @@ public abstract non-sealed class Entity implements Rider {
                 }
             }
             final NbtCompound tag = saveWithoutId(new NbtCompound());
-            CarriedEntity self = new CarriedEntity(tag, portalCooldown, portalProcess, type.name(), java.util.List.copyOf(carried), apiTasks);
+            CarriedEntity self = new CarriedEntity(tag, portalCooldown, portalProcess, level.dimension(), type.name(), java.util.List.copyOf(carried), apiTasks);
             final String fromDimension = level.dimension();
             setRemoved(RemovalReason.CHANGED_DIMENSION);
             afterChangedDimension(fromDimension, targetDimension);
@@ -1099,7 +1140,7 @@ public abstract non-sealed class Entity implements Rider {
                 made.inheritApiTasks(c.tasks());   // restoreFrom 의 setHandle — 저장 데이터보다 먼저(Paper 순서)
                 made.load(c.tag());
                 made.portalCooldown = c.cooldown();
-                made.portalProcess = c.process();
+                if (target.dimension().equals(c.fromDimension())) made.portalProcess = c.process();
                 place.accept(made, t);
                 boolean added = target.addFreshEntity(made);
                 if (!added && c.tasks() != null) c.tasks().retire();   // 넣지 못했다(UUID 겹침 등) — 대기열도 끝낸다
@@ -1166,14 +1207,14 @@ public abstract non-sealed class Entity implements Rider {
 
     /**
      * changeDimension: 같은 차원이면 제자리 이동, 다른 차원이면 같은 종류를 새로 만들어 저장 데이터를 옮기고(restoreFrom) 이쪽은
-     * CHANGED_DIMENSION 으로 뺀다. 목적 레벨을 같은 스레드에서 쓸 수 있을 때(시험 레벨)의 경로. 바닐라처럼 승객(엔티티)을 먼저 같은 목적지로
-     * 보내고 새 탈것에 강제로 다시 태운다. 플레이어 승객은 이 경로에 연결이 없어 내려놓기만 한다.
+     * CHANGED_DIMENSION 으로 뺀다. 목적 레벨을 같은 스레드에서 쓸 수 있을 때(시험 레벨)의 경로. 승객은 같은 차원 안일 때만 데려간다
+     * (플레이어 승객은 이 경로에 연결이 없어 내려놓기만 한다).
      */
     public Entity changeDimension(DimensionTransition t) {
         if (isRemoved()) return null;
         beforeDimensionChange();
         ChunkLevel target = t.newLevel();
-        java.util.List<Rider> riders = passengers;
+        java.util.List<Rider> riders = target == level ? passengers : java.util.List.of();   // 다른 차원으로는 승객을 데려가지 않는다
         stopRidingForced(this, org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         ejectPassengers(org.domi.furnace.api.event.entity.DismountReason.DIMENSION_CHANGE);
         java.util.List<Entity> moved = new java.util.ArrayList<>(riders.size());
@@ -1210,7 +1251,6 @@ public abstract non-sealed class Entity implements Rider {
         NbtCompound tag = old.saveWithoutId(new NbtCompound());
         load(tag);
         portalCooldown = old.portalCooldown;
-        portalProcess = old.portalProcess;
     }
 
     public void checkBelowWorld() {

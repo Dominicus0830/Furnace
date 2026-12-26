@@ -149,7 +149,6 @@ public interface BlockPredicate {
                     return new HasSturdyFace(off[0], off[1], off[2], dir);
                 }
                 case "minecraft:inside_world_bounds": return new InsideWorldBounds(off[0], off[1], off[2]);
-                case "minecraft:unobstructed": return new True();   // 엔티티와 겹치는가 — 생성 중인 지역에는 물을 엔티티가 없다(WorldGenRegion.getEntities 는 빈 목록)
                 case "minecraft:would_survive": {
                     JsonObject st = o.getAsJsonObject("state");
                     String name = BiomeFeatureData.id(st.get("Name").getAsString());

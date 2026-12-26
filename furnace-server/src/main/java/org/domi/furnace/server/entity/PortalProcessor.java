@@ -17,14 +17,14 @@ public final class PortalProcessor {
         this.insidePortalThisTick = true;
     }
 
-    /** processPortalTeleportation: 이번 틱에 안 들었으면 4씩 줄고 false. 들었으면 이동 허용일 때 시간을 채웠는가(후위 증가). */
+    /** Entity.handleNetherPortal 의 시간 세기: 이번 틱에 안 들었으면 4씩 줄고 false. 들었으면 이동 허용일 때 시간을 채웠는가(후위 증가, 채우면 그 값에 머문다). */
     public boolean processPortalTeleportation(ChunkLevel level, Entity entity, boolean canChangeDimensions) {
         if (!insidePortalThisTick) {
             portalTime = Math.max(portalTime - 4, 0);
             return false;
         }
         insidePortalThisTick = false;
-        return canChangeDimensions && portalTime++ >= portal.getPortalTransitionTime(level, entity);
+        return canChangeDimensions && waited(portal.getPortalTransitionTime(level, entity));
     }
 
     /** 플레이어판(대기 시간은 Portal.getPlayerTransitionTime). */
@@ -34,7 +34,13 @@ public final class PortalProcessor {
             return false;
         }
         insidePortalThisTick = false;
-        return canChangeDimensions && portalTime++ >= portal.getPlayerTransitionTime(level, invulnerable);
+        return canChangeDimensions && waited(portal.getPlayerTransitionTime(level, invulnerable));
+    }
+
+    private boolean waited(int time) {
+        if (portalTime++ < time) return false;
+        portalTime = time;
+        return true;
     }
 
     public DimensionTransition getPortalDestination(ChunkLevel level, Entity entity) { return portal.getPortalDestination(level, entity, entryPosition); }

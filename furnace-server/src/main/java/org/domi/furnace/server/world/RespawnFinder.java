@@ -127,30 +127,6 @@ public final class RespawnFinder {
         return target == null || target.travelReadyHere(rp[0], rp[2], 2);
     }
 
-    /** {@link #travel} 의 도착: 목적 레벨과 목적지(못 정하면 둘 다 null), 월드 스폰인가, 자리 종류({@code KIND_*}). */
-    @FunctionalInterface
-    public interface Arrival { void at(ChunkLevel level, DimensionTransition t, boolean worldSpawn, int kind); }
-
-    /** find 뒤 월드 스폰까지 이어 목적지를 정한다(엔드 귀환): arrive 를 목적 region 스레드에서. */
-    public static void travel(World src, Player p, boolean keepAllPlayerData, Arrival arrive) {
-        final double selfX = p.x(), selfZ = p.z();   // adjustSpawnLocation 의 보더 판정·블록 문맥은 떠나기 전 플레이어로
-        final var self = org.domi.furnace.server.block.CollisionContext.of(p).snapshot();
-        find(src, p, keepAllPlayerData, o -> {
-            if (o.transition() != null) {
-                arrive.at(o.transition().newLevel(), o.transition(), false, o.kind());
-                return;
-            }
-            World over = overworld(src);
-            SpawnPoint spawn = over.defaultSpawn();
-            int radius = over.levelServices().gameRuleInt("spawnRadius");
-            boolean adventure = over.levelServices().worldAdventure();
-            over.completeTravel(new PortalTravel(over.dimension(), spawn.x(), spawn.z(), 0, Math.min(Math.max(0, radius), MAX_SPAWN_PRELOAD), level -> {
-                Pos at = org.domi.furnace.server.block.SpawnLocation.adjust(level, new Pos(spawn.x(), spawn.y(), spawn.z()), radius, adventure, self, selfX, selfZ);
-                return new DimensionTransition(level, at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0, 0, 0.0F, 0.0F, false, null, o.missing());
-            }), (level, t) -> arrive.at(level, t, true, KIND_FORCED));
-        });
-    }
-
     /**
      * ServerPlayer.findRespawnAndUseSpawnBlock(level, pos, angle, forced, keepAllPlayerData): 충전된(또는 강제) 정박기면 그 둘레에서 설 자리
      * (강제도 keepAll 도 아니면 충전 1 소모), 침대면 침대에서 일어설 자리, 아니면 강제 스폰 지점에서만 그 칸·위 칸이 리스폰 가능하면 그 칸.
