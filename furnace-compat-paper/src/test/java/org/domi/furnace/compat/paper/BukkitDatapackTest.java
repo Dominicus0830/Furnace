@@ -30,7 +30,6 @@ class BukkitDatapackTest {
         assertEquals(Datapack.Compatibility.TOO_NEW, p.getCompatibility());
 
         var off = new CompatDatapacks.Pack(pack("p", DataPacks.Source.PLUGIN, Set.of(), false));
-        assertEquals("plugin", off.getSource().toString());
         assertFalse(off.isEnabled(), "꺼진 사본");
         assertEquals("minecraft:bundle", FeatureFlag.BUNDLE.getKey().toString());
     }

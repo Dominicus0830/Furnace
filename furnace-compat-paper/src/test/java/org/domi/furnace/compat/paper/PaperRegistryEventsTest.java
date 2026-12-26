@@ -19,8 +19,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.GameEvent;
 import org.bukkit.NamespacedKey;
 import org.domi.furnace.api.registry.EnchantmentDefinition;
-import org.domi.furnace.api.registry.RegistryEditor;
-import org.domi.furnace.compat.lifecycle.PaperRegistryEditor;
 import org.domi.furnace.compat.paper.fixtures.CommandProbe;
 import org.domi.furnace.compat.paper.fixtures.JarCompiler;
 import org.domi.furnace.test.FurnaceTestServer;

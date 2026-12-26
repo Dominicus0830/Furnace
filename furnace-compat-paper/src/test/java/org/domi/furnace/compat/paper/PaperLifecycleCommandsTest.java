@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import org.domi.furnace.compat.lifecycle.LifecycleRunner;
 import org.domi.furnace.compat.paper.fixtures.CommandProbe;
 import org.domi.furnace.compat.paper.fixtures.JarCompiler;
 import org.domi.furnace.server.command.CommandSource;

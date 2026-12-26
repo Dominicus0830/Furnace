@@ -62,7 +62,7 @@ class BukkitPlayerPacketSendersTest {
 
             p.playNote(at, Instrument.PLING, new Note(12));
             p.sendBlockChange(at, Material.STONE, (byte) 0);
-            p.sendActionBar(net.md_5.bungee.api.chat.TextComponent.fromLegacy("bar"));
+            p.sendActionBar(net.md_5.bungee.api.chat.TextComponent.fromLegacyText("bar"));
             server.tick(1);
             tp.awaitPacket(Clientbound.SOUND, x -> true);
             tp.awaitPacket(Clientbound.BLOCK_UPDATE, x -> true);

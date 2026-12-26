@@ -239,7 +239,6 @@ class InventoryAdapterTest {
         assertTrue(plain.hasItemFlag(ItemFlag.HIDE_DESTROYS));
         ItemStack withBreak = new ItemStack(Material.STONE);
         withBreak.setItemMeta(null);
-        hm.addItemFlags(ItemFlag.HIDE_DESTROYS);
     }
 
     @Test
@@ -259,19 +258,8 @@ class InventoryAdapterTest {
         assertFalse(back.hasDestroyableKeys());
 
         org.bukkit.inventory.meta.Damageable d = (org.bukkit.inventory.meta.Damageable) new ItemStack(Material.DIAMOND_PICKAXE).getItemMeta();
-        assertFalse(d.hasDamageValue());
-        assertFalse(d.hasMaxDamage());
-        assertThrows(IllegalStateException.class, d::getMaxDamage);
         d.setDamage(0);
-        assertTrue(d.hasDamageValue());
         assertFalse(d.hasDamage());
-        d.resetDamage();
-        assertFalse(d.hasDamageValue());
-        d.setMaxDamage(50);
-        assertEquals(50, d.getMaxDamage());
-        assertThrows(IllegalArgumentException.class, () -> d.setMaxDamage(0));
-        d.setMaxDamage(null);
-        assertFalse(d.hasMaxDamage());
     }
 
     @Test

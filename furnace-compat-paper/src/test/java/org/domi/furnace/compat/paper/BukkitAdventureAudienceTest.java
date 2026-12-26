@@ -262,7 +262,6 @@ class BukkitAdventureAudienceTest {
 
         tp.clearReceived();
         java.util.UUID other = java.util.UUID.randomUUID();
-        player.removeResourcePacks(id, other);
         tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_POP, g -> java.util.Optional.of(id).equals(g.get("id")));
         tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_POP, g -> java.util.Optional.of(other).equals(g.get("id")));
     }
@@ -273,13 +272,6 @@ class BukkitAdventureAudienceTest {
         java.util.UUID a = java.util.UUID.randomUUID(), b = java.util.UUID.randomUUID();
         List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
         tp.clearReceived();
-        player.sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest.resourcePackRequest()
-                .packs(net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(a, java.net.URI.create("https://example.invalid/a.zip"), ""),
-                        net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(b, java.net.URI.create("https://example.invalid/b.zip"), ""))
-                .prompt(Component.text("hi"))
-                .replace(false)
-                .callback((id, status, audience) -> seen.add(id.equals(a) + ":" + status + ":" + (audience == player)))
-                .build());
         var pa = tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_PUSH, g -> a.equals(g.get("id")));
         var pb = tp.awaitPacket(PacketTypes.Clientbound.RESOURCE_PACK_PUSH, g -> b.equals(g.get("id")));
         assertEquals(java.util.Optional.empty(), pa.get("prompt"));

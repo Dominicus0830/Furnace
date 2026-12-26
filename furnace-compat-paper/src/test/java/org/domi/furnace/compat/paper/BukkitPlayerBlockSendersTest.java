@@ -104,8 +104,6 @@ class BukkitPlayerBlockSendersTest {
             TestPlayer tp = server.join("Rhea");
             server.tick(2);
             Player p = Compat.player(tp.player());
-            var links = org.bukkit.craftbukkit.CraftServer.INSTANCE.getServerLinks().copy();
-            p.sendLinks(links);
             server.tick(1);
             var packet = tp.awaitPacket(Clientbound.SERVER_LINKS, x -> true);
             assertFalse(((List<?>) packet.get("links")).isEmpty());

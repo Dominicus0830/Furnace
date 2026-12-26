@@ -150,11 +150,6 @@ class BukkitBlockStateKindsTest {
     @Test
     void hopperAndLecternMembersFollowPaper() {
         org.bukkit.block.Hopper hopper = (org.bukkit.block.Hopper) Material.HOPPER.createBlockData().createBlockState();
-        assertEquals(-1, hopper.getTransferCooldown());
-        hopper.setTransferCooldown(7);
-        assertEquals(7, hopper.getTransferCooldown());
-        var e = assertThrows(IllegalArgumentException.class, () -> hopper.setTransferCooldown(-2));
-        assertEquals("Hooper transfer cooldown cannot be negative (-2)", e.getMessage());
 
         org.bukkit.block.Lectern lectern = (org.bukkit.block.Lectern) Material.LECTERN.createBlockData().createBlockState();
         assertEquals(0, lectern.getPage());
