@@ -1086,6 +1086,49 @@ f6f3a09accce	c5e6db0cc3f4	옮김	사람	recipe.StackedContents$Picker
 fc22eec8d098	e69b313083da	옮김	사람	recipe.StackedContents$Picker
 f4c8a04e7bbd	90407989442f	옮김	이름	recipe.StackedContents$Picker#tryPick
 49428fc93dd2	6ecfd6e1fe6a	옮김	이름	recipe.StackedContents$Picker#visit
+234c9ca3369a	5f9bc436944d	옮김	사람	scores.Objective
+03f34eb902d9	a95a4fa6e1a9	옮김	사람	scores.ObjectiveCriteria#byName
+1405296fb050	bf26e6f4f3bf	옮김	사람	scores.Score
+21b72fda14ea	419a81da5227	옮김	사람	scores.Score
+281187baafd1	5f0b339cbba5	옮김	사람	scores.Score
+351b4ec7b7e1	d5a7337ce0e1	옮김	사람	scores.Score
+38a0651140a8	322bad780f37	옮김	사람	scores.Score
+4974ec50b870	da5e42b82452	옮김	사람	scores.Score
+5e6fcd09b9cf	266594db8a21	옮김	사람	scores.Score
+c5caf896d20e	38dd6f0ab056	옮김	사람	scores.Score
+cc8ee469bd1e	e8dbd84882d8	옮김	사람	scores.Score
+d6b268fcd5ef	c586ed548a0c	옮김	사람	scores.Score
+01950a9f4ee6	95236ee614db	옮김	사람	scores.Scoreboard
+1e3bc309b426	99ba37b15b6a	옮김	사람	scores.Scoreboard
+41cd7a5f2463	d10fe3497a8c	옮김	사람	scores.Scoreboard
+478819755f54	60ea7d0cdd26	옮김	사람	scores.Scoreboard
+4ee71f69b5fb	b4ca048e1d4a	옮김	사람	scores.Scoreboard
+587b682436b6	b70ba9566dce	옮김	사람	scores.Scoreboard
+58f3f7984412	cfa251a10f9e	옮김	사람	scores.Scoreboard
+5de8b8be969a	176bc2f7e3fc	옮김	사람	scores.Scoreboard
+9c5d88a014e0	c5111220ec20	옮김	사람	scores.Scoreboard
+a972407a87fa	ce789394c437	옮김	사람	scores.Scoreboard
+ab63a9cc08a5	64bca536aadb	옮김	사람	scores.Scoreboard
+bbdfff4cd70f	95259258b611	옮김	사람	scores.Scoreboard
+c5e43bca1abf	5ae2ea18fa67	옮김	사람	scores.Scoreboard
+df79da0ced2d	b7c4bcb13cbb	옮김	사람	scores.Scoreboard
+f917b5f244e2	3ec33ff87058	옮김	사람	scores.Scoreboard
+fbd984ab3d57	256704000378	옮김	사람	scores.Scoreboard#addObjective
+45da2350fcdf	d8c6882c244c	옮김	사람	scores.Scoreboard#entityRemoved
+f7c2d30a9d43	0fb70618d8c4	옮김	사람	scores.Scoreboard#forAllObjectives
+2f922a7e08db	89bc8b9985f6	옮김	사람	scores.Scoreboard#getDisplayObjective
+02e2d7b86df6	c74391520865	옮김	사람	scores.Scoreboard#getOrCreatePlayerScore
+7d844b7fc636	3940a210af9c	옮김	사람	scores.Scoreboard#getTrackedPlayers
+24dcef23405c	a8db97184f02	옮김	사람	scores.Scoreboard#load
+91438a966188	d53cdcbf204e	옮김	사람	scores.Scoreboard#onPlayerRemoved
+562256a55dbe	d53cdcbf204e	옮김	사람	scores.Scoreboard#onPlayerScoreRemoved
+3566903441dc	d53cdcbf204e	옮김	사람	scores.Scoreboard#onScoreChanged
+2769fd0655dc	6ccffd51ba59	옮김	사람	scores.Scoreboard#removeObjective
+0ea1e2020961	289a97220d32	옮김	사람	scores.Scoreboard#save
+163a46283b16	dcb81b1e7719	옮김	사람	scores.Scoreboard#saveObjectives
+6b139df8cf09	c07c09073cd1	옮김	사람	scores.Scoreboard#savePlayerScores
+c2f9b207f455	e6b6612fd533	옮김	사람	scores.Scoreboard#saveTeams
+e5991714f814	12c2573c4eac	옮김	사람	scores.Scoreboard#setDisplayObjective
 89a6684f557b	2c33707ee54d	옮김	사람	trade.VillagerTrades#enchantBookForEmeralds
 f157a8cc9064	508d80af5a6e	옮김	사람	trade.VillagerTrades#enchantedItemForEmeralds
 31a6374ebc5a	6c882fcc68a6	옮김	사람	trade.VillagerTrades#tippedArrowForItemsAndEmeralds
@@ -1111,6 +1154,74 @@ b6c9d4b46f51	ef5ec4229462	표	사람	tables
 c475a1ea4626	d9f5e4aa5b07	표	사람	tables
 cd50ccd52b1a	a1ff4233358f	표	사람	tables
 e377b0f9988e	602a36019b2f	표	사람	tables
+04e6a4d19bf6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+05b41b864e3e	-	해당없음	사람	1.20.1 에서 사라져 정리함
+094d999043e9	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0e490899508f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+138d8c4e08e8	-	해당없음	사람	1.20.1 에서 사라져 정리함
+186deab26254	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1a659ac92294	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1fd70526b3d8	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2833ebd66788	-	해당없음	사람	1.20.1 에서 사라져 정리함
+293f19453b50	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2a746512d549	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2c71e384154c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+353667b60609	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3cecce980044	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3f7acb2dd734	-	해당없음	사람	1.20.1 에서 사라져 정리함
+41841d22ed26	-	해당없음	사람	1.20.1 에서 사라져 정리함
+44d7b7112689	-	해당없음	사람	1.20.1 에서 사라져 정리함
+464b336886de	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4a76a7b29c3f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4dc43740f88f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+53f1294c874b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+56f1d946f159	-	해당없음	사람	1.20.1 에서 사라져 정리함
+57c593a249f6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5c34a68f0bca	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5daad50e8da7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5f8c28cfa90c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+63a05548ec08	-	해당없음	사람	1.20.1 에서 사라져 정리함
+64565a14dd57	-	해당없음	사람	1.20.1 에서 사라져 정리함
+74e81783df07	-	해당없음	사람	1.20.1 에서 사라져 정리함
+755c0ed3aea9	-	해당없음	사람	1.20.1 에서 사라져 정리함
+855b9a385048	-	해당없음	사람	1.20.1 에서 사라져 정리함
+8861c7978cf4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+912f1456785c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+92908a97f333	-	해당없음	사람	1.20.1 에서 사라져 정리함
+9315f4cc9f9d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+93ca35eab1ac	-	해당없음	사람	1.20.1 에서 사라져 정리함
+95059709c3a0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+957bab5a2bbb	-	해당없음	사람	1.20.1 에서 사라져 정리함
+9c867e19f8cd	-	해당없음	사람	1.20.1 에서 사라져 정리함
+9f5b70de30b9	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a03a54c20aca	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a23b44e33522	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a381dd5ec101	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ab36aa7cb7a8	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ad6d29232289	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b362b0fe58ea	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b4399447061e	-	해당없음	사람	1.20.1 에서 사라져 정리함
+bdc193623d40	-	해당없음	사람	1.20.1 에서 사라져 정리함
+be1d94ee9169	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c2196442d5a7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+d3cf6898bd77	-	해당없음	사람	1.20.1 에서 사라져 정리함
+db4dd97fb7a0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+dccf4e89844d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+df85d311c2c6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+dfcceb10cd3b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e6b5a0605a64	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e6e0cc54e6b0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e83e2d9a6901	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ec7bb23953d0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ee5e79f95777	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f171ab63c5e9	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f1b93293d675	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f471729a831c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f4ace497be1b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f7e59893777d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f87a1d09c1bd	-	해당없음	사람	1.20.1 에서 사라져 정리함
+faaae6f4db74	-	해당없음	사람	1.20.1 에서 사라져 정리함
+fc8173a99592	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3980f81243ee	aa23fa4f5aa6	해당없음	사람	바닐라에서도 부르는 곳이 없다
 3cf888db9063	ac9d695b9d24	해당없음	사람	바닐라에서도 부르는 곳이 없다
 ead2991efbe1	6ae1d3061909	해당없음	사람	바닐라에서도 부르는 곳이 없다
