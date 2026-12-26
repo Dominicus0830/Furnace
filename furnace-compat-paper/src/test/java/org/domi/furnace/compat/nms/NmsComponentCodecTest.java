@@ -53,7 +53,7 @@ class NmsComponentCodecTest {
     private static String error(DataResult<?> r) {
         try {
             r.getOrThrow(false, msg -> {});
-        } catch (IllegalStateException e) {
+        } catch (RuntimeException e) {
             return e.getMessage();
         }
         throw new AssertionError("성공했다: " + r);

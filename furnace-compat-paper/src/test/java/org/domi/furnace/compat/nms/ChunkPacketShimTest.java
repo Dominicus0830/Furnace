@@ -46,7 +46,7 @@ class ChunkPacketShimTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("cp.jar"), "name: Cp\nversion: '1'\nmain: cp.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("cp.jar"), "name: Cp\nversion: '1'\nmain: cp.P\napi-version: '1.20'\n",
                 Map.of("cp.P", "package cp; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -133,7 +133,7 @@ class ChunkPacketShimTest {
     void theLibrarysZeroBufferGivesEmptyData() throws Exception {
         // ProtocolLib StructureCache 의 빈 자료용 직렬화기는 NbtAccounter 를 이름으로 찾는다 — 없으면 fromValues·createPacket 이 NPE
         Class<?> accounter = Class.forName("net.minecraft.nbt.NbtAccounter");
-        assertNotNull(accounter.getMethod("unlimitedHeap").invoke(null));
+        assertNotNull(accounter.getField("UNLIMITED").get(null));
         var chunk = new ClientboundLevelChunkPacketData(new FriendlyByteBuf(new ZeroLikeBuffer()), 0, 0);
         assertTrue(chunk.getHeightmaps().isEmpty());
         assertEquals(0, chunk.furnaceBuffer().length);

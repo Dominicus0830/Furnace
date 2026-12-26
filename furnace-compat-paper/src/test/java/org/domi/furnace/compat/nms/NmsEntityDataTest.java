@@ -76,7 +76,10 @@ class NmsEntityDataTest {
     static Object[] itemsById(SynchedEntityData d) throws ReflectiveOperationException {
         Field f = SynchedEntityData.class.getDeclaredField("itemsById");
         f.setAccessible(true);
-        return (Object[]) f.get(d);
+        var m = (it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>) f.get(d);
+        Object[] a = new Object[m.keySet().intStream().max().orElse(-1) + 1];
+        m.int2ObjectEntrySet().forEach(e -> a[e.getIntKey()] = e.getValue());
+        return a;
     }
 
     static Object field(Object o, String name) throws ReflectiveOperationException {

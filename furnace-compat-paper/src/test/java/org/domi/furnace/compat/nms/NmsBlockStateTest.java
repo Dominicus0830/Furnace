@@ -58,7 +58,7 @@ class NmsBlockStateTest {
     @Test
     void everyStateIdRoundTripsToOneObject() {
         int count = server.api().blockTypes().stateCount();
-        assertEquals(26684, count);
+        assertEquals(24135, count);
         assertEquals(count, NmsBlocks.stateCount());
         for (int id = 0; id < count; id++) {
             BlockState s = Block.stateById(id);
@@ -136,7 +136,7 @@ class NmsBlockStateTest {
     @Test
     void blockRegistryMatchesVanillaOrder() throws IllegalAccessException {
         var reg = BuiltInRegistries.BLOCK;
-        assertEquals(1060, reg.size());
+        assertEquals(1003, reg.size());
         int i = 0;
         for (Field f : Blocks.class.getDeclaredFields()) {
             if (!Modifier.isStatic(f.getModifiers()) || f.getType() != Block.class) continue;
