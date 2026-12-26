@@ -1156,6 +1156,7 @@ F	net/minecraft/world/entity/Entity	DATA_POSE	Lnet/minecraft/network/syncher/Ent
 F	net/minecraft/world/entity/Entity	DATA_SHARED_FLAGS_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;	28	Lnet/minecraft/network/syncher/EntityDataAccessor<Ljava/lang/Byte;>;
 F	net/minecraft/world/entity/Entity	activatedImmunityTick	J	1	-
 F	net/minecraft/world/entity/Entity	activatedTick	J	1	-
+F	net/minecraft/world/entity/Entity	activationType	Lorg/spigotmc/ActivationRange$ActivationType;	17	-
 F	net/minecraft/world/entity/Entity	addedToWorldStack	Ljava/lang/Throwable;	1	-
 F	net/minecraft/world/entity/Entity	bb	Lnet/minecraft/world/phys/AABB;	2	-
 F	net/minecraft/world/entity/Entity	blocksBuilding	Z	1	-
@@ -1188,6 +1189,7 @@ F	net/minecraft/world/entity/Entity	invulnerableTime	I	1	-
 F	net/minecraft/world/entity/Entity	isInPowderSnow	Z	1	-
 F	net/minecraft/world/entity/Entity	isInsidePortal	Z	1	-
 F	net/minecraft/world/entity/Entity	isLegacyTrackingEntity	Z	1	-
+F	net/minecraft/world/entity/Entity	isTemporarilyActive	Z	1	-
 F	net/minecraft/world/entity/Entity	lastCrystalSoundPlayTick	I	2	-
 F	net/minecraft/world/entity/Entity	lastDamageCancelled	Z	1	-
 F	net/minecraft/world/entity/Entity	lastLavaContact	Lnet/minecraft/core/BlockPos;	1	-

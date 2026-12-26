@@ -105,6 +105,22 @@ class PlayerVehicleSaveTest {
         assertFalse(p2.rootVehicleOnDisk);
     }
 
+    /** Player.aiStep: 탄 채로는 탈것 상자까지 합친 상자에서 줍는다(위아래로는 넓히지 않는다). */
+    @Test
+    void ridingPlayerPicksUpAroundTheVehicle() {
+        var level = new BlockPlacementTest.TestLevel();
+        Boat b = boat(level);
+        Player p = player(975, new ArrayList<>());
+        p.setRidingPos(0.5, -60, 0.5);
+        assertEquals(p.boundingBox().inflate(1.0, 0.5, 1.0), p.pickupBox());
+        assertTrue(p.startRiding(b, true));
+        AABB box = p.pickupBox(), body = p.boundingBox(), hull = b.boundingBox();
+        assertEquals(Math.min(body.minX(), hull.minX()) - 1.0, box.minX(), 1e-9);
+        assertEquals(Math.max(body.maxZ(), hull.maxZ()) + 1.0, box.maxZ(), 1e-9);
+        assertEquals(Math.min(body.minY(), hull.minY()), box.minY(), 1e-9);
+        assertEquals(Math.max(body.maxY(), hull.maxY()), box.maxY(), 1e-9);
+    }
+
     @Test
     void sharedMountStaysInWorld(@TempDir Path dir) {
         var level = new BlockPlacementTest.TestLevel();

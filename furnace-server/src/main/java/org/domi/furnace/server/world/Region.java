@@ -2359,9 +2359,6 @@ public final class Region {
     }
 
     /**
-     * Player.touch(바닐라 aiStep 끝): 살아 있고 관전자가 아니면 몸통을 (1, 0.5, 1) 넓힌 상자에 걸친 엔티티마다 playerTouch(아이템 줍기).
-     */
-    /**
      * LivingEntity.pushEntities(서버, ServerPlayer.doTick 의 aiStep): 플레이어 몸통에 걸친 밀 수 있는 엔티티·플레이어를 모아
      * maxEntityCramming 판정(1/4 확률 → cramming 6 피해) 뒤 후보마다 후보.push(player). 다른 플레이어 쪽 속도는 클라이언트 권위라 버린다.
      */
@@ -2371,13 +2368,23 @@ public final class Region {
         level.pushScratch.pushFor(level, p);
     }
 
+    /**
+     * Player.aiStep 끝의 touch: 살아 있고 관전자가 아니면 {@link Player#pickupBox} 에 걸친 엔티티마다 playerTouch(아이템 줍기).
+     * 경험치 구슬은 모아 두었다가 플레이어 난수로 하나만.
+     */
     private void touchEntities(Player p) {
         if (level == null || level.entities().isEmpty()) return;
         if (p.vitals().health() <= 0.0F || p.gameMode() == GameMode.SPECTATOR) return;
-        var box = p.boundingBox().inflate(1.0, 0.5, 1.0);
-        for (var e : level.getEntities(null, box, null)) {
-            if (!e.isRemoved()) e.playerTouch(p);
+        java.util.List<org.domi.furnace.server.entity.Entity> orbs = null;
+        for (var e : level.getEntities(null, p.pickupBox(), null)) {
+            if (e instanceof org.domi.furnace.server.entity.ExperienceOrb) {
+                if (orbs == null) orbs = new ArrayList<>();
+                orbs.add(e);
+            } else if (!e.isRemoved()) {
+                e.playerTouch(p);
+            }
         }
+        if (orbs != null) orbs.get(p.random().nextInt(orbs.size())).playerTouch(p);
     }
 
     /** 다른 region 의 청크로 들어간 엔티티를 그 주인에게 넘긴다(추적 상태는 그대로 — 그쪽에 없는 보는 사람은 grace 뒤 빠진다). */
@@ -4152,6 +4159,7 @@ public final class Region {
         if (level != null) level.afterDimensionTransition(t);
         triggerDimensionChange(p, from, world.dimensionType());
         if (!from.levelKey().equals(world.dimension())) world.levelServices().gameEvents().playerChangedWorld(p, from.levelKey());
+        if (p.isBlocking()) p.stopUsingItem();   // CraftBukkit changeDimension 끝: 막던 방패를 내린다
         // 탈것째 포털을 건넌 승객이면 건너간 새 탈것에 다시 탄다 — 바닐라는 승객의 changeDimension(발전 과제 포함)이 끝난 뒤 탈것 쪽이 태운다
         remountCarried(p, p.takeCarriedVehicle());
     }

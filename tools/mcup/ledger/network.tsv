@@ -915,7 +915,6 @@ c7104ee9127d	5532a6f89c35	옮김	사람	net.protocol.play.SoundPacket
 329555435639	095b4061f6c3	옮김	사람	net.protocol.play.SyncPlayerPosition
 731491c89269	0cfc205fd391	옮김	사람	net.protocol.play.SyncPlayerPosition
 88f0bd3f4fcf	43cc36c3aa08	옮김	사람	net.protocol.play.SyncPlayerPosition
-8e6d30beaf29	b7ac8ededdee	옮김	사람	net.protocol.play.SyncPlayerPosition
 c4305ad1c3bd	532ee92084e5	옮김	사람	net.protocol.play.SyncPlayerPosition
 d0c82f7fd16f	583daedd4c76	옮김	사람	net.protocol.play.SyncPlayerPosition
 d765d545721f	82343490b466	옮김	사람	net.protocol.play.SyncPlayerPosition
@@ -930,7 +929,6 @@ d0535c63a980	d54f931de50a	옮김	사람	net.protocol.play.TabListHeaderFooter
 e7745ba27f74	c59b25ecc486	옮김	사람	net.protocol.play.TabListHeaderFooter
 0a342800b6f8	febdb1589b2f	옮김	사람	net.protocol.play.TeleportEntity
 0d9da327ce4f	532ee92084e5	옮김	사람	net.protocol.play.TeleportEntity
-0ea8de643e02	0a9e0093b93b	옮김	사람	net.protocol.play.TeleportEntity
 24de9c1bfbdf	23b2cabb6eb3	옮김	사람	net.protocol.play.TeleportEntity
 2d11f22ec7a4	43cc36c3aa08	옮김	사람	net.protocol.play.TeleportEntity
 bca6214a3200	0cfc205fd391	옮김	사람	net.protocol.play.TeleportEntity
@@ -1094,6 +1092,7 @@ d4fcc786a198	64c1811c7497	옮김	사람	recipe.RecipeManager
 0e1208271068	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0e6f05151b2e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0e837d35770b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0ea8de643e02	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0eb24e6cdc04	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0ec8b46adb81	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0ece4d78f65e	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1431,6 +1430,7 @@ d4fcc786a198	64c1811c7497	옮김	사람	recipe.RecipeManager
 4123fb32283b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 412ff5c31712	-	해당없음	사람	1.20.1 에서 사라져 정리함
 41426a414770	-	해당없음	사람	1.20.1 에서 사라져 정리함
+417f2b077689	-	해당없음	사람	1.20.1 에서 사라져 정리함
 41b069b93422	-	해당없음	사람	1.20.1 에서 사라져 정리함
 41bae010c7f9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 41e8af8af6c7	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1809,6 +1809,7 @@ d4fcc786a198	64c1811c7497	옮김	사람	recipe.RecipeManager
 7a821c152753	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7a9606d23df6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7abb2c9e025d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+7acb569e015d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7ad63e1fdf25	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7b11d91ed519	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7b33e6b86ebd	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -1941,7 +1942,9 @@ d4fcc786a198	64c1811c7497	옮김	사람	recipe.RecipeManager
 8e16f359c01a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8e181818695c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8e326e26fc0c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+8e6d30beaf29	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8e7ded2a369a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+8e7f53d6f3af	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8ec6bbf71e11	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8ee21930b24b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8ee45ffb72b5	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2500,6 +2503,7 @@ dee6f5cd2022	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dee894841782	-	해당없음	사람	1.20.1 에서 사라져 정리함
 deeb07013284	-	해당없음	사람	1.20.1 에서 사라져 정리함
 def4dc49026b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+df169fc1e376	-	해당없음	사람	1.20.1 에서 사라져 정리함
 df2fb178d994	-	해당없음	사람	1.20.1 에서 사라져 정리함
 df3b2ab3785a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 df7306a8b4d3	-	해당없음	사람	1.20.1 에서 사라져 정리함
