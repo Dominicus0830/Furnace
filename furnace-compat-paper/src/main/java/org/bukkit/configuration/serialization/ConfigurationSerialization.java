@@ -49,12 +49,7 @@ public class ConfigurationSerialization {
 
     /** 별칭 ItemMeta. 패키지 전용이라 이름으로 찾고, CraftItemFactory 가 등록하면(Paper) 두 클래스가 서로의 초기화를 기다릴 수 있어 여기서 등록한다. */
     private static Class<? extends ConfigurationSerializable> itemMeta() {
-        try {
-            return Class.forName("org.bukkit.craftbukkit.inventory.CraftMetaItem$SerializableMeta", false, ConfigurationSerialization.class.getClassLoader())
-                    .asSubclass(ConfigurationSerializable.class);
-        } catch (ClassNotFoundException missing) {
-            throw new ExceptionInInitializerError(missing);
-        }
+        return org.domi.furnace.compat.paper.CraftAccessSerialization.serializableMeta().asSubclass(ConfigurationSerializable.class);
     }
 
     private final Class<? extends ConfigurationSerializable> clazz;

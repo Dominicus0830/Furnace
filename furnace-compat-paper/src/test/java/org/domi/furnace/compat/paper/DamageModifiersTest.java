@@ -8,7 +8,7 @@ import org.domi.furnace.api.event.entity.DamagePreview;
 import org.junit.jupiter.api.Test;
 
 /**
- * Bukkit EntityDamageEvent 단계 값이 Paper 1.21.1(LivingEntity.handleEntityDamage·CraftEventFactory.handleLivingEntityDamageEvent)과 같게 만들어지는가.
+ * Bukkit EntityDamageEvent 단계 값이 Paper 1.20.1(LivingEntity.handleEntityDamage·CraftEventFactory.handleLivingEntityDamageEvent)과 같게 만들어지는가.
  * 서버 식은 가짜 preview(방어력 40% 감소·저항 I·보호 16% 감소·흡수 2)로 둔다.
  */
 class DamageModifiersTest {
@@ -76,10 +76,10 @@ class DamageModifiersTest {
         mobPreview.freezeExtra = true;
         mobPreview.helmetType = true;
         mobPreview.wearsHelmet = true;
-        var mob = event(mobPreview, 4.0F);
+        var mob = event(mobPreview, 20.0F);   // 얼음 피해의 5배는 서버가 단계 식 앞에서 곱한다(1.20.1 은 FREEZING 단계가 없다)
         assertFalse(mob.isApplicable(DamageModifier.BLOCKING));
         assertThrows(UnsupportedOperationException.class, () -> mob.setDamage(DamageModifier.BLOCKING, -1.0));
-        assertEquals(-5.0, mob.getDamage(DamageModifier.HARD_HAT), "투구: (4 + 16) × 0.25 만큼 감소");
+        assertEquals(-5.0, mob.getDamage(DamageModifier.HARD_HAT), "투구: 4 × 5 = 20 의 0.25 만큼 감소");
     }
 
     @Test
@@ -140,7 +140,7 @@ class DamageModifiersTest {
         assertEquals(EntityDamageEvent.DamageCause.WORLD_BORDER, v[1]);
         assertEquals(EntityDamageEvent.DamageCause.CONTACT, v[2]);
         assertEquals(EntityDamageEvent.DamageCause.SONIC_BOOM, v[v.length - 1]);
-        assertEquals(33, v.length);
+        assertEquals(32, v.length);
     }
 
     @Test
