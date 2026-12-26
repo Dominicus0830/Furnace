@@ -100,7 +100,6 @@ public final class ShimRegistriesStorageProbe {
             part("weather", () -> weather(level));
             part("raid by number", () -> check("no raid of that number", null, call(call(level, "getRaids"), "get", 5)));
             part("level", () -> {
-                check("region chunk shift", 6, level.moonrise$getRegionChunkShift());
                 level.resetEmptyTime();
                 s.tick(1);
             });
@@ -138,8 +137,8 @@ public final class ShimRegistriesStorageProbe {
         XoroshiroRandomSource random = (XoroshiroRandomSource) c.getMethod("random").invoke(seq);
         random.nextInt();
         Codec<Object> codec = constant(c, "CODEC");
-        Tag saved = codec.encodeStart(NbtOps.INSTANCE, seq).getOrThrow();
-        Object back = codec.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        Tag saved = codec.encodeStart(NbtOps.INSTANCE, seq).getOrThrow(false, bad -> { });
+        Object back = codec.parse(NbtOps.INSTANCE, saved).getOrThrow(false, bad -> { });
         XoroshiroRandomSource again = (XoroshiroRandomSource) c.getMethod("random").invoke(back);
         for (int i = 0; i < 5; i++) check("random sequence value " + i, random.nextLong(), again.nextLong());
     }
@@ -152,9 +151,7 @@ public final class ShimRegistriesStorageProbe {
             check(d + " rotation", List.of(d.getStepX(), d.getStepY(), d.getStepZ()), List.of(Math.round(up.x), Math.round(up.y), Math.round(up.z)));
             d.getRotation().identity();
             check(d + " rotation is a copy", d.getRotation(), d.getRotation());
-            ids.add(d.moonrise$uniqueId());
         }
-        check("direction ids", 6, ids.size());
     }
 
     private static void registryLayers() {
@@ -216,9 +213,9 @@ public final class ShimRegistriesStorageProbe {
         check("same values hash alike", d.hashCode(), made(-32, 128, OptionalLong.empty()).hashCode());
         check("other values differ", false, d.equals(made(0, 128, OptionalLong.empty())));
         Codec<DimensionType> codec = constant(DimensionType.class, "DIRECT_CODEC");
-        Tag saved = codec.encodeStart(NbtOps.INSTANCE, d).getOrThrow();
+        Tag saved = codec.encodeStart(NbtOps.INSTANCE, d).getOrThrow(false, bad -> { });
         check("saved height", 128, ((CompoundTag) saved).getInt("height"));
-        check("codec round trip", d.toString(), codec.parse(NbtOps.INSTANCE, saved).getOrThrow().toString());
+        check("codec round trip", d.toString(), codec.parse(NbtOps.INSTANCE, saved).getOrThrow(false, bad -> { }).toString());
         refused("too low a world", "IllegalStateException", () -> made(0, 8, OptionalLong.empty()));
         refused("not a multiple of 16", "IllegalStateException", () -> made(8, 32, OptionalLong.empty()));
         refused("above the limit", "IllegalStateException", () -> made(2016, 32, OptionalLong.empty()));
@@ -280,9 +277,9 @@ public final class ShimRegistriesStorageProbe {
         String id = java.util.UUID.randomUUID().toString();
         check("nobody saved", false, players.load("Nobody", id).isPresent());
         CompoundTag stored = new CompoundTag();
-        stored.putInt("DataVersion", 3955);
+        stored.putInt("DataVersion", 3465);
         stored.putString("mark", "hello");
-        net.minecraft.nbt.NbtIo.writeCompressed(stored, players.getPlayerDir().toPath().resolve(id + ".dat"));
+        net.minecraft.nbt.NbtIo.writeCompressed(stored, players.getPlayerDir().toPath().resolve(id + ".dat").toFile());
         check("a saved player", "hello", players.load("Nobody", id).map(t -> t.getString("mark")).orElse(null));
 
         long backup = call(a, LevelStorageSource.LevelStorageAccess.class, "makeWorldBackup", NONE);

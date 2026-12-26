@@ -1,12 +1,12 @@
 package org.domi.furnace.compat.shimgen.o3;
 
+import com.mojang.authlib.Agent;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.GameProfileRepository;
 import com.mojang.authlib.ProfileLookupCallback;
-import com.mojang.authlib.SignatureState;
 import com.mojang.authlib.exceptions.AuthenticationException;
 import com.mojang.authlib.minecraft.InsecurePublicKeyException;
-import com.mojang.authlib.minecraft.MinecraftProfileTextures;
+import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.yggdrasil.ProfileNotFoundException;
@@ -21,6 +21,7 @@ import java.security.Signature;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -86,47 +87,44 @@ public final class ServicesProbe {
             var session = (MinecraftSessionService) call(ms, "getSessionService", MinecraftSessionService.class);
             if (session != call(ms, "getSessionService", MinecraftSessionService.class)) out.add("one session service per server");
 
-            var signed = session.fetchProfile(ID, true);
-            check(out, "fetchProfile name", "Skinny", signed == null ? null : signed.profile().getName());
-            check(out, "fetchProfile asks signed", true, seen.contains("GET /session/minecraft/profile/" + HEX + "?unsigned=false"));
-            var unsignedResult = session.fetchProfile(ID, false);
-            check(out, "fetchProfile(false) asks unsigned", true, seen.contains("GET /session/minecraft/profile/" + HEX + "?unsigned=true"));
-            check(out, "unsigned textures have no signature", false, session.getPackedTextures(unsignedResult.profile()).hasSignature());
+            GameProfile signed = session.fillProfileProperties(new GameProfile(ID, "Asked"), true);
+            check(out, "filled name", "Skinny", signed.getName());
+            check(out, "fill asks signed", true, seen.contains("GET /session/minecraft/profile/" + HEX + "?unsigned=false"));
+            GameProfile unsigned = session.fillProfileProperties(new GameProfile(ID, "Asked"), false);
+            check(out, "fill(false) asks unsigned", true, seen.contains("GET /session/minecraft/profile/" + HEX + "?unsigned=true"));
+            check(out, "unsigned textures have no signature", false, textures(unsigned).hasSignature());
 
-            GameProfile p = signed.profile();
-            Property packed = session.getPackedTextures(p);
-            MinecraftProfileTextures tex = session.getTextures(p);
-            check(out, "skin url", "http://textures.minecraft.net/texture/abc123", tex.skin() == null ? null : tex.skin().getUrl());
-            check(out, "skin model", "slim", tex.skin() == null ? null : tex.skin().getMetadata("model"));
-            check(out, "skin hash", "abc123", tex.skin() == null ? null : tex.skin().getHash());
-            check(out, "signed state", SignatureState.SIGNED, tex.signatureState());
+            Property packed = textures(signed);
+            MinecraftProfileTexture skin = session.getTextures(signed, true).get(MinecraftProfileTexture.Type.SKIN);
+            check(out, "skin url", "http://textures.minecraft.net/texture/abc123", skin == null ? null : skin.getUrl());
+            check(out, "skin model", "slim", skin == null ? null : skin.getMetadata("model"));
+            check(out, "skin hash", "abc123", skin == null ? null : skin.getHash());
             check(out, "secure value", textures, session.getSecurePropertyValue(packed));
-            check(out, "unsigned state", SignatureState.UNSIGNED, session.unpackTextures(new Property("textures", textures)).signatureState());
-            check(out, "tampered", "InvalidException", thrown(() -> session.getSecurePropertyValue(new Property("textures", b64("{}"), packed.signature()))));
+            check(out, "tampered", "InvalidException", thrown(() -> session.getSecurePropertyValue(new Property("textures", b64("{}"), packed.getSignature()))));
             check(out, "missing", "MissingException", thrown(() -> session.getSecurePropertyValue(new Property("textures", textures))));
             String blocked = b64("{\"textures\":{\"SKIN\":{\"url\":\"http://evil.example.com/a.png\"}}}");
-            check(out, "blocked domain", MinecraftProfileTextures.EMPTY, session.unpackTextures(new Property("textures", blocked)));
-            check(out, "bad payload", MinecraftProfileTextures.EMPTY, session.unpackTextures(new Property("textures", "%%%")));
-            check(out, "no textures", MinecraftProfileTextures.EMPTY, session.getTextures(new GameProfile(ID, "Bare")));
+            check(out, "blocked domain", Map.of(), session.getTextures(bare(blocked), false));
+            check(out, "bad payload", Map.of(), session.getTextures(bare("%%%"), false));
+            check(out, "no textures", Map.of(), session.getTextures(new GameProfile(ID, "Bare"), false));
 
-            session.joinServer(ID, "good", "srv");
+            session.joinServer(new GameProfile(ID, "Skinny"), "good", "srv");
             String refused = null;
             try {
-                session.joinServer(ID, "bad", "srv");
+                session.joinServer(new GameProfile(ID, "Skinny"), "bad", "srv");
             } catch (AuthenticationException e) {
                 refused = e.getMessage();
             }
             check(out, "join refused", "Invalid token.", refused);
-            var joined = session.hasJoinedServer("Skinny", "abc", null);
-            check(out, "hasJoined", ID, joined == null ? null : joined.profile().getId());
-            check(out, "not joined", null, session.hasJoinedServer("Skinny", "zzz", null));
+            GameProfile joined = session.hasJoinedServer(new GameProfile(null, "Skinny"), "abc", null);
+            check(out, "hasJoined", ID, joined == null ? null : joined.getId());
+            check(out, "not joined", null, session.hasJoinedServer(new GameProfile(null, "Skinny"), "zzz", null));
 
             var repo = (GameProfileRepository) call(ms, "getProfileRepository", GameProfileRepository.class);
             List<String> found = new ArrayList<>();
-            repo.findProfilesByNames(new String[] {"Skinny", "Ghost", ""}, new ProfileLookupCallback() {
+            repo.findProfilesByNames(new String[] {"Skinny", "Ghost", ""}, Agent.MINECRAFT, new ProfileLookupCallback() {
                 @Override public void onProfileLookupSucceeded(GameProfile profile) { found.add("ok " + profile.getName() + " " + profile.getId()); }
 
-                @Override public void onProfileLookupFailed(String name, Exception e) { found.add("fail " + name + " " + (e instanceof ProfileNotFoundException)); }
+                @Override public void onProfileLookupFailed(GameProfile profile, Exception e) { found.add("fail " + profile.getName() + " " + (e instanceof ProfileNotFoundException)); }
             });
             check(out, "repository", List.of("ok Skinny " + ID, "fail Ghost true"), found);
             // 바닐라 SignatureValidator.from: 프로필 키가 없으면 null, 있으면 검증기
@@ -145,6 +143,14 @@ public final class ServicesProbe {
 
     private static Object call(MinecraftServer s, String name, Class<?> ret) throws Throwable {
         return MethodHandles.publicLookup().findVirtual(s.getClass(), name, MethodType.methodType(ret)).bindTo(s).invoke();
+    }
+
+    private static Property textures(GameProfile p) { return p.getProperties().get("textures").iterator().next(); }
+
+    private static GameProfile bare(String value) {
+        GameProfile p = new GameProfile(ID, "Bare");
+        p.getProperties().put("textures", new Property("textures", value));
+        return p;
     }
 
     private interface Call { void run() throws Exception; }

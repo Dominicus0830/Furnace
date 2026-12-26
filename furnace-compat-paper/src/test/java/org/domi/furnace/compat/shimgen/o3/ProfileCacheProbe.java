@@ -41,13 +41,15 @@ public final class ProfileCacheProbe {
             check(out, "offline profile", offline, cache.get("Nobody123").map(p -> p.getId()).orElse(null));
 
             try {
-                cache.getAsync("Someone");
+                cache.getAsync("Someone", found -> { });
                 out.add("getAsync without an executor must throw");
             } catch (IllegalStateException expected) {
                 // Paper: No executor
             }
             cache.setExecutor(Runnable::run);
-            check(out, "getAsync", other, cache.getAsync("Someone").get(5, TimeUnit.SECONDS).map(p -> p.getId()).orElse(null));
+            var asked = new java.util.concurrent.CompletableFuture<java.util.Optional<com.mojang.authlib.GameProfile>>();
+            cache.getAsync("Someone", asked::complete);
+            check(out, "getAsync", other, asked.get(5, TimeUnit.SECONDS).map(p -> p.getId()).orElse(null));
             cache.clearExecutor();
             cache.save(false);
 

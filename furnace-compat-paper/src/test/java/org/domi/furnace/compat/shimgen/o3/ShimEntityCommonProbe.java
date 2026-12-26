@@ -132,8 +132,8 @@ public final class ShimEntityCommonProbe {
         check(out, "piston push is limited", 0.51 - 0.4, second.x);
     }
 
-    private static net.minecraft.core.Holder<MobEffect> effect(String id) {
-        return BuiltInRegistries.MOB_EFFECT.getHolder(new ResourceLocation(id)).orElseThrow();
+    private static MobEffect effect(String id) {
+        return BuiltInRegistries.MOB_EFFECT.get(new ResourceLocation(id));
     }
 
     private static void effects(List<String> out) {
@@ -165,22 +165,20 @@ public final class ShimEntityCommonProbe {
 
     private static void cloud(List<String> out) {
         Entity cloud = make(EntityType.AREA_EFFECT_CLOUD);
-        call(cloud, "setPotionContents", contents("minecraft:swiftness"));
+        call(cloud, "setPotion", potion("minecraft:swiftness"));
         level.addFreshEntity(cloud, SpawnReason.CUSTOM);
         var bukkit = (org.bukkit.entity.AreaEffectCloud) cloud.getBukkitEntity();
-        check(out, "potion set before adding", PotionType.SWIFTNESS, bukkit.getBasePotionType());
+        check(out, "potion set before adding", PotionType.SPEED, bukkit.getBasePotionData().getType());
         call(cloud, "addEffect", new MobEffectInstance(effect("minecraft:poison"), 77, 1));
         check(out, "custom effect", List.of(new PotionEffect(PotionEffectType.POISON, 77, 1, false)), bukkit.getCustomEffects());
-        check(out, "potion stays", PotionType.SWIFTNESS, bukkit.getBasePotionType());
+        check(out, "potion stays", PotionType.SPEED, bukkit.getBasePotionData().getType());
         bukkit.clearCustomEffects();
-        check(out, "read back", false, String.valueOf(get(cloud, "AreaEffectCloud$potionContents")).contains("poison"));
+        check(out, "read back", false, String.valueOf(get(cloud, "AreaEffectCloud$effects")).contains("poison"));
     }
 
-    private static Object contents(String potion) {
+    private static Object potion(String id) {
         try {
-            var registry = (net.minecraft.core.Registry<?>) BuiltInRegistries.class.getField("POTION").get(null);
-            return Class.forName("net.minecraft.world.item.alchemy.PotionContents", true, ShimEntityCommonProbe.class.getClassLoader())
-                    .getConstructor(net.minecraft.core.Holder.class).newInstance(registry.getHolder(new ResourceLocation(potion)).orElseThrow());
+            return ((net.minecraft.core.Registry<?>) BuiltInRegistries.class.getField("POTION").get(null)).get(new ResourceLocation(id));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -188,20 +186,20 @@ public final class ShimEntityCommonProbe {
 
     private static void attributes(List<String> out) {
         LivingEntity from = (LivingEntity) spawn(EntityType.ZOMBIE), to = (LivingEntity) spawn(EntityType.HUSK);
-        var saved = new AttributeModifier(new ResourceLocation("test:saved"), 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        var brief = new AttributeModifier(new ResourceLocation("test:brief"), 2.0, AttributeModifier.Operation.ADD_VALUE);
+        var saved = new AttributeModifier(java.util.UUID.fromString("9a3c1f52-1111-4a02-9c57-0f4a5d3b7c10"), "test:saved", 0.5, AttributeModifier.Operation.MULTIPLY_BASE);
+        var brief = new AttributeModifier(java.util.UUID.fromString("9a3c1f52-2222-4a02-9c57-0f4a5d3b7c10"), "test:brief", 2.0, AttributeModifier.Operation.ADDITION);
         AttributeInstance speed = from.getAttribute(Attributes.MOVEMENT_SPEED);
         speed.setBaseValue(0.4);
         speed.addPermanentModifier(saved);
         speed.addTransientModifier(brief);
         CompoundTag tag = speed.save();
-        check(out, "saved id", "minecraft:generic.movement_speed", tag.getString("id"));
-        check(out, "saved base", 0.4, tag.getDouble("base"));
-        ListTag mods = tag.getList("modifiers", 10);
+        check(out, "saved id", "minecraft:generic.movement_speed", tag.getString("Name"));
+        check(out, "saved base", 0.4, tag.getDouble("Base"));
+        ListTag mods = tag.getList("Modifiers", 10);
         check(out, "only the permanent modifier", 1, mods.size());
-        check(out, "modifier tag", saved, AttributeModifierTag.read(mods.getCompound(0)));
+        check(out, "modifier tag", saved, AttributeModifier.load(mods.getCompound(0)));
         AttributeMap map = to.getAttributes();
-        map.assignAllValues(from.getAttributes());
+        map.assignValues(from.getAttributes());
         AttributeInstance copied = to.getAttribute(Attributes.MOVEMENT_SPEED);
         check(out, "copied value", speed.getValue(), copied.getValue());
         check(out, "copied modifiers", speed.getModifiers(), copied.getModifiers());
@@ -210,31 +208,19 @@ public final class ShimEntityCommonProbe {
         AttributeInstance loaded = other.getAttribute(Attributes.MOVEMENT_SPEED);
         loaded.load(tag);
         check(out, "loaded base", 0.4, loaded.getBaseValue());
-        check(out, "loaded modifier", saved, loaded.getModifier(saved.id()));
-        check(out, "loaded has no transient one", null, loaded.getModifier(brief.id()));
+        check(out, "loaded modifier", saved, loaded.getModifier(saved.getId()));
+        check(out, "loaded has no transient one", null, loaded.getModifier(brief.getId()));
         ListTag all = map.save();
         other.getAttributes().load(all);
         check(out, "whole map", all, other.getAttributes().save());
-        other.getAttributes().assignBaseValues(((LivingEntity) spawn(EntityType.ZOMBIE)).getAttributes());
-        check(out, "base only", saved, loaded.getModifier(saved.id()));
         check(out, "no flying speed", null, other.getAttribute(Attributes.FLYING_SPEED));
         other.getAttributes().registerAttribute(Attributes.FLYING_SPEED);
-        check(out, "registered", Attributes.FLYING_SPEED.value().getDefaultValue(), other.getAttribute(Attributes.FLYING_SPEED).getValue());
+        check(out, "registered", Attributes.FLYING_SPEED.getDefaultValue(), other.getAttribute(Attributes.FLYING_SPEED).getValue());
         // 붙지 않은 속성도 같은 규칙
         AttributeInstance plain = new AttributeInstance(Attributes.MOVEMENT_SPEED, i -> { });
         plain.replaceFrom(speed);
         check(out, "plain copy", speed.getValue(), plain.getValue());
         check(out, "plain save", tag, plain.save());
-    }
-
-    /** 저장 모양을 시험이 따로 읽는다. */
-    private static final class AttributeModifierTag {
-        static AttributeModifier read(CompoundTag t) {
-            for (var op : AttributeModifier.Operation.values()) {
-                if (op.getSerializedName().equals(t.getString("operation"))) return new AttributeModifier(new ResourceLocation(t.getString("id")), t.getDouble("amount"), op);
-            }
-            return null;
-        }
     }
 
     private static void combat(List<String> out) {

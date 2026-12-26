@@ -90,7 +90,7 @@ public final class ShimLootableProbe {
         check(out, "load overwrote numRefills", 4, after.getCompound("Paper.LootableData").getInt("numRefills"));
         check(out, "load kept nextRefill", 12345L, call(data, "getNextRefill"));
         // 상자 수레(엔티티): 같은 보기가 서버 수레의 기록에 묶인다
-        var cart = w.spawnEntity(new org.bukkit.Location(w, 5.5, 120, 5.5), org.bukkit.entity.EntityType.CHEST_MINECART);
+        var cart = w.spawnEntity(new org.bukkit.Location(w, 5.5, 120, 5.5), org.bukkit.entity.EntityType.MINECART_CHEST);
         Object cartData = call(((org.bukkit.craftbukkit.entity.CraftEntity) cart).getHandle(), "lootableData");
         check(out, "cart view same", true, cartData == call(((org.bukkit.craftbukkit.entity.CraftEntity) cart).getHandle(), "lootableData"));
         check(out, "cart nextRefill start", -1L, call(cartData, "getNextRefill"));

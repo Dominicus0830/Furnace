@@ -202,11 +202,11 @@ public final class ShimMobValuesProbe {
         check(out, "the server rocket has it", who, on(() -> get(rocket, "FireworkRocketEntity$spawningEntity")));
         Entity mooshroom = spawn(EntityType.MOOSHROOM, 6.5, 2.5);
         on(() -> {
-            check(out, "no stew yet", null, get(mooshroom, "MushroomCow$stewEffects"));
-            var stew = new net.minecraft.world.item.component.SuspiciousStewEffects(List.of(
-                    new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(net.minecraft.world.effect.MobEffects.BLINDNESS, 140)));
-            set(mooshroom, "MushroomCow$stewEffects", stew);
-            check(out, "stew", stew, get(mooshroom, "MushroomCow$stewEffects"));
+            check(out, "no stew yet", null, get(mooshroom, "MushroomCow$effect"));
+            set(mooshroom, "MushroomCow$effect", net.minecraft.world.effect.MobEffects.BLINDNESS);
+            set(mooshroom, "MushroomCow$effectDuration", 140);
+            check(out, "stew", net.minecraft.world.effect.MobEffects.BLINDNESS, get(mooshroom, "MushroomCow$effect"));
+            check(out, "stew duration", 140, get(mooshroom, "MushroomCow$effectDuration"));
             return null;
         });
         Entity bolt = spawn(EntityType.LIGHTNING_BOLT, 20.5, 20.5);
@@ -222,9 +222,8 @@ public final class ShimMobValuesProbe {
         Entity z = spawn(EntityType.ZOMBIE_VILLAGER, 0.5, 6.5);
         on(() -> {
             var price = new ItemStack(Items.EMERALD, 3);
-            var cost = new net.minecraft.world.item.trading.ItemCost(price.getItemHolder(), 3, net.minecraft.core.component.DataComponentPredicate.EMPTY, price);
             var offers = new net.minecraft.world.item.trading.MerchantOffers();
-            offers.add(new net.minecraft.world.item.trading.MerchantOffer(cost, java.util.Optional.empty(), new ItemStack(Items.BREAD, 6), 0, 16, 2, 0.05F, 0));
+            offers.add(new net.minecraft.world.item.trading.MerchantOffer(price, ItemStack.EMPTY, new ItemStack(Items.BREAD, 6), 0, 16, 2, 0.05F, 0));
             call(z, "setTradeOffers", offers);
             var kept = (net.minecraft.world.item.trading.MerchantOffers) get(z, "ZombieVillager$tradeOffers");
             check(out, "kept offers", 1, kept.size());
@@ -262,12 +261,11 @@ public final class ShimMobValuesProbe {
             check(out, "a level squid squirts sideways", true, Math.abs(v.y) < 1.0E-3 && Math.abs(v.length() - 1.0) < 1.0E-3);
             return null;
         });
-        Entity slime = spawn(EntityType.SLIME, 8.5, 6.5), breeze = spawn(EntityType.BREEZE, 8.5, 8.5), parrot = spawn(EntityType.PARROT, 8.5, 10.5);
+        Entity slime = spawn(EntityType.SLIME, 8.5, 6.5), parrot = spawn(EntityType.PARROT, 8.5, 10.5);
         on(() -> {
             field(slime, "targetSquish", 1.0F);
             call(slime, "decreaseSquish");
             check(out, "squish shrinks", 0.6F, field(slime, "targetSquish"));
-            check(out, "jump trail", breeze, call(breeze, "resetJumpTrail"));
             check(out, "a new parrot waits", false, call(parrot, "canSitOnShoulder"));
             set(parrot, "ShoulderRidingEntity$rideCooldownCounter", 101);
             check(out, "then it may sit", true, call(parrot, "canSitOnShoulder"));
