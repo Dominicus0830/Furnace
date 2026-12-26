@@ -1,4 +1,4 @@
-// 바닐라 CustomCommandExecutor(hp) — 실행 노드가 큐를 직접 다루는 명령(function·return). BuildContexts 가 소스마다 직접 부른다.
+// 실행 노드가 큐를 직접 다루는 명령(function·debug function). BuildContexts 가 소스마다 직접 부른다.
 package org.domi.furnace.server.command.exec;
 
 import org.domi.furnace.server.command.CommandSource;
@@ -6,9 +6,7 @@ import org.domi.furnace.server.command.brigadier.Command;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.ContextChain;
-import org.domi.furnace.server.VanillaPort;
 
-@VanillaPort("net.minecraft.commands.execution.CustomCommandExecutor")
 public interface CustomCommandExecutor {
 
     void run(CommandSource source, ContextChain<CommandSource> chain, ChainModifiers modifiers, ExecutionControl control);
@@ -34,7 +32,7 @@ public interface CustomCommandExecutor {
         }
 
         protected void onError(CommandSyntaxException e, CommandSource source, ChainModifiers modifiers, ExecutionControl control) {
-            source.handleError(e, modifiers.isForked(), control.tracer());
+            source.handleError(e, modifiers.isForked(), control.tracer(), control.currentFrame().depth());
         }
 
         protected abstract void runGuarded(CommandSource source, ContextChain<CommandSource> chain, ChainModifiers modifiers,

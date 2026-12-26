@@ -1,63 +1,46 @@
-// 바닐라 CallFunction(hz) — 함수 호출: 예산 1 감소, 깊이+1 프레임(콜백 = 이 호출의 결과 콜백), 줄들을 ContinuationTask 로 하나씩.
-// returnParentFrame(isReturn·if function)이면 discard 는 바깥 프레임 것을 물려받아 /return 이 바깥 대기 항목까지 버린다.
+// 함수 호출 진입점(바닐라 1.20.1 ServerFunctionManager.execute): 함수 밖에서 부르면 새 실행을 시작해 줄들을 큐 앞에 놓고,
+// 함수 안에서 부르면 지금 줄이 끝난 뒤로 미루고 결과 0 을 바로 낸다.
 package org.domi.furnace.server.command.exec;
 
-import java.util.List;
+import java.util.OptionalInt;
 import org.domi.furnace.api.event.server.FunctionExecuteEvent;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.function.CommandFunction;
 import org.domi.furnace.server.VanillaPort;
 
-@VanillaPort("net.minecraft.commands.execution.tasks.CallFunction")
-public final class CallFunction implements UnboundEntryAction {
+@VanillaPort("net.minecraft.server.ServerFunctionManager")
+public final class CallFunction implements EntryAction {
 
     private final CommandFunction function;
-    private final ResultCallback resultCallback;
-    private final boolean returnParentFrame;
-    /** 플러그인 FunctionExecuteEvent 용: tick·load·schedule 이 부른 최상위 호출이면 그 종류, 아니면 null(깊이로 COMMAND/NESTED 를 가른다). */
+    private final CommandSource source;
+    private final FunctionRun.Done done;
+    /** 플러그인 FunctionExecuteEvent 용: tick·load·schedule 이 부른 호출이면 그 종류, 아니면 null(COMMAND). */
     private final FunctionExecuteEvent.Trigger trigger;
 
-    public CallFunction(CommandFunction function, ResultCallback resultCallback, boolean returnParentFrame) {
-        this(function, resultCallback, returnParentFrame, null);
-    }
-
-    public CallFunction(CommandFunction function, ResultCallback resultCallback, boolean returnParentFrame, FunctionExecuteEvent.Trigger trigger) {
+    public CallFunction(CommandFunction function, CommandSource source, FunctionExecuteEvent.Trigger trigger, FunctionRun.Done done) {
         this.function = function;
-        this.resultCallback = resultCallback;
-        this.returnParentFrame = returnParentFrame;
+        this.source = source;
         this.trigger = trigger;
+        this.done = done;
     }
 
     @Override
-    public void execute(CommandSource source, ExecutionContext context, Frame frame) {
-        if (source.getServer() != null) {
-            var events = source.getServer().gameEvents();
-            if (events.wantsFunctionExecute()) {
-                var t = trigger != null ? trigger
-                        : frame.depth() == 0 ? FunctionExecuteEvent.Trigger.COMMAND : FunctionExecuteEvent.Trigger.NESTED;
-                if (!events.functionExecute(source, function.id().toString(), t, frame.depth())) {
-                    resultCallback.onFailure();   // 플러그인이 취소: 본문은 돌리지 않고 호출은 실패로 알린다(store·if function 이 결과를 받는다)
-                    return;
-                }
-            }
+    public void execute(ExecutionContext context, Frame frame) {
+        if (context.functionRun() != null) {
+            context.delayCall(function, source);
+            done.accept(context, 0, OptionalInt.empty());
+            return;
         }
-        context.incrementCost();
-        List<UnboundEntryAction> entries = function.entries();
-        TraceCallbacks tracer = context.tracer();
-        if (tracer != null) tracer.onCall(frame.depth(), function.id(), entries.size());
-        int depth = frame.depth() + 1;
-        Frame.FrameControl control = returnParentFrame ? frame.frameControl() : context.frameControlForDepth(depth);
-        Frame newFrame = new Frame(depth, resultCallback, control);
-        ContinuationTask.schedule(context, newFrame, entries, (f, e) -> new CommandQueueEntry(f, e.bind(source)));
+        if (!allowed(function, source, trigger != null ? trigger : FunctionExecuteEvent.Trigger.COMMAND, 0)) {
+            done.accept(context, 0, OptionalInt.empty());   // 플러그인이 취소: 본문은 돌리지 않는다
+            return;
+        }
+        context.startFunction(function, source, done);
     }
 
-    /** 바닐라 ExecutionContext.queueInitialFunctionCall: 최상위 프레임(콜백 frameResult)에서 함수를 부른다(호출 콜백은 소스 콜백). */
-    public static void queueInitial(ExecutionContext context, CommandFunction function, CommandSource source, ResultCallback frameResult) {
-        queueInitial(context, function, source, frameResult, null);
-    }
-
-    public static void queueInitial(ExecutionContext context, CommandFunction function, CommandSource source, ResultCallback frameResult,
-                                    FunctionExecuteEvent.Trigger trigger) {
-        ExecutionContext.queueInitialAction(context, new CallFunction(function, source.callback(), false, trigger).bind(source), frameResult);
+    static boolean allowed(CommandFunction function, CommandSource source, FunctionExecuteEvent.Trigger trigger, int depth) {
+        if (source.getServer() == null) return true;
+        var events = source.getServer().gameEvents();
+        return !events.wantsFunctionExecute() || events.functionExecute(source, function.id().toString(), trigger, depth);
     }
 }

@@ -26,16 +26,15 @@ import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.ContextChain;
 import org.domi.furnace.server.command.brigadier.SimpleCommandExceptionType;
 import org.domi.furnace.server.command.exec.CallFunction;
+import org.domi.furnace.server.command.exec.CallbackAwait;
 import org.domi.furnace.server.command.exec.ChainModifiers;
 import org.domi.furnace.server.command.exec.CustomCommandExecutor;
 import org.domi.furnace.server.command.exec.ExecutionContext;
 import org.domi.furnace.server.command.exec.ExecutionControl;
 import org.domi.furnace.server.command.exec.Frame;
-import org.domi.furnace.server.command.exec.ResultCallback;
 import org.domi.furnace.server.command.exec.TraceCallbacks;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.function.CommandFunction;
-import org.domi.furnace.server.function.FunctionInstantiationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.domi.furnace.server.VanillaPort;
@@ -47,10 +46,6 @@ public final class DebugCommand {
     private static final Logger log = LoggerFactory.getLogger(DebugCommand.class);
     private static final SimpleCommandExceptionType ERROR_NOT_RUNNING = new SimpleCommandExceptionType(Text.translatable("commands.debug.notRunning"));
     private static final SimpleCommandExceptionType ERROR_ALREADY_RUNNING = new SimpleCommandExceptionType(Text.translatable("commands.debug.alreadyRunning"));
-    private static final SimpleCommandExceptionType ERROR_TRACE_FUNCTION_NO_RECURSION =
-            new SimpleCommandExceptionType(Text.translatable("commands.debug.function.noRecursion"));
-    private static final SimpleCommandExceptionType ERROR_CANT_RUN_RETURN_RUN =
-            new SimpleCommandExceptionType(Text.translatable("commands.debug.function.noReturnRun"));
     /** 바닐라 Util.FILENAME_DATE_TIME_FORMATTER. */
     private static final DateTimeFormatter FILENAME_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss", Locale.ROOT);
 
@@ -85,51 +80,54 @@ public final class DebugCommand {
         return (int) ticksPerSecond;
     }
 
-    /** 바닐라 amk.a: 큐를 직접 다루는 실행기. 오류는 handleError → 소스 콜백 onFailure 규칙(WithErrorHandling). */
+    /** 바닐라 traceFunction: 함수마다 추적하며 실행하고, 실행한 항목 수를 알린다. 함수 안에서는 재귀 추적 오류만 남긴다. */
     static final class TraceFunction extends CustomCommandExecutor.WithErrorHandling implements CustomCommandExecutor.CommandAdapter {
         @Override
         protected void runGuarded(CommandSource source, ContextChain<CommandSource> chain, ChainModifiers modifiers, ExecutionControl control)
                 throws CommandSyntaxException {
-            if (modifiers.isReturn()) throw ERROR_CANT_RUN_RETURN_RUN.create();
-            if (control.tracer() != null) throw ERROR_TRACE_FUNCTION_NO_RECURSION.create();
             Collection<CommandFunction> functions = FunctionArgument.getFunctions(chain.getTopContext().copyFor(source), "name");
             String fileName = "debug-trace-" + FILENAME_DATE_TIME.format(ZonedDateTime.now()) + ".txt";
-            var dispatcher = source.getServer().commands().getDispatcher();
-            int commandCount = 0;
+            int[] total = new int[1];
+            boolean recursive = control.context().functionRun() != null;
             try {
                 Path dir = Path.of("debug");
                 Files.createDirectories(dir);
                 PrintWriter out = new PrintWriter(Files.newBufferedWriter(dir.resolve(fileName), StandardCharsets.UTF_8));
                 FileTracer tracer = new FileTracer(out);
-                control.context().tracer(tracer);
+                if (!recursive) control.context().tracer(tracer);
+                CommandSource traced = source.withTraceOutput(tracer::message).withMaximumPermission(2);
                 for (CommandFunction function : functions) {
-                    try {
-                        CommandSource traced = source.withTraceOutput(tracer::message).withMaximumPermission(2);
-                        CommandFunction.PlainTextFunction instantiated = function.instantiate(null, dispatcher);
-                        ResourceId id = function.id();
-                        // 바닐라: 호출 항목이 돌 때 먼저 함수 id 한 줄을 적고 부른다
-                        var call = new CallFunction(instantiated, ResultCallback.EMPTY, false);
-                        control.queueNext((context, frame) -> {
-                            out.println(id);
-                            call.execute(traced, context, frame);
-                        });
-                        commandCount += instantiated.entries().size();
-                    } catch (FunctionInstantiationException e) {
-                        source.sendFailure(e.messageComponent());
-                    }
+                    control.queueNext((context, frame) -> {
+                        out.println(function.id());
+                        if (recursive) {
+                            TraceCallbacks outer = context.tracer();
+                            if (outer != null) outer.onError(frame.depth(), Text.translatable("commands.debug.function.noRecursion").plainText(Locale.US));
+                        } else {
+                            new CallFunction(function, traced, null, (c, executed, returned) -> total[0] += returned.orElse(executed))
+                                    .execute(context, frame);
+                        }
+                    });
+                }
+                if (!recursive) {
+                    control.queueNext((context, frame) -> {
+                        context.tracer(null);
+                        tracer.close();
+                    });
                 }
             } catch (IOException | UncheckedIOException e) {
                 log.warn("Tracing failed", e);
                 source.sendFailure(Text.translatable("commands.debug.function.traceFailed"));
             }
-            int total = commandCount;
+            boolean forked = modifiers.isForked();
             control.queueNext((context, frame) -> {
                 if (functions.size() == 1) {
-                    source.sendSuccess(() -> Text.translatable("commands.debug.function.success.single", total,
+                    source.sendSuccess(() -> Text.translatable("commands.debug.function.success.single", total[0],
                             Text.text(functions.iterator().next().id().toString()), fileName), true);
                 } else {
-                    source.sendSuccess(() -> Text.translatable("commands.debug.function.success.multiple", total, functions.size(), fileName), true);
+                    source.sendSuccess(() -> Text.translatable("commands.debug.function.success.multiple", total[0], functions.size(), fileName), true);
                 }
+                context.recordResult(forked, true, total[0]);
+                CallbackAwait.then(context, source.callback().onSuccess(total[0]), () -> {});
             });
         }
     }
@@ -194,9 +192,9 @@ public final class DebugCommand {
 
         /** 바닐라는 여기서 줄을 끝내지 않는다(다음 출력이 같은 줄에 이어질 수 있다). 그대로 따른다. */
         @Override
-        public synchronized void onError(String message) {
+        public synchronized void onError(int depth, String message) {
             newLine();
-            indentAndSave(lastIndent + 1);
+            indentAndSave(depth + 1);
             out.print("[E] ");
             out.print(message);
         }

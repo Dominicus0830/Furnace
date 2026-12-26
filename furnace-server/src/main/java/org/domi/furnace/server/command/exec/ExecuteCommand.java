@@ -1,4 +1,4 @@
-// 바닐라 ExecuteCommand(ib) — 실행 노드를 소스 하나로 돌리고 결과를 소스 콜백으로 보낸다.
+// 실행 노드를 소스 하나로 돌리고 결과를 소스 콜백으로 보낸다(brigadier 의 결과 소비자).
 // Furnace 지연 결과 어댑터: 명령 본문이 source.defer(future) 를 불렀으면 큐를 멈추고, 완료 시 전역 스레드에서 콜백·메시지를 처리한다.
 package org.domi.furnace.server.command.exec;
 
@@ -13,14 +13,10 @@ import org.domi.furnace.server.command.brigadier.ContextChain;
 import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.domi.furnace.server.VanillaPort;
 
-@VanillaPort("net.minecraft.commands.execution.tasks.ExecuteCommand")
 public final class ExecuteCommand implements UnboundEntryAction {
 
     private static final Logger log = LoggerFactory.getLogger(ExecuteCommand.class);
-
-    private static final Runnable NO_OP = () -> { };
 
     private final String commandInput;
     private final ChainModifiers modifiers;
@@ -36,7 +32,6 @@ public final class ExecuteCommand implements UnboundEntryAction {
     public void execute(CommandSource sourceStack, ExecutionContext context, Frame frame) {
         boolean forked = modifiers.isForked();
         CommandSource source = sourceStack.withExecutionContext(context);
-        context.incrementCost();
         CompletableFuture<Integer> deferred;
         java.time.Duration timeout;
         try {
@@ -52,15 +47,17 @@ public final class ExecuteCommand implements UnboundEntryAction {
             if (deferred == null) {
                 // 바닐라 순서: 소스 콜백(runExecutable 안) → 추적기 onReturn
                 int result = value[0];
-                awaitCallback(context, source.callback().onResult(ok[0], result), context.tracer() == null ? NO_OP : () -> traceReturn(context, frame, result));
+                context.recordResult(forked, ok[0], result);
+                awaitCallback(context, source.callback().onResult(ok[0], result), () -> { });
                 return;
             }
         } catch (CommandSyntaxException e) {
             // 비-forked 에서만 여기로 온다(forked 면 runExecutable 이 삼킨다) — 바닐라 handleError
             context.takeDeferred();
             context.takeDeferredTimeout();
+            context.recordResult(forked, false, 0);
             awaitCallback(context, source.callback().onFailure(), () -> { });
-            source.handleError(e, forked, context.tracer());
+            source.handleError(e, forked, context.tracer(), frame.depth());
             return;
         } catch (RuntimeException e) {
             context.takeDeferred();
@@ -71,24 +68,17 @@ public final class ExecuteCommand implements UnboundEntryAction {
         context.suspend(d.future(), timeout, (v, ex) -> onDeferredDone(context, frame, source, d, v, ex));
     }
 
-    private void traceReturn(ExecutionContext context, Frame frame, int result) {
-        TraceCallbacks tracer = context.tracer();
-        if (tracer != null) tracer.onReturn(frame.depth(), commandInput, result);
-    }
-
     /** forked 에서 runExecutable 이 오류를 삼킨 경우도 콜백은 (false, 0) 이다 — 위 소비자가 받는다. */
     private void onDeferredDone(ExecutionContext context, Frame frame, CommandSource source, Deferred d, Integer v, Throwable ex) {
         CompletableFuture<Void> cb;
-        Runnable then = () -> { };
+        context.recordResult(d.forked(), ex == null, v == null ? 0 : v);
         if (ex == null) {
-            int result = v == null ? 0 : v;
-            cb = source.callback().onResult(true, result);
-            then = () -> traceReturn(context, frame, result);
+            cb = source.callback().onResult(true, v == null ? 0 : v);
         } else {
             Throwable t = EntityOps.unwrap(ex);
             if (t instanceof CommandSyntaxException cse) {
                 cb = source.callback().onFailure();
-                if (context.tracer() != null) context.tracer().onError(cse.getRawMessage().plainText(java.util.Locale.US));
+                if (context.tracer() != null) context.tracer().onError(frame.depth(), cse.getRawMessage().plainText(java.util.Locale.US));
                 if (!d.forked()) source.sendFailure(cse.getRawMessage());
             } else if (t instanceof TimeoutException) {
                 cb = source.callback().onFailure();
@@ -99,7 +89,7 @@ public final class ExecuteCommand implements UnboundEntryAction {
                 cb = source.callback().onFailure();
             }
         }
-        awaitCallback(context, cb, then);
+        awaitCallback(context, cb, () -> { });
     }
 
     /**

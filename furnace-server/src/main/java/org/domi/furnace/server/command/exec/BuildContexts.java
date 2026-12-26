@@ -1,5 +1,4 @@
-// 바닐라 BuildContexts(hy) — 수정자 단계를 돌며 소스 목록을 만들고, 실행 노드를 소스마다 큐에 넣는다.
-// 예산: 수정자 단계마다 1(소스 수와 무관). 포크 한도: 누적 소스 수 + 새 소스 수 >= 한도면 command.forkLimit(실제 최대 한도-1).
+// 명령 줄 하나: 수정자 단계를 돌며 소스 목록을 만들고, 실행 노드를 소스마다 큐에 넣는다(brigadier CommandDispatcher.execute 의 순서).
 package org.domi.furnace.server.command.exec;
 
 import org.domi.furnace.server.i18n.Lang;
@@ -15,17 +14,11 @@ import org.domi.furnace.server.command.brigadier.AsyncRedirectModifier;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.ContextChain;
-import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.RedirectModifier;
-import org.domi.furnace.server.VanillaPort;
 
-@VanillaPort("net.minecraft.commands.execution.tasks.BuildContexts")
 public class BuildContexts {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BuildContexts.class);
-
-    public static final DynamicCommandExceptionType ERROR_FORK_LIMIT_REACHED =
-            new DynamicCommandExceptionType(limit -> Text.translatable("command.forkLimit", limit));
 
     /** 읽기만 하는 수정자가 한꺼번에 물어보는 소스 수의 상한. */
     private static final int MAX_AHEAD = 256;
@@ -38,7 +31,7 @@ public class BuildContexts {
         this.command = command;
     }
 
-    protected final String commandLine() { return commandInput; }
+    final String commandLine() { return commandInput; }
 
     protected void execute(CommandSource originalSource, List<CommandSource> initialSources, ExecutionContext context, Frame frame,
                            ChainModifiers initialModifiers) {
@@ -58,34 +51,23 @@ public class BuildContexts {
         ChainModifiers modifiers = initialModifiers;
         List<CommandSource> currentSources = initialSources;
         if (currentStage.getStage() != ContextChain.Stage.EXECUTE) {
-            int forkLimit = context.forkLimit();
             for (; currentStage.getStage() != ContextChain.Stage.EXECUTE; currentStage = currentStage.nextStage()) {
                 CommandContext<CommandSource> modifier = currentStage.getTopContext();
                 if (modifier.isForked()) modifiers = modifiers.setForked();
                 RedirectModifier<CommandSource> modifierFn = modifier.getRedirectModifier();
-                if (modifierFn instanceof CustomModifierExecutor custom) {
-                    custom.apply(originalSource, currentSources, currentStage, modifiers, ExecutionControl.create(context, frame));
-                    return;
-                }
                 if (modifierFn instanceof AsyncRedirectModifier<CommandSource> async) {
-                    context.incrementCost();
                     new AsyncStage(originalSource, currentStage, modifier, async, modifiers, currentSources, context, frame).step();
                     return;
                 }
                 if (modifierFn != null) {
-                    context.incrementCost();
                     boolean forkedMode = modifiers.isForked();
                     List<CommandSource> nextSources = new ArrayList<>();
                     for (CommandSource source : currentSources) {
                         try {
                             Collection<CommandSource> newSources = ContextChain.runModifier(modifier, source, (c, s, r) -> {}, forkedMode);
-                            if (nextSources.size() + newSources.size() >= forkLimit) {
-                                originalSource.handleError(ERROR_FORK_LIMIT_REACHED.create(forkLimit), forkedMode, context.tracer());
-                                return;
-                            }
                             nextSources.addAll(newSources);
                         } catch (CommandSyntaxException e) {
-                            source.handleError(e, forkedMode, context.tracer());
+                            source.handleError(e, forkedMode, context.tracer(), frame.depth());
                             if (!forkedMode) return;
                         }
                     }
@@ -93,10 +75,7 @@ public class BuildContexts {
                 }
             }
         }
-        if (currentSources.isEmpty()) {
-            if (modifiers.isReturn()) context.queueNext(new CommandQueueEntry(frame, FallthroughTask.INSTANCE));
-            return;
-        }
+        if (currentSources.isEmpty()) return;
         CommandContext<CommandSource> executable = currentStage.getTopContext();
         if (executable.getCommand() instanceof CustomCommandExecutor custom) {
             ExecutionControl control = ExecutionControl.create(context, frame);
@@ -110,11 +89,6 @@ public class BuildContexts {
                 }
             }
         } else {
-            if (modifiers.isReturn()) {
-                CommandSource returningSource = currentSources.get(0);
-                returningSource = returningSource.withCallback(ResultCallback.chain(returningSource.callback(), frame.returnValueConsumer()));
-                currentSources = List.of(returningSource);
-            }
             ExecuteCommand action = new ExecuteCommand(commandInput, modifiers, executable);
             ContinuationTask.schedule(context, frame, currentSources, (f, s) -> new CommandQueueEntry(f, action.bind(s)));
         }
@@ -163,7 +137,7 @@ public class BuildContexts {
                 try {
                     f = ask(source);
                 } catch (CommandSyntaxException e) {
-                    source.handleError(e, forkedMode, context.tracer());
+                    source.handleError(e, forkedMode, context.tracer(), frame.depth());
                     if (!forkedMode) return;
                     index++;
                     continue;
@@ -212,7 +186,7 @@ public class BuildContexts {
             if (ex != null) {
                 Throwable t = EntityOps.unwrap(ex);
                 if (t instanceof CommandSyntaxException cse) {
-                    source.handleError(cse, forkedMode, context.tracer());
+                    source.handleError(cse, forkedMode, context.tracer(), frame.depth());
                     if (!forkedMode) return false;
                     index++;
                     return true;
@@ -224,11 +198,6 @@ public class BuildContexts {
                 } else {
                     EntityOps.reportFailure(source, t);
                 }
-                return false;
-            }
-            int forkLimit = context.forkLimit();
-            if (nextSources.size() + v.size() >= forkLimit) {
-                originalSource.handleError(ERROR_FORK_LIMIT_REACHED.create(forkLimit), forkedMode, context.tracer());
                 return false;
             }
             nextSources.addAll(v);
@@ -274,7 +243,7 @@ public class BuildContexts {
         }
     }
 
-    /** 바닐라 hy.c(Unbound): 함수 줄처럼 소스가 나중에 묶이는 명령. */
+    /** 함수 줄처럼 소스가 나중에 묶이는 명령. */
     public static final class Unbound extends BuildContexts implements UnboundEntryAction {
         public Unbound(String commandInput, ContextChain<CommandSource> command) { super(commandInput, command); }
 
@@ -286,6 +255,25 @@ public class BuildContexts {
             }
             traceCommandStart(context, frame);
             execute(source, List.of(source), context, frame, ChainModifiers.DEFAULT);
+        }
+    }
+
+    /** 함수 줄이 끝나지 않은 명령(예: execute as @e): 실행할 때 unknown command 로 실패한다. */
+    public static final class Incomplete implements UnboundEntryAction {
+        private final String commandInput;
+        private final CommandSyntaxException error;
+
+        public Incomplete(String commandInput, CommandSyntaxException error) {
+            this.commandInput = commandInput;
+            this.error = error;
+        }
+
+        @Override
+        public void execute(CommandSource source, ExecutionContext context, Frame frame) {
+            TraceCallbacks tracer = context.tracer();
+            if (tracer != null) tracer.onCommand(frame.depth(), commandInput);
+            context.recordResult(false, false, 0);
+            CallbackAwait.then(context, source.callback().onFailure(), () -> source.handleError(error, false, tracer, frame.depth()));
         }
     }
 }

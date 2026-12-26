@@ -31,7 +31,6 @@ public final class CommandQueue {
     private final TaskScheduler global;
     private final ThreadOwner owner;
     private final IntSupplier chainLimit;
-    private final IntSupplier forkLimit;
     private volatile Duration deferredTimeout;
     private final ArrayDeque<Pending> pending = new ArrayDeque<>();
     private ExecutionContext current;
@@ -43,11 +42,10 @@ public final class CommandQueue {
     private ExecutionContext driving;
     private volatile boolean closed;
 
-    public CommandQueue(TaskScheduler global, ThreadOwner owner, IntSupplier chainLimit, IntSupplier forkLimit, Duration deferredTimeout) {
+    public CommandQueue(TaskScheduler global, ThreadOwner owner, IntSupplier chainLimit, Duration deferredTimeout) {
         this.global = global;
         this.owner = owner;
         this.chainLimit = chainLimit;
-        this.forkLimit = forkLimit;
         this.deferredTimeout = deferredTimeout;
     }
 
@@ -85,7 +83,7 @@ public final class CommandQueue {
     }
 
     private void begin(Pending p) {
-        ExecutionContext ctx = new ExecutionContext(Math.max(1, chainLimit.getAsInt()), forkLimit.getAsInt(), owner, this::hop, deferredTimeout);
+        ExecutionContext ctx = new ExecutionContext(chainLimit, owner, this::hop, deferredTimeout);
         ctx.setDriver(body -> drive(ctx, p, body));
         current = ctx;
         currentEntry = p;

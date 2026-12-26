@@ -285,12 +285,12 @@ public final class CommandSource {
 
     /** 바닐라 handleError: forked 가 아니면 사용자에게 빨간 메시지. */
     public void handleError(CommandSyntaxException e, boolean forked) {
-        handleError(e, forked, null);
+        handleError(e, forked, null, 0);
     }
 
-    /** 바닐라 handleError(…, tracer): 추적 중이면 오류 메시지의 평문을 먼저 추적기에 알린다. */
-    public void handleError(CommandSyntaxException e, boolean forked, org.domi.furnace.server.command.exec.TraceCallbacks tracer) {
-        if (tracer != null) tracer.onError(e.getRawMessage().plainText(java.util.Locale.US));
+    /** 추적 중이면 오류 메시지의 평문을 먼저 추적기에 알린다. */
+    public void handleError(CommandSyntaxException e, boolean forked, org.domi.furnace.server.command.exec.TraceCallbacks tracer, int depth) {
+        if (tracer != null) tracer.onError(depth, e.getRawMessage().plainText(java.util.Locale.US));
         if (!forked) sendFailure(e.getRawMessage());
     }
 

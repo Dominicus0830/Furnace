@@ -1,4 +1,4 @@
-// 바닐라 ExecutionContext(hs) — 한 최상위 명령(또는 함수)의 실행 큐. 덱 + 새 항목 버퍼(역순으로 덱 앞에) + 체인 예산 + 포크 한도 + 큐 상한.
+// 한 최상위 명령(또는 함수)의 실행 큐. 덱 + 새 항목 버퍼(역순으로 덱 앞에). 함수 안 실행 규칙(한도·호출 미루기·/return)은 FunctionRun(바닐라 1.20.1).
 // Furnace 차이: region 결과를 기다려야 하면 큐를 멈추고(suspend) future 완료 시 전역 스레드에서 이어 간다(resume). 블로킹 대기는 없다.
 // 전역 스레드 전용 — 공개 메서드는 소유 스레드를 assert 한다.
 package org.domi.furnace.server.command.exec;
@@ -14,29 +14,25 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import org.domi.furnace.api.concurrent.ThreadOwner;
 import org.domi.furnace.server.command.CommandSource;
+import org.domi.furnace.server.function.CommandFunction;
+import java.util.function.IntSupplier;
 import org.domi.furnace.server.command.brigadier.ContextChain;
 import org.domi.furnace.server.i18n.Lang;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.domi.furnace.server.VanillaPort;
 
-@VanillaPort("net.minecraft.commands.execution.ExecutionContext")
 public final class ExecutionContext {
 
     private static final Logger log = LoggerFactory.getLogger(ExecutionContext.class);
-    public static final int MAX_QUEUE_DEPTH = 10_000_000;
-
-    private final int commandLimit;
-    private final int forkLimit;
+    private final IntSupplier chainLimit;
     private final ThreadOwner owner;
     private final Consumer<Runnable> globalHop;
     private final Duration deferredTimeout;
-    private final int maxQueueDepth;
-    private int commandQuota;
-    private boolean queueOverflow;
     private final Deque<CommandQueueEntry> commandQueue = new ArrayDeque<>();
     private final List<CommandQueueEntry> newTopCommands = new ArrayList<>();
     private int currentFrameDepth;
+    /** 지금 도는 함수(함수 밖이면 null). */
+    private FunctionRun functionRun;
 
     // ---- Furnace: 지연 결과·멈춤/재개
     private CompletableFuture<Integer> pendingDefer;
@@ -54,66 +50,100 @@ public final class ExecutionContext {
     private final CompletableFuture<Void> done = new CompletableFuture<>();
 
     /**
+     * @param chainLimit 함수 하나가 실행할 항목 수의 상한(게임 규칙 maxCommandChainLength) — 함수를 시작할 때 읽는다
      * @param globalHop 아무 스레드에서 불려도 작업을 전역 스레드로 넘기는 함수(완료 홉). 거부되면 조용히 버려야 한다.
      * @param deferredTimeout 지연 결과 하나를 기다리는 벽시계 한도(설계 §2.2: 5초)
      */
-    public ExecutionContext(int commandLimit, int forkLimit, ThreadOwner owner, Consumer<Runnable> globalHop, Duration deferredTimeout) {
-        this(commandLimit, forkLimit, owner, globalHop, deferredTimeout, MAX_QUEUE_DEPTH);
-    }
-
-    /** 테스트용: 큐 상한을 바꿀 수 있는 생성자(바닐라 상한은 MAX_QUEUE_DEPTH). */
-    public ExecutionContext(int commandLimit, int forkLimit, ThreadOwner owner, Consumer<Runnable> globalHop, Duration deferredTimeout,
-                            int maxQueueDepth) {
-        this.maxQueueDepth = maxQueueDepth;
-        this.commandLimit = commandLimit;
-        this.forkLimit = forkLimit;
+    public ExecutionContext(IntSupplier chainLimit, ThreadOwner owner, Consumer<Runnable> globalHop, Duration deferredTimeout) {
+        this.chainLimit = chainLimit;
         this.owner = owner;
         this.globalHop = globalHop;
         this.deferredTimeout = deferredTimeout;
-        this.commandQuota = commandLimit;
     }
 
     private void checkThread() {
         assert owner.isOwnerThread() : "ExecutionContext 는 전역 스레드 전용: " + Thread.currentThread().getName();
     }
 
-    private static Frame createTopFrame(ExecutionContext context, ResultCallback frameResult) {
-        if (context.currentFrameDepth == 0) return new Frame(0, frameResult, context.commandQueue::clear);
-        int reentrantFrameDepth = context.currentFrameDepth + 1;
-        return new Frame(reentrantFrameDepth, frameResult, context.frameControlForDepth(reentrantFrameDepth));
-    }
-
-    /** 바닐라 queueInitialCommandExecution. */
+    /** 최상위 명령 하나를 넣는다. */
     public static void queueInitialCommandExecution(ExecutionContext context, String commandInput, ContextChain<CommandSource> command,
-                                                    CommandSource source, ResultCallback frameResult) {
-        context.queueNext(new CommandQueueEntry(createTopFrame(context, frameResult), new BuildContexts.TopLevel(commandInput, command, source)));
+                                                    CommandSource source) {
+        queueInitialAction(context, new BuildContexts.TopLevel(commandInput, command, source));
     }
 
-    /** 테스트·사용자 정의 실행기용: 임의 항목을 최상위 프레임으로 넣는다. */
-    public static void queueInitialAction(ExecutionContext context, EntryAction action, ResultCallback frameResult) {
-        context.queueNext(new CommandQueueEntry(createTopFrame(context, frameResult), action));
-    }
-
-    private void handleQueueOverflow() {
-        queueOverflow = true;
-        newTopCommands.clear();
-        commandQueue.clear();
+    /** 임의 항목을 넣는다. */
+    public static void queueInitialAction(ExecutionContext context, EntryAction action) {
+        context.queueNext(new CommandQueueEntry(new Frame(context.currentFrameDepth), action));
     }
 
     public void queueNext(CommandQueueEntry entry) {
         checkThread();
-        if (newTopCommands.size() + commandQueue.size() > maxQueueDepth) handleQueueOverflow();
-        if (!queueOverflow) newTopCommands.add(entry);
+        newTopCommands.add(entry);
     }
 
-    public void discardAtDepthOrHigher(int depth) {
+    /** 새 항목 버퍼를 거치지 않고 덱 맨 앞에 놓는다. */
+    void first(CommandQueueEntry entry) { commandQueue.addFirst(entry); }
+
+    // ---------------------------------------------------------------- 함수 실행
+
+    public FunctionRun functionRun() { return functionRun; }
+
+    /** 새 함수 실행: 줄들 뒤에 끝 항목을 두고 큐 앞에 놓는다. */
+    void startFunction(CommandFunction function, CommandSource source, FunctionRun.Done done) {
         checkThread();
-        while (!commandQueue.isEmpty() && commandQueue.peek().frame().depth() >= depth) commandQueue.removeFirst();
+        FunctionRun run = new FunctionRun(Math.max(0, chainLimit.getAsInt()));
+        commandQueue.addFirst(new CommandQueueEntry(new Frame(-1), new FunctionRun.End(run, functionRun, done)));
+        functionRun = run;
+        pushLines(run, function, source, 0, function.entries().size());
+        if (run.limit == 0) discardRun(run);
     }
 
-    public Frame.FrameControl frameControlForDepth(int depth) { return () -> discardAtDepthOrHigher(depth); }
+    void restore(FunctionRun outer) { functionRun = outer; }
 
-    /** 바닐라 runCommandQueue. 멈추면(suspend) 그 자리에서 돌아오고, 큐가 비거나 한도·상한으로 끝나면 컨텍스트를 끝낸다. */
+    void pushLines(FunctionRun run, CommandFunction function, CommandSource source, int depth, int room) {
+        List<UnboundEntryAction> lines = function.entries();
+        Frame frame = new Frame(depth);
+        for (int i = Math.min(lines.size(), room) - 1; i >= 0; i--) {
+            commandQueue.addFirst(new CommandQueueEntry(frame, new FunctionRun.Line(run, lines.get(i), source)));
+            run.pending++;
+        }
+    }
+
+    /** 함수 안에서 함수를 불렀다: 지금 줄이 끝난 뒤 돈다(대기 수가 한도에 차면 버린다). */
+    void delayCall(CommandFunction function, CommandSource source) {
+        if (functionRun.pending + functionRun.nested.size() < functionRun.limit) {
+            functionRun.nested.add(new FunctionRun.Call(function, source, currentFrameDepth));
+        }
+    }
+
+    /** /return. 함수 밖이면 아무 일도 없다(결과 값은 명령의 반환값으로 흐른다). */
+    public void returnFromFunction(int value) {
+        if (functionRun != null) functionRun.returnValue(value);
+    }
+
+    /** 명령 실행 한 번의 결과(함수 줄의 반환값을 모은다 — 추적기용). */
+    public void recordResult(boolean forked, boolean success, int result) {
+        if (functionRun != null) functionRun.recordResult(forked, success, result);
+    }
+
+    /** run 의 남은 항목 중 깊이 depth 이상인 것을 앞에서부터 버린다. */
+    void discardAtDepthOrHigher(FunctionRun run, int depth) {
+        while (!commandQueue.isEmpty() && commandQueue.peek().frame().depth() >= depth) {
+            commandQueue.removeFirst();
+            run.pending--;
+        }
+    }
+
+    /** 한도에 닿았다: run 의 끝 항목 앞까지 모두 버린다. */
+    void discardRun(FunctionRun run) {
+        newTopCommands.clear();
+        while (!commandQueue.isEmpty()) {
+            if (commandQueue.peek().action() instanceof FunctionRun.End end && end.run == run) return;
+            commandQueue.removeFirst();
+        }
+    }
+
+    /** 큐가 비거나 멈출(suspend) 때까지 돈다. 함수 줄에서 난 실행 중 예외는 그 줄만 끝낸다(바닐라 QueuedCommand.execute). */
     public void run() {
         checkThread();
         if (suspended || finished) return;
@@ -121,17 +151,15 @@ public final class ExecutionContext {
         try {
             pushNewCommands();
             while (true) {
-                if (commandQuota <= 0) {
-                    log.info("Command execution stopped due to limit (executed {} commands)", commandLimit);
-                    break;
-                }
                 CommandQueueEntry entry = commandQueue.pollFirst();
                 if (entry == null) break;
-                currentFrameDepth = entry.frame().depth();
-                entry.execute(this);
-                if (queueOverflow) {
-                    log.error("Command execution stopped due to command queue overflow (max {})", maxQueueDepth);
-                    break;
+                currentFrameDepth = Math.max(0, entry.frame().depth());
+                try {
+                    entry.execute(this);
+                } catch (RuntimeException e) {
+                    if (functionRun == null) throw e;
+                    if (tracer != null) tracer.onError(currentFrameDepth, String.valueOf(e.getMessage()));
+                    log.debug("Function command failed", e);
                 }
                 if (suspended) return;   // 이 항목이 넣은 것은 재개 때 덱 앞에 넣는다
                 pushNewCommands();
@@ -148,21 +176,14 @@ public final class ExecutionContext {
         newTopCommands.clear();
     }
 
-    public int forkLimit() { return forkLimit; }
-
-    /** 명령 실행 추적기(/debug function). 없으면 null. 바닐라 ExecutionContext.tracer. */
+    /** 명령 실행 추적기(/debug function). 없으면 null. */
     private TraceCallbacks tracer;
 
     public TraceCallbacks tracer() { return tracer; }
 
     public void tracer(TraceCallbacks tracer) { this.tracer = tracer; }
 
-    /** 바닐라 incrementCost: 체인 예산 1 감소(수정자 단계·함수 호출·명령 실행 세 곳에서만). */
-    public void incrementCost() { commandQuota--; }
-
-    public int remainingQuota() { return commandQuota; }
-
-    public boolean isQueueOverflowed() { return queueOverflow; }
+    public int frameDepth() { return currentFrameDepth; }
 
     // ---------------------------------------------------------------- 지연 결과
 
@@ -254,6 +275,7 @@ public final class ExecutionContext {
     public void abort() {
         newTopCommands.clear();
         commandQueue.clear();
+        functionRun = null;
         pendingDefer = null;
         pendingDeferTimeout = null;
         suspended = false;

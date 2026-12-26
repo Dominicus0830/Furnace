@@ -822,12 +822,12 @@ public final class InternalsImpl implements Internals {
         java.util.Objects.requireNonNull(where, "where");
         var core = host.core();
         if (rid == null || core.functions().library().function(rid).isEmpty()) return false;
-        var serverArgs = args == null ? null : ApiNbt.toServer(args);
+        if (args != null) throw new UnsupportedOperationException("function macros are not available in 1.20.1");
         Runnable run = () -> core.functions().library().function(rid).ifPresent(f -> {
             var src = VanillaArgs.source(host, where);
             if (permission >= 0 && permission != src.permissionLevel()) src = src.withPermission(permission);
             if (silent) src = src.withSilent();
-            core.functions().execute(f, serverArgs, src);
+            core.functions().execute(f, src);
         });
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
             run.run();
