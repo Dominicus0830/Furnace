@@ -96,7 +96,7 @@ public class Arrow extends AbstractArrow {
 
     /** Arrow.addEffect: 사용자 지정 효과를 더하고 색을 다시 센다. */
     public void addEffect(MobEffectInstance e) {
-        effects.add(e);
+        if (!effects.contains(e)) effects.add(e);   // 바닐라는 집합
         entityData.set(DATA_EFFECT_COLOR, effectColor());
     }
 

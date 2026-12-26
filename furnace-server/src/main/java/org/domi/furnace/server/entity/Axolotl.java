@@ -270,10 +270,10 @@ public class Axolotl extends Animal implements Bucketable {
     static void rewardPlayer(Player p, Mob axolotl) {
         var vitals = p.vitals();
         MobEffectInstance existing = vitals.getEffect(MobEffect.REGENERATION);
-        if (existing == null || existing.duration() <= 2399) {
+        if (existing == null || existing.endsWithin(2399)) {
             int old = existing != null ? existing.duration() : 0;
             int d = Math.min(2400, 100 + old);
-            vitals.addEffect(new MobEffectInstance(MobEffect.REGENERATION, d, 0), KillCredit.lootOf(axolotl), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);   // source = 아홀로틀(kill_axolotl_target)
+            vitals.addEffect(new MobEffectInstance(MobEffect.REGENERATION, d, 0), axolotl, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);   // source = 아홀로틀(kill_axolotl_target)
         }
         vitals.removeEffect(MobEffect.MINING_FATIGUE, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.AXOLOTL);
     }
