@@ -960,9 +960,7 @@ public class CraftEntity implements Entity {
     public void remove() {
         // 아직 월드에 없는 엔티티: Paper CraftEntity#remove 와 같다 — discard
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) {
-            var nms = getHandle();
-            org.domi.furnace.compat.nms.NmsEntityFields.pluginRemoved(nms, true);
-            nms.discard();
+            getHandle().discard();
             return;
         }
         // 소유 스레드면 곧바로 지운다(Paper 처럼 바로 뒤의 isValid 가 false), 아니면 소유 스레드로 예약. 플레이어는 상태 손잡이가 없어 핸들 경로

@@ -1,13 +1,19 @@
 package org.domi.furnace.compat.nms;
 
 import com.destroystokyo.paper.loottable.NmsLinkedLootableData;
-import com.destroystokyo.paper.loottable.PaperLootableInventory;
+import com.destroystokyo.paper.loottable.PaperContainerEntityLootableInventory;
 import com.destroystokyo.paper.loottable.PaperLootableInventoryData;
+import com.destroystokyo.paper.loottable.PaperTileEntityLootableInventory;
 import java.util.Collections;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnLootable;
+import org.domi.furnace.compat.paper.CompatLoot;
 
 /**
  * 필드 리다이렉트 대상(명세 {@code lootableData =>} 줄, 2026-12-22): {@code RandomizableContainerBlockEntity}·{@code AbstractMinecartContainer}·{@code ChestBoat} 의
@@ -23,21 +29,46 @@ public final class NmsLootables {
     public static PaperLootableInventoryData blockEntity(BlockEntity self) {
         return BLOCKS.computeIfAbsent(self, be -> {
             java.lang.ref.WeakReference<BlockEntity> ref = new java.lang.ref.WeakReference<>(be);
-            return new NmsLinkedLootableData(container(ref),
-                    () -> ref.get() != null && ref.get().furnaceViewChunk() != null, (what, op) -> {
-                BlockEntity b = ref.get();
-                if (b == null || b.furnaceViewChunk() == null) throw new UnsupportedNmsCall(what, "the container is not in a world");
-                return b.furnaceViewChunk().furnaceBlockEntityLootable(b, what, op);
-            });
+            var lootable = new PaperTileEntityLootableInventory(() -> (RandomizableContainerBlockEntity) ref.get());
+            return new NmsLinkedLootableData(lootable, () -> ref.get() != null && ref.get().furnaceViewChunk() != null, (what, op) -> edit(ref.get(), what, op));
         });
     }
 
-    /** 엔티티는 월드에 들어가며 해시가 바뀌므로(떨어진 것은 신원, 들어간 것은 UUID) 맵이 아니라 엔티티 자신의 칸에 둔다. */
+    private static Object edit(BlockEntity b, String what, OnLootable op) {
+        if (b == null || b.furnaceViewChunk() == null) throw new UnsupportedNmsCall(what, "the container is not in a world");
+        return b.furnaceViewChunk().furnaceBlockEntityLootable(b, what, op);
+    }
+
+    /** Bukkit {@code LootableInventory} 가 보는 놓인 블록 용기의 기록 — 서버 값을 바로 읽고 쓴다. */
+    public static CompatLoot.Data liveData(BlockEntity be) {
+        return new CompatLoot.Data() {
+            private Object call(String op, String key, Object value, UUID player) { return edit(be, "LootableInventory#" + op, new OnLootable(op, key, value, player)); }
+
+            public long lastFill() { return (Long) call("get", "lastFill", null, null); }
+
+            public long nextRefill() { return (Long) call("get", "nextRefill", null, null); }
+
+            public long setNextRefill(long at) {
+                long previous = nextRefill();
+                call("set", "nextRefill", at, null);
+                return previous;
+            }
+
+            public Long lastLooted(UUID player) { return (Long) call("lastLooted", null, null, player); }
+
+            public void setLooted(UUID player, boolean looted) { call("setLooted", null, looted, player); }
+        };
+    }
+
+    /**
+     * Paper {@code Entity.lootableData}(1.20.1 은 모든 엔티티의 칸이고 상자류만 채운다 — 나머지는 null).
+     * 엔티티는 월드에 들어가며 해시가 바뀌므로(떨어진 것은 신원, 들어간 것은 UUID) 맵이 아니라 엔티티 자신의 칸에 둔다.
+     */
     public static PaperLootableInventoryData entity(Entity self) {
+        if (!(self instanceof ContainerEntity)) return null;
         return (PaperLootableInventoryData) self.furnaceLootableView(e -> {
             java.lang.ref.WeakReference<Entity> ref = new java.lang.ref.WeakReference<>(e);
-            return new NmsLinkedLootableData(container(ref),
-                    () -> ref.get() != null && !ref.get().furnaceCommandBlockDetached(), (what, op) -> {
+            return new NmsLinkedLootableData(new PaperContainerEntityLootableInventory((ContainerEntity) e), () -> ref.get() != null && !ref.get().furnaceCommandBlockDetached(), (what, op) -> {
                 Entity x = ref.get();
                 if (x == null || x.furnaceCommandBlockDetached()) throw new UnsupportedNmsCall(what, "the container is not in a world");
                 return x.furnaceLootableEdit(what, op);
@@ -46,45 +77,14 @@ public final class NmsLootables {
     }
 
     /**
-     * 1.20.1 의 기록 객체가 들고 있는 용기({@code PaperLootableInventory}) — 표·씨앗·월드를 서버 용기에서 읽는다. 용기를 곧바로 붙잡으면 블록 쪽 약한
-     * 맵의 열쇠가 풀리지 않아 약한 참조를 거친다. (Paper 의 용기 클래스는 껍데기에서 초기화가 막혀 쓰지 않는다.)
+     * {@code lootableData} 쓰기: 바닐라에서는 상자류의 생성자만 새 기록을 넣는다. 보기는 엔티티마다 하나로 정해져 있으니 넣은 기록의 내용만 옮긴다.
      */
-    private static PaperLootableInventory container(java.lang.ref.WeakReference<?> ref) {
-        return (PaperLootableInventory) java.lang.reflect.Proxy.newProxyInstance(PaperLootableInventory.class.getClassLoader(),
-                new Class<?>[] {PaperLootableInventory.class}, (proxy, method, args) -> {
-                    Object target = ref.get();
-                    String name = method.getName();
-                    if (method.getDeclaringClass() == Object.class) {
-                        return switch (name) {
-                            case "equals" -> proxy == args[0];
-                            case "hashCode" -> System.identityHashCode(proxy);
-                            default -> "lootable of " + target;
-                        };
-                    }
-                    if (target == null) throw new UnsupportedNmsCall("PaperLootableInventory#" + name, "the container is gone");
-                    Entity entity = target instanceof Entity e ? e : null;
-                    BlockEntity block = entity == null ? (BlockEntity) target : null;
-                    switch (name) {
-                        case "getNMSWorld":
-                            return entity != null ? entity.level() : block.getLevel();
-                        case "getLootTable": {
-                            var table = entity != null ? NmsEntityItems.lootTable(entity) : NmsBlockLoot.table(block);
-                            return table == null ? null : org.bukkit.Bukkit.getLootTable(org.bukkit.NamespacedKey.fromString(table.toString()));
-                        }
-                        case "getSeed":
-                            return entity != null ? NmsMenuCalls.call(entity, "getLootTableSeed") : NmsBlockLoot.seed(block);
-                        case "setSeed":
-                            if (entity != null) NmsMenuCalls.call(entity, "setLootTableSeed", long.class, args[0]);
-                            else NmsBlockLoot.seed(block, (Long) args[0]);
-                            return null;
-                        case "clearLootTable":
-                            if (entity != null) NmsEntityItems.lootTable(entity, null);
-                            else NmsBlockLoot.table(block, null);
-                            return null;
-                        default:
-                            if (method.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, args);
-                            throw new UnsupportedNmsCall("PaperLootableInventory#" + name, "not reachable from the refill record");
-                    }
-                });
+    public static void entity(Entity self, PaperLootableInventoryData value) {
+        PaperLootableInventoryData view = entity(self);
+        if (value == view) return;
+        if (view == null || value == null) throw new UnsupportedNmsCall("Entity#lootableData", "only container entities keep loot data, and it cannot be cleared");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        value.saveNbt(tag);
+        view.loadNbt(tag);
     }
 }

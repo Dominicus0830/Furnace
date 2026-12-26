@@ -138,7 +138,7 @@ public final class ShimVehicleHorseProbe {
         check(out, "not jumping", false, call(h, "isJumping"));
         call(h, "setIsJumping", true);
         check(out, "jumping", true, call(h, "isJumping"));
-        ((net.minecraft.world.Container) call(h, "getBodyArmorAccess")).setItem(0, new ItemStack(Items.DIAMOND_HORSE_ARMOR));
+        ((net.minecraft.world.Container) get(h, "AbstractHorse$inventory")).setItem(1, new ItemStack(Items.DIAMOND_HORSE_ARMOR));
         check(out, "body armour", Material.DIAMOND_HORSE_ARMOR, bukkit.getInventory().getArmor() == null ? null : bukkit.getInventory().getArmor().getType());
         h.discard();
         Entity s = make(EntityType.SKELETON_HORSE);

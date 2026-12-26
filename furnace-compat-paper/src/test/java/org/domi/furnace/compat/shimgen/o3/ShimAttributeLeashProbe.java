@@ -176,7 +176,7 @@ public final class ShimAttributeLeashProbe {
         });
         server.tick(2);
         on(() -> {
-            check(out, "health follows the maximum", 6.0F, cow.getHealth());
+            check(out, "health stays above the lowered maximum", 10.0F, cow.getHealth());   // 1.20.1 은 최대 체력이 줄어도 깎지 않는다(다음 setHealth 때 맞춘다)
             check(out, "absorption", 7.0F, call(cow, "getAbsorptionAmount"));
             check(out, "player marked", true, dirty(sp));
             return null;

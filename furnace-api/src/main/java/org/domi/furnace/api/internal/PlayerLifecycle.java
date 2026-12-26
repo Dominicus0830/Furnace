@@ -28,8 +28,9 @@ public interface PlayerLifecycle {
      * @param keepAll 참이면 체력·효과·인벤토리를 그대로 지닌다(크레딧 뒤처럼), 거짓이면 처음 상태로(죽은 뒤처럼)
      * @param removal 옛 월드에서 빠지는 까닭(바닐라 {@code Entity.RemovalReason} 이름)
      * @param at      갈 자리 — 있으면 침대·정박기를 찾지 않고 {@link PlayerRespawnEvent} 도 없다. null 이면 바닐라대로 찾는다
+     * @param raise   {@code at} 이 막혀 있으면 막히지 않을 때까지 한 칸씩 올린다(Paper avoidSuffocation). {@code at} 이 null 이면 늘 올린다
      */
-    boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at);
+    boolean respawn(Player player, boolean keepAll, String removal, PlayerRespawnEvent.RespawnReason reason, Location at, boolean raise);
 
     /** Paper {@code ServerPlayer#reset}: 되살아날 때처럼 체력·허기·효과·불·전투 기록·경험치를 처음으로. 자리는 그대로다. 플레이어의 주인 스레드에서 한다. */
     void reset(Player player);
