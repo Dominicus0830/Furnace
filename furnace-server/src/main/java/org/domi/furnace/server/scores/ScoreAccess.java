@@ -29,11 +29,6 @@ public interface ScoreAccess {
 
     void lock();
 
-    Text display();
-
-    void display(Text display);
-
-    void numberFormatOverride(NumberFormat format);
 
     /** 명령 연산용(바닐라 OperationArgument 의 함수형). */
     @FunctionalInterface

@@ -96,9 +96,9 @@ class CommandBatchReadTest {
         var src = CommandSource.console(core);
         var d = core.commands().getDispatcher();
         g.submit(() -> {
-            ExecutionContext ctx = new ExecutionContext(1000, 1000, g, r -> g.execute(r), Duration.ofSeconds(10));
+            ExecutionContext ctx = new ExecutionContext(() -> 1000, g, r -> g.execute(r), Duration.ofSeconds(10));
             ContextChain<CommandSource> chain = ContextChain.tryFlatten(d.parse(line, src).getContext().build(line)).orElseThrow();
-            ExecutionContext.queueInitialCommandExecution(ctx, line, chain, src, ResultCallback.EMPTY);
+            ExecutionContext.queueInitialCommandExecution(ctx, line, chain, src);
             ctx.run();
             return ctx.onFinished();
         }).thenCompose(f -> f).orTimeout(20, TimeUnit.SECONDS).join();

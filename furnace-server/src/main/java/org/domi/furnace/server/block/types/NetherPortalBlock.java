@@ -75,10 +75,10 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
     @Override
     public int getPortalTransitionTime(ChunkLevel level, Entity entity) { return 0; }
 
-    /** 플레이어: max(1, 무적이면 playersNetherPortalCreativeDelay, 아니면 playersNetherPortalDefaultDelay). */
+    /** 플레이어(1.20.1 Player.getPortalWaitTime): 무적이면 1, 아니면 80. */
     @Override
     public int getPlayerTransitionTime(ChunkLevel level, boolean invulnerable) {
-        return Math.max(1, level.gameRuleInt(invulnerable ? "playersNetherPortalCreativeDelay" : "playersNetherPortalDefaultDelay"));
+        return invulnerable ? 1 : 80;
     }
 
     /**

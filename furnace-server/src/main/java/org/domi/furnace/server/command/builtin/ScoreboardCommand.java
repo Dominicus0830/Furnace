@@ -353,7 +353,7 @@ public final class ScoreboardCommand {
     static int addObjective(CommandSource s, String name, ObjectiveCriteria criteria, Text displayName) throws CommandSyntaxException {
         ServerScoreboard b = board(s);
         if (b.getObjective(name) != null) throw ERROR_OBJECTIVE_ALREADY_EXISTS.create();
-        b.addObjective(name, criteria, displayName, criteria.defaultRenderType(), false, null);
+        b.addObjective(name, criteria, displayName, criteria.defaultRenderType());
         Objective o = b.getObjective(name);
         s.sendSuccess(() -> Text.translatable("commands.scoreboard.objectives.add.success", o.formattedDisplayName()), true);
         return b.getObjectives().size();

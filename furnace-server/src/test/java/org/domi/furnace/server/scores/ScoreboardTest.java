@@ -10,9 +10,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import org.domi.furnace.api.text.NamedTextColor;
-import org.domi.furnace.api.text.Style;
 import org.domi.furnace.api.text.Text;
-import org.domi.furnace.api.text.TextDecoration;
 import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.command.CommandSource;
 
@@ -21,7 +19,6 @@ import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.Packet;
-import org.domi.furnace.server.net.protocol.play.ResetScore;
 import org.domi.furnace.server.net.protocol.play.SetDisplayObjective;
 import org.domi.furnace.server.net.protocol.play.SetObjective;
 import org.domi.furnace.server.net.protocol.play.SetPlayerTeam;
@@ -43,7 +40,7 @@ class ScoreboardTest {
     }
 
     private static Objective dummy(Scoreboard b, String name) {
-        return b.addObjective(name, ObjectiveCriteria.DUMMY, Text.text(name), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        return b.addObjective(name, ObjectiveCriteria.DUMMY, Text.text(name), ObjectiveCriteria.RenderType.INTEGER);
     }
 
     private static int apply(String op, int a, int bv) throws CommandSyntaxException {
@@ -78,13 +75,10 @@ class ScoreboardTest {
     void saveRoundTrip() {
         ServerScoreboard b = new ServerScoreboard(List::of, null);
         Objective o = dummy(b, "kills");
-        Objective h = b.addObjective("hp", ObjectiveCriteria.HEALTH, Text.text("HP", NamedTextColor.RED), ObjectiveCriteria.RenderType.HEARTS, true,
-                new NumberFormat.Styled(Style.style(NamedTextColor.GOLD, TextDecoration.BOLD)));
+        Objective h = b.addObjective("hp", ObjectiveCriteria.HEALTH, Text.text("HP", NamedTextColor.RED), ObjectiveCriteria.RenderType.HEARTS);
         b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Alex"), o).set(5);
         ScoreAccess a = b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#fake"), o);
         a.set(-3);
-        a.display(Text.text("Fake"));
-        a.numberFormatOverride(new NumberFormat.Fixed(Text.text("??")));
         b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Alex"), h, true).set(20);
         b.setDisplayObjective(DisplaySlot.SIDEBAR, o);
         b.setDisplayObjective(DisplaySlot.LIST, h);
@@ -103,14 +97,10 @@ class ScoreboardTest {
         Objective o2 = c.getObjective("kills"), h2 = c.getObjective("hp");
         assertSame(ObjectiveCriteria.HEALTH, h2.criteria());
         assertEquals(ObjectiveCriteria.RenderType.HEARTS, h2.renderType());
-        assertTrue(h2.displayAutoUpdate());
         assertEquals(Text.text("HP", NamedTextColor.RED), h2.displayName());
-        assertEquals(new NumberFormat.Styled(Style.style(NamedTextColor.GOLD, TextDecoration.BOLD)), h2.numberFormat());
         assertEquals(5, c.getPlayerScoreInfo(ScoreHolder.forNameOnly("Alex"), o2).value());
         Score fake = c.getPlayerScoreInfo(ScoreHolder.forNameOnly("#fake"), o2);
         assertEquals(-3, fake.value());
-        assertEquals(Text.text("Fake"), fake.display());
-        assertEquals(new NumberFormat.Fixed(Text.text("??")), fake.numberFormat());
         assertTrue(fake.isLocked());
         assertSame(o2, c.getDisplayObjective(DisplaySlot.SIDEBAR));
         assertSame(h2, c.getDisplayObjective(DisplaySlot.LIST));
@@ -162,10 +152,10 @@ class ScoreboardTest {
     @Test
     void readOnlyAndLockedScores() {
         Scoreboard b = new Scoreboard();
-        Objective h = b.addObjective("h", ObjectiveCriteria.HEALTH, Text.text("h"), ObjectiveCriteria.RenderType.HEARTS, false, null);
+        Objective h = b.addObjective("h", ObjectiveCriteria.HEALTH, Text.text("h"), ObjectiveCriteria.RenderType.HEARTS);
         assertThrows(IllegalStateException.class, () -> b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("x"), h).set(1));
         b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("x"), h, true).set(1);
-        Objective t = b.addObjective("t", ObjectiveCriteria.TRIGGER, Text.text("t"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        Objective t = b.addObjective("t", ObjectiveCriteria.TRIGGER, Text.text("t"), ObjectiveCriteria.RenderType.INTEGER);
         ScoreAccess a = b.getOrCreatePlayerScore(ScoreHolder.forNameOnly("x"), t);
         assertTrue(a.locked());
         a.unlock();
@@ -188,23 +178,20 @@ class ScoreboardTest {
     @Test
     void packetBytes() {
         assertEquals("01036f626a", hex(new SetDisplayObjective(DisplaySlot.SIDEBAR, "obj")));
-        assertEquals("014100", hex(new ResetScore("A", null)));
-        assertEquals("014101016f", hex(new ResetScore("A", "o")));
-        assertEquals("0141016f050000", hex(new SetScore("A", "o", 5, null, null)));
-        assertEquals("0141016f05000102080001" + "78", hex(new SetScore("A", "o", 5, null, new NumberFormat.Fixed(Text.text("x")))));
-        assertEquals("0141016f05000100", hex(new SetScore("A", "o", 5, null, NumberFormat.BLANK)));
-        assertEquals("0141016f050001010a00", hex(new SetScore("A", "o", 5, null, new NumberFormat.Styled(Style.empty()))));
-        assertEquals("0141016f05010800014100", hex(new SetScore("A", "o", 5, Text.text("A"), null)));
-        assertEquals("016f01", hex(new SetObjective("o", SetObjective.METHOD_REMOVE, Text.text("o"), ObjectiveCriteria.RenderType.INTEGER, null)));
-        assertEquals("016f000800016f0100", hex(new SetObjective("o", SetObjective.METHOD_ADD, Text.text("o"), ObjectiveCriteria.RenderType.HEARTS, null)));
+        assertEquals("01410100", hex(SetScore.remove("A", null)));
+        assertEquals("014101016f", hex(SetScore.remove("A", "o")));
+        assertEquals("014100016f05", hex(SetScore.change("A", "o", 5)));
+        assertEquals("016f01", hex(new SetObjective("o", SetObjective.METHOD_REMOVE, Text.text("o"), ObjectiveCriteria.RenderType.INTEGER)));
+        assertEquals("016f00" + "0c7b2274657874223a226f227d" + "01", hex(new SetObjective("o", SetObjective.METHOD_ADD, Text.text("o"), ObjectiveCriteria.RenderType.HEARTS)));
 
         Scoreboard b = new Scoreboard();
         PlayerTeam t = b.addPlayerTeam("t");
         String always = "06616c77617973";
-        assertEquals("017400" + "08000174" + "03" + always + always + "15" + "080000" + "080000" + "00", hex(SetPlayerTeam.addOrModify(t, true)));
+        String name = "0c7b2274657874223a2274227d", empty = "0b7b2274657874223a22227d";
+        assertEquals("017400" + name + "03" + always + always + "15" + empty + empty + "00", hex(SetPlayerTeam.addOrModify(t, true)));
         b.addPlayerToTeam("A", t);
         t.color(ChatFormatting.RED);
-        assertEquals("017402" + "08000174" + "03" + always + always + "0c" + "080000" + "080000", hex(SetPlayerTeam.addOrModify(t, false)));
+        assertEquals("017402" + name + "03" + always + always + "0c" + empty + empty, hex(SetPlayerTeam.addOrModify(t, false)));
         assertEquals("017401", hex(SetPlayerTeam.remove(t)));
         assertEquals("0174030101" + "41", hex(SetPlayerTeam.player(t, "A", true)));
         assertEquals("0174040101" + "41", hex(SetPlayerTeam.player(t, "A", false)));

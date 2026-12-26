@@ -747,7 +747,7 @@ public final class FurnaceMain {
         // System.exit)도 여기서 단계를 돈다(/stop 이 이미 돌고 있으면 그 끝을 기다린다) — Paper ServerShutdownThread 와 같은 자리.
         Runtime.getRuntime().addShutdownHook(ShutdownSequence.jvmHook(stop, shutdown::countDown));
 
-        // 바닐라 prepareLevels → overworld.setDefaultSpawnPos: 게임 규칙 spawnChunkRadius 의 START 티켓 — 플레이어가 없어도 스폰 청크가 올라와 돈다
+        // 바닐라 prepareLevels → overworld.setDefaultSpawnPos: START 티켓(거리 11) — 플레이어가 없어도 스폰 청크가 올라와 돈다
         // Paper 순서: 월드 전 플러그인(load: STARTUP) 켜기 → 기본 월드 생성기 고르기 → WorldInitEvent → 스폰 → 스폰 청크 → WorldLoadEvent → 나머지 플러그인
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().enableBeforeWorlds());   // 위 loadAll 과 같은 까닭으로 전역 스레드에서
         org.domi.furnace.server.world.SpawnPoint startSpawn = defaultSpawn;

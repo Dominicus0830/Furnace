@@ -86,10 +86,10 @@ class CommandOrderTest {
         var src = CommandSource.console(core);
         var d = core.commands().getDispatcher();
         CompletableFuture<Void> done = g.submit(() -> {
-            ExecutionContext ctx = new ExecutionContext(1000, 4, g, r -> g.execute(r), Duration.ofSeconds(10));
+            ExecutionContext ctx = new ExecutionContext(() -> 1000, g, r -> g.execute(r), Duration.ofSeconds(10));
             for (String line : lines) {
                 ContextChain<CommandSource> chain = ContextChain.tryFlatten(d.parse(line, src).getContext().build(line)).orElseThrow();
-                ExecutionContext.queueInitialCommandExecution(ctx, line, chain, src, ResultCallback.EMPTY);
+                ExecutionContext.queueInitialCommandExecution(ctx, line, chain, src);
             }
             ctx.run();
             return ctx.onFinished();

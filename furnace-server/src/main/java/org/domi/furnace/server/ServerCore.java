@@ -1433,8 +1433,8 @@ public final class ServerCore {
     }
 
     /**
-     * 바닐라 ServerTickRateManager.finishTickSprint: 보고(commands.tick.sprint.report — 초당 틱, 틱당 밀리초)를 서버 명령 소스로 알리고
-     * 정지 상태를 되돌린다. sprint 중이 아니었으면 거짓. 시간은 바닐라의 틱 작업 시간 합 대신 시작부터 끝까지의 벽시계 시간이다.
+     * sprint 를 끝낸다: 보고(초당 틱, 틱당 밀리초)를 서버 명령 소스로 알리고 정지 상태를 되돌린다(1.20.1 에는 /tick 문구가 없어
+     * Furnace 문구를 쓴다). sprint 중이 아니었으면 거짓. 시간은 바닐라의 틱 작업 시간 합 대신 시작부터 끝까지의 벽시계 시간이다.
      */
     public boolean finishSprint() {
         var ts = tickState();
@@ -1445,7 +1445,7 @@ public final class ServerCore {
         int tps = (int) (1000L * ticks / ms);
         String mspt = String.format(java.util.Locale.ROOT, "%.2f", ticks == 0L ? (double) ((float) ts.nanosPerTick() / 1_000_000.0F) : ms / ticks);
         org.domi.furnace.server.command.CommandSource.console(this)
-                .sendSuccess(() -> org.domi.furnace.api.text.Text.translatable("commands.tick.sprint.report", tps, mspt), true);
+                .sendSuccess(() -> org.domi.furnace.api.text.Text.text(Lang.t("cmd.tick.sprint-report", tps, mspt)), true);
         return true;
     }
 
@@ -1629,13 +1629,8 @@ public final class ServerCore {
         java.util.function.Predicate<World> where = w -> rulesOf(w).reads(source, rule.name());
         switch (rule.name()) {
             case "reducedDebugInfo" -> forPlayers(where, p -> p.send(new EntityEvent(p.entityId(), (byte) (value != 0 ? 22 : 23))));
-            case "doLimitedCrafting" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
-                    org.domi.furnace.server.net.protocol.play.GameEvent.LIMITED_CRAFTING, value != 0 ? 1f : 0f)));
             case "doImmediateRespawn" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
                     org.domi.furnace.server.net.protocol.play.GameEvent.IMMEDIATE_RESPAWN, value != 0 ? 1f : 0f)));
-            case "spawnChunkRadius" -> {   // 바닐라 규칙 콜백: 그 레벨의 setDefaultSpawnPos(지금 스폰) — 티켓을 새 반경으로
-                for (World w : worlds()) if (where.test(w)) w.refreshSpawnTicket();
-            }
             default -> { }
         }
     }

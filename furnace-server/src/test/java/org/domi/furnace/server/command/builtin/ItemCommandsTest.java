@@ -1,4 +1,4 @@
-// 아이템 인자(item_stack·item_predicate·item_slot(s)) 파싱·오류 키, /give 나눠 넣기·가득 참 떨굼, /clear 세기·지우기, 메시지 분기.
+// 아이템 인자(item_stack·item_predicate·item_slot) 파싱·오류 키, /give 나눠 넣기·가득 참 떨굼, /clear 세기·지우기, 메시지 분기.
 package org.domi.furnace.server.command.builtin;
 
 import org.domi.furnace.api.GameVersion;
@@ -14,7 +14,6 @@ import org.domi.furnace.server.block.LegacyRandomSource;
 import org.domi.furnace.server.command.arguments.ItemArgument;
 import org.domi.furnace.server.command.arguments.ItemPredicateArgument;
 import org.domi.furnace.server.command.arguments.SlotArgument;
-import org.domi.furnace.server.command.arguments.SlotsArgument;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.entity.ItemStack;
@@ -109,11 +108,10 @@ class ItemCommandsTest {
         assertEquals(98, SlotArgument.slot().parse(new StringReader("weapon")));
         assertEquals(103, SlotArgument.slot().parse(new StringReader("armor.head")));
         assertEquals(209, SlotArgument.slot().parse(new StringReader("enderchest.9")));
-        assertEquals(502, SlotArgument.slot().parse(new StringReader("player.crafting.2")));
-        assertEquals("slot.only_single_allowed", errorKey(() -> SlotArgument.slot().parse(new StringReader("container.*"))));
+        assertEquals(401, SlotArgument.slot().parse(new StringReader("horse.armor")));
+        assertEquals("slot.unknown", errorKey(() -> SlotArgument.slot().parse(new StringReader("container.*"))));
         assertEquals("slot.unknown", errorKey(() -> SlotArgument.slot().parse(new StringReader("nope"))));
-        assertEquals(5, SlotsArgument.slots().parse(new StringReader("armor.*")).size());
-        assertEquals(27, SlotsArgument.slots().parse(new StringReader("inventory.*")).size());
+        assertEquals("slot.unknown", errorKey(() -> SlotArgument.slot().parse(new StringReader("armor.body"))));
     }
 
     private static Player player() { return new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel()); }

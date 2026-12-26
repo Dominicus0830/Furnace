@@ -10,7 +10,6 @@ import org.domi.furnace.api.internal.ScoreboardInternals;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.scores.ChatFormatting;
 import org.domi.furnace.server.scores.DisplaySlot;
-import org.domi.furnace.server.scores.NumberFormat;
 import org.domi.furnace.server.scores.Objective;
 import org.domi.furnace.server.scores.ObjectiveCriteria;
 import org.domi.furnace.server.scores.PlayerTeam;
@@ -74,28 +73,9 @@ final class ScoreboardInternalsImpl {
 
     // ------------------------------------------------------------------ 값 바꾸기
 
-    static ScoreboardInternals.NumberFormat toApi(NumberFormat f) {
-        if (f == null) return null;
-        return switch (f) {
-            case NumberFormat.Blank b -> ScoreboardInternals.NumberFormat.BLANK;
-            case NumberFormat.Styled s -> ScoreboardInternals.NumberFormat.styled(s.style());
-            case NumberFormat.Fixed x -> ScoreboardInternals.NumberFormat.fixed(x.value());
-        };
-    }
-
-    static NumberFormat fromApi(ScoreboardInternals.NumberFormat f) {
-        if (f == null) return null;
-        return switch (f.type()) {
-            case 0 -> NumberFormat.BLANK;
-            case 1 -> new NumberFormat.Styled(need(f.style(), "styled number format without a style"));
-            case 2 -> new NumberFormat.Fixed(need(f.fixed(), "fixed number format without a text"));
-            default -> throw new IllegalArgumentException("unknown number format type " + f.type());
-        };
-    }
-
-    private static <T> T need(T v, String why) {
-        if (v == null) throw new IllegalArgumentException(why);
-        return v;
+    /** 1.20.1 에는 점수 숫자 형식·점수 표시 이름·표시 이름 자동 갱신이 없다(Furnace API 로 켜려 하면 거절). */
+    private static void notIn1201(boolean asked, String what) {
+        if (asked) throw new UnsupportedOperationException(what + " is not available in 1.20.1");
     }
 
     static ObjectiveCriteria.RenderType renderType(String s) {
@@ -169,7 +149,9 @@ final class ScoreboardInternalsImpl {
         public ScoreboardInternals.Objective addObjective(String name, String criteria, Text displayName, String renderType, boolean displayAutoUpdate,
                                                           ScoreboardInternals.NumberFormat numberFormat) {
             ObjectiveCriteria c = ObjectiveCriteria.byName(criteria).orElseThrow(() -> new IllegalArgumentException("unknown criteria " + criteria));
-            return wrap(board.addObjective(name, c, displayName, renderType(renderType), displayAutoUpdate, fromApi(numberFormat)));
+            notIn1201(displayAutoUpdate, "display auto update");
+            notIn1201(numberFormat != null, "score number format");
+            return wrap(board.addObjective(name, c, displayName, renderType(renderType)));
         }
 
         @Override
@@ -196,7 +178,7 @@ final class ScoreboardInternalsImpl {
         public ScoreboardInternals.ScoreInfo scoreInfo(String holder, ScoreboardInternals.Objective objective) {
             synchronized (board) {
                 Score s = board.getPlayerScoreInfo(ScoreHolder.forNameOnly(holder), unwrap(objective));
-                return s == null ? null : new ScoreboardInternals.ScoreInfo(s.value(), s.isLocked(), s.display(), toApi(s.numberFormat()));
+                return s == null ? null : new ScoreboardInternals.ScoreInfo(s.value(), s.isLocked(), null, null);
             }
         }
 
@@ -204,7 +186,7 @@ final class ScoreboardInternalsImpl {
         public List<ScoreboardInternals.ScoreEntry> listScores(ScoreboardInternals.Objective objective) {
             List<ScoreboardInternals.ScoreEntry> out = new ArrayList<>();
             for (Scoreboard.PlayerScoreEntry e : board.listPlayerScores(unwrap(objective))) {
-                out.add(new ScoreboardInternals.ScoreEntry(e.owner(), e.value(), e.display(), toApi(e.numberFormatOverride())));
+                out.add(new ScoreboardInternals.ScoreEntry(e.owner(), e.value(), null, null));
             }
             return out;
         }
@@ -278,11 +260,11 @@ final class ScoreboardInternalsImpl {
 
             @Override public void unlock() { a.unlock(); }
 
-            @Override public Text display() { return a.display(); }
+            @Override public Text display() { return null; }
 
-            @Override public void display(Text text) { a.display(text); }
+            @Override public void display(Text text) { notIn1201(text != null, "score display name"); }
 
-            @Override public void numberFormatOverride(ScoreboardInternals.NumberFormat format) { a.numberFormatOverride(fromApi(format)); }
+            @Override public void numberFormatOverride(ScoreboardInternals.NumberFormat format) { notIn1201(format != null, "score number format"); }
         };
     }
 
@@ -314,13 +296,13 @@ final class ScoreboardInternalsImpl {
 
         @Override public void renderType(String type) { o.renderType(ScoreboardInternalsImpl.renderType(type)); }
 
-        @Override public boolean displayAutoUpdate() { return o.displayAutoUpdate(); }
+        @Override public boolean displayAutoUpdate() { return false; }
 
-        @Override public void displayAutoUpdate(boolean value) { o.displayAutoUpdate(value); }
+        @Override public void displayAutoUpdate(boolean value) { notIn1201(value, "display auto update"); }
 
-        @Override public ScoreboardInternals.NumberFormat numberFormat() { return toApi(o.numberFormat()); }
+        @Override public ScoreboardInternals.NumberFormat numberFormat() { return null; }
 
-        @Override public void numberFormat(ScoreboardInternals.NumberFormat format) { o.numberFormat(fromApi(format)); }
+        @Override public void numberFormat(ScoreboardInternals.NumberFormat format) { notIn1201(format != null, "score number format"); }
 
         // 같은 서버 목표면 같은 손잡이(목표가 든다)라 정체성 비교로 충분하다
     }

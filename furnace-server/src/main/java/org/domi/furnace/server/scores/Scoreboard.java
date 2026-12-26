@@ -42,10 +42,9 @@ public class Scoreboard {
     public synchronized Objective getObjective(String name) { return name == null ? null : objectivesByName.get(name); }
 
     /** 바닐라 addObjective: 같은 이름이 있으면 IllegalArgumentException. */
-    public synchronized Objective addObjective(String name, ObjectiveCriteria criteria, Text displayName, ObjectiveCriteria.RenderType renderType,
-                                               boolean displayAutoUpdate, NumberFormat numberFormat) {
+    public synchronized Objective addObjective(String name, ObjectiveCriteria criteria, Text displayName, ObjectiveCriteria.RenderType renderType) {
         if (objectivesByName.containsKey(name)) throw new IllegalArgumentException("An objective with the name '" + name + "' already exists!");
-        Objective o = new Objective(this, name, criteria, displayName, renderType, displayAutoUpdate, numberFormat);
+        Objective o = new Objective(this, name, criteria, displayName, renderType);
         objectivesByCriteria.computeIfAbsent(criteria, k -> new ArrayList<>()).add(o);
         objectivesByName.put(name, o);
         onObjectiveAdded(o);
@@ -86,40 +85,11 @@ public class Scoreboard {
                 synchronized (board) {
                     if (!writable) throw new IllegalStateException("Cannot modify read-only score");
                     boolean changed = created[0];
-                    if (objective.displayAutoUpdate()) {
-                        Text d = holder.displayName();
-                        if (d != null && !d.equals(score.display)) {
-                            score.display = d;
-                            changed = true;
-                        }
-                    }
                     if (value != score.value) {
                         score.value = value;
                         changed = true;
                     }
                     if (changed) sendUpdate();
-                }
-            }
-
-            public Text display() {
-                synchronized (board) {
-                    return score.display;
-                }
-            }
-
-            public void display(Text text) {
-                synchronized (board) {
-                    if (created[0] || !Objects.equals(text, score.display)) {
-                        score.display = text;
-                        sendUpdate();
-                    }
-                }
-            }
-
-            public void numberFormatOverride(NumberFormat format) {
-                synchronized (board) {
-                    score.numberFormat = format;
-                    sendUpdate();
                 }
             }
 
@@ -159,13 +129,13 @@ public class Scoreboard {
         List<PlayerScoreEntry> out = new ArrayList<>();
         playerScores.forEach((name, info) -> {
             Score s = info.get(objective);
-            if (s != null) out.add(new PlayerScoreEntry(name, s.value, s.display, s.numberFormat));
+            if (s != null) out.add(new PlayerScoreEntry(name, s.value));
         });
         return out;
     }
 
     /** 바닐라 PlayerScoreEntry. */
-    public record PlayerScoreEntry(String owner, int value, Text display, NumberFormat numberFormatOverride) {
+    public record PlayerScoreEntry(String owner, int value) {
         public boolean isHidden() { return owner.startsWith(HIDDEN_SCORE_PREFIX); }
     }
 
@@ -381,7 +351,7 @@ public class Scoreboard {
             String name = str(t, "Name");
             Text display = json(str(t, "DisplayName"));
             ObjectiveCriteria.RenderType rt = ObjectiveCriteria.RenderType.byId(str(t, "RenderType"));
-            addObjective(name, criteria, display == null ? Text.text(name) : display, rt, false, null);
+            addObjective(name, criteria, display == null ? Text.text(name) : display, rt);
         }
         for (NbtCompound t : compounds(data, "PlayerScores")) {
             Score s = Score.read(t);

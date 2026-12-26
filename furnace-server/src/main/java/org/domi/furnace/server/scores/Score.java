@@ -2,7 +2,6 @@
 // 저장: {Score:int, Locked:byte}.
 package org.domi.furnace.server.scores;
 
-import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.VanillaPort;
 
@@ -11,22 +10,10 @@ public final class Score {
 
     int value;
     boolean locked = true;
-    Text display;
-    NumberFormat numberFormat;
 
     public int value() { return value; }
 
     public boolean isLocked() { return locked; }
-
-    public Text display() { return display; }
-
-    public NumberFormat numberFormat() { return numberFormat; }
-
-    /** 바닐라 ReadOnlyScoreInfo.formatValue. */
-    public Text formatValue(NumberFormat fallback) {
-        NumberFormat f = numberFormat != null ? numberFormat : fallback;
-        return f.format(value);
-    }
 
     NbtCompound write() {
         NbtCompound t = new NbtCompound();

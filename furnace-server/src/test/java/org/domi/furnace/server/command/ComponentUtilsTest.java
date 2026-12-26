@@ -17,7 +17,6 @@ import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.Rider;
 import org.domi.furnace.server.item.FlatText;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
-import org.domi.furnace.server.scores.NumberFormat;
 import org.domi.furnace.server.scores.ObjectiveCriteria;
 import org.domi.furnace.server.scores.ScoreHolder;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -76,12 +75,12 @@ class ComponentUtilsTest {
     }
 
     @Test
-    void scoreResolvesToStylelessNumberOrEmpty() throws Exception {
+    void scoreResolvesToNumberOrEmpty() throws Exception {
         var board = core.scoreboard();
-        var pts = board.addObjective("pts", ObjectiveCriteria.DUMMY, Text.text("pts"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        var pts = board.addObjective("pts", ObjectiveCriteria.DUMMY, Text.text("pts"), ObjectiveCriteria.RenderType.INTEGER);
         board.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Alice"), pts).set(7);
 
-        assertEquals("\"7\"", FlatText.stable(resolve(score("Alice", "pts"))), "StyledFormat.NO_STYLE: 스타일 없는 숫자 글자");
+        assertEquals("\"7\"", FlatText.stable(resolve(score("Alice", "pts"))), "스타일 없는 숫자 글자");
         Text red = score("Alice", "pts").color(NamedTextColor.RED);
         assertEquals("{\"color\":\"red\",\"text\":\"7\"}", FlatText.stable(resolve(red)), "원래 텍스트의 스타일이 입혀진다");
         assertEquals("\"\"", FlatText.stable(resolve(score("Bob", "pts"))), "점수가 없으면 빈 텍스트");
@@ -89,11 +88,9 @@ class ComponentUtilsTest {
         assertEquals("\"\"", FlatText.stable(resolve(score("*", "pts"))), "entity 없이 * 는 이름 \"*\" 그대로");
         assertEquals("\"\"", FlatText.stable(resolve(score("@p", "pts"))), "선택자가 아무도 못 찾으면 이름 그대로(\"@p\" 점수 없음)");
 
-        pts.numberFormat(new NumberFormat.Fixed(Text.text("???")));
-        assertEquals("\"???\"", FlatText.stable(resolve(score("Alice", "pts"))), "목표의 숫자 형식");
         // 자식은 풀린 결과 뒤에 이어 붙는다
         Text withChild = score("Alice", "pts").append(Text.text("!"));
-        assertEquals("{\"extra\":[\"!\"],\"text\":\"???\"}", FlatText.stable(resolve(withChild)));
+        assertEquals("{\"extra\":[\"!\"],\"text\":\"7\"}", FlatText.stable(resolve(withChild)));
     }
 
     @Test
@@ -107,7 +104,7 @@ class ComponentUtilsTest {
     @Test
     void translatableArgumentsAreResolvedInPlace() throws Exception {
         var board = core.scoreboard();
-        var pts = board.addObjective("p", ObjectiveCriteria.DUMMY, Text.text("p"), ObjectiveCriteria.RenderType.INTEGER, false, null);
+        var pts = board.addObjective("p", ObjectiveCriteria.DUMMY, Text.text("p"), ObjectiveCriteria.RenderType.INTEGER);
         board.getOrCreatePlayerScore(ScoreHolder.forNameOnly("A"), pts).set(3);
         Text tr = Text.of(new Content.Translatable("k", null, List.of(score("A", "p"), "s")), Style.empty(), List.of());
         assertEquals("{\"translate\":\"k\",\"with\":[\"3\",\"s\"]}", FlatText.stable(resolve(tr)));

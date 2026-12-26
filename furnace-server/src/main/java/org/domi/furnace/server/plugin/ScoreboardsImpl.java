@@ -69,7 +69,7 @@ final class ScoreboardsImpl implements Scoreboards {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(displayName, "displayName");
             ObjectiveCriteria c = ObjectiveCriteria.byName(criteria).orElseThrow(() -> new IllegalArgumentException("unknown criteria " + criteria));
-            return wrap(sb.addObjective(name, c, displayName, c.defaultRenderType(), false, null));
+            return wrap(sb.addObjective(name, c, displayName, c.defaultRenderType()));
         }
 
         @Override public void removeObjective(org.domi.furnace.api.scoreboard.Objective objective) { sb.removeObjective(unwrap(objective)); }

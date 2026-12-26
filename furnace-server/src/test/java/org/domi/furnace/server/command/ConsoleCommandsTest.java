@@ -97,7 +97,6 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Gamerule doDaylightCycle is now set to: false"), run("gamerule doDaylightCycle false"));
         assertFalse(core.gameRules().getBoolean("doDaylightCycle"));
         assertEquals(List.of("Gamerule randomTickSpeed is now set to: 10"), run("gamerule randomTickSpeed 10"));
-        assertEquals(List.of("Integer must not be more than 32, found 40\n...unkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));
         // 시간 정지면 SetTime 의 하루 시간이 음수
         assertTrue(core.clock().timePacket(core.gameRules()).dayTime() < 0);
     }

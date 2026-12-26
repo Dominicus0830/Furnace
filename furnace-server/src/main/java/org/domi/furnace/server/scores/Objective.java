@@ -1,4 +1,4 @@
-// 바닐라 Objective — 이름·기준·표시 이름·표시 방식·자동 표시 이름 갱신·기본 숫자 형식. 바꾸면 점수판에 알린다.
+// 바닐라 1.20.1 Objective — 이름·기준·표시 이름·표시 방식. 바꾸면 점수판에 알린다.
 package org.domi.furnace.server.scores;
 
 import org.domi.furnace.api.text.HoverEvent;
@@ -14,19 +14,14 @@ public final class Objective {
     private Text displayName;
     private Text formattedDisplayName;
     private ObjectiveCriteria.RenderType renderType;
-    private boolean displayAutoUpdate;
-    private NumberFormat numberFormat;
 
-    Objective(Scoreboard scoreboard, String name, ObjectiveCriteria criteria, Text displayName, ObjectiveCriteria.RenderType renderType,
-              boolean displayAutoUpdate, NumberFormat numberFormat) {
+    Objective(Scoreboard scoreboard, String name, ObjectiveCriteria criteria, Text displayName, ObjectiveCriteria.RenderType renderType) {
         this.scoreboard = scoreboard;
         this.name = name;
         this.criteria = criteria;
         this.displayName = displayName;
         this.formattedDisplayName = createFormattedDisplayName();
         this.renderType = renderType;
-        this.displayAutoUpdate = displayAutoUpdate;
-        this.numberFormat = numberFormat;
     }
 
     /** 플러그인 다리 손잡이(목표와 함께 사라진다 — 손잡이가 이 객체를 붙들어 전역 약한 맵에 두면 지운 뒤에도 남는다). */
@@ -45,12 +40,6 @@ public final class Objective {
     public ObjectiveCriteria criteria() { return criteria; }
 
     public Text displayName() { return displayName; }
-
-    public boolean displayAutoUpdate() { return displayAutoUpdate; }
-
-    public NumberFormat numberFormat() { return numberFormat; }
-
-    public NumberFormat numberFormatOrDefault(NumberFormat fallback) { return numberFormat != null ? numberFormat : fallback; }
 
     /** 바닐라 createFormattedDisplayName: [표시 이름] 에 이름 호버. */
     private Text createFormattedDisplayName() {
@@ -73,20 +62,6 @@ public final class Objective {
     public void renderType(ObjectiveCriteria.RenderType type) {
         synchronized (scoreboard) {
             this.renderType = type;
-            scoreboard.onObjectiveChanged(this);
-        }
-    }
-
-    public void displayAutoUpdate(boolean v) {
-        synchronized (scoreboard) {
-            this.displayAutoUpdate = v;
-            scoreboard.onObjectiveChanged(this);
-        }
-    }
-
-    public void numberFormat(NumberFormat f) {
-        synchronized (scoreboard) {
-            this.numberFormat = f;
             scoreboard.onObjectiveChanged(this);
         }
     }

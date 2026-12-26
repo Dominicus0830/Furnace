@@ -1354,8 +1354,11 @@ public final class World {
     /** 스폰 청크 티켓을 쓰는 월드인가(주 오버월드만 — 바닐라 prepareLevels 가 오버월드에만 setDefaultSpawnPos 를 부른다). */
     private volatile boolean spawnChunks;
 
-    /** 지금 걸린 START 티켓(없으면 null): 가운데 청크와 거리(게임 규칙 spawnChunkRadius + 1, 레벨 33 − 거리). */
+    /** 지금 걸린 START 티켓(없으면 null): 가운데 청크와 거리(1.20.1 은 늘 11, 레벨 33 − 거리). */
     private volatile SpawnTicket spawnTicket;
+
+    /** 바닐라 1.20.1 START 티켓 거리. */
+    private static final int SPAWN_TICKET_DISTANCE = 11;
 
     /** 스폰 청크 START 티켓. 거리 d 면 체비셰프 ≤ d 청크가 올라와 있고(FULL), ≤ d − 1 은 블록 틱, ≤ d − 2 는 엔티티 틱(바닐라 레벨 33/32/31). */
     record SpawnTicket(int cx, int cz, int distance) {
@@ -1364,7 +1367,7 @@ public final class World {
 
     /**
      * 이 월드에 스폰 청크를 켠다(운영 서버가 주 오버월드에 한 번, 바닐라 MinecraftServer.prepareLevels). 켜는 즉시 지금 스폰 자리에
-     * 티켓을 걸고 그 청크를 올린다. 이후 {@link #defaultSpawn(SpawnPoint)}·게임 규칙 변경({@link #refreshSpawnTicket()})이 따라 옮긴다.
+     * 티켓을 걸고 그 청크를 올린다. 이후 {@link #defaultSpawn(SpawnPoint)} 가 따라 옮긴다.
      */
     public void enableSpawnChunks() {
         spawnChunks = true;
@@ -1374,19 +1377,17 @@ public final class World {
     public boolean spawnChunksEnabled() { return spawnChunks; }
 
     /**
-     * 바닐라 ServerLevel.setDefaultSpawnPos 의 티켓 부분(바이트코드 aqu.a(jd, float)): 옛 START 티켓(거리 &gt; 1 이었으면)을 놓고
-     * 거리 = spawnChunkRadius + 1 이 1 보다 크면 스폰 청크에 새로 건다. 게임 규칙 spawnChunkRadius 를 바꾸면 바닐라처럼 같은 자리로 다시 부른다.
+     * 바닐라 1.20.1 ServerLevel.setDefaultSpawnPos 의 티켓 부분: 옛 START 티켓을 놓고 스폰 청크에 거리 11 로 새로 건다.
      * 켜지 않은 월드는 아무것도 안 한다. 어느 스레드에서 불러도 된다.
      */
     public synchronized void refreshSpawnTicket() {
         if (!spawnChunks) return;
         SpawnPoint sp = defaultSpawn;
-        int distance = levelServices.gameRuleInt("spawnChunkRadius") + 1;
-        SpawnTicket next = distance > 1 ? new SpawnTicket(Math.floorDiv(sp.x(), 16), Math.floorDiv(sp.z(), 16), distance) : null;
+        SpawnTicket next = new SpawnTicket(Math.floorDiv(sp.x(), 16), Math.floorDiv(sp.z(), 16), SPAWN_TICKET_DISTANCE);
         spawnTicket = next;   // 옛 티켓은 그냥 없어진다 — 그 청크는 구독자·다른 티켓이 없으면 퇴출 유예 뒤 내려간다
-        if (next == null || unloaded) return;
-        for (int dz = -distance; dz <= distance; dz++) {
-            for (int dx = -distance; dx <= distance; dx++) {
+        if (unloaded) return;
+        for (int dz = -SPAWN_TICKET_DISTANCE; dz <= SPAWN_TICKET_DISTANCE; dz++) {
+            for (int dx = -SPAWN_TICKET_DISTANCE; dx <= SPAWN_TICKET_DISTANCE; dx++) {
                 ChunkPos cp = new ChunkPos(next.cx() + dx, next.cz() + dz);
                 try {
                     runAtChunk(cp, r -> r.loadChunk(cp));

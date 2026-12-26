@@ -225,20 +225,15 @@ class DimensionChangeTest {
     }
 
     /**
-     * M10 미리 올리기: 플레이어가 지옥문에서 기다리는 동안(playersNetherPortalDefaultDelay) 목적 네더 청크(생성 반경 3×3)를 먼저 올려 둔다 —
+     * M10 미리 올리기: 플레이어가 지옥문에서 기다리는 동안(1.20.1: 80틱) 목적 네더 청크(생성 반경 3×3)를 먼저 올려 둔다 —
      * 넘어갈 때는 이미 있는 청크로 바로 도착한다. 넘어가기 전에는 리스폰 패킷이 나가지 않는다.
      */
     @Test
     void playerWaitingInPortal_prewarmsNetherChunksBeforeTravelling() throws Exception {
         start(new SpawnPoint(16, -60, 0, 0f));
         Player p = (Player) field("player");
-        over.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(over.levelServices()) {
-            @Override public int gameRuleInt(String name) {
-                // 3초 기다림. 시험 플레이어는 ServerCore 없이 접속해 기본 게임 모드가 크리에이티브(무적)라서 바닐라
-                // getPlayerTransitionTime 은 playersNetherPortalCreativeDelay(기본 1틱)를 쓴다 — 두 규칙을 다 바꿔야 기다린다.
-                return "playersNetherPortalDefaultDelay".equals(name) || "playersNetherPortalCreativeDelay".equals(name) ? 60 : super.gameRuleInt(name);
-            }
-        });
+        // 시험 플레이어는 ServerCore 없이 접속해 기본 게임 모드가 크리에이티브(무적, 1틱)다 — 서바이벌로 바꿔야 80틱 기다린다.
+        p.vitals().setGameMode(org.domi.furnace.server.world.GameMode.SURVIVAL);
         over.submitAtChunk(new ChunkPos(1, 0), r -> {
             r.level().setBlock(new Pos(16, -60, 0), portalX(), 18);
             r.level().setBlock(new Pos(16, -59, 0), portalX(), 18);
