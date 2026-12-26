@@ -4021,7 +4021,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /**
      * 바닐라 handleInteract: 상호작용이 행동을 소비했으면 player_interacted_with_entity(상호작용 전 손 아이템 사본, 대상).
-     * 가정: 소비한 경우 늘 SUCCESS(통계 대상)로 보고 아이템을 넘긴다(CONSUME_PARTIAL 은 빈 손을 넘기는 차이가 있다).
      */
     private void interactedWith(Player p, ItemStack held, org.domi.furnace.server.entity.Entity target) {
         var item = org.domi.furnace.server.ServerCore.lootStackOf(held);
@@ -5204,7 +5203,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 if (!keepAll && at.world() == from) finishRespawn(ctx, at, null, here);
                 else loop(() -> move(() -> {
                     if (keepAll) hand(from, p.x(), p.z(), () -> finishWinRespawn(ctx, at, here));
-                    else hand(at.world(), at.x(), at.z(), () -> finishRespawn(ctx, at, from.dimension(), here));
+                    else hand(at.world(), at.x(), at.z(), () -> finishRespawn(ctx, at, from.dimensionType(), here));
                 }));
             });
         }
@@ -5237,8 +5236,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             send(ctx, new SetCenterChunk(c.x(), c.z()));
             p.lastCenter(c);
             sendPluginWorldChangeTail(ctx, p);
-            String left = from.dimension();
-            adoptAt(arrived, tr.x(), tr.z(), here, r -> r.adoptAfterDimensionChange(p, tr, arrived.dimension(), left));
+            adoptAt(arrived, tr.x(), tr.z(), here, r -> r.adoptAfterDimensionChange(p, tr, from.dimensionType()));
         }
     }
 
@@ -5343,8 +5341,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             t = spawnTransition(target);
         }
         var vitals = p.vitals();
-        String from = world.dimension();
-        if ("minecraft:overworld".equals(from) && "minecraft:the_nether".equals(target.dimension())) {
+        org.domi.furnace.server.world.DimensionType from = world.dimensionType();
+        if ("minecraft:overworld".equals(from.mainLevelKey()) && "minecraft:the_nether".equals(target.dimensionType().mainLevelKey())) {
             p.enteredNetherPosition = new double[] {p.x(), p.y(), p.z()};   // 바닐라: 오버월드 → 네더 이동 때 떠나는 위치 기록
         }
         p.changingDimension = true;   // 클라이언트가 새 위치를 확인할 때까지(ACCEPT_TELEPORTATION)
@@ -5392,7 +5390,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             done.accept(false);
             return;
         }
-        String from = world.dimension();
+        org.domi.furnace.server.world.DimensionType from = world.dimensionType();
         World arrived = sendPluginWorldChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         if (arrived != target) t = spawnTransition(arrived);   // 가는 사이 내린 추가 월드 — 오버월드 스폰으로 갔다
         ChunkPos c = ChunkPos.ofBlock(t.x(), t.z());
@@ -5400,9 +5398,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.lastCenter(c);   // 어느 region 에도 없는 동안이라 연결 스레드가 써도 된다 — 편입 뒤 region 이 이 중심으로 청크를 보낸다
         sendPluginWorldChangeTail(ctx, p);
         final var tr = t;
-        // CraftBukkit 은 triggerDimensionChangeTriggers 에 목적 월드를 넘긴다 — changed_dimension 이 (목적 → 목적)이고 nether_travel 은 없다.
         handoff.sent(arrived, t.x(), t.z(), r -> {
-            r.adoptAfterDimensionChange(p, tr, arrived.dimension(), from);
+            r.adoptAfterDimensionChange(p, tr, from);
             done.accept(true);
         });
     }
@@ -5443,7 +5440,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 접속·퇴장 이벤트 안에서(어느 region 에도 없는 플레이어) 다른 월드로 옮긴다. */
     private void worldChangeInEvent(ChannelHandlerContext ctx, Player p, Player.WorldTeleport req) {
-        String from = world.dimension();
+        org.domi.furnace.server.world.DimensionType from = world.dimensionType();
         p.portalProcess(null);
         // 탈것·잠은 없다(접속: RootVehicle 은 편입 뒤에 태운다, 퇴장: 방금 내렸다)
         World arrived = sendPluginWorldChange(ctx, p, req.target(), req.x(), req.y(), req.z(), req.yaw(), req.pitch());
@@ -5454,10 +5451,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             for (World w : login.core.worlds()) w.updateSleepingPlayerList();
         }
         String to = arrived.dimension();
-        p.runOnOwner(() -> org.domi.furnace.server.world.Region.triggerDimensionChange(p, to, to));
+        p.runOnOwner(() -> org.domi.furnace.server.world.Region.triggerDimensionChange(p, from, arrived.dimensionType()));
         p.worldKnown(null, arrived.levelServices().gameEvents());
         p.worldKnown(to, arrived.levelServices().gameEvents());
-        if (!from.equals(to)) arrived.levelServices().gameEvents().playerChangedWorld(p, from);
+        if (!from.levelKey().equals(to)) arrived.levelServices().gameEvents().playerChangedWorld(p, from.levelKey());
         req.done().accept(true);
     }
 
@@ -5598,7 +5595,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** 바닐라 PlayerList.respawn 이 보내는 순서대로 — 능력, (스폰 블록 없음), Respawn, 위치, 스폰 지점, 난이도, 경험치, 레벨 정보, 권한, 인벤토리. */
-    private void finishRespawn(ChannelHandlerContext ctx, Landing at, String changedFrom, boolean here) {
+    private void finishRespawn(ChannelHandlerContext ctx, Landing at, org.domi.furnace.server.world.DimensionType changedFrom, boolean here) {
         respawnPending = false;
         Player p = player;
         if (p == null || !ctx.channel().isActive()) return;
@@ -5680,19 +5677,20 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             core.setGameRule(world, "spectatorsGenerateChunks", 0);
         }
         final String dim = world.dimension();
+        final org.domi.furnace.server.world.DimensionType same = world.dimensionType();
         var events = world.levelServices().gameEvents();
         if (changedFrom != null) {   // 이제 이 차원 region 에 넣는다
             var t = new DimensionTransition(null, x, y, z, 0, 0, 0, yaw, pitch);
-            // PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent(Paper PlayerList.respawn 맨 끝). 발전 과제는 CraftBukkit 처럼 (목적 → 목적)
+            // PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent(Paper PlayerList.respawn 맨 끝)
             adoptAt(world, x, z, here, r -> {
-                r.adoptAfterDimensionChange(p, t, dim, changedFrom);
+                r.adoptAfterDimensionChange(p, t, changedFrom);
                 events.playerPostRespawn(p, dim, x, y, z, yaw, pitch);
             });
         } else {
             p.runOnOwner(() -> {
                 p.worldKnown(null, events);   // 20틱이 지나기 전에 되살아났으면 아직 들어 있다
                 p.worldKnown(dim, events);
-                org.domi.furnace.server.world.Region.triggerDimensionChange(p, dim, dim);
+                org.domi.furnace.server.world.Region.triggerDimensionChange(p, same, same);
                 events.playerPostRespawn(p, dim, x, y, z, yaw, pitch);
             });
         }
@@ -5714,7 +5712,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (p == null || p.isDisconnected() || !ctx.channel().isActive()) return;
         org.domi.furnace.server.ServerCore core = login.core;
         var vitals = p.vitals();
-        String from = world.dimension();
+        org.domi.furnace.server.world.DimensionType from = world.dimensionType();
         World target = worldGone(core, at.world()) ? core.world() : at.world();
         var t = target != at.world() ? spawnTransition(target) : new DimensionTransition(null, at.x(), at.y(), at.z(), 0, 0, 0, at.yaw(), at.pitch());
         for (Packet removed : p.takeLeftBehind()) send(ctx, removed);
@@ -5749,7 +5747,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         for (Packet effectPacket : vitals.effectPackets()) send(ctx, effectPacket);
         if (here) placeServerPosition(p);
         adoptAt(target, t.x(), t.z(), here, r -> {
-            r.adoptAfterDimensionChange(p, t, target.dimension(), from);
+            r.adoptAfterDimensionChange(p, t, from);
             // Paper PlayerList.respawn(keepAll): 위치를 정하지 않은 길이라 PlayerChangedWorldEvent 다음에 PlayerPostRespawnEvent 도 부른다
             target.levelServices().gameEvents().playerPostRespawn(p, target.dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         });

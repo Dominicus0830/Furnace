@@ -6084,12 +6084,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     LootEntity src = entity(a.entity());
                     yield adv -> adv.triggerEffectsChanged(src);
                 }
-                case "minecraft:levitation", "minecraft:nether_travel", "minecraft:fall_from_height", "minecraft:ride_entity_in_lava",
-                     "minecraft:fall_after_explosion" -> {
+                case "minecraft:levitation", "minecraft:nether_travel", "minecraft:fall_from_height", "minecraft:ride_entity_in_lava" -> {
                     // 바닐라는 부르는 순간의 플레이어 위치(player.position())를 끝점으로 본다
                     double[] start = a.position().clone(), now = {p.x(), p.y(), p.z()};
-                    LootEntity cause = entity(a.entity());
-                    yield adv -> adv.triggerMoved(t, start, now, a.value(), cause);
+                    yield adv -> adv.triggerMoved(t, start, now, a.value());
                 }
                 case "minecraft:fishing_rod_hooked" -> {
                     LootStack rod = stack(a.item());

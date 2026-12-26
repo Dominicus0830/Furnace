@@ -3,7 +3,9 @@ package furnacetools;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -14,7 +16,12 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.tags.TagKey;
+import net.minecraft.tags.TagLoader;
+import net.minecraft.tags.TagManager;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.damagesource.DamageSources;
@@ -98,5 +105,15 @@ public final class EntityLab {
     static void put(sun.misc.Unsafe u, Object o, Class<?> owner, String name, Object v) throws Exception {
         Field f = owner.getDeclaredField(name);
         u.putObject(o, u.objectFieldOffset(f), v);
+    }
+
+    static <T> void bind(Registry<T> reg, ResourceManager rm) {
+        ResourceKey<? extends Registry<T>> key = reg.key();
+        TagLoader<Holder<T>> loader = new TagLoader<>(id -> reg.getHolder(ResourceKey.create(key, id)), TagManager.getTagDir(key));
+        Map<TagKey<T>, List<Holder<T>>> m = new LinkedHashMap<>();
+        for (Map.Entry<ResourceLocation, Collection<Holder<T>>> e : loader.loadAndBuild(rm).entrySet()) {
+            m.put(TagKey.create(key, e.getKey()), List.copyOf(e.getValue()));
+        }
+        reg.bindTags(m);
     }
 }

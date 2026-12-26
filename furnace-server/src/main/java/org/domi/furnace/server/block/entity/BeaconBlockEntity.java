@@ -153,7 +153,7 @@ public class BeaconBlockEntity extends BlockEntity {
                 level.playSound(null, pos, "minecraft:block.beacon.activate", "blocks", 1.0F, 1.0F);
                 // 바닐라: AABB(x, y, z, x, y-4, z).inflate(10, 5, 10) 안 플레이어에게 construct_beacon(단수)
                 int lv = levels;
-                level.forEachPlayerIn(AABB.of(pos.x(), pos.y() - 4, pos.z(), pos.x(), pos.y(), pos.z()).inflate(10.0, 5.0, 10.0),
+                org.domi.furnace.server.entity.AdvTriggers.playersIn(level, AABB.of(pos.x(), pos.y() - 4, pos.z(), pos.x(), pos.y(), pos.z()).inflate(10.0, 5.0, 10.0),
                         pl -> pl.triggerAdvancement(a -> a.triggerConstructBeacon(lv)));
             } else if (wasActive && !active) {
                 level.playSound(null, pos, "minecraft:block.beacon.deactivate", "blocks", 1.0F, 1.0F);

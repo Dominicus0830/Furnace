@@ -39,6 +39,7 @@ class PigCarrotStickTest {
         p.teleporter(t -> {});
         p.applyMove(2.5, -60, 0.5, 0, 0, true);
         assertTrue(p.startRiding(pig, true));
+        p.inventory().set(p.inventory().heldWindowSlot(), stick(0));   // Pig.getControllingPassenger: 안장 + 막대를 든 플레이어만 몬다
         return new Setup(level, pig, p);
     }
 

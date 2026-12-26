@@ -604,8 +604,14 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
 
     public int[] villagerData() { return (int[]) entityData.get(DATA_VILLAGER_DATA); }
 
+    /** villager_type 레지스트리의 기본값은 plains 라 모르는 종류는 그 값이 된다(직업은 none = 0). */
+    static int typeIndex(String type) {
+        int i = TYPES.indexOf(type);
+        return i >= 0 ? i : TYPES.indexOf("plains");
+    }
+
     public void setVillagerData(String type, String profession, int lvl) {
-        int t = Math.max(0, TYPES.indexOf(type)), p = Math.max(0, PROFESSIONS.indexOf(profession));
+        int t = typeIndex(type), p = Math.max(0, PROFESSIONS.indexOf(profession));
         if (p != villagerData()[1]) offers = null;   // 바닐라 setVillagerData: 직업이 바뀌면 거래표를 다시 만든다
         entityData.set(DATA_VILLAGER_DATA, new int[] {t, p, lvl});
     }

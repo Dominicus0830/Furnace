@@ -106,7 +106,12 @@ public class LightningBolt extends Entity {
             level.forEachPlayerIn(box, players::add);
             List<Rider> victims = new ArrayList<>(list);
             for (Player p : players) {
-                if (p.vitals().isSpectator()) continue;
+                if (!p.isAlive()) continue;
+                if (p.vitals().isSpectator()) {   // 관전자도 맞은 목록에는 든다(피해는 받지 않는다)
+                    victims.add(p);
+                    hitEntities.add(p);
+                    continue;
+                }
                 p.runOnOwner(() -> {   // Entity.thunderHit: 불 틱 +1(0 이면 EntityCombustByEntityEvent(번개, 8초), 취소면 +1 되돌림)
                     p.setRemainingFireTicks(p.remainingFireTicks() + 1);
                     if (p.remainingFireTicks() == 0) {

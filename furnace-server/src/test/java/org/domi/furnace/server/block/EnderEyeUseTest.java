@@ -116,7 +116,7 @@ class EnderEyeUseTest {
         var level = new EyeLevel(new FakeMaps(new int[] {1000, 0, 200}, asked), "minecraft:overworld");
         ((LegacyRandomSource) level.random()).setSeed(77L);
         var ref = new LegacyRandomSource(77L);
-        float expectedPitch = 0.33F + ref.nextFloat() * (0.5F - 0.33F);
+        float expectedPitch = 0.4F / (ref.nextFloat() * 0.4F + 0.8F);
         var u = new Thrower();
         u.hands[0] = eyes(3);
         InteractionResult r = ItemUse.useItem(level, u, 0);
@@ -137,8 +137,8 @@ class EnderEyeUseTest {
         assertEquals(eye.y() + 8.0, eye.targetY(), 1e-9);
 
         assertEquals(List.of("minecraft:entity.ender_eye.launch/neutral"), level.sounds);
-        assertEquals(expectedPitch, level.pitches.get(0), 0.0F, "피치는 레벨 난수 nextFloat 의 lerp(0.33, 0.5)");
-        assertTrue(expectedPitch >= 0.33F && expectedPitch <= 0.5F);
+        assertEquals(expectedPitch, level.pitches.get(0), 0.0F, "피치는 레벨 난수 nextFloat 로 0.4/(r*0.4+0.8)");
+        assertTrue(expectedPitch > 0.33F && expectedPitch <= 0.5F);
         assertTrue(level.events.contains(GameEvent.PROJECTILE_SHOOT), level.events.toString());
         assertEquals(List.of(new Pos(1000, 0, 200)), u.eyeTriggers, "used_ender_eye 는 찾은 칸으로");
         assertEquals(2, u.hands[0].count());

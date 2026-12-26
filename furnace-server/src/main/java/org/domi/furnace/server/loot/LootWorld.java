@@ -37,6 +37,9 @@ public interface LootWorld {
 
     default String biomeAt(int x, int y, int z) { return null; }
 
+    /** 그 칸 청크가 올라와 있는가(Level.isLoaded) — 바이옴 조건이 먼저 본다. */
+    default boolean isLoaded(int x, int z) { return true; }
+
     // 아래 위치 조건 읽기는 그 칸 청크를 지금 스레드가 가진 경우에만 답한다(아니면 null → 조건은 거짓).
 
     /** StructureManager.getStructureWithPieceAt(pos, 구조물 집합) 이 유효한가. */
