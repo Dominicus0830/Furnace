@@ -186,7 +186,6 @@ public abstract class BaseSpawner {
                     if (mob instanceof org.domi.furnace.server.entity.Raider r) r.setFinalizeReason(org.domi.furnace.server.entity.spawn.SpawnReason.SPAWNER);
                 }
                 if (onlyId) mob.finalizeSpawnGroup(level.random(), level.getCurrentDifficultyAt(mob.blockPosition()), null);
-                if (sd.equipment() instanceof NbtCompound eq) mob.equip(level, eq);
             }
             e.spawnedViaMobSpawner = true;
             e.spawnReason("SPAWNER");

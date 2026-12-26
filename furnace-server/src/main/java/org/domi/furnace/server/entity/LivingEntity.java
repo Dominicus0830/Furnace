@@ -2025,9 +2025,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             level.playSeededSound(null, x(), y(), z(), org.domi.furnace.server.block.ItemUse.equipSound(org.domi.furnace.server.item.ItemTools.itemName(newItem)), soundSource(),
                     1.0F, 1.0F, random.nextLong());
         }
-        if (doesEmitEquipEvent(slot)) {
-            gameEvent(equipSlot != null ? org.domi.furnace.server.world.gameevent.GameEvent.EQUIP : org.domi.furnace.server.world.gameevent.GameEvent.UNEQUIP);
-        }
+        if (equipSlot == slot && doesEmitEquipEvent(slot)) gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);
     }
 
     /** doesEmitEquipEvent: 몹·거치대는 모든 칸(플레이어만 방어구 칸 — ConnectionHandler 쪽). */

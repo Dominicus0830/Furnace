@@ -91,7 +91,7 @@ public class Tadpole extends AbstractFish {
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         if (MobItems.is(held, "minecraft:slime_ball")) {
             usePlayerItem(p, hand, held);
-            ageUp(AgeableMob.getSpeedUpSecondsWhenFeeding(getTicksLeftUntilAdult()));
+            ageUp(Animal.getSpeedUpSecondsWhenFeeding(getTicksLeftUntilAdult()));
             return true;
         }
         return Bucketable.bucketMobPickup(p, hand, held, this, region);

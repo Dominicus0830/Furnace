@@ -122,37 +122,31 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
 
     /** Pillager.enchantSpawnedWeapon: 주 무기 마법 굴림 뒤 1/300 로 관통 I(방어구 굴림보다 먼저). */
     @Override
-    protected void populateDefaultEquipmentEnchantments(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
-        enchantSpawnedWeapon(r, difficulty);
-        if (r.nextInt(300) == 0) {
-            ItemStack s = getItemBySlot(EquipmentSlot.MAINHAND);
-            if (ItemTools.itemName(s).equals("minecraft:crossbow")) {
-                updateItemSlot(EquipmentSlot.MAINHAND, ItemTools.with(s, ItemTools.ENCHANTMENTS, Map.of("levels", Map.of("minecraft:piercing", 1))));
-            }
-        }
-        enchantSpawnedArmor(r, difficulty);
+    protected void enchantSpawnedWeapon(org.domi.furnace.server.block.RandomSource r, float special) {
+        super.enchantSpawnedWeapon(r, special);
+        if (r.nextInt(300) != 0) return;
+        ItemStack s = getItemBySlot(EquipmentSlot.MAINHAND);
+        if (!ItemTools.itemName(s).equals("minecraft:crossbow")) return;
+        setItemSlot(EquipmentSlot.MAINHAND, org.domi.furnace.server.item.EnchantTools.update(s, levels -> levels.putIfAbsent("minecraft:piercing", 1)));
     }
 
     @Override
     public void performRangedAttack(Targetable target, float power) { performCrossbowAttack(this, 1.6F); }
 
     /**
-     * Pillager.applyRaidBuffs: 습격 징조 확률(getEnchantOdds)을 통과하면 새 석궁에 파도별 마법 제공자를 걸어 주 무기를 바꾼다.
-     * 파도가 보통 난이도 파도 수(5)를 넘으면 pillager_post_wave_5, 쉬움 파도 수(3)를 넘으면 pillager_post_wave_3, 그 밖은 바꾸지 않는다.
+     * Pillager.applyRaidBuffs: 습격 징조 확률(getEnchantOdds)을 통과하면 다중 발사 석궁을 든다.
+     * 파도가 보통 난이도 파도 수(5)를 넘으면 빠른 장전 II, 쉬움 파도 수(3)를 넘으면 빠른 장전 I 도 붙는다.
      */
     @Override
     public void applyRaidBuffs(int wave, boolean captain) {
         var raid = getCurrentRaid();
         if (raid == null) return;
         if (random.nextFloat() <= raid.getEnchantOdds()) {
-            String provider = wave > org.domi.furnace.server.world.raid.Raid.getNumGroups(2) ? "minecraft:raid/pillager_post_wave_5"
-                    : wave > org.domi.furnace.server.world.raid.Raid.getNumGroups(1) ? "minecraft:raid/pillager_post_wave_3" : null;
-            if (provider != null) {
-                var difficulty = level.getCurrentDifficultyAt(blockPosition());
-                ItemStack crossbow = org.domi.furnace.server.item.EnchantTools.enchantFromProvider(stackOf("minecraft:crossbow"), level.lootData(), provider,
-                        difficulty.specialMultiplier(), random);
-                setItemSlot(EquipmentSlot.MAINHAND, crossbow);
-            }
+            int quick = wave > org.domi.furnace.server.world.raid.Raid.getNumGroups(2) ? 2 : wave > org.domi.furnace.server.world.raid.Raid.getNumGroups(1) ? 1 : 0;
+            setItemSlot(EquipmentSlot.MAINHAND, org.domi.furnace.server.item.EnchantTools.update(stackOf("minecraft:crossbow"), levels -> {
+                if (quick > 0) levels.put("minecraft:quick_charge", quick);
+                levels.put("minecraft:multishot", 1);
+            }));
         }
     }
 

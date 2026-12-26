@@ -764,7 +764,7 @@ public class Fox extends Animal {
     }
 
     @Override
-    protected int calculateFallDamage(float distance, float multiplier) { return Mth.ceil((distance - 5.0F) * multiplier); }
+    protected int calculateFallDamage(float distance, float multiplier) { return (int) Math.ceil((distance - 5.0F) * multiplier); }
 
     private final class FoxMeleeAttackGoal extends MeleeAttackGoal {
         FoxMeleeAttackGoal(double speed, boolean followEvenIfNotSeen) { super(Fox.this, speed, followEvenIfNotSeen); }

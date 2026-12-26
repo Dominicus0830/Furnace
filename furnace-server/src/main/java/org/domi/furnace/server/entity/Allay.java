@@ -203,7 +203,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         super.dropEquipment();
         for (ItemStack s : inventory.removeAllItems()) spawnAtLocation(s);
         ItemStack inHand = getItemBySlot(EquipmentSlot.MAINHAND);
-        if (!inHand.isEmpty() && ItemTools.enchantmentLevel(inHand, "minecraft:vanishing_curse") == 0) {
+        if (!inHand.isEmpty() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(inHand, "minecraft:vanishing_curse") == 0) {
             spawnAtLocation(inHand);
             setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         }

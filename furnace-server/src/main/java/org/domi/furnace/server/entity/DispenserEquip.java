@@ -99,10 +99,10 @@ public final class DispenserEquip {
         ((LivingEntity) o).setItemSlot(slot, stack);   // 몹·거치대: setItemSlot 안의 onEquipItem 이 소리·게임 이벤트를 낸다
     }
 
-    /** onEquipItem 의 게임 이벤트: 새 것이 장착 아이템이면 EQUIP, 아니면 UNEQUIP(엔티티 위치, 엔티티 출처). */
+    /** onEquipItem 의 게임 이벤트: 새 것이 장착 아이템이면 EQUIP(엔티티 위치, 엔티티 출처). */
     public static void equipEvent(ChunkLevel level, double x, double y, double z, Object source, ItemStack now) {
-        var ev = equipableSlot(now) != null ? org.domi.furnace.server.world.gameevent.GameEvent.EQUIP : org.domi.furnace.server.world.gameevent.GameEvent.UNEQUIP;
-        level.gameEvent(ev, new Vec3(x, y, z), org.domi.furnace.server.world.gameevent.GameEventContext.of(source));
+        if (equipableSlot(now) == null) return;
+        level.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP, new Vec3(x, y, z), org.domi.furnace.server.world.gameevent.GameEventContext.of(source));
     }
 
     /**

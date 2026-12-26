@@ -351,11 +351,11 @@ public interface VibrationSystem {
             return true;
         }
 
-        /** 둘레 3×3 청크가 모두 로드돼 있는가. TODO(청크 틱 단계): 바닐라는 블록 틱 대상(shouldTickBlocksAt)인지도 본다. */
+        /** 자기 청크와 -1 쪽 이웃(2×2)이 모두 로드돼 있는가 — 1.20.1 은 +1 쪽을 보지 않는다(끝 값 미포함). TODO(청크 틱 단계): 바닐라는 블록 틱 대상(shouldTickBlocksAt)인지도 본다. */
         private static boolean areAdjacentChunksTicking(ChunkLevel level, Pos pos) {
             int cx = pos.x() >> 4, cz = pos.z() >> 4;
-            for (int x = cx - 1; x <= cx + 1; x++) {
-                for (int z = cz - 1; z <= cz + 1; z++) {
+            for (int x = cx - 1; x < cx + 1; x++) {
+                for (int z = cz - 1; z < cz + 1; z++) {
                     if (level.listenerChunk(x, z) == null) return false;
                 }
             }

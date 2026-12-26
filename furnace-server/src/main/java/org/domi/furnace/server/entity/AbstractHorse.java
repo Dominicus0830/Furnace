@@ -253,7 +253,7 @@ public abstract class AbstractHorse extends Animal {
     }
 
     @Override
-    protected int calculateFallDamage(float distance, float multiplier) { return Mth.ceil((distance * 0.5F - 3.0F) * multiplier); }
+    protected int calculateFallDamage(float distance, float multiplier) { return (int) Math.ceil((distance * 0.5F - 3.0F) * multiplier); }
 
     /** 나와(탔으면) 승객의 승객까지 같은 낙하 피해. */
     protected final void hurtWithPassengers(Damage fall, int dmg) {

@@ -179,7 +179,7 @@ public class Ravager extends Raider {
             random.nextGaussian();
             random.nextGaussian();
         }
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ACTION);
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_ROAR);
     }
 
     @Override

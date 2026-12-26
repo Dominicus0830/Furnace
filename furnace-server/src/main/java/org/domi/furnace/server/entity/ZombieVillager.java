@@ -140,10 +140,13 @@ public class ZombieVillager extends Zombie {
     private void finishConversion() {
         Villager v = convertTo(new Villager(level, level.nextEntityId()), false, "CURED");
         if (v == null) return;
-        // 바닐라: 귀속 저주 장비는 주민 가방의 (칸 종류별 번호) 칸에 옮기고, 나머지는 드롭 확률이 1.0 을 넘는 것만 떨군다
-        // (바닐라 getSlot(slot.getIndex() + 300): 손과 방어구의 번호가 겹쳐 뒤의 것이 앞의 것을 덮는다)
-        for (EquipmentSlot slot : dropPreservedEquipment(item -> !hasBindingCurse(item)).stream().sorted().toList()) {
-            v.getInventory().set(slot.index(), getItemBySlot(slot));
+        // 귀속 저주 장비는 주민 가방의 (칸 종류별 번호) 칸에 옮기고, 나머지는 드롭 확률이 1.0 을 넘는 것만 떨군다
+        // (getSlot(slot.getIndex() + 300): 손과 방어구의 번호가 겹쳐 뒤의 것이 앞의 것을 덮는다)
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack item = getItemBySlot(slot);
+            if (item.isEmpty()) continue;
+            if (hasBindingCurse(item)) v.getInventory().set(slot.index(), item);
+            else if (getEquipmentDropChance(slot) > 1.0F) spawnAtLocation(item);
         }
         int[] d = villagerData();
         v.setVillagerData(Villager.TYPES.get(d[0]), Villager.PROFESSIONS.get(d[1]), d[2]);
