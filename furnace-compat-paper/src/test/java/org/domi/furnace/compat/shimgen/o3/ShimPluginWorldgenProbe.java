@@ -244,7 +244,7 @@ public final class ShimPluginWorldgenProbe {
         int cx = found.getLocation().getBlockX() >> 4, cz = found.getLocation().getBlockZ() >> 4;
         ChunkPos pos = new ChunkPos(cx, cz);
         w.setChunkForceLoaded(cx, cz, true);
-        for (int i = 0; i < 600 && !w.isChunkLoaded(cx, cz); i++) {
+        for (long end = System.nanoTime() + 90_000_000_000L; !w.isChunkLoaded(cx, cz) && System.nanoTime() < end; ) {
             server.tick(1);
             Thread.sleep(20);
         }

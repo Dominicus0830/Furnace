@@ -150,24 +150,6 @@ public final class ShimStructureTemplatesProbe {
         check("keys", true, m.structureRepository.keySet().containsAll(List.of(id("probe:mine"), id("probe:made"), id("probe:none"))));
         m.structureRepository.remove(id("probe:mine"));
         check("gone", false, structures.registeredTemplate(fw, "probe:mine").isPresent());
-
-        generatorAccess(server, level);
-    }
-
-    /** 구조물 조각이 레벨을 감싸는 것: 변형기가 없으면 모두 안쪽 레벨로 넘긴다. */
-    private static void generatorAccess(FurnaceTestServer server, ServerLevel level) throws Exception {
-        Class<?> d = Class.forName("org.bukkit.craftbukkit.util.DelegatedGeneratorAccess"), t = Class.forName("org.bukkit.craftbukkit.util.TransformerGeneratorAccess");
-        Object access = t.getConstructor().newInstance();
-        call(access, d, "setHandle", new Class<?>[] {WorldGenLevel.class}, level);
-        check("handle", true, level == call(access, d, "getHandle", new Class<?>[0]));
-        LevelAccessor a = (LevelAccessor) access;
-        BlockPos gold = new BlockPos(6, 100, 4);
-        var at = new org.domi.furnace.api.world.BlockPos(6, 100, 4);
-        check("reads through", Blocks.GOLD_BLOCK.defaultBlockState(), server.onRegion(at, () -> a.getBlockState(gold)));
-        check("height", level.getMinBuildHeight(), a.getMinBuildHeight());
-        check("writes through", Blocks.DIRT.defaultBlockState(), server.onRegion(at, () -> {
-            a.setBlock(gold, Blocks.DIRT.defaultBlockState(), 2);
-            return level.getBlockState(gold);
-        }));
+        // 레벨을 감싸는 것(TransformerGeneratorAccess·DelegatedGeneratorAccess)은 1.20.1 의 CraftBukkit 에 없다.
     }
 }

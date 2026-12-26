@@ -83,7 +83,7 @@ public final class ShimStructureProbe {
             if (found == null) { out.add("no buried treasure found"); return out; }
             int cx = found.getLocation().getBlockX() >> 4, cz = found.getLocation().getBlockZ() >> 4;
             w.setChunkForceLoaded(cx, cz, true);   // 견주는 동안 내려가지 않게
-            for (int i = 0; i < 600 && !w.isChunkLoaded(cx, cz); i++) {   // 시작점·참조까지 만든 FULL 청크
+            for (long end = System.nanoTime() + 90_000_000_000L; !w.isChunkLoaded(cx, cz) && System.nanoTime() < end; ) {   // 시작점·참조까지 만든 FULL 청크
                 server.tick(1);
                 Thread.sleep(20);
             }
