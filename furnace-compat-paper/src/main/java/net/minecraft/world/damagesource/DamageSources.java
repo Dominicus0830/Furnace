@@ -173,9 +173,11 @@ public class DamageSources {
 
     public DamageSource badRespawnPointExplosion(Vec3 position) { return badRespawnPointExplosion(position, null); }
 
-    /** Paper: 터진 블록 상태를 직접 블록 상태로 싣는다. */
+    /** Paper: 터진 블록 상태를 싣는다. */
     public DamageSource badRespawnPointExplosion(Vec3 position, org.bukkit.block.BlockState state) {
-        return new DamageSource(damageTypes.getHolderOrThrow(DamageTypes.BAD_RESPAWN_POINT), position).directBlockState(state);
+        DamageSource source = new DamageSource(damageTypes.getHolderOrThrow(DamageTypes.BAD_RESPAWN_POINT), position);
+        source.explodedBlockState = state;
+        return source;
     }
 
     public DamageSource outOfBorder() { return outsideBorder; }

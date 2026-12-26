@@ -460,9 +460,8 @@ public final class ShimLevelRestProbe {
 
     private static void lookup(CraftWorld world, ServerLevel level) throws Exception {
         var lookup = level.getEntityLookup();
-        int before = lookup.getEntityCount();
         var pig = world.spawn(new Location(world, 56, 70, 56), org.bukkit.entity.Pig.class);
-        check("counted", before + 1, lookup.getEntityCount());
+        check("entity in the lookup", pig.getUniqueId(), lookup.get(pig.getUniqueId()).getUUID());
         check("debug info", false, lookup.getDebugInfo().isEmpty());
         check("entity by id", pig.getUniqueId(), level.getEntityOrPart(pig.getEntityId()).getUUID());
         check("no such id", null, level.getEntityOrPart(-12345));

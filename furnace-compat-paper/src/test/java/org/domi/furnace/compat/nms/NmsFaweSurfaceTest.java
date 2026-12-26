@@ -267,7 +267,7 @@ class NmsFaweSurfaceTest {
         List<ChunkPos> got = java.util.Collections.synchronizedList(new ArrayList<>());
         List<String> threads = java.util.Collections.synchronizedList(new ArrayList<>());
         var done = new java.util.concurrent.CompletableFuture<Integer>();
-        int n = level.getChunkSource().getLightEngine().starlight$serverRelightChunks(List.of(here, here, far), p -> {
+        int n = level.getChunkSource().getLightEngine().relight(java.util.Set.of(here, far), p -> {
             got.add(p);
             threads.add(Thread.currentThread().getName());
         }, done::complete);
@@ -276,7 +276,7 @@ class NmsFaweSurfaceTest {
         assertEquals(List.of(here), got);
         assertTrue(threads.stream().allMatch(t -> t.startsWith("furnace-relight-callback-")), threads.toString());
         var none = new java.util.concurrent.CompletableFuture<Integer>();
-        assertEquals(0, level.getChunkSource().getLightEngine().starlight$serverRelightChunks(List.of(far), p -> { throw new AssertionError(); },
+        assertEquals(0, level.getChunkSource().getLightEngine().relight(java.util.Set.of(far), p -> { throw new AssertionError(); },
                 none::complete));
         assertEquals(0, none.get(10, java.util.concurrent.TimeUnit.SECONDS), "받은 것이 없어도 onComplete(0)");
     }

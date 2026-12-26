@@ -250,13 +250,18 @@ class VirtualChannelTest {
             Thread t = new Thread(() -> listener.disconnect(net.minecraft.network.chat.Component.literal("bye async"),
                     org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN));
             t.start();
+            // Paper 1.20.1: 비동기 스레드는 주 스레드에 맡기고 끝날 때까지 기다린다
             long until = System.nanoTime() + 5_000_000_000L;
+            while (t.isAlive() && System.nanoTime() < until) {
+                server.tick();
+                t.join(10);
+            }
+            assertFalse(t.isAlive(), "주 스레드가 끊고 나면 돌아온다");
+            assertEquals("bye async", kicked.get(), "돌아왔을 때 이벤트는 이미 불렸다");
             while ((!NmsServerFields.processedDisconnect(listener) || p.isConnected()) && System.nanoTime() < until) {   // 시험 클라이언트는 끊김 패킷을 제 읽기 스레드에서 조금 늦게 본다
                 server.tick();
                 Thread.sleep(10);
             }
-            t.join(5_000);
-            assertFalse(t.isAlive(), "부른 스레드는 주 스레드가 끊기를 마칠 때까지 기다렸다가 돌아온다(Paper Waitable)");
             assertTrue(NmsServerFields.processedDisconnect(listener), "끊긴 뒤에는 끊김 처리가 끝났다");
             assertTrue(listener.isDisconnected(), "Paper isDisconnected: 끊김 처리 뒤");
             assertFalse(p.isConnected(), "내보내졌다");
