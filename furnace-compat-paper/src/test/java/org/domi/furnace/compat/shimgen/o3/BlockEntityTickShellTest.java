@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** NMS 신호기 틱·시련 스포너 틱커·스폰 알 색(2026-12-23) — 전체 껍데기 jar 로더에서({@link ShimBlockEntityTickProbe}). */
+/** NMS 신호기 틱·스폰 알 색(2026-12-23) — 전체 껍데기 jar 로더에서({@link ShimBlockEntityTickProbe}). */
 @Tag("full-shells")
 class BlockEntityTickShellTest {
 

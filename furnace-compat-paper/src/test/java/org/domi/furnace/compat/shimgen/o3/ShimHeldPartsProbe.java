@@ -245,8 +245,8 @@ public final class ShimHeldPartsProbe {
         Entity donkey = spawn(EntityType.DONKEY, 0.5, 0.5);
         on(() -> {
             call(donkey, "setBaby", true);
-            var d = (net.minecraft.world.entity.EntityDimensions) call(donkey, "getDefaultDimensions", net.minecraft.world.entity.Pose.STANDING);
-            check(out, "baby donkey height", 0.75F, d.height());
+            var d = (net.minecraft.world.entity.EntityDimensions) call(donkey, "getDimensions", net.minecraft.world.entity.Pose.STANDING);
+            check(out, "baby donkey height", 0.75F, d.height);
             donkey.discard();
             return null;
         });

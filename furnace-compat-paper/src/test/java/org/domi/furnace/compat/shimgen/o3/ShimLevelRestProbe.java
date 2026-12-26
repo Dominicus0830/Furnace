@@ -169,9 +169,8 @@ public final class ShimLevelRestProbe {
     @SuppressWarnings("unchecked")
     private static LevelChunkTicks<Block> blocks(LevelChunk chunk) { return (LevelChunkTicks<Block>) chunk.getBlockTicks(); }
 
-    @SuppressWarnings("unchecked")
-    private static Holder<GameEvent> placed() throws Exception {
-        return (Holder<GameEvent>) GameEvent.class.getField("BLOCK_PLACE").get(null);
+    private static GameEvent placed() throws Exception {
+        return (GameEvent) GameEvent.class.getField("BLOCK_PLACE").get(null);
     }
 
     // ---- 청크 예약 틱
@@ -240,8 +239,8 @@ public final class ShimLevelRestProbe {
                 };
             }
             @Override public int getListenerRadius() { return 8; }
-            @Override public boolean handleGameEvent(ServerLevel l, Holder<GameEvent> event, GameEvent.Context context, Vec3 pos) {
-                heard.add(event.unwrapKey().orElseThrow().location() + "@" + pos.x());
+            @Override public boolean handleGameEvent(ServerLevel l, GameEvent event, GameEvent.Context context, Vec3 pos) {
+                heard.add("minecraft:" + gameEventName(event) + "@" + pos.x());
                 return true;
             }
         };
@@ -460,7 +459,7 @@ public final class ShimLevelRestProbe {
     // ---- 엔티티 찾기·월드 빈칸
 
     private static void lookup(CraftWorld world, ServerLevel level) throws Exception {
-        var lookup = level.moonrise$getEntityLookup();
+        var lookup = level.getEntityLookup();
         int before = lookup.getEntityCount();
         var pig = world.spawn(new Location(world, 56, 70, 56), org.bukkit.entity.Pig.class);
         check("counted", before + 1, lookup.getEntityCount());
@@ -494,29 +493,9 @@ public final class ShimLevelRestProbe {
         check("clear", true, world.lineOfSightExists(from.clone().add(0, 2, 0), to.clone().add(0, 2, 0)));
         world.getBlockAt(56, 90, 56).setType(Material.WATER, false);
         check("water does not block", true, world.lineOfSightExists(from, to));
-        var water = world.getFluidData(56, 90, 56);
-        check("fluid", org.bukkit.Fluid.WATER, water.getFluidType());
-        check("source level", 8, water.getLevel());
-        check("is source", true, water.isSource());
-        check("height", 8 / 9f, water.computeHeight(new Location(world, 56, 90, 56)));
-        check("no fluid", org.bukkit.Fluid.EMPTY, world.getFluidData(56, 95, 56).getFluidType());
         world.getBlockAt(56, 90, 56).setType(Material.AIR, false);
         world.setFullTime(24000L * 4 + 5);
         check("moon", io.papermc.paper.world.MoonPhase.NEW_MOON, world.getMoonPhase());
-        var pig = world.createEntity(new Location(world, 57, 90, 57), org.bukkit.entity.Pig.class);
-        check("not in the world yet", false, pig.isInWorld());
-        pig.setCustomName("made");
-        var added = world.addEntity(pig);
-        check("in the world", true, added.isInWorld());
-        check("keeps the name", "made", added.getCustomName());
-        boolean twice = false;
-        try {
-            world.addEntity(added);
-        } catch (IllegalArgumentException e) {
-            twice = true;
-        }
-        check("only once", true, twice);
-        added.remove();
     }
 
     /** 월드 전체를 더하는 Bukkit 읽기는 어느 서버 스레드에서 불러도 바로 답한다(멀리 떨어진 region 이 따로 있어도). */
@@ -525,7 +504,6 @@ public final class ShimLevelRestProbe {
         check("chunks", true, world.getChunkCount() >= 0);
         check("tickers", true, world.getTileEntityCount() >= 0 && world.getTickableTileEntityCount() >= 0);
         check("no raids", List.of(), world.getRaids());
-        check("no raid", null, world.getRaid(1));
         check("no raid near", null, world.locateNearestRaid(new Location(world, 2000, 70, 2000), 64));
         world.sendGameEvent(null, org.bukkit.GameEvent.BLOCK_PLACE, new org.bukkit.util.Vector(2000, 70, 2000));
     }
@@ -558,5 +536,14 @@ public final class ShimLevelRestProbe {
         for (Method m : forcer.getClass().getMethods()) if (m.getName().equals("findClosestPortalPosition") && m.getParameterCount() == 3 && m.getParameterTypes()[2] == int.class) find = m;
         Optional<?> found = (Optional<?>) find.invoke(forcer, new BlockPos(57, 111, 50), level.getWorldBorder(), 16);
         check("portal", new BlockPos(57, 111, 56), found.orElse(null));
+    }
+
+    /** 1.20.1: GameEvent#getName. */
+    static Object gameEventName(Object event) {
+        try {
+            return event.getClass().getMethod("getName").invoke(event);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

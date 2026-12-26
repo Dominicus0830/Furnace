@@ -57,7 +57,7 @@ public final class ShimSleepPlayersProbe {
             // 플레이어 지도: 그 레벨 접속자, 관전자는 spectatorsGenerateChunks 가 거짓이면 무시
             var chunkMap = level.getChunkSource().chunkMap;
             var map = FieldRedirects.get$ChunkMap$playerMap(chunkMap);
-            check(out, "map players", java.util.Set.of(pa.getHandle(), pb.getHandle()), map.getAllPlayers());
+            check(out, "map players", java.util.Set.of(pa.getHandle(), pb.getHandle()), map.getPlayers(0L));
             check(out, "survival not ignored", false, map.ignored(pb.getHandle()));
             pb.setGameMode(GameMode.SPECTATOR);
             level.getWorld().setGameRule(org.bukkit.GameRule.SPECTATORS_GENERATE_CHUNKS, false);

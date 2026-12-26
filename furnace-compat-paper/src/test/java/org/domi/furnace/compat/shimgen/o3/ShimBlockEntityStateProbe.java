@@ -32,7 +32,7 @@ import org.domi.furnace.test.FurnaceTestServer;
 
 /**
  * 블록 엔티티 안쪽 상태(2026-12-22) — 전체 껍데기 쪽. {@link BlockEntityStateShellTest} 가 전체 껍데기 로더에 올려 부른다. 월드에 놓은 블록마다
- * Paper 몸통의 loadAdditional 로 저장물을 싣고(필드 대입이 서버로 간다) 서버가 저장한 꼴을 보고, 거꾸로 Paper 몸통의 saveAdditional(필드 읽기)이 서버 값을 내는지 본다.
+ * Paper 몸통의 load 로 저장물을 싣고(필드 대입이 서버로 간다) 서버가 저장한 꼴을 보고, 거꾸로 Paper 몸통의 saveAdditional(필드 읽기)이 서버 값을 내는지 본다.
  * 같은 일을 월드 밖 블록 엔티티로도 한다.
  */
 public final class ShimBlockEntityStateProbe {
@@ -109,9 +109,9 @@ public final class ShimBlockEntityStateProbe {
         check(out, "furnace slots", "3 true", slots(f, "getItems"));
         check(out, "furnace used", 0, ((java.util.Map<?, ?>) call(f, "getRecipesUsed")).size());
         check(out, "furnace fresh save", nbt("{BurnTime:0s,CookTime:0s,CookTimeTotal:0s,Items:[],RecipesUsed:{}}"), serverSave(f, level));
-        String cooked = "{BurnTime:100s,CookTime:30s,CookTimeTotal:200s,Items:[{Slot:0b,count:3,id:\"minecraft:sand\"}],"
+        String cooked = "{BurnTime:100s,CookTime:30s,CookTimeTotal:200s,Items:[{Slot:0b,Count:3b,id:\"minecraft:sand\"}],"
                 + "\"Paper.CookSpeedMultiplier\":2.0d,RecipesUsed:{\"minecraft:glass\":2}}";
-        f.loadWithComponents(nbt(cooked), level.registryAccess());
+        call(f, "load", nbt(cooked));
         check(out, "furnace loaded ints", "100 0 30 200", ints(f));
         check(out, "furnace loaded used", 2, NmsRecipesUsed.of(f).getInt(new ResourceLocation("minecraft:glass")));
         check(out, "furnace loaded save", nbt(cooked), serverSave(f, level));
@@ -124,8 +124,8 @@ public final class ShimBlockEntityStateProbe {
         check(out, "shulker slots", "27 true", slots(red, "getItems"));
         check(out, "shulker lid", "true 0.0", call(red, "isClosed") + " " + call(red, "getProgress", 1.0F));
         check(out, "shulker fresh save", nbt("{}"), serverSave(red, level));
-        String full = "{Items:[{Slot:4b,count:3,id:\"minecraft:apple\"}]}";
-        red.loadWithComponents(nbt(full), level.registryAccess());
+        String full = "{Items:[{Slot:4b,Count:3b,id:\"minecraft:apple\"}]}";
+        call(red, "load", nbt(full));
         check(out, "shulker loaded save", nbt(full), serverSave(red, level));
         check(out, "color after load", DyeColor.RED, call(red, "getColor"));
     }
@@ -148,29 +148,32 @@ public final class ShimBlockEntityStateProbe {
 
     static CompoundTag nbt(String snbt) throws Exception { return TagParser.parseTag(snbt); }
 
-    static CompoundTag serverSave(BlockEntity be, ServerLevel level) { return be.saveWithoutMetadata(level.registryAccess()); }
+    static CompoundTag serverSave(BlockEntity be, ServerLevel level) {
+        try {   // 축소 껍데기에는 1.20.1 모양의 saveWithoutMetadata() 가 없어 반사로 부른다
+            return (CompoundTag) call(be, "saveWithoutMetadata");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
-    /** 종류마다 저장물 하나: Paper loadAdditional → 서버 저장, 서버 → Paper saveAdditional. 월드 안과 밖 모두. */
+    /** 종류마다 저장물 하나: Paper load → 서버 저장, 서버 → Paper saveAdditional. 월드 안과 밖 모두. */
     static void loadAndSave(List<String> out, World w) throws Exception {
         ServerLevel level = ((CraftWorld) w).getHandle();
-        String stack = "{id:\"minecraft:apple\",count:3}";
+        String stack = "{id:\"minecraft:apple\",Count:3b}";
         Object[][] rows = {
-                {Material.JIGSAW, "{name:\"a:b\",target:\"c:d\",pool:\"e:f\",joint:\"aligned\",final_state:\"minecraft:stone\",placement_priority:2,selection_priority:3}"},
-                {Material.END_GATEWAY, "{Age:77L,exit_portal:[I;1,70,-5],ExactTeleport:1b}"},
-                {Material.CHEST, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}]}"},
+                {Material.JIGSAW, "{name:\"a:b\",target:\"c:d\",pool:\"e:f\",joint:\"aligned\",final_state:\"minecraft:stone\"}"},
+                {Material.END_GATEWAY, "{Age:77L,ExitPortal:{X:1,Y:70,Z:-5},ExactTeleport:1b}"},
+                {Material.CHEST, "{Items:[{Slot:4b,id:\"minecraft:apple\",Count:3b}]}"},
                 {Material.CHEST, "{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:55L}"},
-                {Material.BARREL, "{Items:[{Slot:0b,id:\"minecraft:apple\",count:3}]}"},
-                {Material.HOPPER, "{Items:[{Slot:4b,id:\"minecraft:apple\",count:3}],TransferCooldown:5}"},
+                {Material.BARREL, "{Items:[{Slot:0b,id:\"minecraft:apple\",Count:3b}]}"},
+                {Material.HOPPER, "{Items:[{Slot:4b,id:\"minecraft:apple\",Count:3b}],TransferCooldown:5}"},
                 {Material.SUSPICIOUS_SAND, "{item:" + stack + "}"},
                 {Material.SUSPICIOUS_SAND, "{LootTable:\"minecraft:archaeology/desert_well\",LootTableSeed:9L}"},
-                {Material.DECORATED_POT, "{sherds:[\"minecraft:brick\",\"minecraft:angler_pottery_sherd\",\"minecraft:brick\",\"minecraft:arms_up_pottery_sherd\"],item:" + stack + "}"},
-                {Material.DECORATED_POT, "{LootTable:\"minecraft:pots/trial_chambers/corridor\",LootTableSeed:7L}"},
-                {Material.CAMPFIRE, "{Items:[{Slot:1b,id:\"minecraft:potato\",count:1}],CookingTimes:[I;1,2,3,4],CookingTotalTimes:[I;100,200,300,400]}"},
+                {Material.DECORATED_POT, "{sherds:[\"minecraft:brick\",\"minecraft:angler_pottery_sherd\",\"minecraft:brick\",\"minecraft:arms_up_pottery_sherd\"]}"},
+                {Material.CAMPFIRE, "{Items:[{Slot:1b,id:\"minecraft:potato\",Count:1b}],CookingTimes:[I;1,2,3,4],CookingTotalTimes:[I;100,200,300,400]}"},
                 {Material.FURNACE, "{BurnTime:5s,CookTime:6s,CookTimeTotal:200s,RecipesUsed:{\"a:one\":2,\"a:two\":3}}"},
-                {Material.PLAYER_HEAD, "{profile:{name:\"no!such\"},note_block_sound:\"a:b\"}"},   // 진짜 이름이면 인터넷이 되는 기계에서 조회 결과로 바뀐다
-                {Material.BREWING_STAND, "{BrewTime:20s,Fuel:3b,Items:[{Slot:3b,id:\"minecraft:nether_wart\",count:2}]}"},
-                {Material.VAULT, "{config:{loot_table:\"a:b\",activation_range:2.0d,key_item:" + stack + "},server_data:{rewarded_players:[[I;1,2,3,4]],state_updating_resumes_at:9L,"
-                        + "items_to_eject:[" + stack + "]},shared_data:{display_item:" + stack + ",connected_players:[[I;5,6,7,8]],connected_particles_range:3.0d}}"},
+                {Material.PLAYER_HEAD, "{SkullOwner:{Name:\"Steve\"},note_block_sound:\"a:b\"}"},
+                {Material.BREWING_STAND, "{BrewTime:20s,Fuel:3b,Items:[{Slot:3b,id:\"minecraft:nether_wart\",Count:2b}]}"},
                 {Material.SCULK_SENSOR, "{last_vibration_frequency:3,listener:{event:{game_event:\"minecraft:step\",distance:2.0f,pos:[1.0d,2.0d,3.0d]},"
                         + "selector:{event:{game_event:\"minecraft:swim\",distance:1.0f,pos:[1.0d,2.0d,3.0d]},tick:12L},event_delay:2}}"},
                 {Material.SCULK_SHRIEKER, "{warning_level:2,listener:{selector:{tick:-1L},event_delay:0}}"},
@@ -183,9 +186,9 @@ public final class ShimBlockEntityStateProbe {
             for (BlockEntity be : new BlockEntity[] {in, loose}) {
                 String what = m + (be == loose ? " (outside the world)" : "") + " " + r[1];
                 part(out, what, () -> {
-                    call(be, "loadAdditional", want.copy(), level.registryAccess());
+                    call(be, "load", want.copy());
                     CompoundTag saved = serverSave(be, level), paper = new CompoundTag();
-                    call(be, "saveAdditional", paper, level.registryAccess());
+                    call(be, "saveAdditional", paper);
                     for (String k : want.getAllKeys()) {
                         check(out, what + " server " + k, want.get(k), saved.get(k));
                         check(out, what + " paper " + k, want.get(k), paper.get(k));
@@ -258,9 +261,9 @@ public final class ShimBlockEntityStateProbe {
         apple.setCount(3);
         org.domi.furnace.compat.nms.NmsBlockEntityItems.brushable(sand, apple);
         apple.shrink(1);   // 넣은 객체가 칸에 묶인다
-        check(out, "assigned stack stays linked", 2, serverSave(sand, level).getCompound("item").getInt("count"));
+        check(out, "assigned stack stays linked", 2, serverSave(sand, level).getCompound("item").getInt("Count"));
         ((ItemStack) call(sand, "getItem")).setCount(5);
-        check(out, "read stack writes through", 5, serverSave(sand, level).getCompound("item").getInt("count"));
+        check(out, "read stack writes through", 5, serverSave(sand, level).getCompound("item").getInt("Count"));
 
         BlockEntity chest = place(w, Material.CHEST);
         NonNullList<ItemStack> list = NonNullList.withSize(27, ItemStack.EMPTY);
@@ -277,7 +280,7 @@ public final class ShimBlockEntityStateProbe {
         }
 
         BlockEntity juke = place(w, Material.JUKEBOX);
-        org.domi.furnace.compat.nms.NmsBlockEntityItems.jukebox(juke, new ItemStack(Items.MUSIC_DISC_13));
+        org.domi.furnace.compat.nms.NmsBlockEntityItems.jukebox(juke).set(0, new ItemStack(Items.MUSIC_DISC_13));
         check(out, "record without playing", "minecraft:jukebox[has_record=false]", w.getBlockAt(3, 120, 3).getBlockData().getAsString());
         check(out, "record item", "minecraft:music_disc_13", serverSave(juke, level).getCompound("RecordItem").getString("id"));
     }
@@ -286,10 +289,10 @@ public final class ShimBlockEntityStateProbe {
         ServerLevel level = ((CraftWorld) w).getHandle();
         BlockEntity head = place(w, Material.PLAYER_HEAD);
         check(out, "no owner", null, call(head, "getOwnerProfile"));
-        var profile = new net.minecraft.world.item.component.ResolvableProfile(new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Steve"));
+        var profile = new com.mojang.authlib.GameProfile(new java.util.UUID(1, 2), "Steve");
         org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner(head, profile);
         check(out, "same owner object", true, call(head, "getOwnerProfile") == profile);
-        check(out, "saved owner", "Steve", serverSave(head, level).getCompound("profile").getString("name"));
+        check(out, "saved owner", "Steve", serverSave(head, level).getCompound("SkullOwner").getString("Name"));
 
         BlockEntity banner = place(w, Material.RED_BANNER);
         check(out, "banner base", net.minecraft.world.item.DyeColor.RED, call(banner, "getBaseColor"));
@@ -298,15 +301,10 @@ public final class ShimBlockEntityStateProbe {
         check(out, "bed color", net.minecraft.world.item.DyeColor.BLUE, call(bed, "getColor"));
 
         BlockEntity beacon = place(w, Material.BEACON);
-        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(new ResourceLocation("speed")).orElseThrow();
+        var speed = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(new ResourceLocation("speed"));
         org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon, speed);
-        check(out, "beacon effect", "minecraft:speed", serverSave(beacon, level).getString("primary_effect"));
-        check(out, "beacon effect holder", speed, org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon));
-
-        BlockEntity pot = place(w, Material.DECORATED_POT);
-        check(out, "pot not wobbled", null, org.domi.furnace.compat.nms.NmsBlockEntityMisc.wobbleStyle(pot));
-        check(out, "pot event", true, call(pot, "triggerEvent", 1, 1));
-        check(out, "pot wobble", "NEGATIVE", String.valueOf(org.domi.furnace.compat.nms.NmsBlockEntityMisc.wobbleStyle(pot)));
+        check(out, "beacon effect", 1, serverSave(beacon, level).getInt("Primary"));
+        check(out, "beacon effect object", speed, org.domi.furnace.compat.nms.NmsBlockEntityMisc.primary(beacon));
 
         BlockEntity structure = place(w, Material.STRUCTURE_BLOCK);
         call(structure, "setMirror", net.minecraft.world.level.block.Mirror.FRONT_BACK);

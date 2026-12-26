@@ -57,8 +57,6 @@ public final class ShimBlockCacheProbe {
             check(out, "air skylight", true, Blocks.AIR.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
             check(out, "glass skylight", true, Blocks.GLASS.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
             check(out, "water skylight", false, Blocks.WATER.defaultBlockState().propagatesSkylightDown(null, BlockPos.ZERO));
-            check(out, "stone hasCache", true, Blocks.STONE.defaultBlockState().moonrise$hasCache());
-            check(out, "moving piston hasCache", false, Blocks.MOVING_PISTON.defaultBlockState().moonrise$hasCache());
             BlockState stone = Blocks.STONE.defaultBlockState();
             for (Direction d : Direction.values()) check(out, "stone face " + d, false, faceEmpty(stone, d));
             BlockState slab = Blocks.OAK_SLAB.defaultBlockState();   // 바닐라 기본값 type=bottom
