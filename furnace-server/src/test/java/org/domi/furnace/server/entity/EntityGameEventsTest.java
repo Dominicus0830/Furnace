@@ -194,26 +194,16 @@ class EntityGameEventsTest {
         assertSame(p, only(level, GameEvent.CONTAINER_CLOSE));
     }
 
-    @Test
-    void camelActions() {
-        var level = new RecLevel();
-        Camel c = spawn(level, "minecraft:camel", 4.5, 0.5);
-        level.events.clear();
-        c.sitDown();   // 시험 레벨의 게임 시간이 0 이라 앉은 상태(음수 틱)로는 남지 않는다 — 이벤트만 본다
-        assertSame(c, only(level, GameEvent.ENTITY_ACTION));
-        c.standUpInstantly();
-        assertEquals(2, level.of(GameEvent.ENTITY_ACTION).size());
-    }
 
     @Test
-    void ravagerRoarIsEntityAction() throws Exception {
+    void ravagerRoarIsEntityRoar() throws Exception {
         var level = new RecLevel();
         Ravager r = spawn(level, "minecraft:ravager", 0.5, 0.5);
         var m = Ravager.class.getDeclaredMethod("roar");
         m.setAccessible(true);
         level.events.clear();
         m.invoke(r);
-        assertSame(r, only(level, GameEvent.ENTITY_ACTION));
+        assertSame(r, only(level, GameEvent.ENTITY_ROAR));
     }
 
     /** 마녀가 물약을 다 마실 때 WitchConsumePotionEvent(Paper): 처리기가 물약을 바꾸거나 취소할 수 있다(0 그대로, 1 다른 물약, 2 취소). */

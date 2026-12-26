@@ -1,5 +1,5 @@
-// 가죽끈 잔여 규칙: 배의 끈(cov 가 btk 구현), 말·낙타의 checkLeashDistance, 죽은 몹의 끈, 차원 이동 시 끈 해제.
-// 기대값은 바닐라 1.21.1 디컴파일(btk.b_, cov.b 탄성, chi.a 말, cgv.a 낙타, btn/btp 죽음)을 손으로 계산했다.
+// 가죽끈 잔여 규칙: 말의 onLeashDistance, 죽은 몹의 끈, 차원 이동 시 끈 해제.
+// 기대값은 바닐라 1.20.1 디컴파일(AbstractHorse.onLeashDistance, Mob.tickLeash·removeAfterChangingDimensions)을 손으로 계산했다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
@@ -24,88 +24,21 @@ class LeashRemainderTest {
         return k;
     }
 
-    private static Boat boat(BlockPlacementTest.TestLevel level) {
-        var b = new Boat(level, level.nextEntityId());
-        b.moveTo(0.5, -59.625, 0.5, 0, 0);
-        level.addFreshEntity(b);
-        return b;
-    }
 
-    @Test
-    void boatIsLeashableAndElasticPullIsPointTwoOfExcess() {
-        var level = new BlockPlacementTest.TestLevel();
-        var k = knot(level, 8);          // 거리 8.0
-        var b = boat(level);
-        assertTrue(b.canHaveALeashAttachedToIt());
-        b.setLeashedTo(k, false);
-        assertTrue(b.isLeashed());
-        b.tickLeash();
-        // 방향 (1,0,0) * (8 - 6) = (2,0,0); 속도 0 이라 dot = 0 → 0.2 배 → vx = 0.4
-        assertEquals(0.4, b.vx(), 1e-6);
-        assertEquals(0.0, b.vy(), 1e-9);
-        assertTrue(b.isLeashed());
-    }
 
-    @Test
-    void boatPullIsSofterWhenAlreadyMovingTowardHolder() {
-        var level = new BlockPlacementTest.TestLevel();
-        var k = knot(level, 8);
-        var b = boat(level);
-        b.setDeltaMovement(0.1, 0.0, 0.0);
-        b.setLeashedTo(k, false);
-        b.tickLeash();
-        // dot > 0 → 0.15 배: 0.1 + 2 * 0.15 = 0.4
-        assertEquals(0.4, b.vx(), 1e-6);
-    }
 
-    @Test
-    void boatLeashBreaksBeyondTenAndDropsLead() {
-        var level = new BlockPlacementTest.TestLevel();
-        var k = knot(level, 11);
-        var b = boat(level);
-        b.setLeashedTo(k, false);
-        b.tickLeash();
-        assertFalse(b.isLeashed());
-        assertEquals(1, level.getEntitiesOfClass(ItemEntity.class, b.boundingBox().inflate(2, 2, 2), e -> true).size());
-    }
 
-    @Test
-    void boatLeashDroppedWhenBoatIsDestroyed() {
-        var level = new BlockPlacementTest.TestLevel();
-        var k = knot(level, 3);
-        var b = boat(level);
-        b.setLeashedTo(k, false);
-        b.discard();
-        assertFalse(b.isLeashed());
-        assertEquals(1, level.getEntitiesOfClass(ItemEntity.class, b.boundingBox().inflate(2, 2, 2), e -> true).size());
-    }
-
-    @Test
-    void boatLeashNbtRoundTrip() {
-        var level = new BlockPlacementTest.TestLevel();
-        var k = knot(level, 3);
-        var b = boat(level);
-        b.setLeashedTo(k, false);
-        var tag = b.saveWithoutId(new org.domi.furnace.server.net.io.nbt.NbtCompound());
-        assertTrue(tag.tags().get("leash") instanceof int[] p && p.length == 3 && p[0] == 3 && p[1] == -60 && p[2] == 0);
-        var b2 = new Boat(level, level.nextEntityId());
-        b2.load(tag);
-        assertTrue(b2.mayBeLeashed());
-        assertFalse(b2.isLeashed(), "붙잡은 쪽은 틱에서 이어진다");
-    }
 
     @Test
     void horseStopsEatingWhenPulledPastSixButKeepsWhenClose() {
         var level = new BlockPlacementTest.TestLevel();
         var horse = new Horse(level, level.nextEntityId());
         level.addFreshEntity(horse);
-        var k = knot(level, 8);
         horse.setEating(true);
-        assertTrue(horse.checkLeashDistance(k, 5.0F));
+        horse.onLeashDistance(6.0F);
         assertTrue(horse.isEating());
-        assertTrue(horse.checkLeashDistance(k, 7.0F));
+        horse.onLeashDistance(7.0F);
         assertFalse(horse.isEating());
-        assertFalse(horse.hasRestriction(), "말은 PathfinderMob 의 5칸 제한을 걸지 않는다");
     }
 
     @Test
@@ -118,7 +51,7 @@ class LeashRemainderTest {
         c.setLeashedTo(k, false);
         c.hurtBy(new Entity.Damage("generic", false, false, false), 1000.0F, null);
         assertFalse(c.isAlive());
-        c.baseTick();
+        c.leashTick();
         assertFalse(c.isLeashed());
         assertEquals(1, level.getEntitiesOfClass(ItemEntity.class, c.boundingBox().inflate(2, 2, 2), e -> true).size());
     }

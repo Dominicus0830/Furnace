@@ -277,13 +277,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (!ItemTools.isDamageable(stack)) return;
         if (amount > 0) {
             int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-            if (unbreaking > 0) {
-                boolean armor = org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
-                float chance = armor ? (2.0F + 2.0F * (unbreaking - 1)) / (10.0F + 5.0F * (unbreaking - 1)) : (float) unbreaking / (2.0F + (unbreaking - 1));
-                int removed = 0;
-                for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
-                amount -= removed;
+            // DigDurabilityEnchantment.shouldIgnoreDurabilityDrop: 방어구는 60% 로 그대로 닳고, 나머지는 수준/(수준+1) 확률로 안 닳는다
+            boolean armor = isArmorItem(ItemTools.itemName(stack));
+            int ignored = 0;
+            for (int k = 0; unbreaking > 0 && k < amount; k++) {
+                if (!(armor && level.random().nextFloat() < 0.6F) && level.random().nextInt(unbreaking + 1) > 0) ignored++;
             }
+            amount -= ignored;
             if (amount <= 0) return;
         }
         int newDamage = ItemTools.damage(stack) + amount;
@@ -457,6 +457,11 @@ public abstract class Mob extends LivingEntity implements Leashable {
     private static double itemValue(ItemStack stack, String attribute) {
         for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(new ItemStack(stack.itemId(), 1))) if (e.type().equals(attribute)) return e.amount();
         return 0.0;
+    }
+
+    /** 원인 엔티티가 창조 모드 플레이어면 무적을 뚫는 것까지 본다(바닐라 hurt 첫머리의 isInvulnerableTo(source) — source.getEntity() 를 함께 받는다). */
+    protected final boolean isInvulnerableTo(Damage source, Targetable attacker) {
+        return isInvulnerableTo(attacker instanceof Player p && p.vitals().instabuild() ? source.withCreativeSource(true) : source);
     }
 
     /** Mob.canReplaceEqualItem: 덜 닳았으면 바꾼다(바닐라의 두 번째 조건 "후보만 컴포넌트가 있음"은 모든 아이템이 기본 컴포넌트를 가져 늘 거짓이다). */

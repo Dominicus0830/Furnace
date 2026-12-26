@@ -207,7 +207,7 @@ class VillagerBrainTest {
         assertFalse(golems.get(0).isPlayerCreated());
         for (Villager v : vs) {
             assertTrue(v.getBrain().hasMemoryValue(MemoryModuleType.GOLEM_DETECTED_RECENTLY));
-            assertEquals(599L, v.getBrain().getTimeUntilExpiry(MemoryModuleType.GOLEM_DETECTED_RECENTLY));
+            assertEquals(600L, v.getBrain().getTimeUntilExpiry(MemoryModuleType.GOLEM_DETECTED_RECENTLY));
             assertFalse(v.wantsToSpawnGolem(level.game));
         }
     }

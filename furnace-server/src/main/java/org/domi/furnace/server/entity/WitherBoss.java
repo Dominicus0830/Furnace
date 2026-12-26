@@ -337,7 +337,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         if (source.type().equals("drown") || attacker instanceof WitherBoss) return false;
         if (getInvulnerableTicks() > 0 && !source.bypassesInvulnerability()) return false;
         if (isPowered()) {

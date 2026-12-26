@@ -35,7 +35,6 @@ class MobItemUseTest {
         assertEquals(16, MobItemUse.duration(stack("dried_kelp", 1)), "eat_seconds 0.8");
         assertEquals(32, MobItemUse.duration(stack("potion", 1)));
         assertEquals(32, MobItemUse.duration(stack("milk_bucket", 1)));
-        assertEquals(32, MobItemUse.duration(stack("ominous_bottle", 1)));
         assertEquals(40, MobItemUse.duration(stack("honey_bottle", 1)));
         assertEquals(72000, MobItemUse.duration(stack("bow", 1)));
         assertEquals(28, MobItemUse.duration(stack("crossbow", 1)), "장전 25 + 3");

@@ -29,17 +29,20 @@ class MobGoalScenarioTest {
     /** 밤(햇빛 화상 난수 없음)이고 플레이어 하나를 둘 수 있는 평지. */
     static final class NightLevel extends BlockPlacementTest.TestLevel {
         Player player;
+        long time;
 
         @Override
         protected LevelServices services() {
             return new LevelServices.Delegating(LevelServices.DEFAULT) {
                 @Override public long dayTime() { return 18000; }
+                @Override public long gameTime() { return time; }
                 @Override public void forEachPlayer(Consumer<Player> c) { if (player != null) c.accept(player); }
             };
         }
     }
 
     private static void tick(Entity e) {
+        if (e.level() instanceof NightLevel n) n.time++;   // 목표는 (서버 틱 + 번호)가 짝수일 때만 새로 고른다
         e.setOldPosAndRot();
         e.tickCount++;
         e.tick();

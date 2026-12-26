@@ -600,19 +600,15 @@ public final class VillagerTrades {
                 0, maxUses, true, 0, 0, mult, xp);
     }
 
-    /** DyedArmorForEmeralds: 가죽 방어구 — 염색 가능하면 무작위 염료 1~3 개로 물들인다(nextInt(16), nextFloat 순서). */
+    /** DyedArmorForEmeralds: 가죽 방어구(표의 것은 모두 DyeableArmorItem·DyeableHorseArmorItem) — 무작위 염료 1~3 개로 물들인다(nextInt(16), nextFloat 순서). */
     static ItemListing dyedArmorForEmeralds(String item, int emeralds, int maxUses, int xp) {
         return (ctx, r) -> {
             ItemStack s = stack(mc(item), 1);
-            Integer id = ItemContext.id("minecraft:item", mc(item));
-            if (id != null && ItemContext.isInTag("minecraft:item", "minecraft:dyeable", id)) {
-                List<Integer> dyes = new java.util.ArrayList<>();
-                dyes.add(r.nextInt(16));
-                if (r.nextFloat() > 0.7F) dyes.add(r.nextInt(16));
-                if (r.nextFloat() > 0.8F) dyes.add(r.nextInt(16));
-                s = SpecialRecipes.applyDyes(s, dyes);
-            }
-            return new MerchantOffer(new ItemCost(EMERALD, emeralds), s, maxUses, xp, 0.2F);
+            List<Integer> dyes = new java.util.ArrayList<>();
+            dyes.add(r.nextInt(16));
+            if (r.nextFloat() > 0.7F) dyes.add(r.nextInt(16));
+            if (r.nextFloat() > 0.8F) dyes.add(r.nextInt(16));
+            return new MerchantOffer(new ItemCost(EMERALD, emeralds), SpecialRecipes.applyDyes(s, dyes), maxUses, xp, 0.2F);
         };
     }
 

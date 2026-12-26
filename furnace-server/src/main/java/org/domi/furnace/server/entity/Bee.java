@@ -181,7 +181,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         beePollinateGoal.stopPollinating();
         return super.hurtByBody(source, amount, attacker);
     }

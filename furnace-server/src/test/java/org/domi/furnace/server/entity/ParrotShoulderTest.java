@@ -28,7 +28,7 @@ class ParrotShoulderTest {
         var parrot = new Parrot(level, level.nextEntityId());
         parrot.moveTo(owner.x(), owner.y(), owner.z(), 0, 0);
         level.addFreshEntity(parrot);
-        parrot.setTame(true, false);
+        parrot.setTame(true);
         parrot.setOwnerUUID(owner.uuid());
         return parrot;
     }

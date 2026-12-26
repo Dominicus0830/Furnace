@@ -277,7 +277,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         setOrderedToSit(false);
         setInSittingPose(false);
         return super.hurtByBody(source, amount, attacker);

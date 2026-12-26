@@ -137,7 +137,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         setOrderedToSit(false);
         // 플레이어가 아닌 엔티티가 원인이면 피해가 (피해 + 1) / 2 로 준다
         if (attacker != null && !(attacker instanceof Player)) amount = (amount + 1.0F) / 2.0F;

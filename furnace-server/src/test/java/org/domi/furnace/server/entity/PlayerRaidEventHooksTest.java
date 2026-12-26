@@ -248,13 +248,13 @@ class PlayerRaidEventHooksTest {
         var level = new RaidLvl();
         var p = level.player = player(level.events);
         var pos = new Pos(8, -60, 8);
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.RAID_OMEN, 600, 1));
+        p.vitals().addEffect(new MobEffectInstance(MobEffect.BAD_OMEN, 600, 1));
         level.allow = false;
         assertNull(level.raids().createOrExtendRaid(p, pos));
         assertTrue(level.raids().all().isEmpty());
-        assertNull(p.vitals().getEffect(MobEffect.RAID_OMEN), "Paper 는 막힌 습격 징조를 지운다");
+        assertNull(p.vitals().getEffect(MobEffect.BAD_OMEN), "Paper 는 막힌 나쁜 징조를 지운다");
 
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.RAID_OMEN, 600, 1));
+        p.vitals().addEffect(new MobEffectInstance(MobEffect.BAD_OMEN, 600, 1));
         level.allow = true;
         var raid = level.raids().createOrExtendRaid(p, pos);
         assertSame(raid, level.raids().get(raid.id()));

@@ -67,7 +67,10 @@ class WanderingTraderTest {
         t.setWanderTarget(new Pos(10, -60, -20));
         NbtCompound tag = t.saveWithoutId(new NbtCompound());
         assertEquals(12345, tag.getIntOr0("DespawnDelay"));
-        assertArrayEquals(new int[] {10, -60, -20}, (int[]) tag.tags().get("wander_target"));
+        NbtCompound target = (NbtCompound) tag.tags().get("WanderTarget");
+        assertEquals(10, target.getInt("X"));
+        assertEquals(-60, target.getInt("Y"));
+        assertEquals(-20, target.getInt("Z"));
         var back = new WanderingTrader(level, level.nextEntityId());
         back.load(tag);
         assertEquals(12345, back.despawnDelay());

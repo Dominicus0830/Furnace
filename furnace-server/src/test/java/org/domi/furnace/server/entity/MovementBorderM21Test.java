@@ -54,10 +54,10 @@ class MovementBorderM21Test {
         assertEquals(0.0F, z.getXxa(), 0.0F);
     }
 
-    // ------------------------------------------------------------------ 승객의 비용 상속
+    // ------------------------------------------------------------------ 승객의 비용
 
     @Test
-    void passengerInheritsStriderPathfindingMalus() {
+    void mobRiderKeepsItsOwnPathfindingMalusOnStrider() {
         var level = new DimensionTestLevel("minecraft:overworld");
         Strider s = new Strider(level, level.nextEntityId());
         s.moveTo(0.5, -60, 0.5, 0, 0);
@@ -69,11 +69,10 @@ class MovementBorderM21Test {
         assertNotEquals(0.0F, ownLava, "혼자일 때는 자기 비용(용암을 꺼린다)");
         assertNotEquals(-1.0F, ownWater);
         assertTrue(rider.startRiding(s));
-        assertSame(s, rider.getControlledVehicle());
-        assertEquals(0.0F, rider.getPathfindingMalus(PathType.LAVA), 0.0F, "스트라이더를 조종하면 그 비용표(용암 0)");
-        assertEquals(-1.0F, rider.getPathfindingMalus(PathType.WATER), 0.0F, "물은 스트라이더가 막는다");
-        rider.stopRiding();
-        assertEquals(ownLava, rider.getPathfindingMalus(PathType.LAVA), 0.0F, "내리면 다시 자기 비용");
+        // 1.20.1 스트라이더는 균류 막대를 든 플레이어만 조종한다 — 몹 기수는 비용표를 물려받지 않는다
+        assertNull(rider.getControlledVehicle());
+        assertEquals(ownLava, rider.getPathfindingMalus(PathType.LAVA), 0.0F);
+        assertEquals(ownWater, rider.getPathfindingMalus(PathType.WATER), 0.0F);
         assertTrue(s.shouldPassengersInheritMalus());
         assertFalse(rider.shouldPassengersInheritMalus());
     }

@@ -42,7 +42,7 @@ class A09EnderChestCatTest {
         var cat = new Cat(level, level.nextEntityId());
         cat.moveTo(2.5, -59, 2.5, 0, 0);
         level.addFreshEntity(cat);
-        cat.setTame(true, false);
+        cat.setTame(true);
         cat.setInSittingPose(true);
         System.out.println(block + " blockEntity=" + level.getBlockEntity(chest));
         List<String> log = new ArrayList<>();

@@ -241,7 +241,7 @@ class ParticleSoundEventsTest {
     // ------------------------------------------------------------------ 낙타 질주
 
     @Test
-    void camelDashEmitsEntityActionAndSetsDashing() {
+    void camelDashSoundsAndSetsDashing() {
         var level = new RecLevel(1);
         Camel camel = (Camel) Entities.create(level, "minecraft:camel");
         camel.moveTo(0.5, -60, 0.5, 0, 0);
@@ -252,10 +252,10 @@ class ParticleSoundEventsTest {
         assertFalse(camel.isDashing());
         camel.handleStartJump(80);
         assertTrue(camel.isDashing());
-        assertEquals(List.of(GameEvent.ENTITY_ACTION), level.events);
+        assertTrue(level.events.isEmpty());
         assertEquals(1, level.sounds.size());
         assertEquals("entity.camel.dash", level.sounds.get(0).sound());
-        assertEquals(0.8F, level.sounds.get(0).volume(), "makeSound: 말 계열 크기 0.8");
+        assertEquals(1.0F, level.sounds.get(0).volume());
     }
 
     @Test

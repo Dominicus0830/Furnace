@@ -171,7 +171,10 @@ class BeeTest {
         bee.setRemainingPersistentAngerTime(321);
         bee.setStayOutOfHiveCountdown(40);
         NbtCompound tag = bee.saveWithoutId(new NbtCompound());
-        assertArrayEquals(new int[] {1, 2, 3}, (int[]) tag.tags().get("hive_pos"));
+        NbtCompound hive = (NbtCompound) tag.tags().get("HivePos");
+        assertEquals(1, hive.getInt("X"));
+        assertEquals(2, hive.getInt("Y"));
+        assertEquals(3, hive.getInt("Z"));
         assertEquals(321, tag.getIntOr0("AngerTime"));
         Bee back = new Bee(level, level.nextEntityId());
         back.load(tag);

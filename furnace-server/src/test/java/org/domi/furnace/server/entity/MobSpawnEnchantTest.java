@@ -1,4 +1,4 @@
-// 몹 생성 장비 마법(Mob.populateDefaultEquipmentEnchantments → mob_spawn_equipment 제공자): 데이터 팩 없을 때 무해(확률 굴림 난수만 소비),
+// 몹 생성 장비 마법(Mob.populateDefaultEquipmentEnchantments → EnchantmentHelper.enchantItem(5 + 배율 * nextInt(18), 보물 없음)): 데이터 팩 없을 때 무해(확률 굴림 난수만 소비),
 // 데이터 팩이 있으면 넘긴 난수만 써서 결정적으로 걸고 결과는 enchantments 컴포넌트에 들어간다.
 package org.domi.furnace.server.entity;
 
@@ -85,7 +85,7 @@ class MobSpawnEnchantTest {
                 for (var e : levels.entrySet()) {
                     var en = data.registries().enchantment(e.getKey());
                     assertNotNull(en, e.getKey());
-                    assertTrue(data.registries().tag("minecraft:enchantment", "minecraft:on_mob_spawn_equipment").contains(e.getKey()));
+                    assertTrue(en.discoverable() && !en.treasure(), e.getKey());
                     assertTrue(e.getValue() >= 1 && e.getValue() <= en.maxLevel());
                 }
                 if (!levels.isEmpty()) { if (slot == EquipmentSlot.MAINHAND) enchantedSwords++; else enchantedHelmets++; }
@@ -98,10 +98,10 @@ class MobSpawnEnchantTest {
     }
 
     @Test
-    void chanceRollUsesTheSameRandomStreamBeforeTheProvider() throws Exception {
+    void chanceRollUsesTheSameRandomStreamBeforeEnchanting() throws Exception {
         LootData data = VanillaChestLootTest.vanillaLoot();
         var level = new DataLevel(data);
-        // 첫 nextFloat 가 0.25 미만인 시드를 찾아, 그 뒤의 난수로 EnchantTools.enchantFromProvider 를 직접 돌린 결과와 같은지 본다.
+        // 첫 nextFloat 가 0.25 미만인 시드를 찾아, 그 뒤의 난수로 마법 비용과 마법 부여를 직접 돌린 결과와 같은지 본다.
         long seed = 0;
         while (new LegacyRandomSource(seed).nextFloat() >= 0.25F) seed++;
         var z = zombie(level);
@@ -109,7 +109,7 @@ class MobSpawnEnchantTest {
         z.populateDefaultEquipmentEnchantments(new LegacyRandomSource(seed), HARD_FULL);
         var r = new LegacyRandomSource(seed);
         r.nextFloat();   // 확률 굴림
-        ItemStack expected = EnchantTools.enchantFromProvider(TestRecipes.item("diamond_sword", 1), data, Mob.MOB_SPAWN_EQUIPMENT, 1.0F, r);
+        ItemStack expected = MobItems.enchantItem(level, r, TestRecipes.item("diamond_sword", 1), 5 + r.nextInt(18), false);
         assertFalse(EnchantTools.levels(expected, EnchantTools.ENCHANTMENTS).isEmpty());
         assertEquals(expected, z.getItemBySlot(EquipmentSlot.MAINHAND));
     }

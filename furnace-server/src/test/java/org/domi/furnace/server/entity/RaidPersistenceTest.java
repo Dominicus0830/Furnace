@@ -150,24 +150,6 @@ class RaidPersistenceTest {
         assertSame(loaded, back.getLeader(2), "지도자는 파도 대장으로");
     }
 
-    @Test
-    void raidOmenPositionSaved() {
-        var p = new Player(9, UUID.randomUUID(), "Alex", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
-        p.vitals().env(new PlayerVitalsTest.TestEnv());
-        p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
-        p.setRaidOmenPosition(new Pos(5, 64, -7));
-        NbtCompound tag = new NbtCompound();
-        p.vitals().save(tag);
-        assertArrayEquals(new int[] {5, 64, -7}, (int[]) tag.tags().get("raid_omen_position"));
-
-        var q = new Player(10, UUID.randomUUID(), "Steve", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
-        q.vitals().env(new PlayerVitalsTest.TestEnv());
-        q.vitals().load(tag);
-        assertEquals(new Pos(5, 64, -7), q.raidOmenPosition());
-        q.setRaidOmenPosition(null);
-        q.vitals().save(tag);
-        assertFalse(tag.contains("raid_omen_position"), "없으면 지운다");
-    }
 
     @Test
     void goalConditions() {

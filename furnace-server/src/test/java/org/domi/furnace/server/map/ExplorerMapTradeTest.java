@@ -98,7 +98,7 @@ class ExplorerMapTradeTest {
     }
 
     @Test
-    void mansionAndTrialChamberTradesAndMissingStructure() {
+    void mansionTradeAndMissingStructure() {
         FakeBackend backend = new FakeBackend();
         var ctx = new TradeContext("plains", null, 0, 64, 0, backend);
         MerchantOffer mansion = VillagerTrades.TRADES.get("cartographer")[2][1].getOffer(ctx, new LegacyRandomSource(1));
@@ -107,10 +107,6 @@ class ExplorerMapTradeTest {
         assertEquals(10, mansion.xp());
         Map<?, ?> t = (Map<?, ?>) ((Map<?, ?>) ItemTools.component(mansion.result(), MapItems.DECORATIONS)).get("+");
         assertEquals("minecraft:mansion", t.get("type"));
-        MerchantOffer trial = VillagerTrades.TRADES.get("cartographer")[2][2].getOffer(ctx, new LegacyRandomSource(1));
-        assertEquals("minecraft:on_trial_chambers_maps", backend.lastTag);
-        assertEquals(12, trial.baseCostA().count());
-        assertEquals(12741452, ItemTools.component(trial.result(), "minecraft:map_color"));
         // 구조물을 못 찾으면 거래가 없다
         backend.found = false;
         assertNull(VillagerTrades.TRADES.get("cartographer")[2][1].getOffer(ctx, new LegacyRandomSource(1)));

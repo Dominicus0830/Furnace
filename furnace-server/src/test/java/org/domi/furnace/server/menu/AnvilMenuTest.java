@@ -25,11 +25,7 @@ class AnvilMenuTest {
         @Override public int experienceLevel() { return level; }
         @Override public void giveExperienceLevels(int l) { level += l; }
         @Override public Enchantment enchantment(String id) {
-            return switch (id) {
-                case "minecraft:sharpness" -> new Enchantment(id, 10, 5, 1, 11, 21, 11, null, null, null, List.of("mainhand"), 1);
-                case "minecraft:unbreaking" -> new Enchantment(id, 5, 3, 5, 8, 55, 8, null, null, null, List.of("any"), 2);
-                default -> null;
-            };
+            return Enchantment.VANILLA.get(id);
         }
     }
 

@@ -9,6 +9,7 @@ import java.util.List;
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.api.event.entity.UnleashReason;
 import org.domi.furnace.server.block.BlockPlacementTest;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.plugin.GameEvents;
@@ -90,12 +91,12 @@ class LeashEventTest {
         p.inventory().set(slot, lead());
 
         level.cancelLeash = true;
-        assertFalse(c.interactLeash(p, 0, p.inventory().get(slot)));
+        assertEquals(InteractionResult.PASS, c.interactLeash(p, 0, p.inventory().get(slot)));
         assertFalse(c.isLeashed());
         assertEquals(2, p.inventory().get(slot).count());
 
         level.cancelLeash = false;
-        assertTrue(c.interactLeash(p, 0, p.inventory().get(slot)));
+        assertEquals(InteractionResult.SUCCESS, c.interactLeash(p, 0, p.inventory().get(slot)));
         assertSame(p, c.getLeashHolder());
         assertEquals(1, p.inventory().get(slot).count());
         assertEquals(List.of("leash Player 0", "leash Player 0"), level.took());
@@ -109,12 +110,12 @@ class LeashEventTest {
         c.setLeashedTo(p, true);
 
         level.cancelUnleash = true;
-        assertFalse(c.interactLeash(p, 1, ItemStack.EMPTY));
+        assertEquals(InteractionResult.FAIL, c.interactLeash(p, 1, ItemStack.EMPTY));
         assertSame(p, c.getLeashHolder());
 
         level.cancelUnleash = false;
         level.drop = false;   // 이벤트가 끈을 떨구지 않게 바꾼다
-        assertTrue(c.interactLeash(p, 1, ItemStack.EMPTY));
+        assertEquals(InteractionResult.SUCCESS, c.interactLeash(p, 1, ItemStack.EMPTY));
         assertFalse(c.isLeashed());
         assertEquals(0, level.leads());
         assertEquals(List.of("unleash PLAYER_UNLEASH true player 1", "unleash PLAYER_UNLEASH true player 1"), level.took());
@@ -124,26 +125,19 @@ class LeashEventTest {
     void tooFarCanBeCancelledButGoneHolderCannot() {
         var level = new Lvl();
         level.cancelUnleash = true;
-        for (Entity e : List.of(cow(level), boat(level))) {
+        for (Cow e : List.of(cow(level), cow(level))) {
             var far = knot(level, 13);
-            ((Leashable) e).setLeashedTo(far, false);
-            e.tickLeash();
-            assertTrue(((Leashable) e).isLeashed(), "취소하면 멀어도 안 끊긴다");
+            e.setLeashedTo(far, false);
+            e.leashTick();
+            assertTrue(e.isLeashed(), "취소하면 멀어도 안 끊긴다");
             assertEquals(List.of("unleash DISTANCE true"), level.took());
             int before = level.leads();
             far.discard();
-            e.tickLeash();
-            assertFalse(((Leashable) e).isLeashed(), "붙잡은 쪽이 없어지면 취소해도 풀린다");
+            e.leashTick();
+            assertFalse(e.isLeashed(), "붙잡은 쪽이 없어지면 취소해도 풀린다");
             assertEquals(List.of("unleash HOLDER_GONE true"), level.took());
             assertEquals(before + 1, level.leads());
         }
-    }
-
-    private static Boat boat(Lvl level) {
-        var b = new Boat(level, level.nextEntityId());
-        b.moveTo(0.5, -59.625, 0.5, 0, 0);
-        level.addFreshEntity(b);
-        return b;
     }
 
     @Test
@@ -155,10 +149,10 @@ class LeashEventTest {
         level.addFreshEntity(w);
         w.setInSittingPose(true);
         w.setLeashedTo(knot(level, 13), false);
-        w.tickLeash();
+        w.leashTick();
         assertTrue(w.isLeashed());
         level.cancelUnleash = false;
-        w.tickLeash();
+        w.leashTick();
         assertFalse(w.isLeashed());
         assertEquals(List.of("unleash DISTANCE true", "unleash DISTANCE true"), level.took());
     }
@@ -167,7 +161,9 @@ class LeashEventTest {
     void ridingUnleashesUnlessCancelled() {
         var level = new Lvl();
         var c = cow(level);
-        var b = boat(level);
+        var b = new Boat(level, level.nextEntityId());
+        b.moveTo(0.5, -59.625, 0.5, 0, 0);
+        level.addFreshEntity(b);
         c.setLeashedTo(knot(level, 2), false);
         level.cancelUnleash = true;
         assertTrue(c.startRiding(b, true));

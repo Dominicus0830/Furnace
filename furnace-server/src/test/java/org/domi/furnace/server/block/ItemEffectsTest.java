@@ -230,7 +230,7 @@ class ItemEffectsTest {
         cow.setLeashedTo(p, true);
         assertFalse(ItemEffects.nameTag(p, 0, tag, cow), "내가 맨 몹은 이름표가 아니라 끈 풀기");
         assertFalse(cow.hasCustomName());
-        assertTrue(cow.interactLeash(p, 0, tag));
+        assertEquals(InteractionResult.SUCCESS, cow.interactLeash(p, 0, tag));
         assertNull(cow.getLeashHolder());
         assertTrue(ItemEffects.nameTag(p, 0, tag, cow), "끈이 풀린 뒤에는 이름이 붙는다");
     }

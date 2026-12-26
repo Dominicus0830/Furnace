@@ -44,7 +44,7 @@ public class Ghast extends FlyingMob implements Enemy {
             }
             return true;
         }
-        return isInvulnerableTo(source) ? false : super.hurtByBody(source, amount, attacker);
+        return isInvulnerableTo(source, attacker) ? false : super.hurtByBody(source, amount, attacker);
     }
 
     private int explosionPower = 1;

@@ -2015,15 +2015,14 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /**
      * LivingEntity.onEquipItem(slot, old, new): 둘 다 비었거나 같은 아이템·컴포넌트이거나 첫 틱이면 없음. 관전자가 아니면,
-     * 조용하지 않고 새 것이 이 칸에 입는 장착 아이템이면 그 장착 소리(엔티티 난수 씨앗), doesEmitEquipEvent 면 장착 아이템이면 equip, 아니면 unequip.
+     * 새 것이 이 칸에 입는 장착 아이템일 때만 — 조용하지 않으면 장착 소리(엔티티 난수는 안 쓴다), doesEmitEquipEvent 면 equip.
      */
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
         if (newItem.isEmpty() && oldItem.isEmpty() || org.domi.furnace.server.menu.Stacks.isSameItemSameComponents(oldItem, newItem) || firstTick) return;
         if (level == null || isSpectator()) return;
         EquipmentSlot equipSlot = DispenserEquip.equipableSlot(newItem);
         if (!isSilent() && equipSlot == slot) {
-            level.playSeededSound(null, x(), y(), z(), org.domi.furnace.server.block.ItemUse.equipSound(org.domi.furnace.server.item.ItemTools.itemName(newItem)), soundSource(),
-                    1.0F, 1.0F, random.nextLong());
+            level.playSound(null, x(), y(), z(), org.domi.furnace.server.block.ItemUse.equipSound(org.domi.furnace.server.item.ItemTools.itemName(newItem)), soundSource(), 1.0F, 1.0F);
         }
         if (equipSlot == slot && doesEmitEquipEvent(slot)) gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);
     }

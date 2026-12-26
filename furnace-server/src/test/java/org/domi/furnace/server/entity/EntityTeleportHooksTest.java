@@ -80,11 +80,15 @@ class EntityTeleportHooksTest {
         var wolf = EntityEventHooksTest.put(level, new Wolf(level, level.nextEntityId()), 30.5, 30.5);
         wolf.tame(owner);
         answer = t -> null;
-        for (int i = 0; i < 50; i++) wolf.tryToTeleportToOwner();
+        // 앉히지 않은 길들인 늑대: 주인이 12칸 넘게 떨어져 있으면 FollowOwnerGoal 이 순간이동 자리를 찾는다
+        var goal = new org.domi.furnace.server.entity.ai.goal.FollowOwnerGoal(wolf, 1.0, 10.0F, 2.0F, false);
+        assertTrue(goal.canUse());
+        goal.start();
+        for (int i = 0; i < 500; i++) goal.tick();
         assertTrue(asked.size() > 50, "거절하면 다른 자리를 더 찾는다");
         assertEquals(30.5, wolf.x());
         answer = t -> new TeleportTarget(t.dimension(), t.x(), t.y(), t.z(), 33, 12);
-        for (int i = 0; i < 50 && wolf.yRot() != 33.0F; i++) wolf.tryToTeleportToOwner();
+        for (int i = 0; i < 500 && wolf.yRot() != 33.0F; i++) goal.tick();
         assertTrue(Math.abs(wolf.x() - owner.x()) < 5);
         assertEquals(33.0F, wolf.yRot());
     }

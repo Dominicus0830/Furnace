@@ -164,7 +164,10 @@ class PatrolSpawnerTest {
         p.setPatrolLeader(true);
         p.setPatrolTarget(new Pos(120, 64, -77));
         NbtCompound tag = p.saveWithoutId(new NbtCompound());
-        assertArrayEquals(new int[] {120, 64, -77}, (int[]) tag.tags().get("patrol_target"));
+        NbtCompound target = (NbtCompound) tag.tags().get("PatrolTarget");
+        assertEquals(120, target.getInt("X"));
+        assertEquals(64, target.getInt("Y"));
+        assertEquals(-77, target.getInt("Z"));
         assertTrue(tag.getBoolean("PatrolLeader"));
         assertTrue(tag.getBoolean("Patrolling"));
         var back = new Pillager(level, level.nextEntityId());

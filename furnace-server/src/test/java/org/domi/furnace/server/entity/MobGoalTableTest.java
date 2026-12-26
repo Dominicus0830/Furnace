@@ -60,7 +60,7 @@ class MobGoalTableTest {
     @Test
     void m4Mobs() {
         check(new Spider(LEVEL, id()),
-                List.of("1 FloatGoal", "2 AvoidEntityGoal", "3 LeapAtTargetGoal", "4 SpiderAttackGoal", "5 WaterAvoidingRandomStrollGoal", "6 LookAtPlayerGoal",
+                List.of("1 FloatGoal", "3 LeapAtTargetGoal", "4 SpiderAttackGoal", "5 WaterAvoidingRandomStrollGoal", "6 LookAtPlayerGoal",
                         "6 RandomLookAroundGoal"),
                 List.of("1 HurtByTargetGoal", "2 SpiderTargetGoal<Player>", "3 SpiderTargetGoal<IronGolem>"));
         check(new Skeleton(LEVEL, id()), null,
@@ -68,7 +68,7 @@ class MobGoalTableTest {
                         "3 NearestAttackableTargetGoal<Turtle>"));
         check(new Slime(LEVEL, id()), null, List.of("1 NearestAttackableTargetGoal<Player>", "3 NearestAttackableTargetGoal<IronGolem>"));
         check(new Wolf(LEVEL, id()),
-                List.of("1 FloatGoal", "1 TamablePanicGoal", "2 SitWhenOrderedToDoGoal", "3 WolfAvoidEntityGoal", "4 LeapAtTargetGoal", "5 MeleeAttackGoal",
+                List.of("1 FloatGoal", "1 WolfPanicGoal", "2 SitWhenOrderedToDoGoal", "3 WolfAvoidEntityGoal", "4 LeapAtTargetGoal", "5 MeleeAttackGoal",
                         "6 FollowOwnerGoal", "7 BreedGoal", "8 WaterAvoidingRandomStrollGoal", "9 BegGoal", "10 LookAtPlayerGoal", "10 RandomLookAroundGoal"),
                 List.of("1 OwnerHurtByTargetGoal", "2 OwnerHurtTargetGoal", "3 HurtByTargetGoal", "4 NearestAttackableTargetGoal<Player>",
                         "5 NonTameRandomTargetGoal<Animal>", "6 NonTameRandomTargetGoal<Turtle>", "7 NearestAttackableTargetGoal<AbstractSkeleton>",

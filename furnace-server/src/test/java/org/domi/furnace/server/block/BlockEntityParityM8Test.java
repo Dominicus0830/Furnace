@@ -68,12 +68,8 @@ class BlockEntityParityM8Test {
     }
 
     @Test
-    void spawnerLoadsPassengersAtSamePlaceAndAppliesEquipment() {
+    void spawnerLoadsPassengersAtSamePlace() {
         Lvl level = new Lvl(seedOnGround());
-        ItemStack sword = new ItemStack(ItemContext.id("minecraft:item", "minecraft:iron_sword"), 1);
-        ItemStack helmet = new ItemStack(ItemContext.id("minecraft:item", "minecraft:iron_helmet"), 3);
-        level.loot.put("minecraft:test/equip", List.of(sword, helmet));
-
         NbtCompound passenger = new NbtCompound();
         passenger.putString("id", "chicken");   // 승객 id 도 이름공간 없이 정규화
         NbtList passengers = new NbtList(NbtIo.TAG_COMPOUND);
@@ -83,15 +79,9 @@ class BlockEntityParityM8Test {
         entity.putList("Passengers", passengers);
         NbtCompound rules = new NbtCompound();
         rules.putInt("block_light_limit", 0);   // 0..0 → 시험 레벨 블록빛 0
-        NbtCompound equipment = new NbtCompound();
-        equipment.putString("loot_table", "minecraft:test/equip");
-        NbtCompound chances = new NbtCompound();
-        chances.putFloat("head", 0.25F);
-        equipment.putCompound("slot_drop_chances", chances);
         NbtCompound data = new NbtCompound();
         data.putCompound("entity", entity);
         data.putCompound("custom_spawn_rules", rules);
-        data.putCompound("equipment", equipment);
         NbtCompound tag = new NbtCompound();
         tag.putShort("Delay", (short) 0);
         tag.putShort("MinSpawnDelay", (short) 200);
@@ -108,32 +98,8 @@ class BlockEntityParityM8Test {
         Entity pig = all.stream().filter(e -> e.type().name().equals("minecraft:pig")).findFirst().orElseThrow();
         Entity chicken = all.stream().filter(e -> e.type().name().equals("minecraft:chicken")).findFirst().orElseThrow(() -> new AssertionError("승객도 레벨에 들어간다"));
         assertSame(pig, chicken.vehicle(), "Passengers 의 승객은 뿌리에 강제로 탄다");
-        Mob mob = (Mob) pig;
-        assertEquals(sword.itemId(), mob.getItemBySlot(EquipmentSlot.MAINHAND).itemId(), "장착 아이템이 아니면 주 손");
-        assertEquals(helmet.itemId(), mob.getItemBySlot(EquipmentSlot.HEAD).itemId());
-        assertEquals(1, mob.getItemBySlot(EquipmentSlot.HEAD).count(), "방어구 칸은 1개로 자른다");
-        assertEquals(0.25F, mob.getEquipmentDropChance(EquipmentSlot.HEAD));
-        assertEquals(0.085F, mob.getEquipmentDropChance(EquipmentSlot.MAINHAND), 1e-6, "표에 없는 칸은 기본 떨굼 확률");
     }
 
-    @Test
-    void equipSlotResolutionFollowsEquipable() {
-        Lvl level = new Lvl(3);
-        var mob = (Mob) org.domi.furnace.server.entity.Entities.create(level, "minecraft:zombie");
-        ItemStack armor = new ItemStack(ItemContext.id("minecraft:item", "minecraft:wolf_armor"), 1);
-        ItemStack shield = new ItemStack(ItemContext.id("minecraft:item", "minecraft:shield"), 1);
-        ItemStack a = new ItemStack(ItemContext.id("minecraft:item", "minecraft:stick"), 1);
-        ItemStack b = new ItemStack(ItemContext.id("minecraft:item", "minecraft:bone"), 1);
-        level.loot.put("minecraft:test/e", List.of(ItemStack.EMPTY, armor, shield, a, b));
-        NbtCompound eq = new NbtCompound();
-        eq.putString("loot_table", "minecraft:test/e");
-        eq.putFloat("slot_drop_chances", 1.0F);
-        mob.equip(level, eq);
-        assertEquals(armor.itemId(), mob.getItemBySlot(EquipmentSlot.BODY).itemId(), "늑대 갑옷은 몸 칸(Equipable)");
-        assertEquals(shield.itemId(), mob.getItemBySlot(EquipmentSlot.OFFHAND).itemId());
-        assertEquals(a.itemId(), mob.getItemBySlot(EquipmentSlot.MAINHAND).itemId(), "주 손은 처음 것만");
-        for (EquipmentSlot s : List.of(EquipmentSlot.BODY, EquipmentSlot.OFFHAND, EquipmentSlot.MAINHAND)) assertEquals(1.0F, mob.getEquipmentDropChance(s));
-    }
 
     // ------------------------------------------------------------------ 표지판
 

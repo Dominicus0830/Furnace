@@ -40,16 +40,15 @@ class VillagerGossipTest {
     @Test
     void addClampsToMaxAndReputationIsWeighted() {
         GossipContainer g = new GossipContainer();
-        g.add(A, GossipType.MAJOR_POSITIVE, 20);
-        g.add(A, GossipType.MAJOR_POSITIVE, 20);
-        assertEquals(20, value(g, A, GossipType.MAJOR_POSITIVE), "최댓값 20");
+        for (int i = 0; i < 6; i++) g.add(A, GossipType.MAJOR_POSITIVE, 20);
+        assertEquals(100, value(g, A, GossipType.MAJOR_POSITIVE), "최댓값 100");
         for (int i = 0; i < 12; i++) g.add(A, GossipType.TRADING, 2);
         assertEquals(24, value(g, A, GossipType.TRADING));
         g.add(A, GossipType.TRADING, 2);
         assertEquals(25, value(g, A, GossipType.TRADING), "26 > 25 이면 max(25, 24)");
         g.add(A, GossipType.MAJOR_NEGATIVE, 3);
-        // 20×5 + 25×1 + 3×(−5)
-        assertEquals(100 + 25 - 15, g.getReputation(A, t -> true));
+        // 100×5 + 25×1 + 3×(−5)
+        assertEquals(500 + 25 - 15, g.getReputation(A, t -> true));
         assertEquals(-15, g.getReputation(A, t -> t == GossipType.MAJOR_NEGATIVE));
         g.add(B, GossipType.MINOR_NEGATIVE, 1);
         assertFalse(g.getGossipEntries().containsKey(B), "2 미만은 버린다");
