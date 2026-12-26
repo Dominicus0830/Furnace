@@ -153,7 +153,7 @@ class AnvilMenuTest {
         menu.getSlot(0).set(it("iron_sword", 1));
         menu.getSlot(1).set(it("dirt", 1));
         assertTrue(result().isEmpty());
-        assertEquals(0, menu.cost());
+        assertEquals(-1, menu.cost(), "Paper: 만들 수 없으면 -1");
     }
 
     @Test

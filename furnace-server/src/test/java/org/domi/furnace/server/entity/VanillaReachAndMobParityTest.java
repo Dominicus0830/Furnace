@@ -42,27 +42,6 @@ class VanillaReachAndMobParityTest {
     }
 
     @Test
-    void creativeAddsReachAndSurvivalRemovesIt() {
-        Player p = player(new EmbeddedChannel());
-        p.vitals().loadGameTypes(null, GameMode.CREATIVE, false);
-        p.syncAttributes();
-        assertEquals(5.0, p.blockInteractionRange());
-        assertEquals(5.0, p.entityInteractionRange());
-        var saved = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        p.saveAttributes(saved);
-        assertFalse(saved.toString().contains("creative_mode"), "저장하지 않는 수정자");
-
-        AABB far = new AABB(p.x() + 5.5, p.y(), p.z(), p.x() + 6.5, p.y() + 2, p.z() + 1);
-        assertTrue(p.canInteractWithEntity(far, 1.0), "크리에이티브 5 + 1");
-        p.vitals().loadGameTypes(null, GameMode.SURVIVAL, false);
-        p.syncAttributes();
-        assertEquals(4.5, p.blockInteractionRange());
-        assertEquals(3.0, p.entityInteractionRange());
-        assertFalse(p.canInteractWithEntity(far, 1.0), "서바이벌 3 + 1");
-        assertNotNull(p.attributes().get(Attribute.BLOCK_INTERACTION_RANGE));
-    }
-
-    @Test
     void difficultyChangeTellsPlayersInThatWorld(@TempDir Path tmp) {
         var sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         try {

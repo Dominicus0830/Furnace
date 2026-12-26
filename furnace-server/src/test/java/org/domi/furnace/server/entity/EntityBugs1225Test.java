@@ -98,19 +98,6 @@ class EntityBugs1225Test {
     }
 
     @Test
-    void theScaleAttributeChangesThePlayersBody() {
-        var p = player(0.5, -50, 0.5, GameMode.SURVIVAL);
-        p.syncAttributes();
-        assertEquals(1.8F, p.bbHeight(), 0.0F);
-        p.attributes().get(Attribute.SCALE).setBaseValue(2.0);
-        p.syncAttributes();
-        assertEquals(1.8F * 2.0F, p.bbHeight(), 0.0F);
-        assertEquals(0.6F * 2.0F, p.bbWidth(), 0.0F);
-        assertEquals(-50.0 + (double) (1.62F * 2.0F), p.eyeY(), 0.0);
-        assertEquals(p.y() + (double) (1.8F * 2.0F), p.boundingBox().maxY(), 0.0);
-    }
-
-    @Test
     void standingStillInPowderSnowMarksTheTickAndFlyingIsNotStuck() {
         var l = new PlayerMoveValidatorTest.Level();
         l.setBlock(new Pos(0, -51, 0), B.defaultState("powder_snow"), 2);

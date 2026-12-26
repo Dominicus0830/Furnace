@@ -29,16 +29,6 @@ f2181869d8f2	8d530af46a68	옮김	사람	effect.MobEffect
 334eeead1b36	9a31ebb2a15c	옮김	이름	effect.MobEffect#applyEffectTick
 6510c246095e	a2e48b9ca7a7	옮김	이름	effect.MobEffect#applyInstantenousEffect
 7404970fdadb	023d4b262379	옮김	이름	effect.MobEffectInstance#tick
-58168661e422	f76f1e2e360f	옮김	이름	effect.MobEffectTriggers#onMobHurt
-8cb8e40ac994	d53cdcbf204e	옮김	주석	effect.MobEffectTriggers#onMobHurt
-d5920f37608a	19cf3809a016	옮김	주석	effect.MobEffectTriggers#onMobHurt
-1e5fd5c24152	abe91e96fef8	옮김	이름	effect.MobEffectTriggers#onMobRemoved
-621286715508	cac1080d2a5c	옮김	이름	effect.MobEffectTriggers#onMobRemoved
-62753335c8c6	21de8dbeb57e	옮김	주석	effect.MobEffectTriggers#onMobRemoved
-a082cfd4586f	d1697696f6f9	옮김	이름	effect.MobEffectTriggers#onMobRemoved
-b8399325e9ff	d53cdcbf204e	옮김	주석	effect.MobEffectTriggers#onMobRemoved
-70d68cc0337a	c7395d56f828	옮김	이름	effect.MobEffectTriggers#spawnSilverfish
-7d8af55ce86c	b2e2e6e88a6b	옮김	이름	effect.MobEffectTriggers#spawnSlimeOffspring
 c6d5ad9f3652	9ee04de36952	옮김	사람	entity.AbstractArrow
 70a69b232282	1cf639711aac	옮김	이름	entity.AbstractArrow#<init>
 ef2692326f2b	3ee2f061e4ec	옮김	사람	entity.AbstractArrow#<init>
@@ -61,7 +51,6 @@ fed5ecff9929	a8465dbdfcb0	옮김	이름	entity.AbstractChestedHorse#dropEquipmen
 87479d560418	edb6f7d8c986	옮김	이름	entity.AbstractHorse#causeFallDamage
 12cd90e7cbbb	7bbdd2bad435	옮김	모양	entity.AbstractHorse#createAttributes
 9d3e7d65a8c7	3ba24ddaf669	옮김	이름	entity.AbstractHorse#dropEquipment
-41549883d416	b5a616260add	옮김	이름	entity.AbstractHorse#equipBodyArmor
 1bff0b30f292	e66629ac2b8a	옮김	이름	entity.AbstractHorse#fedFood
 8cc6b1da798b	632dbf2523ad	옮김	사람	entity.AbstractHorse#followMother
 67d210616b5c	c7d7adb0dc61	옮김	사람	entity.AbstractHorse#hurtByBody
@@ -125,7 +114,6 @@ bab9f91c57d5	289f5e477670	옮김	사람	entity.Animal
 8bc4b8d437b4	9e989e7dc482	옮김	이름	entity.AreaEffectCloud#updateColor
 c9776d16cb8d	39800e61f439	옮김	이름	entity.ArmorStand#<clinit>
 a369549e9a5a	208b48fe6597	옮김	이름	entity.ArmorStand#addAdditionalSaveData
-321a2b2400c8	b611db9210af	옮김	이름	entity.ArmorStand#canUseSlot
 5358b854546e	7835b9512fad	옮김	이름	entity.ArmorStand#causeDamage
 08aa0f25e636	9c7b870f0c43	옮김	모양	entity.ArmorStand#flag
 39ad7c7784ad	87caa6a8f874	옮김	사람	entity.ArmorStand#hurtByBody
@@ -205,7 +193,6 @@ c664733f1460	331f56ef2059	옮김	이름	entity.Boat#getControllingPassenger
 5b97ad3999f8	26971c4c687c	옮김	이름	entity.Boat#getMaxPassengers
 9e883b88ec88	143d31534270	옮김	이름	entity.Boat#getPaddleSound
 d1dd7335736f	d97cc755c762	옮김	이름	entity.Boat#getPaddleState
-0c10a4f2c2fd	58000288baef	옮김	이름	entity.Boat#getPassengerAttachmentPoint
 308d363172b9	d01247d4f1c7	옮김	이름	entity.Boat#getSinglePassengerXOffset
 8a785aeb314f	ed730817017d	옮김	이름	entity.Boat#getStatus
 725afc8c4972	fdc9950c19d3	옮김	이름	entity.Boat#getVariant
@@ -509,7 +496,6 @@ c2b54676a5c9	1b2ae112653e	옮김	이름	entity.HoglinBase#hurtAndThrowTarget
 23b2939dca57	959acedf12c0	옮김	이름	entity.Horse#containerChanged
 15a82cb2b5d6	a2e6b733054b	옮김	이름	entity.Horse#getBreedOffspring
 eed240dcb822	ad1b355d1b59	옮김	사람	entity.Horse#interact
-b59e3edd07ba	d3d11efc3ec5	옮김	이름	entity.Horse#isBodyArmorItem
 447772527f7f	f05558c27514	옮김	이름	entity.Husk#doHurtTarget
 8fa6c76ea50c	df431fd3a99a	옮김	이름	entity.Illusioner#performRangedAttack
 e8b90b61272d	2d2c2e6d7709	옮김	이름	entity.Illusioner#registerGoals
@@ -543,7 +529,6 @@ a32015f98696	b307e769e5db	옮김	이름	entity.LightningBolt#spawnFire
 d91d275f2c2e	9313619f0b2e	옮김	사람	entity.LivingEntity
 814dc06144ef	2b4b51ad9acd	옮김	이름	entity.LivingEntity#<clinit>
 03cdd4953556	7946ce7ef974	옮김	이름	entity.LivingEntity#<init>
-be1fd0cad927	ea7688ec0a9b	옮김	사람	entity.LivingEntity#activeLocationEffects
 9cde1c1fd123	f0e68a39eb2b	옮김	이름	entity.LivingEntity#actuallyHurt
 7589c84bfa03	0b257db893af	옮김	이름	entity.LivingEntity#aiStep
 8e0670e657de	e86bbfbb51c7	옮김	이름	entity.LivingEntity#baseTick
@@ -585,14 +570,12 @@ bff34cb89394	94ae84315e73	옮김	이름	entity.LivingEntity#shouldTriggerItemUse
 2250f28444e3	6c77485cdaf2	옮김	이름	entity.LivingEntity#travel
 9a72d299f74b	a1331420e0d1	옮김	이름	entity.LivingEntity#travelRidden
 db41209d3fa7	94871a5e65fc	옮김	이름	entity.LivingEntity#triggerItemUseEffects
-8170ad96559b	f8ddf379fb55	옮김	이름	entity.LivingEntity#triggerOnDeathMobEffects
 2c144e52acb6	4c66957aa297	옮김	이름	entity.LivingEntity#updateUsingItem
 85de55aca608	b63aac715582	옮김	이름	entity.LivingEntity#updateWalkAnimation
 678e911a3648	d3fa69b4157d	옮김	이름	entity.Llama#<init>
 c8fe826376b0	6405fad52719	옮김	이름	entity.Llama#causeFallDamage
 fa850f2b4e02	a57ec7f88e81	옮김	이름	entity.Llama#createAttributes
 2a2398bb71e1	e0a9d9f09a19	옮김	사람	entity.Llama#followMother
-3b743c0f25ce	a17716f4b820	옮김	이름	entity.Llama#isBodyArmorItem
 f2c5963daf84	cc4fe6284ed4	옮김	이름	entity.Llama#makeNewLlama
 211edc386b69	a347995006b1	옮김	이름	entity.Llama#spit
 9289956bb878	63ef2fbb3726	옮김	이름	entity.LlamaSpit#onHitEntity
@@ -638,7 +621,6 @@ e60ba4c181e8	1b3825501b65	옮김	이름	entity.Mob#<clinit>
 9e4c31d0239f	ddbc6b1c5fc4	옮김	이름	entity.Mob#<init>
 c9f16005bd9c	37823617d61e	옮김	이름	entity.Mob#addAdditionalSaveData
 d8c364c409a0	88c7eddd7b46	옮김	이름	entity.Mob#aiStep
-29618c81065b	b2e2b2502f88	옮김	사람	entity.Mob#approximateAttackDamageWith
 a7a314e60ba0	426cffd1d7d3	옮김	이름	entity.Mob#baseTick
 4074be8336d0	41389721b3c5	옮김	이름	entity.Mob#canReplaceCurrentItem
 d384d9246a70	74c6c125194a	옮김	이름	entity.Mob#convertTo
@@ -648,8 +630,6 @@ d384d9246a70	74c6c125194a	옮김	이름	entity.Mob#convertTo
 8ec6006537b4	2bd5034bfde8	옮김	이름	entity.Mob#dropCustomDeathLoot
 1e417d8ce4a5	70b0513c4b78	옮김	사람	entity.Mob#dropLeash,entity.Leashable#dropLeash
 58e9a3863356	3bbe13313430	옮김	사람	entity.Mob#dropLeash,entity.Leashable#dropLeash
-135b86d62d09	9d726eb51456	옮김	이름	entity.Mob#dropPreservedEquipment
-666347e451ef	0c641ad98e0f	옮김	이름	entity.Mob#dropPreservedEquipment
 d3417d62c80f	1da26eb5b94e	옮김	이름	entity.Mob#equipItemIfPossible
 4fb6830c162c	a694ff30fed7	옮김	이름	entity.Mob#interact
 ffd73238cd6e	339b33cdb255	옮김	사람	entity.Mob#interact,entity.ItemEffects#spawnEggOffspring
@@ -972,12 +952,9 @@ d0dcd0b28b7b	ed07ee09dc38	옮김	이름	entity.WitherSkeleton#doHurtTarget
 e01ef32eb22e	4bd70777f791	옮김	이름	entity.WitherSkull#onHit
 8513aad7c55b	2d1cbed3ed86	옮김	이름	entity.WitherSkull#onHitEntity
 7c20167d6d7b	fd91c8a0756a	옮김	사람	entity.Wolf
-17d2302f63d7	1a7a7e424391	옮김	이름	entity.Wolf#actuallyHurt
-f20284b2b3eb	803ecab8020b	옮김	사람	entity.Wolf#armorAbsorbs
 0ef09aea1283	7a1e71ef3f66	옮김	이름	entity.Wolf#createAttributes
 45501811ab0c	6c31dd8f16ca	옮김	이름	entity.Wolf#defineSynchedData
 5eed9a0a1bf4	209039183a15	옮김	이름	entity.Wolf#getBreedOffspring
-964b658bd36d	6613905bdb74	옮김	이름	entity.Wolf#hasArmor
 655818a05cc0	de1e5e710b47	옮김	사람	entity.Wolf#hurtByBody
 301aa68aeae8	938097682b0e	옮김	사람	entity.Wolf#interact
 a289bfa89e12	0314338f69b0	옮김	이름	entity.Wolf#isWet
@@ -1088,9 +1065,9 @@ fa25fe7e32a8	f27bd53fc2ab	옮김	이름	entity.spawn.CatSpawner#spawnCat
 806927e893e3	2380ca3ede4b	옮김	주석	entity.spawn.SpawnPlacements#mob
 10b36986377e	91de0f8b83f3	옮김	주석	entity.spawn.SpawnPlacements#slime
 a5c287981ace	f996bbdd064a	옮김	사람	entity.spawn.SpawnReason
-55bf70954767	a41ad64edf89	옮김	사람	item.DataComponents,entity.Consuming
-8809a99a9f04	a34fbf775d3e	옮김	사람	item.DataComponents,entity.Consuming
-881a818aaf93	d3e5ed139872	옮김	사람	item.DataComponents,entity.Consuming
+55bf70954767	a41ad64edf89	옮김	사람	entity.Consuming
+8809a99a9f04	a34fbf775d3e	옮김	사람	entity.Consuming
+881a818aaf93	d3e5ed139872	옮김	사람	entity.Consuming
 5dc869b5300b	c2f0c0507204	옮김	사람	item.ItemNames
 8a1ed1b1abd5	67d11b310081	옮김	사람	menu.MenuPlayer
 98873ee05d3c	32d41f3d6098	옮김	사람	menu.MenuPlayer

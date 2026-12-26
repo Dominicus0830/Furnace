@@ -49,14 +49,12 @@ class PlayerAttributeSyncTest {
         var p = player(env);
         p.syncAttributes();
         var u = last(env);
-        // 바닐라는 getAttribute 로 만든 것만 보낸다: removeFrost(이동 속도)와 updatePlayerAttributes(상호작용 거리 둘). 나머지는 클라이언트 기본값이 같다
-        assertEquals(java.util.Set.of(Attribute.MOVEMENT_SPEED, Attribute.BLOCK_INTERACTION_RANGE, Attribute.ENTITY_INTERACTION_RANGE),
+        // 바닐라는 getAttribute 로 만든 것만 보낸다: removeFrost(이동 속도). 나머지는 클라이언트 기본값이 같다
+        assertEquals(java.util.Set.of(Attribute.MOVEMENT_SPEED),
                 u.attributes().stream().map(i -> i.attribute()).collect(java.util.stream.Collectors.toSet()));
         // Player.createAttributes: movement_speed 0.1F(레지스트리 기본 0.7 이 아니다)
         assertEquals((double) 0.1F, find(u, Attribute.MOVEMENT_SPEED).baseValue());
         assertEquals(4.0, p.attributes().baseValue(Attribute.ATTACK_SPEED));
-        assertEquals(0.3, p.attributes().baseValue(Attribute.SNEAKING_SPEED));
-        assertEquals(0.2, p.attributes().baseValue(Attribute.SUBMERGED_MINING_SPEED));
         assertNotNull(p.pairingAttributes(), "새로 보게 된 사람에게 줄 스냅샷");
         assertEquals(u.attributes().size(), p.pairingAttributes().attributes().size());
     }
@@ -75,8 +73,8 @@ class PlayerAttributeSyncTest {
         var ms = find(u, Attribute.MOVEMENT_SPEED);
         // AttributeTemplate: 0.2F × (증폭 1 + 1) = 0.2F(double) × 2, add_multiplied_total → 0.1F × (1 + 0.4000000059604645)
         double amount = (double) 0.2F * 2;
-        assertEquals(amount, ms.getModifier("minecraft:effect.speed").amount());
-        assertEquals(AttributeModifier.ADD_MULTIPLIED_TOTAL, ms.getModifier("minecraft:effect.speed").operation());
+        assertEquals(amount, ms.getModifier(java.util.UUID.fromString("91AEAA56-376B-4498-935B-2F7F68070635")).amount());
+        assertEquals(AttributeModifier.ADD_MULTIPLIED_TOTAL, ms.getModifier(java.util.UUID.fromString("91AEAA56-376B-4498-935B-2F7F68070635")).operation());
         assertEquals((double) 0.1F * (1.0 + amount), ms.value());
         assertEquals(ms.value(), PlayerAttributes.value(p, Attribute.MOVEMENT_SPEED), "계산 함수와 맵이 같은 값");
 
@@ -144,7 +142,7 @@ class PlayerAttributeSyncTest {
         assertEquals(28.0F, p.vitals().maxHealth(), "효과를 걸자마자 최대 체력이 오른다");
         p.syncAttributes();
         assertEquals(28.0, p.attributes().value(Attribute.MAX_HEALTH));
-        assertEquals(8.0, find(last(env), Attribute.MAX_HEALTH).getModifier("minecraft:effect.health_boost").amount());
+        assertEquals(8.0, find(last(env), Attribute.MAX_HEALTH).getModifier(java.util.UUID.fromString("5D6F0BA2-1186-46AC-B896-C61C5CEE99CC")).amount());
 
         // /attribute base set: 기본값이 40 이면 40 + 8
         p.attributes().get(Attribute.MAX_HEALTH).setBaseValue(40.0);
@@ -170,16 +168,16 @@ class PlayerAttributeSyncTest {
         var env = new PlayerVitalsTest.TestEnv();
         var p = player(env);
         p.syncAttributes();
-        p.attributes().get(Attribute.LUCK).addOrReplaceModifier(new AttributeModifier("test:manual", 2.0, AttributeModifier.ADD_VALUE));
+        p.attributes().get(Attribute.LUCK).addOrReplaceModifier(org.domi.furnace.server.attribute.TestModifiers.of("test:manual", 2.0, AttributeModifier.ADD_VALUE));
         p.vitals().addEffect(new MobEffectInstance(MobEffect.LUCK, 600, 0));
         p.syncAttributes();
-        assertTrue(p.attributes().get(Attribute.LUCK).hasModifier("test:manual"));
-        assertTrue(p.attributes().get(Attribute.LUCK).hasModifier("minecraft:effect.luck"));
+        assertTrue(p.attributes().get(Attribute.LUCK).hasModifier(org.domi.furnace.server.attribute.TestModifiers.id("test:manual")));
+        assertTrue(p.attributes().get(Attribute.LUCK).hasModifier(java.util.UUID.fromString("03C3C89D-7037-4B42-869F-B146BCB64D2E")));
         assertEquals(3.0, p.attributes().value(Attribute.LUCK));
         p.vitals().removeEffect(MobEffect.LUCK);
         p.syncAttributes();
-        assertTrue(p.attributes().get(Attribute.LUCK).hasModifier("test:manual"));
-        assertFalse(p.attributes().get(Attribute.LUCK).hasModifier("minecraft:effect.luck"));
+        assertTrue(p.attributes().get(Attribute.LUCK).hasModifier(org.domi.furnace.server.attribute.TestModifiers.id("test:manual")));
+        assertFalse(p.attributes().get(Attribute.LUCK).hasModifier(java.util.UUID.fromString("03C3C89D-7037-4B42-869F-B146BCB64D2E")));
     }
 
     @Test
@@ -202,7 +200,7 @@ class PlayerAttributeSyncTest {
         assertEquals(0.0, PlayerAttributes.value(p, Attribute.LUCK));
         p.attributes().get(Attribute.LUCK).setBaseValue(2.0);   // /attribute @s minecraft:generic.luck base set 2
         assertEquals(2.0, PlayerAttributes.value(p, Attribute.LUCK));
-        p.attributes().get(Attribute.LUCK).addOrReplaceModifier(new AttributeModifier("test:manual", 1.0, AttributeModifier.ADD_VALUE));
+        p.attributes().get(Attribute.LUCK).addOrReplaceModifier(org.domi.furnace.server.attribute.TestModifiers.of("test:manual", 1.0, AttributeModifier.ADD_VALUE));
         assertEquals(3.0, PlayerAttributes.value(p, Attribute.LUCK), "동기 전에도 바로");
         p.vitals().addEffect(new MobEffectInstance(MobEffect.LUCK, 600, 0));   // +1
         assertEquals(4.0, PlayerAttributes.value(p, Attribute.LUCK));
