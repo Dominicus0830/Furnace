@@ -135,14 +135,14 @@ class Try:
         src = self.path("tools/vanilla-extract/src/main/resources/exporters/furnacetools/ExportKindClasses.java")
         text = read(src)
         line = "c.getDeclaredConstructor(EntityType.class, net.minecraft.world.level.Level.class);"
-        if line in text:
+        if line in text and "hasEntityConstructor(c)" not in text:
             write(src, re.sub(re.escape(line) + r"[^\n]*", "try { " + line + " } catch (NoSuchMethodException x) "
                               '{ System.out.println("NOCTOR " + c.getName()); continue; }', text))
         table = self.path(SPEC, f"kind-classes-{self.new}.txt")
         backup = read(table)
         os.remove(table)
         code, log = self.gradle("kinds", ":vanilla-extract:run", f"-Pmc={self.new}", "-Pmode=install", "-Ptools=kind-classes")
-        self.counts["(EntityType, Level) 생성자가 없는 엔티티 클래스"] = len(set(re.findall(r"NOCTOR (\S+)", log)))
+        self.counts["(EntityType, Level) 생성자가 없는 엔티티 클래스"] = len(set(re.findall(r"(?:NOCTOR|no \(EntityType, Level\) constructor: \S+) (\S+)", log)))
         if code or not os.path.isfile(table):
             write(table, backup)
             self.problems.append(("kinds", "-", 0, "종류 표 추출 실패 — 지금 판 표를 그대로 씀"))
@@ -179,7 +179,7 @@ class Try:
             if hit:
                 self.comment_out(p, hit)
                 found = True
-        for p in glob.glob(self.path(SPEC, "kind-classes-*.txt")):
+        for p in glob.glob(self.path(SPEC, "kind-*.txt")):
             lines = read(p).split("\n")
             hit = [i for i, l in enumerate(lines, 1) if l.split(" ")[-1:] == [dotted] and not l.startswith("#")]
             if hit:

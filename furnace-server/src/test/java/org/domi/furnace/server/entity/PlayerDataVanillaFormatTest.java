@@ -40,7 +40,7 @@ class PlayerDataVanillaFormatTest {
         Path f = dir.resolve("playerdata").resolve(id + ".dat");
         Files.createDirectories(f.getParent());
         NbtCompound vanilla = new NbtCompound();
-        vanilla.putInt("DataVersion", 3955);
+        vanilla.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         vanilla.put("Health", 7.5f);
         vanilla.putInt("XpLevel", 30);
         vanilla.putString("Dimension", "minecraft:the_nether");
@@ -55,7 +55,7 @@ class PlayerDataVanillaFormatTest {
         assertEquals(30, root.getInt("XpLevel"));
         assertEquals("minecraft:the_nether", root.getString("Dimension"), "기존 차원 보존");
         assertArrayEquals(new int[]{0x6ab43178, 0x89fd4905, 0x97f60f67, 0xd9d76fd9}, (int[]) root.tags().get("UUID"));
-        assertEquals(3955, root.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         NbtList inv = root.getList("Inventory");
         assertEquals(4, inv.size());
         NbtCompound first = (NbtCompound) inv.get(0);

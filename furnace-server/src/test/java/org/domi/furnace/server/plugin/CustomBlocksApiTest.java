@@ -129,7 +129,7 @@ class CustomBlocksApiTest {
         CustomBlockBehavior none = new CustomBlockBehavior() {};
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "chest", CustomBlockSpec.of(BlockData.of("chest")), none), "블록 엔티티");
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "water", CustomBlockSpec.of(BlockData.of("water")), none), "유체");
-        assertThrows(IllegalArgumentException.class, () -> api.register(a, "grass", CustomBlockSpec.of(BlockData.of("short_grass")), none), "덮어 놓을 수 있음");
+        assertThrows(IllegalArgumentException.class, () -> api.register(a, "grass", CustomBlockSpec.of(BlockData.of("grass")), none), "덮어 놓을 수 있음");
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "nope", CustomBlockSpec.of(BlockData.of("no_such_block")), none));
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "Bad Name", CustomBlockSpec.of(CARRIER), none));
         assertNull(CustomBlockHooks.get(), "등록이 없으면 서버 입구가 비어 바닐라만");

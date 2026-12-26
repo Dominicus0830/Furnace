@@ -77,7 +77,7 @@ class LoginPhaseEventsTest {
     }
 
     private static void handshake(TestClient c, String host, int hostPort) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, host); b.writeShort(hostPort); Types.writeVarInt(b, 2); });
+        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, host); b.writeShort(hostPort); Types.writeVarInt(b, 2); });
     }
 
     /** 로그인 → 구성 → 플레이(LoginPlay 를 받을 때까지). */
@@ -201,7 +201,7 @@ class LoginPhaseEventsTest {
             Player p = awaitPlayer("Alex");
             for (int i = 0; i < 500 && log.stream().noneMatch(s -> s.startsWith("join:")); i++) Thread.sleep(20);
             assertEquals(List.of(
-                    "handshake:Play.Example.com:25570:767:LOGIN:virtual=false",
+                    "handshake:Play.Example.com:25570:" + org.domi.furnace.api.GameVersion.PROTOCOL + ":LOGIN:virtual=false",
                     "prelogin:Alex:auth-platform",
                     "login:Alex:ALLOWED",
                     "configure:Alex:CONFIGURATION:auth-platform",

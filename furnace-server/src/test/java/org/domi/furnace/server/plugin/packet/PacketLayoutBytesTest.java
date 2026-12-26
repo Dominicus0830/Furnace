@@ -221,7 +221,7 @@ class PacketLayoutBytesTest {
 
     @Test
     void genericCodecReadsAndRewritesWhatTheLayoutLockWrites() {
-        Run r = run(PacketLayoutLock.load(767));
+        Run r = run(PacketLayoutLock.load(org.domi.furnace.api.GameVersion.PROTOCOL));
         assertTrue(r.failures().isEmpty(), "generic codec ≠ layout lock:\n" + String.join("\n", r.failures()));
         System.out.println("[패킷 모양 바이트] 같은 바이트 " + r.checked().size() + "종, 토큰 때문에 건너뜀 " + r.skippedToken() + "종, 코덱이 못 읽는 종류·잠금 손 필요 " + r.notReadable() + "종");
         assertTrue(r.checked().size() >= 80, "checked packets: " + r.checked().size());
