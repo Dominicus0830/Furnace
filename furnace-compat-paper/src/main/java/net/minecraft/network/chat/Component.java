@@ -119,12 +119,21 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
     static org.domi.furnace.api.text.Text furnace(Component c) { return MutableComponent.toFurnace(c); }
 
     /**
-     * JSON 직렬화(바닐라 Component.Serializer, 1.21 서명 — 레지스트리 인자는 받기만 한다). 글 규칙은 Furnace
-     * {@link org.domi.furnace.api.text.TextJson}(바닐라 ComponentSerialization 과 같은 모양).
+     * JSON 직렬화(바닐라 Component.Serializer). 글 규칙은 Furnace
+     * {@link org.domi.furnace.api.text.TextJson}(바닐라와 같은 모양).
      */
-    class Serializer {
+    class Serializer implements com.google.gson.JsonDeserializer<MutableComponent>, com.google.gson.JsonSerializer<Component> {
 
         public Serializer() {}
+
+        /** 플러그인이 자기 Gson 에 이 변환기를 등록했을 때 Gson 이 부른다. */
+        @Override
+        public MutableComponent deserialize(com.google.gson.JsonElement json, java.lang.reflect.Type type, com.google.gson.JsonDeserializationContext context) {
+            return fromJson(json);
+        }
+
+        @Override
+        public com.google.gson.JsonElement serialize(Component c, java.lang.reflect.Type type, com.google.gson.JsonSerializationContext context) { return toJsonTree(c); }
 
         public static String toJson(Component c) { return furnace(c).toJson(); }
 

@@ -125,6 +125,9 @@ public interface Internals {
     /** <b>호환 어댑터 전용</b>: 다음 서버 틱 마감(nanoTime, 바닐라 {@code MinecraftServer.nextTickTimeNanos}). 박동이 없으면 0. 불안정. */
     default long nextTickNanos() { return 0L; }
 
+    /** <b>호환 어댑터 전용</b>: 오래 걸리는 일이 이 시각(nanoTime)까지 나아갔다 — 감시자(max-tick-time)가 멈춘 시간을 그 뒤부터 센다. 아무 스레드. 불안정. */
+    default void tickProgress(long nanos) {}
+
     /**
      * <b>호환 어댑터 전용</b>: server.properties 와 서버 실행 값(Paper CraftServer 의 설정 조회 자리). 부를 때마다 지금 값을 뜬다. 불안정.
      */

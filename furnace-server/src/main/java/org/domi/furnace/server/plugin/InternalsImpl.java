@@ -127,6 +127,8 @@ public final class InternalsImpl implements Internals {
 
     @Override public long nextTickNanos() { return host.core().nextTickNanos(); }
 
+    @Override public void tickProgress(long nanos) { host.core().tickProgress(nanos); }
+
     @Override
     public ServerGlobals serverGlobals() {
         var core = host.core();

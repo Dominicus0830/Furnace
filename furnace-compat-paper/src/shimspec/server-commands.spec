@@ -50,7 +50,7 @@ class net.minecraft.server.MinecraftServer
   tickTimes:[J => org.domi.furnace.compat.nms.NmsServerState.tickTimesNanos pure
   enforceWhitelist:Z => org.domi.furnace.compat.nms.NmsServerState.enforceWhitelist port write
   serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
-  nextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime pure
+  nextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime port write
   # 틱을 기다리는 동안 다음 틱까지 남은 때를 정하는 칸(1.20.1 getAverageTickTime·haveTime, 2026-12-26). forceTicks 는 Furnace 틱이 남은 때를 보고 멈추지 않아 받아 두기만 한다
   averageTickTime:F => org.domi.furnace.compat.nms.NmsServerState.averageTickTime pure
   delayedTasksMaxNextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime pure

@@ -551,8 +551,15 @@ public final class NmsReflect {
 
     public static VarHandle findVarHandle(MethodHandles.Lookup l, Class<?> c, String name, Class<?> type, String plugin)
             throws NoSuchFieldException, IllegalAccessException {
-        VarHandle v = l.findVarHandle(c, name, type);
-        NmsFieldMirrors.Mirror m = NmsFieldMirrors.resolve(c, name, type);
+        String looked = field(c, name, plugin, false);
+        VarHandle v;
+        try {
+            v = l.findVarHandle(c, looked, type);
+        } catch (NoSuchFieldException e) {
+            memberMissing(plugin, c, name, looked);
+            throw e;
+        }
+        NmsFieldMirrors.Mirror m = NmsFieldMirrors.resolve(c, looked, type);
         return m == null ? v : NmsVarHandles.mirror(m, v, plugin);
     }
 
