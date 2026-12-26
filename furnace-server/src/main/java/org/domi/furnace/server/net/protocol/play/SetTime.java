@@ -1,4 +1,4 @@
-// S→C 월드 시간(0x64): 게임 시간과 하루 시간. 바이트코드 확인: long 2개(하루 시간이 음수면 daylight cycle 정지 표시).
+// S→C 월드 시간(0x5E): 게임 시간과 하루 시간. 바이트코드 확인: long 2개(하루 시간이 음수면 daylight cycle 정지 표시).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

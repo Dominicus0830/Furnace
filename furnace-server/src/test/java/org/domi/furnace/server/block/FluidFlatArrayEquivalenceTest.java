@@ -63,12 +63,12 @@ class FluidFlatArrayEquivalenceTest {
     }
 
     /** 옛 구현(07dec3da)에서 뽑은 씨앗별 지문. */
-    private static final long[] GOLDEN = {
-            0xb0ed0adeaad44f72L, 0x0984bf6ea66272f5L,
-            0x0351e5cc4209edc6L, 0x93e8af8b77f4892eL,
-            0x6d89a1e0146e4b9cL, 0x34c1a42af8462ec3L,
-            0xdc852d46c6697512L, 0xe622147f5cb433d7L, 0xa77eb0499a09fe9eL, 0x0c9826fbe6c9140eL,
-            0x4582e07d4ed70ef6L, 0x0bdedaa463e65969L};   // total=8a61a355bf6c007a
+    private static final long[] GOLDEN = {   // 1.20.1 상태 번호. 이름으로 지문을 뜨면 1.21.1 과 같다(2026-12-26 확인)
+            0x8da06ef810b16c92L, 0x7fd28b1097cddb86L,
+            0x560f639a71595034L, 0x5fbd58e68618d874L,
+            0x6188d3d32b73966aL, 0x9fd472cd93a95d5fL,
+            0x7659a925f71f24a2L, 0x80190aba35f17f1fL, 0x58938049e4872c8eL, 0xe89f2c31dc46b1a5L,
+            0xd7449d50f1331880L, 0x51eadd2fb048e30dL};   // total=6f5ed716b77e974a
 
     @Test
     void fluidScenesFingerprintMatchesLegacy() {

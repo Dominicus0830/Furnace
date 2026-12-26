@@ -65,10 +65,6 @@ class BukkitEntityDisplayMembersTest {
                 assertEquals(20, d.getInterpolationDuration());
                 d.setInterpolationDelay(4);
                 assertEquals(4, d.getInterpolationDelay());
-                assertEquals(0, d.getTeleportDuration());
-                d.setTeleportDuration(10);
-                assertEquals(10, d.getTeleportDuration());
-                assertThrows(IllegalArgumentException.class, () -> d.setTeleportDuration(60));
                 assertEquals(1.0F, d.getViewRange());
                 d.setViewRange(2.5F);
                 assertEquals(2.5F, d.getViewRange());

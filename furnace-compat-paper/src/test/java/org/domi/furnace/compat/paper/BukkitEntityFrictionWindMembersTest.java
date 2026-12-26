@@ -69,14 +69,6 @@ class BukkitEntityFrictionWindMembersTest {
     }
 
     @Test
-    void windChargeExplodeRemovesIt() {
-        WindCharge charge = spawn(EntityType.WIND_CHARGE);
-        owner(() -> { charge.explode(); return null; });
-        server.tick(2);
-        assertFalse(owner(charge::isValid));
-    }
-
-    @Test
     void parrotIsNotDancingOnServer() {
         Parrot parrot = spawn(EntityType.PARROT);
         try {

@@ -49,30 +49,6 @@ class BukkitEntityRangedMembersTest {
     }
 
     @Test
-    void nineKindsAreRangedEntities() {
-        EntityType[] types = {EntityType.SKELETON, EntityType.STRAY, EntityType.WITHER_SKELETON, EntityType.BOGGED, EntityType.WITHER, EntityType.WITCH,
-                EntityType.SNOWMAN, EntityType.PIGLIN, EntityType.ILLUSIONER, EntityType.LLAMA, EntityType.TRADER_LLAMA, EntityType.DROWNED, EntityType.PILLAGER};
-        for (EntityType t : types) {
-            Entity e = spawn(t, 0);
-            try {
-                assertInstanceOf(RangedEntity.class, e, t.name());
-                assertInstanceOf(com.destroystokyo.paper.entity.CraftRangedEntity.class, e, t.name());
-            } finally { owner(() -> { e.remove(); return null; }); }
-        }
-    }
-
-    @Test
-    void chargingAttackMirrorsAggressive() {
-        Skeleton s = spawn(EntityType.SKELETON, 0);
-        try {
-            owner(() -> { s.setChargingAttack(true); return null; });
-            assertTrue(owner(s::isAggressive));
-            owner(() -> { s.setChargingAttack(false); return null; });
-            assertFalse(owner(s::isAggressive));
-        } finally { owner(() -> { s.remove(); return null; }); }
-    }
-
-    @Test
     void skeletonShootsAnArrow() {
         Skeleton s = spawn(EntityType.SKELETON, 0);
         Pig target = spawn(EntityType.PIG, 4);

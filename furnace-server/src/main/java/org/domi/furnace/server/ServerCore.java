@@ -2875,17 +2875,18 @@ public final class ServerCore {
         kickOnGlobal(p, reason, cause, null);
     }
 
-    /** {@link #kickOnGlobal(Player, Text, org.domi.furnace.api.event.player.PlayerKickEvent.Cause)} + 플러그인이 취소했을 때 부를 처리(null 가능). */
-    public void kickOnGlobal(Player p, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause, Runnable onCancelled) {
+    /** {@link #kickOnGlobal(Player, Text, org.domi.furnace.api.event.player.PlayerKickEvent.Cause)} + 플러그인이 취소했을 때 부를 처리(null 가능). 끊을지 정해지면 끝나는 future 를 돌려준다. */
+    public java.util.concurrent.CompletableFuture<?> kickOnGlobal(Player p, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
+                                                                  Runnable onCancelled) {
         var global = scheduler().global();
         if (global instanceof org.domi.furnace.api.concurrent.ThreadOwner o && o.isOwnerThread()) {
             if (!p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(reason), cause) && onCancelled != null) onCancelled.run();
-            return;
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
         }
         io.netty.channel.Channel ch = p.channel();
         if (ch != null) ch.config().setAutoRead(false);
         try {
-            global.execute(() -> {
+            return global.execute(() -> {
                 if (!p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(reason), cause) && ch != null && !p.isDisconnected()) {
                     ch.config().setAutoRead(true);   // 취소됐다 — Paper 처럼 다시 읽는다
                 }
@@ -2893,6 +2894,7 @@ public final class ServerCore {
             });
         } catch (java.util.concurrent.RejectedExecutionException closing) {   // 서버가 닫히는 중 — 이벤트 없이 끊는다
             p.kickForced(new org.domi.furnace.server.net.protocol.play.Disconnect(reason));
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
         }
     }
 

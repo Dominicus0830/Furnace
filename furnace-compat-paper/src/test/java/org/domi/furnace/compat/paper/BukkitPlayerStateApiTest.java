@@ -159,7 +159,6 @@ class BukkitPlayerStateApiTest {
             assertEquals(p.isAllowingServerListings(), p.getClientOption(ClientOption.ALLOW_SERVER_LISTINGS));
             assertNotNull(p.getClientOption(ClientOption.CHAT_COLORS_ENABLED));
             assertNotNull(p.getClientOption(ClientOption.TEXT_FILTERING_ENABLED));
-            assertNull(p.getHAProxyAddress());
             var parts = new com.destroystokyo.paper.PaperSkinParts(0b1000101);
             assertTrue(parts.hasCapeEnabled() && parts.hasLeftSleeveEnabled() && parts.hasHatsEnabled());
             assertFalse(parts.hasJacketEnabled() || parts.hasRightSleeveEnabled() || parts.hasLeftPantsEnabled() || parts.hasRightPantsEnabled());

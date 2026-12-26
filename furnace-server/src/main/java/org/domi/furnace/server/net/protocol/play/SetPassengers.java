@@ -1,4 +1,4 @@
-// S→C 승객 목록(set_passengers 0x5F): VarInt 탈것 번호, VarInt 개수 + 승객 번호들(바닐라 ClientboundSetPassengersPacket).
+// S→C 승객 목록(set_passengers 0x59): VarInt 탈것 번호, VarInt 개수 + 승객 번호들(바닐라 ClientboundSetPassengersPacket).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

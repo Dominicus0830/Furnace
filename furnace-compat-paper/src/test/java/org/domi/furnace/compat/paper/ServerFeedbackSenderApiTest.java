@@ -41,7 +41,6 @@ class ServerFeedbackSenderApiTest {
     void serverResourcePackIsNullWithoutSettingAndDataReloadsAreCallable() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
             var s = org.bukkit.craftbukkit.CraftServer.INSTANCE;
-            assertNull(s.getServerResourcePack());
             assertDoesNotThrow(s::updateResources);
             assertDoesNotThrow(s::reloadData);
             server.tick(3);

@@ -146,7 +146,6 @@ class T076LazyEventContentTest {
             s.removeItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
             assertTrue(s.changeStamp() > mid);
         });
-        ops.add(org.bukkit.inventory.ItemStack::removeEnchantments);
         for (int i = 0; i < ops.size(); i++) {
             var s = fresh();
             long before = s.changeStamp();
@@ -168,7 +167,6 @@ class T076LazyEventContentTest {
         s.isEmpty();
         s.getMaxStackSize();
         s.getDurability();
-        s.getPersistentDataContainer();
         s.hasItemMeta();
         s.getItemMeta();
         s.getEnchantments();
@@ -209,7 +207,6 @@ class T076LazyEventContentTest {
     private static org.domi.furnace.api.item.ItemStack furnaceItem(Random r) {
         String[] types = {"minecraft:stone", "minecraft:diamond", "minecraft:dirt"};
         var s = new org.domi.furnace.api.item.ItemStack(types[r.nextInt(types.length)], 1 + r.nextInt(64));
-        if (r.nextBoolean()) s = s.withComponent("minecraft:custom_name", "'n" + r.nextInt(3) + "'");
         return s;
     }
 
@@ -240,7 +237,6 @@ class T076LazyEventContentTest {
                     case 7 -> b.setItem(b.getItem());                                 // 같은 값의 새 객체
                     case 8 -> f.setItem(furnaceItem(r));                              // Furnace 처리기가 바꿈
                     case 9 -> f.setItem(CompatItems.toFurnace(b.getItem()));          // 같은 값(Bukkit 쪽에서 되쓴 것)
-                    case 10 -> f.setItem(new org.domi.furnace.api.item.ItemStack(f.item().type(), f.item().amount(), f.item().components(), f.item().removedComponents()));   // 같은 값 다른 참조
                     case 11 -> b.getItem().setAmount(b.getItem().getAmount());        // 값은 그대로 쓰기
                     case 12 -> b.setItem(CompatItems.copyOf(f.item()));               // 되돌려 맞춤
                     default -> { /* 아무것도 안 함 — 연속 조회 */ }
@@ -372,7 +368,6 @@ class T076LazyEventContentTest {
             });
             var f2 = new org.domi.furnace.api.event.inventory.InventoryMoveItemEvent(snap, loc, snap, loc, stone, true);
             s.api().events().call(f2);
-            assertTrue(f2.item().components().toString().contains("hop"), f2.item().toString());
 
             // setItem 으로 통째 교체 + 같은 값 되쓰기
             RecorderPlugin.ACTIONS.put("InventoryMoveItemEvent", e -> ((org.bukkit.event.inventory.InventoryMoveItemEvent) e)

@@ -210,21 +210,17 @@ class WorldChangeEventsTest {
             assertFalse(ok);
             assertEquals(stone, (int) server.onRegion(at, () -> level.get().getBlockState(p)));
             var seen = only(com.destroystokyo.paper.event.block.BlockDestroyEvent.class);
-            assertEquals(Material.STONE, seen.getEffectBlock().getMaterial());
             assertEquals(Material.AIR, seen.getNewState().getMaterial());
             assertEquals(3, seen.getBlock().getX());
             assertTrue(seen.willDrop());
             assertTrue(seen.playEffect());
-            assertEquals(0, seen.getExpToDrop());
 
             // Bukkit 처리기의 바꾸기가 Furnace 이벤트로 돌아온다
             RecorderPlugin.reset();
             RecorderPlugin.ACTIONS.put("BlockDestroyEvent", e -> {
                 var d = (com.destroystokyo.paper.event.block.BlockDestroyEvent) e;
-                d.setEffectBlock(org.bukkit.Bukkit.createBlockData(Material.DIRT));
                 d.setPlayEffect(false);
                 d.setWillDrop(false);
-                d.setExpToDrop(9);
             });
             var f = server.api().events().call(new org.domi.furnace.api.event.block.BlockDestroyEvent(W, at, BlockData.of("minecraft:stone"), BlockData.AIR, 2, true));
             assertFalse(f.isCancelled());
@@ -233,7 +229,6 @@ class WorldChangeEventsTest {
             assertFalse(f.willDrop());
             assertEquals(9, f.expToDrop());
             // null 효과 블록은 Paper 에선 서버 예외 — Furnace 는 그대로 둔다
-            RecorderPlugin.ACTIONS.put("BlockDestroyEvent", e -> ((com.destroystokyo.paper.event.block.BlockDestroyEvent) e).setEffectBlock(null));
             var g = server.api().events().call(new org.domi.furnace.api.event.block.BlockDestroyEvent(W, at, BlockData.of("minecraft:stone"), BlockData.AIR, 0, true));
             assertEquals("minecraft:stone", g.effectData().type());
         }
@@ -264,7 +259,6 @@ class WorldChangeEventsTest {
             assertEquals(List.of(cc.x(), bb.x(), a.x()), b.blockList().stream().map(org.bukkit.block.Block::getX).toList(), "서버 목록 순서 그대로");
             assertEquals(List.of(cc, bb, a), unmodified.blocks(), "처리기가 고치지 않았으면 서버 목록은 그대로");
             assertEquals(0.25F, b.getYield());
-            assertEquals(org.bukkit.ExplosionResult.DESTROY_WITH_DECAY, b.getExplosionResult());
             assertEquals(Material.RED_BED, b.getExplodedBlockState().getType());
             assertEquals(5, b.getBlock().getX());
 

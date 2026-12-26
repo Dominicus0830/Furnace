@@ -24,9 +24,9 @@ class DamageTypeTest {
     }
 
     @Test
-    void allFortySevenTypesLoadedInRegistryOrder() throws Exception {
+    void allFortyFourTypesLoadedInRegistryOrder() throws Exception {
         List<String> reg = registryIds();
-        assertEquals(47, reg.size());
+        assertEquals(44, reg.size());
         List<String> loaded = new ArrayList<>();
         for (DamageType t : DamageType.all()) loaded.add(t.key());
         assertEquals(reg, loaded);

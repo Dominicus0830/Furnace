@@ -73,7 +73,6 @@ class NmsBlockContainerTest {
         assertEquals(9, place(Blocks.DISPENSER).getContainerSize());
         assertEquals(3, place(Blocks.FURNACE).getContainerSize());
         assertEquals(5, place(Blocks.BREWING_STAND).getContainerSize());
-        assertEquals(9, place(Blocks.CRAFTER).getContainerSize());
     }
 
     @Test

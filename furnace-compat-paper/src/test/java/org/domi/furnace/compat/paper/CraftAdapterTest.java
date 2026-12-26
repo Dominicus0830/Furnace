@@ -306,7 +306,6 @@ class CraftAdapterTest {
         assertNotSame(a, b);
         assertFalse(a.equals(b), "바닐라 ItemStack 은 equals 를 덮지 않는다(정체성)");
         assertTrue(net.minecraft.world.item.ItemStack.matches(a, b));
-        assertTrue(net.minecraft.world.item.ItemStack.isSameItemSameComponents(a, b));
         net.minecraft.world.item.ItemStack part = a.split(4);
         assertEquals(4, part.getCount());
         assertEquals(6, a.getCount());
@@ -318,8 +317,6 @@ class CraftAdapterTest {
         // 종류가 같고 둘 다 비었으면 컴포넌트가 달라도 같다
         net.minecraft.world.item.ItemStack named = CraftItemStack.asNMSCopy(named(Material.STONE, "x"));
         named.setCount(0);
-        assertTrue(net.minecraft.world.item.ItemStack.isSameItemSameComponents(named, net.minecraft.world.item.ItemStack.EMPTY));
-        assertFalse(net.minecraft.world.item.ItemStack.isSameItemSameComponents(CraftItemStack.asNMSCopy(named(Material.STONE, "x")), b));
         assertSame(a.getItem(), net.minecraft.world.item.ItemStack.EMPTY.getItem(), "종류는 키마다 하나");
         assertSame(b.getItem(), part.getItem());
     }

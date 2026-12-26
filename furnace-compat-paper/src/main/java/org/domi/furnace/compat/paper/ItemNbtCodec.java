@@ -80,13 +80,9 @@ public final class ItemNbtCodec {
         return new ItemStack(id, count, tag);
     }
 
-    /** 항목 하나(바닐라 ItemStack.save — 태그가 없으면 tag 를 쓰지 않는다). */
+    /** 항목 하나(바닐라 ItemStack.save — 태그가 없으면 tag 를 쓰지 않고, 닳는 아이템은 Damage 0 도 적는다). */
     static NbtCompound write(ItemStack s) {
-        NbtCompound e = new NbtCompound();
-        e.putString("id", s.type());
-        e.putByte("Count", (byte) s.amount());
-        if (s.tag().present()) e.putCompound("tag", s.tag().nbt());
-        return e;
+        return net.minecraft.world.item.ItemStack.fromFurnace(s, s.amount()).save(new net.minecraft.nbt.CompoundTag()).furnace();
     }
 
     /** Paper PaperSharedSpawnerLogic#setSpawnedItem 의 엔티티 태그 {id:"minecraft:item", Item:{…}} — null·공기는 거절. */

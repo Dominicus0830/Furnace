@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -118,8 +117,9 @@ class NmsBlockPlaceTest {
                 });
     }
 
-    static ItemStack item(String type, Map<String, String> components) {
-        return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(type, 1, components, Set.of()), 1);
+    static ItemStack item(String type, String tag) {
+        var s = new org.domi.furnace.api.item.ItemStack(type, 1);
+        return ItemStack.fromFurnace(tag == null ? s : s.withTag(tag), 1);
     }
 
     @Test
@@ -206,7 +206,7 @@ class NmsBlockPlaceTest {
     @Test
     void instabuildWithNbtPlacePermissionLoadsCommandBlockData() {
         BlockPos q = new BlockPos(cx * 16 + 12, baseY, cz * 16 + 12);
-        ItemStack cmd = item("minecraft:command_block", Map.of("minecraft:block_entity_data", "{id:\"minecraft:command_block\",Command:\"say nbt\"}"));
+        ItemStack cmd = item("minecraft:command_block", "{BlockEntityTag:{Command:\"say nbt\"}}");
         on(q, () -> { level.setBlock(q, Blocks.COMMAND_BLOCK.defaultBlockState(), 3); return null; });
         on(q, () -> { player.getAbilities().instabuild = true; player.onUpdateAbilities(); return null; });
         var att = player.getBukkitEntity().addAttachment(Bukkit.getPluginManager().getPlugin("Recorder"));
@@ -259,11 +259,9 @@ class NmsBlockPlaceTest {
     }
 
     @Test
-    void customBlockEntityDataAndComponentsFromTheItem() {
+    void customBlockEntityDataFromTheItem() {
         BlockPos p = new BlockPos(cx * 16 + 4, baseY, cz * 16 + 4);
-        ItemStack stack = item("minecraft:barrel", Map.of(
-                "minecraft:block_entity_data", "{id:\"minecraft:barrel\",Items:[{Slot:3b,id:\"minecraft:emerald\",count:7}]}",
-                "minecraft:custom_name", "'\"Loot\"'"));
+        ItemStack stack = item("minecraft:barrel", "{BlockEntityTag:{Items:[{Slot:3b,id:\"minecraft:emerald\",Count:7b}]}}");
         on(p, () -> {
             level.setBlock(p, Blocks.BARREL.defaultBlockState(), 3);
             assertTrue(BlockItem.updateCustomBlockEntityTag(level, player, p, stack));
@@ -271,18 +269,10 @@ class NmsBlockPlaceTest {
         });
         var saved = serverBeSave(p);
         assertTrue(saved.contains("minecraft:emerald"), saved);
-        on(p, () -> {
-            level.getBlockEntity(p).applyComponentsFromItemStack(stack);
-            return null;
-        });
-        saved = serverBeSave(p);
-        assertTrue(saved.contains("Loot"), saved);
-        // 바닐라: 상자류는 container 컴포넌트가 없으면 빈 내용으로 읽는다(block_entity_data 로 실은 내용을 지운다 — BlockItem.place 와 같은 차례면 그렇다)
-        assertTrue(saved.contains("Items:[]"), saved);
 
         // 관리자만 쓸 수 있는 종류(명령 블록): OP 아닌 서바이벌 플레이어는 싣지 못한다(Paper 와 같은 판정)
         BlockPos q = new BlockPos(cx * 16 + 6, baseY, cz * 16 + 6);
-        ItemStack cmd = item("minecraft:command_block", Map.of("minecraft:block_entity_data", "{id:\"minecraft:command_block\",Command:\"say hi\"}"));
+        ItemStack cmd = item("minecraft:command_block", "{BlockEntityTag:{Command:\"say hi\"}}");
         boolean loaded = on(q, () -> {
             level.setBlock(q, Blocks.COMMAND_BLOCK.defaultBlockState(), 3);
             return BlockItem.updateCustomBlockEntityTag(level, player, q, cmd);
@@ -290,7 +280,7 @@ class NmsBlockPlaceTest {
         assertFalse(loaded);
         assertFalse(serverBeSave(q).contains("say hi"));
         // 아이템에 데이터가 없으면 거짓
-        assertFalse(on(p, () -> BlockItem.updateCustomBlockEntityTag(level, player, p, item("minecraft:barrel", Map.of()))));
+        assertFalse(on(p, () -> BlockItem.updateCustomBlockEntityTag(level, player, p, item("minecraft:barrel", null))));
     }
 
     @Test
@@ -299,7 +289,7 @@ class NmsBlockPlaceTest {
         BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
         on(foot, () -> {
             level.setBlock(foot, bed, 3);
-            bed.getBlock().setPlacedBy(level, foot, bed, player, item("minecraft:red_bed", Map.of()));
+            bed.getBlock().setPlacedBy(level, foot, bed, player, item("minecraft:red_bed", null));
             return null;
         });
         String head = serverBlock(foot.east());

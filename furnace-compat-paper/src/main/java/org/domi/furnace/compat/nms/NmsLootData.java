@@ -47,6 +47,9 @@ public final class NmsLootData extends LootDataManager {
         }
     }
 
+    /** 데이터 팩에 있는 표의 이름. 플러그인이 만들고 넣지 않은 표면 null. */
+    public static ResourceLocation nameOf(LootTable table) { return table == LootTable.EMPTY ? EMPTY : shared().of(LootDataType.TABLE).keys().get(table); }
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getElement(LootDataId<T> key) {

@@ -64,7 +64,7 @@ class EntityDataSlotsTest {
                 if (want[1] != null && !EntityDataDefaultsTest.matches(now, want[1])) bad.add(kind + " 칸 " + i + " 값 " + now + " (바닐라 " + want[1] + ")");
             }
         }
-        assertEquals(129, kinds);
+        assertEquals(123, kinds);
         assertThrows(IllegalArgumentException.class, () -> BRIDGE.entityDataDefaults("minecraft:player"));
         if (!bad.isEmpty()) fail(bad.size() + " 곳:\n  " + String.join("\n  ", bad));
     }
@@ -79,7 +79,7 @@ class EntityDataSlotsTest {
             BRIDGE.detachedEntityData(kind, List.of());
             BRIDGE.detachedEntityData(kind, List.of(new EntityOp.AbsMoveTo(10.5, 64, 10.5, 90.0F, 0.0F), new EntityEdit.SetFlag(org.domi.furnace.api.internal.ChunkInternals.EntityFlag.INVISIBLE, true)));
         }
-        assertEquals(before + 1, world.nextEntityId(), "전역(대체) 엔티티 번호를 하나도 쓰지 않았다");
+        assertEquals(before + 2, world.nextEntityId(), "시험 레벨은 짝수 번호만 준다 — 전역(대체) 엔티티 번호를 하나도 쓰지 않았다");
         assertEquals(seed, seed(world.random()), "월드 난수 그대로");
     }
 

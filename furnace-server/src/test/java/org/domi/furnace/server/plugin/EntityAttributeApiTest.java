@@ -143,16 +143,19 @@ class EntityAttributeApiTest {
     }
 
     @Test
-    void modifierRecordNormalizesAndValidatesId() {
-        assertEquals("minecraft:boost", new AttributeModifier("boost", 1, Operation.ADD_VALUE).id());
-        assertEquals("my_plugin:boost/a", new AttributeModifier("my_plugin:boost/a", 1, Operation.ADD_VALUE).id());
-        assertThrows(IllegalArgumentException.class, () -> new AttributeModifier("", 1, Operation.ADD_VALUE));
-        assertThrows(IllegalArgumentException.class, () -> new AttributeModifier("Boost", 1, Operation.ADD_VALUE));
-        assertThrows(IllegalArgumentException.class, () -> new AttributeModifier("a:", 1, Operation.ADD_VALUE));
-        assertThrows(IllegalArgumentException.class, () -> new AttributeModifier(":a", 1, Operation.ADD_VALUE));
-        var entry = new AttributeModifier("x:y", 0.5, Operation.ADD_MULTIPLIED_BASE).toEntry(Attribute.ATTACK_DAMAGE, "mainhand");
+    void modifierIsIdentifiedByUuid() {
+        var named = new AttributeModifier("boost", 1, Operation.ADD_VALUE);
+        assertEquals(AttributeModifier.idOf("boost"), named.id());
+        assertEquals("boost", named.name());
+        assertNotEquals(named.id(), new AttributeModifier("Boost", 1, Operation.ADD_VALUE).id());
+        var id = UUID.fromString("91AEAA56-376B-4498-935B-2F7F68070635");
+        assertThrows(NullPointerException.class, () -> new AttributeModifier(null, "x", 1, Operation.ADD_VALUE));
+        assertThrows(NullPointerException.class, () -> new AttributeModifier(id, null, 1, Operation.ADD_VALUE));
+        var entry = new AttributeModifier(id, "y", 0.5, Operation.ADD_MULTIPLIED_BASE).toEntry(Attribute.ATTACK_DAMAGE, "mainhand");
         assertEquals("minecraft:generic.attack_damage", entry.attribute());
-        assertEquals(new AttributeModifier("x:y", 0.5, Operation.ADD_MULTIPLIED_BASE), AttributeModifier.of(entry));
+        assertEquals(id, AttributeModifier.of(entry).id());
+        assertEquals(0.5, AttributeModifier.of(entry).amount(), 0.0);
+        assertEquals(Operation.ADD_MULTIPLIED_BASE, AttributeModifier.of(entry).operation());
     }
 
     // ---------------------------------------------------------------- 핸들(몹)
@@ -164,7 +167,7 @@ class EntityAttributeApiTest {
         double rawBase = onRegion(() -> s.raw().attributes().baseValue(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED));
         assertEquals(rawBase, speed.baseValue(), 0.0);
         assertEquals(rawBase, speed.value(), 0.0);
-        assertEquals(0.7, speed.defaultValue(), 0.0, "Bukkit getDefaultValue 는 속성 기본값");
+        assertEquals((double) 0.7F, speed.defaultValue(), 0.0, "Bukkit getDefaultValue 는 속성 기본값");
         assertTrue(speed.modifiers().isEmpty());
         assertEquals(Attribute.MOVEMENT_SPEED, speed.attribute());
         assertTrue(s.handle().attribute(Attribute.ATTACK_DAMAGE).isEmpty(), "돼지는 공격력 속성이 없다");
@@ -175,7 +178,7 @@ class EntityAttributeApiTest {
     }
 
     @Test
-    void setBaseValueGoesToOwnerThread_clampsValueKeepsBase_andTrimsHealth() throws Exception {
+    void setBaseValueGoesToOwnerThread_clampsValueKeepsBase_andLeavesHealth() throws Exception {
         Spawned s = spawnPig();
         var hp = s.handle().attribute(Attribute.MAX_HEALTH).orElseThrow();
         run(hp.setBaseValue(5000));
@@ -186,7 +189,7 @@ class EntityAttributeApiTest {
         var again = fresh(s).attribute(Attribute.MAX_HEALTH).orElseThrow();
         assertEquals(5000, again.baseValue(), 0.0);
         assertEquals(1024.0, again.value(), 0.0);
-        // 최대 체력을 줄이면 체력도 따라 잘린다(바닐라 onAttributeUpdated)
+        // 1.20.1 은 최대 체력을 줄여도 지금 체력을 자르지 않는다
         onRegion(() -> {
             s.raw().setHealth(1024f);
             return null;
@@ -200,7 +203,7 @@ class EntityAttributeApiTest {
             s.raw().tick();   // 몹 틱 끝의 refreshDirtyAttributes — 틱하는 플레이어가 없으니 직접 한 번
             return null;
         });
-        assertEquals(4f, onRegion(s.raw()::health), 0f);
+        assertEquals(1024f, onRegion(s.raw()::health), 0f);
     }
 
     @Test
@@ -215,7 +218,7 @@ class EntityAttributeApiTest {
         var now = fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow();
         assertEquals(expected, now.value(), 1e-12);
         assertEquals(base, now.baseValue(), 0.0);
-        assertEquals(List.of("t:add", "t:base", "t:total"), now.modifiers().stream().map(AttributeModifier::id).toList(), "단 순서");
+        assertEquals(List.of("t:add", "t:base", "t:total"), now.modifiers().stream().map(AttributeModifier::name).toList(), "단 순서");
         assertEquals(Operation.ADD_MULTIPLIED_BASE, now.modifier(AttributeModifier.idOf("t:base")).orElseThrow().operation());
         assertTrue(now.modifier(AttributeModifier.idOf("t:none")).isEmpty());
         assertTrue(run(now.removeModifier(AttributeModifier.idOf("t:base"))));
@@ -242,7 +245,7 @@ class EntityAttributeApiTest {
     }
 
     private static NbtCompound entry(NbtList list, String attr) {
-        for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c && attr.equals(c.tags().get("id"))) return c;
+        for (int i = 0; i < list.size(); i++) if (list.get(i) instanceof NbtCompound c && attr.equals(c.tags().get("Name"))) return c;
         return null;
     }
 
@@ -254,18 +257,19 @@ class EntityAttributeApiTest {
         run(speed.addTransientModifier(new AttributeModifier("t:temp", 0.2, Operation.ADD_VALUE)));
         NbtList saved = onRegion(() -> s.raw().attributes().save());
         var e = entry(saved, "minecraft:generic.movement_speed");
-        var mods = (NbtList) e.tags().get("modifiers");
+        var mods = (NbtList) e.tags().get("Modifiers");
         assertEquals(1, mods.size(), "transient 는 저장하지 않는다");
-        assertEquals("t:keep", ((NbtCompound) mods.get(0)).tags().get("id"));
+        assertEquals("t:keep", ((NbtCompound) mods.get(0)).tags().get("Name"));
+        assertEquals((int) (AttributeModifier.idOf("t:keep").getMostSignificantBits() >> 32), ((int[]) ((NbtCompound) mods.get(0)).tags().get("UUID"))[0]);
         // 값에는 둘 다 든다
         assertEquals(onRegion(() -> s.raw().attributes().baseValue(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED)) + 0.3,
                 fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow().value(), 1e-12);
         // 같은 id 를 permanent 로 바꾸면 저장 대상이 된다, 떼면 transient 표시도 사라진다
         run(speed.setModifier(new AttributeModifier("t:temp", 0.2, Operation.ADD_VALUE)));
-        assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:generic.movement_speed").tags().get("modifiers")).size());
+        assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:generic.movement_speed").tags().get("Modifiers")).size());
         run(speed.removeModifier(AttributeModifier.idOf("t:temp")));
         run(speed.addModifier(new AttributeModifier("t:temp", 0.2, Operation.ADD_VALUE)));
-        assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:generic.movement_speed").tags().get("modifiers")).size());
+        assertEquals(2, ((NbtList) entry(onRegion(() -> s.raw().attributes().save()), "minecraft:generic.movement_speed").tags().get("Modifiers")).size());
     }
 
     // ---------------------------------------------------------------- 지금 값 손잡이
@@ -326,7 +330,7 @@ class EntityAttributeApiTest {
 
         var speed = ph.attribute(Attribute.MOVEMENT_SPEED).orElseThrow();
         assertEquals(0.1f, speed.baseValue(), 1e-9, "플레이어 이동 속도 기본값 0.1");
-        assertEquals(0.7, speed.defaultValue(), 0.0);
+        assertEquals((double) 0.7F, speed.defaultValue(), 0.0);
         assertTrue(ph.attribute(Attribute.ATTACK_DAMAGE).isPresent());
         assertTrue(ph.attribute(Attribute.SPAWN_REINFORCEMENTS).isEmpty());
         assertEquals(1.0, ph.attribute(Attribute.ATTACK_DAMAGE).orElseThrow().baseValue(), 0.0);
@@ -354,7 +358,7 @@ class EntityAttributeApiTest {
         // 플레이어도 저장 목록은 transient 를 뺀다
         run(ph.attribute(Attribute.LUCK).orElseThrow().addTransientModifier(new AttributeModifier("t:luck", 3, Operation.ADD_VALUE)));
         var luck = entry(onRegion(() -> p.attributes().save()), "minecraft:generic.luck");
-        assertNull(luck.tags().get("modifiers"), "transient 는 저장되지 않는다");
+        assertNull(luck.tags().get("Modifiers"), "transient 는 저장되지 않는다");
         assertEquals(3.0, onRegion(() -> org.domi.furnace.server.entity.PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.LUCK)), 0.0, "계산에는 든다");
         // 손잡이 밖 사용은 막힌다
         AttributeInstance leaked = run(ph.attribute(Attribute.LUCK).orElseThrow().<AttributeInstance>edit(i -> i));
@@ -368,12 +372,11 @@ class EntityAttributeApiTest {
     // ---------------------------------------------------------------- 검토(PR #268) 반영
 
     @Test
-    void handleModifierLookupNormalizesId() throws Exception {
+    void handleModifierLookupUsesTheUuid() throws Exception {
         Spawned s = spawnPig();
         run(s.handle().attribute(Attribute.MOVEMENT_SPEED).orElseThrow().addModifier(new AttributeModifier("boost", 0.1, Operation.ADD_VALUE)));
         var h = fresh(s).attribute(Attribute.MOVEMENT_SPEED).orElseThrow();
-        assertTrue(h.modifier(AttributeModifier.idOf("boost")).isPresent(), "네임스페이스 없는 id 도 찾는다");
-        assertTrue(h.modifier(AttributeModifier.idOf("minecraft:boost")).isPresent());
+        assertTrue(h.modifier(AttributeModifier.idOf("boost")).isPresent());
         assertTrue(h.modifier(AttributeModifier.idOf("other:boost")).isEmpty());
     }
 
@@ -386,20 +389,19 @@ class EntityAttributeApiTest {
             return z;
         });
         var speed = onRegion(() -> entry(zombie.attributes().save(), "minecraft:generic.movement_speed"));
-        assertNull(speed.tags().get("modifiers"), "아기 좀비 속도 수정자는 바닐라도 transient 라 저장하지 않는다");
+        assertNull(speed.tags().get("Modifiers"), "아기 좀비 속도 수정자는 바닐라도 transient 라 저장하지 않는다");
         assertTrue(onRegion(() -> zombie.attributes().get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).hasModifier(UUID.fromString("B9766B59-9566-4402-BC1F-2EE2A276D836"))));
     }
 
     @Test
-    void jumpStrengthDefaultIsTheVanillaFloatWidened() {
-        assertEquals((double) 0.42F, Attribute.JUMP_STRENGTH.defaultValue(), 0.0);
-        assertEquals((double) 0.42F, org.domi.furnace.server.attribute.Attribute.JUMP_STRENGTH.defaultValue(), 0.0);
-        assertEquals((double) 0.42F, new org.domi.furnace.server.entity.Player(1, UUID.randomUUID(), "A", new EmbeddedChannel()).attributes()
-                .baseValue(org.domi.furnace.server.attribute.Attribute.JUMP_STRENGTH), 0.0);
+    void jumpStrengthBelongsToHorsesOnly() {
+        assertEquals(0.7, Attribute.JUMP_STRENGTH.defaultValue(), 0.0);
+        assertNull(new org.domi.furnace.server.entity.Player(1, UUID.randomUUID(), "A", new EmbeddedChannel()).attributes()
+                .get(org.domi.furnace.server.attribute.Attribute.JUMP_STRENGTH), "1.20.1 플레이어에는 점프 세기 속성이 없다");
     }
 
     @Test
-    void respawnDropsUserModifiersButKeepsBaseValues() throws Exception {
+    void respawnKeepsBaseValuesAndModifiers() throws Exception {
         Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "Alex", new EmbeddedChannel());
         core.world().playerOnline(p);
         var ph = host.player(p);
@@ -418,9 +420,7 @@ class EntityAttributeApiTest {
             return null;
         });
         var after = ph.attribute(Attribute.MOVEMENT_SPEED).orElseThrow();
-        assertEquals(0.2, after.baseValue(), 0.0, "기본값은 옮긴다(assignBaseValues)");
-        assertTrue(after.modifier(AttributeModifier.idOf("t:keepme")).isEmpty(), "수정자는 사라진다");
-        // 플러그인이 리스폰 뒤 다시 달 수 있다(옛 수정자가 남아 IAE 가 나지 않는다)
-        run(after.addModifier(new AttributeModifier("t:keepme", 0.1, Operation.ADD_VALUE)));
+        assertEquals(0.2, after.baseValue(), 0.0, "Paper 는 같은 ServerPlayer 를 되살려 기본값이 남는다");
+        assertTrue(after.modifier(AttributeModifier.idOf("t:keepme")).isPresent(), "수정자도 남는다");
     }
 }

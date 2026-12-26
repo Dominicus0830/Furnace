@@ -1,4 +1,4 @@
-// 엔티티 애니메이션(clientbound animate 0x03): 엔티티, 동작(0 주 손 휘두르기, 2 침대에서 깨기, 3 보조 손, 4 치명타, 5 마법 치명타).
+// 엔티티 애니메이션(clientbound animate 0x04): 엔티티, 동작(0 주 손 휘두르기, 2 침대에서 깨기, 3 보조 손, 4 치명타, 5 마법 치명타).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

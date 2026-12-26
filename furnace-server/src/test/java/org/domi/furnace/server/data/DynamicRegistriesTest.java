@@ -111,7 +111,7 @@ class DynamicRegistriesTest {
                 assertFalse(d.registries().hasData(r), r + " 는 바닐라 그대로라 데이터 없이");
                 assertEquals(BUILTIN.entries(r).size(), d.definitions(r).size(), r + " 정의");
             }
-            // 채팅 유형: 바닐라 7개(데이터 없이) + Paper 내장 팩의 paper:raw(데이터 실음). 순서는 ResourceLocation 순(경로 먼저) —
+            // 채팅 유형: 바닐라 7개(데이터 없이) + Paper 가 바닐라 팩에 더한 paper:raw(데이터 실음). 순서는 ResourceLocation 순(경로 먼저) —
             // "raw" 가 msg_command_outgoing 과 say_command 사이(Paper 와 같다)
             String ct = "minecraft:chat_type";
             List<String> expected = new java.util.ArrayList<>(BUILTIN.entries(ct));
@@ -120,7 +120,7 @@ class DynamicRegistriesTest {
             for (String e : BUILTIN.entries(ct)) assertEquals(null, d.registries().data(ct, e), e);
             NbtCompound raw = d.registries().data(ct, "paper:raw");
             assertEquals("%s", raw.getCompound("chat").getString("translation_key"));
-            assertEquals("paper", d.source(ct, "paper:raw"));
+            assertEquals("vanilla", d.source(ct, "paper:raw"));
             assertEquals(BUILTIN.registryKeys(), d.registries().registryKeys(), "레지스트리 순서도 그대로");
             assertEquals("vanilla", d.source("minecraft:trim_material", "minecraft:gold"));
         }

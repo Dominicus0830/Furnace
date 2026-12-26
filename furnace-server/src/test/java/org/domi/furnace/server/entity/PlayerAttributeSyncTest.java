@@ -100,19 +100,19 @@ class PlayerAttributeSyncTest {
         assertEquals((double) 0.1F * (1.0 + (double) 0.3F), ms.value());
         assertEquals((double) 0.1F * (1.0 + (double) 0.3F), PlayerAttributes.value(p, Attribute.MOVEMENT_SPEED));
 
-        // 선로 바이트: entity 5, 1개, 속성 21(movement_speed), 기본값 0.1F, 수정자 1개, "minecraft:sprinting", 0.3F, 연산 2
+        // 선로 바이트: entity 5, 1개, 속성 이름, 기본값 0.1F, 수정자 1개, UUID, 0.3F, 연산 2
         ByteBuf buf = Unpooled.buffer();
         u.write(buf);
-        byte[] id = "minecraft:sprinting".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] id = "minecraft:generic.movement_speed".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         assertEquals(5, buf.readUnsignedByte());
-        assertEquals(1, buf.readUnsignedByte());
-        assertEquals(21, buf.readUnsignedByte());
-        assertEquals(0x3FB99999A0000000L, buf.readLong());
         assertEquals(1, buf.readUnsignedByte());
         assertEquals(id.length, buf.readUnsignedByte());
         byte[] got = new byte[id.length];
         buf.readBytes(got);
         assertArrayEquals(id, got);
+        assertEquals(0x3FB99999A0000000L, buf.readLong());
+        assertEquals(1, buf.readUnsignedByte());
+        assertEquals(java.util.UUID.fromString("662A6B8D-DA3E-4C1C-8813-96EA6097278D"), new java.util.UUID(buf.readLong(), buf.readLong()));
         assertEquals(0x3FD3333340000000L, buf.readLong());
         assertEquals(2, buf.readByte());
         assertEquals(0, buf.readableBytes());
@@ -152,7 +152,7 @@ class PlayerAttributeSyncTest {
     }
 
     @Test
-    void loweringMaxHealthClampsCurrentHealth() {
+    void loweringMaxHealthLeavesCurrentHealth() {
         var env = new PlayerVitalsTest.TestEnv();
         var p = player(env);
         p.syncAttributes();
@@ -160,7 +160,7 @@ class PlayerAttributeSyncTest {
         p.attributes().get(Attribute.MAX_HEALTH).setBaseValue(6.0);
         p.syncAttributes();
         assertEquals(6.0F, p.vitals().maxHealth());
-        assertEquals(6.0F, p.vitals().health(), "LivingEntity.onAttributeUpdated: 체력이 최대 체력을 넘으면 자른다");
+        assertEquals(20.0F, p.vitals().health(), "1.20.1 은 최대 체력이 줄어도 체력을 자르지 않는다");
     }
 
     @Test

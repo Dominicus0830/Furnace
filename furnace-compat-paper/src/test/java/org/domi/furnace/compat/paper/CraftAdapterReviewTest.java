@@ -160,7 +160,6 @@ class CraftAdapterReviewTest {
         assertSame(stack, h.get(m));
         stack.setCount(1);
         assertEquals("minecraft:dirt", stack.getItem().toString());
-        assertEquals("'\"x\"'", stack.furnaceValue().components().get("minecraft:custom_name"));
         // 붙은 스택의 종류 바꾸기도 같은 NMS 스택에서
         m.setType(Material.COBBLESTONE);
         assertSame(stack, h.get(m));

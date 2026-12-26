@@ -7,14 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.saveddata.maps.MapBanner;
 import net.minecraft.world.level.saveddata.maps.MapDecoration;
-import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
-import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftServer;
@@ -33,7 +30,7 @@ import org.junit.jupiter.api.TestInstance;
 
 /**
  * 지도 표식 쓰기 다리(2026-12-20): MapItemSavedData 의 표식·깃발·액자·들고 있는 사람 쓰기가 서버 지도({@link MapData})에 바로 닿는가.
- * 기대값은 바닐라 1.21.1 MapItemSavedData 의 규칙(직접 맵 쓰기는 개수를 안 바꿈, 깃발 표식 열쇠 banner-x,y,z, 세는 표식, locked 사본)이다.
+ * 기대값은 바닐라 1.20.1 MapItemSavedData 의 규칙(직접 맵 쓰기는 개수를 안 바꿈, 깃발 표식 열쇠 banner-x,y,z, 세는 표식, locked 사본)이다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsMapMarkersTest {
@@ -61,11 +58,11 @@ class NmsMapMarkersTest {
     /** 서버에 (0, 0) 중심·배율 0 오버월드 지도를 두고 그 보기를 돌려준다. */
     private MapItemSavedData freshMap(int id) {
         MapStore.put(id, MapData.createFresh(0, 0, (byte) 0, true, false, MapData.OVERWORLD));
-        return level.getMapData(new MapId(id));
+        return level.getMapData("map_" + id);
     }
 
-    private static MapDecoration deco(net.minecraft.core.Holder<net.minecraft.world.level.saveddata.maps.MapDecorationType> type, int x, int y) {
-        return new MapDecoration(type, (byte) x, (byte) y, (byte) 3, Optional.empty());
+    private static MapDecoration deco(MapDecoration.Type type, int x, int y) {
+        return new MapDecoration(type, (byte) x, (byte) y, (byte) 3, null);
     }
 
     @Test
@@ -73,7 +70,7 @@ class NmsMapMarkersTest {
         var data = freshMap(9101);
         var stored = MapStore.get(9101);
         assertTrue(data.decorations.isEmpty());
-        data.decorations.put("x", deco(MapDecorationTypes.RED_X, 4, 5));
+        data.decorations.put("x", deco(MapDecoration.Type.RED_X, 4, 5));
         var s = stored.decorations().get("x");
         assertNotNull(s, "공개 맵에 쓰면 서버 지도에 들어간다");
         assertEquals("minecraft:red_x", s.type().name());
@@ -81,9 +78,9 @@ class NmsMapMarkersTest {
         assertEquals(5, s.y());
         assertEquals(3, s.rot());
         assertEquals(0, stored.trackedDecorationCount(), "바닐라 직접 맵 쓰기는 세는 수를 바꾸지 않는다");
-        assertEquals(deco(MapDecorationTypes.RED_X, 4, 5), data.decorations.get("x"));
+        assertEquals(deco(MapDecoration.Type.RED_X, 4, 5), data.decorations.get("x"));
         assertFalse(data.isExplorationMap());
-        data.decorations.put("m", deco(MapDecorationTypes.WOODLAND_MANSION, 0, 0));
+        data.decorations.put("m", deco(MapDecoration.Type.MANSION, 0, 0));
         assertTrue(data.isExplorationMap(), "탐험 지도 표식이 있으면 참");
         int n = 0;
         for (MapDecoration ignored : data.getDecorations()) n++;
@@ -112,9 +109,9 @@ class NmsMapMarkersTest {
         var banners = data.getBanners();
         assertEquals(1, banners.size());
         MapBanner b = banners.iterator().next();
-        assertEquals(pos, b.pos());
-        assertEquals(DyeColor.WHITE, b.color());
-        assertTrue(b.name().isEmpty());
+        assertEquals(pos, b.getPos());
+        assertEquals(DyeColor.WHITE, b.getColor());
+        org.junit.jupiter.api.Assertions.assertNull(b.getName());
         var d = stored.decorations().get("banner-5," + y + ",6");
         assertNotNull(d, "바닐라 MapBanner.getId 열쇠");
         assertEquals("minecraft:banner_white", d.type().name());
@@ -128,7 +125,7 @@ class NmsMapMarkersTest {
         assertEquals(1, copy.getBanners().size());
         assertTrue(copy.isTrackedCountOverLimit(1));
         assertThrows(IllegalStateException.class, () -> copy.removedFromFrame(pos, 1), "서버에 두기 전에는 레벨 쓰기를 할 곳이 없다");
-        level.setMapData(new MapId(9103), copy);
+        level.setMapData("map_9103", copy);
         var copied = MapStore.get(9103);
         assertTrue(copied.locked());
         assertEquals(1, copied.trackedDecorationCount());
@@ -156,12 +153,12 @@ class NmsMapMarkersTest {
     void frameRemovalAndCarriedByReachTheServer() {
         var data = freshMap(9104);
         var stored = MapStore.get(9104);
-        data.decorations.put("frame-77", deco(MapDecorationTypes.FRAME, 1, 1));
+        data.decorations.put("frame-77", deco(MapDecoration.Type.FRAME, 1, 1));
         data.removedFromFrame(new BlockPos(1, 2, 3), 77);
         assertNull(stored.decorations().get("frame-77"), "removedFromFrame 은 액자 표식을 지운다");
 
         // 이 지도를 들고 있지 않은 플레이어로 tickCarriedBy → 바닐라는 그 이름의 표식을 지운다
-        data.decorations.put(playerName, deco(MapDecorationTypes.PLAYER, 0, 0));
+        data.decorations.put(playerName, deco(MapDecoration.Type.PLAYER, 0, 0));
         var at = player.blockPosition();
         server.onRegion(new org.domi.furnace.api.world.BlockPos(at.getX(), at.getY(), at.getZ()), () -> {
             data.tickCarriedBy(player, net.minecraft.world.item.ItemStack.EMPTY);

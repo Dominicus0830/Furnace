@@ -1,10 +1,8 @@
 package io.papermc.paper.configuration;
 
-import io.papermc.paper.configuration.type.number.DoubleOr;
-import io.papermc.paper.configuration.type.number.IntOr;
+import io.papermc.paper.configuration.type.IntOr;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalInt;
 import net.kyori.adventure.text.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket;
@@ -18,7 +16,6 @@ import org.domi.furnace.compat.CompatInternals;
  *   <li>{@code proxies.proxyProtocol}: furnace.properties proxy-protocol</li>
  *   <li>{@code itemValidation.displayName·loreLine·book.page·book.author}: furnace.properties limits.item.* — Furnace 기본은 제한 없음(바닐라)이라
  *       0 이면 {@link Integer#MAX_VALUE}. {@code book.title} 은 서버에 그런 제한이 없어 늘 MAX_VALUE, 책 크기 검사({@code bookSize.pageMax})도 없어 disabled.</li>
- *   <li>{@code spark.enabled}: Furnace 는 spark 를 내장하지 않아 거짓.</li>
  * </ul>
  * <p>글 칸(Component)은 Paper 기본값과 같은 글을 JSON 으로 만든다. Adventure 는 쓰는 플러그인이 있을 때만 서버에 붙으므로, 없으면 그 칸은 null 이다
  * (그때는 어떤 플러그인도 Component 를 다룰 수 없다).
@@ -27,7 +24,7 @@ import org.domi.furnace.compat.CompatInternals;
 public class GlobalConfiguration extends ConfigurationPart {
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(GlobalConfiguration.class);
-    static final int CURRENT_VERSION = 29;
+    static final int CURRENT_VERSION = 28;
     private static GlobalConfiguration instance;
     public static boolean isFirstStart = false;
 
@@ -35,7 +32,6 @@ public class GlobalConfiguration extends ConfigurationPart {
     public ChunkLoadingAdvanced chunkLoadingAdvanced = new ChunkLoadingAdvanced();
     public int version = CURRENT_VERSION;
     public Messages messages = new Messages();
-    public Spark spark = new Spark();
     public Timings timings = new Timings();
     public Proxies proxies = new Proxies();
     public Console console = new Console();
@@ -76,8 +72,7 @@ public class GlobalConfiguration extends ConfigurationPart {
         c.itemValidation.book.page = limit(g.bookPageLength());
         c.itemValidation.book.author = limit(g.bookAuthorLength());
         c.itemValidation.book.title = Integer.MAX_VALUE;
-        c.itemValidation.bookSize.pageMax = IntOr.Disabled.DISABLED;
-        c.spark.enabled = false;
+        c.itemValidation.bookSize.pageMax = Integer.MAX_VALUE;
         return c;
     }
 
@@ -123,11 +118,6 @@ public class GlobalConfiguration extends ConfigurationPart {
         }
     }
 
-    public class Spark extends ConfigurationPart {
-        public boolean enabled = true;
-        public boolean enableImmediately = false;
-    }
-
     public class Timings extends ConfigurationPart {
         public boolean enabled = false;
         public boolean verbose = true;
@@ -155,7 +145,7 @@ public class GlobalConfiguration extends ConfigurationPart {
 
         public class Velocity extends ConfigurationPart {
             public boolean enabled = false;
-            public boolean onlineMode = true;
+            public boolean onlineMode = false;
             public String secret = "";
         }
     }
@@ -180,15 +170,12 @@ public class GlobalConfiguration extends ConfigurationPart {
     }
 
     public class UnsupportedSettings extends ConfigurationPart {
-        public boolean allowTripwireDisarmingExploits = false;
-        public boolean allowUnsafeEndPortalTeleportation = false;
         public boolean allowPermanentBlockBreakExploits = false;
         public boolean allowPistonDuplication = false;
         public boolean performUsernameValidation = true;
         public boolean allowHeadlessPistons = false;
-        public boolean skipVanillaDamageTickWhenShieldBlocked = false;
+        public boolean allowGrindstoneOverstacking = false;
         public CompressionFormat compressionFormat = CompressionFormat.ZLIB;
-        public boolean simplifyRemoteItemMatching = false;
 
         public enum CompressionFormat { GZIP, ZLIB, NONE }
     }
@@ -200,6 +187,7 @@ public class GlobalConfiguration extends ConfigurationPart {
     }
 
     public class Logging extends ConfigurationPart {
+        public boolean logPlayerIpAddresses = true;
         public boolean deobfuscateStacktraces = true;
     }
 
@@ -228,7 +216,7 @@ public class GlobalConfiguration extends ConfigurationPart {
         }
 
         public class BookSize extends ConfigurationPart {
-            public IntOr.Disabled pageMax = new IntOr.Disabled(OptionalInt.of(2560));
+            public int pageMax = 2560;
             public double totalMultiplier = 0.98;
         }
     }
@@ -277,7 +265,6 @@ public class GlobalConfiguration extends ConfigurationPart {
         public boolean useDimensionTypeForCustomSpawners = false;
         public boolean strictAdvancementDimensionCheck = false;
         public IntOr.Default compressionLevel = IntOr.Default.USE_DEFAULT;
-        public DoubleOr.Default clientInteractionLeniencyDistance = DoubleOr.Default.USE_DEFAULT;
 
         public class ChatThreads extends ConfigurationPart {
             private int chatExecutorCoreSize = -1;

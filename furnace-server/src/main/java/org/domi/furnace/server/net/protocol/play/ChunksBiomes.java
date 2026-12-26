@@ -1,4 +1,4 @@
-// S→C chunks_biomes(0x0E): 청크의 바이옴만 다시 보낸다(/fillbiome). 항목 = [ChunkPos long][VarInt 길이][섹션마다 바이옴 컨테이너].
+// S→C chunks_biomes(0x0D): 청크의 바이옴만 다시 보낸다(/fillbiome). 항목 = [ChunkPos long][VarInt 길이][섹션마다 바이옴 컨테이너].
 // 컨테이너 모양은 청크 패킷의 바이옴 부분과 같다(ChunkSerializer).
 package org.domi.furnace.server.net.protocol.play;
 

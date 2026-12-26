@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.spawner.SpawnRule;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.BoundingBox;
@@ -149,8 +148,6 @@ class A15ValueTypesParityTest {
         assertEquals(l.getX(), l.x());
         assertEquals(l.getY(), l.y());
         assertEquals(l.getZ(), l.z());
-        assertTrue(l.isFinite());
-        assertFalse(new Location(null, 0, 0, 0, Float.NaN, 0).isFinite(), "yaw 도 본다");
         assertThrows(IllegalArgumentException.class, () -> new Location(null, 0, 0, 0, 0, Float.POSITIVE_INFINITY).checkFinite());
         assertFalse(l.isWorldLoaded(), "월드가 없으면 거짓");
         assertSame(l, l.set(5, 6, 7));
@@ -180,7 +177,6 @@ class A15ValueTypesParityTest {
         assertEquals("Location has no world", assertThrows(IllegalArgumentException.class, () -> a.getNearbyPlayers(5)).getMessage());
         assertEquals("Location has no world", assertThrows(IllegalArgumentException.class, () -> a.getNearbyEntities(1, 1, 1)).getMessage());
         assertEquals("Location has no world", assertThrows(IllegalArgumentException.class, () -> a.getNearbyLivingEntities(1, 2, 3)).getMessage());
-        assertThrows(NullPointerException.class, a::asString, "Paper: 월드가 없으면 NullPointerException");
         // 같은 월드(없음) 끼리의 덧셈·뺄셈은 된다
         assertEquals(2.0, new Location(null, 1, 1, 1).add(new Location(null, 1, 0, 0)).getX());
         assertEquals(0.0, new Location(null, 1, 1, 1).subtract(new Location(null, 1, 0, 0)).getX());
@@ -309,7 +305,6 @@ class A15ValueTypesParityTest {
         YamlConfiguration cfg = new YamlConfiguration();
         cfg.set("bv", new BlockVector(1, 2, 3));
         cfg.set("box", new BoundingBox(0, 1, 2, 3, 4, 5));
-        cfg.set("rule", new SpawnRule(1, 7, 2, 9));
         String yaml = cfg.saveToString();
         assertTrue(yaml.matches("(?s).*'?=='?: BlockVector\n.*"), () -> "별칭 BlockVector. 실제:\n" + yaml);
         assertTrue(yaml.matches("(?s).*'?=='?: BoundingBox\n.*"), () -> "별칭 BoundingBox. 실제:\n" + yaml);
@@ -319,7 +314,6 @@ class A15ValueTypesParityTest {
         assertEquals(new BlockVector(1, 2, 3), back.get("bv"));
         assertInstanceOf(BlockVector.class, back.getVector("bv"));
         assertEquals(new BoundingBox(0, 1, 2, 3, 4, 5), back.get("box"));
-        assertEquals(new SpawnRule(1, 7, 2, 9), back.get("rule"));
         // Paper 가 쓴 꼴(SpawnRule 은 block-light·sky-light 맵)도 읽는다
         back.loadFromString("""
                 r:
@@ -331,18 +325,5 @@ class A15ValueTypesParityTest {
                     min: 4
                     max: 15
                 """);
-        assertEquals(new SpawnRule(0, 7, 4, 15), back.get("r"));
-    }
-
-    @Test
-    void spawnRuleValidatesLikePaper() {
-        assertEquals("minBlockLight must be <= maxBlockLight (5 <= 3)", assertThrows(IllegalArgumentException.class, () -> new SpawnRule(5, 3, 0, 0)).getMessage());
-        assertEquals("minSkyLight must be <= maxSkyLight (5 <= 3)", assertThrows(IllegalArgumentException.class, () -> new SpawnRule(0, 0, 5, 3)).getMessage());
-        assertEquals("minBlockLight must be >= 0 (given -1)", assertThrows(IllegalArgumentException.class, () -> new SpawnRule(-1, 3, 0, 0)).getMessage());
-        SpawnRule r = new SpawnRule(1, 7, 2, 9);
-        assertEquals("minBlockLight must be <= maxBlockLight (8 <= 7)", assertThrows(IllegalArgumentException.class, () -> r.setMinBlockLight(8)).getMessage());
-        r.setMaxBlockLight(0);   // Paper 는 setMax 에서 최솟값과의 순서를 보지 않는다
-        assertEquals(0, r.getMaxBlockLight());
-        assertEquals(r, r.clone());
     }
 }

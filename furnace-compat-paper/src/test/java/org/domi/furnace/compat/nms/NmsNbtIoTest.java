@@ -17,11 +17,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.EndTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.ReportedException;
 import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtAccounterException;
-import net.minecraft.nbt.NbtFormatException;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.ReportedNbtException;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
@@ -69,16 +67,17 @@ class NmsNbtIoTest {
         return bo.toByteArray();
     }
 
+    private static NbtAccounter counting() { return new NbtAccounter(Long.MAX_VALUE); }
+
     @Test
     void readsPaperBytesWithTheSameAccounting() throws IOException {
         assertEquals(142, PAPER.length);
-        NbtAccounter acc = NbtAccounter.unlimitedHeap();
+        NbtAccounter acc = counting();
         CompoundTag back = read(PAPER, acc);
         assertEquals(sample(), back);
-        assertEquals(1279, acc.getUsage(), "Paper 와 같은 사용량(= sizeInBytes)");
+        assertEquals(1279, acc.getUsage(), "바닐라 1.20.1 과 같은 사용량(= sizeInBytes)");
         assertEquals(1279, sample().sizeInBytes());
-        assertEquals(0, acc.getDepth());
-        assertEquals(sample(), read(write(sample()), NbtAccounter.unlimitedHeap()), "쓴 것을 다시 읽으면 같다");
+        assertEquals(sample(), read(write(sample()), counting()), "쓴 것을 다시 읽으면 같다");
         assertEquals(142, write(sample()).length, "키 차례만 다르고 길이는 같다");
     }
 
@@ -87,46 +86,38 @@ class NmsNbtIoTest {
         CompoundTag c = new CompoundTag();
         c.putInt("a", 1);
         assertEquals("0a000003000161000000010" + "0", HexFormat.of().formatHex(write(c)));
-        ByteArrayOutputStream any = new ByteArrayOutputStream();
-        NbtIo.writeAnyTag(IntTag.valueOf(3), new DataOutputStream(any));
-        assertEquals("0300000003", HexFormat.of().formatHex(any.toByteArray()));
         ByteArrayOutputStream end = new ByteArrayOutputStream();
         NbtIo.writeUnnamedTag(EndTag.INSTANCE, new DataOutputStream(end));
         assertEquals("00", HexFormat.of().formatHex(end.toByteArray()));
-        Tag hi = NbtIo.readAnyTag(new DataInputStream(new ByteArrayInputStream(new byte[] {8, 0, 2, 'h', 'i'})), NbtAccounter.unlimitedHeap());
-        assertEquals(StringTag.valueOf("hi"), hi);
     }
 
+    /** 사용량·예외 글은 바닐라 1.20.1 NbtIo 를 같은 입력으로 돌려 잰 값이다. */
     @Test
-    void accountingAndErrorsLikePaper() throws IOException {
-        NbtAccounter quota = NbtAccounter.create(100);
-        var e = assertThrows(NbtAccounterException.class, () -> read(PAPER, quota));
-        assertEquals("Tried to read NBT tag that was too big; tried to allocate: 80 + 48 bytes where max allowed: 100", e.getMessage());
-        assertEquals(0, quota.getDepth());
+    void accountingAndErrorsLikeVanilla() throws IOException {
+        NbtAccounter quota = new NbtAccounter(100);
+        var e = assertThrows(RuntimeException.class, () -> read(PAPER, quota));
+        assertEquals("Tried to read NBT tag that was too big; tried to allocate: 128bytes where max allowed: 100", e.getMessage());
 
-        NbtAccounter simple = NbtAccounter.unlimitedHeap();
+        NbtAccounter simple = counting();
         assertEquals(1, read(new byte[] {10, 0, 0, 3, 0, 1, 'a', 0, 0, 0, 1, 0}, simple).getInt("a"));
         assertEquals(126, simple.getUsage());
-        NbtAccounter dup = NbtAccounter.unlimitedHeap();
+        NbtAccounter dup = counting();
         assertEquals(2, read(new byte[] {10, 0, 0, 3, 0, 1, 'a', 0, 0, 0, 1, 3, 0, 1, 'a', 0, 0, 0, 2, 0}, dup).getInt("a"), "같은 키는 뒤 값");
         assertEquals(168, dup.getUsage(), "같은 키의 둘째는 36 을 다시 세지 않는다");
 
-        NbtAccounter rootInt = NbtAccounter.unlimitedHeap();
+        NbtAccounter rootInt = counting();
         assertEquals("Root tag must be a named compound tag", assertThrows(IOException.class, () -> read(new byte[] {3, 0, 0, 0, 0, 0, 1}, rootInt)).getMessage());
         assertEquals(12, rootInt.getUsage());
-        assertEquals("Root tag must be a named compound tag", assertThrows(IOException.class, () -> read(new byte[] {0}, NbtAccounter.unlimitedHeap())).getMessage());
+        assertEquals("Root tag must be a named compound tag", assertThrows(IOException.class, () -> read(new byte[] {0}, counting())).getMessage());
 
-        NbtAccounter noType = NbtAccounter.unlimitedHeap();
-        assertEquals("Missing type on ListTag", assertThrows(NbtFormatException.class,
+        NbtAccounter noType = counting();
+        assertEquals("Missing type on ListTag", assertThrows(RuntimeException.class,
                 () -> read(new byte[] {10, 0, 0, 9, 0, 1, 'l', 0, 0, 0, 0, 1, 0}, noType)).getMessage());
         assertEquals(115, noType.getUsage());
-        NbtAccounter neg = NbtAccounter.unlimitedHeap();
+        NbtAccounter neg = counting();
         assertEquals("initialArraySize cannot be negative but was: -1", assertThrows(IllegalArgumentException.class,
                 () -> read(new byte[] {10, 0, 0, 9, 0, 1, 'l', 3, -1, -1, -1, -1, 0}, neg)).getMessage());
         assertEquals(111, neg.getUsage());
-        NbtAccounter big = NbtAccounter.unlimitedHeap();
-        assertNull(assertThrows(IllegalArgumentException.class, () -> read(new byte[] {10, 0, 0, 7, 0, 1, 'b', 1, 0, 0, 0, 0}, big)).getMessage());
-        assertEquals(102, big.getUsage());
 
         ByteArrayOutputStream d = new ByteArrayOutputStream();
         DataOutputStream dd = new DataOutputStream(d);
@@ -137,24 +128,27 @@ class NmsNbtIoTest {
             dd.writeUTF("x");
         }
         for (int i = 0; i <= 600; i++) dd.writeByte(0);
-        NbtAccounter deep = NbtAccounter.unlimitedHeap();
-        assertEquals("Tried to read NBT tag with too high complexity, depth > 512", assertThrows(NbtAccounterException.class,
+        NbtAccounter deep = counting();
+        assertEquals("Tried to read NBT tag with too high complexity, depth > 512", assertThrows(RuntimeException.class,
                 () -> read(d.toByteArray(), deep)).getMessage());
-        assertEquals(39936, deep.getUsage());
-        assertEquals(0, deep.getDepth());
+        assertEquals(40062, deep.getUsage());
     }
 
     @Test
     void ioErrorsInsideACompoundAreReportedAsLoadingNbtData() {
-        NbtAccounter badId = NbtAccounter.unlimitedHeap();
-        var r = assertThrows(ReportedNbtException.class, () -> read(new byte[] {10, 0, 0, 99, 0, 1, 'x', 0}, badId));
+        NbtAccounter big = counting();
+        var tooBig = assertThrows(ReportedException.class, () -> read(new byte[] {10, 0, 0, 7, 0, 1, 'b', 1, 0, 0, 0, 0}, big));
+        assertInstanceOf(EOFException.class, tooBig.getCause());
+        assertEquals(16777318, big.getUsage());
+        NbtAccounter badId = counting();
+        var r = assertThrows(ReportedException.class, () -> read(new byte[] {10, 0, 0, 99, 0, 1, 'x', 0}, badId));
         assertEquals("Loading NBT data", r.getMessage());
         assertEquals("Invalid tag id: 99", r.getCause().getMessage());
         assertEquals(78, badId.getUsage());
-        var root = assertThrows(ReportedNbtException.class, () -> read(new byte[] {99, 0, 0}, NbtAccounter.unlimitedHeap()));
+        var root = assertThrows(ReportedException.class, () -> read(new byte[] {99, 0, 0}, counting()));
         assertEquals("Invalid tag id: 99", root.getCause().getMessage());
-        NbtAccounter eof = NbtAccounter.unlimitedHeap();
-        var cut = assertThrows(ReportedNbtException.class, () -> read(new byte[] {10, 0, 0, 3, 0, 1, 'a', 0, 0}, eof));
+        NbtAccounter eof = counting();
+        var cut = assertThrows(ReportedException.class, () -> read(new byte[] {10, 0, 0, 3, 0, 1, 'a', 0, 0}, eof));
         assertInstanceOf(EOFException.class, cut.getCause());
         assertEquals(90, eof.getUsage());
     }
@@ -163,30 +157,26 @@ class NmsNbtIoTest {
     void gzipRoundTripAndTooLongStringFallsBackToEmpty() throws IOException {
         ByteArrayOutputStream gz = new ByteArrayOutputStream();
         NbtIo.writeCompressed(sample(), gz);
-        assertEquals(sample(), NbtIo.readCompressed(new ByteArrayInputStream(gz.toByteArray()), NbtAccounter.unlimitedHeap()));
+        assertEquals(sample(), NbtIo.readCompressed(new ByteArrayInputStream(gz.toByteArray())));
         CompoundTag h = new CompoundTag();
         h.putString("h", "x".repeat(70000));
-        assertEquals("0a00000800016800000" + "0", HexFormat.of().formatHex(write(h)), "UTF 65535 바이트를 넘는 문자열은 빈 문자열로(바닐라 StringFallbackDataOutput)");
-        assertSame(StringTag.class, read(write(h), NbtAccounter.unlimitedHeap()).get("h").getClass());
+        assertEquals("0a00000800016800000" + "0", HexFormat.of().formatHex(write(h)), "UTF 65535 바이트를 넘는 문자열은 빈 문자열로(바닐라 StringTag#write)");
+        assertSame(StringTag.class, read(write(h), counting()).get("h").getClass());
     }
 
-    /** 파일 경로판(바닐라 read(Path)·write(nbt, Path)·readCompressed(Path, acc)·writeCompressed(nbt, Path)): 스트림판과 같은 바이트, 없는 파일은 read 만 null. */
+    /** 파일판(바닐라 read(File)·write(nbt, File)·readCompressed(File)·writeCompressed(nbt, File)): 스트림판과 같은 바이트, 없는 파일은 read 만 null. */
     @Test
-    void pathVersionsMatchTheStreamVersions(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws IOException {
-        java.nio.file.Path plain = dir.resolve("plain.nbt"), gz = dir.resolve("gz.nbt");
+    void fileVersionsMatchTheStreamVersions(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws IOException {
+        java.io.File plain = dir.resolve("plain.nbt").toFile(), gz = dir.resolve("gz.nbt").toFile();
         NbtIo.write(sample(), plain);
-        assertEquals(HexFormat.of().formatHex(write(sample())), HexFormat.of().formatHex(java.nio.file.Files.readAllBytes(plain)));
+        assertEquals(HexFormat.of().formatHex(write(sample())), HexFormat.of().formatHex(java.nio.file.Files.readAllBytes(plain.toPath())));
         assertEquals(sample(), NbtIo.read(plain));
         NbtIo.writeCompressed(sample(), gz);
-        assertEquals(sample(), NbtIo.readCompressed(gz, NbtAccounter.unlimitedHeap()));
-        ByteArrayOutputStream bo = new ByteArrayOutputStream();
-        NbtIo.writeCompressed(sample(), bo);
-        assertEquals(sample(), NbtIo.readCompressed(new ByteArrayInputStream(bo.toByteArray()), NbtAccounter.unlimitedHeap()));
-        // 덮어쓰면 TRUNCATE_EXISTING: 짧은 내용이 남은 꼬리 없이 읽힌다
+        assertEquals(sample(), NbtIo.readCompressed(gz));
         NbtIo.write(new CompoundTag(), plain);
         assertEquals(new CompoundTag(), NbtIo.read(plain));
-        assertNull(NbtIo.read(dir.resolve("missing.nbt")), "바닐라 read(Path) 는 없는 파일이면 null");
-        assertThrows(java.nio.file.NoSuchFileException.class, () -> NbtIo.readCompressed(dir.resolve("missing.nbt"), NbtAccounter.unlimitedHeap()));
-        assertThrows(java.util.zip.ZipException.class, () -> NbtIo.readCompressed(plain, NbtAccounter.unlimitedHeap()), "압축 안 된 파일은 gzip 오류");
+        assertNull(NbtIo.read(dir.resolve("missing.nbt").toFile()), "바닐라 read(File) 은 없는 파일이면 null");
+        assertThrows(java.io.FileNotFoundException.class, () -> NbtIo.readCompressed(dir.resolve("missing.nbt").toFile()));
+        assertThrows(java.util.zip.ZipException.class, () -> NbtIo.readCompressed(plain), "압축 안 된 파일은 gzip 오류");
     }
 }

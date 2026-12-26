@@ -1,4 +1,4 @@
-// S→C 청크 데이터+라이트(0x27). body는 ChunkSerializer가 채운 ByteBuf를 그대로 싣는다.
+// S→C 청크 데이터+라이트(0x24). body는 ChunkSerializer가 채운 ByteBuf를 그대로 싣는다.
 // shared 는 World 본문 캐시의 byte[](청크 버전마다 하나) — 있으면 압축 프레임을 플레이어끼리 공유한다(SharedChunkFrames).
 package org.domi.furnace.server.net.protocol.play;
 

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftServer;
@@ -46,10 +45,6 @@ class BukkitSmallMembersTest {
                 assertEquals(5, shelf.getSlot(new Vector(0.1, 0.25, 0)));
                 return null;
             });
-            assertEquals(org.bukkit.inventory.MenuType.GENERIC_9X3, InventoryType.CHEST.getMenuType());
-            assertEquals(org.bukkit.inventory.MenuType.CRAFTER_3X3, InventoryType.CRAFTER.getMenuType());
-            assertNull(InventoryType.CREATIVE.getMenuType());
-            assertTrue(GameMode.SPECTATOR.isInvulnerable());
         }
     }
 }

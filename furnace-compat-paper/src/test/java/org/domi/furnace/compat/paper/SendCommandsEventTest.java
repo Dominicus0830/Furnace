@@ -55,13 +55,13 @@ class SendCommandsEventTest {
                 var ev = (AsyncPlayerSendCommandsEvent<?>) e;
                 seen.add(ev.hasFiredAsync() + ":" + ev.isAsynchronous());
                 @SuppressWarnings({"unchecked", "rawtypes"})
-                com.mojang.brigadier.tree.RootCommandNode<io.papermc.paper.command.brigadier.CommandSourceStack> root = (com.mojang.brigadier.tree.RootCommandNode) ev.getCommandNode();
+                com.mojang.brigadier.tree.RootCommandNode<com.destroystokyo.paper.brigadier.BukkitBrigadierCommandSource> root = (com.mojang.brigadier.tree.RootCommandNode) ev.getCommandNode();
                 if (!ev.hasFiredAsync()) {
                     assertTrue(root.getChild("list") != null, "바닐라 명령이 거울에 보인다");
                     root.getChildren().removeIf(n -> n.getName().equals("list"));
                 } else {
-                    root.addChild(LiteralArgumentBuilder.<io.papermc.paper.command.brigadier.CommandSourceStack>literal("newcmd")
-                            .then(RequiredArgumentBuilder.<io.papermc.paper.command.brigadier.CommandSourceStack, Integer>argument("n", IntegerArgumentType.integer(1, 5))
+                    root.addChild(LiteralArgumentBuilder.<com.destroystokyo.paper.brigadier.BukkitBrigadierCommandSource>literal("newcmd")
+                            .then(RequiredArgumentBuilder.<com.destroystokyo.paper.brigadier.BukkitBrigadierCommandSource, Integer>argument("n", IntegerArgumentType.integer(1, 5))
                                     .executes(c -> 1)).build());
                 }
             });

@@ -13,7 +13,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Merchant;
 import org.bukkit.inventory.MerchantInventory;
 import org.bukkit.inventory.MerchantRecipe;
-import org.bukkit.inventory.view.MerchantView;
 import org.domi.furnace.compat.paper.fixtures.Jars;
 import org.domi.furnace.compat.paper.fixtures.RecorderPlugin;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -78,13 +77,11 @@ class BukkitMerchantWindowTest {
 
             var view = pa.openMerchant(m, false);
             assertNotNull(view);
-            assertTrue(view instanceof MerchantView);
             server.tick(3);
             assertTrue(m.isTrading());
             assertEquals(pa.getUniqueId(), m.getTrader().getUniqueId());
             InventoryOpenEvent opened = RecorderPlugin.SEEN.stream().filter(InventoryOpenEvent.class::isInstance).map(InventoryOpenEvent.class::cast).findFirst().orElseThrow();
             assertEquals(InventoryType.MERCHANT, opened.getView().getType());
-            assertSame(m, ((MerchantView) opened.getView()).getMerchant());
 
             var open = pa.getOpenInventory();
             assertEquals(InventoryType.MERCHANT, open.getType());

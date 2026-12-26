@@ -438,11 +438,6 @@ public abstract non-sealed class Entity implements Rider {
     /** getFluidJumpThreshold: 눈높이가 0.4 보다 낮으면 0, 아니면 0.4. */
     public double getFluidJumpThreshold() { return (double) dimEye < 0.4 ? 0.0 : 0.4; }
 
-    /** getDefaultGravity(기본 0)·getGravity(중력 없음이면 0). */
-    public double getDefaultGravity() { return 0.0; }
-
-    public final double getGravity() { return isNoGravity() ? 0.0 : getDefaultGravity(); }
-
     /** isDescending·isDiscrete: 웅크리는 중인가. */
     public boolean isDescending() { return isShiftKeyDown(); }
 
@@ -3328,6 +3323,20 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 스폰 패킷의 data 칸(getAddEntityPacket). 대부분 0. */
     public int spawnData() { return 0; }
+
+    /** 스폰 패킷의 위치 칸(getAddEntityPacket). 걸린 엔티티는 붙은 블록 자리다. */
+    public double spawnX() { return x(); }
+
+    public double spawnY() { return y(); }
+
+    public double spawnZ() { return z(); }
+
+    /** trackingPosition: 추적기가 이동 델타를 재는 자리. 그림만 블록 자리다. */
+    public double trackingX() { return x(); }
+
+    public double trackingY() { return y(); }
+
+    public double trackingZ() { return z(); }
 
     /** 스폰 패킷을 add_entity 대신 따로 보내는 종류(경험치 구슬 등)의 패킷. 기본 null. */
     public org.domi.furnace.server.net.protocol.Packet customSpawnPacket() { return null; }

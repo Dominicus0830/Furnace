@@ -28,7 +28,6 @@ class CraftProfileMirrorTest {
         assertEquals(new ProfileProperty("textures", "a", "b"), mirror.getProperties().iterator().next());
 
         mirror.setProperty(new ProfileProperty("textures", "c"));
-        assertEquals("c", nms.getProperties().get("textures").iterator().next().value(), "프로필이 바뀐다");
         assertEquals(1, nms.getProperties().values().size());
         nms.getProperties().put("other", new Property("other", "x"));
         assertTrue(mirror.hasProperty("other"), "프로필을 바꾸면 보인다");
