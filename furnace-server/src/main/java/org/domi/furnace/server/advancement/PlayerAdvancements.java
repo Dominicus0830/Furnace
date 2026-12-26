@@ -550,8 +550,8 @@ public final class PlayerAdvancements {
     public void triggerItem(String trigger, org.domi.furnace.server.loot.LootStack item) { trigger(trigger, item); }
 
     /**
-     * levitation·nether_travel·fall_from_height·ride_entity_in_lava·fall_after_explosion.
-     * @param now 지금 플레이어 위치, cause 는 fall_after_explosion 의 폭발 원인(없으면 null)
+     * levitation·nether_travel·fall_from_height·ride_entity_in_lava.
+     * @param now 지금 플레이어 위치, cause 는 원인 문맥이 있는 사건용(1.20.1 에는 없어 null)
      */
     public void triggerMoved(String trigger, double[] start, double[] now, int duration, org.domi.furnace.server.loot.LootEntity cause) {
         if (!hasListeners(trigger)) return;

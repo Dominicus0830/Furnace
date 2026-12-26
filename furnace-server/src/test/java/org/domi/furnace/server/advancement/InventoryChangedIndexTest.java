@@ -40,19 +40,19 @@ class InventoryChangedIndexTest {
             "minecraft:oak_log", "minecraft:stone_pickaxe", "minecraft:stone", "minecraft:birch_planks"};
 
     static final String[] VARIANTS = {
-            "{\"items\":[{\"items\":\"minecraft:iron_ingot\"}]}",
+            "{\"items\":[{\"items\":[\"minecraft:iron_ingot\"]}]}",
             "{\"items\":[{\"items\":[\"minecraft:iron_ingot\",\"minecraft:gold_ingot\"]}]}",
-            "{\"items\":[{\"items\":\"iron_ingot\"}]}",
-            "{\"items\":[{\"items\":\"#minecraft:logs\"}]}",
-            "{\"items\":[{\"items\":\"minecraft:cobblestone\",\"count\":{\"min\":10}}]}",
+            "{\"items\":[{\"items\":[\"iron_ingot\"]}]}",
+            "{\"items\":[{\"tag\":\"minecraft:logs\"}]}",
+            "{\"items\":[{\"items\":[\"minecraft:cobblestone\"],\"count\":{\"min\":10}}]}",
             "{\"items\":[{\"count\":5}]}",
             "{\"items\":[{\"items\":[]}]}",
-            "{\"items\":[{\"items\":\"minecraft:dirt\"},{\"items\":\"minecraft:cobblestone\"}]}",
-            "{\"slots\":{\"occupied\":{\"min\":3}},\"items\":[{\"items\":\"minecraft:dirt\"}]}",
+            "{\"items\":[{\"items\":[\"minecraft:dirt\"]},{\"items\":[\"minecraft:cobblestone\"]}]}",
+            "{\"slots\":{\"occupied\":{\"min\":3}},\"items\":[{\"items\":[\"minecraft:dirt\"]}]}",
             "{\"slots\":{\"empty\":{\"max\":30},\"full\":1}}",
             "{\"slots\":{\"occupied\":2}}",
             "{\"slots\":{\"full\":{\"min\":1}},\"items\":[{\"items\":[\"minecraft:stone\",\"minecraft:dirt\"]}]}",
-            "{\"items\":[{\"items\":\"minecraft:stone_pickaxe\",\"predicates\":{\"minecraft:damage\":{\"damage\":{\"min\":0}}}}]}",
+            "{\"items\":[{\"items\":[\"minecraft:stone_pickaxe\"],\"durability\":{\"min\":0}}]}",
             "{}"};
 
     /** 옛 구현의 매처(T-030 이전 Criterion 그대로): 칸을 이 호출 안에서 센다. */

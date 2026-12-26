@@ -61,7 +61,7 @@ public final class AdvancementManager {
         return v;
     }
 
-    /** 발전 과제 하나의 네트워크 바이트(바닐라 AdvancementHolder.STREAM_CODEC) — 배치가 끝난 뒤 한 번 만든다. */
+    /** 발전 과제 하나의 네트워크 바이트(바닐라 1.20.1: id + Advancement.Builder.serializeToNetwork) — 배치가 끝난 뒤 한 번 만든다. */
     private final Map<ResourceId, byte[]> encoded = new HashMap<>();
 
     byte[] encoded(ResourceId id) { return encoded.get(id); }
@@ -149,7 +149,7 @@ public final class AdvancementManager {
 
     /** 표시 아이콘(바닐라 DisplayInfo.icon) — 태그까지 든 서버 스택. */
     public static org.domi.furnace.server.entity.ItemStack iconStack(DisplayInfo d, org.domi.furnace.server.loot.NetworkComponents items) {
-        org.domi.furnace.server.loot.LootStack icon = new org.domi.furnace.server.loot.LootStack(d.iconItem, d.iconCount);
+        org.domi.furnace.server.loot.LootStack icon = new org.domi.furnace.server.loot.LootStack(d.iconItem, 1);
         if (d.iconTag != null) icon.setTag(d.iconTag.copy());
         return items.toItemStack(icon);
     }

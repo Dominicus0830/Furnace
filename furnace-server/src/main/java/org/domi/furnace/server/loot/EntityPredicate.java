@@ -14,10 +14,9 @@ import java.util.Set;
 @VanillaPort("net.minecraft.advancements.critereon.EntityPredicate")
 public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<String, ItemPredicate> equipment,
                               JsonObject typeSpecific, LocationPredicate location, Bounds[] distance,
-                              Map<String, EffectPredicate> effects, org.domi.furnace.server.net.io.nbt.NbtCompound nbt, Bounds[] movement,
-                              LocationPredicate steppingOn, LocationPredicate movementAffectedBy, Integer periodicTick,
-                              EntityPredicate vehicle, EntityPredicate passenger, EntityPredicate targetedEntity, String team,
-                              Map<String, ItemPredicate> slots, EntityPredicate entityStruck,
+                              Map<String, EffectPredicate> effects, org.domi.furnace.server.net.io.nbt.NbtCompound nbt,
+                              LocationPredicate steppingOn, EntityPredicate vehicle, EntityPredicate passenger,
+                              EntityPredicate targetedEntity, String team, EntityPredicate entityStruck,
                               List<StatCheck> stats, EntityPredicate lookingAt) {
 
     /** 바닐라 PlayerPredicate.StatMatcher: 통계(종류·값)의 현재 값이 범위 안. key 는 LootEntity.typeSpecific 로 묻는 이름. */
@@ -52,19 +51,17 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         }
     }
 
-    /** 바닐라 EntitySubPredicates 19종(type_specific.type 은 이 레지스트리 키여야 한다). */
-    private static final Set<String> SUB_PREDICATES = Set.of("minecraft:lightning", "minecraft:fishing_hook", "minecraft:player", "minecraft:slime",
-            "minecraft:raider", "minecraft:axolotl", "minecraft:boat", "minecraft:fox", "minecraft:mooshroom", "minecraft:rabbit", "minecraft:horse",
-            "minecraft:llama", "minecraft:villager", "minecraft:parrot", "minecraft:tropical_fish", "minecraft:painting", "minecraft:cat",
-            "minecraft:frog", "minecraft:wolf");
+    /** 바닐라 1.20.1 EntitySubPredicate.Types(네임스페이스 없는 이름). "any" 는 조건이 없다. */
+    private static final Set<String> SUB_PREDICATES = Set.of("any", "lightning", "fishing_hook", "player", "slime", "cat", "frog", "axolotl",
+            "boat", "fox", "mooshroom", "painting", "rabbit", "horse", "llama", "villager", "parrot", "tropical_fish");
 
     /** type_specific 변종 조건이 하나라도 읽혔나(변종은 저장 NBT 를 거치므로 쓰일 때만 미리 읽는다). */
     public static volatile boolean variantUsed;
 
-    private static final Set<String> SLOTS = Set.of("head", "chest", "legs", "feet", "body", "mainhand", "offhand");
+    private static final Set<String> SLOTS = Set.of("head", "chest", "legs", "feet", "mainhand", "offhand");
 
     /** 바닐라 EntityFlagsPredicate 가 읽는 플래그(모르는 이름은 코덱이 무시한다). */
-    private static final Set<String> FLAGS = Set.of("is_on_ground", "is_on_fire", "is_sneaking", "is_sprinting", "is_swimming", "is_flying", "is_baby");
+    private static final Set<String> FLAGS = Set.of("is_on_fire", "is_sneaking", "is_sprinting", "is_swimming", "is_baby");
 
     /** 바닐라 stat_type 레지스트리 9종(종류 이름 → 값을 찾는 레지스트리는 PlayerStats 쪽). */
     private static final Set<String> STAT_TYPES = Set.of("minecraft:mined", "minecraft:crafted", "minecraft:used", "minecraft:broken",
@@ -80,12 +77,9 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         Bounds[] distance = null;
         Map<String, EffectPredicate> effects = null;
         org.domi.furnace.server.net.io.nbt.NbtCompound nbt = null;
-        Bounds[] movement = null;
-        LocationPredicate steppingOn = null, affectedBy = null;
-        Integer periodic = null;
+        LocationPredicate steppingOn = null;
         EntityPredicate vehicle = null, passenger = null, targeted = null;
         String team = null;
-        Map<String, ItemPredicate> slots = null;
         EntityPredicate struck = null;
         List<StatCheck> stats = null;
         EntityPredicate lookingAt = null;
@@ -94,19 +88,27 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                 case "type" -> type = HolderSet.parse("minecraft:entity_type", f.getValue(), regs);
                 case "flags" -> {
                     for (var x : f.getValue().getAsJsonObject().entrySet()) {
-                        if (FLAGS.contains(x.getKey())) flags.put(x.getKey(), x.getValue().getAsBoolean());   // 모르는 플래그는 값도 안 본다(바닐라 코덱이 무시)
+                        if (FLAGS.contains(x.getKey())) flags.put(x.getKey(), x.getValue().getAsBoolean());   // 모르는 플래그는 바닐라가 읽지 않는다
                     }
                 }
                 case "equipment" -> {
                     for (var x : f.getValue().getAsJsonObject().entrySet()) {
-                        if (!SLOTS.contains(x.getKey())) throw new LootParseException("unknown equipment slot: " + x.getKey());
+                        if (!SLOTS.contains(x.getKey())) continue;   // 바닐라는 아는 칸만 읽는다
                         equipment.put(x.getKey(), ItemPredicate.parse(x.getValue(), regs));
                     }
                 }
                 case "type_specific" -> {
                     typeSpecific = f.getValue().getAsJsonObject();
-                    String subType = LootJson.id(typeSpecific, "type");
-                    if (!SUB_PREDICATES.contains(subType)) throw new LootParseException("unknown type_specific type: " + subType);   // dispatch 코덱 오류
+                    if (!typeSpecific.has("type")) {
+                        typeSpecific = null;
+                        break;
+                    }
+                    String subType = typeSpecific.get("type").getAsString();
+                    if (!SUB_PREDICATES.contains(subType)) throw new LootParseException("Unknown sub-predicate type: " + subType);
+                    if (ENUM_VARIANT.contains(subType) || REGISTRY_VARIANT.contains(subType)) checkVariant(subType, typeSpecific.get("variant"), regs);
+                    if (subType.equals("player") && typeSpecific.has("gamemode") && !typeSpecific.get("gamemode").isJsonPrimitive()) {
+                        throw new LootParseException("Expected gamemode to be a string, was " + typeSpecific.get("gamemode"));
+                    }
                     if (typeSpecific.has("variant")) variantUsed = true;
                     if (typeSpecific.has("entity_struck")) struck = parse(typeSpecific.get("entity_struck"), regs);
                     if (typeSpecific.has("stats")) stats = parseStats(typeSpecific.get("stats"));
@@ -133,31 +135,17 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                     }
                     nbtUsed = true;
                 }
-                case "movement" -> {   // 바닐라 MovementPredicate: x, y, z, speed, horizontal_speed, vertical_speed, fall_distance
-                    JsonObject d = f.getValue().getAsJsonObject();
-                    movement = new Bounds[]{Bounds.parse(d.get("x")), Bounds.parse(d.get("y")), Bounds.parse(d.get("z")), Bounds.parse(d.get("speed")),
-                            Bounds.parse(d.get("horizontal_speed")), Bounds.parse(d.get("vertical_speed")), Bounds.parse(d.get("fall_distance"))};
-                }
                 case "stepping_on" -> steppingOn = LocationPredicate.parse(f.getValue(), regs);
-                case "movement_affected_by" -> affectedBy = LocationPredicate.parse(f.getValue(), regs);
-                case "periodic_tick" -> periodic = f.getValue().getAsInt();
                 case "vehicle" -> vehicle = parse(f.getValue(), regs);
                 case "passenger" -> passenger = parse(f.getValue(), regs);
                 case "targeted_entity" -> targeted = parse(f.getValue(), regs);
                 case "team" -> team = f.getValue().getAsString();
-                case "slots" -> {
-                    slots = new LinkedHashMap<>();
-                    for (var x : f.getValue().getAsJsonObject().entrySet()) {
-                        if (org.domi.furnace.server.command.arguments.SlotRanges.byName(x.getKey()) == null) throw new LootParseException("unknown slot range: " + x.getKey());
-                        slots.put(x.getKey(), ItemPredicate.parse(x.getValue(), regs));
-                    }
-                }
-                // 바닐라 코덱(RecordCodecBuilder)은 모르는 키를 오류로 보지 않고 무시한다 — 데이터 팩 오타는 조용히 빠진다
+                // 바닐라는 모르는 키를 읽지 않는다 — 데이터 팩 오타는 빠진다
                 default -> org.slf4j.LoggerFactory.getLogger(EntityPredicate.class).warn(Lang.t("loot.entity-condition-unsupported", f.getKey()));
             }
         }
-        return new EntityPredicate(type, flags, equipment, typeSpecific, location, distance, effects, nbt, movement,
-                steppingOn, affectedBy, periodic, vehicle, passenger, targeted, team, slots, struck, stats, lookingAt);
+        return new EntityPredicate(type, flags, equipment, typeSpecific, location, distance, effects, nbt,
+                steppingOn, vehicle, passenger, targeted, team, struck, stats, lookingAt);
     }
 
     /**
@@ -193,8 +181,6 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                 case "is_sneaking" -> entity.isCrouching();
                 case "is_sprinting" -> entity.isSprinting();
                 case "is_swimming" -> entity.isSwimming();
-                case "is_on_ground" -> entity.onGround();
-                case "is_flying" -> entity.isFlying();
                 case "is_baby" -> entity.isBaby();
                 default -> f.getValue();   // parse 가 모르는 이름은 걸러 둔다
             };
@@ -206,19 +192,10 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         return matchesExtra(ctx, origin, entity);
     }
 
-    /** 바닐라 EntityPredicate.matches 의 나머지 필드(이동·효과·위치 래퍼·탈것·승객·표적·팀·슬롯·주기·NBT). */
+    /** 바닐라 EntityPredicate.matches 의 나머지 필드(효과·밟은 위치·탈것·승객·표적·팀·NBT). */
     private boolean matchesExtra(LootContext ctx, double[] origin, LootEntity entity) {
         LootRegistries regs = ctx.registries();
-        if (movement != null) {
-            double[] v = entity.velocity();
-            if (v == null) return false;
-            double x = v[0] * 20.0, y = v[1] * 20.0, z = v[2] * 20.0;   // getKnownMovement().scale(20)
-            if (!movement[0].matches(x) || !movement[1].matches(y) || !movement[2].matches(z)) return false;
-            if (!matchesSqr(movement[3], x * x + y * y + z * z) || !matchesSqr(movement[4], x * x + z * z)) return false;
-            if (!movement[5].matches(Math.abs(y)) || !movement[6].matches(entity.fallDistance())) return false;
-        }
         if (steppingOn != null && !steppingOn.matches(ctx, entity.steppingOnPos())) return false;
-        if (movementAffectedBy != null && !movementAffectedBy.matches(ctx, entity.movementAffectedByPos())) return false;
         if (effects != null) {
             var actual = entity.effects();
             for (var e : effects.entrySet()) {
@@ -232,19 +209,11 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         if (vehicle != null && !vehicle.matches(ctx, origin, entity.vehicle())) return false;
         if (targetedEntity != null && !targetedEntity.matches(ctx, origin, entity.targetedEntity())) return false;
         if (team != null && !team.equals(entity.team())) return false;
-        if (slots != null) {
-            for (var q : slots.entrySet()) {
-                boolean any = false;
-                for (LootStack s : entity.slotItems(q.getKey())) if (q.getValue().test(s, regs)) { any = true; break; }
-                if (!any) return false;
-            }
-        }
         if (passenger != null) {
             boolean any = false;
             for (LootEntity p : entity.passengers()) if (passenger.matches(ctx, origin, p)) { any = true; break; }
             if (!any) return false;
         }
-        if (periodicTick != null && periodicTick != 0 && entity.tickCount() % periodicTick != 0) return false;
         if (nbt != null) {
             var tag = entity.nbt();
             if (tag == null || !org.domi.furnace.server.net.io.nbt.NbtTags.compareNbt(nbt, tag, true)) return false;
@@ -271,26 +240,23 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
         return (b.min() == null || b.min() * b.min() <= sq) && (b.max() == null || sq <= b.max() * b.max());
     }
 
-    /** 변종을 열거형 이름으로 비교하는 종류(바닐라 EntitySubPredicates 의 enum 변종). */
-    private static final Set<String> ENUM_VARIANT = Set.of("minecraft:axolotl", "minecraft:boat", "minecraft:fox", "minecraft:horse",
-            "minecraft:llama", "minecraft:mooshroom", "minecraft:parrot", "minecraft:rabbit", "minecraft:tropical_fish");
+    private static final Set<String> GAME_MODES = Set.of("survival", "creative", "adventure", "spectator");
 
-    private static final Map<String, String> VARIANT_REGISTRY = Map.of("minecraft:cat", "minecraft:cat_variant",
-            "minecraft:painting", "minecraft:painting_variant", "minecraft:frog", "minecraft:frog_variant",
-            "minecraft:wolf", "minecraft:wolf_variant", "minecraft:villager", "minecraft:villager_type");
+    /** 변종을 열거형 이름으로 비교하는 종류. */
+    private static final Set<String> ENUM_VARIANT = Set.of("axolotl", "boat", "fox", "horse", "llama", "mooshroom", "parrot", "rabbit",
+            "tropical_fish");
+
+    /** 변종을 레지스트리 이름으로 비교하는 종류. */
+    private static final Set<String> REGISTRY_VARIANT = Set.of("cat", "painting", "frog", "villager");
 
     private boolean typeSpecific(LootContext ctx, double[] outerOrigin, LootEntity e) {
-        String t = LootJson.id(typeSpecific, "type");
+        String t = typeSpecific.get("type").getAsString();
         return switch (t) {
-            case "minecraft:slime" -> e.typeSpecific("size") instanceof Integer size && Bounds.parse(typeSpecific.get("size")).matches(size);
-            // 바닐라 RaiderPredicate: has_raid·is_captain 기본값 false, 둘 다 같아야 한다
-            case "minecraft:raider" -> e.typeSpecific("is_captain") instanceof Boolean captain
-                    && e.typeSpecific("has_raid") instanceof Boolean raid
-                    && captain == (typeSpecific.has("is_captain") && typeSpecific.get("is_captain").getAsBoolean())
-                    && raid == (typeSpecific.has("has_raid") && typeSpecific.get("has_raid").getAsBoolean());
-            case "minecraft:fishing_hook" -> !typeSpecific.has("in_open_water")
+            case "any" -> true;
+            case "slime" -> e.typeSpecific("size") instanceof Integer size && Bounds.parse(typeSpecific.get("size")).matches(size);
+            case "fishing_hook" -> !typeSpecific.has("in_open_water")
                     || Boolean.valueOf(typeSpecific.get("in_open_water").getAsBoolean()).equals(e.typeSpecific("in_open_water"));
-            case "minecraft:lightning" -> {
+            case "lightning" -> {
                 if (!(e.typeSpecific("blocks_set_on_fire") instanceof Integer fires)) yield false;
                 if (!Bounds.parse(typeSpecific.get("blocks_set_on_fire")).matches(fires)) yield false;
                 if (entityStruck == null) yield true;
@@ -299,43 +265,40 @@ public record EntityPredicate(HolderSet type, Map<String, Boolean> flags, Map<St
                 for (Object h : hit) if (h instanceof LootEntity he && entityStruck.matches(ctx, outerOrigin, he)) yield true;
                 yield false;
             }
-            case "minecraft:player" -> playerSpecific(ctx, e);
+            case "player" -> playerSpecific(ctx, e);
             default -> {
-                if (!ENUM_VARIANT.contains(t) && !VARIANT_REGISTRY.containsKey(t)) yield false;
+                if (!ENUM_VARIANT.contains(t) && !REGISTRY_VARIANT.contains(t)) yield false;
                 Object v = e.typeSpecific("variant");
                 JsonElement want = typeSpecific.get("variant");
                 if (v == null || want == null) yield false;
-                boolean enumVariant = ENUM_VARIANT.contains(t);
-                yield variantMatches(want, v.toString(), enumVariant, VARIANT_REGISTRY.get(t), ctx.registries());
+                String w = want.getAsString();
+                yield (ENUM_VARIANT.contains(t) ? w : LootJson.id(w)).equals(v.toString());
             }
         };
     }
 
-    /** 바닐라 변종 조건: 문자열 하나, 목록, "#태그"(태그를 아는 레지스트리만). */
-    private static boolean variantMatches(JsonElement want, String actual, boolean enumVariant, String registry, LootRegistries regs) {
-        if (want.isJsonArray()) {
-            for (JsonElement x : want.getAsJsonArray()) if (variantMatches(x, actual, enumVariant, registry, regs)) return true;
-            return false;
+    /** 바닐라 PlayerPredicate: level, gamemode, stats, recipes, advancements, looking_at. */
+    private static void checkVariant(String type, JsonElement v, LootRegistries regs) {
+        if (v == null) throw new LootParseException("Missing variant field");
+        if (!v.isJsonPrimitive()) throw new LootParseException("Not a string: " + v);
+        String registry = switch (type) {
+            case "cat" -> "minecraft:cat_variant";
+            case "frog" -> "minecraft:frog_variant";
+            case "painting" -> "minecraft:painting_variant";
+            case "villager" -> "minecraft:villager_type";
+            default -> null;
+        };
+        if (registry != null && !regs.exists(registry, LootJson.id(v.getAsString()))) {
+            throw new LootParseException("Unknown registry key in " + registry + ": " + LootJson.id(v.getAsString()));
         }
-        String s = want.getAsString();
-        if (enumVariant) return s.equals(actual);
-        if (s.startsWith("#")) return regs.tag(registry, s.substring(1)).contains(actual);
-        return LootJson.id(s).equals(actual);
     }
 
-    /** 바닐라 PlayerPredicate: level, gamemode, stats, recipes, advancements, looking_at. */
     private boolean playerSpecific(LootContext ctx, LootEntity e) {
         if (!(e.typeSpecific("level") instanceof Integer level) || !Bounds.parse(typeSpecific.get("level")).matches(level)) return false;
+        // 바닐라 GameType.byName(s, null): 모르는 이름이면 조건이 없다
         if (typeSpecific.has("gamemode")) {
-            JsonElement gm = typeSpecific.get("gamemode");
-            Object actual = e.typeSpecific("gamemode");
-            boolean ok = false;
-            if (gm.isJsonArray()) {
-                for (JsonElement x : gm.getAsJsonArray()) if (x.getAsString().equals(actual)) ok = true;
-            } else {
-                ok = gm.getAsString().equals(actual);
-            }
-            if (!ok) return false;
+            String gm = typeSpecific.get("gamemode").getAsString();
+            if (GAME_MODES.contains(gm) && !gm.equals(e.typeSpecific("gamemode"))) return false;
         }
         if (stats != null) {
             for (StatCheck c : stats) if (!(e.typeSpecific(c.key()) instanceof Integer n) || !c.value().matches(n)) return false;

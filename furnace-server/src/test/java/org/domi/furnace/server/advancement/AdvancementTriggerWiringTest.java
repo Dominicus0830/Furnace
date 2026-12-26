@@ -53,20 +53,19 @@ class AdvancementTriggerWiringTest {
 
     static {
         adv("beacon", "minecraft:construct_beacon", "{\"level\":{\"min\":4}}");
-        adv("ench", "minecraft:enchanted_item", "{\"item\":{\"items\":\"minecraft:diamond_sword\"},\"levels\":{\"min\":20}}");
+        adv("ench", "minecraft:enchanted_item", "{\"item\":{\"items\":[\"minecraft:diamond_sword\"]},\"levels\":{\"min\":20}}");
         adv("brew", "minecraft:brewed_potion", "{\"potion\":\"minecraft:swiftness\"}");
-        adv("dura", "minecraft:item_durability_changed", "{\"item\":{\"items\":\"minecraft:iron_pickaxe\"},\"durability\":{\"max\":10}}");
+        adv("dura", "minecraft:item_durability_changed", "{\"item\":{\"items\":[\"minecraft:iron_pickaxe\"]},\"durability\":{\"max\":10}}");
         adv("summon", "minecraft:summoned_entity", "{\"entity\":{\"type\":\"minecraft:wither\"}}");
         adv("cured", "minecraft:cured_zombie_villager", "{\"zombie\":{\"type\":\"minecraft:zombie_villager\"},\"villager\":{\"type\":\"minecraft:villager\"}}");
         adv("lev", "minecraft:levitation", "{\"distance\":{\"y\":{\"min\":50}},\"duration\":{\"min\":3}}");
         adv("nether", "minecraft:nether_travel", "{\"distance\":{\"horizontal\":{\"min\":100}}}");
         adv("fall", "minecraft:fall_from_height", "{\"distance\":{\"y\":{\"min\":5}}}");
         adv("lava", "minecraft:ride_entity_in_lava", "{\"distance\":{\"horizontal\":{\"min\":3}}}");
-        adv("expl", "minecraft:fall_after_explosion", "{\"cause\":{\"type\":\"minecraft:wind_charge\"},\"distance\":{\"y\":{\"min\":3}}}");
         adv("effects", "minecraft:effects_changed", "{\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1}}}}");
-        adv("fish", "minecraft:fishing_rod_hooked", "{\"item\":{\"items\":\"minecraft:cod\"}}");
+        adv("fish", "minecraft:fishing_rod_hooked", "{\"item\":{\"items\":[\"minecraft:cod\"]}}");
         adv("chan", "minecraft:channeled_lightning", "{\"victims\":[{\"type\":\"minecraft:zombie\"}]}");
-        adv("xshot", "minecraft:shot_crossbow", "{\"item\":{\"items\":\"minecraft:crossbow\"}}");
+        adv("xshot", "minecraft:shot_crossbow", "{\"item\":{\"items\":[\"minecraft:crossbow\"]}}");
         adv("xkill", "minecraft:killed_by_crossbow", "{\"victims\":[{\"type\":\"minecraft:skeleton\"},{\"type\":\"minecraft:zombie\"}],\"unique_entity_types\":{\"min\":2}}");
         adv("hero", "minecraft:hero_of_the_village", "{}");
         adv("exile", "minecraft:voluntary_exile", "{}");
@@ -76,29 +75,26 @@ class AdvancementTriggerWiringTest {
         adv("bee", "minecraft:bee_nest_destroyed", "{\"block\":\"minecraft:bee_nest\",\"num_bees_inside\":{\"min\":3}}");
         adv("target", "minecraft:target_hit", "{\"signal_strength\":{\"min\":15},\"projectile\":{\"type\":\"minecraft:arrow\"}}");
         adv("lootgen", "minecraft:player_generates_container_loot", "{\"loot_table\":\"minecraft:chests/simple_dungeon\"}");
-        adv("pickent", "minecraft:thrown_item_picked_up_by_entity", "{\"item\":{\"items\":\"minecraft:diamond\"},\"entity\":{\"type\":\"minecraft:allay\"}}");
-        adv("pickplayer", "minecraft:thrown_item_picked_up_by_player", "{\"item\":{\"items\":\"minecraft:diamond\"},\"entity\":{\"type\":\"minecraft:player\"}}");
-        adv("interact", "minecraft:player_interacted_with_entity", "{\"item\":{\"items\":\"minecraft:water_bucket\"},\"entity\":{\"type\":\"minecraft:axolotl\"}}");
+        adv("pickent", "minecraft:thrown_item_picked_up_by_entity", "{\"item\":{\"items\":[\"minecraft:diamond\"]},\"entity\":{\"type\":\"minecraft:allay\"}}");
+        adv("pickplayer", "minecraft:thrown_item_picked_up_by_player", "{\"item\":{\"items\":[\"minecraft:diamond\"]},\"entity\":{\"type\":\"minecraft:player\"}}");
+        adv("interact", "minecraft:player_interacted_with_entity", "{\"item\":{\"items\":[\"minecraft:water_bucket\"]},\"entity\":{\"type\":\"minecraft:axolotl\"}}");
         adv("strike", "minecraft:lightning_strike", "{\"lightning\":{\"type\":\"minecraft:lightning_bolt\"},\"bystander\":{\"type\":\"minecraft:villager\"}}");
-        adv("using", "minecraft:using_item", "{\"item\":{\"items\":\"minecraft:bow\"}}");
+        adv("using", "minecraft:using_item", "{\"item\":{\"items\":[\"minecraft:bow\"]}}");
         adv("catalyst", "minecraft:kill_mob_near_sculk_catalyst", "{\"entity\":{\"type\":\"minecraft:zombie\"}}");
-        adv("allay", "minecraft:allay_drop_item_on_block", "{\"location\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"block\":{\"blocks\":\"minecraft:note_block\"}}}]}");
-        adv("crafter", "minecraft:crafter_recipe_crafted", "{\"recipe_id\":\"minecraft:cake\",\"ingredients\":[{\"items\":\"minecraft:egg\"}]}");
+        adv("allay", "minecraft:allay_drop_item_on_block", "{\"location\":[{\"condition\":\"minecraft:location_check\",\"predicate\":{\"block\":{\"blocks\":[\"minecraft:note_block\"]}}}]}");
         adv("hurt", "minecraft:player_hurt_entity", "{\"damage\":{\"dealt\":{\"min\":4},\"blocked\":false},\"entity\":{\"type\":\"minecraft:zombie\"}}");
         adv("hurtp", "minecraft:entity_hurt_player", "{\"damage\":{\"blocked\":true,\"type\":{\"tags\":[{\"id\":\"minecraft:is_projectile\",\"expected\":true}]}}}");
         adv("hurtany", "minecraft:entity_hurt_player", "{\"damage\":{\"dealt\":{\"min\":3},\"taken\":{\"min\":3}}}");
-        adv("durarm", "minecraft:item_durability_changed", "{\"item\":{\"items\":\"minecraft:iron_helmet\"}}");
+        adv("durarm", "minecraft:item_durability_changed", "{\"item\":{\"items\":[\"minecraft:iron_helmet\"]}}");
         adv("effreal", "minecraft:effects_changed", "{\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1}}}}");
         // 엔티티 조건의 새 필드들
         adv("pred", "minecraft:player_killed_entity", "{\"entity\":{\"type\":\"minecraft:zombie\","
                 + "\"effects\":{\"minecraft:speed\":{\"amplifier\":{\"min\":1},\"duration\":{\"min\":100},\"ambient\":false}},"
                 + "\"vehicle\":{\"type\":\"minecraft:pig\"},\"passenger\":{\"type\":\"minecraft:parrot\"},"
-                + "\"targeted_entity\":{\"type\":\"minecraft:player\"},\"team\":\"red\",\"periodic_tick\":20,"
+                + "\"targeted_entity\":{\"type\":\"minecraft:player\"},\"team\":\"red\","
                 + "\"nbt\":\"{CustomName:'\\\"Bob\\\"'}\","
-                + "\"movement\":{\"horizontal_speed\":{\"min\":2},\"fall_distance\":{\"min\":1}},"
-                + "\"stepping_on\":{\"block\":{\"blocks\":\"minecraft:magma_block\"}},"
-                + "\"movement_affected_by\":{\"block\":{\"blocks\":\"minecraft:soul_sand\"}},"
-                + "\"slots\":{\"weapon.mainhand\":{\"items\":\"minecraft:stick\"}}}}");
+                + "\"stepping_on\":{\"block\":{\"blocks\":[\"minecraft:magma_block\"]}},"
+                + "\"equipment\":{\"mainhand\":{\"items\":[\"minecraft:stick\"]}}}}");
     }
 
     @BeforeAll
@@ -295,11 +291,6 @@ class AdvancementTriggerWiringTest {
         assertFalse(done(a, "allay"), "마그마 칸은 노트 블록이 아니다");
         a.triggerLocation("minecraft:allay_drop_item_on_block", 0, 64, 0, LootBlockState.parse("minecraft:note_block"), stack("minecraft:diamond"));
         assertTrue(done(a, "allay"));
-
-        a.trigger("minecraft:crafter_recipe_crafted", new Criterion.RecipeCraftedEvent(ResourceId.parse("minecraft:cake"), List.of(stack("minecraft:sugar"))));
-        assertFalse(done(a, "crafter"), "달걀 재료가 없다");
-        a.trigger("minecraft:crafter_recipe_crafted", new Criterion.RecipeCraftedEvent(ResourceId.parse("minecraft:cake"), List.of(stack("minecraft:egg"))));
-        assertTrue(done(a, "crafter"));
     }
 
     @Test
@@ -364,7 +355,6 @@ class AdvancementTriggerWiringTest {
 
     static class Full implements LootEntity {
         int tick = 40;
-        float fall = 2.0F;
         String team = "red";
         public String type() { return "minecraft:zombie"; }
         public double[] position() { return new double[] {1, 64, 0}; }
@@ -373,9 +363,6 @@ class AdvancementTriggerWiringTest {
         public List<LootEntity> passengers() { return List.of(entity("minecraft:chicken", 1, 65, 0), entity("minecraft:parrot", 1, 65, 0)); }
         public LootEntity targetedEntity() { return entity("minecraft:player", 0, 64, 0); }
         public double[] steppingOnPos() { return new double[] {1.5, 63.5, 0.5}; }
-        public double[] movementAffectedByPos() { return new double[] {1.5, 62.0, 0.5}; }
-        public double[] velocity() { return new double[] {0.15, 0.0, 0.0}; }   // 초당 3 블록
-        public float fallDistance() { return fall; }
         public String team() { return team; }
         public int tickCount() { return tick; }
         public org.domi.furnace.server.net.io.nbt.NbtCompound nbt() {
@@ -384,9 +371,7 @@ class AdvancementTriggerWiringTest {
             t.putShort("Fire", (short) -1);
             return t;
         }
-        public List<LootStack> slotItems(String range) {
-            return range.equals("weapon.mainhand") ? List.of(stack("minecraft:stick")) : List.of();
-        }
+        public LootStack equipment(String slot) { return slot.equals("mainhand") ? stack("minecraft:stick") : null; }
     }
 
     @Test
@@ -407,12 +392,8 @@ class AdvancementTriggerWiringTest {
         bad.add(new Full() { public List<LootEntity> passengers() { return List.of(entity("minecraft:chicken", 1, 65, 0)); } });
         bad.add(new Full() { public LootEntity targetedEntity() { return null; } });
         bad.add(new Full() { public String team() { return "blue"; } });
-        bad.add(new Full() { public int tickCount() { return 41; } });
-        bad.add(new Full() { public double[] velocity() { return new double[] {0.05, 0.0, 0.0}; } });   // 초당 1 블록
-        bad.add(new Full() { public float fallDistance() { return 0.5F; } });
         bad.add(new Full() { public double[] steppingOnPos() { return new double[] {1.5, 70.5, 0.5}; } });
-        bad.add(new Full() { public double[] movementAffectedByPos() { return new double[] {1.5, 63.0, 0.5}; } });
-        bad.add(new Full() { public List<LootStack> slotItems(String range) { return List.of(stack("minecraft:stone")); } });
+        bad.add(new Full() { public LootStack equipment(String slot) { return stack("minecraft:stone"); } });
         bad.add(new Full() { public org.domi.furnace.server.net.io.nbt.NbtCompound nbt() { return new org.domi.furnace.server.net.io.nbt.NbtCompound(); } });
         int i = 0;
         for (Full f : bad) {
@@ -450,22 +431,6 @@ class AdvancementTriggerWiringTest {
         a.tickPlayer(tick(0, 80, 0, 1, false, 8.0F, true, 0, null, null));
         a.tickPlayer(tick(0, 60, 0, 2, false, 0.0F, false, 0, null, null));   // 체력 0
         assertFalse(done(a, "fall"));
-    }
-
-    @Test
-    void fallAfterExplosionNeedsImpulseBelowStart(@TempDir Path dir) {
-        double[] impulse = {0, 60, 0};
-        LootEntity wind = entity("minecraft:wind_charge", 0, 60, 0);
-        PlayerAdvancements a = newAdv(dir, new Host());
-        a.tickPlayer(tick(0, 70, 0, 1, false, 4.0F, true, 0, impulse, wind));   // 충격 위치 y=60 이 낙하 시작점(70) 이하 → 즉시 사건(거리 y 10)
-        assertTrue(done(a, "expl"));
-
-        PlayerAdvancements b = newAdv(dir.resolve("noimpulse"), new Host());
-        b.tickPlayer(tick(0, 70, 0, 1, false, 4.0F, true, 0, null, null));
-        assertFalse(done(b, "expl"));
-        PlayerAdvancements c = newAdv(dir.resolve("above"), new Host());
-        c.tickPlayer(tick(0, 70, 0, 1, false, 4.0F, true, 0, new double[] {0, 75, 0}, wind));   // 충격이 시작점보다 위
-        assertFalse(done(c, "expl"));
     }
 
     @Test
