@@ -19,7 +19,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import net.minecraft.network.Connection;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerLoginPacketListenerImpl;
 import org.domi.furnace.api.internal.ChannelHook;
 import org.domi.furnace.compat.CompatInternals;
@@ -186,46 +185,9 @@ public final class ServerChannels {
         return link == null ? null : link.connection();
     }
 
-    /**
-     * 로그인 단계 플레이어의 {@code transferCookieConnection}: Paper {@code PlayerList#canPlayerLogin} 이 {@code PlayerLoginEvent} 전에 넣는 로그인 처리기.
-     * packetevents 등은 그 이벤트에서 이것으로 접속의 채널을 찾는다. 접속이 없는 플레이어와 껍데기 없는 축소 빌드(처리기 클래스가 틀뿐이다)는 null.
-     */
-    public static ServerLoginPacketListenerImpl loginListener(org.domi.furnace.api.entity.Player player) {
-        if (!NmsShellRefCheck.shellsLoaded()) return null;
-        org.domi.furnace.api.internal.ConnectionInternals server = CompatInternals.get().connection(player);
-        if (server == null) return null;
-        Connection connection = linkNow((Channel) server.channel()).connection();
-        // 로그인 단계에 이미 달아 둔 처리기가 있으면 그것 — 바닐라처럼 연결마다 하나다
-        if (connection.getPacketListener() instanceof ServerLoginPacketListenerImpl current) return current;
-        var listener = new ServerLoginPacketListenerImpl(MinecraftServer.getServer(), connection);
-        connection.compatLogin(listener, player.address());
-        return listener;
-    }
-
-    /** 이 접속의 연결. 열릴 때 끼어든 플러그인이 없어 안 만들었으면 지금 만들어 단다 — 게임에 들어간 뒤에도 같은 채널이다. */
-    private static WireLink linkNow(Channel real) {
-        synchronized (LISTENING) {
-            WireLink link = WireLink.of(real);
-            if (link != null) return link;
-            link = new WireLink(real);
-            VirtualChannel channel = link.connection().compatVirtual();
-            channel.loop(null);   // 아직 아무도 모르는 채널이라 부른 스레드에서 다 만든다
-            link.connection().compatConfigure();
-            try {
-                channel.register();
-            } catch (Exception e) {
-                throw new IllegalStateException(e);   // 플러그인 처리기가 아직 없어 던질 것이 없다
-            }
-            if (real.pipeline().get("compress") != null) link.connection().compatWireCompression();
-            channel.loop(link);
-            anyLink = true;
-            try {
-                link.attach();
-            } catch (java.util.NoSuchElementException closed) {
-                // 그 사이 접속이 끊겨 처리기들이 빠졌다 — 닫힌 채널로 보인다
-            }
-            return link;
-        }
+    /** 로그인이 끝난 플레이어의 프로필을 로그인 처리기에 적는다(바닐라 {@code ServerLoginPacketListenerImpl#gameProfile}). 연결을 만들지 않은 접속은 볼 이가 없다. */
+    public static void loginProfile(org.domi.furnace.api.entity.Player player, com.mojang.authlib.GameProfile profile) {
+        if (connectionOf(() -> player) instanceof Connection c && c.getPacketListener() instanceof ServerLoginPacketListenerImpl login) login.gameProfile = profile;
     }
 
     /** 플러그인이 새 접속 통로에 끼어들려고 처리기를 달거나 바꿔 두었는가. */
