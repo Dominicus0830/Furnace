@@ -4821,7 +4821,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var frame = f == null ? null : new org.domi.furnace.server.map.MapData.Frame(f[0], f[1], f[2], f[3], f[4]);
                 var world = host.core().world(p.dimension());
                 Long dayTime = world == null ? null : world.dayTime();   // 바닐라 addDecoration(…, player.level(), …) 의 레벨 시각
-                d.tickCarriedBy(p, stack, mapId, frame, dayTime, org.domi.furnace.server.map.MapItems.markers(stack));
+                d.tickCarriedBy(p, stack, frame, dayTime, org.domi.furnace.server.map.MapItems.markers(stack));
             }
             case MapEdit.Adopt e -> adoptMarkers(d, e.decorations(), e.banners(), e.frames(), e.trackedCount());
             case MapEdit.TrackedCount e -> d.trackedDecorationCount(e.count());

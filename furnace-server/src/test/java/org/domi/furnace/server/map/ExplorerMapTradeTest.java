@@ -84,7 +84,7 @@ class ExplorerMapTradeTest {
         var v = new MapPacketTest.Viewer();
         v.x = 1216;
         v.z = 2240;
-        data.tickCarriedBy(v, map, MapItems.mapId(map), null, 0L, MapItems.markers(map));
+        data.tickCarriedBy(v, map, null, 0L, MapItems.markers(map));
         var plus = data.decorations().get("+");
         assertEquals(MapDecorationType.MONUMENT, plus.type());
         assertEquals(-107, plus.x());

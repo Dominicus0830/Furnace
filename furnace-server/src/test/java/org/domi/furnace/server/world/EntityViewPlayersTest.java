@@ -19,6 +19,7 @@ import org.domi.furnace.server.entity.view.EntityViewRules;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.play.AddEntity;
+import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.PlayerInfoRemove;
 import org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate;
 import org.domi.furnace.server.net.protocol.play.RemoveEntities;
@@ -100,7 +101,7 @@ class EntityViewPlayersTest {
     @Test
     void hiddenPlayerLeavesEntityAndTab_thenComesBack() throws Exception {
         List<Integer> met = ticks(2);
-        assertTrue(met.contains(AddEntity.ID) && met.contains(PlayerInfoUpdate.ID), met.toString());
+        assertTrue(met.contains(AddPlayer.ID) && met.contains(PlayerInfoUpdate.ID), met.toString());
         assertTrue(obs.tracked().containsKey(tgt.entityId()));
 
         EntityViewRules.hide(OWNER, obs, tgt.uuid(), null, true);
@@ -108,7 +109,7 @@ class EntityViewPlayersTest {
         List<Integer> hidden = ticks(3);
         assertTrue(hidden.contains(RemoveEntities.ID), "엔티티에서 빠진다: " + hidden);
         assertTrue(hidden.contains(PlayerInfoRemove.ID), "탭에서도 빠진다(Bukkit hidePlayer): " + hidden);
-        assertFalse(hidden.contains(AddEntity.ID), "숨긴 동안 다시 스폰하지 않는다: " + hidden);
+        assertFalse(hidden.contains(AddPlayer.ID), "숨긴 동안 다시 스폰하지 않는다: " + hidden);
         assertFalse(obs.tracked().containsKey(tgt.entityId()));
         assertFalse(obs.listed().containsKey(tgt.entityId()));
         assertTrue(obs.listed().containsKey(obs.entityId()), "자기 탭 줄은 그대로");
@@ -120,8 +121,8 @@ class EntityViewPlayersTest {
         EntityViewRules.show(OWNER, obs, tgt.uuid(), null, true);
         Player.bumpRoster();
         List<Integer> back = ticks(2);
-        assertTrue(back.contains(PlayerInfoUpdate.ID) && back.contains(AddEntity.ID), back.toString());
-        assertTrue(back.indexOf(PlayerInfoUpdate.ID) < back.indexOf(AddEntity.ID), "탭 정보가 스폰보다 먼저: " + back);
+        assertTrue(back.contains(PlayerInfoUpdate.ID) && back.contains(AddPlayer.ID), back.toString());
+        assertTrue(back.indexOf(PlayerInfoUpdate.ID) < back.indexOf(AddPlayer.ID), "탭 정보가 스폰보다 먼저: " + back);
     }
 
     @Test
@@ -152,19 +153,14 @@ class EntityViewPlayersTest {
         // 대상 쪽(자기 화면)은 바뀌지 않는다
         assertFalse(ids(chTgt).contains(AddEntity.ID));
 
-        // 지우면 플레이어로 돌아온다
+        // 지우면 플레이어로 돌아온다(플레이어 전용 스폰 패킷)
         EntityViewRules.setAppearance(OWNER, tgt.uuid(), obs, null, null, true);
         tick();
         int back = -1;
         for (Sent s : drain(chObs)) {
-            if (s.id == AddEntity.ID) {
-                ByteBuf b = s.body.duplicate();
-                Types.readVarInt(b);
-                b.skipBytes(16);
-                back = Types.readVarInt(b);
-            }
+            if (s.id == AddPlayer.ID) back = Types.readVarInt(s.body.duplicate());
             s.body.release();
         }
-        assertEquals(EntityType.registryId("minecraft:player"), back);
+        assertEquals(tgt.entityId(), back);
     }
 }
