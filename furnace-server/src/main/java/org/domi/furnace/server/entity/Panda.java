@@ -456,7 +456,7 @@ public class Panda extends Animal {
                 eat(true);
                 ItemStack inHand = getItemBySlot(EquipmentSlot.MAINHAND);
                 if (!inHand.isEmpty() && !p.vitals().instabuild()) spawnAtLocation(inHand);
-                setItemSlot(EquipmentSlot.MAINHAND, held.withCount(1));
+                setItemSlot(EquipmentSlot.MAINHAND, stackOf(ItemTools.itemName(held)));   // 새 아이템 하나(태그는 넘어가지 않는다)
                 usePlayerItem(p, hand, held);
             }
             p.swing(hand, true);

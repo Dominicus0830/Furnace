@@ -42,7 +42,6 @@ public final class DetachedListenerProbe {
             NmsServerFields.keepAliveTime(listener, net.minecraft.Util.getMillis() - 15_000L);
             listener.tick();
             check(out, "15초 뒤 보냄", true, NmsServerFields.keepAlivePending(listener));
-            check(out, "지연", 0, ServerPlayer.class.getField("latency").get(away));
 
             check(out, "해독기", true, NmsChatSigning.decoder(listener) != null);
             check(out, "본 메시지", true, NmsChatSigning.lastSeen(listener) == NmsChatSigning.lastSeen(listener));
@@ -50,7 +49,7 @@ public final class DetachedListenerProbe {
             check(out, "채팅 사슬", true, NmsChatSigning.chain(listener) != null);
             check(out, "세션", null, NmsChatSigning.session(listener));
             listener.disconnect(net.minecraft.network.chat.Component.literal("bye"));
-            check(out, "접속한 플레이어의 처리기는 그대로", true, real.connection == realListener && !NmsServerFields.processedDisconnect(realListener));
+            check(out, "접속한 플레이어의 처리기는 그대로", true, real.connection == realListener && !realListener.processedDisconnect);
         } finally {
             server.close();
         }

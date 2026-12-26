@@ -193,8 +193,8 @@ class TextResolveCommandsTest {
     /** 바닐라 EntityArgument.listSuggestions: 선택자·옵션 이름·옵션 값. */
     @Test
     void entitySelectorsAreSuggested() {
-        assertEquals(List.of("@a", "@e", "@n", "@p", "@r", "@s"), complete("kill "));
-        assertEquals(List.of("@a", "@e", "@n", "@p", "@r", "@s"), complete("kill @"));
+        assertEquals(List.of("@a", "@e", "@p", "@r", "@s"), complete("kill "));
+        assertEquals(List.of("@a", "@e", "@p", "@r", "@s"), complete("kill @"));
         assertEquals(List.of("["), complete("kill @e"));
         assertTrue(complete("kill @e[").containsAll(List.of("advancements=", "distance=", "type=", "x_rotation=")));
         assertEquals(List.of("limit="), complete("kill @e[li"));

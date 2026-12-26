@@ -31,6 +31,8 @@ public final class ServerCore {
     private final PlayerLists lists;
     private final GameProfileCache profileCache;
     private final org.domi.furnace.server.item.ProfileFill.Service profileFill;
+    /** 옛 저장이 이름으로 적은 몹 주인을 찾는 곳(OldUsersConverter). */
+    private final java.util.function.Function<String, java.util.Optional<org.domi.furnace.server.players.GameProfile>> mobOwnerLookup;
     private final World world;
     private final LevelData levelData;
     private final FurnaceScheduler scheduler;
@@ -60,6 +62,8 @@ public final class ServerCore {
         this.settings = settings;
         this.lists = lists;
         this.profileCache = profileCache;
+        this.mobOwnerLookup = n -> profileCache.get(n);
+        if (profileCache != null) org.domi.furnace.server.players.MobOwners.install(mobOwnerLookup);
         // 이름·UUID 만 있는 머리의 스킨 확인(PlayerHeadItem.verifyComponentsAfterLoad) — 접속자·사용자 캐시·Mojang 이름 조회와 세션 서버. 서버가 멈출 때 closeProfileFill 이 뗀다.
         this.profileFill = org.domi.furnace.server.item.ProfileFill.install(new org.domi.furnace.server.players.HeadProfileBackend(
                 n -> java.util.Optional.ofNullable(playerByName(n)).map(ServerCore::profileOf), profileCache,
@@ -365,6 +369,22 @@ public final class ServerCore {
 
         public org.domi.furnace.server.net.io.nbt.NbtCompound storageNbt(String storage) { return ServerCore.this.world.commandStorage().get(storage); }
 
+        @Override
+        public Integer score(org.domi.furnace.server.loot.LootContext ctx, String target, String objective) {
+            var scores = ServerCore.this.scoreboard();
+            var o = scores.getObjective(objective);
+            if (o == null) return null;
+            String name;
+            if (target.startsWith("fixed:")) name = target.substring("fixed:".length());
+            else {
+                var e = ctx.param(org.domi.furnace.server.loot.LootCondition.entityTarget(target));
+                if (e == null || !(e.source() instanceof org.domi.furnace.server.entity.Rider r)) return null;
+                name = org.domi.furnace.server.scores.ScoreHolder.nameOf(r);
+            }
+            var score = scores.getPlayerScoreInfo(org.domi.furnace.server.scores.ScoreHolder.forNameOnly(name), o);
+            return score == null ? null : score.value();
+        }
+
         /**
          * 바닐라 ExplorationMapFunction.run 의 ServerLevel.findNearestMapStructure(태그, BlockPos.containing(origin), 반경, skip):
          * 구조물 생성이 꺼졌거나 태그가 없으면 null. 그 월드 생성기로 찾는다(탐험 지도 거래와 같은 경로).
@@ -386,6 +406,18 @@ public final class ServerCore {
             var type = org.domi.furnace.server.map.MapDecorationType.byName(decoration);
             if (type == null) return null;
             return lootStack(org.domi.furnace.server.map.ExplorerMaps.createAt(b, x, z, (byte) zoom, type));
+        }
+
+        public org.domi.furnace.api.text.Text resolveText(Object entity, org.domi.furnace.api.text.Text text) {
+            if (!(entity instanceof org.domi.furnace.server.entity.Rider r)) return text;
+            var source = r instanceof Player p ? org.domi.furnace.server.command.CommandSource.player(ServerCore.this, p)
+                    : org.domi.furnace.server.command.CommandSource.console(ServerCore.this).withEntity(r).withLevel(world).withPosition(r.x(), r.y(), r.z());
+            try {
+                return org.domi.furnace.server.command.ComponentUtils.resolveNow(source.withPermission(2), text, r);
+            } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException | RuntimeException e) {
+                log.warn("Failed to resolve text component", e);
+                return text;
+            }
         }
 
         public String dimension() { return world.dimension(); }
@@ -2654,8 +2686,11 @@ public final class ServerCore {
     /** Paper World#save: 그 월드만 저장을 시작한다(플레이어는 저장하지 않는다). 기다림은 저장 스레드에서. */
     public java.util.concurrent.CompletableFuture<Void> saveWorldAsync(World world) { return saveWorld.save(world); }
 
-    /** 서버가 멈출 때: 머리 스킨 확인 서비스(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
-    public void closeProfileFill() { org.domi.furnace.server.item.ProfileFill.uninstall(profileFill); }
+    /** 서버가 멈출 때: 머리 스킨 확인·몹 주인 이름 조회(전역)를 뗀다 — 멈춘 서버의 조회기가 남아 다음 서버·시험에서 쓰이지 않게. */
+    public void closeProfileFill() {
+        org.domi.furnace.server.item.ProfileFill.uninstall(profileFill);
+        org.domi.furnace.server.players.MobOwners.uninstall(mobOwnerLookup);
+    }
 
     /**
      * /stop — 새 "Server Shutdown Thread" 에서 종료 단계(플러그인 끄기·저장)를 다 돈 뒤 JVM 을 끝낸다. Paper 처럼 onDisable 이 JVM 종료 훅보다

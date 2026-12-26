@@ -254,10 +254,6 @@ class PortBridgeLevelReadsTest {
             BlockPos got = LevelChunkStoragePorts.WorldBorder$clampToBounds(border, p[0], p[1], p[2]);
             assertEquals(new BlockPos(ex, (int) Math.floor(p[1]), ez), got, "clamp " + java.util.Arrays.toString(p));
         }
-        // BlockPos 인자 꼴은 같은 식에 (double) 좌표
-        BlockPos in = new BlockPos(1000000, 70, -1000000);
-        assertEquals(new BlockPos((int) Math.floor(Math.min(Math.max(1000000.0, minX), maxX - 1.0D)), 70, (int) Math.floor(Math.min(Math.max(-1000000.0, minZ), maxZ - 1.0D))),
-                LevelChunkStoragePorts.WorldBorder$clampToBounds$2(border, in));
         server.execute("worldborder set 59999968");
         server.execute("worldborder center 0 0");
         server.tick(2);

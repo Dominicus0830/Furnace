@@ -35,13 +35,18 @@ class PacketShimSchemaTest {
     private static final PacketSchema S = PacketSchema.current();
 
     /** 손으로 쓴 shim 중 스키마 필드와 일부러 다른 것(이유). */
-    private static final Map<String, String> HAND_WRITTEN_DIFFERENCES = Map.of();
+    private static final Map<String, String> HAND_WRITTEN_DIFFERENCES = Map.of(
+            "net.minecraft.network.protocol.game.ClientboundSystemChatPacket", "Paper 레코드는 앞에 adventure$content 가 있고 글이 JSON 문자열이다");
 
     /** Paper 가 바닐라 패킷에 더한 필드(스키마는 바닐라 통신 모양이라 없다): 스키마 필드 뒤에 이 이름으로 있어야 한다. */
-    private static final Map<String, String> PAPER_FIELDS = Map.of(
-            "net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket", "ready",
-            "net.minecraft.network.protocol.game.ServerboundUseItemPacket", "timestamp",
-            "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket", "timestamp");
+    private static final Map<String, List<String>> PAPER_FIELDS = Map.of(
+            "net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket", List.of("ready"),
+            "net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket", List.of("adventure$text", "components"),
+            "net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket", List.of("adventure$text", "components"),
+            "net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket", List.of("adventure$text", "components"),
+            "net.minecraft.network.protocol.game.ClientboundTabListPacket", List.of("adventure$header", "adventure$footer"),
+            "net.minecraft.network.protocol.game.ServerboundUseItemPacket", List.of("timestamp"),
+            "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket", List.of("timestamp"));
 
     @Test
     void everySchemaPacketHasAShimOfTheSameShape() throws Exception {
@@ -54,9 +59,10 @@ class PacketShimSchemaTest {
             switch (p.kind()) {
                 case RECORD -> {
                     if (!c.isRecord()) { bad.add(p.className() + ": record 가 아니다"); continue; }
-                    compare(bad, p.className(), p.fields(), p.javaPackage(),
-                            Arrays.stream(c.getRecordComponents()).map(RecordComponent::getName).toList(),
-                            Arrays.stream(c.getRecordComponents()).map(RecordComponent::getType).toList());
+                    List<String> extra = PAPER_FIELDS.getOrDefault(p.binaryName(), List.of());
+                    List<RecordComponent> have = Arrays.stream(c.getRecordComponents()).filter(x -> !extra.contains(x.getName())).toList();
+                    compare(bad, p.className(), p.fields(), p.javaPackage(), have.stream().map(RecordComponent::getName).toList(),
+                            have.stream().map(RecordComponent::getType).<Class<?>>map(t -> t).toList());
                 }
                 case SINGLETON -> {
                     Field inst = c.getField("INSTANCE");
@@ -73,10 +79,11 @@ class PacketShimSchemaTest {
                         assertEquals(base.binaryName(), owner.getName(), p.binaryName());
                     }
                     List<Field> have = instanceFields(owner);
-                    String paper = PAPER_FIELDS.get(p.binaryName());
+                    List<String> paper = PAPER_FIELDS.get(p.binaryName());
                     if (paper != null) {
-                        assertEquals(paper, have.getLast().getName(), p.binaryName());
-                        have = have.subList(0, have.size() - 1);
+                        List<Field> added = have.subList(have.size() - paper.size(), have.size());
+                        assertEquals(paper, added.stream().map(Field::getName).toList(), p.binaryName());
+                        have = have.subList(0, have.size() - paper.size());
                     }
                     compare(bad, p.className(), want, p.javaPackage(), have.stream().map(Field::getName).toList(),
                             have.stream().map(Field::getType).<Class<?>>map(t -> t).toList());
@@ -176,7 +183,7 @@ class PacketShimSchemaTest {
     /** 스키마 타입의 소거(Class#getName 모양). 라이브러리 타입은 Object 로 지워진다. */
     private static String erasure(TypeRef t, String pkg) {
         String bin = S.resolve(t.name(), pkg);
-        // fastutil·authlib 은 지우지 않는다(생성기 KEPT_LIBRARY_PREFIXES) — DFU 만 Object 로 지운다
+        // fastutil·authlib·brigadier 는 지우지 않는다(생성기 KEPT_LIBRARY_PREFIXES) — DFU 만 Object 로 지운다
         if (S.type(bin).map(d -> d.kind() == TypeDecl.Kind.LIB && PacketShimGenerator.KEPT_LIBRARY_PREFIXES.stream().noneMatch(d.binaryName()::startsWith)).orElse(false)) bin = "java.lang.Object";
         if (t.arrayDimensions() == 0) return bin;
         String elem = switch (bin) {

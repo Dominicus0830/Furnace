@@ -325,7 +325,7 @@ class NmsEffectProfileAttributeTest {
     void utilShuffleCallsTheRandomInVanillaOrder() {
         // size 4: i=4,3,2 → nextInt(4), nextInt(3), nextInt(2); 각 단계에서 (i-1) 번과 j 번을 맞바꾼다
         var rnd = new Scripted(0, 0, 1);
-        List<String> list = new ArrayList<>(List.of("a", "b", "c", "d"));
+        var list = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(List.of("a", "b", "c", "d"));
         Util.shuffle(list, rnd);
         assertEquals(List.of(4, 3, 2), rnd.bounds);
         // (4,j=0): [d,b,c,a] → (3,j=0): [c,b,d,a] → (2,j=1): 그대로

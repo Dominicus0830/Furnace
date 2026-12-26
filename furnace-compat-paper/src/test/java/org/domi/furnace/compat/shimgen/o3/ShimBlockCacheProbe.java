@@ -68,7 +68,7 @@ public final class ShimBlockCacheProbe {
             @SuppressWarnings({"unchecked", "rawtypes"})
             var type = (net.minecraft.world.level.block.state.properties.Property) Blocks.OAK_SLAB.getStateDefinition().getProperty("type");
             BlockState top = (BlockState) slab.cycle(type);
-            var values = new it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>>(top.getValues());
+            var values = com.google.common.collect.ImmutableMap.<net.minecraft.world.level.block.state.properties.Property<?>, Comparable<?>>copyOf(top.getValues());
             BlockState made = new BlockState(Blocks.OAK_SLAB, values, null);
             check(out, "made state is new object", false, made == top);
             check(out, "made block", Blocks.OAK_SLAB, made.getBlock());

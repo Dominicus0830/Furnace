@@ -247,7 +247,7 @@ class CraftAdapterTest {
         DedicatedServer s = ((CraftServer) Bukkit.getServer()).getServer();
         assertSame(s, MinecraftServer.getServer());
         assertSame(s, w.getHandle().getServer());
-        assertEquals("1.21.1", s.getServerVersion());
+        assertEquals("1.20.1", s.getServerVersion());
         assertEquals(Bukkit.getOnlinePlayers().size(), s.getPlayerCount());
         assertEquals(Bukkit.getMaxPlayers(), s.getMaxPlayers());
         int levels = 0;
@@ -350,15 +350,20 @@ class CraftAdapterTest {
         field.setAccessible(true);
         assertSame(nms, field.get(mirror));
 
-        // CraftBukkit: 개수를 0 으로 하면 거울이 떨어진다(이후 NMS 스택은 그대로)
+        // CraftBukkit 1.20.1: 개수를 0 으로 해도 거울은 붙어 있다(비었으니 공기로 보일 뿐) — 다시 늘리면 돌아온다
         mirror.setAmount(0);
-        assertNull(field.get(mirror));
+        assertSame(nms, field.get(mirror));
         assertEquals(Material.AIR, mirror.getType());
-        assertEquals(0, mirror.getAmount());
         assertEquals(0, nms.getCount());
         mirror.setAmount(5);
-        assertEquals(0, mirror.getAmount(), "떨어진 빈 거울의 setAmount 는 아무것도 안 한다");
-        // 빈 거울에 종류를 주면 개수 1 인 새 NMS 스택
+        assertEquals(5, nms.getCount());
+        assertEquals(Material.DIRT, mirror.getType());
+        // 공기를 주면 떨어진다. 떨어진 거울의 setAmount 는 아무것도 안 하고, 종류를 주면 개수 1 인 새 NMS 스택
+        mirror.setType(Material.AIR);
+        assertNull(field.get(mirror));
+        assertEquals(5, nms.getCount());
+        mirror.setAmount(5);
+        assertEquals(0, mirror.getAmount());
         mirror.setType(Material.STONE);
         assertEquals(1, mirror.getAmount());
         assertNotSame(nms, field.get(mirror));

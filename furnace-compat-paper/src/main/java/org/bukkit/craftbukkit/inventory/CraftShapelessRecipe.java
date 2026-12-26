@@ -13,8 +13,8 @@ public class CraftShapelessRecipe extends ShapelessRecipe implements CraftRecipe
     @SuppressWarnings("unused")
     private net.minecraft.world.item.crafting.ShapelessRecipe recipe;
 
-    public CraftShapelessRecipe(NamespacedKey key, ItemStack result, net.minecraft.world.item.crafting.ShapelessRecipe recipe) {
-        this(key, result);
+    public CraftShapelessRecipe(ItemStack result, net.minecraft.world.item.crafting.ShapelessRecipe recipe) {
+        this(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(recipe.getId()), result);
         this.recipe = recipe;
     }
 

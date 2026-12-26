@@ -1102,7 +1102,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /**
-     * ServerLevel.tickChunk(chunk, randomTickSpeed): 천둥(번개) → 얼음·눈(randomTickSpeed 번, 1/48 로 강수 칸 하나) →
+     * ServerLevel.tickChunk(chunk, randomTickSpeed): 천둥(번개) → 얼음·눈(1/16 로 강수 칸 하나) →
      * 무작위 틱(무작위 틱 받는 섹션마다 randomTickSpeed 칸: 블록 randomTick, 그 유체 randomTick).
      */
     public void tickChunk(int chunkX, int chunkZ, int randomTickSpeed) {
@@ -1129,9 +1129,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_WEATHER);
             }
         }
-        for (int l = 0; l < randomTickSpeed; l++) {
-            if (random.nextInt(48) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));
-        }
+        if (random.nextInt(16) == 0) tickPrecipitation(col, blockRandomPos(x0, 0, z0));   // 1.20.1: 무작위 틱 속도와 관계없이 청크당 한 번
         if (randomTickSpeed <= 0) return;
         randomTickSections(col, x0, z0, randomTickSpeed);
         if (col.hasCustomBlocks()) {   // 사용자 블록 무작위 틱: 레벨 난수를 쓰지 않는 따로 된 길(바닐라 난수 차례는 그대로)

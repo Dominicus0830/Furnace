@@ -187,17 +187,21 @@ public final class PlayerStats {
             root = DataUpgrade.upgrade(DataUpgrade.Kind.STATS, root, DataUpgrade.versionOf(root, DataUpgrade.Kind.STATS), "stats " + uuid);
             if (!root.has("stats")) return;
             for (var t : root.getAsJsonObject("stats").entrySet()) {
-                if (registryOf(t.getKey()) == null) {
+                if (!t.getValue().isJsonObject()) continue;   // 바닐라는 객체가 아닌 것을 말없이 넘긴다
+                String type = fullName(t.getKey());
+                if (type == null || registryOf(type) == null) {
                     log.warn("Invalid statistic type in {}: Don't know what {} is", file, t.getKey());
                     continue;
                 }
                 for (var v : t.getValue().getAsJsonObject().entrySet()) {
-                    Stat s = new Stat(t.getKey(), v.getKey());
-                    if (!valid(s)) {
+                    if (!v.getValue().isJsonPrimitive() || !v.getValue().getAsJsonPrimitive().isNumber()) continue;
+                    String value = fullName(v.getKey());
+                    Stat st = value == null ? null : new Stat(type, value);
+                    if (st == null || !valid(st)) {
                         log.warn("Invalid statistic in {}: Don't know what {} is", file, v.getKey());
                         continue;
                     }
-                    if (v.getValue().isJsonPrimitive() && v.getValue().getAsJsonPrimitive().isNumber()) values.put(s, v.getValue().getAsInt());
+                    values.put(st, v.getValue().getAsInt());
                 }
             }
         } catch (UnsupportedDataVersionException e) {
@@ -206,6 +210,12 @@ public final class PlayerStats {
         } catch (IOException | RuntimeException e) {
             log.error("Couldn't read statistics file {}", file, e);
         }
+    }
+
+    /** 바닐라 ResourceLocation.tryParse: 이름공간이 없으면 minecraft, 못 읽으면 null. */
+    private static String fullName(String name) {
+        var id = org.domi.furnace.server.data.ResourceId.tryParse(name);
+        return id == null ? null : id.toString();
     }
 
     public synchronized void save() {

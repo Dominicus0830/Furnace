@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * 패킷 바이트 정답기: 진짜 바닐라 1.21.1 이 쓴 게임 단계 프레임(번호 + 본문)을 플러그인이 쓰는 코덱({@code GameProtocols…codec()})으로 읽고 다시 쓰면 같은 바이트여야 한다.
+ * 패킷 바이트 정답기: 진짜 바닐라 1.20.1 이 쓴 게임 단계 프레임(번호 + 본문)을 플러그인이 쓰는 길({@code ConnectionProtocol.PLAY})로 읽고 다시 쓰면 같은 바이트여야 한다.
  * 표본은 종류마다 바닐라가 읽어 낸 무작위 조각의 정본과, 바닐라 객체로 만든 것({@code VanillaPacketProbe#made}). 못 하는 종류는 {@link #GAPS} 에 까닭과 함께 적힌 것뿐이다.
  */
 @Tag("full-shells")
@@ -48,7 +48,7 @@ class PacketCodecShellTest {
     /** 값끼리 바꾸는 다리가 없어 본문 바이트로 보여 주는 종류 — 다리를 지난 패킷도 바닐라 바이트 그대로여야 한다. */
     private static final Set<String> SHOWN_BY_BYTES = Set.of("clientbound/block_entity_data", "clientbound/boss_event", "clientbound/commands",
             "clientbound/explode", "clientbound/level_particles", "clientbound/login", "clientbound/map_item_data", "clientbound/merchant_offers",
-            "clientbound/open_screen", "clientbound/recipe", "clientbound/respawn", "clientbound/server_links", "clientbound/set_objective",
+            "clientbound/open_screen", "clientbound/recipe", "clientbound/respawn", "clientbound/set_objective",
             "clientbound/set_player_team", "clientbound/update_advancements", "clientbound/update_recipes", "clientbound/update_tags", "serverbound/custom_payload");
 
     @Test

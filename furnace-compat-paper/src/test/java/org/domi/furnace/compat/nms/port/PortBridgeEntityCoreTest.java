@@ -548,9 +548,6 @@ class PortBridgeEntityCoreTest {
         Entity panda = spawn(EntityType.PANDA);
         var sPa = serverOf(panda, org.domi.furnace.server.entity.Panda.class);
         assertEquals(on(sPa::isScared), on(() -> EntityCorePorts.Panda$isScared(panda)));
-        Entity arm = spawn(EntityType.ARMADILLO);
-        var sA = serverOf(arm, org.domi.furnace.server.entity.Armadillo.class);
-        assertEquals(on(sA::isScared), on(() -> EntityCorePorts.Armadillo$isScared(arm)));
         Entity creeper = spawnNoTick(EntityType.CREEPER);   // 틱 돌면 곁의 시험 플레이어 옆에서 터져 다른 시험 엔티티를 지운다 — 읽고 바로 치운다
         var sC = serverOf(creeper, org.domi.furnace.server.entity.Creeper.class);
         assertEquals(on(sC::canDropMobsSkull), on(() -> EntityCorePorts.Creeper$canDropMobsSkull(creeper)));
@@ -584,11 +581,9 @@ class PortBridgeEntityCoreTest {
         Entity pig = spawnNoTick(EntityType.PIG);
         var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
         run(() -> EntityCorePorts.Entity$setRemainingFireTicks(pig, 0));
-        run(() -> EntityCorePorts.Entity$igniteForTicks(pig, 40));
+        run(() -> EntityCorePorts.Entity$setRemainingFireTicks(pig, 40));
         assertEquals(40, (int) on(sP::remainingFireTicks));
         assertEquals(40, (int) on(() -> EntityCorePorts.Entity$getRemainingFireTicks(pig)));
-        run(() -> EntityCorePorts.Entity$igniteForTicks(pig, 10));
-        assertEquals(40, (int) on(sP::remainingFireTicks), "더 짧으면 바꾸지 않는다");
         run(() -> EntityCorePorts.Entity$clearFire(pig));
         assertEquals(0, (int) on(sP::remainingFireTicks));
         run(() -> EntityCorePorts.Entity$setSprinting(pig, true));
@@ -613,7 +608,6 @@ class PortBridgeEntityCoreTest {
 
         var sM = serverOf(pig, org.domi.furnace.server.entity.Mob.class);
         assertEquals(on(sM::getRestrictRadius), on(() -> EntityCorePorts.Mob$getRestrictRadius(pig)));
-        assertEquals(on(sM::canBeLeashed), on(() -> EntityCorePorts.Mob$canBeLeashed(pig)));
 
         var sA = serverOf(pig, org.domi.furnace.server.entity.Animal.class);
         run(() -> EntityCorePorts.Animal$resetLove(pig));
@@ -667,7 +661,6 @@ class PortBridgeEntityCoreTest {
 
         Entity wolf = spawnNoTick(EntityType.WOLF);
         var sW = serverOf(wolf, org.domi.furnace.server.entity.Wolf.class);
-        assertEquals(on(sW::canBeLeashed), on(() -> EntityCorePorts.Wolf$canBeLeashed(wolf)));
 
         Entity arrow = EntityType.ARROW.create(level);
         arrow.setPos(new Vec3(at.x() + 0.5, at.y() + 5, at.z() + 0.5));
@@ -704,9 +697,6 @@ class PortBridgeEntityCoreTest {
         Entity sg = spawnNoTick(EntityType.SNOW_GOLEM);
         var sSg = serverOf(sg, org.domi.furnace.server.entity.SnowGolem.class);
         assertEquals(on(sSg::readyForShearing), on(() -> EntityCorePorts.SnowGolem$readyForShearing(sg)));
-        Entity ar = spawnNoTick(EntityType.ARMADILLO);
-        var sAr = serverOf(ar, org.domi.furnace.server.entity.Armadillo.class);
-        assertEquals(on(sAr::canStayRolledUp), on(() -> EntityCorePorts.Armadillo$canStayRolledUp(ar)));
         Entity hs = spawnNoTick(EntityType.HORSE);
         var sHs = serverOf(hs, org.domi.furnace.server.entity.AbstractHorse.class);
         assertEquals(on(sHs::canJump), on(() -> EntityCorePorts.AbstractHorse$canJump(hs)));
@@ -735,13 +725,8 @@ class PortBridgeEntityCoreTest {
     void batchTenLines() {
         Entity zombie = spawnNoTick(EntityType.ZOMBIE);
         var sZ = serverOf(zombie, org.domi.furnace.server.entity.LivingEntity.class);
-        assertEquals((float) on(sZ::getAbsorptionAmount), (float) on(() -> EntityCorePorts.LivingEntity$getAbsorptionAmount(zombie)));
         assertEquals((int) on(() -> (int) Math.floor(sZ.attributeValue(org.domi.furnace.server.attribute.Attribute.ARMOR))),
                 (int) on(() -> EntityCorePorts.LivingEntity$getArmorValue(zombie)));
-        Entity ar = spawnNoTick(EntityType.ARMADILLO);
-        var sAr = serverOf(ar, org.domi.furnace.server.entity.Armadillo.class);
-        assertEquals(on(sAr::shouldHideInShell), on(() -> EntityCorePorts.Armadillo$shouldHideInShell(ar)));
-        assertEquals(on(sAr::shouldSwitchToScaredState), on(() -> EntityCorePorts.Armadillo$shouldSwitchToScaredState(ar)));
         Entity vi = spawnNoTick(EntityType.VILLAGER);
         var sVi = serverOf(vi, org.domi.furnace.server.entity.Villager.class);
         assertEquals(on(() -> sVi.wantsToSpawnGolem(0L)), on(() -> EntityCorePorts.Villager$wantsToSpawnGolem(vi, 0L)));
@@ -783,17 +768,14 @@ class PortBridgeEntityCoreTest {
         var sP = serverOf(pig, org.domi.furnace.server.entity.Entity.class);
         assertEquals(on(sP::canBeHitByProjectile), on(() -> EntityCorePorts.Entity$canBeHitByProjectile(pig)));
         assertEquals(on(sP::getFluidJumpThreshold), on(() -> EntityCorePorts.Entity$getFluidJumpThreshold(pig)));
-        assertEquals(on(sP::getGravity), on(() -> EntityCorePorts.Entity$getGravity(pig)));
         assertEquals(on(sP::isDescending), on(() -> EntityCorePorts.Entity$isDescending(pig)));
         assertEquals(on(sP::isDiscrete), on(() -> EntityCorePorts.Entity$isDiscrete(pig)));
-        assertEquals(on(sP::isInLiquid), on(() -> EntityCorePorts.Entity$isInLiquid(pig)));
         assertEquals(on(sP::isUnderWater), on(() -> EntityCorePorts.Entity$isUnderWater(pig)));
         assertTrue(on(() -> EntityCorePorts.Entity$showVehicleHealth(pig)));
         assertEquals(on(sP::shouldShowName), on(() -> EntityCorePorts.Entity$shouldShowName(pig)));
         assertEquals(on(sP::hasCustomName), on(() -> EntityCorePorts.Entity$hasCustomName(pig)));
         assertEquals(on(sP::isVehicle), on(() -> EntityCorePorts.Entity$isVehicle(pig)));
         assertEquals(on(sP::isCurrentlyGlowing), on(() -> EntityCorePorts.Entity$isCurrentlyGlowing(pig)));
-        assertEquals(0.08, on(() -> EntityCorePorts.Entity$getGravity(pig)), 1e-12, "돼지는 중력 속성 0.08");
         long seed = 12345L;
         run(() -> seed(sP, seed));
         double viaStub = on(() -> EntityCorePorts.Entity$getRandomX(pig, 2.0));

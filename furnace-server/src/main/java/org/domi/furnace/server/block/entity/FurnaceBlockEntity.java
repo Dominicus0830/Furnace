@@ -42,6 +42,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     /** 불러오기(load)로 배율이 바뀐 화로 — 다음 굽기까지 진행 > 총 시간도 완료로 본다(배율을 1.0 으로 되돌린 화로가 멈추지 않게). 저장하지 않는다. */
     private boolean multiplierChanged;
     private final String recipeType;
+    private ResourceId lastRecipe;   // 바닐라 quickCheck(저장하지 않는다)
     private final String blockName;
     private final String titleKey;
 
@@ -111,7 +112,12 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
 
     private RecipeManager recipes(BlockLevel level) { return level.recipes() instanceof RecipeManager rm ? rm : null; }
 
-    private RecipeManager.CookingEntry find(RecipeManager rm, ItemStack input) { return rm == null ? null : rm.findCooking(recipeType, input); }
+    private RecipeManager.CookingEntry find(RecipeManager rm, ItemStack input) {
+        if (rm == null) return null;
+        var e = rm.findCooking(recipeType, input, lastRecipe);
+        if (e != null) lastRecipe = e.id();
+        return e;
+    }
 
     private static boolean canBurn(RecipeManager.CookingEntry recipe, ItemStack[] items, int maxStack, RecipeManager rm) {
         if (items[0].isEmpty() || recipe == null) return false;
@@ -119,7 +125,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (result.isEmpty()) return false;
         ItemStack out = items[2];
         if (out.isEmpty()) return true;
-        if (!Stacks.isSameItemSameTags(out, result)) return false;
+        if (out.itemId() != result.itemId()) return false;   // 1.20.1 canBurn 은 태그를 보지 않는다(isSameItem)
         return out.count() < maxStack && out.count() < Stacks.maxStack(out) ? true : out.count() < Stacks.maxStack(result);
     }
 
@@ -132,7 +138,8 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (made.isEmpty()) {
             // 아무것도 나오지 않는다
         } else if (out.isEmpty()) items[2] = made;
-        else if (Stacks.isSameItemSameTags(out, made)) items[2] = out.withCount(out.count() + (made == result ? 1 : made.count()));   // 바닐라는 grow(1)
+        else if (made == result ? out.itemId() == made.itemId() : Stacks.isSameItemSameTags(out, made))
+            items[2] = out.withCount(out.count() + (made == result ? 1 : made.count()));   // 바닐라는 같은 종류면 grow(1), 플러그인이 바꾼 결과는 태그까지 같아야 합친다
         else return false;
         if ("minecraft:wet_sponge".equals(ItemTools.itemName(input)) && !items[1].isEmpty() && "minecraft:bucket".equals(ItemTools.itemName(items[1]))) {
             Integer water = ItemContext.id("minecraft:item", "minecraft:water_bucket");
