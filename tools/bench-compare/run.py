@@ -462,13 +462,13 @@ def scene_view32(c, world):
     return {'view_full_p50_s': q(done, 0.5), 'chunks_got': len(r['hash']), 'cpu_s': m['cpu_s'], 'rss_peak_mb': m['rss_peak_mb'], 'live_heap_mb': srv.live_heap_mb()}
 
 
-def flat_stage(c, bots, pos=(0, 20, 0), datapack=None, box=64):
+def flat_stage(c, bots, pos=(0, 20, 0), datapack=None, box=64, **cfg):
     """평지 장면 공통: 가운데를 붙잡아 두고 봇들을 세운다."""
     srv = c.start(world='flat', datapack=datapack); common_rules(srv)
     for rule in ('doMobSpawning false', 'maxEntityCramming 0', 'commandModificationBlockLimit 4000000', 'maxCommandChainLength 1000000'):
         srv.send('gamerule ' + rule)
     srv.run(f'forceload add {-box} {-box} {box - 1} {box - 1}', r'Marked|force loaded', 600)
-    b = c.join(bots)
+    b = c.join(bots, **cfg)
     srv.send('gamemode creative @a')
     time.sleep(2)
     srv.send(f'tp @a {pos[0]} {pos[1]} {pos[2]}')
@@ -679,7 +679,7 @@ def scene_water(c):
 
 def scene_sand(c):
     half, h = (8, 4) if c.args.scale < 1 else (24, 16)
-    srv, b = flat_stage(c, c.n(10), pos=(half + 20, -40, 0))
+    srv, b = flat_stage(c, c.n(10), pos=(half + 20, -40, 0), light=True)
 
     def work():
         srv.run(f'fill {-half} 0 {-half} {half - 1} {h - 1} {half - 1} minecraft:sand', FILLED, 900)
@@ -748,7 +748,7 @@ SCENES = {
 
 
 # 재는 법이 바뀐 장면의 판 번호. 예전 판의 결과는 건너뛰지 않고 다시 재며 보고서에서도 뺀다.
-SCENE_VERSION = {'tnt24': 2, 'tnt40': 2, 'spread60': 2}
+SCENE_VERSION = {'tnt24': 2, 'tnt40': 2, 'spread60': 2, 'sand': 2}
 # 잠깐 몰리는 장면. /mspt 는 최근 100틱(5초) 창이라 앞뒤의 한가한 틱이 섞이므로 평균은 싣지 않는다(최악·걸린 시간·클릭 반응을 본다).
 # gametime 도 Furnace 는 region 틱과 따로 가므로 '걸린 틱'은 서버끼리 견줄 수 없다.
 BURST = ('fill', 'clone', 'setblock', 'tnt24', 'tnt40', 'sand')
