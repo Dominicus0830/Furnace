@@ -101,27 +101,24 @@ class ServerGamePacketListenerImpl {
     /** 호환 모듈 전용: 이 접속의 Furnace 플레이어(패킷을 실제로 내보낼 곳). */
     public org.domi.furnace.api.entity.Player furnacePlayer() { return f(); }
 
-    /** 바닐라: 글로 끊는다. */
-    public void disconnect(String reason) { disconnect(net.minecraft.network.chat.Component.literal(reason)); }
+    /** Paper(더는 쓰지 않음 표시): 원인 없이 부르면 UNKNOWN. */
+    public void disconnect(String reason) { disconnect(reason, org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); }
 
-    /** Paper: 글과 원인으로 끊는다. */
-    public void disconnect(String reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) { disconnect(net.minecraft.network.chat.Component.literal(reason), cause); }
+    /** Paper: 옛 § 글과 원인으로 끊는다. */
+    public void disconnect(String reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(reason), cause);
+    }
 
     /** Paper(더는 쓰지 않음 표시): 원인 없이 부르면 UNKNOWN. */
     public void disconnect(net.minecraft.network.chat.Component reason) { disconnect(reason, org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); }
 
     /** Paper: 원인과 함께 연결을 끊는다 — 내보내기 이벤트의 원인 칸. 이름이 없는 원인은 UNKNOWN. */
     public void disconnect(net.minecraft.network.chat.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
-        if (furnaceOwn) {
-            furnaceDisconnect(reason, cause);
-            return;
-        }
-        f().kick(net.minecraft.network.chat.Component.furnace(reason), furnaceCause(cause));
+        disconnect(io.papermc.paper.adventure.PaperAdventure.asAdventure(reason), cause);
     }
 
     /** 떨어진 처리기 끊기: 서버 접속이 없어 내보내기 이벤트 뒤에 플러그인 채널에 끊김 패킷을 쓰고 닫는다. */
-    private void furnaceDisconnect(net.minecraft.network.chat.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
-        var text = io.papermc.paper.adventure.PaperAdventure.asAdventure(reason);
+    private void furnaceDisconnect(net.kyori.adventure.text.Component text, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
         var event = new org.bukkit.event.player.PlayerKickEvent(player.getBukkitEntity(), text, net.kyori.adventure.text.Component.empty(), cause);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) return;
@@ -131,8 +128,35 @@ class ServerGamePacketListenerImpl {
         if (ch != null) ch.close();
     }
 
-    /** Paper adventure: 글을 JSON 으로 옮겨 그대로 이유로 쓴다. */
+    /**
+     * Paper: 모든 끊기가 모이는 곳. 끊김 처리가 끝났으면 아무것도 안 하고, 틱 스레드가 아니면 주 스레드(전역)에 맡기고 끝날 때까지 기다린다
+     * (내보내기 이벤트는 그 스레드에서 난다). 글은 JSON 으로 옮겨 그대로 이유로 쓴다.
+     */
     public void disconnect(net.kyori.adventure.text.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        if (org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(this)) return;
+        var scheduler = org.domi.furnace.api.Furnace.server().scheduler();
+        if (!org.domi.furnace.compat.thread.PrimaryThread.isPrimary() && !scheduler.isTickThread()) {
+            var waitable = new org.bukkit.craftbukkit.util.Waitable<Void>() {
+                @Override
+                protected Void evaluate() {
+                    disconnect(reason, cause);
+                    return null;
+                }
+            };
+            scheduler.global().execute(waitable);
+            try {
+                waitable.get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (java.util.concurrent.ExecutionException e) {
+                throw new RuntimeException(e);
+            }
+            return;
+        }
+        if (furnaceOwn) {
+            furnaceDisconnect(reason, cause);
+            return;
+        }
         f().kick(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
                 net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(reason)), furnaceCause(cause));
     }

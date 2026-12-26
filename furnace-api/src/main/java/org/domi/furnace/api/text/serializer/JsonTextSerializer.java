@@ -97,10 +97,7 @@ public final class JsonTextSerializer {
         if (m.containsKey("translate")) {
             List<Object> args = new ArrayList<>();
             if (m.get("with") instanceof List<?> with) {
-                for (Object a : with) {
-                    if (a instanceof String || a instanceof Number || a instanceof Boolean) args.add(String.valueOf(a));   // 바닐라 unwrapTextArgument
-                    else args.add(toText(a));
-                }
+                for (Object a : with) args.add(unwrapTextArgument(toText(a)));
             }
             Object fb = m.get("fallback");
             return new Content.Translatable(str(m.get("translate")), fb == null ? null : str(fb), args);
@@ -124,6 +121,11 @@ public final class JsonTextSerializer {
             return new Content.Nbt(str(m.get("nbt")), Boolean.TRUE.equals(bool(m.get("interpret"))), sep == null ? null : toText(sep), src);
         }
         throw new IllegalArgumentException("Don't know how to turn " + m + " into a Component");
+    }
+
+    /** 바닐라 unwrapTextArgument: 꾸밈도 자식도 없는 글자 인자는 그 글자로 접는다. */
+    private static Object unwrapTextArgument(Text t) {
+        return t.content() instanceof Content.Literal l && t.style().isEmpty() && t.children().isEmpty() ? l.text() : t;
     }
 
     @SuppressWarnings("unchecked")
