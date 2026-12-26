@@ -31,7 +31,6 @@ class GameRules {
     public static final Key<BooleanValue> RULE_KEEPINVENTORY = register("keepInventory", Category.PLAYER, BooleanValue.create(false));
     public static final Key<BooleanValue> RULE_DOMOBSPAWNING = register("doMobSpawning", Category.SPAWNING, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_DOMOBLOOT = register("doMobLoot", Category.DROPS, BooleanValue.create(true));
-    public static final Key<BooleanValue> RULE_PROJECTILESCANBREAKBLOCKS = register("projectilesCanBreakBlocks", Category.DROPS, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_DOBLOCKDROPS = register("doTileDrops", Category.DROPS, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_DOENTITYDROPS = register("doEntityDrops", Category.DROPS, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_COMMANDBLOCKOUTPUT = register("commandBlockOutput", Category.CHAT, BooleanValue.create(true));
@@ -48,14 +47,12 @@ class GameRules {
     public static final Key<IntegerValue> RULE_MAX_ENTITY_CRAMMING = register("maxEntityCramming", Category.MOBS, IntegerValue.create(24));
     public static final Key<BooleanValue> RULE_WEATHER_CYCLE = register("doWeatherCycle", Category.UPDATES, BooleanValue.create(true));
     public static final Key<IntegerValue> RULE_MAX_COMMAND_CHAIN_LENGTH = register("maxCommandChainLength", Category.MISC, IntegerValue.create(65536));
-    public static final Key<IntegerValue> RULE_MAX_COMMAND_FORK_COUNT = register("maxCommandForkCount", Category.MISC, IntegerValue.create(65536));
     public static final Key<IntegerValue> RULE_COMMAND_MODIFICATION_BLOCK_LIMIT = register("commandModificationBlockLimit", Category.MISC, IntegerValue.create(32768));
     public static final Key<BooleanValue> RULE_ANNOUNCE_ADVANCEMENTS = register("announceAdvancements", Category.CHAT, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_DISABLE_RAIDS = register("disableRaids", Category.MOBS, BooleanValue.create(false));
     public static final Key<BooleanValue> RULE_DOINSOMNIA = register("doInsomnia", Category.SPAWNING, BooleanValue.create(true));
+    public static final Key<BooleanValue> RULE_LIMITED_CRAFTING = register("doLimitedCrafting", Category.PLAYER, BooleanValue.create(false));
     public static final Key<BooleanValue> RULE_DO_IMMEDIATE_RESPAWN = register("doImmediateRespawn", Category.PLAYER, BooleanValue.create(false, (l, v) -> gameEvent(l, net.minecraft.network.protocol.game.ClientboundGameEventPacket.IMMEDIATE_RESPAWN, v)));
-    public static final Key<IntegerValue> RULE_PLAYERS_NETHER_PORTAL_DEFAULT_DELAY = register("playersNetherPortalDefaultDelay", Category.PLAYER, IntegerValue.create(80));
-    public static final Key<IntegerValue> RULE_PLAYERS_NETHER_PORTAL_CREATIVE_DELAY = register("playersNetherPortalCreativeDelay", Category.PLAYER, IntegerValue.create(1));
     public static final Key<BooleanValue> RULE_DROWNING_DAMAGE = register("drowningDamage", Category.PLAYER, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_FALL_DAMAGE = register("fallDamage", Category.PLAYER, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_FIRE_DAMAGE = register("fireDamage", Category.PLAYER, BooleanValue.create(true));
@@ -74,8 +71,6 @@ class GameRules {
     public static final Key<BooleanValue> RULE_LAVA_SOURCE_CONVERSION = register("lavaSourceConversion", Category.UPDATES, BooleanValue.create(false));
     public static final Key<BooleanValue> RULE_GLOBAL_SOUND_EVENTS = register("globalSoundEvents", Category.MISC, BooleanValue.create(true));
     public static final Key<BooleanValue> RULE_DO_VINES_SPREAD = register("doVinesSpread", Category.UPDATES, BooleanValue.create(true));
-    public static final Key<BooleanValue> RULE_ENDER_PEARLS_VANISH_ON_DEATH = register("enderPearlsVanishOnDeath", Category.PLAYER, BooleanValue.create(true));
-    public static final Key<IntegerValue> RULE_SPAWN_CHUNK_RADIUS = register("spawnChunkRadius", Category.MISC, IntegerValue.create(2, 0, 32, (l, v) -> { }));
 
     private final Map<Key<?>, Value<?>> rules;
     private final Value<?>[] gameruleArray;

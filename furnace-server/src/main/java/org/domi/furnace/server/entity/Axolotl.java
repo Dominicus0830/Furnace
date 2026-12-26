@@ -150,7 +150,8 @@ public class Axolotl extends Animal implements Bucketable {
 
     public int variant() { return (Integer) entityData.get(DATA_VARIANT); }
 
-    public void setVariant(int v) { entityData.set(DATA_VARIANT, Math.floorMod(v, VARIANTS.length)); }
+    /** Axolotl.Variant.byId: 목록 밖의 번호는 첫 변종(lucy). */
+    public void setVariant(int v) { entityData.set(DATA_VARIANT, v < 0 || v >= VARIANTS.length ? 0 : v); }
 
     private static int commonVariant(RandomSource r) { return r.nextInt(4); }
 

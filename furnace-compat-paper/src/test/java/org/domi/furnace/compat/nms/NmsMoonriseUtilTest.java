@@ -49,6 +49,5 @@ class NmsMoonriseUtilTest {
         assertEquals(26, WorldUtil.getTotalLightSections(h));
         assertEquals(-64, WorldUtil.getMinBlockY(h));
         assertEquals(319, WorldUtil.getMaxBlockY(h));
-        assertEquals("null world", WorldUtil.getWorldName(null));
     }
 }

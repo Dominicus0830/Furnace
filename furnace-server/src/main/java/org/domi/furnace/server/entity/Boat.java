@@ -254,7 +254,7 @@ public class Boat extends Entity implements HardCollider, ProjectileSolid {
             }
         }
         checkInsideBlocks();
-        List<Entity> near = level.getEntities(this, boundingBox().inflate(0.2F, -0.01F, 0.2F), e -> !e.isSpectator() && e.isPushable() && !e.collisionExempt(this));
+        List<Entity> near = level.getEntities(this, boundingBox().inflate(0.2F, -0.01F, 0.2F), e -> PushScratch.pushableBy(this, e));
         if (!near.isEmpty()) {
             boolean canBoard = !(getControllingPassenger() instanceof Player);
             for (Entity e : near) {
@@ -267,6 +267,10 @@ public class Boat extends Entity implements HardCollider, ProjectileSolid {
                 }
             }
         }
+        // 플레이어는 태우지 않고 민다(배 쪽에서 한 번, 플레이어 쪽 pushEntities 에서 또 한 번 — 바닐라 그대로)
+        level.forEachPlayerIn(boundingBox().inflate(0.2F, -0.01F, 0.2F), p -> {
+            if (PushScratch.pushableBy(this, p)) pushByPlayer(p);
+        });
     }
 
     /** calculateViewVector(xRot, yRot). */

@@ -84,7 +84,7 @@ class NmsEntityLookTest {
         assertTrue(p.hasPermissions(0));
         assertFalse(p.hasPermissions(1), "op 가 아니면 권한 단계 0");
         assertEquals("Looker", p.getName().getString());
-        assertSame(net.minecraft.core.RegistryAccess.SERVER, p.registryAccess());
+        assertSame(net.minecraft.core.RegistryAccess.SERVER, p.level().registryAccess());
         command(0);   // PRESS_SHIFT_KEY — 다음 틱에 웅크림 자세
         assertTrue(p.isCrouching(), "시험 스레드(틱 스레드 아님)에서도 플레이어는 최근 값");
         command(1);   // RELEASE_SHIFT_KEY
@@ -142,12 +142,13 @@ class NmsEntityLookTest {
         assertEquals(0.975F, fresh.getBbHeight());
         Entity stand = EntityType.ARMOR_STAND.create(level);
         assertEquals(1.975F, stand.getBbHeight());
+        assertEquals(1.975F * 0.9F, stand.getEyeHeight());
         var small = new net.minecraft.nbt.CompoundTag();
         small.putBoolean("Small", true);
         stand.load(small);
-        assertEquals(0.5F, stand.getBbWidth());
+        assertEquals(0.25F, stand.getBbWidth());
         assertEquals(0.9875F, stand.getBbHeight());
-        assertEquals(0.88875F, stand.getEyeHeight());
+        assertEquals(0.9875F * 0.5F, stand.getEyeHeight());
         // 자세 칸: 워든이 땅에서 나오는 자세면 키 1.0·눈 0.85(Warden.getDefaultDimensions)
         Entity warden = EntityType.WARDEN.create(level);
         assertEquals(2.9F, warden.getBbHeight());
@@ -519,16 +520,11 @@ class NmsEntityLookTest {
             assertEquals(b.getBlockY(), (int) Math.floor(b.getY()));
             return null;
         });
-        // 탄 엔티티의 움직임은 첫 틱 뒤 매 틱 같다(바닐라 rideTick 이 0 으로 되돌린 뒤 중력 한 번) — 그 뒤 값을 기준으로
-        server.tick(3);
-        // 다른 스레드의 물음은 틱 사이 어느 때 답한다 — 그동안 지나간 모든 상태의 값 중 하나여야 한다(엔티티가 아직 자리 잡는 중이면 틱마다 바뀐다)
-        var owner = new java.util.LinkedHashSet<String>();
-        owner.add(on(() -> p.getKnownMovement().toString()));
         // 다른 스레드(틱 스레드 아님): 주인 region 에 물어 같은 답
         var seen = new AtomicReference<Object>();
         var t = new Thread(() -> {
             try {
-                seen.set(List.of(p.getVehicle() == b, b.getSelfAndPassengers().count(), p.getKnownMovement().toString()));
+                seen.set(List.of(p.getVehicle() == b, b.getSelfAndPassengers().count()));
             } catch (Throwable e) {
                 seen.set(e);
             }
@@ -536,11 +532,9 @@ class NmsEntityLookTest {
         t.start();
         for (int i = 0; i < 200 && t.isAlive(); i++) {
             server.tick(1);
-            owner.add(on(() -> p.getKnownMovement().toString()));
             t.join(50);
         }
-        assertTrue(seen.get() instanceof List<?> l && l.size() == 3 && Boolean.TRUE.equals(l.get(0)) && Long.valueOf(3).equals(l.get(1)) && owner.contains(l.get(2)),
-                () -> seen.get() + " / 주인 값 " + owner);
+        assertEquals(List.of(true, 3L), seen.get());
         on(() -> {
             chick.remove();
             pig.remove();
@@ -549,16 +543,8 @@ class NmsEntityLookTest {
         });
     }
 
-    /** 서버가 저장한 속도(바닐라 getDeltaMovement 와 같은 값, NBT "Motion") — 같은 주인 작업 안에서 읽는다. */
-    static String motion(Entity e) {
-        var tag = new net.minecraft.nbt.CompoundTag();
-        assertTrue(e.save(tag));
-        var m = tag.getList("Motion", 6);
-        return new net.minecraft.world.phys.Vec3(m.getDouble(0), m.getDouble(1), m.getDouble(2)).toString();
-    }
-
     @Test
-    void sharedFlagsAndKnownMovementMatchVanilla() {
+    void sharedFlagsMatchVanilla() {
         ServerPlayer me = bukkit.getHandle();
         // 공유 플래그가 참인 경우: 투명 효과 → 바닐라 updateInvisibilityStatus 가 플래그 5 를 켠다(다음 틱)
         CraftEntity pig = on(() -> (CraftEntity) world.spawnEntity(new Location(world, at.x() + 0.5, at.y() + 3, at.z() + 0.5), org.bukkit.entity.EntityType.PIG));
@@ -569,26 +555,7 @@ class NmsEntityLookTest {
         server.tick(3);
         assertTrue(on(p::isInvisible));
         assertTrue(me.isInvisible(), "플레이어도 공유 플래그 5(아무 스레드에서 최근 값)");
-        // 조종하는 플레이어가 없으면 지금 속도 — 공중에서 떨어지는 돼지
-        var pigSeen = on(() -> List.of(p.getKnownMovement().toString(), motion(p)));
-        assertEquals(pigSeen.get(1), pigSeen.get(0));
-        assertFalse(new net.minecraft.world.phys.Vec3(0, 0, 0).toString().equals(pigSeen.get(0)), "떨어지는 중이라 0 이 아니다");
-        // 배를 조종하는 플레이어가 있으면 배의 움직임은 그 플레이어가 알린 움직임(배 자신의 속도가 아니다)
-        var loc = bukkit.getLocation();
-        tp.moveTo(loc.getX() + 0.3, loc.getY(), loc.getZ(), true);   // 플레이어가 알린 움직임을 0 이 아니게(마지막 이동 패킷 거리)
-        server.tick(2);
-        CraftEntity boat = on(() -> (CraftEntity) world.spawnEntity(loc, org.bukkit.entity.EntityType.BOAT));
-        Entity b = boat.getHandle();
-        var seen = on(() -> {
-            assertTrue(boat.addPassenger(bukkit));
-            return List.of(b.getKnownMovement().toString(), me.getKnownMovement().toString(), motion(b), me.getVehicle() == b, me.isPassenger());
-        });
-        assertEquals(seen.get(1), seen.get(0));
-        assertFalse(seen.get(2).equals(seen.get(0)), "배 자신의 속도가 아니다: " + seen);
-        assertEquals(List.of(true, true), seen.subList(3, 5));
         on(() -> {
-            boat.eject();
-            boat.remove();
             pig.remove();
             return null;
         });

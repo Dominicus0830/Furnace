@@ -16,10 +16,7 @@ public enum Pose {
     ROARING("roaring"),
     SNIFFING("sniffing"),
     EMERGING("emerging"),
-    DIGGING("digging"),
-    SLIDING("sliding"),
-    SHOOTING("shooting"),
-    INHALING("inhaling");
+    DIGGING("digging");
 
     private static final Pose[] BY_ID = values();
 

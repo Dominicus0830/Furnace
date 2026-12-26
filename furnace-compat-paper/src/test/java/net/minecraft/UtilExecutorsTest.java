@@ -18,13 +18,6 @@ class UtilExecutorsTest {
     }
 
     @Test
-    void nonCriticalPoolIsDaemon() throws Exception {
-        String name = Util.nonCriticalIoPool().submit(() -> Thread.currentThread().getName()).get(10, TimeUnit.SECONDS);
-        assertTrue(name.startsWith("Download-"), name);
-        assertTrue(Util.nonCriticalIoPool().submit(() -> Thread.currentThread().isDaemon()).get(10, TimeUnit.SECONDS));
-    }
-
-    @Test
     void backgroundExecutorRunsTasks() throws Exception {
         // 일꾼 수가 0 이하면 호출 스레드에서 바로, 아니면 "Worker-Main-n" 데몬 스레드에서
         String name = Util.backgroundExecutor().submit(() -> Thread.currentThread().getName()).get(10, TimeUnit.SECONDS);

@@ -224,8 +224,6 @@ public final class ShimChunkSystemProbe {
             check(out, "game event " + e.getKey(), e, org.bukkit.craftbukkit.CraftGameEvent.minecraftToBukkit(nms));
         }
         check(out, "wire handler per level", true, level.furnaceWireHandler() == NmsLevelFields.wireHandler(level));
-        long tick = level.getLagCompensationTick();
-        check(out, "wall clock tick", true, tick >= 0 && level.getLagCompensationTick() >= tick);
     }
 
     private static void border(ServerLevel level, List<String> out) {

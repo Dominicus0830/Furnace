@@ -27,8 +27,8 @@ interface LevelAccessor {
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelAccessor#dayTime", "the level (" + getClass().getName() + ") has no level data in the shim");
     }
 
-    /** 바닐라 LevelTimeAccess#getMoonBrightness: {@code dimensionType().moonBrightness(dayTime())}. */
-    default float getMoonBrightness() { return dimensionType().moonBrightness(dayTime()); }
+    /** 바닐라 LevelTimeAccess#getMoonBrightness: {@code DimensionType.MOON_BRIGHTNESS_PER_PHASE[dimensionType().moonPhase(dayTime())]}. */
+    default float getMoonBrightness() { return net.minecraft.world.level.dimension.DimensionType.MOON_BRIGHTNESS_PER_PHASE[dimensionType().moonPhase(dayTime())]; }
 
     /** CraftBukkit LevelAccessor#getMinecraftWorld: 이 레벨이 속한 서버 레벨. */
     net.minecraft.server.level.ServerLevel getMinecraftWorld();

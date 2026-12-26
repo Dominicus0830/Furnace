@@ -58,7 +58,7 @@ class InventoryChangedIndexTest {
     /** 옛 구현의 매처(T-030 이전 Criterion 그대로): 칸을 이 호출 안에서 센다. */
     static boolean oldMatch(JsonObject c, LootRegistries regs, LootStack[] inventory, LootStack changed) {
         JsonObject slots = c.has("slots") ? c.getAsJsonObject("slots") : new JsonObject();
-        Bounds occupied = Bounds.parse(slots.get("occupied")), full = Bounds.parse(slots.get("full")), empty = Bounds.parse(slots.get("empty"));
+        Bounds occupied = Bounds.ints(slots.get("occupied")), full = Bounds.ints(slots.get("full")), empty = Bounds.ints(slots.get("empty"));
         List<ItemPredicate> items = new ArrayList<>();
         if (c.has("items")) for (JsonElement x : c.getAsJsonArray("items")) items.add(ItemPredicate.parse(x, regs));
         int f = 0, em = 0, oc = 0;

@@ -66,6 +66,7 @@ public final class EnchantEffects {
             if (amount <= 0) return stack;
         }
         int newDamage = ItemTools.damage(stack) + amount;
+        if (holder instanceof Player p && amount != 0) AdvTriggers.durability(p, stack, newDamage);   // 깎기 전 스택과 새 피해 값(부서져도 정확한 합)
         ItemStack damaged = ItemTools.withDamage(stack, newDamage);
         if (newDamage >= ItemTools.maxDamage(stack)) {
             ItemDamage.broken(level == null ? org.domi.furnace.server.plugin.GameEvents.NONE : level.gameEvents(), holder, damaged);   // Paper PlayerItemBreakEvent
@@ -92,10 +93,6 @@ public final class EnchantEffects {
         ItemStack result = hurtStack(level, owner, stack, amount, broke, cause, other);
         if (owner instanceof Player p) {
             int ws = windowSlot(p, slot);
-            if (result != stack) {   // 깎였다 → item_durability_changed(깎기 전 스택, 새 피해 값). 부서졌으면 새 값은 최대 내구 이상(가정: 정확한 합은 hurtStack 안에만 있다)
-                int nd = ItemTools.damage(result);
-                AdvTriggers.durability(p, stack, broke[0] ? Math.max(nd, ItemTools.maxDamage(stack)) : nd);
-            }
             p.inventory().set(ws, result);
             if (broke[0]) {
                 var ev = new EntityEvent(p.id(), breakEvent(slot));
@@ -119,11 +116,7 @@ public final class EnchantEffects {
     public static ItemStack damageStackByApi(ChunkLevel level, Targetable owner, ItemStack stack, int amount) {
         if (stack.isEmpty() || owner instanceof Player p && p.vitals().instabuild()) return stack;
         boolean[] broke = {false};
-        ItemStack result = hurtStack(level, owner, stack, amount, broke);
-        if (owner instanceof Player p && result != stack) {
-            AdvTriggers.durability(p, stack, broke[0] ? Math.max(ItemTools.damage(result), ItemTools.maxDamage(stack)) : ItemTools.damage(result));
-        }
-        return result;
+        return hurtStack(level, owner, stack, amount, broke);
     }
 
     /**

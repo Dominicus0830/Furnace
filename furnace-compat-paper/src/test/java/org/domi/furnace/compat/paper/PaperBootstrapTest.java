@@ -40,7 +40,7 @@ class PaperBootstrapTest {
             import org.domi.furnace.compat.paper.fixtures.CommandProbe;
             public final class Boot implements PluginBootstrap {
                 @Override public void bootstrap(BootstrapContext ctx) {
-                    CommandProbe.LOG.add("bootstrap:" + ctx.getPluginMeta().getName() + ":" + ctx.getDataDirectory().getFileName() + ":" + ctx.getPluginSource().getFileName());
+                    CommandProbe.LOG.add("bootstrap:" + ctx.getConfiguration().getName() + ":" + ctx.getDataDirectory().getFileName() + ":" + ctx.getPluginSource().getFileName());
                 }
                 @Override public JavaPlugin createPlugin(PluginProviderContext ctx) {
                     CommandProbe.LOG.add("createPlugin:" + ctx.getConfiguration().getMainClass());

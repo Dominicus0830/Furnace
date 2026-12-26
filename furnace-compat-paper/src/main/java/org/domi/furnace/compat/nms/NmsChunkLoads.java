@@ -32,6 +32,9 @@ public final class NmsChunkLoads {
 
     private NmsChunkLoads() {}
 
+    private static final net.minecraft.server.level.TicketType<Long> LOAD_TICKET = net.minecraft.server.level.TicketType.create("chunk_load", Long::compareTo);
+    private static final java.util.concurrent.atomic.AtomicLong TICKET_IDS = new java.util.concurrent.atomic.AtomicLong();
+
     /** 이 단계 이상이 된 그 청크. gen 이 거짓이고 저장된 것이 그 단계에 못 미치면 null 로 끝난다. 아무 스레드. */
     public static CompletableFuture<ChunkAccess> load(ServerLevel level, int x, int z, ChunkStatus status, boolean gen) {
         java.util.Objects.requireNonNull(status, "status");
@@ -39,7 +42,7 @@ public final class NmsChunkLoads {
         CompletableFuture<ChunkAccess> stored = stored(level, x, z);
         if (status == ChunkStatus.EMPTY) return stored;
         return stored.thenCompose(c -> {
-            if (c.getPersistedStatus().isOrAfter(status)) return CompletableFuture.completedFuture(c);
+            if (c.getStatus().isOrAfter(status)) return CompletableFuture.completedFuture(c);
             return gen ? full(level, x, z, true).<ChunkAccess>thenApply(f -> f) : CompletableFuture.completedFuture(null);
         });
     }
@@ -135,8 +138,8 @@ public final class NmsChunkLoads {
         }
         World w = world(level);
         var pos = new net.minecraft.world.level.ChunkPos(x, z);
-        Long id = ChunkTaskScheduler.getNextChunkLoadId();
-        NmsTickets.add(level, ChunkTaskScheduler.CHUNK_LOAD, pos, 33 - ring, id);
+        Long id = TICKET_IDS.getAndIncrement();
+        NmsTickets.add(level, LOAD_TICKET, pos, 33 - ring, id);
         CompletableFuture<?>[] around = new CompletableFuture<?>[(2 * ring + 1) * (2 * ring + 1)];
         int n = 0;
         for (int dx = -ring; dx <= ring; dx++) for (int dz = -ring; dz <= ring; dz++) around[n++] = w.loadChunkAsync(x + dx, z + dz, true);
@@ -145,7 +148,7 @@ public final class NmsChunkLoads {
                 if (err != null) failed(level, x, z, err);
                 deliver(level, x, z, c, onComplete);
             } finally {
-                NmsTickets.remove(level, ChunkTaskScheduler.CHUNK_LOAD, pos, 33 - ring, id);
+                NmsTickets.remove(level, LOAD_TICKET, pos, 33 - ring, id);
             }
         }));
     }

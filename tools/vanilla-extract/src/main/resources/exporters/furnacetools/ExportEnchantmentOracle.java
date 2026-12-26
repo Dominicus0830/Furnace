@@ -29,7 +29,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 public class ExportEnchantmentOracle {
     public static void main(String[] a) throws Exception {
         Vanilla.boot();
-        ExportItemStackOracle.bind(BuiltInRegistries.ITEM, new MultiPackResourceManager(PackType.SERVER_DATA, List.of(new ServerPacksSource().getVanillaPack())));
+        EntityLab.bind(BuiltInRegistries.ITEM, new MultiPackResourceManager(PackType.SERVER_DATA, List.of(new ServerPacksSource().getVanillaPack())));
         Field slots = Enchantment.class.getDeclaredField("slots");
         slots.setAccessible(true);
         PrintStream out = new PrintStream(new java.io.FileOutputStream(a[0]), false, "UTF-8");
