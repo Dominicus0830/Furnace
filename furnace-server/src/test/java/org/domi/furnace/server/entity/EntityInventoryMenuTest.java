@@ -412,8 +412,11 @@ class EntityInventoryMenuTest {
         ChestBoat cb = new ChestBoat(level, level.nextEntityId());
         var c = new EntityContainer(cb);
         c.set(0, item("saddle", 5));
-        assertEquals(1, cb.getItem(0).count(), "limitSize: 그 아이템 최대 개수로 자른다");
-        assertEquals(1, c.remove(0, 4).count());
+        assertEquals(5, cb.getItem(0).count(), "1.20.1 setChestVehicleItem 은 보관함 상한(64)만 본다 — 아이템 최대 개수는 안 본다");
+        c.set(1, item("diamond", 100));
+        assertEquals(64, cb.getItem(1).count());
+        assertEquals(4, c.remove(0, 4).count());
+        assertEquals(1, c.remove(0, 1).count());
         assertTrue(c.remove(0, 1).isEmpty());
     }
 
