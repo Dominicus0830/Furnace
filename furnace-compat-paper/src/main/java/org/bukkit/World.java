@@ -804,31 +804,23 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** 주어진 난수로 나무를 키운다(그 Random 의 상태가 나아간다). */
     boolean generateTree(Location location, java.util.Random random, TreeType type);
 
-    // ---- 소리(H4 묶음 C). 분류를 적지 않으면 MASTER, 씨앗을 적지 않으면 서버 난수(Paper 와 같다).
+    // ---- 소리(H4 묶음 C). 분류를 적지 않으면 MASTER.
 
     default void playSound(Location location, Sound sound, float volume, float pitch) { playSound(location, sound, SoundCategory.MASTER, volume, pitch); }
 
     default void playSound(Location location, String sound, float volume, float pitch) { playSound(location, sound, SoundCategory.MASTER, volume, pitch); }
 
-    default void playSound(Location location, Sound sound, SoundCategory category, float volume, float pitch) {
-        playSound(location, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
-    }
+    void playSound(Location location, Sound sound, SoundCategory category, float volume, float pitch);
 
-    default void playSound(Location location, String sound, SoundCategory category, float volume, float pitch) {
-        playSound(location, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
-    }
+    void playSound(Location location, String sound, SoundCategory category, float volume, float pitch);
 
     default void playSound(Entity entity, Sound sound, float volume, float pitch) { playSound(entity, sound, SoundCategory.MASTER, volume, pitch); }
 
     default void playSound(Entity entity, String sound, float volume, float pitch) { playSound(entity, sound, SoundCategory.MASTER, volume, pitch); }
 
-    default void playSound(Entity entity, Sound sound, SoundCategory category, float volume, float pitch) {
-        playSound(entity, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
-    }
+    void playSound(Entity entity, Sound sound, SoundCategory category, float volume, float pitch);
 
-    default void playSound(Entity entity, String sound, SoundCategory category, float volume, float pitch) {
-        playSound(entity, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
-    }
+    void playSound(Entity entity, String sound, SoundCategory category, float volume, float pitch);
 
     // ---- 입자(H4 묶음 C). 퍼짐을 적지 않으면 0, extra(보통 속도)를 적지 않으면 1. force 를 적지 않으면 false(32칸) — 받는 사람을 고르는 Paper 판만 true.
 

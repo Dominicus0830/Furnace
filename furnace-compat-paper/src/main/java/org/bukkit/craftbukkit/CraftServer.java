@@ -1613,4 +1613,26 @@ public final class CraftServer implements Server {
         com.google.common.base.Preconditions.checkArgument(key != null, "recipeKey cannot be null");
         return recipes().remove(key.toString());
     }
+
+    // ---- 1.20.1
+
+    @Override
+    public World getWorld(org.bukkit.NamespacedKey worldKey) {
+        for (World w : getWorlds()) if (w.getKey().equals(worldKey)) return w;
+        return null;
+    }
+
+    @Override
+    public org.bukkit.block.data.BlockData createBlockData(org.bukkit.Material material, java.util.function.Consumer<org.bukkit.block.data.BlockData> consumer) {
+        org.bukkit.block.data.BlockData data = createBlockData(material);
+        if (consumer != null) consumer.accept(data);
+        return data;
+    }
+
+    /** 서버에 월드를 건드리지 않고 바닐라 지형만 만드는 길이 아직 없다. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public org.bukkit.generator.ChunkGenerator.ChunkData createVanillaChunkData(World world, int x, int z) {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("Server#createVanillaChunkData", "the server cannot generate vanilla terrain outside a world yet");
+    }
 }

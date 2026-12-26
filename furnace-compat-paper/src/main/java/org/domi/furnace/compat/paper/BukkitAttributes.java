@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.NamespacedKey;
-import org.bukkit.inventory.EquipmentSlotGroup;
 import org.domi.furnace.api.item.AttributeModifiers;
 
 /** Bukkit 속성·수정자 ↔ Furnace API 바꾸기(Paper CraftAttribute·CraftAttributeInstance.convert·AttributeMappings 와 같은 규칙). */
@@ -22,14 +21,34 @@ public final class BukkitAttributes {
         return org.bukkit.Registry.ATTRIBUTE.get(NamespacedKey.fromString(a.key()));
     }
 
-    /** Paper convert(nms): 칸 묶음 없는 엔티티 수정자는 ANY. */
+    // 1.20.1 수정자(UUID·이름)를 서버 수정자의 id 하나에 담는다: furnace:am/<uuid>/<이름의 16진수>. 그 꼴이 아닌 id(바닐라 값)는 id 에서 UUID 를 만든다.
+    private static final String MODIFIER_PREFIX = "furnace:am/";
+
+    public static String id(org.bukkit.attribute.AttributeModifier m) {
+        return MODIFIER_PREFIX + m.getUniqueId() + "/" + java.util.HexFormat.of().formatHex(m.getName().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    public static org.bukkit.attribute.AttributeModifier modifier(String id, double amount, int operation, org.bukkit.inventory.EquipmentSlot slot) {
+        java.util.UUID uuid;
+        String name;
+        if (id.startsWith(MODIFIER_PREFIX)) {
+            String rest = id.substring(MODIFIER_PREFIX.length());
+            int at = rest.indexOf('/');
+            uuid = java.util.UUID.fromString(rest.substring(0, at));
+            name = new String(java.util.HexFormat.of().parseHex(rest.substring(at + 1)), java.nio.charset.StandardCharsets.UTF_8);
+        } else {
+            uuid = java.util.UUID.nameUUIDFromBytes(id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            name = id;
+        }
+        return new org.bukkit.attribute.AttributeModifier(uuid, name, amount, org.bukkit.attribute.AttributeModifier.Operation.values()[operation], slot);
+    }
+
     public static org.bukkit.attribute.AttributeModifier bukkit(org.domi.furnace.api.entity.attribute.AttributeModifier m) {
-        return new org.bukkit.attribute.AttributeModifier(NamespacedKey.fromString(m.id()), m.amount(),
-                org.bukkit.attribute.AttributeModifier.Operation.values()[m.operation().ordinal()], EquipmentSlotGroup.ANY);
+        return modifier(m.id(), m.amount(), m.operation().ordinal(), null);
     }
 
     public static org.domi.furnace.api.entity.attribute.AttributeModifier api(org.bukkit.attribute.AttributeModifier m) {
-        return new org.domi.furnace.api.entity.attribute.AttributeModifier(m.getKey().toString(), m.getAmount(),
+        return new org.domi.furnace.api.entity.attribute.AttributeModifier(id(m), m.getAmount(),
                 AttributeModifiers.Operation.values()[m.getOperation().ordinal()]);
     }
 

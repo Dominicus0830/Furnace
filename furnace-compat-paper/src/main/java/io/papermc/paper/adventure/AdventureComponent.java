@@ -7,7 +7,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
@@ -43,7 +43,7 @@ public final class AdventureComponent implements net.minecraft.network.chat.Comp
     @Override
     public ComponentContents getContents() {
         if (this.adventure instanceof TextComponent) {
-            return PlainTextContents.create(((TextComponent) this.adventure).content());
+            return new LiteralContents(((TextComponent) this.adventure).content());
         }
         return this.deepConverted().getContents();
     }

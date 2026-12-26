@@ -362,4 +362,29 @@ public class CompatBlockData extends CraftBlockData {
 
     @Override
     public String toString() { return "CraftBlockData{" + data + "}"; }
+
+    // ---- 1.20.1: 버팀·돌리기
+
+    @Override
+    public boolean isSupported(org.bukkit.block.Block block) {
+        com.google.common.base.Preconditions.checkArgument(block != null, "block must not be null");
+        return block.canPlace(this);
+    }
+
+    @Override
+    public boolean isSupported(org.bukkit.Location location) {
+        com.google.common.base.Preconditions.checkArgument(location != null, "location must not be null");
+        return isSupported(location.getBlock());
+    }
+
+    /** 서버에 블록 상태 돌리기·뒤집기 길이 아직 없다. */
+    @Override
+    public void rotate(org.bukkit.block.structure.StructureRotation rotation) {
+        throw new UnsupportedFeature("BlockData#rotate", "the server does not expose block state rotation yet");
+    }
+
+    @Override
+    public void mirror(org.bukkit.block.structure.Mirror mirror) {
+        throw new UnsupportedFeature("BlockData#mirror", "the server does not expose block state mirroring yet");
+    }
 }

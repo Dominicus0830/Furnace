@@ -112,7 +112,7 @@ public class CraftEventFactory {
     /**
      * Paper {@code handleBlockDispenseEvent}: 발사기 동작 안에서 BlockDispenseEvent 를 부른다. 그대로 진행하면 null, 처리했으면(취소·다른 아이템의 동작) 원래 스택.
      */
-    public static net.minecraft.world.item.ItemStack handleBlockDispenseEvent(net.minecraft.core.dispenser.BlockSource source, net.minecraft.core.BlockPos to,
+    public static net.minecraft.world.item.ItemStack handleBlockDispenseEvent(net.minecraft.core.BlockSource source, net.minecraft.core.BlockPos to,
             net.minecraft.world.item.ItemStack stack, net.minecraft.core.dispenser.DispenseItemBehavior behavior) {
         Block block = org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), source.pos());
         org.bukkit.inventory.ItemStack item = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(stack.copyWithCount(1));
@@ -358,12 +358,6 @@ public class CraftEventFactory {
         org.bukkit.event.weather.LightningStrikeEvent event = new org.bukkit.event.weather.LightningStrikeEvent(lightning.getWorld(), lightning, cause);
         Bukkit.getPluginManager().callEvent(event);
         return event;
-    }
-
-    public static void callEntityRemoveEvent(net.minecraft.world.entity.Entity entity, org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
-        if (entity instanceof net.minecraft.server.level.ServerPlayer) return;
-        if (cause == null) return;
-        Bukkit.getPluginManager().callEvent(new org.bukkit.event.entity.EntityRemoveEvent(entity.getBukkitEntity(), cause));
     }
 
     /** Paper: 한 칸 놓기 이벤트를 만들어 부른다. 놓인 칸은 바뀐 상태의 칸, 기댄 칸은 (clickedX, clickedY, clickedZ). */
@@ -906,15 +900,6 @@ public class CraftEventFactory {
         return event;
     }
 
-    public static org.bukkit.event.block.BlockDispenseLootEvent callBlockDispenseLootEvent(ServerLevel level, net.minecraft.core.BlockPos pos,
-            net.minecraft.world.entity.player.Player player, List<net.minecraft.world.item.ItemStack> items) {
-        List<ItemStack> drops = items.stream().map(org.bukkit.craftbukkit.inventory.CraftItemStack::asBukkitCopy).collect(java.util.stream.Collectors.toList());
-        org.bukkit.event.block.BlockDispenseLootEvent event = new org.bukkit.event.block.BlockDispenseLootEvent(
-                player == null ? null : (org.bukkit.entity.Player) player.getBukkitEntity(), org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), drops);
-        Bukkit.getPluginManager().callEvent(event);
-        return event;
-    }
-
     public static com.destroystokyo.paper.event.entity.ProjectileCollideEvent callProjectileCollideEvent(net.minecraft.world.entity.Entity entity,
             net.minecraft.world.phys.EntityHitResult result) {
         org.bukkit.entity.Projectile projectile = (org.bukkit.entity.Projectile) entity.getBukkitEntity();
@@ -1070,22 +1055,6 @@ public class CraftEventFactory {
         return event;
     }
 
-    public static org.bukkit.event.block.VaultDisplayItemEvent callVaultDisplayItemEvent(ServerLevel world, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack displayItem) {
-        org.bukkit.event.block.VaultDisplayItemEvent event = new org.bukkit.event.block.VaultDisplayItemEvent(
-                org.bukkit.craftbukkit.block.CraftBlock.at(world, pos), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(displayItem));
-        Bukkit.getPluginManager().callEvent(event);
-        return event;
-    }
-
-    public static org.bukkit.event.entity.TrialSpawnerSpawnEvent callTrialSpawnerSpawnEvent(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos pos) {
-        org.bukkit.entity.Entity bukkitEntity = entity.getBukkitEntity();
-        BlockState state = org.bukkit.craftbukkit.block.CraftBlock.at(entity.level(), pos).getState();
-        if (!(state instanceof org.bukkit.block.TrialSpawner)) state = null;
-        org.bukkit.event.entity.TrialSpawnerSpawnEvent event = new org.bukkit.event.entity.TrialSpawnerSpawnEvent(bukkitEntity, (org.bukkit.block.TrialSpawner) state);
-        bukkitEntity.getServer().getPluginManager().callEvent(event);
-        return event;
-    }
-
     public static org.bukkit.event.block.NotePlayEvent callNotePlayEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.properties.NoteBlockInstrument instrument, int note) {
         org.bukkit.event.block.NotePlayEvent event = new org.bukkit.event.block.NotePlayEvent(world.getWorld().getBlockAt(pos.getX(), pos.getY(), pos.getZ()),
@@ -1118,32 +1087,6 @@ public class CraftEventFactory {
         Bukkit.getPluginManager().callEvent(event);
         if (!event.isCancelled()) state.update(true);
         return !event.isCancelled();
-    }
-
-    public static io.papermc.paper.event.entity.EntityKnockbackEvent callEntityKnockbackEvent(org.bukkit.craftbukkit.entity.CraftLivingEntity entity,
-            net.minecraft.world.entity.Entity attacker, net.minecraft.world.entity.Entity damager, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause cause,
-            double force, net.minecraft.world.phys.Vec3 raw) {
-        org.bukkit.util.Vector delta = org.bukkit.craftbukkit.util.CraftVector.toBukkit(raw);
-        org.bukkit.util.Vector currentVelocity = entity.getVelocity();
-        org.bukkit.util.Vector finalVelocity = currentVelocity.clone().add(delta);
-        org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause bukkitCause = org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause.valueOf(cause.name());
-        org.bukkit.event.entity.EntityKnockbackEvent bukkitEvent;
-        if (attacker != null) {
-            bukkitEvent = new org.bukkit.event.entity.EntityKnockbackByEntityEvent(entity, attacker.getBukkitEntity(), bukkitCause, force, delta, finalVelocity);
-        } else {
-            bukkitEvent = new org.bukkit.event.entity.EntityKnockbackEvent(entity, bukkitCause, force, delta, finalVelocity);
-        }
-        bukkitEvent.callEvent();
-        delta = bukkitEvent.getFinalKnockback().subtract(currentVelocity);
-        io.papermc.paper.event.entity.EntityKnockbackEvent paperEvent;
-        if (damager != null) {
-            paperEvent = new com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent(entity, damager.getBukkitEntity(), cause, (float) force, delta);
-        } else {
-            paperEvent = new io.papermc.paper.event.entity.EntityKnockbackEvent(entity, cause, delta);
-        }
-        paperEvent.setCancelled(bukkitEvent.isCancelled());
-        paperEvent.callEvent();
-        return paperEvent;
     }
 
     // ---- 폭발·물약·교배(Paper 바이트코드 그대로)
@@ -1354,7 +1297,7 @@ public class CraftEventFactory {
         return event;
     }
 
-    public static org.bukkit.event.inventory.PrepareAnvilEvent callPrepareAnvilEvent(org.bukkit.inventory.view.AnvilView view, net.minecraft.world.item.ItemStack item) {
+    public static org.bukkit.event.inventory.PrepareAnvilEvent callPrepareAnvilEvent(org.bukkit.inventory.InventoryView view, net.minecraft.world.item.ItemStack item) {
         view.getTopInventory().setItem(2, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(item));
         return null;
     }

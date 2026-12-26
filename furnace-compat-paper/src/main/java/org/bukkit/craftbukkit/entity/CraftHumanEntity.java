@@ -502,4 +502,17 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
                 .map(e -> (org.bukkit.entity.Firework) org.domi.furnace.compat.paper.Compat.entity(e)).orElse(null);
     }
 
+    @Override
+    @Deprecated
+    public org.bukkit.inventory.ItemStack getItemInUse() {
+        org.bukkit.inventory.ItemStack s = getActiveItem();
+        return s.getType().isAir() ? null : s;
+    }
+
+    /** 닫힘 이벤트의 까닭을 reason 으로 한다(닫기는 호출 스레드에서 곧바로 이벤트를 낸다). */
+    @Override
+    public void closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) {
+        com.google.common.base.Preconditions.checkArgument(reason != null, "reason cannot be null");
+        org.domi.furnace.compat.paper.CompatInventories.closeWith(reason, this::closeInventory);
+    }
 }

@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** BOAT 의 감싸개(Paper CraftBoat 이름·상위). */
-public class CraftBoat extends org.bukkit.craftbukkit.entity.CraftVehicle implements org.bukkit.entity.Boat, io.papermc.paper.entity.PaperLeashable {
+public class CraftBoat extends org.bukkit.craftbukkit.entity.CraftVehicle implements org.bukkit.entity.Boat {
 
     /** Paper CraftBoat#getHandle. */
     @Override

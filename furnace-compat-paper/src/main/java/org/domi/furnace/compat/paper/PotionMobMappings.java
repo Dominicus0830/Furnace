@@ -115,9 +115,6 @@ final class PotionMobMappings {
         EventBridge.reg(org.domi.furnace.api.event.entity.SpawnerSpawnEvent.class, org.bukkit.event.entity.SpawnerSpawnEvent.class,
                 f -> new org.bukkit.event.entity.SpawnerSpawnEvent(Compat.entity(f.entity()),
                         f.spawner() != null && Compat.block(f.world(), f.spawner()).getState() instanceof org.bukkit.block.CreatureSpawner s ? s : null), (f, b) -> {});
-        EventBridge.reg(org.domi.furnace.api.event.entity.TrialSpawnerSpawnEvent.class, org.bukkit.event.entity.TrialSpawnerSpawnEvent.class,
-                f -> new org.bukkit.event.entity.TrialSpawnerSpawnEvent(Compat.entity(f.entity()),
-                        Compat.block(f.world(), f.spawner()).getState() instanceof org.bukkit.block.TrialSpawner s ? s : null), (f, b) -> {});
     }
 
     private static void mobs() {
