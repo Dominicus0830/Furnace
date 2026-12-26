@@ -33,7 +33,7 @@ public class ComposterBlock extends BlockBehavior {
         add(0.65F, "sea_pickle lily_pad pumpkin carved_pumpkin melon apple beetroot carrot cocoa_beans potato wheat brown_mushroom red_mushroom "
                 + "mushroom_stem crimson_fungus warped_fungus nether_wart crimson_roots warped_roots shroomlight dandelion poppy blue_orchid allium "
                 + "azure_bluet red_tulip orange_tulip white_tulip pink_tulip oxeye_daisy cornflower lily_of_the_valley wither_rose fern sunflower "
-                + "lilac rose_bush peony large_fern spore_blossom azalea moss_block pale_moss_block big_dripleaf");
+                + "lilac rose_bush peony large_fern spore_blossom azalea moss_block pale_moss_block big_dripleaf open_eyeblossom closed_eyeblossom");
         add(0.85F, "hay_block brown_mushroom_block red_mushroom_block nether_wart_block warped_wart_block flowering_azalea bread baked_potato cookie "
                 + "torchflower pitcher_plant");
         add(1.0F, "cake pumpkin_pie");

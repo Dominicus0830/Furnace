@@ -255,8 +255,8 @@ class ChatAdapterTest {
             RecorderPlugin.ACTIONS.put("PlayerKickEvent", e -> assertEquals("§eDana left the game", ((org.bukkit.event.player.PlayerKickEvent) e).getLeaveMessage()));
             lee.clearMessages();
             server.execute("kick Dana");
-            server.tick(3);
-            assertTrue(saw(lee, "Dana left the game"), lee.messageLines().toString());
+            // 알림은 연결 스레드를 거쳐 늦게 닿을 수 있다 — 틱 수를 정해 두지 않고 닿을 때까지 기다린다
+            server.tickUntil(() -> saw(lee, "Dana left the game"), "킥 퇴장 알림이 Lee 에게 도착");
         }
     }
 

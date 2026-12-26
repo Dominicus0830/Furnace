@@ -42,7 +42,7 @@ public abstract class SpreadingSnowyDirtBlock extends SnowyDirtBlock {
                 int dx = random.nextInt(3) - 1, dy = random.nextInt(5) - 3, dz = random.nextInt(3) - 1;
                 Pos p = pos.offset(dx, dy, dz);
                 if (B.is(level.getBlockState(p), DIRT) && canPropagate(def, level, p)) {
-                    B.spread(level, pos, p, SNOWY.with(def, B.is(level.getBlockState(p.above()), SNOW)), 3);   // 플러그인 BlockSpreadEvent
+                    B.spread(level, pos, p, SNOWY.with(def, isSnowySetting(level.getBlockState(p.above()))), 3);   // 플러그인 BlockSpreadEvent
                 }
             }
         }

@@ -1712,7 +1712,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         });
     }
 
-    /** setDeltaMovement(현재 + 벡터) — hasImpulse 는 세우지 않는다(Explosion.explode). */
+    /** setDeltaMovement(현재 + 벡터) — hasImpulse 는 세우지 않는다(바닐라 Entity.addDeltaMovement). */
     public void addVelocityNoImpulse(double dx, double dy, double dz) {
         runOnOwnerOrNow(() -> {
             double[] v = motion.velocity();

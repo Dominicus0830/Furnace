@@ -61,7 +61,7 @@ class BukkitFurnaceSpeedEventTest {
                     assertEquals(Integer.MAX_VALUE, f.getCookTimeTotal());
                     f.setCookSpeedMultiplier(3);
                     assertTrue(f.update());
-                    assertEquals(67, w.blockEntityNbtNow(pos).orElseThrow().getShort("CookTimeTotal"));
+                    assertEquals(67, w.blockEntityNbtNow(pos).orElseThrow().getShort("cooking_total_time"));
                     assertEquals(3.0, w.blockEntityNbtNow(pos).orElseThrow().getDouble("Paper.CookSpeedMultiplier"));
                 } finally {
                     w.block(pos).set(BlockData.AIR);
@@ -93,7 +93,7 @@ class BukkitFurnaceSpeedEventTest {
                         f.setCookTime((short) cook);
                         assertTrue(f.update());
                         assertEquals(cook, f.getCookTime(), "이 상태 객체의 값은 플러그인이 적은 그대로");
-                        return w.blockEntityNbtNow(pos).orElseThrow().getShort("CookTime");
+                        return w.blockEntityNbtNow(pos).orElseThrow().getShort("cooking_time_spent");
                     };
                     assertEquals(250, write.applyAsInt(250), "재료가 없으면 굽을 것이 없어 그대로");
                     ((org.bukkit.block.Furnace) Compat.block(dim, pos).getState()).getInventory()

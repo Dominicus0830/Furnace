@@ -794,9 +794,9 @@ public final class ItemUse {
             return InteractionResult.PASS;
         }
         if (B.is(state, "minecraft:trial_spawner")) {
-            // 시련 생성기도 Spawner 라 알을 쓰면 다음 스폰 데이터의 종류만 바꾼다
+            // 시련 생성기도 Spawner: 진행을 비우고 두 설정의 후보를 알의 종류로 바꾼다
             if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.TrialSpawnerBlockEntity ts) {
-                ts.setEntityId(type, level.random(), level);
+                ts.setEntityId(type, level);
                 level.sendBlockUpdated(pos);
                 level.gameEvent("minecraft:block_change", pos, player, -1);
                 player.setItemInHand(hand, stack.withCount(stack.count() - 1));

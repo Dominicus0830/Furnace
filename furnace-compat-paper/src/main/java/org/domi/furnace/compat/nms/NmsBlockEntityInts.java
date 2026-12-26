@@ -46,21 +46,21 @@ public final class NmsBlockEntityInts {
 
     public static void crafterTicks(BlockEntity be, int v) { set(be, "CrafterBlockEntity#craftingTicksRemaining", "crafting_ticks_remaining", v); }
 
-    // 화로(서버 틱은 태우기·굽기를 도우미 메서드로 나눠 짝 증명이 안 된다). 떨어진 것은 저장 태그 BurnTime·CookTime·CookTimeTotal(서버 load 와 같이 없으면 0)
+    // 화로(서버 틱은 태우기·굽기를 도우미 메서드로 나눠 짝 증명이 안 된다). 떨어진 것은 저장 태그 lit_time_remaining·cooking_time_spent·cooking_total_time(서버 load 와 같이 없으면 0)
 
-    public static int furnaceLitTime(BlockEntity be) { return get(be, "AbstractFurnaceBlockEntity#litTime", "BurnTime", 0); }
+    public static int furnaceLitTime(BlockEntity be) { return get(be, "AbstractFurnaceBlockEntity#litTime", "lit_time_remaining", 0); }
 
-    public static void furnaceLitTime(BlockEntity be, int v) { set(be, "AbstractFurnaceBlockEntity#litTime", "BurnTime", v); }
+    public static void furnaceLitTime(BlockEntity be, int v) { set(be, "AbstractFurnaceBlockEntity#litTime", "lit_time_remaining", v); }
 
-    public static int furnaceCookingProgress(BlockEntity be) { return get(be, "AbstractFurnaceBlockEntity#cookingProgress", "CookTime", 0); }
+    public static int furnaceCookingProgress(BlockEntity be) { return get(be, "AbstractFurnaceBlockEntity#cookingProgress", "cooking_time_spent", 0); }
 
-    public static void furnaceCookingProgress(BlockEntity be, int v) { set(be, "AbstractFurnaceBlockEntity#cookingProgress", "CookTime", v); }
+    public static void furnaceCookingProgress(BlockEntity be, int v) { set(be, "AbstractFurnaceBlockEntity#cookingProgress", "cooking_time_spent", v); }
 
-    public static int furnaceCookingTotalTime(BlockEntity be) { return get(be, "AbstractFurnaceBlockEntity#cookingTotalTime", "CookTimeTotal", 0); }
+    public static int furnaceCookingTotalTime(BlockEntity be) { return get(be, "AbstractFurnaceBlockEntity#cookingTotalTime", "cooking_total_time", 0); }
 
-    public static void furnaceCookingTotalTime(BlockEntity be, int v) { set(be, "AbstractFurnaceBlockEntity#cookingTotalTime", "CookTimeTotal", v); }
+    public static void furnaceCookingTotalTime(BlockEntity be, int v) { set(be, "AbstractFurnaceBlockEntity#cookingTotalTime", "cooking_total_time", v); }
 
-    /** litDuration 은 저장되지 않는다(load 때 연료 칸에서 다시 센다) — 떨어진 블록 엔티티는 그 객체에 딸린 값이다({@link NmsDetachedFields}). */
+    /** litDuration(저장 키 lit_total_time)은 필드를 바로 쓴다 — 떨어진 블록 엔티티는 그 객체에 딸린 값이다({@link NmsDetachedFields}). */
     public static int furnaceLitDuration(BlockEntity be) {
         return (Integer) NmsBlockEntityFields.named(be, "AbstractFurnaceBlockEntity#litDuration");
     }
