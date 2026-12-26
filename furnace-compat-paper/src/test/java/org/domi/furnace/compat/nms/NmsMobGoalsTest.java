@@ -544,12 +544,6 @@ class NmsMobGoalsTest {
         }
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    static net.minecraft.tags.TagKey<net.minecraft.world.damagesource.DamageType> damageTag(String path) {
-        return (net.minecraft.tags.TagKey) net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
-                new net.minecraft.resources.ResourceLocation(path));
-    }
-
     void hitByPlayer(Mob m) {
         var sm = serverMob(m);
         on(() -> {
@@ -559,43 +553,24 @@ class NmsMobGoalsTest {
     }
 
     /**
-     * 공황 목표가 쓰일 수 있는가. 바닐라 canUse 는 태그 판정 뒤 무작위 도망 자리(LandRandomPos)를 찾는데, 그 찾기가 무작위로 실패할 수 있어
-     * 여러 번 묻는다(태그 판정이 거짓이면 몇 번을 물어도 거짓이다).
+     * 공황 목표가 쓰일 수 있는가. 바닐라 canUse 는 공황 판정 뒤 무작위 도망 자리(LandRandomPos)를 찾는데, 그 찾기가 무작위로 실패할 수 있어
+     * 여러 번 묻는다(공황 판정이 거짓이면 몇 번을 물어도 거짓이다).
      */
     static boolean panicsWithin(PanicGoal goal) {
         for (int i = 0; i < 32; i++) if (goal.canUse()) return true;
         return false;
     }
 
-    /** PanicGoal 의 태그·태그 함수: 함수는 마지막 피해가 있을 때만, 생성자에 넘긴 그 몹으로 불린다. 실패하면 태그 판정만 거짓(1.21.1 shouldPanic 은 태그뿐). */
+    /** 1.20.1 PanicGoal: 때린 몹이 있으면(또는 얼거나 타면) 달아난다 — 피해 종류는 보지 않는다. */
     @Test
-    void panicGoalDamageTags() {
+    void panicGoalFollowsTheLastAttacker() {
         Mob m = spawnChicken(-3.5);
         try {
             m.goalSelector.removeAllGoals(g -> true);
-            var pm = (net.minecraft.world.entity.PathfinderMob) m;
-            List<Object> args = new java.util.concurrent.CopyOnWriteArrayList<>();
-            var byFunction = new PanicGoal(pm, 1.0, mob -> {
-                args.add(mob);
-                return damageTag("panic_causes");
-            });
-            var fixed = new PanicGoal(pm, 1.0, damageTag("panic_causes"));
-            var environmental = new PanicGoal(pm, 1.0, damageTag("panic_environmental_causes"));
-            var throwing = new PanicGoal(pm, 1.0, mob -> null);
-            assertFalse(byFunction.canUse());
-            assertTrue(args.isEmpty(), "맞기 전에는 부르지 않는다");
+            var panic = new PanicGoal((net.minecraft.world.entity.PathfinderMob) m, 1.0);
+            assertFalse(panic.canUse(), "맞기 전");
             hitByPlayer(m);
-            assertTrue(panicsWithin(fixed), "플레이어 공격은 panic_causes");
-            assertFalse(environmental.canUse(), "환경 원인 태그에는 없다");
-            assertTrue(panicsWithin(byFunction));
-            assertSame(pm, args.get(0), "바닐라처럼 그 몹");
-            assertFalse(throwing.canUse(), "null 태그는 예외 — 거짓");
-            assertFalse(throwing.canUse());
-            // 다른 레지스트리의 태그는 바닐라 is 처럼 늘 거짓
-            @SuppressWarnings({"unchecked", "rawtypes"})
-            net.minecraft.tags.TagKey<net.minecraft.world.damagesource.DamageType> blockTag = (net.minecraft.tags.TagKey) net.minecraft.tags.TagKey.create(
-                    net.minecraft.core.registries.Registries.BLOCK, new net.minecraft.resources.ResourceLocation("panic_causes"));
-            assertFalse(new PanicGoal(pm, 1.0, blockTag).canUse());
+            assertTrue(panicsWithin(panic));
         } finally {
             remove(m);
         }
@@ -674,46 +649,5 @@ class NmsMobGoalsTest {
     /** 플러그인 엔티티 클래스(만들지 않는다 — 클래스 목록 거부 시험용). */
     abstract static class MyZombie extends net.minecraft.world.entity.monster.Zombie {
         MyZombie() { super(null, null); }
-    }
-    /** 검토 후속: Panic 태그 함수의 예외는 로그 한 번 뒤 다시 부르지 않고, 플러그인이 꺼지면 부르지 않고 목표가 빠진다. */
-    @Test
-    void panicTagFunctionFailureAndDisabledPlugin() {
-        Mob m = spawnChicken(-10.5);
-        try {
-            m.goalSelector.removeAllGoals(g -> true);
-            server.tick(2);
-            hitByPlayer(m);
-            var thrown = new java.util.concurrent.atomic.AtomicInteger();
-            var throwing = new PanicGoal((net.minecraft.world.entity.PathfinderMob) m, 1.0, mob -> {
-                thrown.incrementAndGet();
-                throw new IllegalStateException("boom");
-            });
-            assertFalse(throwing.canUse());
-            assertFalse(throwing.canUse());
-            assertEquals(1, thrown.get(), "멈춘 뒤로는 부르지 않는다");
-
-            var alive = new java.util.concurrent.atomic.AtomicBoolean(true);
-            var calls = new java.util.concurrent.atomic.AtomicInteger();
-            var tag = new org.domi.furnace.api.internal.ChunkInternals.GoalDamageTag(null, () -> {
-                calls.incrementAndGet();
-                return "minecraft:panic_causes";
-            }, "test", alive::get);
-            var s = serverMob(m);
-            Object goal = on(() -> {
-                var g = NmsChunks.bridge().mobGoals(((CraftEntity) m.getBukkitEntity()).furnaceHandle());
-                Object made = g.vanillaGoal("PanicGoal", 1.0, tag);
-                g.addGoal(false, 1, made);
-                return made;
-            });
-            on(() -> ((org.domi.furnace.server.entity.ai.Goal) goal).canUse());
-            assertTrue(calls.get() > 0, "켜져 있으면 맞은 뒤 함수를 부른다");
-            alive.set(false);
-            int before = calls.get();
-            assertFalse(on(() -> ((org.domi.furnace.server.entity.ai.Goal) goal).canUse()));
-            assertEquals(before, calls.get(), "꺼지면 부르지 않는다");
-            assertEquals(0, (int) on(() -> s.goalSelector().getAvailableGoals().size()), "그 목표는 빠진다");
-        } finally {
-            remove(m);
-        }
     }
 }

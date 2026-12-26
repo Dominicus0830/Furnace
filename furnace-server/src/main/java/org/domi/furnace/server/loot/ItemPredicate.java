@@ -2,7 +2,6 @@
 // 잘못된 술어(모르는 아이템·물약·인챈트, 잘못된 값)는 바닐라처럼 그 항목의 로드 오류다.
 package org.domi.furnace.server.loot;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -11,9 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.command.arguments.TagParser;
-import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
-import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -54,48 +50,45 @@ public final class ItemPredicate {
     }
 
     private static String known(JsonElement e, String registry, String what, LootRegistries regs) {
-        ResourceId id = e.isJsonPrimitive() ? ResourceId.tryParse(e.getAsString()) : null;
-        if (id == null || !regs.exists(registry, id.toString())) throw new LootParseException("Unknown " + what + " '" + e + "'");
-        return id.toString();
+        String id = LootJson.location(e, what);
+        if (!regs.exists(registry, id)) throw new LootParseException("Unknown " + what + " '" + id + "'");
+        return id;
     }
 
     public static ItemPredicate parse(JsonElement e, LootRegistries regs) {
-        if (e == null || e.isJsonNull()) return ANY;
-        if (!e.isJsonObject()) throw new LootParseException("Expected item to be a JsonObject");
-        JsonObject o = e.getAsJsonObject();
-        Bounds count = Bounds.parse(o.get("count")), durability = Bounds.parse(o.get("durability"));
+        if (LootJson.absent(e)) return ANY;
+        JsonObject o = LootJson.object(e, "item");
+        Bounds count = Bounds.ints(o.get("count")), durability = Bounds.ints(o.get("durability"));
         if (o.has("data")) throw new LootParseException("Disallowed data tag found");
-        NbtCompound nbt = null;
-        if (o.has("nbt") && !o.get("nbt").isJsonNull()) {
-            try {
-                nbt = TagParser.parseTag(o.get("nbt").getAsString());
-            } catch (CommandSyntaxException | UnsupportedOperationException | IllegalStateException ex) {
-                throw new LootParseException("Invalid nbt tag: " + ex.getMessage());
-            }
-        }
+        NbtCompound nbt = LocationPredicate.nbt(o.get("nbt"));
         Set<String> items = null;
         if (o.has("items")) {
-            if (!o.get("items").isJsonArray()) throw new LootParseException("Expected items to be a JsonArray");
             items = new HashSet<>();
-            for (JsonElement i : o.getAsJsonArray("items")) items.add(known(i, "minecraft:item", "item id", regs));
+            for (JsonElement i : LootJson.array(o.get("items"), "items")) items.add(known(i, "minecraft:item", "item id", regs));
         }
-        String tag = o.has("tag") ? ResourceId.parse(o.get("tag").getAsString()).toString() : null;
+        String tag = o.has("tag") ? LootJson.location(o.get("tag"), "tag") : null;
         String potion = o.has("potion") ? known(o.get("potion"), "minecraft:potion", "potion", regs) : null;
         return new ItemPredicate(tag, items, count, durability, enchants(o.get("enchantments"), regs), enchants(o.get("stored_enchantments"), regs), potion, nbt);
     }
 
+    /** ItemPredicate.fromJsonArray: 없거나 null 이면 빈 목록. */
+    public static List<ItemPredicate> parseArray(JsonElement e, LootRegistries regs) {
+        if (LootJson.absent(e)) return List.of();
+        List<ItemPredicate> out = new ArrayList<>();
+        for (JsonElement x : LootJson.array(e, "items")) out.add(parse(x, regs));
+        return List.copyOf(out);
+    }
+
     private static List<Enchant> enchants(JsonElement e, LootRegistries regs) {
-        if (e == null || e.isJsonNull()) return List.of();
-        if (!(e instanceof JsonArray a)) throw new LootParseException("Expected enchantments to be a JsonArray");
+        if (LootJson.absent(e)) return List.of();
         List<Enchant> out = new ArrayList<>();
-        for (JsonElement x : a) {
+        for (JsonElement x : LootJson.array(e, "enchantments")) {
             if (x.isJsonNull()) {
                 out.add(new Enchant(null, Bounds.ANY));
                 continue;
             }
-            if (!x.isJsonObject()) throw new LootParseException("Expected enchantment to be a JsonObject");
-            JsonObject o = x.getAsJsonObject();
-            out.add(new Enchant(o.has("enchantment") ? known(o.get("enchantment"), "minecraft:enchantment", "enchantment", regs) : null, Bounds.parse(o.get("levels"))));
+            JsonObject o = LootJson.object(x, "enchantment");
+            out.add(new Enchant(o.has("enchantment") ? known(o.get("enchantment"), "minecraft:enchantment", "enchantment", regs) : null, Bounds.ints(o.get("levels"))));
         }
         return out;
     }

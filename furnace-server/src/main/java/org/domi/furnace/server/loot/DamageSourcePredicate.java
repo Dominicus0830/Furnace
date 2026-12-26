@@ -1,4 +1,4 @@
-// 바닐라 DamageSourcePredicate — tags[{id, expected}], source_entity, direct_entity.
+// 바닐라 1.20.1 DamageSourcePredicate — tags[{id, expected}], direct_entity, source_entity. 없거나 null 이면 parse 가 null(ANY).
 package org.domi.furnace.server.loot;
 
 import com.google.gson.JsonElement;
@@ -7,27 +7,28 @@ import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.server.VanillaPort;
 
-@VanillaPort("net.minecraft.advancements.critereon.DamageSourcePredicate")
-public record DamageSourcePredicate(List<String[]> tags, EntityPredicate source, EntityPredicate direct) {
+@VanillaPort({"net.minecraft.advancements.critereon.DamageSourcePredicate", "net.minecraft.advancements.critereon.TagPredicate"})
+public record DamageSourcePredicate(List<Tag> tags, EntityPredicate direct, EntityPredicate source) {
+
+    /** 바닐라 TagPredicate. */
+    public record Tag(String id, boolean expected) {}
 
     public static DamageSourcePredicate parse(JsonElement e, LootRegistries regs) {
-        JsonObject o = e.getAsJsonObject();
-        List<String[]> tags = new ArrayList<>();
+        if (LootJson.absent(e)) return null;
+        JsonObject o = LootJson.object(e, "damage type");
+        List<Tag> tags = new ArrayList<>();
         if (o.has("tags")) {
-            for (JsonElement t : o.getAsJsonArray("tags")) {
-                JsonObject x = t.getAsJsonObject();
-                tags.add(new String[]{LootJson.id(x, "id"), String.valueOf(LootJson.req(x, "expected").getAsBoolean())});
+            for (JsonElement t : LootJson.array(o.get("tags"), "tags")) {
+                JsonObject x = LootJson.object(t, "Tag Predicate");
+                tags.add(new Tag(LootJson.location(x.get("id"), "id"), LootJson.bool(x.get("expected"), "expected")));
             }
         }
-        return new DamageSourcePredicate(tags,
-                o.has("source_entity") ? EntityPredicate.parse(o.get("source_entity"), regs) : null,
-                o.has("direct_entity") ? EntityPredicate.parse(o.get("direct_entity"), regs) : null);
+        return new DamageSourcePredicate(List.copyOf(tags), EntityPredicate.parse(o.get("direct_entity"), regs), EntityPredicate.parse(o.get("source_entity"), regs));
     }
 
     public boolean matches(LootContext ctx, double[] origin, LootDamageSource src) {
-        for (String[] t : tags) if (src.is(t[0]) != Boolean.parseBoolean(t[1])) return false;
+        for (Tag t : tags) if (src.is(t.id()) != t.expected()) return false;
         if (direct != null && !direct.matches(ctx, origin, src.directEntity())) return false;
-        if (source != null && !source.matches(ctx, origin, src.entity())) return false;
-        return true;
+        return source == null || source.matches(ctx, origin, src.entity());
     }
 }

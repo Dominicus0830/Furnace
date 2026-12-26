@@ -1000,7 +1000,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
     /** 바닐라: 끊긴 까닭. 연결돼 있고 이쪽에서 끊은 적이 없으면 null, 상대가 닫았으면 endOfStream. 한 번 만들면 같은 객체. */
     public synchronized Component getDisconnectedReason() {
-        if (disconnectedReason == null && (closed || !isConnected())) disconnectedReason = Component.translatable("disconnect.endOfStream");
+        boolean left = packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l && org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect(l);
+        if (disconnectedReason == null && (closed || left || !isConnected())) disconnectedReason = Component.translatable("disconnect.endOfStream");
         return disconnectedReason;
     }
 

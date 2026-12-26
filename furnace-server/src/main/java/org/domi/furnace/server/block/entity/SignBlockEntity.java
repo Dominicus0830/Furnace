@@ -55,11 +55,6 @@ public class SignBlockEntity extends BlockEntity {
 
     public int maxTextLineWidth() { return hanging ? 60 : 90; }
 
-    /** 밀랍 칠한 표지판을 건드릴 때 소리. */
-    public String signInteractionFailedSoundEvent() {
-        return hanging ? "minecraft:block.hanging_sign.waxed_interact_fail" : "minecraft:block.sign.waxed_interact_fail";
-    }
-
     /**
      * isFacingFrontText: 블록의 글 회전과 (표지판 판 가운데 → 플레이어 발) 방향의 각도 차가 90 이하.
      * yRot·center 는 블록이 정한다(SignBlock.getYRotationDegrees·getSignHitboxCenterPosition).

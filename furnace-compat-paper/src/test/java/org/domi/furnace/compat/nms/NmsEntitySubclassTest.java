@@ -222,7 +222,7 @@ class NmsEntitySubclassTest {
             if (!blockMoves) super.move(type, movement);
         }
 
-        @Override protected void handlePortal() { portals++; }
+        @Override protected void handleNetherPortal() { portals++; }
 
         @Override public void rideTick() { rideTicks++; }
 

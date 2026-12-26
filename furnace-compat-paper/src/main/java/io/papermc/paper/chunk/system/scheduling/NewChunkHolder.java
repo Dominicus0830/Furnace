@@ -40,11 +40,6 @@ public final class NewChunkHolder {
         return c == null ? null : new ChunkCompletion(c, ChunkStatus.FULL);
     }
 
-    /** 올라온 청크는 다 만든 것이라 어느 단계로 물어도 그 청크다. */
-    public ChunkAccess getChunkIfPresentUnchecked(ChunkStatus status) { return getCurrentChunk(); }
-
-    public ChunkAccess getChunkIfPresent(ChunkStatus status) { return getCurrentChunk(); }
-
     public ChunkStatus getCurrentGenStatus() { return getCurrentChunk() == null ? null : ChunkStatus.FULL; }
 
     public ChunkStatus getRequestedGenStatus() { return null; }

@@ -149,15 +149,4 @@ public final class Enchantments {
         }
         return null;
     }
-
-    /** 집합(null 이면 모든 마법부여)의 정의 — 꺼진 마법부여는 뺀다(EnchantmentToggles). */
-    static List<Enchantment> resolve(HolderSet set, LootRegistries regs) {
-        if (set == null) return EnchantmentToggles.enabled(new ArrayList<>(regs.enchantments().values()));
-        List<Enchantment> out = new ArrayList<>();
-        for (String id : set.resolve(regs)) {
-            Enchantment e = regs.enchantment(id);
-            if (e != null && !EnchantmentToggles.isDisabled(id)) out.add(e);
-        }
-        return Collections.unmodifiableList(out);
-    }
 }

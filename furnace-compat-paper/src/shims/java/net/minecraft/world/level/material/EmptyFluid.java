@@ -24,7 +24,7 @@ class EmptyFluid {
     public float getOwnHeight(FluidState state) { return 0.0F; }
 
     @Override
-    protected BlockState createLegacyState(FluidState state) { return Blocks.AIR.defaultBlockState(); }
+    protected BlockState createLegacyBlock(FluidState state) { return Blocks.AIR.defaultBlockState(); }
 
     @Override
     public boolean isSource(FluidState state) { return false; }

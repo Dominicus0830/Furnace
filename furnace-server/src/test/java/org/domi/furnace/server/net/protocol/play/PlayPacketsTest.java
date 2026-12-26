@@ -12,6 +12,18 @@ import org.junit.jupiter.api.Test;
 class PlayPacketsTest {
 
     @Test
+    void enabledFeaturesAreACountedListOfNames() {
+        UpdateEnabledFeatures p = new UpdateEnabledFeatures(java.util.List.of("minecraft:vanilla", "minecraft:bundle"));
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_UPDATE_ENABLED_FEATURES, p.id());
+        ByteBuf buf = Unpooled.buffer();
+        p.write(buf);
+        assertEquals(2, Types.readVarInt(buf));
+        assertEquals("minecraft:vanilla", Types.readString(buf, 32767));
+        assertEquals("minecraft:bundle", Types.readString(buf, 32767));
+        assertFalse(buf.isReadable());
+    }
+
+    @Test
     void loginPlay_layout() throws Exception {
         NbtCompound codec = new NbtCompound();
         codec.putString("k", "v");

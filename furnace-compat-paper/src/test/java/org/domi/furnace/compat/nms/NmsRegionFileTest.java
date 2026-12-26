@@ -33,11 +33,11 @@ class NmsRegionFileTest {
     @AfterAll
     void stop() { server.close(); }
 
-    /** 바닐라 RegionFileVersion.wrap: 종류마다 자기 압축으로 감싸고, custom 은 던진다. */
+    /** 바닐라 RegionFileVersion.wrap: 종류마다 자기 압축으로 감싼다. */
     @Test
     void versionsWrapStreams() throws IOException {
         byte[] text = "region ".repeat(700).getBytes();
-        for (var v : new RegionFileVersion[] {RegionFileVersion.VERSION_GZIP, RegionFileVersion.VERSION_DEFLATE, RegionFileVersion.VERSION_NONE, RegionFileVersion.VERSION_LZ4}) {
+        for (var v : new RegionFileVersion[] {RegionFileVersion.VERSION_GZIP, RegionFileVersion.VERSION_DEFLATE, RegionFileVersion.VERSION_NONE}) {
             var bytes = new java.io.ByteArrayOutputStream();
             try (var out = v.wrap(bytes)) {
                 out.write(text);
@@ -47,16 +47,14 @@ class NmsRegionFileTest {
                 assertArrayEquals(text, in.readAllBytes());
             }
         }
-        assertThrows(UnsupportedOperationException.class, () -> RegionFileVersion.VERSION_CUSTOM.wrap(new java.io.ByteArrayInputStream(text)));
-        assertEquals(5, RegionFileVersion.VERSIONS.size());
+        assertEquals(3, RegionFileVersion.VERSIONS.size());
     }
 
     @Test
     void versionsAndRefusals() throws IOException {
         assertEquals(3, RegionFileVersion.VERSION_NONE.getId());
-        assertSame(RegionFileVersion.VERSION_LZ4, RegionFileVersion.fromId(4));
-        assertNull(RegionFileVersion.fromId(9));
-        assertTrue(RegionFileVersion.isValidVersion(127));
+        assertNull(RegionFileVersion.fromId(4), "lz4 는 1.20.1 에 없다");
+        assertTrue(RegionFileVersion.isValidVersion(3));
         assertSame(RegionFileVersion.VERSION_DEFLATE, RegionFileVersion.getCompressionFormat(), "서버 기본 deflate");
         assertFalse(DedicatedServer.INSTANCE.forceSynchronousWrites(), "시험 서버는 sync-chunk-writes 기본(거짓)");
     }

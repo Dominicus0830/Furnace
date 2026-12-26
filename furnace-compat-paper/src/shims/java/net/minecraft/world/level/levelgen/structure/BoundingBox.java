@@ -64,11 +64,6 @@ class BoundingBox {
         };
     }
 
-    public Stream<ChunkPos> intersectingChunks() {
-        return ChunkPos.rangeClosed(new ChunkPos(SectionPos.blockToSectionCoord(minX()), SectionPos.blockToSectionCoord(minZ())),
-                new ChunkPos(SectionPos.blockToSectionCoord(maxX()), SectionPos.blockToSectionCoord(maxZ())));
-    }
-
     public boolean intersects(BoundingBox other) {
         return maxX >= other.minX && minX <= other.maxX && maxZ >= other.minZ && minZ <= other.maxZ && maxY >= other.minY && minY <= other.maxY;
     }
@@ -132,11 +127,7 @@ class BoundingBox {
 
     public BoundingBox moved(int x, int y, int z) { return new BoundingBox(minX + x, minY + y, minZ + z, maxX + x, maxY + y, maxZ + z); }
 
-    public BoundingBox inflatedBy(int offset) { return inflatedBy(offset, offset, offset); }
-
-    public BoundingBox inflatedBy(int x, int y, int z) {
-        return new BoundingBox(minX() - x, minY() - y, minZ() - z, maxX() + x, maxY() + y, maxZ() + z);
-    }
+    public BoundingBox inflatedBy(int offset) { return new BoundingBox(minX - offset, minY - offset, minZ - offset, maxX + offset, maxY + offset, maxZ + offset); }
 
     public boolean isInside(Vec3i pos) { return isInside(pos.getX(), pos.getY(), pos.getZ()); }
 

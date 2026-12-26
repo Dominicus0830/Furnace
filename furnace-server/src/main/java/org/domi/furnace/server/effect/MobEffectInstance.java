@@ -308,13 +308,12 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
             return t;
         }
 
-        /** 코덱처럼 padding_duration 이 없거나 음수면 읽지 못한다(null). */
+        /** 코덱처럼 padding_duration 이 없거나 음수면 읽지 못한다(null). 나머지는 없거나 틀린 값이면 기본값. */
         static FactorData load(NbtCompound t) {
             if (!(t.tags().get("padding_duration") instanceof Number pad) || pad.intValue() < 0) return null;
-            int ticks = t.getIntOr0("ticks_active");
-            if (ticks < 0) return null;
-            return new FactorData(pad.intValue(), t.getFloat("factor_start"), t.contains("factor_target") ? t.getFloat("factor_target") : 1.0F, t.getFloat("factor_current"),
-                    ticks, t.getFloat("factor_previous_frame"), t.getBoolean("had_effect_last_tick"));
+            float target = t.tags().get("factor_target") instanceof Number n ? n.floatValue() : 1.0F;
+            return new FactorData(pad.intValue(), t.getFloat("factor_start"), target, t.getFloat("factor_current"),
+                    Math.max(t.getIntOr0("ticks_active"), 0), t.getFloat("factor_previous_frame"), t.getBoolean("had_effect_last_tick"));
         }
     }
 }

@@ -121,6 +121,35 @@ class BukkitProfileOnlineTest {
         assertTrue(((org.bukkit.craftbukkit.profile.CraftPlayerProfile) spigotUpdated).buildValue().properties().stream().anyMatch(x -> x.getName().equals("textures")));
     }
 
+    /** Paper: Spigot 쪽 update() 는 조회가 꺼진 오프라인 모드 서버에서도 세션 서버에 스킨을 묻고, 받은 정품 프로필을 사용자 캐시에 넣지 않는다. */
+    @Test
+    void spigotUpdateAsksForTheSkinOnAnOfflineServerToo() throws Exception {
+        var cache = server.internals().profileCache();
+        cache.setProfileLookups(false);
+        try {
+            int before = sessionCalls.get();
+            UUID asked = UUID.randomUUID();
+            var updated = (org.bukkit.craftbukkit.profile.CraftPlayerProfile) Bukkit.createPlayerProfile(asked, null).update().get(10, TimeUnit.SECONDS);
+            assertEquals("Notch", updated.getName());
+            assertEquals(1, updated.buildValue().properties().size());
+            assertEquals(before + 1, sessionCalls.get());
+            assertTrue(cache.get(asked).isEmpty());
+
+            // 이름과 스킨이 다 있으면 묻지 않는다
+            assertEquals(updated, updated.update().get(10, TimeUnit.SECONDS));
+            assertEquals(before + 1, sessionCalls.get());
+
+            // 이름만 있으면 대소문자를 지킨 오프라인 UUID
+            sessionStatus = 204;
+            var named = Bukkit.createPlayerProfile("OffName").update().get(10, TimeUnit.SECONDS);
+            assertEquals("OffName", named.getName());
+            assertEquals(UUID.nameUUIDFromBytes("OfflinePlayer:OffName".getBytes(StandardCharsets.UTF_8)), named.getUniqueId());
+        } finally {
+            sessionStatus = 200;
+            cache.setProfileLookups(true);
+        }
+    }
+
     @Test
     void failuresLeaveTheProfileAsItWas() throws Exception {
         sessionStatus = 429;

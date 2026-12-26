@@ -267,7 +267,7 @@ class NmsFaweSurfaceTest {
         List<ChunkPos> got = java.util.Collections.synchronizedList(new ArrayList<>());
         List<String> threads = java.util.Collections.synchronizedList(new ArrayList<>());
         var done = new java.util.concurrent.CompletableFuture<Integer>();
-        int n = level.getChunkSource().getLightEngine().starlight$serverRelightChunks(List.of(here, here, far), p -> {
+        int n = level.getChunkSource().getLightEngine().relight(java.util.Set.of(here, far), p -> {
             got.add(p);
             threads.add(Thread.currentThread().getName());
         }, done::complete);
@@ -276,7 +276,7 @@ class NmsFaweSurfaceTest {
         assertEquals(List.of(here), got);
         assertTrue(threads.stream().allMatch(t -> t.startsWith("furnace-relight-callback-")), threads.toString());
         var none = new java.util.concurrent.CompletableFuture<Integer>();
-        assertEquals(0, level.getChunkSource().getLightEngine().starlight$serverRelightChunks(List.of(far), p -> { throw new AssertionError(); },
+        assertEquals(0, level.getChunkSource().getLightEngine().relight(java.util.Set.of(far), p -> { throw new AssertionError(); },
                 none::complete));
         assertEquals(0, none.get(10, java.util.concurrent.TimeUnit.SECONDS), "받은 것이 없어도 onComplete(0)");
     }
@@ -345,7 +345,6 @@ class NmsFaweSurfaceTest {
     void referencesHaveVanillaTypeNames() {
         assertEquals("block_entity", net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY.typeName());
         assertEquals("@item_stack", net.minecraft.util.datafix.fixes.References.ITEM_STACK.toString());
-        assertEquals("saved_data/chunks", net.minecraft.util.datafix.fixes.References.SAVED_DATA_FORCED_CHUNKS.typeName());
     }
 
     /** T-199: FAWE LegacyMapper 가 1631 → 3465 로 올리는 길(DataFixers.update). 서버 데이터 픽서로 이름·상태·아이템이 바닐라 결과로 올라간다. */

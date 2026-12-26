@@ -7,8 +7,6 @@ import net.minecraft.network.chat.Style;
 public class StringDecomposer {
     private static final char REPLACEMENT_CHAR = '\uFFFD';
 
-    public static final java.util.Optional<net.minecraft.util.Unit> STOP_ITERATION = net.minecraft.network.chat.FormattedText.STOP_ITERATION;
-
     public StringDecomposer() {}
 
     private static boolean feedChar(Style style, FormattedCharSink sink, int pos, char c) {

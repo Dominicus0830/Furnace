@@ -41,12 +41,6 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
         return sb.toString();
     }
 
-    /** 내용이 글자 그대로이고 자식·스타일이 없으면 그 글자, 아니면 null. */
-    default String tryCollapseToString() {
-        if (getContents() instanceof net.minecraft.network.chat.contents.LiteralContents p && getSiblings().isEmpty() && getStyle().isEmpty()) return p.text();
-        return null;
-    }
-
     /** 내용만(스타일·자식 없이) 사본. */
     default MutableComponent plainCopy() { return MutableComponent.create(getContents()); }
 
@@ -104,22 +98,13 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
 
     static MutableComponent literal(String text) { return MutableComponent.create(new org.domi.furnace.api.text.Content.Literal(text)); }
 
-    static MutableComponent empty() { return literal(""); }
+    static MutableComponent empty() { return MutableComponent.create(ComponentContents.EMPTY); }
 
     static Component nullToEmpty(String s) { return s != null ? literal(s) : CommonComponents.EMPTY; }
 
     static MutableComponent translatable(String key) { return translatable(key, new Object[0]); }
 
     static MutableComponent translatable(String key, Object... args) { return MutableComponent.translatable(key, null, args); }
-
-    /** 바닐라: 수·참거짓·글·문자 덩어리가 아닌 인자는 글자로 바꿔 넣는다(인자 배열을 그 자리에서 고친다). */
-    static MutableComponent translatableEscape(String key, Object... args) {
-        for (int i = 0; i < args.length; i++) {
-            Object o = args[i];
-            if (!(o instanceof Number || o instanceof Boolean || o instanceof String || o instanceof Component)) args[i] = String.valueOf(o);
-        }
-        return translatable(key, args);
-    }
 
     static MutableComponent translatableWithFallback(String key, String fallback) { return MutableComponent.translatable(key, fallback, new Object[0]); }
 
@@ -166,7 +151,12 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
         public static MutableComponent fromJson(com.google.gson.JsonElement json) {
             if (json == null || json.isJsonNull() || json.isJsonArray() && json.getAsJsonArray().isEmpty()) return null;
             if (json.isJsonPrimitive()) return literal(json.getAsString());
-            return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json.toString()));
+            try {
+                return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json.toString()));
+            } catch (IllegalArgumentException e) {   // 플러그인이 잡는 형(Gson)으로
+                String message = String.valueOf(e.getMessage());
+                throw message.startsWith("Expected ") || message.startsWith("Missing ") || message.startsWith("Invalid ") ? new com.google.gson.JsonSyntaxException(message) : new com.google.gson.JsonParseException(message);
+            }
         }
     }
 }

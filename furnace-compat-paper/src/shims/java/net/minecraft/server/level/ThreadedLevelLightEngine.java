@@ -1,7 +1,7 @@
 package net.minecraft.server.level;
 
-import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import net.minecraft.world.level.ChunkPos;
@@ -9,7 +9,7 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
 import org.domi.furnace.compat.nms.NmsChunks;
 
 /**
- * 서버 빛 엔진(Mojang 이름 shim, N2b-6). Paper(Starlight)의 {@link #starlight$serverRelightChunks} 만 있다.
+ * 서버 빛 엔진(Mojang 이름 shim, N2b-6). Paper(Starlight)의 {@link #relight} 만 있다.
  *
  * <p>T-197: 서버가 실제로 빛을 다시 계산한다(설계 docs/feature-parity/compat-nms-n2b5-relight-2026-11-16.md). Paper 와 같이 로드된 청크만 받고,
  * 청크마다 그 청크와 둘레를 지금 블록으로 처음부터 계산해 그 청크에만 끼운 뒤 보는 플레이어에게 빛 패킷을 보내고, 청크마다 {@code chunkCallback},
@@ -29,7 +29,7 @@ class ThreadedLevelLightEngine {
     public void close() {}
 
     /** Paper: 그 청크들의 빛을 처음부터 다시 계산한다. 아무 스레드, 기다리지 않는다. 돌려주는 값은 받은(로드된) 청크 수. */
-    public final int starlight$serverRelightChunks(Collection<ChunkPos> chunks, Consumer<ChunkPos> chunkCallback, IntConsumer onComplete) {
+    public int relight(Set<ChunkPos> chunks, Consumer<ChunkPos> chunkCallback, IntConsumer onComplete) {
         LinkedHashSet<ChunkPos> unique = new LinkedHashSet<>(chunks);   // Paper 도 LinkedHashSet 으로 받는다
         int[] xs = new int[unique.size()], zs = new int[unique.size()];
         int i = 0;

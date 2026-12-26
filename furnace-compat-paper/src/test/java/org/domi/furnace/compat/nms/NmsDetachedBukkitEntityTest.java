@@ -222,7 +222,7 @@ class NmsDetachedBukkitEntityTest {
         var rl = new org.bukkit.plugin.RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
             var ev = (org.bukkit.event.entity.EntityPotionEffectEvent) e;
             seen.add(ev.getAction() + ":" + ev.getCause() + ":" + ev.getModifiedType().getKey().getKey());
-            if (cancelSlow[0] && ev.getModifiedType() == org.bukkit.potion.PotionEffectType.SLOW) ev.setCancelled(true);
+            if (cancelSlow[0] && org.bukkit.potion.PotionEffectType.SLOW.equals(ev.getModifiedType())) ev.setCancelled(true);
         }, org.bukkit.event.EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
         org.bukkit.event.entity.EntityPotionEffectEvent.getHandlerList().register(rl);
         try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)

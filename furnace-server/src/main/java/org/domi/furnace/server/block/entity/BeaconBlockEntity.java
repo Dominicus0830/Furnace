@@ -55,8 +55,8 @@ public class BeaconBlockEntity extends BlockEntity {
         return id == null ? -1 : id;
     }
 
-    /** 바닐라 getValidEffectById: 신호기 효과가 아니면 null. */
-    private static String effectById(int id) { return id <= 0 ? null : filterEffect(ItemContext.name("minecraft:mob_effect", id)); }
+    /** CraftBukkit 의 읽기: 신호기 효과가 아니어도 그대로 받는다(플러그인이 정한 효과가 다시 켠 뒤에도 남는다). */
+    private static String effectById(int id) { return id <= 0 ? null : ItemContext.name("minecraft:mob_effect", id); }
 
     /** 마지막으로 올라간 레벨(제거 때 이벤트·소리에 쓴다). 디스크에서 읽은 비콘은 첫 틱 전에는 없다. */
     private volatile BlockLevel level;
@@ -153,7 +153,7 @@ public class BeaconBlockEntity extends BlockEntity {
                 level.playSound(null, pos, "minecraft:block.beacon.activate", "blocks", 1.0F, 1.0F);
                 // 바닐라: AABB(x, y, z, x, y-4, z).inflate(10, 5, 10) 안 플레이어에게 construct_beacon(단수)
                 int lv = levels;
-                level.forEachPlayerIn(AABB.of(pos.x(), pos.y() - 4, pos.z(), pos.x(), pos.y(), pos.z()).inflate(10.0, 5.0, 10.0),
+                org.domi.furnace.server.entity.AdvTriggers.playersIn(level, AABB.of(pos.x(), pos.y() - 4, pos.z(), pos.x(), pos.y(), pos.z()).inflate(10.0, 5.0, 10.0),
                         pl -> pl.triggerAdvancement(a -> a.triggerConstructBeacon(lv)));
             } else if (wasActive && !active) {
                 level.playSound(null, pos, "minecraft:block.beacon.deactivate", "blocks", 1.0F, 1.0F);
@@ -226,6 +226,7 @@ public class BeaconBlockEntity extends BlockEntity {
     public void load(NbtCompound tag) {
         primaryPower = effectById(tag.getInt("Primary"));
         secondaryPower = effectById(tag.getInt("Secondary"));
+        levels = tag.getInt("Levels");   // CraftBukkit: 저장된 단 수를 쓴다 — 청크를 다시 읽을 때 켜지는 소리·이벤트가 없다
         if (tag.tags().get("CustomName") instanceof String s) customName = s;
         lock = tag.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;
         effectRange = tag.tags().get("Paper.Range") instanceof Double d ? d : -1;

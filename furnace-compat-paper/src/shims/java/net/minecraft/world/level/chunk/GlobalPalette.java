@@ -39,7 +39,7 @@ class GlobalPalette {
     public void write(FriendlyByteBuf buf) {}
 
     @Override
-    public int getSerializedSize() { return 0; }
+    public int getSerializedSize() { return net.minecraft.network.FriendlyByteBuf.getVarIntSize(0); }
 
     @Override
     public int getSize() { return registry.size(); }

@@ -418,7 +418,7 @@ public final class ItemStack {
         return getItem().getName(this);
     }
 
-    /** 바닐라 setHoverName: display.Name 에 JSON 으로 적는다. null 이면 지우고 빈 display 는 남긴다. */
+    /** 바닐라 setHoverName: 이름을 태그에 적는다. null 이면 이름만 지운다(빈 display 는 남는다). */
     public ItemStack setHoverName(net.minecraft.network.chat.Component name) {
         CompoundTag display = getOrCreateTagElement("display");
         if (name != null) display.putString("Name", net.minecraft.network.chat.Component.Serializer.toJson(name));
@@ -426,7 +426,7 @@ public final class ItemStack {
         return this;
     }
 
-    /** 바닐라 resetHoverName: 이름을 지우고, 비게 된 display 와 태그도 없앤다. */
+    /** 바닐라 resetHoverName: 이름을 지우고 비게 된 display·태그도 지운다. */
     public void resetHoverName() {
         CompoundTag display = getTagElement("display");
         if (display != null) {
@@ -439,7 +439,6 @@ public final class ItemStack {
         }
     }
 
-    /** 바닐라 hasCustomHoverName. */
     public boolean hasCustomHoverName() {
         CompoundTag display = getTagElement("display");
         return display != null && display.contains("Name", net.minecraft.nbt.Tag.TAG_STRING);

@@ -86,7 +86,7 @@ class Fluid {
 
     public abstract float getOwnHeight(FluidState state);
 
-    protected abstract BlockState createLegacyState(FluidState state);
+    protected abstract BlockState createLegacyBlock(FluidState state);
 
     public abstract boolean isSource(FluidState state);
 

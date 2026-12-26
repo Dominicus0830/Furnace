@@ -58,7 +58,7 @@ import org.junit.jupiter.api.TestInstance;
 class NmsBlockEntityWriteTest {
 
     static final VarHandle OBJ = MethodHandles.arrayElementVarHandle(Object[].class);
-    static final String ITEMS = "{Items:[{Slot:0b,id:\"minecraft:diamond\",count:5}]}";
+    static final String ITEMS = "{Items:[{Slot:0b,id:\"minecraft:diamond\",Count:5b}]}";
 
     FurnaceTestServer server;
     ServerLevel level;
@@ -169,7 +169,7 @@ class NmsBlockEntityWriteTest {
 
     static boolean hasDiamonds(CompoundTag tag) {
         ListTag items = tag.getList("Items", 10);
-        return items.size() == 1 && "minecraft:diamond".equals(items.getCompound(0).getString("id")) && items.getCompound(0).getInt("count") == 5;
+        return items.size() == 1 && "minecraft:diamond".equals(items.getCompound(0).getString("id")) && items.getCompound(0).getInt("Count") == 5;
     }
 
     /** 그 region 의 저장 대상 청크 표(Region.dirtyChunks — 바닐라 setUnsaved 자리). 주인 스레드에서. */
@@ -649,7 +649,7 @@ class NmsBlockEntityWriteTest {
                 c.removeBlockEntity(p);
                 BlockEntity nv = c.getBlockEntity(p, LevelChunk.EntityCreationType.IMMEDIATE);
                 assertNotNull(nv);
-                nv.load(snbt("{Items:[{Slot:0b,id:\"minecraft:emerald\",count:3}]}"));
+                nv.load(snbt("{Items:[{Slot:0b,id:\"minecraft:emerald\",Count:3b}]}"));
                 created.set(nv);
             });
             c.furnaceBindViews();   // = 맞춤과 공개 사이에 일지가 들어온 뒤의 공개

@@ -51,15 +51,22 @@ class ConnectionFieldsShimTest {
             assertFalse(c.queueImmunity);
             assertNotNull(c.channel);
 
-            // ChunkMap: level 은 그 월드, serverViewDistance 는 월드 시야 거리(2~32로 맞춘 값)를 따른다
+            // ChunkMap: level 은 그 월드, viewDistance 는 월드 시야 거리(2~32로 맞춘 값)를 따른다
             var level = handle.serverLevel();
             var map = level.getChunkSource().chunkMap;
             assertSame(level, map.level);
             level.getChunkSource().setViewDistance(9);
-            assertEquals(9, map.serverViewDistance);
+            assertEquals(9, viewDistance(map));
             level.getChunkSource().setViewDistance(32);
-            assertEquals(32, map.serverViewDistance);
+            assertEquals(32, viewDistance(map));
             assertEquals(level.getWorld().getWorldFolder().getName(), map.getStorageName(), "오버월드: 저장 폴더 이름");
         }
+    }
+
+    /** 바닐라: 패키지 전용 필드. */
+    private static int viewDistance(net.minecraft.server.level.ChunkMap map) throws ReflectiveOperationException {
+        var f = net.minecraft.server.level.ChunkMap.class.getDeclaredField("viewDistance");
+        f.setAccessible(true);
+        return f.getInt(map);
     }
 }

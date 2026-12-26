@@ -681,30 +681,6 @@ public final class NmsGoals {
         }, plugin != null ? plugin.getName() : test.getClass().getName(), plugin != null ? plugin::isEnabled : null);
     }
 
-    private static final String DAMAGE_TYPE_REGISTRY = "minecraft:damage_type";
-
-    /** PanicGoal 의 고정 피해 종류 태그. 다른 레지스트리의 태그면 바닐라 {@code is} 처럼 늘 맞지 않음(null). */
-    public static ChunkInternals.GoalDamageTag damageTag(net.minecraft.tags.TagKey<?> tag) {
-        java.util.Objects.requireNonNull(tag, "tag");
-        return new ChunkInternals.GoalDamageTag(damageTagName(tag), null, null, null);
-    }
-
-    /**
-     * PanicGoal 의 피해 종류 태그 함수: 바닐라처럼 마지막 피해가 있을 때마다 생성자에 넘긴 바로 그 몹으로 부른다. null 을 돌려주면 바닐라는 NPE — 예외로 다룬다
-     * (로그 한 번 뒤 그 목표의 태그 판정만 늘 거짓 — 1.21.1 shouldPanic 은 태그 판정뿐이다).
-     */
-    public static <M extends net.minecraft.world.entity.PathfinderMob> ChunkInternals.GoalDamageTag damageTag(M mob,
-            java.util.function.Function<? super M, ? extends net.minecraft.tags.TagKey<?>> f) {
-        java.util.Objects.requireNonNull(f, "function");
-        var plugin = providing(f);
-        return new ChunkInternals.GoalDamageTag(null, () -> damageTagName(java.util.Objects.requireNonNull(f.apply(mob), "panic damage type tag")),
-                plugin != null ? plugin.getName() : f.getClass().getName(), plugin != null ? plugin::isEnabled : null);
-    }
-
-    private static String damageTagName(net.minecraft.tags.TagKey<?> tag) {
-        return DAMAGE_TYPE_REGISTRY.equals(tag.registry().location().toString()) ? tag.location().toString() : null;
-    }
-
     /** {@code HurtByTargetGoal#setAlertOthers} — 월드 몹이면 바로, 넣기 전 몹이면 샌드박스에 하고 기록한다(넣을 때 재생). */
     public static void configure(Goal self, String call, Object... args) {
         Backing b = need(self, call);

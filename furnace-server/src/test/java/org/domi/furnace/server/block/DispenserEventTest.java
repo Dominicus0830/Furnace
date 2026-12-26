@@ -177,6 +177,66 @@ class DispenserEventTest {
         assertEquals(1, be.items[0].count());
     }
 
+    /** 공급기 앞에 용기가 있으면 InventoryMoveItemEvent 만 부른다(BlockPreDispenseEvent 없음). 취소면 그대로, 바꾼 아이템을 넣으면 칸은 줄지 않는다(Paper). */
+    @Test
+    void dropperIntoContainerAsksInventoryMove() {
+        java.util.function.UnaryOperator<org.domi.furnace.server.entity.ItemStack>[] handler = new java.util.function.UnaryOperator[] {null};
+        java.util.List<String> asked = new java.util.ArrayList<>();
+        var l = new DispenserBlockTest.Lvl() {
+            @Override public GameEvents gameEvents() {
+                return new GameEvents() {
+                    @Override public boolean blockPreDispense(String d, Pos p, org.domi.furnace.server.entity.ItemStack s, int slot) { asked.add("pre"); return true; }
+                    @Override public org.domi.furnace.server.entity.ItemStack inventoryMove(String d, org.domi.furnace.server.block.entity.HopperBlockEntity.Inv from,
+                            double sx, double sy, double sz, org.domi.furnace.server.block.entity.HopperBlockEntity.Inv to, double dx, double dy, double dz,
+                            org.domi.furnace.server.entity.ItemStack item, boolean fromStarts) {
+                        asked.add(sx + ">" + dx + ":" + item.count() + ":" + fromStarts);
+                        return handler[0].apply(item);
+                    }
+                };
+            }
+        };
+        var be = DispenserBlockTest.place(l, "dropper", "east");
+        Pos front = DispenserBlockTest.POS.relative(Dir.EAST);
+        l.setBlock(front, B.defaultState("minecraft:barrel"), 3);
+        var barrel = (org.domi.furnace.server.block.entity.BarrelBlockEntity) l.getBlockEntity(front);
+        be.items[4] = DispenserBlockTest.item("stone", 3);
+
+        handler[0] = s -> null;
+        DispenserBlockTest.fire(l);
+        assertEquals(3, be.items[4].count());
+        assertTrue(barrel.items[0].isEmpty());
+        assertEquals(java.util.List.of("0.5>1.5:1:true"), asked);
+
+        handler[0] = s -> s;
+        DispenserBlockTest.fire(l);
+        assertEquals(2, be.items[4].count());
+        assertEquals(1, barrel.items[0].count());
+
+        handler[0] = s -> DispenserBlockTest.item("dirt", 1);
+        DispenserBlockTest.fire(l);
+        assertEquals(2, be.items[4].count());
+        assertEquals(DispenserBlockTest.item("dirt", 1).itemId(), barrel.items[1].itemId());
+        assertFalse(asked.contains("pre"));
+    }
+
+    /** 다 닳은 부싯돌·가위는 부서져 칸이 빈다. */
+    @Test
+    void wornOutToolLeavesAnEmptySlot() {
+        var l = new DispenserBlockTest.Lvl();
+        var be = DispenserBlockTest.place(l, "dispenser", "east");
+        l.setBlock(DispenserBlockTest.POS.relative(Dir.EAST).below(), B.defaultState("stone"), 3);
+        var worn = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        tag.putInt("Damage", 63);
+        worn.putString("id", "minecraft:flint_and_steel");
+        worn.putByte("Count", (byte) 1);
+        worn.putCompound("tag", tag);
+        be.items[4] = org.domi.furnace.server.entity.ItemStackNbt.read(worn);
+        DispenserBlockTest.fire(l);
+        assertTrue(B.is(l.getBlockState(DispenserBlockTest.POS.relative(Dir.EAST)), "fire"));
+        assertTrue(be.items[4].isEmpty());
+    }
+
     @Test
     void preDispenseCancelKeepsStackAndFailedDispenseCanSilenceEffect() {
         boolean[] cancel = {true};

@@ -214,8 +214,8 @@ public class AreaEffectCloud extends Entity {
             return;
         }
         List<Object> targets = new ArrayList<>();
-        for (Entity e : level.getEntitiesOfType(LivingEntity.class, boundingBox(), en -> ((LivingEntity) en).isAffectedByPotions())) targets.add(e);
-        level.forEachPlayerIn(boundingBox(), p -> { if (!p.vitals().isSpectator()) targets.add(p); });
+        for (Entity e : level.getEntitiesOfType(LivingEntity.class, boundingBox(), en -> ((LivingEntity) en).isAffectedByPotions() && !((LivingEntity) en).isDeadOrDying())) targets.add(e);
+        level.forEachPlayerIn(boundingBox(), p -> { if (!p.vitals().isSpectator() && !p.vitals().isDeadOrDying()) targets.add(p); });
         List<Rider> hit = new ArrayList<>();
         for (Object t : targets) {
             if (victims.containsKey(t)) continue;

@@ -92,7 +92,7 @@ class NmsChunkShimsTest {
         String r = on(() -> {
             LevelChunk chunk = level.getChunk(cx, cz);
             assertEquals(cx, chunk.getPos().x);
-            assertEquals(ChunkStatus.FULL, chunk.getPersistedStatus());
+            assertEquals(ChunkStatus.FULL, chunk.getStatus());
             LevelChunkSection[] secs = chunk.getSections();
             assertEquals(24, secs.length);
             int checked = 0;

@@ -190,11 +190,11 @@ class NmsRegistryAccessTest {
         Set<String> st = dataIds("structure");
         Set<String> gotSt = access.registryOrThrow(Registries.STRUCTURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(st, gotSt);
-        assertEquals(34, gotSt.size());
+        assertEquals(33, gotSt.size());
         Set<String> pf = dataIds("placed_feature");
         Set<String> gotPf = access.registryOrThrow(Registries.PLACED_FEATURE).keySet().stream().map(ResourceLocation::toString).collect(Collectors.toSet());
         assertEquals(pf, gotPf);
-        assertEquals(233, gotPf.size());
+        assertEquals(231, gotPf.size());
         Structure village = access.registryOrThrow(Registries.STRUCTURE).get(new ResourceLocation("village_plains"));
         assertEquals(TYPE.matcher(json("structure", "minecraft:village_plains")).results().findFirst().orElseThrow().group(1), ((net.minecraft.world.level.levelgen.structure.FurnaceStructure) village).furnaceTypeId());
     }
@@ -260,14 +260,14 @@ class NmsRegistryAccessTest {
             total += n;
             assertTrue(n > 0, c.getName());
         }
-        assertEquals(146, total, "바닐라 1.21.1 키 모음 7개의 필드 수");
+        assertEquals(145, total, "바닐라 1.20.1 키 모음 7개의 필드 수");
         assertEquals(37, countKeys(TreeFeatures.class));
         assertEquals("minecraft:warped_forest_vegetation", NetherFeatures.WARPED_FOREST_VEGETION.location().toString(), "바닐라 필드 이름 오타(VEGETION) 그대로");
         // FAWE 가 직접 읽는 것
         List<ResourceKey<ConfiguredFeature<?, ?>>> direct = new ArrayList<>(List.of(
                 CaveFeatures.DRIPSTONE_CLUSTER, CaveFeatures.LARGE_DRIPSTONE, CaveFeatures.POINTED_DRIPSTONE, CaveFeatures.GLOW_LICHEN,
                 CaveFeatures.CAVE_VINE, CaveFeatures.CAVE_VINE_IN_MOSS, CaveFeatures.MOSS_VEGETATION, CaveFeatures.DRIPLEAF,
-                EndFeatures.CHORUS_PLANT, EndFeatures.END_PLATFORM,
+                EndFeatures.CHORUS_PLANT,
                 NetherFeatures.SMALL_BASALT_COLUMNS, NetherFeatures.LARGE_BASALT_COLUMNS, NetherFeatures.GLOWSTONE_EXTRA));
         Set<ResourceKey<?>> seen = new HashSet<>();
         for (var k : direct) {

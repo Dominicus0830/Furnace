@@ -53,13 +53,14 @@ public interface LootCondition extends Predicate<LootContext> {
                 float chance = LootJson.req(o, "chance").getAsFloat(), perLevel = LootJson.req(o, "looting_multiplier").getAsFloat();
                 yield ctx -> {
                     LootEntity killer = ctx.param(LootParams.ATTACKING_ENTITY);
-                    int level = killer == null ? 0 : Enchantments.entityLevel(ctx.registries().enchantment("minecraft:looting"), killer);
+                    Integer forced = ctx.param(LootParams.LOOTING_MOD);
+                    int level = forced != null ? forced : killer == null ? 0 : Enchantments.entityLevel(ctx.registries().enchantment("minecraft:looting"), killer);
                     return ctx.random().nextFloat() < chance + level * perLevel;
                 };
             }
             case "minecraft:entity_properties" -> {
                 LootParams.Key<LootEntity> target = entityTarget(LootJson.req(o, "entity").getAsString());
-                EntityPredicate p = o.has("predicate") ? EntityPredicate.parse(o.get("predicate"), regs) : null;
+                EntityPredicate p = EntityPredicate.parse(o.get("predicate"), regs);
                 yield ctx -> {
                     LootEntity ent = ctx.param(target);
                     if (p == null) return true;
@@ -84,22 +85,17 @@ public interface LootCondition extends Predicate<LootContext> {
             case "minecraft:block_state_property" -> {
                 String block = LootJson.id(o, "block");
                 if (!regs.exists("minecraft:block", block)) throw new LootParseException("Unknown block " + block);
-                java.util.Map<String, JsonElement> props = new java.util.LinkedHashMap<>();
-                if (o.has("properties") && !o.get("properties").isJsonNull()) {
-                    if (!o.get("properties").isJsonObject()) throw new LootParseException("Expected properties to be a JsonObject");
-                    for (var p : o.getAsJsonObject("properties").entrySet()) props.put(p.getKey(), p.getValue());
-                }
-                checkProperties(block, props.keySet());
+                StateProperties props = StateProperties.parse(o.get("properties")).check(block);
                 yield ctx -> {
                     LootBlockState s = ctx.param(LootParams.BLOCK_STATE);
-                    return s != null && s.block().equals(block) && (props.isEmpty() || StateProperties.matches(props, s));
+                    return s != null && s.block().equals(block) && props.matches(s);
                 };
             }
             case "minecraft:match_tool" -> {
-                ItemPredicate p = o.has("predicate") ? ItemPredicate.parse(o.get("predicate"), regs) : null;
+                ItemPredicate p = ItemPredicate.parse(o.get("predicate"), regs);
                 yield ctx -> {
                     LootStack tool = ctx.param(LootParams.TOOL);
-                    return tool != null && (p == null || p.test(tool, ctx.registries()));
+                    return tool != null && p.test(tool, ctx.registries());
                 };
             }
             case "minecraft:table_bonus" -> {
@@ -120,7 +116,7 @@ public interface LootCondition extends Predicate<LootContext> {
                 return ctx.random().nextFloat() <= f;
             };
             case "minecraft:damage_source_properties" -> {
-                DamageSourcePredicate p = o.has("predicate") ? DamageSourcePredicate.parse(o.get("predicate"), regs) : null;
+                DamageSourcePredicate p = DamageSourcePredicate.parse(o.get("predicate"), regs);
                 yield ctx -> {
                     LootDamageSource src = ctx.param(LootParams.DAMAGE_SOURCE);
                     double[] origin = ctx.param(LootParams.ORIGIN);
@@ -128,7 +124,7 @@ public interface LootCondition extends Predicate<LootContext> {
                 };
             }
             case "minecraft:location_check" -> {
-                LocationPredicate p = o.has("predicate") ? LocationPredicate.parse(o.get("predicate"), regs) : null;
+                LocationPredicate p = LocationPredicate.parse(o.get("predicate"), regs);
                 int dx = LootJson.integer(o, "offsetX", 0), dy = LootJson.integer(o, "offsetY", 0), dz = LootJson.integer(o, "offsetZ", 0);
                 yield ctx -> {
                     double[] origin = ctx.param(LootParams.ORIGIN);
@@ -170,18 +166,6 @@ public interface LootCondition extends Predicate<LootContext> {
     }
 
     /** 바닐라 LootContext.EntityTarget. */
-    /** 바닐라 checkState: 그 블록에 없는 속성 이름은 읽기 오류. */
-    private static void checkProperties(String block, java.util.Set<String> names) {
-        if (names.isEmpty()) return;
-        var blocks = org.domi.furnace.server.world.BlockRegistry.load("blocks/" + org.domi.furnace.api.GameVersion.RESOURCE_TAG + ".txt");
-        String key = blocks.canonicalKeyOf(blocks.defaultStateId(block));
-        if (key == null) return;
-        int split = key.indexOf(';');
-        java.util.Set<String> known = new java.util.HashSet<>();
-        if (split >= 0) for (String kv : key.substring(split + 1).split(",")) known.add(kv.substring(0, kv.indexOf('=')));
-        for (String name : names) if (!known.contains(name)) throw new LootParseException("Block " + block + " has no property " + name);
-    }
-
     static LootParams.Key<LootEntity> entityTarget(String name) {
         return switch (name) {
             case "this" -> LootParams.THIS_ENTITY;

@@ -113,6 +113,65 @@ class HopperTransferTest {
         assertTrue(other[0].items[0].count() > 0);
     }
 
+    private static PoiManagerTest.Lvl moving(java.util.function.UnaryOperator<ItemStack> handler, int[] calls) {
+        return new PoiManagerTest.Lvl() {
+            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
+                return new org.domi.furnace.server.plugin.GameEvents() {
+                    @Override public ItemStack inventoryMove(String d, HopperBlockEntity.Inv from, double sx, double sy, double sz, HopperBlockEntity.Inv to,
+                            double dx, double dy, double dz, ItemStack item, boolean fromStarts) {
+                        calls[0]++;
+                        return handler.apply(item);
+                    }
+                };
+            }
+        };
+    }
+
+    private static int total(ItemStack[] items, ItemStack like) {
+        int n = 0;
+        for (ItemStack s : items) if (s != null && !s.isEmpty() && s.itemId() == like.itemId()) n += s.count();
+        return n;
+    }
+
+    /** 이벤트가 스택을 늘렸는데 일부만 들어가면 들어간 만큼만 줄인다 — 아이템이 늘거나 사라지지 않는다. */
+    @Test
+    void grownStackThatFitsPartlyNeitherDuplicatesNorLoses() {
+        for (boolean push : new boolean[] {true, false}) {
+            var l = moving(s -> s.withCount(5), new int[1]);
+            Pos hp = new Pos(0, -50, 0), bp = push ? hp.below() : hp.above(1);
+            l.setBlock(bp, B.defaultState("barrel"), 3);
+            var barrel = (BarrelBlockEntity) l.getBlockEntity(bp);
+            var h = placeHopper(l, hp, "down");
+            ItemStack[] from = push ? h.items : barrel.items, to = push ? barrel.items : h.items;
+            java.util.Arrays.fill(to, stack("dirt", 64));
+            to[1] = stack("stone", 62);
+            from[0] = stack("stone", 10);
+            h.tick(l);
+            assertEquals(64, to[1].count(), "push=" + push);
+            assertEquals(8, from[0].count(), "push=" + push);
+            assertEquals(72, total(from, stack("stone", 1)) + total(to, stack("stone", 1)));
+        }
+    }
+
+    /** 빨아들이기가 취소되면 그 칸은 그대로이고 다음 칸은 묻지 않으며 깔때기가 쉰다. */
+    @Test
+    void cancelledPullStopsAtTheFirstSlot() {
+        int[] calls = {0};
+        var l = moving(s -> null, calls);
+        Pos hp = new Pos(0, -50, 0), bp = hp.above(1);
+        l.setBlock(bp, B.defaultState("barrel"), 3);
+        var barrel = (BarrelBlockEntity) l.getBlockEntity(bp);
+        var h = placeHopper(l, hp, "down");
+        barrel.items[0] = stack("stone", 3);
+        barrel.items[1] = stack("dirt", 4);
+        h.tick(l);
+        assertEquals(1, calls[0]);
+        assertEquals(3, barrel.items[0].count());
+        assertEquals(4, barrel.items[1].count());
+        assertEquals(8, h.cooldownTime);
+        for (ItemStack s : h.items) assertTrue(s == null || s.isEmpty());
+    }
+
     @Test
     void suctionBoxesAreTheSuckShape() {
         // INSIDE(2..14, 11..16) ∪ ABOVE(0..16, 16..32): 바닐라 toAabbs 가 내는 다섯 상자

@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * 블록 동작의 바탕(Mojang 이름 shim, N0). 바닐라의 동작 메서드(모양·충돌·틱·상호작용)는 Furnace 블록 동작이 서버 안에 있어
- * 대부분 두지 않았다 — 부르면 H7 덫. 쪼갠 setBlock 조각(onPlace·handleNeighborChanged·updateNeighbourShapes·updateIndirectNeighbourShapes·triggerEvent,
+ * 대부분 두지 않았다 — 부르면 H7 덫. 쪼갠 setBlock 조각(onPlace·neighborChanged·updateNeighbourShapes·updateIndirectNeighbourShapes·triggerEvent,
  * T-204)은 서버 블록 동작을 그 칸의 주인 region 에서 부른다. 블록 속성 묶음({@code Properties})은 서버 블록 표로 다시 짠다(properties 필드 리다이렉트, 12-05).
  */
 class BlockBehaviour {
@@ -312,11 +312,11 @@ class BlockBehaviour {
                     moved ? 1 : 0, 0L, "BlockState#onPlace");
         }
 
-        /** 바닐라 handleNeighborChanged: 이 블록의 neighborChanged 를 직접(갱신기·BlockPhysicsEvent 를 거치지 않는다 — 바닐라와 같다). */
-        public void handleNeighborChanged(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Block sourceBlock,
+        /** 바닐라 neighborChanged: 이 블록의 neighborChanged 를 직접(갱신기·BlockPhysicsEvent 를 거치지 않는다 — 바닐라와 같다). */
+        public void neighborChanged(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Block sourceBlock,
                                           net.minecraft.core.BlockPos sourcePos, boolean moved) {
             org.domi.furnace.compat.nms.NmsEffects.run(level, pos, org.domi.furnace.compat.nms.NmsEffects.NEIGHBOR_CHANGED, furnaceStateId,
-                    sourceBlock.defaultBlockState().furnaceStateId(), moved ? 1 : 0, sourcePos.asLong(), "BlockState#handleNeighborChanged");
+                    sourceBlock.defaultBlockState().furnaceStateId(), moved ? 1 : 0, sourcePos.asLong(), "BlockState#neighborChanged");
         }
 
         /** 바닐라 updateNeighbourShapes(level, pos, flags): 남은 깊이 512. */
