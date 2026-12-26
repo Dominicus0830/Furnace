@@ -61,7 +61,7 @@ public final class AdvancementManager {
         return v;
     }
 
-    /** 발전 과제 하나의 네트워크 바이트(바닐라 AdvancementHolder.STREAM_CODEC) — 배치가 끝난 뒤 한 번 만든다. */
+    /** 발전 과제 하나의 네트워크 바이트(바닐라 1.20.1: id + Advancement.Builder.serializeToNetwork) — 배치가 끝난 뒤 한 번 만든다. */
     private final Map<ResourceId, byte[]> encoded = new HashMap<>();
 
     byte[] encoded(ResourceId id) { return encoded.get(id); }
@@ -147,15 +147,9 @@ public final class AdvancementManager {
         return m;
     }
 
-    /** 표시 아이콘(바닐라 DisplayInfo.icon) — 구성 요소 패치를 적용한 서버 스택. */
+    /** 표시 아이콘(바닐라 DisplayInfo.icon). */
     public static org.domi.furnace.server.entity.ItemStack iconStack(DisplayInfo d, org.domi.furnace.server.loot.NetworkComponents items) {
-        org.domi.furnace.server.loot.LootStack icon = new org.domi.furnace.server.loot.LootStack(d.iconItem, d.iconCount);
-        for (var c : d.iconComponents.entrySet()) {
-            String key = c.getKey().startsWith("!") ? c.getKey() : org.domi.furnace.server.data.ResourceId.parse(c.getKey()).toString();
-            if (key.startsWith("!")) icon.remove(org.domi.furnace.server.data.ResourceId.parse(key.substring(1)).toString());
-            else icon.patch().put(key, c.getValue());
-        }
-        return items.toItemStack(icon);
+        return items.toItemStack(new org.domi.furnace.server.loot.LootStack(d.iconItem, 1));
     }
 
     private static byte[] encode(Advancement a, org.domi.furnace.server.loot.NetworkComponents items) {
@@ -168,8 +162,8 @@ public final class AdvancementManager {
             buf.writeBoolean(d != null);
             if (d != null) {
                 var json = org.domi.furnace.api.text.serializer.JsonTextSerializer.json();
-                buf.writeBytes(json.deserialize(d.title.toString()).networkNbt());
-                buf.writeBytes(json.deserialize(d.description.toString()).networkNbt());
+                org.domi.furnace.server.net.io.Types.writeString(buf, json.deserialize(d.title.toString()).toJson());
+                org.domi.furnace.server.net.io.Types.writeString(buf, json.deserialize(d.description.toString()).toJson());
                 var stack = iconStack(d, items);
                 org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack);
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, d.frame.ordinal());
@@ -179,6 +173,9 @@ public final class AdvancementManager {
                 buf.writeFloat(d.x);
                 buf.writeFloat(d.y);
             }
+            // 조건 지도: 이름만(Criterion 본문은 아무것도 쓰지 않는다)
+            org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.criteria().size());
+            for (String n : a.criteria().keySet()) org.domi.furnace.server.net.io.Types.writeString(buf, n);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.requirements().size());
             for (List<String> g : a.requirements()) {
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, g.size());
