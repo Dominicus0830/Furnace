@@ -247,7 +247,7 @@ class ConnectionDefenseTest {
         var sink = new java.util.ArrayList<Object>();
         EmbeddedChannel ch = proxyChannel(limits("proxy-protocol", "true"), InetAddress.getByName("10.0.0.5"), sink);
         // 일반 마인크래프트 핸드셰이크 바이트(PROXY 헤더 없음)
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); }));
+        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); }));
         assertFalse(ch.isOpen(), "헤더 없는 직접 접속은 거부");
         assertTrue(sink.isEmpty(), "뒤 핸들러로는 아무것도 넘어가지 않는다");
         ch.finishAndReleaseAll();

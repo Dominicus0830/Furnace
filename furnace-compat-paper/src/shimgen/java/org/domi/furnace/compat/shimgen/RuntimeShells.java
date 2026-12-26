@@ -20,6 +20,7 @@ import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import org.domi.furnace.tools.extract.CraftPackage;
 import org.domi.furnace.tools.extract.Main;
 
 /**
@@ -109,7 +110,9 @@ public final class RuntimeShells {
         Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Dpaperclip.patchonly=true",
                 "-jar", clip.toString()).directory(work.toFile()).inheritIO().start();
         if (p.waitFor() != 0) throw new IOException("Paper patching failed (exit " + p.exitValue() + ")");
-        return work.resolve("versions/" + MC + "/paper-" + MC + ".jar");
+        Path paper = work.resolve("versions/" + MC + "/paper-" + MC + ".jar");
+        CraftPackage.strip(paper);   // 빌드의 서명표도 같은 이름으로 만들었다(tools/cloud/prepare-shim-env.sh)
+        return paper;
     }
 
     private static String sha256(Path f) throws IOException {

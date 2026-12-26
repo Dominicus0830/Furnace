@@ -53,12 +53,16 @@ public final class Main {
         if (o.mode == Options.Mode.REPORTS) {
             Prepared p = new Preparer(o).prepare(true);
             System.out.println("[보고서] " + p.generated().resolve("reports"));
-            return Files.isRegularFile(p.generated().resolve("reports").resolve("packets.json"));
+            return Files.isRegularFile(p.generated().resolve("reports").resolve("blocks.json"));
         }
         if (o.mode == Options.Mode.SIG_GATE) return SigGateCommand.run(o);
         if (o.mode == Options.Mode.BODY_TABLE) return BodyTableCommand.run(o);
         if (o.mode == Options.Mode.PACKET_LAYOUT) return PacketLayoutCommand.run(o);
         if (o.mode == Options.Mode.FILL_TABLE) return FillTableCommand.run(o);
+        if (o.mode == Options.Mode.PLAIN_CRAFT) {
+            CraftPackage.strip(o.sigJar);
+            return true;
+        }
         if (o.mode == Options.Mode.DATA) return VanillaDataCommand.run(o);
         if (o.mode == Options.Mode.JARS) {
             Prepared p = new Preparer(o).prepare(false);

@@ -30,7 +30,7 @@ public final class TestRecipes {
         }
         tried = true;
         Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
-        if (!Files.isDirectory(root.resolve("data/minecraft/recipe"))) return null;
+        if (!Files.isDirectory(root.resolve("data/minecraft/recipes"))) return null;
         PackRepository repo = new PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));

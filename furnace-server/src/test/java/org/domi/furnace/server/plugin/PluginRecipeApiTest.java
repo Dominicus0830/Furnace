@@ -57,7 +57,7 @@ class PluginRecipeApiTest {
 
     @BeforeEach
     void setUp() {
-        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/recipe")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/recipes")), "로컬 바닐라 데이터 없음");
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched);
         host = core.plugins();

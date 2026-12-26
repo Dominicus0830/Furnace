@@ -108,7 +108,7 @@ class NavigationBlockUpdateTest {
         var w = walking(level);
         var nav = w.getNavigation();
         Path p = nav.getPath();
-        int grass = B.defaultState("minecraft:short_grass");
+        int grass = B.defaultState("minecraft:grass");
         // 빈 모양 → 빈 모양
         level.setBlock(new Pos(4, -60, 1), grass, BlockLevel.UPDATE_ALL);
         assertSame(p, nav.getPath(), "충돌 모양이 그대로면(공기 → 풀) 그대로");

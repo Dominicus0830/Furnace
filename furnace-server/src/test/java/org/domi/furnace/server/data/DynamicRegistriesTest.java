@@ -191,7 +191,7 @@ class DynamicRegistriesTest {
         assumeVanilla();
         Path world = tmp.resolve("world");
         Path pack = world.resolve("datapacks/extra");
-        write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"x\"}}");
+        write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"x\"}}");
         write(pack.resolve("data/extra/wolf_variant/aaa.json"),
                 "{\"wild_texture\":\"extra:w\",\"tame_texture\":\"extra:t\",\"angry_texture\":\"extra:a\",\"biomes\":\"#minecraft:is_forest\"}");
         write(pack.resolve("data/extra/painting_variant/broken.json"), "{\"asset_id\":\"extra:broken\",\"width\":40,\"height\":1}");

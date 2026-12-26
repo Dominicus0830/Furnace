@@ -103,7 +103,7 @@ class AdvancementTriggerWiringTest {
 
     @BeforeAll
     static void load() throws Exception {
-        Path adv = packDir.resolve("data/test/advancement");
+        Path adv = packDir.resolve("data/test/advancements");
         Files.createDirectories(adv);
         for (var e : ADV.entrySet()) {
             Files.writeString(adv.resolve(e.getKey() + ".json"), "{\"criteria\":{\"c\":" + e.getValue() + "},"

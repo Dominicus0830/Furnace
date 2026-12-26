@@ -174,7 +174,7 @@ class StructuresApiTest {
         buildSample();
         assertTrue(st.save(api(), "test:sample", BASE, 4, 1, 2).get(30, TimeUnit.SECONDS).saved());
         NbtCompound nbt = st.exportTemplate(api(), "test:sample").orElseThrow();
-        assertEquals(3955, nbt.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, nbt.getInt("DataVersion"));
         NbtList size = nbt.getList("size");
         assertEquals(4, size.getInt(0));
         assertEquals(2, size.getInt(2));
@@ -270,7 +270,7 @@ class StructuresApiTest {
         blocks.add(b);
         root.put("blocks", blocks);
         root.put("entities", new NbtList());
-        root.putInt("DataVersion", 3955);
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         assertTrue(st.importTemplate(api(), "test:two", root, false));
         assertEquals(2, st.templateInfo(api(), "test:two").orElseThrow().paletteCount());
         BlockPos at = new BlockPos(4, 60, 4);
@@ -333,7 +333,7 @@ class StructuresApiTest {
         NbtList ents = new NbtList();
         ents.add(ent);
         root.put("entities", ents);
-        root.putInt("DataVersion", 3955);
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION);
         assertTrue(host.structures().importTemplate(api(), name, root, false));
     }
 
