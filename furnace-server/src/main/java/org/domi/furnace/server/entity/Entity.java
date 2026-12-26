@@ -626,7 +626,12 @@ public abstract non-sealed class Entity implements Rider {
         else rideTick();
     }
 
-    /** 바닐라가 {@code handlePortal()} 을 가상 호출하는 자리(baseTick·떨어지는 블록·수레 틱)의 입구. */
+    /** Paper postTick(tick·rideTick 바로 뒤): 살아 있으면 차원문을 처리한다 — 건너간 옛 엔티티가 틱을 이어 돌지 않게 틱 끝으로 미뤘다. */
+    public final void postTick() {
+        if (isAlive()) handlePortalEntry();
+    }
+
+    /** {@code handlePortal()} 을 가상 호출하는 자리의 입구. */
     protected final void handlePortalEntry() {
         var o = overrides;
         if (o != null && o.has(EntityHooks.HANDLE_PORTAL)) o.handlePortal();
@@ -692,7 +697,6 @@ public abstract non-sealed class Entity implements Rider {
         if (boardingCooldown > 0) boardingCooldown--;
         xRotO = xRot;
         yRotO = yRot;
-        handlePortalEntry();
         wasInPowderSnow = isInPowderSnow;
         isInPowderSnow = false;
         updateInWaterStateAndDoFluidPushing();
@@ -938,12 +942,18 @@ public abstract non-sealed class Entity implements Rider {
         e.setDeltaMovement(t.vx(), t.vy(), t.vz());
     };
 
-    /** 관문 도착(teleportToWithTicket): 자리만 바뀐다. */
-    private static final java.util.function.BiConsumer<Entity, DimensionTransition> GATEWAY_PLACE = (e, t) -> e.moveTo(t.x(), t.y(), t.z(), e.yRot(), e.xRot());
+    /** 관문 도착(teleportToWithTicket → moveTo): 자리만 바뀐다. 속도를 잇는지는 떠난 엔티티의 표시를 따른다. */
+    private java.util.function.BiConsumer<Entity, DimensionTransition> gatewayPlace() {
+        final boolean keep = preserveMotion;
+        return (e, t) -> {
+            e.preserveMotion = keep;
+            e.moveTo(t.x(), t.y(), t.z(), e.yRot(), e.xRot());
+        };
+    }
 
     /**
      * 엔드 관문으로 건넌다(TheEndGatewayBlockEntity.teleportEntity 의 플레이어가 아닌 쪽): EntityTeleportEndGatewayEvent(취소하면 관문의 쿨다운만 100 으로)
-     * → 재사용 대기 → 출구로. 회전·속도는 그대로다. 바닐라는 같은 엔티티를 옮기지만 출구가 다른 region 스레드 소유이고 청크가 아직 없을 수 있어,
+     * → 재사용 대기 → 출구로. 회전은 그대로고 속도는 멈춘다(Paper moveTo — 처음 자리를 잡는 엔티티, 이를테면 갓 던진 진주만 이어 간다). 바닐라는 같은 엔티티를 옮기지만 출구가 다른 region 스레드 소유이고 청크가 아직 없을 수 있어,
      * 차원 이동처럼 이쪽에서 빼고 목적지 region 에 같은 종류를 새로 만든다(UUID·저장 데이터 유지). 정하지 못하면 원래 자리에 되살린다.
      */
     public void goThroughGateway(org.domi.furnace.server.block.entity.EndGatewayBlockEntity gateway) {
@@ -967,7 +977,7 @@ public abstract non-sealed class Entity implements Rider {
         if (!src.gameEvents().listensEntityTeleportEndGateway()) {
             setPortalCooldown();
             moveAcross(arrive -> org.domi.furnace.server.block.types.EndGatewayBlock.findArrival(src, at,
-                    (lvl, p) -> arrive.accept(lvl, p == null ? null : gatewayArrival(lvl, p.x() + 0.5, p.y(), p.z() + 0.5))), travel, GATEWAY_PLACE, null, null, true);
+                    (lvl, p) -> arrive.accept(lvl, p == null ? null : gatewayArrival(lvl, p.x() + 0.5, p.y(), p.z() + 0.5))), travel, gatewayPlace(), null, null, true);
             return;
         }
         // 출구를 먼저 정하고 이 엔티티를 따라가는 대기열로 돌아와(다음 틱) 떠나기 전에 묻는다
@@ -990,7 +1000,7 @@ public abstract non-sealed class Entity implements Rider {
                 if (isRemoved()) return;
                 setPortalCooldown();
                 moveAcross(arrive -> travel.withLoadedChunks(floor(to.x()), floor(to.z()), 0,
-                        l -> arrive.accept(l, l == null ? null : gatewayArrival(l, to.x(), to.y(), to.z()))), travel, GATEWAY_PLACE, null, null, true);
+                        l -> arrive.accept(l, l == null ? null : gatewayArrival(l, to.x(), to.y(), to.z()))), travel, gatewayPlace(), null, null, true);
             }, null, 0, 0);
         });
     }

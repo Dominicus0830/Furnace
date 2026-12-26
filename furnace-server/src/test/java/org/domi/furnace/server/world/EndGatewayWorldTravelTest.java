@@ -132,7 +132,10 @@ class EndGatewayWorldTravelTest {
         end.submitAtChunk(cp, r -> r.loadChunk(cp)).get(10, TimeUnit.SECONDS).get(10, TimeUnit.SECONDS);
         int[] mode = {0};
         Pos[] seenGateway = {null};
+        org.domi.furnace.server.entity.Player[] here = {null};
         end.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(end.levelServices()) {
+            @Override public PlayerRoster.Level playerIndex() { return null; }
+            @Override public void forEachPlayer(java.util.function.Consumer<org.domi.furnace.server.entity.Player> c) { if (here[0] != null) c.accept(here[0]); }
             @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
                 return new org.domi.furnace.server.plugin.GameEvents() {
                     @Override public TeleportTarget playerTeleportEndGateway(org.domi.furnace.server.entity.Player p, TeleportTarget to, Pos gateway) {
@@ -150,8 +153,10 @@ class EndGatewayWorldTravelTest {
             p.publishPosition(gw.x() + 0.5, gw.y(), gw.z() + 0.5, 0, 0, true);
             p.teleporter(t -> p.applyMove(t[0], t[1], t[2], (float) t[3], (float) t[4], true));
             end.submitAtChunk(cp, r -> {
+                r.level().setBlock(gw, B.id("minecraft:air"), 3);   // 앞 차례의 쿨다운을 지운다
                 EndGatewayBlockEntity.placeGatewayPortal(r.level(), gw, home, false);
                 r.adopt(p);
+                here[0] = p;
                 var g = (EndGatewayBlockEntity) r.level().getBlockEntity(gw);
                 g.tick(r.level());
                 assertTrue(g.isCoolingDown(), "보내면 쿨다운");
@@ -201,6 +206,7 @@ class EndGatewayWorldTravelTest {
         for (int m = 0; m < 3; m++) {
             mode[0] = m;
             var pig = end.submitAtChunk(cp, r -> {
+                r.level().setBlock(gw, B.id("minecraft:air"), 3);   // 앞 차례의 쿨다운을 지운다
                 EndGatewayBlockEntity.placeGatewayPortal(r.level(), gw, home, false);
                 var g = (EndGatewayBlockEntity) r.level().getBlockEntity(gw);
                 var e = new org.domi.furnace.server.entity.Pig(r.level(), r.level().nextEntityId());

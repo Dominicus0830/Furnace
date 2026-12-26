@@ -3658,8 +3658,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);
                 e.setOldPosAndRot();
                 e.tickCount++;
-                if (active) e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
-                else e.inactiveTick();
+                if (active) {
+                    e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
+                    e.postTick();
+                } else e.inactiveTick();
                 if (e.isVehicle()) for (var r : e.passengers()) tickPassenger(e, r);
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-tick-failed", e), ex);
@@ -3691,7 +3693,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** 이 레벨(region)이 그 플레이어를 갖고 있는가 — 넘어오는 중인 승객을 다른 스레드에서 만지지 않게. 기본은 참(시험용 레벨). */
-    protected boolean hasPlayer(Player p) { return true; }
+    public boolean hasPlayer(Player p) { return true; }
 
     /** ServerLevel.tickPassenger: 지워졌거나 다른 것에 탔으면 내리고, 아니면 rideTick 뒤 그 승객의 승객. 플레이어는 자기 틱 대신 탑승 처리만. */
     private void tickPassenger(org.domi.furnace.server.entity.Rider vehicle, org.domi.furnace.server.entity.Rider r) {
@@ -3712,8 +3714,10 @@ public abstract class ChunkLevel implements BlockLevel {
             boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);   // Paper EAR(승객은 따로)
             e.setOldPosAndRot();
             e.tickCount++;
-            if (active) e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
-            else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
+            if (active) {
+                e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
+                e.postTick();
+            } else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
                 e.setDeltaMovement(0.0, 0.0, 0.0);
                 e.inactiveTick();
                 vehicle.positionRider(e);

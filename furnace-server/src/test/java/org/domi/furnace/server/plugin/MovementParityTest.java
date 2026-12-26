@@ -399,6 +399,6 @@ class MovementParityTest {
             assertArrayEquals(new double[] {2, 2.5, 0}, Arrays.copyOfRange(corrections.get(before + 2), 5, 8), 1e-6, "바꾼 자리까지의 차이를 더한다");
             return null;
         }).get(30, TimeUnit.SECONDS);
-        assertEquals(List.of("COMMAND", "ENDER_PEARL", "ENDER_PEARL", "COMMAND", "ENDER_PEARL", "UNKNOWN", "UNKNOWN"), causes);
+        assertEquals(List.of("COMMAND", "ENDER_PEARL", "COMMAND", "ENDER_PEARL", "UNKNOWN", "UNKNOWN"), causes);
     }
 }

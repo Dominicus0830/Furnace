@@ -324,7 +324,7 @@ public final class RegionLevel extends ChunkLevel {
     // ------------------------------------------------------------------ 합치기·나누기
 
     @Override
-    protected boolean hasPlayer(Player p) { return region.ownsPlayer(p); }
+    public boolean hasPlayer(Player p) { return region.ownsPlayer(p); }
 
     void absorbFrom(RegionLevel o) {
         absorb(o);

@@ -294,13 +294,13 @@ class EndGatewayBlockEntityTest {
         var g = placeGateway(level, gwPos);
         g.setExitPosition(level, new Pos(40, 100, 40), true);
         ThrownEnderpearl pearl = new ThrownEnderpearl(level, level.nextEntityId());
-        pearl.moveTo(5.5, 80.4, 5.5, 0.0F, 0.0F);
+        pearl.setPos(5.5, 80.4, 5.5);
         pearl.setDeltaMovement(1.0, 0.0, 0.0);
         level.addFreshEntity(pearl);
         g.tick(level);
         assertEquals(40.5, pearl.x(), 1e-9, "주인이 없으면 진주가 건넌다");
         assertEquals(100.0, pearl.y(), 1e-9);
-        assertEquals(1.0, pearl.vx(), 1e-9, "속도는 그대로");
+        assertEquals(1.0, pearl.vx(), 1e-9, "처음 자리를 잡는 엔티티라 속도를 잇는다(Paper preserveMotion)");
     }
 
     @Test

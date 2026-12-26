@@ -116,7 +116,7 @@ public class EndGatewayBlockEntity extends EndPortalBlockEntity {
         for (Entity e : level.getEntities(null, box, e -> !e.isSpectator() && !e.isOnPortalCooldown() && e.canUsePortal(false))) return e;
         Player[] found = {null};
         level.forEachPlayerIn(box, p -> {
-            if (found[0] == null && p.portalCooldown <= 0 && Region.canTriggerPortals(p)) found[0] = p;
+            if (found[0] == null && p.portalCooldown <= 0 && Region.canTriggerPortals(p) && level.hasPlayer(p)) found[0] = p;
         });
         return found[0];
     }
