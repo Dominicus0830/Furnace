@@ -107,11 +107,36 @@ class NbtByteArrayParityTest {
         return t.getClass();
     }
 
+    /** 바닐라 StringTag.write: 너무 긴 글 하나 때문에 저장이 통째로 실패하지 않고 그 글만 빈다. */
     @Test
-    void tooLongString_rejectedLikeWriteUtf() {
+    void tooLongString_isWrittenEmpty() throws Exception {
         NbtCompound c = new NbtCompound();
         c.putString("k", "가".repeat(30000));   // 90000 바이트
+        c.putString("fits", "가".repeat(21845));   // 65535 바이트
+        c.putInt("after", 7);
+        for (byte[] b : new byte[][] {legacyBytes(c, ""), NbtIo.toBytes(c, "")}) {
+            NbtCompound back = NbtIo.read(b);
+            assertEquals("", back.getString("k"));
+            assertEquals(21845, back.getString("fits").length());
+            assertEquals(7, back.getInt("after"));
+        }
+    }
+
+    /** 이름이 너무 길면 바닐라도 예외다. */
+    @Test
+    void tooLongName_isRejected() {
+        NbtCompound c = new NbtCompound();
+        c.putInt("가".repeat(30000), 1);
         assertThrows(java.io.UTFDataFormatException.class, () -> legacyBytes(c, ""));
         assertThrows(java.io.UTFDataFormatException.class, () -> NbtIo.toBytes(c, ""));
+    }
+
+    @Test
+    void listsWithoutATypeOrWithANegativeLengthAreRejected() {
+        for (byte[] list : new byte[][] {{0, 0, 0, 0, 1}, {1, -1, -1, -1, -1}}) {
+            byte[] b = java.nio.ByteBuffer.allocate(12).put(new byte[] {10, 0, 0, 9, 0, 1, 'a'}).put(list).array();
+            assertThrows(java.io.IOException.class, () -> NbtIo.read(b));
+            assertThrows(java.io.IOException.class, () -> legacyRead(b));
+        }
     }
 }
