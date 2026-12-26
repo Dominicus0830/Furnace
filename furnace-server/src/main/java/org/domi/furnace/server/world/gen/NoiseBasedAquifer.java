@@ -51,6 +51,8 @@ public final class NoiseBasedAquifer implements Aquifer {
     private final BarrierCache barrierCache = new BarrierCache();
 
     private boolean shouldScheduleFluidUpdate;
+    private boolean airPending;   // 마지막 칸이 공기 빠른 길이었고 표시를 아직 계산하지 않았다
+    private int airX, airY, airZ;
 
     public NoiseBasedAquifer(NoiseChunk noiseChunk,
                              int chunkX, int chunkZ,
@@ -120,7 +122,44 @@ public final class NoiseBasedAquifer implements Aquifer {
 
     @Override
     public boolean shouldScheduleFluidUpdate() {
+        if (this.airPending) {
+            this.airPending = false;
+            this.shouldScheduleFluidUpdate = nearestAreClose(this.airX, this.airY, this.airZ);
+        }
         return this.shouldScheduleFluidUpdate;
+    }
+
+    /**
+     * 공기 빠른 길의 칸에서 바닐라 느린 길이 남겼을 표시. 1.20.1 은 가장 가까운 두 수원의 거리만 본다(장벽 없는 공기 칸).
+     * 카버가 용암 높이 아래에서 직전 값을 읽을 때만 쓰이므로 물을 때 계산한다. 후보 자리는 maxFluidLevelAround 가 채워 뒀다.
+     */
+    private boolean nearestAreClose(int x, int y, int z) {
+        int gx = Math.floorDiv(x - 5, 16), gy = Math.floorDiv(y + 1, 12), gz = Math.floorDiv(z - 5, 16);
+        int first = Integer.MAX_VALUE, second = Integer.MAX_VALUE;
+        for (int i = 0; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                for (int k = 0; k <= 1; k++) {
+                    int index = getIndex(gx + i, gy + j, gz + k);
+                    int dx = this.aquiferLocationXCache[index] - x;
+                    int dy = this.aquiferLocationYCache[index] - y;
+                    int dz = this.aquiferLocationZCache[index] - z;
+                    int dist = dx * dx + dy * dy + dz * dz;
+                    if (dist <= first) { second = first; first = dist; }
+                    else if (dist < second) second = dist;
+                }
+            }
+        }
+        return similarity(first, second) >= FLOWING_UPDATE_SIMULARITY;
+    }
+
+    private void airShortcut(int x, int y, int z) {
+        this.airPending = true;
+        this.airX = x; this.airY = y; this.airZ = z;
+    }
+
+    private void setFluidUpdate(boolean value) {
+        this.airPending = false;
+        this.shouldScheduleFluidUpdate = value;
     }
 
     /**
@@ -128,7 +167,7 @@ public final class NoiseBasedAquifer implements Aquifer {
      * 채우기가 끝났을 때 마지막 칸이 고체였으면 이것으로 바닐라와 같은 상태를 만든다(카버의 용암 칸이 이 값을 그대로 읽는다).
      */
     public void solidVisited() {
-        this.shouldScheduleFluidUpdate = false;
+        setFluidUpdate(false);
     }
 
     @Override
@@ -137,11 +176,11 @@ public final class NoiseBasedAquifer implements Aquifer {
         int i1 = context.blockY();
         int i2 = context.blockZ();
         if (substance > 0.0) {
-            this.shouldScheduleFluidUpdate = false;
+            setFluidUpdate(false);
             return stoneId;
         }
         if (globalFluidPicker(i, i1, i2).at(i1) == lavaId) {
-            this.shouldScheduleFluidUpdate = false;
+            setFluidUpdate(false);
             return lavaId;
         }
 
@@ -153,7 +192,7 @@ public final class NoiseBasedAquifer implements Aquifer {
         // (2·d11)라서 장벽(NO_CARVE)이 생기지 않는다. 지표 위 공기·물 없는 동굴 대부분이 여기서 끝난다.
         if (AIR_SHORTCUT && i1 >= maxFluidLevelAround(i3, i4, i5) + 5) {
             if (verifyShortcut) verifyShortcutHit(context, i, i1, i2, i3, i4, i5, substance);
-            this.shouldScheduleFluidUpdate = false;
+            airShortcut(i, i1, i2);
             return 0;
         }
         return computeSubstanceSlow(context, i, i1, i2, i3, i4, i5, substance);
@@ -166,7 +205,7 @@ public final class NoiseBasedAquifer implements Aquifer {
         int i1 = context.blockY();
         int i2 = context.blockZ();
         if (globalFluidPicker(i, i1, i2).at(i1) == lavaId) {
-            this.shouldScheduleFluidUpdate = false;
+            setFluidUpdate(false);
             return lavaId;
         }
         int i3 = Math.floorDiv(i - 5, 16);
@@ -174,31 +213,30 @@ public final class NoiseBasedAquifer implements Aquifer {
         int i5 = Math.floorDiv(i2 - 5, 16);
         if (AIR_SHORTCUT && i1 >= maxFluidLevelAround(i3, i4, i5) + 5) {
             if (verifyShortcut) verifyShortcutHit(context, i, i1, i2, i3, i4, i5, density.compute(context));
-            this.shouldScheduleFluidUpdate = false;
+            airShortcut(i, i1, i2);
             return 0;
         }
         return computeSubstanceSlow(context, i, i1, i2, i3, i4, i5, density.compute(context));
     }
 
     // 테스트 전용 fuzz 게이트(감사 W-10): true 면 빠른 길이 잡은 블록마다 바닐라 식 결과를 다시 계산해 공기가 아닌 수를 센다.
-    // (shouldScheduleFluidUpdate 는 대조하지 않는다. 빠른 길은 늘 false 로 두는데 바닐라 느린 길은 공기여도 true 일 수 있다 —
-    //  카버가 용암 높이 아래 칸에서 computeSubstance 없이 직전 값을 읽을 때만 드러난다. 알려진 차이, 컨텍스트 노트 A06-fluid-ticks.)
     static volatile boolean verifyShortcut;
     static final java.util.concurrent.atomic.AtomicLong shortcutHits = new java.util.concurrent.atomic.AtomicLong();
     static final java.util.concurrent.atomic.AtomicLong shortcutMismatches = new java.util.concurrent.atomic.AtomicLong();
 
     private void verifyShortcutHit(DensityFunction.FunctionContext context, int i, int i1, int i2, int i3, int i4, int i5, double substance) {
         shortcutHits.incrementAndGet();
-        if (computeSubstanceSlow(context, i, i1, i2, i3, i4, i5, substance) != 0) shortcutMismatches.incrementAndGet();
+        // 공기인지와 유체 표시를 함께 대조한다.
+        boolean air = computeSubstanceSlow(context, i, i1, i2, i3, i4, i5, substance) == 0;
+        if (!air || this.shouldScheduleFluidUpdate != nearestAreClose(i, i1, i2)) shortcutMismatches.incrementAndGet();
     }
 
     private int computeSubstanceSlow(DensityFunction.FunctionContext context, int i, int i1, int i2, int i3, int i4, int i5, double substance) {
-        int i6 = Integer.MAX_VALUE, i7 = Integer.MAX_VALUE, i8 = Integer.MAX_VALUE, i9 = Integer.MAX_VALUE;
-        int idx0 = -1, idx1 = -1, idx2 = -1, idx3 = -1;
+        int i6 = Integer.MAX_VALUE, i7 = Integer.MAX_VALUE, i8 = Integer.MAX_VALUE;
+        int idx0 = -1, idx1 = -1, idx2 = -1;
         int x0 = 0, y0 = 0, z0 = 0;
         int x1 = 0, y1 = 0, z1 = 0;
         int x2 = 0, y2 = 0, z2 = 0;
-        int x3 = 0, y3 = 0, z3 = 0;
 
         for (int i10 = 0; i10 <= 1; i10++) {
             for (int i11 = -1; i11 <= 1; i11++) {
@@ -237,22 +275,17 @@ public final class NoiseBasedAquifer implements Aquifer {
                     int i18 = locationZ - i2;
                     int i19 = i16 * i16 + i17 * i17 + i18 * i18;
                     if (i6 >= i19) {
-                        x3 = x2; y3 = y2; z3 = z2; idx3 = idx2;
                         x2 = x1; y2 = y1; z2 = z1; idx2 = idx1;
                         x1 = x0; y1 = y0; z1 = z0; idx1 = idx0;
                         x0 = locationX; y0 = locationY; z0 = locationZ; idx0 = index;
-                        i9 = i8; i8 = i7; i7 = i6; i6 = i19;
+                        i8 = i7; i7 = i6; i6 = i19;
                     } else if (i7 >= i19) {
-                        x3 = x2; y3 = y2; z3 = z2; idx3 = idx2;
                         x2 = x1; y2 = y1; z2 = z1; idx2 = idx1;
                         x1 = locationX; y1 = locationY; z1 = locationZ; idx1 = index;
-                        i9 = i8; i8 = i7; i7 = i19;
+                        i8 = i7; i7 = i19;
                     } else if (i8 >= i19) {
-                        x3 = x2; y3 = y2; z3 = z2; idx3 = idx2;
                         x2 = locationX; y2 = locationY; z2 = locationZ; idx2 = index;
-                        i9 = i8; i8 = i19;
-                    } else if (i9 >= i19) {
-                        x3 = locationX; y3 = locationY; z3 = locationZ; idx3 = index; i9 = i19;
+                        i8 = i19;
                     }
                 }
             }
@@ -263,22 +296,17 @@ public final class NoiseBasedAquifer implements Aquifer {
         int blockState = aquiferStatus.at(i1);
 
         if (d <= 0.0) {
-            if (d >= FLOWING_UPDATE_SIMULARITY) {
-                FluidStatus aquiferStatus1 = getAquiferStatus(idx1, x1, y1, z1);
-                this.shouldScheduleFluidUpdate = !aquiferStatus.equals(aquiferStatus1);
-            } else {
-                this.shouldScheduleFluidUpdate = false;
-            }
+            setFluidUpdate(d >= FLOWING_UPDATE_SIMULARITY);   // 1.20.1 은 두 수원이 같은지 보지 않는다
             return blockState;
         } else if (blockState == waterId && i1 - 1 < lavaFloorY) {
-            this.shouldScheduleFluidUpdate = true;
+            setFluidUpdate(true);
             return blockState;
         } else {
             barrierCache.reset();
             FluidStatus aquiferStatus2 = getAquiferStatus(idx1, x1, y1, z1);
             double d1 = d * calculatePressure(context, barrierCache, aquiferStatus, aquiferStatus2);
             if (substance + d1 > 0.0) {
-                this.shouldScheduleFluidUpdate = false;
+                setFluidUpdate(false);
                 return Aquifer.NO_CARVE;
             }
             FluidStatus aquiferStatus3 = getAquiferStatus(idx2, x2, y2, z2);
@@ -286,7 +314,7 @@ public final class NoiseBasedAquifer implements Aquifer {
             if (d2 > 0.0) {
                 double d3 = d * d2 * calculatePressure(context, barrierCache, aquiferStatus, aquiferStatus3);
                 if (substance + d3 > 0.0) {
-                    this.shouldScheduleFluidUpdate = false;
+                    setFluidUpdate(false);
                     return Aquifer.NO_CARVE;
                 }
             }
@@ -294,20 +322,11 @@ public final class NoiseBasedAquifer implements Aquifer {
             if (d3 > 0.0) {
                 double d4 = d * d3 * calculatePressure(context, barrierCache, aquiferStatus2, aquiferStatus3);
                 if (substance + d4 > 0.0) {
-                    this.shouldScheduleFluidUpdate = false;
+                    setFluidUpdate(false);
                     return Aquifer.NO_CARVE;
                 }
             }
-            boolean flag = !aquiferStatus.equals(aquiferStatus2);
-            boolean flag1 = d3 >= FLOWING_UPDATE_SIMULARITY && !aquiferStatus2.equals(aquiferStatus3);
-            boolean flag2 = d2 >= FLOWING_UPDATE_SIMULARITY && !aquiferStatus.equals(aquiferStatus3);
-            if (!flag && !flag1 && !flag2) {
-                this.shouldScheduleFluidUpdate = d2 >= FLOWING_UPDATE_SIMULARITY
-                    && similarity(i6, i9) >= FLOWING_UPDATE_SIMULARITY
-                    && !aquiferStatus.equals(getAquiferStatus(idx3, x3, y3, z3));
-            } else {
-                this.shouldScheduleFluidUpdate = true;
-            }
+            setFluidUpdate(true);
             return blockState;
         }
     }
