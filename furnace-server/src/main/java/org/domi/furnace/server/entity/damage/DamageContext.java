@@ -1,4 +1,4 @@
-// Paper 1.21.1 DamageSource 가 바닐라 위에 덧붙인 것: 직접 블록(directBlock), 블록 상태 스냅샷(directBlockState), 이벤트용 때린 엔티티
+// Paper DamageSource 가 바닐라 위에 덧붙인 것: 직접 블록(directBlock), 블록 상태 스냅샷(directBlockState), 이벤트용 때린 엔티티
 // (customEventDamager), 휩쓸기·치명타·독·녹음 표시. 플러그인 피해 이벤트의 종류(EntityDamageByBlockEvent 등)·DamageCause 만 이것을 본다.
 // 피해를 부르는 쪽이 hurt 를 run 으로 감싸고, 처음 만들어지는 피해 이벤트가 take 로 가져간다(같은 region 스레드 안에서만 산다).
 package org.domi.furnace.server.entity.damage;

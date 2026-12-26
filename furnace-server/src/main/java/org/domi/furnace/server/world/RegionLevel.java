@@ -276,9 +276,6 @@ public final class RegionLevel extends ChunkLevel {
     protected int viewDistanceFor(Player p) { return Math.clamp(p.viewDistance(), 2, Math.max(2, world.viewDistance())); }
 
     @Override
-    protected boolean chunkTrackedBy(Player p, int chunkX, int chunkZ) { return world.chunkReady(new ChunkPos(chunkX, chunkZ), p); }
-
-    @Override
     protected void appendEntitiesToDisk(int cx, int cz, java.util.List<org.domi.furnace.server.net.io.nbt.NbtCompound> tags) {
         world.appendEntitiesAsync(cx, cz, tags);
     }

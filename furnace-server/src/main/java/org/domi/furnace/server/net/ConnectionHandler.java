@@ -5697,6 +5697,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.runOnOwner(() -> {
                 p.worldKnown(null, events);   // 20틱이 지나기 전에 되살아났으면 아직 들어 있다
                 p.worldKnown(dim, events);
+                p.retrackEntities();   // addRespawnedPlayer → ChunkMap.addEntity
                 org.domi.furnace.server.world.Region.triggerDimensionChange(p, dim, dim);
                 events.playerPostRespawn(p, dim, x, y, z, yaw, pitch);
             });

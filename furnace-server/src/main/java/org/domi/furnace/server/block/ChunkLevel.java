@@ -3295,13 +3295,8 @@ public abstract class ChunkLevel implements BlockLevel {
     /** ChunkMap.getPlayerViewDistance: clamp(요청 시야, 2, 서버 시야). */
     protected int viewDistanceFor(Player p) { return Math.max(2, p.viewDistance()); }
 
-    /** ChunkMap.isChunkTracked: 그 플레이어가 그 청크를 받았는가. */
-    protected boolean chunkTrackedBy(Player p, int chunkX, int chunkZ) { return true; }
-
     private final EntityTracker.Viewers viewers = new EntityTracker.Viewers() {
         public int viewDistance(Player p) { return viewDistanceFor(p); }
-
-        public boolean chunkTracked(Player p, int cx, int cz) { return chunkTrackedBy(p, cx, cz); }
 
         @Override
         public void startedSeeing(Player p, Entity e) { noteSeen(p, e); }
@@ -3863,22 +3858,9 @@ public abstract class ChunkLevel implements BlockLevel {
         int outside = candN;
         passSections.clear();
         entities.forEachSectionInColumns(cx0, cx1, cz0, cz1, new java.util.function.Consumer<>() {
-            private int cx, cz;
-            private byte tracked;   // 이 열의 청크를 받았는가: 0 아직 안 물음, 1 예, 2 아니오
-
-            private boolean chunkTracked() {
-                if (tracked == 0) tracked = (byte) (chunkTrackedBy(p, cx, cz) ? 1 : 2);
-                return tracked == 1;
-            }
-
             @Override
             public void accept(org.domi.furnace.server.entity.EntityStore.Section s) {
-                if (s.cx() != cx || s.cz() != cz) {
-                    cx = s.cx();
-                    cz = s.cz();
-                    tracked = 0;
-                }
-                if (s.unchangedFor(slot, px, pz, vd * 16, this::chunkTracked)) return;
+                if (s.unchangedFor(slot, px, pz, vd * 16)) return;
                 s.beginPass();
                 passSections.add(s);
                 s.forEach(candidateSink);
