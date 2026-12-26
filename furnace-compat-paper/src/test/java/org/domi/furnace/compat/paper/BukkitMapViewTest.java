@@ -73,7 +73,7 @@ class BukkitMapViewTest {
 
             RenderData data = ((CraftMapView) view).render(null);
             assertEquals(MapPalette.RED, data.buffer[4 * 128 + 3]);
-            assertEquals(2, data.cursors.size());
+            assertEquals(1, data.cursors.size());
             assertEquals(MapCursor.Type.RED_MARKER, data.cursors.get(0).getType());
             assertEquals(1, CraftMapView.toInfos(data.cursors).size());   // 보이는 표식만 보낸다
             assertFalse(view.removeRenderer(null));

@@ -91,7 +91,7 @@ class EntityHotReadsTest {
         int n = 0;
         for (EntityType t : EntityType.values()) {
             if (t == EntityType.UNKNOWN) continue;
-            String key = "minecraft:" + t.name().toLowerCase(Locale.ROOT);
+            String key = t.getKey().toString();   // 1.20.1: DROPPED_ITEM 의 키는 minecraft:item
             CraftEntity e = fake(key);
             assertSame(t, e.getType(), key);
             assertSame(e.getType(), e.getType(), "두 번째 호출도 같은 값");
