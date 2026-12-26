@@ -1,4 +1,4 @@
-// S→C 난이도(0x0B): unsigned byte(0 peaceful,1 easy,2 normal,3 hard) + 잠금 여부.
+// S→C 난이도(0x0C): unsigned byte(0 peaceful,1 easy,2 normal,3 hard) + 잠금 여부.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

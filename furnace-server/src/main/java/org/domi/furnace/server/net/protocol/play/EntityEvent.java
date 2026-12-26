@@ -1,4 +1,4 @@
-// S→C 엔티티 이벤트(0x1F) — 자기 자신에게 24..28 을 보내 OP 권한 레벨(0..4)을 알린다.
+// S→C 엔티티 이벤트(0x1C) — 자기 자신에게 24..28 을 보내 OP 권한 레벨(0..4)을 알린다.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

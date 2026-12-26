@@ -34,7 +34,7 @@ n.list("Tags").add("elite");                   // 리스트도 같다
 String snbt = n.toString();                    // 한 줄 SNBT(키 정렬) — /data get 출력과 같은 꼴
 ```
 
-- 규칙은 바닐라 `CompoundTag`·`ListTag`·`TagParser`(1.21.1)와 같다. 게터는 키가 없거나 형이 다르면 기본값(0·""·빈 묶음), 숫자끼리는 변환한다. `getCompound`/`getList` 는 없을 때 **붙지 않은** 빈 값을, `compound`/`list` 는 만들어 **붙인** 값을 준다.
+- 규칙은 바닐라 `CompoundTag`·`ListTag`·`TagParser`(1.20.1)와 같다. 게터는 키가 없거나 형이 다르면 기본값(0·""·빈 묶음), 숫자끼리는 변환한다. `getCompound`/`getList` 는 없을 때 **붙지 않은** 빈 값을, `compound`/`list` 는 만들어 **붙인** 값을 준다.
 - 리스트 원소는 한 종류만(다르면 `IllegalArgumentException`). SNBT 문법 오류는 `SnbtParseException`(위치 포함).
 - `merge` 는 `/data merge` 와 같다: 묶음은 안쪽으로 합치고 리스트·값은 통째로 바꾼다.
 - 스레드 안전하지 않다(한 스레드에서 만들고 고친다). `UUID` 는 `putUuid`/`getUuid`(int[4]).

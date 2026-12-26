@@ -1,4 +1,4 @@
-// 효과 걸림/갱신(clientbound update_mob_effect 0x76): 엔티티, 효과 번호, 증폭, 지속시간, 플래그(1 환경 2 입자 4 아이콘), 어둠 효과의 진행 값(FactorData NBT, 없으면 null).
+// 효과 걸림/갱신(clientbound update_mob_effect 0x6C): 엔티티, 효과 번호, 증폭, 지속시간, 플래그(1 환경 2 입자 4 아이콘), 어둠 효과의 진행 값(FactorData NBT, 없으면 null).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

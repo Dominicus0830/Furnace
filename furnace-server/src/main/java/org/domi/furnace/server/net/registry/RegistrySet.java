@@ -149,7 +149,7 @@ public final class RegistrySet {
     private static volatile RegistrySet current;
 
     /**
-     * 서버가 지금 쓰는 동기화 레지스트리(데이터 팩을 읽은 뒤 DataPackManager 가 건다). 아직 없으면 내장 1.21.1 목록.
+     * 서버가 지금 쓰는 동기화 레지스트리(데이터 팩을 읽은 뒤 DataPackManager 가 건다). 아직 없으면 내장 목록.
      * 서버가 돌기 시작한 뒤에는 바뀌지 않는다(바닐라: 동적 레지스트리는 시작 때 한 번 읽는다).
      */
     public static RegistrySet current() {

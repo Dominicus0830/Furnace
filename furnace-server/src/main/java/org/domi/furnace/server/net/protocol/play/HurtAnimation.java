@@ -1,4 +1,4 @@
-// S→C 피격 모션(0x24): VarInt 엔티티 번호, float 피격 방향(도). 바닐라 ServerPlayer.indicateDamage — 화면 기울임.
+// S→C 피격 모션(0x21): VarInt 엔티티 번호, float 피격 방향(도). 바닐라 ServerPlayer.indicateDamage — 화면 기울임.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

@@ -1,6 +1,6 @@
 # Furnace 텍스트 API
 
-Furnace 는 Kyori Adventure 를 쓰지 않고 자체 텍스트 타입 `org.domi.furnace.api.text.Text` 를 쓴다(바닐라 1.21.1 JSON/NBT 와 바이트까지 같다).
+Furnace 는 Kyori Adventure 를 쓰지 않고 자체 텍스트 타입 `org.domi.furnace.api.text.Text` 를 쓴다(바닐라 1.20.1 JSON 과 바이트까지 같다).
 이 문서는 그 위에 얹은 도구 모음을 설명한다. 전부 `furnace-api` 안에 있고 외부 의존성이 없다. Paper 플러그인은 나중에 별도 어댑터로 지원한다.
 
 ## 도구 한눈에 보기
