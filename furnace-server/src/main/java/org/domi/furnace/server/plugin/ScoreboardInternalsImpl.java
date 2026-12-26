@@ -105,14 +105,8 @@ final class ScoreboardInternalsImpl {
         throw new IllegalArgumentException("unknown chat formatting " + s);
     }
 
-    private static ScoreHolder holder(String name, Text display) {
-        if (display == null) return ScoreHolder.forNameOnly(name);
-        return new ScoreHolder() {
-            @Override public String scoreboardName() { return name; }
-
-            @Override public Text displayName() { return display; }
-        };
-    }
+    /** 1.20.1 점수 주인은 이름 글자뿐이다(표시 이름을 갖지 않는다). */
+    private static ScoreHolder holder(String name, Text display) { return ScoreHolder.forNameOnly(name); }
 
     // ------------------------------------------------------------------ 점수판
 
