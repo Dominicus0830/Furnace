@@ -634,4 +634,7 @@ public abstract class Raider extends Monster {
             if (visited.size() > 2) visited.remove(0);
         }
     }
+
+    @Override
+    public double getMyRidingOffset() { return -0.45; }
 }

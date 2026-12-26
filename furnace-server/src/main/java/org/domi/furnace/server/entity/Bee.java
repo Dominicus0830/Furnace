@@ -157,7 +157,8 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
     public boolean doHurtTarget(Targetable t) {
         boolean hurt = t.hurtByMob(new Damage("sting", false, false, false), (float) (int) attributeValue(Attribute.ATTACK_DAMAGE), this);
         if (hurt) {
-            EnchantEffects.thorns(level, t, this);   // doPostAttackEffects: 맞은 쪽 장비의 가시
+            EnchantEffects.doPostHurt(level, t, this);
+            EnchantEffects.doPostDamage(this, t);
             int seconds = level.difficulty() == 2 ? POISON_SECONDS_NORMAL : level.difficulty() == 3 ? POISON_SECONDS_HARD : 0;
             if (t instanceof LivingEntity le) {
                 le.setStingerCount(le.getStingerCount() + 1);
@@ -894,4 +895,10 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
     /** Bee.playStepSound: 소리 없음(날거나 헤엄치는 몸). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) {}
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.5F; }
+
+    @Override public MobType getMobType() { return MobType.ARTHROPOD; }
 }

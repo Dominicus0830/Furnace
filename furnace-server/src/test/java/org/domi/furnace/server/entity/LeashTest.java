@@ -2,6 +2,7 @@
 // 기대값은 바닐라 1.21.1 디컴파일(btk.b_ 와 btk.a 정적 메서드)을 손으로 계산했다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -178,6 +179,6 @@ class LeashTest {
         byte[] b = new byte[buf.readableBytes()];
         buf.readBytes(b);
         assertArrayEquals(new byte[]{0, 0, 0, 5, 0, 0, 0, 0}, b);
-        assertEquals(0x59, SetEntityLink.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_LINK, SetEntityLink.ID);
     }
 }

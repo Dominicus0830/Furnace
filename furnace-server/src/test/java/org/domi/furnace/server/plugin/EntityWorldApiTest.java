@@ -784,7 +784,7 @@ class EntityWorldApiTest {
         p.applyMove(8.5, -60, 8.5, 0, 0, true);
         core.world().submitAtChunk(C00, r -> {
             r.adopt(p);
-            r.handleUseItem(p, 0, 1, 0f, 0f);
+            r.handleUseItem(p, 0, 1);
             return null;
         }).get(30, TimeUnit.SECONDS);
         ch.runPendingTasks();

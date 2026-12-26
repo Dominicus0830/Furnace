@@ -70,18 +70,6 @@ public interface PlayerLifecycle {
         void knockback(double strength, double dx, double dz, org.domi.furnace.api.entity.Entity attacker, String cause);
     }
 
-    /**
-     * 설정 단계로 되돌리기(Paper {@code switchToConfig}): 퇴장 처리(PlayerQuitEvent·저장·알림)를 하고 접속은 남긴 채 설정 단계로 보낸다.
-     * 이미 나갔거나 접속이 없으면 거짓. 클라이언트가 설정 단계로 넘어오면 {@code inConfiguration} 을 그 접속의 네트워크 스레드에서 부른다.
-     */
-    boolean switchToConfig(Player player, Runnable inConfiguration);
-
-    /** 설정 단계에 붙들어 둔 접속을 다시 월드로 보낸다(PlayerJoinEvent 가 다시 난다). 그런 접속이 없으면 거짓. */
-    boolean returnToWorld(java.util.UUID uuid);
-
-    /** 로그인·구성 단계의 플레이어 객체인가({@code PlayerAdmitEvent} 가 준 것, 월드에 들어가기 시작하면 거짓). */
+    /** 로그인 단계의 플레이어 객체인가({@code PlayerAdmitEvent} 가 준 것, 월드에 들어가기 시작하면 거짓). */
     boolean isEntering(Player player);
-
-    /** 설정 단계에 잡아 둔 접속인가({@link #returnToWorld} 가 되돌릴 수 있다). */
-    boolean isHeld(java.util.UUID uuid);
 }

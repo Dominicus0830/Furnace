@@ -1,5 +1,6 @@
 org.domi.furnace.server.audit.A13CommandFixTest#particleItemBadComponentsRejected
 org.domi.furnace.server.command.ConsoleCommandsTest#locateSuggestsRegistryElementsAndTags
+org.domi.furnace.server.command.VanillaCommandTreeTest#implementedCommandsMatchVanillaTree
 org.domi.furnace.server.command.builtin.EffectCommandTest#instantEffectsHarmMobs_andUndeadAreInverted
 org.domi.furnace.server.command.exec.CommandRegionDrainTest#optionOffKeepsTheOldOneTickPerRegionAccessBehaviour
 org.domi.furnace.server.command.exec.CommandRegionDrainTest#sameItemAgeIsReadTwiceInOneTickFunctionRun
@@ -34,4 +35,3 @@ org.domi.furnace.server.plugin.LedgerGapBehaviorsTest#knowledgeBookStaysInCreati
 org.domi.furnace.server.plugin.LedgerGapBehaviorsTest#knowledgeBookUnlocksRecipesAndIsConsumed
 org.domi.furnace.server.plugin.PluginApiFormEventsTest#snifferAndTrialSpawnerStateChangesAreReported
 org.domi.furnace.server.plugin.PluginApiStage3Test#explosionKnockbackEventChangesOrCancelsThePush
-org.domi.furnace.server.command.VanillaCommandTreeTest#implementedCommandsMatchVanillaTree

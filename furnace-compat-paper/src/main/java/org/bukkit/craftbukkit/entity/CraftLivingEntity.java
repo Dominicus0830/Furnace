@@ -19,7 +19,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public <T extends org.bukkit.entity.Projectile> T launchProjectile(Class<? extends T> projectile, org.bukkit.util.Vector velocity,
-                                                                       java.util.function.Consumer<? super T> function) {
+                                                                       org.bukkit.util.Consumer<T> function) {
         String kind = org.domi.furnace.compat.paper.ProjectileKinds.of(projectile);
         if (velocity != null) velocity.checkFinite();
         double[] v = velocity == null ? null : new double[] {velocity.getX(), velocity.getY(), velocity.getZ()};

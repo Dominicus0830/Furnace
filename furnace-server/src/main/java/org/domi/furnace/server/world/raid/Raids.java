@@ -1,4 +1,4 @@
-// 바닐라 Raids(습격 목록) + 나쁜 징조(BadOmenMobEffect)·습격 징조(RaidOmenMobEffect)의 서버 쪽.
+// 바닐라 Raids(습격 목록) + 나쁜 징조 효과(MobEffects.BAD_OMEN.applyEffectTick)의 서버 쪽.
 // 차이: 바닐라는 차원 하나에 Raids 하나(raids.dat 저장). 여기서는 region 레벨마다 두고, region 이 합쳐지거나 나뉘면
 //   습격 중심 청크를 따라 옮긴다. 번호·저장(raids.dat)은 월드 하나의 RaidStore 가 맡는다(claim·park·publishSnapshots).
 package org.domi.furnace.server.world.raid;
@@ -9,7 +9,6 @@ import java.util.Map;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.effect.MobEffect;
-import org.domi.furnace.server.effect.MobEffectInstance;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.world.poi.PoiManager;
 import org.domi.furnace.server.world.poi.PoiRecord;
@@ -109,9 +108,12 @@ public final class Raids {
     /** ServerLevel.getRaidAt. */
     public Raid getRaidAt(Pos pos) { return getNearbyRaid(pos, Raid.VALID_RAID_RADIUS_SQR); }
 
+    /** createOrExtendRaid(player): 플레이어가 선 칸에서. */
+    public Raid createOrExtendRaid(Player player) { return createOrExtendRaid(player, player.blockPosition()); }
+
     /**
-     * createOrExtendRaid(player, pos): 관전자·disableRaids·습격 없는 차원이면 null. 반경 64 의 점유된 마을 POI 평균 위치(없으면 pos)에
-     * 습격을 찾거나 만들고, 아직 시작 전이거나 단계가 최대 미만이면 습격 징조를 흡수한다.
+     * createOrExtendRaid: 관전자·disableRaids·습격 없는 차원이면 null. 반경 64 의 점유된 마을 POI 평균 위치(없으면 pos)에 습격을 찾거나 만들고,
+     * 아직 시작 전이거나 단계가 최대 미만이면 나쁜 징조를 흡수한다. 최대면 징조만 지운다. 어느 쪽이든 클라이언트에 징조 연출(43)을 보낸다.
      */
     public Raid createOrExtendRaid(Player player, Pos pos) {
         if (player.isSpectator()) return null;
@@ -129,18 +131,28 @@ public final class Raids {
         Pos center = i > 0 ? new Pos((int) Math.floor(x * (1.0 / i)), (int) Math.floor(y * (1.0 / i)), (int) Math.floor(z * (1.0 / i))) : pos;
         Raid raid = getOrCreateRaid(center);
         // CraftBukkit: 아직 시작 전이거나 진행 중이고 단계가 최대 미만일 때만 이벤트를 묻고 흡수한다(이긴·진 습격은 키우지 않는다)
-        if (!raid.isStarted() || raid.status() == Raid.Status.ONGOING && raid.raidOmenLevel() < raid.maxRaidOmenLevel()) {
+        if (!raid.isStarted() || raid.status() == Raid.Status.ONGOING && raid.badOmenLevel() < raid.maxBadOmenLevel()) {
             // Paper 는 이벤트 뒤에 목록에 넣는다. 여기서는 이벤트 안의 쓰기(단계·PDC)가 번호로 습격을 찾으므로 먼저 넣고, 막으면 뺀다
             boolean fresh = !raid.isStarted() && raids.putIfAbsent(raid.id(), raid) == null;
             if (!level.gameEvents().raidTrigger(raid, player)) {
                 if (fresh) raids.remove(raid.id());
-                player.vitals().removeEffect(MobEffect.RAID_OMEN);
+                player.vitals().removeEffect(MobEffect.BAD_OMEN);
                 return null;
             }
-            raid.absorbRaidOmen(player);
+            raid.absorbBadOmen(player);
+            sendOmenEvent(player);
+            if (!raid.hasFirstWaveSpawned()) {
+                player.awardStat("minecraft:raid_trigger", 1);
+                player.triggerAdvancement(a -> a.triggerPlayerOnly("minecraft:voluntary_exile"));   // 바닐라 CriteriaTriggers.BAD_OMEN
+            }
+        } else {
+            player.vitals().removeEffect(MobEffect.BAD_OMEN);
+            sendOmenEvent(player);
         }
         return raid;
     }
+
+    private static void sendOmenEvent(Player p) { p.send(new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 43)); }
 
     private Raid getOrCreateRaid(Pos pos) {
         Raid r = getRaidAt(pos);
@@ -152,30 +164,10 @@ public final class Raids {
 
     // ------------------------------------------------------------------ 징조 효과(플레이어 효과 틱 직전에 부른다)
 
-    /**
-     * BadOmenMobEffect.applyEffectTick(매 틱): 관전자가 아니고 평화로움이 아니며 마을 안이면, 그 자리 습격이 없거나 단계가 최대 미만일 때
-     * 습격 징조(600틱, 같은 증폭)로 바꾸고 위치를 기억한다(나쁜 징조는 지운다).
-     * RaidOmenMobEffect.applyEffectTick(남은 시간 1): 기억한 위치에서 습격을 만들거나 키운다.
-     */
+    /** BAD_OMEN.applyEffectTick(매 틱): 관전자가 아니고 평화로움이 아니며 마을 안이면 그 자리에서 습격을 만들거나 키운다. */
     public void tickOmens(Player p) {
-        if (p.vitals().isDeadOrDying()) return;
-        MobEffectInstance bad = p.vitals().getEffect(MobEffect.BAD_OMEN);
-        if (bad != null && !p.isSpectator() && level.difficulty() != 0) {
-            Pos pos = p.blockPosition();
-            if (level.isVillage(pos)) {
-                Raid raid = getRaidAt(pos);
-                if (raid == null || raid.raidOmenLevel() < raid.maxRaidOmenLevel()) {
-                    p.vitals().addEffect(new MobEffectInstance(MobEffect.RAID_OMEN, 600, bad.amplifier()));
-                    p.setRaidOmenPosition(pos);
-                    p.vitals().removeEffect(MobEffect.BAD_OMEN, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.EXPIRATION);   // 바닐라는 applyEffectTick 이 false 를 돌려 끝난 효과로 지운다
-                }
-            }
-        }
-        MobEffectInstance omen = p.vitals().getEffect(MobEffect.RAID_OMEN);
-        if (omen != null && omen.duration() == 1 && p.raidOmenPosition() != null) {
-            createOrExtendRaid(p, p.raidOmenPosition());
-            p.setRaidOmenPosition(null);
-        }
+        if (p.vitals().isDeadOrDying() || !p.vitals().hasEffect(MobEffect.BAD_OMEN)) return;
+        if (!p.isSpectator() && level.difficulty() != 0 && level.isVillage(p.blockPosition())) createOrExtendRaid(p);
     }
 
     // ------------------------------------------------------------------ region 합치기·나누기

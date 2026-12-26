@@ -122,8 +122,7 @@ class ServerGamePacketListenerImpl {
     /** 떨어진 처리기 끊기: 서버 접속이 없어 내보내기 이벤트 뒤에 플러그인 채널에 끊김 패킷을 쓰고 닫는다. */
     private void furnaceDisconnect(net.minecraft.network.chat.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
         var text = io.papermc.paper.adventure.PaperAdventure.asAdventure(reason);
-        var legacy = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection();
-        var event = new org.bukkit.event.player.PlayerKickEvent(player.getBukkitEntity(), legacy.serialize(text), "", cause);
+        var event = new org.bukkit.event.player.PlayerKickEvent(player.getBukkitEntity(), text, net.kyori.adventure.text.Component.empty(), cause);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) return;
         furnaceWrite(new net.minecraft.network.protocol.game.ClientboundDisconnectPacket(

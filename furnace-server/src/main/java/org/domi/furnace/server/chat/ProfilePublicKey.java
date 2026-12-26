@@ -33,6 +33,7 @@ public record ProfilePublicKey(Data data) {
 
     public static ProfilePublicKey createValidated(SignatureValidator servicesValidator, UUID profileId, Data data)
             throws ValidationException {
+        if (data.hasExpired()) throw new ValidationException(EXPIRED_PROFILE_PUBLIC_KEY);   // 새 세션에는 유예가 없다(바닐라 Duration.ZERO)
         if (!data.validateSignature(servicesValidator, profileId)) throw new ValidationException(INVALID_SIGNATURE);
         return new ProfilePublicKey(data);
     }

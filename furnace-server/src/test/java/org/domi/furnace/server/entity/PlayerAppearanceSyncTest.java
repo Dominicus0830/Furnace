@@ -1,6 +1,7 @@
 // 다른 플레이어에게 보이는 외형: 든 아이템·방어구(set_equipment)와 스킨 부위·주 손(엔티티 데이터 17·18)의 실제 패킷 바이트.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -44,7 +45,7 @@ class PlayerAppearanceSyncTest {
                 new SetEquipment.Entry(EquipmentSlot.MAINHAND, new ItemStack(sword, 1)),
                 new SetEquipment.Entry(EquipmentSlot.HEAD, new ItemStack(helmet, 1)),
                 new SetEquipment.Entry(EquipmentSlot.OFFHAND, ItemStack.EMPTY)));
-        assertEquals(0x5B, pkt.id());   // packets.json 1.21.1 set_equipment
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_EQUIPMENT, pkt.id());   // packets.json 1.21.1 set_equipment
         byte[] exp = {
                 (byte) 0xAC, 0x02,                                                          // 엔티티 300
                 (byte) 0x80, 1, (byte) (sword & 0x7F | 0x80), (byte) (sword >> 7), 0, 0,     // 주 손(0)|다음 있음, 개수 1, id, 추가 0·제거 0

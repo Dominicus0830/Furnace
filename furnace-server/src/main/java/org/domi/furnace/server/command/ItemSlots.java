@@ -107,7 +107,7 @@ public final class ItemSlots {
         };
     }
 
-    /** AbstractHorse·AbstractChestedHorse.getSlot: 400 안장, 499 상자(상자 단 말만), 500+i 인벤토리 i+1. 아니면 null(장비로 넘어간다). */
+    /** AbstractHorse·AbstractChestedHorse.getSlot: 400 안장, 401 갑옷(못 입는 말이면 SlotAccess.NULL), 499 상자(상자 단 말만), 500+i 인벤토리 i+2. 아니면 null(장비로 넘어간다). */
     private static SlotAccess horse(org.domi.furnace.server.entity.AbstractHorse h, int slot) {
         if (slot == 400) {
             return new SlotAccess() {
@@ -116,6 +116,17 @@ public final class ItemSlots {
                 public boolean set(ItemStack s) {
                     if (!s.isEmpty() && !h.isSaddleItem(s)) return false;
                     h.inventoryContainer().set(0, s);   // setItem → containerChanged(안장 상태·소리)
+                    return true;
+                }
+            };
+        }
+        if (slot == 401) {
+            return new SlotAccess() {
+                public ItemStack get() { return h.canWearArmor() ? h.containerSlot(1) : ItemStack.EMPTY; }
+
+                public boolean set(ItemStack s) {
+                    if (!h.canWearArmor() || !s.isEmpty() && !h.isArmor(s)) return false;
+                    h.setArmorItem(s);
                     return true;
                 }
             };
@@ -129,8 +140,8 @@ public final class ItemSlots {
                 public boolean set(ItemStack s) { return ch.setChestFromSlot(s); }
             };
         }
-        int i = slot - 500 + 1;
-        if (i >= 1 && i < h.getInventorySize()) {
+        int i = slot - 500 + 2;
+        if (i >= 2 && i < h.getInventorySize()) {
             return new SlotAccess() {   // SlotAccess.forContainer(inventory, i) — 지금 인벤토리 배열을 그때그때 본다
                 public ItemStack get() { return h.inventoryContainer().get(i); }
 
@@ -154,7 +165,6 @@ public final class ItemSlots {
             case 101 -> EquipmentSlot.LEGS;
             case 102 -> EquipmentSlot.CHEST;
             case 103 -> EquipmentSlot.HEAD;
-            case 105 -> EquipmentSlot.BODY;
             default -> null;
         };
     }
@@ -227,11 +237,6 @@ public final class ItemSlots {
                 }
             };
             case OFFHAND -> equipping(p, es, window(p, 45));
-            case BODY -> new SlotAccess() {   // Player.getItemBySlot(BODY) 는 빈 칸, setItemSlot 은 아무것도 하지 않는다
-                public ItemStack get() { return ItemStack.EMPTY; }
-
-                public boolean set(ItemStack s) { return true; }
-            };
             default -> equipping(p, es, window(p, PlayerData.vanillaToWindowSlot(slot)));
         };
     }

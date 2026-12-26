@@ -46,9 +46,6 @@ public abstract class AgeableMob extends PathfinderMob {
         super.onSyncedDataUpdated(index);
     }
 
-    @Override
-    protected void refreshDimensions() { refreshBabyDimensions(); }
-
     /** Paper AgeableMob.ageLocked: 참이면 나이가 움직이지 않는다(AgeLocked — 참일 때만 저장). */
     public boolean ageLocked;
 
@@ -69,18 +66,6 @@ public abstract class AgeableMob extends PathfinderMob {
     public void ageUp(int seconds) { ageUp(seconds, false); }
 
     protected void ageBoundaryReached() {}
-
-    /** 아기 몸 크기 배율(기본 0.5, 거북 0.3). */
-    protected float babyScale() { return 0.5F; }
-
-    @Override
-    public float getAgeScale() { return isBaby() ? babyScale() : 1.0F; }
-
-    protected void refreshBabyDimensions() {
-        float s = isBaby() ? babyScale() : 1.0F;
-        EntityType t = type();
-        setDimensions(t.width() * s, t.height() * s, t.eyeHeight() * s);
-    }
 
     @Override
     public boolean isBaby() { return getAge() < 0; }

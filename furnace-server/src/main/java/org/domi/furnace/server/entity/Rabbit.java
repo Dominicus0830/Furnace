@@ -4,7 +4,6 @@ package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
-import org.domi.furnace.server.attribute.AttributeModifier;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
@@ -20,7 +19,6 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Rabbit extends Animal {
     public static final int DATA_TYPE = EntityDataIds.Rabbit_DATA_TYPE_ID;
     public static final int TYPE_BROWN = 0, TYPE_WHITE = 1, TYPE_BLACK = 2, TYPE_WHITE_SPLOTCHED = 3, TYPE_GOLD = 4, TYPE_SALT = 5, TYPE_EVIL = 99;
-    private static final String EVIL_ATTACK_MODIFIER = "minecraft:evil";
 
     private int jumpTicks, jumpDuration;
     private boolean wasOnGround;
@@ -41,7 +39,7 @@ public class Rabbit extends Animal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 3.0).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.ATTACK_DAMAGE, 3.0);
+        map.add(Attribute.MAX_HEALTH, 3.0).add(Attribute.MOVEMENT_SPEED, 0.3F);
     }
 
     @Override
@@ -75,7 +73,7 @@ public class Rabbit extends Animal {
             if (p[1] > y() + 0.5) f = 0.5F;
         }
         if (moveControl.getSpeedModifier() <= 0.6) f = 0.2F;
-        return super.getJumpPower(f / 0.42F);
+        return f + getJumpBoostPower();
     }
 
     @Override
@@ -194,10 +192,7 @@ public class Rabbit extends Animal {
             targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
             targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true));
             targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Wolf.class, true));
-            attributes().get(Attribute.ATTACK_DAMAGE).addOrReplaceTransientModifier(new AttributeModifier(EVIL_ATTACK_MODIFIER, 5.0, AttributeModifier.ADD_VALUE));
             if (!hasCustomName()) setCustomName(org.domi.furnace.api.text.Text.translatable("entity.minecraft.killer_bunny"));   // 이름 없으면 킬러 토끼
-        } else {
-            attributes().get(Attribute.ATTACK_DAMAGE).materialize().removeModifier(EVIL_ATTACK_MODIFIER);
         }
         entityData.set(DATA_TYPE, v);
     }
@@ -242,8 +237,10 @@ public class Rabbit extends Animal {
     @Override public String soundSource() { return getVariant() == TYPE_EVIL ? "hostile" : "neutral"; }
 
     @Override
-    protected void playAttackSound() {
-        if (getVariant() == TYPE_EVIL) playSound("entity.rabbit.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+    public boolean doHurtTarget(Targetable t) {
+        boolean evil = getVariant() == TYPE_EVIL;
+        if (evil) playSound("entity.rabbit.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+        return t.hurtByMob(new Damage("mob_attack", false, false, false), evil ? 8.0F : 3.0F, this);
     }
 
     @Override

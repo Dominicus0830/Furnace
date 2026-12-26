@@ -438,13 +438,6 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public CompletableFuture<Boolean> teleportAsync(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, io.papermc.paper.entity.TeleportFlag... teleportFlags) {
-        int bits = flagBits(teleportFlags);
-        if (bits == 0 || handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportAsyncWithCause(location, cause);
-        return handle.teleport(Compat.location(location), cause.name(), bits);
-    }
-
-    @Override
     public boolean teleport(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         if (location == null) throw new IllegalArgumentException("location cannot be null");
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportDetached(d, location);

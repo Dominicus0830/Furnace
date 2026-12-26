@@ -1,4 +1,4 @@
-// block_entity_data(clientbound 0x07): 칸 위치 + 블록 엔티티 종류 id + 갱신 태그(이름 없는 네트워크 NBT).
+// block_entity_data(clientbound): 칸 위치 + 블록 엔티티 종류 id + 갱신 태그(비었으면 바닐라처럼 null = 0 한 바이트).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -21,6 +21,7 @@ public record BlockEntityDataPacket(int x, int y, int z, int typeId, NbtCompound
     public void write(ByteBuf buf) {
         Types.writeBlockPos(buf, x, y, z);
         Types.writeVarInt(buf, typeId);
-        new NbtWriter(buf).writeCompound(tag == null ? new NbtCompound() : tag);
+        if (tag == null || tag.tags().isEmpty()) buf.writeByte(0);
+        else new NbtWriter(buf).writeCompound(tag);
     }
 }

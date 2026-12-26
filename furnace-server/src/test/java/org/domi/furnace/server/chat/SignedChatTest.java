@@ -91,59 +91,41 @@ class SignedChatTest {
         SignedMessageBody b3 = new SignedMessageBody("tampered", Instant.now(), 1L, LastSeenMessages.EMPTY);
         MessageSignature sig3 = client.sign(new SignedMessageBody("original", b3.timeStamp(), 1L, LastSeenMessages.EMPTY));
         var e = assertThrows(SignedMessageChain.DecodeException.class, () -> decoder.unpack(sig3, b3));
-        assertEquals("Chat had an invalid signature. Please try reconnecting.", e.component().getString());
+        assertEquals("Received chat packet with missing or invalid signature.", e.component().getString());
+        assertTrue(e.shouldDisconnect());
         SignedMessageBody b4 = new SignedMessageBody("after", Instant.now(), 2L, LastSeenMessages.EMPTY);
-        e = assertThrows(SignedMessageChain.DecodeException.class, () -> decoder.unpack(client.sign(b4), b4));
-        assertEquals("Chat disabled due to broken chain. Please try reconnecting.", e.component().getString());
+        assertEquals(3, decoder.unpack(client.sign(b4), b4).link().index(), "실패한 메시지도 고리 하나를 쓴다");
         e = assertThrows(SignedMessageChain.DecodeException.class, () -> s.createMessageDecoder(id).unpack(null, b4));
-        assertEquals("Chat disabled due to missing profile public key. Please try reconnecting.", e.component().getString());
+        assertEquals("Received chat packet with missing or invalid signature.", e.component().getString());
+        assertTrue(e.shouldDisconnect());
+    }
+
+    /** 바닐라 updateChatOrder: 시각이 앞의 것보다 이르면 false, 기준 시각은 그대로다(같은 시각은 된다). */
+    @Test
+    void chatOrderFollowsTheNewestTimeStamp() {
+        PlayerChatState st = new PlayerChatState(UUID.randomUUID(), () -> false);
+        Instant now = Instant.now();
+        assertTrue(st.updateChatOrder(now));
+        assertFalse(st.updateChatOrder(now.minusMillis(1)));
+        assertTrue(st.updateChatOrder(now));
+        assertTrue(st.updateChatOrder(now.plusMillis(1)));
+        assertFalse(st.updateChatOrder(now));
     }
 
     @Test
-    void outOfOrderBreaksChain() throws Exception {
+    void expiredProfileKey_isRefusedForNewSessions_andOnlyWarnsLater() throws Exception {
         KeyPair services = rsa(2048), player = rsa(2048);
         UUID id = UUID.randomUUID(), session = UUID.randomUUID();
         ServicesKeys keys = new ServicesKeys();
         keys.setProfileKeys(List.of(services.getPublic()));
-        RemoteChatSession s = new RemoteChatSession.Data(session, profileKey(services, player, id, Instant.now().plusSeconds(3600)))
-                .validate(id, keys.profileKeySignatureValidator());
-        var decoder = s.createMessageDecoder(id);
-        ClientSigner client = new ClientSigner(player.getPrivate(), id, session);
-        Instant now = Instant.now();
-        SignedMessageBody later = new SignedMessageBody("a", now, 1, LastSeenMessages.EMPTY);
-        decoder.unpack(client.sign(later), later);
-        SignedMessageBody earlier = new SignedMessageBody("b", now.minusSeconds(10), 1, LastSeenMessages.EMPTY);
-        var e = assertThrows(SignedMessageChain.DecodeException.class, () -> decoder.unpack(client.sign(earlier), earlier));
-        assertEquals("Chat received out-of-order. Did your system time change?", e.component().getString());
-    }
-
-    @Test
-    void relaxedOrderKeepsChain() throws Exception {
-        KeyPair services = rsa(2048), player = rsa(2048);
-        UUID id = UUID.randomUUID(), session = UUID.randomUUID();
-        ServicesKeys keys = new ServicesKeys();
-        keys.setProfileKeys(List.of(services.getPublic()));
-        RemoteChatSession s = new RemoteChatSession.Data(session, profileKey(services, player, id, Instant.now().plusSeconds(3600)))
-                .validate(id, keys.profileKeySignatureValidator());
-        var decoder = s.createMessageDecoder(id, false);
-        ClientSigner client = new ClientSigner(player.getPrivate(), id, session);
-        Instant now = Instant.now();
-        SignedMessageBody first = new SignedMessageBody("a", now, 1, LastSeenMessages.EMPTY);
-        decoder.unpack(client.sign(first), first);
-        assertFalse(decoder.consumeOutOfOrder());
-        // 시각이 거꾸로 간 메시지: 예외 없이 체인에 이어 붙고 버리라는 표시만 남는다
-        SignedMessageBody earlier = new SignedMessageBody("b", now.minusSeconds(10), 2, LastSeenMessages.EMPTY);
-        assertEquals(1, decoder.unpack(client.sign(earlier), earlier).link().index());
-        assertTrue(decoder.consumeOutOfOrder());
-        assertFalse(decoder.consumeOutOfOrder(), "읽으면 지워진다");
-        // 다음 정상 메시지는 이어진다(엄격 모드면 chain_broken)
-        SignedMessageBody next = new SignedMessageBody("c", now.plusSeconds(1), 3, LastSeenMessages.EMPTY);
-        assertEquals(2, decoder.unpack(client.sign(next), next).link().index());
-        assertFalse(decoder.consumeOutOfOrder());
-        // 서명이 틀리면 완화 모드여도 체인이 끊긴다
-        SignedMessageBody forged = new SignedMessageBody("d", now.minusSeconds(20), 4, LastSeenMessages.EMPTY);
-        MessageSignature bad = client.sign(new SignedMessageBody("x", forged.timeStamp(), 4, LastSeenMessages.EMPTY));
-        assertThrows(SignedMessageChain.DecodeException.class, () -> decoder.unpack(bad, forged));
+        var old = new RemoteChatSession.Data(session, profileKey(services, player, id, Instant.now().minusSeconds(5)));
+        var v = assertThrows(ProfilePublicKey.ValidationException.class, () -> old.validate(id, keys.profileKeySignatureValidator()));
+        assertSame(ProfilePublicKey.EXPIRED_PROFILE_PUBLIC_KEY, v.component());
+        var decoder = new RemoteChatSession(session, new ProfilePublicKey(old.profilePublicKey())).createMessageDecoder(id);
+        SignedMessageBody b = new SignedMessageBody("late", Instant.now(), 1L, LastSeenMessages.EMPTY);
+        var e = assertThrows(SignedMessageChain.DecodeException.class, () -> decoder.unpack(new ClientSigner(player.getPrivate(), id, session).sign(b), b));
+        assertEquals("Chat disabled due to expired profile public key. Please try reconnecting.", e.component().getString());
+        assertFalse(e.shouldDisconnect());
     }
 
     @Test

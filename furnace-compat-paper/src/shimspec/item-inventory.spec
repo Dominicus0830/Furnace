@@ -125,9 +125,23 @@ ref net.minecraft.world.item.ArmorMaterial
 
 # 1.20.1: 마법 부여·명령 아이템 인자·진동의 값 클래스(Paper 몸통 그대로)
 ref net.minecraft.world.item.enchantment.EnchantmentCategory
+  canEnchant
 ref net.minecraft.world.entity.MobType
 ref net.minecraft.commands.arguments.item.ItemInput
+  <init>
+  serialize
 ref net.minecraft.commands.arguments.item.ItemParser
+  parseForItem
+  serialize
 ref net.minecraft.commands.arguments.item.ItemParser$ItemResult
+  item
+  nbt
 ref net.minecraft.world.level.gameevent.BlockPositionSource
+  <init>
 ref net.minecraft.world.level.chunk.ChunkStatus$ChunkType
+ref net.minecraft.world.level.portal.PortalInfo
+  pos
+  speed
+  yRot
+  xRot
+  world

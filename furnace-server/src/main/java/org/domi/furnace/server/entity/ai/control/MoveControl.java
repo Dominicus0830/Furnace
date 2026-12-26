@@ -80,7 +80,7 @@ public class MoveControl {
             int state = mob.level().getBlockState(pos);
             double[] b = B.INFO.collisionShape(state).bounds();
             boolean emptyShape = b == null;
-            if (dy > mob.getStepHeight() && dx * dx + dz * dz < Math.max(1.0F, mob.bbWidth())
+            if (dy > mob.maxUpStep() && dx * dx + dz * dz < Math.max(1.0F, mob.bbWidth())
                     || !emptyShape && mob.y() < b[4] + pos.y() && !B.isTag(state, "minecraft:doors") && !B.isTag(state, "minecraft:fences")) {
                 mob.getJumpControl().jump();
                 operation = Operation.JUMPING;

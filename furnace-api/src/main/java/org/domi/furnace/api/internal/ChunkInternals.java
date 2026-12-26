@@ -27,6 +27,14 @@ public interface ChunkInternals {
     /** 그 차원의 높이(블록 수, 바닐라 getHeight). 아무 스레드. */
     int height(World world);
 
+    /**
+     * 블록 상태를 뒤집고 돌린 상태(바닐라 {@code state.mirror(mirror).rotate(rotation)}). 월드를 보지 않는다. 아무 스레드.
+     *
+     * @param mirror 바닐라 Mirror 순번(0 없음, 1 LEFT_RIGHT, 2 FRONT_BACK)
+     * @param rotation 바닐라 Rotation 순번(0 없음, 1 시계 90도, 2 180도, 3 반시계 90도)
+     */
+    int transformState(int state, int mirror, int rotation);
+
     /** 지금 로드돼 있는가(최근 값). 아무 스레드. */
     boolean isLoaded(World world, int chunkX, int chunkZ);
 
@@ -2279,8 +2287,6 @@ public interface ChunkInternals {
         HAND_DROP_CHANCES(float[].class),
         /** Paper {@code Mob.armorDropChances}(public final float[]): 서버 배열 그대로. */
         ARMOR_DROP_CHANCES(float[].class),
-        /** Paper {@code Mob.bodyArmorDropChance}(protected float): 동물 갑옷 칸의 드롭 확률(몹만). */
-        BODY_ARMOR_DROP_CHANCE(Float.class),
         /** Paper {@code Entity.maxAirTicks}: 최대 공기(플러그인이 안 바꿨으면 종류 기본값). 플레이어도 같다(PlayerVitals). */
         MAX_AIR(Integer.class),
         /** {@code Entity.fluidHeight}: {@code double[] {물, 용암}} 걸친 유체의 높이(읽기 전용 — 서버 유체 계산이 정한다). */

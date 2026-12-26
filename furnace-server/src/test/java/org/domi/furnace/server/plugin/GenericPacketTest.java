@@ -228,21 +228,20 @@ class GenericPacketTest {
                 org.domi.furnace.api.entity.GameMode.CREATIVE, null, false, true, null, 0);
         var p = new org.domi.furnace.api.packet.clientbound.ClientboundRespawnPacket(info, (byte) 3);
         byte[] b = body(p);
-        // dimension_type 번호(holderRegistry, 0) · "minecraft:overworld"(1+19) · seed 8 · game_type u8 · previous i8
-        assertEquals(0, b[0]);
-        assertEquals(1, b[29], "CREATIVE = 1");
-        assertEquals(-1, b[30], "이전 게임 모드 없음 = -1(바닐라 GameType.getNullableId)");
+        // 차원 종류 이름(1+19) · 차원 이름(1+19) · seed 8 · game_type u8 · previous i8
+        assertEquals(1, b[48], "CREATIVE = 1");
+        assertEquals(-1, b[49], "이전 게임 모드 없음 = -1(바닐라 GameType.getNullableId)");
         assertEquals(p, codec.decode(Clientbound.RESPAWN, codec.ids(Clientbound.RESPAWN)[0], Unpooled.wrappedBuffer(b)));
         var withInfo = new org.domi.furnace.api.packet.clientbound.PlayerSpawnInfo("minecraft:overworld", "minecraft:overworld", 7L,
                 org.domi.furnace.api.entity.GameMode.CREATIVE, org.domi.furnace.api.entity.GameMode.SURVIVAL, false, true,
                 new org.domi.furnace.api.world.GlobalPos("minecraft:the_nether", new BlockPos(1, 2, 3)), 5);
         var withPrev = new org.domi.furnace.api.packet.clientbound.ClientboundRespawnPacket(withInfo, (byte) 3);
-        assertEquals(0, body(withPrev)[30]);
+        assertEquals(0, body(withPrev)[49]);
         assertEquals(withPrev, codec.decode(Clientbound.RESPAWN, codec.ids(Clientbound.RESPAWN)[0], Unpooled.wrappedBuffer(body(withPrev))));
 
         // login 의 levels 는 바닐라 Set — 같은 이름 두 번은 거부(검토 R5)
         java.util.function.Function<List<String>, org.domi.furnace.api.packet.clientbound.ClientboundLoginPacket> login = lv ->
-                new org.domi.furnace.api.packet.clientbound.ClientboundLoginPacket(1, false, lv, 20, 8, 8, false, true, false, info, false);
+                new org.domi.furnace.api.packet.clientbound.ClientboundLoginPacket(1, false, lv, 20, 8, 8, false, true, new org.domi.furnace.api.nbt.NbtCompound(), info);
         var ok = login.apply(List.of("minecraft:overworld", "minecraft:the_end"));
         assertEquals(ok, codec.decode(Clientbound.LOGIN, codec.ids(Clientbound.LOGIN)[0], Unpooled.wrappedBuffer(body(ok))));
         assertThrows(IllegalArgumentException.class, () -> body(login.apply(List.of("minecraft:overworld", "minecraft:overworld"))));

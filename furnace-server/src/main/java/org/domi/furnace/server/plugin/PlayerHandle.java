@@ -964,7 +964,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public void sendPluginMessage(String channel, byte[] data) {
         if (org.domi.furnace.server.data.ResourceId.tryParse(channel) == null) throw new IllegalArgumentException("invalid channel name: " + channel);
-        p.send(new org.domi.furnace.server.net.protocol.play.CustomPayloadPacket(channel, data.clone(), true));
+        p.send(new org.domi.furnace.server.net.protocol.play.CustomPayloadPacket(channel, data.clone()));
     }
 
     @Override
@@ -2206,9 +2206,8 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void startSpinAttack(int ticks, float damage, org.domi.furnace.api.item.ItemStack weapon) {
-        var item = ApiConvert.item(weapon);
         onOwner(() -> {
-            p.startAutoSpinAttack(ticks, damage, item);
+            p.startAutoSpinAttack(ticks);
             return null;
         });
     }

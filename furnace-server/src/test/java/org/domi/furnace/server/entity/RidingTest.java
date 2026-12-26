@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.SetPassengers;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -141,7 +142,7 @@ class RidingTest {
         assertEquals(5, Types.readVarInt(b));
         assertEquals(129, Types.readVarInt(b));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x5F, SetPassengers.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_PASSENGERS, SetPassengers.ID);
         ByteBuf m = Unpooled.buffer();
         new org.domi.furnace.server.net.protocol.play.MoveVehicle(1.5, 2.5, 3.5, 90.0F, -10.0F).write(m);
         assertEquals(1.5, m.readDouble());
@@ -149,7 +150,7 @@ class RidingTest {
         assertEquals(3.5, m.readDouble());
         assertEquals(90.0F, m.readFloat());
         assertEquals(-10.0F, m.readFloat());
-        assertEquals(0x31, org.domi.furnace.server.net.protocol.play.MoveVehicle.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_VEHICLE, org.domi.furnace.server.net.protocol.play.MoveVehicle.ID);
     }
 
     /** 채널에 쌓인 패킷 (id, 내용) 들. */
@@ -272,7 +273,7 @@ class RidingTest {
         assertEquals(VehicleMoves.Result.REJECTED, VehicleMoves.handle(p, 20.0, -60, 0.5, 0.0F, 0.0F), "틱 시작점에서 10 블록 넘게");
         var sent = drain(ch);
         assertEquals(1, sent.size());
-        assertEquals(0x31, Types.readVarInt(sent.get(0)));
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_VEHICLE, Types.readVarInt(sent.get(0)));
         assertEquals(1.0, sent.get(0).readDouble(), 1e-9, "지금 탈것 위치로 되돌린다");
         assertTrue(VehicleMoves.invalid(Double.NaN, 0, 0, 0, 0));
     }

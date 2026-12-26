@@ -27,7 +27,7 @@ public record CommandSuggestionsResponse(int transactionId, Suggestions suggesti
         for (Suggestion s : suggestions.getList()) {
             Types.writeString(buf, s.getText());
             buf.writeBoolean(s.getTooltip() != null);
-            if (s.getTooltip() != null) buf.writeBytes(s.getTooltip().networkNbt());
+            if (s.getTooltip() != null) Types.writeText(buf, s.getTooltip());
         }
     }
 }

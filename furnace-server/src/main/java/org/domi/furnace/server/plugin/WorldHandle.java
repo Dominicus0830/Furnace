@@ -689,13 +689,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void setTickRate(float rate) {
         if (!(rate >= 1.0F && rate <= 10000.0F)) throw new IllegalArgumentException("tick rate must be 1~10000: " + rate);
         world.tickRateOverride(rate);
-        core().broadcastTickState();
     }
 
     @Override
     public void resetTickRate() {
         world.tickRateOverride(0);
-        core().broadcastTickState();
     }
 
     @Override
@@ -1653,7 +1651,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         };
         var c = r.center();
         return new org.domi.furnace.api.world.RaidInfo(r.id(), dimension, new BlockPos(c.x(), c.y(), c.z()), status, r.isStarted(), r.isActive(),
-                r.raidOmenLevel(), r.groupsSpawned(), r.numGroups() + (r.raidOmenLevel() > 1 ? 1 : 0), r.getTotalRaidersAlive(),
+                r.badOmenLevel(), r.groupsSpawned(), r.numGroups() + (r.badOmenLevel() > 1 ? 1 : 0), r.getTotalRaidersAlive(),
                 r.getHealthOfLivingRaiders(), r.raidCooldownTicks(), r.isBetweenWaves(), r.heroesOfTheVillage(), r.ticksActive(),
                 r.raiders().stream().map(org.domi.furnace.server.entity.Entity::uuid).toList());
     }

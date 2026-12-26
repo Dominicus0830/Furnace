@@ -64,8 +64,7 @@ public class Fox extends Animal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.MAX_HEALTH, 10.0).add(Attribute.FOLLOW_RANGE, 32.0).add(Attribute.ATTACK_DAMAGE, 2.0)
-                .add(Attribute.SAFE_FALL_DISTANCE, 5.0);
+        map.add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.MAX_HEALTH, 10.0).add(Attribute.FOLLOW_RANGE, 32.0).add(Attribute.ATTACK_DAMAGE, 2.0);
     }
 
     @Override
@@ -276,16 +275,6 @@ public class Fox extends Animal {
 
     @Override
     public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:fox_food"); }
-
-    @Override
-    protected float babyScale() { return 0.5F; }
-
-    @Override
-    protected void refreshBabyDimensions() {
-        EntityType t = type();
-        if (isBaby()) setDimensions(t.width() * 0.5F, t.height() * 0.5F, 0.2975F);
-        else setDimensions(t.width(), t.height(), t.eyeHeight());
-    }
 
     // ------------------------------------------------------------------ 틱
 
@@ -1018,4 +1007,8 @@ public class Fox extends Animal {
             super.start();
         }
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? d.height() * 0.85F : 0.4F; }
 }

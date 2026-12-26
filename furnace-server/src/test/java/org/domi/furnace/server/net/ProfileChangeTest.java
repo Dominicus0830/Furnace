@@ -24,6 +24,7 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.ContainerSetContent;
 import org.domi.furnace.server.net.protocol.play.EntityEvent;
 import org.domi.furnace.server.net.protocol.play.GameEvent;
@@ -39,10 +40,8 @@ import org.domi.furnace.server.net.protocol.play.SetExperience;
 import org.domi.furnace.server.net.protocol.play.SetHealth;
 import org.domi.furnace.server.net.protocol.play.SetHeldSlot;
 import org.domi.furnace.server.net.protocol.play.SetTime;
-import org.domi.furnace.server.net.protocol.play.SpawnEntity;
+import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.SyncPlayerPosition;
-import org.domi.furnace.server.net.protocol.play.TickingState;
-import org.domi.furnace.server.net.protocol.play.TickingStep;
 import org.domi.furnace.server.net.protocol.play.UpdateAttributes;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
@@ -75,7 +74,7 @@ class ProfileChangeTest {
         bus.subscribe(plugin, PlayerShowEntityEvent.class, e -> shown.add(e.player().name() + ">" + e.entity().uniqueId()));
         bus.subscribe(plugin, PlayerHideEntityEvent.class, e -> hidden.add(e.player().name() + ">" + e.entity().uniqueId()));
         bus.subscribe(plugin, PlayerRespawnEvent.class, e -> respawns.add(e.player().name()));
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -172,7 +171,7 @@ class ProfileChangeTest {
 
     /** 스폰 패킷의 (엔티티 번호, UUID). 스폰이 아니면 null. */
     private static Object[] spawn(Frame f) {
-        if (f.id() != SpawnEntity.ID) return null;
+        if (f.id() != AddPlayer.ID) return null;
         ByteBuf b = f.buf();
         return new Object[] {Types.readVarInt(b), Types.readUuid(b)};
     }
@@ -244,7 +243,7 @@ class ProfileChangeTest {
             assertTrue(lastInfo < start, "본인 탭 Remove·Update 가 리스폰보다 먼저(설계 §5)");
             List<Integer> ids = af.subList(start, af.size()).stream().map(Frame::id).toList();
             assertEquals(List.of(Respawn.ID, PlayerAbilities.ID, SyncPlayerPosition.ID, EntityEvent.ID,
-                    InitializeBorder.ID, SetTime.ID, SetDefaultSpawnPosition.ID, GameEvent.ID, TickingState.ID, TickingStep.ID,
+                    InitializeBorder.ID, SetTime.ID, SetDefaultSpawnPosition.ID,
                     ContainerSetContent.ID, UpdateAttributes.ID, SetHealth.ID, SetEntityData.ID, SetHeldSlot.ID, EntityEvent.ID, GameEvent.ID,
                     SetExperience.ID), ids, "Paper refreshPlayer 순서");
             Frame respawn = af.get(start);
@@ -253,7 +252,7 @@ class ProfileChangeTest {
             assertEquals(eid, perm.readInt());
             assertEquals(24 + 4, perm.readByte(), "권한 레벨 엔티티 이벤트(24+레벨, 프로필 op 4)");
             // updateScaledHealth: syncable 속성 가운데 최대 체력은 한 번, 맨 끝에, 수정자 없이 수정자 반영 값으로
-            ByteBuf at = af.get(start + 11).buf();
+            ByteBuf at = af.get(start + 9).buf();
             assertEquals(eid, Types.readVarInt(at));
             int n = Types.readVarInt(at);
             List<int[]> rows = new ArrayList<>();   // {속성 id, 수정자 수}
@@ -512,7 +511,7 @@ class ProfileChangeTest {
                 }
             });
             assertTrue(held.await(5, java.util.concurrent.TimeUnit.SECONDS));
-            alex.write(0x1A, b -> { b.writeDouble(x0 + 0.3); b.writeDouble(y0); b.writeDouble(z0); b.writeBoolean(true); });   // move_player_pos
+            alex.write(PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> { b.writeDouble(x0 + 0.3); b.writeDouble(y0); b.writeDouble(z0); b.writeBoolean(true); });   // move_player_pos
             moveSent.countDown();
             assertTrue(sawPending.get(5, java.util.concurrent.TimeUnit.SECONDS), "연결이 받은 이동이 검증 대기 중이었다");
             List<Frame> af = readWhile(alex, fr -> fr.stream().anyMatch(f -> f.id() == SetExperience.ID)
@@ -555,7 +554,7 @@ class ProfileChangeTest {
             alexP.teleportTo(x0 + 3.0, alexP.y(), alexP.z());   // 연결이 보내고 대기열에 텔레포트 샘플을 넣는다
             List<Frame> tpf = readWhile(alex, fr -> fr.stream().anyMatch(f -> f.id() == SyncPlayerPosition.ID), 5_000);
             int id = teleportId(tpf.stream().filter(f -> f.id() == SyncPlayerPosition.ID).findFirst().orElseThrow());
-            alex.write(0x00, b -> Types.writeVarInt(b, id));   // accept_teleportation
+            alex.write(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, id));   // accept_teleportation
             Thread.sleep(300);   // 연결이 확인을 처리할 때까지(보정 대기 해제)
             confirmed.countDown();
             assertEquals(x0, sampledX.get(5, java.util.concurrent.TimeUnit.SECONDS), 1e-9, "갱신 때 region 은 아직 텔레포트 전 위치였다");

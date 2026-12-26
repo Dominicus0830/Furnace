@@ -18,6 +18,7 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.SetCenterChunk;
 import org.domi.furnace.server.net.protocol.play.SyncPlayerPosition;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -44,7 +45,7 @@ class JoinTeleportGateTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "jtg", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -91,7 +92,7 @@ class JoinTeleportGateTest {
                 f.skipBytes(4 * 2 + 1);
                 int tpId = Types.readVarInt(f);
                 seen.tps.add(new Tp(x, z, tpId));
-                if (confirm) c.write(0x00, b -> Types.writeVarInt(b, tpId));
+                if (confirm) c.write(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, tpId));
             } else if (id == SetCenterChunk.ID && seen.firstCenter == null) {
                 seen.firstCenter = new int[] {Types.readVarInt(f), Types.readVarInt(f)};
             }

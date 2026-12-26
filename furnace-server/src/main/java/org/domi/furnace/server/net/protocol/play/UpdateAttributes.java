@@ -1,4 +1,4 @@
-// 속성 갱신(clientbound update_attributes 0x75): 엔티티, [속성 번호, 기본값, [수정자 id, 양, 연산]...]...
+// 속성 갱신(clientbound update_attributes): 엔티티, [속성 이름, 기본값, [수정자 UUID, 양, 연산]...]...
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -34,11 +34,11 @@ public record UpdateAttributes(int entityId, List<AttributeInstance> attributes)
         Types.writeVarInt(buf, entityId);
         Types.writeVarInt(buf, attributes.size());
         for (AttributeInstance i : attributes) {
-            Types.writeVarInt(buf, i.attribute().id());
+            Types.writeString(buf, i.attribute().name());
             buf.writeDouble(i.baseValue());
             Types.writeVarInt(buf, i.modifiers().size());
             for (AttributeModifier m : i.modifiers().values()) {
-                Types.writeString(buf, m.id());
+                Types.writeUuid(buf, m.id());
                 buf.writeDouble(m.amount());
                 buf.writeByte(m.operation());
             }

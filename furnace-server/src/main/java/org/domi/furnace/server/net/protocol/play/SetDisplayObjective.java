@@ -1,4 +1,4 @@
-// S→C 표시 슬롯(0x57): VarInt 슬롯 번호(DisplaySlot id), String 목표 이름(비우면 "" — 슬롯 비움). 바닐라 ClientboundSetDisplayObjectivePacket.
+// S→C 표시 슬롯(0x57): byte 슬롯 번호(DisplaySlot id), String 목표 이름(비우면 "" — 슬롯 비움). 바닐라 ClientboundSetDisplayObjectivePacket.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
@@ -21,7 +21,7 @@ public record SetDisplayObjective(DisplaySlot slot, String objectiveName) implem
 
     @Override
     public void write(ByteBuf buf) {
-        Types.writeVarInt(buf, slot.id());
+        buf.writeByte(slot.id());
         Types.writeString(buf, objectiveName);
     }
 }

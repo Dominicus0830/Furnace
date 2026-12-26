@@ -16,8 +16,8 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
     private boolean visible;
     private boolean showIcon;
     private MobEffectInstance hiddenEffect;
-    /** 어둠 효과가 화면을 어둡게 하는 정도(FactorData, 저장 꼴). 그 밖의 효과는 null. 클라이언트가 계산하는 값이라 서버는 저장·전송만 한다. */
-    private NbtCompound factorData;
+    /** 어둠 효과의 밝기 변화 상태(바닐라 FactorData). 어둠이 아니면 null. */
+    private final FactorData factorData;
 
     public MobEffectInstance(MobEffect effect) { this(effect, 0, 0); }
 
@@ -32,19 +32,23 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
     }
 
     public MobEffectInstance(MobEffect effect, int duration, int amplifier, boolean ambient, boolean visible, boolean showIcon, MobEffectInstance hidden) {
+        this(effect, duration, amplifier, ambient, visible, showIcon, hidden, effect.createFactorData());
+    }
+
+    public MobEffectInstance(MobEffect effect, int duration, int amplifier, boolean ambient, boolean visible, boolean showIcon, MobEffectInstance hidden, FactorData factorData) {
         this.effect = effect;
         this.duration = duration;
-        this.amplifier = Math.clamp(amplifier, 0, 255);
+        this.amplifier = amplifier;
         this.ambient = ambient;
         this.visible = visible;
         this.showIcon = showIcon;
         this.hiddenEffect = hidden;
-        this.factorData = initialFactorData(effect);
+        this.factorData = factorData;
     }
 
     public MobEffectInstance(MobEffectInstance o) {
         this.effect = o.effect;
-        this.factorData = initialFactorData(o.effect);
+        this.factorData = effect.createFactorData();
         setDetailsFrom(o);
     }
 
@@ -65,8 +69,8 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
 
     public MobEffect effect() { return effect; }
 
-    /** 바닐라 getParticleOptions: 이 효과가 몸에서 내는 입자. */
-    public org.domi.furnace.server.net.protocol.play.ParticleOptions particleOptions() { return effect.particle(ambient); }
+    /** 어둠 효과의 밝기 변화 상태. 어둠이 아니거나 저장에 없었으면 null. */
+    public FactorData factorData() { return factorData; }
 
     /**
      * 엔티티 데이터에 싣는 효과 색(LivingEntity): 효과가 없으면 0(removeEffectParticles), 있으면 PotionUtils.getColor —
@@ -90,9 +94,9 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
         return (int) r << 16 | (int) g << 8 | (int) b;
     }
 
-    /** 바닐라 LivingEntity.areAllEffectsAmbient: 모든 효과가 환경 효과인가(비어 있으면 true). */
+    /** 바닐라 LivingEntity.areAllEffectsAmbient: 입자를 보이는 효과가 모두 환경 효과인가(비어 있으면 true). */
     public static boolean allAmbient(java.util.Collection<MobEffectInstance> effects) {
-        for (MobEffectInstance e : effects) if (!e.ambient) return false;
+        for (MobEffectInstance e : effects) if (e.visible && !e.ambient) return false;
         return true;
     }
 
@@ -159,13 +163,10 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
      * tick(host, onRefresh): 이번 틱에 효과를 적용하고 지속시간을 줄인다. 아직 살아 있으면 true.
      * @param entityTickCount 무한 효과의 주기 판단에 쓰는 엔티티 틱 수
      */
-    public boolean tick(MobEffect.Host host, int entityTickCount, Runnable onRefresh, Runnable onRemove) {
+    public boolean tick(MobEffect.Host host, int entityTickCount, Runnable onRefresh) {
         if (isActive()) {
             int d = isInfiniteDuration() ? entityTickCount : duration;
-            if (effect.shouldApplyEffectTickThisTick(d, amplifier) && !effect.applyEffectTick(host, amplifier)) {
-                duration = 0;   // 흡수가 다 닳아 이 효과를 지운다
-                return false;
-            }
+            if (effect.shouldApplyEffectTickThisTick(d, amplifier)) effect.applyEffectTick(host, amplifier);
             tickDownDuration();
             if (duration == 0 && hiddenEffect != null) {
                 setDetailsFrom(hiddenEffect);
@@ -173,6 +174,7 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
                 onRefresh.run();
             }
         }
+        if (factorData != null) factorData.tick(this);
         return isActive();
     }
 
@@ -181,29 +183,38 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
         if (!isInfiniteDuration() && duration != 0) duration--;
     }
 
-    /** 표시 순서(CombatTracker/GUI): 아이콘 없는 것 뒤, 무한 뒤, 지속 짧은 순, 효과 번호 순. */
+    /** 표시 순서: 둘 다 32147 틱보다 길거나 둘 다 환경 효과면 색으로만, 아니면 환경 아닌 것 먼저 → 무한 뒤 → 지속 짧은 순 → 색. */
     @Override
     public int compareTo(MobEffectInstance o) {
-        int c = Boolean.compare(showIcon, o.showIcon);
+        if (duration > 32147 && o.duration > 32147 || ambient && o.ambient) {
+            int c = Boolean.compare(ambient, o.ambient);
+            return c != 0 ? c : Integer.compare(effect.color(), o.effect.color());
+        }
+        int c = Boolean.compare(ambient, o.ambient);
         if (c != 0) return c;
         c = Boolean.compare(isInfiniteDuration(), o.isInfiniteDuration());
         if (c != 0) return c;
         c = Integer.compare(duration, o.duration);
-        return c != 0 ? c : Integer.compare(effect.registryId(), o.effect.registryId());
+        return c != 0 ? c : Integer.compare(effect.color(), o.effect.color());
     }
 
+    /** 바닐라처럼 입자·아이콘 표시는 견주지 않는다. */
     @Override
     public boolean equals(Object o) {
-        return o instanceof MobEffectInstance i && duration == i.duration && amplifier == i.amplifier && ambient == i.ambient && visible == i.visible
-                && showIcon == i.showIcon && effect == i.effect;
+        return o instanceof MobEffectInstance i && duration == i.duration && amplifier == i.amplifier && ambient == i.ambient && effect == i.effect;
     }
 
     @Override
-    public int hashCode() { return java.util.Objects.hash(effect, duration, amplifier, ambient, visible, showIcon); }
+    public int hashCode() {
+        int h = effect.hashCode();
+        h = 31 * h + duration;
+        h = 31 * h + amplifier;
+        return 31 * h + (ambient ? 1 : 0);
+    }
 
-    // ------------------------------------------------------------------ NBT(아이템 CustomPotionEffects·엔티티 ActiveEffects 의 한 항목)
+    // ------------------------------------------------------------------ NBT(ActiveEffects 의 한 항목)
 
-    /** 바닐라 save: 모든 값을 늘 쓴다. 숨은 효과에도 Id 가 든다. */
+    /** 모든 값을 늘 쓴다. Id 는 레지스트리 번호(1부터). */
     public NbtCompound save() {
         NbtCompound t = new NbtCompound();
         t.putInt("Id", effect.registryId());
@@ -213,49 +224,97 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
         t.putBoolean("ShowParticles", visible);
         t.putBoolean("ShowIcon", showIcon);
         if (hiddenEffect != null) t.putCompound("HiddenEffect", hiddenEffect.save());
-        if (factorData != null) t.putCompound("FactorCalculationData", factorData.copy());
+        if (factorData != null) t.putCompound("FactorCalculationData", factorData.save());
         return t;
     }
 
-    /** 바닐라 load: 모르는 효과 번호면 null. */
     public static MobEffectInstance load(NbtCompound t) {
-        MobEffect e = MobEffect.byId(t.getInt("Id"));
-        return e == null ? null : load(e, t);
+        MobEffect e = MobEffect.byId(t.getIntOr0("Id"));
+        return e == null ? null : loadDetails(e, t);
     }
 
-    private static MobEffectInstance load(MobEffect e, NbtCompound t) {
+    private static MobEffectInstance loadDetails(MobEffect e, NbtCompound t) {
+        int amp = t.tags().get("Amplifier") instanceof Number n ? Byte.toUnsignedInt(n.byteValue()) : 0;   // Paper: 부호 없이
         boolean visible = !(t.tags().get("ShowParticles") instanceof Byte b) || b != 0;
         boolean icon = t.tags().get("ShowIcon") instanceof Byte b ? b != 0 : visible;
-        MobEffectInstance hidden = t.tags().get("HiddenEffect") instanceof NbtCompound h ? load(e, h) : null;
-        MobEffectInstance i = new MobEffectInstance(e, t.getInt("Duration"), Math.max(t.getByte("Amplifier"), 0), t.getBoolean("Ambient"), visible, icon, hidden);
-        i.factorData = t.tags().get("FactorCalculationData") instanceof NbtCompound f ? readFactorData(f) : null;
-        return i;
-    }
-
-    /** MobEffectInstance.FactorData.CODEC 으로 읽어 다시 쓴 꼴(빠진 값은 기본값). padding_duration 이 없으면 null. */
-    private static NbtCompound readFactorData(NbtCompound f) {
-        if (!f.containsNumber("padding_duration") || f.getInt("padding_duration") < 0 || f.getInt("ticks_active") < 0) return null;
-        return factorData(f.getInt("padding_duration"), f.getFloat("factor_start"), f.containsNumber("factor_target") ? f.getFloat("factor_target") : 1.0F,
-                f.getFloat("factor_current"), f.getInt("ticks_active"), f.getFloat("factor_previous_frame"), f.getBoolean("had_effect_last_tick"));
-    }
-
-    /** MobEffect.createFactorData: 어둠 효과만 있다. */
-    private static NbtCompound initialFactorData(MobEffect effect) {
-        return effect == MobEffect.DARKNESS ? factorData(22, 0.0F, 1.0F, 0.0F, 0, 0.0F, false) : null;
-    }
-
-    private static NbtCompound factorData(int padding, float start, float target, float current, int active, float previous, boolean had) {
-        NbtCompound t = new NbtCompound();
-        t.putInt("padding_duration", padding);
-        t.putFloat("factor_start", start);
-        t.putFloat("factor_target", target);
-        t.putFloat("factor_current", current);
-        t.putInt("ticks_active", active);
-        t.putFloat("factor_previous_frame", previous);
-        t.putBoolean("had_effect_last_tick", had);
-        return t;
+        MobEffectInstance hidden = t.tags().get("HiddenEffect") instanceof NbtCompound h ? loadDetails(e, h) : null;
+        FactorData factor = t.tags().get("FactorCalculationData") instanceof NbtCompound f ? FactorData.load(f) : null;
+        return new MobEffectInstance(e, t.getIntOr0("Duration"), amp, t.getBoolean("Ambient"), visible, icon, hidden, factor);
     }
 
     @Override
-    public String toString() { return effect.name() + (amplifier > 0 ? " x " + (amplifier + 1) : "") + ", Duration: " + (isInfiniteDuration() ? "infinite" : duration); }
+    public String toString() {
+        return effect.translationKey() + (amplifier > 0 ? " x " + (amplifier + 1) : "") + ", Duration: " + (isInfiniteDuration() ? "infinite" : Integer.toString(duration))
+                + (visible ? "" : ", Particles: false") + (showIcon ? "" : ", Show Icon: false");
+    }
+
+    /** 바닐라 MobEffectInstance.FactorData: 어둠이 짙어지고 걷히는 정도. 매 틱 진행하고 효과와 함께 저장·전송한다. */
+    public static final class FactorData {
+        private final int paddingDuration;
+        private float factorStart, factorTarget, factorCurrent;
+        private int ticksActive;
+        private float factorPreviousFrame;
+        private boolean hadEffectLastTick;
+
+        public FactorData(int paddingDuration) { this(paddingDuration, 0.0F, 1.0F, 0.0F, 0, 0.0F, false); }
+
+        public FactorData(int paddingDuration, float start, float target, float current, int ticksActive, float previousFrame, boolean hadEffectLastTick) {
+            this.paddingDuration = paddingDuration;
+            this.factorStart = start;
+            this.factorTarget = target;
+            this.factorCurrent = current;
+            this.ticksActive = ticksActive;
+            this.factorPreviousFrame = previousFrame;
+            this.hadEffectLastTick = hadEffectLastTick;
+        }
+
+        public int paddingDuration() { return paddingDuration; }
+
+        public float factorStart() { return factorStart; }
+
+        public float factorTarget() { return factorTarget; }
+
+        public float factorCurrent() { return factorCurrent; }
+
+        public int ticksActive() { return ticksActive; }
+
+        public float factorPreviousFrame() { return factorPreviousFrame; }
+
+        public boolean hadEffectLastTick() { return hadEffectLastTick; }
+
+        void tick(MobEffectInstance e) {
+            factorPreviousFrame = factorCurrent;
+            boolean on = !e.endsWithin(paddingDuration);
+            ticksActive++;
+            if (hadEffectLastTick != on) {
+                hadEffectLastTick = on;
+                ticksActive = 0;
+                factorStart = factorCurrent;
+                factorTarget = on ? 1.0F : 0.0F;
+            }
+            float f = Math.clamp((float) ticksActive / paddingDuration, 0.0F, 1.0F);
+            factorCurrent = factorStart + f * (factorTarget - factorStart);
+        }
+
+        public NbtCompound save() {
+            NbtCompound t = new NbtCompound();
+            t.putInt("padding_duration", paddingDuration);
+            t.putFloat("factor_start", factorStart);
+            t.putFloat("factor_target", factorTarget);
+            t.putFloat("factor_current", factorCurrent);
+            t.putInt("ticks_active", ticksActive);
+            t.putFloat("factor_previous_frame", factorPreviousFrame);
+            t.putBoolean("had_effect_last_tick", hadEffectLastTick);
+            return t;
+        }
+
+        /** 코덱처럼 padding_duration 이 없거나 음수면 읽지 못한다(null). */
+        static FactorData load(NbtCompound t) {
+            if (!(t.tags().get("padding_duration") instanceof Number pad) || pad.intValue() < 0) return null;
+            int ticks = t.getIntOr0("ticks_active");
+            if (ticks < 0) return null;
+            return new FactorData(pad.intValue(), t.getFloat("factor_start"), t.contains("factor_target") ? t.getFloat("factor_target") : 1.0F, t.getFloat("factor_current"),
+                    ticks, t.getFloat("factor_previous_frame"), t.getBoolean("had_effect_last_tick"));
+        }
+    }
 }

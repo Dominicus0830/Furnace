@@ -36,7 +36,6 @@ class EntityType {
     // 나머지 바닐라 상수: 종류 표(src/shimspec/kind-classes-1.21.1.txt 의 E 줄) 그대로 — 형식 인자는 바닐라 상수의 것. NmsEntitySettersTest#entityTypeConstantsMatchTheKindTable 이 표와 견준다
     public static final EntityType<net.minecraft.world.entity.animal.allay.Allay> ALLAY = (EntityType) of(new ResourceLocation("allay"));
     public static final EntityType<net.minecraft.world.entity.AreaEffectCloud> AREA_EFFECT_CLOUD = (EntityType) of(new ResourceLocation("area_effect_cloud"));
-    public static final EntityType<net.minecraft.world.entity.animal.armadillo.Armadillo> ARMADILLO = (EntityType) of(new ResourceLocation("armadillo"));
     public static final EntityType<net.minecraft.world.entity.decoration.ArmorStand> ARMOR_STAND = (EntityType) of(new ResourceLocation("armor_stand"));
     public static final EntityType<net.minecraft.world.entity.projectile.Arrow> ARROW = (EntityType) of(new ResourceLocation("arrow"));
     public static final EntityType<net.minecraft.world.entity.animal.axolotl.Axolotl> AXOLOTL = (EntityType) of(new ResourceLocation("axolotl"));
@@ -45,9 +44,6 @@ class EntityType {
     public static final EntityType<net.minecraft.world.entity.monster.Blaze> BLAZE = (EntityType) of(new ResourceLocation("blaze"));
     public static final EntityType<net.minecraft.world.entity.Display.BlockDisplay> BLOCK_DISPLAY = (EntityType) of(new ResourceLocation("block_display"));
     public static final EntityType<net.minecraft.world.entity.vehicle.Boat> BOAT = (EntityType) of(new ResourceLocation("boat"));
-    public static final EntityType<net.minecraft.world.entity.monster.Bogged> BOGGED = (EntityType) of(new ResourceLocation("bogged"));
-    public static final EntityType<net.minecraft.world.entity.monster.breeze.Breeze> BREEZE = (EntityType) of(new ResourceLocation("breeze"));
-    public static final EntityType<net.minecraft.world.entity.projectile.windcharge.BreezeWindCharge> BREEZE_WIND_CHARGE = (EntityType) of(new ResourceLocation("breeze_wind_charge"));
     public static final EntityType<net.minecraft.world.entity.animal.camel.Camel> CAMEL = (EntityType) of(new ResourceLocation("camel"));
     public static final EntityType<net.minecraft.world.entity.animal.Cat> CAT = (EntityType) of(new ResourceLocation("cat"));
     public static final EntityType<net.minecraft.world.entity.monster.CaveSpider> CAVE_SPIDER = (EntityType) of(new ResourceLocation("cave_spider"));
@@ -95,7 +91,6 @@ class EntityType {
     public static final EntityType<net.minecraft.world.entity.item.ItemEntity> ITEM = (EntityType) of(new ResourceLocation("item"));
     public static final EntityType<net.minecraft.world.entity.Display.ItemDisplay> ITEM_DISPLAY = (EntityType) of(new ResourceLocation("item_display"));
     public static final EntityType<net.minecraft.world.entity.decoration.ItemFrame> ITEM_FRAME = (EntityType) of(new ResourceLocation("item_frame"));
-    public static final EntityType<net.minecraft.world.entity.OminousItemSpawner> OMINOUS_ITEM_SPAWNER = (EntityType) of(new ResourceLocation("ominous_item_spawner"));
     public static final EntityType<net.minecraft.world.entity.projectile.LargeFireball> FIREBALL = (EntityType) of(new ResourceLocation("fireball"));
     public static final EntityType<net.minecraft.world.entity.decoration.LeashFenceKnotEntity> LEASH_KNOT = (EntityType) of(new ResourceLocation("leash_knot"));
     public static final EntityType<net.minecraft.world.entity.LightningBolt> LIGHTNING_BOLT = (EntityType) of(new ResourceLocation("lightning_bolt"));
@@ -151,7 +146,6 @@ class EntityType {
     public static final EntityType<net.minecraft.world.entity.monster.Vindicator> VINDICATOR = (EntityType) of(new ResourceLocation("vindicator"));
     public static final EntityType<net.minecraft.world.entity.npc.WanderingTrader> WANDERING_TRADER = (EntityType) of(new ResourceLocation("wandering_trader"));
     public static final EntityType<net.minecraft.world.entity.monster.warden.Warden> WARDEN = (EntityType) of(new ResourceLocation("warden"));
-    public static final EntityType<net.minecraft.world.entity.projectile.windcharge.WindCharge> WIND_CHARGE = (EntityType) of(new ResourceLocation("wind_charge"));
     public static final EntityType<net.minecraft.world.entity.monster.Witch> WITCH = (EntityType) of(new ResourceLocation("witch"));
     public static final EntityType<net.minecraft.world.entity.boss.wither.WitherBoss> WITHER = (EntityType) of(new ResourceLocation("wither"));
     public static final EntityType<net.minecraft.world.entity.monster.WitherSkeleton> WITHER_SKELETON = (EntityType) of(new ResourceLocation("wither_skeleton"));
@@ -174,14 +168,14 @@ class EntityType {
     public static Optional<EntityType<?>> byString(String name) {
         ResourceLocation k = name == null ? null : ResourceLocation.tryParse(name);
         if (k == null || !"minecraft".equals(k.getNamespace())) return Optional.empty();
-        org.bukkit.entity.EntityType t = org.bukkit.entity.EntityType.fromKey(k.getPath());
+        org.bukkit.entity.EntityType t = org.bukkit.entity.EntityType.fromName(k.getPath());
         return t == null ? Optional.empty() : Optional.of(of(k));
     }
 
     /** 바닐라 {@code EntityType.by(nbt)}: "id" 의 종류(모르면 빈 값). 바닐라처럼 id 를 {@code ResourceLocation.parse} 로 읽어 잘못된 id 는 ResourceLocationException. */
     public static Optional<EntityType<?>> by(net.minecraft.nbt.CompoundTag nbt) {
         ResourceLocation k = new ResourceLocation(nbt.getString("id"));
-        if (!"minecraft".equals(k.getNamespace()) || org.bukkit.entity.EntityType.fromKey(k.getPath()) == null) return Optional.empty();
+        if (!"minecraft".equals(k.getNamespace()) || org.bukkit.entity.EntityType.fromName(k.getPath()) == null) return Optional.empty();
         return Optional.of(of(k));
     }
 
@@ -263,7 +257,7 @@ class EntityType {
      * 1.21.1 엔티티 종류는 모두 기본 기능 플래그라 {@code isEnabled} 로 거르는 종류는 없다.
      */
     public Entity create(net.minecraft.world.level.Level level) {
-        org.bukkit.entity.EntityType bt = "minecraft".equals(key.getNamespace()) ? org.bukkit.entity.EntityType.fromKey(key.getPath()) : null;
+        org.bukkit.entity.EntityType bt = "minecraft".equals(key.getNamespace()) ? org.bukkit.entity.EntityType.fromName(key.getPath()) : null;
         if (bt == null || !bt.isSpawnable()) return null;
         return org.domi.furnace.compat.nms.NmsEntityKinds.createFresh(this, level);   // 그 종류의 바닐라 클래스(T-232)
     }

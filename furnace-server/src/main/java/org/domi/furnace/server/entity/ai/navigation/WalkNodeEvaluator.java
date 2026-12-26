@@ -100,7 +100,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         PathType above = getCachedPathType(node.x, node.y + 1, node.z);
         PathType here = getCachedPathType(node.x, node.y, node.z);
         if (mob.getPathfindingMalus(above) >= 0.0F && here != PathType.STICKY_HONEY) {
-            maxYStep = (int) Math.floor(Math.max(1.0F, mob.getStepHeight()));
+            maxYStep = (int) Math.floor(Math.max(1.0F, mob.maxUpStep()));
         }
         double floor = floorLevel(node.x, node.y, node.z);
         for (int d = 0; d < 4; d++) {
@@ -196,7 +196,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         return result;
     }
 
-    private double getMobJumpHeight() { return Math.max(DEFAULT_MOB_JUMP_HEIGHT, mob.getStepHeight()); }
+    private double getMobJumpHeight() { return Math.max(DEFAULT_MOB_JUMP_HEIGHT, mob.maxUpStep()); }
 
     private Node getNodeAndUpdateCostToMax(int x, int y, int z, PathType type, float malus) {
         Node n = getNode(x, y, z);

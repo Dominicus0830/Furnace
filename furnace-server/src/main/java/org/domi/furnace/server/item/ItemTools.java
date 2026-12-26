@@ -127,6 +127,9 @@ public final class ItemTools {
     /** setRepairCost. */
     public static ItemStack withRepairCost(ItemStack s, int cost) { return s.edit(t -> t.putInt("RepairCost", cost)); }
 
+    /** Item.isFireResistant(네더라이트 아이템·고대 잔해): 불에 타지 않는다. */
+    public static boolean isFireResistant(ItemStack s) { return ItemProps.of(s).fireResistant(); }
+
     // ------------------------------------------------------------------ 속성 수정자
 
     /** 속성 수정자 하나. type 은 속성 이름, operation 은 0 더하기·1 기본 곱·2 총 곱, slot 이 null 이면 모든 칸. */

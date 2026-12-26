@@ -22,7 +22,6 @@ final class TickControlImpl implements TickControl {
         TickState ts = ts();
         ts.setRate(rate);
         for (World w : core.worlds()) w.setTickNanos(ts.nanosPerTick());
-        core.broadcastTickState();
     }
 
     @Override public boolean frozen() { return ts().frozen(); }
@@ -31,8 +30,6 @@ final class TickControlImpl implements TickControl {
     public void setFrozen(boolean frozen) {
         if (frozen && ts().sprinting()) core.finishSprint();   // 바닐라: 정지 전에 sprint 를 멈춘다
         ts().setFrozen(frozen);
-        core.broadcastTickState();
-        core.broadcastTickStep(0);
     }
 
     @Override public boolean stepping() { return ts().globalStepsLeft() > 0; }
@@ -49,14 +46,12 @@ final class TickControlImpl implements TickControl {
         TickState ts = ts();
         if (!ts.frozen()) return false;
         ts.startStep(ticks);
-        core.broadcastTickStep(ticks);
         return true;
     }
 
     @Override
     public boolean stopStepping() {
         if (!ts().cancelSteps()) return false;
-        core.broadcastTickStep(0);
         return true;
     }
 

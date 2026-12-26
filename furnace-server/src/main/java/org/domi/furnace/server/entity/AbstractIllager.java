@@ -37,4 +37,6 @@ public abstract class AbstractIllager extends Raider {
         if (other instanceof Entity e && e.type().is("minecraft:illager_friends")) return getTeam() == null && e.getTeam() == null;
         return false;
     }
+
+    @Override public MobType getMobType() { return MobType.ILLAGER; }
 }

@@ -38,7 +38,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.MAX_HEALTH, 8.0).add(Attribute.ATTACK_DAMAGE, 4.0);
+        map.add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.MAX_HEALTH, 8.0).add(Attribute.ATTACK_DAMAGE, 2.0);
     }
 
     @Override
@@ -165,36 +165,6 @@ public class Wolf extends TamableAnimal implements NeutralMob {
             }
             boolean dye = name.endsWith("_dye") && isOwnedBy(p);
             if (!dye) {
-                // 몸통 칸 늑대 갑옷(cgh.b): 장착 -> 가위로 벗기기 -> 아르마딜로 비늘 수리 -> 기본 상호작용/앉기
-                if (name.equals("minecraft:wolf_armor") && isOwnedBy(p) && getItemBySlot(EquipmentSlot.BODY).isEmpty() && !isBaby()) {
-                    setBodyArmorItem(held.withCount(1));
-                    var inv = p.inventory();
-                    inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));   // split(1): 크리에이티브도 줄어든다
-                    p.swing(hand, true);   // SUCCESS
-                    return true;
-                }
-                if (name.equals("minecraft:shears") && isOwnedBy(p) && hasArmor()
-                        && (ItemTools.enchantmentLevel(getItemBySlot(EquipmentSlot.BODY), "minecraft:binding_curse") == 0 || p.hasInfiniteMaterials())) {
-                    hurtHeldItem(p, hand, held, 1);
-                    playSound("item.armor.unequip_wolf", 1.0F, 1.0F);
-                    ItemStack body = getItemBySlot(EquipmentSlot.BODY);
-                    setBodyArmorItem(ItemStack.EMPTY);
-                    spawnAtLocation(body);
-                    p.swing(hand, true);   // SUCCESS
-                    return true;
-                }
-                if (name.equals("minecraft:armadillo_scute") && isInSittingPose() && hasArmor() && isOwnedBy(p)
-                        && ItemTools.isDamageable(getItemBySlot(EquipmentSlot.BODY)) && ItemTools.damage(getItemBySlot(EquipmentSlot.BODY)) > 0) {
-                    held = held.withCount(held.count() - 1);   // stack.shrink(1): 크리에이티브도 줄인다
-                    var inv = p.inventory();
-                    inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held);
-                    playSound("item.wolf_armor.repair", 1.0F, 1.0F);
-                    ItemStack body = getItemBySlot(EquipmentSlot.BODY);
-                    int repair = (int) (ItemTools.maxDamage(body) * 0.125F);
-                    updateItemSlot(EquipmentSlot.BODY, ItemTools.withDamage(body, Math.max(0, ItemTools.damage(body) - repair)));
-                    p.swing(hand, true);   // SUCCESS
-                    return true;
-                }
                 boolean handled = super.interact(p, hand, held, region);
                 if (!handled && isOwnedBy(p)) {
                     setOrderedToSit(!isOrderedToSit());
@@ -228,42 +198,7 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         return super.interact(p, hand, held, region);
     }
 
-    /** hasArmor(cgh.gA): 몸통 칸이 늑대 갑옷이다. */
-    public boolean hasArmor() { return ItemTools.itemName(getItemBySlot(EquipmentSlot.BODY)).equals("minecraft:wolf_armor"); }
-
-    /** Mob.setBodyArmorItem: 몸통 칸을 넣는다(떨굼 확률 2) — 장착 소리·equip/unequip 은 setItemSlot 의 onEquipItem 이. */
-    public void setBodyArmorItem(ItemStack s) { setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, s); }
-
-    private boolean armorAbsorbs(Damage source) { return hasArmor() && !DamageType.keyHasTag(source.type(), "bypasses_wolf_armor"); }
-
-    @Override protected String getHurtSound(Damage source) { return armorAbsorbs(source) ? "item.wolf_armor.damage" : "entity.wolf.hurt"; }
-
-    /** Crackiness.WOLF_ARMOR.byDamage: 남은 비율(float) < 0.32 매우 금, < 0.69 금, < 0.95 약간 금, 아니면 없음. 닳는 아이템이 아니면 0. */
-    static int crackiness(ItemStack s) {
-        if (!ItemTools.isDamageable(s)) return 0;
-        int max = ItemTools.maxDamage(s);
-        float f = (float) (max - ItemTools.damage(s)) / max;
-        return f < 0.32F ? 3 : f < 0.69F ? 2 : f < 0.95F ? 1 : 0;
-    }
-
-    /**
-     * Paper Wolf.actuallyHurt(source, f, event): 갑옷을 입고 bypasses_wolf_armor 가 아니면 늑대는 체력 대신 갑옷이 ceil(f)(최종 피해) 만큼 닳고
-     * false 를 돌려준다 — hurt 도 false 로 끝나 밀려남·소리·발전 과제가 없다(Paper). 금 단계가 바뀌면 깨지는 소리와 비늘 입자(20개).
-     */
-    @Override
-    protected boolean actuallyHurt(Damage source, float amount) {
-        if (!armorAbsorbs(source)) return super.actuallyHurt(source, amount);
-        ItemStack body = getItemBySlot(EquipmentSlot.BODY);
-        int before = crackiness(body);
-        hurtEquipped(EquipmentSlot.BODY, (int) Math.ceil(amount));
-        if (before != crackiness(getItemBySlot(EquipmentSlot.BODY))) {
-            playSound("item.wolf_armor.crack", 1.0F, 1.0F);
-            level.sendParticles(new org.domi.furnace.server.net.protocol.play.ParticleOptions.Item(
-                    new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "armadillo_scute"), 1)),
-                    x(), y() + 1.0, z(), 20, 0.2, 0.1, 0.2, 0.1);
-        }
-        return false;
-    }
+    @Override protected String getHurtSound(Damage source) { return "entity.wolf.hurt"; }
 
     private void tryToTame(Player p) {
         if (random.nextInt(3) == 0 && tameAllowed(p)) {
@@ -388,4 +323,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     /** Wolf.playStepSound: wolf.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.wolf.step", 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.8F; }
 }

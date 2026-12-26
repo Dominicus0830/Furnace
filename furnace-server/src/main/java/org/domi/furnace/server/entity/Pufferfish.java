@@ -26,7 +26,7 @@ public class Pufferfish extends AbstractFish {
 
     public Pufferfish(ChunkLevel level, int id) {
         super(EntityType.PUFFERFISH, level, id);
-        refreshPuffDimensions();
+        refreshDimensions();
     }
 
     @Override
@@ -44,7 +44,7 @@ public class Pufferfish extends AbstractFish {
     /** Pufferfish.onSyncedDataUpdated: 부푼 정도 칸이 바뀌면 refreshDimensions. */
     @Override
     protected void onSyncedDataUpdated(int index) {
-        if (index == DATA_PUFF_STATE) refreshPuffDimensions();
+        if (index == DATA_PUFF_STATE) refreshDimensions();
         super.onSyncedDataUpdated(index);
     }
 
@@ -56,11 +56,8 @@ public class Pufferfish extends AbstractFish {
         };
     }
 
-    /** getDefaultDimensions: 기본 크기(0.7×0.7, 눈 0.455)를 부푼 정도로 줄인다. */
-    private void refreshPuffDimensions() {
-        float s = getScale(getPuffState());
-        setDimensions(EntityType.PUFFERFISH.width() * s, EntityType.PUFFERFISH.height() * s, EntityType.PUFFERFISH.eyeHeight() * s);
-    }
+    @Override
+    public EntityDimensions getDimensions(int pose) { return super.getDimensions(pose).scale(getScale(getPuffState())); }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {

@@ -111,13 +111,11 @@ public class Warden extends Monster implements VibrationSystem {
 
     public boolean isDiggingOrEmerging() { return getPose() == POSE_DIGGING || getPose() == POSE_EMERGING; }
 
-    /** Warden.getDefaultDimensions: 파고들기·나오기 동안 몸 높이 1(EntityDimensions.scalable(폭, 1)). 자세 칸이 바뀌면 Entity 훅이 부른다. */
+    /** 파고들기·나오기 동안 몸 높이는 1(고정). 자세 칸이 바뀌면 Entity 훅이 다시 잰다. */
     @Override
-    protected void refreshDimensions() {
-        int pose = getPose();
-        boolean low = pose == POSE_DIGGING || pose == POSE_EMERGING;
-        float h = low ? 1.0F : EntityType.WARDEN.height();
-        setDimensions(EntityType.WARDEN.width(), h, h * 0.85F);
+    public EntityDimensions getDimensions(int pose) {
+        EntityDimensions d = super.getDimensions(pose);
+        return isDiggingOrEmerging() ? EntityDimensions.fixed(d.width(), 1.0F) : d;
     }
 
     @Override

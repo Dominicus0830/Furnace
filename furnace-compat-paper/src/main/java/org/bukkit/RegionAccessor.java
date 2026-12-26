@@ -69,7 +69,7 @@ public interface RegionAccessor extends Keyed {
         throw new UnsupportedFeature("RegionAccessor#generateTree", "tree generation through a region is not available yet (T-218)");
     }
 
-    default boolean generateTree(Location location, Random random, TreeType type, java.util.function.Consumer<? super BlockState> stateConsumer) {
+    default boolean generateTree(Location location, Random random, TreeType type, org.bukkit.util.Consumer<BlockState> stateConsumer) {
         throw new UnsupportedFeature("RegionAccessor#generateTree", "tree generation through a region is not available yet (T-218)");
     }
 
@@ -107,17 +107,17 @@ public interface RegionAccessor extends Keyed {
         throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
     }
 
-    default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function) {
+    default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, org.bukkit.util.Consumer<T> function) {
         throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
     }
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        return spawn(location, clazz, reason, (java.util.function.Consumer<? super T>) null);
+        return spawn(location, clazz, reason, (org.bukkit.util.Consumer<T>) null);
     }
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz,
-            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, java.util.function.Consumer<? super T> function) {
+            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, org.bukkit.util.Consumer<T> function) {
         return spawn(location, clazz, function, reason);
     }
 
@@ -127,20 +127,20 @@ public interface RegionAccessor extends Keyed {
     }
 
     default org.bukkit.entity.Entity spawnEntity(Location location, org.bukkit.entity.EntityType type,
-            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, java.util.function.Consumer<? super org.bukkit.entity.Entity> function) {
+            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, org.bukkit.util.Consumer<org.bukkit.entity.Entity> function) {
         com.google.common.base.Preconditions.checkArgument(type.getEntityClass() != null, "%s is not a valid EntityType, must have an entity class", type);
         @SuppressWarnings("unchecked")
         Class<org.bukkit.entity.Entity> clazz = (Class<org.bukkit.entity.Entity>) type.getEntityClass();
         return spawn(location, clazz, reason, function);
     }
 
-    default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
+    default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, org.bukkit.util.Consumer<T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
         throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
     }
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, boolean randomizeData,
-            java.util.function.Consumer<? super T> function) {
+            org.bukkit.util.Consumer<T> function) {
         throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
     }
 

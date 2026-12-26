@@ -89,6 +89,7 @@ public final class JsonTextSerializer {
         Style style = style(m);
         List<Text> kids = List.of();
         if (m.get("extra") instanceof List<?> extra) {
+            if (extra.isEmpty()) throw new IllegalArgumentException("Unexpected empty array of components");
             kids = new ArrayList<>(extra.size());
             for (Object e : extra) kids.add(toText(e));
         }
@@ -102,7 +103,7 @@ public final class JsonTextSerializer {
             List<Object> args = new ArrayList<>();
             if (m.get("with") instanceof List<?> with) {
                 for (Object a : with) {
-                    if (a instanceof String || a instanceof Number || a instanceof Boolean) args.add(a);
+                    if (a instanceof String || a instanceof Number || a instanceof Boolean) args.add(String.valueOf(a));   // 바닐라 unwrapTextArgument
                     else args.add(toText(a));
                 }
             }
@@ -248,7 +249,7 @@ public final class JsonTextSerializer {
         return null;
     }
 
-    /** JSON 값을 SNBT 비슷한 문자열로(키는 따옴표로 감싼다 — SNBT 가 허용한다). 아이템 컴포넌트 보관용. */
+    /** JSON 값을 SNBT 비슷한 문자열로(키는 따옴표로 감싼다 — SNBT 가 허용한다). 아이템 tag 보관용. */
     private static String snbt(Object o) {
         StringBuilder sb = new StringBuilder();
         snbt(o, sb);

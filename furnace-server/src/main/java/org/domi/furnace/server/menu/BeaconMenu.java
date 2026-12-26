@@ -62,7 +62,7 @@ public class BeaconMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // 블록 없이 연 창(Paper MenuType#create)·force 창
-        return access.stillBlock() && player.canReachBlock(blockPos, 4.0);
+        return access.stillBlock() && player.canReachBlock(blockPos);
     }
 
     /** 바닐라 updateEffects(set_beacon): 지불 칸에 아이템이 있으면 효과를 정하고 1개를 소모한다. */

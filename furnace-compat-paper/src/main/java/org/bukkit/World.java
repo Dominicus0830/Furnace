@@ -10,7 +10,7 @@ import org.bukkit.generator.ChunkGenerator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Consumer;
+import org.bukkit.util.Consumer;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
@@ -146,9 +146,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     /** clazz 형의 엔티티를 만들어 CUSTOM 으로 넣는다(Paper 와 같다). 종류가 정해지지 않는 형은 IllegalArgumentException. */
     <T extends Entity> T spawn(Location location, Class<T> clazz);
-
-    /** function 은 월드에 넣기 전(스폰 이벤트 전)에 부른다(Paper 와 같다). */
-    <T extends Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function);
 
     /** loc 둘레(x·y·z 반 길이 상자)와 충돌 상자가 겹치는 엔티티(플레이어 포함, Paper 와 같다). 소유 스레드 조건은 {@link #getNearbyEntities(org.bukkit.util.BoundingBox)} 와 같다. */
     Collection<Entity> getNearbyEntities(Location loc, double x, double y, double z);

@@ -371,22 +371,19 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz) { return spawn(location, clazz, (java.util.function.Consumer<? super T>) null); }
-
-    @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function) {
-        return spawn0(location, clazz, function, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, true);
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz) {
+        return spawn0(location, clazz, null, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, true);
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, org.bukkit.util.Consumer<T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        return spawn0(location, clazz, function, reason, true);
+        return spawn0(location, clazz, function == null ? null : function::accept, reason, true);
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, boolean randomizeData, java.util.function.Consumer<? super T> function) {
-        return spawn0(location, clazz, function, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData);
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, boolean randomizeData, org.bukkit.util.Consumer<T> function) {
+        return spawn0(location, clazz, function == null ? null : function::accept, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData);
     }
 
     // ---- RegionAccessor 의 읽기(2026-12-23, Paper CraftRegionAccessor 본문과 같은 규칙)
@@ -503,8 +500,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return rayTraceEntities(start, direction, maxDistance, raySize, null);
     }
 
-    public org.bukkit.util.RayTraceResult rayTraceEntities(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, double raySize,
-            java.util.function.Predicate<? super org.bukkit.entity.Entity> filter) {
+    @Override
+    public org.bukkit.util.RayTraceResult rayTraceEntities(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
+            java.util.function.Predicate<org.bukkit.entity.Entity> filter) {
+        return rayTraceEntities(start, direction, maxDistance, 0.0D, filter);
+    }
+
+    @Override
+    public org.bukkit.util.RayTraceResult rayTraceEntities(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance, double raySize,
+            java.util.function.Predicate<org.bukkit.entity.Entity> filter) {
         checkRay(start, direction);
         if (maxDistance < 0.0D) return null;
         org.bukkit.util.Vector startPos = start.toVector();
@@ -544,11 +548,11 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public org.bukkit.util.RayTraceResult rayTraceBlocks(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
             org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks) {
-        return rayTraceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks, null);
+        return traceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks);
     }
 
-    public org.bukkit.util.RayTraceResult rayTraceBlocks(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance,
-            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, java.util.function.Predicate<? super Block> canCollide) {
+    private org.bukkit.util.RayTraceResult traceBlocks(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
+            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks) {
         checkRay(start, direction);
         check(fluidCollisionMode != null, "FluidCollisionMode cannot be null");
         if (maxDistance < 0.0D) return null;
@@ -558,18 +562,17 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case SOURCE_ONLY -> org.domi.furnace.api.world.FluidPick.SOURCE_ONLY;
             case NEVER -> org.domi.furnace.api.world.FluidPick.NONE;
         };
-        java.util.function.Predicate<BlockPos> pass = canCollide == null ? null : p -> canCollide.test(getBlockAt(p.x(), p.y(), p.z()));
-        var hit = handle.rayTraceBlocksNow(start.x(), start.y(), start.z(), start.x() + dir.getX(), start.y() + dir.getY(), start.z() + dir.getZ(), fluid, ignorePassableBlocks, pass);
+        var hit = handle.rayTraceBlocksNow(start.getX(), start.getY(), start.getZ(), start.getX() + dir.getX(), start.getY() + dir.getY(), start.getZ() + dir.getZ(), fluid, ignorePassableBlocks, null);
         if (hit.isEmpty()) return null;
         var h = hit.get();
         return new org.bukkit.util.RayTraceResult(new org.bukkit.util.Vector(h.x(), h.y(), h.z()), getBlockAt(h.pos().x(), h.pos().y(), h.pos().z()),
                 org.bukkit.block.BlockFace.valueOf(h.face().name()));
     }
 
-    public org.bukkit.util.RayTraceResult rayTrace(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance,
-            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, java.util.function.Predicate<? super org.bukkit.entity.Entity> filter,
-            java.util.function.Predicate<? super Block> canCollide) {
-        org.bukkit.util.RayTraceResult blockHit = rayTraceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks, canCollide);
+    @Override
+    public org.bukkit.util.RayTraceResult rayTrace(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
+            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, java.util.function.Predicate<org.bukkit.entity.Entity> filter) {
+        org.bukkit.util.RayTraceResult blockHit = rayTraceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks);
         org.bukkit.util.Vector startVec = null;
         double blockHitDistance = maxDistance;
         // 블록을 맞았으면 엔티티 탐색 거리를 거기까지로 줄인다
@@ -585,10 +588,10 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     /** Paper CraftWorld 의 시작점·방향 검사(문구까지 같다). */
-    private void checkRay(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction) {
+    private void checkRay(org.bukkit.Location start, org.bukkit.util.Vector direction) {
         check(start != null, "Location start cannot be null");
-        check(!(start instanceof org.bukkit.Location location) || this.equals(location.getWorld()), "Location start cannot be in a different world");
-        check(Double.isFinite(start.x()) && Double.isFinite(start.y()) && Double.isFinite(start.z()), "Location start is not finite");
+        check(this.equals(start.getWorld()), "Location start cannot be in a different world");
+        check(Double.isFinite(start.getX()) && Double.isFinite(start.getY()) && Double.isFinite(start.getZ()), "Location start is not finite");
         check(direction != null, "Vector direction cannot be null");
         direction.checkFinite();
         check(direction.lengthSquared() > 0, "Direction's magnitude (" + direction.lengthSquared() + ") need to be greater than 0");
@@ -1005,16 +1008,16 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item) { return drop(loc, item, false, null); }
 
     @Override
-    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<org.bukkit.entity.Item> function) {
-        return drop(loc, item, false, function);
+    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, org.bukkit.util.Consumer<org.bukkit.entity.Item> function) {
+        return drop(loc, item, false, function == null ? null : function::accept);
     }
 
     @Override
     public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item) { return drop(loc, item, true, null); }
 
     @Override
-    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<org.bukkit.entity.Item> function) {
-        return drop(loc, item, true, function);
+    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, org.bukkit.util.Consumer<org.bukkit.entity.Item> function) {
+        return drop(loc, item, true, function == null ? null : function::accept);
     }
 
     private org.bukkit.entity.Item drop(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, boolean naturally, java.util.function.Consumer<org.bukkit.entity.Item> function) {
@@ -1189,7 +1192,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean generateTree(org.bukkit.Location location, java.util.Random random, org.bukkit.TreeType type,
-            java.util.function.Consumer<? super org.bukkit.block.BlockState> stateConsumer) {
+            org.bukkit.util.Consumer<org.bukkit.block.BlockState> stateConsumer) {
         return generateTree(location, random, type, stateConsumer == null ? null : (java.util.function.Predicate<org.bukkit.block.BlockState>) state -> {
             stateConsumer.accept(state);
             return true;

@@ -1,6 +1,7 @@
 // map_item_data(0x2C) 바이트 형식, 플레이어별 갱신 사각형·표식 갱신 주기(HoldingPlayer.nextUpdatePacket), 표식 환산(addDecoration).
 package org.domi.furnace.server.map;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.netty.buffer.ByteBuf;
@@ -43,7 +44,7 @@ class MapPacketTest {
                 new MapData.Decoration(MapDecorationType.MONUMENT, (byte) -128, (byte) 127, (byte) 31, null));
         var patch = new MapItemData.Patch(2, 3, 2, 2, new byte[] {1, 2, 3, 4});
         MapItemData p = new MapItemData(300, (byte) 2, true, deco, patch);
-        assertEquals(0x2C, p.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MAP_ITEM_DATA, p.id());
         // 번호 300 = ac 02, 배율 02, 잠금 01, 표식 있음 01 + 개수 02,
         //   (종류 00, x 0a, y ec, 회전 03, 이름 없음 00), (종류 09, x 80, y 7f, 회전 0f(31&15), 이름 없음 00),
         //   색 조각: 너비 02 높이 02 x 02 z 03, 길이 04, 01 02 03 04

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -17,7 +17,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.domi.furnace.api.internal.ChunkInternals.AdvancementTriggerArgs;
@@ -29,7 +29,7 @@ import org.domi.furnace.compat.nms.link.LinkTarget;
  * <li>{@code ServerPlayer.advancements} 리다이렉트: 플레이어마다 하나인 {@link PlayerAdvancements} 보기(서버 진행으로 이어진다).</li>
  * <li>트리거 연결 줄(8-server-commands-stats.links): 바닐라 {@code <트리거>.trigger(player, …)} 마다 인자를 API 값으로 바꿔 서버 트리거로 보낸다 —
  * 기준 판정은 서버가 게임 진행과 같은 코드로 한다(바닐라 리스너 표·술어를 shim 에서 돌리지 않는다). 트리거 이름은 그 객체의 등록 이름
- * ({@code BuiltInRegistries.TRIGGER_TYPES} — 같은 클래스가 여러 이름을 가진다: PlayerTrigger 의 location·tick … ).</li>
+ * ({@code CriterionTrigger.getId} — 같은 클래스가 여러 이름을 가진다: PlayerTrigger 의 location·tick … ).</li>
  * </ul>
  * 상대 엔티티 값은 그 엔티티 주인 스레드에서 떠야 한다: 이 스레드가 주인이 아니면 플레이어가 아닌 첫 엔티티의 주인 스레드로 넘겨 기다린다
  * ({@link NmsEntities#call} — region 스레드가 다른 region 을 기다리면 ThreadOwnershipException, 전리품 굴리기와 같다). 판정은 플레이어 주인 스레드에서 한다.
@@ -79,15 +79,10 @@ public final class NmsAdvancements {
         }
     }
 
-    /** 과제 번호로 NMS 묶음을 찾는 표(서버 표가 바뀌면 스스로 다시 만든다). */
-    private static final class Manager {
-        static final NmsAdvancementManager SHARED = new NmsAdvancementManager();
-    }
-
     /** 월드 밖 플레이어의 {@code CraftPlayer.getAdvancementProgress}: 그 플레이어의 발전 과제 객체에서 읽고 쓴다. 모르는 과제면 null. */
     public static org.bukkit.advancement.AdvancementProgress detachedProgress(ServerPlayer self, org.bukkit.advancement.Advancement advancement) {
         var key = advancement.getKey();
-        AdvancementHolder holder = Manager.SHARED.get(new ResourceLocation(key.getNamespace(), key.getKey()));
+        Advancement holder = net.minecraft.server.MinecraftServer.getServer().getAdvancements().getAdvancement(new ResourceLocation(key.getNamespace(), key.getKey()));
         if (holder == null) return null;
         PlayerAdvancements own = playerAdvancements(self);
         return new org.bukkit.advancement.AdvancementProgress() {
@@ -99,7 +94,7 @@ public final class NmsAdvancements {
             @Override
             public java.util.Date getDateAwarded(String criteria) {
                 var one = own.getOrStartProgress(holder).getCriterion(criteria);
-                return one == null || one.getObtained() == null ? null : java.util.Date.from(one.getObtained());
+                return one == null || one.getObtained() == null ? null : one.getObtained();
             }
 
             @Override public Collection<String> getRemainingCriteria() { return names(own.getOrStartProgress(holder).getRemainingCriteria()); }
@@ -133,13 +128,17 @@ public final class NmsAdvancements {
     }
 
     /** 스스로 든 객체의 registerListener·removeListener: 그 기준의 트리거에 리스너를 붙이거나 뗀다(트리거 형식은 전체 껍데기에만 있어 이름으로 부른다). */
-    public static void triggerListener(PlayerAdvancements advancements, AdvancementHolder holder, String name, Object criterion, boolean add) {
+    public static void triggerListener(PlayerAdvancements advancements, Advancement holder, String name, Object criterion, boolean add) {
         try {
             ClassLoader loader = NmsAdvancements.class.getClassLoader();
-            Object trigger = criterion.getClass().getMethod("trigger").invoke(criterion);
-            Object instance = criterion.getClass().getMethod("triggerInstance").invoke(criterion);
+            Object instance = criterion.getClass().getMethod("getTrigger").invoke(criterion);
+            if (instance == null) return;
+            Class<?> instances = Class.forName("net.minecraft.advancements.CriterionTriggerInstance", false, loader);
+            Object id = instances.getMethod("getCriterion").invoke(instance);
+            Object trigger = Class.forName("net.minecraft.advancements.CriteriaTriggers", true, loader).getMethod("getCriterion", ResourceLocation.class).invoke(null, id);
+            if (trigger == null) return;
             Class<?> listener = Class.forName("net.minecraft.advancements.CriterionTrigger$Listener", false, loader);
-            Object one = listener.getConstructor(Class.forName("net.minecraft.advancements.CriterionTriggerInstance", false, loader), AdvancementHolder.class, String.class)
+            Object one = listener.getConstructor(instances, Advancement.class, String.class)
                     .newInstance(instance, holder, name);
             Class.forName("net.minecraft.advancements.CriterionTrigger", false, loader)
                     .getMethod(add ? "addPlayerListener" : "removePlayerListener", PlayerAdvancements.class, listener).invoke(trigger, advancements, one);
@@ -167,21 +166,25 @@ public final class NmsAdvancements {
 
     // ------------------------------------------------------------------ 트리거 이름
 
-    private static volatile net.minecraft.core.Registry<Object> triggerTypes;
-
-    /** 바닐라 BuiltInRegistries.TRIGGER_TYPES(이름으로 찾는다 — 트리거 형식은 전체 껍데기에만 있다). */
-    @SuppressWarnings("unchecked")
-    private static net.minecraft.core.Registry<Object> triggers() {
-        var r = triggerTypes;
-        if (r == null) triggerTypes = r = (net.minecraft.core.Registry<Object>) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(new ResourceLocation("trigger_type"));
-        return r;
+    /** 바닐라 CriteriaTriggers.all(이름으로 찾는다 — 트리거 형식은 전체 껍데기에만 있다). 껍데기가 없으면 null. */
+    private static Iterable<?> triggers() {
+        try {
+            return (Iterable<?>) Class.forName("net.minecraft.advancements.CriteriaTriggers", true, NmsAdvancements.class.getClassLoader()).getMethod("all").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
     }
 
-    /** 그 트리거 객체의 등록 이름(바닐라 CriteriaTriggers.register). 등록되지 않은 객체(플러그인이 new 만 한 것)는 null. */
+    /** 그 트리거 객체의 이름(바닐라 CriterionTrigger.getId). 등록되지 않은 객체(플러그인이 new 만 한 것)는 null. */
     static String triggerId(Object trigger) {
-        var r = triggers();
-        ResourceLocation id = r == null ? null : r.getKey(trigger);
-        return id == null ? null : id.toString();
+        try {
+            ClassLoader loader = NmsAdvancements.class.getClassLoader();
+            Object id = Class.forName("net.minecraft.advancements.CriterionTrigger", false, loader).getMethod("getId").invoke(trigger);
+            Object known = Class.forName("net.minecraft.advancements.CriteriaTriggers", true, loader).getMethod("getCriterion", ResourceLocation.class).invoke(null, id);
+            return known == trigger ? id.toString() : null;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("CriterionTrigger#getId", e);
+        }
     }
 
     // ------------------------------------------------------------------ 보내기
@@ -291,9 +294,9 @@ public final class NmsAdvancements {
 
     /** RecipeUnlockedTrigger: (player, recipe). */
     @LinkTarget(check = "api", mutates = true)
-    public static void recipeUnlocked(Object self, ServerPlayer player, RecipeHolder<?> recipe) {
+    public static void recipeUnlocked(Object self, ServerPlayer player, Recipe<?> recipe) {
         var a = args();
-        a.id = recipe.id().toString();
+        a.id = recipe.getId().toString();
         send(self, player, "RecipeUnlockedTrigger#trigger", a);
     }
 
@@ -348,9 +351,9 @@ public final class NmsAdvancements {
 
     /** BrewedPotionTrigger: (player, potion). */
     @LinkTarget(check = "api", mutates = true)
-    public static void brewedPotion(Object self, ServerPlayer player, Holder<?> potion) {
+    public static void brewedPotion(Object self, ServerPlayer player, net.minecraft.world.item.alchemy.Potion potion) {
         var a = args();
-        a.id = potion.getRegisteredName();
+        a.id = net.minecraft.core.registries.BuiltInRegistries.POTION.getKey(potion).toString();
         send(self, player, "BrewedPotionTrigger#trigger", a);
     }
 

@@ -16,8 +16,8 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.Witch")
 public class Witch extends Raider implements RangedAttackMob {
     public static final int DATA_USING_ITEM = EntityDataIds.Witch_DATA_USING_ITEM;
-    private static final String SPEED_MODIFIER_DRINKING_ID = "minecraft:drinking";
-    private static final AttributeModifier SPEED_MODIFIER_DRINKING = new AttributeModifier(SPEED_MODIFIER_DRINKING_ID, -0.25, AttributeModifier.ADD_VALUE);
+    private static final java.util.UUID SPEED_MODIFIER_DRINKING_ID = java.util.UUID.fromString("5CD17E52-A79A-43D3-A529-90FDE04B181E");
+    private static final AttributeModifier SPEED_MODIFIER_DRINKING = new AttributeModifier(SPEED_MODIFIER_DRINKING_ID, "Drinking speed penalty", -0.25, AttributeModifier.ADD_VALUE);
     private int usingTime;
     private NearestHealableRaiderTargetGoal healRaidersGoal;
     private NearestAttackableWitchTargetGoal attackPlayersGoal;
@@ -227,4 +227,8 @@ public class Witch extends Raider implements RangedAttackMob {
         @Override
         public boolean canUse() { return canAttack && super.canUse(); }
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 1.62F; }
 }

@@ -21,7 +21,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     protected boolean shouldDespawnInPeaceful() { return false; }
 
     public static final int DATA_BABY = EntityDataIds.Piglin_DATA_BABY_ID, DATA_IS_CHARGING_CROSSBOW = EntityDataIds.Piglin_DATA_IS_CHARGING_CROSSBOW, DATA_IS_DANCING = EntityDataIds.Piglin_DATA_IS_DANCING;
-    private static final String BABY_MODIFIER_ID = "minecraft:baby";
+    private static final java.util.UUID BABY_MODIFIER_ID = java.util.UUID.fromString("766bfa64-11f3-11ea-8d71-362b9e155667");
     private final MobInventory inventory = new MobInventory(8);
     private boolean cannotHunt;
 
@@ -105,8 +105,8 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     }
 
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         Creeper.dropSkullIfCharged(this, damageSourceEntity(), "piglin_head");   // 머리 다음에 인벤토리(바닐라 순서)
         for (ItemStack s : inventory.removeAllItems()) spawnAtLocation(s);
     }
@@ -183,7 +183,7 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
         entityData.set(DATA_BABY, baby);
         var speed = attributes().get(Attribute.MOVEMENT_SPEED);
         speed.materialize().removeModifier(BABY_MODIFIER_ID);
-        if (baby) speed.addOrReplaceTransientModifier(new AttributeModifier(BABY_MODIFIER_ID, 0.2F, AttributeModifier.ADD_MULTIPLIED_BASE));
+        if (baby) speed.addOrReplaceTransientModifier(new AttributeModifier(BABY_MODIFIER_ID, "Baby speed boost", 0.2F, AttributeModifier.ADD_MULTIPLIED_BASE));
     }
 
     /** Piglin.onSyncedDataUpdated: 아기 칸이 바뀌면 refreshDimensions(AbstractPiglin 다음). */
@@ -191,12 +191,6 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     protected void onSyncedDataUpdated(int index) {
         super.onSyncedDataUpdated(index);
         if (index == DATA_BABY) refreshDimensions();
-    }
-
-    @Override
-    protected void refreshDimensions() {
-        if (isBaby()) setDimensions(0.3F, 0.975F, 0.97F);
-        else setDimensions(0.6F, 1.95F, 1.79F);
     }
 
     @Override protected void setBabyForConversion(boolean baby) { setBaby(baby); }
@@ -293,4 +287,11 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
     /** Piglin.playStepSound: piglin.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.piglin.step", 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? super.getStandingEyeHeight(pose, d) - 0.82F : super.getStandingEyeHeight(pose, d); }
+
+    @Override
+    public double getPassengersRidingOffset() { return bbHeight() * 0.92; }
 }
