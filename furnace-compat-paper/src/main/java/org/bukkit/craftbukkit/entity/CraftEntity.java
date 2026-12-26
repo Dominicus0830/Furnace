@@ -354,11 +354,6 @@ public class CraftEntity implements Entity {
 
     private volatile io.papermc.paper.threadedregions.scheduler.EntityScheduler scheduler;
 
-    @Override
-    public CompletableFuture<Boolean> teleportAsync(Location location) {
-        return teleportAsyncWithCause(location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
-    }
-
     /** 원인을 실은 비동기 텔레포트(Paper 의 2인자 teleportAsync 는 Entity 인터페이스 기본 메서드라 Craft 쪽 서술자를 늘리지 않는다). */
     public CompletableFuture<Boolean> teleportAsyncWithCause(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) return teleportAsyncDetached(d, location);

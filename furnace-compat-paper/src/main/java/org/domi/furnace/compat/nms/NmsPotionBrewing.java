@@ -20,7 +20,7 @@ public final class NmsPotionBrewing {
     /** {@code PotionBrewing.CUSTOM_MIXES} 의 값. */
     public static Object2ObjectLinkedOpenHashMap<NamespacedKey, PaperPotionMix> customMixes() { return CUSTOM; }
 
-    /** Bukkit 쪽(PaperPotionBrewer)이 서버에 더한 것을 이 목록에도. */
+    /** Bukkit 쪽(CraftPotionBrewer)이 서버에 더한 것을 이 목록에도. */
     public static void added(PotionMix mix) {
         synchronized (CUSTOM) { CUSTOM.record(mix.getKey(), new PaperPotionMix(mix)); }
     }

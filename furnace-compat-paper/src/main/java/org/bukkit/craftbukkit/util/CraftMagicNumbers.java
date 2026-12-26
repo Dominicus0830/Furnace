@@ -21,7 +21,7 @@ import org.domi.furnace.compat.paper.UnsupportedFeature;
 @SuppressWarnings("deprecation")
 public final class CraftMagicNumbers implements UnsafeValues {
 
-    public static final CraftMagicNumbers INSTANCE = new CraftMagicNumbers();
+    public static final org.bukkit.UnsafeValues INSTANCE = new CraftMagicNumbers();
 
     private CraftMagicNumbers() {}
 
