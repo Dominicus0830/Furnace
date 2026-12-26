@@ -38,7 +38,7 @@ public final class NmsHeadsAndBanners {
     public static void noteBlockSound(BlockEntity be, ResourceLocation v) { NmsBlockEntityState.name(be, SOUND, "note_block_sound", v); }
 
     private static GameProfile profile(Object tag) {
-        ProfileValue v = ProfileValue.fromNbt(tag);
+        ProfileValue v = tag instanceof org.domi.furnace.api.nbt.NbtCompound c ? ProfileValue.fromNbt(c) : null;
         if (v == null) throw new IllegalStateException("not a profile: " + tag);
         return profile(v);
     }
