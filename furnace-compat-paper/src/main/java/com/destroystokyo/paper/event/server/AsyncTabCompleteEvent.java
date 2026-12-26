@@ -94,7 +94,7 @@ public class AsyncTabCompleteEvent extends Event implements Cancellable {
     public boolean isCommand() { return isCommand; }
 
     /** 요청자가 보고 있는 위치(없으면 null — 서버가 보내는 요청에는 없다). */
-    public Location getLocation() { return location != null ? location.clone() : null; }
+    public Location getLocation() { return loc != null ? loc.clone() : null; }
 
     /** true 면 표준 과정(명령 tabComplete·접속자 이름)은 불리지 않는다. 후보가 하나라도 있으면 늘 true. */
     public boolean isHandled() { return !completions.isEmpty() || handled; }

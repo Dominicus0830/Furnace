@@ -86,7 +86,7 @@ public final class CompatEffects {
     }
 
     /** 1.20.1 Bukkit 입자 이름의 바닐라 키. 1.20.5 새 이름이 대부분 1.20.1 레지스트리 이름과 같아 그 표를 쓴다. */
-    static String particleKey(Particle particle) {
+    public static String particleKey(Particle particle) {
         String name = particle.name();
         if (particle == Particle.SPELL_MOB_AMBIENT) return "minecraft:ambient_entity_effect";
         if (name.startsWith("LEGACY_")) name = name.substring("LEGACY_".length());

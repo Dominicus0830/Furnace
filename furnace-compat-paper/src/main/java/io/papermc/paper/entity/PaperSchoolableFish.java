@@ -5,4 +5,28 @@ package io.papermc.paper.entity;
 public class PaperSchoolableFish extends org.bukkit.craftbukkit.entity.CraftFish implements io.papermc.paper.entity.SchoolableFish {
 
     public PaperSchoolableFish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    @Override
+    public void startFollowing(io.papermc.paper.entity.SchoolableFish leader) {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("SchoolableFish#startFollowing", "fish schools are not reachable from plugins yet");
+    }
+
+    @Override
+    public void stopFollowing() {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("SchoolableFish#stopFollowing", "fish schools are not reachable from plugins yet");
+    }
+
+    @Override
+    public int getSchoolSize() {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("SchoolableFish#getSchoolSize", "fish schools are not reachable from plugins yet");
+    }
+
+    @Override
+    public io.papermc.paper.entity.SchoolableFish getSchoolLeader() {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("SchoolableFish#getSchoolLeader", "fish schools are not reachable from plugins yet");
+    }
+
+    /** 바닐라 AbstractSchoolingFish#getMaxSchoolSize: 연어 5, 나머지 8. */
+    @Override
+    public int getMaxSchoolSize() { return this instanceof org.bukkit.entity.Salmon ? 5 : 8; }
 }

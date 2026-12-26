@@ -20,16 +20,14 @@ public final class ImprovedChatDecorator implements ChatDecorator {
 
     public ImprovedChatDecorator(final MinecraftServer server) { this.server = server; }
 
-    @Override
     public CompletableFuture<Component> decorate(final ServerPlayer sender, final Component message) { return decorate(sender, null, message); }
 
-    @Override
     public CompletableFuture<Component> decorate(final ServerPlayer sender, final CommandSourceStack commandSourceStack, final Component message) {
         return CompletableFuture.supplyAsync(() -> {
             final net.kyori.adventure.text.Component original = PaperAdventure.asAdventure(message);
             final org.bukkit.entity.Player player = sender == null ? null : sender.getBukkitEntity();
             final AsyncChatDecorateEvent event = commandSourceStack != null
-                    ? new AsyncChatCommandDecorateEvent(player, original) : new AsyncChatDecorateEvent(player, original);
+                    ? new AsyncChatCommandDecorateEvent(true, player, original, original) : new AsyncChatDecorateEvent(true, player, original, original);
             return event.callEvent() ? PaperAdventure.asVanilla(event.result()) : message;
         }, org.domi.furnace.api.Furnace.server().asyncExecutor());
     }
