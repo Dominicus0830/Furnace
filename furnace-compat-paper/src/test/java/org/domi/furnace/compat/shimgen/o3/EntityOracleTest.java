@@ -228,8 +228,9 @@ class EntityOracleTest {
                 + " privateUnresolved=" + privateUnresolved + " cases: same=" + same + " differ=" + differ + " shimThrew=" + shimThrew + " vanillaNotComparable=" + vanillaThrew
                 + " opaque=" + opaque + " mutation canary caught=" + canaryCaught + " missed=" + canaryMissed);
         assertEquals(List.of(), failures, "linked entity members must match vanilla on off-world entities");
-        // 증명 수가 조용히 줄면 잡는다(2026-11-27 측정: 249 멤버 중 증명 211 → 지문 멤버 줄을 주석으로 자르던 것을 고친 뒤 231)
-        assertTrue(provedMembers >= 220, "members proved by the oracle: " + provedMembers);
+        // 증명 수가 조용히 줄면 잡는다(2026-11-27 측정: 249 멤버 중 증명 211 → 지문 멤버 줄을 주석으로 자르던 것을 고친 뒤 231,
+        // 1.20.1 은 이은 엔티티 멤버가 222 개뿐이고 209 가 증명된다 — 나머지 13 은 비교할 수 없거나 갈리지 않는 값)
+        assertTrue(provedMembers >= 205, "members proved by the oracle: " + provedMembers);
         assertEquals(0, canaryMissed, "mutation canary: a wrongly linked member must not compare equal");
         assertTrue(canaryCaught >= 30, "mutation canaries that could be told apart: " + canaryCaught);
     }

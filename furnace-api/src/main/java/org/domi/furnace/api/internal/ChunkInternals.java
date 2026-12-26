@@ -1723,7 +1723,7 @@ public interface ChunkInternals {
 
         /**
          * 명령 블록·명령 블록 수레의 {@code BaseCommandBlock}(NMS {@code getCommandBlock()} 의 묶인 보기) 필드 하나. key 는 바닐라 필드 이름 — {@code command}(String)·
-         * {@code customName}(Text, 없으면 null)·{@code lastOutput}(Text, 없으면 null)·{@code successCount}(Integer)·{@code trackOutput}(Boolean)·
+         * {@code name}(Text, 기본 "@")·{@code lastOutput}(Text, 없으면 null)·{@code successCount}(Integer)·{@code trackOutput}(Boolean)·
          * {@code updateLastExecution}(Boolean)·{@code lastExecution}(Long), 수레만 {@code sync}(쓰기, 칸 데이터를 지금 값으로 맞춤 — 바닐라 {@code MinecartCommandBase.onUpdated}). write 가 거짓이면 읽어 돌려주고, 참이면 value 를 바닐라 필드 대입처럼 그대로 넣는다
          * (명령을 바꿔도 성공 횟수는 그대로 — 바닐라 {@code setCommand} 가 아니라 필드 대입이다, null). 명령 블록이 아니거나 모르는 key 면 IllegalArgumentException.
          */

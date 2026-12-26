@@ -5482,6 +5482,7 @@ C	net/minecraft/world/level/chunk/DataLayer	33	java/lang/Object	-	-	-	paper-serv
 C	net/minecraft/world/level/chunk/GlobalPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/HashMapPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/LevelChunk	33	net/minecraft/world/level/chunk/ChunkAccess	-	-	-	paper-server-1.20.1
+F	net/minecraft/world/level/chunk/LevelChunk	isPostProcessingDone	Z	1	-
 C	net/minecraft/world/level/chunk/LevelChunkSection	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/LightChunk	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/LightChunkGetter	1537	java/lang/Object	-	-	-	paper-server-1.20.1
