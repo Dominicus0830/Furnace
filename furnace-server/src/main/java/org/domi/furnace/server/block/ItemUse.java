@@ -340,12 +340,7 @@ public final class ItemUse {
                 zOffset = -20.0F;
                 power = 0.5F;
             }
-            default -> {   // wind_charge
-                var wind = new org.domi.furnace.server.entity.WindCharge(cl, cl.nextEntityId());
-                wind.setOwner(owner);
-                wind.setPos(player.x(), owner.eyeY(), player.z());
-                proj = wind;
-            }
+            default -> throw new IllegalArgumentException("not a throwable item: " + n);
         }
         if (proj instanceof org.domi.furnace.server.entity.ThrowableProjectile t) {
             t.startAt(owner);

@@ -82,14 +82,6 @@ public final class DispenseBehaviors {
         return DEFAULT;
     }
 
-    /**
-     * 그 아이템이 ProjectileItem(화살·알·눈덩이·경험치 병·물약·폭죽·화염구·바람 구슬)이면 asProjectile + shoot(아래) 한 투사체(월드에는 아직 안 넣음),
-     * 아니면 null. 불길한 아이템 생성기가 쓴다.
-     */
-    public static org.domi.furnace.server.entity.Projectile projectileDown(ChunkLevel level, double x, double y, double z, Pos eventPos, ItemStack stack) {
-        return get(stack) instanceof ProjectileDispense pd ? pd.launchDown(level, x, y, z, eventPos, stack) : null;
-    }
-
     /** 그 아이템의 투사체를 발사기 자리에서 겨눈 것(월드에는 아직 안 넣음). 투사체 아이템이 아니면 null. */
     public static org.domi.furnace.server.entity.Projectile aimedProjectile(BlockSource s, ChunkLevel level, ItemStack stack) {
         return get(stack) instanceof ProjectileDispense pd ? pd.aimed(s, level, stack) : null;
@@ -183,7 +175,6 @@ public final class DispenseBehaviors {
         register("lingering_potion", new ProjectileDispense(ProjectileDispense::potion, 6.0F * 0.5F, 1.1F * 1.25F));
         register("firework_rocket", ProjectileDispense.FIREWORK);
         register("fire_charge", ProjectileDispense.FIRE_CHARGE);
-        register("wind_charge", ProjectileDispense.WIND_CHARGE);
         // 생성 알은 get() 에서(SPAWN_EGG)
         register("armor_stand", ARMOR_STAND);
         register("saddle", new OptionalDispenseItemBehavior() {
@@ -424,17 +415,6 @@ public final class DispenseBehaviors {
             }
         });
         register("shears", new ShearsDispense());
-        register("brush", new OptionalDispenseItemBehavior() {
-            @Override
-            protected ItemStack execute(BlockSource s, ItemStack stack) {
-                Boolean r = s.level() instanceof ChunkLevel cl ? DispenserEquip.brush(cl, s.front()) : null;
-                if (r == null || !r) {
-                    setSuccess(false);
-                    return stack;
-                }
-                return hurtAndBreak(s.level(), stack, 16);   // 성공 표시는 바꾸지 않는다(바닐라)
-            }
-        });
         register("honeycomb", new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {

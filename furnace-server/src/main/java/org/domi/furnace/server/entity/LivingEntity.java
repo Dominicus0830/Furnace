@@ -24,7 +24,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
 
     /** 엔티티 데이터 번호(LivingEntity): 8 생활 플래그, 9 체력, 10 효과 색, 11 효과 앰비언트, 12 화살 수, 13 침 수, 14 자는 위치. */
-    public static final int DATA_LIVING_FLAGS = EntityDataIds.LivingEntity_DATA_LIVING_ENTITY_FLAGS, DATA_HEALTH = EntityDataIds.LivingEntity_DATA_HEALTH_ID, DATA_EFFECT_PARTICLES = EntityDataIds.LivingEntity_DATA_EFFECT_PARTICLES, DATA_EFFECT_AMBIENT = EntityDataIds.LivingEntity_DATA_EFFECT_AMBIENCE_ID, DATA_ARROW_COUNT = EntityDataIds.LivingEntity_DATA_ARROW_COUNT_ID,
+    public static final int DATA_LIVING_FLAGS = EntityDataIds.LivingEntity_DATA_LIVING_ENTITY_FLAGS, DATA_HEALTH = EntityDataIds.LivingEntity_DATA_HEALTH_ID, DATA_EFFECT_COLOR = EntityDataIds.LivingEntity_DATA_EFFECT_COLOR_ID, DATA_EFFECT_AMBIENT = EntityDataIds.LivingEntity_DATA_EFFECT_AMBIENCE_ID, DATA_ARROW_COUNT = EntityDataIds.LivingEntity_DATA_ARROW_COUNT_ID,
             DATA_STINGER_COUNT = EntityDataIds.LivingEntity_DATA_STINGER_COUNT_ID, DATA_SLEEPING_POS = EntityDataIds.LivingEntity_SLEEPING_POS_ID;
 
     public int invulnerableTime, hurtTime, hurtDuration, deathTime;
@@ -161,7 +161,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         super.defineSynchedData();
         entityData.define(DATA_LIVING_FLAGS, SetEntityData.SERIALIZER_BYTE, (byte) 0);
         entityData.define(DATA_HEALTH, SetEntityData.SERIALIZER_FLOAT, 1.0F);
-        entityData.define(DATA_EFFECT_PARTICLES, SetEntityData.SERIALIZER_PARTICLES, java.util.List.of());   // 1.20.5+ List<ParticleOptions>
+        entityData.define(DATA_EFFECT_COLOR, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_EFFECT_AMBIENT, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_ARROW_COUNT, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_STINGER_COUNT, SetEntityData.SERIALIZER_INT, 0);
@@ -757,10 +757,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
         syncGlowingFlag();
     }
 
-    /** 바닐라 updateSynchronizedMobEffectParticles / removeEffectParticles: 효과가 없으면 목록만 비우고 환경 표시는 그대로 둔다. */
+    /** 바닐라 updateInvisibilityStatus 의 효과 색·환경 표시. 효과가 없으면 removeEffectParticles(환경 false, 색 0). */
     private void updateEffectParticles() {
-        entityData.set(DATA_EFFECT_PARTICLES, org.domi.furnace.server.effect.MobEffectInstance.visibleParticles(activeEffects.values()));
-        if (!activeEffects.isEmpty()) entityData.set(DATA_EFFECT_AMBIENT, org.domi.furnace.server.effect.MobEffectInstance.allAmbient(activeEffects.values()));
+        entityData.set(DATA_EFFECT_AMBIENT, !activeEffects.isEmpty() && org.domi.furnace.server.effect.MobEffectInstance.allAmbient(activeEffects.values()));
+        entityData.set(DATA_EFFECT_COLOR, org.domi.furnace.server.effect.MobEffectInstance.particleColor(activeEffects.values()));
     }
 
     /** LivingEntity.isCurrentlyGlowing(서버): 발광 효과가 있거나 Glowing 태그. */
