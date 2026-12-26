@@ -22,7 +22,7 @@ public final class NmsDataDrivenRegistries {
 
     private NmsDataDrivenRegistries() {}
 
-    /** 레지스트리 이름 → 값 클래스(그 클래스의 DIRECT_CODEC 으로 정의를 읽는다). */
+    /** 레지스트리 이름 → 값 클래스(그 클래스의 DIRECT_CODEC, 없으면 CODEC 으로 정의를 읽는다). */
     static final Map<String, String> VALUE_CLASSES = Map.ofEntries(
             Map.entry("minecraft:chat_type", "net.minecraft.network.chat.ChatType"),
             Map.entry("minecraft:banner_pattern", "net.minecraft.world.level.block.entity.BannerPattern"),
@@ -145,11 +145,13 @@ public final class NmsDataDrivenRegistries {
         private static com.mojang.serialization.Codec<Object> codec(String valueClass) {
             try {
                 Class<?> c = Class.forName(valueClass, true, NmsDataDrivenRegistries.class.getClassLoader());
-                return (com.mojang.serialization.Codec<Object>) c.getField("DIRECT_CODEC").get(null);
+                // 채팅 종류는 이름으로 가리키는 코덱이 따로 없어 CODEC 이 곧 정의다
+                String field = java.util.Arrays.stream(c.getFields()).anyMatch(f -> f.getName().equals("DIRECT_CODEC")) ? "DIRECT_CODEC" : "CODEC";
+                return (com.mojang.serialization.Codec<Object>) c.getField(field).get(null);
             } catch (ClassNotFoundException | NoSuchFieldException e) {
                 return null;
             } catch (IllegalAccessException e) {
-                throw new IllegalStateException(valueClass + ".DIRECT_CODEC", e);
+                throw new IllegalStateException(valueClass + ": definition codec", e);
             }
         }
     }

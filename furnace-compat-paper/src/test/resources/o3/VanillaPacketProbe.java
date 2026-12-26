@@ -291,8 +291,15 @@ public final class VanillaPacketProbe {
 
     private static void add(Map<String, List<byte[]>> out, boolean cb, String name, byte[] frame) {
         byte[] c = canon(cb, frame);
-        if (c == null || !java.util.Arrays.equals(c, frame)) throw new IllegalStateException("vanilla does not write this " + name + " frame back: " + ByteBufUtil.hexDump(frame));
+        // 아이템 태그는 HashMap 이라 같은 통에 든 이름 둘은 읽고 쓸 때마다 앞뒤가 바뀐다 — 그 조각도 바닐라가 쓴 그대로다
+        if (c == null || !java.util.Arrays.equals(sorted(c), sorted(frame))) throw new IllegalStateException("vanilla does not write this " + name + " frame back: " + ByteBufUtil.hexDump(frame));
         out.computeIfAbsent(name, k -> new ArrayList<>()).add(frame);
+    }
+
+    private static byte[] sorted(byte[] b) {
+        byte[] c = b.clone();
+        java.util.Arrays.sort(c);
+        return c;
     }
 
     /** 접속 패킷에 실리는 레지스트리(바닐라 데이터 생성 값). */
