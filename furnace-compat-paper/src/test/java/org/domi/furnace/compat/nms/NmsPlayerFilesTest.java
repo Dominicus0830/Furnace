@@ -2,6 +2,7 @@ package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
@@ -45,8 +46,8 @@ class NmsPlayerFilesTest {
     void aPlayerWithoutAFileLoadsNothing() {
         try (var server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
                 var scope = PrimaryThread.enter()) {
-            assertTrue(NmsPlayerFiles.load("Nobody", UUID.randomUUID().toString()).isEmpty());
-            assertTrue(NmsPlayerFiles.load("Nobody", "not-a-uuid").isEmpty());
+            assertNull(NmsPlayerFiles.read(UUID.randomUUID().toString()));
+            assertNull(NmsPlayerFiles.read("not-a-uuid"));
         }
     }
 
@@ -55,9 +56,9 @@ class NmsPlayerFilesTest {
     void readingInsideASaveOutsideASectionDoesNotWaitForItself() {
         try (var server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start()) {
             UUID id = UUID.randomUUID();
-            assertTrue(NmsPlayerFiles.editing(id, () -> NmsPlayerFiles.load("Nobody", id.toString())).isEmpty());
-            var other = java.util.concurrent.CompletableFuture.supplyAsync(() -> NmsPlayerFiles.load("Nobody", id.toString()));
-            assertTrue(other.join().isEmpty(), "끝난 뒤에는 자리가 남지 않는다");
+            assertNull(NmsPlayerFiles.editing(id, () -> NmsPlayerFiles.read(id.toString())));
+            var other = java.util.concurrent.CompletableFuture.supplyAsync(() -> NmsPlayerFiles.read(id.toString()));
+            assertNull(other.join(), "끝난 뒤에는 자리가 남지 않는다");
         }
     }
 
