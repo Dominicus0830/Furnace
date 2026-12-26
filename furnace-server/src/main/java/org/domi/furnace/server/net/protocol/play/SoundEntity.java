@@ -1,4 +1,4 @@
-// S→C 엔티티에 붙는 소리(0x67): 소리 홀더(VarInt 레지스트리 id+1, 0 이면 이름 문자열+Optional<float> 고정 범위), VarInt 분류, VarInt 엔티티 번호, float 크기, float 높이, long 씨앗.
+// S→C 엔티티에 붙는 소리(0x61): 소리 홀더(VarInt 레지스트리 id+1, 0 이면 이름 문자열+Optional<float> 고정 범위), VarInt 분류, VarInt 엔티티 번호, float 크기, float 높이, long 씨앗.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

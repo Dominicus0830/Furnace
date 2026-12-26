@@ -1,4 +1,4 @@
-// S→C 체력/허기(0x5D): float 체력, VarInt 허기, float 포화도.
+// S→C 체력/허기(0x57): float 체력, VarInt 허기, float 포화도.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

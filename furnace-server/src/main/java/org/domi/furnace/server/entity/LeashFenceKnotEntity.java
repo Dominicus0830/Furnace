@@ -66,6 +66,13 @@ public class LeashFenceKnotEntity extends Entity {
 
     @Override public int spawnData() { return 0; }
 
+    /** 스폰 패킷은 가운데가 아니라 붙은 블록 자리를 싣는다. */
+    @Override public double spawnX() { return blockPos == null ? x() : blockPos.x(); }
+
+    @Override public double spawnY() { return blockPos == null ? y() : blockPos.y(); }
+
+    @Override public double spawnZ() { return blockPos == null ? z() : blockPos.z(); }
+
     /** BlockAttachedEntity.hurt: 맞으면 죽고(매인 몹은 다음 틱에 끈이 풀려 끈 아이템을 떨군다) 깨지는 소리. */
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {

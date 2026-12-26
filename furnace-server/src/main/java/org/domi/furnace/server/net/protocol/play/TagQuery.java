@@ -1,4 +1,4 @@
-// S→C 태그 질의 응답(0x6E): VarInt 처리 번호, NBT(없으면 TAG_END 1바이트, 있으면 무명 루트 compound).
+// S→C 태그 질의 응답(0x66): VarInt 처리 번호, NBT(없으면 TAG_END 1바이트, 있으면 무명 루트 compound).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

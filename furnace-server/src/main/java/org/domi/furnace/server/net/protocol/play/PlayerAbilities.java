@@ -1,4 +1,4 @@
-// S→C 플레이어 능력(0x38): 플래그 byte(1 무적, 2 비행 중, 4 비행 가능, 8 즉시 파괴) + 비행 속도 float + 시야 배율 float.
+// S→C 플레이어 능력(0x34): 플래그 byte(1 무적, 2 비행 중, 4 비행 가능, 8 즉시 파괴) + 비행 속도 float + 시야 배율 float.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;
