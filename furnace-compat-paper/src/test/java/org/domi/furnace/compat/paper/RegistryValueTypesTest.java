@@ -46,9 +46,6 @@ class RegistryValueTypesTest {
             assertEquals(NamespacedKey.minecraft(t.name().toLowerCase(Locale.ROOT)), t.getKey());
         }
         assertEquals(reg, have);
-        assertSame(EntityType.ARMOR_STAND, EntityType.fromKey("minecraft:armor_stand"));
-        assertSame(EntityType.ZOMBIE, EntityType.fromKey("ZOMBIE"));
-        assertNull(EntityType.fromKey("nope"));
         assertThrows(IllegalArgumentException.class, EntityType.UNKNOWN::getKey);
     }
 

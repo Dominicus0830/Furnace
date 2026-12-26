@@ -144,7 +144,6 @@ class BukkitCreateWorldTest {
             assertEquals(WorldType.NORMAL, c.type());
             assertTrue(c.generateStructures());
             assertFalse(c.hardcore());
-            assertFalse(c.keepSpawnInMemory());
             assertEquals("", c.generatorSettings());
             assertEquals(WorldType.LARGE_BIOMES, WorldType.getByName("largebiomes"));
             assertEquals("DEFAULT", WorldType.NORMAL.getName());

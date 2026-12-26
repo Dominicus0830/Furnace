@@ -67,7 +67,7 @@
 | `CreeperIgniteEvent` | `SERVER_DRIVEN` | - | 크리퍼 점화 |
 | `EnderDragonChangePhaseEvent` | `SERVER_DRIVEN` | - | 엔더 드래곤 단계 바뀜(취소·새 단계 바꾸기) |
 | `PigZombieAngerEvent` | `SERVER_DRIVEN` | - | 좀비 피글린 화남 |
-| `ProjectileHitEvent` | `SERVER_DRIVEN` | - | 적중(계속 난다) |
+| `ProjectileHitEvent` | `SERVER_DRIVEN` | - | 적중(엔티티면 맞지 않은 것으로 하고 계속 난다. 블록이면 Paper 1.20.1 처럼 투사체는 그대로 사라진다) |
 | `InventoryClickEvent` | `CLIENT_PREDICTED` | 열린 창 전체 + 커서(`CraftItemEvent` 포함) | 모든 칸, 커서 |
 | `TradeSelectEvent` | `CLIENT_PREDICTED` | - | 고른 거래 번호와 지불 칸이 그대로, 창 내용을 다시 보낸다 |
 | `AnvilDamagedEvent` | `SERVER_DRIVEN` | - | 모루가 손상되지 않고(소리도 없다), 처리기가 손상 뒤 모양(금 간·많이 손상된·사라짐)을 바꿀 수 있다 |
@@ -112,7 +112,7 @@
 | `ItemDespawnEvent` | `SERVER_DRIVEN` | - | 바닥 아이템이 나이가 차 사라지기 직전(취소하면 나이를 0 으로 되돌려 처음부터 센다) |
 | `ItemMergeEvent` | `SERVER_DRIVEN` | - | 바닥 아이템 둘이 합쳐지기 직전(취소하면 개수도 나이도 그대로) |
 | `EntityTransformEvent` | `SERVER_DRIVEN` | - | 몹이 다른 몹으로 바뀌기 직전(좀비류·주민·돼지·호글린·해골 등; 취소하면 옛 몹이 그대로 남고, 장비는 Paper 처럼 이미 새 몹으로 옮겨진 뒤다) |
-| `EntityShootBowEvent` | `SERVER_DRIVEN` | - | 활·쇠뇌로 쏜 발사체(취소하면 버리고 쏜 화살은 Paper 처럼 이미 소비된 채, 쇠뇌는 장전도 빈 채; 몹도 부른다) |
+| `EntityShootBowEvent` | `SERVER_DRIVEN` | - | 활·쇠뇌로 쏜 발사체(취소하면 버리고 Paper 1.20.1 처럼 화살은 줄지 않는다; 몹도 부른다) |
 | `TargetHitEvent` | `SERVER_DRIVEN` | - | 투사체가 과녁 블록에 맞아 신호 세기를 정한 뒤 켜기 앞(취소하면 신호도 통계·발전 과제도 없다; 세기를 바꾸면 그 세기로 켜지고 발전 과제에도 그 값) |
 | `BellRingEvent` | `SERVER_DRIVEN` | - | 종이 울리기 직전(플레이어·투사체·레드스톤 신호; 취소하면 소리·흔들림·통계 없음) |
 | `BellRevealRaiderEvent` | `SERVER_DRIVEN` | - | 종이 울려 습격자 하나를 빛나게 하기 직전(취소하면 그 습격자만 빛나지 않는다; 일괄 거르기는 BellResonateEvent 목록) |

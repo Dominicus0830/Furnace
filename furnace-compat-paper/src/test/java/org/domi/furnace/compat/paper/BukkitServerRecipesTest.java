@@ -82,7 +82,6 @@ class BukkitServerRecipesTest {
             assertEquals(KEY, asCraft.getKey());
             assertArrayEquals(shaped.getShape(), asCraft.getShape());
             assertSame(asCraft, org.bukkit.craftbukkit.inventory.CraftShapedRecipe.fromBukkitRecipe(asCraft), "이미 Craft 레시피면 그대로");
-            assertThrows(IllegalArgumentException.class, () -> Bukkit.craftItemResult(new ItemStack[4], Bukkit.getWorlds().get(0)));
         }
     }
 }

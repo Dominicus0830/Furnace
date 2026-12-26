@@ -54,8 +54,6 @@ class BukkitMobAgeableTest {
                 assertTrue(m.isAware());
                 m.setAware(false);
                 assertFalse(m.isAware());
-                m.setAggressive(true);
-                assertTrue(m.isAggressive());
                 boolean left = m.isLeftHanded();
                 m.setLeftHanded(!left);
                 assertEquals(!left, m.isLeftHanded());

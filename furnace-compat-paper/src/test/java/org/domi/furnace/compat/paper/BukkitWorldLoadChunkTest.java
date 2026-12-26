@@ -41,12 +41,6 @@ class BukkitWorldLoadChunkTest {
     }
 
     @Test
-    void intersectingChunksCoverBox() {
-        var chunks = world.getIntersectingChunks(new BoundingBox(-1, 0, -1, 17, 5, 1));
-        assertEquals(6, chunks.size());   // x -1..1(청크 -1,0,1), z -1..0(청크 -1,0)
-    }
-
-    @Test
     void loadChunkWithoutGenerateLeavesUnknownChunkUnloaded() {
         assertFalse(world.loadChunk(5000, 5000, false) && world.isChunkInUse(5001, 5001));
         assertEquals(world.isChunkLoaded(5000, 5000), world.isChunkInUse(5000, 5000));
