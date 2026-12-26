@@ -2972,8 +2972,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 b.setCommand((String) v);
                 b.setSuccessCount(count);
             }
-            case "customName" -> {
-                if (!op.write()) return b.customName();
+            case "name" -> {
+                if (!op.write()) return b.name();
                 b.setCustomName((org.domi.furnace.api.text.Text) v);
             }
             case "lastOutput" -> {
