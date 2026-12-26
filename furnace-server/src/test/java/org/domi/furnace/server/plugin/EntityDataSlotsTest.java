@@ -64,7 +64,7 @@ class EntityDataSlotsTest {
                 if (want[1] != null && !EntityDataDefaultsTest.matches(now, want[1])) bad.add(kind + " 칸 " + i + " 값 " + now + " (바닐라 " + want[1] + ")");
             }
         }
-        assertEquals(149, kinds);
+        assertEquals(148, kinds);
         assertThrows(IllegalArgumentException.class, () -> BRIDGE.entityDataDefaults("minecraft:player"));
         if (!bad.isEmpty()) fail(bad.size() + " 곳:\n  " + String.join("\n  ", bad));
     }

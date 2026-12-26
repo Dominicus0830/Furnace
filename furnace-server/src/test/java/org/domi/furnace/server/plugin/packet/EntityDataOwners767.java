@@ -53,6 +53,8 @@ final class EntityDataOwners767 {
         OWNERS.put("Cat.collar_color", List.of("org.domi.furnace.server.entity.Cat"));
         OWNERS.put("Creaking.can_move", List.of("org.domi.furnace.server.entity.Creaking"));
         OWNERS.put("Creaking.is_active", List.of("org.domi.furnace.server.entity.Creaking"));
+        OWNERS.put("Creaking.is_tearing_down", List.of("org.domi.furnace.server.entity.Creaking"));
+        OWNERS.put("Creaking.home_pos", List.of("org.domi.furnace.server.entity.Creaking"));
         OWNERS.put("Creeper.swell_dir", List.of("org.domi.furnace.server.entity.Creeper"));
         OWNERS.put("Creeper.is_powered", List.of("org.domi.furnace.server.entity.Creeper"));
         OWNERS.put("Creeper.is_ignited", List.of("org.domi.furnace.server.entity.Creeper"));

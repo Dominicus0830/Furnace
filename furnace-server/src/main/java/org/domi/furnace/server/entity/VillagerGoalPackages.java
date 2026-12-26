@@ -60,10 +60,10 @@ public final class VillagerGoalPackages {
                 p(2, PoiCompetitorScan.create()),
                 p(3, new LookAndFollowTradingPlayerSink(speed)),
                 p(5, GoToWantedItem.create(speed, false, 4)),
-                p(6, AcquirePoi.create(Villager.acquirableJobSite(profession), MemoryModuleType.JOB_SITE, MemoryModuleType.POTENTIAL_JOB_SITE, true, Optional.empty())),
+                p(6, AcquirePoi.create(Villager.acquirableJobSite(profession), MemoryModuleType.JOB_SITE, MemoryModuleType.POTENTIAL_JOB_SITE, true, Optional.empty(), (l, p) -> true)),
                 p(7, new GoToPotentialJobSite(speed)),
                 p(8, YieldJobSite.create(speed)),
-                p(10, AcquirePoi.create(t -> t == PoiTypes.HOME, MemoryModuleType.HOME, false, Optional.of((byte) 14))),
+                p(10, AcquirePoi.create(t -> t == PoiTypes.HOME, MemoryModuleType.HOME, false, Optional.of((byte) 14), VillagerGoalPackages::validateBedPoi)),
                 p(10, AcquirePoi.create(t -> t == PoiTypes.MEETING, MemoryModuleType.MEETING_POINT, true, Optional.of((byte) 14))),
                 p(10, AssignProfessionFromJobSite.create()),
                 p(10, ResetProfession.create()));
@@ -207,5 +207,11 @@ public final class VillagerGoalPackages {
 
     private static Map.Entry<Integer, BehaviorControl<? super Villager>> getMinimalLookBehavior() {
         return p(5, new RunOne<Villager>(List.of(w(lookAt(EntityType.VILLAGER, 8.0F), 2), w(lookAtPlayer(8.0F), 2), w(new DoNothing(30, 60), 8))));
+    }
+
+    /** validateBedPoi: 집(침대) POI 는 침대 블록이 남아 있고 비어 있을 때만 잡는다. */
+    private static boolean validateBedPoi(ChunkLevel level, org.domi.furnace.server.block.Pos pos) {
+        int state = level.getBlockState(pos);
+        return org.domi.furnace.server.block.B.isTag(state, "minecraft:beds") && !org.domi.furnace.server.block.B.prop("occupied").is(state);
     }
 }

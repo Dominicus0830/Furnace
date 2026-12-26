@@ -3567,11 +3567,12 @@ public final class Region {
     }
 
     private void tickVitals(Player p) {
+        if (p.gameMode() == GameMode.SPECTATOR || p.vehicle() != null) p.clearOnGround();
         PlayerVitals.Surroundings s = surroundings(p);
         if (s.inWater() && !p.wasTouchingWater && p.waterStateKnown && s.chunkLoaded() && level != null) playerWaterSplash(p);
         p.waterStateKnown = s.chunkLoaded();
         p.wasTouchingWater = s.inWater();
-        p.onClimbable = s.climbable() != null;
+        p.onClimbable = s.climbable() != null && !p.vitals().isFlying();   // Player.onClimbable: 나는 동안은 아니다
         if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조·습격 징조(효과 틱 직전)
         if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
         vitalsStep(p, s, PlayerVitals.TickParts.FULL);
@@ -3612,9 +3613,8 @@ public final class Region {
         var adv = p.advancements();
         boolean enterBlock = adv != null && adv.hasListeners("minecraft:enter_block"), heard = level.gameEvents().listensInsideBlock();
         double[] known = p.knownMovement();
-        var body = p.boundingBox().move(x - p.x(), y - p.y(), z - p.z());
         boolean[] credits = {false};
-        boolean burning = p.passedBlocks.walk(level, body, p.x(), p.y(), p.z(), x, y, z, (pos, s) -> {
+        boolean burning = p.passedBlocks.walk(level, p::boundingBoxAt, p.x(), p.y(), p.z(), x, y, z, (pos, s) -> {
             if (p.vitals().isDeadOrDying()) return false;
             var beh = org.domi.furnace.server.block.B.behavior(s);
             boolean portal = org.domi.furnace.server.block.InsideBlocks.isPortal(beh);
@@ -3742,7 +3742,7 @@ public final class Region {
         if (!canTriggerPortals(p)) return false;
         boolean[] credits = {false};
         boolean heard = level.gameEvents().listensInsideBlock();
-        p.passedBlocks.walk(level, p.boundingBox(), p.x(), p.y(), p.z(), p.x(), p.y(), p.z(), (pos, s) -> {
+        p.passedBlocks.walk(level, p::boundingBoxAt, p.x(), p.y(), p.z(), p.x(), p.y(), p.z(), (pos, s) -> {
             var b = org.domi.furnace.server.block.B.behavior(s);
             if (!org.domi.furnace.server.block.InsideBlocks.isPortal(b) || heard && !level.gameEvents().entityInsideBlock(p, pos)) return true;
             credits[0] = insidePortal(p, b, pos);

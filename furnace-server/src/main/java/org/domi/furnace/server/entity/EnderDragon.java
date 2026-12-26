@@ -613,6 +613,12 @@ public class EnderDragon extends Mob implements Enemy {
         if (dragonDeathTime > 150 && dragonDeathTime % 5 == 0 && loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.08F), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(lastHurtByPlayer), uuid());
         if (dragonDeathTime == 1 && !isSilent()) level.globalLevelEvent(1028, blockPosition(), 0);
         move(MOVER_SELF, 0.0, 0.1F, 0.0);
+        for (EnderDragonPart part : subEntities) {   // 1.21.4: 죽는 동안 부위도 함께 올라간다
+            part.xo = part.x;
+            part.yo = part.y;
+            part.zo = part.z;
+            part.setPos(part.x, part.y + 0.1F, part.z);
+        }
         if (dragonDeathTime == 200) {
             if (loot) ExperienceOrb.award(level, x(), y(), z(), Mth.floor(xp * 0.2F), ExperienceOrb.ENTITY_DEATH, ExperienceOrb.uuidOf(lastHurtByPlayer), uuid());
             if (dragonFight != null) dragonFight.setDragonKilled(this);

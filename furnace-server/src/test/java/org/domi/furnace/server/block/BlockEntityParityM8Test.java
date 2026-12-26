@@ -113,7 +113,7 @@ class BlockEntityParityM8Test {
         assertEquals(helmet.itemId(), mob.getItemBySlot(EquipmentSlot.HEAD).itemId());
         assertEquals(1, mob.getItemBySlot(EquipmentSlot.HEAD).count(), "방어구 칸은 1개로 자른다");
         assertEquals(0.25F, mob.getEquipmentDropChance(EquipmentSlot.HEAD));
-        assertEquals(0.085F, mob.getEquipmentDropChance(EquipmentSlot.MAINHAND), 1e-6, "표에 없는 칸은 기본 떨굼 확률");
+        assertEquals(0.0F, mob.getEquipmentDropChance(EquipmentSlot.MAINHAND), "1.21.4 load: HandDropChances 가 없으면 0");
     }
 
     @Test

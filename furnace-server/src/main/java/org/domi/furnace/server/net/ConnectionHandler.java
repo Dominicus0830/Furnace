@@ -3095,13 +3095,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_MOVE_VEHICLE -> { // move_vehicle: Double x,y,z, Float yRot,xRot, Boolean 땅에 닿음 — 조종 중인 탈것의 위치(클라이언트 권위)
                 double x = frame.readDouble(), y = frame.readDouble(), z = frame.readDouble();
                 float yRot = frame.readFloat(), xRot = frame.readFloat();
-                frame.readBoolean();
+                boolean onGround = frame.readBoolean();
                 Player p = loadedPlayer();
                 if (p == null) return;
                 if (org.domi.furnace.server.entity.VehicleMoves.invalid(x, y, z, yRot, xRot)) {
                     kickWithCause(ctx, Text.translatable("multiplayer.disconnect.invalid_vehicle_movement"), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.INVALID_VEHICLE_MOVEMENT);
                 } else if (pendingTeleportId == -1 && correctionTpId == -1) {
-                    world.runAt(p.x(), p.z(), region -> org.domi.furnace.server.entity.VehicleMoves.handle(p, x, y, z, yRot, xRot));
+                    world.runAt(p.x(), p.z(), region -> org.domi.furnace.server.entity.VehicleMoves.handle(p, x, y, z, yRot, xRot, onGround));
                 }
             }
             case PacketIds.PLAY_SERVERBOUND_PADDLE_BOAT -> { // paddle_boat: Boolean 왼쪽, Boolean 오른쪽 — 조종 중인 배의 노 상태
@@ -4226,6 +4226,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (r instanceof org.domi.furnace.server.block.InteractionResult.Success s) interactedWith(p, s.wasItemInteraction() ? heldBefore : ItemStack.EMPTY, e);
             if (r != org.domi.furnace.server.block.InteractionResult.PASS) return;
         }
+        boolean unleashing = e instanceof org.domi.furnace.server.entity.Leashable l && l.getLeashHolder() == p;
         if (action == 1 && p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) {
             // ServerPlayer.attack: 관전자의 왼쪽 클릭은 공격 대신 그 엔티티의 시점으로
             if (e instanceof org.domi.furnace.server.entity.LivingEntity || e.isPickable()) region.setCamera(p, e);
@@ -4243,8 +4244,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             p.swing(hand, true);   // SUCCESS_SERVER
         } else if (action == 0 && e instanceof org.domi.furnace.server.entity.Leashable leashMob
                 && leashMob.interactLeash(p, hand, heldBefore)) {
-            // Entity.interact 의 끈 맺기·풀기(mobInteract 보다 먼저)
-            interactedWith(p, heldBefore, e);
+            // Entity.interact 의 끈 맺기·풀기(mobInteract 보다 먼저). 1.21.4: 풀기는 아이템을 쓰지 않은 성공(withoutItem)
+            interactedWith(p, unleashing ? ItemStack.EMPTY : heldBefore, e);
         } else if (e instanceof org.domi.furnace.server.entity.LeashFenceKnotEntity knot) {
             if (action == 0) {
                 knot.interact(p, hand);

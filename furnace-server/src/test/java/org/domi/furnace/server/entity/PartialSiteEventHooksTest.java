@@ -225,7 +225,7 @@ class PartialSiteEventHooksTest {
         Zombie z = spawn(level, "zombie", 0.5, -60, 0.5);
         Object[][] cases = {
                 {"iron_sword", "stone_sword", true}, {"stone_sword", "iron_sword", false}, {"golden_sword", "wooden_sword", false},
-                {"wooden_sword", "stick", true}, {"stick", "wooden_sword", false}, {"iron_axe", "dirt", true}, {"iron_axe", "stick", false},
+                {"wooden_sword", "stick", true}, {"stick", "wooden_sword", false}, {"iron_axe", "dirt", true}, {"iron_axe", "stick", true},   // 1.21.4: 좋아하는 무기가 없으면 공격 피해로 견준다
                 {"iron_chestplate", "leather_chestplate", true}, {"leather_chestplate", "iron_chestplate", false},
                 {"diamond_chestplate", "netherite_chestplate", false}, {"netherite_chestplate", "diamond_chestplate", true},
                 {"iron_chestplate", "elytra", true}, {"bow", "bow", false}, {"bow", "crossbow", false},

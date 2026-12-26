@@ -1601,9 +1601,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     @Override public float bbHeight() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.6F : isCrouchPose() ? 1.5F : 1.8F) * scale; }
 
     @Override
-    public AABB boundingBox() {
+    public AABB boundingBox() { return boundingBoxAt(x, y, z); }
+
+    /** 바닐라 makeBoundingBox(position): 지금 자세 크기의 몸통을 그 발 자리에. */
+    public AABB boundingBoxAt(double px, double py, double pz) {
         double hw = bbWidth() / 2.0;
-        return new AABB(x - hw, y, z - hw, x + hw, y + bbHeight(), z + hw);
+        return new AABB(px - hw, py, pz - hw, px + hw, py + bbHeight(), pz + hw);
     }
 
     // ------------------------------------------------------------------ 잠(바닐라 Player.sleepCounter·LivingEntity.DATA_SLEEPING_POS)
@@ -3585,6 +3588,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public float yaw() { return yaw; }
     public float pitch() { return pitch; }
     public boolean onGround() { return onGround; }
+
+    /** Player.tick 머리: 관전자와 탈것에 탄 동안은 땅에 있지 않다. 주인 region 스레드만. */
+    public void clearOnGround() { onGround = false; }
 
     // ---- 지도(MapData.Viewer)
     @Override public boolean removed() { return disconnected; }

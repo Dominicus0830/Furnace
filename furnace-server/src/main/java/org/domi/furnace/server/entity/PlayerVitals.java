@@ -1694,7 +1694,7 @@ public class PlayerVitals {
                                          boolean inWaterNow, boolean eyeInWater, String climbable) {
         if (player.vehicle() != null) return;
         if (dx == 0.0 && dy == 0.0 && dz == 0.0) return;
-        if (gameMode == GameMode.SPECTATOR) climbable = null;   // LivingEntity.onClimbable: 관전자는 항상 false
+        if (gameMode == GameMode.SPECTATOR || abilities.flying) climbable = null;   // Player.onClimbable: 관전자·나는 중은 항상 false
         int cm3 = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0f);
         int cmH = Math.round((float) Math.sqrt(dx * dx + dz * dz) * 100.0f);
         if (player.swimming) {
@@ -1907,7 +1907,7 @@ public class PlayerVitals {
                 if (s.chunkLoaded()) {
                     inWater = s.inWater() && gameMode != GameMode.SPECTATOR;
                     if (inWater) fallDistance = 0.0f;
-                    if (s.climbable() != null && gameMode != GameMode.SPECTATOR) {
+                    if (s.climbable() != null && gameMode != GameMode.SPECTATOR && !abilities.flying) {
                         lastClimbable = s.climbable();
                         lastClimbablePos = new org.domi.furnace.server.block.Pos(
                                 (int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z()));
@@ -1926,7 +1926,7 @@ public class PlayerVitals {
                         float border = env.borderDamage(player, player.x(), player.y(), player.z());
                         if (border > 0) after.add(() -> hurt(DamageType.OUTSIDE_BORDER, border));
                     }
-                    // 숨: MobEffectUtil.hasWaterBreathing(물숨쉬기·전도체의 힘) 이나 무적 능력이면 줄지 않는다(물속에서는 차오르지도 않는다 — 바닐라 그대로)
+                    // 숨: MobEffectUtil.hasWaterBreathing(물숨쉬기·전도체의 힘) 이나 무적 능력이면 줄지 않고, 1.21.4 부터는 물속에서도 차오른다
                     if (s.chunkLoaded() && s.eyeInWater() && !s.eyeInBubbleColumn()) {
                         if (!abilities.invulnerable && !effects.containsKey(MobEffect.WATER_BREATHING) && !effects.containsKey(MobEffect.CONDUIT_POWER)) {
                             if (env.gameEvents().listensAirChange()) {   // 이벤트는 값 잠금 밖에서
@@ -1945,6 +1945,8 @@ public class PlayerVitals {
                                     after.add(() -> hurt(DamageType.DROWN, 2.0f));
                                 }
                             }
+                        } else if (air < maxAir) {
+                            refillAir(after);
                         }
                         // 바닐라 LivingEntity.baseTick(btn.aw 487~512): 눈이 물에 잠긴 승객은 탈것이 dismounts_underwater 면 내린다(숨 피해 뒤)
                         after.add(() -> {
@@ -1952,9 +1954,7 @@ public class PlayerVitals {
                             if (v != null && v.dismountsUnderwaterEntry()) Entity.dismount(player, org.domi.furnace.api.event.entity.DismountReason.UNDERWATER);
                         });
                     } else if (air < maxAir) {
-                        int next = Math.min(air + 4, maxAir);
-                        if (env.gameEvents().listensAirChange()) after.add(() -> changeAir(next));
-                        else air = next;
+                        refillAir(after);
                     }
                 }
             }
@@ -2072,6 +2072,13 @@ public class PlayerVitals {
     public synchronized void setMaxAir(int v) { maxAir = v; }
 
     public synchronized void setAir(int v) { air = v; }
+
+    /** increaseAirSupply(+4). 이벤트를 듣는 쪽이 있으면 값 잠금 밖({@code after})에서 바꾼다. */
+    private void refillAir(java.util.List<Runnable> after) {
+        int next = Math.min(air + 4, maxAir);
+        if (env.gameEvents().listensAirChange()) after.add(() -> changeAir(next));
+        else air = next;
+    }
 
     /** Paper Entity.setAirSupply: EntityAirChangeEvent 를 거쳐 바꾼다(주인 스레드, 값 잠금 밖). 취소면 지금 값을 다시 보낸다. */
     public void changeAir(int v) {

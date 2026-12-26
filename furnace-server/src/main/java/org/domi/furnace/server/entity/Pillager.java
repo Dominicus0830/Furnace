@@ -165,4 +165,6 @@ public class Pillager extends AbstractIllager implements CrossbowAttackMob {
     @Override public int getMaxSpawnClusterSize() { return 1; }
 
     @Override public String getCelebrateSound() { return "entity.pillager.celebrate"; }
+
+    @Override public String preferredWeaponTag() { return "minecraft:pillager_preferred_weapons"; }
 }

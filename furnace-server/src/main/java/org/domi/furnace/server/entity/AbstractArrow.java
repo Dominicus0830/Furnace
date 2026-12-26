@@ -220,14 +220,15 @@ public abstract class AbstractArrow extends Projectile {
         float toPitch = (float) (Mth.atan2(my, Math.sqrt(mx * mx + mz * mz)) * (double) (180.0F / (float) Math.PI));
         setXRot(lerpRotation(xRot(), toPitch));
         setYRot(lerpRotation(yRot(), toYaw));
+        // 1.21.4: 물속 감속은 움직이기 전에(맞히는 속력이 준다 — 이번 틱 가는 거리는 감속 전 값), 공기 감속은 움직인 뒤에
+        if (isInWater()) setDeltaMovement(vx() * waterInertia(), vy() * waterInertia(), vz() * waterInertia());
         if (physics) {
             stepMoveAndHit(clipIncludingBorder(x(), y(), z(), x() + mx, y() + my, z() + mz), x() + mx, y() + my, z() + mz);
         } else {
             setPos(x() + mx, y() + my, z() + mz);
             applyEffectsFromBlocks();
         }
-        float inertia = isInWater() ? waterInertia() : 0.99F;
-        setDeltaMovement(vx() * inertia, vy() * inertia, vz() * inertia);
+        if (!isInWater()) setDeltaMovement(vx() * 0.99F, vy() * 0.99F, vz() * 0.99F);
         if (physics && !inGround()) applyGravity();
         super.tick();
     }
@@ -269,6 +270,22 @@ public abstract class AbstractArrow extends Projectile {
                 if (getPierceLevel() <= 0 || deflected) break;
             }
         }
+    }
+
+    /** 박힌 화살은 거품 기둥에도 밀림에도 움직이지 않는다. */
+    @Override
+    public void onInsideBubbleColumn(boolean down) {
+        if (!inGround()) super.onInsideBubbleColumn(down);
+    }
+
+    @Override
+    public void push(double dx, double dy, double dz) {
+        if (!inGround()) super.push(dx, dy, dz);
+    }
+
+    @Override
+    public void pushBy(double dx, double dy, double dz, Rider pusher) {
+        if (!inGround()) super.pushBy(dx, dy, dz, pusher);
     }
 
     /** 월드 보더에 막히면 튕겨 나온다. */

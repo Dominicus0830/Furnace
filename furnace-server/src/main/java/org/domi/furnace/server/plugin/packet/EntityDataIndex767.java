@@ -204,6 +204,8 @@ final class EntityDataIndex767 {
         m.put(EntityDataKeys.Wolf.VARIANT, 22);
         m.put(EntityDataKeys.Creaking.CAN_MOVE, 16);
         m.put(EntityDataKeys.Creaking.IS_ACTIVE, 17);
+        m.put(EntityDataKeys.Creaking.IS_TEARING_DOWN, 18);
+        m.put(EntityDataKeys.Creaking.HOME_POS, 19);
         m.put(EntityDataKeys.Zoglin.BABY, 16);
         m.put(EntityDataKeys.Zombie.BABY, 16);
         m.put(EntityDataKeys.Zombie.SPECIAL_TYPE, 17);

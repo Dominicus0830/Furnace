@@ -40,6 +40,9 @@ public abstract class TamableAnimal extends Animal {
         if (owner != null) {
             setOwnerUUID(owner);
             setTame(true, false);
+        } else {   // 1.21.4: 태그에 주인이 없으면 길들임도 푼다(/data 로 지운 때)
+            setOwnerUUID(null);
+            setTame(false, true);
         }
         orderedToSit = tag.getBoolean("Sitting");
         setInSittingPose(orderedToSit, false);   // Paper: 불러올 때는 EntityToggleSitEvent 를 내지 않는다
