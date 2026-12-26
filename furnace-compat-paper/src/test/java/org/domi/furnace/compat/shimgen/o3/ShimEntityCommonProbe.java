@@ -139,20 +139,27 @@ public final class ShimEntityCommonProbe {
     private static void effects(List<String> out) {
         LivingEntity zombie = (LivingEntity) spawn(EntityType.ZOMBIE);
         var bukkit = (org.bukkit.entity.LivingEntity) zombie.getBukkitEntity();
-        check(out, "quiet add", true, call(zombie, "addEffect", new MobEffectInstance(effect("minecraft:invisibility"), 200), null, Cause.PLUGIN, false));
+        check(out, "quiet add", true, call(zombie, "addEffect", new MobEffectInstance(effect("minecraft:invisibility"), 200), null, Cause.PLUGIN));
+        // 1.20.1: 효과를 걸면 표시만 켜고(effectsDirty), 투명은 다음 tickEffects 끝에서 맞춘다
+        check(out, "not yet invisible", false, zombie.isInvisible());
+        check(out, "dirty", true, get(zombie, "LivingEntity$effectsDirty"));
+        call(zombie, "tickEffects");
         check(out, "invisible", true, zombie.isInvisible());
         check(out, "not dirty", false, get(zombie, "LivingEntity$effectsDirty"));
         zombie.setInvisible(false);
         set(zombie, "LivingEntity$effectsDirty", true);
+        call(zombie, "tickEffects");
         check(out, "dirty refreshes", true, zombie.isInvisible());
-        var gone = (MobEffectInstance) call(zombie, "removeEffectNoUpdate", effect("minecraft:invisibility"), Cause.PLUGIN);
-        check(out, "removed effect", 200, gone == null ? null : gone.getDuration());
+        // 1.20.1 Paper 는 까닭(Cause)을 받는 쪽의 이름이 c 다
+        var gone = (MobEffectInstance) call(zombie, "c", effect("minecraft:invisibility"), Cause.PLUGIN);
+        check(out, "removed effect", 198, gone == null ? null : gone.getDuration());
         check(out, "no longer listed", false, bukkit.hasPotionEffect(PotionEffectType.INVISIBILITY));
         check(out, "still shown", true, zombie.isInvisible());
         call(zombie, "onEffectRemoved", gone);
+        call(zombie, "tickEffects");
         check(out, "cleaned up", false, zombie.isInvisible());
-        check(out, "nothing to remove", null, call(zombie, "removeEffectNoUpdate", effect("minecraft:invisibility"), Cause.PLUGIN));
-        call(zombie, "addEffect", new MobEffectInstance(effect("minecraft:speed"), 100), null, Cause.PLUGIN, true);
+        check(out, "nothing to remove", null, call(zombie, "removeEffectNoUpdate", effect("minecraft:invisibility")));
+        call(zombie, "addEffect", new MobEffectInstance(effect("minecraft:speed"), 100), null, Cause.PLUGIN);
         call(zombie, "tickEffects");
         check(out, "effect tick", 99, bukkit.getPotionEffect(PotionEffectType.SPEED).getDuration());
         check(out, "no glide", 0, call(zombie, "getFallFlyingTicks"));

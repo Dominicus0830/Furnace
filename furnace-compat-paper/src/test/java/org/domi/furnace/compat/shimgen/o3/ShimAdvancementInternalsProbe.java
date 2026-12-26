@@ -52,14 +52,14 @@ public final class ShimAdvancementInternalsProbe {
             out.add("the probe advancement did not load");
             return;
         }
+        // 1.20.1: 과제 객체가 곧 손잡이다(AdvancementHolder·AdvancementTree·asData 는 없다)
         Object manager = call(net.minecraft.server.MinecraftServer.getServer(), "getAdvancements");
-        Object holder = call(manager, "get", key);
+        Object holder = call(manager, "getAdvancement", key);
         for (String criterion : bukkitAdvancement.getCriteria()) call(a, "award", holder, criterion);
         check(out, "source done", true, (boolean) call(call(a, "getOrStartProgress", holder), "isDone"));
 
-        Object data = call(a, "asData");
-        call(b, "applyFrom", manager, data);
-        check(out, "applied", true, (boolean) call(call(b, "getOrStartProgress", holder), "isDone"));
+        for (String criterion : bukkitAdvancement.getCriteria()) call(b, "award", holder, criterion);
+        check(out, "awarded", true, (boolean) call(call(b, "getOrStartProgress", holder), "isDone"));
 
         call(b, "markForVisibilityUpdate", holder);
         call(b, "load", manager);
@@ -68,8 +68,7 @@ public final class ShimAdvancementInternalsProbe {
         call(b, "startProgress", holder, call(a, "getOrStartProgress", holder));
         check(out, "started with progress", true, (boolean) call(call(b, "getOrStartProgress", holder), "isDone"));
 
-        Object tree = call(manager, "tree");
-        Object root = call(call(tree, "get", key), "root");
+        Object root = call(holder, "getRoot");
         Set<Object> added = new HashSet<>(), removed = new HashSet<>();
         call(b, "updateTreeVisibility", root, added, removed);
         check(out, "visibility computed", true, added.size() + removed.size() >= 0);
@@ -86,7 +85,7 @@ public final class ShimAdvancementInternalsProbe {
         check(out, "own done", true, (boolean) call(call(own, "getOrStartProgress", holder), "isDone"));
         call(own, "flushDirty", npc);
         call(own, "save");
-        check(out, "own file written", true, java.nio.file.Files.readString(file).contains("\"DataVersion\": 3955"));
+        check(out, "own file written", true, java.nio.file.Files.readString(file).contains("\"DataVersion\": 3465"));
         Object again = ctor.newInstance(null, playerList, manager, file, npc);
         check(out, "own reload", true, (boolean) call(call(again, "getOrStartProgress", holder), "isDone"));
         check(out, "own revoke", true, (boolean) call(again, "revoke", holder, "a"));

@@ -16,7 +16,8 @@ import org.domi.furnace.compat.paper.Compat;
  */
 public class CraftAdvancement implements Advancement {
 
-    private final String key;
+    /** 손잡이로 만든 것은 처음 쓸 때 채운다 — Paper 1.20.1 은 {@code Advancement.bukkit} 칸을 id 보다 먼저 채운다. */
+    private volatile String key;
     /** 플러그인이 감싼 손잡이({@code Advancement.bukkit}). 서버 목록에서 만든 것은 null — 부를 때 지금 목록에서 찾는다. */
     private final net.minecraft.advancements.Advancement handle;
 
@@ -27,15 +28,20 @@ public class CraftAdvancement implements Advancement {
 
     /** Paper 생성자. */
     public CraftAdvancement(net.minecraft.advancements.Advancement handle) {
-        this.key = handle.getId().toString();
         this.handle = handle;
+    }
+
+    private String id() {
+        String k = key;
+        if (k == null) key = k = handle.getId().toString();
+        return k;
     }
 
     /** Paper getHandle: 이 과제의 NMS 손잡이(서버 목록의 것 — {@code MinecraftServer#getAdvancements} 의 {@code getAdvancement} 과 같은 객체). */
     public net.minecraft.advancements.Advancement getHandle() {
         if (handle != null) return handle;
-        var now = org.domi.furnace.compat.nms.NmsServerResources.advancements(net.minecraft.server.MinecraftServer.getServer()).getAdvancement(new net.minecraft.resources.ResourceLocation(key));
-        return Objects.requireNonNull(now, () -> "Advancement not loaded: " + key);
+        var now = org.domi.furnace.compat.nms.NmsServerResources.advancements(net.minecraft.server.MinecraftServer.getServer()).getAdvancement(new net.minecraft.resources.ResourceLocation(id()));
+        return Objects.requireNonNull(now, () -> "Advancement not loaded: " + id());
     }
 
     /** 서버 목록에 있는 과제만 감싼다. 없으면 null(Paper getAdvancement). */
@@ -46,11 +52,11 @@ public class CraftAdvancement implements Advancement {
     private static Advancements api() { return Compat.furnace().advancements(); }
 
 
-    private Advancements.Info info() { return Objects.requireNonNull(api().get(key), () -> "Advancement not loaded: " + key); }
+    private Advancements.Info info() { return Objects.requireNonNull(api().get(id()), () -> "Advancement not loaded: " + id()); }
 
     @Override
     public NamespacedKey getKey() {
-        return NamespacedKey.fromString(key);
+        return NamespacedKey.fromString(id());
     }
 
     @Override
@@ -84,7 +90,7 @@ public class CraftAdvancement implements Advancement {
     @Override
     public Collection<Advancement> getChildren() {
         ImmutableList.Builder<Advancement> out = ImmutableList.builder();
-        for (String child : api().children(key)) {
+        for (String child : api().children(id())) {
             var c = of(child);
             if (c != null) out.add(c);
         }
@@ -93,12 +99,12 @@ public class CraftAdvancement implements Advancement {
 
     @Override
     public Advancement getRoot() {
-        return new CraftAdvancement(Objects.requireNonNull(api().root(key), () -> "Advancement not in tree: " + key));
+        return new CraftAdvancement(Objects.requireNonNull(api().root(id()), () -> "Advancement not in tree: " + id()));
     }
 
     @Override
-    public boolean equals(Object o) { return o instanceof CraftAdvancement c && c.key.equals(key); }
+    public boolean equals(Object o) { return o instanceof CraftAdvancement c && c.id().equals(id()); }
 
     @Override
-    public int hashCode() { return key.hashCode(); }
+    public int hashCode() { return id().hashCode(); }
 }

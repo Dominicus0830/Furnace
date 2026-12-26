@@ -14,7 +14,7 @@ import org.bukkit.boss.KeyedBossBar;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.Test;
 
-/** Paper Server.getServerTickManager·getTickTimes·getAverageTickTime 와 이름 붙은(저장되는) 보스바 API. */
+/** Paper Server.getTickTimes·getAverageTickTime 와 이름 붙은(저장되는) 보스바 API. 1.20.1 에는 /tick 명령과 ServerTickManager 가 없다. */
 class BukkitServerTickBossBarTest {
 
     @Test

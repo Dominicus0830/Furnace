@@ -10,7 +10,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftServer;
@@ -35,9 +34,9 @@ public final class ShimCollisionProbe {
     private ShimCollisionProbe() {}
 
     /** 몸통이 전체 껍데기에만 있어(Paper 몸통 복사) 실행 때 찾아 부른다. */
-    static Vec3 performCollisions(Vec3 move, AABB box, List<VoxelShape> voxels, List<AABB> aabbs) {
+    static Vec3 performCollisions(Vec3 move, AABB box, List<AABB> aabbs) {
         try {
-            return (Vec3) CollisionUtil.class.getMethod("performCollisions", Vec3.class, AABB.class, List.class, List.class).invoke(null, move, box, voxels, aabbs);
+            return (Vec3) CollisionUtil.class.getMethod("performCollisions", Vec3.class, AABB.class, List.class).invoke(null, move, box, aabbs);   // 1.20.1 Paper 는 상자 목록만
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("performCollisions", e);
         }
@@ -88,10 +87,9 @@ public final class ShimCollisionProbe {
                     double mx = move(rnd), my = move(rnd), mz = move(rnd);
                     AABB swept = new AABB(box.minX + Math.min(mx, 0), box.minY + Math.min(my, 0), box.minZ + Math.min(mz, 0),
                             box.maxX + Math.max(mx, 0), box.maxY + Math.max(my, 0), box.maxZ + Math.max(mz, 0));
-                    List<VoxelShape> voxels = new ArrayList<>();
                     List<AABB> aabbs = new ArrayList<>();
                     CollisionUtil.getCollisions(level, null, swept, aabbs, false, false, false, false, null, null);
-                    Vec3 v = performCollisions(new Vec3(mx, my, mz), box, voxels, aabbs);
+                    Vec3 v = performCollisions(new Vec3(mx, my, mz), box, aabbs);
                     double[] s = org.domi.furnace.server.entity.Entity.collideBoundingBox(lv, null,
                             new org.domi.furnace.server.entity.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ), mx, my, mz);
                     boolean serverHit = !lv.noCollision(new org.domi.furnace.server.entity.AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));

@@ -535,6 +535,12 @@ public class CraftEventFactory {
     }
 
     /** Paper: 폭발 때문에 불붙음 — 터뜨린 엔티티가 있으면 함께. */
+    /** 1.20.1 모양(좌표 셋) — Paper Explosion#finalizeExplosion 몸통이 부른다. */
+    public static org.bukkit.event.block.BlockIgniteEvent callBlockIgniteEvent(net.minecraft.world.level.Level world, int x, int y, int z,
+                                                                             net.minecraft.world.level.Explosion explosion) {
+        return callBlockIgniteEvent(world, new net.minecraft.core.BlockPos(x, y, z), explosion);
+    }
+
     public static org.bukkit.event.block.BlockIgniteEvent callBlockIgniteEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos,
                                                                              net.minecraft.world.level.Explosion explosion) {
         org.bukkit.entity.Entity igniter = explosion.source == null ? null : explosion.source.getBukkitEntity();

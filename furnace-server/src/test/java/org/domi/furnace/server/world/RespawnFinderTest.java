@@ -85,6 +85,15 @@ class RespawnFinderTest {
         assertEquals(1, RespawnAnchorBlock.charge(nether.getBlockState(A)));
         assertNotNull(RespawnFinder.findRespawnAndUseSpawnBlock(nether, A, 0.0F, false, false));
         assertEquals(0, RespawnAnchorBlock.charge(nether.getBlockState(A)));
+        // 처리기가 자리를 바꾸면 쓴 충전을 돌려놓는다. 가득 찼거나 정박기가 아니면 그대로
+        RespawnAnchorBlock.refund(nether, A);
+        assertEquals(1, RespawnAnchorBlock.charge(nether.getBlockState(A)));
+        nether.setBlock(A.above(5), anchor(4), 3);
+        RespawnAnchorBlock.refund(nether, A.above(5));
+        assertEquals(4, RespawnAnchorBlock.charge(nether.getBlockState(A.above(5))));
+        RespawnAnchorBlock.refund(nether, A.above(6));
+        assertTrue(B.isAir(nether.getBlockState(A.above(6))));
+        nether.setBlock(A, anchor(0), 3);
         // 충전이 없으면 강제가 아닌 이상 없다
         assertNull(RespawnFinder.findRespawnAndUseSpawnBlock(nether, A, 0.0F, false, false));
         assertNotNull(RespawnFinder.findRespawnAndUseSpawnBlock(nether, A, 0.0F, true, false), "강제면 충전 0 이어도");

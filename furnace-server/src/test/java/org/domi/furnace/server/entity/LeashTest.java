@@ -62,26 +62,23 @@ class LeashTest {
         assertEquals(5.0F, c.getRestrictRadius());
     }
 
-    /** Paper pluginRemoved: 플러그인이 지운 엔티티에 맨 끈은 저장되지 않고, 끊길 때 끈 아이템도 안 떨어진다. */
+    /** 1.20.1 Paper 는 붙잡은 쪽을 누가 지웠든(플러그인 포함) 끈을 저장하고, 끊길 때 끈 아이템을 떨군다. */
     @Test
-    void holderRemovedByPluginDropsNoLead() {
-        for (boolean plugin : new boolean[] {true, false}) {
-            var level = new BlockPlacementTest.TestLevel();
-            Cow c = cow(level);
-            Cow holder = new Cow(level, level.nextEntityId());
-            holder.moveTo(2.5, -59.625, 0.5, 0, 0);
-            level.addFreshEntity(holder);
-            c.setLeashedTo(holder, false);
-            c.leashTick();
-            holder.pluginRemoved = plugin;
-            var tag = new NbtCompound();
-            c.addAdditionalSaveData(tag);
-            assertEquals(!plugin, tag.contains("Leash"));
-            holder.discard();
-            c.leashTick();
-            assertFalse(c.isLeashed());
-            assertEquals(plugin ? 0 : 1, level.getEntitiesOfClass(ItemEntity.class, c.boundingBox().inflate(4, 4, 4), e -> true).size());
-        }
+    void goneHolderDropsOneLead() {
+        var level = new BlockPlacementTest.TestLevel();
+        Cow c = cow(level);
+        Cow holder = new Cow(level, level.nextEntityId());
+        holder.moveTo(2.5, -59.625, 0.5, 0, 0);
+        level.addFreshEntity(holder);
+        c.setLeashedTo(holder, false);
+        c.leashTick();
+        var tag = new NbtCompound();
+        c.addAdditionalSaveData(tag);
+        assertTrue(tag.contains("Leash"));
+        holder.discard();
+        c.leashTick();
+        assertFalse(c.isLeashed());
+        assertEquals(1, level.getEntitiesOfClass(ItemEntity.class, c.boundingBox().inflate(4, 4, 4), e -> true).size());
     }
 
     @Test

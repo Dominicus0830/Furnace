@@ -135,8 +135,6 @@ public final class ShimPlayerOwnValuesProbe {
         call(player, "setReducedDebugInfo", true);
         check(out, "reducedDebugInfo", true, call(player, "isReducedDebugInfo"));
         call(player, "setReducedDebugInfo", false);
-        var view = call(player, "getChunkTrackingView");
-        check(out, "chunkTrackingView is EMPTY", true, view != null && view == call(player, "getChunkTrackingView"));
     }
 
     private static void positions(List<String> out) {

@@ -4,11 +4,13 @@ import java.util.AbstractList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.phys.AABB;
@@ -72,7 +74,7 @@ public final class NmsEntityCommonFields {
 
     // ---- LivingEntity
 
-    /** {@code effectsDirty}: 서버가 효과를 바꿀 때마다 바로 갱신해 늘 거짓이다. 참을 쓰면 바닐라가 다음 틱에 할 갱신을 지금 한다. */
+    /** {@code effectsDirty}: 효과가 바뀌어 투명·발광·입자를 다음 tickEffects 끝에서 맞출 것인가. 접속한 플레이어는 물을 때마다 셈하므로 늘 거짓. */
     public static boolean effectsDirty(LivingEntity self) { return (Boolean) named(self, "LivingEntity#effectsDirty"); }
 
     public static void effectsDirty(LivingEntity self, boolean v) { set(self, "LivingEntity#effectsDirty", v); }
@@ -145,83 +147,112 @@ public final class NmsEntityCommonFields {
         throw new UnsupportedNmsCall("LivingEntity#autoSpinAttackTicks", "only players spin in Furnace");
     }
 
-    // ---- AreaEffectCloud
+    // ---- 물약 구름·화살
 
-    /** 물약 구름의 내용(서버 저장 모양): potion, custom_effects, custom_color. */
-    private static org.domi.furnace.api.nbt.NbtCompound cloud(AreaEffectCloud self) {
-        return org.domi.furnace.api.nbt.NbtCompound.parse((String) named(self, "AreaEffectCloud#potionContents"));
+    private static Potion potion(Entity self, String key) {
+        String name = (String) named(self, key);
+        return Potion.byName(name == null ? "minecraft:empty" : name);
     }
 
-    private static void cloud(AreaEffectCloud self, org.domi.furnace.api.nbt.NbtCompound tag) { set(self, "AreaEffectCloud#potionContents", tag.toString()); }
-
-    /** {@code potion}: 기본 물약(없으면 바닐라처럼 minecraft:empty). */
-    public static Potion cloudPotion(AreaEffectCloud self) {
-        var tag = cloud(self);
-        return Potion.byName(tag.contains("potion") ? tag.getString("potion") : "minecraft:empty");
-    }
-
-    public static void cloudPotion(AreaEffectCloud self, Potion v) {
+    private static void potion(Entity self, String key, Potion v, String none) {
         var name = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.POTION).getKey(v);
         if (name == null) throw new IllegalArgumentException("a potion without a registry name");
-        var tag = cloud(self);
-        if (name.equals(new net.minecraft.resources.ResourceLocation("empty"))) tag.remove("potion");
-        else tag.putString("potion", name.toString());
-        cloud(self, tag);
+        set(self, key, name.toString().equals("minecraft:empty") ? none : name.toString());
     }
 
-    /** {@code effects}: 플러그인이 더한 효과. 읽을 때마다 서버 값을 보고, 더하고 빼면 서버에 닿는다. */
-    public static java.util.List<net.minecraft.world.effect.MobEffectInstance> cloudEffects(AreaEffectCloud self) {
-        return new java.util.AbstractList<>() {
-            private java.util.List<net.minecraft.world.effect.MobEffectInstance> now() {
-                var out = new java.util.ArrayList<net.minecraft.world.effect.MobEffectInstance>();
-                var list = cloud(self).getList("custom_effects");
-                for (int i = 0; i < list.size(); i++) {
-                    var e = net.minecraft.world.effect.MobEffectInstance.load((net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(list.getCompound(i)));
-                    if (e != null) out.add(e);
-                }
-                return out;
-            }
+    /** {@code AreaEffectCloud.potion}: 기본 물약(없으면 바닐라처럼 minecraft:empty). */
+    public static Potion cloudPotion(AreaEffectCloud self) { return potion(self, "AreaEffectCloud#potion"); }
 
-            private void put(java.util.List<net.minecraft.world.effect.MobEffectInstance> all) {
-                var list = new org.domi.furnace.api.nbt.NbtList();
-                for (var e : all) list.add(net.minecraft.nbt.NbtBridge.toFurnace(e.save(new net.minecraft.nbt.CompoundTag())));
-                var tag = cloud(self);
-                if (list.isEmpty()) tag.remove("custom_effects");
-                else tag.putList("custom_effects", list);
-                cloud(self, tag);
-            }
+    public static void cloudPotion(AreaEffectCloud self, Potion v) { potion(self, "AreaEffectCloud#potion", v, null); }
+
+    /** {@code Arrow.potion}: 화살촉의 기본 물약. */
+    public static Potion arrowPotion(Arrow self) { return potion(self, "Arrow#potion"); }
+
+    public static void arrowPotion(Arrow self, Potion v) { potion(self, "Arrow#potion", v, "minecraft:empty"); }
+
+    /** {@code AreaEffectCloud.effects}: 플러그인이 더한 효과. 읽을 때마다 서버 값을 보고, 더하고 빼면 서버에 닿는다. */
+    public static List<MobEffectInstance> cloudEffects(AreaEffectCloud self) { return new Effects(self, "AreaEffectCloud#effects"); }
+
+    /** {@code Arrow.effects}: 바닐라는 집합이다. 보는 값은 {@link #cloudEffects} 와 같은 규칙. */
+    public static java.util.Set<MobEffectInstance> arrowEffects(Arrow self) {
+        Effects list = new Effects(self, "Arrow#effects");
+        return new java.util.AbstractSet<>() {
+            @Override
+            public java.util.Iterator<MobEffectInstance> iterator() { return list.iterator(); }
 
             @Override
-            public net.minecraft.world.effect.MobEffectInstance get(int i) { return now().get(i); }
+            public int size() { return list.size(); }
 
             @Override
-            public int size() { return now().size(); }
+            public boolean add(MobEffectInstance e) { return !list.contains(e) && list.add(e); }
 
             @Override
-            public void add(int i, net.minecraft.world.effect.MobEffectInstance e) {
-                var all = now();
-                all.add(i, e);
-                put(all);
-            }
-
-            @Override
-            public net.minecraft.world.effect.MobEffectInstance remove(int i) {
-                var all = now();
-                var old = all.remove(i);
-                put(all);
-                return old;
-            }
+            public void clear() { list.clear(); }
         };
     }
 
-    /** {@code fixedColor}: 색을 직접 정했는가(정했으면 효과가 바뀌어도 색이 그대로다). */
-    public static boolean cloudFixedColor(AreaEffectCloud self) { return cloud(self).contains("custom_color"); }
+    /** Paper 생성자가 새 빈 묶음을 넣는 자리: 내용만 서버 화살로 옮긴다. */
+    public static void arrowEffects(Arrow self, java.util.Set<MobEffectInstance> value) { new Effects(self, "Arrow#effects").put(List.copyOf(value)); }
 
-    public static void cloudFixedColor(AreaEffectCloud self, boolean v) {
-        var tag = cloud(self);
-        if (v) tag.putInt("custom_color", self.getEntityData().get(NmsEntityData.<Integer>accessor(AreaEffectCloud.class, "DATA_COLOR")));
-        else tag.remove("custom_color");
-        cloud(self, tag);
+    /**
+     * Paper {@code lastTick}(떨어진 아이템·좀비·주민 좀비): 틱 수를 벽시계로 재는 칸. 서버는 그 엔티티를 틱마다 한 번 돌리므로 늘 "바로 앞 틱"이고,
+     * 쓰기는 지금 틱을 적는 것뿐이라 할 일이 없다.
+     */
+    public static int lastTick(Entity self) { return net.minecraft.server.MinecraftServer.currentTick - 1; }
+
+    public static void lastTick(Entity self, int value) { }
+
+    /** 서버 엔티티가 든 사용자 지정 효과(저장 꼴로 오간다). */
+    private static final class Effects extends AbstractList<MobEffectInstance> {
+        private final Entity self;
+        private final String key;
+
+        Effects(Entity self, String key) {
+            this.self = self;
+            this.key = key;
+        }
+
+        private List<MobEffectInstance> now() {
+            var out = new java.util.ArrayList<MobEffectInstance>();
+            for (Object t : (List<?>) named(self, key)) {
+                var e = MobEffectInstance.load((net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) t));
+                if (e != null) out.add(e);
+            }
+            return out;
+        }
+
+        private void put(List<MobEffectInstance> all) {
+            NmsEntityCommonFields.set(self, key, all.stream().map(e -> net.minecraft.nbt.NbtBridge.toFurnace(e.save(new net.minecraft.nbt.CompoundTag()))).toList());
+        }
+
+        @Override
+        public MobEffectInstance get(int i) { return now().get(i); }
+
+        @Override
+        public int size() { return now().size(); }
+
+        @Override
+        public void add(int i, MobEffectInstance e) {
+            var all = now();
+            all.add(i, e);
+            put(all);
+            modCount++;
+        }
+
+        @Override
+        public MobEffectInstance remove(int i) {
+            var all = now();
+            var old = all.remove(i);
+            put(all);
+            modCount++;
+            return old;
+        }
+
+        @Override
+        public void clear() {
+            put(List.of());
+            modCount++;
+        }
     }
 
     // ---- 종류별

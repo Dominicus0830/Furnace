@@ -84,9 +84,13 @@ public final class NmsAdvancementProgress extends AdvancementProgress {
         return criterion(t);
     }
 
-    /** 달성 시각을 든 바닐라 기준 진행(시각을 받는 생성자가 1.20.1 에는 없어 저장 글로 만든다). */
+    /** 달성 시각을 든 바닐라 기준 진행(1.20.1 에는 시각을 받는 생성자가 없고 저장 글은 초까지라, 밀리초가 남는 통신 꼴로 만든다). */
     private static CriterionProgress criterion(Instant t) {
-        return t == null ? new CriterionProgress() : CriterionProgress.fromJson(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", java.util.Locale.ROOT).format(Date.from(t)));
+        if (t == null) return new CriterionProgress();
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buf.writeBoolean(true);
+        buf.writeLong(t.toEpochMilli());
+        return CriterionProgress.fromNetwork(buf);
     }
 
     public float getPercent() {

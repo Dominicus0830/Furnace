@@ -155,10 +155,6 @@ public final class NmsMobValueFields {
 
     public static void fishing(Player self, FishingHook value) { NmsEntityFields.setNamedEntity(self, "Player#fishing", value); }
 
-    public static Entity entityIgniter(Creeper self) { return NmsEntityFields.namedEntity(self, "Creeper#entityIgniter", Entity.class); }
-
-    public static void entityIgniter(Creeper self, Entity value) { NmsEntityFields.setNamedEntity(self, "Creeper#entityIgniter", value); }
-
     // ---- 상호작용 상자
 
     public static Interaction.PlayerAction attack(Interaction self) { return action(text(self, "Interaction#attack")); }
