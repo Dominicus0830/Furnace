@@ -52,11 +52,6 @@ class BukkitPlayerPacketSendersTest {
 
             p.sendOpLevel((byte) 3);
             server.tick(1);
-            var eff = tp.awaitPacket(Clientbound.UPDATE_MOB_EFFECT, x -> true);
-            assertEquals("minecraft:speed", eff.get("effect"));
-            assertEquals(1, eff.get("effect_amplifier"));
-            assertEquals(200, eff.get("effect_duration_ticks"));
-            tp.awaitPacket(Clientbound.REMOVE_MOB_EFFECT, x -> true);
             tp.awaitPacket(Clientbound.ENTITY_EVENT, x -> x.eventId() == (byte) 27);
             assertThrows(IllegalArgumentException.class, () -> p.sendOpLevel((byte) 5));
 

@@ -148,7 +148,7 @@ public final class ShimPluginDrivenProbe {
 
     private static void click(FurnaceTestServer server, TestPlayer t, PluginChest menu, int slot, int type) {
         int state = menu.getStateId();
-        t.sendPacket(0x0E, b -> {
+        t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, menu.containerId); Types.writeVarInt(b, state); b.writeShort(slot); b.writeByte(0);
             Types.writeVarInt(b, type); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);
         });
@@ -194,7 +194,7 @@ public final class ShimPluginDrivenProbe {
             check(out, "direct removed runs the override once", 1, menu.removed);
             server.tick(1);
 
-            t.sendPacket(0x0F, b -> Types.writeVarInt(b, menu.containerId));
+            t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLOSE, b -> Types.writeVarInt(b, menu.containerId));
             server.tick(2);
             check(out, "close runs the override once", 2, menu.removed);
             check(out, "closed", true, FieldRedirects.get$Player$containerMenu(sp) == FieldRedirects.get$Player$inventoryMenu(sp));

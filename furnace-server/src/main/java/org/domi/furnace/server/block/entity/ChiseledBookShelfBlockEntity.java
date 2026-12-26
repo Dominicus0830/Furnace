@@ -74,7 +74,7 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         updateState(slot, level);
     }
 
-    /** canPlaceItem: 책이고 칸이 비었다. */
+    /** canPlaceItem: 책이고 칸이 비었을 때(1.20.1 은 수량을 보지 않는다). */
     public boolean canPlaceItem(int slot, ItemStack s) { return isBook(s) && items[slot].isEmpty(); }
 
     @Override

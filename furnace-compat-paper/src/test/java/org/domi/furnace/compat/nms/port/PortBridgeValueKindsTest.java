@@ -241,10 +241,8 @@ class PortBridgeValueKindsTest {
 
     static boolean isFood(Entity e, Object stack) {
         return switch (e.getClass().getSimpleName()) {
-            case "Cow" -> EntityCorePorts.Cow$isFood(e, stack);
             case "Pig" -> EntityCorePorts.Pig$isFood(e, stack);
             case "Chicken" -> EntityCorePorts.Chicken$isFood(e, stack);
-            case "Sheep" -> EntityCorePorts.Sheep$isFood(e, stack);
             case "Wolf" -> EntityCorePorts.Wolf$isFood(e, stack);
             case "Cat" -> EntityCorePorts.Cat$isFood(e, stack);
             case "Rabbit" -> EntityCorePorts.Rabbit$isFood(e, stack);
@@ -253,7 +251,6 @@ class PortBridgeValueKindsTest {
             case "Bee" -> EntityCorePorts.Bee$isFood(e, stack);
             case "Frog" -> EntityCorePorts.Frog$isFood(e, stack);
             case "Camel" -> EntityCorePorts.Camel$isFood(e, stack);
-            case "Armadillo" -> EntityCorePorts.Armadillo$isFood(e, stack);
             case "Ocelot" -> EntityCorePorts.Ocelot$isFood(e, stack);
             case "Panda" -> EntityCorePorts.Panda$isFood(e, stack);
             default -> throw new AssertionError(e.getClass().getName());

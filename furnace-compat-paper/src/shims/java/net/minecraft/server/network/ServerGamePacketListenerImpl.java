@@ -253,7 +253,7 @@ class ServerGamePacketListenerImpl {
 
     /**
      * Paper 몸통: 지금 자리와 같으면 이벤트 없이 internalTeleport 만 하고 false. 아니면 PlayerTeleportEvent(상대 축은 요청한 그대로)를 부르고, 취소됐거나
-     * 처리기가 도착 위치를 바꿨으면 그 위치(취소면 출발 자리)의 좌표·각도로 — 상대 축 집합은 그대로 — internalTeleport 한다. 취소가 아니면 true.
+     * 처리기가 도착 위치를 바꿨으면 그 위치(취소면 출발 자리)의 좌표·각도로 — 상대 축 집합은 그대로 — internalTeleport 한다. 돌려주는 값은 취소됐는지다.
      */
     public boolean teleport(double x, double y, double z, float yaw, float pitch, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative,
                             org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
@@ -280,11 +280,11 @@ class ServerGamePacketListenerImpl {
             pitch = (float) r[4];
         }
         internalTeleport(x, y, z, yaw, pitch, relative);
-        return r != null;
+        return r == null;
     }
 
     /**
-     * Paper internalTeleport: NaN 각도는 0 으로. 클라이언트에는 요청한 값과 그 축의 상대 깃발이 그대로 가고, 서버 위치는 상대 축을 지금 값에 더해 정한다.
+     * Paper internalTeleport: NaN 각도는 0 으로. 값은 모두 목적지이고, 상대 축은 클라이언트에 지금 값과의 차이가 그 축의 깃발과 함께 간다.
      * 이벤트는 부르지 않는다.
      */
     public void internalTeleport(double x, double y, double z, float yaw, float pitch, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative) {

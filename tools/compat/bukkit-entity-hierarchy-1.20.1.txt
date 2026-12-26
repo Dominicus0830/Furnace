@@ -98,7 +98,7 @@ T BREEZE_WIND_CHARGE org.bukkit.entity.BreezeWindCharge CraftBreezeWindCharge
 T PAINTING org.bukkit.entity.Painting CraftPainting
 T ITEM_FRAME org.bukkit.entity.ItemFrame CraftItemFrame
 T GLOW_ITEM_FRAME org.bukkit.entity.GlowItemFrame CraftGlowItemFrame
-T ARROW org.bukkit.entity.Arrow CraftArrow
+T ARROW org.bukkit.entity.Arrow CraftTippedArrow
 T ENDER_PEARL org.bukkit.entity.EnderPearl CraftEnderPearl
 T EXPERIENCE_BOTTLE org.bukkit.entity.ThrownExpBottle CraftThrownExpBottle
 T SPECTRAL_ARROW org.bukkit.entity.SpectralArrow CraftSpectralArrow

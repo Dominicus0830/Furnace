@@ -18,6 +18,10 @@ record ClientboundSystemChatPacket implements NmsPacket {
 
     public ClientboundSystemChatPacket(net.kyori.adventure.text.Component content, boolean overlay) { this(content, null, overlay); }
 
+    public ClientboundSystemChatPacket(net.md_5.bungee.api.chat.BaseComponent[] content, boolean overlay) {
+        this(null, content.length == 1 ? net.md_5.bungee.chat.ComponentSerializer.toString(content[0]) : net.md_5.bungee.chat.ComponentSerializer.toString(content), overlay);
+    }
+
     @Override
     public boolean isSkippable() { return true; }
 

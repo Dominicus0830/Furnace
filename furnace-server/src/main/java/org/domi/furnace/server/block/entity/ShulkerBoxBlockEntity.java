@@ -77,8 +77,12 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
     public boolean triggerEvent(BlockLevel level, int type, int data) {
         if (type != 1) return super.triggerEvent(level, type, data);
         openCount = data;
-        if (data == 0 || data == 1) {
-            animationStatus = data == 0 ? AnimationStatus.CLOSING : AnimationStatus.OPENING;
+        if (data == 0) {
+            animationStatus = AnimationStatus.CLOSING;
+            doNeighborUpdates(level, level.getBlockState(pos));
+        }
+        if (data == 1) {
+            animationStatus = AnimationStatus.OPENING;
             doNeighborUpdates(level, level.getBlockState(pos));
         }
         return true;
@@ -127,5 +131,7 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
 
     private static final org.domi.furnace.server.block.Prop FACING = B.prop("facing");
 
-    private void doNeighborUpdates(BlockLevel level, int state) { B.updateNeighbourShapes(state, level, pos, 3); }
+    private void doNeighborUpdates(BlockLevel level, int state) {
+        B.updateNeighbourShapes(state, level, pos, 3);   // 1.20.1 은 이웃 블록 갱신을 따로 하지 않는다
+    }
 }

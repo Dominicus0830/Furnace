@@ -1280,7 +1280,7 @@ public interface ChunkInternals {
 
     /**
      * Paper {@code internalTeleport(x, y, z, yaw, pitch, Set<RelativeMovement>)}: 이벤트 없이 보정 텔레포트. relative 는 {@code Entity.TP_RELATIVE_*} 비트 —
-     * 그 축의 값은 지금 값에 더하는 변위이고 클라이언트에도 그 축의 상대 깃발과 변위 그대로 간다.
+     * 값은 모두 목적지이고, 그 축은 클라이언트에 지금 값과의 차이가 상대 깃발과 함께 간다.
      */
     default void playerCorrectNow(org.domi.furnace.api.entity.Player player, double x, double y, double z, float yaw, float pitch, int relative) { throw new UnsupportedOperationException("playerCorrectNow"); }
 
