@@ -35,7 +35,7 @@ class ListNameTest {
         sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         core = TestServers.core(tmp, sched, 2);
         core.world().startTicking();
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();

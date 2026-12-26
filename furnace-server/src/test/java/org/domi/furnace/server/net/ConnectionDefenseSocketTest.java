@@ -14,6 +14,7 @@ import java.util.Properties;
 import java.util.function.Consumer;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.World;
@@ -68,20 +69,20 @@ class ConnectionDefenseSocketTest {
     }
 
     private static void handshake(OutputStream out, int next) throws Exception {
-        writeFrame(out, 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, next); });
+        writeFrame(out, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, next); });
     }
 
     /** 로그인 시작 → LoginSuccess 를 받고 Login Acknowledged 까지 보내 구성 단계로 들어간다. */
     private static void toConfiguration(Socket s) throws Exception {
         OutputStream out = s.getOutputStream();
         handshake(out, 2);
-        writeFrame(out, 0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new java.util.UUID(0, 0)); });
+        writeFrame(out, PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new java.util.UUID(0, 0)); });
         InputStream in = s.getInputStream();
         // LoginSuccess(0x02) 프레임이 올 때까지
         while (true) {
             int len = readVarInt(in);
             byte[] data = in.readNBytes(len);
-            if (data.length > 0 && data[0] == 0x02) break;
+            if (data.length > 0 && data[0] == PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE) break;
         }
         writeFrame(out, 0x03, null);
     }

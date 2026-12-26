@@ -18,6 +18,7 @@ import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.play.BossEvent;
 import org.domi.furnace.server.net.protocol.play.StopSound;
@@ -101,7 +102,7 @@ class TextSoundBossBarCommandsTest {
         assertEquals(2, Types.readVarInt(b));
         assertEquals("minecraft:a.b", Types.readString(b, 32767));
         assertEquals(0, b.readableBytes());
-        assertEquals(0x6A, StopSound.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_STOP_SOUND, StopSound.ID);
     }
 
     @Test

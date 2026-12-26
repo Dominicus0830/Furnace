@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 import org.domi.furnace.server.config.ServerProperties;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.World;
@@ -46,11 +47,9 @@ class ConfigResourcePackFlowTest {
         world.worldDir(tmp);
         var login = ServerLoginContext.offline("t").resourcePack(pack);
         EmbeddedChannel ch = new ConcurrentEmbeddedChannel(new ConnectionHandler(login, -1, sched, world, new EntityIdAllocator()));
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));   // → 구성
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
         drain(ch);
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));   // Known Packs 응답
         return ch;
     }
 
@@ -71,7 +70,7 @@ class ConfigResourcePackFlowTest {
     }
 
     private static void respond(EmbeddedChannel ch, int action) {
-        ch.writeInbound(frame(0x06, b -> { Types.writeUuid(b, new UUID(1, 2)); Types.writeVarInt(b, action); }));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CHAT, b -> { Types.writeUuid(b, new UUID(1, 2)); Types.writeVarInt(b, action); }));
     }
 
     @AfterEach
@@ -83,7 +82,7 @@ class ConfigResourcePackFlowTest {
     void noPack_finishesRightAfterTags() {
         EmbeddedChannel ch = connect(null);
         List<Integer> ids = ids(ch);
-        assertEquals(0x03, ids.get(ids.size() - 1), "팩이 없으면 태그 바로 뒤에 Finish: " + ids);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_ANIMATE, ids.get(ids.size() - 1), "팩이 없으면 태그 바로 뒤에 Finish: " + ids);
         assertFalse(ids.contains(0x09));
     }
 
@@ -91,7 +90,7 @@ class ConfigResourcePackFlowTest {
     void pack_pushesThenWaitsForTerminalResponse() {
         EmbeddedChannel ch = connect(pack(false));
         List<Integer> ids = ids(ch);
-        assertEquals(0x09, ids.get(ids.size() - 1), "push 가 마지막: " + ids);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_BLOCK_UPDATE, ids.get(ids.size() - 1), "push 가 마지막: " + ids);
         assertFalse(ids.contains(0x03), "응답 전에는 Finish 를 보내지 않는다");
         respond(ch, 3);   // ACCEPTED — 중간 상태
         respond(ch, 4);   // DOWNLOADED — 중간 상태
@@ -124,7 +123,7 @@ class ConfigResourcePackFlowTest {
         respond(ch, 1);   // DECLINED
         List<ByteBuf> out = drain(ch);
         assertFalse(out.isEmpty());
-        assertEquals(0x02, Types.readVarInt(out.get(0)), "구성 Disconnect");
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_ADD_EXPERIENCE_ORB, Types.readVarInt(out.get(0)), "구성 Disconnect");
         assertFalse(ch.isActive());
     }
 

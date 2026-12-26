@@ -19,6 +19,7 @@ import org.domi.furnace.server.entity.PlayerInventory;
 import org.domi.furnace.server.entity.Zombie;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.Packet;
 import org.domi.furnace.server.net.protocol.play.AddEntity;
 import org.domi.furnace.server.net.protocol.play.PlayerInfoRemove;
@@ -165,7 +166,7 @@ class EntityViewTrackerTest {
         EntityViewRules.show(PLUGIN_B, a, e.uuid(), null, false);
         assertTrue(EntityViewRules.canSee(a, e.uuid()));
         level.refreshViews(e, a, false);
-        assertEquals(List.of(0x00, AddEntity.ID, SetEntityData.ID, 0x5A, 0x00), drainIds(a), "다시 보이면 스폰 묶음 전체");
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER, AddEntity.ID, SetEntityData.ID, PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_MOTION, PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER), drainIds(a), "다시 보이면 스폰 묶음 전체");
         assertEquals(0, EntityViewRules.targetCount(), "규칙이 다 거둬지면 대상도 지운다");
         assertFalse(EntityViewRules.active());
     }
@@ -204,7 +205,7 @@ class EntityViewTrackerTest {
         level.refreshViews(e, a, true);
         List<Sent> out = drain(a);
         // 지우고 → 묶음 [add_entity(좀비), 속도] — 아이템 칸(8)은 좀비의 체력 칸이라 넘기지 않는다
-        assertEquals(List.of(RemoveEntities.ID, 0x00, AddEntity.ID, 0x5A, 0x00), ids(out));
+        assertEquals(List.of(RemoveEntities.ID, PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER, AddEntity.ID, PacketIds.PLAY_CLIENTBOUND_SET_ENTITY_MOTION, PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER), ids(out));
         assertEquals(EntityType.registryId("minecraft:zombie"), addType(first(out, AddEntity.ID)));
         assertEquals(e.uuid(), addUuid(first(out, AddEntity.ID)));
         assertEquals(List.of(), drainIds(b), "다른 사람은 그대로");
@@ -267,7 +268,7 @@ class EntityViewTrackerTest {
         level.addFreshEntity(z);
         List<Sent> out = drain(a);
         List<Integer> seq = ids(out);
-        assertEquals(List.of(0x00, PlayerInfoUpdate.ID, SetPlayerTeam.ID, AddEntity.ID), seq.subList(0, 4), "프로필 → 이름표 숨김 팀 → 스폰: " + seq);
+        assertEquals(List.of(PacketIds.PLAY_CLIENTBOUND_BUNDLE_DELIMITER, PlayerInfoUpdate.ID, SetPlayerTeam.ID, AddEntity.ID), seq.subList(0, 4), "프로필 → 이름표 숨김 팀 → 스폰: " + seq);
         Sent add = first(out, AddEntity.ID);
         assertEquals(playerType, addType(add));
         assertEquals(profileUuid[0], addUuid(add), "가짜 프로필 uuid 로 스폰해야 그 스킨을 쓴다");

@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -50,7 +51,7 @@ class StatusPingTest {
             byte[] body = in.readNBytes(frameLen);
             ByteBuf resp = Unpooled.wrappedBuffer(body);
             int id = Types.readVarInt(resp);
-            assertEquals(0x00, id);
+            assertEquals(PacketIds.STATUS_CLIENTBOUND_STATUS_RESPONSE, id);
             String json = Types.readString(resp, 32767);
             assertTrue(json.contains("\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL), json);
             assertTrue(json.contains("Furnace Server"), json);

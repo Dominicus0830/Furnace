@@ -2,6 +2,7 @@
 // 실제 소켓으로 AsyncPlayerConfigureEvent(가상 스레드)에서 Future 를 기다리게 하고, 클라이언트가 답하는 순서를 확인한다.
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.netty.buffer.ByteBuf;
@@ -70,7 +71,7 @@ class ConnectionStateApiTest {
             public org.domi.furnace.api.registry.PluginRegistries registries() { return null; }
         });
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -91,8 +92,8 @@ class ConnectionStateApiTest {
 
     /** 핸드셰이크 → 로그인 시작 → 로그인 확인 → Known Packs 응답까지(구성 이벤트가 불리는 지점). */
     private void toConfigure(TestClient c, String name) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-        c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
+        c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+        c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
         c.await(0x02);
         c.write(0x03, null);
         c.write(0x07, b -> Types.writeVarInt(b, 0));

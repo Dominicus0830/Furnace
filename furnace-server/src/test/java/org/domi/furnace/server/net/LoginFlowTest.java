@@ -1,6 +1,7 @@
 // 로그인 파이프라인 검증: 순서 위반·잘못된 이름·버전 불일치는 사유와 함께 거부, 같은 이름 재접속은 기존 세션을 킥
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
@@ -54,7 +55,7 @@ class LoginFlowTest {
     }
 
     private void loginStart(EmbeddedChannel ch, String name) {
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); }));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
     }
 
     private List<ByteBuf> drain(EmbeddedChannel ch) {

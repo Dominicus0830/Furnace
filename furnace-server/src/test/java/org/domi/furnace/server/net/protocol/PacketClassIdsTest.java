@@ -7,17 +7,6 @@ import java.util.List;
 import org.domi.furnace.server.advancement.SelectAdvancementsTab;
 import org.domi.furnace.server.advancement.UpdateAdvancements;
 import org.domi.furnace.server.command.CommandTreePacket;
-import org.domi.furnace.server.net.protocol.configuration.BrandPayload;
-import org.domi.furnace.server.net.protocol.configuration.ConfigDisconnect;
-import org.domi.furnace.server.net.protocol.configuration.ConfigKeepAlive;
-import org.domi.furnace.server.net.protocol.configuration.ConfigTransfer;
-import org.domi.furnace.server.net.protocol.configuration.CookieRequest;
-import org.domi.furnace.server.net.protocol.configuration.FeatureFlags;
-import org.domi.furnace.server.net.protocol.configuration.FinishConfiguration;
-import org.domi.furnace.server.net.protocol.configuration.KnownPacksClientbound;
-import org.domi.furnace.server.net.protocol.configuration.RegistryData;
-import org.domi.furnace.server.net.protocol.configuration.ResourcePackPop;
-import org.domi.furnace.server.net.protocol.configuration.StoreCookie;
 import org.domi.furnace.server.net.protocol.configuration.UpdateTags;
 import org.domi.furnace.server.net.protocol.handshake.Handshake;
 import org.domi.furnace.server.net.protocol.login.EncryptionRequest;
@@ -39,8 +28,6 @@ import org.domi.furnace.server.net.protocol.play.BlockUpdate;
 import org.domi.furnace.server.net.protocol.play.BossEvent;
 import org.domi.furnace.server.net.protocol.play.BundleDelimiter;
 import org.domi.furnace.server.net.protocol.play.ChangeDifficulty;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchFinished;
-import org.domi.furnace.server.net.protocol.play.ChunkBatchStart;
 import org.domi.furnace.server.net.protocol.play.ChunksBiomes;
 import org.domi.furnace.server.net.protocol.play.ClearTitles;
 import org.domi.furnace.server.net.protocol.play.CommandSuggestionsResponse;
@@ -51,7 +38,6 @@ import org.domi.furnace.server.net.protocol.play.ContainerSetSlot;
 import org.domi.furnace.server.net.protocol.play.Cooldown;
 import org.domi.furnace.server.net.protocol.play.CustomPayloadPacket;
 import org.domi.furnace.server.net.protocol.play.DamageEvent;
-import org.domi.furnace.server.net.protocol.play.DebugSample;
 import org.domi.furnace.server.net.protocol.play.DeleteChat;
 import org.domi.furnace.server.net.protocol.play.Disconnect;
 import org.domi.furnace.server.net.protocol.play.DisguisedChatPacket;
@@ -77,7 +63,6 @@ import org.domi.furnace.server.net.protocol.play.OpenBook;
 import org.domi.furnace.server.net.protocol.play.OpenScreen;
 import org.domi.furnace.server.net.protocol.play.OpenSignEditor;
 import org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe;
-import org.domi.furnace.server.net.protocol.play.PlayPongResponse;
 import org.domi.furnace.server.net.protocol.play.PlayerAbilities;
 import org.domi.furnace.server.net.protocol.play.PlayerChatPacket;
 import org.domi.furnace.server.net.protocol.play.PlayerCombatEnd;
@@ -89,13 +74,10 @@ import org.domi.furnace.server.net.protocol.play.PlayerLookAt;
 import org.domi.furnace.server.net.protocol.play.RecipeBookUpdate;
 import org.domi.furnace.server.net.protocol.play.RemoveEntities;
 import org.domi.furnace.server.net.protocol.play.RemoveMobEffect;
-import org.domi.furnace.server.net.protocol.play.ResetScore;
-import org.domi.furnace.server.net.protocol.play.ResourcePackPush;
 import org.domi.furnace.server.net.protocol.play.Respawn;
 import org.domi.furnace.server.net.protocol.play.RotateHead;
 import org.domi.furnace.server.net.protocol.play.SectionBlocksUpdate;
 import org.domi.furnace.server.net.protocol.play.ServerData;
-import org.domi.furnace.server.net.protocol.play.ServerLinksPacket;
 import org.domi.furnace.server.net.protocol.play.SetBorderCenter;
 import org.domi.furnace.server.net.protocol.play.SetBorderLerpSize;
 import org.domi.furnace.server.net.protocol.play.SetBorderSize;
@@ -122,7 +104,7 @@ import org.domi.furnace.server.net.protocol.play.SetSimulationDistance;
 import org.domi.furnace.server.net.protocol.play.SetTime;
 import org.domi.furnace.server.net.protocol.play.SoundEntity;
 import org.domi.furnace.server.net.protocol.play.SoundPacket;
-import org.domi.furnace.server.net.protocol.play.SpawnEntity;
+import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.StopSound;
 import org.domi.furnace.server.net.protocol.play.SyncPlayerPosition;
 import org.domi.furnace.server.net.protocol.play.SystemChat;
@@ -130,15 +112,11 @@ import org.domi.furnace.server.net.protocol.play.TabListHeaderFooter;
 import org.domi.furnace.server.net.protocol.play.TagQuery;
 import org.domi.furnace.server.net.protocol.play.TakeItemEntity;
 import org.domi.furnace.server.net.protocol.play.TeleportEntity;
-import org.domi.furnace.server.net.protocol.play.TickingState;
-import org.domi.furnace.server.net.protocol.play.TickingStep;
 import org.domi.furnace.server.net.protocol.play.TitleTimes;
-import org.domi.furnace.server.net.protocol.play.Transfer;
 import org.domi.furnace.server.net.protocol.play.UnloadChunk;
 import org.domi.furnace.server.net.protocol.play.UpdateAttributes;
 import org.domi.furnace.server.net.protocol.play.UpdateMobEffect;
 import org.domi.furnace.server.net.protocol.play.UpdateRecipes;
-import org.domi.furnace.server.net.protocol.play.UpdateTagsPlay;
 import org.domi.furnace.server.net.protocol.status.PongResponse;
 import org.domi.furnace.server.net.protocol.status.StatusResponse;
 import org.domi.furnace.server.net.protocol.play.MoveEntity;
@@ -162,24 +140,11 @@ class PacketClassIdsTest {
     }
 
     private static final List<Row> ROWS = List.of(
-            row(CookieRequest.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "cookie_request"),
-            row(BrandPayload.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "custom_payload"),
             row(CustomPayloadPacket.class, "ID_CONFIG", "configuration", PacketDirection.CLIENTBOUND, "custom_payload"),
-            row(ConfigDisconnect.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "disconnect"),
-            row(FinishConfiguration.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "finish_configuration"),
-            row(ConfigKeepAlive.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "keep_alive"),
-            row(RegistryData.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "registry_data"),
-            row(ResourcePackPop.class, "ID_CONFIG", "configuration", PacketDirection.CLIENTBOUND, "resource_pack_pop"),
-            row(ResourcePackPush.class, "ID_CONFIG", "configuration", PacketDirection.CLIENTBOUND, "resource_pack_push"),
-            row(StoreCookie.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "store_cookie"),
-            row(ConfigTransfer.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "transfer"),
-            row(FeatureFlags.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "update_enabled_features"),
             row(UpdateTags.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "update_tags"),
-            row(KnownPacksClientbound.class, "ID", "configuration", PacketDirection.CLIENTBOUND, "select_known_packs"),
-            row(ServerLinksPacket.class, "ID_CONFIG", "configuration", PacketDirection.CLIENTBOUND, "server_links"),
             row(BundleDelimiter.class, "ID", "game", PacketDirection.CLIENTBOUND, "bundle_delimiter"),
             row(AddEntity.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_entity"),
-            row(SpawnEntity.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_entity"),
+            row(AddPlayer.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_entity"),
             row(AddExperienceOrb.class, "ID", "game", PacketDirection.CLIENTBOUND, "add_experience_orb"),
             row(Animate.class, "ID", "game", PacketDirection.CLIENTBOUND, "animate"),
             row(AwardStats.class, "ID", "game", PacketDirection.CLIENTBOUND, "award_stats"),
@@ -190,8 +155,6 @@ class PacketClassIdsTest {
             row(BlockUpdate.class, "ID", "game", PacketDirection.CLIENTBOUND, "block_update"),
             row(BossEvent.class, "ID", "game", PacketDirection.CLIENTBOUND, "boss_event"),
             row(ChangeDifficulty.class, "ID", "game", PacketDirection.CLIENTBOUND, "change_difficulty"),
-            row(ChunkBatchFinished.class, "ID", "game", PacketDirection.CLIENTBOUND, "chunk_batch_finished"),
-            row(ChunkBatchStart.class, "ID", "game", PacketDirection.CLIENTBOUND, "chunk_batch_start"),
             row(ChunksBiomes.class, "ID", "game", PacketDirection.CLIENTBOUND, "chunks_biomes"),
             row(ClearTitles.class, "ID", "game", PacketDirection.CLIENTBOUND, "clear_titles"),
             row(CommandSuggestionsResponse.class, "ID", "game", PacketDirection.CLIENTBOUND, "command_suggestions"),
@@ -203,7 +166,6 @@ class PacketClassIdsTest {
             row(Cooldown.class, "ID", "game", PacketDirection.CLIENTBOUND, "cooldown"),
             row(CustomPayloadPacket.class, "ID_PLAY", "game", PacketDirection.CLIENTBOUND, "custom_payload"),
             row(DamageEvent.class, "ID", "game", PacketDirection.CLIENTBOUND, "damage_event"),
-            row(DebugSample.class, "ID", "game", PacketDirection.CLIENTBOUND, "debug_sample"),
             row(DeleteChat.class, "ID", "game", PacketDirection.CLIENTBOUND, "delete_chat"),
             row(Disconnect.class, "ID", "game", PacketDirection.CLIENTBOUND, "disconnect"),
             row(DisguisedChatPacket.class, "ID", "game", PacketDirection.CLIENTBOUND, "disguised_chat"),
@@ -229,7 +191,6 @@ class PacketClassIdsTest {
             row(OpenBook.class, "ID", "game", PacketDirection.CLIENTBOUND, "open_book"),
             row(OpenScreen.class, "ID", "game", PacketDirection.CLIENTBOUND, "open_screen"),
             row(OpenSignEditor.class, "ID", "game", PacketDirection.CLIENTBOUND, "open_sign_editor"),
-            row(PlayPongResponse.class, "ID", "game", PacketDirection.CLIENTBOUND, "pong_response"),
             row(PlaceGhostRecipe.class, "ID", "game", PacketDirection.CLIENTBOUND, "place_ghost_recipe"),
             row(PlayerAbilities.class, "ID", "game", PacketDirection.CLIENTBOUND, "player_abilities"),
             row(PlayerChatPacket.class, "ID", "game", PacketDirection.CLIENTBOUND, "player_chat"),
@@ -243,9 +204,6 @@ class PacketClassIdsTest {
             row(RecipeBookUpdate.class, "ID", "game", PacketDirection.CLIENTBOUND, "recipe"),
             row(RemoveEntities.class, "ID", "game", PacketDirection.CLIENTBOUND, "remove_entities"),
             row(RemoveMobEffect.class, "ID", "game", PacketDirection.CLIENTBOUND, "remove_mob_effect"),
-            row(ResetScore.class, "ID", "game", PacketDirection.CLIENTBOUND, "reset_score"),
-            row(ResourcePackPop.class, "ID_PLAY", "game", PacketDirection.CLIENTBOUND, "resource_pack_pop"),
-            row(ResourcePackPush.class, "ID_PLAY", "game", PacketDirection.CLIENTBOUND, "resource_pack_push"),
             row(Respawn.class, "ID", "game", PacketDirection.CLIENTBOUND, "respawn"),
             row(RotateHead.class, "ID", "game", PacketDirection.CLIENTBOUND, "rotate_head"),
             row(SetHeadRotation.class, "ID", "game", PacketDirection.CLIENTBOUND, "rotate_head"),
@@ -284,15 +242,10 @@ class PacketClassIdsTest {
             row(TagQuery.class, "ID", "game", PacketDirection.CLIENTBOUND, "tag_query"),
             row(TakeItemEntity.class, "ID", "game", PacketDirection.CLIENTBOUND, "take_item_entity"),
             row(TeleportEntity.class, "ID", "game", PacketDirection.CLIENTBOUND, "teleport_entity"),
-            row(TickingState.class, "ID", "game", PacketDirection.CLIENTBOUND, "ticking_state"),
-            row(TickingStep.class, "ID", "game", PacketDirection.CLIENTBOUND, "ticking_step"),
-            row(Transfer.class, "ID", "game", PacketDirection.CLIENTBOUND, "transfer"),
             row(UpdateAdvancements.class, "ID", "game", PacketDirection.CLIENTBOUND, "update_advancements"),
             row(UpdateAttributes.class, "ID", "game", PacketDirection.CLIENTBOUND, "update_attributes"),
             row(UpdateMobEffect.class, "ID", "game", PacketDirection.CLIENTBOUND, "update_mob_effect"),
             row(UpdateRecipes.class, "ID", "game", PacketDirection.CLIENTBOUND, "update_recipes"),
-            row(UpdateTagsPlay.class, "ID", "game", PacketDirection.CLIENTBOUND, "update_tags"),
-            row(ServerLinksPacket.class, "ID_PLAY", "game", PacketDirection.CLIENTBOUND, "server_links"),
             row(Handshake.class, "ID", "handshake", PacketDirection.SERVERBOUND, "intention"),
             row(LoginDisconnect.class, "ID", "login", PacketDirection.CLIENTBOUND, "login_disconnect"),
             row(LoginStart.class, "ID", "login", PacketDirection.SERVERBOUND, "hello"),

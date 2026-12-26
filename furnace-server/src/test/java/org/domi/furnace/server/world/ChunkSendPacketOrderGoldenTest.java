@@ -29,7 +29,7 @@ import org.domi.furnace.server.net.protocol.play.MoveEntityPosRot;
 import org.domi.furnace.server.net.protocol.play.MoveEntityRot;
 import org.domi.furnace.server.net.protocol.play.SetCenterChunk;
 import org.domi.furnace.server.net.protocol.play.SetHeadRotation;
-import org.domi.furnace.server.net.protocol.play.SpawnEntity;
+import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.UnloadChunk;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.gen.SuperflatWorldSource;
@@ -43,7 +43,7 @@ class ChunkSendPacketOrderGoldenTest {
             LevelChunkWithLight.ID, "chunk", BlockUpdate.ID, "block", ChunkBatchStart.ID, "batchStart",
             ChunkBatchFinished.ID, "batchEnd", SetCenterChunk.ID, "center", UnloadChunk.ID, "unload",
             MoveEntityPosRot.ID, "movePosRot", MoveEntityRot.ID, "moveRot", SetHeadRotation.ID, "head",
-            SpawnEntity.ID, "spawn");
+            AddPlayer.ID, "spawn");
 
     /** 채널은 region 스레드에서만 만진다(EmbeddedEventLoop 큐는 스레드 안전하지 않다). 꺼내기는 IdentityKit PacketTape. */
     private static List<String> drain(World w, EmbeddedChannel ch) throws Exception {

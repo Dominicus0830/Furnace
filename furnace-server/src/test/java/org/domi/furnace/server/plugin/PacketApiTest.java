@@ -37,6 +37,7 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.PacketTap;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.BlockUpdate;
 import org.domi.furnace.server.net.protocol.play.GameEvent;
 import org.domi.furnace.server.net.protocol.play.SystemChat;
@@ -120,8 +121,8 @@ class PacketApiTest {
         assertEquals(org.domi.furnace.server.net.protocol.play.UpdateTagsPlay.ID, codec.ids(PacketTypes.Clientbound.UPDATE_TAGS)[0]);
         assertEquals(0x7B, codec.ids(PacketTypes.Clientbound.SERVER_LINKS)[0]);
         assertArrayEquals(new int[]{0x1A, 0x1B, 0x1C, 0x1D}, codec.ids(PacketTypes.Serverbound.MOVE_PLAYER));
-        assertEquals(0x39, codec.ids(PacketTypes.Serverbound.USE_ITEM)[0]);
-        assertEquals(0x16, codec.ids(PacketTypes.Serverbound.INTERACT)[0]);
+        assertEquals(PacketIds.PLAY_SERVERBOUND_USE_ITEM, codec.ids(PacketTypes.Serverbound.USE_ITEM)[0]);
+        assertEquals(PacketIds.PLAY_SERVERBOUND_INTERACT, codec.ids(PacketTypes.Serverbound.INTERACT)[0]);
         for (PacketDirection d : PacketDirection.values()) {
             for (PacketType<?> t : PacketTypes.all(d)) assertTrue(host.packets().isSupported(t), "1.21.1 에 모두 있다: " + t);
         }

@@ -6,13 +6,14 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.junit.jupiter.api.Test;
 
 class ContainerPacketsTest {
 
     @Test
     void openScreen_id_and_wireLayout() {
-        assertEquals(0x33, OpenScreen.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_OPEN_SCREEN, OpenScreen.ID);
         org.domi.furnace.api.text.Text title = org.domi.furnace.api.text.Text.translatable("container.chest");
         OpenScreen p = new OpenScreen(3, 2, title);
         ByteBuf buf = Unpooled.buffer();
@@ -27,7 +28,7 @@ class ContainerPacketsTest {
 
     @Test
     void containerSetContent_id_and_emptyItems() {
-        assertEquals(0x13, ContainerSetContent.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_CONTAINER_SET_CONTENT, ContainerSetContent.ID);
         ContainerSetContent p = new ContainerSetContent(3, 0,
                 new ItemStack[]{ItemStack.EMPTY, ItemStack.EMPTY}, ItemStack.EMPTY);
         ByteBuf buf = Unpooled.buffer();
@@ -80,7 +81,7 @@ class ContainerPacketsTest {
 
     @Test
     void containerClose_id_and_wireLayout() {
-        assertEquals(0x12, ContainerClose.ID);
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_CONTAINER_CLOSE, ContainerClose.ID);
         ContainerClose p = new ContainerClose(4);
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);

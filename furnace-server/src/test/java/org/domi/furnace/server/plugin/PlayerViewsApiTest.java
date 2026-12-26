@@ -19,6 +19,7 @@ import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,7 +71,7 @@ class PlayerViewsApiTest {
         return out;
     }
 
-    private static final int BLOCK_UPDATE = 0x09, SECTION_UPDATE = 0x49, INIT_BORDER = 0x25, SET_EQUIPMENT = 0x5B;
+    private static final int BLOCK_UPDATE = PacketIds.PLAY_CLIENTBOUND_BLOCK_UPDATE, SECTION_UPDATE = PacketIds.PLAY_CLIENTBOUND_SECTION_BLOCKS_UPDATE, INIT_BORDER = PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER, SET_EQUIPMENT = PacketIds.PLAY_CLIENTBOUND_SET_EQUIPMENT;
 
     private org.domi.furnace.api.world.World overworld() { return host.world("minecraft:overworld"); }
 

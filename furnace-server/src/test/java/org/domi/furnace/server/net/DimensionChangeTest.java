@@ -21,6 +21,7 @@ import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.*;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
@@ -105,19 +106,16 @@ class DimensionChangeTest {
         dims.register(nether);
         handler = new ConnectionHandler("t", -1, sched, inSecond ? nether : over, new EntityIdAllocator());
         ch = new ConcurrentEmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        ch.writeInbound(frame(0x03, null));  // → PLAY
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
         long deadline = System.nanoTime() + 10_000_000_000L;
         while (!(boolean) field("spawnChunksDelivered")) {
             ch.runPendingTasks();
             assertTrue(System.nanoTime() < deadline, "스폰 청크 전달이 끝나지 않음");
             Thread.sleep(20);
         }
-        ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));   // 스폰 텔레포트 confirm
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 1)));   // 스폰 텔레포트 confirm
         ch.runPendingTasks();
         drain();
     }
@@ -207,7 +205,7 @@ class DimensionChangeTest {
         assertFalse(nether.submitAtChunk(new ChunkPos(0, 0), r -> p.vitals().hurt(source, 1.0F)).get(), "확인 전에는 피해 없음");
         assertEquals(cooldown, p.portalCooldown, "확인 전에는 줄지 않음");
         int confirm = (int) field("correctionTpId");
-        ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, confirm)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, confirm)));
         drain();
         assertFalse(p.changingDimension);
         assertTrue(nether.submitAtChunk(new ChunkPos(0, 0), r -> p.vitals().hurt(source, 1.0F)).get(), "확인한 뒤에는 피해를 받는다");

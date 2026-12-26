@@ -2,6 +2,7 @@
 // → Login Success(프로필 속성 포함). 세션 서버는 로컬 HTTP 가짜를 쓴다.
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -93,7 +94,7 @@ class OnlineLoginTest {
         World world = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(1), sched, 1, 16, 2, 2,
                 reg.directBits(), 7, org.domi.furnace.server.TestServers.ioPool());
         world.worldDir(tmp);
-        ServerLoginContext ctx = new ServerLoginContext(true, preventProxy, false, true, false, false, true, maxPlayers,
+        ServerLoginContext ctx = new ServerLoginContext(true, preventProxy, true, false, false, true, maxPlayers,
                 "A Minecraft Server", KEYS, new SessionService(sessionHost), lists, null, null);
         login = ctx;
         server = new NetworkServer(0, -1, ctx, sched, world, new EntityIdAllocator());
@@ -115,10 +116,10 @@ class OnlineLoginTest {
             s.setSoTimeout(10000);
             OutputStream out = s.getOutputStream();
             InputStream in = s.getInputStream();
-            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-            writeFrame(out, 0x00, b -> { Types.writeString(b, "Notch"); Types.writeUuid(b, NOTCH); });
+            writeFrame(out, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            writeFrame(out, PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Notch"); b.writeBoolean(true); Types.writeUuid(b, NOTCH); });
             ByteBuf req = readFrame(in);
-            assertEquals(0x01, Types.readVarInt(req), "Encryption Request");
+            assertEquals(PacketIds.LOGIN_CLIENTBOUND_HELLO, Types.readVarInt(req), "Encryption Request");
             assertEquals("", Types.readString(req, 20));
             byte[] pub = new byte[Types.readVarInt(req)];
             req.readBytes(pub);
@@ -131,7 +132,7 @@ class OnlineLoginTest {
             SecretKey secret = kg.generateKey();
             byte[] encSecret = Crypt.encryptUsingKey(serverKey, secret.getEncoded());
             byte[] encToken = Crypt.encryptUsingKey(serverKey, token);
-            writeFrame(out, 0x01, b -> {
+            writeFrame(out, PacketIds.LOGIN_SERVERBOUND_KEY, b -> {
                 Types.writeVarInt(b, encSecret.length); b.writeBytes(encSecret);
                 Types.writeVarInt(b, encToken.length); b.writeBytes(encToken);
             });
@@ -147,7 +148,7 @@ class OnlineLoginTest {
     void onlineLoginSucceedsWithProfileProperties() throws Exception {
         int port = startServer(startSession(200), null, 20, false);
         Object[] r = loginOnline(port);
-        assertEquals(0x02, r[0], "Login Success");
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, r[0], "Login Success");
         ByteBuf b = (ByteBuf) r[1];
         assertEquals(NOTCH, Types.readUuid(b));
         assertEquals("Notch", Types.readString(b, 16));
@@ -173,7 +174,7 @@ class OnlineLoginTest {
         int port = startServer(startSession(200), null, 20, false);
         login.keyPair(Crypt.generateKeyPair());
         login.preventProxyConnections(true);
-        assertEquals(0x02, loginOnline(port)[0], "Login Success");
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, loginOnline(port)[0], "Login Success");
         assertTrue(seenQuery.get().contains("ip=127.0.0.1"), seenQuery.get());
     }
 
@@ -181,7 +182,7 @@ class OnlineLoginTest {
     void noSessionIsUnverified() throws Exception {
         int port = startServer(startSession(204), null, 20, false);
         Object[] r = loginOnline(port);
-        assertEquals(0x00, r[0], "Login Disconnect");
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, r[0], "Login Disconnect");
         assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("multiplayer.disconnect.unverified_username"));
     }
 
@@ -189,7 +190,7 @@ class OnlineLoginTest {
     void sessionServerDownIsAuthServersDown() throws Exception {
         int port = startServer("http://127.0.0.1:1", null, 20, false);
         Object[] r = loginOnline(port, false);
-        assertEquals(0x00, r[0]);
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, r[0]);
         assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("multiplayer.disconnect.authservers_down"));
     }
 
@@ -199,7 +200,7 @@ class OnlineLoginTest {
         lists.getBans().add(new UserBanListEntry(new GameProfile(NOTCH, "Notch"), null, "Server", null, "griefing"));
         int port = startServer(startSession(200), lists, 20, false);
         Object[] r = loginOnline(port);
-        assertEquals(0x00, r[0]);
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, r[0]);
         String json = Types.readString((ByteBuf) r[1], 262144);
         assertTrue(json.contains("multiplayer.disconnect.banned.reason") && json.contains("griefing"), json);
     }
@@ -226,10 +227,10 @@ class OnlineLoginTest {
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
             s.setSoTimeout(5000);
-            writeFrame(s.getOutputStream(), 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); });
-            writeFrame(s.getOutputStream(), 0x00, null);
+            writeFrame(s.getOutputStream(), PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 1); });
+            writeFrame(s.getOutputStream(), PacketIds.STATUS_SERVERBOUND_STATUS_REQUEST, null);
             ByteBuf f = readFrame(s.getInputStream());
-            assertEquals(0x00, Types.readVarInt(f));
+            assertEquals(PacketIds.STATUS_CLIENTBOUND_STATUS_RESPONSE, Types.readVarInt(f));
             assertEquals("{\"description\":\"A Minecraft Server\",\"players\":{\"max\":37,\"online\":0},"
                     + "\"version\":{\"name\":\"" + org.domi.furnace.api.GameVersion.MINECRAFT + "\",\"protocol\":" + org.domi.furnace.api.GameVersion.PROTOCOL + "},\"enforcesSecureChat\":false}", Types.readString(f, 32767));
         }
@@ -243,7 +244,7 @@ class OnlineLoginTest {
         world.worldDir(tmp);
         PlayerLists lists = lists();
         lists.getIpBans().add(new org.domi.furnace.server.players.IpBanListEntry("203.0.113.9"));
-        ServerLoginContext ctx = new ServerLoginContext(false, false, false, true, false, false, true, 20,
+        ServerLoginContext ctx = new ServerLoginContext(false, false, true, false, false, true, 20,
                 "A Minecraft Server", KEYS, null, lists, null, null).velocitySecret(secret);
         server = new NetworkServer(0, -1, ctx, sched, world, new EntityIdAllocator());
         return server.start();
@@ -255,10 +256,10 @@ class OnlineLoginTest {
             s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
             s.setSoTimeout(10000);
             OutputStream out = s.getOutputStream();
-            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-            writeFrame(out, 0x00, b -> { Types.writeString(b, "Notch"); Types.writeUuid(b, NOTCH); });
+            writeFrame(out, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            writeFrame(out, PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Notch"); b.writeBoolean(true); Types.writeUuid(b, NOTCH); });
             ByteBuf q = readFrame(s.getInputStream());
-            assertEquals(0x04, Types.readVarInt(q), "Login Plugin Request");
+            assertEquals(PacketIds.LOGIN_CLIENTBOUND_CUSTOM_QUERY, Types.readVarInt(q), "Login Plugin Request");
             int messageId = Types.readVarInt(q);
             assertEquals("velocity:player_info", Types.readString(q, 256));
             assertEquals(4, q.readByte());
@@ -273,7 +274,7 @@ class OnlineLoginTest {
             byte[] raw = new byte[payload.readableBytes()];
             payload.readBytes(raw);
             byte[] signed = new org.domi.furnace.server.net.auth.VelocityForwarding(signingSecret).sign(raw);
-            writeFrame(out, 0x02, b -> { Types.writeVarInt(b, messageId); b.writeBoolean(true); b.writeBytes(signed); });
+            writeFrame(out, PacketIds.LOGIN_SERVERBOUND_CUSTOM_QUERY_ANSWER, b -> { Types.writeVarInt(b, messageId); b.writeBoolean(true); b.writeBytes(signed); });
             ByteBuf reply = readFrame(s.getInputStream());
             return new Object[]{Types.readVarInt(reply), reply};
         }
@@ -283,7 +284,7 @@ class OnlineLoginTest {
     void velocityForwardingUsesProxyProfile() throws Exception {
         int port = startVelocityServer("s3cret");
         Object[] r = loginViaVelocity(port, "s3cret", "203.0.113.5");
-        assertEquals(0x02, r[0], "Login Success");
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, r[0], "Login Success");
         ByteBuf b = (ByteBuf) r[1];
         assertEquals(NOTCH, Types.readUuid(b));
         assertEquals("Notch", Types.readString(b, 16));
@@ -294,10 +295,10 @@ class OnlineLoginTest {
     void velocityBadSignatureOrBannedForwardedIp() throws Exception {
         int port = startVelocityServer("s3cret");
         Object[] r = loginViaVelocity(port, "wrong", "203.0.113.5");
-        assertEquals(0x00, r[0]);
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, r[0]);
         assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("Unable to verify player details"));
         r = loginViaVelocity(port, "s3cret", "203.0.113.9");
-        assertEquals(0x00, r[0]);
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT, r[0]);
         assertTrue(Types.readString((ByteBuf) r[1], 262144).contains("multiplayer.disconnect.banned_ip.reason"),
                 "IP 밴은 프록시가 알려 준 실제 주소로 검사");
     }

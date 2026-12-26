@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.domi.furnace.server.net.TestClient;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.world.ItemRegistry;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -48,9 +49,9 @@ class ScenarioBot {
                     ByteBuf f = c.read();
                     int id = Types.readVarInt(f);
                     switch (id) {
-                        case 0x26 -> { long v = f.readLong(); c.write(0x18, b -> b.writeLong(v)); }          // keep_alive
+                        case PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE -> { long v = f.readLong(); c.write(PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }          // keep_alive
                         case 0x0C -> c.write(0x08, b -> b.writeFloat(64f));                                     // chunk_batch_finished
-                        case 0x40 -> {                                                                          // player_position
+                        case PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION -> {                                                                          // player_position
                             double x = f.readDouble(), y = f.readDouble(), z = f.readDouble();
                             float yaw = f.readFloat(), pitch = f.readFloat();
                             byte flags = f.readByte();
@@ -62,11 +63,11 @@ class ScenarioBot {
                                 rot[0] = (flags & 8) != 0 ? rot[0] + yaw : yaw;
                                 rot[1] = (flags & 16) != 0 ? rot[1] + pitch : pitch;
                             }
-                            c.write(0x00, b -> Types.writeVarInt(b, tid));
+                            c.write(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, tid));
                             synchronized (lock) {
                                 double px = pos[0], py = pos[1], pz = pos[2];
                                 float yw = rot[0], pt = rot[1];
-                                c.write(0x1B, b -> { b.writeDouble(px); b.writeDouble(py); b.writeDouble(pz); b.writeFloat(yw); b.writeFloat(pt); b.writeBoolean(true); });
+                                c.write(PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS_ROT, b -> { b.writeDouble(px); b.writeDouble(py); b.writeDouble(pz); b.writeFloat(yw); b.writeFloat(pt); b.writeBoolean(true); });
                             }
                         }
                         default -> {}
@@ -94,27 +95,27 @@ class ScenarioBot {
                     synchronized (lock) {
                         pos[0] = x; pos[1] = y; pos[2] = z; rot[0] = yaw; rot[1] = pitch;
                     }
-                    c.write(0x1B, b -> { b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeFloat(yaw); b.writeFloat(pitch); b.writeBoolean(true); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS_ROT, b -> { b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeFloat(yaw); b.writeFloat(pitch); b.writeBoolean(true); });
                 }
                 case "look" -> {
                     float yaw = Float.parseFloat(a[1]), pitch = Float.parseFloat(a[2]);
                     synchronized (lock) { rot[0] = yaw; rot[1] = pitch; }
-                    c.write(0x1C, b -> { b.writeFloat(yaw); b.writeFloat(pitch); b.writeBoolean(true); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_ROT, b -> { b.writeFloat(yaw); b.writeFloat(pitch); b.writeBoolean(true); });
                 }
                 case "item" -> {
                     int slot = 36 + Integer.parseInt(a[1]);
                     int id = items.idOf(a[2].contains(":") ? a[2] : "minecraft:" + a[2]);
                     if (id < 0) throw new IllegalArgumentException(lineNo + ": 모르는 아이템 " + a[2]);
                     int count = a.length > 3 ? Integer.parseInt(a[3]) : 1;
-                    c.write(0x32, b -> { b.writeShort(slot); Types.writeVarInt(b, count); Types.writeVarInt(b, id); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> { b.writeShort(slot); Types.writeVarInt(b, count); Types.writeVarInt(b, id); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); });
                 }
                 case "hold" -> {
                     int slot = Integer.parseInt(a[1]);
-                    c.write(0x2F, b -> b.writeShort(slot));
+                    c.write(PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(slot));
                 }
                 case "sneak" -> {
                     int action = a[1].equals("on") ? 0 : 1;
-                    c.write(0x25, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, action); Types.writeVarInt(b, 0); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_PLAYER_COMMAND, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, action); Types.writeVarInt(b, 0); });
                 }
                 case "use" -> {
                     int x = Integer.parseInt(a[1]), y = Integer.parseInt(a[2]), z = Integer.parseInt(a[3]);
@@ -133,7 +134,7 @@ class ScenarioBot {
                     int hand = off ? 1 : 0, s = seq.getAndIncrement();
                     float fx = cx, fy = cy, fz = cz;
                     boolean in = inside;
-                    c.write(0x38, b -> {
+                    c.write(PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
                         Types.writeVarInt(b, hand);
                         b.writeLong(((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (long) y & 0xFFF);
                         Types.writeVarInt(b, face);
@@ -141,18 +142,18 @@ class ScenarioBot {
                         b.writeBoolean(in);
                         Types.writeVarInt(b, s);
                     });
-                    c.write(0x36, b -> Types.writeVarInt(b, hand));   // swing(바닐라 클라이언트처럼)
+                    c.write(PacketIds.PLAY_SERVERBOUND_SWING, b -> Types.writeVarInt(b, hand));   // swing(바닐라 클라이언트처럼)
                 }
                 case "useitem" -> {
                     int hand = a.length > 1 && a[1].equals("off") ? 1 : 0, s = seq.getAndIncrement();
                     float yw, pt;
                     synchronized (lock) { yw = rot[0]; pt = rot[1]; }
-                    c.write(0x39, b -> { Types.writeVarInt(b, hand); Types.writeVarInt(b, s); b.writeFloat(yw); b.writeFloat(pt); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_USE_ITEM, b -> { Types.writeVarInt(b, hand); Types.writeVarInt(b, s); b.writeFloat(yw); b.writeFloat(pt); });
                 }
                 case "break" -> {
                     int x = Integer.parseInt(a[1]), y = Integer.parseInt(a[2]), z = Integer.parseInt(a[3]);
                     int face = FACES.indexOf(a[4]), s = seq.getAndIncrement();
-                    c.write(0x24, b -> {
+                    c.write(PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> {
                         Types.writeVarInt(b, 0);
                         b.writeLong(((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (long) y & 0xFFF);
                         b.writeByte(face);
@@ -164,10 +165,10 @@ class ScenarioBot {
                     int face = FACES.indexOf(a[4]);
                     long packed = ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (long) y & 0xFFF;
                     int s0 = seq.getAndIncrement();
-                    c.write(0x24, b -> { Types.writeVarInt(b, 0); b.writeLong(packed); b.writeByte(face); Types.writeVarInt(b, s0); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> { Types.writeVarInt(b, 0); b.writeLong(packed); b.writeByte(face); Types.writeVarInt(b, s0); });
                     Thread.sleep(50L * Integer.parseInt(a[5]));
                     int s1 = seq.getAndIncrement();
-                    c.write(0x24, b -> { Types.writeVarInt(b, 2); b.writeLong(packed); b.writeByte(face); Types.writeVarInt(b, s1); });
+                    c.write(PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> { Types.writeVarInt(b, 2); b.writeLong(packed); b.writeByte(face); Types.writeVarInt(b, s1); });
                 }
                 case "cmd" -> command(c, line.substring(4));
                 case "wait" -> Thread.sleep(50L * Integer.parseInt(a[1]));
@@ -191,6 +192,6 @@ class ScenarioBot {
     }
 
     private static void command(TestClient c, String cmd) throws Exception {
-        c.write(0x04, b -> Types.writeString(b, cmd));
+        c.write(PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> TestClient.writeCommand(b, cmd));
     }
 }

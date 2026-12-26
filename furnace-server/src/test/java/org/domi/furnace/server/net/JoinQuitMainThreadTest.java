@@ -29,6 +29,7 @@ import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PlayerData;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.protocol.play.SyncPlayerPosition;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.sched.GlobalThread;
@@ -62,7 +63,7 @@ class JoinQuitMainThreadTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "jqm", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -149,15 +150,11 @@ class JoinQuitMainThreadTest {
             e.player().sendMessage(Text.text("hello"));
         });
         try (TestClient c = TestClient.open(port)) {
-            c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-            c.write(0x00, b -> { Types.writeString(b, "Alex"); Types.writeUuid(b, new java.util.UUID(0, 0)); });
-            c.await(0x02);
-            c.write(0x03, null);
-            c.write(0x07, b -> Types.writeVarInt(b, 0));
-            c.await(0x03);
-            c.write(0x03, null);
+            c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Alex"); b.writeBoolean(true); Types.writeUuid(b, new java.util.UUID(0, 0)); });
+            c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
             List<Integer> ids = drain(c, 1_500);
-            assertEquals(0x2B, ids.get(0), "첫 play 패킷은 LoginPlay: " + ids);
+            assertEquals(PacketIds.PLAY_CLIENTBOUND_LOGIN, ids.get(0), "첫 play 패킷은 LoginPlay: " + ids);
             assertEquals(2, ids.stream().filter(i -> i == SYSTEM_CHAT).count(), ids.toString());
             int spawn = ids.indexOf(SyncPlayerPosition.ID), tab = ids.indexOf(org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate.ID);
             int last = ids.lastIndexOf(SYSTEM_CHAT);

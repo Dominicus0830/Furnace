@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.junit.jupiter.api.Test;
 
 class JoinFlowPacketsTest {
@@ -12,7 +13,7 @@ class JoinFlowPacketsTest {
     @Test
     void gameEvent_writesByteAndFloat() {
         GameEvent p = new GameEvent(GameEvent.START_WAITING_FOR_CHUNKS, 0f);
-        assertEquals(0x22, p.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_GAME_EVENT, p.id());
         assertEquals(13, GameEvent.START_WAITING_FOR_CHUNKS);
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);

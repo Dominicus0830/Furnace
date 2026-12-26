@@ -16,6 +16,7 @@ import java.util.function.Consumer;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.World;
@@ -67,14 +68,11 @@ class ClientChannelRegisterFlowTest {
         world.worldDir(tmp);
         handler = new ConnectionHandler("t", -1, sched, world, new EntityIdAllocator());
         EmbeddedChannel ch = new EmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));   // → 구성
-        ch.writeInbound(frame(0x02, b -> { Types.writeString(b, "minecraft:brand"); Types.writeString(b, "fabric"); }));
-        ch.writeInbound(payload(0x02, PluginChannels.REGISTER, "mod:a\0mod:b\0".getBytes(StandardCharsets.UTF_8)));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        ch.writeInbound(frame(0x03, null));   // → PLAY
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY, b -> { Types.writeString(b, "minecraft:brand"); Types.writeString(b, "fabric"); }));
+        ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY, PluginChannels.REGISTER, "mod:a\0mod:b\0".getBytes(StandardCharsets.UTF_8)));
         long deadline = System.nanoTime() + 10_000_000_000L;
         while (field("player") == null) {
             ch.runPendingTasks();
@@ -84,8 +82,8 @@ class ClientChannelRegisterFlowTest {
         Player p = (Player) field("player");
         assertEquals("fabric", p.clientBrand(), "구성 단계 brand 가 Player 에 넘어간다");
         assertEquals(Set.of("mod:a", "mod:b"), p.pluginChannels().snapshot());
-        ch.writeInbound(payload(0x12, PluginChannels.UNREGISTER, "mod:a".getBytes(StandardCharsets.UTF_8)));
-        ch.writeInbound(payload(0x12, PluginChannels.REGISTER, "mod:c".getBytes(StandardCharsets.UTF_8)));
+        ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, PluginChannels.UNREGISTER, "mod:a".getBytes(StandardCharsets.UTF_8)));
+        ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CUSTOM_PAYLOAD, PluginChannels.REGISTER, "mod:c".getBytes(StandardCharsets.UTF_8)));
         ch.runPendingTasks();
         assertEquals(Set.of("mod:b", "mod:c"), p.pluginChannels().snapshot());
         ch.close();
@@ -101,11 +99,10 @@ class ClientChannelRegisterFlowTest {
         world.worldDir(tmp);
         handler = new ConnectionHandler("t", -1, sched, world, new EntityIdAllocator());
         EmbeddedChannel ch = new EmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));   // → 구성
-        ch.writeInbound(payload(0x02, PluginChannels.REGISTER, "mod:ok\0NoColon".getBytes(StandardCharsets.UTF_8)));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
+        ch.writeInbound(payload(PacketIds.PLAY_SERVERBOUND_CHANGE_DIFFICULTY, PluginChannels.REGISTER, "mod:ok\0NoColon".getBytes(StandardCharsets.UTF_8)));
         ch.runPendingTasks();
         ch.runScheduledPendingTasks();
         assertFalse(ch.isOpen(), "':' 없는 채널을 등록하면 Paper 처럼 연결이 끊긴다");

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.junit.jupiter.api.Test;
 
 class MovePacketsTest {
@@ -12,7 +13,7 @@ class MovePacketsTest {
     @Test
     void moveEntityPos_writesDeltas() {
         MoveEntityPos p = new MoveEntityPos(5, (short) 100, (short) 0, (short) -50, true);
-        assertEquals(0x2E, p.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_ENTITY_POS, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));
@@ -26,7 +27,7 @@ class MovePacketsTest {
     @Test
     void teleportEntity_writesAbsolute() {
         TeleportEntity p = new TeleportEntity(5, 10.0, -60.0, 20.0, 90f, 0f, true);
-        assertEquals(0x70, p.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_TELEPORT_ENTITY, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(5, Types.readVarInt(buf));
@@ -37,7 +38,7 @@ class MovePacketsTest {
     @Test
     void unloadChunk_writesPackedLong() {
         UnloadChunk p = new UnloadChunk(3, -5);
-        assertEquals(0x21, p.id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_FORGET_LEVEL_CHUNK, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         long packed = buf.readLong();
@@ -48,8 +49,8 @@ class MovePacketsTest {
 
     @Test
     void headRotation_andRotOnly_ids() {
-        assertEquals(0x48, new SetHeadRotation(5, 0f).id());
-        assertEquals(0x30, new MoveEntityRot(5, 0f, 0f, true).id());
-        assertEquals(0x2F, new MoveEntityPosRot(5, (short)1,(short)1,(short)1, 0f,0f, true).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_ROTATE_HEAD, new SetHeadRotation(5, 0f).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_ENTITY_ROT, new MoveEntityRot(5, 0f, 0f, true).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_MOVE_ENTITY_POS_ROT, new MoveEntityPosRot(5, (short)1,(short)1,(short)1, 0f,0f, true).id());
     }
 }

@@ -6,6 +6,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.UUID;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.junit.jupiter.api.Test;
 
 class LoginPacketsTest {
@@ -26,7 +27,7 @@ class LoginPacketsTest {
     void loginSuccess_writes_idAndName() {
         UUID id = UUID.randomUUID();
         LoginSuccess p = new LoginSuccess(id, "Dominicus");
-        assertEquals(0x02, p.id());
+        assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, p.id());
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
         assertEquals(id, Types.readUuid(buf));
