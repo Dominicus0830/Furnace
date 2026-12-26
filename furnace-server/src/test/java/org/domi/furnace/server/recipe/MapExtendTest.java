@@ -47,15 +47,14 @@ class MapExtendTest {
         MapStore.install(dir);
         writeMap(dir, 7, 1, false);
         writeMap(dir, 8, 4, false);
-        ItemStack m7 = ItemTools.with(TestRecipes.item("filled_map", 1), "minecraft:map_id", 7);
-        ItemStack m8 = ItemTools.with(TestRecipes.item("filled_map", 1), "minecraft:map_id", 8);
-        ItemStack m9 = ItemTools.with(TestRecipes.item("filled_map", 1), "minecraft:map_id", 9);   // 파일 없음
+        ItemStack m7 = org.domi.furnace.server.map.MapItems.withMapId(TestRecipes.item("filled_map", 1), 7);
+        ItemStack m8 = org.domi.furnace.server.map.MapItems.withMapId(TestRecipes.item("filled_map", 1), 8);
+        ItemStack m9 = org.domi.furnace.server.map.MapItems.withMapId(TestRecipes.item("filled_map", 1), 9);   // 파일 없음
         var e = rm.findCrafting(grid(m7), null);
         assertNotNull(e);
         ItemStack out = e.recipe().assemble(grid(m7), rm.context());
         assertEquals("minecraft:filled_map", ItemTools.itemName(out));
-        assertEquals("scale", ItemTools.component(out, "minecraft:map_post_processing"));
-        assertEquals(7, ((Number) ItemTools.component(out, "minecraft:map_id")).intValue());
+        assertEquals("{map: 7, map_scale_direction: 1}", org.domi.furnace.server.item.Snbt.write(out.tag().nbt()));
         assertNull(rm.findCrafting(grid(m8), null), "배율 4 는 더 늘릴 수 없다");
         assertNull(rm.findCrafting(grid(m9), null), "지도 데이터가 없으면 안 된다");
         MapStore.install(dir);
@@ -74,8 +73,8 @@ class MapExtendTest {
         explorer.addDecoration(org.domi.furnace.server.map.MapDecorationType.MONUMENT, null, "+", 10, 10, 180, null);
         MapStore.put(20, plain);
         MapStore.put(21, explorer);
-        ItemStack m20 = ItemTools.with(TestRecipes.item("filled_map", 1), "minecraft:map_id", 20);
-        ItemStack m21 = ItemTools.with(TestRecipes.item("filled_map", 1), "minecraft:map_id", 21);
+        ItemStack m20 = org.domi.furnace.server.map.MapItems.withMapId(TestRecipes.item("filled_map", 1), 20);
+        ItemStack m21 = org.domi.furnace.server.map.MapItems.withMapId(TestRecipes.item("filled_map", 1), 21);
         assertNotNull(rm.findCrafting(grid(m20), null));
         assertNull(rm.findCrafting(grid(m21), null), "탐험 지도(표식이 있는 지도 데이터)는 늘릴 수 없다");
     }

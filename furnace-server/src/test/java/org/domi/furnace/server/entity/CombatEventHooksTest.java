@@ -485,7 +485,7 @@ class CombatEventHooksTest {
         var p = EntityEventHooksTest.player();
         var cow = put(level, new Cow(level, level.nextEntityId()), 1.5, 0.5);
         var pig = put(level, new Pig(level, level.nextEntityId()), 2.5, 0.5);
-        var tag = ItemTools.with(item("name_tag", 2), "minecraft:custom_name", "\"Bessie\"");
+        var tag = ItemTools.withCustomName(item("name_tag", 2), "\"Bessie\"");
         int slot = p.inventory().heldWindowSlot();
         p.inventory().set(slot, tag);
         assertFalse(ItemEffects.nameTag(p, 0, tag, cow));

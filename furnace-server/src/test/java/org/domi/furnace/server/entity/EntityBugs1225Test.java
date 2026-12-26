@@ -132,8 +132,8 @@ class EntityBugs1225Test {
         var cart = Entities.create(level, "minecraft:minecart");
         cart.setCustomName(org.domi.furnace.api.text.Text.text("내 수레"));
         ItemStack s = cart.namedItem("minecraft:minecart");
-        assertNotNull(org.domi.furnace.server.item.ItemTools.component(s, "minecraft:custom_name"));
+        assertNotNull(org.domi.furnace.server.item.ItemTools.customName(s));
         var bare = Entities.create(level, "minecraft:minecart");
-        assertNull(org.domi.furnace.server.item.ItemTools.component(bare.namedItem("minecraft:minecart"), "minecraft:custom_name"));
+        assertNull(org.domi.furnace.server.item.ItemTools.customName(bare.namedItem("minecraft:minecart")));
     }
 }

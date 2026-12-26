@@ -30,7 +30,7 @@ class ReviewPr243AnvilReproTest {
 
     @Test
     void zeroCostResultCanBeTaken() {   // Paper(CraftBukkit): mayPickup = cost > DEFAULT_DENIED_COST(-1) && hasItem — "allow cost 0 like a free item"
-        menu.getSlot(0).set(ItemTools.with(AnvilMenuTest.it("iron_sword", 1), "minecraft:repair_cost", 0));
+        menu.getSlot(0).set(ItemTools.withRepairCost(AnvilMenuTest.it("iron_sword", 1), 0));
         menu.setMaximumRepairCost(1);
         menu.setItemName("Foo");
         assertEquals(0, menu.cost());

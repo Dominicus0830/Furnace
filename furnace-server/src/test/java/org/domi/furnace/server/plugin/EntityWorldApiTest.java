@@ -155,7 +155,7 @@ class EntityWorldApiTest {
     @Test
     void itemStackConvertsBothWaysWithoutNumericIds() {
         var items = core.world().itemRegistry();
-        var api = new org.domi.furnace.api.item.ItemStack("diamond_sword", 1).withComponent("minecraft:damage", "5");
+        var api = new org.domi.furnace.api.item.ItemStack("diamond_sword", 1).editTag(t -> t.putInt("Damage", 5));
         var server = ApiConvert.item(api, items);
         assertEquals(1, server.count());
         var back = ApiConvert.item(server, items);
@@ -166,17 +166,15 @@ class EntityWorldApiTest {
         assertThrows(IllegalArgumentException.class, () -> ApiConvert.item(new org.domi.furnace.api.item.ItemStack("minecraft:no_item", 1), items));
     }
 
-    /** 봇 시험(2026-11-06): 마법 부여 컴포넌트의 정규 값은 Map 이라 그대로 SNBT 로 쓰면 실패했다(/give 마법 부여 철퇴 + 드롭 구독 플러그인). */
+    /** 마법 부여한 아이템의 태그가 양쪽으로 그대로 오간다. */
     @Test
     void enchantedItemConvertsToApi() {
         var items = core.world().itemRegistry();
-        var server = new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:mace"), 1,
-                org.domi.furnace.server.item.ComponentPatch.of(Map.of("minecraft:enchantments", Map.of("levels", Map.of("minecraft:wind_burst", 1)))));
+        var server = new org.domi.furnace.server.entity.ItemStack(items.idOf("minecraft:trident"), 1,
+                org.domi.furnace.server.item.TagItems.tag("{Damage:0,Enchantments:[{id:'minecraft:riptide',lvl:1s}]}"));
         var api = ApiConvert.item(server, items);
-        String ench = api.components().get("minecraft:enchantments");
-        assertNotNull(ench);
-        assertTrue(ench.contains("minecraft:wind_burst") && ench.contains("1"), ench);
-        assertEquals(server.patch(), ApiConvert.item(api, items).patch());   // 되돌려도 같은 패치
+        assertEquals("riptide", api.tag().snbt().replaceAll("(?s).*minecraft:(\\w+).*", "$1"));
+        assertEquals(server, ApiConvert.item(api, items));   // 되돌려도 같은 스택
     }
 
     // ------------------------------------------------------------------ 엔티티·이벤트

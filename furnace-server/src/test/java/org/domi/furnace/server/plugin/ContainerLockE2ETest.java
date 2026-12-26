@@ -183,7 +183,7 @@ class ContainerLockE2ETest {
 
     private void hold(String name) {
         var stack = org.domi.furnace.server.block.B.stack("minecraft:stick", 1);
-        if (name != null) stack = ItemTools.with(stack, "minecraft:custom_name", name);
+        if (name != null) stack = ItemTools.withCustomName(stack, name);
         p.inventory().set(36 + p.inventory().selected(), stack);
     }
 
@@ -568,7 +568,7 @@ class ContainerLockE2ETest {
         int fails = 0;
         for (int i = 0; i < 10; i++) {
             p.inventory().setSelected(0);
-            p.inventory().set(36, ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""));
+            p.inventory().set(36, ItemTools.withCustomName(B.stack("minecraft:stick", 1), "\"key\""));
             p.inventory().set(37, org.domi.furnace.server.entity.ItemStack.EMPTY);
             if (p.hasOpenContainer()) {
                 int cid = p.containerMenu().containerId;
@@ -632,7 +632,7 @@ class ContainerLockE2ETest {
         var e = seen.get(0);
         assertEquals(new org.domi.furnace.api.world.BlockPos(spot.x(), spot.y(), spot.z()), e.pos());
         assertEquals("key", e.lock());
-        assertTrue(e.heldItem().components().get("minecraft:custom_name").contains("wrong"), "누를 때 든 것");
+        assertTrue(e.heldItem().tag().snbt().contains("wrong"), "누를 때 든 것");
         assertFalse(e.isUsingCustomKeyItem());
     }
 
@@ -680,7 +680,7 @@ class ContainerLockE2ETest {
     @Test
     void lockCheckCustomKeyItem() throws Exception {
         lockedBarrel("key");
-        var key = ApiConvert.item(ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""), core.world().itemRegistry());
+        var key = ApiConvert.item(ItemTools.withCustomName(B.stack("minecraft:stick", 1), "\"key\""), core.world().itemRegistry());
         boolean[] defaultMessage = {false};
         on(org.domi.furnace.api.event.block.BlockLockCheckEvent.class, e -> {
             defaultMessage[0] = e.lockedMessage() != null && "container.isLocked".equals(e.lockedMessage().translationKey())
@@ -827,11 +827,11 @@ class ContainerLockE2ETest {
     void review398HeldItemIsHandAtClick() throws Exception {
         lockedBarrel("key");
         List<String> held = new java.util.concurrent.CopyOnWriteArrayList<>();
-        on(LCE, e -> held.add(String.valueOf(e.heldItem().components().get("minecraft:custom_name"))));
+        on(LCE, e -> held.add(e.heldItem().tag().snbt()));
         int fails = 0;
         for (int i = 0; i < 5; i++) {
             p.inventory().setSelected(0);
-            p.inventory().set(36, ItemTools.with(B.stack("minecraft:stick", 1), "minecraft:custom_name", "\"key\""));
+            p.inventory().set(36, ItemTools.withCustomName(B.stack("minecraft:stick", 1), "\"key\""));
             p.inventory().set(37, org.domi.furnace.server.entity.ItemStack.EMPTY);
             if (p.hasOpenContainer()) {
                 int cid = p.containerMenu().containerId;
@@ -855,7 +855,7 @@ class ContainerLockE2ETest {
         assertTrue(ContainerBlockEntity.unlocksWith("", null));
         var plain = org.domi.furnace.server.block.B.stack("minecraft:stick", 1);
         assertFalse(ContainerBlockEntity.unlocksWith("key", plain), "이름 없는 아이템");
-        assertTrue(ContainerBlockEntity.unlocksWith("key", ItemTools.with(plain, "minecraft:custom_name", "{\"text\":\"key\",\"color\":\"red\"}")), "글자만 본다");
-        assertFalse(ContainerBlockEntity.unlocksWith("key", ItemTools.with(plain, "minecraft:custom_name", "\"Key\"")), "대소문자는 다르다");
+        assertTrue(ContainerBlockEntity.unlocksWith("key", ItemTools.withCustomName(plain, "{\"text\":\"key\",\"color\":\"red\"}")), "글자만 본다");
+        assertFalse(ContainerBlockEntity.unlocksWith("key", ItemTools.withCustomName(plain, "\"Key\"")), "대소문자는 다르다");
     }
 }

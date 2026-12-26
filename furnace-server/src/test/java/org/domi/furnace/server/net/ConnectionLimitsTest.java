@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Properties;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.CodecException;
-import org.domi.furnace.server.item.ComponentPatch;
+import org.domi.furnace.server.item.TagItems;
 import org.domi.furnace.server.net.protocol.ConnectionState;
 import org.junit.jupiter.api.Test;
 
@@ -151,9 +151,7 @@ class ConnectionLimitsTest {
 
     // ------------------------------------------------------------------ 아이템 글자 수 상한
 
-    private static ItemStack stack(Map<String, Object> comps) {
-        return new ItemStack(1, 1, ComponentPatch.ofNormalized(comps));
-    }
+    private static ItemStack stack(String tag) { return new ItemStack(1, 1, TagItems.tag(tag)); }
 
     private static ConnectionLimits itemLimits(String... kv) {
         return ConnectionLimits.fromProperties(props(kv), m -> {});
@@ -161,24 +159,14 @@ class ConnectionLimitsTest {
 
     @Test
     void itemValidation_offByDefault() {
-        Map<String, Object> c = new LinkedHashMap<>();
-        c.put("minecraft:custom_name", "\"" + "x".repeat(100_000) + "\"");
-        ItemValidation.check(stack(c), ConnectionLimits.DEFAULT);   // 던지지 않는다
+        ItemValidation.check(stack("{display:{Name:'\"" + "x".repeat(100_000) + "\"'}}"), ConnectionLimits.DEFAULT);   // 던지지 않는다
     }
 
     @Test
     void itemValidation_namesAndLore() {
         ConnectionLimits l = itemLimits("limits.item.display-name", "10", "limits.item.item-name", "20", "limits.item.lore-line", "5");
-        Map<String, Object> ok = new LinkedHashMap<>();
-        ok.put("minecraft:custom_name", "\"0123456\"");   // 10자
-        ok.put("minecraft:item_name", "x".repeat(20));
-        ok.put("minecraft:lore", List.of("abcde", "ab"));
-        ItemValidation.check(stack(ok), l);
-
-        for (var bad : List.of(
-                Map.<String, Object>of("minecraft:custom_name", "x".repeat(11)),
-                Map.<String, Object>of("minecraft:item_name", "x".repeat(21)),
-                Map.<String, Object>of("minecraft:lore", List.of("ok", "toolong")))) {
+        ItemValidation.check(stack("{display:{Name:'0123456789',LocName:'" + "x".repeat(20) + "',Lore:['abcde','ab']}}"), l);
+        for (String bad : List.of("{display:{Name:'" + "x".repeat(11) + "'}}", "{display:{LocName:'" + "x".repeat(21) + "'}}", "{display:{Lore:['ok','toolong']}}")) {
             CodecException e = assertThrows(CodecException.class, () -> ItemValidation.check(stack(bad), l));
             assertTrue(e.getMessage().startsWith("item-validation"), e.getMessage());
         }
@@ -187,56 +175,27 @@ class ConnectionLimitsTest {
     @Test
     void itemValidation_books() {
         ConnectionLimits l = itemLimits("limits.item.book-page", "8", "limits.item.book-author", "4");
-        Map<String, Object> written = new LinkedHashMap<>();
-        written.put("title", Map.of("raw", "t"));
-        written.put("author", "abcd");
-        written.put("pages", List.of(Map.of("raw", "12345678")));
-        ItemValidation.check(stack(Map.of("minecraft:written_book_content", written)), l);
-
-        Map<String, Object> longPage = new LinkedHashMap<>(written);
-        longPage.put("pages", List.of(Map.of("raw", "ok"), Map.of("raw", "123456789")));
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(Map.of("minecraft:written_book_content", longPage)), l));
-
-        Map<String, Object> longAuthor = new LinkedHashMap<>(written);
-        longAuthor.put("author", "abcde");
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(Map.of("minecraft:written_book_content", longAuthor)), l));
-
-        Map<String, Object> writable = Map.of("pages", List.of(Map.of("raw", "123456789")));
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(Map.of("minecraft:writable_book_content", writable)), l));
+        ItemValidation.check(stack("{title:'t',author:'abcd',pages:['12345678']}"), l);
+        for (String bad : List.of("{title:'t',author:'abcd',pages:['ok','123456789']}", "{title:'t',author:'abcde',pages:['ok']}", "{pages:['123456789']}",
+                "{pages:['ok'],filtered_pages:{'0':'123456789'}}")) {
+            assertThrows(CodecException.class, () -> ItemValidation.check(stack(bad), l), bad);
+        }
     }
 
     @Test
     void itemValidation_looksInsideContainers() {
         ConnectionLimits l = itemLimits("limits.item.display-name", "5");
-        Map<String, Object> inner = Map.of("id", "minecraft:stick", "count", 1,
-                "components", Map.of("minecraft:custom_name", "x".repeat(6)));
-        Map<String, Object> outer = Map.of("minecraft:container", List.of(Map.of("slot", 0, "item", inner)));
-        assertThrows(CodecException.class, () -> ItemValidation.check(stack(outer), l), "상자 안에 숨긴 긴 이름도 막는다");
+        String inner = "{Slot:0b,id:'minecraft:stick',Count:1b,tag:{display:{Name:'xxxxxx'}}}";
+        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{BlockEntityTag:{Items:[" + inner + "]}}"), l), "상자 안에 숨긴 긴 이름도 막는다");
+        assertThrows(CodecException.class, () -> ItemValidation.check(stack("{Items:[" + inner + "]}"), l), "꾸러미 안도 막는다");
     }
 
     @Test
     void itemValidation_rejectsAbsurdNesting() {
         ConnectionLimits l = itemLimits("limits.item.display-name", "5");
-        Map<String, Object> v = Map.of("minecraft:custom_name", "x");
-        for (int i = 0; i < 40; i++) v = Map.of("minecraft:container", List.of(Map.of("item", Map.of("components", v))));
-        Map<String, Object> deep = v;
+        String v = "{display:{Name:'x'}}";
+        for (int i = 0; i < 40; i++) v = "{Items:[{tag:" + v + "}]}";
+        String deep = v;
         assertThrows(CodecException.class, () -> ItemValidation.check(stack(deep), l));
-    }
-
-    /** 깨진 텍스트 컴포넌트(잘린 JSON, 잘못된 UUID 의 show_entity hover)는 CodecException 으로 거부되거나 안전하게 받아들여질 뿐, 다른 예외로 번지지 않는다. */
-    @Test
-    void malformedTextComponents_neverEscapeAsOtherExceptions() {
-        org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
-                org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        for (String bad : List.of("{\"text\":", "{\"text\":\"a\",\"extra\":[[[[1]]]]}",
-                "{\"text\":\"a\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"minecraft:pig\",\"id\":\"not-a-uuid\"}}}",
-                "{\"translate\":5}")) {
-            try {
-                ComponentPatch.of(Map.of("minecraft:custom_name", bad));
-            } catch (CodecException ok) {
-                // 거부 — 디코드 실패와 같이 연결이 끊기는 경로
-            }
-        }
-        assertThrows(CodecException.class, () -> ComponentPatch.of(Map.of("minecraft:custom_name", "{\"text\":")), "잘린 JSON 은 거부");
     }
 }

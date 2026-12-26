@@ -7,7 +7,6 @@ import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.domi.furnace.server.data.TagRegistries;
-import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -51,11 +50,9 @@ class StructureDataFixerTest {
 
     private static String palette(int version, String entry) { return Snbt.write(state(fixed(template(version, entry, null)))); }
 
-    /** 고친 아이템이 1.21.1 코덱으로 읽히는지. */
+    /** 고친 아이템의 태그가 묶음인지. */
     private static void assertValidComponents(NbtCompound item) {
-        if (item.contains("components")) {
-            assertDoesNotThrow(() -> ComponentPatch.fromCodec(item.tags().get("components")), () -> "컴포넌트: " + Snbt.write(item));
-        }
+        if (item.contains("tag")) assertInstanceOf(NbtCompound.class, item.tags().get("tag"), () -> Snbt.write(item));
     }
 
     // ------------------------------------------------------------------ 범위
