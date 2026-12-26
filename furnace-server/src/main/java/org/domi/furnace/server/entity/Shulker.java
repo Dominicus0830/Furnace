@@ -452,4 +452,20 @@ public class Shulker extends AbstractGolem implements Enemy, HardCollider {
         Rider v = vehicle();
         return !(v instanceof Boat) && !(v instanceof Entity e && e.type() == EntityType.MINECART) ? super.getMyRidingOffset() : 0.1875 - v.getPassengersRidingOffset();
     }
+
+    @Override
+    public boolean startRiding(Rider v, boolean force) {
+        setAttachFace(org.domi.furnace.server.block.Dir.DOWN);
+        return super.startRiding(v, force);
+    }
+
+    @Override
+    public void stopRiding() {
+        super.stopRiding();
+        yBodyRotO = 0.0F;
+        yBodyRot = 0.0F;
+    }
+
+    /** Shulker.push(entity): 밀리지 않는다. */
+    @Override public void push(Entity e) {}
 }

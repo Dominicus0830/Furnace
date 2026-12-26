@@ -138,8 +138,17 @@ public class ArmorStand extends LivingEntity {
 
     public boolean isMarker() { return flag(FLAG_MARKER); }
 
+    /** 바닐라 hasPhysics: marker 도 NoGravity 도 아니다. */
+    private boolean hasPhysics() { return !isMarker() && !isNoGravity(); }
+
+    @Override public boolean isBaby() { return isSmall(); }
+
+    @Override public boolean ignoreExplosion() { return isInvisible(); }
+
+    @Override public boolean isIgnoringBlockTriggers() { return isMarker(); }
+
     /** 바닐라 ArmorStand.isEffectiveAi: 물리(marker 도 NoGravity 도 아님)가 있을 때만 움직인다. */
-    @Override protected boolean isEffectiveAi() { return super.isEffectiveAi() && !isMarker() && !isNoGravity(); }
+    @Override protected boolean isEffectiveAi() { return super.isEffectiveAi() && hasPhysics(); }
 
     /** getPistonPushReaction: 마커면 IGNORE. */
     @Override
@@ -147,7 +156,7 @@ public class ArmorStand extends LivingEntity {
 
     public void setMarker(boolean v) {
         setFlag(FLAG_MARKER, v);
-        noPhysics = isMarker() || isNoGravity();
+        noPhysics = !hasPhysics();
     }
 
     /** ArmorStand.onSyncedDataUpdated: 깃발 칸이 바뀌면 refreshDimensions(blocksBuilding 은 서버에 아직 없음). */
@@ -220,9 +229,28 @@ public class ArmorStand extends LivingEntity {
             return;
         }
         super.tick();
-        yBodyRotO = yBodyRot = yRot();
-        yHeadRotO = yHeadRot = yRot();
     }
+
+    /** ArmorStand.tickHeadTurn: 몸통은 늘 바라보는 방향이다. */
+    @Override
+    protected void tickHeadTurn(float targetBody) {
+        yBodyRotO = yRotO;
+        yBodyRot = yRot();
+    }
+
+    @Override
+    protected void travel(float inX, float inY, float inZ) {
+        if (hasPhysics()) super.travel(inX, inY, inZ);
+    }
+
+    @Override
+    public void setYBodyRot(float v) {
+        yBodyRotO = yRotO = v;
+        yHeadRotO = yHeadRot = v;
+    }
+
+    @Override
+    public void setYHeadRot(float v) { setYBodyRot(v); }
 
     // ------------------------------------------------------------------ 우클릭
 
@@ -305,7 +333,7 @@ public class ArmorStand extends LivingEntity {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isDeadOrDying() || isRemoved()) return false;
+        if (isRemoved()) return false;
         if (source.bypassesInvulnerability()) {
             if (nonLivingDamageCancelled(source, amount, attacker, true, false)) return false;   // Paper 피해 이벤트(BASE 하나)
             kill(source, attacker);
@@ -327,19 +355,20 @@ public class ArmorStand extends LivingEntity {
             causeDamage(source, 4.0F, attacker);
             return false;
         }
-        boolean canBreak = DamageType.keyHasTag(source.type(), "can_break_armor_stand");
-        boolean alwaysKills = DamageType.keyHasTag(source.type(), "always_kills_armor_stands");
-        if (!canBreak && !alwaysKills) return false;
+        Entity direct = directCause();
+        boolean arrow = direct instanceof AbstractArrow;
+        boolean piercing = arrow && ((AbstractArrow) direct).getPierceLevel() > 0;
+        if (!arrow && !"player".equals(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()).msgId())) return false;
         // 바닐라·Paper 는 source.getEntity()(원인 엔티티 — 창조 모드 플레이어가 쏜 화살도 창조 모드 파괴)로 본다
-        if (attacker instanceof Player pl && (pl.gameMode() == org.domi.furnace.server.world.GameMode.ADVENTURE || pl.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR)) return false;
+        if (attacker instanceof Player pl && !pl.vitals().mayBuild()) return false;
         if (attacker instanceof Player pl && pl.vitals().isCreative()) {
             playBrokenSound();
             showBreakingParticles();
             kill(source, attacker);
-            return true;
+            return piercing;
         }
         long now = level.gameTime();
-        if (now - lastHit > 5L && !alwaysKills) {
+        if (now - lastHit > 5L && !arrow) {
             broadcastEntityEvent((byte) 32);
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // ciw:301 source.getEntity()
             lastHit = now;

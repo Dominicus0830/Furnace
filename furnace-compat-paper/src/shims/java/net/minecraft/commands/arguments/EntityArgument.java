@@ -23,7 +23,6 @@ class EntityArgument {
         return this.parse(reader, true);
     }
 
-    @Override
     public <S> EntitySelector parse(StringReader reader, S source) throws CommandSyntaxException {
         return this.parse(reader, org.domi.furnace.compat.nms.NmsSelectors.allowSelectors(source));
     }

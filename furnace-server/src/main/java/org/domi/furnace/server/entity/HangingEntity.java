@@ -148,6 +148,7 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
     @Override
     public void tick() {
+        checkBelowWorld();
         if (checkInterval++ == 100) {
             checkInterval = 0;
             if (!isRemoved() && !survives()) {

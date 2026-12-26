@@ -86,9 +86,6 @@ public class PaperPathfinder implements Pathfinder {
         }
 
         @Override
-        public boolean canReachFinalPoint() { return path.canReach(); }
-
-        @Override
         public List<Location> getPoints() {
             List<Location> out = new ArrayList<>();
             for (BlockPos p : path.nodes()) out.add(loc(p));

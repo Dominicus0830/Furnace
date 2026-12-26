@@ -25,9 +25,11 @@ public class FireworkRocketEntity extends Projectile {
     public FireworkRocketEntity(ChunkLevel level, int id, double x, double y, double z, ItemStack stack) {
         this(level, id);
         setPos(x, y, z);
-        entityData.set(DATA_ID_FIREWORKS_ITEM, stack.withCount(1));
         int flight = 1;
-        if (stack.tag().present()) flight += stack.tag().nbt().getCompound("Fireworks").getByte("Flight");
+        if (!stack.isEmpty() && stack.tag().present()) {
+            entityData.set(DATA_ID_FIREWORKS_ITEM, stack);
+            flight += stack.tag().nbt().getCompound("Fireworks").getByte("Flight");
+        }
         setDeltaMovement(random.triangle(0.0, 0.002297), 0.05, random.triangle(0.0, 0.002297));
         lifetime = 10 * flight + random.nextInt(6) + random.nextInt(7);
     }
@@ -129,24 +131,26 @@ public class FireworkRocketEntity extends Projectile {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_ID_FIREWORKS_ITEM, SetEntityData.SERIALIZER_ITEM, defaultItem());
+        entityData.define(DATA_ID_FIREWORKS_ITEM, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
         entityData.define(DATA_ATTACHED_TO_TARGET, SetEntityData.SERIALIZER_OPTIONAL_INT, null);
         entityData.define(DATA_SHOT_AT_ANGLE, SetEntityData.SERIALIZER_BOOLEAN, false);
     }
 
     private static ItemStack defaultItem() { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:firework_rocket"), 1); }
 
-    public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ID_FIREWORKS_ITEM); }
+    /** 데이터에 든 그대로(태그 없는 로켓이면 빈 스택). */
+    private ItemStack itemRaw() { return (ItemStack) entityData.get(DATA_ID_FIREWORKS_ITEM); }
+
+    public ItemStack getItem() { return itemRaw().isEmpty() ? defaultItem() : itemRaw(); }
 
     public void setShotAtAngle(boolean b) { entityData.set(DATA_SHOT_AT_ANGLE, b); }
 
     public boolean isShotAtAngle() { return (Boolean) entityData.get(DATA_SHOT_AT_ANGLE); }
 
-    @Override public boolean isPickable() { return false; }
     @Override public boolean isAttackable() { return false; }
 
     private NbtList explosions() {
-        NbtCompound f = getItem().tag().element("Fireworks");
+        NbtCompound f = itemRaw().tag().element("Fireworks");
         return f == null ? new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND) : f.getList("Explosions", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
     }
 
@@ -191,7 +195,7 @@ public class FireworkRocketEntity extends Projectile {
         if (!noPhysics) {
             Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
             if (hit != null) {
-                hitTargetOrDeflectSelf(hit);
+                preOnHit(hit);
                 hasImpulse = true;
             }
         }
@@ -268,7 +272,7 @@ public class FireworkRocketEntity extends Projectile {
         super.addAdditionalSaveData(tag);
         tag.putInt("Life", life);
         tag.putInt("LifeTime", lifetime);
-        tag.putCompound("FireworksItem", ItemStackNbt.write(getItem()));
+        if (!itemRaw().isEmpty()) tag.putCompound("FireworksItem", ItemStackNbt.write(itemRaw()));
         tag.putBoolean("ShotAtAngle", isShotAtAngle());
         if (spawningEntity != null) tag.putIntArray("SpawningEntity", uuidToInts(spawningEntity));
     }
@@ -278,14 +282,14 @@ public class FireworkRocketEntity extends Projectile {
         super.readAdditionalSaveData(tag);
         life = tag.getIntOr0("Life");
         lifetime = tag.getIntOr0("LifeTime");
-        entityData.set(DATA_ID_FIREWORKS_ITEM, tag.tags().get("FireworksItem") instanceof NbtCompound c ? ItemStackNbt.read(c) : defaultItem());
+        if (tag.tags().get("FireworksItem") instanceof NbtCompound c) {
+            ItemStack s = ItemStackNbt.read(c);
+            if (!s.isEmpty()) entityData.set(DATA_ID_FIREWORKS_ITEM, s);
+        }
         if (tag.contains("ShotAtAngle")) setShotAtAngle(tag.getBoolean("ShotAtAngle"));
         if (tag.tags().get("SpawningEntity") instanceof int[] u && u.length == 4) {
             spawningEntity = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
         }
     }
 
-    /** 폭죽은 속도가 아니라 대상 위치 − 폭죽 위치. */
-    @Override
-    public double[] hurtKnockbackDirection(Targetable target) { return new double[] {target.x() - x(), target.z() - z()}; }
 }

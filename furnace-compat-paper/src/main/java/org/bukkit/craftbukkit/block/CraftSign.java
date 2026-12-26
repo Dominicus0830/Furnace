@@ -75,4 +75,41 @@ public class CraftSign extends CraftBlockEntityState implements org.bukkit.block
         }
         return out;
     }
+
+    @Override
+    public java.util.List<net.kyori.adventure.text.Component> lines() { return getSide(org.bukkit.block.sign.Side.FRONT).lines(); }
+
+    @Override
+    public net.kyori.adventure.text.Component line(int index) { return getSide(org.bukkit.block.sign.Side.FRONT).line(index); }
+
+    @Override
+    public void line(int index, net.kyori.adventure.text.Component line) { getSide(org.bukkit.block.sign.Side.FRONT).line(index, line); }
+
+    /** 바닐라 1.20.1 SignBlockEntity#isFacingFrontText: 판 가운데에서 본 방향이 글 앞면에서 90도 안이면 앞면. */
+    @Override
+    public org.bukkit.block.sign.Side getInteractableSideFor(double x, double z) {
+        var data = getBlockData();
+        float yaw = 0;
+        double cx = 0.5, cz = 0.5;
+        if (data instanceof org.bukkit.block.data.Rotatable rotatable) {
+            var v = rotatable.getRotation().getDirection();
+            yaw = (float) Math.toDegrees(Math.atan2(-v.getX(), v.getZ()));
+            yaw = Math.round(yaw / 22.5F) * 22.5F;
+        } else if (data instanceof org.bukkit.block.data.Directional directional) {
+            var face = directional.getFacing();
+            yaw = switch (face) {
+                case WEST -> 90;
+                case NORTH -> 180;
+                case EAST -> 270;
+                default -> 0;
+            };
+            if (data.getMaterial().getKey().getKey().endsWith("_wall_sign") && !data.getMaterial().getKey().getKey().endsWith("_wall_hanging_sign")) {
+                cx -= face.getModX() * 0.4375;
+                cz -= face.getModZ() * 0.4375;
+            }
+        }
+        double angle = Math.toDegrees(Math.atan2(z - (getZ() + cz), x - (getX() + cx))) - 90;
+        double diff = ((yaw - angle) % 360 + 540) % 360 - 180;
+        return Math.abs(diff) <= 90 ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK;
+    }
 }

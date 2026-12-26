@@ -53,45 +53,13 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     @Override public boolean isShotFromCrossbow() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowShotFromCrossbow, false, "AbstractArrow#isShotFromCrossbow"); }
 
-    @Override public void setShotFromCrossbow(boolean shotFromCrossbow) { }
+    @Override public void setShotFromCrossbow(boolean shotFromCrossbow) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowShotFromCrossbow(shotFromCrossbow), "AbstractArrow#setShotFromCrossbow"); }
 
-    /**
-     * Paper: {@code CraftItemStack.asCraftMirror(handle.getPickupItem())} — 살아 있는 거울. 서버 줍는 아이템은 불변 스택이라 NMS 스택을 줄 수 없어,
-     * 줍는 아이템에 묶인 NMS 스택 보기({@code liveContainerSlot})를 거울로 감싼다: 고치면 화살의 줍는 아이템에 되쓴다(그새 바뀌었으면 떨어진다).
-     */
+    /** Paper: {@code CraftItemStack.asCraftMirror(handle.getPickupItem())} — 1.20.1 은 부를 때마다 새로 만든 스택이라 고쳐도 화살은 그대로다. */
     @Override
     public org.bukkit.craftbukkit.inventory.CraftItemStack getItemStack() {
         org.domi.furnace.api.item.ItemStack now = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowPickupItem, org.domi.furnace.api.item.ItemStack.EMPTY, "AbstractArrow#getItemStack");
-        var nms = net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, s -> s.replaceArrowPickupItem(expect, next), false, "AbstractArrow#getItemStack"), now);
-        return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(nms);
-    }
-
-    @Override
-    public void setItemStack(org.bukkit.inventory.ItemStack item) {
-        if (item == null) throw new IllegalArgumentException("ItemStack cannot be null");
-        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.CompatItems.toFurnace(item);
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowPickupItem(f), "AbstractArrow#setItemStack");
-    }
-
-    @Override
-    public org.bukkit.inventory.ItemStack getItem() {
-        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowPickupItem, org.domi.furnace.api.item.ItemStack.EMPTY, "AbstractArrow#getItem");
-        return org.domi.furnace.compat.paper.CompatItems.copyOf(f);
-    }
-
-    @Override public void setItem(org.bukkit.inventory.ItemStack item) { setItemStack(item); }
-
-    @Override
-    public org.bukkit.inventory.ItemStack getWeapon() {
-        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowWeapon, null, "AbstractArrow#getWeapon");
-        return f == null ? null : org.domi.furnace.compat.paper.CompatItems.copyOf(f);
-    }
-
-    @Override
-    public void setWeapon(org.bukkit.inventory.ItemStack item) {
-        if (item == null) throw new IllegalArgumentException("ItemStack cannot be null");
-        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.CompatItems.toFurnace(item);
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowWeapon(f), "AbstractArrow#setWeapon");
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(net.minecraft.world.item.ItemStack.fromFurnace(now, now.amount()));
     }
 
     @Override
@@ -110,9 +78,14 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     @Override public void setLifetimeTicks(int ticks) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowLife(ticks), "AbstractArrow#setLifetimeTicks"); }
 
+
     @Override
-    public void setShooter(org.bukkit.projectiles.ProjectileSource source, boolean resetPickup) {
-        java.util.UUID id = source instanceof org.bukkit.entity.Entity e ? e.getUniqueId() : null;
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowOwner(id, resetPickup), "AbstractArrow#setShooter");
+    public boolean hasNoPhysics() {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("AbstractArrow#hasNoPhysics", "the server does not expose the noclip flag of an arrow yet");
+    }
+
+    @Override
+    public void setNoPhysics(boolean noPhysics) {
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.EntityState.class, s -> s.setNoPhysics(noPhysics), "AbstractArrow#setNoPhysics");
     }
 }

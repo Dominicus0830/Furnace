@@ -110,7 +110,7 @@ class VanillaCommandTreeTest {
     /** 이동·엔티티 명령 묶음 — 구현돼 있어야 하고(트리 대조를 빠져나가지 못하게) 바닐라 트리와 같아야 한다. */
     private static final List<String> PROFILING_COMMANDS = List.of("debug", "spectate", "jfr", "perf");
 
-    private static final List<String> MOVEMENT_COMMANDS = List.of("teleport", "tp", "spreadplayers", "ride", "random", "tag", "forceload", "tick", "scoreboard", "team", "execute", "function", "return", "schedule", "place", "trigger", "teammsg", "tm");
+    private static final List<String> MOVEMENT_COMMANDS = List.of("teleport", "tp", "spreadplayers", "ride", "tag", "forceload", "scoreboard", "team", "execute", "function", "return", "schedule", "place", "trigger", "teammsg", "tm");
 
     private static void compare(String path, JsonObject vanilla, List<Node> nodes, int idx, int root) {
         Node n = nodes.get(idx);
@@ -220,7 +220,7 @@ class VanillaCommandTreeTest {
             List<Node> guest = decode(core.commands().treeFor(CommandSource.forProfile(core, "Guest", 0)), root);
             TreeSet<String> names = new TreeSet<>();
             for (int c : guest.get(root[0]).children()) if (!guest.get(c).name().startsWith("minecraft:")) names.add(guest.get(c).name());
-            assertEquals(new TreeSet<>(List.of("help", "list", "me", "msg", "random", "teammsg", "tell", "tm", "trigger", "w")), names);
+            assertEquals(new TreeSet<>(List.of("help", "list", "me", "msg", "teammsg", "tell", "tm", "trigger", "w")), names);
             // 바닐라 권한 레벨 3 명령(KickCommand 등)은 레벨 2 트리에 없고 레벨 3 트리에 있다
             for (String name : List.of("kick", "ban", "op", "deop", "whitelist")) {
                 assertFalse(names(core, 2).contains(name), "레벨 2 에 보이면 안 됨: " + name);

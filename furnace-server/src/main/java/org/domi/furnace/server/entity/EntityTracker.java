@@ -277,6 +277,9 @@ public final class EntityTracker {
             var syncable = le.attributes().syncable();
             if (!syncable.isEmpty()) list.add(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entity.id(), syncable));
         }
+        lastVx = entity.vx();
+        lastVy = entity.vy();
+        lastVz = entity.vz();
         if (trackDelta && !(entity instanceof LivingEntity)) list.add(new SetEntityMotion(entity.id(), lastVx, lastVy, lastVz));   // 살아 있는 것이 아니면
         if (entity instanceof LivingEntity le) {
             java.util.List<org.domi.furnace.server.net.protocol.play.SetEquipment.Entry> eq = new ArrayList<>();

@@ -9,7 +9,6 @@ import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Fluids;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.entity.ItemStack;
@@ -26,22 +25,18 @@ public class RespawnAnchorBlock extends org.domi.furnace.server.block.BlockBehav
     private static boolean canBeCharged(int state) { return CHARGE.intValue(state) < 4; }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        ItemStack stack = player.itemInHand(hand);
+        if (hand == BlockActor.MAIN_HAND && !isChargeFuel(stack) && isChargeFuel(player.itemInHand(BlockActor.OFF_HAND))) return InteractionResult.PASS;
         if (isChargeFuel(stack) && canBeCharged(state)) {
             charge(player, level, pos, state);
             if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
-            return ItemInteractionResult.CONSUME;
+            return InteractionResult.sidedSuccess(false);
         }
-        return hand == BlockActor.MAIN_HAND && isChargeFuel(player.itemInHand(BlockActor.OFF_HAND)) && canBeCharged(state)
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         if (CHARGE.intValue(state) == 0) return InteractionResult.PASS;
         if (!canSetSpawn(level)) {
             explode(level, pos, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.of(player.handle(), org.domi.furnace.api.event.cause.CauseEntry.USE) : null);
-            return InteractionResult.CONSUME;
+            return InteractionResult.sidedSuccess(false);
         }
         // 리스폰 지점이 이 칸이 아니면 정하고(메시지) set_spawn 소리. 플러그인이 취소하면 FAIL(Paper)
         if (!player.respawnPointIs(level.dimension(), pos)) {

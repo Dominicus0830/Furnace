@@ -32,7 +32,7 @@ public final class Enchants {
         return max;
     }
 
-    /** getDamageBonus: 날카로움 1 + (단계-1)×0.5, 강타(언데드)·살충(절지동물) 단계×2.5. */
+    /** getDamageBonus: 날카로움 1 + (단계-1)×0.5, 강타(언데드)·살충(절지동물)·꿰뚫기(물에 사는 것) 단계×2.5. */
     public static float damageBonus(ItemStack weapon, MobType type) {
         if (weapon.isEmpty()) return 0.0F;
         float sum = 0.0F;
@@ -40,6 +40,7 @@ public final class Enchants {
         if (l > 0) sum += 1.0F + Math.max(0, l - 1) * 0.5F;
         if (type == MobType.UNDEAD) sum += ItemTools.enchantmentLevel(weapon, "minecraft:smite") * 2.5F;
         if (type == MobType.ARTHROPOD) sum += ItemTools.enchantmentLevel(weapon, "minecraft:bane_of_arthropods") * 2.5F;
+        if (type == MobType.WATER) sum += ItemTools.enchantmentLevel(weapon, "minecraft:impaling") * 2.5F;
         return sum;
     }
 
@@ -59,24 +60,5 @@ public final class Enchants {
     public static double explosionKnockback(Targetable e, double strength) {
         int l = level("minecraft:blast_protection", e);
         return l > 0 ? strength * Math.clamp(1.0 - l * 0.15, 0.0, 1.0) : strength;
-    }
-
-    /** item instanceof ArmorItem. 겉날개·말 갑옷은 아니다. */
-    public static boolean isArmorItem(ItemStack s) {
-        String n = ItemTools.itemName(s);
-        return n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots");
-    }
-
-    /** ItemStack.hurt 의 내구성(DigDurabilityEnchantment): 깎을 1 마다 굴려 무시된 것을 뺀 피해량. */
-    public static int afterUnbreaking(ItemStack stack, int amount, RandomSource random) {
-        int l = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-        if (l <= 0) return amount;
-        boolean armor = isArmorItem(stack);
-        int ignored = 0;
-        for (int i = 0; i < amount; i++) {
-            if (armor && random.nextFloat() < 0.6F) continue;
-            if (random.nextInt(l + 1) > 0) ignored++;
-        }
-        return amount - ignored;
     }
 }

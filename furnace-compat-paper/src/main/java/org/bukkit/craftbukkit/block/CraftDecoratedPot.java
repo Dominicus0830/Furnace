@@ -1,17 +1,47 @@
 package org.bukkit.craftbukkit.block;
 
-/** 블록 엔티티 decorated_pot 의 블록 상태(Paper CraftDecoratedPot 이름). */
+/** 장식 항아리 블록 상태. 1.20.1 NBT 의 sherds 는 뒤·왼쪽·오른쪽·앞 순서의 아이템 이름 목록이다. */
 public class CraftDecoratedPot extends org.bukkit.craftbukkit.block.CraftBlockEntityState implements org.bukkit.block.DecoratedPot {
 
     public CraftDecoratedPot(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 
-    @Override public org.bukkit.loot.LootTable getLootTable() { return org.domi.furnace.compat.paper.CompatLoot.blockTable(this); }
+    private static final String BRICK = "minecraft:brick";
 
-    @Override public void setLootTable(org.bukkit.loot.LootTable table) { org.domi.furnace.compat.paper.CompatLoot.setBlockTable(this, table, org.domi.furnace.compat.paper.CompatLoot.blockSeed(this)); }
+    private java.util.List<String> sherds() {
+        var list = snapshotNbt().getList("sherds");
+        var out = new java.util.ArrayList<String>(4);
+        for (int i = 0; i < 4; i++) out.add(i < list.size() ? list.getString(i) : BRICK);
+        return out;
+    }
 
-    @Override public void setLootTable(org.bukkit.loot.LootTable table, long seed) { org.domi.furnace.compat.paper.CompatLoot.setBlockTable(this, table, seed); }
+    private static org.bukkit.Material material(String id) {
+        org.bukkit.Material m = org.bukkit.Material.matchMaterial(id);
+        return m == null ? org.bukkit.Material.BRICK : m;
+    }
 
-    @Override public void setSeed(long seed) { org.domi.furnace.compat.paper.CompatLoot.setBlockTable(this, org.domi.furnace.compat.paper.CompatLoot.blockTable(this), seed); }
+    @Override
+    public void setSherd(org.bukkit.block.DecoratedPot.Side side, org.bukkit.Material sherd) {
+        com.google.common.base.Preconditions.checkArgument(side != null, "face must not be null");
+        com.google.common.base.Preconditions.checkArgument(sherd == null || sherd == org.bukkit.Material.BRICK
+                || org.bukkit.Tag.ITEMS_DECORATED_POT_SHERDS.isTagged(sherd), "sherd is not a valid sherd material: %s", sherd);
+        var all = sherds();
+        all.set(side.ordinal(), sherd == null ? BRICK : sherd.getKey().toString());
+        snapshotNbt().putList("sherds", org.domi.furnace.api.nbt.NbtList.ofStrings(all));
+    }
 
-    @Override public long getSeed() { return org.domi.furnace.compat.paper.CompatLoot.blockSeed(this); }
+    @Override
+    public org.bukkit.Material getSherd(org.bukkit.block.DecoratedPot.Side side) {
+        com.google.common.base.Preconditions.checkArgument(side != null, "face must not be null");
+        return material(sherds().get(side.ordinal()));
+    }
+
+    @Override
+    public java.util.Map<org.bukkit.block.DecoratedPot.Side, org.bukkit.Material> getSherds() {
+        var out = new java.util.EnumMap<org.bukkit.block.DecoratedPot.Side, org.bukkit.Material>(org.bukkit.block.DecoratedPot.Side.class);
+        for (var side : org.bukkit.block.DecoratedPot.Side.values()) out.put(side, getSherd(side));
+        return out;
+    }
+
+    @Override
+    public java.util.List<org.bukkit.Material> getShards() { return sherds().stream().map(CraftDecoratedPot::material).toList(); }
 }

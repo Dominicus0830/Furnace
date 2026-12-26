@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
@@ -28,15 +27,10 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (POWERED.is(state)) return InteractionResult.CONSUME;
         press(state, level, pos, player);
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks() && !POWERED.is(state)) press(state, level, pos, null);
     }
 
     /** press: 켜고 이웃 알림, 꺼질 틱 예약, 소리, 게임 이벤트. */

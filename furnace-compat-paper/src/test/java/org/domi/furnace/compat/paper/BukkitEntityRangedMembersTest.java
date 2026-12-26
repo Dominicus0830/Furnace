@@ -51,7 +51,7 @@ class BukkitEntityRangedMembersTest {
     @Test
     void nineKindsAreRangedEntities() {
         EntityType[] types = {EntityType.SKELETON, EntityType.STRAY, EntityType.WITHER_SKELETON, EntityType.BOGGED, EntityType.WITHER, EntityType.WITCH,
-                EntityType.SNOW_GOLEM, EntityType.PIGLIN, EntityType.ILLUSIONER, EntityType.LLAMA, EntityType.TRADER_LLAMA, EntityType.DROWNED, EntityType.PILLAGER};
+                EntityType.SNOWMAN, EntityType.PIGLIN, EntityType.ILLUSIONER, EntityType.LLAMA, EntityType.TRADER_LLAMA, EntityType.DROWNED, EntityType.PILLAGER};
         for (EntityType t : types) {
             Entity e = spawn(t, 0);
             try {
@@ -85,7 +85,7 @@ class BukkitEntityRangedMembersTest {
 
     @Test
     void snowmanThrowsASnowball() {
-        Snowman s = spawn(EntityType.SNOW_GOLEM, 0);
+        Snowman s = spawn(EntityType.SNOWMAN, 0);
         Pig target = spawn(EntityType.PIG, 4);
         try {
             int before = count(Snowball.class);

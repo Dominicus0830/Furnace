@@ -282,6 +282,11 @@ public final class ItemStack {
         changed();
     }
 
+    /** 바닐라: 태그의 Enchantments 목록이 비어 있지 않은가. */
+    public boolean isEnchanted() {
+        return tag != null && tag.contains("Enchantments", net.minecraft.nbt.Tag.TAG_LIST) && !tag.getList("Enchantments", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty();
+    }
+
     public int getMaxStackSize() { return getItem().getMaxStackSize(); }
 
     /** 내구도가 없는 아이템·빈 스택은 0. */

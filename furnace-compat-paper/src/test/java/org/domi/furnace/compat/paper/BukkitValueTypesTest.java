@@ -85,14 +85,14 @@ class BukkitValueTypesTest {
         Set<String> reg = new TreeSet<>();
         for (String[] p : lines("/registries/particle_types-" + GameVersion.RESOURCE_TAG + ".txt")) reg.add(p[0]);
         assertEquals(reg, keys(List.of(Particle.values())));
-        assertEquals(0, Particle.POOF.ordinal());   // 순서는 1.21.1 Bukkit(레지스트리 순서가 아니다)
+        assertEquals(0, Particle.EXPLOSION_NORMAL.ordinal());   // 순서는 1.21.1 Bukkit(레지스트리 순서가 아니다)
         assertEquals(Particle.BLOCK_MARKER, Particle.values()[Particle.values().length - 1]);
-        assertEquals(Particle.DustOptions.class, Particle.DUST.getDataType());
+        assertEquals(Particle.DustOptions.class, Particle.REDSTONE.getDataType());
         assertEquals(Particle.DustTransition.class, Particle.DUST_COLOR_TRANSITION.getDataType());
-        assertEquals(org.bukkit.block.data.BlockData.class, Particle.BLOCK.getDataType());
+        assertEquals(org.bukkit.block.data.BlockData.class, Particle.BLOCK_CRACK.getDataType());
         assertEquals(org.bukkit.block.data.BlockData.class, Particle.FALLING_DUST.getDataType());
-        assertEquals(org.bukkit.inventory.ItemStack.class, Particle.ITEM.getDataType());
-        assertEquals(Color.class, Particle.ENTITY_EFFECT.getDataType());
+        assertEquals(org.bukkit.inventory.ItemStack.class, Particle.ITEM_CRACK.getDataType());
+        assertEquals(Color.class, Particle.SPELL_MOB.getDataType());
         assertEquals(org.bukkit.Vibration.class, Particle.VIBRATION.getDataType());
         assertEquals(Float.class, Particle.SCULK_CHARGE.getDataType());
         assertEquals(Integer.class, Particle.SHRIEK.getDataType());
@@ -156,10 +156,10 @@ class BukkitValueTypesTest {
             }
         }
         assertEquals(PotionType.TURTLE_MASTER, PotionType.values()[PotionType.LUCK.ordinal() + 1]);   // 1.21.1 Bukkit 순서
-        assertTrue(PotionType.SWIFTNESS.isUpgradeable() && PotionType.SWIFTNESS.isExtendable());
-        assertFalse(PotionType.HEALING.isExtendable());
-        assertTrue(PotionType.HEALING.isInstant());
-        assertSame(PotionEffectType.SPEED, PotionType.SWIFTNESS.getEffectType());
+        assertTrue(PotionType.SPEED.isUpgradeable() && PotionType.SPEED.isExtendable());
+        assertFalse(PotionType.INSTANT_HEAL.isExtendable());
+        assertTrue(PotionType.INSTANT_HEAL.isInstant());
+        assertSame(PotionEffectType.SPEED, PotionType.SPEED.getEffectType());
         assertNull(PotionType.WATER.getEffectType());
     }
 
@@ -188,11 +188,11 @@ class BukkitValueTypesTest {
         assertSame(Registry.TRIM_PATTERN, org.bukkit.Bukkit.getRegistry(org.bukkit.inventory.meta.trim.TrimPattern.class));
         assertNull(org.bukkit.Bukkit.getRegistry(org.bukkit.Keyed.class));
         assertThrows(IllegalArgumentException.class, () -> Registry.PARTICLE_TYPE.getOrThrow(NamespacedKey.minecraft("nope")));
-        assertSame(org.bukkit.enchantments.Enchantment.SHARPNESS, Registry.ENCHANTMENT.get(NamespacedKey.minecraft("sharpness")));
+        assertSame(org.bukkit.enchantments.Enchantment.DAMAGE_ALL, Registry.ENCHANTMENT.get(NamespacedKey.minecraft("sharpness")));
         assertSame(PotionEffectType.SPEED, Registry.EFFECT.get(NamespacedKey.minecraft("speed")));
         assertNull(Registry.ENTITY_TYPE.get(NamespacedKey.minecraft("unknown")));
         assertSame(org.bukkit.Material.DIAMOND_SWORD, Registry.MATERIAL.match("Diamond Sword"));
-        assertEquals(NamespacedKey.minecraft("poof"), Registry.PARTICLE_TYPE.getKeyOrThrow(Particle.POOF));
+        assertEquals(NamespacedKey.minecraft("poof"), Registry.PARTICLE_TYPE.getKeyOrThrow(Particle.EXPLOSION_NORMAL));
     }
 
     // ---- 손으로 쓴 값 타입
@@ -268,15 +268,15 @@ class BukkitValueTypesTest {
         assertEquals("minecraft:entity.player.levelup", s.key());
         assertEquals(org.domi.furnace.api.audience.Sound.Source.PLAYER, s.source());
         assertEquals(2.0F, s.pitch());   // Bukkit 은 검사하지 않는다 — 클라이언트가 2 로 죄는 것과 같다
-        assertThrows(IllegalArgumentException.class, () -> CompatEffects.particle(Particle.DUST, null));
-        assertThrows(IllegalArgumentException.class, () -> CompatEffects.particle(Particle.DUST, Color.RED));
+        assertThrows(IllegalArgumentException.class, () -> CompatEffects.particle(Particle.REDSTONE, null));
+        assertThrows(IllegalArgumentException.class, () -> CompatEffects.particle(Particle.REDSTONE, Color.RED));
         assertThrows(IllegalArgumentException.class, () -> CompatEffects.particle(Particle.FLAME, Color.RED));
         assertEquals(ParticleEffect.of("minecraft:flame"), CompatEffects.particle(Particle.FLAME, null));
-        assertEquals(new ParticleEffect.Dust(0xFF0000, 2F), CompatEffects.particle(Particle.DUST, new Particle.DustOptions(Color.RED, 2F)));
+        assertEquals(new ParticleEffect.Dust(0xFF0000, 2F), CompatEffects.particle(Particle.REDSTONE, new Particle.DustOptions(Color.RED, 2F)));
         assertEquals(new ParticleEffect.DustTransition(0xFF0000, 0x0000FF, 1F),
                 CompatEffects.particle(Particle.DUST_COLOR_TRANSITION, new Particle.DustTransition(Color.RED, Color.BLUE, 1F)));
-        assertEquals(new ParticleEffect.ColorEffect(0x80FF0000), CompatEffects.particle(Particle.ENTITY_EFFECT, Color.RED.setAlpha(0x80)));
+        assertEquals(new ParticleEffect.ColorEffect(0x80FF0000), CompatEffects.particle(Particle.SPELL_MOB, Color.RED.setAlpha(0x80)));
         // DustTransition 은 DustOptions 이기도 하다 — DUST 에 주면 처음 색의 보통 먼지(CraftParticle 과 같다)
-        assertEquals(new ParticleEffect.Dust(0xFF0000, 1F), CompatEffects.particle(Particle.DUST, new Particle.DustTransition(Color.RED, Color.BLUE, 1F)));
+        assertEquals(new ParticleEffect.Dust(0xFF0000, 1F), CompatEffects.particle(Particle.REDSTONE, new Particle.DustTransition(Color.RED, Color.BLUE, 1F)));
     }
 }

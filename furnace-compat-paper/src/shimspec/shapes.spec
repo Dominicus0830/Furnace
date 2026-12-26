@@ -12,3 +12,9 @@ ref net.minecraft.core.AxisCycle
 ref net.minecraft.world.phys.shapes.DiscreteVoxelShape
   isEmpty
   isFull(III)Z
+
+# 월드가 아닌 읽기(청크 생성 구역·길 찾기 구역)의 블록 충돌: CollisionUtil 이 바닐라 반복자를 그대로 쓴다
+ref net.minecraft.world.level.BlockCollisions
+  computeNext
+  <init>
+class net.minecraft.world.level.CollisionGetter

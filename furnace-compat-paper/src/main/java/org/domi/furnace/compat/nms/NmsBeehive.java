@@ -16,8 +16,8 @@ import org.domi.furnace.api.nbt.NbtCompound;
  * 필드 리다이렉트 대상(block-entity.spec 의 벌집 줄, 2026-12-20): 바닐라 BeehiveBlockEntity 의 {@code stored}(담긴 벌 목록)와 {@code savedFlowerPos}.
  * <ul>
  *   <li>{@code stored} 는 서버 벌 목록의 살아 있는 보기다(블록 엔티티마다 같은 객체). 원소는 서버 BeeData 하나에 묶인 Paper BeeData 할당 보기
- *       (같은 서버 벌이면 같은 객체) — 필드 {@code ticksInHive}·{@code exitTickCounter} 는 서버 벌의 칸, {@code occupant} 는 서버 벌의 저장 꼴을
- *       Paper Occupant 코덱으로 바꾼 레코드(서버에서 final). 목록을 바꾸면(add·remove·set·clear) 새 내용을 서버에 넣고, 플러그인·Paper 몸통이
+ *       (같은 서버 벌이면 같은 객체) — 필드 {@code ticksInHive}·{@code exitTickCounter} 는 서버 벌의 칸, {@code entityData}·{@code minOccupationTicks} 는
+ *       서버 벌의 저장 꼴에서 읽은 값(서버에서 final). 목록을 바꾸면(add·remove·set·clear) 새 내용을 서버에 넣고, 플러그인·Paper 몸통이
  *       new 로 만든 BeeData 를 넣으면 그 객체를 새로 생긴 서버 벌에 묶는다(그 뒤 그 객체의 칸이 서버 벌로 간다 — 바닐라에서 목록에 넣은 객체가
  *       그대로 틱되는 것과 같다).</li>
  *   <li>{@code savedFlowerPos} 는 서버 꽃 위치(없으면 null).</li>
@@ -139,13 +139,14 @@ public final class NmsBeehive {
             modCount++;
         }
 
-        /** 넣은 객체를 서버 목록의 원소로: 묶인 보기면 그 서버 벌, 아니면 새 벌 {occupant 저장 꼴, ticksInHive, exitTickCounter}. */
+        /** 넣은 객체를 서버 목록의 원소로: 묶인 보기면 그 서버 벌, 아니면 새 벌 {저장 꼴, ticksInHive, exitTickCounter}. */
         private Object entry(Object bee) {
             if (!beeDataClass().isInstance(bee)) throw new ClassCastException(String.valueOf(bee));
             if (NmsBoundCalls.view(bee) instanceof Bee b) return b.token;
-            Object occupant = own(bee, "occupant");
-            NbtCompound saved = ((CompoundTag) NmsBeeCodecs.encodeOccupant(occupant)
-                    .orElseThrow(() -> new IllegalArgumentException("bee occupant does not encode: " + occupant))).furnace();
+            NbtCompound saved = new NbtCompound();
+            saved.put("entity_data", ((CompoundTag) own(bee, "entityData")).furnace());
+            saved.putInt("ticks_in_hive", (Integer) own(bee, "ticksInHive"));
+            saved.putInt("min_ticks_in_hive", (Integer) own(bee, "minOccupationTicks"));
             return new Object[] {saved, own(bee, "ticksInHive"), own(bee, "exitTickCounter")};
         }
 
@@ -164,8 +165,8 @@ public final class NmsBeehive {
     private static final class Bee implements NmsBoundView {
         private final BlockEntity be;
         final Object token;
-        /** occupant 레코드(서버에서 final — 처음 읽을 때 한 번 만든다). */
-        private volatile Object occupant;
+        /** 엔티티 태그(서버에서 final — 처음 읽을 때 한 번 만든다). */
+        private volatile CompoundTag entityData;
 
         Bee(BlockEntity be, Object token) {
             this.be = be;
@@ -186,15 +187,11 @@ public final class NmsBeehive {
             switch (key) {
                 case "BeeData#ticksInHive": return read()[0];
                 case "BeeData#exitTickCounter": return read()[1];
-                case "BeeData#occupant": {
-                    Object o = occupant;
-                    if (o == null) {
-                        NbtCompound saved = (NbtCompound) read()[2];
-                        o = NmsBeeCodecs.parseOccupant(CompoundTag.fromFurnace(saved))
-                                .orElseThrow(() -> new IllegalStateException("server bee does not parse: " + saved));
-                        occupant = o;
-                    }
-                    return o;
+                case "BeeData#minOccupationTicks": return ((NbtCompound) read()[2]).getInt("min_ticks_in_hive");
+                case "BeeData#entityData": {
+                    CompoundTag t = entityData;
+                    if (t == null) entityData = t = CompoundTag.fromFurnace(((NbtCompound) read()[2]).getCompound("entity_data"));
+                    return t;
                 }
                 default: throw new IllegalArgumentException(key);
             }
@@ -207,8 +204,8 @@ public final class NmsBeehive {
     /** 서버 BeehiveBlockEntity.IGNORED_BEE_TAGS 와 같다(벌을 담을 때 지우는 엔티티 태그, 바닐라 순서). */
     private static final java.util.List<String> IGNORED_BEE_TAGS = java.util.List.of("Air", "ArmorDropChances", "ArmorItems", "Brain", "CanPickUpLoot", "DeathTime",
             "FallDistance", "FallFlying", "Fire", "HandDropChances", "HandItems", "HurtByTimestamp", "HurtTime", "LeftHanded", "Motion", "NoGravity", "OnGround",
-            "PortalCooldown", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "CannotEnterHiveTicks", "TicksSincePollination",
-            "CropsGrownSincePollination", "hive_pos", "Passengers", "leash", "UUID");
+            "PortalCooldown", "Pos", "Rotation", "CannotEnterHiveTicks", "TicksSincePollination",
+            "CropsGrownSincePollination", "HivePos", "Passengers", "Leash", "UUID");
 
     public static java.util.List<String> ignoredBeeTags() { return IGNORED_BEE_TAGS; }
 }

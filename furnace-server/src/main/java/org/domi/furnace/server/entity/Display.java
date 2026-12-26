@@ -14,6 +14,8 @@ public abstract class Display extends Entity {
     @Override
     public boolean ignoresPistonPush() { return true; }
 
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+
     public static final int DATA_START_DELTA = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, DATA_INTERPOLATION = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID, DATA_TRANSLATION = EntityDataIds.Display_DATA_TRANSLATION_ID, DATA_SCALE = EntityDataIds.Display_DATA_SCALE_ID, DATA_LEFT_ROT = EntityDataIds.Display_DATA_LEFT_ROTATION_ID, DATA_RIGHT_ROT = EntityDataIds.Display_DATA_RIGHT_ROTATION_ID,
             DATA_BILLBOARD = EntityDataIds.Display_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID, DATA_BRIGHTNESS = EntityDataIds.Display_DATA_BRIGHTNESS_OVERRIDE_ID, DATA_VIEW_RANGE = EntityDataIds.Display_DATA_VIEW_RANGE_ID, DATA_SHADOW_RADIUS = EntityDataIds.Display_DATA_SHADOW_RADIUS_ID, DATA_SHADOW_STRENGTH = EntityDataIds.Display_DATA_SHADOW_STRENGTH_ID, DATA_WIDTH = EntityDataIds.Display_DATA_WIDTH_ID, DATA_HEIGHT = EntityDataIds.Display_DATA_HEIGHT_ID, DATA_GLOW = EntityDataIds.Display_DATA_GLOW_COLOR_OVERRIDE_ID;
     private static final String[] BILLBOARDS = {"fixed", "vertical", "horizontal", "center"};
@@ -222,7 +224,12 @@ public abstract class Display extends Entity {
         protected void addAdditionalSaveData(NbtCompound tag) {
             super.addAdditionalSaveData(tag);
             ItemStack s = (ItemStack) entityData.get(DATA_ITEM);
-            if (!s.isEmpty()) tag.putCompound("item", ItemStackNbt.write(s));
+            NbtCompound item = ItemStackNbt.write(s);
+            if (s.isEmpty()) {   // 바닐라 ItemStack.save 는 빈 스택도 쓴다
+                item.putString("id", "minecraft:air");
+                item.putByte("Count", (byte) 0);
+            }
+            tag.putCompound("item", item);
             tag.putString("item_display", MODES[((Number) entityData.get(DATA_ITEM_DISPLAY)).intValue() % MODES.length]);
         }
 

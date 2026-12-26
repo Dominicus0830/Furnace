@@ -61,7 +61,7 @@ public final class EnchantEffects {
         if (!ItemTools.isDamageable(stack)) return stack;
         if (amount > 0) {
             int original = amount;
-            if (holder instanceof Targetable t) amount = Enchants.afterUnbreaking(stack, amount, randomOf(t));
+            if (holder instanceof Targetable t) amount -= org.domi.furnace.server.item.EnchantTools.unbreakingSaves(stack, amount, randomOf(t));
             amount = ItemDamage.fire(level == null ? org.domi.furnace.server.plugin.GameEvents.NONE : level.gameEvents(), holder, stack, amount, original, cause, other);   // Paper PlayerItemDamageEvent
             if (amount <= 0) return stack;
         }

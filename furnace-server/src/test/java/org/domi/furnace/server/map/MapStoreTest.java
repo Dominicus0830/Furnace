@@ -125,15 +125,16 @@ class MapStoreTest {
         data.putByteArray("colors", new byte[16384]);
         NbtList banners = new NbtList((byte) 10);
         NbtCompound b = new NbtCompound();
-        b.putIntArray("pos", new int[] {10, 70, -5});
-        b.putString("color", "red");
+        b.putCompound("Pos", pos(10, 70, -5));
+        b.putString("Color", "red");
+        b.putString("Name", "{\"text\":\"집\"}");
         banners.add(b);
         data.putList("banners", banners);
         NbtList frames = new NbtList((byte) 10);
         NbtCompound f = new NbtCompound();
-        f.putIntArray("pos", new int[] {3, 64, 4});
-        f.putInt("rotation", 90);
-        f.putInt("entity_id", 77);
+        f.putCompound("Pos", pos(3, 64, 4));
+        f.putInt("Rotation", 90);
+        f.putInt("EntityId", 77);
         frames.add(f);
         data.putList("frames", frames);
         MapData d = MapData.load(data);
@@ -144,7 +145,27 @@ class MapStoreTest {
         assertNotNull(d.frame(3, 64, 4));
         NbtCompound out = d.save();
         assertEquals(1, out.getList("banners").size());
-        assertEquals("red", ((NbtCompound) out.getList("banners").get(0)).getString("color"));
-        assertEquals(77, ((NbtCompound) out.getList("frames").get(0)).getInt("entity_id"));
+        assertEquals(snbt(b), snbt(out.getList("banners").get(0)), "MapBanner.save(1.20.1)");
+        assertEquals(snbt(f), snbt(out.getList("frames").get(0)), "MapFrame.save(1.20.1)");
+    }
+
+    private static String snbt(Object tag) { return org.domi.furnace.server.item.Snbt.write(tag); }
+
+    private static NbtCompound pos(int x, int y, int z) {
+        NbtCompound t = new NbtCompound();
+        t.putInt("X", x);
+        t.putInt("Y", y);
+        t.putInt("Z", z);
+        return t;
+    }
+
+    /** 옛 지도의 차원 번호(DimensionType.parseLegacy). */
+    @Test
+    void numericDimensionIsUnderstood() {
+        for (Object[] c : new Object[][] {{-1, MapData.THE_NETHER}, {0, MapData.OVERWORLD}, {1, MapData.THE_END}}) {
+            NbtCompound data = new NbtCompound();
+            data.putInt("dimension", (Integer) c[0]);
+            assertEquals(c[1], MapData.load(data).dimension());
+        }
     }
 }

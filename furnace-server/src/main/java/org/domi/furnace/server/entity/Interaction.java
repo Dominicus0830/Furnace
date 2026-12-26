@@ -13,6 +13,8 @@ public class Interaction extends Entity {
     @Override
     public boolean ignoresPistonPush() { return true; }
 
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+
     public static final int DATA_WIDTH = EntityDataIds.Interaction_DATA_WIDTH_ID, DATA_HEIGHT = EntityDataIds.Interaction_DATA_HEIGHT_ID, DATA_RESPONSE = EntityDataIds.Interaction_DATA_RESPONSE_ID;
     private int[] attackPlayer, interactionPlayer;
     private long attackTime, interactionTime;

@@ -33,6 +33,14 @@ public class MobEffect {
         this.color = color;
     }
 
+    /** 효과의 한 번 동작(재생·독·시듦·허기·포화·즉시 치유와 피해): Paper 몸통 그대로. 서버가 틱마다 하는 것과 따로, 플러그인이 직접 부를 때만 돈다. */
+    public void applyEffectTick(LivingEntity entity, int amplifier) { furnacePaperApplyEffectTick(entity, amplifier); }
+
+    @org.domi.furnace.compat.nms.NmsPaperBody("applyEffectTick")
+    private void furnacePaperApplyEffectTick(LivingEntity entity, int amplifier) {
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("MobEffect#applyEffectTick", "the generated shells are not on the class path");
+    }
+
     /** 즉시 효과인가. 바닐라처럼 기본 false — 즉시 치유·피해·포화는 {@link InstantenousMobEffect}. */
     public boolean isInstantenous() { return false; }
 

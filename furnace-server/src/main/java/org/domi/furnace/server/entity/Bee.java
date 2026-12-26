@@ -15,7 +15,6 @@ import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockBehaviors;
 import org.domi.furnace.server.block.ChunkLevel;
-import org.domi.furnace.server.block.Clip;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.entity.BeehiveBlockEntity;
@@ -888,9 +887,9 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
                 vx = len < 1.0E-4 ? 0.0 : dx / len;
                 vz = len < 1.0E-4 ? 0.0 : dz / len;
             } else {
-                double[] view = Clip.viewVector(xRot(), yRot());
-                vx = view[0];
-                vz = view[2];
+                Vec3 view = getViewVector(0.0F);
+                vx = view.x();
+                vz = view.z();
             }
             double[] p = FlyingRandomPos.getHoverPos(Bee.this, 8, 7, vx, vz, (float) (Math.PI / 2), 3, 1);
             return p != null ? p : FlyingRandomPos.getAirAndWaterPos(Bee.this, 8, 4, -2, vx, vz, (float) (Math.PI / 2));

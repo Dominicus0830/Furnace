@@ -3,7 +3,7 @@ package org.bukkit.craftbukkit.entity;
 import org.domi.furnace.api.entity.ExplosiveState;
 import org.domi.furnace.compat.paper.EntityStates;
 
-/** Paper 1.21.1 CraftFireball 와 같은 자리의 중간 계층(T-264). 세기·불은 Paper AbstractHurtingProjectile.bukkitYield·isIncendiary. */
+/** Paper CraftFireball 와 같은 자리의 중간 계층(T-264). 세기·불은 Paper AbstractHurtingProjectile.bukkitYield·isIncendiary. */
 public class CraftFireball extends org.bukkit.craftbukkit.entity.AbstractProjectile implements org.bukkit.entity.Fireball {
 
     private static final Class<ExplosiveState> X = ExplosiveState.class;
@@ -21,31 +21,18 @@ public class CraftFireball extends org.bukkit.craftbukkit.entity.AbstractProject
 
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
-    @Override public org.bukkit.util.Vector getAcceleration() { return getVelocity(); }
-
-    @Override public org.bukkit.util.Vector getDirection() { return getAcceleration(); }
-
-    @Override public org.bukkit.util.Vector getPower() { return getAcceleration(); }
-
+    /** 매 틱 더해지는 가속(바닐라 xPower·yPower·zPower). */
     @Override
-    public void setAcceleration(org.bukkit.util.Vector acceleration) {
-        if (acceleration == null) throw new IllegalArgumentException("Vector acceleration cannot be null");
-        double x = acceleration.getX(), y = acceleration.getY(), z = acceleration.getZ(), len = acceleration.length();
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.fireballAssignMovement(x, y, z, len), "Fireball#setAcceleration");
+    public org.bukkit.util.Vector getDirection() {
+        double[] p = EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::fireballPower, new double[3], "Fireball#getDirection");
+        return new org.bukkit.util.Vector(p[0], p[1], p[2]);
     }
 
+    /** Paper: 난수를 조금 더한 방향으로 가속을 정하고(길이 0.1) 바로 알린다. */
     @Override
     public void setDirection(org.bukkit.util.Vector direction) {
         if (direction == null) throw new IllegalArgumentException("Vector direction cannot be null");
-        if (direction.isZero()) {
-            setVelocity(direction);
-            setAcceleration(direction);
-            return;
-        }
-        direction = direction.clone().normalize();
-        setVelocity(direction.clone().multiply(getVelocity().length()));
-        setAcceleration(direction.multiply(getAcceleration().length()));
+        double x = direction.getX(), y = direction.getY(), z = direction.getZ();
+        EntityStates.write(furnaceHandle(), P, s -> s.setFireballDirection(x, y, z), "Fireball#setDirection");
     }
-
-    @Override public void setPower(org.bukkit.util.Vector power) { setAcceleration(power); }
 }

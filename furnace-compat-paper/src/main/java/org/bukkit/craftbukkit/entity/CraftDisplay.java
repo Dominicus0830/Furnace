@@ -42,14 +42,6 @@ public class CraftDisplay extends org.bukkit.craftbukkit.entity.CraftEntity impl
 
     @Override public void setInterpolationDuration(int duration) { EntityStates.write(furnaceHandle(), S, s -> s.setDisplayInterpolationDuration(duration), "Display#setInterpolationDuration"); }
 
-    @Override public int getTeleportDuration() { return EntityStates.read(furnaceHandle(), S, DisplayState::displayTeleportDuration, 0, "Display#getTeleportDuration"); }
-
-    @Override
-    public void setTeleportDuration(int duration) {
-        Preconditions.checkArgument(duration >= 0 && duration <= 59, "duration (%s) cannot be lower than 0 or higher than 59", duration);
-        EntityStates.write(furnaceHandle(), S, s -> s.setDisplayTeleportDuration(duration), "Display#setTeleportDuration");
-    }
-
     @Override public float getViewRange() { return EntityStates.read(furnaceHandle(), S, DisplayState::displayViewRange, 1.0F, "Display#getViewRange"); }
 
     @Override public void setViewRange(float range) { EntityStates.write(furnaceHandle(), S, s -> s.setDisplayViewRange(range), "Display#setViewRange"); }

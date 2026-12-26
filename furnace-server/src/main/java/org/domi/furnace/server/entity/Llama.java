@@ -336,4 +336,8 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
 
     @Override
     public double getPassengersRidingOffset() { return bbHeight() * 0.6; }
+
+    @Override public boolean isSaddleable() { return false; }
+
+    @Override protected double followLeashSpeed() { return 2.0; }
 }

@@ -35,6 +35,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   inGroundTime:I => server read=owner write
   life:I => server read=owner write
   pickup => org.domi.furnace.compat.nms.NmsEntityFields.pickup read=owner write
+  knockback:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   baseDamage:D => server read=owner write
 class net.minecraft.world.entity.projectile.SpectralArrow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -67,6 +68,7 @@ class net.minecraft.world.entity.projectile.ThrownTrident  owner=org.domi.furnac
   dealtDamage:Z => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   clientSideReturnTridentTickCount:I => server read=owner write
+  tridentItem => org.domi.furnace.compat.nms.NmsEntityFields.tridentItem read=owner write
 class net.minecraft.world.entity.projectile.LargeFireball  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   explosionPower:I => server read=owner write
 class net.minecraft.world.entity.monster.hoglin.Hoglin  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -692,6 +694,8 @@ ref net.minecraft.world.SimpleContainer
 # 거래 목록 보기(AbstractVillager.offers, 2026-12-18): 손 코드가 껍데기의 Paper 거래 값 클래스를 쓴다
 ref net.minecraft.world.item.trading.MerchantOffers
   <init>()V
+  <init>(Lnet/minecraft/nbt/CompoundTag;)V
+  createTag
 # 스포너 수레의 스포너(getSpawner — 수레마다 같은 보기 NmsLinkedSpawner, 서버 수레 BaseSpawner 에 묶임, 2026-12-19)
 class net.minecraft.world.entity.vehicle.MinecartSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getSpawner -> @hand read=owner

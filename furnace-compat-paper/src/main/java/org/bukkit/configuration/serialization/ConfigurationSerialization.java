@@ -13,7 +13,7 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * {@link ConfigurationSerializable} 의 별칭 등록부와 되읽기. 별칭 → 클래스 표는 서버 전체가 하나다(Bukkit 과 같다).
- * 기본으로 ItemStack·ItemMeta(별칭 "ItemMeta")·Color·FireworkEffect·AttributeModifier·Vector·BlockVector·BoundingBox·PotionEffect·Location·SpawnRule·OfflinePlayer(별칭 "Player")가 등록돼 있다.
+ * 기본으로 ItemStack·ItemMeta(별칭 "ItemMeta")·Color·FireworkEffect·AttributeModifier·Vector·BlockVector·BoundingBox·PotionEffect·Location·OfflinePlayer(별칭 "Player")가 등록돼 있다.
  * 배너 무늬(Pattern)는 호환 계층에 배너 API 가 아직 없어 빠져 있다.
  * 되읽기 순서: 정적 {@code deserialize(Map)} → 정적 {@code valueOf(Map)} → {@code (Map)} 생성자. 앞의 것이 없거나 null·예외면 다음으로 간다.
  */
@@ -31,7 +31,7 @@ public class ConfigurationSerialization {
 
     static {
         registerClass(ItemStack.class);
-        registerClass(org.bukkit.craftbukkit.inventory.SerializableMeta.class);
+        registerClass(itemMeta());
         registerClass(org.bukkit.Color.class);
         registerClass(org.bukkit.FireworkEffect.class);
         registerClass(org.bukkit.block.banner.Pattern.class);
@@ -42,10 +42,19 @@ public class ConfigurationSerialization {
         registerClass(org.bukkit.Location.class);
         registerClass(org.bukkit.util.BlockVector.class);
         registerClass(org.bukkit.util.BoundingBox.class);
-        registerClass(org.bukkit.block.spawner.SpawnRule.class);
         registerClass(org.bukkit.craftbukkit.CraftOfflinePlayer.class);   // 별칭 Player
         registerClass(org.bukkit.craftbukkit.profile.CraftPlayerProfile.class);   // 별칭 PlayerProfile
         registerClass(com.destroystokyo.paper.profile.CraftPlayerProfile.class);   // 같은 별칭 — 나중 것(Paper)이 별칭을 가진다
+    }
+
+    /** 별칭 ItemMeta. 패키지 전용이라 이름으로 찾고, CraftItemFactory 가 등록하면(Paper) 두 클래스가 서로의 초기화를 기다릴 수 있어 여기서 등록한다. */
+    private static Class<? extends ConfigurationSerializable> itemMeta() {
+        try {
+            return Class.forName("org.bukkit.craftbukkit.inventory.CraftMetaItem$SerializableMeta", false, ConfigurationSerialization.class.getClassLoader())
+                    .asSubclass(ConfigurationSerializable.class);
+        } catch (ClassNotFoundException missing) {
+            throw new ExceptionInInitializerError(missing);
+        }
     }
 
     private final Class<? extends ConfigurationSerializable> clazz;

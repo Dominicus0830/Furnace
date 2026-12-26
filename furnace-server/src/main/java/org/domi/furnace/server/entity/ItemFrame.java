@@ -210,8 +210,8 @@ public class ItemFrame extends HangingEntity {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         ItemStack item = tag.tags().get("Item") instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
-        entityData.set(DATA_ITEM, item.isEmpty() ? ItemStack.EMPTY : item.withCount(1));
-        if (!item.isEmpty()) {
+        if (!item.isEmpty()) {   // 빈 아이템이면 지금 것을 그대로 둔다(/data merge 로는 못 비운다)
+            entityData.set(DATA_ITEM, item.withCount(1));
             setRotation(tag.getIntOr0("ItemRotation"), false);
             if (tag.containsNumber("ItemDropChance")) dropChance = tag.getFloat("ItemDropChance");
         }

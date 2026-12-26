@@ -102,9 +102,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.block.BlockCookEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.BlockExpEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.SpongeAbsorbEvent e) { rec(e); }
-    @EventHandler public void on(io.papermc.paper.event.block.BlockBreakProgressUpdateEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.block.BlockDispenseLootEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.block.VaultDisplayItemEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.BlockShearEntityEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.FluidLevelChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.inventory.HopperInventorySearchEvent e) { rec(e); }
@@ -205,11 +202,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void on(org.bukkit.event.entity.ItemDespawnEvent e) { rec(e); }
 
-    @SuppressWarnings("removal")
-    @EventHandler public void on(org.bukkit.event.entity.EntityKnockbackEvent e) { rec(e); }
-
-    @EventHandler public void on(io.papermc.paper.event.entity.EntityKnockbackEvent e) { rec(e); }
-
     @EventHandler public void on(org.bukkit.event.entity.ItemMergeEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.entity.EntityTransformEvent e) { rec(e); }
@@ -220,11 +212,9 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.entity.EntityInteractEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerItemDamageEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerItemBreakEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.block.CrafterCraftEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerTakeLecternBookEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerLecternPageChangeEvent e) { rec(e); }
-    @EventHandler public void on(io.papermc.paper.event.player.PlayerInsertLecternBookEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerTradeEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerFailMoveEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityToggleGlideEvent e) { rec(e); }
@@ -240,11 +230,10 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void on(org.bukkit.event.entity.EntityShootBowEvent e) { rec(e); }
 
-    @EventHandler public void on(org.bukkit.event.entity.EntityMountEvent e) { rec(e); }
+    @EventHandler public void on(org.spigotmc.event.entity.EntityMountEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityUnleashEvent e) { if (!(e instanceof org.bukkit.event.player.PlayerUnleashEntityEvent)) rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerUnleashEntityEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.PlayerLeashEntityEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.entity.EntityDismountEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.vehicle.VehicleEnterEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.vehicle.VehicleExitEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerBedLeaveEvent e) { rec(e); }
@@ -261,7 +250,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerStatisticIncrementEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerArmSwingEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.player.PlayerLinksSendEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerShearEntityEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent e) { rec(e); }
@@ -298,7 +286,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.entity.EntityPortalExitEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.EntityToggleSitEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityPotionEffectEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.entity.EntityRemoveEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityPoseChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EnderDragonChangePhaseEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.EntityRegainHealthEvent e) { rec(e); }
@@ -375,8 +362,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.world.StructuresLocateEvent e) { rec(e); }
 
     @EventHandler public void on(org.bukkit.event.world.AsyncStructureSpawnEvent e) { rec(e); }
-
-    @EventHandler public void on(org.bukkit.event.world.AsyncStructureGenerateEvent e) { rec(e); }
 
     @EventHandler public void on(io.papermc.paper.event.block.BlockPreDispenseEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.block.BlockBreakBlockEvent e) { rec(e); }
@@ -471,7 +456,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.player.PlayerRecipeDiscoverEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerRecipeBookClickEvent e) { rec(e); }
-    @EventHandler public void on(org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerHarvestBlockEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerBucketEntityEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent e) { rec(e); }
@@ -499,7 +483,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(io.papermc.paper.event.entity.EntityDyeEvent e) { rec(e); }   // SheepDyeWoolEvent 도 이 처리기로 온다(처리기 목록을 나눠 쓴다)
     @EventHandler public void on(io.papermc.paper.event.entity.WardenAngerChangeEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.PufferFishStateChangeEvent e) { rec(e); }
-    @EventHandler public void on(io.papermc.paper.event.entity.ShulkerDuplicateEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.TameableDeathMessageEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.entity.EntityLoadCrossbowEvent e) { rec(e); }
@@ -509,7 +492,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(com.destroystokyo.paper.event.entity.EnderDragonFlameEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.EnderDragonShootFireballEvent e) { rec(e); }
     @EventHandler public void on(io.papermc.paper.event.player.PlayerNameEntityEvent e) { rec(e); }
-    @EventHandler public void on(io.papermc.paper.event.player.PlayerShieldDisableEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerChangedMainHandEvent e) { rec(e); }
     @EventHandler public void on(com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent e) { rec(e); }

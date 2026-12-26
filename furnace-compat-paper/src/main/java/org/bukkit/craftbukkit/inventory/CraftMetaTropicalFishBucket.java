@@ -1,90 +1,131 @@
-// Paper 1.21.1 CraftMetaTropicalFishBucket — 모양은 minecraft:bucket_entity_data 의 BucketVariantTag.
 package org.bukkit.craftbukkit.inventory;
 
-import com.google.common.base.Preconditions;
-import java.util.EnumSet;
+import com.google.common.collect.ImmutableMap;
 import java.util.Map;
+import java.util.Objects;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import org.bukkit.DyeColor;
+import org.bukkit.Material;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.craftbukkit.entity.CraftTropicalFish;
 import org.bukkit.entity.TropicalFish;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.TropicalFishBucketMeta;
-import org.domi.furnace.api.item.ItemStack;
-import org.domi.furnace.api.nbt.NbtCompound;
-import org.domi.furnace.api.nbt.Snbt;
-import org.domi.furnace.compat.paper.ItemPdc;
-import org.domi.furnace.compat.paper.MetaKind;
 
-@DelegateDeserialization(SerializableMeta.class)
+/** 열대어 양동이: 모양과 색(BucketVariantTag)과 담긴 엔티티 값(EntityTag). */
+@DelegateDeserialization(CraftMetaItem.SerializableMeta.class)
 class CraftMetaTropicalFishBucket extends CraftMetaItem implements TropicalFishBucketMeta {
 
-    CraftMetaTropicalFishBucket(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    static final ItemMetaKey VARIANT = new ItemMetaKey("BucketVariantTag", "fish-variant");
+    static final ItemMetaKey ENTITY_TAG = new ItemMetaKey("EntityTag", "entity-tag");
 
-    @Override
-    MetaKind kind() { return MetaKind.TROPICAL_FISH_BUCKET; }
+    private Integer variant;
+    private CompoundTag entityTag;
 
-    private static final String TAG = "BucketVariantTag";
-
-    static final String BUCKET_DATA = "minecraft:bucket_entity_data";
-
-    private NbtCompound bucketData() {
-        String raw = work.components().get(BUCKET_DATA);
-        return raw != null && Snbt.parse(raw) instanceof NbtCompound c ? c : new NbtCompound();
+    CraftMetaTropicalFishBucket(CraftMetaItem meta) {
+        super(meta);
+        if (meta instanceof CraftMetaTropicalFishBucket other) {
+            variant = other.variant;
+            entityTag = other.entityTag;
+        }
     }
 
-    private void storeVariant(int variant) { setComponent(BUCKET_DATA, Snbt.write(bucketData().putInt(TAG, variant))); }
-
-    @Override
-    public boolean hasVariant() { return bucketData().contains(TAG); }
-
-    private int variant() {
-        Preconditions.checkState(hasVariant(), "This bucket doesn't have variant, check hasVariant first!");
-        return bucketData().getInt(TAG);
+    CraftMetaTropicalFishBucket(CompoundTag tag) {
+        super(tag);
+        if (tag.contains(VARIANT.NBT, Tag.TAG_INT)) variant = tag.getInt(VARIANT.NBT);
+        if (tag.contains(ENTITY_TAG.NBT)) entityTag = tag.getCompound(ENTITY_TAG.NBT).copy();
     }
 
-    /** 변종을 아직 안 정했으면 0 에서 시작한다(Paper). */
-    private void ensureVariant() {
-        if (!hasVariant()) storeVariant(0);
+    CraftMetaTropicalFishBucket(Map<String, Object> map) {
+        super(map);
+        variant = SerializableMeta.getObject(Integer.class, map, VARIANT.BUKKIT, true);
     }
 
     @Override
-    public DyeColor getPatternColor() { return CraftTropicalFish.getPatternColor(variant()); }
+    void deserializeInternal(CompoundTag tag, Object context) {
+        super.deserializeInternal(tag, context);
+        if (tag.contains(ENTITY_TAG.NBT)) entityTag = tag.getCompound(ENTITY_TAG.NBT);
+    }
+
+    @Override
+    void serializeInternal(Map<String, Tag> internalTags) {
+        if (entityTag != null && !entityTag.isEmpty()) internalTags.put(ENTITY_TAG.NBT, entityTag);
+    }
+
+    @Override
+    void applyToItem(CompoundTag tag) {
+        super.applyToItem(tag);
+        if (hasVariant()) tag.putInt(VARIANT.NBT, variant);
+        if (entityTag != null) tag.put(ENTITY_TAG.NBT, entityTag);
+    }
+
+    @Override
+    boolean applicableTo(Material type) { return type == Material.TROPICAL_FISH_BUCKET; }
+
+    @Override
+    boolean isEmpty() { return super.isEmpty() && isBucketEmpty(); }
+
+    boolean isBucketEmpty() { return !hasVariant() && entityTag == null; }
+
+    @Override
+    public DyeColor getPatternColor() { return CraftTropicalFish.getPatternColor(variant); }
 
     @Override
     public void setPatternColor(DyeColor color) {
-        ensureVariant();
-        storeVariant(CraftTropicalFish.getData(color, getBodyColor(), getPattern()));
+        if (variant == null) variant = 0;
+        variant = CraftTropicalFish.getData(color, getBodyColor(), getPattern());
     }
 
     @Override
-    public DyeColor getBodyColor() { return CraftTropicalFish.getBodyColor(variant()); }
+    public DyeColor getBodyColor() { return CraftTropicalFish.getBodyColor(variant); }
 
     @Override
     public void setBodyColor(DyeColor color) {
-        ensureVariant();
-        storeVariant(CraftTropicalFish.getData(getPatternColor(), color, getPattern()));
+        if (variant == null) variant = 0;
+        variant = CraftTropicalFish.getData(getPatternColor(), color, getPattern());
     }
 
     @Override
-    public TropicalFish.Pattern getPattern() { return CraftTropicalFish.getPattern(variant()); }
+    public TropicalFish.Pattern getPattern() { return CraftTropicalFish.getPattern(variant); }
 
     @Override
     public void setPattern(TropicalFish.Pattern pattern) {
-        ensureVariant();
-        storeVariant(CraftTropicalFish.getData(getPatternColor(), getBodyColor(), pattern));
+        if (variant == null) variant = 0;
+        variant = CraftTropicalFish.getData(getPatternColor(), getBodyColor(), pattern);
     }
 
     @Override
-    public CraftMetaTropicalFishBucket clone() { return (CraftMetaTropicalFishBucket) super.clone(); }
+    public boolean hasVariant() { return variant != null; }
 
     @Override
-    void serializeKind(Map<String, Object> out) {
-        if (hasVariant()) out.put("fish-variant", bucketData().getInt(TAG));
+    boolean equalsCommon(CraftMetaItem meta) {
+        if (!super.equalsCommon(meta)) return false;
+        return !(meta instanceof CraftMetaTropicalFishBucket that) || Objects.equals(variant, that.variant) && Objects.equals(entityTag, that.entityTag);
     }
 
     @Override
-    void deserializeKind(Map<String, Object> map) {
-        if (map.get("fish-variant") instanceof Integer v) storeVariant(v);
+    boolean notUncommon(CraftMetaItem meta) { return super.notUncommon(meta) && (meta instanceof CraftMetaTropicalFishBucket || isBucketEmpty()); }
+
+    @Override
+    int applyHash() {
+        int original = super.applyHash();
+        int hash = original;
+        if (hasVariant()) hash = 61 * hash + variant;
+        if (entityTag != null) hash = 61 * hash + entityTag.hashCode();
+        return original != hash ? CraftMetaTropicalFishBucket.class.hashCode() ^ hash : hash;
+    }
+
+    @Override
+    public CraftMetaTropicalFishBucket clone() {
+        CraftMetaTropicalFishBucket c = (CraftMetaTropicalFishBucket) super.clone();
+        if (entityTag != null) c.entityTag = entityTag.copy();
+        return c;
+    }
+
+    @Override
+    ImmutableMap.Builder<String, Object> serialize(ImmutableMap.Builder<String, Object> builder) {
+        super.serialize(builder);
+        if (hasVariant()) builder.put(VARIANT.BUKKIT, variant);
+        return builder;
     }
 }

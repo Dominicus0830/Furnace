@@ -99,10 +99,6 @@ public abstract class CraftMob extends CraftLivingEntity implements org.bukkit.e
 
     @Override public void setAware(boolean aware) { EntityStates.write(furnaceHandle(), M, s -> s.setAware(aware), "Mob#setAware"); }
 
-    @Override public boolean isAggressive() { return EntityStates.read(furnaceHandle(), M, MobState::aggressive, false, "Mob#isAggressive"); }
-
-    @Override public void setAggressive(boolean aggressive) { EntityStates.write(furnaceHandle(), M, s -> s.setAggressive(aggressive), "Mob#setAggressive"); }
-
     @Override public boolean isLeftHanded() { return EntityStates.read(furnaceHandle(), M, MobState::leftHanded, false, "Mob#isLeftHanded"); }
 
     @Override public void setLeftHanded(boolean leftHanded) { EntityStates.write(furnaceHandle(), M, s -> s.setLeftHanded(leftHanded), "Mob#setLeftHanded"); }

@@ -38,21 +38,21 @@ class CampfirePlayerTest {
     @Test
     void litCampfireHurtsPlayer() {
         int s = Blocks.get().defaultState("minecraft:campfire");
-        behavior(s).entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(0, 0, 0), v);
+        behavior(s).entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(0, 0, 0), v, ItemStack.EMPTY);
         assertEquals(19.0f, v.health());
     }
 
     @Test
     void soulCampfireHurtsTwo() {
         int s = Blocks.get().defaultState("minecraft:soul_campfire");
-        behavior(s).entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(0, 0, 0), v);
+        behavior(s).entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(0, 0, 0), v, ItemStack.EMPTY);
         assertEquals(18.0f, v.health());
     }
 
     @Test
     void unlitCampfireNoDamage() {
         int s = B.prop("lit").with(Blocks.get().defaultState("minecraft:campfire"), false);
-        behavior(s).entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(0, 0, 0), v);
+        behavior(s).entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(0, 0, 0), v, ItemStack.EMPTY);
         assertEquals(20.0f, v.health());
     }
 
@@ -60,7 +60,7 @@ class CampfirePlayerTest {
     void fireResistanceBlocksIt() {
         v.addEffect(new MobEffectInstance(MobEffect.FIRE_RESISTANCE, 200, 0));
         int s = Blocks.get().defaultState("minecraft:campfire");
-        behavior(s).entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(0, 0, 0), v);
+        behavior(s).entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(0, 0, 0), v, ItemStack.EMPTY);
         assertEquals(20.0f, v.health());
     }
 }

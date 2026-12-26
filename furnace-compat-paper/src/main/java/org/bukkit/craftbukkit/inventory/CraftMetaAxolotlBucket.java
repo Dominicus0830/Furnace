@@ -1,63 +1,108 @@
-// Paper 1.21.1 CraftMetaAxolotlBucket — 변종은 minecraft:bucket_entity_data 의 Variant.
 package org.bukkit.craftbukkit.inventory;
 
-import com.google.common.base.Preconditions;
-import java.util.EnumSet;
+import com.google.common.collect.ImmutableMap;
 import java.util.Map;
+import java.util.Objects;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import org.bukkit.Material;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.entity.Axolotl;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.AxolotlBucketMeta;
-import org.domi.furnace.api.item.ItemStack;
-import org.domi.furnace.api.nbt.NbtCompound;
-import org.domi.furnace.api.nbt.Snbt;
-import org.domi.furnace.compat.paper.ItemPdc;
-import org.domi.furnace.compat.paper.MetaKind;
 
-@DelegateDeserialization(SerializableMeta.class)
+/** 아홀로틀 양동이: 변종(Variant)과 담긴 엔티티 값(EntityTag). */
+@DelegateDeserialization(CraftMetaItem.SerializableMeta.class)
 public class CraftMetaAxolotlBucket extends CraftMetaItem implements AxolotlBucketMeta {
 
-    CraftMetaAxolotlBucket(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    static final ItemMetaKey VARIANT = new ItemMetaKey("Variant", "axolotl-variant");
+    static final ItemMetaKey ENTITY_TAG = new ItemMetaKey("EntityTag", "entity-tag");
 
-    @Override
-    MetaKind kind() { return MetaKind.AXOLOTL_BUCKET; }
+    private Integer variant;
+    private CompoundTag entityTag;
 
-    private static final String TAG = "Variant";
-
-    static final String BUCKET_DATA = "minecraft:bucket_entity_data";
-
-    private NbtCompound bucketData() {
-        String raw = work.components().get(BUCKET_DATA);
-        return raw != null && Snbt.parse(raw) instanceof NbtCompound c ? c : new NbtCompound();
+    CraftMetaAxolotlBucket(CraftMetaItem meta) {
+        super(meta);
+        if (meta instanceof CraftMetaAxolotlBucket other) {
+            variant = other.variant;
+            entityTag = other.entityTag;
+        }
     }
 
-    private void storeVariant(int variant) { setComponent(BUCKET_DATA, Snbt.write(bucketData().putInt(TAG, variant))); }
-
-    @Override
-    public boolean hasVariant() { return bucketData().contains(TAG); }
-
-    @Override
-    public Axolotl.Variant getVariant() {
-        Preconditions.checkState(hasVariant(), "Variant is absent, check hasVariant first!");
-        return Axolotl.Variant.values()[bucketData().getInt(TAG)];
+    CraftMetaAxolotlBucket(CompoundTag tag) {
+        super(tag);
+        if (tag.contains(VARIANT.NBT, Tag.TAG_INT)) variant = tag.getInt(VARIANT.NBT);
+        if (tag.contains(ENTITY_TAG.NBT)) entityTag = tag.getCompound(ENTITY_TAG.NBT).copy();
     }
 
-    @Override
-    public void setVariant(Axolotl.Variant variant) {
-        Preconditions.checkArgument(variant != null, "Variant cannot be null!");
-        storeVariant(variant.ordinal());
+    CraftMetaAxolotlBucket(Map<String, Object> map) {
+        super(map);
+        variant = SerializableMeta.getObject(Integer.class, map, VARIANT.BUKKIT, true);
     }
 
     @Override
-    public CraftMetaAxolotlBucket clone() { return (CraftMetaAxolotlBucket) super.clone(); }
-
-    @Override
-    void serializeKind(Map<String, Object> out) {
-        if (hasVariant()) out.put("axolotl-variant", bucketData().getInt(TAG));
+    void deserializeInternal(CompoundTag tag, Object context) {
+        super.deserializeInternal(tag, context);
+        if (tag.contains(ENTITY_TAG.NBT)) entityTag = tag.getCompound(ENTITY_TAG.NBT);
     }
 
     @Override
-    void deserializeKind(Map<String, Object> map) {
-        if (map.get("axolotl-variant") instanceof Integer v) storeVariant(v);
+    void serializeInternal(Map<String, Tag> internalTags) {
+        if (entityTag != null && !entityTag.isEmpty()) internalTags.put(ENTITY_TAG.NBT, entityTag);
+    }
+
+    @Override
+    void applyToItem(CompoundTag tag) {
+        super.applyToItem(tag);
+        if (hasVariant()) tag.putInt(VARIANT.NBT, variant);
+        if (entityTag != null) tag.put(ENTITY_TAG.NBT, entityTag);
+    }
+
+    @Override
+    boolean applicableTo(Material type) { return type == Material.AXOLOTL_BUCKET; }
+
+    @Override
+    boolean isEmpty() { return super.isEmpty() && isBucketEmpty(); }
+
+    boolean isBucketEmpty() { return !hasVariant() && entityTag == null; }
+
+    @Override
+    public Axolotl.Variant getVariant() { return Axolotl.Variant.values()[variant]; }
+
+    @Override
+    public void setVariant(Axolotl.Variant variant) { this.variant = (variant == null ? Axolotl.Variant.LUCY : variant).ordinal(); }
+
+    @Override
+    public boolean hasVariant() { return variant != null; }
+
+    @Override
+    boolean equalsCommon(CraftMetaItem meta) {
+        if (!super.equalsCommon(meta)) return false;
+        return !(meta instanceof CraftMetaAxolotlBucket that) || Objects.equals(variant, that.variant) && Objects.equals(entityTag, that.entityTag);
+    }
+
+    @Override
+    boolean notUncommon(CraftMetaItem meta) { return super.notUncommon(meta) && (meta instanceof CraftMetaAxolotlBucket || isBucketEmpty()); }
+
+    @Override
+    int applyHash() {
+        int original = super.applyHash();
+        int hash = original;
+        if (hasVariant()) hash = 61 * hash + variant;
+        if (entityTag != null) hash = 61 * hash + entityTag.hashCode();
+        return original != hash ? CraftMetaAxolotlBucket.class.hashCode() ^ hash : hash;
+    }
+
+    @Override
+    public CraftMetaAxolotlBucket clone() {
+        CraftMetaAxolotlBucket c = (CraftMetaAxolotlBucket) super.clone();
+        if (entityTag != null) c.entityTag = entityTag.copy();
+        return c;
+    }
+
+    @Override
+    ImmutableMap.Builder<String, Object> serialize(ImmutableMap.Builder<String, Object> builder) {
+        super.serialize(builder);
+        if (hasVariant()) builder.put(VARIANT.BUKKIT, variant);
+        return builder;
     }
 }

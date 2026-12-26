@@ -139,11 +139,11 @@ class PlayerRaidEventHooksTest {
             };
             level.setBlock(pos, full, 2);
             var actor = new BreakerActor(player(level.events), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, 0, false, 36);
-            assertEquals(InteractionResult.SUCCESS, B.behavior(full).useWithoutItem(full, level, pos, actor, null));
+            assertEquals(InteractionResult.SUCCESS, B.behavior(full).use(full, level, pos, actor, 0, null));
             assertEquals(full, level.getBlockState(pos), "취소하면 열매가 남는다");
             assertTrue(level.all(ItemEntity.class).isEmpty());
             cancel[0] = false;
-            assertEquals(InteractionResult.CONSUME, B.behavior(full).useWithoutItem(full, level, pos, actor, null));
+            assertEquals(InteractionResult.CONSUME, B.behavior(full).use(full, level, pos, actor, 0, null));
             assertNotEquals(full, level.getBlockState(pos));
             assertEquals(List.of("minecraft:diamond"), level.all(ItemEntity.class).stream().map(e -> ItemTools.itemName(e.getItem())).toList());
             assertEquals(1, new java.util.HashSet<>(seen).size(), seen.toString());

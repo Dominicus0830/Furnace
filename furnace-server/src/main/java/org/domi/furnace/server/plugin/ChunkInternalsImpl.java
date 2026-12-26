@@ -2564,13 +2564,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case BEE_FLOWER_POS -> posArray(bee(e).getSavedFlowerPos());
             case USE_ITEM -> apiItem(living(e, "useItem").useItemRaw());
             case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining;
-            case PICKUP_ITEM -> apiItem(arrow(e).pickupItemRaw());
+            case TRIDENT_ITEM -> apiItem(trident(e).getPickupItem());
             case HOOKED_IN -> BrainValues.uuidOf(hook(e).hookedIn());
             case FIREWORK_ATTACHED_TO -> BrainValues.uuidOf(rocket(e).attachedTo());
-            case FIRED_FROM_WEAPON -> {
-                var w = arrow(e).getWeaponItem();
-                yield w == null ? org.domi.furnace.api.item.ItemStack.EMPTY : apiItem(w);
-            }
             case BREED_ITEM -> {
                 var b = animal(e).breedItem();
                 yield b == null ? null : apiItem(b);
@@ -2644,7 +2640,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case BEE_FLOWER_POS -> bee(e).setSavedFlowerPos(posOf((int[]) f.value()));
             case USE_ITEM -> living(e, "useItem").setUseItemRaw(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
             case USE_ITEM_REMAINING -> living(e, "useItemRemaining").useItemRemaining = (Integer) f.value();
-            case PICKUP_ITEM -> arrow(e).setPickupItemStack(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
+            case TRIDENT_ITEM -> trident(e).setTridentItem(ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
             case FIREWORK_ATTACHED_TO -> {
                 java.util.UUID id = (java.util.UUID) f.value();
                 Object t = null;
@@ -2662,10 +2658,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     t = e.level().getTargetableByUuid(id);   // 이 region 이 못 보는 엔티티는 null(위 로켓과 같다)
                 }
                 hook(e).setHookedInField(t);
-            }
-            case FIRED_FROM_WEAPON -> {
-                var w = (org.domi.furnace.api.item.ItemStack) f.value();
-                arrow(e).setFiredFromWeapon(w.isEmpty() ? null : ApiConvert.item(w));
             }
             case BREED_ITEM -> animal(e).setBreedItem(((org.domi.furnace.api.item.ItemStack) f.value()).isEmpty() ? null : ApiConvert.item((org.domi.furnace.api.item.ItemStack) f.value()));
         }
@@ -2691,9 +2683,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 빈 배열은 없음(null). */
     private static org.domi.furnace.server.block.Pos posOf(int[] a) { return a == null || a.length == 0 ? null : new org.domi.furnace.server.block.Pos(a[0], a[1], a[2]); }
 
-    private static org.domi.furnace.server.entity.AbstractArrow arrow(org.domi.furnace.server.entity.Entity e) {
-        if (e instanceof org.domi.furnace.server.entity.AbstractArrow a) return a;
-        throw new IllegalArgumentException("not an arrow: " + e);
+    private static org.domi.furnace.server.entity.ThrownTrident trident(org.domi.furnace.server.entity.Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.ThrownTrident t) return t;
+        throw new IllegalArgumentException("not a thrown trident: " + e);
     }
 
     private static org.domi.furnace.server.entity.Mob mob(org.domi.furnace.server.entity.Entity e) {
@@ -3105,10 +3097,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 발사체 주인(EntityEdit.OwnerCall): 레벨에서 UUID 로 찾아 바닐라 setOwner 를 부른다. 못 찾으면 UUID 만 적고 다음 틱에 서버가 다시 찾는다. */
     private static void ownerCall(org.domi.furnace.server.entity.Entity e, EntityEdit.OwnerCall oc) {
         if (!(e instanceof org.domi.furnace.server.entity.Projectile p)) throw new IllegalArgumentException("owner on a non-projectile: " + e.type().name());
-        var arrow = oc.arrow() ? e instanceof org.domi.furnace.server.entity.AbstractArrow aa ? aa : null : null;
-        if (oc.arrow() && arrow == null) throw new IllegalArgumentException("arrow owner on a non-arrow: " + e.type().name());
         if (p.level().getTargetableByUuid(oc.owner()) instanceof org.domi.furnace.server.entity.Targetable t) {
-            if (arrow != null) arrow.setOwner(t, oc.resetPickup()); else p.setOwner(t);
+            p.setOwner(t);
         } else {
             p.setOwnerUuid(oc.owner());
         }
@@ -3969,7 +3959,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SWINGING_ARM -> sp.swingingArmIndex();
             case TRADING_PLAYER -> throw new IllegalArgumentException("a player is not a merchant");
             case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
-            case PICKUP_ITEM, FIRED_FROM_WEAPON -> throw new IllegalArgumentException("a player is not an arrow");
+            case TRIDENT_ITEM -> throw new IllegalArgumentException("a player is not a trident");
             case HOOKED_IN -> throw new IllegalArgumentException("a player is not a fishing hook");
             case FIREWORK_ATTACHED_TO -> throw new IllegalArgumentException("a player is not a firework rocket");
         };
@@ -4018,7 +4008,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case SWINGING_ARM -> throw new UnsupportedOperationException("swingingArm is read-only");
             case TRADING_PLAYER -> throw new UnsupportedOperationException("tradingPlayer is read-only");
             case BREED_ITEM -> throw new IllegalArgumentException("a player is not an animal");
-            case PICKUP_ITEM, FIRED_FROM_WEAPON -> throw new IllegalArgumentException("a player is not an arrow");
+            case TRIDENT_ITEM -> throw new IllegalArgumentException("a player is not a trident");
             case HOOKED_IN -> throw new IllegalArgumentException("a player is not a fishing hook");
             case FIREWORK_ATTACHED_TO -> throw new IllegalArgumentException("a player is not a firework rocket");
         }
@@ -4325,7 +4315,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             switch (kind) {
                 case USE_ON -> result = org.domi.furnace.server.block.BlockPlacement.useOn(lv, actor, hand, hit).name();
                 case USE_ITEM_ON -> {   // 바닐라 BlockStateBase#useItemOn: 그 상태 객체의 블록으로(칸의 지금 상태가 아니라)
-                    result = org.domi.furnace.server.block.BlockBehaviors.of(state).useItemOn(ApiConvert.item(stack), state, lv, pos, actor, hand, hit).name();
+                    result = org.domi.furnace.server.block.BlockBehaviors.of(state).use(state, lv, pos, actor, hand, hit).name();
                 }
                 default -> {
                     var s = actor.itemInHand(hand);
@@ -4508,14 +4498,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public org.domi.furnace.api.item.ItemStack applyItemArguments(org.domi.furnace.api.item.ItemStack stack, String arguments) {
-        org.domi.furnace.server.command.arguments.ItemArgument.ItemInput in;
+        var in = itemInput(arguments);
+        var s = ApiConvert.item(stack);
+        return s.isEmpty() ? stack : apiItem(s.withTag(in.tag() == null ? null : in.tag().copy()));
+    }
+
+    private static org.domi.furnace.server.command.arguments.ItemArgument.ItemInput itemInput(String text) {
         try {
-            in = org.domi.furnace.server.command.arguments.ItemArgument.item().parse(new org.domi.furnace.server.command.brigadier.StringReader(arguments));
+            return org.domi.furnace.server.command.arguments.ItemArgument.item().parse(new org.domi.furnace.server.command.brigadier.StringReader(text));
         } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        var s = ApiConvert.item(stack);
-        return s.isEmpty() ? stack : apiItem(s.withTag(in.tag() == null ? null : in.tag().copy()));
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack parseItem(String input) {
+        try {
+            return apiItem(itemInput(input).createItemStack(1, false));
+        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
     }
 
     @Override
@@ -4822,7 +4824,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var frame = f == null ? null : new org.domi.furnace.server.map.MapData.Frame(f[0], f[1], f[2], f[3], f[4]);
                 var world = host.core().world(p.dimension());
                 Long dayTime = world == null ? null : world.dayTime();   // 바닐라 addDecoration(…, player.level(), …) 의 레벨 시각
-                d.tickCarriedBy(p, stack, mapId, frame, dayTime, org.domi.furnace.server.map.MapItems.markers(stack));
+                d.tickCarriedBy(p, stack, frame, dayTime, org.domi.furnace.server.map.MapItems.markers(stack));
             }
             case MapEdit.Adopt e -> adoptMarkers(d, e.decorations(), e.banners(), e.frames(), e.trackedCount());
             case MapEdit.TrackedCount e -> d.trackedDecorationCount(e.count());

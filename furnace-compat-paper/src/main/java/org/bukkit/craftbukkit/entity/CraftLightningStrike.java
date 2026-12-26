@@ -14,9 +14,9 @@ public class CraftLightningStrike extends org.bukkit.craftbukkit.entity.CraftEnt
 
     @Override public boolean isEffect() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), L, org.domi.furnace.api.entity.LightningState::effect, false, "LightningStrike#isEffect"); }
 
-    @Override public int getFlashes() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), L, org.domi.furnace.api.entity.LightningState::flashes, 0, "LightningStrike#getFlashes"); }
+    private int getFlashes() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), L, org.domi.furnace.api.entity.LightningState::flashes, 0, "LightningStrike#getFlashCount"); }
 
-    @Override public void setFlashes(int flashes) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), L, s -> s.setFlashes(flashes), "LightningStrike#setFlashes"); }
+    private void setFlashes(int flashes) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), L, s -> s.setFlashes(flashes), "LightningStrike#setFlashCount"); }
 
     @Override public int getFlashCount() { return getFlashes(); }
 
@@ -31,12 +31,10 @@ public class CraftLightningStrike extends org.bukkit.craftbukkit.entity.CraftEnt
     @Override public void setLifeTicks(int lifeTicks) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), L, s -> s.setLife(lifeTicks), "LightningStrike#setLifeTicks"); }
 
     @Override
-    public org.bukkit.entity.Player getCausingPlayer() {
-        java.util.UUID id = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), L, org.domi.furnace.api.entity.LightningState::causingPlayer, null, "LightningStrike#getCausingPlayer");
+    public org.bukkit.entity.Entity getCausingEntity() {
+        java.util.UUID id = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), L, org.domi.furnace.api.entity.LightningState::causingPlayer, null, "LightningStrike#getCausingEntity");
         return id == null ? null : org.bukkit.Bukkit.getPlayer(id);
     }
-
-    @Override public org.bukkit.entity.Entity getCausingEntity() { return getCausingPlayer(); }
 
     @Override
     public void setCausingPlayer(org.bukkit.entity.Player player) {

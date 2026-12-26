@@ -19,6 +19,7 @@ import net.minecraft.network.chat.SignedMessageChain;
 import net.minecraft.network.chat.SignedMessageLink;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.FutureChain;
+import net.minecraft.util.TaskChainer;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 import org.bukkit.event.player.PlayerKickEvent;
 import org.domi.furnace.api.internal.ChatInternals;
@@ -257,7 +258,7 @@ public final class NmsChatSigning {
         public MessageSignature unpack(int id) { return signature(server.unpackSignature(id)); }
 
         @Override
-        public void push(SignedMessageBody body, MessageSignature signature) { server.remember(body(body), bytes(signature)); }
+        public void push(PlayerChatMessage message) { server.remember(body(message.signedBody()), bytes(message.signature())); }
     }
 
     private static final class Chain extends FutureChain {
@@ -269,7 +270,19 @@ public final class NmsChatSigning {
         }
 
         @Override
-        public <T> void append(CompletableFuture<T> future, Consumer<T> then) { server.append(future, then); }
+        public void append(TaskChainer.DelayedTask task) {
+            // 앞 일이 끝난 뒤 시작하고, 뒤 일은 이 일이 끝나기를 기다린다
+            CompletableFuture<Object> done = new CompletableFuture<>();
+            server.append(CompletableFuture.completedFuture(task), t -> {
+                try {
+                    t.submit(Runnable::run).whenComplete((r, e) -> done.complete(null));
+                } catch (Throwable e) {
+                    done.complete(null);
+                    throw e;
+                }
+            });
+            server.append(done, r -> { });
+        }
 
         @Override
         public void close() { server.close(); }

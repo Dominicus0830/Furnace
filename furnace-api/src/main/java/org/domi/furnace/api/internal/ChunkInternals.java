@@ -1638,10 +1638,9 @@ public interface ChunkInternals {
         }
 
         /**
-         * 발사체 주인 정하기: {@code Projectile#setOwner(entity)}(arrow 거짓) 와 {@code AbstractArrow#setOwner(entity, resetPickup)}(arrow 참 — 주인이 플레이어이고
-         * resetPickup 이면 줍기 금지를 허용으로). 발사체가 아니거나 arrow 인데 화살이 아니면 IllegalArgumentException. 주인을 못 찾으면 UUID 만 적는다. 돌려줌: null.
+         * 발사체 주인 정하기: {@code Projectile#setOwner(entity)}(화살은 주인이 플레이어면 줍기도 허용된다). 발사체가 아니면 IllegalArgumentException. 주인을 못 찾으면 UUID 만 적는다. 돌려줌: null.
          */
-        record OwnerCall(java.util.UUID owner, boolean arrow, boolean resetPickup) implements EntityEdit, EntityOp {
+        record OwnerCall(java.util.UUID owner) implements EntityEdit, EntityOp {
             public OwnerCall { java.util.Objects.requireNonNull(owner, "owner"); }
         }
 
@@ -2319,10 +2318,8 @@ public interface ChunkInternals {
         TRADING_PLAYER(java.util.UUID.class),
         /** {@code Animal.breedItem}: 사랑 모드로 만든 먹이({@code org.domi.furnace.api.item.ItemStack}, 없으면 null). 읽고 쓸 수 있다(Paper 의 공개 필드). */
         BREED_ITEM(org.domi.furnace.api.item.ItemStack.class),
-        /** {@code AbstractArrow.pickupItemStack}: 줍는 아이템(저장된 값 그대로, 빈 스택 가능; 읽고 쓸 수 있다). */
-        PICKUP_ITEM(org.domi.furnace.api.item.ItemStack.class),
-        /** {@code AbstractArrow.firedFromWeapon}: 쏜 무기(없으면 빈 스택 — SetField 는 null 을 못 받아 빈 스택이 "무기 없음"; 서버도 빈 무기와 없는 무기를 같게 다룬다). 읽고 쓸 수 있다. */
-        FIRED_FROM_WEAPON(org.domi.furnace.api.item.ItemStack.class),
+        /** {@code ThrownTrident.tridentItem}: 던진 삼지창(읽고 쓸 수 있다). */
+        TRIDENT_ITEM(org.domi.furnace.api.item.ItemStack.class),
         /** {@code FishingHook.hookedIn}: 걸린 엔티티의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)) — 낚시찌와 같은 월드의 엔티티만. 필드만 바꾼다. */
         HOOKED_IN(java.util.UUID.class),
         /** {@code FireworkRocketEntity.attachedToEntity}: 붙은 생물의 UUID 또는 null(읽기), 쓰기는 같은 꼴(비우려면 UUID(0,0)) — 로켓과 같은 region 이 보는 생물만. 필드만 바꾼다. */
@@ -2988,6 +2985,9 @@ public interface ChunkInternals {
     default org.domi.furnace.api.item.ItemStack applyItemArguments(org.domi.furnace.api.item.ItemStack stack, String arguments) {
         throw new UnsupportedOperationException("applyItemArguments");
     }
+
+    /** 명령 아이템 문법("아이템{태그}")으로 읽은 한 개짜리 스택(Paper ItemFactory#createItemStack). 읽을 수 없으면 IllegalArgumentException. 아무 스레드. */
+    default org.domi.furnace.api.item.ItemStack parseItem(String input) { throw new UnsupportedOperationException("parseItem"); }
 
     /**
      * Paper PotionBrewing#addPotionMix: 플러그인 양조 레시피를 더한다(나중에 더한 것이 먼저 맞춰진다). 같은 키가 이미 있으면 IllegalArgumentException.

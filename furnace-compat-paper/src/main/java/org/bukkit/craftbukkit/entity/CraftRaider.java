@@ -13,14 +13,18 @@ public abstract class CraftRaider extends org.bukkit.craftbukkit.entity.CraftMon
 
     @Override
     public void setRaid(org.bukkit.Raid raid) {
-        int id = raid == null ? -1 : ((org.bukkit.craftbukkit.CraftRaid) raid).getId();
+        int id = raid == null ? -1 : ((org.bukkit.craftbukkit.CraftRaid) raid).furnaceId();
         EntityStates.write(furnaceHandle(), M, s -> s.setRaiderRaidId(id), "Raider#setRaid");
     }
 
     @Override
     public org.bukkit.Raid getRaid() {
         int id = EntityStates.read(furnaceHandle(), M, MobState::raiderRaidId, -1, "Raider#getRaid");
-        return id < 0 ? null : getWorld().getRaid(id);
+        if (id < 0) return null;
+        for (org.bukkit.Raid raid : getWorld().getRaids()) {
+            if (((org.bukkit.craftbukkit.CraftRaid) raid).furnaceId() == id) return raid;
+        }
+        return null;
     }
 
     @Override

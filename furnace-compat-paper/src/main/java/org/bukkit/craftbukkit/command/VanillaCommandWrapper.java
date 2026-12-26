@@ -74,11 +74,6 @@ public class VanillaCommandWrapper extends BukkitCommand {
     }
 
     @Override
-    public boolean canBeOverriden() {
-        return true;
-    }
-
-    @Override
     public boolean isRegistered() {
         return true;
     }

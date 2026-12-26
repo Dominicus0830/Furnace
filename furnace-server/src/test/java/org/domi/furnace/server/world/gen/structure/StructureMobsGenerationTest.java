@@ -22,10 +22,10 @@ class StructureMobsGenerationTest {
         return new FeatureWorldView(col, 0, 0, new int[ChunkColumn.SECTION_COUNT * 64]);
     }
 
-    /** NBT 나무에서 id 가 그것인 첫 묶음. */
+    /** NBT 나무에서 Name 이 그것인 첫 묶음. */
     private static NbtCompound find(Object node, String id) {
         if (node instanceof NbtCompound c) {
-            if (id.equals(c.tags().get("id"))) return c;
+            if (id.equals(c.tags().get("Name"))) return c;
             for (Object v : c.tags().values()) {
                 NbtCompound f = find(v, id);
                 if (f != null) return f;
@@ -55,9 +55,9 @@ class StructureMobsGenerationTest {
         assertTrue(witch.getBoolean("PersistenceRequired"));
         // Raider·PatrollingMonster 는 STRUCTURE 에서 뽑지 않는다 → Mob.finalizeSpawn 이 첫 뽑기
         double bonus = 0.0 + 0.11485000000000001 * (expect.nextDouble() - expect.nextDouble());
-        NbtCompound mod = find(witch, "minecraft:random_spawn_bonus");
+        NbtCompound mod = find(witch, "Random spawn bonus");
         assertNotNull(mod, witch.tags().toString());
-        assertEquals(bonus, mod.getDouble("amount"), 0.0);
+        assertEquals(bonus, mod.getDouble("Amount"), 0.0);
         assertEquals(expect.nextFloat() < 0.05F, witch.getBoolean("LeftHanded"));
         // 다음 뽑기가 같은 수열을 잇는다(레벨 난수를 구조물·지형지물이 이어 쓴다)
         assertEquals(expect.nextInt(), region.nextInt());

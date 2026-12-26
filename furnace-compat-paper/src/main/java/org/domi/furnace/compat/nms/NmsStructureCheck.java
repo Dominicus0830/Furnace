@@ -45,7 +45,7 @@ public final class NmsStructureCheck extends StructureCheck {
     }
 
     @Override
-    public StructureCheckResult checkStart(ChunkPos pos, Structure structure, StructurePlacement placement, boolean skipReferencedStructures) {
+    public StructureCheckResult checkStart(ChunkPos pos, Structure structure, boolean skipReferencedStructures) {
         String id = id(structure);
         if (id == null) return StructureCheckResult.START_NOT_PRESENT;
         return switch (org.domi.furnace.compat.CompatInternals.get().generators().structurePresence(world, id, pos.x, pos.z, skipReferencedStructures)) {

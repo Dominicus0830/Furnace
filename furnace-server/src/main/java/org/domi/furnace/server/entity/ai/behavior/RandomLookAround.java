@@ -30,7 +30,7 @@ public class RandomLookAround extends Behavior<Mob> {
         var random = mob.random();
         float pitch = Math.clamp(random.nextFloat() * pitchRange + minPitch, -90.0F, 90.0F);
         float yaw = Mth.wrapDegrees(mob.yRot() + 2.0F * random.nextFloat() * maxYaw - maxYaw);
-        double[] v = org.domi.furnace.server.block.Clip.viewVector(pitch, yaw);
+        double[] v = Mth.directionFromRotation(pitch, yaw);
         double[] eye = {mob.x(), mob.eyeY(), mob.z()};
         mob.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new BlockPosTracker(eye[0] + v[0], eye[1] + v[1], eye[2] + v[2]));
         mob.getBrain().setMemory(MemoryModuleType.GAZE_COOLDOWN_TICKS, interval.sample(random));

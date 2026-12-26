@@ -16,13 +16,10 @@ class BlockBehaviour {
     public BlockBehaviour() {}
 
     /**
-     * 바닐라 getLootTable: 드롭 표 열쇠. 바닐라는 drops 가 비었으면 blocks/<이름> 으로 채워 두는데, 그 값과 noLootTable·dropsLike 결과는
+     * 바닐라 getLootTable: 드롭 표 이름. 바닐라는 drops 가 비었으면 blocks/<이름> 으로 채워 두는데, 그 값과 noLootTable·dropsLike 결과는
      * 서버 블록 표의 드롭 표(drops 필드 리다이렉트)와 같다 — 그 값을 그대로 돌려준다.
      */
-    @SuppressWarnings("unchecked")
-    public final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getLootTable() {
-        return (net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>) org.domi.furnace.compat.nms.NmsBlockFields.drops(this);
-    }
+    public final net.minecraft.resources.ResourceLocation getLootTable() { return org.domi.furnace.compat.nms.NmsBlockFields.drops(this); }
 
     /** 블록 상태의 바탕. 값은 같은 블록의 상태 표에서 찾는다. */
     public abstract static class BlockStateBase extends StateHolder<Block, BlockState> {
@@ -51,8 +48,8 @@ class BlockBehaviour {
         { emissiveRendering = null; }
         private final net.minecraft.world.level.block.state.properties.NoteBlockInstrument instrument;
         { instrument = null; }
-        private final boolean spawnTerrainParticles;
-        { spawnTerrainParticles = false; }
+        private final boolean spawnParticlesOnBreak;
+        { spawnParticlesOnBreak = false; }
         protected boolean shapeExceedsCube;
         private boolean isConditionallyFullOpaque;
         private int opacityIfCached;
@@ -71,7 +68,7 @@ class BlockBehaviour {
         }
 
         /** Paper 생성자 — {@code BlockState} 의 것 참고. */
-        protected BlockStateBase(Block owner, it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<Property<?>, Comparable<?>> values,
+        protected BlockStateBase(Block owner, com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> values,
             com.mojang.serialization.MapCodec<BlockState> propertiesCodec) {
             this(owner, (Map<Property<?>, Comparable<?>>) values, owner.furnaceStateIdOf(values));
         }
