@@ -112,7 +112,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
         final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.ENCHANTMENT);
         if (!RegistryEventTypes.hasHandlers(type)) return;
         final boolean[] open = {true};
-        final WritableRegistry<org.bukkit.enchantments.Enchantment, EnchantmentRegistryEntry.Builder> registry = (typed, consumer) -> {
+        final WritableRegistry<org.bukkit.enchantments.Enchantment, EnchantmentRegistryEntry.Builder> registry = writable((typed, consumer) -> {
             final String id = typed.key().asString();
             if (!open[0]) throw new IllegalStateException("Registry is already frozen (trying to add key " + resourceKey(RegistryKey.ENCHANTMENT, id) + ")");
             final PaperEnchantmentRegistryEntry.PaperBuilder builder = new PaperEnchantmentRegistryEntry.PaperBuilder();
@@ -124,7 +124,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
             } catch (IllegalArgumentException e) {
                 LOG.warn(CompatLang.t("compat.registry-entry-add-rejected", RegistryKey.ENCHANTMENT.key().asString(), id, e.getMessage()));
             }
-        };
+        });
         final var event = new RegistryFreezeEventImpl<org.bukkit.enchantments.Enchantment, EnchantmentRegistryEntry.Builder>(RegistryKey.ENCHANTMENT, registry);
         try {
             LifecycleRunner.callEventWhere(type, event, h -> true);
@@ -159,7 +159,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
         final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.PAINTING_VARIANT);
         if (!RegistryEventTypes.hasHandlers(type)) return;
         final boolean[] open = {true};
-        final WritableRegistry<org.bukkit.Art, PaintingVariantRegistryEntry.Builder> registry = (typed, consumer) -> {
+        final WritableRegistry<org.bukkit.Art, PaintingVariantRegistryEntry.Builder> registry = writable((typed, consumer) -> {
             final String id = typed.key().asString();
             if (!open[0]) throw new IllegalStateException("Registry is already frozen (trying to add key " + resourceKey(RegistryKey.PAINTING_VARIANT, id) + ")");
             final PaperPaintingVariantRegistryEntry.PaperBuilder builder = new PaperPaintingVariantRegistryEntry.PaperBuilder();
@@ -171,7 +171,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
             } catch (IllegalArgumentException e) {
                 LOG.warn(CompatLang.t("compat.registry-entry-add-rejected", RegistryKey.PAINTING_VARIANT.key().asString(), id, e.getMessage()));
             }
-        };
+        });
         try {
             LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<org.bukkit.Art, PaintingVariantRegistryEntry.Builder>(RegistryKey.PAINTING_VARIANT, registry), h -> true);
         } finally {
@@ -200,7 +200,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
         final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(key);
         if (!RegistryEventTypes.hasHandlers(type)) return;
         final boolean[] open = {true};
-        final WritableRegistry<GameEvent, GameEventRegistryEntry.Builder> registry = (typed, consumer) -> {
+        final WritableRegistry<GameEvent, GameEventRegistryEntry.Builder> registry = writable((typed, consumer) -> {
             final String id = typed.key().asString();
             if (!open[0]) throw new IllegalStateException("Registry is already frozen (trying to add key " + resourceKey(key, id) + ")");
             final PaperGameEventRegistryEntry.PaperBuilder builder = new PaperGameEventRegistryEntry.PaperBuilder();
@@ -214,11 +214,21 @@ public final class PaperRegistryEditor implements RegistryEditor {
                 final PaperGameEventRegistryEntry.PaperBuilder again = new PaperGameEventRegistryEntry.PaperBuilder(added.getRange());
                 RegistryEventTypes.callEntryAdd(key, new RegistryEntryAddEventImpl<GameEvent, GameEventRegistryEntry.Builder>(typed, again, key));
             }
-        };
+        });
         try {
             LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<GameEvent, GameEventRegistryEntry.Builder>(key, registry), h -> true);
         } finally {
             open[0] = false;
         }
+    }
+
+    /** 등록 몸(키, 빌더를 고치는 손)을 Paper 의 WritableRegistry 로: factory.empty() 는 몸이 만든 빌더를 준다. */
+    private static <T, B extends io.papermc.paper.registry.RegistryBuilder<T>> WritableRegistry<T, B> writable(
+            final java.util.function.BiConsumer<TypedKey<T>, java.util.function.Consumer<B>> register) {
+        return (key, value) -> register.accept(key, builder -> value.accept(new io.papermc.paper.registry.RegistryBuilderFactory<T, B>() {
+            @Override public B empty() { return builder; }
+
+            @Override public B copyFrom(final TypedKey<T> source) { throw new UnsupportedOperationException("RegistryBuilderFactory#copyFrom is not supported by Furnace yet"); }
+        }));
     }
 }

@@ -39,4 +39,10 @@ public final class CraftMinecartTNT extends org.bukkit.craftbukkit.entity.CraftM
         com.google.common.base.Preconditions.checkArgument(0 <= power && power <= 5, "Power must be in range [0, 5] (got %s)", power);
         org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), V, s -> s.explodeMinecart(power), "ExplosiveMinecart#explode");
     }
+
+    @Override
+    public float getExplosionSpeedFactor() { throw new UnsupportedOperationException("ExplosiveMinecart#getExplosionSpeedFactor is not supported by Furnace yet"); }
+
+    @Override
+    public void setExplosionSpeedFactor(float factor) { throw new UnsupportedOperationException("ExplosiveMinecart#setExplosionSpeedFactor is not supported by Furnace yet"); }
 }

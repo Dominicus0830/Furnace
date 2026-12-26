@@ -107,6 +107,9 @@ public abstract class ChunkGenerator {
 
         int getMaxHeight();
 
+        /** 그 열에서 높이 지도 조건에 맞는 가장 높은 블록 y. x·z 는 0..15. */
+        int getHeight(org.bukkit.HeightMap heightMap, int x, int z);
+
         Biome getBiome(int x, int y, int z);
 
         void setBlock(int x, int y, int z, Material material);

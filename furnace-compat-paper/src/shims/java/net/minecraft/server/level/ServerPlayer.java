@@ -525,7 +525,7 @@ class ServerPlayer {
     }
 
     /** CraftBukkit {@code spawnIn}: 그 월드에 속하게 한다. 월드를 모르면(null) 첫 월드의 공용 스폰 자리(침대 자리 찾기는 하지 않는다). */
-    public void spawnIn(net.minecraft.world.level.Level level) {
+    public void spawnIn(ServerLevel level) {
         outsideOnly("ServerPlayer#spawnIn");
         if (level == null) {
             var first = org.bukkit.Bukkit.getWorlds().get(0);

@@ -586,7 +586,7 @@ public final class NmsGoals {
         if (test.getClass() == net.minecraft.world.item.crafting.Ingredient.class && !((net.minecraft.world.item.crafting.Ingredient) test).isExact()) {
             var ing = (net.minecraft.world.item.crafting.Ingredient) test;
             java.util.Set<String> ids = new java.util.TreeSet<>();
-            for (var h : ing.items()) ids.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(h.value()).toString());
+            ing.items().forEach(h -> ids.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(h.value()).toString()));
             return new ChunkInternals.GoalItems(java.util.Set.copyOf(ids), null, null, null);
         }
         var from = providing(test);

@@ -82,7 +82,7 @@ public final class ItemStack {
     /**
      * Paper {@code components} 필드의 리다이렉트 거울(반사 신원뿐). 값은 {@link #furnaceComponentMap()} 이 준다 — 이 스택을 읽고 쓰는 살아 있는 지도.
      */
-    private net.minecraft.core.component.PatchedDataComponentMap components;
+    net.minecraft.core.component.PatchedDataComponentMap components;
     { components = null; }
     private net.minecraft.core.component.PatchedDataComponentMap componentMap;
     private Item componentMapItem;

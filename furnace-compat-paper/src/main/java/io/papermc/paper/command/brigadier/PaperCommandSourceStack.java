@@ -40,4 +40,17 @@ public interface PaperCommandSourceStack extends CommandSourceStack, BukkitBriga
 
     @Override
     default CommandSender getBukkitSender() { return getSender(); }
+
+    @Override
+    default CommandSourceStack withLocation(Location location) {
+        return getHandle().withLevel(((org.bukkit.craftbukkit.CraftWorld) location.getWorld()).getHandle())
+                .withPosition(new Vec3(location.getX(), location.getY(), location.getZ()))
+                .withRotation(new Vec2(location.getPitch(), location.getYaw()));
+    }
+
+    @Override
+    default CommandSourceStack withExecutor(org.bukkit.entity.Entity executor) {
+        com.google.common.base.Preconditions.checkNotNull(executor, "Executor cannot be null.");
+        return getHandle().withEntity(((org.bukkit.craftbukkit.entity.CraftEntity) executor).getHandle());
+    }
 }

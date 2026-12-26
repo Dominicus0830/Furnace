@@ -1,21 +1,21 @@
 # 결과 동일 금 파일 — scene-compat-block-reads. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
-states 27318
+states 27866
 states 0-2047 3179e6cb49773c5e
-states 2048-4095 c567796188c6ab9c
-states 4096-6143 9e41f46b66687d7b
-states 6144-8191 6aafdd783e611ee2
-states 8192-10239 cd18a59d9d23ae34
-states 10240-12287 9636a829ba40a3df
-states 12288-14335 a28ac434a65334e3
-states 14336-16383 3e99dce9252aae6b
-states 16384-18431 1f317c4b425eda7b
-states 18432-20479 0b83960ac46628aa
-states 20480-22527 ce8acd89a6bfee2d
-states 22528-24575 e86fab5bf88ba291
-states 24576-26623 20b6afd287bca993
-states 26624-27317 6fd2b1cb10fabcee
-read 22754 placed-mismatch 4564 8a1defb83f25973e
+states 2048-4095 878147dfa0946b00
+states 4096-6143 d516f860ca2af83c
+states 6144-8191 833fd0af4de94d95
+states 8192-10239 22c885f954a6ba3f
+states 10240-12287 0bd980ecb30628b0
+states 12288-14335 dcc12497f759550d
+states 14336-16383 be165fe67a0cd67e
+states 16384-18431 46090a90b72489bf
+states 18432-20479 4ce5b0befdb8932d
+states 20480-22527 7b64657cc0bb8dc9
+states 22528-24575 072bb685bad9ba6b
+states 24576-26623 8e0cf30d90403824
+states 26624-27865 77baa72723c1b8ea
+read 23269 placed-mismatch 4597 37618aae4cc8a0c2
 state-classes [CraftBanner, CraftBarrel, CraftBeacon, CraftBed, CraftBeehive, CraftBell, CraftBlastFurnace, CraftBlockState, CraftBrewingStand, CraftBrushableBlock, CraftCalibratedSculkSensor, CraftCampfire, CraftChest, CraftChiseledBookshelf, CraftCommandBlock, CraftComparator, CraftConduit, CraftCrafter, CraftCreakingHeart, CraftCreatureSpawner, CraftDaylightDetector, CraftDecoratedPot, CraftDispenser, CraftDropper, CraftEnchantingTable, CraftEndGateway, CraftEndPortal, CraftEnderChest, CraftFurnaceFurnace, CraftHangingSign, CraftHopper, CraftJigsaw, CraftJukebox, CraftLectern, CraftMovingPiston, CraftSculkCatalyst, CraftSculkSensor, CraftSculkShrieker, CraftShulkerBox, CraftSign, CraftSkull, CraftSmoker, CraftStructureBlock, CraftTrialSpawner, CraftVault]
 unreadable 0
-materials 1074
-TOTAL 4be945394a86a103 lines=19
+materials 1085
+TOTAL 5abc8a2310fd8511 lines=19

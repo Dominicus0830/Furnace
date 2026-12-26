@@ -36,7 +36,7 @@ public interface CraftRecipe extends org.bukkit.inventory.Recipe {
         } else {
             throw new IllegalArgumentException("Unknown recipe stack instance " + bukkit);
         }
-        var items = stack.items();
+        var items = stack.items().toList();
         if (requireNotEmpty) {
             Preconditions.checkArgument(!items.isEmpty(), "Recipe requires at least one non-air choice");
         }
@@ -49,7 +49,7 @@ public interface CraftRecipe extends org.bukkit.inventory.Recipe {
 
     /** Paper: NMS 재료 → RecipeChoice(정확한 재료는 ExactChoice, 아니면 MaterialChoice). */
     static RecipeChoice toBukkit(Ingredient list) {
-        var items = list.items();
+        var items = list.items().toList();
         if (items.isEmpty()) return RecipeChoice.empty();
         if (list.isExact()) {
             List<org.bukkit.inventory.ItemStack> choices = new ArrayList<>(list.itemStacks().size());

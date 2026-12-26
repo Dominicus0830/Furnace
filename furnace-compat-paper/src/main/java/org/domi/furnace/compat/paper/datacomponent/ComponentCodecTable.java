@@ -82,7 +82,15 @@ final class ComponentCodecTable {
 
     private static NbtCompound compound(Object v) { return v instanceof NbtCompound c ? c : new NbtCompound(); }
 
-    private static List<Object> list(Object v) { return v instanceof NbtList l ? l.values() : List.of(); }
+    /** NBT 목록. 바닐라 NbtOps 처럼 byte·int·long 만 든 목록은 배열 태그가 되므로 배열도 읽는다. */
+    private static List<Object> list(Object v) {
+        if (v instanceof NbtList l) return l.values();
+        List<Object> out = new ArrayList<>();
+        if (v instanceof byte[] a) for (byte b : a) out.add(b);
+        else if (v instanceof int[] a) for (int i : a) out.add(i);
+        else if (v instanceof long[] a) for (long i : a) out.add(i);
+        return out;
+    }
 
     private static int number(Object v) { return ((Number) v).intValue(); }
 

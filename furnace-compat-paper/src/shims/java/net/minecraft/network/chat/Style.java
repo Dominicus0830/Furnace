@@ -1,6 +1,5 @@
 package net.minecraft.network.chat;
 
-import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceLocation;
 import org.domi.furnace.api.text.TextDecoration;
@@ -17,7 +16,11 @@ class Style {
 
     private final org.domi.furnace.api.text.Style s;
 
+    /** 1.21.4 그림자 색(ARGB). 값은 {@link #s} 와 같다. */
+    final Integer shadowColor;
+
     /** 바닐라 칸들: 직렬화 코덱(Paper 몸통 {@code Style$Serializer})이 "정하지 않음"(null)을 여기서 읽는다. 값은 {@link #s} 와 늘 같다(불변). */
+    final TextColor color;
     final Boolean bold;
     final Boolean italic;
     final Boolean underlined;
@@ -27,6 +30,8 @@ class Style {
 
     private Style(org.domi.furnace.api.text.Style s) {
         this.s = s;
+        this.shadowColor = s.shadowColor();
+        this.color = TextColor.fromFurnace(s.color());
         this.bold = flag(TextDecoration.BOLD);
         this.italic = flag(TextDecoration.ITALIC);
         this.underlined = flag(TextDecoration.UNDERLINED);
@@ -36,14 +41,14 @@ class Style {
     }
 
     /** 바닐라의 비공개 생성자(코덱이 읽은 칸들). null 은 정하지 않음. */
-    private Style(TextColor color, Boolean bold, Boolean italic, Boolean underlined, Boolean strikethrough, Boolean obfuscated, ClickEvent clickEvent,
+    private Style(TextColor color, Integer shadowColor, Boolean bold, Boolean italic, Boolean underlined, Boolean strikethrough, Boolean obfuscated, ClickEvent clickEvent,
                   HoverEvent hoverEvent, String insertion, ResourceLocation font) {
         this(org.domi.furnace.api.text.Style.empty().color(color == null ? null : color.furnace())
                 .decoration(TextDecoration.BOLD, state(bold)).decoration(TextDecoration.ITALIC, state(italic))
                 .decoration(TextDecoration.UNDERLINED, state(underlined)).decoration(TextDecoration.STRIKETHROUGH, state(strikethrough))
                 .decoration(TextDecoration.OBFUSCATED, state(obfuscated))
                 .clickEvent(clickEvent == null ? null : clickEvent.furnace()).hoverEvent(hoverEvent == null ? null : hoverEvent.furnace())
-                .insertion(insertion).font(font == null ? null : font.toString()));
+                .insertion(insertion).font(font == null ? null : font.toString()).shadowColor(shadowColor));
     }
 
     private static TriState state(Boolean v) { return v == null ? TriState.NOT_SET : v ? TriState.TRUE : TriState.FALSE; }
@@ -63,7 +68,9 @@ class Style {
 
     private Style flag(TextDecoration d, Boolean v) { return with(s.decoration(d, state(v))); }
 
-    public TextColor getColor() { return TextColor.fromFurnace(s.color()); }
+    public TextColor getColor() { return color; }
+
+    public Integer getShadowColor() { return shadowColor; }
 
     public boolean isBold() { return bold == Boolean.TRUE; }
 
@@ -86,6 +93,8 @@ class Style {
     public Style withColor(ChatFormatting f) { return withColor(f != null ? TextColor.fromLegacyFormat(f) : null); }
 
     public Style withColor(int rgb) { return withColor(TextColor.fromRgb(rgb)); }
+
+    public Style withShadowColor(int argb) { return with(s.shadowColor(argb)); }
 
     public Style withBold(Boolean v) { return flag(TextDecoration.BOLD, v); }
 
@@ -131,7 +140,7 @@ class Style {
                     .decoration(TextDecoration.BOLD, false).decoration(TextDecoration.ITALIC, false)
                     .decoration(TextDecoration.STRIKETHROUGH, false).decoration(TextDecoration.UNDERLINED, false)
                     .decoration(TextDecoration.OBFUSCATED, false)
-                    .clickEvent(s.clickEvent()).hoverEvent(s.hoverEvent()).insertion(s.insertion()).font(s.font()));
+                    .clickEvent(s.clickEvent()).hoverEvent(s.hoverEvent()).insertion(s.insertion()).font(s.font()).shadowColor(shadowColor));
         };
     }
 
@@ -152,7 +161,7 @@ class Style {
     public boolean equals(Object o) { return this == o || o instanceof Style st && s.equals(st.s); }
 
     @Override
-    public int hashCode() { return Objects.hash(s); }
+    public int hashCode() { return s.hashCode(); }
 
     @Override
     public String toString() { return s.toString(); }

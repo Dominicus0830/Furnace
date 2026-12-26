@@ -113,4 +113,24 @@ public final class ComponentAccess {
         ItemStack x = without(a, ids), y = without(b, ids);
         return x.components().equals(y.components()) && x.removedComponents().equals(y.removedComponents());
     }
+
+    /** Paper ItemStack#copyFrom: from 의 패치(넣은 값·지움 표시) 가운데 filter 에 맞는 종류만 to 에 덮는다. 기본값은 옮기지 않는다. */
+    public static ItemStack copyFrom(ItemStack to, ItemStack from, java.util.function.Predicate<DataComponentType> filter) {
+        var values = new TreeMap<>(to.components());
+        var removed = new TreeSet<>(to.removedComponents());
+        boolean changed = false;
+        for (var e : from.components().entrySet()) {
+            DataComponentType t = DataComponentTypeRegistry.byId(e.getKey());
+            if (t == null || !filter.test(t)) continue;
+            removed.remove(e.getKey());
+            changed |= !e.getValue().equals(values.put(e.getKey(), e.getValue()));
+        }
+        for (String id : from.removedComponents()) {
+            DataComponentType t = DataComponentTypeRegistry.byId(id);
+            if (t == null || !filter.test(t)) continue;
+            values.remove(id);
+            changed |= removed.add(id);
+        }
+        return changed ? new ItemStack(to.type(), to.amount(), values, removed) : to;
+    }
 }

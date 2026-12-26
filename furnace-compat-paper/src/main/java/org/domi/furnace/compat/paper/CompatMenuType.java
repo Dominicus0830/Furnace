@@ -100,6 +100,38 @@ public final class CompatMenuType implements MenuType.Typed<InventoryView> {
     }
 
     @Override
+    public InventoryView create(HumanEntity player) {
+        InventoryType type = opener != null ? lazyType : inventoryType;
+        if (type == null) throw new IllegalStateException("no way to create " + key);
+        return create(player, type.defaultTitle());
+    }
+
+    @Override
+    public org.bukkit.inventory.view.builder.InventoryViewBuilder<InventoryView> builder() { return new Builder(null); }
+
+    /** 창 자리(location)·상인(merchant) 을 정하는 하위 빌더는 아직 없다. */
+    private final class Builder implements org.bukkit.inventory.view.builder.InventoryViewBuilder<InventoryView> {
+
+        private Component title;
+
+        private Builder(Component title) { this.title = title; }
+
+        @Override
+        public org.bukkit.inventory.view.builder.InventoryViewBuilder<InventoryView> copy() { return new Builder(title); }
+
+        @Override
+        public org.bukkit.inventory.view.builder.InventoryViewBuilder<InventoryView> title(Component title) {
+            this.title = title;
+            return this;
+        }
+
+        @Override
+        public InventoryView build(HumanEntity player) {
+            return title == null ? CompatMenuType.this.create(player) : CompatMenuType.this.create(player, title);
+        }
+    }
+
+    @Override
     public MenuType.Typed<InventoryView> typed() { return this; }
 
     @Override

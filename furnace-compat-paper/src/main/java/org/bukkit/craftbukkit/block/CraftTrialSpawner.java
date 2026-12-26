@@ -169,4 +169,18 @@ public class CraftTrialSpawner extends org.bukkit.craftbukkit.block.CraftBlockEn
         init();
         return ominousConfig;
     }
+
+    // ---- 1.21.4: 다음 시각(게임 시각) — 저장 키 cooldown_ends_at·next_mob_spawns_at
+
+    @Override
+    public long getCooldownEnd() { return snapshotNbt().contains("cooldown_ends_at") ? snapshotNbt().getLong("cooldown_ends_at") : 0L; }
+
+    @Override
+    public void setCooldownEnd(long ticks) { snapshotNbt().putLong("cooldown_ends_at", ticks); }
+
+    @Override
+    public long getNextSpawnAttempt() { return snapshotNbt().contains("next_mob_spawns_at") ? snapshotNbt().getLong("next_mob_spawns_at") : 0L; }
+
+    @Override
+    public void setNextSpawnAttempt(long ticks) { snapshotNbt().putLong("next_mob_spawns_at", ticks); }
 }

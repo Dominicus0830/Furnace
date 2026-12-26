@@ -8,7 +8,7 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 
-public class CraftSound implements Sound, org.bukkit.craftbukkit.util.Handleable<net.minecraft.sounds.SoundEvent> {
+public class CraftSound extends io.papermc.paper.util.OldEnumHolderable<Sound, net.minecraft.sounds.SoundEvent> implements Sound {
 
     private static final Map<String, Sound> BY_NAME = new LinkedHashMap<>();
     private static final Map<NamespacedKey, Sound> BY_KEY = new LinkedHashMap<>();
@@ -18,7 +18,7 @@ public class CraftSound implements Sound, org.bukkit.craftbukkit.util.Handleable
     private final int ordinal;
     private net.minecraft.sounds.SoundEvent handle;
 
-    public CraftSound(NamespacedKey key, net.minecraft.sounds.SoundEvent handle) {
+    private CraftSound(NamespacedKey key, net.minecraft.sounds.SoundEvent handle) {
         this.key = key;
         this.handle = handle;
         this.name = key.getKey().toUpperCase(Locale.ROOT).replace('.', '_');
@@ -100,10 +100,10 @@ public class CraftSound implements Sound, org.bukkit.craftbukkit.util.Handleable
     }
 
     @Override
-    public NamespacedKey getKey() { return key; }
+    public net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> getHolder() { return net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(getHandle()); }
 
     @Override
-    public int compareTo(Sound other) { return Integer.compare(ordinal, other.ordinal()); }
+    public NamespacedKey getKey() { return key; }
 
     @Override
     public String name() { return name; }

@@ -8,4 +8,6 @@ public sealed interface DatapackSource permits DatapackSourceImpl {
     DatapackSource FEATURE = new DatapackSourceImpl("feature");
     DatapackSource WORLD = new DatapackSourceImpl("world");
     DatapackSource SERVER = new DatapackSourceImpl("server");
+
+    DatapackSource PLUGIN = new DatapackSourceImpl("plugin");
 }

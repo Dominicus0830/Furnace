@@ -377,11 +377,11 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return material.isItem() ? org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS : null;
     }
 
-    /** Paper: SpawnEggItem.byId(종류) 가 없으면 null, 있으면 getColor(layer) 의 RGB. */
+    /** Paper 1.21.4: 생성 알 색은 클라이언트 자료가 됐다 — 알이 있으면 예외, 없으면 null. */
     @Override
     public org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer) {
-        int rgb = f().gameRegistries().spawnEggColor(entityType.getKey().toString(), layer);
-        return rgb < 0 ? null : org.bukkit.Color.fromRGB(rgb);
+        if (org.bukkit.Material.matchMaterial(entityType.getKey() + "_spawn_egg") != null) throw new UnsupportedOperationException();
+        return null;
     }
 
     /** Paper: 레지스트리 물약을 찾아(없으면 NoSuchElementException) 그 효과·강화·연장 값을 돌려준다. */
@@ -434,5 +434,35 @@ public final class CraftMagicNumbers implements UnsafeValues {
     public io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
             org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck) {
         return new org.domi.furnace.compat.lifecycle.PluginLifecycleManager<>(plugin, registrationCheck);
+    }
+
+    @Override
+    public <B extends org.bukkit.Keyed> B get(io.papermc.paper.registry.RegistryKey<B> registry, org.bukkit.NamespacedKey key) {
+        return io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry(registry).get(key);
+    }
+
+    @Override
+    public byte[] serializeEntity(org.bukkit.entity.Entity entity, io.papermc.paper.entity.EntitySerializationFlag... serializationFlags) {
+        com.google.common.base.Preconditions.checkNotNull(entity, "null cannot be serialized");
+        com.google.common.base.Preconditions.checkArgument(entity instanceof org.bukkit.craftbukkit.entity.CraftEntity, "Only CraftEntities can be serialized");
+        var flags = java.util.Set.of(serializationFlags);
+        boolean passengers = flags.contains(io.papermc.paper.entity.EntitySerializationFlag.PASSENGERS);
+        boolean force = flags.contains(io.papermc.paper.entity.EntitySerializationFlag.FORCE);
+        com.google.common.base.Preconditions.checkArgument(force || (entity.isValid() && entity.isPersistent()),
+                "Cannot serialize invalid or non-persistent entity %s(%s) without the FORCE flag", entity.getType(), entity.getUniqueId());
+        if (entity instanceof org.bukkit.entity.Player) {
+            com.google.common.base.Preconditions.checkArgument(flags.contains(io.papermc.paper.entity.EntitySerializationFlag.PLAYER),
+                    "Cannot serialize player(%s) without the PLAYER flag", entity.getUniqueId());
+        }
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        if (!((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle().save(tag)) throw new IllegalArgumentException("Couldn't serialize entity");
+        if (!passengers) tag.remove("Passengers");
+        return serializeNbtToBytes(tag);
+    }
+
+    @Override
+    public org.bukkit.entity.Entity deserializeEntity(byte[] data, org.bukkit.World world, boolean preserveUUID, boolean preservePassengers) {
+        if (preservePassengers) throw new UnsupportedOperationException("deserializeEntity with preservePassengers is not supported by Furnace yet");
+        return deserializeEntity(data, world, preserveUUID);
     }
 }

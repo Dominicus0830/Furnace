@@ -13,3 +13,11 @@ class net.minecraft.world.level.levelgen.Beardifier
 # 손 줄(2026-12-19, 용기 보기): Bukkit 인벤토리 → 바닐라 창 종류(Paper InventoryType 표) — AxGraves·CrazyCrates 가 부른다.
 class org.bukkit.craftbukkit.inventory.CraftContainer
   getNotchInventoryType(Lorg/bukkit/inventory/Inventory;)Lnet/minecraft/world/inventory/MenuType; -> org.domi.furnace.compat.nms.NmsContainerLinks.getNotchInventoryType pure via=hand proof=review
+# 1.21.4: 플레이어의 거리(NearbyPlayers 가 PlatformHooks 로 묻는다). Paper 의 청크 로더 대신 서버 값
+class ca.spottedleaf.moonrise.paper.util.BaseChunkSystemHooks
+  getViewDistance(Lnet/minecraft/server/level/ServerPlayer;)I -> org.domi.furnace.compat.nms.NmsSpawning.viewDistance read=any via=hand proof=review
+  getTickViewDistance(Lnet/minecraft/server/level/ServerPlayer;)I -> org.domi.furnace.compat.nms.NmsSpawning.tickViewDistance read=any via=hand proof=review
+  getSendViewDistance(Lnet/minecraft/server/level/ServerPlayer;)I -> org.domi.furnace.compat.nms.NmsSpawning.sendViewDistance read=any via=hand proof=review
+# 1.21.4: 저장소 reload 가 PaperDatapackRegistrar(초기화가 던지는 껍데기)를 거쳐 /datapack·/reload 명령 등록까지 죽는 것을 막는다
+class net.minecraft.server.packs.repository.PackRepository
+  reload(Z)V -> org.domi.furnace.compat.nms.NmsPackRepository.reloadPluginMade api via=hand proof=review

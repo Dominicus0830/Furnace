@@ -105,23 +105,10 @@ public final class Consuming {
                 && !(pc.get("custom_effects") instanceof List<?> l && !l.isEmpty());
     }
 
-    /** PotionContents.getColor: 효과 색의 (단계+1) 가중 평균, 효과가 없으면 물 색(-13083194). */
+    /** PotionContents.getColor: 사용자 지정 색, 없으면 보이는 효과 색의 (단계+1) 가중 평균(불투명), 그것도 없으면 물 색(-13083194). */
     public static int potionColor(ItemStack s) {
-        List<MobEffectInstance> list = potionEffects(s);
-        if (list.isEmpty()) return -13083194;
-        float r = 0, g = 0, b = 0;
-        int total = 0;
-        for (MobEffectInstance i : list) {
-            if (!i.visible()) continue;
-            int c = i.effect().color();
-            int w = i.amplifier() + 1;
-            r += w * (c >> 16 & 255) / 255.0F;
-            g += w * (c >> 8 & 255) / 255.0F;
-            b += w * (c & 255) / 255.0F;
-            total += w;
-        }
-        if (total == 0) return 0;
-        return (int) (r / total * 255.0F) << 16 | (int) (g / total * 255.0F) << 8 | (int) (b / total * 255.0F);
+        if (ItemTools.component(s, "minecraft:potion_contents") instanceof Map<?, ?> pc && pc.get("custom_color") instanceof Number n) return n.intValue();
+        return Creeper.effectsColor(potionEffects(s));
     }
 
     static MobEffectInstance fromMap(Map<?, ?> e) {
