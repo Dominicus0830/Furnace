@@ -46,7 +46,10 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
-    public List<String> entries(String registry) { return List.copyOf(RegistrySet.current().entries(normalize(registry))); }
+    public List<String> entries(String registry) {
+        List<String> synced = RegistrySet.current().entries(normalize(registry));
+        return synced.isEmpty() ? builtIn(registry) : List.copyOf(synced);   // 마법부여처럼 게임에 박힌 것은 동기화 목록에 없다
+    }
 
     @Override
     public List<String> builtIn(String registry) { return BuiltIn.TABLE.getOrDefault(normalize(registry), List.of()); }
@@ -67,11 +70,6 @@ final class GameRegistriesImpl implements GameRegistries {
     }
 
     @Override
-    public Optional<org.domi.furnace.api.registry.WolfVariant> wolfVariant(String key) {
-        return Optional.empty();   // 늑대 무늬는 1.20.5 부터
-    }
-
-    @Override
     public Optional<org.domi.furnace.api.registry.PaintingVariant> paintingVariant(String key) {
         return Optional.ofNullable(org.domi.furnace.server.entity.Painting.definition(normalize(key)));
     }
@@ -87,9 +85,7 @@ final class GameRegistriesImpl implements GameRegistries {
 
     @Override
     public Optional<org.domi.furnace.api.registry.EnchantmentDefinition> enchantment(String key) {
-        DynamicRegistries d = DynamicRegistries.current();
-        var json = d == null ? null : d.definition(ENCHANTMENT, normalize(key));
-        return json == null ? Optional.empty() : Optional.of(GameRegistryHooks.enchantmentDefinition(json));
+        return Optional.ofNullable(EnchantmentDefinitions.of(normalize(key)));
     }
 
     @Override
@@ -328,7 +324,7 @@ final class GameRegistriesImpl implements GameRegistries {
     public void disableEnchantment(FurnacePlugin owner, String key) {
         java.util.Objects.requireNonNull(owner, "owner");
         String k = normalize(key);
-        if (!contains(ENCHANTMENT, k)) throw new IllegalArgumentException("unknown enchantment: " + key);
+        if (!org.domi.furnace.server.loot.Enchantment.VANILLA.containsKey(k)) throw new IllegalArgumentException("unknown enchantment: " + key);
         EnchantmentToggles.disable(owner.name(), k);
     }
 

@@ -90,31 +90,12 @@ public class Painting extends HangingEntity {
 
     private int[] size() { return sizeOf(variant); }
 
-    /** 변종 크기(가로, 세로). 데이터 팩·플러그인 변종은 시작 때 읽은 정의에서, 없으면 바닐라 표에서. */
-    public static int[] sizeOf(String v) {
-        var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
-        var def = dyn == null ? null : dyn.definition(REGISTRY, v);
-        if (def != null) {
-            try {
-                return new int[] {def.get("width").getAsInt(), def.get("height").getAsInt()};
-            } catch (RuntimeException ignored) {
-                // 모양 검사를 거친 정의라 오지 않는다
-            }
-        }
-        return Variants.SIZES.getOrDefault(v, new int[] {1, 1});
-    }
+    /** 변종 크기(가로, 세로). 1.20.1 의 그림은 게임에 박힌 목록뿐이다. */
+    public static int[] sizeOf(String v) { return Variants.SIZES.getOrDefault(v, new int[] {1, 1}); }
 
-    /** 변종 정의(API 꼴). 데이터 팩·플러그인 정의가 있으면 그것, 정의 없는 바닐라 항목은 바닐라 표(asset_id 는 항목 id 와 같다). 없는 id 면 null. */
+    /** 변종 정의(API 꼴). 없는 id 면 null. */
     public static org.domi.furnace.api.registry.PaintingVariant definition(String id) {
-        if (!known(id)) return null;
-        var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
-        var def = dyn == null ? null : dyn.definition(REGISTRY, id);
-        if (def != null) {
-            String asset = def.get("asset_id").getAsString();
-            return new org.domi.furnace.api.registry.PaintingVariant(def.get("width").getAsInt(), def.get("height").getAsInt(),
-                    asset.indexOf(':') < 0 ? "minecraft:" + asset : asset);
-        }
-        int[] size = Variants.SIZES.get(id);
+        int[] size = known(id) ? Variants.SIZES.get(id) : null;
         return size == null ? null : new org.domi.furnace.api.registry.PaintingVariant(size[0], size[1], id);
     }
 

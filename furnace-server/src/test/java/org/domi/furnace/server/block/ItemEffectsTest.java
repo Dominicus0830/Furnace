@@ -36,6 +36,9 @@ class ItemEffectsTest {
 
     static ItemStack item(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), n); }
 
+    @org.junit.jupiter.api.BeforeEach
+    void vanillaTags() { ItemContext.installTags(ItemContext.gameplayTags()); }
+
     @Test
     void goatHornInstruments() {
         var d = ItemEffects.instrumentOf(item("goat_horn", 1));
@@ -96,7 +99,7 @@ class ItemEffectsTest {
         assertEquals(1, out.count());
         assertEquals("제목", out.tag().nbt().getString("title"));
         assertEquals("Steve", out.tag().nbt().getString("author"));
-        assertEquals("['{\"text\":\"hi\"}', '{\"text\":\"둘째\"}']", TagItems.at(out, "pages"));
+        assertEquals("['{\"text\":\"hi\"}','{\"text\":\"둘째\"}']", TagItems.at(out, "pages"));
     }
 
     @Test

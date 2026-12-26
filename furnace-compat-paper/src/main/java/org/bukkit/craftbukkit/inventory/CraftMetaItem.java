@@ -1110,7 +1110,10 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDataMeta {
     private static Namespaced deserializeNamespaced(String raw) {
         boolean isTag = raw.startsWith("#");
         try {
-            if (!isTag) return CraftNamespacedKey.fromString(org.domi.furnace.api.world.BlockData.parse(raw).type());
+            if (!isTag) {
+                NamespacedKey block = CraftNamespacedKey.fromString(org.domi.furnace.api.world.BlockData.parse(raw).type());
+                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(org.bukkit.craftbukkit.util.CraftNamespacedKey.toMinecraft(block)) ? block : null;
+            }
             int end = 1;
             while (end < raw.length() && net.minecraft.resources.ResourceLocation.isAllowedInResourceLocation(raw.charAt(end))) end++;
             NamespacedKey key = CraftNamespacedKey.fromString(raw.substring(1, end));

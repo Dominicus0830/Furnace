@@ -1,4 +1,4 @@
-#furnace-ports 1 1.21.1 area=7
+#furnace-ports 1 1.20.1 area=7
 # 이식 줄 — 네트워크 영역. 형식: src/shimspec/ports-<판>/README.md. 값 레코드(V1)는 `value` 줄이 중립 복사본의 성분을 정한다.
 # 짝은 G4 짝 목록(furnace/plans/g4-port-pairs-2026-11-27/7-network.md)에서 서버 몸통이 바닐라(Paper 같음) 바이트코드와 같은 일을 하는지 읽어 확인한 것만 적는다.
 value net.minecraft.network.chat.MessageSignature = chat.MessageSignature bytes:bytes

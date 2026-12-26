@@ -25,7 +25,7 @@ class OperatorOptionsTest {
         assertTrue(d.strictChatOrder());
         assertFalse(d.unsignedChatAsSystem());
         assertTrue(d.announceSleepStatus());
-        assertTrue(d.gravityBlockPortalDupe(), "기본은 바닐라(복제 유지)");
+        assertFalse(d.gravityBlockPortalDupe(), "기본은 Paper(복제 막음)");
         assertFalse(d.confirmInterrupt());
         assertEquals("Furnace", d.serverBrand());
     }

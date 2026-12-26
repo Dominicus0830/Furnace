@@ -5,8 +5,8 @@ import java.util.List;
 import org.domi.furnace.api.text.Text;
 
 /**
- * 서버 링크 목록(바닐라 {@code ServerLinks}) — 클라이언트 일시정지 메뉴의 "서버 링크". 접속(구성 단계) 때 접속자에게 보낸다.
- * 바꾼 목록은 그 뒤 접속하는 사람부터 보인다(바닐라·Paper 와 같다).
+ * 서버 링크 목록(바닐라 {@code ServerLinks}) — 클라이언트 일시정지 메뉴의 "서버 링크". 1.21 부터 있다.
+ * 1.20.1 클라이언트에는 없으므로 목록은 늘 비어 있고 바꾸면 UnsupportedOperationException 이다.
  */
 public interface ServerLinks {
 

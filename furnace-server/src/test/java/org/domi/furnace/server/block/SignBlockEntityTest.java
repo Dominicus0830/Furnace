@@ -97,7 +97,7 @@ class SignBlockEntityTest {
         assertEquals("minecraft:sign", be.type());
         NbtCompound tag = be.saveWithoutMetadata();
         NbtCompound front = tag.getCompound("front_text");
-        assertEquals(List.of("\"\"", "\"\"", "\"\"", "\"\""), front.getList("messages").items());
+        assertEquals(List.of("{\"text\":\"\"}", "{\"text\":\"\"}", "{\"text\":\"\"}", "{\"text\":\"\"}"), front.getList("messages").items());
         assertFalse(front.contains("filtered_messages"), "messages 와 같으면 쓰지 않는다");
         assertEquals("black", front.getString("color"));
         assertEquals((byte) 0, front.getByte("has_glowing_text"));
@@ -170,7 +170,7 @@ class SignBlockEntityTest {
         var data = level.broadcasts.stream().filter(p -> p instanceof BlockEntityDataPacket).map(p -> (BlockEntityDataPacket) p).toList();
         assertEquals(1, data.size());
         assertEquals(7, data.get(0).typeId());
-        assertEquals(List.of("\"one\"", "\"two\"", "\"\"", "\"four\""),
+        assertEquals(List.of("{\"text\":\"one\"}", "{\"text\":\"two\"}", "{\"text\":\"\"}", "{\"text\":\"four\"}"),
                 data.get(0).tag().getCompound("front_text").getList("messages").items());
 
         // 이제 글이 있어도 글자 내용이면 다시 열 수 있다
@@ -287,8 +287,8 @@ class SignBlockEntityTest {
         new BlockEntityDataPacket(0, 0, 0, 7, t).write(d);
         byte[] out = new byte[d.readableBytes()];
         d.readBytes(out);
-        // pos 0(8바이트) · VarInt 7 · 이름 없는 compound{ byte "is_waxed" 1 } · END
-        byte[] expect = {0, 0, 0, 0, 0, 0, 0, 0, 7, 10, 1, 0, 8, 'i', 's', '_', 'w', 'a', 'x', 'e', 'd', 1, 0};
+        // pos 0(8바이트) · VarInt 7 · 이름이 빈 compound{ byte "is_waxed" 1 } · END
+        byte[] expect = {0, 0, 0, 0, 0, 0, 0, 0, 7, 10, 0, 0, 1, 0, 8, 'i', 's', '_', 'w', 'a', 'x', 'e', 'd', 1, 0};
         assertArrayEquals(expect, out);
         assertEquals(PacketIds.PLAY_CLIENTBOUND_BLOCK_ENTITY_DATA, new BlockEntityDataPacket(0, 0, 0, 7, t).id());
     }
@@ -297,7 +297,7 @@ class SignBlockEntityTest {
     void signTextFilteredWrittenOnlyWhenDifferent() {
         SignText s = new SignText().setMessage(0, Text.text("a"), Text.text("b"));
         NbtCompound tag = s.save();
-        assertEquals(List.of("\"b\"", "\"\"", "\"\"", "\"\""), tag.getList("filtered_messages").items());
+        assertEquals(List.of("{\"text\":\"b\"}", "{\"text\":\"\"}", "{\"text\":\"\"}", "{\"text\":\"\"}"), tag.getList("filtered_messages").items());
         SignText back = SignText.load(tag);
         assertEquals("b", back.message(0, true).getString());
         assertEquals("a", back.message(0, false).getString());

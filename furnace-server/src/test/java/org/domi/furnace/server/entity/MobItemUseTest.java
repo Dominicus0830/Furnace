@@ -32,6 +32,7 @@ class MobItemUseTest {
 
     @Test
     void useDurationsMatchVanillaItems() {
+        ItemContext.installTags(ItemContext.gameplayTags());   // 염소 뿔의 기본 악기
         assertEquals(32, MobItemUse.duration(stack("bread", 1)), "음식 기본 1.6초");
         assertEquals(16, MobItemUse.duration(stack("dried_kelp", 1)), "eat_seconds 0.8");
         assertEquals(32, MobItemUse.duration(stack("potion", 1)));

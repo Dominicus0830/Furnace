@@ -55,16 +55,16 @@ class ItemCommandsTest {
         ItemArgument.item().parse(r);
         assertEquals(17, r.getCursor(), "아이템 뒤 공백 앞에서 멈춘다");
         var stack = item("stone{CustomModelData:3}").createItemStack(3, false);
-        assertEquals("{CustomModelData: 3}", org.domi.furnace.server.item.Snbt.write(stack.tag().nbt()));
+        assertEquals("{CustomModelData:3}", org.domi.furnace.server.item.Snbt.write(stack.tag().nbt()));
         assertEquals(3, stack.count());
-        assertEquals("{Damage: 0}", org.domi.furnace.server.item.Snbt.write(item("diamond_sword").createItemStack(1, false).tag().nbt()), "내구도 아이템은 Damage 가 붙는다");
+        assertEquals("{Damage:0}", org.domi.furnace.server.item.Snbt.write(item("diamond_sword").createItemStack(1, false).tag().nbt()), "내구도 아이템은 Damage 가 붙는다");
     }
 
     @Test
     void itemArgumentErrorKeys() {
         assertEquals("argument.item.id.invalid", errorKey(() -> item("no_such_item")));
         assertEquals("argument.item.tag.disallowed", errorKey(() -> item("#minecraft:logs")));
-        assertEquals("argument.nbt.expected.key", errorKey(() -> item("stone{")));
+        assertEquals("parsing.expected", errorKey(() -> item("stone{")));
         assertEquals("arguments.item.overstacked", errorKey(() -> item("stone").createItemStack(65, true)));
         // 오류 뒤 커서는 처음 자리로
         StringReader r = new StringReader("no_such_item");

@@ -1,4 +1,4 @@
-// 바닐라 ThrownEnderpearl: 던진 엔더 진주. 맞은 자리로 주인이 순간이동한다. 플레이어 주인만 낙하 피해 5 를 받고 5% 확률로 엔더마이트가 나온다.
+// 바닐라 ThrownEnderpearl: 던진 엔더 진주. 맞은 자리로 주인이 순간이동한다. 플레이어 주인만 낙하 피해 5 를 받고 5% 확률로 떠난 자리에 엔더마이트가 나온다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
@@ -21,6 +21,24 @@ public class ThrownEnderpearl extends ThrowableProjectile {
         super.tick();
     }
 
+    /** ThrownEnderpearl.changeDimension: 주인이 있는 차원을 떠나면 주인을 잊는다(SPIGOT-6113). */
+    @Override
+    protected void beforeDimensionChange(String to) {
+        Targetable o = getOwner();
+        String at = o instanceof Player p ? p.dimension() : o instanceof Entity e ? e.dimensionKey() : null;
+        if (at != null && !at.equals(to)) setOwnerUuid(null);
+    }
+
+    /**
+     * 관문에 든 진주 대신 갈 주인(TheEndGatewayBlockEntity.teleportEntity 의 getOwner), 없으면 null. 다른 region 에 있는 몹 주인은 여기서 옮길 수 없어
+     * 없는 것으로 본다(진주가 건너가고, 떨어진 자리로 주인이 간다).
+     */
+    public Rider ownerToSend() {
+        Targetable o = getOwner();
+        if (o instanceof Player p) return p.isDisconnected() ? null : p;
+        return o instanceof Entity e && e.level() == level ? e : null;
+    }
+
     @Override
     protected void onHitEntity(Hit hit) {
         Targetable owner = getOwner();
@@ -39,43 +57,27 @@ public class ThrownEnderpearl extends ThrowableProjectile {
         }
         if (isRemoved()) return;
         Targetable owner = getOwner();
-        // isAllowedToTeleportOwner(같은 차원): 생물은 살아 있고 자고 있지 않을 때, 그 밖의 엔티티는 살아 있을 때
-        if (owner instanceof Player p && !p.isDisconnected() && p.isAlive() && !p.isSleeping()) {
-            if (p.vehicle() != null) Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            // Paper: 순간이동(PlayerTeleportEvent ENDER_PEARL)을 먼저 하고, 취소되면 진주만 사라진다 — 엔더마이트는 도착한 자리에
-            var at = p.pearlTeleport(x(), y(), z());
-            if (at == null) {
-                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
-                return;
-            }
-            if (random.nextFloat() < 0.05F && level.gameRule("doMobSpawning") && at.dimension().equals(p.dimension())) {
-                Endermite mite = new Endermite(level, level.nextEntityId());
-                mite.moveTo(at.x(), at.y(), at.z(), at.yaw(), at.pitch());
-                level.addFreshEntity(mite);
-            }
-            p.vitals().resetFallDistance();
-            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F));   // Paper fall().customEventDamager(this)
-            playTeleportSound();
-        } else if (owner instanceof Entity e && (e instanceof LivingEntity le ? le.isAlive() && !le.isSleeping() : e.isAlive())) {
-            // 1.21.1: 플레이어가 아닌 주인은 순간이동·낙하 거리 초기화·소리만(엔더마이트·낙하 피해 없음)
-            if (e.vehicle() != null) Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            // Paper Entity.changeDimension: EntityTeleportEvent 가 정한 자리로, 속도는 그대로. 취소해도 낙하 거리와 소리는 간다
-            var to = level.gameEvents().entityChangeDimension(e, new org.domi.furnace.server.plugin.GameEvents.Arrival(e.dimensionKey(), x(), y(), z(), e.yRot(), e.xRot(),
-                    e.vx(), e.vy(), e.vz()), null, false);
-            if (to != null && !e.isRemoved()) {
-                if (to.dimension().equals(e.dimensionKey())) {
-                    e.moveTo(to.x(), to.y(), to.z(), to.yaw(), e.xRot());
-                    e.setDeltaMovement(to.vx(), to.vy(), to.vz());
-                } else {
-                    e.changeDimensionTo(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.vx(), to.vy(), to.vz(), () -> { });
-                }
-            }
+        if (owner instanceof Player p) {
+            if (!p.isDisconnected() && p.dimension().equals(level.dimension()) && !p.isSleeping()) teleportPlayer(p);
+        } else if (owner instanceof Entity e) {   // 플레이어가 아닌 주인: 이벤트·낙하 피해·엔더마이트 없이 자리만
+            e.teleportTo(x(), y(), z());
             e.resetFallDistance();
-            playTeleportSound();
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
-    /** ThrownEnderpearl.playSound: 진주 자리에서 플레이어 순간이동 소리. */
-    private void playTeleportSound() { level.playSound(null, x(), y(), z(), "minecraft:entity.player.teleport", "players", 1.0F, 1.0F); }
+    /** PlayerTeleportEvent(ENDER_PEARL — 취소면 아무 일도 없다) → 5% 엔더마이트(떠나기 전 자리에) → 탈것에서 내림 → 순간이동 → 낙하 피해 5. */
+    private void teleportPlayer(Player p) {
+        var to = p.askPearlTeleport(x(), y(), z());
+        if (to == null) return;
+        if (random.nextFloat() < 0.05F && level.gameRule("doMobSpawning")) {
+            Endermite mite = new Endermite(level, level.nextEntityId());
+            mite.moveTo(p.x(), p.y(), p.z(), p.yaw(), p.pitch());
+            level.addFreshEntity(mite);
+        }
+        if (p.vehicle() != null) Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
+        p.correctTo(to.x(), to.y(), to.z(), to.yaw(), to.pitch());
+        p.vitals().resetFallDistance();
+        org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F));   // Paper entityDamage = this
+    }
 }

@@ -1,4 +1,4 @@
-// 구성 단계로 돌아가라고 알린다(본문 없음).
+// 구성 단계로 돌아가라고 알린다(본문 없음). 1.20.1 에는 없는 패킷이라 보낼 수 없다(PacketService.isSupported 가 false).
 package org.domi.furnace.api.packet.clientbound;
 
 

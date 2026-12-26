@@ -54,7 +54,7 @@ public class RamTarget extends Behavior<Goat> {
         double[] target = goat.getBrain().getMemory(MemoryModuleType.RAM_TARGET).get();
         double dx = pos.x() - target[0], dz = pos.z() - target[2];
         double len = Math.sqrt(dx * dx + dz * dz);
-        ramDirection = len < 1.0E-5F ? new double[] {0.0, 0.0, 0.0} : new double[] {dx / len, 0.0, dz / len};
+        ramDirection = len < 1.0E-4 ? new double[] {0.0, 0.0, 0.0} : new double[] {dx / len, 0.0, dz / len};
         goat.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, speed, 0));
     }
 
@@ -95,7 +95,7 @@ public class RamTarget extends Behavior<Goat> {
 
     private boolean hasRammedHornBreakingBlock(ChunkLevel level, Goat goat) {
         double hl = Math.sqrt(goat.vx() * goat.vx() + goat.vz() * goat.vz());
-        double hx = hl < 1.0E-5F ? 0.0 : goat.vx() / hl, hz = hl < 1.0E-5F ? 0.0 : goat.vz() / hl;
+        double hx = hl < 1.0E-4 ? 0.0 : goat.vx() / hl, hz = hl < 1.0E-4 ? 0.0 : goat.vz() / hl;
         Pos pos = new Pos((int) Math.floor(goat.x() + hx), (int) Math.floor(goat.y()), (int) Math.floor(goat.z() + hz));
         return B.isTag(level.getBlockState(pos), "minecraft:snaps_goat_horn") || B.isTag(level.getBlockState(pos.above()), "minecraft:snaps_goat_horn");
     }
