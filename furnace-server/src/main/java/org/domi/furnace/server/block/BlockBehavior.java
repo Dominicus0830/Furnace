@@ -179,7 +179,8 @@ public class BlockBehavior {
 
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) {}
 
-    public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {}
+    /** BlockBehaviour.randomTick: 1.20.1 은 따로 정하지 않은 블록이면 tick 을 부른다. */
+    public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) { tick(state, level, pos, random); }
 
     /** isRandomlyTicking(state) — 기본은 Properties.isRandomlyTicking. */
     public boolean isRandomlyTicking(int state) { return INFO.randomlyTicking(block); }

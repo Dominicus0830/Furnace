@@ -71,7 +71,7 @@ public class BrushableBlockEntity extends BlockEntity {
                 brushingCompleted(level, player);
                 return true;
             }
-            level.scheduleTick(pos, B.block(level.getBlockState(pos)), 2);
+            level.scheduleTick(pos, B.block(level.getBlockState(pos)), 40);
             int after = completionState();
             if (before != after) level.setBlock(pos, DUSTED.with(level.getBlockState(pos), after), 3);
             return false;
@@ -135,7 +135,7 @@ public class BrushableBlockEntity extends BlockEntity {
             brushCountResetsAtTick = 0L;
             coolDownEndsAtTick = 0L;
         } else {
-            level.scheduleTick(pos, B.block(level.getBlockState(pos)), 2);
+            level.scheduleTick(pos, B.block(level.getBlockState(pos)), (int) (brushCountResetsAtTick - level.gameTime()));
         }
     }
 
