@@ -146,7 +146,7 @@ public final class Crossbow {
         float[] n = {dx * inv, dy * inv, dz * inv};
         float[] c = cross(n, 0.0F, 1.0F, 0.0F);
         if ((double) (c[0] * c[0] + (c[1] * c[1] + c[2] * c[2])) <= 1.0E-7) {
-            float[] up = RangedWeapons.viewVector(shooter.xRot() - 90.0F, shooter.yRot());
+            float[] up = RangedWeapons.viewVector(shooter.xRot() - 90.0F, shooter.getViewYRot(1.0F));
             c = cross(n, up[0], up[1], up[2]);
         }
         float[] axis = RangedWeapons.rotateAxis(n.clone(), (float) (Math.PI / 2.0), c[0], c[1], c[2]);

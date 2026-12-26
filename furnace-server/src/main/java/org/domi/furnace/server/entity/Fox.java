@@ -421,7 +421,7 @@ public class Fox extends Animal {
     protected void playAmbientSound() {
         String s = getAmbientSound();
         if ("entity.fox.screech".equals(s)) playSound(s, 2.0F, getVoicePitch());
-        else makeSound(s);
+        else super.playAmbientSound();   // 소리를 다시 고른다(밤이면 난수를 한 번 더 쓴다)
     }
 
     /** 앞쪽 6칸(3칸 높이)이 모두 뚫려(교체 가능) 덮칠 수 있나. */
