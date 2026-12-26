@@ -52,21 +52,6 @@ final class StructureMappings {
                             new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), f.chunkX(), f.chunkZ());
                 },
                 (f, b) -> {});
-        // Bukkit 처리기가 단 변형기는 이벤트 하나에 묶음 하나로 더한다. 뒤 처리기가 더하거나 뺄 수 있어 묶음은 처음 쓸 때 이벤트에서 읽는다
-        EventBridge.reg(org.domi.furnace.api.event.world.StructureGenerateEvent.class, org.bukkit.event.world.AsyncStructureGenerateEvent.class,
-                f -> {
-                    var world = Compat.world(f.world());
-                    if (world == null) return null;
-                    var box = f.box();
-                    return new org.bukkit.event.world.AsyncStructureGenerateEvent(world, f.isAsync(),
-                            org.bukkit.event.world.AsyncStructureGenerateEvent.Cause.valueOf(f.cause().name()), structure(f.structure()),
-                            new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), f.chunkX(), f.chunkZ());
-                },
-                (f, b) -> {
-                    if (b.getBlockTransformers().isEmpty() && b.getEntityTransformers().isEmpty()) return;
-                    for (var t : f.transforms()) if (t instanceof CompatStructures.EventTransform e && e.event == b) return;
-                    f.addTransform(new CompatStructures.EventTransform(b));
-                });
     }
 
     private static List<Structure> structures(List<String> keys) {

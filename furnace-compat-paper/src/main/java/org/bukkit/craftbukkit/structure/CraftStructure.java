@@ -16,9 +16,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.structure.Palette;
 import org.bukkit.structure.Structure;
-import org.bukkit.util.BlockTransformer;
 import org.bukkit.util.BlockVector;
-import org.bukkit.util.EntityTransformer;
 import org.domi.furnace.api.structure.Template;
 import org.domi.furnace.api.structure.TemplateEntity;
 import org.domi.furnace.compat.paper.Compat;
@@ -55,20 +53,11 @@ public class CraftStructure implements Structure {
     @Override
     public void place(RegionAccessor regionAccessor, BlockVector location, boolean includeEntities, StructureRotation structureRotation, Mirror mirror, int palette,
                       float integrity, Random random) {
-        this.place(regionAccessor, location, includeEntities, structureRotation, mirror, palette, integrity, random, Collections.emptyList(), Collections.emptyList());
-    }
-
-    @Override
-    public void place(RegionAccessor regionAccessor, BlockVector location, boolean includeEntities, StructureRotation structureRotation, Mirror mirror, int palette,
-                      float integrity, Random random, Collection<BlockTransformer> blockTransformers, Collection<EntityTransformer> entityTransformers) {
         Preconditions.checkArgument(location != null, "Location cannot be null");
         Preconditions.checkArgument(regionAccessor != null, "RegionAccessor cannot be null");
-        Preconditions.checkArgument(blockTransformers != null, "BlockTransformers cannot be null");
-        Preconditions.checkArgument(entityTransformers != null, "EntityTransformers cannot be null");
         location.checkFinite();
         Preconditions.checkArgument(integrity >= 0.0F && integrity <= 1.0F, "Integrity value (%S) must be between 0 and 1 inclusive", integrity);
-        org.domi.furnace.compat.paper.CompatStructures.place(structure, regionAccessor, location, includeEntities, structureRotation, mirror, palette, integrity, random,
-                blockTransformers, entityTransformers);
+        org.domi.furnace.compat.paper.CompatStructures.place(structure, regionAccessor, location, includeEntities, structureRotation, mirror, palette, integrity, random);
     }
 
     @Override

@@ -47,16 +47,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 통계. */
     Registry<Statistic> STATISTIC = new SimpleRegistry<>(Statistic.class);
 
-    default T get(net.kyori.adventure.key.Key key) {
-        return key instanceof NamespacedKey k ? get(k) : get(new NamespacedKey(key.namespace(), key.value()));
-    }
-
-    default T getOrThrow(net.kyori.adventure.key.Key key) {
-        T value = get(key);
-        if (value == null) throw new java.util.NoSuchElementException("No value for " + key + " in " + this);
-        return value;
-    }
-
     /** 그림 변종. */
     Registry<Art> ART = new SimpleRegistry<>(Art.class);
     /** 엔티티 속성. */

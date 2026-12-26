@@ -1,33 +1,95 @@
 package org.bukkit.block.sign;
 
-import org.bukkit.DyeColor;
+import org.bukkit.material.Colorable;
+import org.jetbrains.annotations.NotNull;
 
-/** Paper 1.21.1 SignSide: 표지판 한 면의 글·빛나는 글·색. Adventure 판(lines()·line(int)) 포함. */
-public interface SignSide extends org.bukkit.material.Colorable {
+/**
+ * Represents a side of a sign.
+ */
+public interface SignSide extends Colorable {
+    // Paper start
+    /**
+     * Gets all the lines of text currently on the sign.
+     *
+     * @return List of components containing each line of text
+     */
+    @NotNull
+    public java.util.List<net.kyori.adventure.text.Component> lines();
 
-    /** 네 줄(§ 서식 레거시 글). */
-    String[] getLines();
+    /**
+     * Gets the line of text at the specified index.
+     * <p>
+     * For example, getLine(0) will return the first line of text.
+     *
+     * @param index Line number to get the text from, starting at 0
+     * @throws IndexOutOfBoundsException Thrown when the line does not exist
+     * @return Text on the given line
+     */
+    @NotNull
+    public net.kyori.adventure.text.Component line(int index) throws IndexOutOfBoundsException;
 
-    /** Paper: 네 줄(Adventure Component). */
-    java.util.List<net.kyori.adventure.text.Component> lines();
+    /**
+     * Sets the line of text at the specified index.
+     * <p>
+     * For example, setLine(0, "Line One") will set the first line of text to
+     * "Line One".
+     *
+     * @param index Line number to set the text at, starting from 0
+     * @param line New text to set at the specified index
+     * @throws IndexOutOfBoundsException If the index is out of the range 0..3
+     */
+    public void line(int index, net.kyori.adventure.text.@NotNull Component line) throws IndexOutOfBoundsException;
+    // Paper end
 
-    /** Paper: 한 줄(Adventure Component). */
-    net.kyori.adventure.text.Component line(int index) throws IndexOutOfBoundsException;
+    /**
+     * Gets all the lines of text currently on this side of the sign.
+     *
+     * @return Array of Strings containing each line of text
+     * @deprecated in favour of {@link #lines()}
+     */
+    @NotNull
+    @Deprecated // Paper
+    public String[] getLines();
 
-    /** Paper: 한 줄 바꾸기(null 이면 빈 줄). */
-    void line(int index, net.kyori.adventure.text.Component line) throws IndexOutOfBoundsException;
+    /**
+     * Gets the line of text at the specified index on this side of the sign.
+     * <p>
+     * For example, getLine(0) will return the first line of text.
+     *
+     * @param index Line number to get the text from, starting at 0
+     * @return Text on the given line
+     * @throws IndexOutOfBoundsException Thrown when the line does not exist
+     * @deprecated in favour of {@link #line(int)}
+     */
+    @NotNull
+    @Deprecated // Paper
+    public String getLine(int index) throws IndexOutOfBoundsException;
 
-    String getLine(int index) throws IndexOutOfBoundsException;
+    /**
+     * Sets the line of text at the specified index on this side of the sign.
+     * <p>
+     * For example, setLine(0, "Line One") will set the first line of text to
+     * "Line One".
+     *
+     * @param index Line number to set the text at, starting from 0
+     * @param line New text to set at the specified index
+     * @throws IndexOutOfBoundsException If the index is out of the range 0..3
+     * @deprecated in favour of {@link #line(int, net.kyori.adventure.text.Component)}
+     */
+    @Deprecated // Paper
+    public void setLine(int index, @NotNull String line) throws IndexOutOfBoundsException;
 
-    void setLine(int index, String line) throws IndexOutOfBoundsException;
+    /**
+     * Gets whether this side of the sign has glowing text.
+     *
+     * @return if this side of the sign has glowing text
+     */
+    public boolean isGlowingText();
 
-    boolean isGlowingText();
-
-    void setGlowingText(boolean glowing);
-
-    @Override
-    DyeColor getColor();
-
-    @Override
-    void setColor(DyeColor color);
+    /**
+     * Sets whether this side of the sign has glowing text.
+     *
+     * @param glowing if this side of the sign has glowing text
+     */
+    public void setGlowingText(boolean glowing);
 }

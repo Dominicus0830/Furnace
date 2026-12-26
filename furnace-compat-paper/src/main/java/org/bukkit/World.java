@@ -112,12 +112,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     @NotNull
     Collection<Chunk> getForceLoadedChunks();
 
-
-
-
-
-
-
     /** Paper: 칸을 바꾸지 않고 (x, y, z) 그대로 떨어지는 블록을 만든다(time = 1, 스폰 원인 CUSTOM). */
     @NotNull
     org.bukkit.entity.FallingBlock spawnFallingBlock(@NotNull Location location, @NotNull org.bukkit.block.data.BlockData data) throws IllegalArgumentException;
@@ -139,8 +133,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     org.bukkit.entity.Arrow spawnArrow(@NotNull Location location, @NotNull org.bukkit.util.Vector direction, float speed, float spread);
 
     <T extends org.bukkit.entity.AbstractArrow> T spawnArrow(@NotNull Location location, @NotNull org.bukkit.util.Vector direction, float speed, float spread, @NotNull Class<T> clazz);
-
-
 
     /** Paper: loc 열에서 벼락이 칠 피뢰침 위 칸(없으면 null). */
     Location findLightningRod(@NotNull Location location);
@@ -219,16 +211,11 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     @Nullable
     public RayTraceResult rayTraceEntities(@NotNull Location start, @NotNull Vector direction, double maxDistance, double raySize, @Nullable Predicate<Entity> filter);
 
-    org.bukkit.util.RayTraceResult rayTraceEntities(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, double raySize, Predicate<? super Entity> filter);
-
     org.bukkit.util.RayTraceResult rayTraceBlocks(Location start, org.bukkit.util.Vector direction, double maxDistance);
 
     org.bukkit.util.RayTraceResult rayTraceBlocks(Location start, org.bukkit.util.Vector direction, double maxDistance, FluidCollisionMode fluidCollisionMode);
 
     org.bukkit.util.RayTraceResult rayTraceBlocks(Location start, org.bukkit.util.Vector direction, double maxDistance, FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks);
-
-    /** canCollide 가 false 를 주는 블록은 블록도 유체도 건너뛴다(null 이면 모두 본다). canCollide 는 광선을 도는 region 스레드에서 불린다. */
-    org.bukkit.util.RayTraceResult rayTraceBlocks(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, Predicate<? super Block> canCollide);
 
     /**
      * Performs a ray trace that checks for both block and entity collisions.
@@ -262,8 +249,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
      */
     @Nullable
     public RayTraceResult rayTrace(@NotNull Location start, @NotNull Vector direction, double maxDistance, @NotNull FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, @Nullable Predicate<Entity> filter);
-
-    org.bukkit.util.RayTraceResult rayTrace(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, Predicate<? super Entity> filter, Predicate<? super Block> canCollide);
 
     // ---- Paper 의 getNearby* 편의 메서드(A15-06): getNearbyEntities 결과를 종류·조건으로 거른다(Paper 기본 메서드와 같다).
 
@@ -344,8 +329,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** Paper: 틱 받는 청크 수(FullChunkStatus ≥ BLOCK_TICKING). */
     int getChunkCount();
 
-
-
     /** Paper: 그 청크를 내린다(저장). */
     default boolean unloadChunk(Chunk chunk) { return unloadChunk(chunk.getX(), chunk.getZ()); }
 
@@ -381,16 +364,8 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     boolean isPiglinSafe();
     boolean hasRaids();
 
-
-
-
-
-
-
     /** Finds the nearest raid close to the given location (Paper locateNearestRaid). */
     @org.jetbrains.annotations.Nullable Raid locateNearestRaid(@org.jetbrains.annotations.NotNull Location location, int radius);
-
-
 
     /** Paper: 이 월드의 드래곤 전투(엔드가 아니거나 없으면 null). */
     @org.jetbrains.annotations.Nullable org.bukkit.boss.DragonBattle getEnderDragonBattle();
@@ -529,18 +504,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     default boolean getPVP() { throw new UnsupportedOperationException("getPVP"); }
 
     default void setPVP(boolean pvp) { throw new UnsupportedOperationException("setPVP"); }
-
-
-
-
-
-
-
-
-
-
-
-
 
     /** Paper CraftWorld#getAllowAnimals / getAllowMonsters — 청크 소스의 자연 스폰 허용 칸. */
     default boolean getAllowAnimals() { throw new UnsupportedOperationException("getAllowAnimals"); }
@@ -747,8 +710,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
 
     boolean createExplosion(Location loc, float power, boolean setFire, boolean breakBlocks, Entity source);
 
-
-
     /** Paper: 원인 위치에서, 불 켬·블록 부숨·원인은 피해에서 뺌(setFire 기본 true). */
     default boolean createExplosion(Entity source, float power) { return createExplosion(source, source.getLocation(), power, true, true); }
 
@@ -857,10 +818,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
         playSound(location, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
 
-
-
-
-
     default void playSound(Entity entity, Sound sound, float volume, float pitch) { playSound(entity, sound, SoundCategory.MASTER, volume, pitch); }
 
     default void playSound(Entity entity, String sound, float volume, float pitch) { playSound(entity, sound, SoundCategory.MASTER, volume, pitch); }
@@ -872,10 +829,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     default void playSound(Entity entity, String sound, SoundCategory category, float volume, float pitch) {
         playSound(entity, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
-
-
-
-
 
     // ---- 입자(H4 묶음 C). 퍼짐을 적지 않으면 0, extra(보통 속도)를 적지 않으면 1. force 를 적지 않으면 false(32칸) — 받는 사람을 고르는 Paper 판만 true.
 
@@ -1021,8 +974,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
         }
     }
 
-
-
     // Paper start
     /**
      * Gets the {@link Block} at the given block key
@@ -1056,16 +1007,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
         int z = Block.getBlockKeyZ(key);
         return new Location(this, x, y, z);
     }
-
-
-
-
-
-
-
-
-
-
 
     /** Paper: 가장 가까운 구조물 찾기(옛 StructureType). 못 찾으면 null. */
     @Nullable
@@ -1105,10 +1046,6 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
      */
     @Nullable
     Location locateNearestBiome(@NotNull Location origin, @NotNull Biome biome, int radius, int step);
-
-
-
-
 
     // Paper start - Add heightmap API
     /**

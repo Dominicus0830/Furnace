@@ -1,37 +1,12 @@
 package org.bukkit.inventory.meta;
 
+import java.util.List;
 import org.bukkit.DyeColor;
+import org.bukkit.block.banner.Pattern;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-import org.bukkit.block.banner.Pattern;
-
-/**
- * 현수막 아이템의 무늬 겹(Paper 1.21.1 BannerMeta, 위로 쌓이는 순서). 바탕 색은 아이템 종류(red_banner 등)가 정한다.
- * 아이템에서 읽을 때는 앞의 20겹까지, 레지스트리에 없는 인라인 무늬는 건너뛴다(Paper 와 같다).
- */
 public interface BannerMeta extends ItemMeta {
-
-    /** 무늬 겹의 사본. */
-    List<Pattern> getPatterns();
-
-    /** 무늬 겹을 통째로 바꾼다(null 이거나 겹 안에 null 이 있으면 NullPointerException). */
-    void setPatterns(List<Pattern> patterns);
-
-    void addPattern(Pattern pattern);
-
-    /** i 번째 겹(범위 밖이면 IndexOutOfBoundsException). */
-    Pattern getPattern(int i);
-
-    Pattern removePattern(int i);
-
-    void setPattern(int i, Pattern pattern);
-
-    int numberOfPatterns();
-
-    @Override
-    BannerMeta clone();
 
     /**
      * Returns the base color for this banner
@@ -51,4 +26,64 @@ public interface BannerMeta extends ItemMeta {
      */
     @Deprecated
     void setBaseColor(@Nullable DyeColor color);
+
+    /**
+     * Returns a list of patterns on this banner
+     *
+     * @return the patterns
+     */
+    @NotNull
+    List<Pattern> getPatterns();
+
+    /**
+     * Sets the patterns used on this banner
+     *
+     * @param patterns the new list of patterns
+     */
+    void setPatterns(@NotNull List<Pattern> patterns);
+
+    /**
+     * Adds a new pattern on top of the existing
+     * patterns
+     *
+     * @param pattern the new pattern to add
+     */
+    void addPattern(@NotNull Pattern pattern);
+
+    /**
+     * Returns the pattern at the specified index
+     *
+     * @param i the index
+     * @return the pattern
+     * @throws IndexOutOfBoundsException when index is not in [0, numberOfPatterns()) range
+     */
+    @NotNull
+    Pattern getPattern(int i);
+
+    /**
+     * Removes the pattern at the specified index
+     *
+     * @param i the index
+     * @return the removed pattern
+     * @throws IndexOutOfBoundsException when index is not in [0, numberOfPatterns()) range
+     */
+    @NotNull
+    Pattern removePattern(int i);
+
+    /**
+     * Sets the pattern at the specified index
+     *
+     * @param i       the index
+     * @param pattern the new pattern
+     * @throws IndexOutOfBoundsException when index is not in [0, numberOfPatterns()) range
+     */
+    void setPattern(int i, @NotNull Pattern pattern);
+
+    /**
+     * Returns the number of patterns on this
+     * banner
+     *
+     * @return the number of patterns
+     */
+    int numberOfPatterns();
 }

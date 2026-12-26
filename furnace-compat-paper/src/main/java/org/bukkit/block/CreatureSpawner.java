@@ -3,14 +3,10 @@ package org.bukkit.block;
 import org.bukkit.entity.EntityType;
 import org.jetbrains.annotations.Nullable;
 
-/** Paper 1.21.1 CreatureSpawner. */
-public interface CreatureSpawner extends TileState, org.bukkit.spawner.Spawner {
-
-    @Deprecated
-    void setCreatureTypeByName(String creatureType);
-
-    @Deprecated
-    String getCreatureTypeName();
+/**
+ * Represents a captured state of a creature spawner.
+ */
+public interface CreatureSpawner extends TileState {
 
     /**
      * Get the spawner's creature type.
@@ -26,6 +22,26 @@ public interface CreatureSpawner extends TileState, org.bukkit.spawner.Spawner {
      * @param creatureType The creature type or null to clear.
      */
     public void setSpawnedType(@Nullable EntityType creatureType);
+
+    /**
+     * Set the spawner mob type.
+     *
+     * @param creatureType The creature type's name or null to clear.
+     * @deprecated magic value, use
+     * {@link #setSpawnedType(org.bukkit.entity.EntityType)}.
+     */
+    @Deprecated
+    public void setCreatureTypeByName(@Nullable String creatureType);
+
+    /**
+     * Get the spawner's creature type.
+     *
+     * @return The creature type's name if is set.
+     * @deprecated magic value, use {@link #getSpawnedType()}.
+     */
+    @Deprecated
+    @Nullable
+    public String getCreatureTypeName();
 
     /**
      * Get the spawner's delay.
@@ -208,4 +224,5 @@ public interface CreatureSpawner extends TileState, org.bukkit.spawner.Spawner {
      * @see #setSpawnedType(EntityType)
      */
     void setSpawnedItem(org.bukkit.inventory.@org.jetbrains.annotations.NotNull ItemStack itemStack);
+    // Paper end
 }

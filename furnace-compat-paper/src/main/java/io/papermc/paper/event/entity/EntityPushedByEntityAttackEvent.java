@@ -1,13 +1,11 @@
 package io.papermc.paper.event.entity;
 
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.entity.EntityEvent;
-import org.jetbrains.annotations.NotNull;
-
 import org.bukkit.entity.Entity;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Fired when an entity is pushed by another entity's attack. The acceleration vector can be
@@ -16,11 +14,39 @@ import org.jetbrains.annotations.ApiStatus;
  * Note: Some entities might trigger this multiple times on the same entity
  * as multiple acceleration calculations are done.
  */
-public class EntityPushedByEntityAttackEvent extends EntityKnockbackEvent implements Cancellable {
+public class EntityPushedByEntityAttackEvent extends EntityEvent implements Cancellable {
 
-    private final Entity pushedBy;
+    private static final HandlerList handlers = new HandlerList();
 
+    private final @NotNull Entity pushedBy;
+    private final @NotNull Vector acceleration;
+    private boolean cancelled = false;
 
+    public EntityPushedByEntityAttackEvent(@NotNull Entity entity, @NotNull Entity pushedBy, @NotNull Vector acceleration) {
+        super(entity);
+        this.pushedBy = pushedBy;
+        this.acceleration = acceleration;
+    }
+
+    @NotNull
+    public HandlerList getHandlers() {
+        return handlers;
+    }
+
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
+    @Override
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    @Override
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
+    }
 
     /**
      * Gets the entity which pushed the affected entity.
@@ -40,39 +66,5 @@ public class EntityPushedByEntityAttackEvent extends EntityKnockbackEvent implem
     @NotNull
     public Vector getAcceleration() {
         return acceleration;
-    }
-
-
-
-    @Override
-    public boolean isCancelled() {
-        return cancelled;
-    }
-
-    @Override
-    public void setCancelled(boolean cancel) {
-        cancelled = cancel;
-    }
-
-    private static final HandlerList handlers = new HandlerList();
-
-    private final @NotNull Vector acceleration;
-
-    private boolean cancelled = false;
-
-    public EntityPushedByEntityAttackEvent(@NotNull Entity entity, @NotNull Entity pushedBy, @NotNull Vector acceleration) {
-        super(entity);
-        this.pushedBy = pushedBy;
-        this.acceleration = acceleration;
-    }
-
-    @NotNull
-    public HandlerList getHandlers() {
-        return handlers;
-    }
-
-    @NotNull
-    public static HandlerList getHandlerList() {
-        return handlers;
     }
 }

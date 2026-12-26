@@ -33,11 +33,9 @@ import org.domi.furnace.compat.paper.PlainSlot;
  * Material 로 나타낼 수 없는 아이템(데이터 팩·플러그인 아이템)의 getType 은 UnsupportedFeature 다.
  */
 public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukkit.Translatable,
-        net.kyori.adventure.text.event.HoverEventSource<net.kyori.adventure.text.event.HoverEvent.ShowItem>, net.kyori.adventure.translation.Translatable,
-        io.papermc.paper.persistence.PersistentDataViewHolder {
+        net.kyori.adventure.text.event.HoverEventSource<net.kyori.adventure.text.event.HoverEvent.ShowItem>, net.kyori.adventure.translation.Translatable {
 
     private final ItemSlot slot;
-    private volatile io.papermc.paper.persistence.PersistentDataContainerView pdcView;
     private org.bukkit.material.MaterialData data = null;
 
     /** 호환 모듈 전용 — 칸에 붙은 스택. */
@@ -76,10 +74,6 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         if (type == null) throw new IllegalArgumentException("Material cannot be null");
         return type;
     }
-
-
-
-
 
     /**
      * Returns an empty item stack, consists of an air material and a stack size of 0.
@@ -129,8 +123,6 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         Integer v = slot.get().get(ItemComponents.MAX_STACK_SIZE);
         return v != null ? v : m.getMaxStackSize();
     }
-
-
 
     /** 한 개짜리 사본(Paper). */
     public ItemStack asOne() { return asQuantity(1); }
@@ -188,8 +180,6 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     public short getDurability() { return (short) slot.get().damage(); }
 
     public void setDurability(short durability) { slot.set(slot.get().with(ItemComponents.DAMAGE, (int) durability)); }
-
-
 
     public boolean hasItemMeta() {
         var s = slot.get();
@@ -327,8 +317,6 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         return ensureServerConversions().getMaxItemUseDuration();
     }
 
-
-
     // ------------------------------------------------------------------ 마법 부여
 
     public Map<Enchantment, Integer> getEnchantments() {
@@ -379,8 +367,6 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         if (old > 0) slot.set(slot.get().with(ItemComponents.ENCHANTMENTS, cur.without(ench.getKey().toString())));
         return old;
     }
-
-
 
     // ------------------------------------------------------------------ 직렬화
 
@@ -450,8 +436,6 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         var s = slot.get();
         return Objects.hash(s.type(), getAmount(), s.components(), s.removedComponents());
     }
-
-
 
     @Override
     public ItemStack clone() { return new ItemStack(this); }

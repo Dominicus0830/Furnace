@@ -1,44 +1,15 @@
 package org.bukkit.persistence;
 
+import java.util.Set;
+import org.bukkit.NamespacedKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Set;
-import org.bukkit.NamespacedKey;
-
-/** 키-값 영속 데이터. 키는 네임스페이스 키, 값은 {@link PersistentDataType} 이 정한 종류. */
-public interface PersistentDataContainer extends io.papermc.paper.persistence.PersistentDataContainerView, PersistentDataAdapterContext {
-
-
-
-    <P, C> boolean has(NamespacedKey key, PersistentDataType<P, C> type);
-
-    /** 종류와 상관없이 그 키가 있는가. */
-    boolean has(NamespacedKey key);
-
-    /** 없으면 null. 있는데 종류가 다르면 IllegalArgumentException. */
-    <P, C> C get(NamespacedKey key, PersistentDataType<P, C> type);
-
-    <P, C> C getOrDefault(NamespacedKey key, PersistentDataType<P, C> type, C defaultValue);
-
-    Set<NamespacedKey> getKeys();
-
-    void remove(NamespacedKey key);
-
-    boolean isEmpty();
-
-    /** 이 컨테이너의 내용을 다른 컨테이너로 복사한다(replace 가 거짓이면 이미 있는 키는 남긴다). */
-    void copyTo(PersistentDataContainer other, boolean replace);
-
-    PersistentDataAdapterContext getAdapterContext();
-
-    /** {@link #serializeToBytes()} 로 낸 바이트를 읽어 넣는다. clear 가 참이면 먼저 비운다(기본). 모르는 꼴이면 IOException. */
-    void readFromBytes(byte[] bytes, boolean clear) throws java.io.IOException;
-
-    default void readFromBytes(byte[] bytes) throws java.io.IOException { readFromBytes(bytes, true); }
-
-    @Override
-    default PersistentDataContainer newPersistentDataContainer() { return getAdapterContext().newPersistentDataContainer(); }
+/**
+ * This interface represents a map like object, capable of storing custom tags
+ * in it.
+ */
+public interface PersistentDataContainer {
 
     /**
      * Stores a metadata value on the {@link PersistentDataHolder} instance.
@@ -62,6 +33,61 @@ public interface PersistentDataContainer extends io.papermc.paper.persistence.Pe
      * the {@link PersistentDataType#getPrimitiveType()}
      */
     <T, Z> void set(@NotNull NamespacedKey key, @NotNull PersistentDataType<T, Z> type, @NotNull Z value);
+
+    /**
+     * Returns if the persistent metadata provider has metadata registered
+     * matching the provided parameters.
+     * <p>
+     * This method will only return if the found value has the same primitive
+     * data type as the provided key.
+     * <p>
+     * Storing a value using a custom {@link PersistentDataType} implementation
+     * will not store the complex data type. Therefore storing a UUID (by
+     * storing a byte[]) will match has("key" ,
+     * {@link PersistentDataType#BYTE_ARRAY}). Likewise a stored byte[] will
+     * always match your UUID {@link PersistentDataType} even if it is not 16
+     * bytes long.
+     * <p>
+     * This method is only usable for custom object keys. Overwriting existing
+     * tags, like the the display name, will not work as the values are stored
+     * using your namespace.
+     *
+     * @param key the key the value is stored under
+     * @param type the type which primitive storage type has to match the value
+     * @param <T> the generic type of the stored primitive
+     * @param <Z> the generic type of the eventually created complex object
+     *
+     * @return if a value
+     *
+     * @throws NullPointerException if the key to look up is null
+     * @throws NullPointerException if the type to cast the found object to is
+     * null
+     */
+    <T, Z> boolean has(@NotNull NamespacedKey key, @NotNull PersistentDataType<T, Z> type);
+
+    /**
+     * Returns the metadata value that is stored on the
+     * {@link PersistentDataHolder} instance.
+     *
+     * @param key the key to look up in the custom tag map
+     * @param type the type the value must have and will be casted to
+     * @param <T> the generic type of the stored primitive
+     * @param <Z> the generic type of the eventually created complex object
+     *
+     * @return the value or {@code null} if no value was mapped under the given
+     * value
+     *
+     * @throws NullPointerException if the key to look up is null
+     * @throws NullPointerException if the type to cast the found object to is
+     * null
+     * @throws IllegalArgumentException if the value exists under the given key,
+     * but cannot be access using the given type
+     * @throws IllegalArgumentException if no suitable adapter will be found for
+     * the {@link
+     * PersistentDataType#getPrimitiveType()}
+     */
+    @Nullable
+    <T, Z> Z get(@NotNull NamespacedKey key, @NotNull PersistentDataType<T, Z> type);
 
     /**
      * Returns the metadata value that is stored on the
@@ -90,6 +116,56 @@ public interface PersistentDataContainer extends io.papermc.paper.persistence.Pe
     <T, Z> Z getOrDefault(@NotNull NamespacedKey key, @NotNull PersistentDataType<T, Z> type, @NotNull Z defaultValue);
 
     /**
+     * Get a set of keys present on this {@link PersistentDataContainer}
+     * instance.
+     *
+     * Any changes made to the returned set will not be reflected on the
+     * instance.
+     *
+     * @return the key set
+     */
+    @NotNull
+    Set<NamespacedKey> getKeys();
+
+    /**
+     * Removes a custom key from the {@link PersistentDataHolder} instance.
+     *
+     * @param key the key
+     *
+     * @throws NullPointerException if the provided key is null
+     */
+    void remove(@NotNull NamespacedKey key);
+
+    /**
+     * Returns if the container instance is empty, therefore has no entries
+     * inside it.
+     *
+     * @return the boolean
+     */
+    boolean isEmpty();
+
+    /**
+     * Returns the adapter context this tag container uses.
+     *
+     * @return the tag context
+     */
+    @NotNull
+    PersistentDataAdapterContext getAdapterContext();
+
+    // Paper start
+    /**
+     * Returns if the persistent metadata provider has metadata registered
+     * matching the provided key.
+     * 
+     * @param key the key for which existence should be checked.
+     * 
+     * @return whether the key exists
+     * 
+     * @throws NullPointerException if the key to look up is null
+     */
+    boolean has(@NotNull NamespacedKey key);
+
+    /**
      * Serialize this {@link PersistentDataContainer} instance to a
      * byte array.
      *
@@ -97,4 +173,29 @@ public interface PersistentDataContainer extends io.papermc.paper.persistence.Pe
      * @throws java.io.IOException if we fail to write this container to a byte array
      */
     byte @NotNull [] serializeToBytes() throws java.io.IOException;
+
+    /**
+     * Read values from a serialised byte array into this
+     * {@link PersistentDataContainer} instance.
+     *
+     * @param bytes the byte array to read from
+     * @param clear if true, this {@link PersistentDataContainer} instance
+     *              will be cleared before reading
+     * @throws java.io.IOException if the byte array has an invalid format
+     */
+    void readFromBytes(byte @NotNull [] bytes, boolean clear) throws java.io.IOException;
+
+    /**
+     * Read values from a serialised byte array into this
+     * {@link PersistentDataContainer} instance.
+     * This method has the same effect as
+     * <code>PersistentDataContainer#readFromBytes(bytes, true)</code>
+     *
+     * @param bytes the byte array to read from
+     * @throws java.io.IOException if the byte array has an invalid format
+     */
+    default void readFromBytes(byte @NotNull [] bytes) throws java.io.IOException {
+        this.readFromBytes(bytes, true);
+    }
+    // Paper end
 }

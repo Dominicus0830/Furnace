@@ -4,12 +4,26 @@ import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.NotNull;
 
-/** Paper 1.21.1 Lectern 의 형(종류 가르기용). */
-public interface Lectern extends io.papermc.paper.block.TileStateInventoryHolder {
+/**
+ * Represents a captured state of a lectern.
+ */
+public interface Lectern extends TileState, BlockInventoryHolder {
 
-    /** 펼친 쪽(0부터). */
+    /**
+     * Get the current lectern page.
+     *
+     * @return current page
+     */
     int getPage();
 
+    /**
+     * Set the current lectern page.
+     *
+     * If the page is greater than the number of pages of the book currently in
+     * the inventory, then behavior is undefined.
+     *
+     * @param page new page
+     */
     void setPage(int page);
 
     /**

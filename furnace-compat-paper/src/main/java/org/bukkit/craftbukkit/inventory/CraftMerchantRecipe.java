@@ -1,15 +1,12 @@
 package org.bukkit.craftbukkit.inventory;
 
-import java.util.Optional;
-import net.minecraft.core.component.DataComponentPredicate;
+import java.util.List;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import org.bukkit.inventory.MerchantRecipe;
 
 /**
- * Paper CraftMerchantRecipe: Bukkit 거래 ↔ NMS MerchantOffer. MerchantOffer·ItemCost 는 전체 껍데기(ref 틀)이고,
+ * Paper CraftMerchantRecipe: Bukkit 거래 ↔ NMS MerchantOffer. MerchantOffer 는 전체 껍데기(ref 틀)이고,
  * 필드는 Paper 몸통 복사가 만든 객체의 값이다. 바이트코드(javap -c)와 같은 순서로 옮겼다.
  */
 public class CraftMerchantRecipe extends MerchantRecipe {
@@ -19,8 +16,8 @@ public class CraftMerchantRecipe extends MerchantRecipe {
     public CraftMerchantRecipe(MerchantOffer merchantRecipe) {
         super(CraftItemStack.asBukkitCopy(merchantRecipe.result), 0);
         this.handle = merchantRecipe;
-        addIngredient(CraftItemStack.asBukkitCopy(merchantRecipe.baseCostA.itemStack()));
-        merchantRecipe.costB.ifPresent(cost -> addIngredient(CraftItemStack.asBukkitCopy(cost.itemStack())));
+        addIngredient(CraftItemStack.asBukkitCopy(merchantRecipe.baseCostA));
+        addIngredient(CraftItemStack.asBukkitCopy(merchantRecipe.costB));
     }
 
     public CraftMerchantRecipe(org.bukkit.inventory.ItemStack result, int uses, int maxUses, boolean experienceReward, int experience, float priceMultiplier) {
@@ -38,8 +35,7 @@ public class CraftMerchantRecipe extends MerchantRecipe {
     public CraftMerchantRecipe(org.bukkit.inventory.ItemStack result, int uses, int maxUses, boolean experienceReward, int experience, float priceMultiplier,
             int demand, int specialPrice, boolean ignoreDiscounts) {
         super(result, uses, maxUses, experienceReward, experience, priceMultiplier, demand, specialPrice, ignoreDiscounts);
-        this.handle = new MerchantOffer(new ItemCost(Items.AIR.builtInRegistryHolder(), 1, DataComponentPredicate.EMPTY, new ItemStack(Items.AIR, 1)),
-                Optional.empty(), CraftItemStack.asNMSCopy(result), uses, maxUses, experience, priceMultiplier, demand, ignoreDiscounts, this);
+        this.handle = new MerchantOffer(ItemStack.EMPTY, ItemStack.EMPTY, CraftItemStack.asNMSCopy(result), uses, maxUses, experience, priceMultiplier, demand, ignoreDiscounts, this);
         setSpecialPrice(specialPrice);
         setExperienceReward(experienceReward);
     }
@@ -92,30 +88,11 @@ public class CraftMerchantRecipe extends MerchantRecipe {
     @Override
     public void setIgnoreDiscounts(boolean ignoreDiscounts) { handle.ignoreDiscounts = ignoreDiscounts; }
 
-    private static ItemCost cost(org.bukkit.inventory.ItemStack ingredient) {
-        ItemStack stack = CraftItemStack.asNMSCopy(ingredient);
-        // Paper: DataComponentPredicate.allOf(PatchedDataComponentMap.fromPatch(EMPTY, patch)) — 바뀐 값(지운 것 제외)만 순서대로 기대값으로
-        DataComponentPredicate.Builder builder = DataComponentPredicate.builder();
-        for (var entry : stack.getComponentsPatch().entrySet()) {
-            if (entry.getValue().isPresent()) expect(builder, entry.getKey(), entry.getValue().get());
-        }
-        DataComponentPredicate predicate = builder.build();
-        return new ItemCost(stack.getItemHolder(), stack.getCount(), predicate, stack);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> void expect(DataComponentPredicate.Builder builder, net.minecraft.core.component.DataComponentType<?> type, Object value) {
-        builder.expect((net.minecraft.core.component.DataComponentType<? super T>) type, (T) value);
-    }
-
     public MerchantOffer toMinecraft() {
-        com.google.common.base.Preconditions.checkState(!getIngredients().isEmpty(), "No offered ingredients");
-        handle.baseCostA = cost(getIngredients().get(0));
-        if (getIngredients().size() > 1) {
-            handle.costB = Optional.of(cost(getIngredients().get(1)));
-        } else {
-            handle.costB = Optional.empty();
-        }
+        List<org.bukkit.inventory.ItemStack> ingredients = getIngredients();
+        com.google.common.base.Preconditions.checkState(!ingredients.isEmpty(), "No offered ingredients");
+        handle.baseCostA = CraftItemStack.asNMSCopy(ingredients.get(0));
+        handle.costB = ingredients.size() > 1 ? CraftItemStack.asNMSCopy(ingredients.get(1)) : ItemStack.EMPTY;
         return handle;
     }
 

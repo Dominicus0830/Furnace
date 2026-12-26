@@ -27,10 +27,6 @@ import org.bukkit.plugin.PluginDescriptionFile;
 @Deprecated
 public interface UnsafeValues {
 
-
-
-
-
     /** Paper: 통계의 점수판 기준 이름(통계 기준 만들기 Criteria.statistic 이 쓴다). */
     String getStatisticCriteriaKey(Statistic statistic);
 
@@ -70,8 +66,6 @@ public interface UnsafeValues {
     /** 엔티티 종류의 번역 키(entity.minecraft.&lt;이름&gt;). 이름이 없는 종류(UNKNOWN)는 IllegalArgumentException. */
     String getTranslationKey(org.bukkit.entity.EntityType type);
 
-
-
     /** 아이템 번역 키(아이템이 아니면 null) = {@link Material#getItemTranslationKey()}. */
     String getItemTranslationKey(Material material);
 
@@ -95,10 +89,6 @@ public interface UnsafeValues {
     /** Paper: 월드에 넣지 않은 새 엔티티(preserveUUID 가 거짓이면 UUID 를 새로 정한다). */
     org.bukkit.entity.Entity deserializeEntity(byte[] data, World world, boolean preserveUUID);
 
-
-
-
-
     /** Paper: 그 칸의 바이옴 키(월드는 흔든 값). */
     NamespacedKey getBiomeKey(RegionAccessor accessor, int x, int y, int z);
 
@@ -118,12 +108,8 @@ public interface UnsafeValues {
     /** Paper: 그 엔티티 종류의 기본 속성(바꿀 수 없는 보기). 없으면 IllegalArgumentException. */
     org.bukkit.attribute.Attributable getDefaultEntityAttributes(NamespacedKey entityKey);
 
-
-
     /** 이 재료로 이 아이템을 모루에서 고칠 수 있는가(바닐라 Item.isValidRepairItem). 둘 중 하나가 아이템이 아니면 false. */
     boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial);
-
-
 
     /** Adventure 기본 JSON 직렬기(GsonComponentSerializer.gson()). */
     net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer();
@@ -141,8 +127,6 @@ public interface UnsafeValues {
     net.kyori.adventure.text.Component resolveWithContext(net.kyori.adventure.text.Component component, org.bukkit.command.CommandSender context,
                                                           org.bukkit.entity.Entity scoreboardSubject, boolean bypassPermissions) throws java.io.IOException;
 
-
-
     /** Paper 평탄기(번역 키는 서버 언어 en_us 로 푼다). */
     net.kyori.adventure.text.flattener.ComponentFlattener componentFlattener();
 
@@ -156,23 +140,12 @@ public interface UnsafeValues {
     /** Paper: timings 보고서 만들기. timings 는 Paper 기본값처럼 꺼져 있어 보낼 것이 없다. */
     void reportTimings();
 
-
-
-
-
     /** Paper: 플러그인 클래스 바이트를 올리기 전에 옛 API 호출을 지금 것으로 바꾼다. Furnace 는 올릴 때 바꾸지 않아 그대로 돌려준다. */
     byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz);
 
     /** Paper: 아이템의 창작 모드 분류(아이템이 아니면 null). 1.21.1 Paper 는 모든 아이템을 BUILDING_BLOCKS 로 돌려준다. */
     @Deprecated
     org.bukkit.inventory.CreativeCategory getCreativeCategory(Material material);
-
-    /** Paper: 레지스트리 태그(엔티티 종류·유체만 지원). 없는 태그면 null, 다른 레지스트리면 UnsupportedOperationException. */
-    <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey);
-
-
-
-
 
     /** Paper: 버전 확인기(기본은 아무 일도 못 하는 더미). */
     default com.destroystokyo.paper.util.VersionFetcher getVersionFetcher() {
@@ -195,8 +168,6 @@ public interface UnsafeValues {
     static boolean isLegacyPlugin(org.bukkit.plugin.Plugin plugin) {
         return !Bukkit.getUnsafe().isSupportedApiVersion(plugin.getDescription().getAPIVersion());
     }
-
-
 
     @Nullable
     FeatureFlag getFeatureFlag(@NotNull NamespacedKey key);
