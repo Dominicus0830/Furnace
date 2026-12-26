@@ -45,7 +45,7 @@ class VanillaRecipesTest {
                 public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
             };
             RecipeManager m = RecipeManager.load(rm, ctx);
-            assertEquals(1337, m.size());
+            assertEquals(1370, m.size());
             String text = dump(m, ctx);
             String dump = System.getProperty("furnace.recipeDump");
             if (dump != null) Files.writeString(Path.of(dump), text);

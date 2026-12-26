@@ -109,7 +109,7 @@ class BukkitValueTypesTest {
         for (String[] p : lines("/registries/" + GameVersion.RESOURCE_TAG + ".txt")) if (p[0].equals("minecraft:worldgen/biome")) reg.add(p[1]);
         Set<String> have = keys(Registry.BIOME);
         assertEquals(reg, have);
-        assertEquals(reg.size() + 2, Biome.values().length);   // CUSTOM 과 winter_drop 실험의 PALE_GARDEN
+        assertEquals(reg.size() + 1, Biome.values().length);   // CUSTOM
         assertNull(Registry.BIOME.get(NamespacedKey.minecraft("custom")));
         assertSame(Biome.PLAINS, Registry.BIOME.match("Plains"));
     }

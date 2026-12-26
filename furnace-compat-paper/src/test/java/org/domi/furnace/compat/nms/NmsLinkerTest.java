@@ -543,17 +543,17 @@ class NmsLinkerTest {
         Set<String> own = Set.of(
                 // Orebfuscator 꼴: 같은 판의 Spigot 이름 어댑터와 _mojang 어댑터
                 "net/imprex/ore/nms/v1_21_R1/NmsManager", "net/imprex/ore/nms/v1_21_R1_mojang/NmsManager", "net/imprex/ore/nms/v1_21_R2/NmsManager",
-                // Geyser 꼴: 프로토콜 번호 어댑터(768 이하 최대 = 766)와 spigot·paper 갈래
+                // Geyser 꼴: 프로토콜 번호 어댑터(769 이하 최대 = 769)와 spigot·paper 갈래
                 "org/geyser/adapters/paper/v766/Adapter", "org/geyser/adapters/paper/v769/Adapter", "org/geyser/adapters/paper/v774/Adapter",
                 "org/geyser/adapters/spigot/v1_21_R1/Adapter", "org/geyser/adapters/spigot/SpigotAdapters", "org/geyser/adapters/AdapterLoader",
                 // 짝이 없는 것은 그대로
                 "com/x/nms/v1_21_R1/Inv", "com/y/api/v100/Thing", "com/z/spigot/Util");
-        assertEquals(Set.of("net/imprex/ore/nms/v1_21_R1/", "org/geyser/adapters/paper/v769/", "org/geyser/adapters/paper/v774/",
+        assertEquals(Set.of("net/imprex/ore/nms/v1_21_R1/", "org/geyser/adapters/paper/v766/", "org/geyser/adapters/paper/v774/",
                 "org/geyser/adapters/spigot/v1_21_R1/"), NmsCompatReport.unusedAdapters(own));
         Set<String> unused = NmsCompatReport.unusedAdapters(own);
         assertTrue(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/spigot/v1_21_R1/Adapter"));
         assertFalse(NmsCompatReport.inUnusedAdapter(unused, "net/imprex/ore/nms/v1_21_R1_mojang/NmsManager"));
-        assertFalse(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/paper/v766/Adapter"));
+        assertFalse(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/paper/v769/Adapter"));
         assertEquals(Set.of(), NmsCompatReport.unusedAdapters(Set.of("com/x/nms/v1_21_R1/Inv", "com/x/Main")), "관례가 안 보이면 전부 센다");
         assertFalse(NmsCompatReport.inUnusedAdapter(unused, "org/geyser/adapters/spigot/SpigotAdapters"), "spigot 바로 아래(고르는 쪽 코드)는 센다");
         // 플랫폼 모듈 관례: paper 모듈이 spigot 모듈을 함께 쓴다 — 판 이름 패키지가 없으면 빼지 않는다(검토 C1)

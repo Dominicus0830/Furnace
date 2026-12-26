@@ -1,0 +1,5 @@
+org.domi.furnace.server.entity.EntityDataDefaultsTest#everyKindStartsWithVanillaSlotValues
+org.domi.furnace.server.plugin.EntityDataSlotsTest#everyKindMatchesTheLayoutAndTheVanillaTable
+org.domi.furnace.server.plugin.packet.EntityDataKeysTest#everyKeyMatchesItsServerOwner
+org.domi.furnace.server.plugin.packet.EntityDataKeysTest#layoutResourceMatchesServerEntities
+org.domi.furnace.server.plugin.packet.EntityDataKeysTest#ownersTableAgreesWithLayoutsAndKeys

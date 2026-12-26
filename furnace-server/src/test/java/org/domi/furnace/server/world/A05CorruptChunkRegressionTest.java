@@ -173,7 +173,7 @@ class A05CorruptChunkRegressionTest {
     void newerDataVersionChunk_isNotRegeneratedNorOverwritten(@TempDir Path dir) throws Exception {
         AnvilChunkCodec codec = new AnvilChunkCodec(REG, 0);
         NbtCompound root = codec.toNbt(new SuperflatWorldSource(REG, 0).generate(0, 0), 0, 0);
-        root.putInt("DataVersion", 4189);   // 1.21.4
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION + 1);   // 이 서버보다 새 판
         byte[] bytes = NbtIo.toBytes(root, "");
         RegionFileStore store = new RegionFileStore(dir);
         store.writeChunk(0, 0, bytes);
@@ -207,7 +207,7 @@ class A05CorruptChunkRegressionTest {
     void newerDataVersionChunk_opensWithPaperOverride(@TempDir Path dir) throws Exception {
         AnvilChunkCodec codec = new AnvilChunkCodec(REG, 0);
         NbtCompound root = codec.toNbt(new SuperflatWorldSource(REG, 0).generate(0, 0), 0, 0);
-        root.putInt("DataVersion", 4189);
+        root.putInt("DataVersion", org.domi.furnace.api.GameVersion.DATA_VERSION + 1);
         RegionFileStore store = new RegionFileStore(dir);
         store.writeChunk(0, 0, NbtIo.toBytes(root, ""));
         AnvilWorldSource src = new AnvilWorldSource(dir, store, codec, new SuperflatWorldSource(REG, 0));

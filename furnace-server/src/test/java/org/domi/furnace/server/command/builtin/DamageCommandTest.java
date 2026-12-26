@@ -70,9 +70,11 @@ class DamageCommandTest {
     void playerTargetGoesThroughVitals() throws Exception {
         var console = CommandSource.console(core);
         Player p = player(GameMode.SURVIVAL);
-        // 막 들어온 플레이어는 스폰 무적(60틱)이라 pvp 서버의 낙하만 통한다(바닐라 ServerPlayer.isInvulnerableTo)
+        // 클라이언트가 지형을 다 그렸다고 알릴 때까지는 아무 피해도 받지 않는다(바닐라 ServerPlayer.isInvulnerableTo)
+        p.vitals().clientLoaded(false);
         assertEquals("commands.damage.invulnerable",
                 key(assertThrows(CommandSyntaxException.class, () -> applyNow(console, p, 4.0f, DamageSource.of(DamageType.MAGIC)))));
+        p.vitals().clientLoaded(true);
         assertEquals(1, applyNow(console, p, 4.0f, DamageSource.of(DamageType.FALL)));
         assertEquals(16.0f, p.vitals().health());
         // 크리에이티브는 막힌다 → invulnerable

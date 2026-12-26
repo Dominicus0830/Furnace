@@ -1,4 +1,4 @@
-// 바닐라 1.21.3 과 같은지: 발전 과제 1,448개 로드·매니저 순서(바닐라 서버에서 뽑은 순서의 SHA-256)·뿌리 순서·배치 x,
+// 바닐라 1.21.4 와 같은지: 발전 과제 1,481개 로드·매니저 순서(바닐라 서버에서 뽑은 순서의 SHA-256)·뿌리 순서·배치 x,
 // 그리고 새 플레이어 첫 틱의 레시피 ADD → update_advancements 바이트(바닐라 캡처, 진행 맵 순서·시각은 바닐라도 매번 달라 제외).
 package org.domi.furnace.server.advancement;
 
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class VanillaAdvancementsTest {
 
-    static final String VANILLA_ORDER_SHA256 = "4bd803bc7fc336a6a3b71e58c7818c0d4418576e8bba4a294fb8addba92e1fa8";
+    static final String VANILLA_ORDER_SHA256 = "0b07a3beb9f1f761417421a8f84bc9f71ac02b67f68ec5017537576e0b0a8c0f";
     static final String VANILLA_FIRST_PACKET_PREFIX =
             "01022c6d696e6563726166743a726563697065732f6465636f726174696f6e732f6372616674696e675f7461626c6501166d696e6563726166743a726563697065732f726f6f740001020e6861735f7468655f72656369706511756e6c6f636b5f72696768745f6177617900166d696e6563726166743a726563697065732f726f6f74000001010a696d706f737369626c650000";
 
@@ -55,8 +55,8 @@ public class VanillaAdvancementsTest {
     @Test
     void loadsLikeVanilla() throws Exception {
         AdvancementManager m = vanilla(null);
-        assertEquals(1448, m.all().size());
-        assertEquals(1448, m.treeSize());
+        assertEquals(1481, m.all().size());
+        assertEquals(1481, m.treeSize());
         String order = String.join("\n", m.all().stream().map(a -> a.id().toString()).toList());
         assertEquals(VANILLA_ORDER_SHA256, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(order.getBytes())));
         assertEquals(List.of("minecraft:nether/root", "minecraft:adventure/root", "minecraft:end/root", "minecraft:husbandry/root",

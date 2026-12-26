@@ -321,7 +321,7 @@ class DragonParityRecheckTest {
         var m = EnderDragon.class.getDeclaredMethod("hurtAll", AABB.class);
         m.setAccessible(true);
         m.invoke(d, p.boundingBox().inflate(1.0));
-        assertEquals(2, org.domi.furnace.server.item.ItemTools.damage(p.inventory().get(6)), "가시 발동으로 내구 2(접속 직후 무적이라 hurtArmor 1 은 없다)");
+        assertEquals(3, org.domi.furnace.server.item.ItemTools.damage(p.inventory().get(6)), "가시 발동으로 내구 2 + 맞아서 닳는 hurtArmor 1");
     }
 
     /** 사용자 이름이 붙은 드래곤은 보스 바 이름을 그것으로 바꾼다. */

@@ -100,7 +100,7 @@ class NmsVillagersTest {
     @Test
     void biomesMapLikeTheServerVillager() {
         var biomes = org.domi.furnace.api.Furnace.server().gameRegistries().entries("minecraft:worldgen/biome");
-        assertEquals(64, biomes.size());
+        assertEquals(65, biomes.size());
         for (String b : biomes) assertEquals(Villager.typeForBiome(b), NmsVillagers.typeForBiome(b).toString(), b);
         assertSame(VillagerType.PLAINS, NmsVillagers.typeForBiome("other:snowy_plains"), "다른 이름공간은 표에 없다");
         var snowy = ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, ResourceLocation.withDefaultNamespace("snowy_plains"));

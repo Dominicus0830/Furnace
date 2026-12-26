@@ -36,7 +36,7 @@ class KnownPacksClientboundTest {
     void onlyTheSameListCounts() {
         assertTrue(matches("minecraft", "core", org.domi.furnace.api.GameVersion.MINECRAFT));
         assertFalse(matches());
-        assertFalse(matches("minecraft", "core", "1.21.4"));
+        assertFalse(matches("minecraft", "core", "1.21.1"));
         assertFalse(matches("minecraft", "core", org.domi.furnace.api.GameVersion.MINECRAFT, "x", "y", "1"));
         ByteBuf many = Unpooled.buffer();
         Types.writeVarInt(many, 65);
