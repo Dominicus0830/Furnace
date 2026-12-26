@@ -163,7 +163,7 @@ class BukkitCreeperTest {
             BlockPos pos = new BlockPos((int) Math.floor(l.x()) + 12, -50, (int) Math.floor(l.z()));
             server.loadChunk(pos.chunkX(), pos.chunkZ());
             var world = Compat.world(server.overworld());
-            TNTPrimed t = server.onRegion(pos, () -> (TNTPrimed) world.spawnEntity(new Location(world, pos.x() + 0.5, pos.y(), pos.z() + 0.5), EntityType.TNT));
+            TNTPrimed t = server.onRegion(pos, () -> (TNTPrimed) world.spawnEntity(new Location(world, pos.x() + 0.5, pos.y(), pos.z() + 0.5), EntityType.PRIMED_TNT));
             server.onRegion(pos, () -> {
                 assertEquals(4.0F, t.getYield());
                 assertFalse(t.isIncendiary());

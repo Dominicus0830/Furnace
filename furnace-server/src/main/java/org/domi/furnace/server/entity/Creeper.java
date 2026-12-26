@@ -231,4 +231,7 @@ public class Creeper extends Monster {
         Boolean v = level == null ? Boolean.valueOf(ignited) : level.gameEvents().creeperIgnite(this, ignited);
         if (v != null) entityData.set(DATA_IS_IGNITED, v);
     }
+
+    /** Creeper.getMaxFallDistance: 대상이 있으면 체력만큼 더 뛰어내린다. */
+    @Override public int getMaxFallDistance() { return !hasTarget() ? 3 : 3 + (int) (health() - 1.0F); }
 }

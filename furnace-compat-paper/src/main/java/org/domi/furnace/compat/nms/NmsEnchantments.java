@@ -79,4 +79,28 @@ public final class NmsEnchantments {
         for (String id : set) registry.getHolder(ResourceKey.create(key, new ResourceLocation(id))).ifPresent(out::add);
         return HolderSet.direct(out);
     }
+
+    /** {@code EnchantmentCategory#canEnchant(Item)}: 상수마다 몸통이 다른 추상 메서드라 컴파일용 껍데기에 없다 — 이름으로 부른다. */
+    public static boolean canEnchant(net.minecraft.world.item.enchantment.EnchantmentCategory category, net.minecraft.world.item.Item item) {
+        try {
+            return (boolean) CanEnchant.CALL.invoke(category, item);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final class CanEnchant {
+        static final java.lang.invoke.MethodHandle CALL;
+
+        static {
+            try {
+                CALL = java.lang.invoke.MethodHandles.publicLookup().findVirtual(net.minecraft.world.item.enchantment.EnchantmentCategory.class, "canEnchant",
+                        java.lang.invoke.MethodType.methodType(boolean.class, net.minecraft.world.item.Item.class));
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+    }
 }

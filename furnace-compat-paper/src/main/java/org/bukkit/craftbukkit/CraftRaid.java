@@ -31,6 +31,9 @@ public final class CraftRaid implements Raid {
     /** Paper CraftRaid(Raid): NMS 습격 보기가 비추는 서버 습격(같은 습격이면 같은 값을 읽는다). */
     public CraftRaid(net.minecraft.world.entity.raid.Raid handle) { this.ref = handle.furnaceRef(); }
 
+    /** 호환 모듈 전용: 서버 습격 번호. */
+    public int furnaceId() { return ref.info().id(); }
+
     /** 호환 모듈 전용: 마지막으로 본 모습(소유 스레드가 아니어도 된다). */
     public RaidInfo furnaceSeen() { return ref.seen(); }
 
@@ -87,18 +90,6 @@ public final class CraftRaid implements Raid {
             if (org.bukkit.Bukkit.getEntity(id) instanceof Raider r) out.add(r);
         }
         return List.copyOf(out);
-    }
-
-    @Override
-    public int getId() { return ref.id(); }
-
-    @Override
-    public org.bukkit.boss.BossBar getBossBar() { return new RaidBossBar(ref); }
-
-    @Override
-    public org.bukkit.persistence.PersistentDataContainer getPersistentDataContainer() {
-        if (pdc == null) pdc = org.domi.furnace.compat.paper.PdcViews.craft(new RaidPdc(ref));
-        return pdc;
     }
 
     @Override

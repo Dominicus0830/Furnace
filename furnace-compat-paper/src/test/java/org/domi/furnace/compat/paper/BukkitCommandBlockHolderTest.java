@@ -45,7 +45,7 @@ class BukkitCommandBlockHolderTest {
 
     @Test
     void commandMinecartMembers() {
-        var cart = (CommandMinecart) owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.COMMAND_BLOCK_MINECART));
+        var cart = (CommandMinecart) owner(() -> world.spawnEntity(new Location(world, origin.x() + 0.5, origin.y(), origin.z() + 0.5), EntityType.MINECART_COMMAND));
         try {
             owner(() -> {
                 assertTrue(cart instanceof io.papermc.paper.commands.PaperCommandBlockHolder);

@@ -692,6 +692,8 @@ ref net.minecraft.world.SimpleContainer
 # 거래 목록 보기(AbstractVillager.offers, 2026-12-18): 손 코드가 껍데기의 Paper 거래 값 클래스를 쓴다
 ref net.minecraft.world.item.trading.MerchantOffers
   <init>()V
+  <init>(Lnet/minecraft/nbt/CompoundTag;)V
+  createTag
 # 스포너 수레의 스포너(getSpawner — 수레마다 같은 보기 NmsLinkedSpawner, 서버 수레 BaseSpawner 에 묶임, 2026-12-19)
 class net.minecraft.world.entity.vehicle.MinecartSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getSpawner -> @hand read=owner

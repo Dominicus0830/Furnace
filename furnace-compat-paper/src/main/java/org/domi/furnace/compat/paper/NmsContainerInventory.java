@@ -29,7 +29,7 @@ public final class NmsContainerInventory implements Inventory {
     private static ItemStack read(net.minecraft.world.item.ItemStack s) {
         if (s == null || s.isEmpty()) return ItemStack.EMPTY;
         ItemStack v = s.furnaceValue();
-        return new ItemStack(v.type(), s.getCount(), v.components(), v.removedComponents());
+        return new ItemStack(v.type(), s.getCount(), v.tag());
     }
 
     private void check(int slot) {

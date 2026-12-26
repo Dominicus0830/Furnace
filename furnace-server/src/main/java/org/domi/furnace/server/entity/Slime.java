@@ -359,8 +359,6 @@ public class Slime extends Mob implements Enemy {
                     && slime.getMoveControl() instanceof SlimeMoveControl && slime.canWander;   // Paper: canWander 가 꺼지면 목표가 안 돈다
         }
 
-        @Override public boolean requiresUpdateEveryTick() { return true; }
-
         @Override
         public void tick() {
             if (--nextRandomizeTime <= 0) {
@@ -384,8 +382,6 @@ public class Slime extends Mob implements Enemy {
         }
 
         @Override public boolean canUse() { return !slime.isPassenger() && slime.canWander && slime.level().gameEvents().slimeWander(slime, false); }
-
-        @Override public boolean requiresUpdateEveryTick() { return true; }
 
         @Override
         public void tick() {

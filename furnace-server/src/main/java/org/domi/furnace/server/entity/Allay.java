@@ -377,4 +377,6 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
 
     @Override
     public double getMyRidingOffset() { return 0.4; }
+
+    @Override protected boolean shouldStayCloseToLeashHolder() { return false; }
 }

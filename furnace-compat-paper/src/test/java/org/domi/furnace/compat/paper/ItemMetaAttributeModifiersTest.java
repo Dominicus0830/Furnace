@@ -144,9 +144,9 @@ class ItemMetaAttributeModifiersTest {
     void enchantmentHelpersAndLocalizedName() {
         ItemStack s = new ItemStack(Material.DIAMOND_SWORD);
         ItemMeta m = s.getItemMeta();
-        assertFalse(m.hasConflictingEnchant(Enchantment.SHARPNESS));   // 아무것도 없으면 거짓
-        m.addEnchant(Enchantment.SHARPNESS, 3, true);
-        assertTrue(m.hasConflictingEnchant(Enchantment.SHARPNESS));   // 같은 것도 충돌(시험 서버엔 마법 부여 정의가 없어 다른 짝은 정답기 몫)
+        assertFalse(m.hasConflictingEnchant(Enchantment.DAMAGE_ALL));   // 아무것도 없으면 거짓
+        m.addEnchant(Enchantment.DAMAGE_ALL, 3, true);
+        assertTrue(m.hasConflictingEnchant(Enchantment.DAMAGE_ALL));   // 같은 것도 충돌(시험 서버엔 마법 부여 정의가 없어 다른 짝은 정답기 몫)
         m.removeEnchantments();
         assertFalse(m.hasEnchants());
         s.setItemMeta(m);

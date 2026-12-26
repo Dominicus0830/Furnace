@@ -131,9 +131,9 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     // 여기서는 받은 객체를 한 번 만들어 두고(서버 값이 그대로면 같은 객체) 그 태그를 쓰기 통과 태그(NmsWatchedTags)로 만들어,
     // 고칠 때마다 서버 스포너에 통째로 되쓴다. 객체가 더는 현재 값이 아니면(바꿔 끼워졌거나 서버가 새로 뽑았으면) 끊어진 사본이라 되쓰지 않는다.
 
-    /** Paper {@code new SpawnData()} (빈 태그·규칙 없음·장비 없음). */
+    /** Paper {@code new SpawnData()} (빈 태그·규칙 없음). */
     private static net.minecraft.world.level.SpawnData emptyData() {
-        return new net.minecraft.world.level.SpawnData(new CompoundTag(), java.util.Optional.empty(), java.util.Optional.empty());
+        return new net.minecraft.world.level.SpawnData(new CompoundTag(), java.util.Optional.empty());
     }
 
     private CompoundTag savedTag() {
@@ -158,7 +158,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
     /** 스폰 데이터의 태그를 쓰기 통과 태그로 바꾼 새 스폰 데이터(고치면 {@code onChange}). */
     static net.minecraft.world.level.SpawnData watched(net.minecraft.world.level.SpawnData d, java.util.function.Consumer<net.minecraft.world.level.SpawnData> onChange) {
         var self = new net.minecraft.world.level.SpawnData[1];
-        self[0] = new net.minecraft.world.level.SpawnData(NmsWatchedTags.watch(d.entityToSpawn(), () -> { if (self[0] != null) onChange.accept(self[0]); }), d.customSpawnRules(), d.equipment());
+        self[0] = new net.minecraft.world.level.SpawnData(NmsWatchedTags.watch(d.entityToSpawn(), () -> { if (self[0] != null) onChange.accept(self[0]); }), d.customSpawnRules());
         return self[0];
     }
 
@@ -232,7 +232,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
         var builder = net.minecraft.util.random.SimpleWeightedRandomList.<net.minecraft.world.level.SpawnData>builder();
         for (Object o : list.unwrap()) {
             var e = (net.minecraft.util.random.WeightedEntry.Wrapper<?>) o;
-            var w = watched((net.minecraft.world.level.SpawnData) e.data(), d -> {
+            var w = watched((net.minecraft.world.level.SpawnData) e.getData(), d -> {
                 synchronized (this) {
                     if (curPotentials != result[0]) return;
                 }

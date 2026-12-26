@@ -1,71 +1,114 @@
-// Bukkit LeatherArmorMeta(가죽 말 갑옷, Paper LEATHER_ARMOR) — 염색 색은 minecraft:dyed_color 컴포넌트에서 읽고 쓴다.
-// 가죽 투구·갑옷·바지·신발·늑대 갑옷은 장식(trim)도 다루는 CraftMetaColorableArmor 가 맡는다.
 package org.bukkit.craftbukkit.inventory;
 
-import java.util.EnumSet;
+import com.google.common.collect.ImmutableMap;
 import java.util.Map;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
 import org.bukkit.Color;
+import org.bukkit.Material;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
-import org.domi.furnace.api.item.DyedColor;
-import org.domi.furnace.api.item.ItemComponents;
-import org.domi.furnace.api.item.ItemStack;
-import org.domi.furnace.compat.paper.ItemPdc;
 import org.domi.furnace.compat.paper.MetaKind;
 
-@DelegateDeserialization(SerializableMeta.class)
+/** 가죽 말 갑옷의 색(display.color). 가죽 방어구에도 붙일 수 있다. 정하지 않은 색은 기본 가죽색이다. */
+@DelegateDeserialization(CraftMetaItem.SerializableMeta.class)
 class CraftMetaLeatherArmor extends CraftMetaItem implements LeatherArmorMeta {
 
-    CraftMetaLeatherArmor(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) {
-        super(work, flags, pdc);
+    static final ItemMetaKey COLOR = new ItemMetaKey("color");
+
+    private Color color = CraftItemFactory.DEFAULT_LEATHER_COLOR;
+
+    CraftMetaLeatherArmor(CraftMetaItem meta) {
+        super(meta);
+        readColor(this, meta);
+    }
+
+    CraftMetaLeatherArmor(CompoundTag tag) {
+        super(tag);
+        readColor(this, tag);
+    }
+
+    CraftMetaLeatherArmor(Map<String, Object> map) {
+        super(map);
+        readColor(this, map);
     }
 
     @Override
-    MetaKind kind() { return MetaKind.LEATHER_ARMOR; }
+    void applyToItem(CompoundTag itemTag) {
+        super.applyToItem(itemTag);
+        applyColor(this, itemTag);
+    }
 
     @Override
-    public Color getColor() { return colorOf(this); }
+    boolean isEmpty() { return super.isEmpty() && isLeatherArmorEmpty(); }
+
+    boolean isLeatherArmorEmpty() { return !hasColor(); }
 
     @Override
-    public void setColor(Color color) { writeColor(this, color); }
-
-    @Override
-    public boolean isDyed() { return dyedIn(this); }
+    boolean applicableTo(Material type) {
+        MetaKind kind = MetaKind.of(type);
+        return kind == MetaKind.LEATHER_ARMOR || kind == MetaKind.COLORABLE_ARMOR;
+    }
 
     @Override
     public CraftMetaLeatherArmor clone() { return (CraftMetaLeatherArmor) super.clone(); }
 
     @Override
-    void serializeKind(Map<String, Object> out) { serializeColor(this, out); }
+    public Color getColor() { return color; }
 
     @Override
-    void deserializeKind(Map<String, Object> map) { deserializeColor(this, map); }
+    public void setColor(Color color) { this.color = color == null ? CraftItemFactory.DEFAULT_LEATHER_COLOR : color; }
 
-    // ---- 가죽 염색 색 — 이 메타와 염색 가능 방어구 메타(CraftMetaColorableArmor)가 함께 쓴다(Paper 도 이 클래스의 정적 도우미를 함께 쓴다).
-    // 색은 minecraft:dyed_color 컴포넌트에서 읽고 쓴다(표시 항목 HIDE_DYE 는 부모가 showInTooltip 에 반영).
+    boolean hasColor() { return hasColor(this); }
 
-    static Color colorOf(CraftMetaItem m) {
-        DyedColor dye = m.work.get(ItemComponents.DYED_COLOR);
-        return dye == null ? CraftItemFactory.DEFAULT_LEATHER_COLOR : Color.fromRGB(dye.rgb() & 0xFFFFFF);
+    @Override
+    ImmutableMap.Builder<String, Object> serialize(ImmutableMap.Builder<String, Object> builder) {
+        super.serialize(builder);
+        serialize(this, builder);
+        return builder;
     }
 
-    static void writeColor(CraftMetaItem m, Color color) {
-        if (color == null) m.clearComponent("minecraft:dyed_color");
-        else m.work = m.work.with(ItemComponents.DYED_COLOR, new DyedColor(color.asRGB(), !m.flags.contains(ItemFlag.HIDE_DYE)));
+    @Override
+    boolean equalsCommon(CraftMetaItem meta) {
+        return super.equalsCommon(meta) && (!(meta instanceof CraftMetaLeatherArmor that) || color.equals(that.color));
     }
 
-    static boolean dyedIn(CraftMetaItem m) { return m.work.get(ItemComponents.DYED_COLOR) != null; }
+    @Override
+    boolean notUncommon(CraftMetaItem meta) { return super.notUncommon(meta) && (meta instanceof CraftMetaLeatherArmor || isLeatherArmorEmpty()); }
 
-    static void serializeColor(CraftMetaItem m, Map<String, Object> out) {
-        // Paper 는 기본 가죽 색과 같은 색을 직접 정해도 적지 않는다(CraftMetaLeatherArmor.hasColor(meta))
-        if (!CraftItemFactory.DEFAULT_LEATHER_COLOR.equals(colorOf(m))) out.put("color", colorOf(m));
+    @Override
+    int applyHash() {
+        int hash = super.applyHash();
+        return hasColor() ? CraftMetaLeatherArmor.class.hashCode() ^ hash ^ color.hashCode() : hash;
     }
 
-    static void deserializeColor(CraftMetaItem m, Map<String, Object> map) {
-        Object c = map.get("color");
-        if (c == null) return;
-        if (!(c instanceof Color color)) throw new IllegalArgumentException("color(" + c + ") is not a valid " + Color.class);
-        writeColor(m, color);
+    // ---- CraftMetaColorableArmor 와 같이 쓰는 색 규칙
+
+    static void readColor(LeatherArmorMeta meta, CraftMetaItem other) {
+        if (other instanceof CraftMetaLeatherArmor armor) meta.setColor(armor.color);
+    }
+
+    static void readColor(LeatherArmorMeta meta, CompoundTag tag) {
+        CompoundTag display = tag.getCompound(DISPLAY.NBT);
+        if (!display.contains(COLOR.NBT)) return;
+        try {
+            meta.setColor(Color.fromRGB(display.getInt(COLOR.NBT)));
+        } catch (IllegalArgumentException outOfRange) {
+            // 색 범위를 넘는 값은 기본색으로 둔다
+        }
+    }
+
+    static void readColor(LeatherArmorMeta meta, Map<String, Object> map) {
+        meta.setColor(SerializableMeta.getObject(Color.class, map, COLOR.BUKKIT, true));
+    }
+
+    static boolean hasColor(LeatherArmorMeta meta) { return !CraftItemFactory.DEFAULT_LEATHER_COLOR.equals(meta.getColor()); }
+
+    static void applyColor(LeatherArmorMeta meta, CompoundTag tag) {
+        if (hasColor(meta)) ((CraftMetaItem) meta).setDisplayTag(tag, COLOR.NBT, IntTag.valueOf(meta.getColor().asRGB()));
+    }
+
+    static void serialize(LeatherArmorMeta meta, ImmutableMap.Builder<String, Object> builder) {
+        if (hasColor(meta)) builder.put(COLOR.BUKKIT, meta.getColor());
     }
 }

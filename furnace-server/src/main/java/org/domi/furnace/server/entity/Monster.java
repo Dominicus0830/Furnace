@@ -61,4 +61,7 @@ public abstract class Monster extends PathfinderMob implements Enemy {
     @Override protected String getSwimSound() { return "minecraft:entity.hostile.swim"; }
 
     @Override protected String swimSplashSound() { return "minecraft:entity.hostile.splash"; }
+
+    /** Monster.shouldDropLoot: 아기도 전리품을 준다. */
+    @Override protected boolean shouldDropLoot() { return true; }
 }

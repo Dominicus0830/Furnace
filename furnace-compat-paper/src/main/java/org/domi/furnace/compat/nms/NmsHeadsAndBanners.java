@@ -6,6 +6,7 @@ import com.mojang.authlib.properties.Property;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtBridge;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -38,7 +39,7 @@ public final class NmsHeadsAndBanners {
     public static void noteBlockSound(BlockEntity be, ResourceLocation v) { NmsBlockEntityState.name(be, SOUND, "note_block_sound", v); }
 
     private static GameProfile profile(Object tag) {
-        ProfileValue v = ProfileValue.fromNbt(tag);
+        ProfileValue v = tag instanceof org.domi.furnace.api.nbt.NbtCompound c ? ProfileValue.fromNbt(c) : null;
         if (v == null) throw new IllegalStateException("not a profile: " + tag);
         return profile(v);
     }
@@ -62,6 +63,13 @@ public final class NmsHeadsAndBanners {
     /** Paper {@code itemPatterns}: 배너에 붙은 무늬 {@code [{Pattern, Color}]}. 무늬가 없으면 null. */
     public static ListTag itemPatterns(BlockEntity be) {
         return NmsBlockEntityState.same(be, PATTERNS, savedText(be, PATTERNS, "Patterns"), v -> (ListTag) NbtBridge.fromFurnace(Snbt.parse(v)));
+    }
+
+    /** Paper {@code patterns}: 바탕색과 무늬로 만든 목록의 기억. 서버 무늬가 그새 바뀌었으면 null 이라 {@code getPatterns} 가 다시 만든다. */
+    public static List<?> patterns(BlockEntity be) { return NmsBlockEntityState.same(be, PATTERNS + "List", String.valueOf(savedText(be, PATTERNS, "Patterns")), v -> null); }
+
+    public static void patterns(BlockEntity be, List<?> v) {
+        NmsBlockEntityState.remember(be, PATTERNS + "List", String.valueOf(savedText(be, PATTERNS, "Patterns")), v);
     }
 
     public static void itemPatterns(BlockEntity be, ListTag v) {

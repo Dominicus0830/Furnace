@@ -96,36 +96,6 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     }
 
     @Override
-    public AttributeModifier getModifier(net.kyori.adventure.key.Key key) {
-        if (key == null) throw new IllegalArgumentException("Key cannot be null");
-        String id = key.asString();
-        if (handle == null) return null;
-        return read(i -> i.modifier(id).map(BukkitAttributes::bukkit).orElse(null), h -> h.modifier(id).map(BukkitAttributes::bukkit).orElse(null), null,
-                "AttributeInstance#getModifier");
-    }
-
-    @Override
-    public void removeModifier(net.kyori.adventure.key.Key key) {
-        if (key == null) throw new IllegalArgumentException("Key cannot be null");
-        String id = key.asString();
-        write(i -> i.removeModifier(id), "AttributeInstance#removeModifier");
-    }
-
-    @Override
-    @Deprecated
-    public AttributeModifier getModifier(UUID uuid) {
-        if (uuid == null) throw new IllegalArgumentException("UUID cannot be null");
-        return getModifier(BukkitAttributes.uuidToKey(uuid));
-    }
-
-    @Override
-    @Deprecated
-    public void removeModifier(UUID uuid) {
-        if (uuid == null) throw new IllegalArgumentException("UUID cannot be null");
-        removeModifier(BukkitAttributes.uuidToKey(uuid));
-    }
-
-    @Override
     public void addModifier(AttributeModifier modifier) {
         if (modifier == null) throw new IllegalArgumentException("modifier");
         var m = BukkitAttributes.api(modifier);
@@ -142,7 +112,7 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     @Override
     public void removeModifier(AttributeModifier modifier) {
         if (modifier == null) throw new IllegalArgumentException("modifier");
-        String id = BukkitAttributes.api(modifier).id();
+        java.util.UUID id = modifier.getUniqueId();
         write(i -> i.removeModifier(id), "AttributeInstance#removeModifier");
     }
 

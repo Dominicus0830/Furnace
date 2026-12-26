@@ -12,7 +12,6 @@ final class CompatEntityKinds {
             case "minecraft:elder_guardian" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftElderGuardian.class : null;
             case "minecraft:wither_skeleton" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftWitherSkeleton.class : null;
             case "minecraft:stray" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftStray.class : null;
-            case "minecraft:bogged" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftBogged.class : null;
             case "minecraft:husk" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftHusk.class : null;
             case "minecraft:zombie_villager" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftVillagerZombie.class : null;
             case "minecraft:skeleton_horse" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftSkeletonHorse.class : null;
@@ -87,15 +86,11 @@ final class CompatEntityKinds {
             case "minecraft:warden" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftWarden.class : null;
             case "minecraft:camel" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftCamel.class : null;
             case "minecraft:sniffer" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftSniffer.class : null;
-            case "minecraft:breeze" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftBreeze.class : null;
-            case "minecraft:armadillo" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftArmadillo.class : null;
             case "minecraft:ender_dragon" -> h instanceof org.domi.furnace.api.entity.Mob ? org.bukkit.craftbukkit.entity.CraftEnderDragon.class : null;
             case "minecraft:fireball" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftLargeFireball.class : null;
             case "minecraft:small_fireball" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftSmallFireball.class : null;
             case "minecraft:wither_skull" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftWitherSkull.class : null;
             case "minecraft:dragon_fireball" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftDragonFireball.class : null;
-            case "minecraft:wind_charge" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftWindCharge.class : null;
-            case "minecraft:breeze_wind_charge" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftBreezeWindCharge.class : null;
             case "minecraft:painting" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftPainting.class : null;
             case "minecraft:item_frame" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftItemFrame.class : null;
             case "minecraft:glow_item_frame" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftGlowItemFrame.class : null;
@@ -110,7 +105,6 @@ final class CompatEntityKinds {
             case "minecraft:boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftBoat.class : null;
             case "minecraft:llama_spit" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftLlamaSpit.class : null;
             case "minecraft:chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftChestBoat.class : null;
-            case "minecraft:ominous_item_spawner" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftOminousItemSpawner.class : null;
             case "minecraft:marker" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftMarker.class : null;
             case "minecraft:block_display" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftBlockDisplay.class : null;
             case "minecraft:interaction" -> h instanceof org.domi.furnace.api.entity.Entity ? org.bukkit.craftbukkit.entity.CraftInteraction.class : null;
@@ -145,7 +139,6 @@ final class CompatEntityKinds {
             case "minecraft:elder_guardian" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftElderGuardian(x) : null;
             case "minecraft:wither_skeleton" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftWitherSkeleton(x) : null;
             case "minecraft:stray" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftStray(x) : null;
-            case "minecraft:bogged" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftBogged(x) : null;
             case "minecraft:husk" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftHusk(x) : null;
             case "minecraft:zombie_villager" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftVillagerZombie(x) : null;
             case "minecraft:skeleton_horse" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftSkeletonHorse(x) : null;
@@ -220,15 +213,11 @@ final class CompatEntityKinds {
             case "minecraft:warden" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftWarden(x) : null;
             case "minecraft:camel" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftCamel(x) : null;
             case "minecraft:sniffer" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftSniffer(x) : null;
-            case "minecraft:breeze" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftBreeze(x) : null;
-            case "minecraft:armadillo" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftArmadillo(x) : null;
             case "minecraft:ender_dragon" -> h instanceof org.domi.furnace.api.entity.Mob x ? new org.bukkit.craftbukkit.entity.CraftEnderDragon(x) : null;
             case "minecraft:fireball" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftLargeFireball(x) : null;
             case "minecraft:small_fireball" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftSmallFireball(x) : null;
             case "minecraft:wither_skull" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftWitherSkull(x) : null;
             case "minecraft:dragon_fireball" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftDragonFireball(x) : null;
-            case "minecraft:wind_charge" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftWindCharge(x) : null;
-            case "minecraft:breeze_wind_charge" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftBreezeWindCharge(x) : null;
             case "minecraft:painting" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftPainting(x) : null;
             case "minecraft:item_frame" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftItemFrame(x) : null;
             case "minecraft:glow_item_frame" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftGlowItemFrame(x) : null;
@@ -243,7 +232,6 @@ final class CompatEntityKinds {
             case "minecraft:boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftBoat(x) : null;
             case "minecraft:llama_spit" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftLlamaSpit(x) : null;
             case "minecraft:chest_boat" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftChestBoat(x) : null;
-            case "minecraft:ominous_item_spawner" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftOminousItemSpawner(x) : null;
             case "minecraft:marker" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftMarker(x) : null;
             case "minecraft:block_display" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftBlockDisplay(x) : null;
             case "minecraft:interaction" -> h instanceof org.domi.furnace.api.entity.Entity x ? new org.bukkit.craftbukkit.entity.CraftInteraction(x) : null;

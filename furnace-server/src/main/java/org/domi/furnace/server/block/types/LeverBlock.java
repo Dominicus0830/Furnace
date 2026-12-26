@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
@@ -20,14 +19,9 @@ public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
     public LeverBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        pull(state, level, pos, null);
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        pull(state, level, pos, player);
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks()) pull(state, level, pos, null);
     }
 
     /** pull: 켜짐을 뒤집고 이웃 알림, 소리, 게임 이벤트. */
@@ -37,7 +31,7 @@ public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
         state = POWERED.cycle(state);
         level.setBlock(pos, state, 3);
         updateNeighbours(state, level, pos);
-        playSound(player, level, pos, state);
+        playSound(null, level, pos, state);   // 소리는 모두에게, 게임 이벤트의 주체만 플레이어
         level.gameEvent(POWERED.is(state) ? "minecraft:block_activate" : "minecraft:block_deactivate", pos, player, -1);
     }
 

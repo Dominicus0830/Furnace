@@ -179,14 +179,12 @@ public final class NmsMobValueFields {
 
     // ---- 몹 전리품 표(NBT DeathLootTable)
 
-    private static final ResourceKey<net.minecraft.core.Registry<LootTable>> LOOT_TABLES = ResourceKey.createRegistryKey(new ResourceLocation("minecraft:loot_table"));
-
-    public static ResourceKey<LootTable> lootTable(Mob self) {
+    public static ResourceLocation lootTable(Mob self) {
         String id = text(self, "LivingEntity#deathLootTable");
-        return id == null ? null : ResourceKey.create(LOOT_TABLES, new ResourceLocation(id));
+        return id == null ? null : new ResourceLocation(id);
     }
 
-    public static void lootTable(Mob self, ResourceKey<LootTable> value) { set(self, "LivingEntity#deathLootTable", value == null ? null : value.location().toString()); }
+    public static void lootTable(Mob self, ResourceLocation value) { set(self, "LivingEntity#deathLootTable", value == null ? null : value.toString()); }
 
     public static long lootTableSeed(Mob self) { return (Long) NmsEntityFields.named(self, "LivingEntity#deathLootTableSeed"); }
 
@@ -233,18 +231,18 @@ public final class NmsMobValueFields {
         set(self, "Parrot#rideCooldownCounter", value);
     }
 
-    /** {@code ZombieVillager.tradeOffers}: 치료되면 돌려줄 거래(사본, 없으면 null). */
+    /** {@code ZombieVillager.tradeOffers}: 치료되면 돌려줄 거래의 저장 꼴(사본, 없으면 null). */
     @SuppressWarnings("unchecked")
-    public static MerchantOffers tradeOffers(ZombieVillager self) {
+    public static net.minecraft.nbt.CompoundTag tradeOffers(ZombieVillager self) {
         var recipes = (List<org.domi.furnace.api.entity.MerchantRecipe>) NmsEntityFields.named(self, "ZombieVillager#tradeOffers");
         if (recipes == null) return null;
         var out = new MerchantOffers();
         for (var r : recipes) out.add(NmsLinkedOffers.offer(r));
-        return out;
+        return out.createTag();
     }
 
-    public static void tradeOffers(ZombieVillager self, MerchantOffers value) {
-        set(self, "ZombieVillager#tradeOffers", value == null ? null : NmsLinkedOffers.recipes(value));
+    public static void tradeOffers(ZombieVillager self, net.minecraft.nbt.CompoundTag value) {
+        set(self, "ZombieVillager#tradeOffers", value == null ? null : NmsLinkedOffers.recipes(new MerchantOffers(value)));
     }
 
     /** {@code ZombieVillager.gossips}: 주민 시절 소문의 저장 꼴(사본, 없으면 null). */

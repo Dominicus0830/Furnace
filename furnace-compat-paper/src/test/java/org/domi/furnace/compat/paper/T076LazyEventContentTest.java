@@ -113,7 +113,7 @@ class T076LazyEventContentTest {
 
     private static org.bukkit.inventory.ItemStack fresh() {
         var s = new org.bukkit.inventory.ItemStack(Material.DIAMOND_SWORD, 3);
-        s.addUnsafeEnchantment(Enchantment.SHARPNESS, 2);
+        s.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 2);
         return s;
     }
 
@@ -129,11 +129,11 @@ class T076LazyEventContentTest {
             s.setItemMeta(meta);
         });
         ops.add(s -> s.setItemMeta(null));
-        ops.add(s -> s.addEnchantment(Enchantment.SHARPNESS, 4));
-        ops.add(s -> s.addEnchantments(java.util.Map.of(Enchantment.SHARPNESS, 5)));
-        ops.add(s -> s.addUnsafeEnchantment(Enchantment.SHARPNESS, 9));
-        ops.add(s -> s.addUnsafeEnchantments(java.util.Map.of(Enchantment.SHARPNESS, 8)));
-        ops.add(s -> assertEquals(2, s.removeEnchantment(Enchantment.SHARPNESS)));
+        ops.add(s -> s.addEnchantment(Enchantment.DAMAGE_ALL, 4));
+        ops.add(s -> s.addEnchantments(java.util.Map.of(Enchantment.DAMAGE_ALL, 5)));
+        ops.add(s -> s.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 9));
+        ops.add(s -> s.addUnsafeEnchantments(java.util.Map.of(Enchantment.DAMAGE_ALL, 8)));
+        ops.add(s -> assertEquals(2, s.removeEnchantment(Enchantment.DAMAGE_ALL)));
         ops.add(s -> s.add(2));
         ops.add(s -> s.subtract(1));
         ops.add(s -> assertTrue(s.editMeta(m -> m.setDisplayName("y"))));
@@ -172,7 +172,7 @@ class T076LazyEventContentTest {
         s.hasItemMeta();
         s.getItemMeta();
         s.getEnchantments();
-        s.getEnchantmentLevel(Enchantment.SHARPNESS);
+        s.getEnchantmentLevel(Enchantment.DAMAGE_ALL);
         s.serialize();
         s.hashCode();
         s.toString();
@@ -234,8 +234,8 @@ class T076LazyEventContentTest {
                             b.getItem().setItemMeta(meta);
                         }
                     }
-                    case 4 -> b.getItem().addUnsafeEnchantment(Enchantment.SHARPNESS, 1 + r.nextInt(3));
-                    case 5 -> b.getItem().removeEnchantment(Enchantment.SHARPNESS);
+                    case 4 -> b.getItem().addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 1 + r.nextInt(3));
+                    case 5 -> b.getItem().removeEnchantment(Enchantment.DAMAGE_ALL);
                     case 6 -> b.setItem(new org.bukkit.inventory.ItemStack(r.nextBoolean() ? Material.STONE : Material.DIAMOND, 1 + r.nextInt(3)));
                     case 7 -> b.setItem(b.getItem());                                 // 같은 값의 새 객체
                     case 8 -> f.setItem(furnaceItem(r));                              // Furnace 처리기가 바꿈

@@ -141,9 +141,6 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
 
         public Serializer() {}
 
-        /** Gson 관대 읽기가 따옴표 없이 한 낱말로 받아들이는 글(공백·구분 문자 없음). */
-        private static final java.util.regex.Pattern BARE_WORD = java.util.regex.Pattern.compile("[^\\s{}\\[\\],:;#=/\\\\\"']+");
-
         public static String toJson(Component c) { return furnace(c).toJson(); }
 
         /** 바닐라 toStableJson: 키를 차례로 늘어놓은 JSON. */
@@ -151,18 +148,25 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
 
         public static com.google.gson.JsonElement toJsonTree(Component c) { return com.google.gson.JsonParser.parseString(toJson(c)); }
 
-        /** 빈 글·null JSON 은 null(바닐라와 같다). 틀린 JSON 은 IllegalArgumentException 계열. */
-        public static MutableComponent fromJson(String json) {
-            if (json == null) return null;
-            String t = json.strip();
-            if (t.isEmpty() || t.equals("null")) return null;
-            // 바닐라는 관대 읽기(JsonParser.parseString)라 따옴표 없는 한 낱말("plain")도 글자 그대로의 글이 된다
-            if (BARE_WORD.matcher(t).matches() && !t.equals("true") && !t.equals("false")) return literal(t);
-            return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
+        /**
+         * 1.20.1 은 엄격하게 읽는다: 따옴표 없는 낱말("plain")은 틀린 JSON 이고, 수·참거짓은 그 글자의 글이 된다. 첫 값 뒤에 남은 글자는 보지 않는다.
+         * 빈 글·null·빈 배열은 null, 틀린 JSON 은 JsonParseException 계열이다.
+         */
+        public static MutableComponent fromJson(String json) { return read(json, false); }
+
+        private static MutableComponent read(String json, boolean lenient) {
+            if (json == null || json.isBlank()) return null;
+            com.google.gson.stream.JsonReader reader = new com.google.gson.stream.JsonReader(new java.io.StringReader(json));
+            reader.setLenient(lenient);
+            return fromJson(com.google.gson.internal.Streams.parse(reader));
         }
 
-        public static MutableComponent fromJsonLenient(String json) { return fromJson(json); }
+        public static MutableComponent fromJsonLenient(String json) { return read(json, true); }
 
-        public static MutableComponent fromJson(com.google.gson.JsonElement json) { return json == null ? null : fromJson(json.toString()); }
+        public static MutableComponent fromJson(com.google.gson.JsonElement json) {
+            if (json == null || json.isJsonNull() || json.isJsonArray() && json.getAsJsonArray().isEmpty()) return null;
+            if (json.isJsonPrimitive()) return literal(json.getAsString());
+            return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json.toString()));
+        }
     }
 }

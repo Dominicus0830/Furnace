@@ -217,7 +217,7 @@ public final class NmsAdvancements {
                 a.state == null ? null : a.state.furnaceStateId(), a.pos == null ? null : new int[] {a.pos.getX(), a.pos.getY(), a.pos.getZ()},
                 a.position == null ? null : new double[] {a.position.x, a.position.y, a.position.z}, a.value, a.distanceSqr,
                 a.dealt, a.taken, a.blocked,
-                damage == null ? null : damage.typeHolder().getRegisteredName(), damage == null ? null : api(damage.getEntity()),
+                damage == null ? null : damage.typeHolder().unwrapKey().map(k -> k.location().toString()).orElse(null), damage == null ? null : api(damage.getEntity()),
                 damage == null ? null : api(damage.getDirectEntity()), a.id, a.id2);
         Runnable call = () -> NmsChunks.bridge().advancementTrigger(apiPlayer, id, args);
         org.domi.furnace.api.entity.Entity owner = firstForeign(args);
@@ -353,7 +353,7 @@ public final class NmsAdvancements {
     @LinkTarget(check = "api", mutates = true)
     public static void brewedPotion(Object self, ServerPlayer player, net.minecraft.world.item.alchemy.Potion potion) {
         var a = args();
-        a.id = net.minecraft.core.registries.BuiltInRegistries.POTION.getKey(potion).toString();
+        a.id = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.POTION).getKey(potion).toString();
         send(self, player, "BrewedPotionTrigger#trigger", a);
     }
 
@@ -438,15 +438,6 @@ public final class NmsAdvancements {
         send(self, player, "ItemUsedOnLocationTrigger#trigger", a);
     }
 
-    /** DefaultBlockInteractionTrigger: (player, pos) — 도구 없이. */
-    @LinkTarget(check = "api", mutates = true)
-    public static void defaultBlockUse(Object self, ServerPlayer player, BlockPos pos) {
-        var a = args();
-        a.pos = pos;
-        a.state = player.serverLevel().getBlockState(pos);
-        send(self, player, "DefaultBlockInteractionTrigger#trigger", a);
-    }
-
     /** DistanceTrigger: (player, startPos) — 끝점은 부르는 순간의 플레이어 위치. */
     @LinkTarget(check = "api", mutates = true)
     public static void distance(Object self, ServerPlayer player, Vec3 start) {
@@ -462,15 +453,6 @@ public final class NmsAdvancements {
         a.position = start;
         a.value = duration;
         send(self, player, "LevitationTrigger#trigger", a);
-    }
-
-    /** FallAfterExplosionTrigger: (player, startPos, cause — null 가능). */
-    @LinkTarget(check = "api", mutates = true)
-    public static void fallAfterExplosion(Object self, ServerPlayer player, Vec3 start, Entity cause) {
-        var a = args();
-        a.position = start;
-        a.entity = cause;
-        send(self, player, "FallAfterExplosionTrigger#trigger", a);
     }
 
     /** FishingRodHookedTrigger: (player, rod, hook, loot) — 서버가 낚시찌에 걸린 엔티티(없으면 낚시찌)를 문맥으로 본다. */
@@ -512,9 +494,9 @@ public final class NmsAdvancements {
 
     /** LootTableTrigger: (player, lootTable). */
     @LinkTarget(check = "api", mutates = true)
-    public static void lootTable(Object self, ServerPlayer player, ResourceKey<?> table) {
+    public static void lootTable(Object self, ServerPlayer player, ResourceLocation table) {
         var a = args();
-        a.id = table.location().toString();
+        a.id = table.toString();
         send(self, player, "LootTableTrigger#trigger", a);
     }
 

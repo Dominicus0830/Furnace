@@ -412,4 +412,6 @@ public class Phantom extends FlyingMob implements Enemy {
     public double getPassengersRidingOffset() { return eyeHeight(); }
 
     @Override public MobType getMobType() { return MobType.UNDEAD; }
+
+    @Override public boolean canAttackType(Targetable t) { return true; }
 }

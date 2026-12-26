@@ -77,7 +77,7 @@ class BukkitWorldArrowFeatureTest {
         var diamond = new org.bukkit.inventory.ItemStack(Material.DIAMOND_PICKAXE);
         assertEquals(1.0f, stone.getDestroySpeed(new org.bukkit.inventory.ItemStack(Material.AIR)));
         assertEquals(8.0f, stone.getDestroySpeed(diamond));
-        diamond.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.EFFICIENCY, 5);
+        diamond.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.DIG_SPEED, 5);
         assertEquals(8.0f, stone.getDestroySpeed(diamond, false));
         assertEquals(34.0f, stone.getDestroySpeed(diamond, true));   // 8 + (5*5+1)
         assertEquals(1.0f, Material.DIRT.createBlockData().getDestroySpeed(new org.bukkit.inventory.ItemStack(Material.WOODEN_PICKAXE), true));

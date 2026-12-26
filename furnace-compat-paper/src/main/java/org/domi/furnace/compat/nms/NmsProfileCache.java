@@ -53,15 +53,17 @@ public final class NmsProfileCache extends net.minecraft.server.players.GameProf
     public Optional<GameProfile> get(UUID id) { return profile(Furnace.server().profileById(id)); }
 
     @Override
-    public CompletableFuture<Optional<GameProfile>> getAsync(String name) {
+    public void getAsync(String name, java.util.function.Consumer<Optional<GameProfile>> consumer) {
         Executor ex = executor;
         if (ex == null) throw new IllegalStateException("No executor");
         CompletableFuture<Optional<GameProfile>> pending = requests.get(name);
-        if (pending != null) return pending;
-        CompletableFuture<Optional<GameProfile>> f = CompletableFuture.supplyAsync(() -> get(name)).whenCompleteAsync((r, t) -> requests.remove(name), ex);
+        if (pending != null) {
+            requests.put(name, pending.whenCompleteAsync((r, t) -> consumer.accept(r), ex));
+            return;
+        }
+        CompletableFuture<Optional<GameProfile>> f = CompletableFuture.supplyAsync(() -> get(name)).whenCompleteAsync((r, t) -> requests.remove(name), ex).whenCompleteAsync((r, t) -> consumer.accept(r), ex);
         requests.putIfAbsent(name, f);
         if (f.isDone()) requests.remove(name, f);   // 넣기 전에 끝났으면 지우기가 먼저 돌았다
-        return f;
     }
 
     @Override

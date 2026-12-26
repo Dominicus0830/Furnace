@@ -28,15 +28,15 @@ class NoiseBasedChunkGenerator {
     //      그 청크를 만드는 동안만 서버의 그 단계를 돌리고, 그 밖의 때는 UnsupportedNmsCall(NmsGeneratorSwap).
 
     @Override
-    public java.util.concurrent.CompletableFuture<net.minecraft.world.level.chunk.ChunkAccess> fillFromNoise(net.minecraft.world.level.levelgen.blending.Blender blender,
+    public java.util.concurrent.CompletableFuture<net.minecraft.world.level.chunk.ChunkAccess> fillFromNoise(java.util.concurrent.Executor executor, net.minecraft.world.level.levelgen.blending.Blender blender,
             RandomState randomState, net.minecraft.world.level.StructureManager structureManager, net.minecraft.world.level.chunk.ChunkAccess chunk) {
-        if (furnacePaperStep(chunk)) return furnacePaperFillFromNoise(blender, randomState, structureManager, chunk);
+        if (furnacePaperStep(chunk)) return furnacePaperFillFromNoise(executor, blender, randomState, structureManager, chunk);
         NmsGeneratorSwap.nativeStep(NmsGeneratorSwap.Stage.NOISE, chunk);
         return java.util.concurrent.CompletableFuture.completedFuture(chunk);
     }
 
     @NmsPaperBody("fillFromNoise")
-    private java.util.concurrent.CompletableFuture<net.minecraft.world.level.chunk.ChunkAccess> furnacePaperFillFromNoise(net.minecraft.world.level.levelgen.blending.Blender blender,
+    private java.util.concurrent.CompletableFuture<net.minecraft.world.level.chunk.ChunkAccess> furnacePaperFillFromNoise(java.util.concurrent.Executor executor, net.minecraft.world.level.levelgen.blending.Blender blender,
             RandomState randomState, net.minecraft.world.level.StructureManager structureManager, net.minecraft.world.level.chunk.ChunkAccess chunk) { throw NmsGeneratorSwap.noPaperBody("fillFromNoise"); }
 
     @Override

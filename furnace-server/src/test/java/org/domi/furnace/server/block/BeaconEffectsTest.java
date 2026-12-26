@@ -42,6 +42,24 @@ class BeaconEffectsTest {
     }
 
     @Test
+    void effectsAreSavedAsNumbers() {
+        var be = new BeaconBlockEntity(new Pos(0, -60, 0), B.defaultState("minecraft:beacon"));
+        var empty = be.saveCustomOnly();
+        assertEquals(-1, empty.getInt("Primary"), "효과가 없으면 -1");
+        assertEquals(-1, empty.getInt("Secondary"));
+        var in = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        in.putInt("Primary", 1);
+        in.putInt("Secondary", 10);
+        be.load(in);
+        assertEquals("minecraft:speed", be.primaryPower);
+        assertEquals("minecraft:regeneration", be.secondaryPower);
+        in.putInt("Primary", 7);   // 신호기 효과가 아닌 번호
+        be.load(in);
+        assertNull(be.primaryPower);
+        assertEquals(10, be.saveCustomOnly().getInt("Secondary"));
+    }
+
+    @Test
     void rangeDurationAndAmplifierPerTier() {
         Lvl l = new Lvl();
         Pos pos = new Pos(0, -60, 0);
