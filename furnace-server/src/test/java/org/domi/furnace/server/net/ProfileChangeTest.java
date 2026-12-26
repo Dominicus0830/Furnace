@@ -247,7 +247,11 @@ class ProfileChangeTest {
                     ContainerSetContent.ID, UpdateAttributes.ID, SetHealth.ID, SetEntityData.ID, SetHeldSlot.ID, EntityEvent.ID, GameEvent.ID,
                     SetExperience.ID), ids, "Paper refreshPlayer 순서");
             Frame respawn = af.get(start);
-            assertEquals(3, respawn.body()[respawn.body().length - 1], "KEEP_ALL_DATA");
+            ByteBuf rb = respawn.buf();
+            Types.readString(rb, 256);
+            Types.readString(rb, 256);
+            rb.skipBytes(8 + 1 + 1 + 1 + 1);
+            assertEquals(Respawn.KEEP_ALL, rb.readByte(), "KEEP_ALL_DATA");
             ByteBuf perm = af.get(start + 3).buf();
             assertEquals(eid, perm.readInt());
             assertEquals(24 + 4, perm.readByte(), "권한 레벨 엔티티 이벤트(24+레벨, 프로필 op 4)");

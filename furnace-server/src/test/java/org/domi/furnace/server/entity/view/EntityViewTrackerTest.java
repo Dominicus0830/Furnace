@@ -274,8 +274,9 @@ class EntityViewTrackerTest {
         assertEquals(profileUuid[0], addUuid(add), "가짜 프로필 uuid 로 스폰해야 그 스킨을 쓴다");
         assertNotEquals(z.uuid(), profileUuid[0]);
         int addAt = seq.indexOf(AddPlayer.ID);
-        assertEquals(SetEntityData.ID, seq.get(addAt + 1), "스킨 겉 레이어를 켠다: " + seq);
-        assertEquals(List.of(17), dataIndices(out.get(addAt + 1)));
+        assertEquals(RotateHead.ID, seq.get(addAt + 1), "플레이어 스폰에는 머리 방향이 없어 따로 보낸다(Paper): " + seq);
+        assertEquals(SetEntityData.ID, seq.get(addAt + 2), "스킨 겉 레이어를 켠다: " + seq);
+        assertEquals(List.of(17), dataIndices(out.get(addAt + 2)));
         out.forEach(s -> s.body.release());
 
         z.discard();
