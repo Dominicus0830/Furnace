@@ -17,8 +17,8 @@ public final class SetEntityLookTarget {
         return new OneShot<>() {
             @Override
             protected boolean trigger(ChunkLevel level, Mob mob, long gameTime) {
-                if (!registered(mob, MemoryModuleType.LOOK_TARGET) || !present(mob, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)) return false;
-                var found = mob.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES).get().findClosest(predicate.and(t -> BehaviorUtils.distSqr(mob, t) <= maxDistSqr));
+                if (!absent(mob, MemoryModuleType.LOOK_TARGET) || !present(mob, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)) return false;
+                var found = mob.getBrain().getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES).get().findClosest(predicate.and(t -> BehaviorUtils.distSqr(mob, t) <= maxDistSqr && !(t instanceof org.domi.furnace.server.entity.Rider r && mob.passengers().contains(r))));
                 if (found.isEmpty()) return false;
                 mob.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(found.get(), true));
                 return true;
