@@ -217,7 +217,7 @@ final class GenericComplex {
         for (String b : List.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar", "minecraft:block_crumble")) shapes.put(b, block);
         shapes.put("minecraft:dust", shape(List.of("color", "scale"), List.of(I32, SCALE)));
         shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "to_color", "scale"), List.of(I32, I32, SCALE)));
-        shapes.put("minecraft:trail", shape(List.of("target", "color"), List.of(GenericCodec.VEC3, I32)));
+        shapes.put("minecraft:trail", shape(List.of("target", "color", "duration"), List.of(GenericCodec.VEC3, I32, VARINT)));
         shapes.put("minecraft:entity_effect", shape(List.of("color"), List.of(I32)));
         shapes.put("minecraft:item", shape(List.of("item_stack"), List.of(nonEmptyItem(c))));
         shapes.put("minecraft:sculk_charge", shape(List.of("roll"), List.of(F32)));
