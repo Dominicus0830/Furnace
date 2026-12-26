@@ -34,10 +34,16 @@ import org.domi.furnace.compat.nms.WirePackets;
 @org.domi.furnace.compat.nms.NmsInheritable
 public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
+    /** 바닐라: 채널에 걸린 지금 단계. 인코더·디코더와 패킷 라이브러리가 읽는다. */
+    public static final io.netty.util.AttributeKey<ConnectionProtocol> ATTRIBUTE_PROTOCOL = io.netty.util.AttributeKey.valueOf("protocol");
+
+    /** Paper: {@link #setProtocol} 로 마지막에 정한 단계. */
+    public ConnectionProtocol protocol;
+
     /** 바닐라: 이 연결의 Netty 채널(패킷 라이브러리가 갈아 끼울 수 있게 비정적·비 final). */
     public Channel channel;
 
-    /** 바닐라(Paper 가 더한 칸들 포함): 이 접속의 먼 쪽 주소 — {@link #getRemoteAddress}·{@link #getLoggableAddress} 가 읽을 때마다 접속한 플레이어의 주소로 맞춘다. */
+    /** 바닐라(Paper 가 더한 칸들 포함): 이 접속의 먼 쪽 주소 — {@link #getRemoteAddress} 가 읽을 때마다 접속한 플레이어의 주소로 맞춘다. */
     public java.net.SocketAddress address;
 
     /** Paper: 프록시(BungeeCord·Velocity)가 알려 준 접속자 UUID. 프록시 없이 들어온 접속은 null. */
@@ -64,15 +70,9 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     /** Paper: 핸드셰이크의 가상 호스트. */
     public java.net.InetSocketAddress virtualHost;
 
-    /** Paper: HAProxy 프로토콜이 알려 준 원래 주소. 없으면 null. */
-    public java.net.SocketAddress haProxyAddress;
-
     /** 이 연결을 쓰는 서버 쪽 처리자. 접속이 열릴 때 만든 연결은 게임에 들어가기 전까지 null. */
     private volatile PacketListener packetListener;
     private final VirtualChannel virtual;
-    /** 바닐라: 아직 안 이어진 연결이 이어지면 할 일(Paper 몸통 runOnceConnected·flushQueue 가 쓴다). 이 shim 의 연결은 이미 이어져 있어 끊긴 뒤에만 쌓인다. */
-    private final java.util.Queue<?> pendingActions = new java.util.concurrent.ConcurrentLinkedQueue<>();
-
     /** 호환 모듈 전용. */
     protected Connection() { this((PacketListener) null); }
 
@@ -87,7 +87,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     public Connection(PacketListener packetListener) {
         this.packetListener = packetListener;
         this.wire = null;
-        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) {
+        if (packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l) {
             this.virtual = new VirtualChannel(l::isAcceptingMessages, () -> l.furnacePlayer().address());
         } else {
             // 서버 쪽 처리자가 없는 연결(시험·자리표시) — 붙어 있지 않은 채널
@@ -95,13 +95,21 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         }
         this.channel = virtual;
         this.sink = new Sink();
-        this.decoder = new PacketDecoder<>(WirePackets.info(Stage.PLAY, PacketFlow.SERVERBOUND));
-        this.encoder = new PacketEncoder<>(WirePackets.info(Stage.PLAY, PacketFlow.CLIENTBOUND));
+        this.decoder = new PacketDecoder(PacketFlow.SERVERBOUND);
+        this.encoder = new PacketEncoder(PacketFlow.CLIENTBOUND);
+        setProtocol(ConnectionProtocol.PLAY);
         virtual.pipeline().addLast(SINK, sink);   // 쓰기의 끝 — 아래 Sink
         virtual.pipeline().addLast("decoder", decoder);
         virtual.pipeline().addLast("encoder", encoder);
         virtual.pipeline().addLast("packet_handler", this);
-        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl) virtual.watch(this::compatRescanHandlers);
+        if (packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl) virtual.watch(this::compatRescanHandlers);
+    }
+
+    /** 바닐라: 이 연결의 단계를 바꾼다. 진짜 접속의 단계는 서버가 정하고, 이것은 그 단계를 채널에 알리는 표시다. */
+    public void setProtocol(ConnectionProtocol state) {
+        this.protocol = state;
+        channel.attr(ATTRIBUTE_PROTOCOL).set(state);
+        channel.attr(net.minecraft.network.protocol.BundlerInfo.BUNDLER_PROVIDER).set(state);
     }
 
     // ------------------------------------------------------------------ 접속이 열릴 때부터 패킷 바이트가 지나는 연결
@@ -119,13 +127,14 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         this.wire = wire;
         this.virtual = new VirtualChannel(wire, () -> {
             PacketListener l = packetListener;
-            java.net.SocketAddress a = l instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl s ? s.furnacePlayer().address() : null;
+            java.net.SocketAddress a = l instanceof net.minecraft.server.network.ServerGamePacketListenerImpl s ? s.furnacePlayer().address() : null;
             return a != null ? a : wire.real().remoteAddress();
         });
         this.channel = virtual;
         this.sink = new Sink();
-        this.decoder = new PacketDecoder<>(WirePackets.info(Stage.HANDSHAKE, PacketFlow.SERVERBOUND));
-        this.encoder = new PacketEncoder<>(WirePackets.info(Stage.HANDSHAKE, PacketFlow.CLIENTBOUND));
+        this.decoder = new PacketDecoder(PacketFlow.SERVERBOUND);
+        this.encoder = new PacketEncoder(PacketFlow.CLIENTBOUND);
+        setProtocol(ConnectionProtocol.HANDSHAKING);
         decoder.wired = this;
         encoder.bytesFlow = true;
         virtual.watch(this::compatRescanHandlers);
@@ -178,8 +187,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     private Stage stage() {
         Stage now = wire.server().stage();
         if (now != stage) {
-            decoder.protocolInfo = WirePackets.info(now, PacketFlow.SERVERBOUND);
-            encoder.protocolInfo = WirePackets.info(now, PacketFlow.CLIENTBOUND);
+            setProtocol(WirePackets.protocol(now, PacketFlow.SERVERBOUND));
             stage = now;
             // Paper: 로그인 단계의 처리자를 처리기가 볼 수 있게 — Floodgate 는 이것으로 자기 프로필을 넣고 로그인을 잇는다
             if (now == Stage.LOGIN && packetListener == null && org.domi.furnace.api.Furnace.serverOrNull() != null) {
@@ -386,7 +394,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     }
 
     /** 호환 모듈 전용: 게임에 들어간 플레이어의 연결 — 접속이 열릴 때 만든 것이 있으면 그것(같은 채널), 없으면 새로. */
-    public static Connection compatFor(net.minecraft.server.network.ServerCommonPacketListenerImpl listener) {
+    public static Connection compatFor(net.minecraft.server.network.ServerGamePacketListenerImpl listener) {
         Connection c = org.domi.furnace.compat.nms.ServerChannels.connectionOf(listener::furnacePlayer);
         if (c == null) return new Connection(listener);
         c.packetListener = listener;
@@ -413,31 +421,13 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         packetListener = listener;
     }
 
-    /** 호환 모듈 전용: 게임 중 설정 단계로 넘어갔다 — 처리자를 바꾼다. */
-    public void compatConfigurationListener(net.minecraft.server.network.ServerCommonPacketListenerImpl listener) {
-        synchronized (this) {
-            compatUntap();   // 다시 들어온 플레이어의 패킷에도 플러그인 처리기를 새로 걸게
-            if (wire != null) virtual.loop(wire);
-        }
-        this.packetListener = listener;
-    }
-
-    private void compatUntap() {
-        seesOutbound = false;
-        seesInbound = false;
-        if (virtual.loop() instanceof TapLoop tapped) {
-            tapped.net.tap(null);
-            virtual.loop(wire);
-        }
-    }
-
     // ------------------------------------------------------------------ 플러그인이 파이프라인에 단 처리기
 
     static final String SINK = "furnace_sink";
 
     private final Sink sink;
-    private final PacketDecoder<PacketListener> decoder;
-    private final PacketEncoder<PacketListener> encoder;
+    private final PacketDecoder decoder;
+    private final PacketEncoder encoder;
 
     /** 패킷 객체를 보는 플러그인 처리기가 보내는·받는 쪽에 있어 걸개가 걸려 있는가. 둘 다 거짓이면 이 접속은 걸개가 없다. */
     private volatile boolean seesOutbound;
@@ -483,7 +473,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         if (wire != null) bytesSeen = now.bytes;
         objectsOut = now.out;
         objectsIn = now.in;
-        if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
+        if (!(packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l)) {
             // 게임에 들어가는 접속인데 아직 아무도 ServerPlayer#connection 을 읽지 않았다. 패킷 객체를 보는 처리기가 있으면 지금 만든다 —
             // 만들면서 compatFor 가 이 연결에 붙이고 다시 훑는다.
             org.domi.furnace.api.entity.Player p = entering;
@@ -634,7 +624,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     }
 
     /** 끝 처리기에 닿은 패킷을 내보낸다. 처리기를 모두 지났으므로 걸개에 다시 보이지 않는다. */
-    private void deliver(net.minecraft.server.network.ServerCommonPacketListenerImpl l, Packet<?> packet) {
+    private void deliver(net.minecraft.server.network.ServerGamePacketListenerImpl l, Packet<?> packet) {
         if (seesOutbound) PacketDelivery.deliverPastHandlers(l.furnacePlayer(), packet);
         else PacketDelivery.deliver(l.furnacePlayer(), packet);
     }
@@ -665,14 +655,8 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         return address;
     }
 
-    /** 바닐라: 로그에 쓸 주소 — 주소가 없으면 "local", {@code logIps} 가 거짓이면 "IP hidden". */
-    public String getLoggableAddress(boolean logIps) {
-        refreshAddress();
-        return address == null ? "local" : (logIps ? address.toString() : "IP hidden");
-    }
-
     private void refreshAddress() {
-        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) {
+        if (packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l) {
             java.net.SocketAddress a = l.furnacePlayer().address();
             if (a != null) address = a;
         }
@@ -709,7 +693,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
      */
     public void send(Packet<?> packet) {
         if (packet == null) return;
-        if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
+        if (!(packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l)) {
             if (wire == null) throw new UnsupportedNmsCall("Connection#send", "this connection has no server-side handler to send with");
             submit(packet, null);   // 게임에 들어가기 전 — 상태 조회·로그인 단계의 패킷
             return;
@@ -721,21 +705,17 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         submit(packet, null);
     }
 
-    /** 바닐라: 보내고 결과를 알린다({@link #send(Packet, PacketSendListener, boolean)}). */
-    public void send(Packet<?> packet, PacketSendListener listener) { send(packet, listener, true); }
-
     /**
      * 바닐라: 패킷을 보내고, 써지면 {@code listener.onSuccess()}, 못 써지면 {@code listener.onFailure()} 가 준 패킷(있으면)을 대신 보낸다.
-     * {@code flush} 는 바닐라에서 소켓 비우기를 미루는 힌트다 — Furnace 는 서버 묶음 규칙으로 내보내므로 패킷과 순서는 같다.
      * 패킷 라이브러리가 보내기를 취소하면(작업이 패킷을 쓰지 않으면) 바닐라처럼 알림이 없다.
      */
-    public void send(Packet<?> packet, PacketSendListener listener, boolean flush) {
+    public void send(Packet<?> packet, PacketSendListener listener) {
         if (listener == null) {
             send(packet);
             return;
         }
         if (packet == null) return;
-        if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
+        if (!(packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l)) {
             if (wire == null) throw new UnsupportedNmsCall("Connection#send", "this connection has no server-side handler to send with");
             submit(packet, listener);   // 게임에 들어가기 전 — 상태 조회·로그인 단계의 패킷
             return;
@@ -753,9 +733,6 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
         }
         submit(packet, listener);
     }
-
-    /** 바닐라 sendPacket: 대기열을 거치지 않고 바로 보낸다(대기열에서 꺼낸 패킷도 이 길로 나간다). 여기서는 {@link #send} 와 같다. */
-    private void sendPacket(Packet<?> packet, PacketSendListener listener, boolean flush) { send(packet, listener, flush); }
 
     /** 이 패킷을 이 연결에서 실제로 내보내는 작업. 패킷 라이브러리가 필드를 읽고 바꿀 수 있게 이름 있는 클래스·비 final 필드다. */
     private static final class Send implements Runnable {
@@ -895,7 +872,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
                 return;
             }
             if (cap != null && cap.connection == Connection.this) cap.unreadable = true;   // 처리기가 패킷을 바이트 등으로 바꿨다 — 아래에서 경고하고 원래 것을 보낸다
-            if (msg instanceof Packet<?> p && packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) {
+            if (msg instanceof Packet<?> p && packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l) {
                 try {
                     deliver(l, p);
                     promise.trySuccess();
@@ -981,11 +958,11 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             return;
         }
         if (packet == null) return;
-        if (wire != null && !(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl && wire.server().stage() == Stage.PLAY)) {
+        if (wire != null && !(packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl && wire.server().stage() == Stage.PLAY)) {
             toServer(packet);
             return;
         }
-        if (!(packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l)) {
+        if (!(packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l)) {
             throw new UnsupportedNmsCall("Connection#read", "this connection has no server-side handler to read with");
         }
         org.domi.furnace.api.Furnace.server().packets().receive(l.furnacePlayer(), org.domi.furnace.compat.nms.ServerboundBridge.toFurnace(packet));
@@ -1006,7 +983,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
 
     /** 바닐라: 이유를 보여 주며 끊는다. */
     public void disconnect(Component reason) {
-        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) l.disconnect(reason);
+        if (packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l) l.disconnect(reason);
         // 로그인 처리자는 끊기 전에 알림 패킷을 보낸다 — 그것이 나간 뒤에 닫는다
         else if (wire != null && packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl) wire.execute(() -> wire.execute(wire::close));
         else if (wire != null) wire.close();   // 게임에 들어가기 전 — 이유를 보여 줄 서버 쪽 처리자가 아직 없다
@@ -1037,7 +1014,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
      */
     public void handleDisconnection() {
         if (isConnected()) return;
-        if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl l) {
+        if (packetListener instanceof net.minecraft.server.network.ServerGamePacketListenerImpl l) {
             CompatInternals.get().lifecycle().leave(l.furnacePlayer(), null, null, true);
         }
     }

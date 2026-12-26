@@ -340,12 +340,12 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     public int getRawBrightness(BlockPos pos, int ambientDarkness) { return getLightEngine().getRawBrightness(pos, ambientDarkness); }
 
     /** 로드된 청크의 보기. 로드돼 있지 않으면 IllegalStateException(Paper 는 동기로 불러온다). */
-    private volatile ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup furnaceEntityLookup;
+    private volatile io.papermc.paper.chunk.system.entity.EntityLookup furnaceEntityLookup;
 
     /** Paper(Moonrise): 이 월드의 엔티티 찾기(N2b-6 — 청크별 엔티티 묶음만). FAWE 가 이 메서드가 Level 에 있는지로 Paper 엔티티 길을 고른다. */
-    public final ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup moonrise$getEntityLookup() {
+    public final io.papermc.paper.chunk.system.entity.EntityLookup moonrise$getEntityLookup() {
         var l = furnaceEntityLookup;
-        if (l == null) furnaceEntityLookup = l = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
+        if (l == null) furnaceEntityLookup = l = new io.papermc.paper.chunk.system.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
         return l;
     }
 
@@ -355,11 +355,11 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     /** Moonrise CollisionLevel: 가장 높은 구역 번호(포함 — 바닐라 getMaxSection 보다 1 작다). */
     @Override
-    public int moonrise$getMaxSection() { return ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this); }
+    public int moonrise$getMaxSection() { return io.papermc.paper.util.WorldUtil.getMaxSection(this); }
 
     /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
     @Override
-    public void moonrise$setEntityLookup(ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup entityLookup) {
+    public void moonrise$setEntityLookup(io.papermc.paper.chunk.system.entity.EntityLookup entityLookup) {
         this.furnaceEntityLookup = java.util.Objects.requireNonNull(entityLookup, "entityLookup");
     }
 

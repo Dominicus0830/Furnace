@@ -7,7 +7,6 @@ class net.minecraft.world.entity.EntityType
   PLAYER = @hand
   ALLAY = @hand
   AREA_EFFECT_CLOUD = @hand
-  ARMADILLO = @hand
   ARMOR_STAND = @hand
   ARROW = @hand
   AXOLOTL = @hand
@@ -16,9 +15,6 @@ class net.minecraft.world.entity.EntityType
   BLAZE = @hand
   BLOCK_DISPLAY = @hand
   BOAT = @hand
-  BOGGED = @hand
-  BREEZE = @hand
-  BREEZE_WIND_CHARGE = @hand
   CAMEL = @hand
   CAT = @hand
   CAVE_SPIDER = @hand
@@ -66,7 +62,6 @@ class net.minecraft.world.entity.EntityType
   ITEM = @hand
   ITEM_DISPLAY = @hand
   ITEM_FRAME = @hand
-  OMINOUS_ITEM_SPAWNER = @hand
   FIREBALL = @hand
   LEASH_KNOT = @hand
   LIGHTNING_BOLT = @hand
@@ -122,7 +117,6 @@ class net.minecraft.world.entity.EntityType
   VINDICATOR = @hand
   WANDERING_TRADER = @hand
   WARDEN = @hand
-  WIND_CHARGE = @hand
   WITCH = @hand
   WITHER = @hand
   WITHER_SKELETON = @hand
@@ -145,7 +139,6 @@ class net.minecraft.world.entity.EntityType
   builtInRegistryHolder:Lnet/minecraft/core/Holder$Reference; => NmsRegistryHolders.entityType pure   # 바닐라 등록 손잡이 — ENTITY_TYPE 레지스트리의 같은 이름
   # 바닐라 생성자 고정 값 — 서버 종류 표(바닐라 jar 추출). Paper 몸통(getDimensions·getWidth·getSpawnAABB·isBlockDangerous 등)이 이 값을 읽는다
   dimensions:Lnet/minecraft/world/entity/EntityDimensions; => NmsEntityTypeFields.dimensions pure
-  spawnDimensionsScale:F => NmsEntityTypeFields.spawnDimensionsScale pure
   immuneTo:Lcom/google/common/collect/ImmutableSet; => NmsEntityTypeFields.immuneTo pure
   clientTrackingRange:I => NmsEntityTypeFields.clientTrackingRange pure
   updateInterval:I => NmsEntityTypeFields.updateInterval pure
@@ -177,7 +170,6 @@ class net.minecraft.world.entity.player.Inventory
   getArmor -> @hand read=any
   stillValid -> @hand read=any
   contains(Lnet/minecraft/world/item/ItemStack;) -> @hand read=any
-  contains(Ljava/util/function/Predicate;) -> @hand read=any
   contains(Lnet/minecraft/tags/TagKey;) -> @hand read=any
   findSlotMatchingItem -> @hand read=any
   getFreeSlot -> @hand read=any
@@ -189,15 +181,4 @@ class net.minecraft.world.entity.player.Inventory
 ref net.minecraft.world.entity.EntityDimensions
   fixed(FF)Lnet/minecraft/world/entity/EntityDimensions;
   scalable
-  withEyeHeight
-  withAttachments
   scale(FF)Lnet/minecraft/world/entity/EntityDimensions;
-ref net.minecraft.world.entity.EntityAttachments
-  builder
-ref net.minecraft.world.entity.EntityAttachments$Builder
-  attach(Lnet/minecraft/world/entity/EntityAttachment;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/entity/EntityAttachments$Builder;
-ref net.minecraft.world.entity.EntityAttachment
-  PASSENGER
-  VEHICLE
-  NAME_TAG
-  WARDEN_CHEST

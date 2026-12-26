@@ -3,7 +3,7 @@
 //
 // 만드는 것
 //  - 패킷 클래스: Mojang 이름·필드 이름·필드 타입·필드 순서(바닐라 선언 순서), record 는 record, class 는 private final 필드 +
-//    모든 필드 생성자(바닐라에 같은 public 생성자가 있을 때만 public), get= 접근자, singleton 은 INSTANCE.
+//    모든 필드 생성자(바닐라에 같은 public 생성자가 있을 때만 public), get= 접근자.
 //  - 패킷에 딸린 내포·보조 타입(스키마 record/class/interface/enum/base 줄).
 //  - 필드에 나오는 net.minecraft 타입 중 호환 계층에 없는 것: 빈 shim(enum 은 상수까지). 멤버를 부르면 기존 덫(UnsupportedNmsLink)이 잡는다.
 //  - 패킷 처리자 표지 인터페이스(상태·방향별) 중 없는 것.
@@ -42,40 +42,22 @@ public final class PacketShimGenerator {
     /** 상태별 (clientbound, serverbound) 처리자 인터페이스. */
     static final Map<String, String[]> LISTENERS = Map.of(
             "game", new String[] {PROTO + "game.ClientGamePacketListener", PROTO + "game.ServerGamePacketListener"},
-            "common", new String[] {PROTO + "common.ClientCommonPacketListener", PROTO + "common.ServerCommonPacketListener"},
-            "configuration", new String[] {PROTO + "configuration.ClientConfigurationPacketListener", PROTO + "configuration.ServerConfigurationPacketListener"},
             "login", new String[] {PROTO + "login.ClientLoginPacketListener", PROTO + "login.ServerLoginPacketListener"},
             "status", new String[] {PROTO + "status.ClientStatusPacketListener", PROTO + "status.ServerStatusPacketListener"},
-            "cookie", new String[] {PROTO + "cookie.ClientCookiePacketListener", PROTO + "cookie.ServerCookiePacketListener"},
-            "ping", new String[] {PROTO + "ping.ClientPongPacketListener", PROTO + "ping.ServerPingPacketListener"},
             "handshake", new String[] {null, PROTO + "handshake.ServerHandshakePacketListener"});
 
-    /** 처리자 인터페이스의 상위(1.21.1 계층). */
+    /** 처리자 인터페이스의 상위(바닐라 계층, 바이트코드 대조: tools/compat/packet-schema-check 에 shim 클래스 폴더를 주면 본다). */
     static final Map<String, List<String>> LISTENER_PARENTS = new LinkedHashMap<>();
 
     static {
-        String b = "net.minecraft.network.";
-        // 1.21.1 바닐라 계층(바이트코드 대조: tools/compat/packet-schema-check 에 shim 클래스 폴더를 주면 본다).
-        // game.ServerPacketListener 는 서버 쪽 처리자의 공통 부모(바닐라는 Logger·onPacketError 기본 메서드를 가진다, Mojang 이름은 가정).
+        String base = "net.minecraft.network.PacketListener";
+        // 서버 쪽 처리자의 공통 부모(바닐라는 Logger·onPacketError 기본 메서드를 가진다)
         String sp = PROTO + "game.ServerPacketListener";
-        LISTENER_PARENTS.put(b + "ClientboundPacketListener", List.of(b + "PacketListener"));
-        LISTENER_PARENTS.put(b + "ServerboundPacketListener", List.of(b + "PacketListener"));
-        LISTENER_PARENTS.put(sp, List.of(b + "ServerboundPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "cookie.ClientCookiePacketListener", List.of(b + "ClientboundPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "cookie.ServerCookiePacketListener", List.of(sp));
-        LISTENER_PARENTS.put(PROTO + "ping.ClientPongPacketListener", List.of(b + "PacketListener"));
-        LISTENER_PARENTS.put(PROTO + "ping.ServerPingPacketListener", List.of(b + "PacketListener"));
-        LISTENER_PARENTS.put(PROTO + "common.ClientCommonPacketListener", List.of(PROTO + "cookie.ClientCookiePacketListener", b + "ClientboundPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "common.ServerCommonPacketListener", List.of(PROTO + "cookie.ServerCookiePacketListener", sp));
-        LISTENER_PARENTS.put(PROTO + "game.ClientGamePacketListener", List.of(PROTO + "ping.ClientPongPacketListener", PROTO + "common.ClientCommonPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "game.ServerGamePacketListener", List.of(PROTO + "ping.ServerPingPacketListener", PROTO + "common.ServerCommonPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "configuration.ClientConfigurationPacketListener", List.of(PROTO + "common.ClientCommonPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "configuration.ServerConfigurationPacketListener", List.of(PROTO + "common.ServerCommonPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "login.ClientLoginPacketListener", List.of(PROTO + "cookie.ClientCookiePacketListener", b + "ClientboundPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "login.ServerLoginPacketListener", List.of(PROTO + "cookie.ServerCookiePacketListener", sp));
-        LISTENER_PARENTS.put(PROTO + "status.ClientStatusPacketListener", List.of(PROTO + "ping.ClientPongPacketListener", b + "ClientboundPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "status.ServerStatusPacketListener", List.of(sp, PROTO + "ping.ServerPingPacketListener"));
-        LISTENER_PARENTS.put(PROTO + "handshake.ServerHandshakePacketListener", List.of(sp));
+        LISTENER_PARENTS.put(sp, List.of(base));
+        for (String[] pair : LISTENERS.values()) {
+            if (pair[0] != null) LISTENER_PARENTS.put(pair[0], List.of(base));
+            LISTENER_PARENTS.put(pair[1], List.of(sp));
+        }
     }
 
     private final PacketSchema schema;
@@ -378,9 +360,6 @@ public final class PacketShimGenerator {
         return sb.toString();
     }
 
-    /** 서버 코덱이 읽는 연결 상태(play). */
-    private static final List<String> PLAY_STATES = List.of("game", "common", "cookie", "ping");
-
     /** 스키마가 Furnace API 이름을 따로 쓰는 칸: Mojang 필드·접근자 이름으로 바꾼다(플러그인은 이 이름으로 리플렉션한다). */
     public static List<FieldDef> mojangNames(PacketDef p) {
         if (!simple(p.binaryName()).equals("ClientboundLevelParticlesPacket")) return p.fields();
@@ -389,20 +368,12 @@ public final class PacketShimGenerator {
     }
 
     /**
-     * 버퍼 생성자를 만들지 않는 종류: 서버 코덱 다리가 못 바꾸는 본문이라 Paper 몸통(전체 껍데기)이 직접 읽어야 한다. 만들어 두면 그 몸통이 안 옮겨진다.
+     * 읽기·쓰기 몸통을 서버 코덱 다리로 채우는 종류. Paper 의 {@code write(FriendlyByteBuf)}·버퍼 생성자가 전체 껍데기에서 돌 수 없다(안쪽 값의 읽기·쓰기 몸통이
+     * 손 shim). 나머지 종류의 두 몸통은 껍데기 합치기가 Paper 것으로 채운다.
      */
-    private static final Set<String> PAPER_BUFFER_CTOR = Set.of("game/clientbound/animate", "game/clientbound/boss_event", "game/clientbound/commands",
-            "game/clientbound/level_particles", "game/clientbound/recipe", "common/clientbound/update_tags");
-
-    /**
-     * {@code STREAM_CODEC} 을 서버 코덱 다리로 채우는 종류 → 버퍼 형식. Paper 의 정적 초기화 조각이 전체 껍데기에서 돌 수 없어(안쪽 값의 읽기·쓰기 몸통이 손 shim) 상수가
-     * null 로 남는 것들이다. 나머지 종류의 상수는 껍데기 합치기가 Paper 몸통으로 채운다.
-     */
-    static final Map<String, String> BRIDGED_CODECS = Map.of(
-            "game/clientbound/disguised_chat", "RegistryFriendlyByteBuf", "game/clientbound/player_chat", "RegistryFriendlyByteBuf",
-            "game/clientbound/game_event", "FriendlyByteBuf", "game/clientbound/set_entity_data", "RegistryFriendlyByteBuf",
-            "game/clientbound/set_equipment", "RegistryFriendlyByteBuf", "game/serverbound/interact", "FriendlyByteBuf",
-            "game/serverbound/use_item", "FriendlyByteBuf", "game/serverbound/use_item_on", "FriendlyByteBuf");
+    static final Set<String> BRIDGED_BODIES = Set.of("game/clientbound/disguised_chat", "game/clientbound/player_chat", "game/clientbound/game_event",
+            "game/clientbound/set_entity_data", "game/clientbound/set_equipment", "game/serverbound/interact", "game/serverbound/use_item",
+            "game/serverbound/use_item_on");
 
     private String packet(PacketDef p) {
         String name = simple(p.binaryName());
@@ -414,6 +385,7 @@ public final class PacketShimGenerator {
         StringBuilder sb = new StringBuilder();
         sb.append("/** ").append(p.direction() == PacketDirection.CLIENTBOUND ? "clientbound" : "serverbound").append(' ')
                 .append(p.state()).append('/').append(p.wireName()).append(" packet shim (Mojang name, generated from the schema). */\n");
+        if (BRIDGED_BODIES.contains(key)) sb.append("@org.domi.furnace.compat.nms.BridgedBody\n");
         String packetItf = "net.minecraft.network.protocol.Packet<" + listener(p) + ">";
         List<FieldDef> values = own;
         if (p.kind() == PacketDef.Kind.RECORD) {
@@ -424,15 +396,10 @@ public final class PacketShimGenerator {
             boolean inheritsPacket = p.superType() != null && schema.struct(schema.resolve(p.superType().name(), pkg)).isPresent();
             sb.append("public ").append(nested ? "static " : "").append("class ").append(name).append(sup).append("\n        implements ")
                     .append(inheritsPacket ? "" : packetItf + ", ").append(SCHEMA_PACKET).append(" {\n");
-            if (p.kind() == PacketDef.Kind.SINGLETON) {
-                sb.append("\n    public static final ").append(name).append(" INSTANCE = new ").append(name).append("();\n");
-                sb.append("\n    private ").append(name).append("() {}\n");
-            } else {
+            {
                 fields(sb, own, pkg, "private");
                 if (!own.isEmpty()) ctor(sb, name, own, pkg, p.publicConstructor() ? "public" : "private", extra);
-                if (p.direction() == PacketDirection.CLIENTBOUND && PLAY_STATES.contains(p.state()) && p.superType() == null && !own.isEmpty()
-                        && !(own.size() == 1 && java(own.get(0).type(), pkg).endsWith("FriendlyByteBuf"))
-                        && !extra.contains("FriendlyByteBuf buf)") && !PAPER_BUFFER_CTOR.contains(key)) {
+                if (BRIDGED_BODIES.contains(key)) {
                     bufCtor(sb, name, key, own, pkg);
                 }
                 getters(sb, own, pkg);
@@ -441,9 +408,9 @@ public final class PacketShimGenerator {
                 }
             }
         }
-        if (BRIDGED_CODECS.containsKey(key)) {
-            sb.append("\n    public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.").append(BRIDGED_CODECS.get(key)).append(", ").append(name)
-                    .append("> STREAM_CODEC = org.domi.furnace.compat.nms.NmsPacketCodecs.bridge(\"").append(key).append("\");\n");
+        if (BRIDGED_BODIES.contains(key)) {
+            sb.append("\n    @Override\n    public void write(net.minecraft.network.FriendlyByteBuf buf) { org.domi.furnace.compat.nms.NmsPacketBody.writeBody(\"").append(key)
+                    .append("\", this, buf); }\n");
         }
         sb.append("\n    @Override\n    public String schemaKey() { return \"").append(key).append("\"; }\n");
         sb.append("\n    @Override\n    public Object[] schemaValues() { return new Object[] {");
@@ -476,9 +443,9 @@ public final class PacketShimGenerator {
         for (FieldDef f : fields) sb.append("    ").append(vis).append(" final ").append(java(f.type(), pkg)).append(' ').append(f.name()).append(";\n");
     }
 
-    /** 바닐라의 {@code new XxxPacket(FriendlyByteBuf)}: 와이어 본문을 서버 코덱으로 읽어 필드를 채운다(서버→클라이언트 패킷만). */
+    /** 바닐라의 {@code new XxxPacket(FriendlyByteBuf)}: 와이어 본문을 서버 코덱으로 읽어 필드를 채운다. */
     private void bufCtor(StringBuilder sb, String name, String key, List<FieldDef> fields, String pkg) {
-        sb.append("\n    @SuppressWarnings(\"unchecked\")\n    private ").append(name).append("(net.minecraft.network.FriendlyByteBuf buf) {\n");
+        sb.append("\n    @SuppressWarnings(\"unchecked\")\n    public ").append(name).append("(net.minecraft.network.FriendlyByteBuf buf) {\n");
         sb.append("        Object[] v = org.domi.furnace.compat.nms.NmsPacketBody.readBody(\"").append(key).append("\", buf);\n");
         for (int i = 0; i < fields.size(); i++) {
             sb.append("        this.").append(fields.get(i).name()).append(" = (").append(java(fields.get(i).type(), pkg)).append(") v[").append(i).append("];\n");

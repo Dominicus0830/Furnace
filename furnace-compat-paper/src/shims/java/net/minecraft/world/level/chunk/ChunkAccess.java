@@ -59,8 +59,8 @@ class ChunkAccess {
     protected net.minecraft.world.level.levelgen.NoiseChunk noiseChunk;
     private net.minecraft.world.level.biome.BiomeGenerationSettings carverBiomeSettings;
     /** Paper 필드(비공개): 플러그인이 만든 청크의 빛 배열(서버 청크는 서버 빛을 본다 — {@link #starlight$getBlockNibbles}). */
-    private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] blockNibbles;
-    private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] skyNibbles;
+    private volatile ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] blockNibbles;
+    private volatile ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] skyNibbles;
     private volatile boolean[] skyEmptinessMap;
     private volatile boolean[] blockEmptinessMap;
 
@@ -237,9 +237,9 @@ class ChunkAccess {
 
     /** 바닐라: 섹션 배열 그 자체(복사하지 않는다 — 이 shim 이 사는 동안 같은 배열). 로드된 청크의 섹션은 null 이 아니다. */
     /** 값이 하나도 없는 빛 칸들(StarLightEngine.getFilledEmptyLight 와 같다) — 섹션마다 하나, 위아래로 하나씩 더. */
-    private static ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] furnaceEmptyLight(net.minecraft.world.level.LevelHeightAccessor height) {
-        var out = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[height.getSectionsCount() + 2];
-        for (int i = 0; i < out.length; i++) out[i] = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(null, true);
+    private static ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] furnaceEmptyLight(net.minecraft.world.level.LevelHeightAccessor height) {
+        var out = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray[height.getSectionsCount() + 2];
+        for (int i = 0; i < out.length; i++) out[i] = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(null, true);
         return out;
     }
 
@@ -340,16 +340,16 @@ class ChunkAccess {
      * Paper {@code starlight$getBlockNibbles}: 빛 섹션마다 하나(최저 섹션 − 1 부터). 플러그인이 만든 청크는 그 배열 그 자체, 서버 청크는 지금 서버 빛의 사본이다
      * (배열에 써도 서버 빛은 바뀌지 않는다 — 빛은 {@code checkBlock}·{@code starlight$serverRelightChunks} 로 다시 계산시킨다).
      */
-    public ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] starlight$getBlockNibbles() { return furnaceLoose() ? blockNibbles : furnaceNibbles(false); }
+    public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] starlight$getBlockNibbles() { return furnaceLoose() ? blockNibbles : furnaceNibbles(false); }
 
-    public ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] starlight$getSkyNibbles() { return furnaceLoose() ? skyNibbles : furnaceNibbles(true); }
+    public ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] starlight$getSkyNibbles() { return furnaceLoose() ? skyNibbles : furnaceNibbles(true); }
 
-    public void starlight$setBlockNibbles(ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] nibbles) {
+    public void starlight$setBlockNibbles(ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] nibbles) {
         if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setBlockNibbles");
         blockNibbles = nibbles;
     }
 
-    public void starlight$setSkyNibbles(ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] nibbles) {
+    public void starlight$setSkyNibbles(ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] nibbles) {
         if (!furnaceLoose()) throw furnaceLightWrite("ChunkAccess#starlight$setSkyNibbles");
         skyNibbles = nibbles;
     }
@@ -373,14 +373,14 @@ class ChunkAccess {
         return new org.domi.furnace.compat.nms.UnsupportedNmsCall(what, "the light of a chunk in a world is kept by the server - ask it to relight instead");
     }
 
-    private ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] furnaceNibbles(boolean sky) {
+    private ca.spottedleaf.starlight.common.light.SWMRNibbleArray[] furnaceNibbles(boolean sky) {
         int bottom = (getMinBuildHeight() >> 4) - 1, n = (getHeight() >> 4) + 2;
-        var out = new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[n];
+        var out = new ca.spottedleaf.starlight.common.light.SWMRNibbleArray[n];
         var view = furnaceForeignView(sky ? "ChunkAccess#starlight$getSkyNibbles" : "ChunkAccess#starlight$getBlockNibbles");
         for (int i = 0; i < n; i++) {
             byte[] layer = view != null ? view.lightLayer(sky, bottom + i) : NmsChunks.bridge().lightLayerNow(furnaceWorld, pos.x, bottom + i, pos.z, sky);
-            out[i] = layer == null ? new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(null, true)
-                    : new ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray(layer);
+            out[i] = layer == null ? new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(null, true)
+                    : new ca.spottedleaf.starlight.common.light.SWMRNibbleArray(layer);
         }
         return out;
     }

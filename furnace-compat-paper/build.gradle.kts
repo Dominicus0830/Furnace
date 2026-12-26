@@ -61,20 +61,6 @@ val generateNmsPacketShims by tasks.registering(JavaExec::class) {
 }
 the<SourceSetContainer>()["main"].java.srcDir(generateNmsPacketShims)
 
-// N3 1단계: 패킷 번호 표(protocol-763-ids.txt)와 스키마에서 *PacketTypes·*Protocols(패킷 등록부) shim 소스를 만든다.
-val generateNmsProtocolShims by tasks.registering(JavaExec::class) {
-    group = "build"
-    description = "패킷 번호 표에서 net.minecraft 패킷 등록부(*PacketTypes·*Protocols) shim 소스를 만든다"
-    val out = layout.buildDirectory.dir("generated/sources/nms-protocols/java")
-    classpath = shimgen.runtimeClasspath
-    mainClass.set("org.domi.furnace.compat.shimgen.ProtocolShimGenerator")
-    jvmArgs("-Dstdout.encoding=UTF-8")
-    inputs.files(shimgen.runtimeClasspath).withNormalizer(ClasspathNormalizer::class)
-    outputs.dir(out)
-    argumentProviders.add(CommandLineArgumentProvider { listOf(out.get().asFile.absolutePath) })
-}
-the<SourceSetContainer>()["main"].java.srcDir(generateNmsProtocolShims)
-
 // T-229·T-232: 연결 명세(src/shimspec/*.spec) + 잠금 파일(src/shimspec/shim-<판>.lock) + 손 조각(src/shims/java) → net.minecraft shim 소스.
 // 바닐라 jar 없이 돈다(잠금 파일이 서명표에서 푼 선언을 담는다). 형식: src/shimspec/README.md. 결과물은 build/generated 에만(커밋 안 함).
 dependencies {
@@ -89,13 +75,12 @@ val shimLockFile = layout.projectDirectory.file("src/shimspec/shim-$mcVersion.lo
 val shimFragments = layout.projectDirectory.dir("src/shims/java")
 val handShims = layout.projectDirectory.dir("src/main/java")
 val packetShimOut = layout.buildDirectory.dir("generated/sources/nms-packets/java")
-val protocolShimOut = layout.buildDirectory.dir("generated/sources/nms-protocols/java")
 val nmsShimOut = layout.buildDirectory.dir("generated/sources/nms-shims/java")
 val nmsShimRes = layout.buildDirectory.dir("generated/resources/nms-shims")
 val generateNmsShims by tasks.registering(JavaExec::class) {
     group = "build"
     description = "연결 명세·잠금 파일·손 조각에서 net.minecraft shim 소스를 만든다(T-229)"
-    dependsOn(generateNmsPacketShims, generateNmsProtocolShims)
+    dependsOn(generateNmsPacketShims)
     classpath = shimgen.runtimeClasspath
     mainClass.set("org.domi.furnace.compat.shimgen.ShimGenerator")
     jvmArgs("-Dstdout.encoding=UTF-8")
@@ -104,13 +89,12 @@ val generateNmsShims by tasks.registering(JavaExec::class) {
     inputs.files(shimFragments).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(handShims).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(packetShimOut).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(protocolShimOut).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(nmsShimOut)
     outputs.dir(nmsShimRes)
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(shimSpecDir.asFile.absolutePath, shimLockFile.asFile.absolutePath, shimFragments.asFile.absolutePath,
             nmsShimOut.get().asFile.absolutePath, nmsShimRes.get().asFile.absolutePath, handShims.asFile.absolutePath,
-            packetShimOut.get().asFile.absolutePath + File.pathSeparator + protocolShimOut.get().asFile.absolutePath)
+            packetShimOut.get().asFile.absolutePath)
     })
 }
 // 생성기 시험(ShimGeneratorTest·ShimLockTest)은 호환 계층 시험에서 돈다
@@ -152,7 +136,7 @@ the<SourceSetContainer>()["main"].resources.srcDir(files(nmsShimRes).builtBy(gen
 fun shimLockTask(name: String, mode: String, what: String) = tasks.register<JavaExec>(name) {
     group = "verification"
     description = what
-    dependsOn(generateNmsPacketShims, generateNmsProtocolShims)
+    dependsOn(generateNmsPacketShims)
     classpath = shimgen.runtimeClasspath
     mainClass.set("org.domi.furnace.compat.shimgen.ShimLockTool")
     jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
@@ -160,8 +144,7 @@ fun shimLockTask(name: String, mode: String, what: String) = tasks.register<Java
         ?: (System.getProperty("user.home") + "/.cache/furnace-vanilla-extract")
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(mode, mcVersion, "$cache/$mcVersion", shimSpecDir.asFile.absolutePath, shimLockFile.asFile.absolutePath,
-            listOf(handShims.asFile.absolutePath, shimFragments.asFile.absolutePath, packetShimOut.get().asFile.absolutePath,
-                protocolShimOut.get().asFile.absolutePath).joinToString(File.pathSeparator))
+            listOf(handShims.asFile.absolutePath, shimFragments.asFile.absolutePath, packetShimOut.get().asFile.absolutePath).joinToString(File.pathSeparator))
     })
 }
 shimLockTask("shimLock", "write", "연결 명세를 서명표로 풀어 잠금 파일(src/shimspec/shim-<판>.lock)을 쓴다")

@@ -3,14 +3,12 @@
 # 그래서 Paper 서버에서도 플러그인이 직접 쓰기 전까지 늘 처음 값이고, 여기서도 그렇다. 서버 틱이 바꾸는 필드는 여기 두지 않는다.
 ref net.minecraft.world.item.ItemDisplayContext
 ref net.minecraft.world.entity.SlotAccess
-  of
 ref com.mojang.math.Transformation
 ref net.minecraft.world.entity.Display$RenderState
 ref net.minecraft.world.entity.Display$GenericInterpolator
 ref net.minecraft.world.entity.Display$BillboardConstraints
 ref net.minecraft.world.entity.Display$FloatInterpolator
 ref net.minecraft.world.entity.Display$IntInterpolator
-ref net.minecraft.world.entity.Display$PosRotInterpolationTarget
 ref net.minecraft.world.entity.Display$BlockDisplay$BlockRenderState
 ref net.minecraft.world.entity.Display$ItemDisplay$ItemRenderState
 ref net.minecraft.world.entity.Display$TextDisplay$TextRenderState
@@ -21,16 +19,6 @@ class net.minecraft.world.entity.Display$ItemDisplay  owner=org.domi.furnace.com
   slot => org.domi.furnace.compat.nms.NmsDisplays.slot read=any
   itemRenderState:Lnet/minecraft/world/entity/Display$ItemDisplay$ItemRenderState; => client
 class net.minecraft.world.entity.ambient.Bat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  flyAnimationState => client = new net.minecraft.world.entity.AnimationState()
-  restAnimationState => client = new net.minecraft.world.entity.AnimationState()
-class net.minecraft.world.entity.monster.breeze.Breeze  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  jumpTrailStartedTick:I => client
-  idle => client = new net.minecraft.world.entity.AnimationState()
-  slide => client = new net.minecraft.world.entity.AnimationState()
-  slideBack => client = new net.minecraft.world.entity.AnimationState()
-  longJump => client = new net.minecraft.world.entity.AnimationState()
-  shoot => client = new net.minecraft.world.entity.AnimationState()
-  inhale => client = new net.minecraft.world.entity.AnimationState()
 class net.minecraft.world.entity.monster.Guardian  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   guardianAttackGoal => org.domi.furnace.compat.nms.NmsMobGoalFields.guardianAttackGoal read=owner write
   clientSideTailAnimation:F => client = java.util.concurrent.ThreadLocalRandom.current().nextFloat()

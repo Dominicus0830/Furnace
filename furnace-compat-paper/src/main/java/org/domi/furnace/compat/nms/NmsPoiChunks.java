@@ -1,7 +1,7 @@
 package org.domi.furnace.compat.nms;
 
-import ca.spottedleaf.moonrise.common.util.WorldUtil;
-import ca.spottedleaf.moonrise.patches.chunk_system.level.poi.PoiChunk;
+import io.papermc.paper.util.WorldUtil;
+import io.papermc.paper.chunk.system.poi.PoiChunk;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

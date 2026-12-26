@@ -1,8 +1,5 @@
 # 접속 처리기의 끊기·보내기(2026-12-20): ServerCommonPacketListenerImpl 손 조각의 disconnect(DisconnectionDetails, 원인)·disconnectAsync 셋·
 # send(패킷, 보내기 알림)와 Connection 의 send(패킷, 보내기 알림[, flush]) 가 쓰는 형식.
-ref net.minecraft.network.DisconnectionDetails
-  <init>(Lnet/minecraft/network/chat/Component;Ljava/util/Optional;Ljava/util/Optional;)V
-  reason()Lnet/minecraft/network/chat/Component;
 ref net.minecraft.network.PacketSendListener
   onSuccess
   onFailure

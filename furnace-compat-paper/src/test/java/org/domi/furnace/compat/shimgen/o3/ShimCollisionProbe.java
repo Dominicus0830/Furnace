@@ -1,6 +1,6 @@
 package org.domi.furnace.compat.shimgen.o3;
 
-import ca.spottedleaf.moonrise.patches.collisions.CollisionUtil;
+import io.papermc.paper.util.CollisionUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

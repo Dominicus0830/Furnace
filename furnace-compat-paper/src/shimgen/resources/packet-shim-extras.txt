@@ -1,5 +1,5 @@
 // 패킷 shim 덧붙임: 생성기가 "@@ <'$' 클래스 이름>" 아래 글을 그 클래스 몸통 끝에 그대로 넣는다.
-// 바닐라 1.21.1 의 편의 생성자·변환 접근자·상수 중 필드 나열로 안 떨어지는 것만 손으로 쓴다(바닐라 코드 복사 아님 — 공개 동작을 따라 새로 씀).
+// 바닐라의 편의 생성자·변환 접근자·상수 중 필드 나열로 안 떨어지는 것만 손으로 쓴다(바닐라 코드 복사 아님 — 공개 동작을 따라 새로 씀).
 // "//@ctor 문장" 줄은 필드 나열 생성자 끝에서 돈다.
 // 엔티티를 받는 생성자는 Entity#getId 가 네트워크 id 를 내보내지 않으므로 그 자리에서 UnsupportedNmsCall 이 난다(바닐라 서명은 있어 링크는 된다).
 
@@ -37,11 +37,9 @@ public ClientboundAnimatePacket(net.minecraft.world.entity.Entity entity, int ac
 
 @@ net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
 // 바닐라 create(블록 엔티티, 태그 만들기): 그 블록 엔티티의 칸·종류와 함수가 만든 태그(T-198 — FAWE·WorldEdit 의 가짜 구조 블록 NBT 보내기).
-// 레지스트리는 그 블록 엔티티 레벨의 것(레벨이 없으면 서버 것 — Furnace 는 하나다). 태그는 Paper 처럼 sanitizeSentNbt 를 거친다.
 public static ClientboundBlockEntityDataPacket create(net.minecraft.world.level.block.entity.BlockEntity blockEntity,
-        java.util.function.BiFunction<net.minecraft.world.level.block.entity.BlockEntity, net.minecraft.core.RegistryAccess, net.minecraft.nbt.CompoundTag> tagCreator) {
-    net.minecraft.core.RegistryAccess registries = blockEntity.getLevel() != null ? blockEntity.getLevel().registryAccess() : net.minecraft.core.RegistryAccess.SERVER;
-    return new ClientboundBlockEntityDataPacket(blockEntity.getBlockPos(), blockEntity.getType(), blockEntity.sanitizeSentNbt(tagCreator.apply(blockEntity, registries)));
+        java.util.function.Function<net.minecraft.world.level.block.entity.BlockEntity, net.minecraft.nbt.CompoundTag> nbtGetter) {
+    return new ClientboundBlockEntityDataPacket(blockEntity.getBlockPos(), blockEntity.getType(), blockEntity.sanitizeSentNbt(nbtGetter.apply(blockEntity)));
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundBlockEventPacket
@@ -92,12 +90,9 @@ public ClientboundEntityEventPacket(net.minecraft.world.entity.Entity entity, by
 
 @@ net.minecraft.network.protocol.game.ClientboundExplodePacket
 public ClientboundExplodePacket(double x, double y, double z, float power, java.util.List<net.minecraft.core.BlockPos> toBlow,
-        net.minecraft.world.phys.Vec3 knockback, net.minecraft.world.level.Explosion.BlockInteraction blockInteraction,
-        net.minecraft.core.particles.ParticleOptions smallExplosionParticles, net.minecraft.core.particles.ParticleOptions largeExplosionParticles,
-        net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> explosionSound) {
+        net.minecraft.world.phys.Vec3 knockback) {
     this(x, y, z, power, new java.util.ArrayList<>(toBlow), knockback == null ? 0.0F : (float) knockback.x,
-            knockback == null ? 0.0F : (float) knockback.y, knockback == null ? 0.0F : (float) knockback.z,
-            smallExplosionParticles, largeExplosionParticles, blockInteraction, explosionSound);
+            knockback == null ? 0.0F : (float) knockback.y, knockback == null ? 0.0F : (float) knockback.z);
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundGameEventPacket
@@ -114,8 +109,6 @@ public static final Type THUNDER_LEVEL_CHANGE = new Type(8);
 public static final Type PUFFER_FISH_STING = new Type(9);
 public static final Type GUARDIAN_ELDER_EFFECT = new Type(10);
 public static final Type IMMEDIATE_RESPAWN = new Type(11);
-public static final Type LIMITED_CRAFTING = new Type(12);
-public static final Type LEVEL_CHUNKS_LOAD_START = new Type(13);
 public static final int DEMO_PARAM_INTRO = 0;
 public static final int DEMO_PARAM_HINT_1 = 101;
 public static final int DEMO_PARAM_HINT_2 = 102;
@@ -133,21 +126,12 @@ public <T extends net.minecraft.core.particles.ParticleOptions> ClientboundLevel
     this(x, y, z, xDist, yDist, zDist, maxSpeed, count, overrideLimiter, particle);
 }
 
-@@ net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket
-// Paper: 남에게 보일 때 숨길 정보를 지울지(기본 설정에서는 지울 것이 없다)
-private boolean sanitize;
-
-public ClientboundSetEquipmentPacket(int entity, java.util.List<java.lang.Object> slots, boolean sanitize) {
-    this(entity, slots);
-    this.sanitize = sanitize;
-}
-
 @@ net.minecraft.network.protocol.game.ClientboundMapItemDataPacket
-public ClientboundMapItemDataPacket(net.minecraft.world.level.saveddata.maps.MapId mapId, byte scale, boolean locked,
+public ClientboundMapItemDataPacket(int mapId, byte scale, boolean locked,
         java.util.Collection<net.minecraft.world.level.saveddata.maps.MapDecoration> decorations,
         net.minecraft.world.level.saveddata.maps.MapItemSavedData.MapPatch colorPatch) {
-    this(mapId, scale, locked, decorations != null ? java.util.Optional.of(java.util.List.copyOf(decorations)) : java.util.Optional.empty(),
-            java.util.Optional.ofNullable(colorPatch));
+    this(mapId, scale, locked, decorations != null ? new java.util.ArrayList<>(decorations) : (java.util.List<net.minecraft.world.level.saveddata.maps.MapDecoration>) null,
+            colorPatch);
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundMoveEntityPacket
@@ -233,21 +217,27 @@ public double getY() { return y / 8.0F; }
 public double getZ() { return z / 8.0F; }
 
 @@ net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket
-public ClientboundUpdateAdvancementsPacket(boolean reset, java.util.Collection<net.minecraft.advancements.AdvancementHolder> added,
+public ClientboundUpdateAdvancementsPacket(boolean reset, java.util.Collection<net.minecraft.advancements.Advancement> added,
         java.util.Set<net.minecraft.resources.ResourceLocation> removed,
         java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.AdvancementProgress> progress) {
-    this(reset, java.util.List.copyOf(added), java.util.Set.copyOf(removed), java.util.Map.copyOf(progress));
+    this(reset, builders(added), java.util.Set.copyOf(removed), java.util.Map.copyOf(progress));
+}
+
+private static java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.Advancement.Builder> builders(
+        java.util.Collection<net.minecraft.advancements.Advancement> added) {
+    var out = new java.util.LinkedHashMap<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.Advancement.Builder>();
+    for (net.minecraft.advancements.Advancement a : added) out.put(a.getId(), a.deconstruct());
+    return java.util.Collections.unmodifiableMap(out);
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket
 public boolean isEffectAmbient() { return (flags & 1) != 0; }
 public boolean isEffectVisible() { return (flags & 2) != 0; }
 public boolean effectShowsIcon() { return (flags & 4) != 0; }
-public boolean shouldBlend() { return (flags & 8) != 0; }
 
 @@ net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket
-public ClientboundUpdateRecipesPacket(java.util.Collection<net.minecraft.world.item.crafting.RecipeHolder<?>> recipes) {
-    this(java.util.List.copyOf(recipes));
+public ClientboundUpdateRecipesPacket(java.util.Collection<net.minecraft.world.item.crafting.Recipe<?>> recipes) {
+    this(new java.util.ArrayList<>(recipes));
 }
 
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
@@ -299,9 +289,6 @@ public ServerboundSetCommandBlockPacket(net.minecraft.core.BlockPos pos, String 
         net.minecraft.world.level.block.entity.CommandBlockEntity.Mode mode, boolean trackOutput, boolean conditional, boolean automatic) {
     this(pos, command, trackOutput, conditional, automatic, mode);
 }
-
-@@ net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket
-public ServerboundSetCreativeModeSlotPacket(int slotNum, net.minecraft.world.item.ItemStack itemStack) { this((short) slotNum, itemStack); }
 
 @@ net.minecraft.network.protocol.game.ServerboundSignUpdatePacket
 public ServerboundSignUpdatePacket(net.minecraft.core.BlockPos pos, boolean isFrontText, String line1, String line2, String line3, String line4) {

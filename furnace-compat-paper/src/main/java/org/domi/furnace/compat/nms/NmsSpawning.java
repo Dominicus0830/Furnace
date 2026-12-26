@@ -1,6 +1,6 @@
 package org.domi.furnace.compat.nms;
 
-import ca.spottedleaf.moonrise.common.list.ReferenceList;
+import com.destroystokyo.paper.util.maplist.ReferenceList;
 import ca.spottedleaf.moonrise.common.misc.NearbyPlayers;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import java.util.Arrays;

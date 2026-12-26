@@ -16,11 +16,6 @@ class net.minecraft.world.entity.Pose
   SNIFFING
   EMERGING
   DIGGING
-  SLIDING
-  SHOOTING
-  INHALING
-  id()I -> @hand pure
-  BY_ID = @hand
 class net.minecraft.world.entity.player.ChatVisiblity
   FULL = (0, "options.chat.visibility.full")
   SYSTEM = (1, "options.chat.visibility.system")
@@ -41,7 +36,6 @@ class net.minecraft.world.entity.HumanoidArm
   getOpposite -> @hand pure
   getId -> @hand pure
   getKey -> @hand pure
-  getSerializedName -> @hand pure
 class net.minecraft.world.entity.RelativeMovement
   X = (0)
   Y = (1)
@@ -74,12 +68,6 @@ class net.minecraft.world.entity.npc.VillagerData
   getMinXpPerLevel -> @hand pure
   getMaxXpPerLevel -> @hand pure
   canLevelUp -> @hand pure
-class net.minecraft.world.entity.animal.WolfVariant
-  <init> -> @hand
-  wildTexture() -> @hand pure
-  tameTexture() -> @hand pure
-  angryTexture() -> @hand pure
-  biomes() -> @hand pure
 # 세터는 서버에 쓰는 다리(NmsChunks.bridge)의 스레드 규칙을 따르므로 적지 않는다(entity.spec 머리 주석과 같은 이유).
 class net.minecraft.world.entity.player.Abilities
   invulnerable = @hand
@@ -92,3 +80,5 @@ class net.minecraft.world.entity.player.Abilities
   <init> -> @hand
   getFlyingSpeed -> @hand read=any
   getWalkingSpeed -> @hand read=any
+# 물약(구름·물약 양조가 쥐는 레지스트리 값)
+ref net.minecraft.world.item.alchemy.Potion

@@ -51,10 +51,10 @@ public final class NmsContainerNameLock {
 
     public static void skullName(BlockEntity be, Component name) { setName(be, name, "SkullBlockEntity#customName", "custom_name"); }
 
-    /** 마법 부여대(EnchantingTableBlockEntity.name, 서버 customName JSON). */
-    public static Component enchantingName(BlockEntity be) { return nameOf(be, "EnchantingTableBlockEntity#customName", "CustomName"); }
+    /** 마법 부여대(EnchantmentTableBlockEntity.name, 서버 customName JSON). */
+    public static Component enchantingName(BlockEntity be) { return nameOf(be, "EnchantmentTableBlockEntity#customName", "CustomName"); }
 
-    public static void enchantingName(BlockEntity be, Component name) { setName(be, name, "EnchantingTableBlockEntity#customName", "CustomName"); }
+    public static void enchantingName(BlockEntity be, Component name) { setName(be, name, "EnchantmentTableBlockEntity#customName", "CustomName"); }
 
     private static LockCode lock(BlockEntity be, String key, String tag) {
         String v = inWorld(be) ? (String) NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().getString(tag);

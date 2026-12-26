@@ -62,7 +62,7 @@ class NmsSpigotWorldConfigTest {
         assertNull(cs.moonrise$getFullChunkIfLoaded(9000, 9000), "안 불러온 청크는 만들지 않고 null");
         assertNull(cs.moonrise$getAnyChunkIfLoaded(9000, 9000));
         assertNull(cs.moonrise$getSpecificChunkIfLoaded(9000, 9000, net.minecraft.world.level.chunk.ChunkStatus.EMPTY));
-        var lookup = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup(level);
+        var lookup = new io.papermc.paper.chunk.system.entity.EntityLookup(level);
         cs.moonrise$setEntityLookup(lookup);
         assertSame(lookup, cs.moonrise$getEntityLookup());
         cs.moonrise$midTickTasks();
@@ -79,15 +79,15 @@ class NmsSpigotWorldConfigTest {
     @Test
     void moonriseTickThreadChecksSeparateTickThreadsFromOthers() {
         ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
-        var tt = ca.spottedleaf.moonrise.common.util.TickThread.class;
-        assertFalse(ca.spottedleaf.moonrise.common.util.TickThread.isTickThread(), "시험 스레드는 틱 스레드가 아니다");
-        assertFalse(ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, 0, 0));
-        assertNull(ca.spottedleaf.moonrise.common.util.TickThread.getCurrentTickThread());
-        assertThrows(IllegalStateException.class, () -> ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread("test"));
-        assertThrows(IllegalStateException.class, () -> ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(level, 0, 0, "test"));
-        boolean onGlobal = server.onGlobal(() -> ca.spottedleaf.moonrise.common.util.TickThread.isTickThread());
+        var tt = io.papermc.paper.util.TickThread.class;
+        assertFalse(io.papermc.paper.util.TickThread.isTickThread(), "시험 스레드는 틱 스레드가 아니다");
+        assertFalse(io.papermc.paper.util.TickThread.isTickThreadFor(level, 0, 0));
+        assertNull(io.papermc.paper.util.TickThread.getCurrentTickThread());
+        assertThrows(IllegalStateException.class, () -> io.papermc.paper.util.TickThread.ensureTickThread("test"));
+        assertThrows(IllegalStateException.class, () -> io.papermc.paper.util.TickThread.ensureTickThread(level, 0, 0, "test"));
+        boolean onGlobal = server.onGlobal(() -> io.papermc.paper.util.TickThread.isTickThread());
         assertTrue(onGlobal, "전역 스레드는 틱 스레드");
-        assertFalse(ca.spottedleaf.moonrise.common.util.TickThread.isShutdownThread());
+        assertFalse(io.papermc.paper.util.TickThread.isShutdownThread());
         assertNotNull(tt);
     }
 }
