@@ -8,8 +8,9 @@ public interface FloatProvider {
 
     float sample(LegacyRandom random);
 
-    static FloatProvider fromJson(JsonObject json) {
-        String type = json.get("type").getAsString();
+    static FloatProvider fromJson(JsonObject outer) {
+        String type = outer.get("type").getAsString();
+        JsonObject json = outer.get("value") instanceof JsonObject v ? v : outer;   // 1.20.1 은 칸을 "value" 안에 담는다
         return switch (type) {
             case "minecraft:constant" -> constant(json.get("value").getAsFloat());
             case "minecraft:uniform" -> {

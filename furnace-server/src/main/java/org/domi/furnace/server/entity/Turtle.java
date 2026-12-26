@@ -191,7 +191,7 @@ public class Turtle extends Animal {
     @Override
     protected void ageBoundaryReached() {
         super.ageBoundaryReached();
-        if (!isBaby() && level.gameRule("doMobLoot")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "turtle_scute"), 1));
+        if (!isBaby() && level.gameRule("doMobLoot")) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "scute"), 1));
     }
 
     @Override

@@ -56,6 +56,7 @@ public final class PackDimensionTypes {
         if (e.isJsonPrimitive()) return new int[] {e.getAsInt(), e.getAsInt()};
         JsonObject o = e.getAsJsonObject();
         String type = o.has("type") ? ResourceId.parse(o.get("type").getAsString()).toString() : "";
+        if (o.get("value") instanceof JsonObject v) o = v;   // 1.20.1 은 고른 분포의 칸을 "value" 안에 담는다
         return switch (type) {
             case "minecraft:constant" -> new int[] {integer(o, "value"), integer(o, "value")};
             case "minecraft:uniform" -> new int[] {integer(o, "min_inclusive"), integer(o, "max_inclusive")};

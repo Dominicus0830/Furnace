@@ -76,7 +76,8 @@ public final class BuiltinResources {
         int slash = rest.indexOf('/');
         String head = slash < 0 ? rest : rest.substring(0, slash);
         return switch (head) {
-            case "structure", "tags" -> "data/minecraft/" + rest;
+            case "structure" -> "data/minecraft/structures" + rest.substring("structure".length());   // 1.20.1 은 폴더 이름이 복수형
+            case "tags" -> "data/minecraft/" + rest;
             case "noise", "density_function", "noise_settings", "configured_carver" -> "data/minecraft/worldgen/" + rest;
             case "worldgen" -> "data/minecraft/" + rest;
             default -> null;

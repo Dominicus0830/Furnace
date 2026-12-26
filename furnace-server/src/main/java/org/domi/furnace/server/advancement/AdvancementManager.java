@@ -118,8 +118,8 @@ public final class AdvancementManager {
 
     public static AdvancementManager load(ResourceManager rm, LootRegistries regs, org.domi.furnace.server.loot.NetworkComponents items) {
         Map<ResourceId, JsonElement> prepared = new HashMap<>();
-        String prefix = "advancement/";
-        for (var e : rm.listResources("advancement", id -> id.path().endsWith(".json")).entrySet()) {
+        String prefix = "advancements/";
+        for (var e : rm.listResources("advancements", id -> id.path().endsWith(".json")).entrySet()) {
             ResourceId file = e.getKey();
             ResourceId id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
             try (InputStream in = e.getValue().open().get()) {

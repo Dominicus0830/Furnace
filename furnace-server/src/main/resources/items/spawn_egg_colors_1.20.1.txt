@@ -1,12 +1,9 @@
-# 스폰 알 색(바닐라 1.21.1 Items 의 SpawnEggItem 생성자 인자, Paper 서버 jar 바이트코드에서 추출): 엔티티종류 배경색 점색(0xRRGGBB)
-minecraft:armadillo 11366765 8538184
+# 스폰 알 색(바닐라 1.20.1 Items 의 SpawnEggItem 생성자 인자, Paper 서버 jar 바이트코드에서 추출): 엔티티종류 배경색 점색(0xRRGGBB)
 minecraft:allay 56063 44543
 minecraft:axolotl 16499171 10890612
 minecraft:bat 4996656 986895
 minecraft:bee 15582019 4400155
 minecraft:blaze 16167425 16775294
-minecraft:bogged 9084018 3231003
-minecraft:breeze 11506911 9529055
 minecraft:cat 15714446 9794134
 minecraft:camel 16565097 13341495
 minecraft:cave_spider 803406 11013646

@@ -64,12 +64,26 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
     /** 바닐라 getParticleOptions: 이 효과가 몸에서 내는 입자. */
     public org.domi.furnace.server.net.protocol.play.ParticleOptions particleOptions() { return effect.particle(ambient); }
 
-    /** 바닐라 updateSynchronizedMobEffectParticles 의 목록: 입자를 보이는 효과들의 입자(걸린 순서). */
-    public static java.util.List<org.domi.furnace.server.net.protocol.play.ParticleOptions> visibleParticles(java.util.Collection<MobEffectInstance> effects) {
-        if (effects.isEmpty()) return java.util.List.of();
-        var out = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.ParticleOptions>(effects.size());
-        for (MobEffectInstance e : effects) if (e.visible) out.add(e.particleOptions());
-        return java.util.List.copyOf(out);
+    /**
+     * 엔티티 데이터에 싣는 효과 색(LivingEntity): 효과가 없으면 0(removeEffectParticles), 있으면 PotionUtils.getColor —
+     * 입자를 보이는 효과들의 색을 (증폭 + 1) 로 무게를 두어 섞는다(걸린 순서, float 합산까지 바닐라와 같다). 보이는 것이 없으면 0.
+     */
+    public static int particleColor(java.util.Collection<MobEffectInstance> effects) {
+        float r = 0.0F, g = 0.0F, b = 0.0F;
+        int total = 0;
+        for (MobEffectInstance e : effects) {
+            if (!e.visible) continue;
+            int c = e.effect.color(), w = e.amplifier + 1;
+            r += (float) (w * (c >> 16 & 255)) / 255.0F;
+            g += (float) (w * (c >> 8 & 255)) / 255.0F;
+            b += (float) (w * (c & 255)) / 255.0F;
+            total += w;
+        }
+        if (total == 0) return 0;
+        r = r / (float) total * 255.0F;
+        g = g / (float) total * 255.0F;
+        b = b / (float) total * 255.0F;
+        return (int) r << 16 | (int) g << 8 | (int) b;
     }
 
     /** 바닐라 LivingEntity.areAllEffectsAmbient: 모든 효과가 환경 효과인가(비어 있으면 true). */

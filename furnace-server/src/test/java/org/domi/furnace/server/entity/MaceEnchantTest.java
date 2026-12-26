@@ -266,19 +266,6 @@ class MaceEnchantTest {
         assertArrayEquals(new double[] {0.5, -60, 0.5}, a.vitals().currentImpulsePos(), 1e-9);
     }
 
-    @Test
-    void windBurstNeedsFallOfOneAndAHalf() {
-        var level = new ZombieCombatTest.ArenaLevel();
-        var a = player(1, 0.5, -90, new PlayerVitalsTest.TestEnv());
-        level.player = a;
-        a.vitals().setFallDistance(1.0F);
-        EnchantEffects.windBurst(level, a, mace("minecraft:wind_burst", "1"));
-        assertNull(a.vitals().currentImpulsePos(), "낙하 1.5 미만이면 폭발 없음");
-        a.vitals().setFallDistance(1.5F);
-        EnchantEffects.windBurst(level, a, mace("minecraft:wind_burst", "1"));
-        assertNotNull(a.vitals().currentImpulsePos());
-    }
-
     // ------------------------------------------------------------------ 가시
 
     private static long seedWithFirstFloor(boolean below, float bound) {

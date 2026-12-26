@@ -139,9 +139,6 @@ public record EntityType(String name, int id, float width, float height, float e
     /** BLAZE: sized(0.6F, 1.8F). */
     public static final EntityType BLAZE = of("minecraft:blaze", 0.6F, 1.8F, 1.8F * 0.85F, 8, 3, true, true);
 
-    /** BREEZE: sized(0.6F, 1.77F).eyeHeight(1.3452). */
-    public static final EntityType BREEZE = of("minecraft:breeze", 0.6F, 1.77F, 1.3452F, 10, 3, true, false);
-
     /** VEX: sized(0.4F, 0.8F).eyeHeight(0.51875). */
     public static final EntityType VEX = of("minecraft:vex", 0.4F, 0.8F, 0.51875F, 8, 3, true, true);
 
@@ -183,9 +180,6 @@ public record EntityType(String name, int id, float width, float height, float e
 
     /** PANDA: sized(1.3F, 1.25F). */
     public static final EntityType PANDA = of("minecraft:panda", 1.3F, 1.25F, 1.25F * 0.85F, 10, 3, true, false);
-
-    /** ARMADILLO: sized(0.7F, 0.65F).eyeHeight(0.26). */
-    public static final EntityType ARMADILLO = of("minecraft:armadillo", 0.7F, 0.65F, 0.26F, 10, 3, true, false);
 
     /** SNIFFER: sized(1.9F, 1.75F).eyeHeight(1.05). */
     public static final EntityType SNIFFER = of("minecraft:sniffer", 1.9F, 1.75F, 1.05F, 10, 3, true, false);
@@ -275,12 +269,6 @@ public record EntityType(String name, int id, float width, float height, float e
     /** FIREWORK_ROCKET: sized(0.25F, 0.25F). */
     public static final EntityType FIREWORK_ROCKET = of("minecraft:firework_rocket", 0.25F, 0.25F, 0.25F * 0.85F, 4, 10, true, false);
 
-    /** WIND_CHARGE: sized(0.3125F, 0.3125F).eyeHeight(0.0). */
-    public static final EntityType WIND_CHARGE = of("minecraft:wind_charge", 0.3125F, 0.3125F, 0.0F, 4, 10, true, false);
-
-    /** BREEZE_WIND_CHARGE: sized(0.3125F, 0.3125F).eyeHeight(0.0). */
-    public static final EntityType BREEZE_WIND_CHARGE = of("minecraft:breeze_wind_charge", 0.3125F, 0.3125F, 0.0F, 4, 10, true, false);
-
     /** END_CRYSTAL: sized(2.0F, 2.0F). */
     public static final EntityType END_CRYSTAL = of("minecraft:end_crystal", 2.0F, 2.0F, 2.0F * 0.85F, 16, Integer.MAX_VALUE, true, true);
 
@@ -316,9 +304,6 @@ public record EntityType(String name, int id, float width, float height, float e
 
     /** LEASH_KNOT. */
     public static final EntityType LEASH_KNOT = of("minecraft:leash_knot", 0.375F, 0.5F, 0.0625F, 10, Integer.MAX_VALUE, true, false);
-
-    /** OMINOUS_ITEM_SPAWNER: sized(0.25F, 0.25F).clientTrackingRange(8). */
-    public static final EntityType OMINOUS_ITEM_SPAWNER = of("minecraft:ominous_item_spawner", 0.25F, 0.25F, 0.25F * 0.85F, 8, 3, true, false);
 
     /** ARMOR_STAND: sized(0.5F, 1.975F).eyeHeight(1.7775). */
     public static final EntityType ARMOR_STAND = of("minecraft:armor_stand", 0.5F, 1.975F, 1.7775F, 10, 3, true, false);
@@ -403,8 +388,6 @@ public record EntityType(String name, int id, float width, float height, float e
     /** SKELETON/STRAY/BOGGED: sized(0.6, 1.99).eyeHeight(1.74).clientTrackingRange(8). */
     public static final EntityType SKELETON = of("minecraft:skeleton", 0.6F, 1.99F, 1.74F, 8, 3, true, false);
     public static final EntityType STRAY = of("minecraft:stray", 0.6F, 1.99F, 1.74F, 8, 3, true, false);
-    public static final EntityType BOGGED = of("minecraft:bogged", 0.6F, 1.99F, 1.74F, 8, 3, true, false);
-
     /** WITHER_SKELETON: fireImmune, sized(0.7, 2.4).eyeHeight(2.1).clientTrackingRange(8). */
     public static final EntityType WITHER_SKELETON = of("minecraft:wither_skeleton", 0.7F, 2.4F, 2.1F, 8, 3, true, true);
 

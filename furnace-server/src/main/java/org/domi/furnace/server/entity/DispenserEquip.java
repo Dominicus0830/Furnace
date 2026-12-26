@@ -206,7 +206,6 @@ public final class DispenserEquip {
             if (e instanceof Sheep s) s.shear("blocks", drops != null ? drops : s.defaultDrops());
             else if (e instanceof Mooshroom m) m.shear("blocks", drops != null ? drops : m.defaultDrops());
             else if (e instanceof SnowGolem g) g.shear("blocks", drops != null ? drops : g.defaultDrops());
-            else if (e instanceof Bogged b) b.shear("blocks", drops != null ? drops : b.defaultDrops());
             level.gameEvent("minecraft:shear", pos, null, -1);
             return true;
         }
@@ -215,24 +214,12 @@ public final class DispenserEquip {
 
     private static boolean readyToShear(LivingEntity e) {
         return e instanceof Sheep s && s.readyForShearing() || e instanceof Mooshroom m && m.readyForShearing()
-                || e instanceof SnowGolem g && g.readyForShearing() || e instanceof Bogged b && b.readyForShearing();
+                || e instanceof SnowGolem g && g.readyForShearing();
     }
 
     private static List<ItemStack> defaultDrops(LivingEntity e) {
         if (e instanceof Sheep s) return s.defaultDrops();
         if (e instanceof Mooshroom m) return m.defaultDrops();
-        if (e instanceof SnowGolem g) return g.defaultDrops();
-        return ((Bogged) e).defaultDrops();
-    }
-
-    /** 솔: 관전자가 아닌 아르마딜로가 있으면 첫째부터 비늘을 턴다. 하나라도 턴 게 있으면 true. 없으면 false, 아르마딜로가 하나도 없으면 null. */
-    public static Boolean brush(ChunkLevel level, Pos pos) {
-        boolean any = false;
-        for (LivingEntity e : livingIn(level, pos)) {
-            if (!(e instanceof Armadillo a) || e.isSpectator()) continue;
-            any = true;
-            if (a.brushOffScute()) return true;
-        }
-        return any ? Boolean.FALSE : null;
+        return ((SnowGolem) e).defaultDrops();
     }
 }

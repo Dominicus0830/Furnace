@@ -1,9 +1,8 @@
-# 바닐라 1.21.1 damage_type (tools/vanilla-data/extract_damage_types.py 로 생성)
+# 바닐라 1.20.1 damage_type (tools/vanilla-data/extract_damage_types.py 로 생성)
 # id message_id scaling exhaustion effects death_message_type
 minecraft:arrow arrow when_caused_by_living_non_player 0.1 hurt default
 minecraft:bad_respawn_point badRespawnPoint always 0.1 hurt intentional_game_design
 minecraft:cactus cactus when_caused_by_living_non_player 0.1 hurt default
-minecraft:campfire inFire when_caused_by_living_non_player 0.1 burning default
 minecraft:cramming cramming when_caused_by_living_non_player 0.0 hurt default
 minecraft:dragon_breath dragonBreath when_caused_by_living_non_player 0.0 hurt default
 minecraft:drown drown when_caused_by_living_non_player 0.0 drowning default
@@ -35,7 +34,6 @@ minecraft:outside_border outsideBorder when_caused_by_living_non_player 0.0 hurt
 minecraft:player_attack player when_caused_by_living_non_player 0.1 hurt default
 minecraft:player_explosion explosion.player always 0.1 hurt default
 minecraft:sonic_boom sonic_boom always 0.0 hurt default
-minecraft:spit mob when_caused_by_living_non_player 0.1 hurt default
 minecraft:stalagmite stalagmite when_caused_by_living_non_player 0.0 hurt default
 minecraft:starve starve when_caused_by_living_non_player 0.0 hurt default
 minecraft:sting sting when_caused_by_living_non_player 0.1 hurt default
@@ -44,6 +42,5 @@ minecraft:thorns thorns when_caused_by_living_non_player 0.1 thorns default
 minecraft:thrown thrown when_caused_by_living_non_player 0.1 hurt default
 minecraft:trident trident when_caused_by_living_non_player 0.1 hurt default
 minecraft:unattributed_fireball onFire when_caused_by_living_non_player 0.1 burning default
-minecraft:wind_charge mob when_caused_by_living_non_player 0.1 hurt default
 minecraft:wither wither when_caused_by_living_non_player 0.0 hurt default
 minecraft:wither_skull witherSkull when_caused_by_living_non_player 0.1 hurt default

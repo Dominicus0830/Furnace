@@ -1,6 +1,5 @@
 allay creature 1 1 0
 area_effect_cloud misc 1 1 1
-armadillo creature 1 1 0
 armor_stand misc 1 1 0
 arrow misc 1 1 0
 axolotl axolotls 1 0 0
@@ -9,9 +8,6 @@ bee creature 1 1 0
 blaze monster 1 0 1
 block_display misc 1 1 0
 boat misc 1 1 0
-bogged monster 1 0 0
-breeze monster 1 0 0
-breeze_wind_charge misc 1 1 0
 camel creature 1 1 0
 cat creature 1 1 0
 cave_spider monster 1 0 0
@@ -28,7 +24,7 @@ dragon_fireball misc 1 1 0
 drowned monster 1 0 0
 egg misc 1 1 0
 elder_guardian monster 1 0 0
-end_crystal misc 1 1 1
+end_crystal misc 1 1 0
 ender_dragon monster 1 0 1
 ender_pearl misc 1 1 0
 enderman monster 1 0 0
@@ -59,7 +55,6 @@ iron_golem misc 1 1 0
 item misc 1 1 0
 item_display misc 1 1 0
 item_frame misc 1 1 0
-ominous_item_spawner misc 1 1 0
 fireball misc 1 1 0
 leash_knot misc 1 1 0
 lightning_bolt misc 1 1 0
@@ -115,7 +110,6 @@ villager misc 1 1 0
 vindicator monster 1 0 0
 wandering_trader creature 1 1 0
 warden monster 1 0 1
-wind_charge misc 1 1 0
 witch monster 1 0 0
 wither monster 1 0 1
 wither_skeleton monster 1 0 1

@@ -197,7 +197,7 @@ public final class StructureRegistry {
     /** 바닐라 1.21.1 worldgen/structure 태그 이름(data/minecraft/tags/worldgen/structure). */
     private static final List<String> STRUCTURE_TAG_NAMES = List.of(
         "cats_spawn_as_black", "cats_spawn_in", "dolphin_located", "eye_of_ender_located", "mineshaft", "ocean_ruin",
-        "on_ocean_explorer_maps", "on_treasure_maps", "on_trial_chambers_maps", "on_woodland_explorer_maps", "ruined_portal",
+        "on_ocean_explorer_maps", "on_treasure_maps", "on_woodland_explorer_maps", "ruined_portal",
         "shipwreck", "village");
 
     /** 구조물 태그 id 전부(데이터 팩 것 포함) — 명령 제안용. */
@@ -315,7 +315,7 @@ public final class StructureRegistry {
         "mansion", "mineshaft", "mineshaft_mesa", "monument", "nether_fossil", "ocean_ruin_cold", "ocean_ruin_warm", "pillager_outpost",
         "ruined_portal", "ruined_portal_desert", "ruined_portal_jungle", "ruined_portal_mountain", "ruined_portal_nether",
         "ruined_portal_ocean", "ruined_portal_swamp", "shipwreck", "shipwreck_beached", "stronghold", "swamp_hut", "trail_ruins",
-        "trial_chambers", "village_desert", "village_plains", "village_savanna", "village_snowy", "village_taiga");
+        "village_desert", "village_plains", "village_savanna", "village_snowy", "village_taiga");
 
     /** 있는 구조물 세트 id 인가(이름공간 없으면 minecraft, 데이터 팩 것 포함). */
     public static boolean isKnownSet(String id) {
@@ -326,5 +326,5 @@ public final class StructureRegistry {
     private static final List<String> SET_NAMES = List.of(
         "ancient_cities", "buried_treasures", "desert_pyramids", "end_cities", "igloos", "jungle_temples", "mineshafts",
         "nether_complexes", "nether_fossils", "ocean_monuments", "ocean_ruins", "pillager_outposts", "ruined_portals", "shipwrecks",
-        "strongholds", "swamp_huts", "trail_ruins", "trial_chambers", "villages", "woodland_mansions");
+        "strongholds", "swamp_huts", "trail_ruins", "villages", "woodland_mansions");
 }

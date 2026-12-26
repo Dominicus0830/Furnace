@@ -17,8 +17,8 @@ public class ExportPathfindable {
         int id = 0;
         for (Block block : reg) {
             for (BlockState st : block.getStateDefinition().getPossibleStates()) {
-                out.print((st.isPathfindable(PathComputationType.LAND) ? 1 : 0) + (st.isPathfindable(PathComputationType.WATER) ? 2 : 0)
-                        + (st.isPathfindable(PathComputationType.AIR) ? 4 : 0));
+                out.print((st.isPathfindable(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO, PathComputationType.LAND) ? 1 : 0) + (st.isPathfindable(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO, PathComputationType.WATER) ? 2 : 0)
+                        + (st.isPathfindable(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO, PathComputationType.AIR) ? 4 : 0));
                 id++;
             }
         }

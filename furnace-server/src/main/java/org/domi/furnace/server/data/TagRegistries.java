@@ -24,8 +24,13 @@ public final class TagRegistries {
         "minecraft:entity_type", "minecraft:fluid", "minecraft:game_event", "minecraft:instrument", "minecraft:item",
         "minecraft:painting_variant", "minecraft:point_of_interest_type", "minecraft:worldgen/biome");
 
+    /** 내장 레지스트리 표에서 첫 번호를 알리는 줄의 머리. */
+    public static final String FIRST = "# first ";
+
     private final Map<String, Map<ResourceId, Integer>> ids = new HashMap<>();
     private final RegistrySet dynamic;
+    /** 첫 번호가 0 이 아닌 내장 레지스트리(1.20.1 의 상태 효과는 1부터) — 표의 "# first <레지스트리> <번호>" 줄. */
+    private final Map<String, Integer> first = new HashMap<>();
 
     public TagRegistries(RegistrySet dynamic) {
         this.dynamic = dynamic;
@@ -34,10 +39,15 @@ public final class TagRegistries {
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;
             while ((line = r.readLine()) != null) {
+                if (line.startsWith(FIRST)) {
+                    String[] f = line.substring(FIRST.length()).split(" ");
+                    first.put(f[0], Integer.parseInt(f[1]));
+                    continue;
+                }
                 if (line.isBlank() || line.startsWith("#")) continue;
                 int sp = line.indexOf(' ');
                 Map<ResourceId, Integer> m = ids.computeIfAbsent(line.substring(0, sp), k -> new LinkedHashMap<>());
-                m.put(ResourceId.parse(line.substring(sp + 1)), m.size());
+                m.put(ResourceId.parse(line.substring(sp + 1)), firstId(line.substring(0, sp)) + m.size());
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -66,6 +76,9 @@ public final class TagRegistries {
     public List<String> liveEntries(String registry) {
         return RegistrySet.LATE_REGISTRIES.contains(registry) && dynamic.registryKeys().contains(registry) ? dynamic.entries(registry) : null;
     }
+
+    /** 레지스트리의 첫 번호(거의 모두 0). {@link #names} 의 i 번째 이름의 번호는 {@code firstId + i} 다. */
+    public int firstId(String registry) { return first.getOrDefault(registry, 0); }
 
     /** 숫자 id 순서의 엔트리 이름(없는 레지스트리면 빈 목록). */
     public List<ResourceId> names(String registry) {

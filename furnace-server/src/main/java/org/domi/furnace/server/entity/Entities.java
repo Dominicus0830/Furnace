@@ -34,9 +34,7 @@ public final class Entities {
             case "minecraft:spectral_arrow" -> new SpectralArrow(level, level.nextEntityId());
             case "minecraft:experience_bottle" -> new ThrownExperienceBottle(level, level.nextEntityId());
             case "minecraft:egg" -> new ThrownEgg(level, level.nextEntityId());
-            case "minecraft:breeze" -> new Breeze(level, level.nextEntityId());
             case "minecraft:wither" -> new WitherBoss(level, level.nextEntityId());
-            case "minecraft:ominous_item_spawner" -> new OminousItemSpawner(level, level.nextEntityId());
             case "minecraft:firework_rocket" -> new FireworkRocketEntity(level, level.nextEntityId());
             case "minecraft:eye_of_ender" -> new EyeOfEnder(level, level.nextEntityId());
             case "minecraft:leash_knot" -> new LeashFenceKnotEntity(level, level.nextEntityId());
@@ -54,15 +52,12 @@ public final class Entities {
             case "minecraft:area_effect_cloud" -> new AreaEffectCloud(level, level.nextEntityId());
             case "minecraft:dragon_fireball" -> new DragonFireball(level, level.nextEntityId());
             case "minecraft:wither_skull" -> new WitherSkull(level, level.nextEntityId());
-            case "minecraft:wind_charge" -> new WindCharge(level, level.nextEntityId());
-            case "minecraft:breeze_wind_charge" -> new BreezeWindCharge(level, level.nextEntityId());
             case "minecraft:piglin_brute" -> new PiglinBrute(level, level.nextEntityId());
             case "minecraft:piglin" -> new Piglin(level, level.nextEntityId());
             case "minecraft:zoglin" -> new Zoglin(level, level.nextEntityId());
             case "minecraft:hoglin" -> new Hoglin(level, level.nextEntityId());
             case "minecraft:allay" -> new Allay(level, level.nextEntityId());
             case "minecraft:sniffer" -> new Sniffer(level, level.nextEntityId());
-            case "minecraft:armadillo" -> new Armadillo(level, level.nextEntityId());
             case "minecraft:camel" -> new Camel(level, level.nextEntityId());
             case "minecraft:goat" -> new Goat(level, level.nextEntityId());
             case "minecraft:axolotl" -> new Axolotl(level, level.nextEntityId());
@@ -123,7 +118,6 @@ public final class Entities {
             case "minecraft:tnt" -> new PrimedTnt(level, level.nextEntityId());
             case "minecraft:skeleton" -> new Skeleton(level, level.nextEntityId());
             case "minecraft:stray" -> new Stray(level, level.nextEntityId());
-            case "minecraft:bogged" -> new Bogged(level, level.nextEntityId());
             case "minecraft:wither_skeleton" -> new WitherSkeleton(level, level.nextEntityId());
             case "minecraft:zombie_villager" -> new ZombieVillager(level, level.nextEntityId());
             case "minecraft:zombified_piglin" -> new ZombifiedPiglin(level, level.nextEntityId());
@@ -169,9 +163,7 @@ public final class Entities {
             case "minecraft:spectral_arrow" -> new SpectralArrow(level, level.nextEntityId());
             case "minecraft:experience_bottle" -> new ThrownExperienceBottle(level, level.nextEntityId());
             case "minecraft:egg" -> new ThrownEgg(level, level.nextEntityId());
-            case "minecraft:breeze" -> new Breeze(level, level.nextEntityId());
             case "minecraft:wither" -> new WitherBoss(level, level.nextEntityId());
-            case "minecraft:ominous_item_spawner" -> new OminousItemSpawner(level, level.nextEntityId());
             case "minecraft:firework_rocket" -> new FireworkRocketEntity(level, level.nextEntityId());
             case "minecraft:eye_of_ender" -> new EyeOfEnder(level, level.nextEntityId());
             case "minecraft:leash_knot" -> new LeashFenceKnotEntity(level, level.nextEntityId());
@@ -189,15 +181,12 @@ public final class Entities {
             case "minecraft:area_effect_cloud" -> new AreaEffectCloud(level, level.nextEntityId());
             case "minecraft:dragon_fireball" -> new DragonFireball(level, level.nextEntityId());
             case "minecraft:wither_skull" -> new WitherSkull(level, level.nextEntityId());
-            case "minecraft:wind_charge" -> new WindCharge(level, level.nextEntityId());
-            case "minecraft:breeze_wind_charge" -> new BreezeWindCharge(level, level.nextEntityId());
             case "minecraft:piglin_brute" -> new PiglinBrute(level, level.nextEntityId());
             case "minecraft:piglin" -> new Piglin(level, level.nextEntityId());
             case "minecraft:zoglin" -> new Zoglin(level, level.nextEntityId());
             case "minecraft:hoglin" -> new Hoglin(level, level.nextEntityId());
             case "minecraft:allay" -> new Allay(level, level.nextEntityId());
             case "minecraft:sniffer" -> new Sniffer(level, level.nextEntityId());
-            case "minecraft:armadillo" -> new Armadillo(level, level.nextEntityId());
             case "minecraft:camel" -> new Camel(level, level.nextEntityId());
             case "minecraft:goat" -> new Goat(level, level.nextEntityId());
             case "minecraft:axolotl" -> new Axolotl(level, level.nextEntityId());
@@ -258,7 +247,6 @@ public final class Entities {
             case "minecraft:tnt" -> new PrimedTnt(level, level.nextEntityId());
             case "minecraft:skeleton" -> new Skeleton(level, level.nextEntityId());
             case "minecraft:stray" -> new Stray(level, level.nextEntityId());
-            case "minecraft:bogged" -> new Bogged(level, level.nextEntityId());
             case "minecraft:wither_skeleton" -> new WitherSkeleton(level, level.nextEntityId());
             case "minecraft:zombie_villager" -> new ZombieVillager(level, level.nextEntityId());
             case "minecraft:zombified_piglin" -> new ZombifiedPiglin(level, level.nextEntityId());

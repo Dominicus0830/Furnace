@@ -38,7 +38,8 @@ public final class Tools {
         java("note-instruments", "ExportNoteInstruments", "소리 블록 악기", Output.of(S + "blocks/instruments_{mc}.txt"));
         java("pathfindable", "ExportPathfindable", "상태별 isPathfindable(땅·물·공중)", Output.of(S + "blocks/pathfindable_{mc}.txt"));
         // 아이템
-        java("item-props", "ExportItemProps", "아이템 최대 스택·내구도·인챈트 수치", Output.of(S + "items/properties_{mc}.txt"));
+        java("item-props", "ExportItemProps", "아이템 최대 스택·내구도·인챈트 수치·희귀도·불에 안 탐", Output.of(S + "items/properties_{mc}.txt"));
+        java("item-foods", "ExportItemFoods", "먹을 수 있는 아이템의 값과 효과", Output.of(S + "items/foods_{mc}.txt"));
         java("item-blocks", "ExportItemBlocks", "블록 아이템 표", Output.of(S + "items/itemblocks_{mc}.txt"));
         java("item-default-attributes", "ExportItemDefaultAttributes", "아이템 기본 속성 수정자", Output.of(S + "items/default_attributes_{mc}.txt"));
         java("craft-remainders", "ExportCraftRemainders", "제작 후 남는 아이템", Output.of(S + "items/craft_remainders_{mc}.txt"));
@@ -83,8 +84,6 @@ public final class Tools {
                 "내장 레지스트리 protocol_id 순서", Output.of(S + "registries/builtin-{mc}.txt"));
         report("block-tags", List.of("block-tags", "{generated}", "{out0}", "{mc}"),
                 "월드젠용 블록 태그(블록 이름)", Output.of(S + "worldgen/{mc}/block_tags.txt"));
-        report("item-components", List.of("item-components", "{generated}/reports/items.json", "{out0}"),
-                "아이템 기본 컴포넌트(gzip JSON)", Output.of(S + "items/components_{mc}.json.gz"));
         report("block-definitions", List.of("block-definitions", "{generated}/reports/blocks.json", "{out0}", "{mc}"),
                 "블록 정의 종류·상태 범위·속성 배치", Output.of(S + "blocks/definitions_{mc}.txt"));
         report("damage-types", List.of("damage-types", "{generated}/data/minecraft/damage_type", "{out0}", "{mc}"),

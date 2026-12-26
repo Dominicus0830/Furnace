@@ -54,7 +54,7 @@ dark_oak_leaves 30 60
 mangrove_leaves 30 60
 azalea_leaves 30 60
 flowering_azalea_leaves 30 60
-short_grass 60 100
+grass 60 100
 fern 60 100
 dead_bush 60 100
 white_wool 30 60

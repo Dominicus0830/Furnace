@@ -235,7 +235,7 @@ val vanillaResources by tasks.registering(Sync::class) {
     val data = "$root/data/minecraft"
     into(vanillaResDir)
     from("$root/assets/minecraft/lang/en_us.json") { into("lang") }
-    from("$data/structure") { into("worldgen/$tag/structure") }
+    from("$data/structures") { into("worldgen/$tag/structure") }
     from("$data/tags/worldgen") { into("worldgen/$tag/tags/worldgen") }
     for (dir in listOf("biome", "configured_feature", "placed_feature", "processor_list", "structure", "structure_set", "template_pool"))
         from("$data/worldgen/$dir") { into("worldgen/$tag/worldgen/$dir") }

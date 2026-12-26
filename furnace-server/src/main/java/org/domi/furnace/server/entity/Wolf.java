@@ -22,29 +22,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     public boolean canBeLeashed() { return !isAngry(); }
 
 
-    public static final int DATA_INTERESTED_ID = EntityDataIds.Wolf_DATA_INTERESTED_ID, DATA_COLLAR_COLOR = EntityDataIds.Wolf_DATA_COLLAR_COLOR, DATA_REMAINING_ANGER_TIME = EntityDataIds.Wolf_DATA_REMAINING_ANGER_TIME, DATA_VARIANT_ID = EntityDataIds.Wolf_DATA_VARIANT_ID;
+    public static final int DATA_INTERESTED_ID = EntityDataIds.Wolf_DATA_INTERESTED_ID, DATA_COLLAR_COLOR = EntityDataIds.Wolf_DATA_COLLAR_COLOR, DATA_REMAINING_ANGER_TIME = EntityDataIds.Wolf_DATA_REMAINING_ANGER_TIME;
 
-    /** 바닐라 wolf_variant 레지스트리 순서(알파벳 = 데이터 팩·플러그인 변종이 없을 때의 네트워크 번호). 기본값 pale. */
-    public static final String[] VARIANTS = {"ashen", "black", "chestnut", "pale", "rusty", "snowy", "spotted", "striped", "woods"};
-    public static final int VARIANT_PALE = 3;
-    private static final String REGISTRY = "minecraft:wolf_variant";
-
-    /** 지금 레지스트리에서 pale 의 번호(WolfVariants.DEFAULT). 데이터 팩·플러그인 변종이 앞에 끼면 3 이 아닐 수 있다. */
-    public static int paleIndex() {
-        int i = org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(REGISTRY, "minecraft:pale");
-        return i >= 0 ? i : VARIANT_PALE;
-    }
-
-    /** 번호 → 변종 id(범위 밖이면 pale). */
-    public static String variantName(int index) {
-        var l = org.domi.furnace.server.net.registry.RegistrySet.current().entries(REGISTRY);
-        return index >= 0 && index < l.size() ? l.get(index) : "minecraft:pale";
-    }
-
-    /** 변종 id → 번호(없으면 -1). namespace 가 없으면 minecraft. */
-    public static int variantIndex(String name) {
-        return org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(REGISTRY, name.indexOf(':') < 0 ? "minecraft:" + name : name);
-    }
     private boolean isWet, isShaking;
     private float shakeAnim, shakeAnimO;
     private UUID persistentAngerTarget;
@@ -68,128 +47,6 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         entityData.define(DATA_INTERESTED_ID, SetEntityData.SERIALIZER_BOOLEAN, false);
         entityData.define(DATA_COLLAR_COLOR, SetEntityData.SERIALIZER_INT, DyeColor.RED.id());
         entityData.define(DATA_REMAINING_ANGER_TIME, SetEntityData.SERIALIZER_INT, 0);
-        entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_WOLF_VARIANT, paleIndex());
-    }
-
-    public int getVariant() { return (Integer) entityData.get(DATA_VARIANT_ID); }
-
-    public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
-
-    /**
-     * WolfVariants.getSpawnVariant(cgj.a): 레지스트리 순서로 변종 데이터(wolf_variant/*.json)의 biomes 가 이 바이옴을 담는 첫 것,
-     * 없으면 pale. 난수는 쓰지 않는다. 데이터 팩·플러그인 변종도 같은 규칙으로 고른다.
-     */
-    public static int variantForBiome(String biome) {
-        var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
-        var defs = dyn == null ? java.util.Map.<String, com.google.gson.JsonObject>of() : dyn.definitions(REGISTRY);
-        if (defs.isEmpty()) return vanillaVariantForBiome(biome);
-        var order = dyn.registries().entries(REGISTRY);
-        String vanilla = "minecraft:" + VARIANTS[vanillaVariantForBiome(biome)];
-        for (int i = 0; i < order.size(); i++) {
-            String id = order.get(i);
-            var def = defs.get(id);
-            // 정의가 없는 항목은 바닐라 데이터 없이 돈 내장 변종 — 내장 표로 본다
-            if (def != null ? biomesContain(def.get("biomes"), biome) : id.equals(vanilla) && (!id.equals("minecraft:pale") || "minecraft:taiga".equals(biome))) return i;
-        }
-        return paleIndex();
-    }
-
-    /**
-     * 변종 정의(API 꼴). 데이터 팩·플러그인 정의가 있으면 그것, 정의 없는 바닐라 항목(바닐라 데이터를 읽지 못하고 돈 때)은
-     * 바닐라 wolf_variant/*.json 과 같은 값. 레지스트리에 없는 id 면 null.
-     */
-    public static org.domi.furnace.api.registry.WolfVariant definition(String id) {
-        if (org.domi.furnace.server.net.registry.RegistrySet.current().indexOf(REGISTRY, id) < 0) return null;
-        var dyn = org.domi.furnace.server.data.DynamicRegistries.current();
-        var def = dyn == null ? null : dyn.definition(REGISTRY, id);
-        if (def != null) {
-            var set = def.get("biomes");
-            java.util.List<String> biomes = new java.util.ArrayList<>();
-            if (set.isJsonArray()) for (var e : set.getAsJsonArray()) biomes.add(normalize(e.getAsString()));
-            else if (set.getAsString().startsWith("#")) biomes.add("#" + normalize(set.getAsString().substring(1)));
-            else biomes.add(normalize(set.getAsString()));
-            return new org.domi.furnace.api.registry.WolfVariant(normalize(def.get("wild_texture").getAsString()),
-                    normalize(def.get("tame_texture").getAsString()), normalize(def.get("angry_texture").getAsString()), biomes);
-        }
-        if (!id.startsWith("minecraft:")) return null;
-        String name = id.substring("minecraft:".length());
-        String biomes = switch (name) {
-            case "ashen" -> "minecraft:snowy_taiga";
-            case "black" -> "minecraft:old_growth_pine_taiga";
-            case "chestnut" -> "minecraft:old_growth_spruce_taiga";
-            case "pale" -> "minecraft:taiga";
-            case "rusty" -> "#minecraft:is_jungle";
-            case "snowy" -> "minecraft:grove";
-            case "spotted" -> "#minecraft:is_savanna";
-            case "striped" -> "#minecraft:is_badlands";
-            case "woods" -> "minecraft:forest";
-            default -> null;
-        };
-        if (biomes == null) return null;
-        // WolfVariants.register: 텍스처 이름은 "wolf_<이름>", pale 만 "wolf"
-        String tex = "minecraft:entity/wolf/" + (name.equals("pale") ? "wolf" : "wolf_" + name);
-        return new org.domi.furnace.api.registry.WolfVariant(tex, tex + "_tame", tex + "_angry", java.util.List.of(biomes));
-    }
-
-    /** HolderSet<Biome> 꼴(태그 "#id", id 하나, id 목록)이 바이옴을 담는가. 태그는 지금 데이터 팩 태그로 본다. */
-    static boolean biomesContain(com.google.gson.JsonElement set, String biome) {
-        if (set == null || biome == null) return false;
-        if (set.isJsonArray()) {
-            for (var e : set.getAsJsonArray()) if (e.isJsonPrimitive() && normalize(e.getAsString()).equals(biome)) return true;
-            return false;
-        }
-        if (!set.isJsonPrimitive()) return false;
-        String s = set.getAsString();
-        if (!s.startsWith("#")) return normalize(s).equals(biome);
-        String tag = normalize(s.substring(1));
-        if (org.domi.furnace.server.item.ItemContext.hasTag("minecraft:worldgen/biome", tag)) {
-            Integer id = org.domi.furnace.server.item.ItemContext.id("minecraft:worldgen/biome", biome);
-            return id != null && org.domi.furnace.server.item.ItemContext.isInTag("minecraft:worldgen/biome", tag, id);
-        }
-        try {
-            return org.domi.furnace.server.world.gen.BiomeTags.is(biome, tag);
-        } catch (RuntimeException e) {
-            return false;   // 모르는 태그
-        }
-    }
-
-    private static String normalize(String id) { return id.indexOf(':') < 0 ? "minecraft:" + id : id; }
-
-    /** 바닐라 변종만 있을 때의 결과(데이터 팩을 읽지 않고 돌 때). 바닐라 변종들의 바이옴은 겹치지 않아 순서와 무관하다. */
-    static int vanillaVariantForBiome(String biome) {
-        if (biome == null) return VARIANT_PALE;   // 바이옴을 모를 때(데이터 팩 없이 도는 시험 판) — 어느 변종 목록에도 없는 것과 같다
-        return switch (biome) {
-            case "minecraft:taiga" -> 3;
-            case "minecraft:grove" -> 5;
-            case "minecraft:old_growth_pine_taiga" -> 1;
-            case "minecraft:snowy_taiga" -> 0;
-            case "minecraft:forest" -> 8;
-            case "minecraft:old_growth_spruce_taiga" -> 2;
-            default -> org.domi.furnace.server.world.gen.BiomeTags.is(biome, "minecraft:is_savanna") ? 6
-                    : org.domi.furnace.server.world.gen.BiomeTags.is(biome, "minecraft:is_jungle") ? 4
-                    : org.domi.furnace.server.world.gen.BiomeTags.is(biome, "minecraft:is_badlands") ? 7 : VARIANT_PALE;
-        };
-    }
-
-    /** 같은 무리가 변종을 나눠 쓰는 그룹 데이터(cgh.b). */
-    public static final class WolfGroupData extends AgeableMob.GroupData {
-        public final int variant;
-        public WolfGroupData(int variant) { super(false); this.variant = variant; }
-    }
-
-    /** Wolf.finalizeSpawn: 무리 데이터가 있으면 그 변종, 없으면 이 칸 바이옴의 변종을 고르고 무리 데이터를 만든다. 그 뒤 super. */
-    @Override
-    public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
-        int v;
-        if (data instanceof WolfGroupData w) {
-            v = w.variant;
-        } else {
-            Pos p = blockPosition();
-            v = variantForBiome(level.biomeAt(p.x(), p.y(), p.z()));
-            data = new WolfGroupData(v);
-        }
-        setVariant(v);
-        return super.finalizeSpawn(r, difficulty, data);
     }
 
     @Override
@@ -436,7 +293,6 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) {
         Wolf child = new Wolf(level, level.nextEntityId());
         if (partner instanceof Wolf) {
-            child.setVariant(random.nextBoolean() ? getVariant() : ((Wolf) partner).getVariant());   // 변종 고르기(난수 1회)
             if (isTame()) {
                 child.setOwnerUUID(getOwnerUUID());
                 child.setTame(true, true);
@@ -490,17 +346,12 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("CollarColor", (byte) getCollarColor().id());
-        tag.putString("variant", variantName(getVariant()));
         addPersistentAngerSaveData(tag);
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().get("variant") instanceof String vs) {
-            int i = variantIndex(vs);   // 없는 변종(지운 데이터 팩)이면 바닐라처럼 그대로 둔다(기본 pale)
-            if (i >= 0) setVariant(i);
-        }
         if (tag.contains("CollarColor")) setCollarColor(DyeColor.byId(tag.getByte("CollarColor")));
         readPersistentAngerSaveData(tag);
     }
