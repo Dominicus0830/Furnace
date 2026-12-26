@@ -920,14 +920,24 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     }
 
     enum Environment {
-        NORMAL(0), NETHER(-1), THE_END(1), CUSTOM(0);
+        NORMAL(0), NETHER(-1), THE_END(1), CUSTOM(-999);
 
         private final int id;
 
         Environment(int id) { this.id = id; }
 
         public int getId() { return id; }
+
+        /** Paper: 모르는 번호면 null. */
+        @Deprecated
+        public static Environment getEnvironment(int id) {
+            for (Environment e : values()) if (e.id == id) return e;
+            return null;
+        }
     }
+
+    @Deprecated // Paper
+    Spigot spigot();
 
     @Deprecated(forRemoval = true) // Paper
     public class Spigot {
