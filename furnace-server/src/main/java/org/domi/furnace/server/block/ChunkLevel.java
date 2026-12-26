@@ -165,15 +165,10 @@ public abstract class ChunkLevel implements BlockLevel {
     public org.domi.furnace.server.plugin.GameEvents gameEvents() { return services().gameEvents(); }
 
     /**
-     * LevelChunk.setBlockState 의 블록 엔티티 부분: 있던 것이 이 상태에 맞지 않으면 지우고, 없으면 블록이 새로 만들고(newBlockEntity),
-     * 있으면 상태만 바꾼다.
+     * LevelChunk.setBlockState 의 블록 엔티티 부분: 없으면 블록이 새로 만들고(newBlockEntity), 있으면 종류를 보지 않고 상태만 바꾼다.
      */
     protected void createBlockEntity(ChunkColumn col, Pos pos, int state) {
         BlockEntity be = col.blockEntityAt(pos.x(), pos.y(), pos.z());
-        if (be != null && !be.isValid(state)) {
-            removeBlockEntity(col, pos);
-            be = null;
-        }
         if (be == null) {
             be = BlockBehaviors.of(state).newBlockEntity(pos, state);
             if (be != null) addBlockEntity(col, be);
@@ -303,7 +298,7 @@ public abstract class ChunkLevel implements BlockLevel {
             // LevelChunk.isTicking 의 보더 판정(WorldBorder.isWithinBounds(BlockPos)). 보더는 틱 사이에만 움직이므로 이 호출 처음 값으로 본다
             // (보더 객체 잠금을 블록 엔티티마다 잡지 않게).
             if (border == null) border = borderBounds();
-            if (p.x() < border[0] || p.x() >= border[2] || p.z() < border[1] || p.z() >= border[3]) continue;
+            if (p.x() + 1 <= border[0] || p.x() >= border[2] || p.z() + 1 <= border[1] || p.z() >= border[3]) continue;
             int s = getBlockState(p);
             if (!be.isValid(s)) continue;
             try {
@@ -332,7 +327,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 }
                 Pos p = t.pos();
                 if (!ticking.test((long) (p.x() >> 4) << 32 | (p.z() >> 4) & 0xFFFFFFFFL)) continue;
-                if (p.x() < border[0] || p.x() >= border[2] || p.z() < border[1] || p.z() >= border[3]) continue;
+                if (p.x() + 1 <= border[0] || p.x() >= border[2] || p.z() + 1 <= border[1] || p.z() >= border[3]) continue;
                 t.tick();
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 gone.add(t);
@@ -4550,7 +4545,7 @@ public abstract class ChunkLevel implements BlockLevel {
         double[] b = borderBounds();
         double d = Math.max(Math.max(Math.abs(box.getXsize()), Math.abs(box.getZsize())), 1.0);
         double dist = Math.min(Math.min(Math.min(sx - b[0], b[2] - sx), sz - b[1]), b[3] - sz);
-        if (!(dist < d * 2.0) || !(sx >= b[0] - d && sx < b[2] + d && sz >= b[1] - d && sz < b[3] + d)) return null;
+        if (!(dist < d * 2.0) || !(sx > b[0] - d && sx < b[2] + d && sz > b[1] - d && sz < b[3] + d)) return null;
         double x0 = Math.floor(b[0]), z0 = Math.floor(b[1]), x1 = Math.ceil(b[2]), z1 = Math.ceil(b[3]);
         BorderShapeMemo m = borderShapeMemo;
         // -0.0 과 0.0 을 가른다(Math.ceil(-0.3) = -0.0 이 모양 좌표에 그대로 남아 collide 결과의 부호가 된다).

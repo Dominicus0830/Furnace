@@ -901,8 +901,9 @@ public final class ChunkColumn {
                 } else {
                     be = org.domi.furnace.server.block.entity.BlockEntities.loadStatic(pos, state, nbt);
                 }
-                if (be != null && be.isValid(state)) putBlockEntity(be);
-                else if (be != null && cid != null) dropMismatchedGenerated(k[0], k[1], k[2]);   // 바닐라: BlockEntity 생성자의 validateBlockState 가 던져 loadStatic 이 null → 버림
+                // 바닐라 LevelChunk.setBlockEntity 는 블록이 블록 엔티티를 갖는지만 본다 — 종류가 달라도 둔다(틱은 돌지 않는다)
+                if (be != null && hasBlockEntityTable()[org.domi.furnace.server.block.Blocks.get().blockOf(state)]) putBlockEntity(be);
+                else if (be != null && cid != null) dropMismatchedGenerated(k[0], k[1], k[2]);
             }
         }
         if (!dummyScan) return;

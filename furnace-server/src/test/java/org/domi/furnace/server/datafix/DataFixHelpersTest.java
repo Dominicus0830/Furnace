@@ -1,5 +1,5 @@
-// 데이터 픽서 도움 클래스의 결정적 단위 시험: FixUtil(이름공간·UUID·글 컴포넌트)·BlockStateFixes(바닐라 속성 고침 4개)·
-// MobEffectFixes(3568 숫자 효과 id)·AttributeIds(3945 표). 기대값은 바닐라 1.21.1 DataFix 클래스의 규칙을 손으로 계산한 것이다.
+// 데이터 픽서 도움 클래스의 결정적 단위 시험: FixUtil(이름공간·UUID·글 컴포넌트)·BlockStateFixes(바닐라 속성 고침 4개).
+// 기대값은 바닐라 1.20.1 DataFix 클래스의 규칙을 손으로 계산한 것이다.
 package org.domi.furnace.server.datafix;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -69,10 +69,6 @@ class DataFixHelpersTest {
     @Test
     void textComponentHelpers() {
         assertEquals("{\"text\":\"hi\"}", FixUtil.plainText("hi"));
-        assertEquals("{\"translate\":\"k.v\"}", FixUtil.translatable("k.v"));
-        assertEquals("k.v", FixUtil.translationKey("{\"translate\":\"k.v\"}").orElseThrow());
-        assertTrue(FixUtil.translationKey("{\"text\":\"x\"}").isEmpty());
-        assertTrue(FixUtil.translationKey("not json{").isEmpty(), "깨진 JSON 은 바닐라도 무시");
         assertEquals("{\"text\":\"s\"}", FixUtil.wrapLiteral("s"));
         NbtCompound other = new NbtCompound();
         assertSame(other, FixUtil.wrapLiteral(other));
@@ -106,21 +102,11 @@ class DataFixHelpersTest {
     }
 
     @Test
-    void blockPosCompoundBecomesIntArrayOnlyWhenAllNumbers() {
-        assertArrayEquals(new int[] {1, 2, 3}, (int[]) FixUtil.blockPos(nbt("{X:1,Y:2,Z:3}")));
-        NbtCompound partial = nbt("{X:1,Y:2}");
-        assertSame(partial, FixUtil.blockPos(partial));
-        NbtCompound text = nbt("{X:1,Y:2,Z:\"3\"}");
-        assertSame(text, FixUtil.blockPos(text));
-    }
-
-    @Test
     void mapCompoundsKeepsNonCompoundElements() {
         NbtList l = (NbtList) nbt("{l:[{a:1},{a:2}]}").tags().get("l");
         NbtList out = FixUtil.mapCompounds(l, c -> { c.putInt("a", c.getInt("a") * 2); return c; });
         assertEquals(2, out.size());
         assertEquals(4, ((NbtCompound) out.get(1)).getInt("a"));
-        assertEquals(2, FixUtil.stringList("x", "y").size());
     }
 
     // ------------------------------------------------------------------ BlockStateFixes
@@ -186,79 +172,5 @@ class DataFixHelpersTest {
         assertEquals("minecraft:new", f.apply(nbt("{Name:\"minecraft:old\"}")).getString("Name"));
         assertEquals("minecraft:keep", f.apply(nbt("{Name:\"minecraft:keep\"}")).getString("Name"));
         assertDoesNotThrow(() -> f.apply(nbt("{}")));
-    }
-
-    // ------------------------------------------------------------------ MobEffectFixes
-
-    @Test
-    void beaconEffectNumbersBecomeNames() {
-        NbtCompound be = nbt("{Primary:1,Secondary:10,Levels:2}");
-        MobEffectFixes.beacon(be);
-        assertEquals("minecraft:speed", be.getString("primary_effect"));
-        assertEquals("minecraft:regeneration", be.getString("secondary_effect"));
-        assertFalse(be.contains("Primary"));
-        assertFalse(be.contains("Secondary"));
-        NbtCompound unknown = nbt("{Primary:99,Secondary:0}");
-        MobEffectFixes.beacon(unknown);
-        assertFalse(unknown.contains("primary_effect"), "모르는 숫자는 필드만 지운다");
-        assertFalse(unknown.contains("secondary_effect"));
-    }
-
-    @Test
-    void effectInstanceRenamesFieldsAndNestsHiddenEffect() {
-        NbtCompound e = nbt("{Id:33,Amplifier:1b,Duration:100,Ambient:0b,ShowParticles:1b,ShowIcon:1b,HiddenEffect:{Id:1,Duration:5}}");
-        MobEffectFixes.effectInstance(e);
-        assertEquals("minecraft:darkness", e.getString("id"));
-        assertEquals(100, e.getInt("duration"));
-        assertTrue(e.contains("amplifier") && e.contains("ambient") && e.contains("show_particles") && e.contains("show_icon"));
-        NbtCompound hidden = e.getCompound("hidden_effect");
-        assertEquals("minecraft:speed", hidden.getString("id"));
-        assertEquals(5, hidden.getInt("duration"));
-    }
-
-    @Test
-    void mooshroomStewEffectMovesIntoList() {
-        NbtCompound e = nbt("{id:\"minecraft:mooshroom\",EffectId:16b,EffectDuration:200}");
-        MobEffectFixes.entity(e);
-        NbtCompound stew = (NbtCompound) e.getList("stew_effects").get(0);
-        assertEquals("minecraft:night_vision", stew.getString("id"));
-        assertEquals(200, stew.getInt("duration"));
-        assertFalse(e.contains("EffectId"));
-        assertFalse(e.contains("EffectDuration"));
-    }
-
-    @Test
-    void activeEffectsAreRenamedOnAnyEntity() {
-        NbtCompound e = nbt("{id:\"minecraft:zombie\",ActiveEffects:[{Id:2,Duration:10}]}");
-        MobEffectFixes.entity(e);
-        assertFalse(e.contains("ActiveEffects"));
-        NbtCompound fx = (NbtCompound) e.getList("active_effects").get(0);
-        assertEquals("minecraft:slowness", fx.getString("id"));
-    }
-
-    @Test
-    void suspiciousStewAndPotionItems() {
-        NbtCompound stew = nbt("{id:\"minecraft:suspicious_stew\",tag:{Effects:[{EffectId:8b,EffectDuration:60}]}}");
-        MobEffectFixes.item(stew);
-        NbtCompound fx = (NbtCompound) stew.getCompound("tag").getList("effects").get(0);
-        assertEquals("minecraft:jump_boost", fx.getString("id"));
-        assertEquals(60, fx.getInt("duration"));
-        NbtCompound potion = nbt("{id:\"minecraft:potion\",tag:{CustomPotionEffects:[{Id:5,Duration:1}]}}");
-        MobEffectFixes.item(potion);
-        assertEquals("minecraft:strength", ((NbtCompound) potion.getCompound("tag").getList("custom_potion_effects").get(0)).getString("id"));
-        NbtCompound plain = nbt("{id:\"minecraft:stick\",tag:{CustomPotionEffects:[{Id:5}]}}");
-        MobEffectFixes.item(plain);
-        assertTrue(plain.getCompound("tag").contains("CustomPotionEffects"), "물약이 아닌 아이템은 그대로");
-    }
-
-    // ------------------------------------------------------------------ AttributeIds
-
-    @Test
-    void attributeIdTablesResolveKnownKeys() {
-        assertEquals("minecraft:sprinting", AttributeIds.BY_UUID.get(UUID.fromString("662a6b8d-da3e-4c1c-8813-96ea6097278d")));
-        assertEquals("minecraft:armor.helmet", AttributeIds.BY_UUID.get(UUID.fromString("2AD3F246-FEE1-4E67-B886-69FD380BB150")));
-        assertEquals("minecraft:random_spawn_bonus", AttributeIds.BY_NAME.get("Random spawn bonus"));
-        assertEquals(5, AttributeIds.BY_NAME.size());
-        assertEquals(40, AttributeIds.BY_UUID.size(), "표 크기가 바뀌면 바닐라 대조를 다시 한다");
     }
 }

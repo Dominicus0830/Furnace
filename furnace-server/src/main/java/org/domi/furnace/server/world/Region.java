@@ -3676,7 +3676,8 @@ public final class Region {
 
     /** Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 차원문·엔드 관문. */
     private void checkInsidePortals(Player p) {
-        if (!canTriggerPortals(p)) return;
+        if (p.vehicle() != null || p.vitals().isDeadOrDying() || p.gameMode() == GameMode.SPECTATOR) return;
+        boolean carrying = !p.passengers().isEmpty();   // 태운 채로는 관문만 든다
         var box = p.boundingBox();
         int x0 = (int) Math.floor(box.minX() + 1.0E-7), x1 = (int) Math.floor(box.maxX() - 1.0E-7);
         int y0 = (int) Math.floor(box.minY() + 1.0E-7), y1 = (int) Math.floor(box.maxY() - 1.0E-7);
@@ -3688,6 +3689,7 @@ public final class Region {
             int s = level.getBlockState(pos);
             var b = org.domi.furnace.server.block.B.behavior(s);
             if (heard && org.domi.furnace.server.block.InsideBlocks.isPortal(b) && !level.gameEvents().entityInsideBlock(p, pos)) continue;   // Paper EntityInsideBlockEvent
+            if (carrying && !(b instanceof org.domi.furnace.server.block.types.EndGatewayBlock)) continue;
             if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
                 if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {

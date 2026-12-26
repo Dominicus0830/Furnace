@@ -1,4 +1,4 @@
-// 바닐라 1.21.1 서버가 저장한 청크를 읽어 다시 쓰면 섹션 팰릿·데이터·바이옴·높이맵이 바닐라 파일과 같아야 한다.
+// 바닐라 1.20.1 서버가 저장한 청크를 읽어 다시 쓰면 섹션 팰릿·데이터·바이옴·높이맵이 바닐라 파일과 같아야 한다.
 package org.domi.furnace.server.world.anvil;
 
 import org.domi.furnace.api.GameVersion;
@@ -66,7 +66,7 @@ class VanillaChunkFormatTest {
 
     @Test
     void protoChunkIsRegenerated() throws Exception {
-        assertNull(codec().fromNbt(load("vanilla-chunk--13.-2.nbt.gz")), "structure_starts 상태 청크는 새로 생성");
+        assertNull(codec().fromNbt(load("vanilla-chunk--10.-2.nbt.gz")), "structure_starts 상태 청크는 새로 생성");
     }
 
     @Test

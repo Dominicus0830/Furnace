@@ -853,10 +853,13 @@ public abstract non-sealed class Entity implements Rider {
         final EntityTasks q = apiTasks();
         askingArrival = true;
         travel.travel(plan, (target, t) -> {
-            askingArrival = false;
-            if (t == null) return;
+            if (t == null) {
+                askingArrival = false;
+                return;
+            }
             var exit = new PortalTravel.Exit(t.newLevel().dimension(), t.x(), t.y(), t.z(), 0.0F, 0.0F, 0, false, 0);
             q.schedule(() -> {
+                askingArrival = false;
                 if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
                 askThenTravel(org.domi.furnace.server.block.types.EndPortalBlock.to(level, Traveler.of(this), exit), travel, cause);
             }, null, 0, 0);
@@ -907,9 +910,12 @@ public abstract non-sealed class Entity implements Rider {
      * 이 길을 타지 않는다). 그 사이 엔티티가 사라졌거나 목적지가 없으면 아무 일도 없다(바닐라도 목적지가 없으면 그대로).
      */
     private void returnWithDestination(EntityTasks q, DimensionTransition t, org.domi.furnace.server.block.LevelServices.DimensionTravel travel, String sourceDim, Pos gateway) {
-        askingArrival = false;
-        if (t == null) return;
+        if (t == null) {
+            askingArrival = false;
+            return;
+        }
         q.schedule(() -> {
+            askingArrival = false;
             if (isRemoved() || level == null || !level.dimension().equals(sourceDim)) return;
             leaveAfterEvents(t, travel, gateway);
         }, null, 0, 0);

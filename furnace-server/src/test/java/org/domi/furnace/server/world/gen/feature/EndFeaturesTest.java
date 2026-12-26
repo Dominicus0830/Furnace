@@ -67,11 +67,11 @@ class EndFeaturesTest {
         assertTrue(new EndSpikeFeature(reg, false, List.of(), null).place(view, random, 0, 0, 0));
         assertEquals(reg.defaultStateId("minecraft:end_stone"), view.getBlock(5, 5, 5));
 
-        // 직접 지정한 가드 스파이크로 우리·기반암·불을 검사한다.
+        // 직접 지정한 가드 스파이크로 우리·기반암을 검사한다.
         EndSpikeFeature.Spike guarded = new EndSpikeFeature.Spike(8, 8, 2, 79, true);
         new EndSpikeFeature(reg, false, List.of(guarded), null).place(view, random, 0, 0, 0);
         assertEquals(reg.defaultStateId("minecraft:bedrock"), view.getBlock(8, 79, 8));
-        assertEquals(reg.defaultStateId("minecraft:fire"), view.getBlock(8, 80, 8));
+        assertTrue(attrs.isAir(view.getBlock(8, 80, 8)), "불은 1.21 부터 구조물이 놓는다 — 1.20.1 은 수정이 틱마다 붙인다");
         assertEquals(reg.defaultStateId("minecraft:obsidian"), view.getBlock(8, 78, 8));
         assertTrue(reg.canonicalKeyOf(view.getBlock(10, 79, 8)).startsWith("minecraft:iron_bars"));
         assertTrue(attrs.isAir(view.getBlock(8, 90, 8)));
@@ -94,10 +94,5 @@ class EndFeaturesTest {
         // 끝돌 위가 아니거나 비어 있지 않으면 실패
         assertEquals(false, chorus.place(v4, random, 8, 61, 8));
         assertEquals(false, chorus.place(v4, random, 8, 80, 8));
-
-        FeatureWorldView v5 = endView(reg, 0L);
-        new EndPlatformFeature(reg).place(v5, random, 8, 49, 8);
-        assertEquals(reg.defaultStateId("minecraft:obsidian"), v5.getBlock(8, 48, 8));
-        assertTrue(attrs.isAir(v5.getBlock(8, 49, 8)));
     }
 }

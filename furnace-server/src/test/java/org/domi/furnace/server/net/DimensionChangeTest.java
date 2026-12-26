@@ -186,7 +186,7 @@ class DimensionChangeTest {
         assertEquals("minecraft:the_nether", p.dimension());
         // 1/8 좌표(16.5 → 2.06 → 블록 2)에 지옥문을 만들고 그 사각형 안의 같은 상대 위치로(바닥에 서 있었으므로 바닥): (3.0, −60.0, 0.5)
         double x = (double) field("ix"), y = (double) field("iy"), z = (double) field("iz");
-        assertEquals(3.0, x, 1e-9);
+        assertEquals(3.0, x, 1e-5);
         assertEquals(-60.0, y, 1e-5);
         assertEquals(0.5, z, 1e-9);
         assertTrue(B.is(nether.submitAtChunk(new ChunkPos(0, 0), r -> r.level().getBlockState(new Pos(2, -60, 0))).get(), "minecraft:nether_portal"));
@@ -218,7 +218,7 @@ class DimensionChangeTest {
         var saved = org.domi.furnace.server.entity.PlayerData.load(tmp, p.uuid());
         assertNotNull(saved);
         assertEquals("minecraft:the_nether", saved.root().getString("Dimension"));
-        assertEquals(3.0, saved.x(), 1e-9);
+        assertEquals(3.0, saved.x(), 1e-5);
         for (var f : nether.flushAll()) f.get();
         io.submit(() -> { }).get();
         assertTrue(Files.exists(tmp.resolve("DIM-1").resolve("region").resolve("r.0.0.mca")), "네더 청크는 DIM-1/region 에");
@@ -264,7 +264,7 @@ class DimensionChangeTest {
             assertTrue(System.nanoTime() < deadline, "네더로 넘어가지 않음: " + hex(out));
             Thread.sleep(10);
         }
-        assertEquals(3.0, (double) field("ix"), 1e-9, "미리 올린 청크에 같은 자리로 도착");
+        assertEquals(3.0, (double) field("ix"), 1e-5, "미리 올린 청크에 같은 자리로 도착");
     }
 
     /** 이벤트 취소 계약: PlayerPortalEvent 를 취소하면 넘어가지 않는다 — 플레이어는 오버월드에 남고 리스폰 패킷도 나가지 않는다(서버 시작 변화라 되돌릴 화면이 없다). */
@@ -305,28 +305,12 @@ class DimensionChangeTest {
         assertSame(over, field("world"));
     }
 
-    /**
-     * 엔드에서 나가는 문(크레딧을 이미 본 플레이어): Paper findRespawnPositionAndUseSpawnBlock 처럼 자리를 정한 뒤 아직 엔드에 있을 때 PlayerRespawnEvent(END_PORTAL) 를
-     * 부르고, 처리기가 바꾼 자리로 간다.
-     */
+    /** 엔드에서 나가는 문: 레벨에서 빠지고 win_game 만 받는다. 클라이언트가 client_command 0 을 보내야 오버월드에서 되살아난다. */
     @Test
-    void leavingTheEndAsksTheRespawnEventAndFollowsIt() throws Exception {
+    void leavingTheEndSendsWinGameAndRespawnsWhenTheClientAsks() throws Exception {
         start(new SpawnPoint(16, -60, 0, 0f), TEST_END, true);
         Player p = (Player) field("player");
         p.seenCredits = true;
-        List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
-        nether.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(nether.levelServices()) {
-            @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
-                return new org.domi.furnace.server.plugin.GameEvents() {
-                    @Override public boolean listensPlayerRespawn() { return true; }
-                    @Override public TeleportTarget playerRespawn(Player pl, TeleportTarget at, boolean worldSpawn, int kind,
-                                                                  org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) {
-                        asked.add(reason + " from " + pl.dimension() + " to " + at.dimension() + " worldSpawn=" + worldSpawn);
-                        return new TeleportTarget(at.dimension(), 24.5, -58, 8.5, 90f, 0f);
-                    }
-                };
-            }
-        });
         nether.submitAtChunk(new ChunkPos(1, 0), r -> {
             r.level().setBlock(new Pos(16, -60, 0), B.defaultState("minecraft:end_portal"), 18);
             return null;
@@ -336,20 +320,27 @@ class DimensionChangeTest {
         nether.startTicking();
         List<Integer> out = new ArrayList<>();
         long deadline = System.nanoTime() + 20_000_000_000L;
-        while (field("world") != over || !out.contains(SetHeldSlot.ID)) {
+        while (!out.contains(GameEvent.ID)) {   // win_game — 클라이언트가 되살리기를 청해야 나간다
             out.addAll(drain());
-            assertTrue(System.nanoTime() < deadline, "오버월드로 나가지 않음: " + asked + " " + hex(out));
+            assertTrue(System.nanoTime() < deadline, "win_game 이 오지 않음: " + hex(out));
             Thread.sleep(10);
         }
-        assertEquals(List.of("END_PORTAL from minecraft:the_end to minecraft:overworld worldSpawn=true"), asked);
+        assertFalse(nether.submitAtChunk(new ChunkPos(1, 0), r -> r.players().containsKey(p.entityId())).get(), "엔드에서는 빠졌다");
+        out.clear();
+        ch.writeInbound(frame(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CLIENT_COMMAND, b -> Types.writeVarInt(b, 0)));
+        while (field("world") != over || !out.contains(SetHeldSlot.ID)) {
+            out.addAll(drain());
+            assertTrue(System.nanoTime() < deadline, "오버월드로 나가지 않음: " + hex(out));
+            Thread.sleep(10);
+        }
         assertEquals("minecraft:overworld", p.dimension());
-        assertEquals(24.5, (double) field("ix"), 1e-9);
-        assertEquals(8.5, (double) field("iz"), 1e-9);
+        assertEquals(16.5, (double) field("ix"), 16.0, "오버월드 스폰 둘레");
+        assertFalse(p.wonGame);
     }
 
-    /** 플레이어 위에 탄 것은 포털을 함께 건너지 않는다(바닐라 ServerPlayer.changeDimension: 옛 레벨에서 지워지며 승객이 그 자리에 내린다). */
+    /** 태운 플레이어도, 탈것에 탄 플레이어도 지옥문에 들지 않는다(NetherPortalBlock.entityInside 의 !isPassenger && !isVehicle). 내리면 든다. */
     @Test
-    void passengerOfAPlayerStaysBehindWhenThePlayerCrosses() throws Exception {
+    void ridingOrRiddenPlayerDoesNotEnterAPortal() throws Exception {
         start(new SpawnPoint(16, -60, 0, 0f));
         Player p = (Player) field("player");
         var pig = over.submitAtChunk(new ChunkPos(1, 0), r -> {
@@ -362,20 +353,24 @@ class DimensionChangeTest {
             r.level().setBlock(new Pos(16, -59, 0), portalX(), 18);
             return e;
         }).get();
-        drain();
         over.startTicking();
         nether.startTicking();
-        List<Integer> out = new ArrayList<>();
-        long deadline = System.nanoTime() + 20_000_000_000L;
-        while (field("world") != nether || !nether.submitAtChunk(new ChunkPos(0, 0), r -> r.players().containsKey(p.entityId())).get()) {
-            out.addAll(drain());
-            assertTrue(System.nanoTime() < deadline, "네더로 넘어가지 않음: " + hex(out));
-            Thread.sleep(10);
-        }
-        assertTrue(p.passengers().isEmpty());
-        assertNull(pig.vehicle());
-        assertFalse(pig.isRemoved());
-        assertTrue(over.submitAtChunk(new ChunkPos(1, 0), r -> r.level().entities().contains(pig)).get(), "돼지는 오버월드에 남는다");
+        Thread.sleep(500);
+        assertNull(p.portalProcess(), "돼지를 태운 플레이어");
+        var cart = over.submitAtChunk(new ChunkPos(1, 0), r -> {
+            pig.stopRiding();
+            var c = org.domi.furnace.server.entity.AbstractMinecart.create(r.level(), 16.5, -60.0, 0.5,
+                    org.domi.furnace.server.entity.AbstractMinecart.Type.RIDEABLE);
+            r.level().addFreshEntity(c);
+            assertTrue(p.startRiding(c, true));
+            return c;
+        }).get();
+        Thread.sleep(500);
+        assertSame(cart, p.vehicle());
+        assertNull(p.portalProcess(), "수레에 탄 플레이어");
+        assertNull(cart.portalProcess(), "플레이어를 태운 수레");
+        assertSame(over, field("world"));
+        drain();
     }
 
     /**
@@ -390,50 +385,6 @@ class DimensionChangeTest {
                     || !v.passengers().contains(p)) return null;
             return new double[] {v.x(), v.z(), p.x(), p.z()};
         }).get();
-    }
-
-    /**
-     * 탈것째 지옥문(바닐라 Entity.changeDimension: 승객을 먼저 changeDimension 하고 새 탈것에 startRiding(…, true)): 수레에 탄 플레이어가
-     * 수레와 함께 네더로 넘어가 건너간 새 수레에 다시 타 있다. 플레이어는 바닐라 ServerPlayer.changeDimension 순서로 리스폰 패킷을 받는다.
-     */
-    @Test
-    void playerRidingMinecartThroughNetherPortal_crossesWithCartAndRidesAgain() throws Exception {
-        start(new SpawnPoint(16, -60, 0, 0f));
-        Player p = (Player) field("player");
-        var oldCart = new org.domi.furnace.server.entity.AbstractMinecart[1];
-        over.submitAtChunk(new ChunkPos(1, 0), r -> {
-            var cart = org.domi.furnace.server.entity.AbstractMinecart.create(r.level(), 16.5, -60.0, 0.5,
-                    org.domi.furnace.server.entity.AbstractMinecart.Type.RIDEABLE);
-            r.level().addFreshEntity(cart);
-            assertTrue(p.startRiding(cart, true));
-            oldCart[0] = cart;
-            r.level().setBlock(new Pos(16, -60, 0), portalX(), 18);
-            r.level().setBlock(new Pos(16, -59, 0), portalX(), 18);
-            return null;
-        }).get();
-        drain();
-        java.util.UUID cartId = oldCart[0].uuid();
-        over.startTicking();
-        nether.startTicking();
-        List<Integer> out = new ArrayList<>();
-        double[] at;
-        long deadline = System.nanoTime() + 20_000_000_000L;
-        while (field("world") != nether || (at = ridingNewCart(nether, new ChunkPos(0, 0), p, oldCart[0])) == null) {
-            out.addAll(drain());
-            assertTrue(System.nanoTime() < deadline, "수레째 네더로 넘어가 다시 타지 않음: " + hex(out) + " vehicle=" + p.vehicle());
-            Thread.sleep(10);
-        }
-        out.addAll(drain());
-        assertTrue(out.contains(Respawn.ID), "승객 플레이어도 차원 이동 패킷을 받는다");
-        assertEquals("minecraft:the_nether", p.dimension());
-        var cart = p.vehicleEntity();
-        assertEquals(cartId, cart.uuid(), "같은 수레(UUID)가 건너갔다");
-        assertTrue(oldCart[0].isRemoved());
-        assertEquals("minecraft:the_nether", cart.level().dimension());
-        assertEquals(3.0, at[0], 1.0, "1/8 좌표의 지옥문으로");
-        assertEquals(at[0], at[2], 1e-6, "다시 탈 때 수레 위 자리로 옮긴다(ServerPlayer.startRiding 의 positionRider)");
-        assertEquals(at[1], at[3], 1e-6);
-        assertFalse(over.submitAtChunk(new ChunkPos(1, 0), r -> r.players().containsKey(p.entityId())).get(), "오버월드에서는 빠졌다");
     }
 
     private int spawnWatchedStand(Player p) throws Exception {

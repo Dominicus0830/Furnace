@@ -109,12 +109,13 @@ class WorldBorderTest {
         assertFalse(border.isWithinBounds(60, 20), "최대 변은 배타");
         assertTrue(border.isWithinBounds(60.0, 20.0, 1.0));
         assertTrue(border.isWithinBounds(new ChunkPos(0, 0)));
-        assertFalse(border.isWithinBounds(new ChunkPos(3, 0)), "블록 48..63 은 최대 x(60) 를 넘는다");
+        assertTrue(border.isWithinBounds(new ChunkPos(3, 0)), "블록 48..63 은 최대 x(60) 에 걸친다");
+        assertFalse(border.isWithinBounds(new ChunkPos(4, 0)));
         assertEquals(50.0, border.getDistanceToBorder(10.0, 20.0));
         assertEquals(-5.0, border.getDistanceToBorder(65.0, 20.0));
-        // AABB: 최대 모서리에서 1e-5 를 뺀다
-        assertTrue(border.isWithinBounds(59.0, 0.0, 60.0, 1.0));
-        assertFalse(border.isWithinBounds(59.0, 0.0, 60.1, 1.0));
+        // AABB: 조금이라도 걸치면 안
+        assertTrue(border.isWithinBounds(59.0, 0.0, 60.1, 1.0));
+        assertFalse(border.isWithinBounds(60.0, 0.0, 61.0, 1.0));
     }
 
     @Test

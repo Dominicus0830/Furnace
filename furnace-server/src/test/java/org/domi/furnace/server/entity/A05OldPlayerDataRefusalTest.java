@@ -30,7 +30,7 @@ class A05OldPlayerDataRefusalTest {
     @Test
     void olderPlayerFile_isUpgradedAndKeptAsIs() throws Exception {
         UUID id = UUID.randomUUID();
-        saveWithDataVersion(id, 3700);
+        saveWithDataVersion(id, 3337);
         byte[] before = Files.readAllBytes(dat(id));
         assertNotNull(PlayerData.load(world, id));
         assertArrayEquals(before, Files.readAllBytes(dat(id)));
@@ -40,7 +40,7 @@ class A05OldPlayerDataRefusalTest {
     @Test
     void newerPlayerFile_isRefused() throws Exception {
         UUID id = UUID.randomUUID();
-        saveWithDataVersion(id, 4189);
+        saveWithDataVersion(id, 3955);
         assertThrows(NewerDataVersionException.class, () -> PlayerData.load(world, id));
         assertTrue(Files.exists(dat(id)));
     }
@@ -55,7 +55,7 @@ class A05OldPlayerDataRefusalTest {
     @Test
     void override_readsOlderPlayerFile() throws Exception {
         UUID id = UUID.randomUUID();
-        saveWithDataVersion(id, 3700);
+        saveWithDataVersion(id, 3337);
         System.setProperty(OlderDataVersionException.IGNORE_PROPERTY, "true");
         try {
             assertNotNull(PlayerData.load(world, id));
@@ -65,13 +65,13 @@ class A05OldPlayerDataRefusalTest {
     }
 
     @Test
-    void boundary_3944Upgraded_3945And3953ReadAsIs() throws Exception {   // 바닐라 1.21.1 DataFixers 마지막 스키마 3945
+    void boundary_3458Upgraded_3459And3463ReadAsIs() throws Exception {   // 바닐라 1.20.1 DataFixers 마지막 스키마 3459
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
-        saveWithDataVersion(a, 3944);
+        saveWithDataVersion(a, 3458);
         assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, PlayerData.load(world, a).root().getInt("DataVersion"));
-        saveWithDataVersion(b, 3945);
+        saveWithDataVersion(b, 3459);
         assertNotNull(PlayerData.load(world, b));
-        saveWithDataVersion(c, 3953);
+        saveWithDataVersion(c, 3463);
         assertNotNull(PlayerData.load(world, c));
     }
 }

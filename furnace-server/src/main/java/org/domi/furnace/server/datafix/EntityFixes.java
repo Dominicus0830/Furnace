@@ -156,7 +156,7 @@ final class EntityFixes {
         return e;
     }
 
-    // ---- 능력치: 2514 수정자 UUID, 2523·3814 이름 바꾸기, 3945 AttributeIdFix
+    // ---- 능력치: 2514 수정자 UUID, 2523 이름 바꾸기
 
     static NbtCompound attributeModifierUuids(NbtCompound e) {
         if (e.tags().get("Attributes") instanceof NbtList attrs) {

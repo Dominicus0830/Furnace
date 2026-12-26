@@ -25,10 +25,10 @@ class NbtDataFixerImplTest {
 
     @Test
     void versionRange() {
-        assertEquals(3955, fixer.currentVersion());
+        assertEquals(3465, fixer.currentVersion());
         assertEquals(99, fixer.minSupportedVersion());
         assertTrue(fixer.supports(1631));
-        assertTrue(fixer.supports(3955));
+        assertTrue(fixer.supports(3465));
         assertTrue(fixer.supports(1343));
         assertFalse(fixer.supports(98));
         assertFalse(fixer.supports(4000));
@@ -36,8 +36,8 @@ class NbtDataFixerImplTest {
 
     @Test
     void namesAreWiredToBlockAndItemTables() {
-        // 같은 이름이라도 블록 표와 아이템 표 결과가 다르다 — rose_red 는 아이템만 red_dye, grass 는 둘 다 short_grass
-        assertEquals("minecraft:short_grass", fixer.fixBlockName("minecraft:grass", 1631));
+        // 같은 이름이라도 블록 표와 아이템 표 결과가 다르다 — rose_red 는 아이템만 red_dye, grass_path 는 둘 다 dirt_path
+        assertEquals("minecraft:dirt_path", fixer.fixBlockName("minecraft:grass_path", 1631));
         assertEquals("minecraft:red_dye", fixer.fixItemName("minecraft:rose_red", 1631));
         assertEquals("minecraft:rose_red", fixer.fixBlockName("minecraft:rose_red", 1631));
     }
@@ -50,12 +50,12 @@ class NbtDataFixerImplTest {
         NbtCompound item = NbtCompound.parse("{id:\"minecraft:rose_red\",Count:3b}");
         NbtCompound itemOut = fixer.fixItemStack(item, 1631);
         assertEquals("minecraft:red_dye", itemOut.getString("id"));
-        assertEquals(3, itemOut.getInt("count"));
+        assertEquals(3, itemOut.getByte("Count"));
 
         NbtCompound sign = NbtCompound.parse("{id:\"minecraft:sign\",Text1:'{\"text\":\"a\"}',Text2:'',Text3:'',Text4:'',x:1,y:2,z:3}");
         NbtCompound signOut = fixer.fixBlockEntity(sign, 1631);
         assertTrue(signOut.contains("front_text"));
-        assertFalse(signOut.contains("Text1"));
+        assertTrue(signOut.contains("Text1"), "옛 칸은 1.20.2 부터 지운다");
 
         NbtCompound pig = NbtCompound.parse("{id:\"minecraft:zombie_pigman\"}");
         assertEquals("minecraft:zombified_piglin", fixer.fixEntity(pig, 2230).getString("id"));
@@ -71,7 +71,7 @@ class NbtDataFixerImplTest {
         NbtCompound wool = NbtCompound.parse("{id:\"minecraft:wool\",Damage:14s,Count:2b}");
         NbtCompound out = fixer.fixItemStack(wool, 1343);
         assertEquals("minecraft:red_wool", out.getString("id"));
-        assertEquals(2, out.getInt("count"));
+        assertEquals(2, out.getByte("Count"));
         assertEquals("minecraft:wool", wool.getString("id"), "원본은 그대로");
     }
 
@@ -82,7 +82,7 @@ class NbtDataFixerImplTest {
         assertEquals("minecraft:rose_red", item.getString("id"), "원본은 그대로");
         assertEquals(3, item.getByte("Count"));
         assertNotSame(item, out);
-        NbtCompound same = fixer.fixItemStack(item, 3955);
+        NbtCompound same = fixer.fixItemStack(item, 3465);
         assertNotSame(item, same, "못 고치는·같은 판이어도 사본");
         assertEquals("minecraft:rose_red", same.getString("id"));
     }

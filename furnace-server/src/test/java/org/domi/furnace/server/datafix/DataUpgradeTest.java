@@ -38,7 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 class DataUpgradeTest {
 
     private static final BlockRegistry REG = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
-    private static final int V1_20_4 = 3700;
+    private static final int V1_19_4 = 3337;
 
     @AfterEach
     void restore() {
@@ -61,28 +61,21 @@ class DataUpgradeTest {
         });
     }
 
-    private static NbtCompound oldSword() {
-        NbtCompound enchant = new NbtCompound();
-        enchant.putString("id", "minecraft:sharpness");
-        enchant.putShort("lvl", (short) 3);
-        NbtList enchants = new NbtList(NbtIo.TAG_COMPOUND);
-        enchants.add(enchant);
+    /** 1.19.4 의 도자기 조각 — 1.20 에서 이름이 두 번 바뀐다(3438, 3447). */
+    private static NbtCompound oldShard() {
         NbtCompound tag = new NbtCompound();
-        tag.putInt("Damage", 5);
-        tag.putList("Enchantments", enchants);
+        tag.putInt("RepairCost", 5);
         NbtCompound item = new NbtCompound();
-        item.putString("id", "minecraft:diamond_sword");
+        item.putString("id", "minecraft:pottery_shard_archer");
         item.putByte("Count", (byte) 1);
         item.putCompound("tag", tag);
         return item;
     }
 
-    private static void assertUpgradedSword(NbtCompound item) {
-        assertFalse(item.contains("tag"), "옛 tag 가 남았다: " + item.tags());
-        assertEquals(1, item.getInt("count"));
-        NbtCompound components = item.getCompound("components");
-        assertEquals(5, components.getInt("minecraft:damage"));
-        assertEquals(3, components.getCompound("minecraft:enchantments").getCompound("levels").getInt("minecraft:sharpness"));
+    private static void assertUpgradedShard(NbtCompound item) {
+        assertEquals("minecraft:archer_pottery_sherd", item.getString("id"));
+        assertEquals((byte) 1, item.tags().get("Count"));
+        assertEquals(5, item.getCompound("tag").getInt("RepairCost"));
     }
 
     @Test
@@ -99,17 +92,17 @@ class DataUpgradeTest {
         Path dat = world.resolve("playerdata").resolve(id + ".dat");
         NbtCompound root;
         try (var in = Files.newInputStream(dat)) { root = NbtIo.readGzip(in); }
-        NbtCompound sword = oldSword();
-        sword.putByte("Slot", (byte) 0);
+        NbtCompound shard = oldShard();
+        shard.putByte("Slot", (byte) 0);
         NbtList inventory = new NbtList(NbtIo.TAG_COMPOUND);
-        inventory.add(sword);
+        inventory.add(shard);
         root.putList("Inventory", inventory);
-        root.putInt("DataVersion", V1_20_4);
+        root.putInt("DataVersion", V1_19_4);
         try (var out = Files.newOutputStream(dat)) { NbtIo.writeGzip(out, root, ""); }
         byte[] before = Files.readAllBytes(dat);
 
         PlayerData.Snapshot snapshot = PlayerData.load(world, id);
-        assertUpgradedSword((NbtCompound) snapshot.root().getList("Inventory").get(0));
+        assertUpgradedShard((NbtCompound) snapshot.root().getList("Inventory").get(0));
         assertEquals(DataUpgrade.CURRENT, snapshot.root().getInt("DataVersion"));
         assertArrayEquals(before, Files.readAllBytes(dat), "읽기만으로는 파일을 바꾸지 않는다");
 
@@ -123,11 +116,11 @@ class DataUpgradeTest {
     void oldEntities_areUpgraded(@TempDir Path dir) throws Exception {
         NbtCompound entity = new NbtCompound();
         entity.putString("id", "minecraft:item");
-        entity.putCompound("Item", oldSword());
+        entity.putCompound("Item", oldShard());
         NbtList entities = new NbtList(NbtIo.TAG_COMPOUND);
         entities.add(entity);
         NbtCompound root = new NbtCompound();
-        root.putInt("DataVersion", V1_20_4);
+        root.putInt("DataVersion", V1_19_4);
         root.putIntArray("Position", new int[] {0, 0});
         root.putList("Entities", entities);
         RegionFileStore chunks = new RegionFileStore(dir);
@@ -137,7 +130,7 @@ class DataUpgradeTest {
             AnvilWorldSource src = new AnvilWorldSource(dir, chunks, new AnvilChunkCodec(REG, 0), new SuperflatWorldSource(REG, 0));
             src.entityStore(es);
             NbtCompound read = src.readEntities(0, 0);
-            assertUpgradedSword(((NbtCompound) read.getList("Entities").get(0)).getCompound("Item"));
+            assertUpgradedShard(((NbtCompound) read.getList("Entities").get(0)).getCompound("Item"));
 
             byte[] before = es.readChunk(0, 0);
             breakConverter();
@@ -198,7 +191,7 @@ class DataUpgradeTest {
 
     @Test
     void oldChunk_isUpgradedNotRegenerated(@TempDir Path dir) throws Exception {
-        byte[] bytes = writeChunk(dir, V1_20_4, root -> {});
+        byte[] bytes = writeChunk(dir, V1_19_4, root -> {});
         RegionFileStore store = new RegionFileStore(dir);
         try {
             AnvilWorldSource src = new AnvilWorldSource(dir, store, new AnvilChunkCodec(REG, 0), new SuperflatWorldSource(REG, 0));
@@ -213,14 +206,14 @@ class DataUpgradeTest {
 
     @Test
     void failedUpgrade_chunkIsNeverRegeneratedOrOverwritten(@TempDir Path dir) throws Exception {
-        byte[] bytes = writeChunk(dir, V1_20_4, root -> {});
+        byte[] bytes = writeChunk(dir, V1_19_4, root -> {});
         breakConverter();
         assertRefused(dir, bytes, DataUpgradeException.class);
     }
 
     @Test
     void unreadableUpgradedChunk_isNotTreatedAsCorrupt(@TempDir Path dir) throws Exception {
-        byte[] bytes = writeChunk(dir, V1_20_4, root -> {
+        byte[] bytes = writeChunk(dir, V1_19_4, root -> {
             NbtCompound section = (NbtCompound) root.getList("sections").get(0);
             NbtCompound states = new NbtCompound();
             NbtList palette = new NbtList(NbtIo.TAG_COMPOUND);
@@ -260,12 +253,12 @@ class DataUpgradeTest {
     @Test
     void oldLevelDat_isUpgradedAndKept(@TempDir Path dir) throws Exception {
         NbtCompound data = new NbtCompound();
-        data.putInt("DataVersion", V1_20_4);
+        data.putInt("DataVersion", V1_19_4);
         data.putString("LevelName", "old");
         NbtList inventory = new NbtList(NbtIo.TAG_COMPOUND);
-        inventory.add(oldSword());
+        inventory.add(oldShard());
         NbtCompound player = new NbtCompound();
-        player.putInt("DataVersion", V1_20_4);
+        player.putInt("DataVersion", V1_19_4);
         player.putList("Inventory", inventory);
         data.putCompound("Player", player);
         NbtCompound root = new NbtCompound();
