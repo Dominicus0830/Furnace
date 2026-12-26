@@ -32,7 +32,7 @@ public interface CustomCommandExecutor {
         }
 
         protected void onError(CommandSyntaxException e, CommandSource source, ChainModifiers modifiers, ExecutionControl control) {
-            source.handleError(e, modifiers.isForked(), control.tracer(), control.currentFrame().depth());
+            source.handleError(e, modifiers.isForked(), control.tracer(), control.currentFrame().depth(), control.context().functionRun() != null);
         }
 
         protected abstract void runGuarded(CommandSource source, ContextChain<CommandSource> chain, ChainModifiers modifiers,

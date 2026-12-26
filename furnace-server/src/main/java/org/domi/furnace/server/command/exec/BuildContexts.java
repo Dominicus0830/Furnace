@@ -67,7 +67,7 @@ public class BuildContexts {
                             Collection<CommandSource> newSources = ContextChain.runModifier(modifier, source, (c, s, r) -> {}, forkedMode);
                             nextSources.addAll(newSources);
                         } catch (CommandSyntaxException e) {
-                            source.handleError(e, forkedMode, context.tracer(), frame.depth());
+                            source.handleError(e, forkedMode, context.tracer(), frame.depth(), context.functionRun() != null);
                             if (!forkedMode) return;
                         }
                     }
@@ -137,7 +137,7 @@ public class BuildContexts {
                 try {
                     f = ask(source);
                 } catch (CommandSyntaxException e) {
-                    source.handleError(e, forkedMode, context.tracer(), frame.depth());
+                    source.handleError(e, forkedMode, context.tracer(), frame.depth(), context.functionRun() != null);
                     if (!forkedMode) return;
                     index++;
                     continue;
@@ -186,7 +186,7 @@ public class BuildContexts {
             if (ex != null) {
                 Throwable t = EntityOps.unwrap(ex);
                 if (t instanceof CommandSyntaxException cse) {
-                    source.handleError(cse, forkedMode, context.tracer(), frame.depth());
+                    source.handleError(cse, forkedMode, context.tracer(), frame.depth(), context.functionRun() != null);
                     if (!forkedMode) return false;
                     index++;
                     return true;
@@ -251,7 +251,7 @@ public class BuildContexts {
         public void execute(CommandSource source, ExecutionContext context, Frame frame) {
             if (source.getServer() != null) {
                 var events = source.getServer().gameEvents();
-                if (events.wantsFunctionCommands() && !events.functionCommand(source, commandLine(), frame.depth())) return;   // 플러그인이 이 줄만 취소
+                if (events.wantsFunctionCommands() && !events.functionCommand(source, commandLine(), frame.depth() + 1)) return;   // 플러그인이 이 줄만 취소(API 깊이는 최상위 함수 안이 1)
             }
             traceCommandStart(context, frame);
             execute(source, List.of(source), context, frame, ChainModifiers.DEFAULT);
@@ -273,7 +273,7 @@ public class BuildContexts {
             TraceCallbacks tracer = context.tracer();
             if (tracer != null) tracer.onCommand(frame.depth(), commandInput);
             context.recordResult(false, false, 0);
-            CallbackAwait.then(context, source.callback().onFailure(), () -> source.handleError(error, false, tracer, frame.depth()));
+            CallbackAwait.then(context, source.callback().onFailure(), () -> source.handleError(error, false, tracer, frame.depth(), context.functionRun() != null));
         }
     }
 }

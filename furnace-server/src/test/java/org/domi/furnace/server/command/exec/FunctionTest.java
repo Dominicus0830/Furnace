@@ -106,7 +106,7 @@ class FunctionTest {
     }
 
     private void tag(String ns, String name, String... values) throws IOException {
-        Path dir = tmp.resolve("datapacks/mine/data/" + ns + "/tags/function");
+        Path dir = tmp.resolve("datapacks/mine/data/" + ns + "/tags/functions");
         Files.createDirectories(dir);
         StringBuilder sb = new StringBuilder("{\"values\":[");
         for (int i = 0; i < values.length; i++) sb.append(i > 0 ? "," : "").append('"').append(values[i]).append('"');

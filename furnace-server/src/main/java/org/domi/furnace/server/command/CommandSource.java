@@ -285,13 +285,18 @@ public final class CommandSource {
 
     /** 바닐라 handleError: forked 가 아니면 사용자에게 빨간 메시지. */
     public void handleError(CommandSyntaxException e, boolean forked) {
-        handleError(e, forked, null, 0);
+        handleError(e, forked, null, 0, false);
     }
 
-    /** 추적 중이면 오류 메시지의 평문을 먼저 추적기에 알린다. */
-    public void handleError(CommandSyntaxException e, boolean forked, org.domi.furnace.server.command.exec.TraceCallbacks tracer, int depth) {
+    /**
+     * 추적 중이면 오류 메시지의 평문을 추적기에 알린다. 포크 오류는 brigadier 가 삼킨다. 함수 줄의 오류는 바닐라 1.20.1 에서
+     * QueuedCommand 가 잡아 추적기에만 알리므로({@code inFunction}) 메시지를 보내지 않는다.
+     */
+    public void handleError(CommandSyntaxException e, boolean forked, org.domi.furnace.server.command.exec.TraceCallbacks tracer, int depth,
+                            boolean inFunction) {
+        if (forked) return;
         if (tracer != null) tracer.onError(depth, e.getRawMessage().plainText(java.util.Locale.US));
-        if (!forked) sendFailure(e.getRawMessage());
+        if (!inFunction) sendFailure(e.getRawMessage());
     }
 
     /** 바닐라 withSource(TracerSource): 메시지를 out 으로 보내는 소스. 이름·권한·위치 등은 그대로. */

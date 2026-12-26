@@ -57,7 +57,7 @@ public final class ExecuteCommand implements UnboundEntryAction {
             context.takeDeferredTimeout();
             context.recordResult(forked, false, 0);
             awaitCallback(context, source.callback().onFailure(), () -> { });
-            source.handleError(e, forked, context.tracer(), frame.depth());
+            source.handleError(e, forked, context.tracer(), frame.depth(), context.functionRun() != null);
             return;
         } catch (RuntimeException e) {
             context.takeDeferred();

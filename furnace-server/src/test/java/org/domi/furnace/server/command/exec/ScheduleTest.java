@@ -221,17 +221,17 @@ class ScheduleTest {
     @Test
     void frozenClockPausesScheduleAndStepAdvancesIt() throws Exception {
         run("schedule function t:inc 2");
-        run("tick freeze");
+        onGlobal(() -> core.setTickFrozen(true));
         onGlobal(core::scheduledTick);
         onGlobal(core::scheduledTick);
         onGlobal(core::scheduledTick);
         assertEquals(0, score("#n"), "freeze 중에는 gameTime 이 안 가므로 예약도 멈춘다");
-        run("tick step 2");
+        onGlobal(() -> core.stepTicks(2));
         onGlobal(core::scheduledTick);
         assertEquals(0, score("#n"), "step 1 개로는 아직");
         onGlobal(core::scheduledTick);
         assertEquals(1, score("#n"), "step 으로 gameTime 이 2 가면 실행");
-        run("tick unfreeze");
+        onGlobal(() -> core.setTickFrozen(false));
         long g = core.clock().gameTime();
         onGlobal(core::scheduledTick);
         assertEquals(g + 1, core.clock().gameTime(), "unfreeze 뒤에는 틱마다 gameTime 이 다시 간다");

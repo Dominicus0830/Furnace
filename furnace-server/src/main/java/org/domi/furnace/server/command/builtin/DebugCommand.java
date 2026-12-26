@@ -80,7 +80,7 @@ public final class DebugCommand {
         return (int) ticksPerSecond;
     }
 
-    /** 바닐라 traceFunction: 함수마다 추적하며 실행하고, 실행한 항목 수를 알린다. 함수 안에서는 재귀 추적 오류만 남긴다. */
+    /** 바닐라 traceFunction: 함수마다 추적하며 실행하고, 실행한 항목 수(/return 값이 아니라)를 알린다. 함수 안에서는 재귀 추적 오류만 남긴다. */
     static final class TraceFunction extends CustomCommandExecutor.WithErrorHandling implements CustomCommandExecutor.CommandAdapter {
         @Override
         protected void runGuarded(CommandSource source, ContextChain<CommandSource> chain, ChainModifiers modifiers, ExecutionControl control)
@@ -103,7 +103,7 @@ public final class DebugCommand {
                             TraceCallbacks outer = context.tracer();
                             if (outer != null) outer.onError(frame.depth(), Text.translatable("commands.debug.function.noRecursion").plainText(Locale.US));
                         } else {
-                            new CallFunction(function, traced, null, (c, executed, returned) -> total[0] += returned.orElse(executed))
+                            new CallFunction(function, traced, null, (c, executed, returned) -> total[0] += executed)
                                     .execute(context, frame);
                         }
                     });

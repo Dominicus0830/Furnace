@@ -60,8 +60,6 @@ class DebugFunctionTest {
                 "scoreboard players get #nobody o", "function t:inner");
         fn("inner", "scoreboard players set #in o 1");
         fn("empty");
-        fn("retrun", "return run scoreboard players get #a o");
-        fn("macro", "$scoreboard players set #m o $(v)");
         tag("t", "both", "t:inner", "t:empty");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                 org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
@@ -96,7 +94,7 @@ class DebugFunctionTest {
     }
 
     private void tag(String ns, String name, String... values) throws IOException {
-        Path dir = tmp.resolve("datapacks/mine/data/" + ns + "/tags/function");
+        Path dir = tmp.resolve("datapacks/mine/data/" + ns + "/tags/functions");
         Files.createDirectories(dir);
         StringBuilder sb = new StringBuilder("{\"values\":[");
         for (int i = 0; i < values.length; i++) sb.append(i > 0 ? "," : "").append('"').append(values[i]).append('"');
@@ -122,24 +120,23 @@ class DebugFunctionTest {
     void tracesCommandsResultsCallsAndErrorsIntoTheFile() throws IOException {
         run("debug function t:one");   // 추적한 줄 하나가 실패하므로 소스 콜백 결과는 실패로 모인다(바닐라 같다)
         assertEquals(1, messages.size(), "추적 중 명령의 출력은 채팅이 아니라 파일로 간다: " + messages);
-        assertTrue(messages.get(0).startsWith("Traced 4 command(s) from function 't:one' to output file debug-trace-"), messages.get(0));
+        assertTrue(messages.get(0).startsWith("Traced 6 command(s) from function 't:one' to output file debug-trace-"), messages.get(0));
         String nl = System.lineSeparator();
         String trace = newTrace();
-        // 첫 줄은 함수 id, 그다음 [F] 호출(깊이 0 → 들여쓰기 4칸), 줄들은 깊이 1(8칸)
-        assertTrue(trace.startsWith("t:one" + nl + "    [F] t:one size=4" + nl + "        [C] scoreboard players set #a o 5" + nl), trace);
+        // 바닐라 1.20.1: 첫 줄은 함수 id(최상위 [F] 없음), 최상위 줄은 깊이 0(4칸). 실행 항목 6 = 줄 4 + 호출 1 + 안쪽 줄 1
+        assertTrue(trace.startsWith("t:one" + nl + "    [C] scoreboard players set #a o 5" + nl), trace);
         // 메시지([M])가 끼면 결과는 " -> n" 대신 [R = n] 줄로 적힌다
-        assertTrue(trace.contains("            [M] Set [o] for #a to 5" + nl + "        [R = 5] scoreboard players set #a o 5" + nl), trace);
-        assertTrue(trace.contains("        [C] execute if score #a o matches 5 run scoreboard players add #a o 1" + nl
-                + "            [M] Added 1 to [o] for #a (now 6)" + nl
-                + "        [R = 6] execute if score #a o matches 5 run scoreboard players add #a o 1" + nl), trace);
-        // 오류: [E] 는 줄을 끝내지 않아 이어지는 실패 메시지 [M] 이 같은 줄에 붙는다(바닐라 Tracer 그대로)
-        int c = trace.indexOf("        [C] scoreboard players get #nobody o" + nl + "            [E] Can't get value of ");
-        assertTrue(c >= 0, trace);
-        String errLine = trace.substring(trace.indexOf("            [E] ", c), trace.indexOf(nl, trace.indexOf("            [E] ", c)));
-        assertTrue(errLine.contains("                [M] Can't get value of "), errLine);
-        // 안쪽 함수 호출: 깊이 1 에서 부르는 [F] 는 들여쓰기 8칸, 줄은 깊이 2(12칸). 실패 뒤 [M] 줄 다음 새 [C] 가 이어진다.
-        assertTrue(trace.contains("        [C] function t:inner" + nl), trace);
-        assertTrue(trace.contains("        [F] t:inner size=1" + nl + "            [C] scoreboard players set #in o 1" + nl), trace);
+        assertTrue(trace.contains("        [M] Set [o] for #a to 5" + nl + "    [R = 5] scoreboard players set #a o 5" + nl), trace);
+        assertTrue(trace.contains("    [C] execute if score #a o matches 5 run scoreboard players add #a o 1" + nl
+                + "        [M] Added 1 to [o] for #a (now 6)" + nl
+                + "    [R = 1] execute if score #a o matches 5 run scoreboard players add #a o 1" + nl), trace);
+        // 오류: [E] 는 줄을 끝내지 않고 메시지도 보내지 않아 다음 [C] 가 같은 줄에 붙는다(바닐라 Tracer 그대로)
+        assertTrue(trace.contains("    [C] scoreboard players get #nobody o" + nl
+                + "        [E] Can't get value of o for #nobody; none is set    [C] function t:inner" + nl
+                + "        [M] Executed 0 command(s) from function 't:inner'" + nl + "    [R = 0] function t:inner" + nl), trace);
+        // 안쪽 호출: 부른 줄이 끝난 뒤 깊이 0 에서 [F], 줄은 깊이 1. 추적 소스는 alwaysAccepts 라 함수 안에서도 [M] 이 남는다
+        assertTrue(trace.contains("    [F] t:inner size=1" + nl + "        [C] scoreboard players set #in o 1" + nl
+                + "            [M] Set [o] for #in to 1" + nl + "        [R = 1] scoreboard players set #in o 1" + nl), trace);
         assertEquals(1, run("scoreboard players get #in o").result());
     }
 
@@ -150,19 +147,8 @@ class DebugFunctionTest {
         assertTrue(messages.get(0).startsWith("Traced 1 command(s) from 2 functions to output file debug-trace-"), messages.get(0));
         String nl = System.lineSeparator();
         String trace = newTrace();
-        assertTrue(trace.startsWith("t:inner" + nl + "    [F] t:inner size=1" + nl), trace);
-        assertTrue(trace.contains("t:empty" + nl + "    [F] t:empty size=0" + nl), trace);
-    }
-
-    @Test
-    void refusesReturnRunAndRecursionAndMacros() throws IOException {
-        // return run: 추적 못 한다
-        CommandResult r = run("return run debug function t:one");
-        assertFalse(r.success());
-        assertTrue(messages.stream().anyMatch(m -> m.contains("Tracing can't be used with return run")), messages.toString());
-        // 인자 없이 매크로 함수: 실패 메시지(instantiation) 후에도 성공 메시지는 간다(명령 0 개)
-        run("debug function t:macro");
-        assertTrue(messages.stream().anyMatch(m -> m.contains("Traced 0 command(s)") || m.toLowerCase().contains("argument")), messages.toString());
+        assertTrue(trace.startsWith("t:inner" + nl + "    [C] scoreboard players set #in o 1" + nl), trace);
+        assertTrue(trace.endsWith("t:empty" + nl), trace);
     }
 
     @Test
