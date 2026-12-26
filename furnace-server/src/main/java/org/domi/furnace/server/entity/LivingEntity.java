@@ -1096,8 +1096,6 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     @Override public boolean isPickable() { return !isRemoved(); }
 
-    @Override public double eyeYForExplosion() { return eyeY(); }
-
     public void setLastHurtByPlayer(Player p) {
         lastHurtByPlayer = p;
         lastHurtByPlayerTime = tickCount;
