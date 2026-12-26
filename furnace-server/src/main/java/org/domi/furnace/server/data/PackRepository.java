@@ -163,9 +163,9 @@ public final class PackRepository {
                         {
                             "pack": {
                                 "description": "Built-in Paper Datapack",
-                                "pack_format": 41
+                                "pack_format": %d
                             }
-                        }""".getBytes(utf8),
+                        }""".formatted(DATA_PACK_FORMAT).getBytes(utf8),
                 "data/paper/chat_type/raw.json", """
                         {
                             "chat": {

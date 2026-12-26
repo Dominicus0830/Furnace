@@ -621,6 +621,16 @@ class ServerLevel {
         return furnacePortalForcer;
     }
 
+    /** Paper 1.21.4: 이 월드의 드래곤 부위. 엔티티 모으기 훅(복사한 몸통)이 읽는다. */
+    @Override
+    public java.util.Collection<net.minecraft.world.entity.boss.EnderDragonPart> dragonParts() {
+        var parts = new java.util.ArrayList<net.minecraft.world.entity.boss.EnderDragonPart>();
+        for (var e : getEntities().getAll()) {
+            if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon) parts.addAll(java.util.Arrays.asList(dragon.getSubEntities()));
+        }
+        return parts;
+    }
+
     /** 바닐라 getEntityOrPart: 네트워크 id 의 엔티티, 없으면 그 id 의 드래곤 부위(부위 id 는 드래곤 id 바로 뒤 여덟 개다). */
     @Deprecated
     public net.minecraft.world.entity.Entity getEntityOrPart(int id) {

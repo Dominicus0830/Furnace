@@ -49,10 +49,8 @@ class CraftBridgeTest {
     static final Set<String> THROWING_ROOTS = Set.of(
             "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/structure/CraftStructure", "org/bukkit/craftbukkit/damage/CraftDamageEffect", "org/bukkit/craftbukkit/damage/CraftDamageSource", "org/bukkit/craftbukkit/damage/CraftDamageType",
             "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
-            "org/bukkit/craftbukkit/block/banner/CraftPatternType", "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
+            "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
             "org/bukkit/craftbukkit/generator/CraftChunkData",
-            "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
-            "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern",
             "org/bukkit/craftbukkit/tag/CraftTag",
             // food·tool 값 객체(Paper 는 FoodProperties·Tool 핸들을 들고 다닌다 — Furnace 값 객체엔 NMS 핸들이 없다)
             "org/bukkit/craftbukkit/inventory/components/CraftFoodComponent",
@@ -148,7 +146,7 @@ class CraftBridgeTest {
                 checked++;
             }
             assertEquals(List.of(), bad);
-            assertEquals(148, checked, "관측표 엔티티 종류 수");
+            assertEquals(147, checked, "관측표 엔티티 종류 수");
 
             // 3) 던지는 getHandle() 이 남은 Craft 클래스
             Set<String> merged = new HashSet<>();

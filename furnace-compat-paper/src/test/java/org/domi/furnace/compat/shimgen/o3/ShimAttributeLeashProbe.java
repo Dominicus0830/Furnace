@@ -292,7 +292,7 @@ public final class ShimAttributeLeashProbe {
                 check(out, "saved holder", sp.getUUID(), tag.getCompound("leash").getUUID("UUID"));
                 invoke(find(net.minecraft.world.entity.Leashable.class, "tickLeash", 2), null, e.level(), e);
                 check(out, "still leashed", true, call(e, "isLeashed"));
-                call(e, "dropLeash", true, false);
+                call(e, "removeLeash");
                 check(out, "dropped", null, data(e));
                 check(out, "old object keeps its holder", sp, get(d, "Leashable_LeashData$leashHolder"));
             }
@@ -307,7 +307,8 @@ public final class ShimAttributeLeashProbe {
         on(() -> {
             var tag = new CompoundTag();
             tag.put("leash", new net.minecraft.nbt.IntArrayTag(new int[] {at.x(), at.y(), at.z() + 4}));
-            Object d = kept[0] = call(pig, "readLeashData", tag);
+            call(pig, "readLeashData", tag);   // 1.21.4: 돌려주지 않고 스스로 끼운다
+            Object d = kept[0] = data(pig);
             call(pig, "setLeashData", d);
             check(out, "the object itself", true, d == data(pig));
             check(out, "not yet a holder", false, call(pig, "isLeashed"));

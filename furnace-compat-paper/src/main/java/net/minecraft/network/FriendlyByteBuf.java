@@ -42,6 +42,10 @@ import org.joml.Vector3f;
  */
 public class FriendlyByteBuf extends ByteBuf {
 
+    /** Paper: 중첩 코덱 깊이 제한(복사한 {@code ByteBufCodecs} 몸통이 읽고 쓴다). */
+    public boolean trackCodecDepth;
+    public byte codecDepth;
+
     private static final int MAX_VARINT_BYTES = 5;
     /** 바닐라 문자열 상한(UTF-16 코드 유닛 수). */
     private static final int MAX_STRING = 32767;

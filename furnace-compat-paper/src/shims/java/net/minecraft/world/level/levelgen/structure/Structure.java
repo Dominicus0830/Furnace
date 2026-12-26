@@ -31,7 +31,9 @@ class Structure {
      * ({@code ServerLevel} 의 getChunkSource().getGenerator()·getBiomeSource()·randomState()·getStructureManager()·getSeed()) — 아니면
      * {@link org.domi.furnace.compat.nms.UnsupportedNmsCall}. 서버에 아직 없는 구조물 종류도 같다.
      */
-    public StructureStart generate(net.minecraft.core.RegistryAccess registryAccess, net.minecraft.world.level.chunk.ChunkGenerator chunkGenerator,
+    public StructureStart generate(net.minecraft.core.Holder<Structure> structure,
+                                   net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,   // 1.21.4: 두 값은 Paper 가 프로파일러에만 쓴다
+                                   net.minecraft.core.RegistryAccess registryAccess, net.minecraft.world.level.chunk.ChunkGenerator chunkGenerator,
                                    net.minecraft.world.level.biome.BiomeSource biomeSource, net.minecraft.world.level.levelgen.RandomState randomState,
                                    net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager structureTemplateManager, long seed,
                                    net.minecraft.world.level.ChunkPos chunkPos, int references, net.minecraft.world.level.LevelHeightAccessor heightAccessor,
