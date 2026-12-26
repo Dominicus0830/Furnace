@@ -1,6 +1,7 @@
 // 바닐라 Arrow: 화살. 물약 효과(색)를 실을 수 있고 맞은 생물에게 효과를 건다. 
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -68,10 +69,10 @@ public class Arrow extends AbstractArrow {
 
     /** Arrow(level, owner, pickupItem, weapon): 줍는 아이템의 potion_contents(물부리 화살)를 싣고 색을 맞춘다. */
     public void setPotionFromItem(ItemStack pickup) {
-        if (!(org.domi.furnace.server.item.ItemTools.component(pickup, "minecraft:potion_contents") instanceof java.util.Map<?, ?> pc)) return;
-        var list = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>();
-        if (pc.get("custom_effects") instanceof java.util.List<?> ce) for (Object o : ce) if (o instanceof java.util.Map<?, ?> m) list.add(Consuming.fromMap(m));
-        setPotionContents(pc.get("potion") instanceof String id ? id : null, list, pc.get("custom_color") instanceof Number n ? n.intValue() : null);
+        if (!org.domi.furnace.server.item.ItemTools.itemName(pickup).equals("minecraft:tipped_arrow")) return;
+        String id = PotionItems.potion(pickup);
+        setPotionContents(id.equals(PotionItems.EMPTY) ? null : id, PotionItems.customEffects(pickup.tag().nbt()),
+                pickup.tag().contains("CustomPotionColor", 99) ? (Integer) pickup.tag().getInt("CustomPotionColor") : null);
     }
 
     /** Arrow.setPickupItemStack: 줍는 아이템을 바꾸면 효과·색을 새 스택의 potion_contents 로 다시 정한다(일반 화살이면 색 -1). */

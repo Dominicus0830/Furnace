@@ -12,6 +12,9 @@ import java.util.Optional;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.effect.Potions;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.effect.MobEffect;
+import org.domi.furnace.server.item.DyedLeather;
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.server.item.EnchantTools;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.loot.Enchantment;
@@ -22,7 +25,6 @@ import org.domi.furnace.server.loot.LootRegistries;
 import org.domi.furnace.server.loot.LootStack;
 import org.domi.furnace.server.map.ExplorerMaps;
 import org.domi.furnace.server.map.MapDecorationType;
-import org.domi.furnace.server.recipe.SpecialRecipes;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.world.entity.npc.VillagerTrades")
@@ -608,7 +610,7 @@ public final class VillagerTrades {
             dyes.add(r.nextInt(16));
             if (r.nextFloat() > 0.7F) dyes.add(r.nextInt(16));
             if (r.nextFloat() > 0.8F) dyes.add(r.nextInt(16));
-            return new MerchantOffer(new ItemCost(EMERALD, emeralds), SpecialRecipes.applyDyes(s, dyes), maxUses, xp, 0.2F);
+            return new MerchantOffer(new ItemCost(EMERALD, emeralds), DyedLeather.dyeArmor(s, dyes), maxUses, xp, 0.2F);
         };
     }
 
@@ -623,10 +625,7 @@ public final class VillagerTrades {
     /** SuspiciousStewForEmerald: 에메랄드 1 → 효과 하나가 든 수상한 스튜(지속 틱). */
     static ItemListing suspiciousStewForEmerald(String effect, int duration, int xp) {
         return (ctx, r) -> {
-            Map<String, Object> entry = new java.util.LinkedHashMap<>();
-            entry.put("id", mc(effect));
-            entry.put("duration", duration);
-            ItemStack stew = org.domi.furnace.server.item.ItemTools.with(stack("minecraft:suspicious_stew", 1), "minecraft:suspicious_stew_effects", List.of(entry));
+            ItemStack stew = PotionItems.withStewEffect(stack("minecraft:suspicious_stew", 1), MobEffect.byName(mc(effect)), duration);
             return new MerchantOffer(new ItemCost(EMERALD, 1), stew, 12, xp, 0.05F);
         };
     }
@@ -636,9 +635,7 @@ public final class VillagerTrades {
         return (ctx, r) -> {
             List<String> potions = Potions.names().stream().filter(p -> !Potions.effectsOf(p).isEmpty() && !p.equals("minecraft:luck")).toList();
             String potion = potions.get(r.nextInt(potions.size()));
-            Map<String, Object> contents = new java.util.LinkedHashMap<>();
-            contents.put("potion", potion);
-            ItemStack out = org.domi.furnace.server.item.ItemTools.with(stack(mc(result), resultCount), "minecraft:potion_contents", contents);
+            ItemStack out = PotionItems.withPotion(stack(mc(result), resultCount), potion);
             return new MerchantOffer(new ItemCost(EMERALD, emeralds), Optional.of(new ItemCost(mc(buy), buyCount)), out, 0, maxUses, true, 0, 0, 0.05F, xp);
         };
     }
@@ -664,20 +661,10 @@ public final class VillagerTrades {
             if (ctx.loot() != null) {
                 LootStack picked = Enchantments.enchantItem(new LegacyNoiseRandom(r), new LootStack(mc(item), 1), level, false,
                         ctx.loot().registries());
-                s = withEnchantments(s, picked);
+                if (picked.tag() != null) s = s.withTag(picked.tag());
             }
             return new MerchantOffer(new ItemCost(EMERALD, Math.min(baseCost + level, 64)), s, maxUses, xp, mult);
         };
-    }
-
-    /** 고른 인챈트(LootStack 의 enchantments)를 스택의 컴포넌트로 옮긴다. 고른 것이 없으면 그대로. */
-    private static ItemStack withEnchantments(ItemStack s, LootStack picked) {
-        if (picked.get(Enchantments.ENCHANTMENTS) instanceof Map<?, ?> m && m.get("levels") instanceof Map<?, ?> l && !l.isEmpty()) {
-            return EnchantTools.update(s, levels -> {
-                for (var e : l.entrySet()) levels.put(String.valueOf(e.getKey()), ((Number) e.getValue()).intValue());
-            });
-        }
-        return s;
     }
 
     /**

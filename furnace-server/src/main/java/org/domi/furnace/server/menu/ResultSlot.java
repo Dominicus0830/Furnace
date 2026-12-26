@@ -60,7 +60,7 @@ public class ResultSlot extends Slot {
                 if (!rem.isEmpty()) {
                     if (item.isEmpty()) {
                         craftSlots.set(idx, rem);
-                    } else if (Stacks.isSameItemSameComponents(item, rem)) {
+                    } else if (Stacks.isSameItemSameTags(item, rem)) {
                         craftSlots.set(idx, rem.withCount(rem.count() + item.count()));
                     } else {
                         ItemStack left2 = player.addToInventory(rem);

@@ -1,4 +1,4 @@
-// 바닐라 Potions 레지스트리(minecraft:potion 46종): 물약 이름 → 걸리는 효과들(지속 틱·단계). 디컴파일 원본의 표를 옮겼다.
+// 바닐라 Potions 레지스트리(minecraft:potion): 물약 이름 → 걸리는 효과들(지속 틱·단계). 디컴파일 원본의 표를 옮겼다.
 package org.domi.furnace.server.effect;
 
 import java.util.ArrayList;
@@ -22,6 +22,7 @@ public final class Potions {
     }
 
     static {
+        p("empty");
         p("water");
         p("mundane");
         p("thick");
@@ -64,10 +65,6 @@ public final class Potions {
         p("luck", e("luck", 6000, 0));
         p("slow_falling", e("slow_falling", 1800, 0));
         p("long_slow_falling", e("slow_falling", 4800, 0));
-        p("wind_charged", e("wind_charged", 3600, 0));
-        p("weaving", e("weaving", 3600, 0));
-        p("oozing", e("oozing", 3600, 0));
-        p("infested", e("infested", 3600, 0));
     }
 
     /** 물약 이름("minecraft:healing")의 효과 복사본(모르는 물약·효과 없음이면 빈 목록). */

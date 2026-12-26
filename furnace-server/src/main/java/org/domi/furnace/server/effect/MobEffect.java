@@ -75,28 +75,39 @@ public final class MobEffect {
     public static final MobEffect OOZING = of("oozing", Category.HARMFUL, 10092451);
     public static final MobEffect INFESTED = of("infested", Category.HARMFUL, 9214860);
 
-    /** 효과가 거는 속성 수정자(바닐라 MobEffect.addAttributeModifier): {속성 이름, 수정자 id, 단계당 양, 연산(0 더하기·1 기본 곱·2 총 곱)}. */
+    /**
+     * 효과가 거는 속성 수정자(바닐라 MobEffect.addAttributeModifier + getAttributeModifierValue): {속성 이름, 수정자 UUID, 단계당 양, 연산(0 더하기·1 기본 곱·
+     * 2 총 곱)}. 힘·나약함은 AttackDamageMobEffect 의 배수다. 최대 체력(HealthBoost)·흡수(Absoption)는 따로 처리한다.
+     */
     public java.util.List<Object[]> attributeModifiers() {
         return switch (name) {
-            case "minecraft:speed" -> java.util.List.<Object[]>of(new Object[] {"generic.movement_speed", "minecraft:effect.speed", 0.2F, 2});
-            case "minecraft:slowness" -> java.util.List.<Object[]>of(new Object[] {"generic.movement_speed", "minecraft:effect.slowness", -0.15F, 2});
-            case "minecraft:haste" -> java.util.List.<Object[]>of(new Object[] {"generic.attack_speed", "minecraft:effect.haste", 0.1F, 2});
-            case "minecraft:mining_fatigue" -> java.util.List.<Object[]>of(new Object[] {"generic.attack_speed", "minecraft:effect.mining_fatigue", -0.1F, 2});
-            case "minecraft:strength" -> java.util.List.<Object[]>of(new Object[] {"generic.attack_damage", "minecraft:effect.strength", 3.0, 0});
-            case "minecraft:jump_boost" -> java.util.List.<Object[]>of(new Object[] {"generic.safe_fall_distance", "minecraft:effect.jump_boost", 1.0, 0});
-            case "minecraft:weakness" -> java.util.List.<Object[]>of(new Object[] {"generic.attack_damage", "minecraft:effect.weakness", -4.0, 0});
-            case "minecraft:health_boost" -> java.util.List.<Object[]>of(new Object[] {"generic.max_health", "minecraft:effect.health_boost", 4.0, 0});
-            case "minecraft:absorption" -> java.util.List.<Object[]>of(new Object[] {"generic.max_absorption", "minecraft:effect.absorption", 4.0, 0});
-            case "minecraft:luck" -> java.util.List.<Object[]>of(new Object[] {"generic.luck", "minecraft:effect.luck", 1.0, 0});
-            case "minecraft:unluck" -> java.util.List.<Object[]>of(new Object[] {"generic.luck", "minecraft:effect.unluck", -1.0, 0});
+            case "minecraft:speed" -> mod("generic.movement_speed", "91aeaa56-376b-4498-935b-2f7f68070635", 0.2F, 2);
+            case "minecraft:slowness" -> mod("generic.movement_speed", "7107de5e-7ce8-4030-940e-514c1f160890", -0.15F, 2);
+            case "minecraft:haste" -> mod("generic.attack_speed", "af8b6e3f-3328-4c0a-aa36-5ba2bb9dbef3", 0.1F, 2);
+            case "minecraft:mining_fatigue" -> mod("generic.attack_speed", "55fced67-e92a-486e-9800-b47f202c4386", -0.1F, 2);
+            case "minecraft:strength" -> mod("generic.attack_damage", "648d7064-6a60-4f59-8abe-c2c23a6dd7a9", 3.0, 0);
+            case "minecraft:weakness" -> mod("generic.attack_damage", "22653b89-116e-49dc-9b6b-9971489b5be5", -4.0, 0);
+            case "minecraft:health_boost" -> mod("generic.max_health", "5d6f0ba2-1186-46ac-b896-c61c5cee99cc", 4.0, 0);
+            case "minecraft:luck" -> mod("generic.luck", "03c3c89d-7037-4b42-869f-b146bcb64d2e", 1.0, 0);
+            case "minecraft:unluck" -> mod("generic.luck", "cc5af142-2bd2-4215-b636-2605aed11727", -1.0, 0);
             default -> java.util.List.of();
         };
+    }
+
+    private static java.util.List<Object[]> mod(String attribute, String uuid, double amount, int operation) {
+        return java.util.List.<Object[]>of(new Object[] {attribute, uuid, amount, operation});
     }
 
     /** 이름("minecraft:speed")으로 찾는다(없으면 null). */
     public static MobEffect byName(String name) {
         if (name != null && name.indexOf(':') < 0) name = "minecraft:" + name;
         return BY_NAME.get(name);
+    }
+
+    /** 바닐라 MobEffect.byId: 레지스트리 번호(1..33)로. 없으면 null. */
+    public static MobEffect byId(int id) {
+        String n = ItemContext.name("minecraft:mob_effect", id);
+        return n == null ? null : BY_NAME.get(n);
     }
 
     public static List<MobEffect> all() { return List.copyOf(BY_NAME.values()); }

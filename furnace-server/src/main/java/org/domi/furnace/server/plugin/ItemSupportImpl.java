@@ -1,6 +1,5 @@
-// 아이템 컴포넌트·영속 데이터의 서버 구현. API 스택은 컴포넌트를 SNBT 로 들고 있고, 서버는 컴포넌트마다 코덱(정규 값)이 있다 —
-// 읽기는 SNBT → 코덱 정규 값 → API 타입, 쓰기는 그 반대로 코덱을 거쳐 바닐라 규칙(범위·필수 필드)을 지킨다.
-// 영속 데이터는 Paper 와 같은 자리(custom_data 의 PublicBukkitValues)에 둔다.
+// 아이템의 타입 있는 값·영속 데이터의 서버 구현. 판에 매이지 않는 이름과 1.20.1 태그 자리 사이는 ItemValues 가 옮긴다.
+// 영속 데이터는 Paper 와 같은 자리(태그의 PublicBukkitValues)에 둔다.
 package org.domi.furnace.server.plugin;
 
 import java.util.ArrayList;
@@ -8,20 +7,16 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.domi.furnace.api.item.AttributeModifiers;
 import org.domi.furnace.api.item.DyedColor;
 import org.domi.furnace.api.item.ItemComponent;
-import org.domi.furnace.api.item.ItemComponentPatch;
-import org.domi.furnace.api.item.ItemComponentPatchDecoding;
 import org.domi.furnace.api.item.ItemComponents;
 import org.domi.furnace.api.item.ItemEnchantments;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.item.ItemSupport;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.api.item.Marker;
 import org.domi.furnace.api.item.Rarity;
 import org.domi.furnace.api.item.Unbreakable;
@@ -29,10 +24,8 @@ import org.domi.furnace.api.persistence.PersistentDataContainer;
 import org.domi.furnace.api.persistence.PersistentDataView;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.item.CodecException;
-import org.domi.furnace.server.item.ComponentType;
-import org.domi.furnace.server.item.DataComponents;
 import org.domi.furnace.server.item.FlatText;
-import org.domi.furnace.server.item.ItemPrototypes;
+import org.domi.furnace.server.item.ItemValues;
 import org.domi.furnace.server.item.Snbt;
 import org.domi.furnace.server.item.Val;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -41,13 +34,12 @@ public final class ItemSupportImpl implements ItemSupport {
 
     public static final ItemSupportImpl INSTANCE = new ItemSupportImpl();
 
-    static final String CUSTOM_DATA = "minecraft:custom_data";
-    /** Paper 가 아이템 영속 데이터를 두는 custom_data 안의 키. */
+    /** Paper 가 아이템 영속 데이터를 두는 태그의 키. */
     static final String PUBLIC_BUKKIT_VALUES = "PublicBukkitValues";
 
     private ItemSupportImpl() {}
 
-    /** 정규 값 ↔ API 값. write 는 코덱이 읽는 JSON 꼴 값을 돌려준다. */
+    /** ItemValues 의 값 ↔ API 값. */
     private record Adapter<T>(Function<Object, T> read, Function<T, Object> write) {}
 
     private static final Map<String, Adapter<?>> ADAPTERS = new HashMap<>();
@@ -78,7 +70,6 @@ public final class ItemSupportImpl implements ItemSupport {
 
     static {
         add(ItemComponents.CUSTOM_NAME, v -> FlatText.parse(Val.string(v)), Text::toJson);
-        add(ItemComponents.ITEM_NAME, v -> FlatText.parse(Val.string(v)), Text::toJson);
         add(ItemComponents.LORE, v -> {
             List<Text> out = new ArrayList<>();
             for (Object o : Val.list(v)) out.add(FlatText.parse(Val.string(o)));
@@ -96,7 +87,6 @@ public final class ItemSupportImpl implements ItemSupport {
         addInt(ItemComponents.CUSTOM_MODEL_DATA);
         addInt(ItemComponents.MAP_COLOR);
         addInt(ItemComponents.MAP_ID);
-        addInt(ItemComponents.OMINOUS_BOTTLE_AMPLIFIER);
         add(ItemComponents.UNBREAKABLE, v -> new Unbreakable(flag(Val.map(v), "show_in_tooltip")), u -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("show_in_tooltip", u.showInTooltip());
@@ -104,7 +94,6 @@ public final class ItemSupportImpl implements ItemSupport {
         });
         add(ItemComponents.ENCHANTMENTS, ItemSupportImpl::enchantments, ItemSupportImpl::enchantments);
         add(ItemComponents.STORED_ENCHANTMENTS, ItemSupportImpl::enchantments, ItemSupportImpl::enchantments);
-        add(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, Val::bool, b -> b);
         add(ItemComponents.DYED_COLOR, v -> {
             Map<String, Object> m = Val.map(v);
             return new DyedColor(Val.number(m.get("rgb")).intValue(), flag(m, "show_in_tooltip"));
@@ -140,10 +129,8 @@ public final class ItemSupportImpl implements ItemSupport {
             m.put("show_in_tooltip", a.showInTooltip());
             return m;
         });
-        addMarker(ItemComponents.HIDE_TOOLTIP);
         addMarker(ItemComponents.HIDE_ADDITIONAL_TOOLTIP);
         addMarker(ItemComponents.FIRE_RESISTANT);
-        addMarker(ItemComponents.INTANGIBLE_PROJECTILE);
         add(ItemComponents.LOCK, Val::string, s -> s);
         add(ItemComponents.NOTE_BLOCK_SOUND, Val::string, s -> s);
         add(ItemComponents.BASE_COLOR, Val::string, s -> s);
@@ -159,218 +146,87 @@ public final class ItemSupportImpl implements ItemSupport {
         }, m -> new LinkedHashMap<String, Object>(m));
     }
 
-    // ------------------------------------------------------------------ 컴포넌트
-
-    private static ComponentType type(ItemComponent<?> c) {
-        ComponentType t = DataComponents.byName(c.id());
-        if (t == null) throw new IllegalArgumentException("unknown component: " + c.id());
-        return t;
-    }
+    // ------------------------------------------------------------------ 값
 
     @SuppressWarnings("unchecked")
-    private static <T> Adapter<T> adapter(ItemComponent<T> c) {
-        Adapter<?> a = ADAPTERS.get(c.id());
-        if (a == null) throw new IllegalArgumentException("this component has no typed value support: " + c.id() + " - use ItemComponent.raw");
-        return (Adapter<T>) a;
-    }
+    private static <T> Adapter<T> adapter(ItemComponent<T> c) { return (Adapter<T>) ADAPTERS.get(c.id()); }
 
     private static IllegalArgumentException bad(ItemComponent<?> c, RuntimeException e) {
         return new IllegalArgumentException(c.id() + " value does not satisfy the rules: " + e.getMessage(), e);
     }
 
-    /** 스택에 붙은 값(정규), 없으면 아이템 기본값, 지워졌으면 null. */
-    private static Object effective(ItemStack s, ComponentType t) {
-        if (s.removedComponents().contains(t.name())) return null;
-        String snbt = s.components().get(t.name());
-        if (snbt == null) return ItemPrototypes.defaultValue(s.type(), t.name());
-        if (t.isTransient()) return Snbt.parse(snbt);
-        Object known = org.domi.furnace.server.item.ComponentPatch.knownValue(s.components(), s.removedComponents(), t.name());
-        return known != null ? known : t.normalize(Snbt.parse(snbt));
+    /** 굳은 태그(없으면 null). */
+    private static NbtCompound tag(ItemStack s) { return ApiConvert.tag(s.tag()).nbt(); }
+
+    private static ItemStack withTag(ItemStack s, NbtCompound tag) {
+        return s.withTag(tag.isEmpty() ? ItemTag.NONE : ItemTag.ofServer(org.domi.furnace.server.item.ItemTag.of(tag)));
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public <T> T get(ItemStack stack, ItemComponent<T> component) {
-        ComponentType t = type(component);
+        NbtCompound tag = tag(stack);
         try {
-            Object v = effective(stack, t);
-            if (v == null) return null;
             if (component.isRaw()) {
-                if (t.isTransient()) throw new IllegalArgumentException(t.name() + " is a transient component and cannot be read as a string");
-                String known = org.domi.furnace.server.item.ComponentPatch.knownSnbt(stack.components(), stack.removedComponents(), t.name());
-                return (T) (known != null ? known : Snbt.write(t.persistent().toNbt(v)));
+                Object v = tag == null ? null : tag.tags().get(component.id());
+                return v == null ? null : (T) Snbt.write(v);
             }
-            return adapter(component).read().apply(v);
+            Adapter<T> a = adapter(component);
+            Object v = a == null ? null : ItemValues.get(stack.type(), tag, component.id());
+            return v == null ? null : a.read().apply(v);
         } catch (CodecException | ClassCastException e) {
             throw bad(component, e);
         }
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public <T> ItemStack set(ItemStack stack, ItemComponent<T> component, T value) {
-        ComponentType t = type(component);
-        if (t.isTransient()) throw new IllegalArgumentException(t.name() + " is a transient component");
-        Object norm;
+        NbtCompound tag = tag(stack);
+        tag = tag == null ? new NbtCompound() : tag.copy();
         try {
-            Object in = component.isRaw() ? Snbt.parse((String) value) : adapter(component).write().apply(value);
-            norm = t.normalize(in);
+            if (component.isRaw()) {
+                tag.put(component.id(), Snbt.parse((String) value));
+            } else if (adapter(component) == null || !ItemValues.set(stack.type(), tag, component.id(), adapter(component).write().apply(value))) {
+                throw new IllegalArgumentException("Minecraft 1.20.1 items cannot store " + component.id());
+            }
         } catch (CodecException | ClassCastException e) {
             throw bad(component, e);
         }
-        Object def = ItemPrototypes.defaultValue(stack.type(), t.name());
-        if (def != null && t.same(norm, def)) return stripped(stack, t.name());
-        return stack.withComponent(t.name(), Snbt.write(t.persistent().toNbt(norm)));
+        return withTag(stack, tag);
     }
 
     @Override
     public ItemStack remove(ItemStack stack, ItemComponent<?> component) {
-        ComponentType t = type(component);
-        if (ItemPrototypes.defaultValue(stack.type(), t.name()) != null) return stack.withoutComponent(t.name());
-        return stripped(stack, t.name());
-    }
-
-    /** 패치에서 그 컴포넌트의 흔적(값·지움 표시)을 모두 뗀다. */
-    private static ItemStack stripped(ItemStack s, String id) {
-        if (!s.components().containsKey(id) && !s.removedComponents().contains(id)) return s;
-        TreeMap<String, String> m = new TreeMap<>(s.components());
-        m.remove(id);
-        TreeSet<String> r = new TreeSet<>(s.removedComponents());
-        r.remove(id);
-        return new ItemStack(s.type(), s.amount(), m, r);
-    }
-
-    // ------------------------------------------------------------------ 패치 저장 꼴(DataComponentPatch.CODEC)
-
-    @Override
-    public org.domi.furnace.api.nbt.NbtCompound encodeComponentPatch(Map<String, String> components, Set<String> removed) {
-        try {
-            return ApiNbt.toApi(org.domi.furnace.server.item.ComponentPatch.fromApi(components, removed).toNbt());
-        } catch (CodecException | org.domi.furnace.api.nbt.SnbtParseException e) {
-            throw new IllegalArgumentException(e.getMessage(), e);
-        }
+        NbtCompound tag = tag(stack);
+        if (tag == null) return stack;
+        tag = tag.copy();
+        if (component.isRaw()) tag.remove(component.id());
+        else ItemValues.set(stack.type(), tag, component.id(), null);
+        return withTag(stack, tag);
     }
 
     @Override
-    public Map<String, Object> encodeComponentPatchValues(Map<String, String> components, Set<String> removed) {
-        try {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> tree = (Map<String, Object>) jsonTree(org.domi.furnace.server.item.ComponentPatch.fromApi(components, removed).toCodecMap());
-            return tree;
-        } catch (CodecException | org.domi.furnace.api.nbt.SnbtParseException e) {
-            throw new IllegalArgumentException(e.getMessage(), e);
-        }
-    }
-
-    /** 정규 값 → 플러그인 API 가 줄 수 있는 JSON 꼴 값(맵·리스트·문자열·참거짓·수, NBT 로 저장되는 부분은 API NBT). */
-    private static Object jsonTree(Object v) {
-        if (v instanceof Map<?, ?> m) {
-            Map<String, Object> out = new LinkedHashMap<>();
-            for (var e : m.entrySet()) out.put((String) e.getKey(), jsonTree(e.getValue()));
-            return out;
-        }
-        if (v instanceof java.util.List<?> l) {
-            java.util.List<Object> out = new java.util.ArrayList<>(l.size());
-            for (Object o : l) out.add(jsonTree(o));
-            return out;
-        }
-        if (v instanceof String || v instanceof Boolean || v instanceof Number) return v;
-        if (v instanceof NbtCompound || v instanceof org.domi.furnace.server.net.io.nbt.NbtList || v instanceof org.domi.furnace.server.net.io.nbt.NbtArray
-                || v instanceof byte[] || v instanceof int[] || v instanceof long[]) {
-            return ApiNbt.toApiValue(v);
-        }
-        throw new IllegalStateException("Unsupported component value: " + v.getClass().getName());
-    }
-
-    @Override
-    public ItemComponentPatchDecoding decodeComponentPatchPartial(org.domi.furnace.api.nbt.NbtCompound nbt) {
-        var partial = org.domi.furnace.server.item.ComponentPatch.fromCodecPartial(ApiNbt.toServer(nbt));
-        Map<String, String> set = new LinkedHashMap<>();
-        Set<String> gone = new java.util.LinkedHashSet<>();
-        for (var e : partial.patch().entries().entrySet()) {
-            if (e.getValue() == null) gone.add(e.getKey());
-            else set.put(e.getKey(), Snbt.write(DataComponents.require(e.getKey()).persistent().toNbt(e.getValue())));
-        }
-        return new ItemComponentPatchDecoding(new ItemComponentPatch(set, gone), partial.errors(), partial.failedKeys());
-    }
-
-    @Override
-    public <T> String componentSnbt(ItemComponent<T> component, T value) {
-        ComponentType t = type(component);
-        if (t.isTransient()) throw new IllegalArgumentException(t.name() + " is a transient component");
-        try {
-            Object in = component.isRaw() ? Snbt.parse((String) value) : adapter(component).write().apply(value);
-            return Snbt.write(t.persistent().toNbt(t.normalize(in)));
-        } catch (CodecException | ClassCastException e) {
-            throw bad(component, e);
-        }
-    }
-
-    @Override
-    public byte[] encodeComponentValue(String component, String snbt) {
-        io.netty.buffer.ByteBuf out = io.netty.buffer.Unpooled.buffer();
-        try {
-            ComponentType t = DataComponents.require(component);
-            t.network().write(out, t.normalize(Snbt.parse(snbt)));
-            byte[] b = new byte[out.readableBytes()];
-            out.readBytes(b);
-            return b;
-        } catch (CodecException | org.domi.furnace.api.nbt.SnbtParseException e) {
-            throw new IllegalArgumentException(e.getMessage(), e);
-        } finally {
-            out.release();
-        }
-    }
-
-    @Override
-    public org.domi.furnace.api.item.ItemComponentWireValue decodeComponentValue(String component, java.nio.ByteBuffer bytes) {
-        io.netty.buffer.ByteBuf in = io.netty.buffer.Unpooled.wrappedBuffer(bytes.slice());
-        try {
-            ComponentType t = DataComponents.require(component);
-            Object v = t.network().read(in);
-            Object nbt = t.isTransient() ? v : t.persistent().toNbt(v);
-            return new org.domi.furnace.api.item.ItemComponentWireValue(Snbt.write(nbt), in.readerIndex());
-        } catch (CodecException | IndexOutOfBoundsException e) {
-            throw new IllegalArgumentException(e.getMessage(), e);
-        } finally {
-            in.release();
-        }
-    }
-
-    @Override
-    public ItemStack applyComponentPatch(ItemStack stack, ItemComponentPatch patch) {
-        ItemStack out = stack;
-        for (var e : patch.set().entrySet()) out = set(out, ItemComponent.raw(e.getKey()), e.getValue());
-        for (String id : patch.removed()) out = remove(out, ItemComponent.raw(id));
-        return out;
-    }
+    public String tagSnbt(Object compiled) { return compiled.toString(); }
 
     // ------------------------------------------------------------------ 영속 데이터
 
-    /** 스택의 custom_data(없으면 새 빈 compound). 값이 compound 가 아니면 비어 있는 것으로 본다. */
-    private static NbtCompound customData(ItemStack s) {
-        String snbt = s.components().get(CUSTOM_DATA);
-        if (snbt == null) return new NbtCompound();
-        return Snbt.parse(snbt) instanceof NbtCompound c ? c : new NbtCompound();
-    }
-
     @Override
     public PersistentDataView persistentData(ItemStack stack) {
-        NbtCompound root = customData(stack);
-        return NbtPersistentData.snapshot(root.tags().get(PUBLIC_BUKKIT_VALUES) instanceof NbtCompound c ? c : null);
+        NbtCompound tag = tag(stack);
+        return NbtPersistentData.snapshot(tag != null && tag.tags().get(PUBLIC_BUKKIT_VALUES) instanceof NbtCompound c ? c : null);
     }
 
     @Override
     public ItemStack editPersistentData(ItemStack stack, Consumer<PersistentDataContainer> edit) {
-        NbtCompound root = customData(stack);
-        NbtCompound values = root.tags().get(PUBLIC_BUKKIT_VALUES) instanceof NbtCompound c ? c.copy() : new NbtCompound();
-        String before = Snbt.write(values);
+        NbtCompound old = tag(stack);
+        NbtCompound root = old == null ? new NbtCompound() : old.copy();
+        NbtCompound values = root.tags().get(PUBLIC_BUKKIT_VALUES) instanceof NbtCompound c ? c : new NbtCompound();
+        NbtCompound before = values.copy();
         edit.accept(new NbtPersistentData(values, false));
-        if (Snbt.write(values).equals(before)) return stack;
-        if (values.tags().isEmpty()) root.tags().remove(PUBLIC_BUKKIT_VALUES);
-        else root.tags().put(PUBLIC_BUKKIT_VALUES, values);
-        if (root.tags().isEmpty()) return stripped(stack, CUSTOM_DATA);
-        return stack.withComponent(CUSTOM_DATA, Snbt.write(root));
+        if (org.domi.furnace.server.net.io.nbt.NbtTags.equal(values, before)) return stack;
+        if (values.isEmpty()) root.remove(PUBLIC_BUKKIT_VALUES);
+        else root.putCompound(PUBLIC_BUKKIT_VALUES, values);
+        return withTag(stack, root);
     }
 
     // ------------------------------------------------------------------ 스택 저장 꼴

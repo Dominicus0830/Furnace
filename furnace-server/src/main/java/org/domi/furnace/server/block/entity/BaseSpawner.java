@@ -1,8 +1,8 @@
 // 바닐라 BaseSpawner(서버 쪽): 다음 스폰 데이터(SpawnData)·후보 목록(SpawnPotentials, 가중치)·지연·횟수·범위.
 // serverTick 의 난수 순서(레벨 난수): [다음 데이터가 없으면 후보 nextInt(합)] → 시도마다 x: nextDouble−nextDouble, y: nextInt(3), z: nextDouble−nextDouble
 // (Pos 가 있으면 그 축은 건너뜀) → 몹 스폰 규칙 난수 → yRot nextFloat → finalizeSpawn 난수 → … → delay: nextInt(max−min)·후보 nextInt(합).
-// 스폰 데이터 저장 꼴: {entity:{…}, custom_spawn_rules?:{block_light_limit, sky_light_limit}, equipment?}, 후보: [{data:…, weight:n}].
-// 엔티티는 loadEntityRecursive 로 Passengers 까지 불러 태우고(모두 같은 자리로), 몹이면 SpawnData.equipment(장비 전리품 표)를 입힌다.
+// 스폰 데이터 저장 꼴: {entity:{…}, custom_spawn_rules?:{block_light_limit, sky_light_limit}}, 후보: [{data:…, weight:n}].
+// 엔티티는 loadEntityRecursive 로 Passengers 까지 불러 태우고(모두 같은 자리로).
 // TODO(입자): clientTick 의 연기·불꽃 입자는 클라이언트 몫.
 package org.domi.furnace.server.block.entity;
 
@@ -23,9 +23,9 @@ import org.domi.furnace.server.net.io.nbt.NbtList;
 @VanillaPort("net.minecraft.world.level.BaseSpawner")
 public abstract class BaseSpawner {
 
-    /** SpawnData: 엔티티 태그 + (선택) 빛 조건 + (선택) 장비 원본. */
-    public record SpawnData(NbtCompound entity, int[] lightLimits, NbtCompound customRulesRaw, Object equipment) {
-        public SpawnData() { this(new NbtCompound(), null, null, null); }
+    /** SpawnData: 엔티티 태그 + (선택) 빛 조건. */
+    public record SpawnData(NbtCompound entity, int[] lightLimits, NbtCompound customRulesRaw) {
+        public SpawnData() { this(new NbtCompound(), null, null); }
 
         /** 생성자의 id 정규화(ResourceLocation.tryParse): 이름공간이 없으면 minecraft:, 틀리면 지운다. */
         public SpawnData {
@@ -46,7 +46,6 @@ public abstract class BaseSpawner {
             NbtCompound t = new NbtCompound();
             t.putCompound("entity", entity);
             if (customRulesRaw != null) t.putCompound("custom_spawn_rules", customRulesRaw);
-            if (equipment != null) t.put("equipment", equipment);
             return t;
         }
 
@@ -57,15 +56,15 @@ public abstract class BaseSpawner {
             NbtCompound raw = null;
             if (c.tags().get("custom_spawn_rules") instanceof NbtCompound r) {
                 int[] b = range(r.tags().get("block_light_limit")), s = range(r.tags().get("sky_light_limit"));
-                limits = new int[] {b[0], b[1], s[0], s[1]};
-                raw = r;
-            } else if (c.contains("custom_spawn_rules")) {
-                return null;
+                if (b != null && s != null) {   // 읽을 수 없는 조건은 없는 것으로 친다(1.20.1 의 optionalFieldOf)
+                    limits = new int[] {b[0], b[1], s[0], s[1]};
+                    raw = r;
+                }
             }
-            return new SpawnData(e.copy(), limits, raw, c.tags().get("equipment"));
+            return new SpawnData(e.copy(), limits, raw);
         }
 
-        /** InclusiveRange<Integer>(0..15 기본, lenientOptional — 틀리면 기본값). */
+        /** InclusiveRange<Integer>: 없거나 꼴이 틀리면 0..15, 0..15 를 벗어나면 null. */
         private static int[] range(Object o) {
             int[] r = null;
             if (o instanceof Number n) r = new int[] {n.intValue(), n.intValue()};
@@ -74,8 +73,8 @@ public abstract class BaseSpawner {
             else if (o instanceof NbtList l && l.size() == 2 && l.get(0) instanceof Number a && l.get(1) instanceof Number b)
                 r = new int[] {a.intValue(), b.intValue()};
             else if (o instanceof int[] a && a.length == 2) r = a.clone();
-            if (r == null || r[0] > r[1] || r[0] < 0 || r[1] > 15) return new int[] {0, 15};
-            return r;
+            if (r == null || r[0] > r[1]) return new int[] {0, 15};
+            return r[0] < 0 || r[1] > 15 ? null : r;
         }
     }
 
@@ -242,9 +241,9 @@ public abstract class BaseSpawner {
     /** Paper Spawner#resetTimer(PaperSharedSpawnerLogic): 바닐라 delay 그대로(레벨 난수·이벤트 1). */
     public void resetTimer(BlockLevel level, Pos pos) { delay(level, pos); }
 
-    /** Paper Spawner#setSpawnedItem: 다음 데이터를 그 엔티티 태그로(빛 조건 없음, 장비는 이전 것 유지). */
+    /** Paper Spawner#setSpawnedItem: 다음 데이터를 그 엔티티 태그로(빛 조건 없음). */
     public void setNextEntity(BlockLevel level, Pos pos, NbtCompound entity) {
-        setNextSpawnData(level, pos, new SpawnData(entity, null, null, nextSpawnData == null ? null : nextSpawnData.equipment()));
+        setNextSpawnData(level, pos, new SpawnData(entity, null, null));
     }
 
     /** Paper CraftMinecartMobSpawner#setSpawnedType(null): 후보를 비우고 빈 다음 데이터. */
@@ -308,7 +307,7 @@ public abstract class BaseSpawner {
     /** onEventTriggered: 1 이면 참(서버에서는 아무것도 바꾸지 않는다). */
     public boolean onEventTriggered(int type) { return type == 1; }
 
-    /** Paper {@code setNextSpawnData(level, pos, data)}: 코덱 꼴(entity·custom_spawn_rules·equipment)의 태그로 다음 스폰 데이터를 바꾼다. 틀린 꼴이면 false(바꾸지 않는다). */
+    /** Paper {@code setNextSpawnData(level, pos, data)}: 코덱 꼴(entity·custom_spawn_rules)의 태그로 다음 스폰 데이터를 바꾼다. 틀린 꼴이면 false(바꾸지 않는다). */
     public boolean setNextSpawnDataTag(BlockLevel level, Pos pos, NbtCompound tag) {
         SpawnData d = SpawnData.parse(tag);
         if (d == null) return false;

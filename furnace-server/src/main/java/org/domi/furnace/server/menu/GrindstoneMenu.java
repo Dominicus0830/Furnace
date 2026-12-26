@@ -1,6 +1,7 @@
 // 바닐라 GrindstoneMenu(숫돌, grindstone) — 칸: 0·1 재료, 2 결과, 3..29 주 인벤토리, 30..38 핫바.
 package org.domi.furnace.server.menu;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.EnchantTools;
@@ -74,53 +75,43 @@ public class GrindstoneMenu extends AbstractContainerMenu {
     }
 
     private ItemStack computeResult(ItemStack a, ItemStack b) {
-        boolean any = !a.isEmpty() || !b.isEmpty();
-        if (!any) return ItemStack.EMPTY;
-        if (a.count() > 1 || b.count() > 1) return ItemStack.EMPTY;
-        if (!a.isEmpty() && !b.isEmpty()) return mergeItems(a, b);
-        ItemStack one = !a.isEmpty() ? a : b;
-        return EnchantTools.hasAny(one) ? removeNonCurses(one) : ItemStack.EMPTY;
-    }
-
-    private ItemStack mergeItems(ItemStack a, ItemStack b) {
+        if (a.isEmpty() && b.isEmpty() || a.count() > 1 || b.count() > 1) return ItemStack.EMPTY;
+        if (a.isEmpty() || b.isEmpty()) {
+            ItemStack one = a.isEmpty() ? b : a;
+            return EnchantTools.isBook(one) || ItemTools.isEnchanted(one) ? removeNonCurses(one, ItemTools.damage(one), 1) : ItemStack.EMPTY;
+        }
         if (a.itemId() != b.itemId()) return ItemStack.EMPTY;
-        int maxDamage = Math.max(ItemTools.maxDamage(a), ItemTools.maxDamage(b));
-        int remA = ItemTools.maxDamage(a) - ItemTools.damage(a);
-        int remB = ItemTools.maxDamage(b) - ItemTools.damage(b);
-        int extra = remA + remB + maxDamage * 5 / 100;
+        int max = ItemTools.maxDamage(a);
+        int damage = Math.max(max - (max - ItemTools.damage(a) + max - ItemTools.damage(b) + max * 5 / 100), 0);
+        ItemStack merged = mergeEnchants(a, b);
         int count = 1;
-        if (!ItemTools.isDamageable(a)) {
-            if (Stacks.maxStack(a) < 2 || !Stacks.isSameItemSameComponents(a, b)) return ItemStack.EMPTY;
+        if (!ItemTools.isDamageable(merged)) {
+            if (!Stacks.matches(a, b) || Stacks.maxStack(merged) == 1) return ItemStack.EMPTY;   // Paper: 겹칠 수 없는 아이템은 둘로 늘리지 않는다
             count = 2;
         }
-        ItemStack result = a.withCount(count);
-        if (ItemTools.isDamageable(result)) {
-            result = ItemTools.with(result, "minecraft:max_damage", maxDamage);
-            result = ItemTools.withDamage(result, Math.max(maxDamage - extra, 0));
-        }
-        result = mergeEnchantsFrom(result, b);
-        return removeNonCurses(result);
+        return removeNonCurses(merged, damage, count);
     }
 
-    private static ItemStack mergeEnchantsFrom(ItemStack target, ItemStack source) {
-        Map<String, Integer> src = EnchantTools.forCrafting(source);
-        return EnchantTools.update(target, m -> {
-            for (var e : src.entrySet()) {
-                if (!EnchantTools.isCurse(e.getKey()) || m.getOrDefault(e.getKey(), 0) == 0) m.put(e.getKey(), e.getValue());
-            }
-        });
+    private static ItemStack mergeEnchants(ItemStack target, ItemStack source) {
+        ItemStack out = target;
+        for (var e : EnchantTools.forCrafting(source).entrySet()) {
+            if (!EnchantTools.isCurse(e.getKey()) || ItemTools.enchantmentLevel(out, e.getKey()) == 0) out = EnchantTools.enchant(out, e.getKey(), e.getValue());
+        }
+        return out;
     }
 
-    private ItemStack removeNonCurses(ItemStack stack) {
-        ItemStack s = EnchantTools.update(stack, m -> m.keySet().removeIf(k -> !EnchantTools.isCurse(k)));
-        int remaining = EnchantTools.forCrafting(s).size();
-        if ("minecraft:enchanted_book".equals(ItemTools.itemName(s)) && remaining == 0) {   // 인챈트 책 → 책
-            Integer book = ItemContext.id("minecraft:item", "minecraft:book");
-            if (book != null) s = new ItemStack(book, s.count(), s.patch().normalizedFor("minecraft:book"));
+    private static ItemStack removeNonCurses(ItemStack item, int damage, int amount) {
+        ItemStack s = item.withCount(amount).withoutTagKey("Enchantments").withoutTagKey("StoredEnchantments");
+        s = damage > 0 ? ItemTools.withDamage(s, damage) : s.withoutTagKey("Damage");
+        Map<String, Integer> curses = new LinkedHashMap<>(EnchantTools.forCrafting(item));
+        curses.keySet().removeIf(k -> !EnchantTools.isCurse(k));
+        s = ItemTools.withRepairCost(EnchantTools.set(s, curses), 0);
+        if (EnchantTools.isBook(s) && curses.isEmpty()) {   // 인챈트 책 → 책(붙인 이름만 옮긴다)
+            s = new ItemStack(ItemContext.id("minecraft:item", "minecraft:book"), 1);
+            if (ItemTools.hasCustomName(item)) s = ItemTools.withCustomName(s, ItemTools.customName(item));
         }
-        int cost = 0;
-        for (int i = 0; i < remaining; i++) cost = cost * 2 + 1;   // AnvilMenu.calculateIncreasedRepairCost
-        return ItemTools.with(s, "minecraft:repair_cost", cost);
+        for (int i = 0; i < curses.size(); i++) s = ItemTools.withRepairCost(s, AnvilMenu.calculateIncreasedRepairCost(ItemTools.repairCost(s)));
+        return s;
     }
 
     /** 결과를 꺼낼 때 나오는 경험치: 저주가 아닌 인챈트의 최소 비용 합의 절반(올림) + 난수. */

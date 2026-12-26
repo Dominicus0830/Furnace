@@ -3,6 +3,8 @@ package org.domi.furnace.server.loot;
 
 import java.util.HashMap;
 import java.util.Map;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
 import java.util.function.Consumer;
 import org.domi.furnace.server.VanillaPort;
 
@@ -19,7 +21,7 @@ public final class LootParams {
     public static final Key<LootEntity> DIRECT_ATTACKING_ENTITY = new Key<>("direct_attacking_entity", LootEntity.class);
     public static final Key<double[]> ORIGIN = new Key<>("origin", double[].class);
     public static final Key<LootBlockState> BLOCK_STATE = new Key<>("block_state", LootBlockState.class);
-    public static final Key<Map> BLOCK_ENTITY = new Key<>("block_entity", Map.class);   // 블록 엔티티가 모은 컴포넌트
+    public static final Key<NbtCompound> BLOCK_ENTITY = new Key<>("block_entity", NbtCompound.class);   // 블록 엔티티의 저장 꼴(saveWithFullMetadata)
     public static final Key<LootStack> TOOL = new Key<>("tool", LootStack.class);
     public static final Key<Float> EXPLOSION_RADIUS = new Key<>("explosion_radius", Float.class);
     public static final Key<Integer> ENCHANTMENT_LEVEL = new Key<>("enchantment_level", Integer.class);
@@ -51,16 +53,29 @@ public final class LootParams {
     }
 
     /**
-     * DecoratedPotBlock.getDrops 의 withDynamicDrop(minecraft:sherds): 단지 블록 엔티티의 pot_decorations 를 뒤·왼·오른·앞 순서로
+     * DecoratedPotBlock.getDrops 의 withDynamicDrop(minecraft:sherds): 단지 블록 엔티티의 조각(sherds)을 뒤·왼·오른·앞 순서로
      * 아이템 하나씩(벽돌 포함) 낸다. 금 간 단지 표가 이 동적 항목을 쓴다.
      */
-    public LootParams sherds(Map<?, ?> blockEntityComponents) {
-        if (blockEntityComponents != null && blockEntityComponents.get("minecraft:pot_decorations") instanceof java.util.List<?> l) {
-            dynamicDrop("minecraft:sherds", out -> {
-                for (Object o : l) out.accept(new LootStack(String.valueOf(o), 1));
-            });
-        }
-        return this;
+    public LootParams sherds(NbtCompound blockEntity) {
+        return dynamicDrop("minecraft:sherds", out -> {
+            var l = blockEntity.getList("sherds", NbtIo.TAG_STRING);
+            for (int i = 0; i < 4; i++) out.accept(new LootStack(i < l.size() ? l.getString(i) : "minecraft:brick", 1));
+        });
+    }
+
+    /** ShulkerBoxBlock.getDrops 의 withDynamicDrop(minecraft:contents): 상자의 27칸을 빈 칸까지 순서대로 낸다(set_contents 가 칸 번호를 살린다). */
+    public LootParams shulkerContents(NbtCompound blockEntity) {
+        return dynamicDrop("minecraft:contents", out -> {
+            LootStack[] slots = new LootStack[27];
+            java.util.Arrays.setAll(slots, i -> LootStack.empty());
+            var l = blockEntity.getList("Items", NbtIo.TAG_COMPOUND);
+            for (int i = 0; i < l.size(); i++) {
+                NbtCompound e = l.getCompound(i);
+                int slot = e.getByte("Slot") & 255;
+                if (slot < slots.length) slots[slot] = NetworkComponents.toLootStack(org.domi.furnace.server.entity.ItemStackNbt.read(e));
+            }
+            for (LootStack s : slots) out.accept(s);
+        });
     }
 
     @SuppressWarnings("unchecked")

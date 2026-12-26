@@ -2724,13 +2724,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    /** 서버 아이템 → 전리품 스택(조건 비교용) — 컴포넌트 패치까지. */
+    /** 서버 아이템 → 전리품 스택(조건 비교용) — 태그까지. */
     private org.domi.furnace.server.loot.LootStack lootStack(ItemStack s) {
-        var items = world.itemRegistry();
-        if (s == null || s.isEmpty() || items == null) return org.domi.furnace.server.loot.LootStack.empty();
-        String name = items.nameOf(s.itemId());
-        return name == null ? org.domi.furnace.server.loot.LootStack.empty()
-                : org.domi.furnace.server.loot.LootStack.of(name, s.count(), s.patch().entries());
+        return org.domi.furnace.server.loot.NetworkComponents.toLootStack(s);
     }
 
     /** 바닐라 Inventory 칸(0..8 핫바, 9..35 주 인벤토리, 36..39 발·다리·가슴·머리, 40 왼손) → 창 칸. */
@@ -5004,7 +5000,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 ItemStack cur = inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i));
                 if (cur.isEmpty()) {
                     if (empty < 0) empty = i;
-                } else if (cur.count() < Math.min(org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(cur), 99) && cur.sameItemSameComponents(stack)) {
+                } else if (cur.count() < Math.min(org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(cur), 99) && cur.sameItemSameTags(stack)) {
                     partial = i;
                     break;
                 }

@@ -1,24 +1,45 @@
-// 바닐라 CrossbowItem 의 몹 쪽 동작: 장전 시간·당긴 뒤 탄약 장전(charged_projectiles)·발사. 몹이 손에 든 화살·폭죽 로켓을 쓰고(없으면 일반 화살 하나),
+// 바닐라 CrossbowItem 의 몹 쪽 동작: 장전 시간·당긴 뒤 탄약 장전(Charged·ChargedProjectiles)·발사. 몹이 손에 든 화살·폭죽 로켓을 쓰고(없으면 일반 화살 하나),
 // 다중 발사 마법이면 여러 발(퍼짐 각)을, 폭죽 로켓이면 로켓을 쏜다. 플레이어 쪽은 RangedWeapons.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemStackCodecs;
 import org.domi.furnace.server.item.ItemTools;
 
 public final class Crossbow {
     private Crossbow() {}
 
-    private static final String CHARGED = "minecraft:charged_projectiles";
-
     /** CrossbowItem.getChargeDuration: 25 − 5 × 빠른 장전 레벨(6 부터는 음수라 장전되지 않는다). */
     public static int chargeDuration(ItemStack crossbow) { return 25 - 5 * ItemTools.enchantmentLevel(crossbow, "minecraft:quick_charge"); }
 
     public static boolean isCharged(ItemStack crossbow) {
-        return ItemTools.component(crossbow, CHARGED) instanceof List<?> l && !l.isEmpty();
+        return crossbow.tag().getBoolean("Charged");
+    }
+
+    /** setCharged: 장전 표시만 바꾼다. */
+    public static ItemStack setCharged(ItemStack crossbow, boolean charged) { return crossbow.edit(t -> t.putBoolean("Charged", charged)); }
+
+    /** addChargedProjectile 를 차례로(목록이 있으면 그 뒤에). */
+    static void addChargedProjectiles(NbtCompound tag, List<ItemStack> ammo) {
+        NbtList l = ItemTools.list(tag, "ChargedProjectiles", NbtIo.TAG_COMPOUND);
+        for (ItemStack s : ammo) l.add(ItemStackNbt.write(s));
+    }
+
+    /** getChargedProjectiles. */
+    static List<ItemStack> chargedProjectiles(ItemStack crossbow) {
+        List<ItemStack> out = new ArrayList<>();
+        NbtList l = crossbow.tag().getList("ChargedProjectiles", NbtIo.TAG_COMPOUND);
+        for (int i = 0; i < l.size(); i++) out.add(ItemStackNbt.read(l.getCompound(i)));
+        return out;
+    }
+
+    /** clearChargedProjectiles: 목록을 비운다(빈 목록은 남는다). */
+    static ItemStack clearChargedProjectiles(ItemStack crossbow) {
+        return crossbow.tag().present() ? crossbow.edit(t -> t.putList("ChargedProjectiles", new NbtList(NbtIo.TAG_COMPOUND))) : crossbow;
     }
 
     private static boolean isArrowOrFirework(ItemStack s) {
@@ -36,19 +57,22 @@ public final class Crossbow {
 
     /**
      * CrossbowItem.tryLoadProjectiles: 손에 든 화살·폭죽(없으면 일반 화살 하나)을 장전한다. 다중 발사면 셋 — 첫 발만 손의 탄약을 하나 쓰고,
-     * 나머지는 쓰기 전 묶음의 사본(개수까지)이다. consume 이 거짓(플러그인)이면 첫 발도 사본이다.
+     * 나머지는 쓰기 전 묶음의 사본(개수까지)이다. consume 이 거짓(플러그인)이면 첫 발도 사본이다. 장전 표시도 켠다(releaseUsing 의 setCharged).
      */
     private static boolean tryLoadProjectiles(Mob mob, EquipmentSlot slot, ItemStack crossbow, boolean consume) {
         EquipmentSlot ammoSlot = heldProjectileSlot(mob);
         ItemStack ammo = ammoSlot != null ? mob.getItemBySlot(ammoSlot) : new ItemStack(ItemContext.id("minecraft:item", "arrow"), 1);   // Mob.getProjectile
         int n = ItemTools.enchantmentLevel(crossbow, "minecraft:multishot") == 0 ? 1 : 3;
-        List<Object> raw = new ArrayList<>();
+        List<ItemStack> loaded = new ArrayList<>();
         for (int k = 0; k < n; k++) {
             boolean split = k == 0 && consume;
-            raw.add(ItemStackCodecs.toCanonical(split ? ammo.withCount(1) : ammo));
+            loaded.add(split ? ammo.withCount(1) : ammo);
             if (split && ammoSlot != null) mob.updateItemSlot(ammoSlot, ammo.withCount(ammo.count() - 1));
         }
-        mob.updateItemSlot(slot, ItemTools.with(mob.getItemBySlot(slot), CHARGED, raw));   // 장전은 스택을 그 자리에서 고친다
+        mob.updateItemSlot(slot, mob.getItemBySlot(slot).edit(t -> {   // 장전은 스택을 그 자리에서 고친다
+            addChargedProjectiles(t, loaded);
+            t.putBoolean("Charged", true);
+        }));
         return true;
     }
 
@@ -64,15 +88,6 @@ public final class Crossbow {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<ItemStack> charged(ItemStack crossbow) {
-        List<ItemStack> out = new ArrayList<>();
-        if (ItemTools.component(crossbow, CHARGED) instanceof List<?> l) {
-            for (Object o : l) if (o instanceof Map<?, ?> m) out.add(ItemStackCodecs.fromCanonical((Map<String, Object>) m));
-        }
-        return out;
-    }
-
     /**
      * CrossbowItem.performShooting: 음높이 셋을 먼저 뽑고, 장전된 것을 가운데·왼쪽(-10°)·오른쪽(+10°) 순서로 쏜 뒤 장전을 비운다.
      * 발마다 쇠뇌 내구도(폭죽 3, 화살 1)를 깎고, 도중에 부서져도 남은 발은 나간다.
@@ -80,14 +95,14 @@ public final class Crossbow {
     public static void performShooting(Mob shooter, int hand, float speed, float inaccuracy, Targetable target) {
         EquipmentSlot slot = hand == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
         ItemStack crossbow = shooter.getItemBySlot(slot);
-        List<ItemStack> list = charged(crossbow);
+        List<ItemStack> list = chargedProjectiles(crossbow);
         boolean flag = shooter.random().nextBoolean();
         float[] pitches = {1.0F, randomShotPitch(shooter, flag), randomShotPitch(shooter, !flag)};
         for (int i = 0; i < list.size() && i < 3; i++) {
             if (!list.get(i).isEmpty()) shootProjectile(shooter, hand, slot, crossbow, list.get(i), pitches[i], speed, inaccuracy, i == 0 ? 0.0F : i == 1 ? -10.0F : 10.0F, target);
         }
         ItemStack left = shooter.getItemBySlot(slot);
-        if (isCharged(left)) shooter.updateItemSlot(slot, ItemTools.with(left, CHARGED, List.of()));
+        if (!left.isEmpty()) shooter.updateItemSlot(slot, clearChargedProjectiles(left));   // onCrossbowShot(장전 표시는 부른 목표가 끈다)
     }
 
     /** CrossbowItem.getRandomShotPitch. */

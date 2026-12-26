@@ -34,8 +34,6 @@ public final class AnvilChunkCodec {
 
     public static final int DATA_VERSION = GameVersion.DATA_VERSION;
     private static final String LEGACY_CHEST_ID = "furnace:chest"; // 초기 Furnace 자체 형식(읽기 호환)
-    /** 바닐라 아이템 NBT 에 실을 수 없는 Furnace 컴포넌트 패치 바이트(네트워크 인코딩) — 바닐라는 모르는 키를 무시한다. */
-    private static final String FURNACE_COMPONENTS = "furnace:components";
     /** 서버가 직접 해석·재작성하는 최상위 키. 나머지는 extraNbt 로 보존된다. */
     private static final Set<String> KNOWN_KEYS = Set.of("DataVersion", "xPos", "zPos", "yPos", "Status", "LastUpdate",
             "sections", "Heightmaps", "block_entities", "entities", "isLightOn", "InhabitedTime", "PostProcessing", "structures",
@@ -207,8 +205,8 @@ public final class AnvilChunkCodec {
                 NbtCompound it = new NbtCompound();
                 it.putByte("Slot", in.getByte("Slot"));
                 it.putString("id", name);
-                it.putInt("count", in.getInt("Count"));
-                if (in.contains(org.domi.furnace.server.item.ItemNbt.KEY)) it.put(org.domi.furnace.server.item.ItemNbt.KEY, in.tags().get(org.domi.furnace.server.item.ItemNbt.KEY));
+                it.putByte("Count", (byte) in.getInt("Count"));
+                if (in.contains("tag")) it.put("tag", in.tags().get("tag"));
                 out.add(it);
             }
             e.putList("Items", out);
@@ -530,7 +528,7 @@ public final class AnvilChunkCodec {
         col.lightStored(true);
     }
 
-    /** 바닐라 1.21 상자: Items[{Slot:byte, id:"minecraft:..", count:int, components?}]. components 는 바닐라 코덱으로 읽는다. */
+    /** 바닐라 1.20.1 상자: Items[{Slot:byte, id:"minecraft:..", Count:byte, tag?}]. */
     private ChestBlockEntity vanillaChestFromNbt(NbtCompound e) {
         int x = e.getInt("x");
         int y = e.getInt("y");
@@ -543,13 +541,7 @@ public final class AnvilChunkCodec {
                     NbtCompound ie = (NbtCompound) io;
                     int slot = ie.getByte("Slot") & 0xFF;
                     if (slot >= stacks.length) continue;
-                    String name = ie.getString("id");
-                    int itemId = items.idOf(name);
-                    int count = ie.contains("count") ? ie.getInt("count") : 1;
-                    if (itemId <= 0 || count <= 0) continue;
-                    var patch = org.domi.furnace.server.item.ItemNbt.read(ie, name, FURNACE_COMPONENTS);
-                    if (patch == null) continue;
-                    stacks[slot] = new ItemStack(itemId, count, patch);
+                    stacks[slot] = org.domi.furnace.server.entity.ItemStackNbt.read(ie);
                 } catch (RuntimeException ex) {
                     // 이상한 항목은 그 슬롯만 건너뛴다
                 }
@@ -564,7 +556,6 @@ public final class AnvilChunkCodec {
         chest.customName = e.tags().get("CustomName") instanceof String n ? n : null;
         chest.lock = e.tags().get("Lock") instanceof String l && !l.isEmpty() ? l : null;
         chest.readBukkitValues(e);
-        chest.loadComponents(e);
         return chest;
     }
 
@@ -579,15 +570,11 @@ public final class AnvilChunkCodec {
                 NbtCompound ie = (NbtCompound) io;
                 int slot = ie.getByte("Slot") & 0xFF;
                 if (slot >= stacks.length) continue;
-                int itemId = ie.getInt("Id");
-                var patch = org.domi.furnace.server.item.ItemNbt.read(ie, items != null ? items.nameOf(itemId) : null, "Comp");
-                if (patch == null) continue;
-                stacks[slot] = new ItemStack(itemId, ie.getInt("Count"), patch);
+                stacks[slot] = new ItemStack(ie.getInt("Id"), ie.getInt("Count"));
             }
         }
         ChestBlockEntity chest = new ChestBlockEntity(x, y, z, stacks);
         chest.readBukkitValues(e);
-        chest.loadComponents(e);
         return chest;
     }
 

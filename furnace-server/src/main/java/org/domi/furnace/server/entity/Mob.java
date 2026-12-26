@@ -464,8 +464,13 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return isInvulnerableTo(attacker instanceof Player p && p.vitals().instabuild() ? source.withCreativeSource(true) : source);
     }
 
-    /** Mob.canReplaceEqualItem: 덜 닳았으면 바꾼다(바닐라의 두 번째 조건 "후보만 컴포넌트가 있음"은 모든 아이템이 기본 컴포넌트를 가져 늘 거짓이다). */
-    public boolean canReplaceEqualItem(ItemStack candidate, ItemStack existing) { return ItemTools.damage(candidate) < ItemTools.damage(existing); }
+    /** Mob.canReplaceEqualItem: 덜 닳았거나 후보만 태그가 있으면 바꾼다. 둘 다 있으면 후보에만 내구도 말고 다른 것이 적혀 있어야 한다. */
+    public boolean canReplaceEqualItem(ItemStack candidate, ItemStack existing) {
+        var a = candidate.tag();
+        var b = existing.tag();
+        if (ItemTools.damage(candidate) < ItemTools.damage(existing) || a.present() && !b.present()) return true;
+        return a.present() && b.present() && a.size() > (a.contains("Damage") ? 1 : 0) && b.size() <= (b.contains("Damage") ? 1 : 0);
+    }
 
     /** Mob.equipItemIfPossible: 알맞은 칸에 장비로 든다(방어구 칸이 안 되면 주 손). 든 만큼을 돌려준다. */
     public ItemStack equipItemIfPossible(ItemStack stack) { return equipItemIfPossible(stack, null); }

@@ -1,6 +1,7 @@
 // 바닐라 Fox: 낮에 자고, 몰래 다가가(crouch) 덮치는(pounce) 여우. 입에 아이템을 물고 있고, 신뢰하는 플레이어 2명(Trusted)을 기억한다. 눈 바이옴은 흰 여우.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.ItemProps;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -287,7 +288,7 @@ public class Fox extends Animal {
 
     // ------------------------------------------------------------------ 틱
 
-    private boolean canEat(ItemStack s) { return ItemTools.component(s, "minecraft:food") instanceof java.util.Map && getTarget() == null && onGround() && !isSleeping(); }
+    private boolean canEat(ItemStack s) { return ItemProps.of(s).food() != null && getTarget() == null && onGround() && !isSleeping(); }
 
     @Override
     protected void aiStep() {
@@ -321,20 +322,13 @@ public class Fox extends Animal {
     }
 
     /**
-     * ItemStack.finishUsingItem(food) → LivingEntity.eat: 여우 먹는 소리(피치의 난수는 레벨 난수), 효과마다 엔티티 난수 < 확률이면 걸고,
+     * ItemStack.finishUsingItem(food) → LivingEntity.eat: 여우 먹는 소리(피치의 난수는 레벨 난수), 효과마다 레벨 난수 < 확률이면 걸고,
      * 하나 소비한 뒤 EAT 게임 이벤트.
      */
     ItemStack finishEating(ItemStack s) {
         var lr = level.random();
         level.playSound(null, x(), y(), z(), "entity.fox.eat", "neutral", 1.0F, 1.0F + (lr.nextFloat() - lr.nextFloat()) * 0.4F);
-        if (ItemTools.component(s, "minecraft:food") instanceof java.util.Map<?, ?> f && f.get("effects") instanceof List<?> fx) {
-            for (Object o : fx) {
-                if (o instanceof java.util.Map<?, ?> m && m.get("effect") instanceof java.util.Map<?, ?> e) {
-                    float prob = m.get("probability") instanceof Number x ? x.floatValue() : 1.0F;
-                    if (random.nextFloat() < prob) addEffect(Consuming.fromMap(e));
-                }
-            }
-        }
+        Consuming.addEatEffect(s, lr, this::addEffect);
         ItemStack rest = s.withCount(s.count() - 1);
         gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.EAT);
         return rest;
@@ -374,7 +368,7 @@ public class Fox extends Animal {
     @Override
     public boolean canHoldItem(ItemStack stack) {
         ItemStack held = getItemBySlot(EquipmentSlot.MAINHAND);
-        return held.isEmpty() || ticksSinceEaten > 0 && ItemTools.component(stack, "minecraft:food") instanceof java.util.Map && !(ItemTools.component(held, "minecraft:food") instanceof java.util.Map);
+        return held.isEmpty() || ticksSinceEaten > 0 && ItemProps.of(stack).food() != null && ItemProps.of(held).food() == null;
     }
 
     private void spitOutItem(ItemStack stack) {

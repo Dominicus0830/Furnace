@@ -185,7 +185,6 @@ public final class LiveGrid {
                 && id.equals(org.domi.furnace.server.block.Blocks.get().nameOfState(level.getBlockState(pos)))) {
             var chest = ChestBlockEntity.empty(id, x, y, z);
             chest.loadWithBukkitValues(tag);
-            chest.loadComponents(tag);
             level.setBlockEntity(chest);
             return;
         }

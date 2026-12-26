@@ -33,7 +33,6 @@ public final class PlayerData {
     public static void itemRegistry(org.domi.furnace.server.world.ItemRegistry registry) { items = registry; }
 
     private static final int DATA_VERSION = GameVersion.DATA_VERSION;
-    private static final String FURNACE_COMPONENTS = "furnace:components";
     /** 바닐라 인벤토리에 자리가 없는 제작 칸(창 슬롯 1..4) 아이템 — 바닐라는 접속 종료 때 인벤토리로 돌려준다. */
     private static final String FURNACE_CRAFTING = "furnace:crafting";
 
@@ -640,12 +639,7 @@ public final class PlayerData {
     private static NbtCompound vanillaItem(ItemStack stack) {
         String name = items.nameOf(stack.itemId());
         if (name == null || name.equals("minecraft:air")) return null;
-        NbtCompound it = new NbtCompound();
-        it.putString("id", name);
-        it.putInt("count", stack.count());
-        NbtCompound components = org.domi.furnace.server.item.ItemNbt.write(stack.patch());
-        if (components != null) it.putCompound(org.domi.furnace.server.item.ItemNbt.KEY, components);
-        return it;
+        return ItemStackNbt.write(stack);
     }
 
     private static NbtList vanillaInventoryToNbt(ItemStack[] slots) {
@@ -803,12 +797,8 @@ public final class PlayerData {
     }
 
     private static ItemStack vanillaStack(NbtCompound e) {
-        if (!(e.tags().get("id") instanceof String name)) return null;
-        int itemId = items.idOf(name);
-        int count = e.tags().get("count") instanceof Number c ? c.intValue() : 1;
-        if (itemId <= 0 || count <= 0) return null;
-        var patch = org.domi.furnace.server.item.ItemNbt.read(e, name, FURNACE_COMPONENTS);
-        return patch == null ? null : new ItemStack(itemId, count, patch);
+        ItemStack s = ItemStackNbt.read(e);
+        return s.isEmpty() ? null : s;
     }
 
     private static NbtList inventoryToNbt(ItemStack[] slots) {
@@ -821,8 +811,7 @@ public final class PlayerData {
             entry.putInt("Slot", i);
             entry.putInt("Id", stack.itemId());
             entry.putInt("Count", stack.count());
-            NbtCompound components = org.domi.furnace.server.item.ItemNbt.write(stack.patch());
-            if (components != null) entry.putCompound(org.domi.furnace.server.item.ItemNbt.KEY, components);
+            if (stack.tag().present()) entry.putCompound("tag", stack.tag().copy());
             inventory.add(entry);
         }
         return inventory;
@@ -839,9 +828,8 @@ public final class PlayerData {
                     || !(entry.tags().get("Count") instanceof Integer count)) continue;
             int slot = slotObj;
             if (slot < 0 || slot >= slots.length) continue;
-            var patch = org.domi.furnace.server.item.ItemNbt.read(entry, items != null ? items.nameOf(itemId) : null, "Comp");
-            if (patch == null) continue;
-            slots[slot] = new ItemStack(itemId, count, patch);
+            ItemStack s = new ItemStack(itemId, count);
+            slots[slot] = entry.tags().get("tag") instanceof NbtCompound t ? s.withTag(t) : s;
         }
         return slots;
     }

@@ -280,9 +280,9 @@ public final class MapData {
         return d;
     }
 
-    /** MapItemSavedData.scaled(): 배율 + 1(최대 4)의 새 지도(같은 중심 칸의 더 큰 격자), 색은 비어 있다. */
-    public MapData scaled() {
-        return createFresh(centerX, centerZ, (byte) Math.clamp(scale + 1, 0, 4), trackingPosition, unlimitedTracking, dimension);
+    /** MapItemSavedData.scaled(amount): 배율 + amount(0..4)의 새 지도(같은 중심 칸의 더 큰 격자), 색은 비어 있다. */
+    public MapData scaled(int amount) {
+        return createFresh(centerX, centerZ, (byte) Math.clamp(scale + amount, 0, 4), trackingPosition, unlimitedTracking, dimension);
     }
 
     // ------------------------------------------------------------------ 색
@@ -461,14 +461,14 @@ public final class MapData {
 
     // ------------------------------------------------------------------ 들고 있는 플레이어
 
-    /** 이 스택과 같은 지도인가 — 같은 스택이거나, 지도 아이템이고 map_id 가 같다(MapItemSavedData.mapMatcher). */
+    /** 이 스택과 같은 지도인가 — 같은 스택이거나, 지도 아이템이고 지도 번호가 같다(MapItemSavedData.mapMatcher). */
     private static Predicate<ItemStack> mapMatcher(ItemStack stack, Integer mapId) {
         return s -> s == stack || (MapItems.isFilledMap(s) && Objects.equals(mapId, MapItems.mapId(s)));
     }
 
     /**
      * tickCarriedBy(player, stack): 이 플레이어를 들고 있는 사람으로 등록하고, 같은 지도를 가진 사람마다 위치 표식을 갱신하며,
-     * 안 가진/사라진 사람은 뺀다. frame 이 있으면 액자 속 지도(액자 표식 갱신, 플레이어 표식은 안 단다). stackMarkers 는 스택의 map_decorations.
+     * 안 가진/사라진 사람은 뺀다. frame 이 있으면 액자 속 지도(액자 표식 갱신, 플레이어 표식은 안 단다). stackMarkers 는 스택의 Decorations.
      */
     public void tickCarriedBy(Viewer player, ItemStack stack, Integer mapId, Frame frame, Long dayTime, Map<String, Marker> stackMarkers) {
         tickCarriedBy(player, stack, mapId, frame, dayTime, stackMarkers, true);

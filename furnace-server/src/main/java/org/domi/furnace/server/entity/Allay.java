@@ -186,13 +186,9 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     }
 
     private boolean allayConsidersItemEqual(ItemStack a, ItemStack b) {
-        return a.itemId() == b.itemId() && !hasNonMatchingPotion(a, b);
-    }
-
-    /** 든 것에 물약이 없으면 같다고 본다. 있으면 상대도 같은 물약이어야 한다. */
-    private static boolean hasNonMatchingPotion(ItemStack a, ItemStack b) {
-        Object potion = a.patch().entries().get("minecraft:potion_contents");
-        return potion != null && !potion.equals(b.patch().entries().get("minecraft:potion_contents"));
+        if (a.itemId() != b.itemId()) return false;
+        Object pa = a.tag().get("Potion"), pb = b.tag().get("Potion");   // hasNonMatchingPotion: 든 것에 Potion 이 없으면 보지 않는다
+        return pa == null || pb != null && org.domi.furnace.server.net.io.nbt.NbtTags.equal(pa, pb);
     }
 
     @Override

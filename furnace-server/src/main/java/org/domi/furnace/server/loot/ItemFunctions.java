@@ -58,18 +58,11 @@ final class ItemFunctions {
 
     // ------------------------------------------------------------------ custom_data
 
-    /** 스택의 custom_data 복사본(없으면 빈 compound). 값은 NbtCompound·SNBT 문자열·JSON 꼴 맵 모두 받는다. */
-    static NbtCompound customData(LootStack s) {
-        Object v = s.get(CUSTOM_DATA);
-        if (v == null) return new NbtCompound();
-        return (NbtCompound) PCodec.COMPOUND.normalize(v);
-    }
+    /** 스택 태그의 복사본(없으면 빈 compound). */
+    static NbtCompound customData(LootStack s) { return s.tag() == null ? new NbtCompound() : s.tag().copy(); }
 
-    /** 바닐라 CustomData.set — 비었으면 컴포넌트를 지운다. */
-    private static void putCustomData(LootStack s, NbtCompound tag) {
-        if (tag.tags().isEmpty()) s.remove(CUSTOM_DATA);
-        else s.set(CUSTOM_DATA, tag);
-    }
+    /** 태그를 통째로 바꾼다 — 비었으면 없앤다. */
+    private static void putCustomData(LootStack s, NbtCompound tag) { s.setTag(tag.isEmpty() ? null : tag); }
 
     private static NbtCompound parseCompound(JsonElement e) {
         try {
@@ -209,7 +202,7 @@ final class ItemFunctions {
             if (!replace) {
                 Object cur = s.get(ATTRIBUTES);
                 if (!(cur instanceof Map<?, ?> cm) || !(cm.get("modifiers") instanceof List<?> l) || l.isEmpty()) {
-                    cur = org.domi.furnace.server.loot.ItemData.vanilla().defaultComponent(s.item(), ATTRIBUTES);   // 비었으면 아이템 기본값 위에 얹는다
+                    cur = org.domi.furnace.server.item.ItemValues.get(s.item(), null, ATTRIBUTES);   // 비었으면 아이템 기본값 위에 얹는다
                 }
                 if (cur instanceof Map<?, ?> cm && cm.get("modifiers") instanceof List<?> l) {
                     entries.addAll((List<Object>) LootStack.deepCopy(l));
@@ -247,27 +240,18 @@ final class ItemFunctions {
         return comp;
     }
 
-    /** 컴포넌트 안에 든 아이템 정규 값 {id, count, components?} → 전리품 스택. */
+    /** 안에 든 아이템 값 {id, count, tag?} → 전리품 스택. */
     @SuppressWarnings("unchecked")
     static LootStack unembed(Object item) {
         Map<String, Object> m = (Map<String, Object>) item;
-        Map<String, Object> patch = new LinkedHashMap<>();
-        if (m.get("components") instanceof Map<?, ?> comps) {
-            for (var e : comps.entrySet()) {
-                String k = (String) e.getKey();
-                if (k.startsWith("!")) patch.put(k.substring(1), null);
-                else patch.put(k, e.getValue());
-            }
-        }
-        return LootStack.of((String) m.get("id"), m.get("count") instanceof Number n ? n.intValue() : 1, patch);
+        return new LootStack((String) m.get("id"), m.get("count") instanceof Number n ? n.intValue() : 1, m.get("tag") instanceof NbtCompound t ? t.copy() : null);
     }
 
     static Map<String, Object> embed(LootStack s) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", s.item());
         m.put("count", s.count());
-        Map<String, Object> patch = s.encodedPatch();
-        if (!patch.isEmpty()) m.put("components", patch);
+        if (s.tag() != null) m.put("tag", s.tag().copy());
         return m;
     }
 

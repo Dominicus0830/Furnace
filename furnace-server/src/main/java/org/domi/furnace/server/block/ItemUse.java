@@ -17,9 +17,9 @@ import org.domi.furnace.server.block.types.EndPortalFrameBlock;
 import org.domi.furnace.server.block.types.GrowingPlantBlock;
 import org.domi.furnace.server.block.types.WeatheringCopper;
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.item.ComponentPatch;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.item.PotionItems;
 
 @VanillaPort({
     "net.minecraft.server.level.ServerPlayerGameMode",
@@ -139,15 +139,13 @@ public final class ItemUse {
     private record BookText(int page, String key, Text text, java.util.concurrent.CompletableFuture<Text> done) {}
 
     /**
-     * ServerPlayer.openItemGui(서명된 책): WrittenBookItem.resolveBookComponents 로 쪽의 선택자·점수·NBT 글을 값으로 풀어 책에 쓴 뒤(resolved=true)
-     * open_book 을 보낸다. 쪽 하나가 풀린 글이 32767 자를 넘으면 쪽은 그대로 두고 resolved 만 켠다. 쪽 풀기가 예외면 그 쪽은 원래 글.
+     * ServerPlayer.openItemGui(서명된 책): WrittenBookItem.resolveBookComponents 로 쪽의 선택자·점수·NBT 글을 값으로 풀어 책에 쓴 뒤(resolved=1b)
+     * open_book 을 보낸다.
      * 이미 resolved 면 그대로 연다. 풀린 책을 돌려주면 손에 들린 스택이 그것으로 바뀐다. 다른 region 의 엔티티를 읽는 선택자 때문에 바로
      * 풀리지 않으면 지금은 열지 않고, 풀린 뒤 주인 스레드에서 손의 책이 그대로일 때만 바꿔 연다(바닐라는 동기).
      */
-    @SuppressWarnings("unchecked")
     private static ItemStack openWrittenBook(BlockLevel level, BlockActor player, int hand, ItemStack stack) {
-        Object comp = ItemTools.component(stack, "minecraft:written_book_content");
-        if (!(level instanceof ChunkLevel cl) || !needsResolve(comp)) {
+        if (!(level instanceof ChunkLevel cl) || !needsResolve(stack)) {
             player.openBook(hand);
             return stack;
         }
@@ -164,88 +162,80 @@ public final class ItemUse {
         return stack;
     }
 
-    private static boolean needsResolve(Object comp) {
-        return comp instanceof Map<?, ?> content && !Boolean.TRUE.equals(content.get("resolved")) && content.get("pages") instanceof java.util.List<?>;
+    private static boolean needsResolve(ItemStack book) { return book.tag().present() && !book.tag().getBoolean("resolved"); }
+
+    /** WrittenBookItem.makeSureTagIsValid: 쪽 목록이 있고 쪽마다 32767 자 이하, 제목 32자 이하 글자, 저자 글자. */
+    private static boolean validWrittenBook(org.domi.furnace.server.item.ItemTag tag) {
+        if (!tag.contains("pages", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_LIST)) return false;
+        var pages = tag.getList("pages", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
+        for (int i = 0; i < pages.size(); i++) if (pages.getString(i).length() > 32767) return false;
+        return tag.get("title") instanceof String title && title.length() <= 32 && tag.get("author") instanceof String;
     }
 
     /**
      * WrittenBookItem.resolveBookComponents: 쪽마다 resolver(소스가 다른 곳에서 정한다 — 플레이어 책 열기·독서대)로 글을 풀어 resolved 를 켠 책을 돌려준다.
-     * 이미 풀렸거나 서명된 책 내용이 없으면 같은 스택. 다른 region 의 엔티티를 찾는 선택자가 있으면 끝나지 않은 future.
+     * 태그가 없거나 이미 풀렸으면 같은 스택. 태그가 맞지 않거나 풀린 쪽 하나가 32767 자를 넘으면 쪽은 그대로 두고 resolved 만 켠다.
+     * 읽거나 풀지 못한 쪽은 그 JSON 글자를 그대로 보이는 글이 된다. 다른 region 의 엔티티를 찾는 선택자가 있으면 끝나지 않은 future.
      */
-    @SuppressWarnings("unchecked")
     public static java.util.concurrent.CompletableFuture<ItemStack> resolveBookStack(ItemStack stack,
             java.util.function.Function<Text, java.util.concurrent.CompletableFuture<Text>> resolver) {
-        Object comp = ItemTools.component(stack, "minecraft:written_book_content");
-        if (!needsResolve(comp)) return java.util.concurrent.CompletableFuture.completedFuture(stack);
-        Map<?, ?> content = (Map<?, ?>) comp;
-        java.util.List<?> pages = (java.util.List<?>) content.get("pages");
-        java.util.List<BookText> texts = new java.util.ArrayList<>();
-        for (int i = 0; i < pages.size(); i++) {
-            Object pg = pages.get(i);
-            if (pg instanceof String js) addBookText(resolver, texts, i, null, js);
-            else if (pg instanceof Map<?, ?> pm) {
-                if (pm.get("raw") instanceof String js) addBookText(resolver, texts, i, "raw", js);
-                if (pm.get("filtered") instanceof String js) addBookText(resolver, texts, i, "filtered", js);
+        if (!needsResolve(stack)) return java.util.concurrent.CompletableFuture.completedFuture(stack);
+        ItemStack marked = stack.edit(t -> t.putBoolean("resolved", true));
+        if (!validWrittenBook(stack.tag())) return java.util.concurrent.CompletableFuture.completedFuture(marked);
+        var pages = stack.tag().getList("pages", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
+        java.util.List<java.util.concurrent.CompletableFuture<String>> out = new java.util.ArrayList<>();
+        for (int i = 0; i < pages.size(); i++) out.add(resolvePage(resolver, pages.getString(i)));
+        var filtered = stack.tag().element("filtered_pages");
+        java.util.Map<String, java.util.concurrent.CompletableFuture<String>> outFiltered = new java.util.LinkedHashMap<>();
+        if (filtered != null) for (String k : filtered.tags().keySet()) outFiltered.put(k, resolvePage(resolver, filtered.getString(k)));
+        var all = java.util.stream.Stream.concat(out.stream(), outFiltered.values().stream()).toArray(java.util.concurrent.CompletableFuture[]::new);
+        return java.util.concurrent.CompletableFuture.allOf(all).thenApply(v -> {
+            var newPages = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
+            for (var f : out) {
+                if (f.join().length() > 32767) return marked;
+                newPages.add(f.join());
             }
-        }
-        var all = java.util.concurrent.CompletableFuture.allOf(texts.stream().map(BookText::done).toArray(java.util.concurrent.CompletableFuture[]::new));
-        return all.thenApply(v -> resolvedBook(stack, (Map<String, Object>) content, pages, texts));
+            var newFiltered = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+            for (var e : outFiltered.entrySet()) {
+                if (e.getValue().join().length() > 32767) return marked;
+                newFiltered.putString(e.getKey(), e.getValue().join());
+            }
+            return marked.edit(t -> {
+                if (filtered != null) t.putCompound("filtered_pages", newFiltered);
+                t.putList("pages", newPages);
+            });
+        });
     }
 
-    private static void addBookText(java.util.function.Function<Text, java.util.concurrent.CompletableFuture<Text>> resolver,
-            java.util.List<BookText> texts, int page, String key, String json) {
-        Text t;
-        try {
-            t = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json);
-        } catch (RuntimeException e) {
-            texts.add(new BookText(page, key, null, java.util.concurrent.CompletableFuture.completedFuture(null)));
-            return;
-        }
+    /** resolvePage: 풀린 글의 JSON. 읽기·풀기 예외면 원문 글자를 담은 글. */
+    private static java.util.concurrent.CompletableFuture<String> resolvePage(
+            java.util.function.Function<Text, java.util.concurrent.CompletableFuture<Text>> resolver, String json) {
         java.util.concurrent.CompletableFuture<Text> f;
         try {
-            f = resolver.apply(t);
+            f = resolver.apply(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json));
         } catch (RuntimeException e) {
             f = java.util.concurrent.CompletableFuture.failedFuture(e);
         }
-        texts.add(new BookText(page, key, t, f.exceptionally(e -> t)));   // 쪽 풀기 예외 → 원래 글
-    }
-
-    /** WrittenBookContent.resolve: 풀린 쪽으로 바꾼 책. 쪽 하나가 32767 자를 넘으면 쪽은 그대로, resolved 만 켠다. */
-    private static ItemStack resolvedBook(ItemStack stack, Map<String, Object> content, java.util.List<?> pages, java.util.List<BookText> texts) {
-        java.util.List<Object> newPages = new java.util.ArrayList<>(pages);
-        java.util.Map<Integer, Map<String, Object>> maps = new java.util.HashMap<>();
-        boolean tooLong = false;
-        for (BookText bt : texts) {
-            Text r = bt.done().join();
-            if (r == null) continue;   // 읽히지 않는 JSON 은 그대로 둔다
-            String json = r.toJson();
-            if (json.length() > 32767) { tooLong = true; break; }
-            if (bt.key() == null) newPages.set(bt.page(), json);
-            else maps.computeIfAbsent(bt.page(), k -> new java.util.LinkedHashMap<>((Map<String, Object>) pages.get(k))).put(bt.key(), json);
-        }
-        Map<String, Object> out = new java.util.LinkedHashMap<>(content);
-        if (!tooLong) {
-            for (var en : maps.entrySet()) newPages.set(en.getKey(), en.getValue());
-            out.put("pages", newPages);
-        }
-        out.put("resolved", true);
-        return ItemTools.with(stack, "minecraft:written_book_content", out);
+        return f.exceptionally(e -> Text.text(json)).thenApply(Text::toJson);
     }
 
     // ------------------------------------------------------------------ 지식의 책(KnowledgeBookItem.use)
 
     /**
-     * KnowledgeBookItem.use: 먼저 책 한 권을 쓴다(크리에이티브 제외). 적힌 제작법이 없거나 하나라도 모르는 이름이면 아무것도 열지 않고 FAIL,
+     * KnowledgeBookItem.use: 먼저 손을 비운다(크리에이티브 제외). 태그에 Recipes 목록이 없거나 하나라도 모르는 이름이면 아무것도 열지 않고 FAIL,
      * 아니면 모두 열고(PlayerRecipeDiscoverEvent) 사용 통계 후 CONSUME.
      */
     private static Holder knowledgeBookUse(BlockLevel level, BlockActor player, ItemStack stack) {
-        Object comp = ItemTools.component(stack, "minecraft:recipes");
-        ItemStack left = player.isCreative() ? stack : stack.withCount(stack.count() - 1);
-        if (!(comp instanceof java.util.List<?> names) || names.isEmpty()
-                || !(level.recipes() instanceof org.domi.furnace.server.recipe.RecipeManager rm)) return Holder.fail(left);
+        ItemStack left = player.instabuild() ? stack : ItemStack.EMPTY;
+        if (!stack.tag().contains("Recipes", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_LIST)
+                || !(level.recipes() instanceof org.domi.furnace.server.recipe.RecipeManager rm)) {
+            log.error("Tag not valid: {}", stack.tag().present() ? stack.tag() : null);
+            return Holder.fail(left);
+        }
+        var names = stack.tag().getList("Recipes", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
         java.util.List<org.domi.furnace.server.data.ResourceId> ids = new java.util.ArrayList<>(names.size());
-        for (Object name : names) {
-            var id = org.domi.furnace.server.data.ResourceId.parse((String) name);
+        for (int i = 0; i < names.size(); i++) {
+            var id = org.domi.furnace.server.data.ResourceId.parse(names.getString(i));
             if (rm.recipe(id) == null) {
                 log.error("Invalid recipe: {}", id);
                 return Holder.fail(left);
@@ -260,14 +250,13 @@ public final class ItemUse {
     // ------------------------------------------------------------------ 가방(BundleItem.use)
 
     /**
-     * BundleItem.use: 가방이 비지 않았으면(1.21.1 의 가방은 기능 플래그와 상관없이 늘 켜진 아이템) 내용을 비우고(컴포넌트를 빈 내용으로) 안의 아이템을 모두 흩어 떨구며(Player.drop(stack, true))
+     * BundleItem.use: 태그에 Items 가 있으면(빈 목록이어도) 그 키를 지우고 안의 아이템을 모두 흩어 떨구며(Player.drop(stack, true))
      * 소리(item.bundle.drop_contents, 음량 0.8, 높이 0.8 + 레벨 난수 × 0.4, 본인 제외)와 사용 통계 후 sidedSuccess. 아니면 FAIL.
      */
     private static Holder bundleUse(BlockLevel level, BlockActor player, ItemStack stack) {
-        var contents = org.domi.furnace.server.menu.BundleContents.of(stack);
-        if (contents == null || contents.isEmpty()) return Holder.fail(stack);
-        ItemStack emptied = ItemTools.with(stack, org.domi.furnace.server.menu.BundleContents.KEY, java.util.List.of());
-        for (ItemStack s : contents.items()) player.dropAround(s);
+        if (!stack.tag().contains("Items")) return Holder.fail(stack.edit(t -> { }));   // getOrCreateTag: 빈 태그가 남는다
+        ItemStack emptied = stack.withoutTagKey("Items");
+        for (ItemStack s : org.domi.furnace.server.item.BundleItems.contents(stack)) player.dropAround(s);
         if (player.handle() instanceof org.domi.furnace.server.entity.Player p) {
             org.domi.furnace.server.entity.Shields.playSoundExceptSelf(p, level, "minecraft:item.bundle.drop_contents", 0.8F, 0.8F + level.random().nextFloat() * 0.4F);
         }
@@ -641,11 +630,8 @@ public final class ItemUse {
         return w == null ? -1 : B.withPropertiesOf(w, state);
     }
 
-    /** PotionContents.createItemStack(Items.POTION, Potions.WATER). */
-    public static ItemStack waterPotion() {
-        return new ItemStack(ItemContext.id("minecraft:item", "minecraft:potion"), 1,
-                ComponentPatch.of(Map.of("minecraft:potion_contents", Map.of("potion", "minecraft:water"))));
-    }
+    /** PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.WATER). */
+    public static ItemStack waterPotion() { return PotionItems.of("minecraft:potion", "minecraft:water"); }
 
     /** PlaceOnWaterBlockItem.use: 원천 유체에 시선을 맞춘 칸 바로 위에 BlockItem.useOn. */
     private static Holder placeOnWaterUse(BlockLevel level, BlockActor player, int hand, ItemStack stack, BlockItems.Entry e) {
@@ -697,8 +683,8 @@ public final class ItemUse {
             player.setItemInHand(BlockActor.MAIN_HAND, stack);
         } else {
             player.setEquipment(slot, stack);
-            // LivingEntity.onEquipItem: 같은 아이템·컴포넌트가 아니면 장착 소리(모두에게)와 equip(Player.doesEmitEquipEvent: 방어구 칸)
-            if (current.isEmpty() || current.itemId() != stack.itemId() || !current.patch().equals(stack.patch())) {
+            // LivingEntity.onEquipItem: 같은 아이템·태그가 아니면 장착 소리(모두에게)와 equip(Player.doesEmitEquipEvent: 방어구 칸)
+            if (!current.sameItemSameTags(stack)) {
                 level.playSound(null, player.x(), player.y(), player.z(), equipSound(n), "players", 1.0F, 1.0F);
                 player.nextEntityLong();   // playSeededSound 의 씨앗(엔티티 난수)
                 if (slot >= 5 && slot <= 8) playerGameEvent(level, player, org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);
@@ -891,10 +877,8 @@ public final class ItemUse {
         } else {
             entity = new org.domi.furnace.server.entity.ItemFrame(cl, cl.nextEntityId(), pos, face, itemName.equals("minecraft:glow_item_frame"));
         }
-        if (ItemTools.component(stack, org.domi.furnace.server.entity.EntityStackConfig.ENTITY_DATA) instanceof org.domi.furnace.server.net.io.nbt.NbtCompound data
-                && !data.tags().isEmpty()) {
-            org.domi.furnace.server.entity.EntityStackConfig.updateCustomEntityTag(player, entity, data);   // HangingEntityItem: entity_data 만(이름은 안 입힌다)
-        }
+        var data = stack.tag().element(org.domi.furnace.server.entity.EntityStackConfig.ENTITY_TAG);
+        if (data != null) org.domi.furnace.server.entity.EntityStackConfig.updateCustomEntityTag(player, entity, data);   // HangingEntityItem: EntityTag 만(이름은 안 입힌다)
         if (!entity.survives()) return InteractionResult.CONSUME;
         // Paper HangingPlaceEvent: 붙을 수 있는지 확인한 뒤 소리·월드 넣기 앞. 취소하면 FAIL
         if (!cl.gameEvents().hangingPlace(entity, player.handle() instanceof org.domi.furnace.server.entity.Player pl ? pl : null, cl.dimension(), hit.pos(), face, hand, stack)) {
@@ -1291,8 +1275,7 @@ public final class ItemUse {
     private static InteractionResult potionOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
         Pos pos = hit.pos();
         int state = level.getBlockState(pos);
-        Object contents = stack.patch().entries().get("minecraft:potion_contents");
-        boolean water = contents instanceof Map<?, ?> m && "minecraft:water".equals(m.get("potion")) && m.size() == 1;
+        boolean water = PotionItems.potion(stack).equals("minecraft:water");
         if (hit.face() == Dir.DOWN || !B.isTag(state, "minecraft:convertable_to_mud") || !water) return InteractionResult.PASS;
         if (!B.entityChange(level, player, pos, B.defaultState(MUD))) {   // Paper: EntityChangeBlockEvent 를 막으면 PASS — 클라이언트가 미리 바꾼 손을 다시 보낸다
             player.resyncHands();
@@ -1323,7 +1306,7 @@ public final class ItemUse {
 
     /**
      * DebugStickItem.handleInteraction(player, state, level, pos, update, stack): 관리자 블록을 쓸 수 있어야 한다.
-     * update 면 고른 속성(없으면 첫 속성)의 값을 돌려 플래그 18 로 놓고, 아니면 다음 속성을 골라 debug_stick_state 에 적는다.
+     * update 면 고른 속성(없으면 첫 속성)의 값을 돌려 플래그 18 로 놓고, 아니면 다음 속성을 골라 태그 DebugProperty{블록: 속성} 에 적는다.
      */
     public static boolean debugStickInteraction(BlockLevel level, BlockActor player, int hand, int state, Pos pos, boolean update, ItemStack stack) {
         if (!player.canUseGameMasterBlocks()) return false;
@@ -1335,11 +1318,11 @@ public final class ItemUse {
             level.sendActionBar(player, Text.translatable("item.minecraft.debug_stick.empty", blockName));
             return false;
         }
-        Object raw = stack.patch().entries().get("minecraft:debug_stick_state");
-        if (raw == null && !hasDefaultDebugState(stack)) return false;
-        Map<?, ?> map = raw instanceof Map<?, ?> m ? m : Map.of();
+        // getOrCreateTagElement: 없으면 빈 DebugProperty 가 생긴다
+        ItemStack stick = stack.edit(t -> ItemTools.element(t, "DebugProperty"));
+        String pn = stick.tag().element("DebugProperty").getString(blockName);
         Prop chosen = null;
-        if (map.get(blockName) instanceof String pn) for (Prop p : props) if (p.name().equals(pn)) chosen = p;
+        for (Prop p : props) if (p.name().equals(pn)) chosen = p;
         boolean back = player.isSecondaryUseActive();
         if (update) {
             if (chosen == null) chosen = props[0];
@@ -1353,41 +1336,40 @@ public final class ItemUse {
             int idx = -1;
             for (int i = 0; i < props.length; i++) if (props[i] == chosen) idx = i;
             Prop p = idx < 0 ? props[0] : props[back ? (idx - 1 + props.length) % props.length : (idx + 1) % props.length];
-            java.util.Map<String, Object> newMap = new java.util.LinkedHashMap<>();
-            for (var e : map.entrySet()) newMap.put(String.valueOf(e.getKey()), e.getValue());
-            newMap.put(blockName, p.name());
-            java.util.Map<String, Object> entries = new java.util.LinkedHashMap<>(stack.patch().entries());
-            entries.put("minecraft:debug_stick_state", newMap);
-            player.setItemInHand(hand, new ItemStack(stack.itemId(), stack.count(), ComponentPatch.of(entries)));
+            stick = stick.edit(t -> ItemTools.element(t, "DebugProperty").putString(blockName, p.name()));
             level.sendActionBar(player, Text.translatable("item.minecraft.debug_stick.select", p.name(), p.valueName(state)));
         }
+        if (!stick.sameItemSameTags(stack)) player.setItemInHand(hand, stick);
         return true;
     }
-
-    /** 디버그 막대는 기본 컴포넌트로 빈 debug_stick_state 를 가진다(패치에 없으면 기본값). */
-    private static boolean hasDefaultDebugState(ItemStack stack) { return name(stack).equals("minecraft:debug_stick"); }
 
     /** CompassItem.useOn: 자석석이면 추적 나침반 — 하나뿐이고 무한 재료가 아니면 그 스택을, 아니면 새 나침반을 인벤토리로. */
     private static InteractionResult compassOn(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack) {
         Pos pos = hit.pos();
         if (!B.is(level.getBlockState(pos), LODESTONE)) return InteractionResult.PASS;
         level.playSound(null, pos, "minecraft:item.lodestone_compass.lock", "players", 1.0F, 1.0F);
-        Map<String, Object> tracker = Map.of("target", Map.of("dimension", "minecraft:overworld", "pos", new int[] {pos.x(), pos.y(), pos.z()}));
         boolean single = !player.instabuild() && stack.count() == 1;
         if (single) {
-            player.setItemInHand(hand, withComponent(stack, "minecraft:lodestone_tracker", tracker));
+            player.setItemInHand(hand, withLodestone(stack, level.dimension(), pos));
         } else {
-            ItemStack compass = withComponent(new ItemStack(stack.itemId(), 1, stack.patch()), "minecraft:lodestone_tracker", tracker);
+            ItemStack compass = withLodestone(stack.withCount(1), level.dimension(), pos);
             if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
             if (!player.addToInventory(compass)) player.drop(compass);
         }
         return InteractionResult.sidedSuccess(false);
     }
 
-    private static ItemStack withComponent(ItemStack s, String key, Object raw) {
-        java.util.Map<String, Object> entries = new java.util.LinkedHashMap<>(s.patch().entries());
-        entries.put(key, raw);
-        return new ItemStack(s.itemId(), s.count(), ComponentPatch.of(entries));
+    /** CompassItem.addLodestoneTags. */
+    private static ItemStack withLodestone(ItemStack s, String dimension, Pos pos) {
+        return s.edit(t -> {
+            var p = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+            p.putInt("X", pos.x());
+            p.putInt("Y", pos.y());
+            p.putInt("Z", pos.z());
+            t.putCompound("LodestonePos", p);
+            t.putString("LodestoneDimension", dimension);
+            t.putBoolean("LodestoneTracked", true);
+        });
     }
 
     /**

@@ -6,6 +6,7 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.Crossbow;
 import org.domi.furnace.server.entity.CrossbowAttackMob;
 import org.domi.furnace.server.entity.EquipmentSlot;
+import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Mob;
 import org.domi.furnace.server.entity.Targetable;
 import org.domi.furnace.server.entity.ai.brain.EntityTracker;
@@ -66,6 +67,9 @@ public class CrossbowAttack<E extends Mob & CrossbowAttackMob> extends Behavior<
             if (attackDelay == 0) crossbowState = State.READY_TO_ATTACK;
         } else if (crossbowState == State.READY_TO_ATTACK) {
             mob.performRangedAttack(target, 1.0F);
+            EquipmentSlot slot = mob.getWeaponHoldingHand("minecraft:crossbow") == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+            ItemStack held = mob.getItemBySlot(slot);
+            if (!held.isEmpty()) mob.updateItemSlot(slot, Crossbow.setCharged(held, false));
             crossbowState = State.UNCHARGED;
         }
     }

@@ -27,8 +27,7 @@ public class Mooshroom extends Cow {
     }
 
     public static final int DATA_TYPE = EntityDataIds.MushroomCow_DATA_TYPE;
-    private String effect;       // 갈색 버섯소가 먹은 꽃의 효과(없으면 null)
-    private int effectDuration;
+    private StewEffects.Stew stewEffects;
 
     public Mooshroom(ChunkLevel level, int id) { super(EntityType.MOOSHROOM, level, id); }
 
@@ -54,11 +53,10 @@ public class Mooshroom extends Cow {
         if (name.equals("minecraft:bowl") && !isBaby()) {
             boolean suspicious = false;
             ItemStack out;
-            if (effect != null) {
+            if (stewEffects != null) {
                 suspicious = true;
-                out = ItemTools.with(new ItemStack(ItemContext.id("minecraft:item", "suspicious_stew"), 1), "minecraft:suspicious_stew_effects", stewEffect(effect, effectDuration));
-                effect = null;
-                effectDuration = 0;
+                out = org.domi.furnace.server.item.PotionItems.withStewEffect(new ItemStack(ItemContext.id("minecraft:item", "suspicious_stew"), 1), stewEffects.effect(), stewEffects.duration());
+                stewEffects = null;
             } else {
                 out = new ItemStack(ItemContext.id("minecraft:item", "mushroom_stew"), 1);
             }
@@ -70,16 +68,14 @@ public class Mooshroom extends Cow {
             return shearToCow(p, hand, held);
         }
         if (mushroomType().equals("brown") && ItemTags.is(held, "minecraft:small_flowers")) {
-            if (effect != null) return true;   // 이미 가지고 있으면 연기 입자만
-            List<Object> fx = StewEffects.of(name);
+            if (stewEffects != null) return true;   // 이미 가지고 있으면 연기 입자만
+            StewEffects.Stew fx = StewEffects.of(name);
             if (fx == null) return false;
             if (!p.vitals().isCreative()) {
                 var inv = p.inventory();
                 inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));
             }
-            var e = (java.util.Map<?, ?>) fx.get(0);   // 1.20.1 꽃은 효과가 하나다
-            effect = (String) e.get("id");
-            effectDuration = ((Number) e.get("duration")).intValue();
+            stewEffects = fx;
             playSound("entity.mooshroom.eat", 2.0F, 1.0F);
             return true;
         }
@@ -160,9 +156,9 @@ public class Mooshroom extends Cow {
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Type", mushroomType());
-        if (effect != null) {
-            tag.putInt("EffectId", ItemContext.id("minecraft:mob_effect", effect));
-            tag.putInt("EffectDuration", effectDuration);
+        if (stewEffects != null) {
+            tag.putInt("EffectId", stewEffects.effect().registryId());
+            tag.putInt("EffectDuration", stewEffects.duration());
         }
     }
 
@@ -170,25 +166,18 @@ public class Mooshroom extends Cow {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         setMushroomType(tag.tags().get("Type") instanceof String s && s.equals("brown") ? "brown" : "red");
-        if (tag.containsNumber("EffectId")) effect = ItemContext.name("minecraft:mob_effect", tag.getInt("EffectId"));
-        if (tag.containsNumber("EffectDuration")) effectDuration = tag.getInt("EffectDuration");
+        var effect = tag.contains("EffectId", 99) ? org.domi.furnace.server.effect.MobEffect.byId(tag.getInt("EffectId")) : null;
+        stewEffects = effect == null ? null : new StewEffects.Stew(effect, tag.contains("EffectDuration", 99) ? tag.getInt("EffectDuration") : 0);
     }
 
-    private static List<Object> stewEffect(String id, int duration) {
-        var m = new java.util.LinkedHashMap<String, Object>();
-        m.put("id", id);
-        m.put("duration", duration);
-        List<Object> out = new java.util.ArrayList<>();
-        out.add(m);
-        return out;
+    /** 다음에 짤 수상한 스튜의 효과(1.20.1 은 하나뿐): 없으면 null, 있으면 {효과 이름, 지속} 하나. */
+    public List<java.util.Map.Entry<String, Integer>> stewEffectEntries() {
+        return stewEffects == null ? null : List.of(java.util.Map.entry(stewEffects.effect().name(), stewEffects.duration()));
     }
 
-    /** 먹은 꽃의 효과: 없으면 null, 있으면 {효과 키, 지속} 하나. */
-    public List<java.util.Map.Entry<String, Integer>> stewEffectEntries() { return effect == null ? null : List.of(java.util.Map.entry(effect, effectDuration)); }
-
-    /** null·빈 목록 = 없음. 1.20.1 버섯소는 효과를 하나만 가진다(첫 항목). */
+    /** null 이나 빈 목록이면 없음. 여럿이면 첫 효과만 둔다. */
     public void setStewEffectEntries(List<java.util.Map.Entry<String, Integer>> list) {
-        effect = list == null || list.isEmpty() ? null : list.get(0).getKey();
-        effectDuration = effect == null ? 0 : list.get(0).getValue();
+        stewEffects = list == null || list.isEmpty() ? null
+                : new StewEffects.Stew(org.domi.furnace.server.effect.MobEffect.byName(list.get(0).getKey()), list.get(0).getValue());
     }
 }

@@ -442,8 +442,7 @@ public final class DispenseBehaviors {
         register("potion", new DefaultDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource s, ItemStack stack) {
-                Object pc = ItemTools.component(stack, "minecraft:potion_contents");
-                boolean water = pc instanceof Map<?, ?> m && "minecraft:water".equals(m.get("potion"));
+                boolean water = org.domi.furnace.server.item.PotionItems.potion(stack).equals("minecraft:water");
                 BlockLevel level = s.level();
                 Pos src = s.pos(), p = s.front();
                 if (!water || !B.isTag(level.getBlockState(p), "minecraft:convertable_to_mud")) return DEFAULT.dispense(s, stack);
