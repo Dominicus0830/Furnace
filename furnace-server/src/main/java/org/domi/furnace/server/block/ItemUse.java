@@ -107,7 +107,7 @@ public final class ItemUse {
             case "minecraft:glass_bottle": return glassBottleUse(level, player, stack);
             case "minecraft:map": return emptyMapUse(level, player, stack);
             case "minecraft:snowball", "minecraft:egg", "minecraft:ender_pearl", "minecraft:experience_bottle", "minecraft:splash_potion",
-                    "minecraft:lingering_potion", "minecraft:wind_charge": return throwItem(level, player, stack, n);
+                    "minecraft:lingering_potion": return throwItem(level, player, stack, n);
             case "minecraft:firework_rocket": return fireworkUse(level, player, hand, stack);
             case "minecraft:goat_horn": return goatHornUse(level, player, hand, stack);
             case "minecraft:bundle": return bundleUse(level, player, stack);
@@ -344,10 +344,6 @@ public final class ItemUse {
         if (!cl.addFreshEntity(proj)) {   // 플러그인이 던지기를 취소: 소모 없이, 클라이언트가 줄인 손 아이템을 되돌린다
             player.resyncHands();
             return Holder.fail(stack);
-        }
-        if (n.equals("minecraft:wind_charge")) {
-            throwSound(cl, player, "entity.wind_charge.throw", "neutral");
-            player.addCooldown(stack.itemId(), 10);
         }
         player.awardStat("minecraft:used:" + n);
         if (!consume && !player.isCreative()) player.resyncHands();   // 소모하지 않으면 클라이언트가 줄인 손 아이템을 되돌린다
@@ -637,10 +633,9 @@ public final class ItemUse {
         return new Holder(r, player.itemInHand(hand));
     }
 
-    /** 장착 칸(창 칸 5 머리 · 6 가슴 · 7 다리 · 8 발, 9 = 몸통 — 플레이어는 못 쓴다). Equipable 이 아니면 -1. */
+    /** 장착 칸(창 칸 5 머리 · 6 가슴 · 7 다리 · 8 발). ArmorItem·ElytraItem 이 아니면 -1(말 갑옷은 Equipable 이 아니다). */
     private static int equipSlot(String n) {
         if (n.equals("minecraft:elytra")) return 6;
-        if (n.equals("minecraft:wolf_armor") || n.endsWith("_horse_armor")) return 9;
         if (n.endsWith("_helmet")) return 5;
         if (n.endsWith("_chestplate")) return 6;
         if (n.endsWith("_leggings")) return 7;
@@ -651,7 +646,6 @@ public final class ItemUse {
     /** Equipable.getEquipSound — 갑옷 재질별. */
     public static String equipSound(String n) {
         if (n.equals("minecraft:elytra")) return "minecraft:item.armor.equip_elytra";
-        if (n.endsWith("_carpet")) return "minecraft:entity.llama.swag";   // WoolCarpetBlock(장착 아이템인 양털 양탄자만 여기 온다)
         String m = n.substring("minecraft:".length());
         if (m.startsWith("leather_")) return "minecraft:item.armor.equip_leather";
         if (m.startsWith("chainmail_")) return "minecraft:item.armor.equip_chain";
@@ -660,31 +654,24 @@ public final class ItemUse {
         if (m.startsWith("diamond_")) return "minecraft:item.armor.equip_diamond";
         if (m.startsWith("turtle_")) return "minecraft:item.armor.equip_turtle";
         if (m.startsWith("netherite_")) return "minecraft:item.armor.equip_netherite";
-        if (m.startsWith("wolf_")) return "minecraft:item.armor.equip_wolf";
         return "minecraft:item.armor.equip_generic";
     }
 
     /**
-     * Equipable.swapWithEquipmentSlot: 플레이어가 쓸 수 없는 칸이면 주 손 칸으로(바닐라 getEquipmentSlotForItem). 지금 칸이 귀속 저주가 아니거나
-     * 크리에이티브이고 같은 스택이 아니면 바꾼다. 바뀐 칸이 아이템의 장착 칸이면 장착 소리(엔티티 난수 씨앗).
+     * Equipable.swapWithEquipmentSlot: 지금 칸이 귀속 저주가 아니고(크리에이티브도 못 벗는다) 같은 스택이 아니면 바꾼다. 바꾼 칸은 장착 소리.
+     * 크리에이티브에서 빈 칸에 입으면 손에 그대로 남는다(ServerPlayerGameMode.useItem 이 개수를 되돌린다).
      */
     private static Holder equip(BlockLevel level, BlockActor player, int hand, ItemStack stack, int slot, String n) {
-        boolean mainHandSlot = slot == 9;
-        ItemStack current = mainHandSlot ? player.itemInHand(BlockActor.MAIN_HAND) : player.equipment(slot);
+        ItemStack current = player.equipment(slot);
         boolean bound = ItemTools.enchantmentLevel(current, "minecraft:binding_curse") > 0;
-        if ((bound && !player.isCreative()) || current.equals(stack)) return Holder.fail(stack);
+        if (bound || current.equals(stack)) return Holder.fail(stack);
         player.awardStat("minecraft:used:" + n);
         ItemStack toHand = current.isEmpty() ? (player.isCreative() ? stack : ItemStack.EMPTY) : current;
-        if (mainHandSlot) {
-            player.setItemInHand(BlockActor.MAIN_HAND, stack);
-        } else {
-            player.setEquipment(slot, stack);
-            // LivingEntity.onEquipItem: 같은 아이템·태그가 아니면 장착 소리(모두에게)와 equip(Player.doesEmitEquipEvent: 방어구 칸)
-            if (!current.sameItemSameTags(stack)) {
-                level.playSound(null, player.x(), player.y(), player.z(), equipSound(n), "players", 1.0F, 1.0F);
-                player.nextEntityLong();   // playSeededSound 의 씨앗(엔티티 난수)
-                if (slot >= 5 && slot <= 8) playerGameEvent(level, player, org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);
-            }
+        player.setEquipment(slot, stack);
+        // LivingEntity.onEquipItem: 같은 아이템·태그가 아니면 장착 소리(모두에게)와 equip
+        if (!current.sameItemSameTags(stack)) {
+            level.playSound(null, player.x(), player.y(), player.z(), equipSound(n), "players", 1.0F, 1.0F);
+            playerGameEvent(level, player, org.domi.furnace.server.world.gameevent.GameEvent.EQUIP);
         }
         return Holder.success(toHand);
     }

@@ -50,9 +50,7 @@ public final class RepairMaterials {
         }
         return switch (path) {
             case "elytra" -> "minecraft:phantom_membrane";
-            case "mace" -> "minecraft:breeze_rod";
             case "shield" -> "#minecraft:planks";
-            case "wolf_armor" -> "minecraft:armadillo_scute";
             default -> null;
         };
     }

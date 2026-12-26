@@ -258,6 +258,4 @@ public interface BlockActor {
         awardStat("minecraft:broken:" + org.domi.furnace.server.item.ItemTools.itemName(broken));
     }
 
-    /** 플레이어 자신의 난수(Entity.random — 장착 소리 씨앗 등). */
-    default long nextEntityLong() { return 0L; }
 }

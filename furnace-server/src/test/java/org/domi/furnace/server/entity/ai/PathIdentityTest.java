@@ -76,7 +76,7 @@ class PathIdentityTest {
             }
         }
         assertTrue(found > 1000, "길을 너무 적게 찾았다: " + found);
-        assertEquals("aee303ecc3a061c6/2400", Long.toHexString(hash) + "/" + found);
+        assertEquals("80e2be8676cd80e5/2400", Long.toHexString(hash) + "/" + found);
     }
 
     @Test

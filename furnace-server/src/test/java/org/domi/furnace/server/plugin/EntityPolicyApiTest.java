@@ -289,9 +289,9 @@ class EntityPolicyApiTest {
         assertTrue(run(vh.addGossip(player, GossipKind.MINOR_NEGATIVE, 30)));
         assertEquals(70, run(vh.reputation(player)), "100 - 30");
         assertEquals(Map.of(GossipKind.MAJOR_POSITIVE, 20, GossipKind.MINOR_NEGATIVE, 30), run(vh.gossip(player)));
-        // 최댓값에서 잘린다(MAJOR_POSITIVE max 20)
-        run(vh.addGossip(player, GossipKind.MAJOR_POSITIVE, 50));
-        assertEquals(20, run(vh.gossip(player)).get(GossipKind.MAJOR_POSITIVE));
+        // 최댓값에서 잘린다(1.20.1 MAJOR_POSITIVE max 100)
+        run(vh.addGossip(player, GossipKind.MAJOR_POSITIVE, 90));
+        assertEquals(100, run(vh.gossip(player)).get(GossipKind.MAJOR_POSITIVE));
         // 사건: 거래 +2
         assertTrue(run(vh.applyReputationEvent(ReputationEvent.TRADE, player)));
         assertEquals(2, run(vh.gossip(player)).get(GossipKind.TRADING));
