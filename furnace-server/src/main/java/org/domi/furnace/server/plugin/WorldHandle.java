@@ -1863,7 +1863,13 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
     public void jukeboxRefreshNow(BlockPos pos) {
         var level = ownedLevelAt(pos, "jukeboxRefreshNow(" + pos + ")");
         var jb = jukeboxAt(level, pos);
-        if (jb != null) jb.setItem(0, jb.theItem(), level);
+        if (jb == null) return;
+        if (jb.theItem().isEmpty()) {
+            jb.setRecordWithoutPlaying(org.domi.furnace.server.entity.ItemStack.EMPTY, level);
+            level.levelEvent(null, 1011, jb.pos(), 0);
+        } else {
+            level.levelEvent(null, 1010, jb.pos(), jb.theItem().itemId());
+        }
     }
 
     @Override

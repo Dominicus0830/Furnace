@@ -135,12 +135,13 @@ public final class NmsSessionService implements MinecraftSessionService {
         return false;
     }
 
-    /** authlib: UUID 로 세션 서버에 물어 속성을 채운다. 못 찾으면 받은 프로필 그대로. */
+    /** authlib: UUID 로 세션 서버에 물어 속성을 채운다. 이름과 스킨이 다 있거나(Paper) 못 찾으면 받은 프로필 그대로. */
     @Override
     public GameProfile fillProfileProperties(GameProfile profile, boolean requireSecure) {
         if (profile.getId() == null) return profile;
-        ProfileData p = CompatInternals.get().sessionFetchProfile(profile.getId(), requireSecure);
-        if (p == null) return profile;
+        ProfileData known = new ProfileData(profile.getId(), profile.getName() == null ? "" : profile.getName(), Profiles.properties(profile));
+        ProfileData p = CompatInternals.get().sessionFillProfile(known, requireSecure);
+        if (p == null || p.equals(known)) return profile;
         GameProfile out = profile(p);
         // authlib: 받은 속성은 넘겨받은 프로필에도 더한다
         for (Property x : out.getProperties().values()) profile.getProperties().put(x.getName(), x);

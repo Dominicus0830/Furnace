@@ -1,6 +1,6 @@
 // 바닐라 텍스트 JSON 과 Text 사이의 변환기다.
 // 읽기는 문자열, 배열(첫 원소가 본체이고 나머지는 형제), 객체의 모든 내용 종류와 스타일 필드를 받는다.
-// 예전 형식(hoverEvent.value, SNBT 문자열 contents)도 너그럽게 읽는다.
+// 무엇을 받고 무엇을 거절하는지는 바닐라 1.20.1 의 Component.Serializer·Style.Serializer·HoverEvent 와 같다(자료형이 틀리면 거절, 모르는 색·동작은 무시).
 // 쓰기는 Text.toJson() 그대로다(바닐라와 같은 바이트).
 package org.domi.furnace.api.text.serializer;
 
@@ -8,8 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.text.ClickEvent;
 import org.domi.furnace.api.text.Content;
 import org.domi.furnace.api.text.HoverEvent;
@@ -23,7 +22,6 @@ public final class JsonTextSerializer {
 
     private static final JsonTextSerializer INSTANCE = new JsonTextSerializer();
 
-
     private JsonTextSerializer() {}
 
     public static JsonTextSerializer json() { return INSTANCE; }
@@ -34,7 +32,7 @@ public final class JsonTextSerializer {
     /**
      * 바닐라 텍스트 JSON 을 Text 로.
      *
-     * @throws IllegalArgumentException JSON 문법 오류나 알 수 없는 내용일 때
+     * @throws IllegalArgumentException JSON 문법 오류, 알 수 없는 내용, 자료형이 틀린 값일 때
      */
     public Text deserialize(String json) { return toText(MiniJson.parse(json)); }
 
@@ -64,13 +62,10 @@ public final class JsonTextSerializer {
         return style((Map<String, Object>) m);
     }
 
-    // ------------------------------------------------------------------ 변환
+    // ------------------------------------------------------------------ 내용
 
-    @SuppressWarnings("unchecked")
     private static Text toText(Object o) {
-        if (o == null) throw new IllegalArgumentException("Unexpected null in text component");
-        if (o instanceof String s) return Text.text(s);
-        if (o instanceof Number || o instanceof Boolean) return Text.text(String.valueOf(o));
+        if (o instanceof String || o instanceof Number || o instanceof Boolean) return Text.text(String.valueOf(o));
         if (o instanceof List<?> list) {
             if (list.isEmpty()) return Text.empty();
             Text first = toText(list.get(0));
@@ -79,265 +74,220 @@ public final class JsonTextSerializer {
             for (int i = 1; i < list.size(); i++) kids.add(toText(list.get(i)));
             return first.children(kids);
         }
-        Map<String, Object> m = (Map<String, Object>) o;
+        if (!(o instanceof Map<?, ?> m)) throw unknown(o);
         Content content = content(m);
-        Style style = style(m);
         List<Text> kids = List.of();
-        if (m.get("extra") instanceof List<?> extra) {
+        if (m.containsKey("extra")) {
+            List<?> extra = array(m, "extra");
             if (extra.isEmpty()) throw new IllegalArgumentException("Unexpected empty array of components");
             kids = new ArrayList<>(extra.size());
             for (Object e : extra) kids.add(toText(e));
         }
-        return Text.of(content, style, kids);
+        return Text.of(content, style(m), kids);
     }
 
-    @SuppressWarnings("unchecked")
-    private static Content content(Map<String, Object> m) {
-        if (m.containsKey("text")) return new Content.Literal(str(m.get("text")));
+    private static IllegalArgumentException unknown(Object o) {
+        return new IllegalArgumentException("Don't know how to turn " + MiniJson.write(o) + " into a Component");
+    }
+
+    private static Content content(Map<?, ?> m) {
+        if (m.containsKey("text")) return new Content.Literal(string(m, "text"));
         if (m.containsKey("translate")) {
+            String key = string(m, "translate"), fallback = string(m, "fallback", null);
             List<Object> args = new ArrayList<>();
-            if (m.get("with") instanceof List<?> with) {
-                for (Object a : with) {
-                    if (a instanceof String || a instanceof Number || a instanceof Boolean) args.add(String.valueOf(a));   // 바닐라 unwrapTextArgument
-                    else args.add(toText(a));
-                }
-            }
-            Object fb = m.get("fallback");
-            return new Content.Translatable(str(m.get("translate")), fb == null ? null : str(fb), args);
+            if (m.containsKey("with")) for (Object a : array(m, "with")) args.add(unwrap(a, toText(a)));
+            return new Content.Translatable(key, fallback, args);
         }
-        if (m.containsKey("keybind")) return new Content.Keybind(str(m.get("keybind")));
         if (m.containsKey("score")) {
-            Map<String, Object> sc = (Map<String, Object>) m.get("score");
-            return new Content.Score(str(sc.get("name")), str(sc.get("objective")));
+            Map<?, ?> score = object(m, "score");
+            if (!score.containsKey("name") || !score.containsKey("objective")) {
+                throw new IllegalArgumentException("A score component needs a least a name and an objective");
+            }
+            return new Content.Score(string(score, "name"), string(score, "objective"));
         }
         if (m.containsKey("selector")) {
-            Object sep = m.get("separator");
-            return new Content.Selector(str(m.get("selector")), sep == null ? null : toText(sep));
+            Text separator = separator(m);
+            return new Content.Selector(string(m, "selector"), separator);
         }
-        if (m.containsKey("nbt")) {
-            Object sep = m.get("separator");
-            Content.NbtSource src;
-            if (m.containsKey("block")) src = new Content.NbtSource.Block(str(m.get("block")));
-            else if (m.containsKey("entity")) src = new Content.NbtSource.Entity(str(m.get("entity")));
-            else if (m.containsKey("storage")) src = new Content.NbtSource.Storage(str(m.get("storage")));
-            else throw new IllegalArgumentException("Missing one of block, entity or storage in nbt component");
-            return new Content.Nbt(str(m.get("nbt")), Boolean.TRUE.equals(bool(m.get("interpret"))), sep == null ? null : toText(sep), src);
-        }
-        throw new IllegalArgumentException("Don't know how to turn " + m + " into a Component");
+        if (m.containsKey("keybind")) return new Content.Keybind(string(m, "keybind"));
+        if (!m.containsKey("nbt")) throw unknown(m);
+        String path = string(m, "nbt");
+        Text separator = separator(m);
+        boolean interpret = m.containsKey("interpret") && flag("interpret", m.get("interpret"));
+        Content.NbtSource source;
+        if (m.containsKey("block")) source = new Content.NbtSource.Block(string(m, "block"));
+        else if (m.containsKey("entity")) source = new Content.NbtSource.Entity(string(m, "entity"));
+        else if (m.containsKey("storage")) source = new Content.NbtSource.Storage(id(string(m, "storage")));
+        else throw unknown(m);
+        return new Content.Nbt(path, interpret, separator, source);
     }
 
-    @SuppressWarnings("unchecked")
-    private static Style style(Map<String, Object> m) {
+    /** unwrapTextArgument: 글자·숫자·참거짓 하나로 적은 인자는 글자로 둔다. 묶음으로 적은 글({@code {"text":"a"}})은 꾸밈이 없어도 글로 남는다. */
+    private static Object unwrap(Object json, Text t) {
+        while (json instanceof List<?> l && l.size() == 1) json = l.get(0);
+        return json instanceof Map || json instanceof List ? t : String.valueOf(json);
+    }
+
+    private static Text separator(Map<?, ?> m) { return m.containsKey("separator") ? toText(m.get("separator")) : null; }
+
+    // ------------------------------------------------------------------ 스타일
+
+    private static Style style(Map<?, ?> m) {
         Style s = Style.empty();
-        if (m.get("color") instanceof String c) {
-            TextColor col = TextColor.parse(c);
-            if (col != null) s = s.color(col);
+        if (m.containsKey("color")) {
+            TextColor color = TextColor.parse(string(m, "color"));
+            if (color != null) s = s.color(color);
         }
         for (TextDecoration d : TextDecoration.values()) {
-            Boolean b = bool(m.get(d.key()));
-            if (b != null) s = s.decoration(d, TriState.of(b));
+            if (m.containsKey(d.key())) s = s.decoration(d, TriState.of(flag(d.key(), m.get(d.key()))));
         }
-        if (m.get("insertion") instanceof String ins) s = s.insertion(ins);
-        if (m.get("font") instanceof String f) s = s.font(f);
-        Object click = m.containsKey("clickEvent") ? m.get("clickEvent") : m.get("click_event");
-        if (click instanceof Map<?, ?> cm) {
-            ClickEvent.Action a = ClickEvent.Action.byKey(str(cm.get("action")));
-            Object v = cm.get("value");
-            if (a != null && v != null) s = s.clickEvent(new ClickEvent(a, str(v)));
+        String insertion = string(m, "insertion", null);
+        if (insertion != null) s = s.insertion(insertion);
+        if (m.containsKey("clickEvent")) {
+            Map<?, ?> click = object(m, "clickEvent");
+            ClickEvent.Action action = ClickEvent.Action.byKey(string(click, "action", null));
+            String value = string(click, "value", null);
+            if (action != null && action != ClickEvent.Action.OPEN_FILE && value != null) s = s.clickEvent(new ClickEvent(action, value));
         }
-        Object hover = m.containsKey("hoverEvent") ? m.get("hoverEvent") : m.get("hover_event");
-        if (hover instanceof Map<?, ?> hm) {
-            HoverEvent h = hover((Map<String, Object>) hm);
-            if (h != null) s = s.hoverEvent(h);
+        if (m.containsKey("hoverEvent")) {
+            HoverEvent hover = hover(object(m, "hoverEvent"));
+            if (hover != null) s = s.hoverEvent(hover);
         }
+        if (m.containsKey("font")) s = s.font(font(string(m, "font")));
         return s;
     }
 
-    // ------------------------------------------------------------------ 호버(새 형식 contents / 옛 형식 value)
-
-    @SuppressWarnings("unchecked")
-    private static HoverEvent hover(Map<String, Object> h) {
-        String action = h.get("action") instanceof String a ? a : "";
-        Object contents = h.containsKey("contents") ? h.get("contents") : h.get("value");
-        if (contents == null) return null;
-        switch (action) {
-            case "show_text" -> {
-                if (contents instanceof String s && looksLikeJson(s)) {
-                    try {
-                        return HoverEvent.showText(toText(MiniJson.parse(s)));
-                    } catch (IllegalArgumentException e) {
-                        return HoverEvent.showText(Text.text(s));
-                    }
-                }
-                return HoverEvent.showText(toText(contents));
-            }
-            case "show_item" -> {
-                if (contents instanceof Map<?, ?> cm) {
-                    Map<String, Object> c = (Map<String, Object>) cm;
-                    if (c.get("id") == null) return null;
-                    int count = c.get("count") instanceof Number n ? n.intValue() : c.get("Count") instanceof Number n2 ? n2.intValue() : 1;
-                    Object tag = c.get("tag");
-                    return new HoverEvent.ShowItem(str(c.get("id")), count, tag == null ? null : tag instanceof String ts ? ts : snbt(tag));
-                }
-                if (contents instanceof String s) {
-                    Map<String, String> c = snbtFields(s);
-                    if (c.containsKey("id")) {
-                        Matcher cm = SNBT_INT.matcher(c.getOrDefault("Count", "1"));
-                        return new HoverEvent.ShowItem(unquote(c.get("id")), cm.find() ? Integer.parseInt(cm.group()) : 1, c.get("tag"));
-                    }
-                    if (!s.isEmpty() && !s.startsWith("{")) return new HoverEvent.ShowItem(s, 1, null);
-                }
-                return null;
-            }
-            case "show_entity" -> {
-                Text name = null;
-                if (contents instanceof Map<?, ?> cm) {
-                    Map<String, Object> c = (Map<String, Object>) cm;
-                    String type = c.get("type") instanceof String t ? t : null;
-                    if (c.get("name") != null) name = toText(c.get("name"));
-                    UUID id = uuid(c.get("id"));
-                    return type == null || id == null ? null : new HoverEvent.ShowEntity(type, id, name);
-                }
-                if (contents instanceof String s) {
-                    Map<String, String> c = snbtFields(s);
-                    UUID id = c.containsKey("id") ? uuid(unquote(c.get("id"))) : null;
-                    if (!c.containsKey("type") || id == null) return null;
-                    if (c.containsKey("name")) {
-                        try {
-                            name = toText(MiniJson.parse(unquote(c.get("name"))));
-                        } catch (IllegalArgumentException ignored) {
-                            name = null;
-                        }
-                    }
-                    return new HoverEvent.ShowEntity(unquote(c.get("type")), id, name);
-                }
-                return null;
-            }
-            default -> {
-                return null;
-            }
-        }
-    }
-
-    private static final Pattern SNBT_INT = Pattern.compile("-?\\d+");
-
-    /** SNBT 묶음 글자의 맨 바깥 칸들(값은 적힌 글자 그대로). 묶음이 아니면 빈 지도. */
-    private static Map<String, String> snbtFields(String s) {
-        Map<String, String> out = new java.util.LinkedHashMap<>();
-        String t = s.trim();
-        if (!t.startsWith("{") || !t.endsWith("}")) return out;
-        int depth = 0, start = 1, colon = -1;
-        char quoted = 0;
-        for (int i = 1; i < t.length(); i++) {
-            char c = t.charAt(i);
-            if (quoted != 0) {
-                if (c == '\\') i++;
-                else if (c == quoted) quoted = 0;
-            } else if (c == '"' || c == '\'') {
-                quoted = c;
-            } else if (c == ':' && depth == 0 && colon < 0) {
-                colon = i;
-            } else if ((c == ',' || i == t.length() - 1) && depth == 0) {
-                if (colon > 0) out.put(unquote(t.substring(start, colon)), t.substring(colon + 1, i).trim());
-                start = i + 1;
-                colon = -1;
-            } else if (c == '{' || c == '[') {
-                depth++;
-            } else if (c == '}' || c == ']') {
-                depth--;
-            }
-        }
-        return out;
-    }
-
-    /** SNBT 글자 값: 따옴표를 벗기고 역슬래시를 푼다. */
-    private static String unquote(String s) {
-        String t = s.trim();
-        if (t.length() < 2 || t.charAt(0) != '"' && t.charAt(0) != '\'' || t.charAt(t.length() - 1) != t.charAt(0)) return t;
-        StringBuilder sb = new StringBuilder(t.length());
-        for (int i = 1; i < t.length() - 1; i++) {
-            char c = t.charAt(i);
-            if (c == '\\' && i + 1 < t.length() - 1) c = t.charAt(++i);
-            sb.append(c);
-        }
-        return sb.toString();
-    }
-
-    private static boolean looksLikeJson(String s) {
-        String t = s.trim();
-        return t.startsWith("{") || t.startsWith("[") || t.startsWith("\"");
-    }
-
-    /** 문자열 UUID 또는 int 4개 배열. */
-    private static UUID uuid(Object o) {
+    private static String font(String name) {
         try {
-            if (o instanceof String s) return UUID.fromString(s);
-            if (o instanceof List<?> l && l.size() == 4) {
-                long a = ((Number) l.get(0)).intValue() & 0xFFFFFFFFL, b = ((Number) l.get(1)).intValue() & 0xFFFFFFFFL;
-                long c = ((Number) l.get(2)).intValue() & 0xFFFFFFFFL, d = ((Number) l.get(3)).intValue() & 0xFFFFFFFFL;
-                return new UUID(a << 32 | b, c << 32 | d);
-            }
-        } catch (RuntimeException ignored) {
-            // 아래에서 null
-        }
-        return null;
-    }
-
-    /** JSON 값을 SNBT 비슷한 문자열로(키는 따옴표로 감싼다 — SNBT 가 허용한다). 아이템 tag 보관용. */
-    private static String snbt(Object o) {
-        StringBuilder sb = new StringBuilder();
-        snbt(o, sb);
-        return sb.toString();
-    }
-
-    private static void snbt(Object o, StringBuilder sb) {
-        if (o instanceof Map<?, ?> m) {
-            sb.append('{');
-            boolean first = true;
-            for (Map.Entry<?, ?> e : m.entrySet()) {
-                if (!first) sb.append(',');
-                first = false;
-                quote(String.valueOf(e.getKey()), sb);
-                sb.append(':');
-                snbt(e.getValue(), sb);
-            }
-            sb.append('}');
-        } else if (o instanceof List<?> l) {
-            sb.append('[');
-            for (int i = 0; i < l.size(); i++) {
-                if (i > 0) sb.append(',');
-                snbt(l.get(i), sb);
-            }
-            sb.append(']');
-        } else if (o instanceof String s) {
-            quote(s, sb);
-        } else {
-            sb.append(o);
+            return id(name);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid font name: " + name, e);
         }
     }
 
-    private static void quote(String s, StringBuilder sb) {
-        sb.append('"');
+    /** JsonElement.getAsBoolean: 참·거짓이 아닌 글자와 숫자는 "true" 일 때만 참이다(1 은 거짓). */
+    private static boolean flag(String key, Object o) {
+        if (o instanceof Boolean b) return b;
+        if (o instanceof String || o instanceof Number) return Boolean.parseBoolean(o.toString());
+        if (o instanceof List<?> l && l.size() == 1) return flag(key, l.get(0));
+        throw wrong(key, "a Boolean", o);
+    }
+
+    // ------------------------------------------------------------------ 호버(contents / 옛 형식 value)
+
+    private static HoverEvent hover(Map<?, ?> h) {
+        String action = string(h, "action", null);
+        if (action == null) return null;
+        boolean modern = h.containsKey("contents");
+        Object json = h.get(modern ? "contents" : "value");
+        switch (action) {
+            case "show_text": return absent(json) ? null : HoverEvent.showText(toText(json));
+            case "show_item": return modern ? item(json) : absent(json) ? null : legacyItem(toText(json).plainText());
+            case "show_entity": return modern ? entity(json) : absent(json) ? null : legacyEntity(toText(json).plainText());
+            default: return null;
+        }
+    }
+
+    /** 글로 읽으면 없는 것(null)이 되는 값. */
+    private static boolean absent(Object json) { return json == null || json instanceof List<?> l && l.isEmpty(); }
+
+    private static HoverEvent item(Object json) {
+        if (json instanceof String || json instanceof Number || json instanceof Boolean) return new HoverEvent.ShowItem(id(json.toString()), 1, null);
+        if (!(json instanceof Map<?, ?> m)) throw wrong("item", "a JsonObject", json);
+        String id = id(string(m, "id"));
+        int count = 1;
+        if (m.containsKey("count")) {
+            if (!(m.get("count") instanceof Number n)) throw wrong("count", "a Int", m.get("count"));
+            count = n.intValue();
+        }
+        String tag = null;
+        if (m.containsKey("tag")) {
+            String text = string(m, "tag");
+            try {
+                tag = NbtCompound.parse(text).toString();
+            } catch (IllegalArgumentException e) {
+                // 바닐라: 읽을 수 없는 tag 는 없는 것으로 친다
+            }
+        }
+        return new HoverEvent.ShowItem(id, count, tag);
+    }
+
+    private static HoverEvent legacyItem(String snbt) {
+        try {
+            NbtCompound stack = NbtCompound.parse(snbt);
+            if (stack.getString("id").isEmpty() || stack.getByte("Count") <= 0) return new HoverEvent.ShowItem("minecraft:air", 0, null);
+            return new HoverEvent.ShowItem(id(stack.getString("id")), stack.getByte("Count"), stack.get("tag") instanceof NbtCompound tag ? tag.toString() : null);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static HoverEvent entity(Object json) {
+        if (!(json instanceof Map<?, ?> m)) return null;
+        String type = id(string(m, "type"));
+        UUID id = UUID.fromString(string(m, "id"));
+        return new HoverEvent.ShowEntity(type, id, absent(m.get("name")) ? null : toText(m.get("name")));
+    }
+
+    private static HoverEvent legacyEntity(String snbt) {
+        try {
+            NbtCompound entity = NbtCompound.parse(snbt);
+            Object name = entity.getString("name").isBlank() ? null : MiniJson.parse(entity.getString("name"));
+            return new HoverEvent.ShowEntity(id(entity.getString("type")), UUID.fromString(entity.getString("id")), absent(name) ? null : toText(name));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ 자료형(바닐라 GsonHelper)
+
+    private static String string(Map<?, ?> m, String key) {
+        Object o = m.get(key);
+        if (o instanceof String || o instanceof Number || o instanceof Boolean) return o.toString();
+        if (!m.containsKey(key)) throw new IllegalArgumentException("Missing " + key + ", expected to find a string");
+        throw wrong(key, "a string", o);
+    }
+
+    private static String string(Map<?, ?> m, String key, String absent) { return m.containsKey(key) ? string(m, key) : absent; }
+
+    private static List<?> array(Map<?, ?> m, String key) {
+        if (m.get(key) instanceof List<?> l) return l;
+        throw wrong(key, "a JsonArray", m.get(key));
+    }
+
+    private static Map<?, ?> object(Map<?, ?> m, String key) {
+        if (m.get(key) instanceof Map<?, ?> o) return o;
+        throw wrong(key, "a JsonObject", m.get(key));
+    }
+
+    private static IllegalArgumentException wrong(String key, String expected, Object o) {
+        String json = MiniJson.write(o);
+        if (json.length() > 10) json = json.substring(0, 4) + "..." + json.substring(json.length() - 3);
+        String kind = switch (o) {
+            case null -> "null (json)";
+            case List<?> l -> "an array (" + json + ")";
+            case Map<?, ?> m -> "an object (" + json + ")";
+            case Number n -> "a number (" + json + ")";
+            case Boolean b -> "a boolean (" + json + ")";
+            default -> json;
+        };
+        return new IllegalArgumentException("Expected " + key + " to be " + expected + ", was " + kind);
+    }
+
+    /** ResourceLocation: 이름공간이 없으면 minecraft, 쓸 수 없는 글자가 있으면 거절. */
+    private static String id(String s) {
+        int colon = s.indexOf(':');
+        String namespace = colon < 1 ? "minecraft" : s.substring(0, colon), path = s.substring(colon + 1);
+        if (!allowed(namespace, "")) throw new IllegalArgumentException("Non [a-z0-9_.-] character in namespace of location: " + namespace + ":" + path);
+        if (!allowed(path, "/")) throw new IllegalArgumentException("Non [a-z0-9/._-] character in path of location: " + namespace + ":" + path);
+        return namespace + ":" + path;
+    }
+
+    private static boolean allowed(String s, String more) {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c == '"' || c == '\\') sb.append('\\');
-            sb.append(c);
+            if (!(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.' || more.indexOf(c) >= 0)) return false;
         }
-        sb.append('"');
-    }
-
-    private static String str(Object o) {
-        if (o == null) throw new IllegalArgumentException("Missing value in text component");
-        return o instanceof String s ? s : String.valueOf(o);
-    }
-
-    /** true/false 또는 "true"/"false" 문자열, 그 밖에는 null. */
-    private static Boolean bool(Object o) {
-        if (o instanceof Boolean b) return b;
-        if (o instanceof String s) {
-            if (s.equalsIgnoreCase("true")) return true;
-            if (s.equalsIgnoreCase("false")) return false;
-        }
-        return null;
+        return true;
     }
 }

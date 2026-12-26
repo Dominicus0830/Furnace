@@ -69,7 +69,7 @@ class HeadProfileBackendTest {
         nameAnswer = CompletableFuture.completedFuture(Optional.of(new GameProfile(NOTCH, "Notch")));
         var p = await(backend.profileByName("nOtCh")).orElseThrow();
         assertEquals("Notch", p.name());
-        assertEquals(List.of("notch"), askedNames, "바닐라 get(name) 처럼 소문자 key 로 묻는다");
+        assertEquals(List.of("nOtCh"), askedNames, "Paper 처럼 받은 이름 그대로 묻는다");
         assertTrue(cache.peek("notch").isPresent());
     }
 
@@ -81,11 +81,11 @@ class HeadProfileBackendTest {
     }
 
     @Test
-    void notFoundOnAnOfflineServerIsTheLowercaseOfflineProfileAndIsNotCached() {
+    void notFoundOnAnOfflineServerIsTheOfflineProfileOfThatNameAndIsNotCached() {
         cache.setUsesAuthentication(false);
         var p = await(backend.profileByName("Steve2X")).orElseThrow();
-        assertEquals("steve2x", p.name(), "바닐라 createUnknownProfile(key) — 소문자 이름");
-        assertEquals(GameProfile.offlineUuid("steve2x"), p.id());
+        assertEquals("Steve2X", p.name(), "Paper 는 대소문자를 지킨다 — 접속한 그 사람과 같은 UUID");
+        assertEquals(GameProfile.offlineUuid("Steve2X"), p.id());
         assertTrue(cache.peek("steve2x").isEmpty(), "새 이름마다 usercache.json 을 쓰지 않는다");
     }
 
@@ -103,7 +103,7 @@ class HeadProfileBackendTest {
     void aFailureOnAnOfflineServerFallsBackLikeVanilla() {
         cache.setUsesAuthentication(false);
         nameAnswer = CompletableFuture.failedFuture(new java.io.IOException("no network"));
-        assertEquals("notch", await(backend.profileByName("Notch")).orElseThrow().name());
+        assertEquals("Notch", await(backend.profileByName("Notch")).orElseThrow().name());
         idAnswer = CompletableFuture.failedFuture(new java.io.IOException("no network"));
         assertTrue(await(backend.fetchProfile(NOTCH)).isEmpty());
     }
