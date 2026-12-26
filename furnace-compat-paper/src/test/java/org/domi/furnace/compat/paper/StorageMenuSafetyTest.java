@@ -91,7 +91,7 @@ class StorageMenuSafetyTest {
     void reset() { MenuProbe.reset(); }
 
     private static void click(TestPlayer tp, int slot, int button, int mode) {
-        tp.sendPacket(0x0E, b -> {
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             b.writeByte(1);
             writeVarInt(b, 0);
             b.writeShort(slot);

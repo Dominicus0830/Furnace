@@ -124,7 +124,7 @@ public final class HelperUsageProbe {
             tp.command("hprobe");
             server.tick(5);
             // 메뉴 첫 칸 왼쪽 클릭(창 번호 1 = 그 플레이어가 처음 연 화면)
-            tp.sendPacket(0x0E, b -> {
+            tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
                 writeVarInt(b, 1); writeVarInt(b, 0); b.writeShort(0); b.writeByte(0);
                 writeVarInt(b, 0); writeVarInt(b, 0); writeVarInt(b, 0);
             });

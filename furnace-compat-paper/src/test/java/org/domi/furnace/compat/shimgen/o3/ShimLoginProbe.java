@@ -48,9 +48,7 @@ public final class ShimLoginProbe {
         };
         connection.address = address;
         connection.hostname = "play.example.test:25565";
-        // 얇은 컴파일 세계에는 이 생성자가 없다 — 전체 껍데기의 Paper 생성자를 플러그인처럼 부른다
-        return ServerLoginPacketListenerImpl.class.getConstructor(MinecraftServer.class, Connection.class, boolean.class)
-                .newInstance(MinecraftServer.getServer(), connection, false);
+        return new ServerLoginPacketListenerImpl(MinecraftServer.getServer(), connection);
     }
 
     private static String login(net.minecraft.server.players.PlayerList list, GameProfile profile) {

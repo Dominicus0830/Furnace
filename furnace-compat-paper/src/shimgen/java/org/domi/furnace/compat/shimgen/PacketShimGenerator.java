@@ -68,17 +68,11 @@ public final class PacketShimGenerator {
     private final Set<String> usedExtras = new LinkedHashSet<>();
     /** 맨 위 클래스 '$' 없는 전체 이름 → 그 파일의 내용 조각들. */
     private final Map<String, Unit> units = new TreeMap<>();
-    /** 지우지 않는 라이브러리 형식의 이름 접두(호환 계층 컴파일 경로에 있고 실행 때 서버가 준다). authlib 은 GameProfile 하나다. */
+    /** 지우지 않는 라이브러리 형식의 이름 접두(호환 계층 컴파일 경로에 있고 실행 때 서버가 준다). authlib 은 GameProfile, brigadier 는 명령 제안 하나다. */
     public static final List<String> KEPT_LIBRARY_PREFIXES = List.of("it.unimi.dsi.fastutil.", "com.mojang.authlib.", "com.mojang.brigadier.");
 
     /** 덧붙임에서 필드 나열 생성자 끝에 넣을 문장의 표지. */
     private static final String CTOR_TAIL = "//@ctor ";
-
-    /** 덧붙임에서 접근자의 반환형을 바꾸는 표지({@code //@get 이름 형식} - 바닐라가 필드보다 넓은 형식으로 돌려줄 때). */
-    private static final String GETTER_TYPE = "//@get ";
-
-    /** 덧붙임에서 와이어로 나갈 값의 식을 바꾸는 표지({@code //@value 필드 식} - Paper 가 다른 칸을 먼저 볼 때). */
-    private static final String WIRE_VALUE = "//@value ";
 
     /** 지운 타입(Object 로). */
     private final Set<String> erased = new LinkedHashSet<>();
@@ -358,7 +352,7 @@ public final class PacketShimGenerator {
                 sb.append(vis).append(st).append(abs ? "abstract " : "").append("class ").append(name).append(impl).append(" {\n");
                 fields(sb, s.fields(), s.javaPackage(), abs ? "protected" : "private");
                 if (!s.fields().isEmpty()) ctor(sb, name, s.fields(), s.javaPackage(), abs ? "protected" : (s.publicConstructor() ? "public" : "private"), extra);
-                getters(sb, s.fields(), s.javaPackage(), "");
+                getters(sb, s.fields(), s.javaPackage());
             }
         }
         if (!extra.isEmpty()) sb.append('\n').append(extra);
@@ -408,7 +402,7 @@ public final class PacketShimGenerator {
                 if (BRIDGED_BODIES.contains(key)) {
                     bufCtor(sb, name, key, own, pkg);
                 }
-                getters(sb, own, pkg, extra);
+                getters(sb, own, pkg);
                 if (inheritsPacket && own.isEmpty()) {
                     values = schema.struct(schema.resolve(p.superType().name(), pkg)).orElseThrow().fields();
                 }
@@ -420,10 +414,9 @@ public final class PacketShimGenerator {
         }
         sb.append("\n    @Override\n    public String schemaKey() { return \"").append(key).append("\"; }\n");
         sb.append("\n    @Override\n    public Object[] schemaValues() { return new Object[] {");
-        Map<String, String> wire = directives(extra, WIRE_VALUE);
         for (int i = 0; i < values.size(); i++) {
             if (i > 0) sb.append(", ");
-            sb.append(wire.getOrDefault(values.get(i).name(), values.get(i).name()));
+            sb.append(values.get(i).name());
         }
         sb.append("}; }\n");
         if (!extra.isEmpty()) sb.append('\n').append(extra);
@@ -468,21 +461,13 @@ public final class PacketShimGenerator {
         sb.append("    }\n");
     }
 
-    private void getters(StringBuilder sb, List<FieldDef> fields, String pkg, String extra) {
-        Map<String, String> types = directives(extra, GETTER_TYPE);
+    private void getters(StringBuilder sb, List<FieldDef> fields, String pkg) {
         boolean first = true;
         for (FieldDef f : fields) {
             if (f.accessor() == null) continue;
             if (first) { sb.append('\n'); first = false; }
-            sb.append("    public ").append(types.getOrDefault(f.accessor(), java(f.type(), pkg))).append(' ').append(f.accessor()).append("() { return ").append(f.name()).append("; }\n");
+            sb.append("    public ").append(java(f.type(), pkg)).append(' ').append(f.accessor()).append("() { return ").append(f.name()).append("; }\n");
         }
-    }
-
-    /** 덧붙임의 {@code <표지>이름 나머지} 줄들. */
-    private static Map<String, String> directives(String extra, String tag) {
-        Map<String, String> m = new LinkedHashMap<>();
-        extra.lines().map(String::strip).filter(l -> l.startsWith(tag)).map(l -> l.substring(tag.length()).split(" ", 2)).forEach(a -> m.put(a[0], a[1]));
-        return m;
     }
 
     private static void deleteTree(Path p) throws IOException {
