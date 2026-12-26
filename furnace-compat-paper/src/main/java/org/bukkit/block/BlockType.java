@@ -1181,5 +1181,9 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
         /** 기본 상태를 만들어 consumer 에 넘긴 뒤 돌려준다. */
         B createBlockData(java.util.function.Consumer<? super B> consumer);
-    }
+    
+        java.util.Collection<B> createBlockDataStates();
+}
+
+    java.util.Collection<? extends org.bukkit.block.data.BlockData> createBlockDataStates();
 }

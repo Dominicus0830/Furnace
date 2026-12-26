@@ -1,5 +1,6 @@
 package com.destroystokyo.paper.event.player;
 
+import org.bukkit.inventory.EquipmentSlot; // api-copy:import
 import java.util.Set;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -96,7 +97,7 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
          * @param material material to get slot by
          * @return slot type the material will go in, or {@code null} if it won't
          */
-        public static @Nullable SlotType getByMaterial(final Material material) {
+        public static SlotType getByMaterial(final Material material) {
             for (final SlotType slotType : values()) {
                 if (slotType.getTypes().contains(material)) {
                     return slotType;
@@ -114,5 +115,19 @@ public class PlayerArmorChangeEvent extends PlayerEvent {
         public static boolean isEquipable(final Material material) {
             return getByMaterial(material) != null;
         }
+    }
+
+    /**
+     * Gets the slot being altered.
+     *
+     * @return slot being altered
+     */
+    public EquipmentSlot getSlot() {
+        return switch (this.slotType) {
+            case HEAD -> EquipmentSlot.HEAD;
+            case CHEST -> EquipmentSlot.CHEST;
+            case LEGS -> EquipmentSlot.LEGS;
+            case FEET -> EquipmentSlot.FEET;
+        };
     }
 }

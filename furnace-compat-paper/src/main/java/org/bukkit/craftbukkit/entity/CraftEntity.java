@@ -1113,4 +1113,17 @@ public class CraftEntity implements Entity {
 
     @Override
     public String toString() { return "CraftEntity{type=" + handle.type() + ",uuid=" + handle.uniqueId() + "}"; }
+
+    /** 바닐라 Entity#lookAt: 눈·발 자리에서 그 점을 보는 방향으로 돌린다. */
+    @Override
+    public void lookAt(double x, double y, double z, io.papermc.paper.entity.LookAnchor entityAnchor) {
+        com.google.common.base.Preconditions.checkArgument(entityAnchor != null, "entityAnchor cannot be null");
+        Location from = getLocation();
+        double eye = entityAnchor == io.papermc.paper.entity.LookAnchor.EYES ? getHandle().getEyeHeight() : 0.0;
+        double dx = x - from.getX(), dy = y - (from.getY() + eye), dz = z - from.getZ();
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        float pitch = net.minecraft.util.Mth.wrapDegrees((float) -(net.minecraft.util.Mth.atan2(dy, flat) * 57.2957763671875));
+        float yaw = net.minecraft.util.Mth.wrapDegrees((float) (net.minecraft.util.Mth.atan2(dz, dx) * 57.2957763671875) - 90.0F);
+        setRotation(yaw, pitch);
+    }
 }

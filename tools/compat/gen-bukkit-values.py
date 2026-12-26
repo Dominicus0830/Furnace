@@ -75,7 +75,7 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 import @IFACE@;
 
-public class @C@ implements @I@, org.bukkit.craftbukkit.util.Handleable<@NMS@> {
+public class @C@ extends io.papermc.paper.util.OldEnumHolderable<@I@, @NMS@> implements @I@ {
 
     private static final Map<String, @I@> BY_NAME = new LinkedHashMap<>();
     private static final Map<NamespacedKey, @I@> BY_KEY = new LinkedHashMap<>();
@@ -85,7 +85,7 @@ public class @C@ implements @I@, org.bukkit.craftbukkit.util.Handleable<@NMS@> {
     private final int ordinal;
     private @NMS@ handle;
 
-    public @C@(NamespacedKey key, @NMS@ handle) {
+    private @C@(NamespacedKey key, @NMS@ handle) {
         this.key = key;
         this.handle = handle;
         this.name = key.getKey().toUpperCase(Locale.ROOT).replace('.', '_');
@@ -137,10 +137,10 @@ public class @C@ implements @I@, org.bukkit.craftbukkit.util.Handleable<@NMS@> {
     }
 
     @Override
-    public NamespacedKey getKey() { return key; }
+    public net.minecraft.core.Holder<@NMS@> getHolder() { return net.minecraft.core.Holder.direct(getHandle()); }
 
     @Override
-    public int compareTo(@I@ other) { return Integer.compare(ordinal, other.ordinal()); }
+    public NamespacedKey getKey() { return key; }
 
     @Override
     public String name() { return name; }

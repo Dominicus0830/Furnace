@@ -549,4 +549,17 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
         com.google.common.base.Preconditions.checkArgument(attackStrength >= 0, "Damage must not be negative");
         human().startSpinAttack(duration, attackStrength, org.domi.furnace.compat.paper.CompatItems.toFurnace(attackItem));
     }
+
+    @Override
+    public org.bukkit.entity.Item dropItem(int slot, int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) { throw new UnsupportedOperationException("HumanEntity#dropItem is not supported by Furnace yet"); }
+
+    @Override
+    public org.bukkit.entity.Item dropItem(org.bukkit.inventory.EquipmentSlot slot, int amount, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) { throw new UnsupportedOperationException("HumanEntity#dropItem is not supported by Furnace yet"); }
+
+    @Override
+    public org.bukkit.entity.Item dropItem(org.bukkit.inventory.ItemStack itemStack, boolean throwRandomly, java.util.function.Consumer<org.bukkit.entity.Item> entityOperation) { throw new UnsupportedOperationException("HumanEntity#dropItem is not supported by Furnace yet"); }
+
+    /** Paper: 플레이어의 부활 지점을 확인 없이 그대로(없으면 null). */
+    @Override
+    public org.bukkit.Location getPotentialRespawnLocation() { return ((org.bukkit.entity.Player) this).getRespawnLocation(); }
 }

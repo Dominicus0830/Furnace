@@ -1,5 +1,10 @@
 package io.papermc.paper.command.brigadier.argument;
 
+import io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver; // api-copy:import
+import io.papermc.paper.registry.RegistryKey; // api-copy:import
+import io.papermc.paper.registry.TypedKey; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
+import static io.papermc.paper.command.brigadier.argument.VanillaArgumentProvider.provider; // api-copy:import
 import com.mojang.brigadier.arguments.ArgumentType;
 import io.papermc.paper.command.brigadier.argument.predicate.ItemStackPredicate;
 import io.papermc.paper.command.brigadier.argument.range.DoubleRangeProvider;
@@ -157,5 +162,14 @@ public final class ArgumentTypes {
     }
 
     private ArgumentTypes() {
+    }
+
+    /**
+     * A rotation argument.
+     *
+     * @return rotation argument
+     */
+    public static ArgumentType<RotationResolver> rotation() {
+        return provider().rotation();
     }
 }

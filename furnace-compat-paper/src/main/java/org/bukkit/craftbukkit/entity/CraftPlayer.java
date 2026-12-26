@@ -2276,4 +2276,26 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         }
         handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundServerLinksPacket(entries));
     }
+
+    @Override
+    public int getDeathScreenScore() { throw new UnsupportedOperationException("Player#getDeathScreenScore is not supported by Furnace yet"); }
+
+    @Override
+    public void setDeathScreenScore(int score) { throw new UnsupportedOperationException("Player#setDeathScreenScore is not supported by Furnace yet"); }
+
+    /** Paper Player#give: 넘친 것을 던지는 쪽(dropIfFull)은 서버 지원 전이라 아직 안 된다. */
+    @Override
+    public io.papermc.paper.entity.PlayerGiveResult give(java.util.Collection<org.bukkit.inventory.ItemStack> items, boolean dropIfFull) {
+        com.google.common.base.Preconditions.checkArgument(items != null, "items cannot be null");
+        if (items.isEmpty()) return io.papermc.paper.entity.PaperPlayerGiveResult.EMPTY;
+        for (org.bukkit.inventory.ItemStack stack : items) {
+            com.google.common.base.Preconditions.checkArgument(stack != null, "ItemStack cannot be null");
+            com.google.common.base.Preconditions.checkArgument(!stack.isEmpty(), "ItemStack cannot be empty");
+            com.google.common.base.Preconditions.checkArgument(stack.getAmount() <= stack.getMaxStackSize(), "ItemStack amount cannot be greater than its max stack size");
+        }
+        if (dropIfFull) throw new UnsupportedOperationException("Player#give with dropIfFull is not supported by Furnace yet");
+        java.util.List<org.bukkit.inventory.ItemStack> left = new java.util.ArrayList<>();
+        for (org.bukkit.inventory.ItemStack stack : items) left.addAll(getInventory().addItem(stack.clone()).values());
+        return new io.papermc.paper.entity.PaperPlayerGiveResult(left, java.util.List.of());
+    }
 }

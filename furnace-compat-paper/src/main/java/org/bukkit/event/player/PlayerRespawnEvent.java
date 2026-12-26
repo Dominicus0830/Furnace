@@ -1,5 +1,6 @@
 package org.bukkit.event.player;
 
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import com.google.common.base.Preconditions;
 import org.jetbrains.annotations.NotNull;
 import org.bukkit.Location;
@@ -12,6 +13,7 @@ public class PlayerRespawnEvent extends PlayerEvent {
     private final boolean isBedSpawn;
     private final boolean isAnchorSpawn;
     private final RespawnReason respawnReason;
+    private final boolean missingRespawnBlock;
     private final java.util.Set<RespawnFlag> respawnFlags;
 
     public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn) {
@@ -23,15 +25,22 @@ public class PlayerRespawnEvent extends PlayerEvent {
     }
 
     public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, RespawnReason respawnReason) {
-        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, respawnReason, com.google.common.collect.ImmutableSet.builder());
+        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, false, respawnReason, com.google.common.collect.ImmutableSet.builder());
     }
 
+    /** 1.21.3 까지의 모양. 생성된 코드와 시험이 아직 쓴다. */
     public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, RespawnReason respawnReason,
+            com.google.common.collect.ImmutableSet.Builder<RespawnFlag> respawnFlags) {
+        this(respawnPlayer, respawnLocation, isBedSpawn, isAnchorSpawn, false, respawnReason, respawnFlags);
+    }
+
+    public PlayerRespawnEvent(Player respawnPlayer, Location respawnLocation, boolean isBedSpawn, boolean isAnchorSpawn, boolean missingRespawnBlock, RespawnReason respawnReason,
             com.google.common.collect.ImmutableSet.Builder<RespawnFlag> respawnFlags) {
         super(respawnPlayer);
         this.respawnLocation = respawnLocation;
         this.isBedSpawn = isBedSpawn;
         this.isAnchorSpawn = isAnchorSpawn;
+        this.missingRespawnBlock = missingRespawnBlock;
         this.respawnReason = respawnReason;
         if (isBedSpawn) respawnFlags.add(RespawnFlag.BED_SPAWN);
         if (isAnchorSpawn) respawnFlags.add(RespawnFlag.ANCHOR_SPAWN);
@@ -96,5 +105,18 @@ public class PlayerRespawnEvent extends PlayerEvent {
          * When a plugin respawns the player.
          */
         PLUGIN;
+    }
+
+    /**
+     * Gets whether the player is missing a valid respawn block.
+     * <p>
+     * This will occur if the players respawn block is obstructed,
+     * or it is the first death after it was either destroyed or
+     * in case of a respawn anchor, ran out of charges.
+     *
+     * @return whether the player is missing a valid respawn block
+     */
+    public boolean isMissingRespawnBlock() {
+        return this.missingRespawnBlock;
     }
 }

@@ -261,4 +261,10 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
     default org.bukkit.inventory.meta.tags.CustomItemTagContainer getCustomTagContainer() {
         return new org.bukkit.craftbukkit.inventory.tags.DeprecatedCustomTagContainer(getPersistentDataContainer());
     }
+
+    net.kyori.adventure.text.Component customName();
+
+    void customName(net.kyori.adventure.text.Component customName);
+
+    boolean hasCustomName();
 }

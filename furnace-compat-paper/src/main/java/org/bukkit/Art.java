@@ -2,6 +2,19 @@
 // painting_variant 1.21.4 의 50 종. 크기는 데이터 값.
 package org.bukkit;
 
+import com.google.common.base.Preconditions; // api-copy:import
+import com.google.common.collect.Lists; // api-copy:import
+import io.papermc.paper.registry.RegistryAccess; // api-copy:import
+import io.papermc.paper.registry.RegistryBuilderFactory; // api-copy:import
+import io.papermc.paper.registry.RegistryKey; // api-copy:import
+import io.papermc.paper.registry.data.InlinedRegistryBuilderProvider; // api-copy:import
+import io.papermc.paper.registry.data.PaintingVariantRegistryEntry; // api-copy:import
+import java.util.Locale; // api-copy:import
+import java.util.function.Consumer; // api-copy:import
+import org.bukkit.util.OldEnum; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
+import org.jetbrains.annotations.NotNull; // api-copy:import
+import org.jetbrains.annotations.Nullable; // api-copy:import
 public interface Art extends org.bukkit.util.OldEnum<Art>, org.bukkit.Keyed {
 
     Art KEBAB = org.bukkit.craftbukkit.CraftArt.create("kebab");
@@ -94,5 +107,16 @@ public interface Art extends org.bukkit.util.OldEnum<Art>, org.bukkit.Keyed {
         if (name == null) throw new IllegalArgumentException("Name cannot be null");
         values();   // 상수를 먼저 만든다
         return org.bukkit.craftbukkit.CraftArt.byName(name);
+    }
+
+    /**
+     * Create an inlined painting variant.
+     *
+     * @param value a consumer for the builder factory
+     * @return the created painting variant
+     */
+    @ApiStatus.Experimental
+    static @NotNull Art create(final @NotNull Consumer<RegistryBuilderFactory<Art, ? extends PaintingVariantRegistryEntry.Builder>> value) {
+        return InlinedRegistryBuilderProvider.instance().createPaintingVariant(value);
     }
 }

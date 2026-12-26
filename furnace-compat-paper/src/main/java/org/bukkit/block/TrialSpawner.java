@@ -39,4 +39,12 @@ public interface TrialSpawner extends TileState {
     TrialSpawnerConfiguration getNormalConfiguration();
 
     TrialSpawnerConfiguration getOminousConfiguration();
+
+    long getCooldownEnd();
+
+    void setCooldownEnd(long ticks);
+
+    long getNextSpawnAttempt();
+
+    void setNextSpawnAttempt(long ticks);
 }

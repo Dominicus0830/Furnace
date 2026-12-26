@@ -11,5 +11,9 @@ import org.jetbrains.annotations.ApiStatus;
 public interface WritableRegistry<T, B extends RegistryBuilder<T>> {
 
     /** 새 항목을 더한다. 빌더에 설정이 빠졌으면 IllegalStateException, 이미 있는 키면 IllegalStateException. */
-    void register(TypedKey<T> key, Consumer<? super B> value);
+    default void register(TypedKey<T> key, Consumer<? super B> value) {
+        this.registerWith(key, factory -> value.accept(factory.empty()));
+    }
+
+    void registerWith(io.papermc.paper.registry.TypedKey<T> key, java.util.function.Consumer<io.papermc.paper.registry.RegistryBuilderFactory<T, B>> value);
 }

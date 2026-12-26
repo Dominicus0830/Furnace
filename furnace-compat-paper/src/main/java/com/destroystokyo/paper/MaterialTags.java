@@ -714,4 +714,8 @@ public class MaterialTags {
         .add(Material.NETHERITE_AXE, Material.NETHERITE_HOE, Material.NETHERITE_PICKAXE, Material.NETHERITE_SHOVEL, Material.NETHERITE_SWORD)
         .ensureSize("NETHERITE_TOOLS", 5).lock();
 
+
+    public static final MaterialSetTag COMMAND_BLOCKS = new MaterialSetTag(keyFor("command_blocks"))
+        .endsWith("COMMAND_BLOCK")
+        .ensureSize("COMMAND_BLOCKS", 3).lock();
 }

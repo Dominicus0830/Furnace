@@ -8,7 +8,7 @@ import org.bukkit.block.banner.PatternType;
  * Paper CraftPatternType: 무늬 종류 하나. 키마다 한 객체만 만든다({@link org.domi.furnace.compat.paper.BannerPatternRegistry}).
  * 이름은 minecraft 값이면 대문자 경로(옛 열거형 이름), 다른 이름공간이면 키 전체. 차례(ordinal)는 만든 순서.
  */
-public final class CraftPatternType implements PatternType {
+public final class CraftPatternType extends io.papermc.paper.util.OldEnumHolderable<PatternType, Object> implements PatternType {
 
     private final NamespacedKey key;
     private final String name;
@@ -22,9 +22,6 @@ public final class CraftPatternType implements PatternType {
 
     @Override
     public NamespacedKey getKey() { return key; }
-
-    @Override
-    public int compareTo(PatternType other) { return ordinal - other.ordinal(); }
 
     @Override
     public String name() { return name; }
@@ -92,5 +89,10 @@ public final class CraftPatternType implements PatternType {
             case "GUSTER" -> "gus";
             default -> key.toString();
         };
+    }
+
+    @Override
+    public net.minecraft.core.Holder<Object> getHolder() {
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftPatternType#getHandle", "not linked to the server registry value yet");
     }
 }

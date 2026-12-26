@@ -20,6 +20,11 @@ public interface CustomArgumentType<T, N> extends ArgumentType<T> {
 
     ArgumentType<N> getNativeType();
 
+    /** 1.21.4: 명령 출처를 함께 받는 읽기. */
+    default <S> T parse(final StringReader reader, final S source) throws CommandSyntaxException {
+        return this.parse(reader);
+    }
+
     @Override
     default Collection<String> getExamples() {
         return this.getNativeType().getExamples();
@@ -39,5 +44,9 @@ public interface CustomArgumentType<T, N> extends ArgumentType<T> {
         }
 
         T convert(N nativeType) throws CommandSyntaxException;
+
+        default <S> T convert(final N nativeType, final S source) throws CommandSyntaxException {
+            return this.convert(nativeType);
+        }
     }
 }
