@@ -76,7 +76,7 @@ class ItemSerializationPluginTest {
                         ItemMeta m = s.getItemMeta();
                         m.setDisplayName("§bPlug");
                         m.setLore(List.of("§7one", "two"));
-                        m.addEnchant(Enchantment.SHARPNESS, 4, true);
+                        m.addEnchant(Enchantment.DAMAGE_ALL, 4, true);
                         m.addItemFlags(ItemFlag.HIDE_ENCHANTS);
                         m.setUnbreakable(true);
                         m.getPersistentDataContainer().set(new NamespacedKey(this, "k"), PersistentDataType.STRING, "v");
