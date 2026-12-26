@@ -778,7 +778,7 @@ public final class ItemUse {
 
     /**
      * SpawnEggItem.useOn: 맞은 칸의 충돌 모양이 비었으면 그 칸, 아니면 맞은 면 앞 칸에 몹을 만든다(바닥에 맞춰 내림).
-     * 생성기면 종류만 바꾼다. 알의 entity_data 가 종류(id)와 태그를 덮어쓰고(SpawnEggItem.getType, createDefaultStackConfig), 이름도 입힌다.
+     * 생성기면 종류만 바꾼다. 알의 EntityTag 가 종류(id)와 태그를 덮어쓰고(SpawnEggItem.getType, createDefaultStackConfig), 이름도 입힌다.
      */
     private static InteractionResult spawnEgg(BlockLevel level, BlockActor player, int hand, Hit hit, ItemStack stack, String itemName) {
         Pos pos = hit.pos();
@@ -854,7 +854,7 @@ public final class ItemUse {
         if (!cl.noCollision(box) || anyEntityIn(cl, box)) return InteractionResult.FAIL;
         var stand = new org.domi.furnace.server.entity.ArmorStand(cl, cl.nextEntityId());
         float yaw = (float) Math.floor((wrapDegrees(player.yRot() - 180.0F) + 22.5F) / 45.0F) * 45.0F;
-        // EntityType.create(…, extendDown): 바닥에 맞춰 내리고 무작위 방향(난수 1회) → 이름·entity_data → 45° 단위 방향 (1.21.1 에는 무작위 자세가 없다)
+        // EntityType.create(…, extendDown): 바닥에 맞춰 내리고 무작위 방향(난수 1회) → 이름·EntityTag → 45° 단위 방향 (1.21.1 에는 무작위 자세가 없다)
         double yOff = cl.snapOffset(stand, pos, true);
         stand.moveTo(bx, by + yOff, bz, wrapDegrees(cl.random().nextFloat() * 360.0F), 0.0F);
         org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, player, stand);

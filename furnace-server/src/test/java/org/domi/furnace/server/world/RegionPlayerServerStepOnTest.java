@@ -18,7 +18,9 @@ import org.junit.jupiter.api.Test;
 class RegionPlayerServerStepOnTest {
 
     /** 발밑(8,-61,8)을 block 으로 바꾸고 4틱 돌린 뒤 {그 칸 상태, 건강}을 돌려준다. */
-    private static Object[] stand(String block, boolean sneaking) throws Exception {
+    private static Object[] stand(String block, boolean sneaking) throws Exception { return stand(block, sneaking, false); }
+
+    private static Object[] stand(String block, boolean sneaking, boolean frostWalker) throws Exception {
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
         BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
         var io = Executors.newSingleThreadExecutor();
@@ -30,6 +32,10 @@ class RegionPlayerServerStepOnTest {
             Player p = new Player(1, UUID.randomUUID(), "Steve", ch);
             p.teleporter(t -> {});
             p.sneaking(sneaking);
+            if (frostWalker) {
+                var boots = new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "diamond_boots"), 1);
+                p.inventory().set(8, org.domi.furnace.server.item.EnchantTools.update(boots, m -> m.put("minecraft:frost_walker", 1)));
+            }
             p.publishPosition(8.5, -60, 8.5, 0, 0, true);
             int state = reg.defaultStateId(block);
             sched.region(rp).execute(() -> {
@@ -73,5 +79,10 @@ class RegionPlayerServerStepOnTest {
     void standingOnMagmaHurtsAndSneakingDoesNot() throws Exception {
         assertTrue((Float) stand("minecraft:magma_block", false)[1] > 0.0F, "마그마 위에 서 있으면 hot_floor 피해");
         assertEquals(0.0F, (Float) stand("minecraft:magma_block", true)[1], "웅크리면 면제");
+    }
+
+    @Test
+    void frostWalkerBootsProtectOnMagma() throws Exception {
+        assertEquals(0.0F, (Float) stand("minecraft:magma_block", false, true)[1], "차가운 걸음 부츠는 마그마에 타지 않는다");
     }
 }
