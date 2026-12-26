@@ -7,14 +7,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
 import java.util.List;
 import org.domi.furnace.api.GameVersion;
-import org.domi.furnace.server.entity.BreezeWindCharge;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.ExperienceOrb;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PrimedTnt;
 import org.domi.furnace.server.entity.Silverfish;
-import org.domi.furnace.server.entity.WindCharge;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.world.GameMode;
 import org.junit.jupiter.api.BeforeAll;
@@ -93,23 +91,6 @@ class ExplosionBlockDropsTest {
         List<Object[]> drops = new ArrayList<>();
         for (int n : counts) Explosion.addOrAppendStack(drops, new ItemStack(item, n), CENTER);
         return drops.stream().map(d -> ((ItemStack) d[0]).count()).toList();
-    }
-
-    @Test
-    void breezeWindChargeObeysMobGriefing() {
-        for (boolean griefing : new boolean[] {true, false}) {
-            for (boolean breeze : new boolean[] {true, false}) {
-                Level level = new Level();
-                if (!griefing) level.off = "mobGriefing";
-                int closed = B.defaultState(B.id("minecraft:oak_trapdoor"));
-                Pos pos = new Pos(5, -60, 5);
-                level.setBlock(pos, closed, 3);
-                var charge = breeze ? new BreezeWindCharge(level, level.nextEntityId()) : new WindCharge(level, level.nextEntityId());
-                charge.moveTo(5.5, -59.0, 5.5, 0, 0);
-                charge.explodeAt(5.5, -59.5, 5.5);
-                assertEquals(griefing || !breeze, level.getBlockState(pos) != closed, "mobGriefing " + griefing + ", 브리즈 " + breeze);
-            }
-        }
     }
 
     @Test

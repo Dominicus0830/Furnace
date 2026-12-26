@@ -1,6 +1,7 @@
 // PR #165 검토 회귀 시험: 살아 있는 플레이어가 맞는 중에 Q·창 THROW 를 연타해도 교착하지 않는다(inv→vitals / vitals→inv 잠금 순서 역전 방지 — isDeadOrDying·gameMode 는 잠금 없이 읽는다).
 package org.domi.furnace.test;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.management.ManagementFactory;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Timeout;
 class PlayerDeathInputLockOrderTest {
 
     private static void sendDropKey(TestPlayer tp, int status) {
-        tp.sendPacket(0x24, b -> {
+        tp.sendPacket(PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> {
             Types.writeVarInt(b, status);
             Types.writeBlockPos(b, 0, 0, 0);
             b.writeByte(0);
@@ -25,7 +26,7 @@ class PlayerDeathInputLockOrderTest {
     }
 
     private static void sendThrowClick(TestPlayer tp, int button) {
-        tp.sendPacket(0x0E, b -> {
+        tp.sendPacket(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0);
             Types.writeVarInt(b, 0);
             b.writeShort(36);

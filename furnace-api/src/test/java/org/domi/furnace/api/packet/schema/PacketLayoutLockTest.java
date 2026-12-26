@@ -1,4 +1,4 @@
-// 손으로 쓴 스키마(protocol-767.schema)와 바닐라에서 기계로 뽑은 잠금(protocol-767.layout)이 같은 와이어 모양을 말하는지 대조한다.
+// 손으로 쓴 스키마(protocol-763.schema)와 바닐라에서 기계로 뽑은 잠금(protocol-763.layout)이 같은 와이어 모양을 말하는지 대조한다.
 // 바닐라 jar 없이 돈다(잠금은 커밋돼 있다). 잠금을 새로 뽑는 방법: tools/vanilla-extract/README.md 의 packet-layout.
 package org.domi.furnace.api.packet.schema;
 
@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.api.packet.PacketDirection;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,9 @@ class PacketLayoutLockTest {
             Map.entry("u8", "i8"), Map.entry("u16", "i16"),
             Map.entry("chunk_pos", "i64"), Map.entry("section_pos", "i64"),
             Map.entry("json_status", "json"),
-            Map.entry("block_state", "varint"),
+            Map.entry("block_state", "registry_id"),   // writeId(블록 상태 번호표) — 레지스트리 번호와 같은 varint
+            Map.entry("connection_protocol", "varint"),
+            Map.entry("factor_data", "codec_nbt"),
             Map.entry("vec3", "struct(f64,f64,f64)"));
 
     /** 잠금 쪽 nbt_any(어떤 태그든)는 스키마의 nbt 와 같은 와이어다. 선택 값 nbt 는 {@link #unify} 가 따로 본다. */
@@ -82,6 +85,8 @@ class PacketLayoutLockTest {
         // 스키마의 선택 값 nbt 는 바닐라 writeNbt(null → 끝 태그 하나)이고 잠금에서는 nbt_opt 다. 잠금 쪽 optional<…>(있음 바이트가 붙는다)는 이것과 다르다.
         if (sch.equals("optional<nbt>")) return lock.equals("nbt_opt");
         if (lock.equals("nbt_opt")) return false;
+        // 번호 + 1 이거나 0 뒤에 직접 정의(writeId 의 세 인자 꼴) — 직접 정의 모양은 스키마에 적지 않는다
+        if (sch.equals("holder") && lock.startsWith("holder<")) return true;
         for (String h : new String[] {"list", "optional"}) {
             if (sch.startsWith(h + "<") && lock.startsWith(h + "<")) return unify(inner(sch, h), inner(lock, h), refs);
         }
@@ -111,11 +116,11 @@ class PacketLayoutLockTest {
 
     @Test
     void handWrittenSchemaMatchesTheLayoutExtractedFromVanilla() {
-        Result r = compare(PacketSchema.current(), PacketLayoutLock.load(767));
+        Result r = compare(PacketSchema.current(), PacketLayoutLock.load(GameVersion.PROTOCOL));
         assertTrue(r.problems().isEmpty(), "schema ≠ extracted layout:\n" + String.join("\n", r.problems()));
         // 대조한 패킷이 줄지 않게 지킨다 — 추출기가 못 푸는 것이 늘면 알아챈다.
-        assertEquals(202, PacketSchema.current().packets().size());
-        assertTrue(r.compared() >= 150, "compared packets: " + r.compared());
+        assertEquals(176, PacketSchema.current().packets().size());
+        assertTrue(r.compared() >= 127, "compared packets: " + r.compared());
         assertTrue(r.lockCustom() <= 23, "lock custom: " + r.lockCustom());
     }
 
@@ -132,9 +137,9 @@ class PacketLayoutLockTest {
 
     @Test
     void lockHasEveryPacketOnce() {
-        PacketLayoutLock lock = PacketLayoutLock.load(767);
-        assertEquals(767, lock.protocol());
-        assertEquals(202, lock.entries().size());
+        PacketLayoutLock lock = PacketLayoutLock.load(GameVersion.PROTOCOL);
+        assertEquals(GameVersion.PROTOCOL, lock.protocol());
+        assertEquals(176, lock.entries().size());
         assertTrue(lock.entry("game", PacketDirection.CLIENTBOUND, "set_time").isPresent());
         var set = lock.entry("game", PacketDirection.CLIENTBOUND, "set_time").orElseThrow();
         assertEquals("i64 i64", String.join(" ", set.tokens().stream().map(PacketLayoutLock.Token::wire).toList()));
@@ -147,20 +152,20 @@ class PacketLayoutLockTest {
         String broken = text.replace("packet clientbound set_time ClientboundSetTimePacket class\n  long gameTime get=getGameTime\n  long dayTime get=getDayTime",
                 "packet clientbound set_time ClientboundSetTimePacket class\n  long gameTime get=getGameTime\n  int dayTime i32 get=getDayTime");
         assertNotEquals(text, broken, "schema text for set_time was not found (the test sample is out of date)");
-        Result r = compare(PacketSchema.parse(767, broken), PacketLayoutLock.load(767));
+        Result r = compare(PacketSchema.parse(GameVersion.PROTOCOL, broken), PacketLayoutLock.load(GameVersion.PROTOCOL));
         assertTrue(r.problems().stream().anyMatch(s -> s.contains("set_time")), r.problems().toString());
     }
 
     @Test
     void aChangedLockTokenIsCaught() {
-        String lock = readResource("protocol-767.layout");
-        String broken = lock.replaceFirst("(game\tC\tset_time\tcodec\t-\t)i64@gameTime i64@dayTime", "$1i64@gameTime i32@dayTime");
+        String lock = readResource("protocol-763.layout");
+        String broken = lock.replaceFirst("(game\tC\tset_time\twrite\t-\t)i64@gameTime i64@dayTime", "$1i64@gameTime i32@dayTime");
         assertNotEquals(lock, broken, "lock line for set_time was not found (the test sample is out of date)");
         Result r = compare(PacketSchema.current(), PacketLayoutLock.parse(broken));
         assertTrue(r.problems().stream().anyMatch(s -> s.contains("set_time")), r.problems().toString());
     }
 
-    private static String readSchemaText() { return readResource("protocol-767.schema"); }
+    private static String readSchemaText() { return readResource("protocol-763.schema"); }
 
     private static String readResource(String name) {
         try (var in = PacketLayoutLockTest.class.getResourceAsStream(name)) {

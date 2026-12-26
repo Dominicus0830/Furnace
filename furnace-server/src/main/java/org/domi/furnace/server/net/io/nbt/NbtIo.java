@@ -135,6 +135,40 @@ public final class NbtIo {
         return c;
     }
 
+    /** 적힌 길이를 믿고 한 번에 잡는 배열의 최대 원소 수. 더 길면 실제로 읽히는 만큼만 늘려, 거짓 길이 하나로 메모리를 다 쓰지 못하게 한다. */
+    private static final int TRUSTED_LENGTH = 1 << 16;
+
+    private static int grown(int have, int n) { return (int) Math.min(n, have * 2L); }
+
+    private static byte[] readBytes(java.io.DataInput in, int n) throws java.io.IOException {
+        byte[] a = new byte[Math.min(n, TRUSTED_LENGTH)];
+        in.readFully(a);
+        while (a.length < n) {
+            int have = a.length;
+            a = java.util.Arrays.copyOf(a, grown(have, n));
+            in.readFully(a, have, a.length - have);
+        }
+        return a;
+    }
+
+    private static int[] readInts(java.io.DataInput in, int n) throws java.io.IOException {
+        int[] a = new int[Math.min(n, TRUSTED_LENGTH)];
+        for (int i = 0; i < n; i++) {
+            if (i == a.length) a = java.util.Arrays.copyOf(a, grown(i, n));
+            a[i] = in.readInt();
+        }
+        return a;
+    }
+
+    private static long[] readLongs(java.io.DataInput in, int n) throws java.io.IOException {
+        long[] a = new long[Math.min(n, TRUSTED_LENGTH)];
+        for (int i = 0; i < n; i++) {
+            if (i == a.length) a = java.util.Arrays.copyOf(a, grown(i, n));
+            a[i] = in.readLong();
+        }
+        return a;
+    }
+
     private static Object readPayload(java.io.DataInput in, byte type, int depth) throws java.io.IOException {
         return switch (type) {
             case TAG_BYTE -> in.readByte();
@@ -143,10 +177,10 @@ public final class NbtIo {
             case TAG_LONG -> in.readLong();
             case TAG_FLOAT -> in.readFloat();
             case TAG_DOUBLE -> in.readDouble();
-            case TAG_BYTE_ARRAY -> { int n = in.readInt(); byte[] a = new byte[n]; in.readFully(a); yield a; }
+            case TAG_BYTE_ARRAY -> readBytes(in, in.readInt());
             case TAG_STRING -> in.readUTF();
-            case TAG_INT_ARRAY -> { int n = in.readInt(); int[] a = new int[n]; for (int i = 0; i < n; i++) a[i] = in.readInt(); yield a; }
-            case TAG_LONG_ARRAY -> { int n = in.readInt(); long[] a = new long[n]; for (int i = 0; i < n; i++) a[i] = in.readLong(); yield a; }
+            case TAG_INT_ARRAY -> readInts(in, in.readInt());
+            case TAG_LONG_ARRAY -> readLongs(in, in.readInt());
             case TAG_LIST -> {
                 pushDepth(depth);
                 byte et = in.readByte();

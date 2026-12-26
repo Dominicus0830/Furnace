@@ -1,4 +1,4 @@
-// 로컬 전용 대조 도구: 패킷 중립 스키마(furnace-api protocol-767.schema)가 바닐라 1.21.1 서버 클래스 모양과 맞는지 본다.
+// 로컬 전용 대조 도구: 패킷 중립 스키마(furnace-api protocol-763.schema)가 바닐라 1.21.1 서버 클래스 모양과 맞는지 본다.
 // 바닐라 jar·클래스는 저장소에 없다 — 각자 main 브랜치 tools/vanilla-data/server-1.21.1 을 꺼내 경로로 준다(README.md). 결과는 화면에만 쓴다.
 //
 // 보는 것: 패킷 종류(와이어 이름 → 클래스), record/class/singleton, 부모 클래스, 인스턴스 필드 수·순서·서술자·제네릭 인자,

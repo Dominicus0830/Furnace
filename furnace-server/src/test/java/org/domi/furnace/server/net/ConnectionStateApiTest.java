@@ -2,6 +2,7 @@
 // 실제 소켓으로 AsyncPlayerConfigureEvent(가상 스레드)에서 Future 를 기다리게 하고, 클라이언트가 답하는 순서를 확인한다.
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.netty.buffer.ByteBuf;
@@ -70,7 +71,7 @@ class ConnectionStateApiTest {
             public org.domi.furnace.api.registry.PluginRegistries registries() { return null; }
         });
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -89,23 +90,24 @@ class ConnectionStateApiTest {
         core.plugins().eventsImpl().subscribe(plugin, type, h);
     }
 
-    /** 핸드셰이크 → 로그인 시작 → 로그인 확인 → Known Packs 응답까지(구성 이벤트가 불리는 지점). */
+    /** 핸드셰이크 → 로그인 시작까지(AsyncPlayerConfigureEvent 가 불리는 지점). */
     private void toConfigure(TestClient c, String name) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-        c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
-        c.await(0x02);
-        c.write(0x03, null);
-        c.write(0x07, b -> Types.writeVarInt(b, 0));
+        c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+        c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
     }
 
     private static void toPlay(TestClient c) throws Exception {
-        c.await(0x03);        // Finish Configuration
-        c.write(0x03, null);  // ack → 플레이
+        c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
         c.await(LoginPlay.ID);
     }
 
-    private static void packResponse(TestClient c, UUID id, int action) throws Exception {
-        c.write(0x06, b -> { Types.writeUuid(b, id); Types.writeVarInt(b, action); });
+    private PlayerConnection connection(String name) throws InterruptedException {
+        return core.plugins().player(awaitPlayer(name)).connection();
+    }
+
+    /** 이 판의 응답에는 팩 번호가 없다 — 보낸 순서대로 짝짓는다. */
+    private static void packResponse(TestClient c, int action) throws Exception {
+        c.write(PacketIds.PLAY_SERVERBOUND_RESOURCE_PACK, b -> Types.writeVarInt(b, action));
     }
 
     private Player awaitPlayer(String name) throws InterruptedException {
@@ -130,184 +132,96 @@ class ConnectionStateApiTest {
     // ---------------------------------------------------------------- 리소스 팩
 
     @Test
-    void pluginPackBlocksConfigurationUntilTerminalResponse() throws Exception {
-        AtomicReference<CompletableFuture<ResourcePackStatus>> fut = new AtomicReference<>();
-        AtomicReference<Thread> thread = new AtomicReference<>();
-        on(AsyncPlayerConfigureEvent.class, e -> {
-            thread.set(Thread.currentThread());
-            var f = e.connection().sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", false, Text.text("hello")));
-            fut.set(f);
-            try { f.get(10, TimeUnit.SECONDS); } catch (Exception ex) { throw new RuntimeException(ex); }
-        });
+    void pluginPackFutureEndsWithTheTerminalResponse() throws Exception {
         try (TestClient c = TestClient.open(port)) {
             toConfigure(c, "Packer");
-            ByteBuf push = c.await(0x09);                 // add_resource_pack(구성)
-            assertEquals(PACK, Types.readUuid(push));
-            assertEquals("https://example.invalid/a.zip", Types.readString(push, 32767));
-            packResponse(c, PACK, 3);                      // ACCEPTED — 중간 상태
-            packResponse(c, PACK, 4);                      // DOWNLOADED — 중간 상태
-            Thread.sleep(300);
-            assertFalse(fut.get().isDone(), "중간 상태에서는 Future 가 끝나지 않는다");
-            packResponse(c, PACK, 0);                      // SUCCESSFULLY_LOADED
             toPlay(c);
-            assertEquals(ResourcePackStatus.SUCCESSFULLY_LOADED, fut.get().get(5, TimeUnit.SECONDS));
-            assertTrue(thread.get().getName().startsWith(org.domi.furnace.server.plugin.PluginHost.LOGIN_EVENT_THREAD_PREFIX) && !thread.get().isVirtual(),
-                    "접속 이벤트 전용 플랫폼 스레드에서 기다린다(네트워크 스레드를 막지 않는다, T-034): " + thread.get());
+            var f = connection("Packer").sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", false, Text.text("hello")));
+            ByteBuf push = c.await(PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK);
+            assertEquals("https://example.invalid/a.zip", Types.readString(push, 32767));
+            packResponse(c, 3);                            // ACCEPTED — 중간 상태
+            Thread.sleep(300);
+            assertFalse(f.isDone(), "중간 상태에서는 Future 가 끝나지 않는다");
+            packResponse(c, 0);                            // SUCCESSFULLY_LOADED
+            assertEquals(ResourcePackStatus.SUCCESSFULLY_LOADED, f.get(5, TimeUnit.SECONDS));
         }
-        awaitPlayer("Packer");
+    }
+
+    /** 응답에 번호가 없으므로 보낸 순서대로 짝짓는다. */
+    @Test
+    void responsesAreMatchedToPacksInSendOrder() throws Exception {
+        try (TestClient c = TestClient.open(port)) {
+            toConfigure(c, "Two");
+            toPlay(c);
+            PlayerConnection conn = connection("Two");
+            var first = conn.sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", false));
+            var second = conn.sendResourcePack(new ResourcePack(new UUID(9, 9), "https://example.invalid/b.zip", "", false));
+            c.await(PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK);
+            c.await(PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK);
+            packResponse(c, 1);
+            assertEquals(ResourcePackStatus.DECLINED, first.get(5, TimeUnit.SECONDS));
+            assertFalse(second.isDone());
+            packResponse(c, 0);
+            assertEquals(ResourcePackStatus.SUCCESSFULLY_LOADED, second.get(5, TimeUnit.SECONDS));
+        }
+    }
+
+    /** 로그인 단계에는 팩 패킷이 없다. */
+    @Test
+    void packBeforePlayIsRefused() throws Exception {
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        on(AsyncPlayerConfigureEvent.class, e -> {
+            try {
+                e.connection().sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", false)).get(10, TimeUnit.SECONDS);
+            } catch (Exception ex) {
+                error.set(ex.getCause());
+            }
+        });
+        try (TestClient c = TestClient.open(port)) {
+            toConfigure(c, "Hasty");
+            toPlay(c);
+        }
+        assertInstanceOf(IllegalStateException.class, error.get());
     }
 
     @Test
     void declinedRequiredPluginPackKicksButOptionalDoesNot() throws Exception {
-        AtomicReference<ResourcePackStatus> got = new AtomicReference<>();
-        on(AsyncPlayerConfigureEvent.class, e -> {
-            boolean required = e.connection().name().equals("Strict");
-            try {
-                got.set(e.connection().sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", required)).get(10, TimeUnit.SECONDS));
-            } catch (Exception ex) {
-                throw new RuntimeException(ex);
-            }
-        });
         try (TestClient c = TestClient.open(port)) {
             toConfigure(c, "Strict");
-            c.await(0x09);
-            packResponse(c, PACK, 1);                      // DECLINED
-            ByteBuf d = c.await(0x02, b -> contains(b, "requiredTexturePrompt"));   // 구성 끊기
-            assertNotNull(d);
+            toPlay(c);
+            var f = connection("Strict").sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", true));
+            c.await(PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK);
+            packResponse(c, 1);                            // DECLINED
+            assertNotNull(c.await(PacketIds.PLAY_CLIENTBOUND_DISCONNECT, b -> contains(b, "requiredTexturePrompt")));
+            assertEquals(ResourcePackStatus.DECLINED, f.get(5, TimeUnit.SECONDS));
         }
-        assertEquals(ResourcePackStatus.DECLINED, awaitValue(got));
-        assertNull(core.playerByName("Strict"));
-        got.set(null);
-        try (TestClient c = TestClient.open(port)) {   // 필수가 아니면 거절해도 들어온다
+        try (TestClient c = TestClient.open(port)) {   // 필수가 아니면 거절해도 남는다
             toConfigure(c, "Relaxed");
-            c.await(0x09);
-            packResponse(c, PACK, 1);
             toPlay(c);
-            // 연결을 닫기 전에 본다 — 닫은 뒤면 서버가 먼저 나간 처리를 해 목록에서 빠질 수 있다(부하에서 흔들림)
-            awaitPlayer("Relaxed");
-        }
-        assertEquals(ResourcePackStatus.DECLINED, awaitValue(got));
-    }
-
-    @Test
-    void responseToPluginPackDoesNotAdvanceServerPackWait() throws Exception {
-        // 서버 리소스 팩(server.properties)이 없는 서버: 플러그인 팩 응답이 구성을 끝내 버리면 안 된다(아직 이벤트 처리기가 기다린다).
-        CompletableFuture<Void> release = new CompletableFuture<>();
-        on(AsyncPlayerConfigureEvent.class, e -> {
-            e.connection().sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", false));
-            release.join();
-        });
-        try (TestClient c = TestClient.open(port)) {
-            toConfigure(c, "Waiter");
-            c.await(0x09);
-            packResponse(c, PACK, 0);
-            c.socketTimeout(400);
-            assertThrows(java.net.SocketTimeoutException.class, () -> c.await(0x03), "처리기가 돌아오기 전에는 구성 끝이 오지 않는다");
-            c.socketTimeout(0);
-            release.complete(null);
-            toPlay(c);
+            PlayerConnection conn = connection("Relaxed");
+            var f = conn.sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", false));
+            c.await(PacketIds.PLAY_CLIENTBOUND_RESOURCE_PACK);
+            packResponse(c, 1);
+            assertEquals(ResourcePackStatus.DECLINED, f.get(5, TimeUnit.SECONDS));
+            Thread.sleep(200);
+            assertTrue(conn.isConnected());
         }
     }
 
+    /** 이 판에 없는 것(팩 빼기·쿠키·서버 옮기기)은 "이 판에서는 안 됨"으로 답한다. */
     @Test
-    void removeResourcePackSendsPopAndDiscardsWaiter() throws Exception {
-        AtomicReference<ResourcePackStatus> got = new AtomicReference<>();
-        on(AsyncPlayerConfigureEvent.class, e -> {
-            var f = e.connection().sendResourcePack(new ResourcePack(PACK, "https://example.invalid/a.zip", "", false));
-            e.connection().removeResourcePack(PACK);
-            try { got.set(f.get(10, TimeUnit.SECONDS)); } catch (Exception ex) { throw new RuntimeException(ex); }
-            e.connection().removeAllResourcePacks();
-        });
+    void missingFeaturesSaySo() throws Exception {
         try (TestClient c = TestClient.open(port)) {
-            toConfigure(c, "Popper");
-            c.await(0x09);
-            ByteBuf pop = c.await(0x08);                   // remove_resource_pack(구성)
-            assertTrue(pop.readBoolean());
-            assertEquals(PACK, Types.readUuid(pop));
-            ByteBuf popAll = c.await(0x08);
-            assertFalse(popAll.readBoolean(), "id 없이 부르면 전부");
+            toConfigure(c, "Asker");
             toPlay(c);
-        }
-        assertEquals(ResourcePackStatus.DISCARDED, awaitValue(got));
-    }
-
-    // ---------------------------------------------------------------- 쿠키·전송
-
-    @Test
-    void cookieRoundTripAndStore() throws Exception {
-        AtomicReference<byte[]> have = new AtomicReference<>();
-        AtomicReference<byte[]> missing = new AtomicReference<>(new byte[]{1});
-        on(AsyncPlayerConfigureEvent.class, e -> {
-            try {
-                have.set(e.connection().requestCookie("test:session").get(10, TimeUnit.SECONDS));
-                missing.set(e.connection().requestCookie("test:none").get(10, TimeUnit.SECONDS));
-            } catch (Exception ex) {
-                throw new RuntimeException(ex);
-            }
-            e.connection().storeCookie("test:seen", "ok".getBytes(StandardCharsets.UTF_8));
-        });
-        try (TestClient c = TestClient.open(port)) {
-            toConfigure(c, "Cookie");
-            c.write(0x01, b -> { Types.writeString(b, "test:unasked"); b.writeBoolean(false); });   // 요청한 적 없는 응답은 무시된다
-            ByteBuf req = c.await(0x00);                  // cookie_request
-            assertEquals("test:session", Types.readString(req, 32767));
-            c.write(0x01, b -> { Types.writeString(b, "test:session"); b.writeBoolean(true); Types.writeVarInt(b, 3); b.writeBytes(new byte[]{9, 8, 7}); });
-            req = c.await(0x00);
-            assertEquals("test:none", Types.readString(req, 32767));
-            c.write(0x01, b -> { Types.writeString(b, "test:none"); b.writeBoolean(false); });
-            ByteBuf store = c.await(0x0A);                // store_cookie
-            assertEquals("test:seen", Types.readString(store, 32767));
-            assertEquals(2, Types.readVarInt(store));
-            toPlay(c);
-        }
-        assertArrayEquals(new byte[]{9, 8, 7}, awaitValue(have));
-        for (int i = 0; i < 500 && missing.get() != null; i++) Thread.sleep(20);
-        assertNull(missing.get(), "없는 쿠키는 null");
-    }
-
-    @Test
-    void cookieArgumentsAreValidated() throws Exception {
-        AtomicReference<Throwable> bad = new AtomicReference<>();
-        on(AsyncPlayerConfigureEvent.class, e -> {
-            try { e.connection().requestCookie("NoColon"); } catch (IllegalArgumentException ex) { bad.set(ex); }
-            assertThrows(IllegalArgumentException.class, () -> e.connection().storeCookie("test:big", new byte[5121]));
-        });
-        try (TestClient c = TestClient.open(port)) {
-            toConfigure(c, "Valid");
-            toPlay(c);
-        }
-        assertInstanceOf(IllegalArgumentException.class, bad.get());
-    }
-
-    @Test
-    void transferDuringConfiguration() throws Exception {
-        on(AsyncPlayerConfigureEvent.class, e -> e.connection().transfer("example.org", 25566));
-        try (TestClient c = TestClient.open(port)) {
-            toConfigure(c, "Mover");
-            ByteBuf t = c.await(0x0B);                    // transfer(구성)
-            assertEquals("example.org", Types.readString(t, 32767));
-            assertEquals(25566, Types.readVarInt(t));
-        }
-    }
-
-    @Test
-    void cookiesWorkInPlayStateToo() throws Exception {
-        AtomicReference<PlayerConnection> conn = new AtomicReference<>();
-        on(AsyncPlayerConfigureEvent.class, e -> conn.set(e.connection()));
-        try (TestClient c = TestClient.open(port)) {
-            toConfigure(c, "Late");
-            toPlay(c);
-            awaitPlayer("Late");
-            var f = conn.get().requestCookie("test:x");           // Paper: 플레이 단계도 된다
-            ByteBuf req = c.await(0x16);                          // play cookie_request
-            assertEquals("test:x", Types.readString(req, 32767));
-            assertFalse(f.isDone());
-            c.write(0x11, b -> { Types.writeString(b, "test:x"); b.writeBoolean(true); Types.writeVarInt(b, 2); b.writeBytes(new byte[]{4, 5}); });
-            assertArrayEquals(new byte[]{4, 5}, f.get(10, TimeUnit.SECONDS));
-            conn.get().storeCookie("test:y", new byte[]{1});
-            ByteBuf store = c.await(0x6B);                        // play store_cookie
-            assertEquals("test:y", Types.readString(store, 32767));
-            assertEquals(1, Types.readVarInt(store));
+            PlayerConnection conn = connection("Asker");
+            assertThrows(UnsupportedOperationException.class, () -> conn.removeResourcePack(PACK));
+            assertThrows(UnsupportedOperationException.class, conn::removeAllResourcePacks);
+            assertThrows(UnsupportedOperationException.class, () -> conn.storeCookie("test:x", new byte[1]));
+            assertThrows(UnsupportedOperationException.class, () -> conn.transfer("example.org", 25566));
+            var e = assertThrows(ExecutionException.class, () -> conn.requestCookie("test:x").get(5, TimeUnit.SECONDS));
+            assertInstanceOf(UnsupportedOperationException.class, e.getCause());
+            assertTrue(conn.isConnected());
         }
     }
 
@@ -320,9 +234,9 @@ class ConnectionStateApiTest {
         CountDownLatch sleeperInterrupted = new CountDownLatch(1);
         List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
         on(AsyncPlayerConfigureEvent.class, e -> {
-            // 핸들러 하나가 쿠키 응답을 기다리고(Future 가 예외로 끝남), 다음 핸들러는 그냥 오래 잔다(인터럽트로 깨어난다)
+            // 핸들러 하나가 로그인 질의 응답을 기다리고(Future 가 예외로 끝남), 다음 핸들러는 그냥 오래 잔다(인터럽트로 깨어난다)
             try {
-                e.connection().requestCookie("test:never").get();
+                e.connection().loginQuery("test:never", new byte[0]).get();
             } catch (ExecutionException ex) {
                 futureError.set(ex.getCause());
             } catch (InterruptedException ex) {
@@ -341,7 +255,7 @@ class ConnectionStateApiTest {
         });
         try (TestClient c = TestClient.open(port)) {
             toConfigure(c, "Quitter");
-            c.await(0x00);                                // 쿠키 요청이 나갔다 — 기다리는 중
+            c.await(PacketIds.LOGIN_CLIENTBOUND_CUSTOM_QUERY);   // 질의가 나갔다 — 기다리는 중
         }                                                 // 클라이언트가 끊는다
         assertTrue(futureHandler.await(10, TimeUnit.SECONDS), "끊기면 기다리던 처리기가 풀려난다");
         assertInstanceOf(ConnectionClosedException.class, futureError.get());
@@ -409,7 +323,7 @@ class ConnectionStateApiTest {
             toConfigure(c, "Broken");
             toPlay(c);
             awaitPlayer("Broken");
-            c.write(0x14, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 500); });   // edit_book 쪽 수가 범위 밖 → 프로토콜 오류
+            c.write(PacketIds.PLAY_SERVERBOUND_EDIT_BOOK, b -> { Types.writeVarInt(b, 0); Types.writeVarInt(b, 500); });   // edit_book 쪽 수가 범위 밖 → 프로토콜 오류
             assertEquals(QuitReason.ERRONEOUS_STATE, awaitQuit("Broken"));
         }
     }
@@ -470,8 +384,8 @@ class ConnectionStateApiTest {
 
     private static ByteBuf handshakeFrame() {
         ByteBuf body = io.netty.buffer.Unpooled.buffer();
-        Types.writeVarInt(body, 0x00);
-        Types.writeVarInt(body, 767);
+        Types.writeVarInt(body, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION);
+        Types.writeVarInt(body, org.domi.furnace.api.GameVersion.PROTOCOL);
         Types.writeString(body, "localhost");
         body.writeShort(25565);
         Types.writeVarInt(body, 1);

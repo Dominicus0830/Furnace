@@ -31,7 +31,7 @@ val nmsSurvey by configurations.creating {
     isTransitive = false
 }
 
-// N3: 중립 패킷 스키마(furnace-api packet/schema/protocol-767.schema)에서 net.minecraft 패킷 shim 소스를 빌드 때 만든다.
+// N3: 중립 패킷 스키마(furnace-api packet/schema/protocol-763.schema)에서 net.minecraft 패킷 shim 소스를 빌드 때 만든다.
 // 결과물은 build/generated 에만 생기고 커밋하지 않는다. 손으로 쓴 shim(src/main/java)이 있는 클래스는 만들지 않는다.
 val shimgen: SourceSet = the<SourceSetContainer>().create("shimgen")
 dependencies { "shimgenImplementation"(project(":furnace-api")) }
@@ -61,7 +61,7 @@ val generateNmsPacketShims by tasks.registering(JavaExec::class) {
 }
 the<SourceSetContainer>()["main"].java.srcDir(generateNmsPacketShims)
 
-// N3 1단계: 패킷 번호 표(protocol-767-ids.txt)와 스키마에서 *PacketTypes·*Protocols(패킷 등록부) shim 소스를 만든다.
+// N3 1단계: 패킷 번호 표(protocol-763-ids.txt)와 스키마에서 *PacketTypes·*Protocols(패킷 등록부) shim 소스를 만든다.
 val generateNmsProtocolShims by tasks.registering(JavaExec::class) {
     group = "build"
     description = "패킷 번호 표에서 net.minecraft 패킷 등록부(*PacketTypes·*Protocols) shim 소스를 만든다"
@@ -184,7 +184,7 @@ craftLockTask("craftLock", "write", "Paper 서명표로 CraftBukkit 계층 잠�
 craftLockTask("craftLockCheck", "check", "CraftBukkit 계층 잠금 파일이 서명표와 같은지 본다(CI vanilla-gates, T-264)")
 
 // T-181: authlib(GameProfile·Property·PropertyMap) 대역. Mojang 저장소에만 있어 컴파일 경로에 받지 않는다 — 호환 계층이 부르는 멤버만
-// 진짜 authlib 6.0.54 와 같은 서술자로 손으로 쓴 것을 컴파일·시험에만 쓰고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 진짜를 받는다).
+// 진짜 authlib 6.0.55 와 같은 서술자로 손으로 쓴 것을 컴파일·시험에만 쓰고 jar 에는 넣지 않는다(서버는 쓰는 플러그인이 있으면 진짜를 받는다).
 // CompatLinkTest 는 이 대역을 뺀 로더로 링크를 본다.
 val authlibStub: SourceSet = the<SourceSetContainer>().create("authlib")
 dependencies {
@@ -425,12 +425,12 @@ tasks.register<JavaExec>("nmsShimAudit") {
     jvmArgs("-Dstdout.encoding=UTF-8")
     args(layout.buildDirectory.file("nms-shim-audit.md").get().asFile.absolutePath, layout.buildDirectory.file("nms-shim-audit.tsv").get().asFile.absolutePath)
     jvmArgumentProviders.add(RealWorldJars(auditJars))
-    // -PpaperJar=<versions/1.21.1/paper-1.21.1.jar> 를 주면 Paper 의 NMS 클래스 전수와 shim 을 서술자까지 견주는 절이 더해진다(jar 는 읽기만 한다)
+    // -PpaperJar=<versions/1.21.4/paper-1.21.4.jar> 를 주면 Paper 의 NMS 클래스 전수와 shim 을 서술자까지 견주는 절이 더해진다(jar 는 읽기만 한다)
     providers.gradleProperty("paperJar").orNull?.let { systemProperty("furnace.audit.paperJar", it) }
     // T-234: -PrankingOut=<.md>(인기 가중치 순위 + Class.forName 감지 대상) -Pmanifest=<sample-manifest.tsv>(tools/compat/fetch-sample-plugins.py 가 만든다)
     providers.gradleProperty("rankingOut").orNull?.let { systemProperty("furnace.audit.ranking", it) }
     providers.gradleProperty("manifest").orNull?.let { systemProperty("furnace.audit.manifest", it) }
-    // -PspigotDir=<폴더>: Spigot 이름 jar 도 잰다. 폴더에 server.txt(Mojang 공식 매핑)·bukkit-1.21.1-cl.csrg(또는 bukkit-cl.csrg)가 있어야 한다(멤버 csrg 는 없어도 된다).
+    // -PspigotDir=<폴더>: Spigot 이름 jar 도 잰다. 폴더에 server.txt(Mojang 공식 매핑)·bukkit-1.21.4-cl.csrg(또는 bukkit-cl.csrg)가 있어야 한다(멤버 csrg 는 없어도 된다).
     // 표 파일은 저장소에 넣지 않는다(Mojang·Spigot 저작물) — 경로만 받는다(서버가 받는 길은 SpigotMappingFiles)
     providers.gradleProperty("spigotDir").orNull?.let { systemProperty("furnace.audit.spigotDir", it) }
     doFirst { layout.buildDirectory.get().asFile.mkdirs() }
@@ -646,6 +646,7 @@ val shellgenBundle by tasks.registering(Sync::class) {
     into("inputs") {
         from(shimgenStubs)
         from(fullShellsFp) { rename { "full-shells.fp" } }
+        from("src/shimspec/shell-refs-pending-$mcVersion.txt") { rename { "shell-refs-pending.txt" } }   // 새 판을 올리는 동안만 있다
         from(fullShellsFillFp) { rename { "fill-tables.fp" } }
         from(fullShellsDataSlots) { rename { "data-slots.txt" } }
         into("links") { from(fullShellsLinks) }

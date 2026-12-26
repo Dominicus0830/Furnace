@@ -128,9 +128,9 @@ final class MarkupWriter {
                 sb.append("hover:show_item:");
                 arg(sb, i.item());
                 sb.append(':').append(i.count());
-                if (i.components() != null) {
+                if (i.tag() != null) {
                     sb.append(':');
-                    arg(sb, i.components());
+                    arg(sb, i.tag());
                 }
             }
             case HoverEvent.ShowEntity e -> {

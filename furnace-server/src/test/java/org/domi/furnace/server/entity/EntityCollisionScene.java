@@ -41,7 +41,7 @@ public final class EntityCollisionScene implements SceneHash.Scene {
                 "minecraft:oak_stairs", "minecraft:stone_slab", "minecraft:oak_fence", "minecraft:cobblestone_wall",
                 "minecraft:powder_snow", "minecraft:soul_sand", "minecraft:honey_block", "minecraft:scaffolding", "minecraft:snow",
                 "minecraft:oak_trapdoor", "minecraft:stone", "minecraft:glass_pane", "minecraft:chest", "minecraft:hopper",
-                "minecraft:short_grass", "minecraft:birch_stairs", "minecraft:mud", "minecraft:cobweb"};
+                "minecraft:grass", "minecraft:birch_stairs", "minecraft:mud", "minecraft:cobweb"};
         int[] states = new int[obstacles.length];
         for (int i = 0; i < obstacles.length; i++) states[i] = B.defaultState(obstacles[i]);
         for (int i = 0; i < 700; i++) {

@@ -23,7 +23,7 @@ import org.domi.furnace.server.net.io.Types;
 import org.domi.furnace.server.net.protocol.play.Disconnect;
 import org.domi.furnace.server.net.protocol.play.InitializeBorder;
 import org.domi.furnace.server.net.protocol.play.PlayerInfoUpdate;
-import org.domi.furnace.server.net.protocol.play.SpawnEntity;
+import org.domi.furnace.server.net.protocol.play.AddPlayer;
 import org.domi.furnace.server.net.protocol.play.SystemChat;
 import org.domi.furnace.server.plugin.PlayerHandle;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
@@ -48,7 +48,7 @@ class JoinTabOrderTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "jto", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();
@@ -156,7 +156,7 @@ class JoinTabOrderTest {
     private static boolean mentions(List<Frame> frames, UUID who) {
         for (Frame f : frames) {
             if (addedUuids(f).contains(who)) return true;
-            if (f.id() == SpawnEntity.ID) {
+            if (f.id() == AddPlayer.ID) {
                 ByteBuf b = f.buf();
                 Types.readVarInt(b);
                 if (Types.readUuid(b).equals(who)) return true;

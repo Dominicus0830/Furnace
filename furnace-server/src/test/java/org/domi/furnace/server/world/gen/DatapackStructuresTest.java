@@ -60,7 +60,7 @@ class DatapackStructuresTest {
 
     private Path pack(String name) throws Exception {
         Path dir = tmp.resolve("datapacks/" + name);
-        write(dir.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
+        write(dir.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
         return dir;
     }
 
@@ -83,7 +83,7 @@ class DatapackStructuresTest {
     }
 
     private static void template(Path pack, String ns, String path, StructureTemplate t) throws Exception {
-        Path f = pack.resolve("data/" + ns + "/structure/" + path + ".nbt");
+        Path f = pack.resolve("data/" + ns + "/structures/" + path + ".nbt");
         Files.createDirectories(f.getParent());
         try (OutputStream out = Files.newOutputStream(f)) { NbtIo.writeGzip(out, t.toNbt(BlockStateTable.of(REG)), ""); }
     }
@@ -263,7 +263,7 @@ class DatapackStructuresTest {
     @Test
     void packOverridesAndHidesVanillaDefinitions() throws Exception {
         Path p = towerPack();
-        write(p.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48},\"filter\":{\"block\":[{\"namespace\":\"minecraft\",\"path\":\"worldgen/structure_set/strongholds\\\\.json\"}]}}");
+        write(p.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15},\"filter\":{\"block\":[{\"namespace\":\"minecraft\",\"path\":\"worldgen/structure_set/strongholds\\\\.json\"}]}}");
         write(p.resolve("data/minecraft/worldgen/structure_set/villages.json"), "{\"structures\":[],\"placement\":{\"type\":\"minecraft:random_spread\",\"spacing\":34,\"separation\":8,\"salt\":10387312}}");
         write(p.resolve("data/minecraft/worldgen/structure/igloo.json"), structure("mypack:tower/start", "\"minecraft:plains\""));
         write(p.resolve("data/minecraft/worldgen/structure_set/igloos.json"), set("igloo", 99));

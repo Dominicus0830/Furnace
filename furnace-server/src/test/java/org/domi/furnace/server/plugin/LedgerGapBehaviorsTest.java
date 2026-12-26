@@ -163,7 +163,7 @@ class LedgerGapBehaviorsTest {
 
     /** 제작법 표가 필요한 시험만 바닐라 데이터 팩을 싣는다(로컬에 데이터가 없으면 건너뛴다). */
     private void loadRecipes() {
-        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/recipe")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/recipes")), "로컬 바닐라 데이터 없음");
         packs = DataPackManager.start(VANILLA, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true,
                 false, GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
                 RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());
@@ -183,7 +183,7 @@ class LedgerGapBehaviorsTest {
     }
 
     private ItemStack use(Player p) throws Exception {
-        at(r -> { r.handleUseItem(p, 0, 1, p.yaw(), p.pitch()); return null; });
+        at(r -> { r.handleUseItem(p, 0, 1); return null; });
         return p.inventory().get(36);
     }
 

@@ -249,7 +249,6 @@ public final class PlayerMelee {
     static void postAttack(ChunkLevel level, Player p, ItemStack weapon, Targetable target) {
         if (isLiving(target)) EnchantEffects.thorns(level, target, p);
         igniteByWeapon(level, p, target, weapon);
-        EnchantEffects.windBurst(level, p, weapon);
         baneSlowness(target, weapon);
     }
 

@@ -145,9 +145,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 인벤토리를 가진 쪽(연결)이 내주는 통로. 인벤토리는 연결 스레드 것이라 region 은 사본을 읽고, 바꿀 때는 이 통로로 맡긴다. */
     public interface InventoryHost {
-        /** 플러그인의 설정 단계 되돌리기(Paper switchToConfig). 할 수 없으면 거짓. */
-        default boolean switchToConfig(Runnable held) { return false; }
-
         /** 창 칸(0 결과, 5..8 머리·가슴·다리·발, 9..35 주, 36..44 핫바, 45 왼손)의 지금 스택. */
         ItemStack slot(int windowSlot);
 
@@ -2363,12 +2360,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         }
     }
 
-    /** LivingEntity.DATA_EFFECT_PARTICLES(10)·DATA_EFFECT_AMBIENCE_ID(11) — 마지막으로 보낸 값. */
-    private java.util.List<org.domi.furnace.server.net.protocol.play.ParticleOptions> sentEffectParticles = java.util.List.of();
+    /** LivingEntity.DATA_EFFECT_COLOR_ID(10)·DATA_EFFECT_AMBIENCE_ID(11) — 마지막으로 보낸 값. */
+    private int sentEffectColor;
     private boolean sentEffectAmbient;
 
-    private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item effectParticlesItem(java.util.List<org.domi.furnace.server.net.protocol.play.ParticleOptions> l) {
-        return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_EFFECT_PARTICLES, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_PARTICLES, l);
+    private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item effectColorItem(int c) {
+        return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_EFFECT_COLOR, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, c);
     }
 
     private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item effectAmbientItem(boolean v) {
@@ -2454,7 +2451,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (reset) {   // 리스폰: 클라가 기본값 엔티티를 새로 만들었다 — 기본값과 다른 것을 다시 보낸다
             resendEntityData = false;
             sentSharedFlags = 0; sentPose = 0; sentLivingFlags = 0; sentSleepingPos = null; sentSkinParts = 0; sentMainArm = 1; sentShoulderLeft = null; sentShoulderRight = null;
-            sentEffectParticles = java.util.List.of(); sentEffectAmbient = false;
+            sentEffectColor = 0; sentEffectAmbient = false;
             sentArrowCount = 0; sentStingerCount = 0;
             sentTicksFrozen = 0;
             sentSilent = sentNoGravity = sentCustomNameVisible = false; sentScore = 0;
@@ -2478,10 +2475,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         int frozen = vitals.ticksFrozen();
         if (frozen != sentTicksFrozen) items.add(ticksFrozenItem(frozen));
         if (f != sentLivingFlags) items.add(flagItem(8, f));
-        var ep = vitals.effectParticles();   // 효과 입자: 클라이언트가 이 목록을 보고 몸 주위에 뿌린다
-        Boolean ambNow = vitals.effectsAmbient();
-        boolean amb = ambNow == null ? sentEffectAmbient : ambNow;
-        if (!ep.equals(sentEffectParticles)) items.add(effectParticlesItem(ep));
+        int ec = vitals.effectColor();   // 효과 색: 클라이언트가 이 색을 보고 몸 주위에 뿌린다
+        boolean amb = vitals.effectsAmbient();
+        if (ec != sentEffectColor) items.add(effectColorItem(ec));
         if (amb != sentEffectAmbient) items.add(effectAmbientItem(amb));
         int arrows = arrowCount;
         if (arrows != sentArrowCount) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, arrows));
@@ -2506,7 +2502,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         sentScore = score;
         sentPose = pose;
         sentLivingFlags = f;
-        sentEffectParticles = ep;
+        sentEffectColor = ec;
         sentEffectAmbient = amb;
         sentArrowCount = arrows;
         sentStingerCount = stingers;
@@ -2893,7 +2889,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (sentPose != 0) items.add(poseItem(sentPose));
         if (sentTicksFrozen != 0) items.add(ticksFrozenItem(sentTicksFrozen));
         if (sentLivingFlags != 0) items.add(flagItem(8, sentLivingFlags));
-        if (!sentEffectParticles.isEmpty()) items.add(effectParticlesItem(sentEffectParticles));
+        if (sentEffectColor != 0) items.add(effectColorItem(sentEffectColor));
         if (sentEffectAmbient) items.add(effectAmbientItem(true));
         if (sentArrowCount != 0) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, sentArrowCount));
         if (sentStingerCount != 0) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, sentStingerCount));
@@ -2935,7 +2931,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, (byte) 0));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_HEALTH,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, 1.0f));
-        items.add(effectParticlesItem(java.util.List.of()));
+        items.add(effectColorItem(0));
         items.add(effectAmbientItem(false));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
@@ -2979,7 +2975,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      */
     public org.domi.furnace.server.net.protocol.play.SetEntityData allEntityData() {
         var items = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.SetEntityData.Item>(21);
-        Boolean amb = vitals.effectsAmbient();
+        boolean amb = vitals.effectsAmbient();
         items.add(flagItem(0, sharedFlags()));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.AIR_SUPPLY,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, vitals.air()));
@@ -2992,8 +2988,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, livingFlags()));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_HEALTH,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, vitals.health()));
-        items.add(effectParticlesItem(vitals.effectParticles()));
-        items.add(effectAmbientItem(amb == null ? sentEffectAmbient : amb));
+        items.add(effectColorItem(vitals.effectColor()));
+        items.add(effectAmbientItem(amb));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, arrowCount));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT,
@@ -4375,17 +4371,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void genWantNanos(long t) { this.genWantNanos = t; }
 
-    /** 보낸 청크 배치의 Finished 가 아직 안 나갔다(auto·숫자 chunks-per-tick 모두, 아무 스레드). 열려 있으면 새 배치를 열지 않는다. */
+    /** 보내기로 한 청크 묶음이 아직 다 안 나갔다(auto·숫자 chunks-per-tick 모두, 아무 스레드). 열려 있으면 새 묶음을 열지 않는다. */
     private volatile boolean chunkBatchOpen;
 
     public boolean chunkBatchOpen() { return chunkBatchOpen; }
 
     public void chunkBatchOpen(boolean open) { this.chunkBatchOpen = open; }
 
-    private final org.domi.furnace.server.world.ChunkSendRate chunkSendRate = new org.domi.furnace.server.world.ChunkSendRate();
-
-    /** 클라이언트가 알려 주는 틱당 청크 수에 맞춘 전송 속도(바닐라 PlayerChunkSender). */
-    public org.domi.furnace.server.world.ChunkSendRate chunkSendRate() { return chunkSendRate; }
+    /** 앞서 보낸 것이 아직 소켓에 밀려 있지 않은가. 이 판의 클라이언트는 청크를 받는 속도를 알려 주지 않아 이것으로 느린 접속을 가린다. */
+    public boolean chunkSendWritable() { return channel == null || channel.isWritable(); }
 
     /** 플러그인이 정한 틱당 청크 전송 상한(0 = 없음). */
     private volatile int chunkSendLimit;

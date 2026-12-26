@@ -223,8 +223,8 @@ final class FixTable {
             .blockEntity(BlockEntityFixes.named("minecraft:beacon", MobEffectFixes::beacon))
             .entity(MobEffectFixes::entity)
             .item(MobEffectFixes::item);
-        blockAndItem(3692, "Rename grass to short_grass", renamer("minecraft:grass", "minecraft:short_grass"));
-        step(3800, "Rename scute").item(ItemStackFixes.rename(renamer("minecraft:scute", "minecraft:turtle_scute")));
+        blockAndItem(3692, "Rename grass to grass", renamer("minecraft:grass", "minecraft:grass"));
+        step(3800, "Rename scute").item(ItemStackFixes.rename(renamer("minecraft:scute", "minecraft:scute")));
         step(3803, "Rename sweeping enchant").item(ItemStackFixes.tag(ItemStackFixes::sweepingEdge));
         step(3813, "BlockPosFormatAndRenamesFix")
             .entity(EntityFixes::blockPosFields)

@@ -1,4 +1,4 @@
-// 바닐라에서 기계로 뽑은 패킷 와이어 모양(잠금 protocol-767.layout)으로 무작위 본문을 쓰고(잠금 기준 인코더),
+// 바닐라에서 기계로 뽑은 패킷 와이어 모양(잠금 protocol-763.layout)으로 무작위 본문을 쓰고(잠금 기준 인코더),
 // 서버 범용 코덱(스키마 기준)이 그 본문을 끝까지 읽고 같은 바이트로 되쓰는지 본다 — 두 쪽이 서로 어긋나면 어느 한쪽이 바닐라와 다른 것이다.
 // 레지스트리·안쪽 값 코덱이 필요한 토큰이 든 패킷은 건너뛴다(개수는 아래에서 지킨다). 바닐라 jar 는 필요 없다.
 package org.domi.furnace.server.plugin.packet;
@@ -221,7 +221,7 @@ class PacketLayoutBytesTest {
 
     @Test
     void genericCodecReadsAndRewritesWhatTheLayoutLockWrites() {
-        Run r = run(PacketLayoutLock.load(767));
+        Run r = run(PacketLayoutLock.load(org.domi.furnace.api.GameVersion.PROTOCOL));
         assertTrue(r.failures().isEmpty(), "generic codec ≠ layout lock:\n" + String.join("\n", r.failures()));
         System.out.println("[패킷 모양 바이트] 같은 바이트 " + r.checked().size() + "종, 토큰 때문에 건너뜀 " + r.skippedToken() + "종, 코덱이 못 읽는 종류·잠금 손 필요 " + r.notReadable() + "종");
         assertTrue(r.checked().size() >= 80, "checked packets: " + r.checked().size());
@@ -241,7 +241,7 @@ class PacketLayoutBytesTest {
     }
 
     private static String readLock() {
-        try (var in = PacketLayoutLock.class.getResourceAsStream("protocol-767.layout")) {
+        try (var in = PacketLayoutLock.class.getResourceAsStream("protocol-763.layout")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);

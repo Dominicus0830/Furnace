@@ -8,9 +8,9 @@
 
 위반으로 치는 것(주석·문자열 안은 보지 않는다):
   (levelEvent·globalLevelEvent 호출 줄은 사건 번호라 보지 않는다.)
-  A. StateIds 에 있는 값과 같은 정수 리터럴. 값이 1000 이상이면 어디서든, 64 이상 1000 미만이면 같은 줄에 state·water·lava·bedrock·leaves·vine·lichen·magma 중 하나가 있을 때만
+  A. StateIds 에 있는 값과 같은 정수 리터럴. 값이 1000 이상이면 어디서든(1024·2048 같은 2의 거듭제곱은 배열 크기로 흔해 빼고), 64 이상 1000 미만과 그 거듭제곱이면 같은 줄에 state·water·lava·bedrock·leaves·vine·lichen·magma 중 하나가 있을 때만
      (80·130·237 같은 작은 수는 다른 뜻으로도 흔해서, 상태 번호를 다루는 줄에서만 본다. 63 이하(0 공기, 잎 보폭 4, 잎 블록당 28칸 같은 값)는 보지 않는다).
-  B. StateIds 에 아직 없는 새 번호(16진수 0x329E·밑줄 12_958 도 값으로 읽는다. 이름에 state 가 없어도 block·state 가 보이는 줄에서 10000~26683 숫자와 견주면 잡는다): 이름에 "state" 가 들어 있는 식이 ==, !=, <, <=, >, >= 로 3자리 이상 정수와 견주어지거나
+  B. StateIds 에 아직 없는 새 번호(16진수 0x329E·밑줄 12_958 도 값으로 읽는다. 이름에 state 가 없어도 block·state 가 보이는 줄에서 10000~27317 숫자와 견주면 잡는다): 이름에 "state" 가 들어 있는 식이 ==, !=, <, <=, >, >= 로 3자리 이상 정수와 견주어지거나
      "...state... = <4~5자리 정수>" 로 값이 정해지는 줄. 새 번호가 필요하면 gradle/state-ids.spec 에 한 줄 더하고 이름으로 쓴다.
 알려진 한계(근사 검사다 — 코드 리뷰를 대신하지 않는다):
   - 새 번호 검사(B)는 "비교 연산자 옆의 숫자"와 "state 가 이름에 든 대입"만 본다. 비교가 없는 형태 — `case 15555 ->`, `table[15555]`,
@@ -30,10 +30,10 @@ INT = re.compile(r"(?<![\w.$])(0[xX][0-9a-fA-F_]+|\d[\d_]*)(?![\w.])")
 STR = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 CMP_STATE = re.compile(r"\b\w*[sS]tate\w*\b\s*(?:==|!=|<=|>=|<|>)\s*(\d{3,})\b|\b(\d{3,})\s*(?:==|!=|<=|>=|<|>)\s*\w*[sS]tate\w*\b")
 SMALL_CTX = re.compile(r"state|water|lava|bedrock|leaves|vine|lichen|magma", re.I)
-# 이름에 state 가 없어도 블록을 다루는 줄에서 상태 번호 범위(10000~26683)의 숫자와 견주는 것
+# 이름에 state 가 없어도 블록을 다루는 줄에서 상태 번호 범위(10000~27317)의 숫자와 견주는 것
 BLOCK_LINE = re.compile(r"lock|state|State|STATE")
 CMP_ANY = re.compile(r"(?:==|!=|<=|>=|<|>)\s*(0[xX][0-9a-fA-F_]+|\d[\d_]*)\b|\b(0[xX][0-9a-fA-F_]+|\d[\d_]*)\s*(?:==|!=|<=|>=|<|>)")
-MAX_STATE = 26683
+MAX_STATE = 27317
 MIN_BIG = 10000   # 4자리 수(4096·1200 같은 칸 수·틱 수)는 너무 흔해서 이름에 state 가 있을 때(규칙 B 앞부분)만 본다
 ASSIGN_STATE = re.compile(r"\b\w*(?:STATE|State|state)\w*\s*=\s*(\d{4,5})\b")
 
@@ -81,7 +81,7 @@ def check_text(rel, text, vals, allow, used=None):
         hits = []
         for m in INT.finditer(line):
             v = lit_value(m.group(1))
-            if v in vals and (v >= 1000 or (v >= 64 and SMALL_CTX.search(line))):
+            if v in vals and (v >= 1000 and v & (v - 1) or (v >= 64 and SMALL_CTX.search(line))):
                 hits.append(f"StateIds.{vals[v][0]} 와 같은 숫자 {v}")
         if not hits:
             for m in CMP_STATE.finditer(line):

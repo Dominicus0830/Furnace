@@ -1,6 +1,7 @@
 // NetworkServer가 설정 포트를 열어 TCP 연결을 수락하는지 검증
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 import java.net.InetSocketAddress;
@@ -109,11 +110,11 @@ class NetworkServerTest {
             s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
             s.setSoTimeout(5000);
             var out = s.getOutputStream();
-            writeFrame(out, 0x00, b -> { org.domi.furnace.server.net.io.Types.writeVarInt(b, 767);
+            writeFrame(out, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { org.domi.furnace.server.net.io.Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL);
                 org.domi.furnace.server.net.io.Types.writeString(b, "localhost"); b.writeShort(25565);
                 org.domi.furnace.server.net.io.Types.writeVarInt(b, 2); });
-            writeFrame(out, 0x00, b -> { org.domi.furnace.server.net.io.Types.writeString(b, "Tester");
-                org.domi.furnace.server.net.io.Types.writeUuid(b, new java.util.UUID(0, 0)); });
+            writeFrame(out, PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { org.domi.furnace.server.net.io.Types.writeString(b, "Tester");
+                b.writeBoolean(true); org.domi.furnace.server.net.io.Types.writeUuid(b, new java.util.UUID(0, 0)); });
             Thread.sleep(300);   // LoginSuccess가 도착할 시간
             server.stop();
             byte[] all = s.getInputStream().readAllBytes();

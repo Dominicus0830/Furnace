@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# 레지스트리 상수 shim 생성(N0): furnace-server 의 registries/builtin-1.21.1.txt 에서 레지스트리 줄을 읽어
-# furnace-compat-paper 의 Blocks.java·Items.java 를, registries/tags-1.21.1.txt 에서 BlockTags.java·ItemTags.java 를 다시 쓴다. 사용: python3 -I tools/compat/gen-nms-constants.py (저장소 루트에서)
+# 레지스트리 상수 shim 생성(N0): furnace-server 의 registries/builtin-1.20.1.txt 에서 레지스트리 줄을 읽어
+# furnace-compat-paper 의 Blocks.java·Items.java 를, registries/tags-1.20.1.txt 에서 BlockTags.java·ItemTags.java 를 다시 쓴다. 사용: python3 -I tools/compat/gen-nms-constants.py (저장소 루트에서)
 import os
 
 ROOT = os.getcwd()
-SRC = os.path.join(ROOT, 'furnace-server/src/main/resources/registries/builtin-1.21.1.txt')
+SRC = os.path.join(ROOT, 'furnace-server/src/main/resources/registries/builtin-1.20.1.txt')
 JAVA = os.path.join(ROOT, 'furnace-compat-paper/src/main/java')
 
 TARGETS = [
@@ -46,7 +46,7 @@ for reg, pkg, cls, typ, table, desc in TARGETS:
     print(cls, len(names))
 
 # 태그 상수: 필드 이름 = 경로 대문자('/' → '_'), 바닐라에서 모양이 다른 두 묶음만 바꾼다(가정 — 필드 이름은 난독화 jar 에 없다).
-TAGS = os.path.join(ROOT, 'furnace-server/src/main/resources/registries/tags-1.21.1.txt')
+TAGS = os.path.join(ROOT, 'furnace-server/src/main/resources/registries/tags-1.20.1.txt')
 TAG_TARGETS = [
     ('minecraft:block', 'BlockTags', 'Block', 'net.minecraft.world.level.block.Block', 'BLOCK', '블록'),
     ('minecraft:item', 'ItemTags', 'Item', 'net.minecraft.world.item.Item', 'ITEM', '아이템'),

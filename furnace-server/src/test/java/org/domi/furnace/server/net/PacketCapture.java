@@ -3,6 +3,7 @@
 // 파일 형식: 줄마다 "<단계> <id 16진> <본문 길이> <본문 16진>". 압축은 쓰지 않는 서버(network-compression-threshold=-1)를 전제.
 package org.domi.furnace.server.net;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import io.netty.buffer.ByteBuf;
 import java.io.PrintWriter;
 import java.nio.file.Files;
@@ -25,8 +26,8 @@ class PacketCapture {
         s.setSoTimeout(1000);
         var raw = new RawConn(s);
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(out))) {
-            raw.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-            raw.write(0x00, b -> { Types.writeString(b, "Capture"); Types.writeUuid(b, new UUID(0, 0)); });
+            raw.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            raw.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Capture"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
             String phase = "login";
             long end = Long.MAX_VALUE;
             while (System.nanoTime() < end) {
@@ -38,19 +39,14 @@ class PacketCapture {
                 w.println(phase + " " + Integer.toHexString(id) + " " + body.length + " " + HexFormat.of().formatHex(body));
                 switch (phase) {
                     case "login" -> {
-                        if (id == 0x02) { raw.write(0x03, null); phase = "config"; }
-                    }
-                    case "config" -> {
-                        if (id == 0x0E) raw.write(0x07, b -> Types.writeVarInt(b, 0));          // known packs: 없음
-                        else if (id == 0x04) { long v = f.readLong(); raw.write(0x04, b -> b.writeLong(v)); }
-                        else if (id == 0x03) { raw.write(0x03, null); phase = "play"; end = System.nanoTime() + seconds * 1_000_000_000L; }
+                        if (id == PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE) { phase = "play"; end = System.nanoTime() + seconds * 1_000_000_000L; }
                     }
                     case "play" -> {
-                        if (id == 0x26) { long v = f.readLong(); raw.write(0x18, b -> b.writeLong(v)); }
-                        else if (id == 0x40) {
+                        if (id == PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE) { long v = f.readLong(); raw.write(PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
+                        else if (id == PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION) {
                             f.skipBytes(8 * 3 + 4 * 2 + 1);
                             int tid = Types.readVarInt(f);
-                            raw.write(0x00, b -> Types.writeVarInt(b, tid));
+                            raw.write(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, tid));
                         }
                     }
                     default -> { }

@@ -1,4 +1,4 @@
-// 버전별 패킷 모양 표(중립 스키마). 손으로 쓴 텍스트 파일(protocol-767.schema)을 읽어 패킷마다 Mojang 클래스 이름, 필드 이름, 필드 타입, 와이어 종류를 준다.
+// 버전별 패킷 모양 표(중립 스키마). 손으로 쓴 텍스트 파일(protocol-763.schema)을 읽어 패킷마다 Mojang 클래스 이름, 필드 이름, 필드 타입, 와이어 종류를 준다.
 // 바닐라 코드나 생성 결과물이 아니라 이름과 타입 목록뿐이다.
 //
 // 쓰는 곳은 두 군데다.
@@ -30,7 +30,7 @@ public final class PacketSchema {
 
     static {
         Map<String, String> m = new LinkedHashMap<>();
-        for (String s : List.of("handshake", "status", "ping", "cookie", "login", "configuration", "common", "game")) {
+        for (String s : List.of("handshake", "status", "login", "game")) {
             m.put(s, "net.minecraft.network.protocol." + s);
         }
         STATE_PACKAGES = Collections.unmodifiableMap(m);
@@ -80,7 +80,7 @@ public final class PacketSchema {
         this.packetsByKey = pk;
     }
 
-    /** 1.21.1(프로토콜 767) 스키마. 처음 부를 때 리소스를 읽는다. */
+    /** 1.20.1(프로토콜 763) 스키마. 처음 부를 때 리소스를 읽는다. */
     public static PacketSchema current() {
         PacketSchema s = current;
         if (s == null) {
@@ -345,15 +345,17 @@ public final class PacketSchema {
             boolean ctor = kind == PacketDef.Kind.RECORD;
             boolean custom = false;
             TypeRef sup = null;
+            String outside = null;   // 상태 패키지 밖에 있는 클래스(BundleDelimiterPacket)
             for (int i = 5; i < w.size(); i++) {
                 String f = w.get(i);
                 if (f.equals("new")) ctor = true;
                 else if (f.equals("custom")) custom = true;
                 else if (f.startsWith("extends=")) sup = TypeRef.parse(f.substring(8));
+                else if (f.startsWith("package=")) outside = f.substring(8);
                 else throw new IllegalArgumentException("unknown packet flag: " + f);
             }
             String st = state;
-            String pkg = STATE_PACKAGES.get(st);
+            String pkg = outside != null ? outside : STATE_PACKAGES.get(st);
             boolean fCtor = ctor, fCustom = custom;
             TypeRef fSup = sup;
             int at = lineNo;

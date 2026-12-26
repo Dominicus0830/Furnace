@@ -234,6 +234,16 @@ PR 은 서버 시험 약 5,200개 중 **이 변경이 실제로 실행되는 시
 - 기준 브랜치 이름은 `coverage-tests`·`coverage` 작업의 `if` 에도 들어 있다(env 를 `if` 에서 못 써서 하드코딩). 기준 브랜치를 바꾸면 ci.yml 의 `on.push.branches`·`BASE_BRANCH` 와 이 두 `if` 를 같이 바꾼다.
 - 이 표가 줄 커버리지로 A19-03 의 "이름 참조 근사"를 대체한다. 기준 브랜치 첫 실행 뒤 표를 보고 다음 시험 대상(`block/types`·`entity/ai`·`command/builtin`)을 정한다.
 
+## 새 판 가지 `ver/<MC>` (2026-12-25)
+
+새 마크 판은 `ver/1.21.3` 같은 가지에서 만든다(설계: `docs/roadmap/version-upgrade-tooling-2026-12-24.md`). 기준 브랜치는 그대로 1.21.1 이고, 이 절의 장치는 목록 파일이 없는 그 브랜치에서는 아무 일도 하지 않는다.
+
+- PR 은 `ver/<MC>` 를 향해 연다. 그 가지가 캐시·영향 표의 기준(`BASE_BRANCH`)이 된다. 영향 표가 없으면 전체 시험을 돈다. 병합 열차와 라벨 `runner-train` 은 기준 브랜치용이라 여기서는 쓰지 않는다.
+- **아직 실패하는 시험은 목록에 적고 줄여 간다.** `tools/ci/known-failures/<모듈>/<묶음>.txt`, 한 줄에 `완전한.클래스#시험이름`. 시험은 하나도 건너뛰지 않고 모두 돈다. 목록에 없는 시험이 실패하거나 목록의 시험이 통과하면(줄을 안 지웠으면) 실패한다. 묶음마다 제 파일만 고친다. 도구는 `tools/ci/known-failures.py`(`list <모듈>` 은 지금 실패하는 것, `count` 는 남은 수).
+- 같은 뜻의 파일이 둘 더 있다: `tools/mcup/ledger/REMAINING`(이식 장부의 남은 일 상한), `furnace-compat-paper/src/shimspec/shell-refs-pending-<판>.txt`(손 코드가 부르는데 아직 던지는 멤버).
+- **초록이 "완성"이라는 뜻이 아니다.** 세 가지가 모두 비어야 그 판을 공개할 수 있다.
+- 1.21.1 에 넣은 고침은 기준 브랜치에 병합한 뒤 `git merge` 로 `ver/<MC>` 에 올린다. 반대로는 합치지 않는다.
+
 ## 태그 (2026-11-16)
 - 태그를 올리면 `.github/workflows/tag-check.yml` 이 이름 형식을 검사한다(`tools/release/furnace-tag.sh check`). 시험 조각은 태그에서 돌지 않는다 — base·ms 태그는 기준 브랜치 `test` 가 이미 초록인 커밋에 찍는다. 규칙: `docs/ops/version-tags.md`.
 - 서버 fatJar 의 `Implementation-Version` 은 가장 가까운 판 태그 `<MC>` 에서 만든다(없으면 `dev+<해시>`). 태그를 읽으려면 `git describe` 가 되어야 하므로 버전이 중요한 빌드(판 완성)는 `fetch-depth: 0` 로 받는다. 얕은 복제 CI 에서는 `dev+<해시>` 가 되어도 시험·빌드에는 영향이 없다.
@@ -244,7 +254,7 @@ PR 은 서버 시험 약 5,200개 중 **이 변경이 실제로 실행되는 시
 - 자료는 저장소에 없다. 캐시 `~/.cache/furnace-vanilla-extract` 를 Actions 캐시로 두고(키 = `gradle/minecraft.properties` 해시) 받기는 piston-meta·piston-data 원 출처에서만 한다. **받기·생성이 실패하면 건너뛰지 않고 실패**한다(보고서 없이 초록이 되는 것을 막는다). 로컬에서 보고서가 없으면 시험이 안내 문구와 함께 실패한다.
 - 차이가 나오면 시험을 고치지 말고 차이마다 FIX 과제로 만든다. 판을 올릴 때(`mc.version` 변경)는 이 시험의 실패 목록이 그 홉의 할 일에 들어간다(설계 `docs/roadmap/broad-support-version-scaling-2026-11-20.md` 4.5·5.3). T-228 서명 관문도 이 작업에 단계로 들어온다.
 - 첫 실행(1.21.1, 2026-11-20): 다섯 시험 모두 차이 없음. 보고서 사본을 일부러 바꿔(패킷 번호·아이템 번호·블록 상태 번호·명령 실행 가능 표시) 네 시험이 실제로 실패함을 확인했다.
-- 서명 관문(T-228): 같은 작업에서 `tools/compat/sig-tables.sh`(기준 서명표 셋 — Paper 서버 칸만 오라클을 켠다)와 `:vanilla-extract:signatureGate` 를 돈다. 컴파일한 shim 선언을 기준 표와 맞대 `furnace-compat-paper/src/test/resources/shim-signature-baseline.txt` 와 견주며, **새 차이·낡은 줄·이유 없는 줄은 실패**다. 기준 표를 못 만들면 건너뛰지 않고 실패한다. 설명은 `tools/vanilla-extract/README.md` "서명 관문".
+- 서명 관문(T-228): 같은 작업에서 `tools/compat/sig-tables.sh`(기준 서명표 셋 — Paper 서버 칸은 첫 기동이 받는 것과 같은 공개 빌드로 만든다)와 `:vanilla-extract:signatureGate` 를 돈다. 컴파일한 shim 선언을 기준 표와 맞대 `furnace-compat-paper/src/test/resources/shim-signature-baseline.txt` 와 견주며, **새 차이·낡은 줄·이유 없는 줄은 실패**다. 기준 표를 못 만들면 건너뛰지 않고 실패한다. 설명은 `tools/vanilla-extract/README.md` "서명 관문".
 - 바닐라 차분 시험(T-235, 2026-11-23): 같은 작업에서 `:furnace-compat-paper:vanillaDiffTest` — 이름 푼 바닐라 jar(`:vanilla-extract:prepareVanillaJars`, 같은 캐시)를 격리 로더에 올리고 대상 파일(`furnace-compat-paper/src/vanillaDiff/resources/vanilla-diff-targets.txt`)의 shim 클래스와 같은 입력으로 견준다. 다름·이유 없는 증명 없음·낡은 `paper` 줄은 실패. **PR 빠른 모드**(2026-12-05): 9분 가운데 약 6분 반은 틀 점검(`HarnessCanaryTest`)과 시간 예산 클래스(`NbtIo`, `budget=`)다. PR 에서 틀(`src/vanillaDiff/`)·NBT shim(`net/minecraft/nbt/`)·API NBT·`tools/vanilla-extract`·`gradle/`·빌드 스크립트·`ci.yml` 이 안 바뀌었으면 `changes` 의 `vquick=true` 로 `-PvdiffQuick=true` 를 주어 둘을 뺀다. 기준 브랜치 push 는 언제나 전부. **바뀐 영역만**: `changes` 작업의 `vdiff` 출력(호환 계층·API main·서버 main·`tools/vanilla-extract`·`gradle/`·빌드 스크립트·`ci.yml` 이 바뀐 PR, 기준 브랜치 push)일 때만 돈다. 보고서 머리 표는 단계 요약에, 실패하면 보고서 전체가 `vanilla-gates-reports` 에 올라간다. 설명은 `docs/feature-parity/compat-vanilla-diff-t235-2026-11-23.md`.
 - shim 잠금 파일(T-229, 2026-11-20): 같은 서명표로 `:furnace-compat-paper:shimLockCheck` 를 돈다. 연결 명세(`furnace-compat-paper/src/shimspec/*.spec`)를 서명표로 다시 풀어 커밋된 `shim-<판>.lock` 과 같아야 한다(다르면 차이 줄을 보이고 실패 — 명세를 고친 PR 은 `:furnace-compat-paper:shimLock` 으로 잠금 파일을 같이 고친다). 빌드 자체는 잠금 파일만 읽어 바닐라 jar 없이 돈다. 형식은 `furnace-compat-paper/src/shimspec/README.md`.
 - CraftBukkit 계층 잠금(T-264, 2026-11-23): 같은 서명표로 `:furnace-compat-paper:craftLockCheck` 를 돈다. Paper 서버·paper-api 서명표에서 `org/bukkit/craftbukkit` 클래스(와 그 계층이 기대는 Paper 내부 형식)의 접근·상위·직접 인터페이스·구실을 다시 뽑아 커밋된 `craft-hierarchy-<판>.lock` 과 같아야 한다(Mojang 이름은 지문). 고칠 때는 `:furnace-compat-paper:craftLock`. 설계 `docs/feature-parity/compat-craft-hierarchy-t264-design-2026-11-23.md`.

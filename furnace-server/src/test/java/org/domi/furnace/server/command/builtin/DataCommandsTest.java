@@ -159,7 +159,7 @@ class DataCommandsTest {
         assertTrue(Files.exists(f));
         NbtCompound root;
         try (var in = Files.newInputStream(f)) { root = NbtIo.readGzip(in); }
-        assertEquals(3955, root.getInt("DataVersion"));
+        assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, root.getInt("DataVersion"));
         assertEquals("{bar:{a:[I;1,2],b:\"c\"}}", Snbt.write(root.getCompound("data").getCompound("contents")));
         CommandStorage again = new CommandStorage(data);
         assertEquals("{a:[I;1,2],b:\"c\"}", Snbt.write(again.get("foo:bar")));

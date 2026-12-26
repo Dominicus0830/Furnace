@@ -35,6 +35,7 @@ import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.ConnectionHandler;
 import org.domi.furnace.server.net.ServerLoginContextAccess;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.ChunkPos;
@@ -111,18 +112,15 @@ class A04InventoryLineTest {
         var login = ServerLoginContextAccess.offline("t").core(core);
         handler = new ConnectionHandler(login, -1, sched, core.world(), core.world().entityIds());
         ch = new ConcurrentEmbeddedChannel(handler);
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        ch.writeInbound(frame(0x03, null));
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); }));
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
         long deadline = System.nanoTime() + 20_000_000_000L;
         while (!(boolean) field("spawnChunksDelivered")) {
             ch.runPendingTasks();
             assertTrue(System.nanoTime() < deadline, "스폰 청크 전달이 끝나지 않음");
             Thread.sleep(20);
         }
-        ch.writeInbound(frame(0x00, b -> Types.writeVarInt(b, 1)));
+        ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 1)));
         ch.runPendingTasks();
         p = (Player) field("player");
         assertNotNull(p);
@@ -191,7 +189,7 @@ class A04InventoryLineTest {
     }
 
     private void useItemOn(int hand, int x, int y, int z, int face, int seq) {
-        send(frame(0x38, b -> {
+        send(frame(PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, hand);
             Types.writeBlockPos(b, x, y, z);
             Types.writeVarInt(b, face);
@@ -203,7 +201,7 @@ class A04InventoryLineTest {
 
     /** player_action 3(Ctrl+Q 한 칸 통째)·4(Q 하나)·6(손 바꾸기). */
     private void playerAction(int status) {
-        send(frame(0x24, b -> { Types.writeVarInt(b, status); Types.writeBlockPos(b, 0, 0, 0); b.writeByte(0); Types.writeVarInt(b, 0); }));
+        send(frame(PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> { Types.writeVarInt(b, status); Types.writeBlockPos(b, 0, 0, 0); b.writeByte(0); Types.writeVarInt(b, 0); }));
     }
 
     // ------------------------------------------------------------------ A04-01 설치 + 버리기
@@ -363,7 +361,7 @@ class A04InventoryLineTest {
                 try { go.await(5, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                 return null;
             });
-            send(frame(0x16, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
+            send(frame(PacketIds.PLAY_SERVERBOUND_INTERACT, b -> { Types.writeVarInt(b, eid); Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeBoolean(false); }));
             go.countDown();
             for (int s = 0; s < (i % 50) * 20; s++) Thread.onSpinWait();   // 겹치는 순간을 조금씩 옮긴다
             playerAction(3);
@@ -425,7 +423,7 @@ class A04InventoryLineTest {
         p.inventory().set(HOT0 + 1, B.stack("minecraft:dirt", 64));
         CountDownLatch release = holdRegion();
         useItemOn(0, gx, GY, gz, 1, 7);
-        send(frame(0x2F, b -> b.writeShort(1)));   // set_held_item: 핫바 1
+        send(frame(PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(1)));   // set_held_item: 핫바 1
         release.countDown();
         at(r -> null);
         drain();
@@ -442,7 +440,7 @@ class A04InventoryLineTest {
         p.inventory().set(HOT0 + 1, B.stack("minecraft:dirt", 64));
         CountDownLatch release = holdRegion();
         playerAction(4);
-        send(frame(0x2F, b -> b.writeShort(1)));
+        send(frame(PacketIds.PLAY_SERVERBOUND_SET_CARRIED_ITEM, b -> b.writeShort(1)));
         release.countDown();
         at(r -> null);
         tick(1);
@@ -516,14 +514,14 @@ class A04InventoryLineTest {
     }
 
     private void click(int slot, int button, int type) {
-        send(frame(0x0E, b -> {
+        send(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0);
             Types.writeVarInt(b, p.inventoryMenu().getStateId());
             b.writeShort(slot);
             b.writeByte(button);
             Types.writeVarInt(b, type);
             Types.writeVarInt(b, 0);
-            Types.writeVarInt(b, 0);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, ItemStack.EMPTY);
         }));
     }
 

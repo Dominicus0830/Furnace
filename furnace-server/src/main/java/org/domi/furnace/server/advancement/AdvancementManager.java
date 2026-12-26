@@ -118,8 +118,8 @@ public final class AdvancementManager {
 
     public static AdvancementManager load(ResourceManager rm, LootRegistries regs, org.domi.furnace.server.loot.NetworkComponents items) {
         Map<ResourceId, JsonElement> prepared = new HashMap<>();
-        String prefix = "advancement/";
-        for (var e : rm.listResources("advancement", id -> id.path().endsWith(".json")).entrySet()) {
+        String prefix = "advancements/";
+        for (var e : rm.listResources("advancements", id -> id.path().endsWith(".json")).entrySet()) {
             ResourceId file = e.getKey();
             ResourceId id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
             try (InputStream in = e.getValue().open().get()) {
@@ -168,8 +168,8 @@ public final class AdvancementManager {
             buf.writeBoolean(d != null);
             if (d != null) {
                 var json = org.domi.furnace.api.text.serializer.JsonTextSerializer.json();
-                buf.writeBytes(json.deserialize(d.title.toString()).networkNbt());
-                buf.writeBytes(json.deserialize(d.description.toString()).networkNbt());
+                org.domi.furnace.server.net.io.Types.writeText(buf, json.deserialize(d.title.toString()));
+                org.domi.furnace.server.net.io.Types.writeText(buf, json.deserialize(d.description.toString()));
                 var stack = iconStack(d, items);
                 org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack);
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, d.frame.ordinal());
@@ -179,6 +179,8 @@ public final class AdvancementManager {
                 buf.writeFloat(d.x);
                 buf.writeFloat(d.y);
             }
+            org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.criteria().size());   // 조건은 이름만 실린다
+            for (String name : a.criteria().keySet()) org.domi.furnace.server.net.io.Types.writeString(buf, name);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.requirements().size());
             for (List<String> g : a.requirements()) {
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, g.size());

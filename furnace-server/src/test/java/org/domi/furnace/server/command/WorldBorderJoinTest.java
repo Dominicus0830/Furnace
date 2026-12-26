@@ -18,6 +18,7 @@ import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.NetworkServer;
 import org.domi.furnace.server.net.ServerLoginContext;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,16 +45,11 @@ class WorldBorderJoinTest {
                 s.setSoTimeout(15000);
                 OutputStream out = s.getOutputStream();
                 InputStream in = s.getInputStream();
-                write(out, 0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-                write(out, 0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); });
-                assertEquals(0x02, Types.readVarInt(read(in)), "Login Success");
-                write(out, 0x03, null);
-                write(out, 0x07, b -> Types.writeVarInt(b, 0));
-                int id;
-                do { id = Types.readVarInt(read(in)); } while (id != 0x03);
-                write(out, 0x03, null);
+                write(out, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+                write(out, PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+                assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, Types.readVarInt(read(in)), "Login Success");
 
-                ByteBuf init = awaitPacket(in, 0x25);
+                ByteBuf init = awaitPacket(in, PacketIds.PLAY_CLIENTBOUND_INITIALIZE_BORDER);
                 assertEquals(100.0, init.readDouble());
                 assertEquals(-50.0, init.readDouble());
                 assertEquals(1000.0, init.readDouble());
@@ -67,10 +63,10 @@ class WorldBorderJoinTest {
                 core.commands().performPrefixedCommandAsync(console, "worldborder damage amount 3").join();   // 아무것도 보내지 않는다
                 core.commands().performPrefixedCommandAsync(console, "worldborder damage buffer 1").join();
                 core.commands().performPrefixedCommandAsync(console, "worldborder set 500").join();
-                ByteBuf size = awaitPacket(in, 0x4F);
+                ByteBuf size = awaitPacket(in, PacketIds.PLAY_CLIENTBOUND_SET_BORDER_SIZE);
                 assertEquals(500.0, size.readDouble());
                 core.commands().performPrefixedCommandAsync(console, "worldborder set 100 30").join();
-                ByteBuf lerp = awaitPacket(in, 0x4E);
+                ByteBuf lerp = awaitPacket(in, PacketIds.PLAY_CLIENTBOUND_SET_BORDER_LERP_SIZE);
                 // 바닐라처럼 패킷은 보내는 순간의 보간 크기·남은 시간을 담는다: 명령과 전송 사이 몇 ms 가 흐르면 조금 줄어 있다.
                 double from = lerp.readDouble();
                 assertTrue(from <= 500.0 && from > 480.0, "보간 시작 크기: " + from);
@@ -78,13 +74,13 @@ class WorldBorderJoinTest {
                 long remaining = readVarLong(lerp);
                 assertTrue(remaining <= 30_000L && remaining > 28_000L, "남은 보간 시간: " + remaining);
                 core.commands().performPrefixedCommandAsync(console, "worldborder center 1.0 2.0").join();
-                ByteBuf center = awaitPacket(in, 0x4D);
+                ByteBuf center = awaitPacket(in, PacketIds.PLAY_CLIENTBOUND_SET_BORDER_CENTER);
                 assertEquals(1.0, center.readDouble());
                 assertEquals(2.0, center.readDouble());
                 core.commands().performPrefixedCommandAsync(console, "worldborder warning time 7").join();
-                assertEquals(7, Types.readVarInt(awaitPacket(in, 0x50)));
+                assertEquals(7, Types.readVarInt(awaitPacket(in, PacketIds.PLAY_CLIENTBOUND_SET_BORDER_WARNING_DELAY)));
                 core.commands().performPrefixedCommandAsync(console, "worldborder warning distance 4").join();
-                assertEquals(4, Types.readVarInt(awaitPacket(in, 0x51)));
+                assertEquals(4, Types.readVarInt(awaitPacket(in, PacketIds.PLAY_CLIENTBOUND_SET_BORDER_WARNING_DISTANCE)));
             }
         } finally {
             if (server != null) server.stop();

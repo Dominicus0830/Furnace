@@ -81,7 +81,7 @@ final class BlockStateInternalsImpl implements BlockStateInternals {
     /** 바닐라 MapColor 번호 → RGB(리소스 줄: 번호 RGB). */
     private static int[] mapColorCols() {
         List<int[]> rows = new ArrayList<>();
-        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/mapcolors_1.21.1.txt")) {
+        try (var in = org.domi.furnace.server.data.BuiltinResources.stream("blocks/mapcolors_1.20.1.txt")) {
             var r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
             String line;
             while ((line = r.readLine()) != null) {

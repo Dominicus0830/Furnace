@@ -27,7 +27,7 @@ public final class RepairMaterials {
 
     /** 갑옷 재질(ArmorMaterial.repairIngredient). */
     private static final Map<String, String> ARMOR_MATERIALS = Map.of("leather", "minecraft:leather", "chainmail", "minecraft:iron_ingot",
-            "iron", "minecraft:iron_ingot", "golden", "minecraft:gold_ingot", "diamond", "minecraft:diamond", "turtle", "minecraft:turtle_scute",
+            "iron", "minecraft:iron_ingot", "golden", "minecraft:gold_ingot", "diamond", "minecraft:diamond", "turtle", "minecraft:scute",
             "netherite", "minecraft:netherite_ingot");
 
     public static boolean isValidRepairItem(ItemStack tool, ItemStack repair) {

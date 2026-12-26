@@ -12,7 +12,6 @@ import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.entity.AABB;
-import org.domi.furnace.server.entity.AbstractWindCharge;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.EntityType;
 import org.domi.furnace.server.entity.Player;
@@ -47,16 +46,10 @@ public final class MobEffectTriggers {
         double[] deltaMovement() { return entity != null ? new double[] {entity.vx(), entity.vy(), entity.vz()} : player.serverMovement(); }
     }
 
-    /** WindChargedMobEffect·SimpleExplosionDamageCalculator(AbstractWindCharge.EXPLOSION_DAMAGE_CALCULATOR) — 브리즈 돌풍과 같다. */
-    private static final Explosion.Calculator WIND_CALC = new Explosion.WindCalculator(null);
-    /** 바닐라 SoundEvents.BREEZE_WIND_CHARGE_BURST(avp.cQ) — 윈드 차지의 entity.wind_charge.wind_burst 와 다르다. */
-    public static final String BREEZE_BURST_SOUND = "minecraft:entity.breeze.wind_burst";
-
     /** MobEffectInstance.onMobRemoved → MobEffect.onMobRemoved(entity, amplifier, reason). */
     public static void onMobRemoved(Target t, MobEffect effect, int amplifier, Entity.RemovalReason reason) {
         if (reason != Entity.RemovalReason.KILLED || t.level() == null) return;
-        if (effect == MobEffect.WIND_CHARGED) windCharged(t);
-        else if (effect == MobEffect.WEAVING) weaving(t);
+        if (effect == MobEffect.WEAVING) weaving(t);
         else if (effect == MobEffect.OOZING) oozing(t);
     }
 
@@ -69,19 +62,6 @@ public final class MobEffectTriggers {
     /** MobEffectInstance.onMobHurt → MobEffect.onMobHurt(entity, amplifier, source, amount). */
     public static void onMobHurt(Target t, MobEffect effect, int amplifier) {
         if (effect == MobEffect.INFESTED && t.level() != null) infested(t);
-    }
-
-    // ------------------------------------------------------------------ 돌풍(wind_charged)
-
-    /** 몸 가운데에서 반경 3 + nextFloat×2 의 윈드 폭발(블록은 건드리기만, 작은·큰 gust_emitter, breeze 돌풍 소리). 원인 = 죽은 대상. */
-    private static void windCharged(Target t) {
-        double x = t.x(), y = t.y() + t.bbHeight() / 2.0F, z = t.z();
-        float radius = 3.0F + t.random().nextFloat() * 2.0F;
-        Explosion e = new Explosion(t.level(), t.entity(), x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK)
-                .withCalculator(WIND_CALC, AbstractWindCharge.GUST_EMITTER_SMALL, AbstractWindCharge.GUST_EMITTER_LARGE, BREEZE_BURST_SOUND);
-        if (t.player() != null) e.withSourcePlayer(t.player());
-        e.explode();
-        e.finalizeExplosion(true);
     }
 
     // ------------------------------------------------------------------ 거미줄 짜기(weaving)

@@ -85,7 +85,6 @@ f7e0f8e33cf5	563c5c201b73	옮김	사람	net.io.Types
 85827067de47	f9fcf276e1b7	옮김	사람	net.protocol.login.LoginSuccess
 c136772874e2	9a31ebb2a15c	옮김	사람	net.protocol.login.LoginSuccess
 d72d8305470f	3dbfe9dc70a3	옮김	이름	net.protocol.login.LoginSuccess#<init>
-0393e40176f4	d17db49051f5	옮김	이름	net.protocol.login.LoginSuccess#strictErrorHandling
 26f0fca7a578	e7c585613052	옮김	사람	net.protocol.play.AddEntity
 8238fe11a5cf	8e0fe91ac4ea	옮김	사람	net.protocol.play.AddEntity
 95a6608096b9	52c65c4202ec	옮김	사람	net.protocol.play.AddEntity

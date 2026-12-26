@@ -252,7 +252,7 @@ public final class Explosion {
     /** 윈드 차지가 버튼·문을 움직이는가. 브리즈의 것은 mobGriefing 이 켜져 있어야 한다. */
     public boolean canTriggerBlocks() {
         if (interaction != BlockInteraction.TRIGGER_BLOCK) return false;
-        return !(source instanceof org.domi.furnace.server.entity.BreezeWindCharge) || level.gameRule("mobGriefing");
+        return true;
     }
 
     public List<Pos> toBlow() {
@@ -809,14 +809,13 @@ public final class Explosion {
             return;
         }
         // 패킷: 4096(64칸) 안 플레이어들
-        int sound = soundDirect ? -1 : org.domi.furnace.server.item.ItemContext.id("minecraft:sound_event", soundName);
         if (serverLevelExplode) level.forEachPlayer(p -> {
             double dx = p.x() - x, dy = p.y() - y, dz = p.z() - z;
             if (dx * dx + dy * dy + dz * dz < 4096.0) {
                 double[] kb = hitPlayers.get(p);
-                // 바닐라 ServerLevel.explode: KEEP 이면 clearToBlow() 뒤에 보내 빈 목록. 입자는 small·large 를 그대로 보내고 클라이언트가 고른다
+                // 바닐라 ServerLevel.explode: KEEP 이면 clearToBlow() 뒤에 보내 빈 목록. 입자와 소리는 클라이언트가 정한다
                 p.send(new ExplodePacket(x, y, z, radius, destroy ? new ArrayList<>(toBlow) : new ArrayList<>(), kb == null ? 0 : (float) kb[0], kb == null ? 0 : (float) kb[1],
-                        kb == null ? 0 : (float) kb[2], interaction.ordinal(), smallParticle, largeParticle, sound, soundName, soundFixedRange));
+                        kb == null ? 0 : (float) kb[2]));
             }
         });
         if (interaction == BlockInteraction.TRIGGER_BLOCK) {

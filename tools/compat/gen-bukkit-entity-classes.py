@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Bukkit 엔티티 인터페이스·CraftBukkit 엔티티 클래스 생성기(T-141 D).
 
-입력: tools/compat/bukkit-entity-hierarchy-1.21.1.txt (Paper 1.21.1 등록표·인터페이스 계층, 이름만).
+입력: tools/compat/bukkit-entity-hierarchy-1.20.1.txt (Paper 1.21.1 등록표·인터페이스 계층, 이름만).
 출력(furnace-compat-paper/src/main/java):
   - org/bukkit/entity/**: 손으로 쓴 것이 없는 인터페이스를 표시 인터페이스(메서드 없음)로. 상위 형식은 org.bukkit.entity 안의 것만.
   - org/bukkit/craftbukkit/entity/Craft*.java: 손으로 쓴 것이 없는 종류별 클래스와 그 상위 사슬의 중간 계층(T-264). 상위·직접 인터페이스·abstract/final 은
-    Paper 와 같다(잠금 furnace-compat-paper/src/shimspec/craft-hierarchy-1.21.1.lock). Furnace 에 아직 없는 인터페이스는 빼고 만든다(기준선에 남는다).
+    Paper 와 같다(잠금 furnace-compat-paper/src/shimspec/craft-hierarchy-1.20.1.lock). Furnace 에 아직 없는 인터페이스는 빼고 만든다(기준선에 남는다).
   - org/domi/furnace/compat/paper/CompatEntityKinds.java: 엔티티 종류 이름 → 감싸개 만들기.
 plugin 이 instanceof Villager·Minecart 처럼 형을 가르는 것이 목적이다. 메서드는 필요할 때 손으로 인터페이스에 옮겨 쓴다
 (그때는 머리말 줄을 지워 생성기가 덮어쓰지 않게 한다).
@@ -18,7 +18,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, 'furnace-compat-paper/src/main/java')
-DATA = os.path.join(ROOT, 'tools/compat/bukkit-entity-hierarchy-1.21.1.txt')
+DATA = os.path.join(ROOT, 'tools/compat/bukkit-entity-hierarchy-1.20.1.txt')
 HEADER = '// 생성됨: tools/compat/gen-bukkit-entity-classes.py — 손으로 고치려면 이 줄을 지운다.'
 
 # 손으로 쓴 인터페이스의 메서드 → 그 인터페이스를 조상으로 둔 생성 Craft 클래스에 넣을 구현
@@ -32,7 +32,7 @@ MIXINS = {
 SKIP_TYPES = {'PLAYER', 'ITEM', 'ARMOR_STAND', 'PIG', 'UNKNOWN'}
 
 
-LOCK = os.path.join(ROOT, 'furnace-compat-paper/src/shimspec/craft-hierarchy-1.21.1.lock')
+LOCK = os.path.join(ROOT, 'furnace-compat-paper/src/shimspec/craft-hierarchy-1.20.1.lock')
 
 
 def read_lock():

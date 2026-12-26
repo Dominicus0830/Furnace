@@ -349,7 +349,7 @@ class InventoryChangedIndexTest {
     @Test
     void indexUsesManagerRegistriesNotHostRegistries(@TempDir Path dir) throws Exception {
         java.nio.file.Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
-        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/advancement")), "로컬 바닐라 데이터 없음");
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/advancements")), "로컬 바닐라 데이터 없음");
         var repo = new org.domi.furnace.server.data.PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));

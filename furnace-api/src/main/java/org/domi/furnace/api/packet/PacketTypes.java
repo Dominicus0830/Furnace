@@ -8,6 +8,8 @@
 package org.domi.furnace.api.packet;
 
 import org.domi.furnace.api.packet.clientbound.ClientboundAddEntityPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundAddPlayerPacket;
+import org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundCommandSuggestionsPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundCommandsPacket;
 import org.domi.furnace.api.packet.clientbound.ClientboundLightUpdatePacket;
@@ -171,6 +173,7 @@ public final class PacketTypes {
         public static final PacketType<GenericPacket> BUNDLE_DELIMITER = generic("bundle_delimiter");
         public static final PacketType<ClientboundAddEntityPacket> ADD_ENTITY = typed("add_entity", ClientboundAddEntityPacket.class);
         public static final PacketType<ClientboundAddExperienceOrbPacket> ADD_EXPERIENCE_ORB = fields("add_experience_orb", ClientboundAddExperienceOrbPacket.class, ClientboundAddExperienceOrbPacket::of);
+        public static final PacketType<ClientboundAddPlayerPacket> ADD_PLAYER = fields("add_player", ClientboundAddPlayerPacket.class, ClientboundAddPlayerPacket::of);
         public static final PacketType<ClientboundAnimatePacket> ANIMATE = typed("animate", ClientboundAnimatePacket.class);
         public static final PacketType<ClientboundAwardStatsPacket> AWARD_STATS = fields("award_stats", ClientboundAwardStatsPacket.class, ClientboundAwardStatsPacket::of);
         public static final PacketType<ClientboundBlockChangedAckPacket> BLOCK_CHANGED_ACK = fields("block_changed_ack", ClientboundBlockChangedAckPacket.class, ClientboundBlockChangedAckPacket::of);
@@ -237,6 +240,7 @@ public final class PacketTypes {
         public static final PacketType<ClientboundRemoveEntitiesPacket> REMOVE_ENTITIES = typed("remove_entities", ClientboundRemoveEntitiesPacket.class);
         public static final PacketType<ClientboundRemoveMobEffectPacket> REMOVE_MOB_EFFECT = fields("remove_mob_effect", ClientboundRemoveMobEffectPacket.class, ClientboundRemoveMobEffectPacket::of);
         public static final PacketType<ClientboundResetScorePacket> RESET_SCORE = fields("reset_score", ClientboundResetScorePacket.class, ClientboundResetScorePacket::of);
+        public static final PacketType<ClientboundResourcePackPacket> RESOURCE_PACK = fields("resource_pack", ClientboundResourcePackPacket.class, ClientboundResourcePackPacket::of);
         public static final PacketType<ClientboundResourcePackPopPacket> RESOURCE_PACK_POP = fields("resource_pack_pop", ClientboundResourcePackPopPacket.class, ClientboundResourcePackPopPacket::of);
         public static final PacketType<ClientboundResourcePackPushPacket> RESOURCE_PACK_PUSH = fields("resource_pack_push", ClientboundResourcePackPushPacket.class, ClientboundResourcePackPushPacket::of);
         public static final PacketType<ClientboundRespawnPacket> RESPAWN = fields("respawn", ClientboundRespawnPacket.class, ClientboundRespawnPacket::of);
@@ -251,6 +255,8 @@ public final class PacketTypes {
         public static final PacketType<ClientboundSetBorderWarningDelayPacket> SET_BORDER_WARNING_DELAY = fields("set_border_warning_delay", ClientboundSetBorderWarningDelayPacket.class, ClientboundSetBorderWarningDelayPacket::of);
         public static final PacketType<ClientboundSetBorderWarningDistancePacket> SET_BORDER_WARNING_DISTANCE = fields("set_border_warning_distance", ClientboundSetBorderWarningDistancePacket.class, ClientboundSetBorderWarningDistancePacket::of);
         public static final PacketType<GenericPacket> SET_CAMERA = generic("set_camera");
+        /** 켜진 기능 묶음 이름(features). 1.20.1 은 로그인 패킷 바로 뒤에 한 번 보낸다. */
+        public static final PacketType<GenericPacket> UPDATE_ENABLED_FEATURES = generic("update_enabled_features");
         public static final PacketType<ClientboundSetCarriedItemPacket> SET_CARRIED_ITEM = fields("set_carried_item", ClientboundSetCarriedItemPacket.class, ClientboundSetCarriedItemPacket::of);
         public static final PacketType<ClientboundSetChunkCacheCenterPacket> SET_CHUNK_CACHE_CENTER = fields("set_chunk_cache_center", ClientboundSetChunkCacheCenterPacket.class, ClientboundSetChunkCacheCenterPacket::of);
         public static final PacketType<ClientboundSetChunkCacheRadiusPacket> SET_CHUNK_CACHE_RADIUS = fields("set_chunk_cache_radius", ClientboundSetChunkCacheRadiusPacket.class, ClientboundSetChunkCacheRadiusPacket::of);

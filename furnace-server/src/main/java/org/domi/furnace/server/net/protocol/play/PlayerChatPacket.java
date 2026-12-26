@@ -30,7 +30,7 @@ public final class PlayerChatPacket implements Packet {
             if (m.signature() != null) m.signature().write(b);
             m.signedBody().writePacked(b, cache);
             b.writeBoolean(m.unsignedContent() != null);
-            if (m.unsignedContent() != null) b.writeBytes(m.unsignedContent().networkNbt());
+            if (m.unsignedContent() != null) Types.writeText(b, m.unsignedContent());
             if (mask == null) {
                 Types.writeVarInt(b, 0);             // FilterMask.PASS_THROUGH
             } else {

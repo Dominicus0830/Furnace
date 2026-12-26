@@ -21,6 +21,7 @@ import org.domi.furnace.server.map.MapItems;
 import org.domi.furnace.server.map.MapStore;
 import org.domi.furnace.server.net.ChunkWorkerPool;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.gen.SuperflatWorldSource;
@@ -45,7 +46,7 @@ class MapRegionTest {
         Object o;
         while ((o = ch.readOutbound()) != null) {
             ByteBuf bb = (ByteBuf) o;
-            if (Types.readVarInt(bb) == 0x2C) {
+            if (Types.readVarInt(bb) == PacketIds.PLAY_CLIENTBOUND_MAP_ITEM_DATA) {
                 if (n == 0 && firstBody != null) {
                     firstBody[0] = Types.readVarInt(bb);   // 지도 번호
                     firstBody[1] = bb.readByte();          // 배율

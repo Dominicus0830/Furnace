@@ -1,4 +1,4 @@
-// 테스트용 최소 클라이언트: 오프라인 로그인 → 구성 → 플레이 진입, 프레임 읽기/쓰기, 특정 패킷 기다리기.
+// 테스트용 최소 클라이언트: 오프라인 로그인 → 플레이 진입, 프레임 읽기/쓰기, 특정 패킷 기다리기.
 package org.domi.furnace.server.net;
 
 import io.netty.buffer.ByteBuf;
@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 
 public final class TestClient implements AutoCloseable {
 
@@ -40,16 +41,39 @@ public final class TestClient implements AutoCloseable {
         s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
         s.setSoTimeout(15000);
         TestClient c = new TestClient(s);
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-        c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
-        ByteBuf success = c.await(0x02);
+        c.write(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+        c.write(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, name); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+        ByteBuf success = c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);
         c.uuid = Types.readUuid(success);
-        c.write(0x03, null);
-        c.write(0x07, b -> Types.writeVarInt(b, 0));
-        c.await(0x03);
-        c.write(0x03, null);
-        c.await(0x2B);
+        c.await(PacketIds.PLAY_CLIENTBOUND_LOGIN);
         return c;
+    }
+
+    /** chat_command 본문(1.20.1): 명령, 시각, 소금, 서명한 인자(없음), 마지막으로 본 메시지(없음). */
+    public static void writeCommand(ByteBuf b, String command) {
+        Types.writeString(b, command);
+        b.writeLong(System.currentTimeMillis());
+        b.writeLong(0L);
+        Types.writeVarInt(b, 0);
+        Types.writeVarInt(b, 0);
+        b.writeBytes(new byte[3]);
+    }
+
+    /**
+     * 되돌아오는 것이 있는 요청(자동완성)을 보낸다 — 답은 {@link #awaitEcho}. 이 판의 게임 단계에는 핑이 없다. 답을 자동완성 스레드에서 바로 만들게
+     * {@link #answerEchoes} 를 먼저 부른다(전역 스레드가 막혀 있어도 온다).
+     */
+    public void echo(int id) throws Exception {
+        write(PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION, b -> { Types.writeVarInt(b, id); Types.writeString(b, "/"); });
+    }
+
+    public int awaitEcho() throws Exception {
+        return Types.readVarInt(await(PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS));
+    }
+
+    public static void answerEchoes(org.domi.furnace.server.ServerCore core, org.domi.furnace.api.plugin.FurnacePlugin plugin) {
+        core.plugins().eventsImpl().subscribe(plugin, org.domi.furnace.api.event.server.AsyncTabCompleteEvent.class,
+                e -> e.completions().add(new org.domi.furnace.api.event.server.AsyncTabCompleteEvent.Completion("x")));
     }
 
     /** 읽기 대기 한도(밀리초)를 바꾼다. 일부러 아무것도 안 오는 것을 확인할 때 짧게. */

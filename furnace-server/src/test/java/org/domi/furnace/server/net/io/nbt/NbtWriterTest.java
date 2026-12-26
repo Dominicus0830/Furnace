@@ -17,7 +17,7 @@ class NbtWriterTest {
         w.endCompound();
 
         assertEquals(0x0a, buf.readByte());       // 루트 compound 타입
-        // 루트는 이름 없음 → 바로 첫 태그
+        assertEquals(0, buf.readUnsignedShort()); // 루트 이름은 빈 글
         assertEquals(0x0c, buf.readByte());       // long_array 타입
         assertEquals(15, buf.readUnsignedShort());// 이름 길이 "MOTION_BLOCKING"=15
         byte[] name = new byte[15];
@@ -37,6 +37,7 @@ class NbtWriterTest {
         new NbtWriter(buf).writeCompound(new NbtCompound());
 
         assertEquals(0x0a, buf.readByte()); // TAG_COMPOUND
+        assertEquals(0, buf.readUnsignedShort()); // 루트 이름은 빈 글
         assertEquals(0x00, buf.readByte()); // TAG_END
         assertFalse(buf.isReadable());
         buf.release();
@@ -57,6 +58,7 @@ class NbtWriterTest {
         new NbtWriter(buf).writeCompound(root);
 
         assertEquals(0x0a, buf.readByte());       // 루트 TAG_COMPOUND
+        assertEquals(0, buf.readUnsignedShort()); // 루트 이름은 빈 글
 
         assertEquals(0x01, buf.readByte());       // Slot: TAG_BYTE
         assertEquals(4, buf.readUnsignedShort());

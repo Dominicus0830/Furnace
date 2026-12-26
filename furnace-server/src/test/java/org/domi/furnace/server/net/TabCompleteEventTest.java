@@ -17,6 +17,7 @@ import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class TabCompleteEventTest {
 
-    private static final int SUGGEST_REQUEST = 0x0B, SUGGEST_RESPONSE = 0x10;
+    private static final int SUGGEST_REQUEST = PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION, SUGGEST_RESPONSE = PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS;
 
     @TempDir Path tmp;
     private FurnaceSchedulerImpl sched;
@@ -41,7 +42,7 @@ class TabCompleteEventTest {
         core.world().startTicking();
         org.domi.furnace.server.TestPluginContexts.init(plugin, core.plugins(), "tce", tmp);
         plugin.setEnabled(true);
-        ServerLoginContext login = new ServerLoginContext(false, false, false, true, false, false, true, 20, "t",
+        ServerLoginContext login = new ServerLoginContext(false, false, true, false, false, true, 20, "t",
                 null, null, core.lists(), null, null).core(core);
         server = new NetworkServer(0, -1, login, sched, core.world(), new EntityIdAllocator());
         port = server.start();

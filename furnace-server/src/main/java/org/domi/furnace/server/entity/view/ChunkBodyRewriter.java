@@ -23,7 +23,8 @@ public final class ChunkBodyRewriter {
         ByteBuf out = null;
         try {
             in.skipBytes(8);   // 청크 x, z
-            if (in.readByte() != 10) return null;          // 높이맵 NBT 루트
+            if (in.readByte() != 10) return null;          // 높이맵 NBT 루트(이름은 빈 글)
+            in.skipBytes(in.readUnsignedShort());
             while (true) {
                 byte t = in.readByte();
                 if (t == 0) break;

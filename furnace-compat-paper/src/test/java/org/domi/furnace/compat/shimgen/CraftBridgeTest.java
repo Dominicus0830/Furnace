@@ -119,7 +119,7 @@ class CraftBridgeTest {
             }
             List<String> bad = new ArrayList<>();
             int checked = 0;
-            for (String line : Files.readString(Path.of("src/test/resources/craft-identity-paper-1.21.1.tsv"), StandardCharsets.UTF_8).split("\n")) {
+            for (String line : Files.readString(Path.of("src/test/resources/craft-identity-paper-1.20.1.tsv"), StandardCharsets.UTF_8).split("\n")) {
                 if (!line.startsWith("entity.")) continue;
                 String[] f = line.split("\t");
                 String kind = f[0].substring("entity.".length());

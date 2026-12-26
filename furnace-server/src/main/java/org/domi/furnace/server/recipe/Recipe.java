@@ -81,9 +81,7 @@ public sealed interface Recipe {
         }
 
         void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeVarInt(buf, count);
-            Types.writeVarInt(buf, ctx.itemId(item));
-            patch.write(buf);
+            org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, stack(ctx));
         }
 
         /** 결과 스택(새로 만든 것). */
@@ -92,19 +90,11 @@ public sealed interface Recipe {
         }
     }
 
-    /** ItemStack.STREAM_CODEC(컴포넌트 없음): 수량, 아이템 id, 추가/제거 컴포넌트 수(0, 0). */
-    static void writeStack(ByteBuf buf, int itemId, int count) {
-        Types.writeVarInt(buf, count);
-        Types.writeVarInt(buf, itemId);
-        Types.writeVarInt(buf, 0);
-        Types.writeVarInt(buf, 0);
-    }
-
-    /** Ingredient.CONTENTS_STREAM_CODEC — 펼친 아이템 스택 목록(각 수량 1). */
+    /** 바닐라 Ingredient.toNetwork — 펼친 아이템 스택 목록(각 수량 1). */
     static void writeIngredient(ByteBuf buf, Ingredient ing, RecipeContext ctx) {
         int[] ids = ing.itemIds(ctx);
         Types.writeVarInt(buf, ids.length);
-        for (int id : ids) writeStack(buf, id, 1);
+        for (int id : ids) org.domi.furnace.server.item.ItemStackCodecs.writeStack(buf, new org.domi.furnace.server.entity.ItemStack(id, 1));
     }
 
     enum CraftingCategory { BUILDING, REDSTONE, EQUIPMENT, MISC }
@@ -154,10 +144,10 @@ public sealed interface Recipe {
         @Override public org.domi.furnace.server.entity.ItemStack assemble(CraftingInput input, RecipeContext ctx) { return result.stack(ctx); }
 
         public void encode(ByteBuf buf, RecipeContext ctx) {
-            Types.writeString(buf, group);
-            Types.writeVarInt(buf, category.ordinal());
             Types.writeVarInt(buf, width);
             Types.writeVarInt(buf, height);
+            Types.writeString(buf, group);
+            Types.writeVarInt(buf, category.ordinal());
             for (Ingredient i : ingredients) writeIngredient(buf, i, ctx);
             result.encode(buf, ctx);
             buf.writeBoolean(showNotification);

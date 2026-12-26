@@ -84,13 +84,13 @@ class LagSceneBench {
             EntityActivationSettings.install(EntityActivationSettings.OFF);
             EntityHandleSettings.install(EntityHandleSettings.VANILLA);
         }
-        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.21.1.txt")));
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/1.20.1.txt")));
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.1.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.20.1.txt");
         var ioPool = Executors.newSingleThreadExecutor();
         var genPool = Executors.newFixedThreadPool(3);
         World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(2), sched, sched.regionThreadCount(), 16, view, view, reg.directBits(), 7, ioPool, genPool);
-        w.setRegistries(reg, ItemRegistry.load("items/1.21.1.txt"));
+        w.setRegistries(reg, ItemRegistry.load("items/1.20.1.txt"));
         w.levelServices(new org.domi.furnace.server.block.LevelServices.Delegating(w.levelServices()) {
             @Override public boolean gameRule(String name) { return (f[0].equals("natural") || !name.equals("doMobSpawning")) && super.gameRule(name); }
             @Override public String biomeAt(int x, int y, int z) { return f[0].equals("natural") ? "minecraft:plains" : super.biomeAt(x, y, z); }
@@ -112,7 +112,7 @@ class LagSceneBench {
         var sent = new java.util.zip.CRC32[nPlayers];   // 플레이어끼리 보기 패킷(생성·제거·움직임)만 연결마다 차례대로
         java.util.Set<Integer> seenIds = java.util.Set.of(org.domi.furnace.server.net.protocol.play.MoveEntityPosRot.ID, org.domi.furnace.server.net.protocol.play.MoveEntityRot.ID,
                 org.domi.furnace.server.net.protocol.play.TeleportEntity.ID, org.domi.furnace.server.net.protocol.play.SetHeadRotation.ID,
-                org.domi.furnace.server.net.protocol.play.RemoveEntities.ID, org.domi.furnace.server.net.protocol.play.SpawnEntity.ID,
+                org.domi.furnace.server.net.protocol.play.RemoveEntities.ID, org.domi.furnace.server.net.protocol.play.AddPlayer.ID,
                 org.domi.furnace.server.net.protocol.play.MapItemData.ID);
         long[] sentCount = new long[1];
         boolean wire = Boolean.getBoolean("furnace.bench.wire");   // 나간 것 모두(개수·바이트·차례대로 해시)

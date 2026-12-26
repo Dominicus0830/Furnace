@@ -35,7 +35,11 @@ public final class Options {
         /** 채움 표(T-262): 바닐라 jar 에서 값만으로 정해지는 껍데기 멤버(단순 생성자·읽기·정적 리터럴·열거형 상수 인자·레코드 기본 메서드)를 뽑아 캐시에 쓴다. */
         FILL_TABLE,
         /** 바닐라 jar 준비까지만 하고(데이터 생성기 없음) Mojang 이름 서버 jar·라이브러리 경로를 `<캐시>/<판>/vanilla-classpath.txt` 에 적는다(T-235 차분 시험이 읽는다). */
-        JARS
+        JARS,
+        /** 바닐라 서버 jar 의 `data/`·`assets/`·`version.json` 을 `--out` 폴더에 푼다(시험·개발 실행이 읽는다, 커밋하지 않는다). 이름 풀기는 하지 않는다. */
+        DATA,
+        /** `--sig-jar` 의 Paper 서버 jar 에서 CraftBukkit 판 접미사(v1_20_R1)를 뗀 이름으로 고쳐 쓴다(1.20.4 까지의 jar, {@link CraftPackage}). */
+        PLAIN_CRAFT
     }
 
     public String mc;

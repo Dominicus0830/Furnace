@@ -116,8 +116,8 @@ public interface CauldronInteraction {
                         level.gameEvent("minecraft:fluid_place", pos, null, -1);
                         return ItemInteractionResult.sidedSuccess(false);
                     });
-                    // 물든 가죽 갑옷·말 갑옷·늑대 갑옷(DYED_ITEM), 깃발(BANNER), 색 셜커 상자(SHULKER_BOX) 씻기 — 바닐라 등록 순서와 대상 그대로
-                    for (String dyed : new String[] {"leather_helmet", "leather_chestplate", "leather_leggings", "leather_boots", "leather_horse_armor", "wolf_armor"}) {
+                    // 물든 가죽 갑옷·말 갑옷(DYED_ITEM), 깃발(BANNER), 색 셜커 상자(SHULKER_BOX) 씻기 — 바닐라 등록 순서와 대상 그대로
+                    for (String dyed : new String[] {"leather_helmet", "leather_chestplate", "leather_leggings", "leather_boots", "leather_horse_armor"}) {
                         t.put(dyed, CauldronInteraction.Builder::cleanDyedItem);
                     }
                     for (String color : COLORS) {

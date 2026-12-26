@@ -75,7 +75,7 @@ class NmsEntityKindsTest {
 
     private static List<String[]> entityKinds() throws Exception {
         List<String[]> out = new ArrayList<>();
-        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-classes-1.21.1.txt"), StandardCharsets.UTF_8)) {
+        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-classes-1.20.1.txt"), StandardCharsets.UTF_8)) {
             if (l.startsWith("E ")) out.add(l.split(" "));
         }
         return out;

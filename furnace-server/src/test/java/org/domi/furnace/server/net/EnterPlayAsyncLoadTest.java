@@ -21,6 +21,7 @@ import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PlayerData;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.domi.furnace.server.world.World;
@@ -72,16 +73,13 @@ class EnterPlayAsyncLoadTest {
 
     /** 구성 단계까지 진행하고 PLAY 진입 ack 를 보낸다. */
     private static void toAck(EmbeddedChannel ch) {
-        ch.writeInbound(frame(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost");
+        ch.writeInbound(frame(PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost");
             b.writeShort(25565); Types.writeVarInt(b, 2); }));
-        ch.writeInbound(frame(0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); }));
-        ch.writeInbound(frame(0x03, null));
-        ch.writeInbound(frame(0x07, b -> Types.writeVarInt(b, 0)));
-        ch.writeInbound(frame(0x03, null));   // → PLAY (저장 데이터 읽기 제출)
+        ch.writeInbound(frame(PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); }));
     }
 
     private static ByteBuf clientInfo(int viewDistance, String locale) {
-        return frame(0x0A, b -> {
+        return frame(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, b -> {
             Types.writeString(b, locale);
             b.writeByte(viewDistance);
             Types.writeVarInt(b, 0); b.writeBoolean(true); b.writeByte(0x7F); Types.writeVarInt(b, 1);

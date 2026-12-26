@@ -136,11 +136,11 @@ public final class NmsShimAudit {
         if (dir == null || dir.isBlank()) return null;
         Path d = Paths.get(dir);
         Path mojang = d.resolve("server.txt");
-        Path classes = firstExisting(d, "bukkit-1.21.1-cl.csrg", "bukkit-cl.csrg");
+        Path classes = firstExisting(d, "bukkit-1.20.1-cl.csrg", "bukkit-cl.csrg");
         if (!Files.isRegularFile(mojang) || classes == null) {
-            throw new IOException("spigotDir " + d + " needs server.txt and bukkit-1.21.1-cl.csrg (or bukkit-cl.csrg)");
+            throw new IOException("spigotDir " + d + " needs server.txt and bukkit-1.20.1-cl.csrg (or bukkit-cl.csrg)");
         }
-        Path members = firstExisting(d, "bukkit-1.21.1-members.csrg", "bukkit-members.csrg");
+        Path members = firstExisting(d, "bukkit-1.20.1-members.csrg", "bukkit-members.csrg");
         if (members != null) return org.domi.furnace.compat.nms.SpigotMappings.load(mojang, classes, members);
         try (java.io.Reader a = Files.newBufferedReader(mojang, StandardCharsets.UTF_8);
              java.io.Reader b = Files.newBufferedReader(classes, StandardCharsets.UTF_8)) {

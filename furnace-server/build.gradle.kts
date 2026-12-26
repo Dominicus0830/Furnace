@@ -224,6 +224,32 @@ sourceSets.main {
     resources.srcDir(generatePorts.map { portsResDir.get() })
 }
 
+// 바닐라 서버 jar 에 있는 자원(구조물·월드젠 데이터·영어 언어 파일)은 저장소에 두지 않고 jar 에서 푼 것을 개발 실행·시험 클래스패스에 놓는다.
+// 배포 jar 에는 싣지 않는다(fatJar 의 exclude). 이름 규칙은 BuiltinResources.vanillaPath 와 짝이다.
+val vanillaResDir = layout.buildDirectory.dir("generated/vanillaResources")
+val vanillaResources by tasks.registering(Sync::class) {
+    val mc = rootProject.extra["mc"] as java.util.Properties
+    val tag = mc.getProperty("mc.resourceTag")
+    dependsOn(":vanilla-extract:vanillaData")
+    val root = rootProject.file("tools/vanilla-data/server-" + mc.getProperty("mc.version"))
+    val data = "$root/data/minecraft"
+    into(vanillaResDir)
+    from("$root/assets/minecraft/lang/en_us.json") { into("lang") }
+    from("$data/structures") { into("worldgen/$tag/structure") }
+    from("$data/tags/worldgen") { into("worldgen/$tag/tags/worldgen") }
+    for (dir in listOf("biome", "configured_feature", "placed_feature", "processor_list", "structure", "structure_set", "template_pool"))
+        from("$data/worldgen/$dir") { into("worldgen/$tag/worldgen/$dir") }
+    for (dir in listOf("noise", "density_function", "noise_settings", "configured_carver"))
+        from("$data/worldgen/$dir") { into("worldgen/$tag/$dir") }
+    from("$data/worldgen/structure_set") {
+        include("shipwrecks.json", "desert_pyramids.json")
+        rename { "structure_set_$it" }
+        into("worldgen/$tag")
+    }
+    outputs.cacheIf { false }
+}
+sourceSets.main { resources.srcDir(vanillaResources) }
+
 application {
     mainClass = "org.domi.furnace.server.FurnaceMain"
     applicationDefaultJvmArgs = listOf("-Xmx6G")

@@ -46,6 +46,12 @@ failed=$(awk '
   /<testcase /{ match($0,/name="[^"]*"/); n=substr($0,RSTART+6,RLENGTH-7); match($0,/classname="[^"]*"/); c=substr($0,RSTART+11,RLENGTH-12) }
   /<(failure|error)[ >]/{ print c "#" n }
 ' "$dir"/TEST-*.xml 2>/dev/null | sort -u)
+# 새 판 가지(ver/<MC>)에는 "아직 실패하는 시험" 목록이 있다(known-failures.py). 목록에 있는 실패는 다시 돌리지 않고, 다시 돌린 결과도 목록과 견준다.
+known="$(dirname "$0")/known-failures.py"
+listed=$(cat "$(dirname "$0")"/known-failures/furnace-server/*.txt 2>/dev/null | grep -v '^//' || true)
+if [ -n "$listed" ]; then
+  failed=$(printf '%s\n' "$failed" | sed -E 's/#([A-Za-z0-9_]+)\(.*$/#\1/; s/#(initializationError|executionError)$/#*/' | sort -u | grep -vxF "$listed" || true)
+fi
 classes=$(printf '%s\n' "$failed" | sed 's/#.*//' | sort -u | sed '/^$/d')
 if [ -z "$classes" ]; then
   echo "::error title=재시도 안 함::실패한 시험을 찾지 못했습니다(컴파일·환경 오류로 보임). 재시도하지 않습니다."
@@ -59,7 +65,11 @@ rm -rf "$out" && mkdir -p "$out" && cp -r "$reports" "$out/reports" || true
 printf '%s\n' "$failed" > "$out/failed-tests.txt"
 args=()
 for c in $classes; do args+=(--tests "$c"); done
-"${gradle[@]}" :furnace-server:test "${args[@]}"
+if [ -n "$listed" ]; then
+  python3 -I "$known" run furnace-server --results "$dir" -- "${gradle[@]}" :furnace-server:test "${args[@]}"
+else
+  "${gradle[@]}" :furnace-server:test "${args[@]}"
+fi
 
 # 여기까지 왔으면 재시도에서 통과한 것이다 — 처음에 실패했다는 기록을 남긴다(초록 뒤에 가려지지 않게).
 printf '%s\n' "$failed" > "$out/flaky-tests.txt"
