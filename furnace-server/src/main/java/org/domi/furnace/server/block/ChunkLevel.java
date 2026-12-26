@@ -4153,7 +4153,7 @@ public abstract class ChunkLevel implements BlockLevel {
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         java.util.List<Entity> in = entities.inChunk(cx, cz);
         for (Entity e : in) {
-            var tag = e.savedWithChunk() ? e.save() : null;   // 플레이어 하나만 태운 탈것은 그 플레이어 데이터에(RootVehicle)
+            var tag = e.savedWithChunk() ? e.save() : null;   // 플레이어를 태운 탈것은 그 플레이어 데이터에(RootVehicle)
             if (tag != null) list.add(tag);
         }
         for (var tag : col.foreignEntities()) list.add(tag);

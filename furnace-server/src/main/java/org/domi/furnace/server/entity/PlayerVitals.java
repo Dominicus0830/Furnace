@@ -280,6 +280,7 @@ public class PlayerVitals {
         }
         health = Math.min(health, maxHealthLocked());
         hurtTime = tag.getShort("HurtTime");
+        if (player != null) player.loadLastHurtByMobTimestamp(tag.getIntOr0("HurtByTimestamp"));
         deathTime = tag.getShort("DeathTime");
         if (tag.containsNumber("Air")) air = tag.getShort("Air");
         ticksFrozen = tag.getIntOr0("TicksFrozen");
@@ -369,7 +370,7 @@ public class PlayerVitals {
     public synchronized void save(NbtCompound tag) {
         tag.putFloat("Health", health);
         tag.putShort("HurtTime", (short) hurtTime);
-        tag.putInt("HurtByTimestamp", 0);
+        tag.putInt("HurtByTimestamp", player == null ? 0 : player.getLastHurtByMobTimestamp());
         tag.putShort("DeathTime", (short) deathTime);
         tag.putFloat("AbsorptionAmount", absorption);
         if (!effects.isEmpty()) {

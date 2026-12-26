@@ -281,7 +281,7 @@ class PlayerMeleeTest {
 
     @Test
     void sweepNeedsSlowerWalkThanMovementSpeedAttribute() {
-        // 마지막 이동 0.19 → 걸음 0.19 × 0.6 = 0.114. 기본 이동 속도 0.1 이면 쓸기 없음, 속도 I(0.1 × 1.2 = 0.12)면 쓸기
+        // walkDist - walkDistO = 0.19 × 0.6 = 0.114. 기본 이동 속도 0.1 이면 쓸기 없음, 속도 I(0.1 × 1.2 = 0.12)면 쓸기
         for (boolean speed : new boolean[] {false, true}) {
             var env = new PlayerVitalsTest.TestEnv();
             var level = new ZombieCombatTest.ArenaLevel();
@@ -290,6 +290,7 @@ class PlayerMeleeTest {
             var o = player(3, 2.3, 90, env);
             if (speed) a.vitals().addEffect(fx(org.domi.furnace.server.effect.MobEffect.SPEED, 0));
             a.applyMove(0.69, -60, 0.5, -90, 0, true);
+            a.movementEmission.onMove(level, a, 0.69, -60, 0.5, 0.19, 0, 0, true, false);
             a.inventory().set(a.inventory().heldWindowSlot(), item("minecraft:diamond_sword"));
             a.tickAttackStrength();
             a.attackStrengthTicker = 100;

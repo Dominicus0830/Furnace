@@ -105,7 +105,7 @@ public final class PlayerFire {
 
     /** 같은 처리를 주어진 자리(서버 move 의 그림자 끝)에서. */
     public static void afterMove(Player p, ChunkLevel level, boolean inWater, double px, double py, double pz) {
-        if (level == null || p.vitals().isDeadOrDying() || p.gameMode() == GameMode.SPECTATOR) return;
+        if (level == null || p.gameMode() == GameMode.SPECTATOR) return;
         AABB box = p.boundingBox().move(px - p.x(), py - p.y(), pz - p.z()).deflate(1.0E-6);
         int x0 = Entity.floor(box.minX()), y0 = Entity.floor(box.minY()), z0 = Entity.floor(box.minZ());
         int x1 = Entity.floor(box.maxX()), y1 = Entity.floor(box.maxY()), z1 = Entity.floor(box.maxZ());

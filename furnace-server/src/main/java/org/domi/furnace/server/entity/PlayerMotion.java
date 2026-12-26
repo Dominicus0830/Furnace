@@ -286,6 +286,7 @@ public final class PlayerMotion implements MotionBody {
         oldZ = p.z();
         oldYaw = p.yaw();
         oldPitch = p.pitch();
+        p.movementEmission.walkDistO = p.movementEmission.walkDist;
         shadowMoved = false;   // 조기 반환(차량·겉날개·관전자)에서도 낡은 그림자 자리를 남기지 않는다
         honeySlidePos = null;
         try {
@@ -295,18 +296,23 @@ public final class PlayerMotion implements MotionBody {
                 return;
             }
             if (p.isFallFlying()) {
-                if (p.wasTouchingWater) {   // 물 분기가 겉날개 분기를 가린다 — 이동 패킷 변위로 이어 간다(ElytraFlight.tick 이 flyV 에 옮겨 둠)
-                    vx = p.flyVx;
-                    vy = p.flyVy;
-                    vz = p.flyVz;
-                    return;
-                }
                 level = lvl;
                 if (lvl == null) return;
                 sx = p.x();
                 sy = p.y();
                 sz = p.z();
-                elytraBody();
+                vx = p.flyVx;
+                vy = p.flyVy;
+                vz = p.flyVz;
+                baseTickFluids();
+                if ((wasTouchingWater || lavaHeight > 0.0) && !p.vitals().isFlying()) {   // travel: 물·용암 갈래가 겉날개 갈래보다 앞이다
+                    aiStepAndTravel();
+                    p.flyVx = vx;
+                    p.flyVy = vy;
+                    p.flyVz = vz;
+                } else {
+                    elytraBody();
+                }
                 return;
             }
             level = lvl;
@@ -320,6 +326,7 @@ public final class PlayerMotion implements MotionBody {
             aiStepAndTravel();
         } finally {
             level = null;   // 월드를 내릴 때 붙잡지 않는다
+            p.serverOnGround(onGround);
             publish();
         }
     }

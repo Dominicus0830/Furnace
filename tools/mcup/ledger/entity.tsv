@@ -54,14 +54,17 @@ b62c03e21fb6	95f1a4eeb0d7	옮김	사람	attribute.AttributeModifier#operationOf
 e2a0de2f32e3	8316ece0d293	옮김	사람	attribute.AttributeModifier#operationOf
 3121e4fec860	b62fd4e963b7	옮김	사람	attribute.AttributeModifier#save
 7a78ef6009c7	4ee55350a99c	옮김	사람	attribute.DefaultAttributes
-2cf9ab1d2cd2	7b975c4ad9f6	옮김	사람	block.BlockActor
 53b3be3c31f2	e3f53fd73411	옮김	주석	block.BlockActor#destroySpeed
 42f4ee72962d	431db8f82aec	옮김	사람	block.entity.BaseSpawner#loadEntityRecursive
 64cedef53e81	155f0f3fee27	옮김	사람	block.entity.BaseSpawner#loadEntityRecursive
 8b28d7c40bfb	19e292c9ec2c	옮김	주석	block.entity.BaseSpawner#loadEntityRecursive
 fb67179b2b28	830d5c6a10c2	옮김	사람	block.entity.BaseSpawner#loadEntityRecursive
+974eac5cb27f	0b82b9d06336	옮김	사람	block.types.NetherPortalBlock,entity.PortalProcessor
+a716ba6fdbb5	41cf48b6b916	옮김	사람	block.types.NetherPortalBlock,entity.PortalProcessor
+cd2dce33f218	e5b7b6f9a379	옮김	사람	block.types.NetherPortalBlock,entity.PortalProcessor
 396ff5ceb43b	7c37ba287272	옮김	사람	block.types.PortalForcer
 094bdf3554a8	24941d8e93de	옮김	사람	block.types.ShulkerBoxBlock#canOpen
+24a658b26e2a	8ea43140f952	옮김	사람	block.types.TrapDoorBlock#usableAsLadder
 302c1b5bf238	78bbdf8dc792	옮김	이름	chat.ProfilePublicKey#<clinit>
 2401d9689f7d	9a31ebb2a15c	옮김	사람	command.CommandSource#<init>
 453aebd52d85	0497178d1fd8	옮김	사람	command.CommandSource#<init>
@@ -83,6 +86,7 @@ b54a884c27e8	96d64acf3f06	옮김	사람	command.ItemSlots
 645e6c0b34f6	d1f8aa278792	옮김	사람	command.ItemSlots#of
 8dc159471f2e	4eb63a1d5905	옮김	사람	command.ItemSlots#of
 e070b579f5dd	51fe9646b7a7	옮김	사람	command.ItemSlots#of
+a0c734ac1790	20360dc190ab	옮김	사람	command.arguments.SlotRanges
 3f0303aeb5cb	afe05370a984	옮김	사람	effect.MobEffect
 4823e1a4043a	4d159205dfd2	옮김	사람	effect.MobEffect
 526e4b0a299b	0ab3bdeff12b	옮김	사람	effect.MobEffect
@@ -159,6 +163,15 @@ d3b985aa36af	26971c4c687c	옮김	사람	entity.AbstractHorse#getInventorySize
 e65fec124da8	ca1758970ebb	옮김	사람	entity.AbstractHorse#handleEating
 67d210616b5c	c7d7adb0dc61	옮김	사람	entity.AbstractHorse#hurtByBody
 9291a5d9f9d3	c1f64ff9b20a	옮김	주석	entity.AbstractHorse#interact
+b4e20323d031	41cf48b6b916	옮김	사람	entity.AbstractHorse#isArmor
+786ccef8a65c	01c385809656	옮김	사람	entity.AbstractHorse#isFood
+86e5f2635204	4b0ef64036fc	옮김	사람	entity.AbstractHorse#isWearingArmor
+4817e337f2b1	a2f7c58eb707	옮김	사람	entity.AbstractHorse#makeMad
+5b8777347f61	2d98b506553d	옮김	사람	entity.AbstractHorse#onLeashDistance
+1a61294eee8d	6d31b0fe18b3	옮김	사람	entity.AbstractHorse#placeRider
+9549dd9c4896	a8064bba0db5	옮김	사람	entity.AbstractHorse#readAdditionalSaveData
+59ce602724a2	62de1c69b71e	옮김	사람	entity.AbstractHorse$HorseContainer#get
+3e2736acfa87	8ec304d70ea9	옮김	사람	entity.AbstractHorse$HorseContainer#set
 5c83a33aacd1	553464c55e3b	옮김	사람	entity.AbstractHurtingProjectile
 8a6856ff15cc	9a31ebb2a15c	옮김	사람	entity.AbstractHurtingProjectile
 ad7aad19b962	ff5196766c76	옮김	사람	entity.AbstractHurtingProjectile
@@ -170,7 +183,11 @@ e0a318f67b4b	d53cdcbf204e	옮김	사람	entity.AbstractHurtingProjectile
 3f6361d9be3c	d3fa69b4157d	옮김	사람	entity.AbstractHurtingProjectile#launch,entity.AbstractHurtingProjectile#launchFrom
 56b4d845f026	fbe31c3bf032	옮김	사람	entity.AbstractHurtingProjectile#launch,entity.AbstractHurtingProjectile#launchFrom
 8101636cfe90	87ecde42dd35	옮김	사람	entity.AbstractHurtingProjectile#tick
+024de9cd44e3	c13abaebdd3a	옮김	사람	entity.AbstractIllager#getMobType
+767b01b0d997	0bffe32d2a50	옮김	사람	entity.AbstractIllager#isAlliedTo
+b7866338f9e7	0bffe32d2a50	옮김	사람	entity.AbstractIllager#isAlliedTo
 c6c4e2c136fc	672318cec36f	옮김	이름	entity.AbstractIllager#isAlliedTo
+cdb904a575e1	0bffe32d2a50	옮김	사람	entity.AbstractIllager#isAlliedTo
 4ff9a7b5fec8	7ef0589e9604	옮김	사람	entity.AbstractMinecart
 51edd608902a	1e11b5397aa7	옮김	사람	entity.AbstractMinecart
 54c2ab4b3480	eedbb2592948	옮김	사람	entity.AbstractMinecart
@@ -184,24 +201,6 @@ d16bdd0b9282	bff3ad12af28	옮김	사람	entity.AbstractMinecart
 f29d3dda431a	de5ce94cc4a5	옮김	사람	entity.AbstractMinecart
 5fea2f206eaa	aa095b499e7f	옮김	사람	entity.AbstractMinecart#<clinit>
 2d29f0418264	2c7fe38150b8	옮김	사람	entity.AbstractMinecart#<init>
-9291a5d9f9d3	396ab5ede0bb	옮김	사람	entity.AbstractHorse#interact
-b4e20323d031	41cf48b6b916	옮김	사람	entity.AbstractHorse#isArmor
-786ccef8a65c	01c385809656	옮김	사람	entity.AbstractHorse#isFood
-86e5f2635204	4b0ef64036fc	옮김	사람	entity.AbstractHorse#isWearingArmor
-4817e337f2b1	a2f7c58eb707	옮김	사람	entity.AbstractHorse#makeMad
-5b8777347f61	2d98b506553d	옮김	사람	entity.AbstractHorse#onLeashDistance
-1a61294eee8d	6d31b0fe18b3	옮김	사람	entity.AbstractHorse#placeRider
-9549dd9c4896	a8064bba0db5	옮김	사람	entity.AbstractHorse#readAdditionalSaveData
-59ce602724a2	62de1c69b71e	옮김	사람	entity.AbstractHorse$HorseContainer#get
-3e2736acfa87	8ec304d70ea9	옮김	사람	entity.AbstractHorse$HorseContainer#set
-9a2632e4f74c	636ff7e2b875	옮김	사람	entity.AbstractHurtingProjectile#hurtBody
-8101636cfe90	87ecde42dd35	옮김	사람	entity.AbstractHurtingProjectile#tick
-024de9cd44e3	c13abaebdd3a	옮김	사람	entity.AbstractIllager#getMobType
-767b01b0d997	0bffe32d2a50	옮김	사람	entity.AbstractIllager#isAlliedTo
-b7866338f9e7	0bffe32d2a50	옮김	사람	entity.AbstractIllager#isAlliedTo
-cdb904a575e1	0bffe32d2a50	옮김	사람	entity.AbstractIllager#isAlliedTo
-5fea2f206eaa	e53d132d1ac5	옮김	이름	entity.AbstractMinecart#<clinit>
-2d29f0418264	68148b0d9f5e	옮김	이름	entity.AbstractMinecart#<init>
 9713d7bf32a8	1079a0efa875	옮김	이름	entity.AbstractMinecart#<init>
 fa6e82a556ce	ec1c27fc2bb8	옮김	이름	entity.AbstractMinecart#addAdditionalSaveData
 cff5a762e5d0	f5abb7b95805	옮김	이름	entity.AbstractMinecart#applyNaturalSlowdown
@@ -287,6 +286,7 @@ e6513a8a49bd	9592ac92d080	옮김	사람	entity.Allay#usePlayerItem
 4adbe418c1ad	63f410ce81e8	옮김	사람	entity.Animal#hurtByBody
 5cb8bd1ba1a6	9c09e1c01bce	옮김	사람	entity.Animal#interact
 82be507a8dd9	f01defdfb9ae	옮김	사람	entity.Animal#interact
+cc8cc5dee924	651691e7c60a	옮김	사람	entity.Animal#isFood
 08c6244a5573	842b06dc23a6	옮김	사람	entity.AreaEffectCloud
 15ee0e283266	6cf63e6d282b	옮김	사람	entity.AreaEffectCloud
 806dd754dc07	4019c86d52a4	옮김	사람	entity.AreaEffectCloud
@@ -309,11 +309,6 @@ ff4928b79515	3cb40af2bd06	옮김	사람	entity.AreaEffectCloud#setPotionContents
 ba07cf77a68d	f4b7c250096c	옮김	사람	entity.ArmorStand
 c9776d16cb8d	54b91ab8a25f	옮김	사람	entity.ArmorStand#<clinit>
 a369549e9a5a	36948eb27f21	옮김	사람	entity.ArmorStand#addAdditionalSaveData
-cc8cc5dee924	651691e7c60a	옮김	사람	entity.Animal#isFood
-1acbe601b199	651b792ff81c	옮김	이름	entity.AreaEffectCloud#tick
-8bc4b8d437b4	9e989e7dc482	옮김	이름	entity.AreaEffectCloud#updateColor
-c9776d16cb8d	39800e61f439	옮김	이름	entity.ArmorStand#<clinit>
-a369549e9a5a	208b48fe6597	옮김	이름	entity.ArmorStand#addAdditionalSaveData
 5358b854546e	7835b9512fad	옮김	이름	entity.ArmorStand#causeDamage
 a96eb050eb0b	8e5e0fb5b340	옮김	사람	entity.ArmorStand#causeDamage
 08aa0f25e636	9c7b870f0c43	옮김	모양	entity.ArmorStand#flag
@@ -405,10 +400,9 @@ e61e51568b9c	fefd48ba34cf	옮김	이름	entity.Bee$BeePollinateGoal#tick
 3780cd7d7864	234e3c4c95e7	옮김	이름	entity.Bee$BeeWanderGoal#findPos
 fdfe0169ffd3	cf3cd07f438d	옮김	사람	entity.Blaze#<init>
 331c2ac02620	a03494295681	옮김	이름	entity.Blaze#customServerAiStep
+4200ed6c0515	65f14ff0a865	옮김	사람	entity.Blaze#defineSynchedData
 8baec261d4ff	a1b0401036cb	옮김	이름	entity.Blaze$BlazeAttackGoal#tick
 0708fa3a8ccf	8d64ff4d86f6	옮김	사람	entity.Boat
-4200ed6c0515	65f14ff0a865	옮김	사람	entity.Blaze#defineSynchedData
-8baec261d4ff	8e235852dcfa	옮김	사람	entity.Blaze$BlazeAttackGoal#tick
 1709b97367ab	fdb37101ea37	옮김	사람	entity.Boat
 4543a6b46429	d85b4c424384	옮김	사람	entity.Boat
 48b0d7a699cb	b3e444c375b5	옮김	사람	entity.Boat
@@ -581,6 +575,7 @@ c56ca72018df	b86c42d98dda	옮김	사람	entity.Chicken#placeRider
 55bf70954767	a41ad64edf89	옮김	사람	entity.Consuming
 8809a99a9f04	a34fbf775d3e	옮김	사람	entity.Consuming
 881a818aaf93	d3e5ed139872	옮김	사람	entity.Consuming
+84e0fc9b6e82	34faabab4b62	옮김	사람	entity.Consuming#tick
 ecb9849e947b	7fad6d4162c1	옮김	사람	entity.Consuming#tick
 f052acabd21b	63ee4478e18e	옮김	사람	entity.Consuming#tick,entity.PlayerVitals#eat
 6832a35df94b	d53cdcbf204e	옮김	사람	entity.ContainerEntity
@@ -613,7 +608,7 @@ a4b0cd828325	7ba9e7dab2cd	옮김	사람	entity.DispenserEquip#canTakeItem
 b96305d544d9	1f7a952f65b1	옮김	사람	entity.DispenserEquip#canTakeItem
 d5b031b6b651	cef89be4e756	옮김	사람	entity.DispenserEquip#canTakeItem
 ff92dd75964f	cef89be4e756	옮김	사람	entity.DispenserEquip#canTakeItem
-4bf930bcdfb5	a990c876c888	옮김	사람	entity.DispenserEquip#equipableSlot
+4bf930bcdfb5	de5eea375075	옮김	사람	entity.DispenserEquip#equipableSlot
 8463221c5d09	f2f54b5b3653	옮김	사람	entity.Display
 9a80ede5ea0b	ab27e3423cdb	옮김	사람	entity.Display
 9f88e30d4818	48833d76998e	옮김	사람	entity.Display
@@ -633,13 +628,6 @@ ff060763f585	f15f0673e235	옮김	사람	entity.Display$ItemDisplay
 4b2f54ea5d54	fa58ac483914	옮김	사람	entity.Display$TextDisplay
 e73b8ffe782c	253d8cbe8cdb	옮김	사람	entity.Display$TextDisplay
 b271a0b4a6c9	c4237767c061	옮김	사람	entity.Display$TextDisplay#readAdditionalSaveData
-a4b0cd828325	f4401db3c9c2	옮김	사람	entity.DispenserEquip#canTakeItem
-b96305d544d9	70ea3a4e3e46	옮김	사람	entity.DispenserEquip#canTakeItem
-d5b031b6b651	9e36c530636c	옮김	사람	entity.DispenserEquip#canTakeItem
-ff92dd75964f	9e36c530636c	옮김	사람	entity.DispenserEquip#canTakeItem
-4bf930bcdfb5	a990c876c888	옮김	사람	entity.DispenserEquip#equipableSlot
-59b8ca43525b	92ba73c4749e	옮김	이름	entity.Display#<init>
-b271a0b4a6c9	c28379e1c288	옮김	이름	entity.Display$TextDisplay#readAdditionalSaveData
 4be270f7f267	ebe822cee230	옮김	사람	entity.Dolphin
 f02ec29a837a	9ad708bbd32e	옮김	사람	entity.Dolphin
 1f0433c03993	9a31ebb2a15c	옮김	사람	entity.Dolphin#canBeLeashed
@@ -680,7 +668,12 @@ c0266a2e2660	41cf48b6b916	옮김	이름	entity.Drowned#supportsBreakDoorGoal
 942db38afe60	c9b163679bce	옮김	이름	entity.Drowned#updateSwimming
 154c2388bd5d	8ff36fff1973	옮김	이름	entity.ElderGuardian#customServerAiStep
 f85787dc0269	3c2d95561325	옮김	주석	entity.ElytraFlight#tryToStartFallFlying
-bdae778d4bd3	ebdc4c11f6e3	옮김	주석	entity.ElytraFlight#updateFallFlying
+bdae778d4bd3	dc96da0e3569	옮김	사람	entity.ElytraFlight#updateFallFlying
+d1b00ce03e2c	4ef9ba48431a	옮김	사람	entity.EnchantEffects
+0aae4b5bb2ff	e3ee5d32956b	옮김	사람	entity.EnchantEffects,entity.ItemDamage
+55186a259579	de64d1276151	옮김	사람	entity.EnchantEffects,entity.ItemDamage
+91263a1c9c82	5165c3bb08a9	옮김	사람	entity.EnchantEffects,entity.ItemDamage
+a23f4a6f740c	e63120f73b38	옮김	사람	entity.EnchantEffects,entity.ItemDamage
 7a50f5931bcb	c0e85f42537a	옮김	사람	entity.EndCrystal#addAdditionalSaveData
 d2d03a4a2b24	42d83c1f073d	옮김	사람	entity.EndCrystal#defineSynchedData
 5021313b32a8	30bc2db9c969	옮김	사람	entity.EndCrystal#hurtByBody
@@ -734,14 +727,46 @@ e64a6e999b1e	63457156edaf	옮김	사람	entity.Endermite#getStandingEyeHeight
 569c520dfa91	796dc2433b48	옮김	사람	entity.Entities#create,entity.Entities#load
 5741c6edfa9a	504f18eb2c59	옮김	사람	entity.Entities#create,entity.Entities#load
 f4e5dda207cf	daa12117c60b	옮김	사람	entity.Entities#create,entity.Entities#load
+04bd6d4549cc	50b023d93fe2	옮김	사람	entity.Entity
 0a5d98a90e1a	0dafe32be7e4	옮김	사람	entity.Entity
+0f871787ded1	41cf48b6b916	옮김	사람	entity.Entity
+1822b8f25e7e	10495f5c7fa4	옮김	사람	entity.Entity
+1ab5d0d5ee15	6310a1695944	옮김	사람	entity.Entity
+29eaeb201ead	1646b2f5f596	옮김	사람	entity.Entity
+2bc5c8bf3cc6	bed2cffb0f3e	옮김	사람	entity.Entity
+3daf25fe6e71	5bb6303cf319	옮김	사람	entity.Entity
+49042b4d090d	31bd45081e0b	옮김	사람	entity.Entity
+529956dcc79f	1e0a57e61a1f	옮김	사람	entity.Entity
+548eff331f25	a69cd89a15f3	옮김	사람	entity.Entity
+5cc79c856e8b	dd6bb0bcdfda	옮김	사람	entity.Entity
+61bbbe489856	1f2729a207a7	옮김	사람	entity.Entity
+62218978040c	1c63ebc9b2c8	옮김	사람	entity.Entity
+728ecb2c4cbe	e58cb7f1e6a0	옮김	사람	entity.Entity
+800f98e55077	e6054ab4b3f1	옮김	사람	entity.Entity
+8e11bd2f9541	8b5beeecc07a	옮김	사람	entity.Entity
+9392138624e2	4825a72137ed	옮김	사람	entity.Entity
+a23532a8152c	1adb518afb85	옮김	사람	entity.Entity
+a9e3e7984583	aa0497c16094	옮김	사람	entity.Entity
+ad46af636894	7272338e06d2	옮김	사람	entity.Entity
+aeb9293464f4	c8a463cbff3f	옮김	사람	entity.Entity
 b99214adabdb	2961d3361bad	옮김	사람	entity.Entity
-0750f8002bc1	ad3bb1a25ce1	옮김	이름	entity.Entity#<init>
-64dfa38d7804	a2d388893fc7	옮김	이름	entity.Entity#baseTick
+bc46be9b4058	25140d95de63	옮김	사람	entity.Entity
+c252090bd604	6947bcb145e6	옮김	사람	entity.Entity
+c82a4924b1a7	f687864a5c11	옮김	사람	entity.Entity
+e2869d8638c8	99bec265ae6d	옮김	사람	entity.Entity
+eb78ae23c6e6	bf6335fa3b65	옮김	사람	entity.Entity
+f811067c1e7f	7e9c08f3bdd7	옮김	사람	entity.Entity
+f8c8522f42fe	29aeec77e3a0	옮김	사람	entity.Entity
+0750f8002bc1	205a4b8e7981	옮김	사람	entity.Entity#<init>
+64dfa38d7804	6c2c2db7e99b	옮김	사람	entity.Entity#baseTick
+b0069b5eecb3	87395d9a0377	옮김	사람	entity.Entity#canChangeDimensions
 ea0d483f43dc	9a31ebb2a15c	옮김	이름	entity.Entity#canChangeDimensions
+9a36466cb2b3	bc81e5867a90	옮김	사람	entity.Entity#changeDimension
+e5ec1ed6ba55	0aa15b682c5d	옮김	사람	entity.Entity#changeDimension
+f97e6f25c61d	5205867187d0	옮김	사람	entity.Entity#changeDimension
 fd50e1a25e02	e9e998811460	옮김	이름	entity.Entity#changeDimension
 2dd8730f0361	cbb4951840af	옮김	이름	entity.Entity#checkBelowWorld
-b0483ce7bccc	ca9a3f8c3bbf	옮김	이름	entity.Entity#checkInsideBlocks
+b0483ce7bccc	2da9d0d4e9f7	옮김	사람	entity.Entity#checkInsideBlocks
 4a761f1b0785	2e13ebf951c4	옮김	사람	entity.Entity#defaultGravity
 043b63f833b2	d53cdcbf204e	옮김	사람	entity.Entity#defineSynchedData
 595ae9e9dab9	d53cdcbf204e	옮김	사람	entity.Entity#defineSynchedData
@@ -750,24 +775,25 @@ e5fb33b9f371	d53cdcbf204e	옮김	사람	entity.Entity#defineSynchedData
 174b85267bfb	d01247d4f1c7	옮김	사람	entity.Entity#getPickRadius
 e4f96a5f5251	785e93d5cdcf	옮김	이름	entity.Entity#getViewXRot
 eff87eb35ff5	ba856659bee0	옮김	이름	entity.Entity#getViewYRot
-4b5b2373fbd6	b2302965516d	옮김	이름	entity.Entity#handlePortal
 c77c999db6a5	5d106e7f01a9	옮김	이름	entity.Entity#hurt
+99873916ba72	9817ce5a8206	옮김	사람	entity.Entity#igniteForSeconds
 06abe162e687	65e81c58b9dd	옮김	사람	entity.Entity#ignoreExplosion
 899367bd3f3c	65e81c58b9dd	옮김	사람	entity.Entity#ignoreExplosion
-e1d9c646349e	a47543b1b6dc	옮김	이름	entity.Entity#lavaHurt
-b717a55ceb61	cfd2f21b20d5	옮김	이름	entity.Entity#load
+e1d9c646349e	dee02b098114	옮김	사람	entity.Entity#lavaHurt
+b717a55ceb61	b6262753afd1	옮김	사람	entity.Entity#load
 bb31cc2523d4	9a31ebb2a15c	옮김	이름	entity.Entity#mayInteract
-cc3444d7fa73	5ea59994f968	옮김	이름	entity.Entity#move
-9138a6957295	94d2e94c9158	옮김	이름	entity.Entity#refreshDimensions
-044467218080	e8921b42803e	옮김	이름	entity.Entity#setAsInsidePortal
+cc3444d7fa73	09d1cfcfcd05	옮김	사람	entity.Entity#move
+9138a6957295	b539552ebf8a	옮김	사람	entity.Entity#refreshDimensions
+39e4adb9da36	1835d3986b8c	옮김	사람	entity.Entity#savedWithChunk
+3a68f2b12cef	d1e5dfa52e36	옮김	사람	entity.Entity#setAsInsidePortal
 902e7dfd31d8	5c20a76c6e9e	옮김	이름	entity.Entity#setOldPosAndRot
 ba62da216250	d618edd880e6	옮김	사람	entity.Entity#setOnGround
 5161879bf077	48e85974e367	옮김	이름	entity.Entity#setRemoved
 da41978250da	07a63a72970e	옮김	이름	entity.Entity#setXRot
 5a05d0965031	e6ab76ae061b	옮김	이름	entity.Entity#startRiding
 3cd2f22e8ab1	807bf2ceaa30	옮김	이름	entity.Entity#teleportTo
-def44aebd795	0e90c33bf83d	옮김	이름	entity.Entity#thunderHit
-186ec5a58e6c	9955b899f881	옮김	이름	entity.Entity#updateFluidOnEyes
+def44aebd795	83a89ea4b00c	옮김	사람	entity.Entity#thunderHit
+186ec5a58e6c	ec08415b55f6	옮김	사람	entity.Entity#updateFluidOnEyes
 dd617c9d3f3e	f652b85ab0bc	옮김	이름	entity.Entity#updateInWaterStateAndDoWaterCurrentPushing
 624daef22e25	55e5221becec	옮김	사람	entity.Entity,entity.LivingEntity
 7544ae03671d	c1a685eb824b	옮김	사람	entity.Entity,entity.LivingEntity
@@ -775,6 +801,7 @@ afda1d9422ad	033325e4c1da	옮김	사람	entity.Entity,entity.LivingEntity
 bc747992cc6b	971c4d9cffb4	옮김	사람	entity.Entity,entity.LivingEntity
 8f2cf101741b	6ac9659c6c08	옮김	사람	entity.EntityTarget
 a4854610d833	6cdf88c83f35	옮김	사람	entity.EntityTarget
+c03e10bf32ef	2961d3361bad	옮김	사람	entity.EntityTracker
 10a6ba842cdb	c932fbdf886a	옮김	이름	entity.EntityType#<clinit>
 82eb2303d067	4655c9e273e9	옮김	이름	entity.EntityType#<init>
 389a2340bed3	5a85c128be0a	옮김	사람	entity.EntityType#of
@@ -1021,7 +1048,6 @@ ccb238a819a5	b3c71e2c2db1	옮김	사람	entity.IronGolem#defineSynchedData
 d8ee41371285	14c4837994a2	옮김	사람	entity.IronGolem#doHurtTarget
 b5abc7cbd3d5	02a18fddf98e	옮김	사람	entity.IronGolem#hurtByBody
 da0a3fe7b847	337c207e650c	옮김	사람	entity.IronGolem#interact
-5328b720e831	ad842716c5bb	옮김	사람	entity.ItemDamage#broken,block.BreakerActor#onEquippedItemBroken
 46f4f6a20542	6eb6239cb950	옮김	사람	entity.ItemEntity#addAdditionalSaveData
 165b6d40a073	400f75987a86	옮김	주석	entity.ItemEntity#afterDimensionArrival
 437794e1d105	75b5439f96cf	옮김	사람	entity.ItemEntity#afterDimensionArrival
@@ -1058,54 +1084,114 @@ e2ab582154e3	9e740e80e429	옮김	사람	entity.LeashFenceKnotEntity
 5683cc1132bd	54f0e7cf7476	옮김	사람	entity.LeashFenceKnotEntity#interact
 9362384e7f5b	da8f2e42c5d2	옮김	사람	entity.LeashFenceKnotEntity#makeBb
 f61a0f95144f	da8f2e42c5d2	옮김	사람	entity.LeashFenceKnotEntity#makeBb
-42c101263847	682a1dbeec72	옮김	주석	entity.Leashable#interactLeash
+42c101263847	ead7ac39233b	옮김	사람	entity.Leashable#interactLeash
 35ce22222c14	f767ff160624	옮김	사람	entity.LightningBolt
 e057ddf22fe2	763c319bae17	옮김	이름	entity.LightningBolt#<init>
 a32015f98696	b307e769e5db	옮김	이름	entity.LightningBolt#spawnFire
+0c4b171c3941	9ddcfae94001	옮김	사람	entity.LivingEntity
+0d9efa04afe8	50c898d3a8a9	옮김	사람	entity.LivingEntity
+1338bb414525	4c537550b2d7	옮김	사람	entity.LivingEntity
+13ed4529eb24	054bf3fbde5b	옮김	사람	entity.LivingEntity
+1993ee67059e	a6ddd5e2db4c	옮김	사람	entity.LivingEntity
+1b4827b1bcaa	481b51faadc4	옮김	사람	entity.LivingEntity
+1ca8cc8cfc2f	48c1b68277eb	옮김	사람	entity.LivingEntity
+25de1bbc4a40	13379e0460f7	옮김	사람	entity.LivingEntity
+26a0e95c7417	063ce653e304	옮김	사람	entity.LivingEntity
+26e31494f87f	3abd8a0413de	옮김	사람	entity.LivingEntity
+29e9a3be477d	a03e47ea718f	옮김	사람	entity.LivingEntity
+2e1bf00b3258	d53cdcbf204e	옮김	사람	entity.LivingEntity
+303e7b21c083	d53cdcbf204e	옮김	사람	entity.LivingEntity
+32c40be46a25	234ef075ff7a	옮김	사람	entity.LivingEntity
+335a14e1ffc6	bb6ae9ab6d3f	옮김	사람	entity.LivingEntity
+46c110aaeb64	e13e8ee2fc81	옮김	사람	entity.LivingEntity
+4aab50142cfe	7c50650d3d62	옮김	사람	entity.LivingEntity
+50c4f80d05a7	4c537550b2d7	옮김	사람	entity.LivingEntity
+510ef1ffd00e	504b7f2ce836	옮김	사람	entity.LivingEntity
+54800fa0fdbf	21fba9126551	옮김	사람	entity.LivingEntity
+5cbf5ab46f1e	0c0ec9a672d8	옮김	사람	entity.LivingEntity
+619202bdc0d5	9ddcfae94001	옮김	사람	entity.LivingEntity
+649d732ab395	b15313dd69a2	옮김	사람	entity.LivingEntity
+6944db88a060	0f09213e6809	옮김	사람	entity.LivingEntity
+6e54d865b0c8	66993bdd87c1	옮김	사람	entity.LivingEntity
+70699bba9424	399b2d06eaa0	옮김	사람	entity.LivingEntity
+71366bf89ef7	a377c3c07d4c	옮김	사람	entity.LivingEntity
+82c15cabd3f5	c4f901d1a28c	옮김	사람	entity.LivingEntity
+86c99b2b7d24	fbee3e006272	옮김	사람	entity.LivingEntity
+8bda159a1b2e	6aba246d1dc4	옮김	사람	entity.LivingEntity
+926ff837f84f	17d3d110045c	옮김	사람	entity.LivingEntity
+945cd6e1205a	060d9b471d21	옮김	사람	entity.LivingEntity
+949298221545	6b687e61594c	옮김	사람	entity.LivingEntity
+a0a6b13c4807	294f7d18d2b0	옮김	사람	entity.LivingEntity
+a7bac6467edc	d17541372525	옮김	사람	entity.LivingEntity
+a9113b3a539f	6d06def4532a	옮김	사람	entity.LivingEntity
+b19b13ddf45c	9a31ebb2a15c	옮김	사람	entity.LivingEntity
+ce971a826e49	b3ceb9da7f33	옮김	사람	entity.LivingEntity
 d91d275f2c2e	9313619f0b2e	옮김	사람	entity.LivingEntity
-814dc06144ef	2b4b51ad9acd	옮김	이름	entity.LivingEntity#<clinit>
-03cdd4953556	7946ce7ef974	옮김	이름	entity.LivingEntity#<init>
+dd1921be6a91	501d70d1b678	옮김	사람	entity.LivingEntity
+dd3f2d013259	442c691037b0	옮김	사람	entity.LivingEntity
+dd7f2d3b4b22	1fe5d8f1f539	옮김	사람	entity.LivingEntity
+ddfeaca52630	adb8ec4d8b9e	옮김	사람	entity.LivingEntity
+e14ef7ff6401	ed8425411321	옮김	사람	entity.LivingEntity
+e1ce7469d79e	69617b5e7e83	옮김	사람	entity.LivingEntity
+f18c72a39c6f	584ba692ea61	옮김	사람	entity.LivingEntity
+f2557b617bab	90ffe570c8ba	옮김	사람	entity.LivingEntity
+fe97ba22a35e	b6137f71fc86	옮김	사람	entity.LivingEntity
+814dc06144ef	d0dd8ea4b31f	옮김	사람	entity.LivingEntity#<clinit>
+03cdd4953556	ee3deed77120	옮김	사람	entity.LivingEntity#<init>
 9cde1c1fd123	f0e68a39eb2b	옮김	이름	entity.LivingEntity#actuallyHurt
-7589c84bfa03	0b257db893af	옮김	이름	entity.LivingEntity#aiStep
-8e0670e657de	e86bbfbb51c7	옮김	이름	entity.LivingEntity#baseTick
+7589c84bfa03	58aad2f53d88	옮김	사람	entity.LivingEntity#aiStep
+a03b8b24fe08	39d266edb637	옮김	사람	entity.LivingEntity#attributeValue
+ac2eac8287af	1ee120fbaee0	옮김	사람	entity.LivingEntity#attributeValue
+d76ea58bf9a5	4207d50f74c8	옮김	사람	entity.LivingEntity#attributeValue
+e6aeb05b2ed3	b01794b9d072	옮김	사람	entity.LivingEntity#attributeValue
+8e0670e657de	38a630767020	옮김	사람	entity.LivingEntity#baseTick
 56cb29e84aca	59135d14d1c2	옮김	이름	entity.LivingEntity#calculateEntityAnimation
+818282734776	436be0617058	옮김	사람	entity.LivingEntity#canUsePortal
 75e6ad766399	2ebbe8ea9517	옮김	이름	entity.LivingEntity#causeFallDamage
-df4b3f096514	65d2d79c45e9	옮김	이름	entity.LivingEntity#checkFallDamage
-25e43260defe	96d30ec62766	옮김	이름	entity.LivingEntity#checkTotemDeathProtection
+df4b3f096514	d01e2d554d25	옮김	사람	entity.LivingEntity#checkFallDamage
+25e43260defe	bbf04bebb6c5	옮김	사람	entity.LivingEntity#checkTotemDeathProtection
 2d2f1ec20b10	3877ecc59c5c	옮김	이름	entity.LivingEntity#completeUsingItem
+3dea601770bb	60c3f6745d1f	옮김	사람	entity.LivingEntity#createAttributes
 6e229eca987e	0d14bc0adb16	옮김	이름	entity.LivingEntity#createWitherRose
+ed33a779646d	1c30f0aabfca	옮김	사람	entity.LivingEntity#detectEquipmentUpdates
 bc0b0840ca08	d953a03f649a	옮김	이름	entity.LivingEntity#dismountVehicle
+23c8335852fe	2dd12848c61a	옮김	사람	entity.LivingEntity#dropAllDeathLoot
 6c34d734ca95	d6b6fce0e308	옮김	이름	entity.LivingEntity#dropAllDeathLoot
 cd0780d1497f	d53cdcbf204e	옮김	이름	entity.LivingEntity#dropEquipment
 077eccdd658f	a0eb6605feeb	옮김	이름	entity.LivingEntity#dropExperience
-30fee0d3f54f	720327497a9a	옮김	이름	entity.LivingEntity#dropFromLootTable
+dd77dffb92e7	9e1e58c82463	옮김	사람	entity.LivingEntity#dropExperience
+30fee0d3f54f	cc0ef1fd323f	옮김	사람	entity.LivingEntity#dropFromLootTable
 8f2da9908553	3fda57963753	옮김	사람	entity.LivingEntity#dropFromLootTable
-7dc15e829730	41cf48b6b916	옮김	사람	entity.LivingEntity#getExperienceReward
+1addeb978046	41cf48b6b916	옮김	사람	entity.LivingEntity#getExperienceReward
 c04ffc24682f	6b9957cd1347	옮김	이름	entity.LivingEntity#getExperienceReward
 f4575635be95	460324b5c068	옮김	이름	entity.LivingEntity#getViewYRot
-30213dd9ec50	e8ac228cb34c	옮김	주석	entity.LivingEntity#hurtByInner
-8cfe27b0bd3c	1f3f88ec6669	옮김	이름	entity.LivingEntity#isBlocking
-eae9ea645208	60a27b5a9eac	옮김	이름	entity.LivingEntity#isInvulnerableTo
-982a61b50153	82e5847dd915	옮김	이름	entity.LivingEntity#jumpFromGround
+30213dd9ec50	649b986404a3	옮김	사람	entity.LivingEntity#hurtByInner
+832cecb54c54	91d2f6d9b3a9	옮김	사람	entity.LivingEntity#hurtByInner
+8cfe27b0bd3c	6b657c67ab92	옮김	사람	entity.LivingEntity#isBlocking
+4ac4ddff03db	4c36659666e5	옮김	사람	entity.LivingEntity#isInWall
+982a61b50153	19be23c2bc36	옮김	사람	entity.LivingEntity#jumpFromGround
 033faa4eb937	309e0fd260ab	옮김	이름	entity.LivingEntity#kill
 337bf73beebc	c1dfa5ce3e23	옮김	사람	entity.LivingEntity#lootTable
 3f95682f197d	8ce96fd2bceb	옮김	사람	entity.LivingEntity#lootTable
 4f39fecfec0b	c1dfa5ce3e23	옮김	사람	entity.LivingEntity#lootTable
 748ec8da694f	bd3fae339cfa	옮김	사람	entity.LivingEntity#lootTable
 81dbb5f4bb82	dfdb0815014d	옮김	사람	entity.LivingEntity#lootTable
+f08831598261	8ce96fd2bceb	옮김	사람	entity.LivingEntity#lootTable
 47171ad9f5c2	ee48d825d1bd	옮김	이름	entity.LivingEntity#onBelowWorld
-cf7942b1bc91	ae23762a253a	옮김	이름	entity.LivingEntity#onEffectRemoved
-9aad4a33417a	79da3e70e066	옮김	이름	entity.LivingEntity#onEquipItem
-9a685b15725a	ebde91b2875b	옮김	이름	entity.LivingEntity#pushEntities
-9e84b13e5e83	4ce33b74a810	옮김	이름	entity.LivingEntity#randomTeleport
-41b3c8a85dd7	6af12c80ed65	옮김	이름	entity.LivingEntity#remove
+cf7942b1bc91	a9c73e520584	옮김	사람	entity.LivingEntity#onEffectRemoved
+9aad4a33417a	8ad0569cd215	옮김	사람	entity.LivingEntity#onEquipItem
+9a685b15725a	906faf0a212e	옮김	사람	entity.LivingEntity#pushEntities
+9e84b13e5e83	cf9007e91a6f	옮김	사람	entity.LivingEntity#randomTeleport
+41b3c8a85dd7	83b302fbb9ac	옮김	사람	entity.LivingEntity#remove
 c2bda85c787a	147e4fde7471	옮김	이름	entity.LivingEntity#removeAllEffects
 82246e1dd563	f31a7f18a13e	옮김	이름	entity.LivingEntity#removeEffect
-586b084d1193	1bd8ccc78828	옮김	이름	entity.LivingEntity#tick
-6461968238dc	b0ec5fdafe51	옮김	이름	entity.LivingEntity#tickEffects
-2250f28444e3	6c77485cdaf2	옮김	이름	entity.LivingEntity#travel
+586b084d1193	293dd7f3549c	옮김	사람	entity.LivingEntity#tick
+6461968238dc	4bd209400ee6	옮김	사람	entity.LivingEntity#tickEffects
+2250f28444e3	b9dded005f7c	옮김	사람	entity.LivingEntity#travel
 9a72d299f74b	a1331420e0d1	옮김	이름	entity.LivingEntity#travelRidden
 db41209d3fa7	94871a5e65fc	옮김	이름	entity.LivingEntity#triggerItemUseEffects
+b2813599842b	6f0d9a8ec0f4	옮김	사람	entity.LivingEntity#updateInvisibilityStatus
+ca9dedca2448	928b9e56a08a	옮김	사람	entity.LivingEntity#updateInvisibilityStatus
 2c144e52acb6	4c66957aa297	옮김	이름	entity.LivingEntity#updateUsingItem
 85de55aca608	b63aac715582	옮김	이름	entity.LivingEntity#updateWalkAnimation
 499eea386443	880f9504149b	옮김	사람	entity.Llama
@@ -1130,12 +1216,18 @@ f2c5963daf84	cc4fe6284ed4	옮김	이름	entity.Llama#makeNewLlama
 f5c45f92ea72	0267ce1fc5a0	옮김	사람	entity.Llama#readAdditionalSaveData
 06bdf22675f2	0564194b9950	옮김	사람	entity.Llama#registerGoals
 211edc386b69	a347995006b1	옮김	이름	entity.Llama#spit
-b41d14977b63	d53cdcbf204e	옮김	사람	entity.LlamaSpit
 bd5e4bddbb3b	218fde3ebda7	옮김	사람	entity.Llama#updateContainerEquipment
 b8bfb61b6e7f	a72d2bcc3c13	옮김	사람	entity.Llama$LlamaHurtByTargetGoal#canContinueToUse
+b41d14977b63	d53cdcbf204e	옮김	사람	entity.LlamaSpit
 9289956bb878	6c80b9866d85	옮김	사람	entity.LlamaSpit#onHitEntity
 1d3beec44c87	a8636aa40c18	옮김	사람	entity.LlamaSpit#tick
-28970ae10b02	c6b2409efe67	옮김	사람	entity.LocationEffects#tick
+1ad0750bcd47	3533cdc25640	옮김	사람	entity.LocationEffects#removeSoulSpeed
+3d6c7aff68c6	b1cea07834da	옮김	사람	entity.LocationEffects#removeSoulSpeed
+04c231fc333e	77fe9e7d3628	옮김	사람	entity.LocationEffects#tick
+112c42d9531f	776bac407e07	옮김	사람	entity.LocationEffects#tick
+28970ae10b02	658e72b52e9a	옮김	사람	entity.LocationEffects#tick
+ac1a9e09531a	cc392f0d907c	옮김	사람	entity.LocationEffects#tick
+5d06fcfb70cd	895d96c66413	옮김	사람	entity.LocationEffects#tryAddSoulSpeed
 7925dc2c32fe	fd4e34df7334	옮김	사람	entity.MagmaCube#checkSpawnObstruction
 8499d8602627	87f31777643c	옮김	이름	entity.Minecart#<init>
 a22806a2a344	1edecdb9b8ee	옮김	이름	entity.Minecart#getMinecartType
@@ -1206,6 +1298,7 @@ fd4ebce8bd81	f3022b0718fd	옮김	사람	entity.Mob#getLeashHolder
 8298482d5ac3	e3eb89097ee1	옮김	사람	entity.Mob#getMaxFallDistance
 89c3c1dbbdcc	affdfb3af5c3	옮김	사람	entity.Mob#getMeleeAttackRangeSqr
 388ef75ac0e4	472c3b2b4fcf	옮김	사람	entity.Mob#getPerceivedTargetDistanceSquareForMeleeAttack
+69b6ef5be852	98e833cabc92	옮김	사람	entity.Mob#getPerceivedTargetDistanceSquareForMeleeAttack
 4fb6830c162c	559c6b88f16b	옮김	사람	entity.Mob#interact
 ffd73238cd6e	e527e5543d2e	옮김	사람	entity.Mob#interact,entity.ItemEffects#spawnEggOffspring
 e466d44351d0	94fca437a3cf	옮김	사람	entity.Mob#isLeashed
@@ -1232,12 +1325,12 @@ c2419fc2a24f	7f1370058f3b	옮김	이름	entity.Mob#updateControlFlags
 be09f69d2f75	2863f8455ad9	옮김	사람	entity.Mob#wantsToPickUp
 f2d075de02c9	8b3484012532	옮김	이름	entity.Mob#wantsToPickUp
 7fe940c2c085	ea71b07f651d	옮김	사람	entity.MobItemUse#drinkingSound
-b678b92d1ddf	2bc3b1d36c61	옮김	사람	entity.MobItemUse#eat,entity.Consuming#tick
-bc3e1161a6ab	860c66d1d613	옮김	사람	entity.MobItemUse#eat,entity.Consuming#tick
+b678b92d1ddf	c4b635028313	옮김	사람	entity.MobItemUse#eat,entity.Consuming#tick
 97d06d121c26	6d660d25b4a1	옮김	사람	entity.MobItemUse#eatingSound
 98a1f7087d22	81a6dc5d88c3	옮김	사람	entity.MobItemUse#eatingSound
 a1c25b65b49a	a8f85b3fa5dc	옮김	사람	entity.MobItemUse#eatingSound
 a78d6ace30de	84ad92f91a1c	옮김	사람	entity.MobItemUse#eatingSound
+bff34cb89394	bdee49df90a8	옮김	사람	entity.MobItemUse#shouldTriggerUseEffects
 1e95a93a7080	e128a3fba100	옮김	사람	entity.MobType
 29c505f84c8d	e03f9201cf09	옮김	사람	entity.MobType#<clinit>
 4537a3fcf49c	9a31ebb2a15c	옮김	이름	entity.Monster#isPreventingPlayerRest
@@ -1268,15 +1361,15 @@ b4e73865a4fc	69b0272df927	옮김	사람	entity.Ocelot
 5fc5cddfd8d3	6aaa642deb6a	옮김	사람	entity.Ocelot#finalizeSpawn
 e72da245bb68	e09c95c00e92	옮김	이름	entity.Ocelot#getBreedOffspring
 8844f9d93739	cc8e496ebad9	옮김	사람	entity.Ocelot#interact
+907600f0f47f	e13d1bb70781	옮김	사람	entity.Ocelot#isFood
+e94ef79a5e93	aada4a73f633	옮김	사람	entity.Ocelot#isFood
+5c631907a79d	52a818277e2f	옮김	사람	entity.Ocelot#registerGoals
 293c2f62e595	b8dfbfffb3e4	옮김	사람	entity.Painting
 2a50a70d267d	220d578f2231	옮김	사람	entity.Painting
 38151eafec61	f5460d6f7f05	옮김	사람	entity.Painting
 a294c06da9ac	d03aedfd6b05	옮김	사람	entity.Painting
 c41ff46e01f0	200c205e6f90	옮김	사람	entity.Painting
 e14252cc514a	2e9c25313f37	옮김	사람	entity.Painting
-907600f0f47f	e13d1bb70781	옮김	사람	entity.Ocelot#isFood
-e94ef79a5e93	aada4a73f633	옮김	사람	entity.Ocelot#isFood
-5c631907a79d	52a818277e2f	옮김	사람	entity.Ocelot#registerGoals
 f3b3270ff0fc	175c002304fd	옮김	사람	entity.Painting
 6a447d41fd90	7c9758e9cadb	옮김	사람	entity.Painting#addAdditionalSaveData
 a12195a0945f	25287bebb817	옮김	사람	entity.Painting#area
@@ -1291,9 +1384,6 @@ ec1020885553	b11abb8725ca	옮김	사람	entity.Painting#readAdditionalSaveData
 ac194059eb0b	97c779f34646	옮김	사람	entity.Painting#sizeOf
 dc18994fd9a8	2b7480d98acc	옮김	사람	entity.Panda#<init>
 f9e6e7e5a88f	c23a67dd76da	옮김	이름	entity.Panda#afterSneeze
-39f1eec95289	c036dafc376b	옮김	이름	entity.Painting#dropItem
-dc18994fd9a8	a17bd616c89a	옮김	사람	entity.Panda#<init>
-f9e6e7e5a88f	ed8916febd27	옮김	사람	entity.Panda#afterSneeze
 f8193a758158	41cf48b6b916	옮김	사람	entity.Panda#canBeLeashed
 9c8afa8e1550	c7c2f53b5a72	옮김	이름	entity.Panda#createAttributes
 bd43c75a7876	4431e4f10a8f	옮김	사람	entity.Panda#defineSynchedData
@@ -1416,13 +1506,14 @@ b60a2f0803a1	56ab9e2f81cd	옮김	이름	entity.Pillager#pickUpItem
 a7c1c67b1279	4366e9520d91	옮김	사람	entity.Pillager#readAdditionalSaveData
 4095fc194101	8c00c4507624	옮김	이름	entity.Pillager#registerGoals
 f6245962b3a5	fa7983bc6724	옮김	이름	entity.Player#giveExperienceLevels
-470ab14e30df	84681ab4e9fa	옮김	사람	entity.Player#hurtEquipment
 758efaaa46d5	d53cdcbf204e	옮김	사람	entity.Player#sendSystemMessage
 7a7478b1a012	af95f4dc64d6	옮김	사람	entity.PlayerInventory
 c037e8f2bc79	832c346a3022	옮김	사람	entity.PlayerMelee#attack
 1f6c71b38f21	53051ce0913e	옮김	주석	entity.PlayerMotion#aiStepAndTravel
 6f4535ffd17e	7d1a44e82355	옮김	사람	entity.PlayerMotion#aiStepAndTravel,entity.PlayerVitals#tick
 7ae6ea23d375	a472d913039f	옮김	사람	entity.PlayerMotion#jumpFromGround
+959127e811f4	547b468a1d5a	옮김	사람	entity.PlayerPose
+9c15299de48a	04360111235a	옮김	사람	entity.PlayerPose
 b127f83a33f8	839a803cc151	옮김	주석	entity.PlayerShoulders#respawn
 b1a3106126dd	ee67ba38a0d5	옮김	주석	entity.PlayerVitals#baseExperienceReward
 10d459308607	d504249d6bbb	옮김	사람	entity.PlayerVitals#fallDamage
@@ -1440,13 +1531,13 @@ b1616bdab7fa	cb219407f241	옮김	사람	entity.PolarBear#doHurtTarget
 3fadd9a747af	3b28af1b3a48	옮김	사람	entity.PolarBear#playWarningSound
 40b2c239c826	bf061d97889a	옮김	사람	entity.PolarBear#registerGoals
 13f1d64fcb88	fa2675529a15	옮김	이름	entity.PolarBear$PolarBearMeleeAttackGoal#checkAndPerformAttack
-a899df091127	36a41c66a640	옮김	사람	entity.PrimedTnt
-bf4df85ab1f2	7b9844f859e6	옮김	사람	entity.PrimedTnt
-c4feb1e01bfd	141e9e77557d	옮김	사람	entity.PrimedTnt
 dad1e06fd1e5	efb3efa59704	옮김	사람	entity.PolarBear$PolarBearMeleeAttackGoal#checkAndPerformAttack
 3b4998977c89	b4ef5f643a30	옮김	사람	entity.PolarBear$PolarBearMeleeAttackGoal#getAttackReachSqr
 83e2c81b30e8	6ffed4748953	옮김	사람	entity.PolarBear$PolarBearPanicGoal#<init>
 8088cd264113	48e2a3fc1206	옮김	사람	entity.PolarBear$PolarBearPanicGoal#shouldPanic
+a899df091127	36a41c66a640	옮김	사람	entity.PrimedTnt
+bf4df85ab1f2	7b9844f859e6	옮김	사람	entity.PrimedTnt
+c4feb1e01bfd	141e9e77557d	옮김	사람	entity.PrimedTnt
 21e235997403	2c7fe38150b8	옮김	이름	entity.PrimedTnt#<init>
 b926ac491c03	e2556e962e35	옮김	사람	entity.PrimedTnt#addAdditionalSaveData
 8279d952aa09	ebd95d96c7b1	옮김	사람	entity.PrimedTnt#explode
@@ -1463,7 +1554,6 @@ f5c7c91b9cfd	45eb753b5c95	옮김	사람	entity.Projectile#onHit
 29a51cb8bb93	a4f8755e1eab	옮김	사람	entity.Projectile#shootFromRotation
 45792e7c4b43	a34f84bf4d2a	옮김	사람	entity.Projectile#spawnData
 d649b3f14428	022b19245535	옮김	이름	entity.Pufferfish#<clinit>
-d649b3f14428	091b0067d08d	옮김	사람	entity.Pufferfish#<clinit>
 ecf6add4fddf	1470233b3060	옮김	이름	entity.Pufferfish#aiStep
 65e0ef153578	8f092cdf8739	옮김	사람	entity.Pufferfish#defineSynchedData
 6c9b2ee8cf19	87ab3a4cc004	옮김	사람	entity.Pufferfish#getDimensions
@@ -1508,11 +1598,11 @@ af77258360ca	701c0b1a318e	옮김	사람	entity.Raider$LongDistancePatrolGoal#can
 56645926e716	1c9f9404396c	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#<init>
 5c441db2d44d	69865fa64f99	옮김	사람	entity.Raider$ObtainRaidLeaderBannerGoal#canUse
 5b9870c3cf46	e79293c2896a	옮김	이름	entity.Raider$ObtainRaidLeaderBannerGoal#tick
-e6525162c1e2	7f0b75331efb	옮김	사람	entity.RangedWeapons#mobBowArrow
 94e405cbf58f	c3f033b762b8	옮김	사람	entity.Raider$PathfindToRaidGoal#canUse
 8db24f605217	ced8ba8dd11d	옮김	사람	entity.Raider$RaiderCelebration#tick
 6d76a861fd5b	2757d89e4d56	옮김	사람	entity.Raider$RaiderMoveThroughVillageGoal#hasSuitablePoi
 71480fcc3d58	2ece4ae48556	옮김	사람	entity.RangedWeapons#mobBowArrow
+e6525162c1e2	7f0b75331efb	옮김	사람	entity.RangedWeapons#mobBowArrow
 eb8e7303d24f	ffb08f835a7c	옮김	사람	entity.Ravager
 7cf4626e052f	d0d93320f512	옮김	사람	entity.Ravager#<init>
 8d7b809a303c	d53cdcbf204e	옮김	사람	entity.Ravager#applyRaidBuffs
@@ -1527,6 +1617,7 @@ db038dbc6678	a5479fafaf74	옮김	사람	entity.Ravager#getPassengersRidingOffset
 d5130f037747	9def75d8709c	옮김	사람	entity.Ravager#tick
 a45349b4a3ed	28f585a4c219	옮김	사람	entity.Ravager$RavagerMeleeAttackGoal#<init>
 855c81511308	2239acbbad92	옮김	사람	entity.Ravager$RavagerMeleeAttackGoal#getAttackReachSqr
+bc3daa912aed	7d9b81b491d5	옮김	사람	entity.Rider#hasExactlyOnePlayerPassenger
 0d0d004b475d	d3fa69b4157d	옮김	이름	entity.Salmon#<init>
 3fed4a64cb1a	d3fa18969d98	옮김	사람	entity.Sheep
 9ddd8cd9fcd4	4b34794a9fb7	옮김	사람	entity.Sheep#<clinit>
@@ -1542,9 +1633,10 @@ e3057efb4701	72cb13cea7ce	옮김	사람	entity.Sheep#defineSynchedData
 b5711ee9a6ad	3f8ffaeaf81c	옮김	사람	entity.Sheep#lootTable
 aed8869e0c7b	be4d140c0c78	옮김	사람	entity.Sheep#registerGoals
 a238ca1c9642	4e024c9b17bd	옮김	이름	entity.Sheep#shear
+5bd69777e31b	49a5945fb26a	옮김	사람	entity.Shields
 8ff0c78af408	ef7535f0d772	옮김	주석	entity.Shields#blockUsingShield
 7f8aa52c9cc3	67c378fba105	옮김	주석	entity.Shields#disableShield
-b954f6ce6882	053048f5c2b6	옮김	주석	entity.Shields#isDamageSourceBlocked
+b954f6ce6882	cedfc76d1ee6	옮김	사람	entity.Shields#isDamageSourceBlocked
 e7862ff4bb6b	db35362e2be7	옮김	사람	entity.Shields#maybeDisableShield
 e6d96ed13691	d7e1f9544014	옮김	사람	entity.Shulker#<clinit>
 242b63612118	bb255447fb14	옮김	사람	entity.Shulker#canStayAt
@@ -1579,21 +1671,18 @@ c287183abd09	d7fa71b1ed58	옮김	사람	entity.Skeleton#dropCustomDeathLoot
 87e88c5503f5	6ea943ac4f4b	옮김	사람	entity.SkeletonHorse
 a19a316af043	ae9d52c8b786	옮김	사람	entity.SkeletonHorse
 73007c59d960	ea4a18c04013	옮김	이름	entity.SkeletonHorse#getBreedOffspring
+df0bc5cf43bf	2ad330fd48a1	옮김	사람	entity.SkeletonHorse#getMobType
+b1345b6c9506	6f5472f47864	옮김	사람	entity.SkeletonHorse#getPassengersRidingOffset
 016eecee357f	c5cc27bc1b43	옮김	이름	entity.Slime#dealDamage
+9fd5adf5783e	d94290ba3303	옮김	사람	entity.Slime#defineSynchedData
+124e8bf928f4	107d3cb0fabb	옮김	사람	entity.Slime#finalizeSpawn
+5904a90cb3e4	e65f9fe72661	옮김	사람	entity.Slime#getDimensions
+697cf6f76993	b27dfc33cf53	옮김	사람	entity.Slime#getStandingEyeHeight
 58bdb6bb4a6b	61619b887b0e	옮김	이름	entity.Slime#remove
 2c34b2babced	2b346babe781	옮김	이름	entity.Slime#tick
 5a2450dec13e	41cf48b6b916	옮김	사람	entity.SmallFireball#isPickable
 4773e9ed331e	13103a7948a3	옮김	사람	entity.SmallFireball#launchFrom
 839e191cd88a	0da7d2ac933e	옮김	사람	entity.SmallFireball#launchFrom
-df0bc5cf43bf	2ad330fd48a1	옮김	사람	entity.SkeletonHorse#getMobType
-b1345b6c9506	6f5472f47864	옮김	사람	entity.SkeletonHorse#getPassengersRidingOffset
-016eecee357f	0eb03c59499d	옮김	사람	entity.Slime#dealDamage
-9fd5adf5783e	d94290ba3303	옮김	사람	entity.Slime#defineSynchedData
-124e8bf928f4	107d3cb0fabb	옮김	사람	entity.Slime#finalizeSpawn
-5904a90cb3e4	e65f9fe72661	옮김	사람	entity.Slime#getDimensions
-697cf6f76993	b27dfc33cf53	옮김	사람	entity.Slime#getStandingEyeHeight
-58bdb6bb4a6b	512b3130d97a	옮김	사람	entity.Slime#remove
-2c34b2babced	5ca0d1ab0be6	옮김	사람	entity.Slime#tick
 8c95695a71b1	4187b3c9f820	옮김	이름	entity.SmallFireball#onHitBlock
 331c0f58f5f0	49a5cccfd658	옮김	사람	entity.SmallFireball#onHitEntity
 102221829bbb	2b5b77a32473	옮김	사람	entity.Sniffer#<clinit>
@@ -1741,6 +1830,7 @@ fc799f1ae382	7a4e5e115510	옮김	사람	entity.ThrownTrident
 f532f67d79f7	4fede1d5b086	옮김	사람	entity.TraderLlama#finalizeSpawn
 7e368f0db06d	d5a0ac5ffcae	옮김	이름	entity.TraderLlama#makeNewLlama
 949227b6f457	84b5bb7ae91a	옮김	이름	entity.TraderLlama#registerGoals
+e5d87ea49584	a0051d6ee617	옮김	사람	entity.Tridents#tickSpin
 239644f0d9e3	5bec8c7f4c06	옮김	사람	entity.TropicalFish#defineSynchedData
 a83156286887	24fc02251a5e	옮김	사람	entity.TropicalFish#finalizeSpawn
 7220639e78a5	5902e40e4423	옮김	사람	entity.TropicalFish#saveToBucketTag
@@ -1871,14 +1961,14 @@ b2567a00f83e	3d06275094bd	옮김	사람	entity.WitherBoss#performRangedAttack
 68d838b21e4d	5a6158b72f35	옮김	사람	entity.WitherSkeleton#canBeAffected
 d0dcd0b28b7b	ed07ee09dc38	옮김	이름	entity.WitherSkeleton#doHurtTarget
 2eaf3195cb45	33e8cea6a1af	옮김	이름	entity.WitherSkeleton#dropCustomDeathLoot
-3728c363cdf3	84d0f577382b	옮김	사람	entity.WitherSkull
-73962c4e5373	41cf48b6b916	옮김	사람	entity.WitherSkull
-c1d01d68f095	ba4208647db8	옮김	사람	entity.WitherSkull
 69f40ff38be2	9ded7842ab0b	옮김	사람	entity.WitherSkeleton#dropCustomDeathLoot
 e12a3e192437	0d348900f568	옮김	사람	entity.WitherSkeleton#finalizeSpawn
 61ebe12e14d6	55e69b794172	옮김	사람	entity.WitherSkeleton#getStandingEyeHeight
 6a990c488c7d	d53cdcbf204e	옮김	사람	entity.WitherSkeleton#populateDefaultEquipmentEnchantments
 ee37f9a9f435	cf9e93a7c15b	옮김	사람	entity.WitherSkeleton#prepareArrow
+3728c363cdf3	84d0f577382b	옮김	사람	entity.WitherSkull
+73962c4e5373	41cf48b6b916	옮김	사람	entity.WitherSkull
+c1d01d68f095	ba4208647db8	옮김	사람	entity.WitherSkull
 e01ef32eb22e	4bd70777f791	옮김	이름	entity.WitherSkull#onHit
 8513aad7c55b	5b2543b6d2b4	옮김	사람	entity.WitherSkull#onHitEntity
 7c20167d6d7b	fd91c8a0756a	옮김	사람	entity.Wolf
@@ -2131,6 +2221,9 @@ c074566a265e	d0f17393eaeb	옮김	사람	entity.ai.util.GoalUtils#hasMalus
 d06c89c4fcc8	d6831317de15	옮김	사람	entity.gossip.GossipContainer#store
 941951f692cd	e077abc0160a	옮김	사람	entity.gossip.GossipContainer#update
 2d8b3f21cc75	c93fa81da665	옮김	사람	entity.gossip.GossipContainer$GossipType
+165ff6886e37	a3c1c433b2f9	옮김	사람	entity.motion.Travel#fluidFallingAdjustedMovement
+cd2e9d883a63	466ce0bb988a	옮김	사람	entity.motion.Travel#handleOnClimbable
+3565ab5760d0	3a09b044cfae	옮김	사람	entity.motion.Travel#travel
 fa25fe7e32a8	c1530f10130e	옮김	사람	entity.spawn.CatSpawner#spawnCat
 e200b300b5e8	7e42dcc8f013	옮김	사람	entity.spawn.CatSpawner#tick
 272048c68b3e	e4adbaa975b0	옮김	사람	entity.spawn.SpawnPlacements
@@ -2151,11 +2244,11 @@ d23cdfd94484	fd1541524c29	옮김	사람	entity.spawn.SpawnPlacements$Type
 1609da850c3f	85cd75ea49b9	옮김	사람	entity.spawn.SpawnPlacements$Type#<clinit>
 269ff59e2a80	2ad45650d6aa	옮김	사람	entity.spawn.SpawnReason
 a5c287981ace	f996bbdd064a	옮김	사람	entity.spawn.SpawnReason
-442cd09c3f13	05abb429db2c	옮김	사람	map.MapItems#isFilledMap
-91add490f6ab	62302bf8f06f	옮김	사람	map.MapItems#isFilledMap
 50a3755073a6	9f61563df8a1	옮김	사람	entity.spawn.VillageSiege#trySpawn
 9f803c3991f9	1dede7202277	옮김	사람	entity.spawn.WanderingTraderSpawner#findSpawnPositionNear
 5dc869b5300b	c2f0c0507204	옮김	사람	item.ItemNames
+442cd09c3f13	05abb429db2c	옮김	사람	map.MapItems#isFilledMap
+91add490f6ab	62302bf8f06f	옮김	사람	map.MapItems#isFilledMap
 8a1ed1b1abd5	67d11b310081	옮김	사람	menu.MenuPlayer
 98873ee05d3c	32d41f3d6098	옮김	사람	menu.MenuPlayer
 831fe6afc7b0	d8a8fe1a2c14	옮김	주석	menu.ServerPlaceRecipe#findSlotMatchingUnusedItem
@@ -2285,8 +2378,8 @@ deeec9283255	aa1c7f67ad87	옮김	이름	world.raid.Raid#spawnGroup
 e200faeea7d2	ef3e5331e279	옮김	이름	world.raid.Raid#updateRaiders
 19de0e4fd422	01ae6d2557b0	옮김	사람	world.raid.Raids
 b8e626ba1f25	d3d021879f49	옮김	사람	world.raid.Raids
-20c4a8e6303c	dac5dc8d92ea	표	사람	tables
 3afa896d67d3	7254e4dda03a	옮김	사람	world.raid.Raids#createOrExtendRaid
+20c4a8e6303c	dac5dc8d92ea	표	사람	tables
 54b51ef983bd	232d1097759f	표	사람	tables
 af5f0eee63e3	4387aa1660db	표	사람	tables
 b6c9d4b46f51	ef5ec4229462	표	사람	tables
@@ -2295,52 +2388,53 @@ c72e8c54579c	d8fb7dd24d8e	표	사람	tables
 cd50ccd52b1a	a1ff4233358f	표	사람	tables
 e377b0f9988e	602a36019b2f	표	사람	tables
 f7ba281ef131	18908bd7e34e	표	사람	tables
+00a8d287eac2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 00ec31e98e14	-	해당없음	사람	1.20.1 에서 사라져 정리함
 013ec785a136	-	해당없음	사람	1.20.1 에서 사라져 정리함
 01b45992ef6b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 01bb2f51eef6	-	해당없음	사람	1.20.1 에서 사라져 정리함
-00a8d287eac2	-	해당없음	사람	1.20.1 에서 사라져 정리함
-01b45992ef6b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0270f7281580	-	해당없음	사람	1.20.1 에서 사라져 정리함
+035f85be1a78	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0391e2505a4d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 03c592acca6f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 04319d54a849	-	해당없음	사람	1.20.1 에서 사라져 정리함
-060db82db03d	-	해당없음	사람	1.20.1 에서 사라져 정리함
-07b7608cde9b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-08753e2e59f8	-	해당없음	사람	1.20.1 에서 사라져 정리함
-089d4467df12	-	해당없음	사람	1.20.1 에서 사라져 정리함
+044467218080	-	해당없음	사람	1.20.1 에서 사라져 정리함
 048ac66870ab	-	해당없음	사람	1.20.1 에서 사라져 정리함
 04e6a4d19bf6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0569d69de70d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 05b41b864e3e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 05d314e12cb3	-	해당없음	사람	1.20.1 에서 사라져 정리함
+060db82db03d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 06bb4812b1a2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 06c14c00539c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0707aca95ca6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 070fa42d3460	-	해당없음	사람	1.20.1 에서 사라져 정리함
 077ee278c3ac	-	해당없음	사람	1.20.1 에서 사라져 정리함
+07b7608cde9b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 07ecd9dc10b4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0826f3af754c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+08753e2e59f8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 087cbf1271da	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0889097faef1	-	해당없음	사람	1.20.1 에서 사라져 정리함
+089d4467df12	-	해당없음	사람	1.20.1 에서 사라져 정리함
 08fcf90952e5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0922072fd87c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 094d999043e9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 099f466302d0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 09d8f754f4e5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0a552e441445	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0a599684a41e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0afcd10cbb53	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0b28d7b8221b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0b40264c1be0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0b619de30d3a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0bbd55bdce34	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0bbf460bd77b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0bf06582ee91	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0c10a4f2c2fd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0ce5a55a27a6	-	해당없음	사람	1.20.1 에서 사라져 정리함
-0d7f545b8f03	-	해당없음	사람	1.20.1 에서 사라져 정리함
-0bbd55bdce34	-	해당없음	사람	1.20.1 에서 사라져 정리함
-0bbf460bd77b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-0ce5a55a27a6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0d5c3731ba2f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0d7f545b8f03	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0da5137635a8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0df4cc30f80f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0e0560c49011	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2349,18 +2443,16 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 0e76836ee945	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0ee42cc380fd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0efb218c01ab	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0f32adeeb0d0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0f3ac3ced004	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0f66b9e9cc9b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-0fa49b6d2a92	-	해당없음	사람	1.20.1 에서 사라져 정리함
-1057561299a6	-	해당없음	사람	1.20.1 에서 사라져 정리함
-11928c973401	-	해당없음	사람	1.20.1 에서 사라져 정리함
-0f32adeeb0d0	-	해당없음	사람	1.20.1 에서 사라져 정리함
-0f66b9e9cc9b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0f8699b9e700	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0fa49b6d2a92	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0fce1b705f1f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 0ff9f1cd79c4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1057561299a6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 10ddb89783d2	-	해당없음	사람	1.20.1 에서 사라져 정리함
+11928c973401	-	해당없음	사람	1.20.1 에서 사라져 정리함
 12a25b27aee9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 12ea32bf4634	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1341eadd1a52	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2373,18 +2465,22 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 14b2e7f4f245	-	해당없음	사람	1.20.1 에서 사라져 정리함
 14fe1e17f236	-	해당없음	사람	1.20.1 에서 사라져 정리함
 15288f24b81b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-16ee5d37ce4b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-191a74b7df8c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 15af172aea07	-	해당없음	사람	1.20.1 에서 사라져 정리함
 15f28e8a934f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1662063d065d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 166bcb3b444f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 16df4b4be1f4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+16ee5d37ce4b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 170b9ae49977	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1724b59b77a0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 17d2302f63d7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+17ee725371fe	-	해당없음	사람	1.20.1 에서 사라져 정리함
+181c027393dd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 186deab26254	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1871c6649cc9	-	해당없음	사람	1.20.1 에서 사라져 정리함
+18a38a9d9e28	-	해당없음	사람	1.20.1 에서 사라져 정리함
 18b909c3ce1f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+191a74b7df8c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1931f859f172	-	해당없음	사람	1.20.1 에서 사라져 정리함
 196ae047e82f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1a5d40584677	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2392,12 +2488,14 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 1b269754fc76	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1b3765c2ad7c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1b4c8ebd44d1	-	해당없음	사람	1.20.1 에서 사라져 정리함
-1c20cf854093	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1b67a74e8247	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1b91956166f5	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1b934aeb4a8c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1b9b70aabc0b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1bde11a93412	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1c20cf854093	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1c4f87136b81	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1c90b31b444b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1d94377ca874	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1da2efb5e5ee	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1e417d8ce4a5	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2406,46 +2504,35 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 1ea33d5f6db1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1ed12c699bf3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1f260d6dc682	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1f5c266c203a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1f80dc965e83	-	해당없음	사람	1.20.1 에서 사라져 정리함
 1f878bcb00ce	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1faa4581ebb6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+1fd70526b3d8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 208cc097a3f8	-	해당없음	사람	1.20.1 에서 사라져 정리함
+20df1e807f66	-	해당없음	사람	1.20.1 에서 사라져 정리함
 214a393c0237	-	해당없음	사람	1.20.1 에서 사라져 정리함
 215abe6f27d5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 219ab48f22fe	-	해당없음	사람	1.20.1 에서 사라져 정리함
-1f5c266c203a	-	해당없음	사람	1.20.1 에서 사라져 정리함
-1f80dc965e83	-	해당없음	사람	1.20.1 에서 사라져 정리함
-1faa4581ebb6	-	해당없음	사람	1.20.1 에서 사라져 정리함
-1fd70526b3d8	-	해당없음	사람	1.20.1 에서 사라져 정리함
-20df1e807f66	-	해당없음	사람	1.20.1 에서 사라져 정리함
-214a393c0237	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2202cce01ffe	-	해당없음	사람	1.20.1 에서 사라져 정리함
+225ab7448416	-	해당없음	사람	1.20.1 에서 사라져 정리함
 228a07a1fc98	-	해당없음	사람	1.20.1 에서 사라져 정리함
 22b6ec534142	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2318de60d527	-	해당없음	사람	1.20.1 에서 사라져 정리함
-239079bd0a51	-	해당없음	사람	1.20.1 에서 사라져 정리함
-2452c0f0ec78	-	해당없음	사람	1.20.1 에서 사라져 정리함
-256a959dc8c0	-	해당없음	사람	1.20.1 에서 사라져 정리함
-25bac94556b1	-	해당없음	사람	1.20.1 에서 사라져 정리함
-2865656a3ca7	-	해당없음	사람	1.20.1 에서 사라져 정리함
-2874051f80f6	-	해당없음	사람	1.20.1 에서 사라져 정리함
-2af9f3fb0f6b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-2cb1d03d128a	-	해당없음	사람	1.20.1 에서 사라져 정리함
-2dc7d675e79e	-	해당없음	사람	1.20.1 에서 사라져 정리함
-2e33db2f9d74	-	해당없음	사람	1.20.1 에서 사라져 정리함
-2e717b37d37f	-	해당없음	사람	1.20.1 에서 사라져 정리함
-317f6ccbf0e2	-	해당없음	사람	1.20.1 에서 사라져 정리함
-319e11bf6fe2	-	해당없음	사람	1.20.1 에서 사라져 정리함
-31b8ad878f1e	-	해당없음	사람	1.20.1 에서 사라져 정리함
-321a2b2400c8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 233799e7700f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 233c47831827	-	해당없음	사람	1.20.1 에서 사라져 정리함
 23714c48499a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+239079bd0a51	-	해당없음	사람	1.20.1 에서 사라져 정리함
 23caca9f4965	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2452c0f0ec78	-	해당없음	사람	1.20.1 에서 사라져 정리함
 251cf17b7f78	-	해당없음	사람	1.20.1 에서 사라져 정리함
 25631e0fc2d5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 256a959dc8c0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+25bac94556b1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 25e6fe8e9c3e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2659fe2a56f3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2665e68d8ce5	-	해당없음	사람	1.20.1 에서 사라져 정리함
+26e97865ba7c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 281329d07f51	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2833ebd66788	-	해당없음	사람	1.20.1 에서 사라져 정리함
 284245a2621b	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2459,6 +2546,7 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 29d6bf6bc349	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2a45f597c9cd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2a746512d549	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2af9f3fb0f6b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2b42365e609e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2b69f9cf6f11	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2b86782fb833	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2468,14 +2556,21 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 2cb1d03d128a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2cba0867f434	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2ce1ce428335	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2cf9ab1d2cd2	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2d84d0553ddb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2d9e9ad876cd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2daa8fa71cd4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2dc7d675e79e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2df2be6a730a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2e1c8d95180e	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2e33db2f9d74	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2e370514c010	-	해당없음	사람	1.20.1 에서 사라져 정리함
 2e717b37d37f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 30e0e3d0fef7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+317f6ccbf0e2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 319e11bf6fe2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 31b8ad878f1e	-	해당없음	사람	1.20.1 에서 사라져 정리함
+321a2b2400c8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 325758f0c3df	-	해당없음	사람	1.20.1 에서 사라져 정리함
 330a858ee8a9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3382d87d016f	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2485,26 +2580,9 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 34694269d269	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3483135ee777	-	해당없음	사람	1.20.1 에서 사라져 정리함
 35077d7e1bbb	-	해당없음	사람	1.20.1 에서 사라져 정리함
-36888ec6bea3	-	해당없음	사람	1.20.1 에서 사라져 정리함
-3b9fc2078f07	-	해당없음	사람	1.20.1 에서 사라져 정리함
-3ca0319ea584	-	해당없음	사람	1.20.1 에서 사라져 정리함
-3cfa2e714311	-	해당없음	사람	1.20.1 에서 사라져 정리함
-3d1f1eeb1405	-	해당없음	사람	1.20.1 에서 사라져 정리함
-3efea78e4dd7	-	해당없음	사람	1.20.1 에서 사라져 정리함
-4091525fdddf	-	해당없음	사람	1.20.1 에서 사라져 정리함
-4355806f0fbc	-	해당없음	사람	1.20.1 에서 사라져 정리함
-47726969c337	-	해당없음	사람	1.20.1 에서 사라져 정리함
-48ef199839c7	-	해당없음	사람	1.20.1 에서 사라져 정리함
-4bca02edb28f	-	해당없음	사람	1.20.1 에서 사라져 정리함
-4bcbe10eb802	-	해당없음	사람	1.20.1 에서 사라져 정리함
-4bf5b9a07453	-	해당없음	사람	1.20.1 에서 사라져 정리함
-4c55b11ce555	-	해당없음	사람	1.20.1 에서 사라져 정리함
-4d4f3402635e	-	해당없음	사람	1.20.1 에서 사라져 정리함
-52db98bc4644	-	해당없음	사람	1.20.1 에서 사라져 정리함
-54b064e31f8e	-	해당없음	사람	1.20.1 에서 사라져 정리함
-5618878694c6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3520bb6f6d53	-	해당없음	사람	1.20.1 에서 사라져 정리함
 353667b60609	-	해당없음	사람	1.20.1 에서 사라져 정리함
+36888ec6bea3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 368b2d72560d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 36fafee81cac	-	해당없음	사람	1.20.1 에서 사라져 정리함
 378f0657777d	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2512,18 +2590,27 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 39cadbb17467	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3a2893e2a3b1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3a71d4f3a065	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3b13e2ca4c7d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3b30def6d6e7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3b743c0f25ce	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3b9fc2078f07	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3beb1056197c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3c362560ee28	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3ca0319ea584	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3cecce980044	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3cfa2e714311	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3d1f1eeb1405	-	해당없음	사람	1.20.1 에서 사라져 정리함
+3e3d947e488b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3efea78e4dd7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3f4c4354956a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 3f7acb2dd734	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4091525fdddf	-	해당없음	사람	1.20.1 에서 사라져 정리함
 40da82f574b5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 41549883d416	-	해당없음	사람	1.20.1 에서 사라져 정리함
 41841d22ed26	-	해당없음	사람	1.20.1 에서 사라져 정리함
 42d73dfba557	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4355806f0fbc	-	해당없음	사람	1.20.1 에서 사라져 정리함
+43b1f674ffcb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 44239323c431	-	해당없음	사람	1.20.1 에서 사라져 정리함
 442dbc7806b6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 446b8efaed06	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2533,57 +2620,78 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 464b336886de	-	해당없음	사람	1.20.1 에서 사라져 정리함
 469524fec004	-	해당없음	사람	1.20.1 에서 사라져 정리함
 46dbe7281dd6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+470ab14e30df	-	해당없음	사람	1.20.1 에서 사라져 정리함
 47726969c337	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4789ca63ed2a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 47cff00949de	-	해당없음	사람	1.20.1 에서 사라져 정리함
 47d83d9a2129	-	해당없음	사람	1.20.1 에서 사라져 정리함
 48d345277570	-	해당없음	사람	1.20.1 에서 사라져 정리함
+48ef199839c7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+48efb10e6582	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4942675d9029	-	해당없음	사람	1.20.1 에서 사라져 정리함
 49b2d51438c4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4a6df978f31e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4a76a7b29c3f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4a94fad12660	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4af078e46430	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4b2331a1cd5a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4b5b2373fbd6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4b95fbd5983f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4bca02edb28f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4bcbe10eb802	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4bdd3ccc4377	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4bf5b9a07453	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4c10fcc9c467	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4c48d7d2d95b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4c55b11ce555	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4d060ef455f2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4d436c043a14	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4d4f3402635e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4da136aceb08	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4dc43740f88f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4e098352fcc5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4e625633dfa5	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4e9816a2abf5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4eaba02c10cd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4ee169170ee6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 4f1fb45fc5a3	-	해당없음	사람	1.20.1 에서 사라져 정리함
+4f4d1d50fa1c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5019f5161f8e	-	해당없음	사람	1.20.1 에서 사라져 정리함
+50314b467415	-	해당없음	사람	1.20.1 에서 사라져 정리함
 520ce07bae46	-	해당없음	사람	1.20.1 에서 사라져 정리함
 520d0d65ded1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 52177f8f4ea9	-	해당없음	사람	1.20.1 에서 사라져 정리함
+52791fbbfa86	-	해당없음	사람	1.20.1 에서 사라져 정리함
 52d324f28bd7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+52db98bc4644	-	해당없음	사람	1.20.1 에서 사라져 정리함
 52fdd08d8e02	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5328b720e831	-	해당없음	사람	1.20.1 에서 사라져 정리함
 53f1294c874b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5423bd8a9823	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5427c5a81fbb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 543abb30ec42	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5450082e442e	-	해당없음	사람	1.20.1 에서 사라져 정리함
+54b064e31f8e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5518d94d8069	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5536d951be33	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5563a81c6d95	-	해당없음	사람	1.20.1 에서 사라져 정리함
 55a13a13759a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5618878694c6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 568b50e23321	-	해당없음	사람	1.20.1 에서 사라져 정리함
 56abb33231a4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 56f1d946f159	-	해당없음	사람	1.20.1 에서 사라져 정리함
 570c3fd3ab65	-	해당없음	사람	1.20.1 에서 사라져 정리함
-5ab7e965d196	-	해당없음	사람	1.20.1 에서 사라져 정리함
-5dc869b5300b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-62a45bc9bbfe	-	해당없음	사람	1.20.1 에서 사라져 정리함
 57c593a249f6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 58a325452a0a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 58e9a3863356	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5934935841d3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5a187217cc66	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5ab7e965d196	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5c34a68f0bca	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5cb6bb8143ac	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5cbc1a388edc	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5cc0331feba9	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5d1b1faeea1e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5d7f50a722e8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5daad50e8da7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5e0d12a672bb	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2594,6 +2702,9 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 5ed5366236ab	-	해당없음	사람	1.20.1 에서 사라져 정리함
 5f8c28cfa90c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 604a4d56f53d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+606c1c7f6ef0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+62187fa37716	-	해당없음	사람	1.20.1 에서 사라져 정리함
+62a45bc9bbfe	-	해당없음	사람	1.20.1 에서 사라져 정리함
 632daf23a574	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6398893a76c8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 639e596154d4	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2607,6 +2718,8 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 666347e451ef	-	해당없음	사람	1.20.1 에서 사라져 정리함
 66979f5aa175	-	해당없음	사람	1.20.1 에서 사라져 정리함
 671c498ccbcb	-	해당없음	사람	1.20.1 에서 사라져 정리함
+679692b50acc	-	해당없음	사람	1.20.1 에서 사라져 정리함
+67a5bceba799	-	해당없음	사람	1.20.1 에서 사라져 정리함
 68f03ac2f215	-	해당없음	사람	1.20.1 에서 사라져 정리함
 69b0afaf3ea7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 69c86b44030b	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2620,16 +2733,20 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 6c8a4dfebe39	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6c98a42f33a7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6cb8a558deed	-	해당없음	사람	1.20.1 에서 사라져 정리함
+6ccd0df0daf6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+6cdde3182486	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6d612cf2c246	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6d9dd3e9c36c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6dbf474adfd0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6df07c00d3c0	-	해당없음	사람	1.20.1 에서 사라져 정리함
-706ee5933a6c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6e65220c7385	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6f332c85a500	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6f6e8ea95455	-	해당없음	사람	1.20.1 에서 사라져 정리함
+6fcd0e26aec6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 6fedd9446f59	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7036931e3d7e	-	해당없음	사람	1.20.1 에서 사라져 정리함
+706ee5933a6c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+72fe2398b3a0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 736e445841de	-	해당없음	사람	1.20.1 에서 사라져 정리함
 741032ce7aab	-	해당없음	사람	1.20.1 에서 사라져 정리함
 74816a0c4801	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2639,23 +2756,17 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 754a23048d51	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7550e6f2d144	-	해당없음	사람	1.20.1 에서 사라져 정리함
 755c0ed3aea9	-	해당없음	사람	1.20.1 에서 사라져 정리함
+75869c9d3143	-	해당없음	사람	1.20.1 에서 사라져 정리함
 75a841ed8f7d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 75be3a30c3b0	-	해당없음	사람	1.20.1 에서 사라져 정리함
-77d2c79d1d61	-	해당없음	사람	1.20.1 에서 사라져 정리함
-800fa7461564	-	해당없음	사람	1.20.1 에서 사라져 정리함
-807cffcd4825	-	해당없음	사람	1.20.1 에서 사라져 정리함
-80fc15a8dc56	-	해당없음	사람	1.20.1 에서 사라져 정리함
-81448c5c23f0	-	해당없음	사람	1.20.1 에서 사라져 정리함
-81f6dd68409d	-	해당없음	사람	1.20.1 에서 사라져 정리함
-84538626890f	-	해당없음	사람	1.20.1 에서 사라져 정리함
-84827ae20acc	-	해당없음	사람	1.20.1 에서 사라져 정리함
-851a9f34f033	-	해당없음	사람	1.20.1 에서 사라져 정리함
+75e061901c73	-	해당없음	사람	1.20.1 에서 사라져 정리함
 761a73e3daf7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7640c2f8296d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 767155150cda	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7692757ffc28	-	해당없음	사람	1.20.1 에서 사라져 정리함
 76cee1b1dab1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 76fec1fb502a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+77d2c79d1d61	-	해당없음	사람	1.20.1 에서 사라져 정리함
 79d194feffac	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7a38d5de495e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7ad1fa5a3b0c	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2667,23 +2778,31 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 7ccca2b911c6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7d242e09a39f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7da49afacd86	-	해당없음	사람	1.20.1 에서 사라져 정리함
+7dc15e829730	-	해당없음	사람	1.20.1 에서 사라져 정리함
 7f11a53f572f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 800fa7461564	-	해당없음	사람	1.20.1 에서 사라져 정리함
 807cffcd4825	-	해당없음	사람	1.20.1 에서 사라져 정리함
 80d891b7a6b1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 80e2467a3e7d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+80fc15a8dc56	-	해당없음	사람	1.20.1 에서 사라져 정리함
 810fd20f62dc	-	해당없음	사람	1.20.1 에서 사라져 정리함
 813bbfe60599	-	해당없음	사람	1.20.1 에서 사라져 정리함
 81448c5c23f0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 816a30abe3b4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+8170ad96559b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 81908999acab	-	해당없음	사람	1.20.1 에서 사라져 정리함
 81a9e572e88f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+81f6dd68409d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 825403029eb8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 82661e19c8ba	-	해당없음	사람	1.20.1 에서 사라져 정리함
 83553e0ef5d9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 838bdf5b4193	-	해당없음	사람	1.20.1 에서 사라져 정리함
+84538626890f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 84786692716b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+84827ae20acc	-	해당없음	사람	1.20.1 에서 사라져 정리함
 84e059112ace	-	해당없음	사람	1.20.1 에서 사라져 정리함
+851a9f34f033	-	해당없음	사람	1.20.1 에서 사라져 정리함
+853fa063692b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 855b9a385048	-	해당없음	사람	1.20.1 에서 사라져 정리함
 85eef685ce28	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8625d79bb151	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2693,25 +2812,26 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 8861c7978cf4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8886d76da351	-	해당없음	사람	1.20.1 에서 사라져 정리함
 890663ca7dd2	-	해당없음	사람	1.20.1 에서 사라져 정리함
-8a63161baf0b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-8ab43abb3b1c	-	해당없음	사람	1.20.1 에서 사라져 정리함
-8bcbc3894834	-	해당없음	사람	1.20.1 에서 사라져 정리함
-8bf228f3e0e1	-	해당없음	사람	1.20.1 에서 사라져 정리함
-8ff95ad580c2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8926bcb30844	-	해당없음	사람	1.20.1 에서 사라져 정리함
+8a63161baf0b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8ab43abb3b1c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8bcbc3894834	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8bf228f3e0e1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8ca41d8150a0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8ce9ef5c44fb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8d1bc756a1bb	-	해당없음	사람	1.20.1 에서 사라져 정리함
+8ded8a3ddf6f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8f19a7356633	-	해당없음	사람	1.20.1 에서 사라져 정리함
 8fb40d265117	-	해당없음	사람	1.20.1 에서 사라져 정리함
+8ff95ad580c2	-	해당없음	사람	1.20.1 에서 사라져 정리함
+911910b297d6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 912f1456785c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+913f8cc681b5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 913fd40f382b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9148ea1ccc08	-	해당없음	사람	1.20.1 에서 사라져 정리함
 91b298eb35eb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 91b4ae7627d2	-	해당없음	사람	1.20.1 에서 사라져 정리함
+91c84529c85f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 925ffa3e0cc5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 928d28575b44	-	해당없음	사람	1.20.1 에서 사라져 정리함
 92908a97f333	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2735,7 +2855,6 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 979587ff73a2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 97aea2751387	-	해당없음	사람	1.20.1 에서 사라져 정리함
 97ec285fbc3f	-	해당없음	사람	1.20.1 에서 사라져 정리함
-9c8e0a96f0ca	-	해당없음	사람	1.20.1 에서 사라져 정리함
 97f64f4bf162	-	해당없음	사람	1.20.1 에서 사라져 정리함
 986adbddeb1f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 988aa5e65aee	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2749,9 +2868,12 @@ f7ba281ef131	18908bd7e34e	표	사람	tables
 9af904ef5f67	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9b70ada629a8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9bace1de04a6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+9c7613cfd801	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9c867e19f8cd	-	해당없음	사람	1.20.1 에서 사라져 정리함
+9c8e0a96f0ca	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9cb562ffe133	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9cb690a7c364	-	해당없음	사람	1.20.1 에서 사라져 정리함
+9d04ae6cbe9b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9dc56aca6608	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9e010a507108	-	해당없음	사람	1.20.1 에서 사라져 정리함
 9f3b5c4c140b	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2770,46 +2892,43 @@ a2352c7f37a5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a23b44e33522	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a2d44483b14f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a2dedb8a132d	-	해당없음	사람	1.20.1 에서 사라져 정리함
-a424ec522423	-	해당없음	사람	1.20.1 에서 사라져 정리함
-a4676dafde62	-	해당없음	사람	1.20.1 에서 사라져 정리함
-a47b5e5802de	-	해당없음	사람	1.20.1 에서 사라져 정리함
-a8002870f056	-	해당없음	사람	1.20.1 에서 사라져 정리함
-a8957317988f	-	해당없음	사람	1.20.1 에서 사라져 정리함
-a9ecddab6040	-	해당없음	사람	1.20.1 에서 사라져 정리함
-aa9c0b4a9184	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ac0ac731a4ce	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ac3cae7dc481	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ac3ec4f6bc2f	-	해당없음	사람	1.20.1 에서 사라져 정리함
-aef716bc9576	-	해당없음	사람	1.20.1 에서 사라져 정리함
-b0158a199634	-	해당없음	사람	1.20.1 에서 사라져 정리함
-b1592ca6770b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-b175e8282ebb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a37389b52620	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a381dd5ec101	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a3850df4b75f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a3dd3e9ac078	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a4147d532384	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a424ec522423	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a425ff62fa34	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a4676dafde62	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a47b5e5802de	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a4958cac090b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a50b838adf8e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a5b6b76cb9c1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a72ae7d89d29	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a77e8dd32351	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a791bf04c65a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a795ba878508	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a8002870f056	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a80116d0eccc	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a81302b20cbb	-	해당없음	사람	1.20.1 에서 사라져 정리함
+a8957317988f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a8d07f7201c4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a8e429f12621	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a960acf8d657	-	해당없음	사람	1.20.1 에서 사라져 정리함
 a9ecddab6040	-	해당없음	사람	1.20.1 에서 사라져 정리함
+aa9c0b4a9184	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ab36aa7cb7a8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ab43a588857f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ac0ac731a4ce	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ac3cae7dc481	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ac3ec4f6bc2f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ad32af43df39	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ad6218cdccfd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ad6d29232289	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ae0c0eb96ec5	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ae9215777c84	-	해당없음	사람	1.20.1 에서 사라져 정리함
 aee484e3d618	-	해당없음	사람	1.20.1 에서 사라져 정리함
+aef716bc9576	-	해당없음	사람	1.20.1 에서 사라져 정리함
 af47d4264a7c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 afa7d333cdf0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 afb60764b3fb	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2817,6 +2936,8 @@ afc06c752a58	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b0158a199634	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b09c02c14766	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b0c0f55fdf98	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b1592ca6770b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b175e8282ebb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b1b24987c212	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b200a76c105a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b21e1a4b68c0	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2824,10 +2945,8 @@ b2bcd2cf1869	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b2f86eec297c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b30efadd7ca2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b3352d309a91	-	해당없음	사람	1.20.1 에서 사라져 정리함
-b5e38efd1fe2	-	해당없음	사람	1.20.1 에서 사라져 정리함
-b661a4bb8d1c	-	해당없음	사람	1.20.1 에서 사라져 정리함
-b78bc0618555	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b362b0fe58ea	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b371faadf35b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b3c9a25289f9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b4399447061e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b48810dcd02c	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2835,84 +2954,96 @@ b4c290ec9cea	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b4d675e23a6c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b589d081a0e7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b59e3edd07ba	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b5e38efd1fe2	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b661a4bb8d1c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b6d8ec8686e1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b71919787e0b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b78bc0618555	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b7f21046ac29	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b811ac2a3545	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b82b91a6e1ad	-	해당없음	사람	1.20.1 에서 사라져 정리함
 b84b1500a1bf	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b9a46e3d24f5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ba1ae22ab6a3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ba618b9126ab	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ba69a29da3c5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bab9f91c57d5	-	해당없음	사람	1.20.1 에서 사라져 정리함
+bb04ffab6bd4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bb5e61cbb88e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bbf55b70b6b6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bc02442349ba	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bc1fc05aaf27	-	해당없음	사람	1.20.1 에서 사라져 정리함
-bc6e8092f6ea	-	해당없음	사람	1.20.1 에서 사라져 정리함
-bc854b8d6ab3	-	해당없음	사람	1.20.1 에서 사라져 정리함
-c03a314182cb	-	해당없음	사람	1.20.1 에서 사라져 정리함
-c135ca23a19b	-	해당없음	사람	1.20.1 에서 사라져 정리함
-c3c1ce7b3e62	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bc3c2b64620f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+bc3e1161a6ab	-	해당없음	사람	1.20.1 에서 사라져 정리함
+bc6e8092f6ea	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bc722eb434ad	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bc854b8d6ab3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bc9fe78b685c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bcf141dc7dae	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bcff83c5fa3c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+bd5025e50147	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bd5c9803f20c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bdc193623d40	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bdf5245b0a44	-	해당없음	사람	1.20.1 에서 사라져 정리함
 be1362f2ec3c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 be1d94ee9169	-	해당없음	사람	1.20.1 에서 사라져 정리함
+be1fd0cad927	-	해당없음	사람	1.20.1 에서 사라져 정리함
+bf2c43b01d90	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bf315cf25571	-	해당없음	사람	1.20.1 에서 사라져 정리함
 bf4a3e19cd73	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c0056d0f92a4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c03a314182cb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c067272af907	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c09269145201	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c135ca23a19b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c14c1b97e9e0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c1cab3cac9b2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c1d116e00369	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c2196442d5a7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c24276995caa	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c252628cf976	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c26b5bdf0797	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c3c1ce7b3e62	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c47b20b0cbed	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c480bea94aa3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c4da209ab479	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c50ee5661548	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c519b40286c9	-	해당없음	사람	1.20.1 에서 사라져 정리함
-c766154a19b1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c52824c936fa	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c54571a28278	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c5e13f49eb13	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c64128153b08	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c67a10a08521	-	해당없음	사람	1.20.1 에서 사라져 정리함
-c6c4e2c136fc	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c766154a19b1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c79dad6b0e7f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c7c26b5c100a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c82af8221708	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c83a166017a4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c87c124ec4b8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c87eb9498d8f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c8acbf904d90	-	해당없음	사람	1.20.1 에서 사라져 정리함
 c8f3605e7958	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ca09893359f6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ca4c3b13dfb5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ca8d60e3bd59	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ca8fc9aa09a9	-	해당없음	사람	1.20.1 에서 사라져 정리함
-cb6896c462a5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 caed6bb306b3	-	해당없음	사람	1.20.1 에서 사라져 정리함
+cb0168850475	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cb1858691858	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cb498c23f9e2	-	해당없음	사람	1.20.1 에서 사라져 정리함
+cb6896c462a5	-	해당없음	사람	1.20.1 에서 사라져 정리함
+cb74e548bd12	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cb7983c885cd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cd3b8c7f8243	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cd6cf9af6260	-	해당없음	사람	1.20.1 에서 사라져 정리함
+cdd61ee084e6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ce76b249f47a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ceeeba90214a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cf09124560b8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 cf6788336039	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d015f5a7a3cf	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d07525c46bf2	-	해당없음	사람	1.20.1 에서 사라져 정리함
-d29d901d2d1d	-	해당없음	사람	1.20.1 에서 사라져 정리함
-d47863c2c967	-	해당없음	사람	1.20.1 에서 사라져 정리함
-d885e56e8479	-	해당없음	사람	1.20.1 에서 사라져 정리함
-d97c3682e80f	-	해당없음	사람	1.20.1 에서 사라져 정리함
-da34aadf15c0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+d0cbe888833d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d0e706692fa1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d1425fcd719d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d1a978502cce	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2924,35 +3055,39 @@ d4071d451f7f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d41a4cdf6afe	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d43f8723dda5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d4584734f5f7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+d47863c2c967	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d4ee9107739c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+d5182c04d6bd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d57025c01c06	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d6576b13dbc3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d68e2b02f3ae	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d7c18cc85bd9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d80b83e4550d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+d885e56e8479	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d8c0f5842de4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d8f2f5b42e99	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d902af51bf6c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d97c3682e80f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d9f681ba86c4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+da34aadf15c0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 db3134ec51af	-	해당없음	사람	1.20.1 에서 사라져 정리함
 db3761d71ea0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 db4dd97fb7a0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dbea17d9829e	-	해당없음	사람	1.20.1 에서 사라져 정리함
-dc4060b08aa7	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ddcf1b15d843	-	해당없음	사람	1.20.1 에서 사라져 정리함
-dfb04ef29b01	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dc25fbcbf8c0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+dc4060b08aa7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dc4b262ff11b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dccf4e89844d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dd18c3537c3d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dd2569e5fdf3	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ddcf1b15d843	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dde01d55241a	-	해당없음	사람	1.20.1 에서 사라져 정리함
 de3058c208f5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 deba160a5946	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dee2c733e320	-	해당없음	사람	1.20.1 에서 사라져 정리함
 df3be9bb1c21	-	해당없음	사람	1.20.1 에서 사라져 정리함
 df85d311c2c6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+dfb04ef29b01	-	해당없음	사람	1.20.1 에서 사라져 정리함
 dfcceb10cd3b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e04313279fe1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e06259c01546	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2964,25 +3099,17 @@ e1509888e0e2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e16a4eb7c7c8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e228a646fbbb	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e280ec8937fc	-	해당없음	사람	1.20.1 에서 사라져 정리함
-e34ad3ba0170	-	해당없음	사람	1.20.1 에서 사라져 정리함
-e36721eb55a5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e2daf7a195d1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e2eceab7fcd6	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e34ad3ba0170	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e36721eb55a5	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e3b2d84fff3d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e44e7f42b91f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e45fac6bdbc4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e46e628df7a0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e4c8ad3ce5f7	-	해당없음	사람	1.20.1 에서 사라져 정리함
-e4e0f4df20db	-	해당없음	사람	1.20.1 에서 사라져 정리함
-e7fefabccf3e	-	해당없음	사람	1.20.1 에서 사라져 정리함
-e9e07209046e	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ea6fef78170e	-	해당없음	사람	1.20.1 에서 사라져 정리함
-eb09481241c9	-	해당없음	사람	1.20.1 에서 사라져 정리함
-eb5bbc2ae843	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ebfb13629b68	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ec1526cab85c	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ed2b10c93bb0	-	해당없음	사람	1.20.1 에서 사라져 정리함
-ed2c3c9a42b9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e4ca64e5c9dc	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e4e0f4df20db	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e53fabf710e4	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e57568d88acf	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e5893ee2cb7f	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -2991,18 +3118,26 @@ e624aeb5f661	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e6b5a0605a64	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e6e0cc54e6b0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e76407b2cd6e	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e7fefabccf3e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e83e2d9a6901	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e83fd014bdb2	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e99dcd45b669	-	해당없음	사람	1.20.1 에서 사라져 정리함
 e9b1f785df5b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e9ce8bf61b70	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e9e07209046e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ea660085f924	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ea6fef78170e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ea7e65f82006	-	해당없음	사람	1.20.1 에서 사라져 정리함
+eae9ea645208	-	해당없음	사람	1.20.1 에서 사라져 정리함
+eb09481241c9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 eb5bbc2ae843	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ebfb13629b68	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ec1526cab85c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ec3ffb46f49b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ec7bb23953d0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ec876a5285de	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ed2b10c93bb0	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ed2c3c9a42b9	-	해당없음	사람	1.20.1 에서 사라져 정리함
 edf6e9716cfd	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ee5e79f95777	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ef1c5bd6956a	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -3028,12 +3163,14 @@ f3fedf0cf7c0	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f404a5cedbbc	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f452e3298af6	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f471729a831c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f491ff4b78c7	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f4ace497be1b	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f4f7e42f8563	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f5490bcb80c1	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f5bf7d85ee8f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f5da41d9f061	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f635f47cf3f8	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f644b659b31e	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f6df7473af6c	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f7b1727d7fa8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 f7e59893777d	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -3048,45 +3185,24 @@ f93978aca53f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fa36806af953	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fa4df977ee62	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fa5e90b5c203	-	해당없음	사람	1.20.1 에서 사라져 정리함
-fab9dd7221ee	-	해당없음	사람	1.20.1 에서 사라져 정리함
-fafef2b4b3ee	-	해당없음	사람	1.20.1 에서 사라져 정리함
-fc16bc88a124	-	해당없음	사람	1.20.1 에서 사라져 정리함
-fc3a0c65d805	-	해당없음	사람	1.20.1 에서 사라져 정리함
-fdf737fd7c17	-	해당없음	사람	1.20.1 에서 사라져 정리함
-d23b47ee8ec6	40c464dda2d9	해당없음	사람	로그와 수평 방향 조건 상수뿐
-3980f81243ee	aa23fa4f5aa6	해당없음	사람	바닐라에서도 부르는 곳이 없다
-3cf888db9063	ac9d695b9d24	해당없음	사람	바닐라에서도 부르는 곳이 없다
-ead2991efbe1	6ae1d3061909	해당없음	사람	바닐라에서도 부르는 곳이 없다
-19ad0db23dde	537fa819502f	해당없음	사람	열거 분기용 합성 클래스
-4155087cc4f1	5c06d679cd2f	해당없음	사람	열거 분기용 합성 클래스
-56c1d8c8b3c6	9f7ff1db2d7d	해당없음	사람	열거 분기용 합성 클래스
-765e7956d9ec	16c05500d2f5	해당없음	사람	열거 분기용 합성 클래스
-874d1a007942	3103772b787d	해당없음	사람	열거 분기용 합성 클래스
-940774fdf01e	fbf9208cbff1	해당없음	사람	줍기 규칙 열거형 switch 표(컴파일러가 만든 것)
-83619ca5ffec	36ed1ea09028	해당없음	사람	컴파일러가 만든 switch 표
-9e010a507108	c77931fa1c7a	해당없음	사람	컴파일러가 만든 switch 표
-ef7e22f3412a	63f8e5b4977c	해당없음	사람	컴파일러가 만든 switch 표
-d60cbadd1932	aab903efe0a5	해당없음	사람	클라이언트 그리기 상태
-d872e0518906	e771a729c513	해당없음	사람	클라이언트 그리기 상태
-09e5742cd5bb	85a5e6294d44	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
-3eaf145c4a68	6b9bea021ab8	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
-711afb3ecfd1	74dd6ce09475	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
-81816b4f8db7	a91276a96ad3	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
-b8b77548cfa7	9731a101a753	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
-2d57eb99f94b	d53cdcbf204e	해당없음	사람	클라이언트 보간
-c4e1994b0bdd	a859ad4098c8	해당없음	사람	클라이언트 입자
 fa7abeb8a9ba	-	해당없음	사람	1.20.1 에서 사라져 정리함
 faaae6f4db74	-	해당없음	사람	1.20.1 에서 사라져 정리함
+fab9dd7221ee	-	해당없음	사람	1.20.1 에서 사라져 정리함
+fafef2b4b3ee	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fb329dd5bc17	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fb3d36bae42d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fbaec59b6a19	-	해당없음	사람	1.20.1 에서 사라져 정리함
+fbf7ba082256	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fc16bc88a124	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fc3a0c65d805	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fc47f30f61d3	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fc7326e66417	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fc8173a99592	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fcb310b7e33d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+fd21790f5652	-	해당없음	사람	1.20.1 에서 사라져 정리함
 fd64d4b1829a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+fdf737fd7c17	-	해당없음	사람	1.20.1 에서 사라져 정리함
+fe679bdb2a6f	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ff2735d23bf8	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ff8277a03c79	-	해당없음	사람	1.20.1 에서 사라져 정리함
 ffeb81244d92	-	해당없음	사람	1.20.1 에서 사라져 정리함
@@ -3100,24 +3216,41 @@ ffeb81244d92	-	해당없음	사람	1.20.1 에서 사라져 정리함
 d6af868187f4	f5c3952a6fc7	해당없음	사람	디버그 문자열만 만든다
 ee2742be8451	af66382247e5	해당없음	사람	디버그 문자열만 만든다
 f5d3851e48a0	9f1347b1c9f8	해당없음	사람	디버그 문자열만 만든다
+d23b47ee8ec6	40c464dda2d9	해당없음	사람	로그와 수평 방향 조건 상수뿐
 060654853dba	829377df1b9f	해당없음	사람	바닐라 1.20.1 어디서도 부르지 않는다
 40e4897c230b	ce670eedebb2	해당없음	사람	바닐라 1.20.1 어디서도 부르지 않는다
 3980f81243ee	aa23fa4f5aa6	해당없음	사람	바닐라에서도 부르는 곳이 없다
 3cf888db9063	ac9d695b9d24	해당없음	사람	바닐라에서도 부르는 곳이 없다
 ead2991efbe1	6ae1d3061909	해당없음	사람	바닐라에서도 부르는 곳이 없다
 6f39d8f72f78	a2f43c81ba2d	해당없음	사람	부르는 곳이 없다(기본 3)
+19ad0db23dde	537fa819502f	해당없음	사람	열거 분기용 합성 클래스
+4155087cc4f1	5c06d679cd2f	해당없음	사람	열거 분기용 합성 클래스
+56c1d8c8b3c6	9f7ff1db2d7d	해당없음	사람	열거 분기용 합성 클래스
+765e7956d9ec	16c05500d2f5	해당없음	사람	열거 분기용 합성 클래스
+874d1a007942	3103772b787d	해당없음	사람	열거 분기용 합성 클래스
+eef06a1e0aac	8904eeafbbf8	해당없음	사람	열거 분기용 합성 클래스
 23579f4cd7f5	41cf48b6b916	해당없음	사람	염료를 섞을 때만 쓰는 이름뿐인 창이라 부르는 곳이 없다
 97d08e6fab73	9b9678ebfa46	해당없음	사람	염료를 섞을 때만 쓰는 이름뿐인 창이라 부르는 곳이 없다
 57125739f4f9	3d89eb75b4af	해당없음	사람	일어선 키(clientSideStandAnimation)는 클라이언트만 늘린다
 b3ecd3d18336	fede5c36677f	해당없음	사람	저장하지 않는 목록이라 코덱을 쓰지 않는다
 940774fdf01e	fbf9208cbff1	해당없음	사람	줍기 규칙 열거형 switch 표(컴파일러가 만든 것)
+e192024a4ca7	2c0bbaef519a	해당없음	사람	충돌 보고서를 만들지 않는다
 1bcafd71a0d7	73db9e102d79	해당없음	사람	컴파일러가 만든 switch 표
 41850cc97e39	6d76c960a955	해당없음	사람	컴파일러가 만든 switch 표
 49e83c5f04e8	87d53a94592f	해당없음	사람	컴파일러가 만든 switch 표
-83619ca5ffec	9cdb2ac6d5b7	해당없음	사람	컴파일러가 만든 switch 표
+83619ca5ffec	36ed1ea09028	해당없음	사람	컴파일러가 만든 switch 표
 e1449fca46d4	163602b70e88	해당없음	사람	컴파일러가 만든 switch 표
 ef7e22f3412a	63f8e5b4977c	해당없음	사람	컴파일러가 만든 switch 표
 fd9300e4ad87	474381b668dc	해당없음	사람	컴파일러가 만든 switch 표
+d60cbadd1932	aab903efe0a5	해당없음	사람	클라이언트 그리기 상태
+d872e0518906	e771a729c513	해당없음	사람	클라이언트 그리기 상태
+09e5742cd5bb	85a5e6294d44	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
+3eaf145c4a68	6b9bea021ab8	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
+711afb3ecfd1	74dd6ce09475	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
+81816b4f8db7	a91276a96ad3	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
+b8b77548cfa7	9731a101a753	해당없음	사람	클라이언트 그리기 상태(서버에서는 읽는 곳이 없다)
+2d57eb99f94b	d53cdcbf204e	해당없음	사람	클라이언트 보간
+c4e1994b0bdd	a859ad4098c8	해당없음	사람	클라이언트 입자
 89ead070b5ab	b3c195ae396f	해당없음	사람	클라이언트 입자만 만든다
 f98d3476d665	1e8b3036a590	해당없음	사람	클라이언트 입자만 만든다
 91de753d3ec2	2ab585d48ae9	해당없음	사람	클라이언트 폭죽 그리기
@@ -3131,11 +3264,7 @@ f98d3476d665	1e8b3036a590	해당없음	사람	클라이언트 입자만 만든�
 162354fe8943	8bf285a507ed	해당없음	사람	클라이언트 화면에서만 쓴다
 1ac812d1d87f	cfa78f337597	해당없음	사람	클라이언트 화면에서만 쓴다
 1b40060940a3	7523ca736962	해당없음	사람	클라이언트 화면에서만 쓴다
-284245a2621b	9bf4d442261a	해당없음	사람	클라이언트 화면에서만 쓴다
 2958201f4b68	1c2bbc9fc8c8	해당없음	사람	클라이언트 화면에서만 쓴다
-208cc097a3f8	c194625640e4	해당없음	사람	클라이언트 화면에서만 쓴다
-2958201f4b68	ebad604862af	해당없음	사람	클라이언트 화면에서만 쓴다
-2dc7d675e79e	cd6343e9df6a	해당없음	사람	클라이언트 화면에서만 쓴다
 2f5861860e41	65b9e7b3a4f8	해당없음	사람	클라이언트 화면에서만 쓴다
 310abe2b1e74	7323df98b888	해당없음	사람	클라이언트 화면에서만 쓴다
 35d560b2d7e0	f734af65f4b6	해당없음	사람	클라이언트 화면에서만 쓴다
@@ -3165,31 +3294,24 @@ a539d20d5689	3fd7c93cc8a8	해당없음	사람	클라이언트 화면에서만 �
 b0f92046e332	526ac180a8c1	해당없음	사람	클라이언트 화면에서만 쓴다
 b847a298fe18	9cddf5a5f79d	해당없음	사람	클라이언트 화면에서만 쓴다
 bf229d3e51db	82d96954a481	해당없음	사람	클라이언트 화면에서만 쓴다
-cc5d53175c95	7f6941925dc9	해당없음	사람	클라이언트 화면에서만 쓴다
-d4e754367b8a	9d44208f86b6	해당없음	사람	클라이언트 화면에서만 쓴다
-d4f49e2b04df	4784012c2c72	해당없음	사람	클라이언트 화면에서만 쓴다
-e52640c035cb	42f023f38251	해당없음	사람	클라이언트 화면에서만 쓴다
-e7049abbbc81	cfd37835bf6e	해당없음	사람	클라이언트 화면에서만 쓴다
-eb6f0cf714a2	537ab654bb18	해당없음	사람	클라이언트 화면에서만 쓴다
-f28daad8b47b	58e065d710d0	해당없음	사람	클라이언트 화면에서만 쓴다
-c3c1ce7b3e62	6830f931acdf	해당없음	사람	클라이언트 화면에서만 쓴다
 c649c17f250c	5570a65c234c	해당없음	사람	클라이언트 화면에서만 쓴다
+cc5d53175c95	7f6941925dc9	해당없음	사람	클라이언트 화면에서만 쓴다
 cc7d70d426e3	5dfd861995b1	해당없음	사람	클라이언트 화면에서만 쓴다
-d07525c46bf2	adfd18b97ee3	해당없음	사람	클라이언트 화면에서만 쓴다
 d32bed1d0b06	40fde2881789	해당없음	사람	클라이언트 화면에서만 쓴다
 d4e754367b8a	9d44208f86b6	해당없음	사람	클라이언트 화면에서만 쓴다
 d4f49e2b04df	4784012c2c72	해당없음	사람	클라이언트 화면에서만 쓴다
-da34aadf15c0	d3207f817a52	해당없음	사람	클라이언트 화면에서만 쓴다
-dc4060b08aa7	6830f931acdf	해당없음	사람	클라이언트 화면에서만 쓴다
 e34d86735f1c	103937ca8d3b	해당없음	사람	클라이언트 화면에서만 쓴다
 e52640c035cb	42f023f38251	해당없음	사람	클라이언트 화면에서만 쓴다
-e7049abbbc81	66d74a035f35	해당없음	사람	클라이언트 화면에서만 쓴다
-eb09481241c9	cd6343e9df6a	해당없음	사람	클라이언트 화면에서만 쓴다
-eb6f0cf714a2	bc1ae353d277	해당없음	사람	클라이언트 화면에서만 쓴다
+e7049abbbc81	cfd37835bf6e	해당없음	사람	클라이언트 화면에서만 쓴다
+eb6f0cf714a2	537ab654bb18	해당없음	사람	클라이언트 화면에서만 쓴다
 f8589d4e9bcd	6de773861b18	해당없음	사람	클라이언트 화면에서만 쓴다
 c9b8accf9ad9	4ebd59f755c0	해당없음	사람	클라이언트가 스폰 패킷을 읽는 쪽
 8eebc6c0231b	e953cadeff90	해당없음	사람	클라이언트가 조종한다
 d24f92e5a5ce	2390c396d9cd	해당없음	사람	클라이언트가 조종한다
+16e9b6b722fe	1e8fe33035f3	해당없음	사람	클라이언트에서만 부른다
+63d4d9e2cb0b	ee16fdd59dcf	해당없음	사람	클라이언트에서만 부른다
+ac5dd5993078	91d5efc06e11	해당없음	사람	클라이언트에서만 부른다
+7488504627f3	02cd9f352852	해당없음	사람	클라이언트의 이름표 높이
 a6ebc5dfb5af	fd2bff3fe506	해당없음	사람	탈것을 조종하는 클라이언트가 계산하고 서버는 이동 패킷으로 받는다
 d6fdafffd118	3dd29d44261f	해당없음	사람	탈것을 조종하는 클라이언트가 계산하고 서버는 이동 패킷으로 받는다
 e42f6f88763d	0ddd10836ff1	해당없음	사람	탈것을 조종하는 클라이언트가 계산하고 서버는 이동 패킷으로 받는다
