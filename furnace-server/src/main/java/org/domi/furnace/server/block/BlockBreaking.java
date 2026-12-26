@@ -300,7 +300,7 @@ public final class BlockBreaking {
     }
 
     /**
-     * Item.canAttackBlock: 칼·삼지창·철퇴는 크리에이티브에서 블록을 못 친다, 디버그 막대는 언제나 못 친다 — 대신 다음 속성을 고른다.
+     * Item.canAttackBlock: 칼·삼지창은 크리에이티브에서 블록을 못 친다, 디버그 막대는 언제나 못 친다 — 대신 다음 속성을 고른다.
      */
     static boolean canAttackBlock(ItemStack hand, BlockActor player, BlockLevel level, int state, Pos pos) {
         String n = ItemTools.itemName(hand);
@@ -308,7 +308,7 @@ public final class BlockBreaking {
             ItemUse.debugStickInteraction(level, player, BlockActor.MAIN_HAND, state, pos, false, hand);
             return false;
         }
-        if (n.endsWith("_sword") || n.equals("minecraft:trident") || n.equals("minecraft:mace")) return !player.isCreative();
+        if (n.endsWith("_sword") || n.equals("minecraft:trident")) return !player.isCreative();
         return true;
     }
 

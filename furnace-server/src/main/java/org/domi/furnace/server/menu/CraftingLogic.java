@@ -11,6 +11,7 @@ final class CraftingLogic {
 
     private CraftingLogic() { }
 
+    /** 지난번에 맞은 레시피가 아직 맞으면 그것을 쓴다(CraftBukkit CraftingContainer.getCurrentRecipe). */
     static void slotChangedCraftingGrid(AbstractContainerMenu menu, MenuPlayer owner, CraftingGrid grid, ResultContainer result) {
         if (owner == null) return;
         var recipes = owner.recipes();
@@ -19,7 +20,7 @@ final class CraftingLogic {
         String used = null;
         CraftingEntry current = null;
         if (recipes != null) {
-            CraftingEntry e = recipes.findCrafting(input, null);
+            CraftingEntry e = recipes.findCrafting(input, result.currentRecipe());
             current = e;   // CraftBukkit: container.setCurrentRecipe(maybeRecipe.orElse(null)) — 맞는 것이 없으면 null
             if (e != null && result.setRecipeUsed(owner, e)) {
                 // 바닐라는 여기서 isItemEnabled(기능 플래그)도 본다 — 실험 기능 아이템은 아직 없다.
