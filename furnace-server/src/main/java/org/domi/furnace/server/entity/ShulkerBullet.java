@@ -170,7 +170,7 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         double nx = x() + vx(), ny = y() + vy(), nz = z() + vz();
         setPos(nx, ny, nz);
         rotateTowardsMovement(0.5F);
-        if (finalTarget != null && finalTarget.isAlive()) {
+        if (finalTarget != null && !removed(finalTarget)) {
             if (flightSteps > 0) {
                 flightSteps--;
                 if (flightSteps == 0) selectNextMoveDirection(currentMoveDirection < 0 ? -1 : Dir.axis(currentMoveDirection));
@@ -205,13 +205,14 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
             if (owner instanceof LivingEntity || owner instanceof Player) enchantDamageEffects(owner, target);
             MobEffectInstance lev = new MobEffectInstance(MobEffect.LEVITATION, 200);
             if (target instanceof LivingEntity le) le.addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
-            else if (target instanceof Player p) p.vitals().addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+            else if (target instanceof Player p) p.vitals().addEffect(lev, effectSource(), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
         }
     }
 
     @Override
     protected void onHitBlock(Hit hit) {
         super.onHitBlock(hit);   // 바닐라는 먼저 맞은 블록의 onProjectileHit
+        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("explosion"), x(), y(), z(), 2, 0.2, 0.2, 0.2, 0.0);
         playSound("entity.shulker_bullet.hit", 1.0F, 1.0F);
     }
 
@@ -227,6 +228,7 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
         if (nonLivingDamageCancelled(source, amount, attacker, false, false)) return false;   // Paper 피해 이벤트(취소면 남는다)
         playSound("entity.shulker_bullet.hurt", 1.0F, 1.0F);
+        level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("crit"), x(), y(), z(), 15, 0.2, 0.2, 0.2, 0.0);
         destroy(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         return true;
     }

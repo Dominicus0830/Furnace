@@ -1167,8 +1167,7 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
         }
         for (Object c : candidates) {
             var cbb = c instanceof org.domi.furnace.server.entity.Player pl ? pl.boundingBox() : ((org.domi.furnace.server.entity.Entity) c).boundingBox();
-            // Entity.getPickRadius: 투사체는 맞출 수 있을 때 1, 그 밖은 0
-            double inflation = c instanceof org.domi.furnace.server.entity.Projectile pr && pr.isPickable() ? 1.0 : 0.0;
+            double inflation = c instanceof org.domi.furnace.server.entity.Entity ce ? ce.getPickRadius() : 0.0;
             double[] hit = cbb.inflate(inflation, inflation, inflation).clip(sx, sy, sz, ex, ey, ez);
             if (hit == null) continue;
             double d = (hit[0] - sx) * (hit[0] - sx) + (hit[1] - sy) * (hit[1] - sy) + (hit[2] - sz) * (hit[2] - sz);

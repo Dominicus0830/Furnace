@@ -36,11 +36,12 @@ public class ThrownPotion extends ThrowableProjectile {
     /** ThrownPotion.dowseFire: 불 태그면 지우고, 켜진 양초면 끄고, 켜진 모닥불이면 소리(1009)·dowse·꺼짐. */
     private void dowseFire(Pos pos) {
         int s = level.getBlockState(pos);
+        // Paper EntityChangeBlockEvent: 불이면 공기로(유체 상태의 블록), 양초·모닥불은 꺼진 상태로 — 취소면 그대로
         if (B.isTag(s, "minecraft:fire")) {
-            level.removeBlock(pos, false);
+            if (B.entityChange(level, this, pos, org.domi.furnace.server.world.StateIds.AIR)) level.removeBlock(pos, false);
         } else if (AbstractCandleBlock.isLit(s)) {
-            AbstractCandleBlock.extinguish(null, s, level, pos);
-        } else if (CampfireBlock.isLitCampfire(s)) {
+            if (B.entityChange(level, this, pos, CampfireBlock.withoutLit(s))) AbstractCandleBlock.extinguish(null, s, level, pos);
+        } else if (CampfireBlock.isLitCampfire(s) && B.entityChange(level, this, pos, CampfireBlock.withoutLit(s))) {
             level.levelEvent(null, 1009, pos, 0);
             CampfireBlock.dowse(getOwner() instanceof BlockActor a ? a : null, level, pos, s);
             level.setBlockAndUpdate(pos, CampfireBlock.withoutLit(s));
@@ -84,7 +85,7 @@ public class ThrownPotion extends ThrowableProjectile {
         AreaEffectCloud cloud = new AreaEffectCloud(level, level.nextEntityId());
         cloud.moveTo(x(), y(), z(), 0.0F, 0.0F);
         Targetable owner = getOwner();
-        if (owner instanceof LivingEntity) cloud.setOwner(owner);
+        if (owner instanceof LivingEntity || owner instanceof Player) cloud.setOwner(owner);
         cloud.setRadius(3.0F);
         cloud.setRadiusOnUse(-0.5F);
         cloud.setWaitTime(10);
@@ -119,8 +120,8 @@ public class ThrownPotion extends ThrowableProjectile {
             else ((LivingEntity) r).hurtByVia(INDIRECT_MAGIC, 1.0F, owner, this);
         }
         for (Rider r : use.extinguish()) {
-            if (r instanceof Player p) p.runOnOwner(p::clearFire);
-            else ((LivingEntity) r).clearFire();
+            if (r instanceof Player p) p.runOnOwner(() -> PlayerFire.extinguish(p, p.currentLevel));
+            else ((LivingEntity) r).extinguishFire();
         }
         for (Rider r : use.rehydrate()) if (r instanceof Axolotl a) a.rehydrate();
         return true;
@@ -159,9 +160,9 @@ public class ThrownPotion extends ThrowableProjectile {
                     continue;
                 }
                 int dur = mi.duration() == MobEffectInstance.INFINITE_DURATION ? mi.duration() : (int) (proximity * mi.duration() + 0.5);
-                MobEffectInstance n = new MobEffectInstance(mi.effect(), dur, mi.amplifier(), mi.ambient(), mi.visible(), mi.showIcon());
+                MobEffectInstance n = new MobEffectInstance(mi.effect(), dur, mi.amplifier(), mi.ambient(), mi.visible());   // 아이콘 표시는 입자 표시를 따른다
                 if (n.endsWithin(20)) continue;
-                if (r instanceof Player p) p.vitals().addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
+                if (r instanceof Player p) p.vitals().addEffect(n, effectSource(), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
                 else ((LivingEntity) r).addEffect(n, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_SPLASH);
             }
         });

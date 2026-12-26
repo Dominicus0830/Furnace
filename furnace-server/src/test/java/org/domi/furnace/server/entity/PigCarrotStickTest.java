@@ -38,6 +38,7 @@ class PigCarrotStickTest {
         p.vitals().env(new PlayerVitalsTest.TestEnv());
         p.teleporter(t -> {});
         p.applyMove(2.5, -60, 0.5, 0, 0, true);
+        p.inventory().set(p.inventory().heldWindowSlot(), stick(0));   // 1.20.1: 낚싯대를 든 플레이어만 돼지를 몬다(getControllingPassenger)
         assertTrue(p.startRiding(pig, true));
         return new Setup(level, pig, p);
     }

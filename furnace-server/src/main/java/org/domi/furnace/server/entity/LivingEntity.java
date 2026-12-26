@@ -1635,7 +1635,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     @Override
     public void baseTick() {
         oAttackAnim = attackAnim;
-        int oldAir = getAirSupply();
+        if (firstTick) getSleepingPos().ifPresent(this::setPosToBed);
         LocationEffects.tick(locationHost);
         super.baseTick();
         if (fireImmune()) clearFire();   // 바닐라 LivingEntity.baseTick: 불에 안 타는 생물은 불이 남지 않는다
@@ -1663,6 +1663,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 onChangedBlock();
             }
         }
+        if (isAlive() && isInWaterRainOrBubble()) extinguishFire();   // 움직이지 않는 몹도 비·물에서 꺼진다(가루눈 표시는 틱 머리에서 이미 지워져 있다)
         if (isDeadOrDying() && !isRemoved()) tickDeath();
         if (invulnerableTime > 0) invulnerableTime--;
         if (hurtTime > 0) hurtTime--;
@@ -2539,7 +2540,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
             var p = new org.domi.furnace.server.block.Pos(tag.getIntOr0("SleepingX"), tag.getIntOr0("SleepingY"), tag.getIntOr0("SleepingZ"));
             setSleepingPos(p);
             setPose(POSE_SLEEPING);
-            if (!firstTick) setPos(p.x() + 0.5, p.y() + 0.6875, p.z() + 0.5);
+            if (!firstTick) setPosToBed(p);
         }
     }
+
+    /** LivingEntity.setPosToBed. */
+    private void setPosToBed(org.domi.furnace.server.block.Pos p) { setPos(p.x() + 0.5, p.y() + 0.6875, p.z() + 0.5); }
 }

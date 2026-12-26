@@ -1343,6 +1343,12 @@ public abstract non-sealed class Entity implements Rider {
 
     public void clearFire() { setRemainingFireTicks(0); }
 
+    /** Entity.extinguishFire: 마지막으로 움직이기 시작할 때 불타고 있었으면 꺼지는 소리를 내고 불을 끈다. */
+    public void extinguishFire() {
+        if (wasOnFire) playEntityOnFireExtinguishedSound();
+        clearFire();
+    }
+
     public boolean isOnFire() { return !fireImmune() && remainingFireTicks > 0; }
 
     /** Pose 번호(net.minecraft.world.entity.Pose 순서). */
@@ -2363,6 +2369,9 @@ public abstract non-sealed class Entity implements Rider {
 
     /** 투사체가 맞출 수 있는 엔티티인가(Entity.isPickable). 생물만 기본 참. */
     public boolean isPickable() { return false; }
+
+    /** Entity.getPickRadius: 시선으로 고를 때 상자를 넓히는 폭(힘 받는 투사체만 1). */
+    public float getPickRadius() { return 0.0F; }
 
     public int getAirSupply() { return (Integer) entityData.get(DATA_AIR_SUPPLY); }
 

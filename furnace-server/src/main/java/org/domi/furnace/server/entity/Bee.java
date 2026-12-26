@@ -169,7 +169,7 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
                 if (seconds > 0) le.addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
             } else if (t instanceof Player p) {
                 p.runOnOwner(() -> p.setStingerCount(p.stingerCount() + 1));   // 바닐라 setStingerCount(+1) — 플레이어는 소유 스레드에서
-                if (seconds > 0) p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
+                if (seconds > 0) p.vitals().addEffect(new MobEffectInstance(MobEffect.POISON, seconds * 20, 0), this, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
             }
             setHasStung(true);
             stopBeingAngry();

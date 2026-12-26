@@ -45,7 +45,7 @@ public class ThrownTrident extends AbstractArrow {
 
     public void setDealtDamage(boolean v) { dealtDamage = v; }
 
-    private static byte loyaltyOf(ItemStack stack) { return (byte) Math.clamp(ItemTools.enchantmentLevel(stack, "minecraft:loyalty"), 0, 127); }
+    private static byte loyaltyOf(ItemStack stack) { return (byte) ItemTools.enchantmentLevel(stack, "minecraft:loyalty"); }   // 바닐라처럼 바이트로 자른다(127 을 넘으면 음수)
 
     @Override
     protected void defineSynchedData() {

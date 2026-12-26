@@ -323,7 +323,7 @@ public class Dolphin extends WaterAnimal {
 
         @Override
         public void start() {
-            { var pl = player; pl.runOnOwner(() -> pl.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE, 100), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN)); }
+            { var pl = player; pl.runOnOwner(() -> pl.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE, 100), dolphin, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN)); }
         }
 
         @Override
@@ -339,7 +339,7 @@ public class Dolphin extends WaterAnimal {
             if (dx * dx + dy * dy + dz * dz < 6.25) dolphin.getNavigation().stop();
             else dolphin.getNavigation().moveTo(player, speedModifier);
             if (player.swimming && dolphin.level().random().nextInt(6) == 0) {
-                { var pl = player; pl.runOnOwner(() -> pl.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE, 100), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN)); }
+                { var pl = player; pl.runOnOwner(() -> pl.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.DOLPHINS_GRACE, 100), dolphin, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.DOLPHIN)); }
             }
         }
     }

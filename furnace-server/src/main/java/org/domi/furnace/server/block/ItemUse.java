@@ -371,7 +371,7 @@ public final class ItemUse {
         var box = body.expandTowards(v[0] * 5.0, v[1] * 5.0, v[2] * 5.0).inflate(1.0);
         double ex = player.x(), ey = player.y() + player.eyeHeight(), ez = player.z();
         for (var e : cl.getEntities(null, box, x -> !x.isSpectator() && x.isPickable())) {
-            if (e.boundingBox().contains(ex, ey, ez)) return Holder.pass(stack);   // getPickRadius 0
+            if (e.boundingBox().inflate(e.getPickRadius()).contains(ex, ey, ez)) return Holder.pass(stack);
         }
         String m = n.substring("minecraft:".length());
         boolean chest = m.endsWith("_chest_boat") || m.endsWith("_chest_raft");
