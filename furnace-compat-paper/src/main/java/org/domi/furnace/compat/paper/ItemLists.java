@@ -14,7 +14,8 @@ public final class ItemLists {
     public static List<ItemStack> read(ListTag list) {
         List<ItemStack> out = new ArrayList<>(list.size());
         for (int i = 0; i < list.size(); i++) {
-            out.add(CompatItems.copyOf(org.domi.furnace.api.item.ItemStack.fromNbt(list.getCompound(i).furnace())));
+            var item = org.domi.furnace.compat.nms.NmsChunks.bridge().itemFromNbt(list.getCompound(i).furnace());
+            out.add(CompatItems.copyOf(item == null ? org.domi.furnace.api.item.ItemStack.EMPTY : item));
         }
         return out;
     }
@@ -25,7 +26,7 @@ public final class ItemLists {
         for (ItemStack item : items) {
             org.domi.furnace.api.item.ItemStack f = CompatItems.toFurnace(item);
             if (!f.isEmpty()) {
-                out.add(CompoundTag.fromFurnace(f.toNbt()));
+                out.add(CompoundTag.fromFurnace(ItemNbtCodec.write(f)));
                 continue;
             }
             CompoundTag air = new CompoundTag();

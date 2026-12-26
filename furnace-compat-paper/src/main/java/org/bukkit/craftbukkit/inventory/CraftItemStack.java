@@ -192,10 +192,12 @@ public final class CraftItemStack extends ItemStack {
         return asNMSCopy(craft);
     }
 
-    /** NMS → 새 평범한 Bukkit 사본. 빈 스택이면 공기 스택(null 이 아니다). */
+    /** NMS → 새 평범한 Bukkit 사본(태그는 메타로 읽어 옮긴다 — 메타가 모르는 마법이나 빈 목록은 빠진다). 빈 스택이면 공기 스택(null 이 아니다). */
     public static ItemStack asBukkitCopy(net.minecraft.world.item.ItemStack original) {
         if (original == null || original.isEmpty()) return new ItemStack(Material.AIR);
-        return new ItemStack(new org.domi.furnace.compat.paper.PlainSlot(original.furnaceValue(), original.getCount()));   // Paper: 평범한 ItemStack
+        var value = original.furnaceValue();
+        if (value.tag().present()) value = ItemMetaBridge.putInto(ItemMetaBridge.of(value), value.withTag(org.domi.furnace.api.item.ItemTag.NONE));
+        return new ItemStack(new org.domi.furnace.compat.paper.PlainSlot(value, original.getCount()));
     }
 
     /** NMS 스택을 비추는 거울. null·빈 스택이면 빈 거울. */

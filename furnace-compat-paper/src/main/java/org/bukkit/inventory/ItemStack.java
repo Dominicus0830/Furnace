@@ -184,7 +184,7 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
     }
 
     @Deprecated
-    public short getDurability() { return (short) slot.get().damage(); }
+    public short getDurability() { return (short) ItemTags.damage(slot.get().tag()); }
 
     @Deprecated
     public void setDurability(short durability) {
@@ -459,10 +459,9 @@ public class ItemStack implements Cloneable, ConfigurationSerializable, org.bukk
         if (stack == this) return true;
         var a = slot.get();
         var b = stack.slot.get();
-        if (a.isSimilar(b)) return true;
-        // 태그 글이 달라도(칸 순서·숫자 형) 메타로 읽어 같으면 같은 아이템이다
-        return a.type().equals(b.type()) && getDurability() == stack.getDurability() && hasItemMeta() == stack.hasItemMeta()
-                && (!hasItemMeta() || Bukkit.getItemFactory().equals(getItemMeta(), stack.getItemMeta()));
+        if (!a.type().equals(b.type()) || getDurability() != stack.getDurability()) return false;
+        // 태그가 달라도(모르는 마법, 빈 목록) 메타로 읽어 같으면 같은 아이템이다
+        return a.tag().equals(b.tag()) || hasItemMeta() == stack.hasItemMeta() && (!hasItemMeta() || Bukkit.getItemFactory().equals(getItemMeta(), stack.getItemMeta()));
     }
 
     @Override
