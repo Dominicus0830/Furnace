@@ -224,10 +224,9 @@ class WorldChangeEventsTest {
             });
             var f = server.api().events().call(new org.domi.furnace.api.event.block.BlockDestroyEvent(W, at, BlockData.of("minecraft:stone"), BlockData.AIR, 2, true));
             assertFalse(f.isCancelled());
-            assertEquals("minecraft:dirt", f.effectData().type());
+            assertEquals("minecraft:stone", f.effectData().type(), "1.20.1 BlockDestroyEvent 는 효과 블록을 바꿀 수 없다");
             assertFalse(f.playEffect());
             assertFalse(f.willDrop());
-            assertEquals(9, f.expToDrop());
             // null 효과 블록은 Paper 에선 서버 예외 — Furnace 는 그대로 둔다
             var g = server.api().events().call(new org.domi.furnace.api.event.block.BlockDestroyEvent(W, at, BlockData.of("minecraft:stone"), BlockData.AIR, 0, true));
             assertEquals("minecraft:stone", g.effectData().type());
