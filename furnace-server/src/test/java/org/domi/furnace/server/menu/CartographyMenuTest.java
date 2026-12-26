@@ -51,9 +51,9 @@ class CartographyMenuTest {
         menu.getSlot(1).set(it("paper", 2));
         ItemStack out = menu.getSlot(CartographyMenu.RESULT_SLOT).getItem();
         assertEquals("minecraft:filled_map", ItemTools.itemName(out));
-        assertEquals("{map_scale_direction: 1}", org.domi.furnace.server.item.Snbt.write(out.tag().nbt()));
+        assertEquals("{map_scale_direction:1}", org.domi.furnace.server.item.Snbt.write(out.tag().nbt()));
         menu.getSlot(1).set(it("glass_pane", 1));
-        assertEquals("{map_to_lock: 1b}", org.domi.furnace.server.item.Snbt.write(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().tag().nbt()));
+        assertEquals("{map_to_lock:1b}", org.domi.furnace.server.item.Snbt.write(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().tag().nbt()));
         menu.getSlot(1).set(it("map", 1));
         assertEquals(2, menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().count());
         menu.clicked(CartographyMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);

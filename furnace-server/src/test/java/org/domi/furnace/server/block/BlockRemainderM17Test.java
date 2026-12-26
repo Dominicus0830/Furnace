@@ -291,7 +291,7 @@ class BlockRemainderM17Test {
         NbtCompound it = new NbtCompound();
         it.putByte("Slot", (byte) 0);
         it.putString("id", "minecraft:dirt");
-        it.putInt("count", 3);
+        it.putByte("Count", (byte) 3);
         items.add(it);
         data.put("Items", items);
         tag.putCompound("TileEntityData", data);

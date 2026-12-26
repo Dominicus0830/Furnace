@@ -570,7 +570,8 @@ public final class AnvilChunkCodec {
                 NbtCompound ie = (NbtCompound) io;
                 int slot = ie.getByte("Slot") & 0xFF;
                 if (slot >= stacks.length) continue;
-                stacks[slot] = new ItemStack(ie.getInt("Id"), ie.getInt("Count"));
+                ItemStack s = new ItemStack(ie.getInt("Id"), ie.getInt("Count"));
+                stacks[slot] = ie.tags().get("tag") instanceof NbtCompound tag ? s.withTag(tag.copy()) : s;
             }
         }
         ChestBlockEntity chest = new ChestBlockEntity(x, y, z, stacks);
