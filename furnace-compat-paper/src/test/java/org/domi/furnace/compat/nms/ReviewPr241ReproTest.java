@@ -1,5 +1,6 @@
 package org.domi.furnace.compat.nms;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -31,11 +32,11 @@ class ReviewPr241ReproTest {
         assertEquals(Boolean.FALSE, force.get(), "Paper World#spawnParticle(…) 기본 force");
     }
 
-    /** R4: Paper General-ItemMeta-fixes — 색 없는 FireworkEffect 를 허용한다. */
+    /** R4: 1.20.1 은 색 없는 FireworkEffect 를 만들지 못한다(허용은 뒤 판의 Paper). */
     @Test
     void r4_fireworkWithoutColors() {
-        FireworkEffect e = assertDoesNotThrow(() -> FireworkEffect.builder().with(FireworkEffect.Type.STAR).build());
-        assertEquals(0, e.getColors().size());
+        var e = assertThrows(IllegalStateException.class, () -> FireworkEffect.builder().with(FireworkEffect.Type.STAR).build());
+        assertEquals("Cannot make FireworkEffect without any color", e.getMessage());
     }
 
     /** R6: 1.20.1 Bukkit 열거형 순서·Art 번호. */

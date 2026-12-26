@@ -18,7 +18,7 @@ public final class FurnaceUngeneratedChunk extends ProtoChunk {
     }
 
     @Override
-    public ChunkStatus getPersistedStatus() { return ChunkStatus.EMPTY; }
+    public ChunkStatus getStatus() { return ChunkStatus.EMPTY; }
 
     /** 공기뿐인 내용(바이옴은 바닐라 새 섹션처럼 평원). */
     private record AirView(int minY, int sectionCount) implements ChunkInternals.ChunkView {

@@ -70,7 +70,7 @@ class DistanceManager {
     // ------------------------------------------------------------------ 거리 설정
 
     /** 바닐라: 서버 시야 거리. */
-    protected void updatePlayerTickets(int viewDistance) { chunkMap.setServerViewDistance(viewDistance); }
+    protected void updatePlayerTickets(int viewDistance) { chunkMap.setViewDistance(viewDistance); }
 
     public void updateSimulationDistance(int simulationDistance) { chunkMap.level.getChunkSource().setSimulationDistance(simulationDistance); }
 }

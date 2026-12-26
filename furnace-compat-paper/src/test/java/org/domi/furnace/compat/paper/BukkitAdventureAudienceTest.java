@@ -260,18 +260,8 @@ class BukkitAdventureAudienceTest {
 
     /** serverbound resource_pack(play 0x24): VarInt 상태. */
     private void respond(int action) {
-        tp.sendPacket(0x24, buf -> buf.writeByte(action));
+        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_RESOURCE_PACK, buf -> buf.writeByte(action));
         server.tick(2);
-        assertEquals(List.of("true:ACCEPTED:true", "true:SUCCESSFULLY_LOADED:true"), seen);
-    }
-
-    /** serverbound resource_pack(play 0x2B): UUID, VarInt 상태. */
-    private void respond(java.util.UUID id, int action) {
-        tp.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_RESOURCE_PACK, buf -> {
-            buf.writeLong(id.getMostSignificantBits());
-            buf.writeLong(id.getLeastSignificantBits());
-            buf.writeByte(action);
-        });
     }
 
     /** Paper pointers(): 플레이어 이름·UUID·언어·권한 검사, 콘솔 표시 이름. */

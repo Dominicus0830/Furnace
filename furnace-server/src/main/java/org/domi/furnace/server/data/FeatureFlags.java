@@ -1,4 +1,4 @@
-// 기능 플래그(바닐라 FeatureFlags) — 1.21.1: minecraft:vanilla · minecraft:bundle · minecraft:trade_rebalance.
+// 기능 플래그(바닐라 FeatureFlags) — 1.20.1: minecraft:vanilla · minecraft:bundle.
 package org.domi.furnace.server.data;
 
 import java.util.LinkedHashSet;
@@ -10,9 +10,9 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.world.flag.FeatureFlags")
 public final class FeatureFlags {
 
-    public static final String VANILLA = "minecraft:vanilla", BUNDLE = "minecraft:bundle", TRADE_REBALANCE = "minecraft:trade_rebalance";
+    public static final String VANILLA = "minecraft:vanilla", BUNDLE = "minecraft:bundle";
     /** 등록 순서(바닐라 REGISTRY). */
-    public static final List<String> ALL = List.of(VANILLA, BUNDLE, TRADE_REBALANCE);
+    public static final List<String> ALL = List.of(VANILLA, BUNDLE);
     public static final Set<String> DEFAULT = Set.of(VANILLA);
 
     private FeatureFlags() {}

@@ -24,8 +24,7 @@ public final class LootParams {
     public static final Key<NbtCompound> BLOCK_ENTITY = new Key<>("block_entity", NbtCompound.class);   // 블록 엔티티의 저장 꼴(saveWithFullMetadata)
     public static final Key<LootStack> TOOL = new Key<>("tool", LootStack.class);
     public static final Key<Float> EXPLOSION_RADIUS = new Key<>("explosion_radius", Float.class);
-    public static final Key<Integer> ENCHANTMENT_LEVEL = new Key<>("enchantment_level", Integer.class);
-    public static final Key<Boolean> ENCHANTMENT_ACTIVE = new Key<>("enchantment_active", Boolean.class);
+    public static final Key<Integer> LOOTING_MOD = new Key<>("bukkit:looting_mod", Integer.class);   // Paper: 주면 처치자의 약탈 대신 이 값
 
     private final Map<Key<?>, Object> values = new HashMap<>();
     private final Map<String, Consumer<Consumer<LootStack>>> dynamicDrops = new HashMap<>();

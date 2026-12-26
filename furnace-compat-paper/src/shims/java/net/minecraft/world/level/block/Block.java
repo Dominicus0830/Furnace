@@ -134,7 +134,7 @@ class Block {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public BlockState furnaceStateWith(BlockState from, Property<?> property, Comparable<?> value) {
         int i = 0;
-        while (properties.get(i) != property) i++;   // setValue 가 이미 동일 객체로 있는지 확인했다
+        while (!properties.get(i).equals(property)) i++;   // 있는 속성인지는 setValue 가 확인했다
         int local = from.furnaceStateId() - baseStateId;
         int cur = indexOf(property, from.getValue((Property) property));
         int next = indexOf(property, value);
