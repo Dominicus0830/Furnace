@@ -76,6 +76,11 @@ public final class BuiltInRegistries {
         return root(new org.domi.furnace.compat.nms.NmsBootstrapRegistry<>(key, bootstrap::run));
     }
 
+    /** Paper 는 이 길로도 안정 수명만 넘긴다(내장 레지스트리는 모두 안정). */
+    private static <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> key, com.mojang.serialization.Lifecycle lifecycle, RegistryBootstrap<T> bootstrap) {
+        return registerSimple(key, bootstrap);
+    }
+
     private static <T> DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId, RegistryBootstrap<T> bootstrap) {
         return root((DefaultedRegistry<T>) org.domi.furnace.compat.nms.NmsBootstrapRegistry.defaulted(key, new ResourceLocation(defaultId), bootstrap::run));
     }

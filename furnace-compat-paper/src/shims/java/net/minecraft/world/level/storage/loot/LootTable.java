@@ -220,12 +220,12 @@ class LootTable {
         var context = new org.bukkit.loot.LootContext.Builder(new org.bukkit.Location(world, origin.x, origin.y, origin.z)).luck(params.getLuck());
         if (attacker != null && attacker.getBukkitEntity() instanceof org.bukkit.entity.HumanEntity killer) context.killer(killer);
         if (looted != null) context.lootedEntity(looted.getBukkitEntity());
-        return new org.bukkit.event.world.LootGenerateEvent(world, looted == null ? null : looted.getBukkitEntity(), container.getOwner(), craftLootTable(params), context.build(), rolled, plugin);
+        return new org.bukkit.event.world.LootGenerateEvent(world, looted == null ? null : looted.getBukkitEntity(), container.getOwner(), craftLootTable(), context.build(), rolled, plugin);
     }
 
     /** 이벤트가 넘기는 Bukkit 짝: 이 표가 데이터 팩 표 가운데 있으면 그 이름, 아니면 null. */
-    private org.bukkit.craftbukkit.CraftLootTable craftLootTable(LootParams params) {
-        ResourceLocation id = params.getLevel().getServer().getLootData().lootTableToKey.get(this);
+    private org.bukkit.craftbukkit.CraftLootTable craftLootTable() {
+        ResourceLocation id = org.domi.furnace.compat.nms.NmsLootData.nameOf(this);
         return id == null ? null : new org.bukkit.craftbukkit.CraftLootTable(org.bukkit.craftbukkit.util.CraftNamespacedKey.fromMinecraft(id), this);
     }
 
