@@ -480,10 +480,10 @@ class net.minecraft.world.entity.monster.Vex  owner=org.domi.furnace.compat.nms.
   limitedLifeTicks:I => server read=owner write
   boundOrigin => org.domi.furnace.compat.nms.NmsEntityServerFields.vexBoundOrigin read=owner write
 class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  lastTick:I => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastTick read=any write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_DROWNED_CONVERSION_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.Zombie.class, "DATA_DROWNED_CONVERSION_ID")
   # <<< 엔티티 데이터 칸 상수
+  lastTick:I => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastTick read=any write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   inWaterTime:I => server read=owner write
   conversionTime:I => server read=owner write
@@ -493,10 +493,10 @@ class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.n
   canBreakDoors => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieCanBreakDoors read=owner write
   breakDoorGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieBreakDoorGoal read=owner
 class net.minecraft.world.entity.monster.ZombieVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
-  lastTick:I => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastTick read=any write
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_CONVERTING_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.monster.ZombieVillager.class, "DATA_CONVERTING_ID")
   # <<< 엔티티 데이터 칸 상수
+  lastTick:I => org.domi.furnace.compat.nms.NmsEntityCommonFields.lastTick read=any write
   tradeOffers => org.domi.furnace.compat.nms.NmsMobValueFields.tradeOffers read=owner write
   gossips => org.domi.furnace.compat.nms.NmsMobValueFields.gossips read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
