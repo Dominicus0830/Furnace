@@ -110,6 +110,14 @@ public abstract class Animal extends AgeableMob {
 
     public boolean isInLove() { return inLove > 0; }
 
+    /** Animal.hurt: 무적이 아니면 피해가 들어갔는지와 상관없이 사랑이 끝난다. */
+    @Override
+    protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
+        if (isInvulnerableTo(source)) return false;
+        inLove = 0;
+        return super.hurtByBody(source, amount, attacker);
+    }
+
     public void resetLove() { inLove = 0; }
 
     public boolean canMate(Animal o) {

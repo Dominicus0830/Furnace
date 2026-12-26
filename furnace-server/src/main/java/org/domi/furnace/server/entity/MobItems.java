@@ -38,8 +38,10 @@ public final class MobItems {
     static ItemStack enchantItem(ChunkLevel level, RandomSource r, ItemStack stack, int cost, boolean treasure) {
         var data = level.lootData();
         if (data == null) return stack;
-        LootStack out = Enchantments.enchantItemFromTag(new LegacyNoiseRandom(r), new LootStack(ItemTools.itemName(stack), stack.count()), cost,
-                treasure ? null : "minecraft:in_enchanting_table", data.registries());
-        return EnchantTools.update(stack, levels -> out.enchantments().forEach(levels::put));
+        LootStack out = Enchantments.enchantItem(new LegacyNoiseRandom(r), new LootStack(ItemTools.itemName(stack), stack.count()), cost,
+                treasure, data.registries());
+        return EnchantTools.update(stack, levels -> {
+            if (out.get(Enchantments.ENCHANTMENTS) instanceof Map<?, ?> m && m.get("levels") instanceof Map<?, ?> l) l.forEach((k, v) -> levels.put((String) k, ((Number) v).intValue()));
+        });
     }
 }
