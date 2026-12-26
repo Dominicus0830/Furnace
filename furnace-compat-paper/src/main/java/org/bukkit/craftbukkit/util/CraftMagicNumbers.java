@@ -261,7 +261,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public boolean isCollidable(Material material) {
         com.google.common.base.Preconditions.checkArgument(material.isBlock(), material + " is not a block");
-        return getBlock(material).hasCollision;
+        return org.domi.furnace.compat.nms.NmsBlockFields.hasCollision(getBlock(material));
     }
 
     @Override
