@@ -377,10 +377,13 @@ class MovementParityTest {
             var at = p.teleportTo(20.5, -60, 8.5, 0, 0, "COMMAND");
             assertEquals(11.5, at.x());
             assertArrayEquals(new double[] {11.5, -60, 9.5, 45, 10}, corrections.get(1), 1e-6, "바꾼 자리로, 월드는 못 바꾼다");
-            assertEquals(11.5, p.pearlTeleport(30.5, -60, 8.5) == null ? 11.5 : 0.0, "진주는 월드를 바꿀 수 있지만 없는 월드면 그대로다");
+            List<String> pearl = new ArrayList<>();
+            p.pearlTeleport(30.5, -60, 8.5, () -> pearl.add("leaving"), () -> pearl.add("arrived"));
+            assertEquals(List.of(), pearl, "진주는 월드를 바꿀 수 있지만 없는 월드면 그대로다");
 
             handler[0] = e -> e.to(new Location(OVERWORLD, 12.5, -60, 9.5, 45, 10));
-            assertEquals(12.5, p.pearlTeleport(30.5, -60, 8.5).x());
+            p.pearlTeleport(30.5, -60, 8.5, () -> pearl.add("leaving"), () -> pearl.add("arrived"));
+            assertEquals(List.of("leaving", "arrived"), pearl);
             assertArrayEquals(new double[] {12.5, -60, 9.5, 45, 10}, corrections.get(corrections.size() - 1), 1e-6);
 
             handler[0] = e -> e.setCancelled(true);
@@ -388,7 +391,8 @@ class MovementParityTest {
             assertNull(p.teleportTo(20.5, -60, 8.5, 0, 0, "COMMAND"));
             assertEquals(before + 1, corrections.size(), "취소하면 지금 자리로 보정");
             assertEquals(p.x(), corrections.get(before)[0]);
-            assertNull(p.pearlTeleport(30.5, -60, 8.5));
+            p.pearlTeleport(30.5, -60, 8.5, () -> pearl.add("leaving"), () -> pearl.add("arrived"));
+            assertEquals(2, pearl.size());
             assertEquals(before + 1, corrections.size(), "진주는 취소하면 아무것도 보내지 않는다");
 
             p.teleportRelative(0, 1.5, 0);

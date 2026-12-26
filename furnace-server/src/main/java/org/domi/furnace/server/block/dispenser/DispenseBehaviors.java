@@ -107,7 +107,7 @@ public final class DispenseBehaviors {
     static ItemStack hurtAndBreak(BlockLevel level, ItemStack stack, int amount) {
         if (!ItemTools.isDamageable(stack)) return stack;
         if (amount > 0) {
-            amount -= org.domi.furnace.server.item.EnchantTools.unbreakingSaves(stack, amount, level.random());
+            amount = org.domi.furnace.server.entity.Enchants.afterUnbreaking(stack, amount, level.random());
         }
         if (amount == 0) return stack;
         int max = ItemTools.maxDamage(stack);

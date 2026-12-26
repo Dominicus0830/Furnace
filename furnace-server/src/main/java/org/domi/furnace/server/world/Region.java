@@ -2856,24 +2856,14 @@ public final class Region {
     }
 
     /**
-     * 생물이 아닌 엔티티(보트·수레·액자·그림·수정 …)를 때린다(Player.attack — PlayerMelee). skipAttackInteraction 이면 그쪽이 처리하고,
-     * 튕길 수 있는 투사체는 시선 방향으로 튕기고 끝난다. 그 밖에는 생물과 같은 쿨다운·힘/나약함·마법 부여·소리·밀치기를 탄다.
+     * 생물이 아닌 엔티티(보트·수레·액자·그림·수정 …)를 때린다(Player.attack — PlayerMelee). skipAttackInteraction 이면 그쪽이 처리한다.
+     * 그 밖에는 생물과 같은 쿨다운·힘/나약함·마법 부여·소리·밀치기를 탄다.
      */
     public void attackEntity(Player p, org.domi.furnace.server.entity.Entity target) {
         world.assertOwns(this);
         if (!players.containsKey(p.entityId()) || target.isRemoved()) return;
         boolean willAttack = target.isAttackable() && !target.skipAttackInteraction(p);
         if (!world.levelServices().gameEvents().prePlayerAttack(p, target, willAttack) || !willAttack) return;   // Paper PrePlayerAttackEntityEvent
-        // Player.attack: redirectable_projectile 는 시선 방향으로 튕기고(AIM_DEFLECT, 주인은 플레이어) 피해·소모 없이 끝난다
-        if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable()) {
-            // Paper: 튕기기 전에 피해 이벤트(마법 부여 추가 피해 × 공격 세기, BASE 하나) — 취소면 아무 일 없이 끝난다
-            if (org.domi.furnace.server.entity.PlayerMelee.deflectDamageCancelled(p, fb)) return;
-        }
-        if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable() && fb.deflectAim(p, p, true)) {
-            // Paper Player.attack 은 공격 쿨다운을 초기화하지 않는다(휘두르기 패킷이 한다)
-            level().playSound(null, p.x(), p.y(), p.z(), "entity.player.attack.nodamage", "players", 1.0F, 1.0F);
-            return;
-        }
         meleeAttack(p, new org.domi.furnace.server.entity.PlayerMelee.Raw(target));
     }
 

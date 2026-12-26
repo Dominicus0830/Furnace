@@ -1,4 +1,4 @@
-// 바닐라 ThrowableProjectile / ThrowableItemProjectile: 중력 0.03·공기 0.99(물 0.8)로 날아가다 맞으면 onHit. 던진 아이템을 데이터(8)로 가진다.
+// 바닐라 ThrowableProjectile / ThrowableItemProjectile: 중력 0.03·공기 0.99(물 0.8)로 날아가다 맞으면 onHit. 던진 아이템은 기본 아이템이 아니거나 태그가 있을 때만 데이터(8)에 둔다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
@@ -16,18 +16,23 @@ public abstract class ThrowableProjectile extends Projectile {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_ITEM_STACK, SetEntityData.SERIALIZER_ITEM,
-                new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", defaultItem().replace("minecraft:", "")), 1));
+        entityData.define(DATA_ITEM_STACK, SetEntityData.SERIALIZER_ITEM, ItemStack.EMPTY);
     }
 
-    /** ThrowableItemProjectile.setItem: 빈 스택이면 기본 아이템, 아니면 1개로 줄인다. */
+    private int defaultItemId() { return org.domi.furnace.server.item.ItemContext.id("minecraft:item", defaultItem().replace("minecraft:", "")); }
+
+    /** ThrowableItemProjectile.setItem: 기본 아이템이고 태그가 없으면 아무것도 바꾸지 않는다. 아니면 1개로 줄여 둔다. */
     public void setItem(ItemStack stack) {
-        entityData.set(DATA_ITEM_STACK, stack.isEmpty()
-                ? new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", defaultItem().replace("minecraft:", "")), 1)
-                : stack.withCount(1));
+        if (stack.isEmpty() || stack.itemId() != defaultItemId() || stack.tag().present()) entityData.set(DATA_ITEM_STACK, stack.withCount(1));
     }
 
-    public ItemStack getItem() { return (ItemStack) entityData.get(DATA_ITEM_STACK); }
+    /** getItemRaw: 데이터에 든 그대로(기본 아이템이면 빈 스택). */
+    public ItemStack getItemRaw() { return (ItemStack) entityData.get(DATA_ITEM_STACK); }
+
+    public ItemStack getItem() {
+        ItemStack s = getItemRaw();
+        return s.isEmpty() ? new ItemStack(defaultItemId(), 1) : s;
+    }
 
     /** ThrowableProjectile(type, owner, level): 소유자의 눈높이 - 0.1 위치에서 시작. */
     public void startAt(Targetable owner) {
@@ -35,13 +40,13 @@ public abstract class ThrowableProjectile extends Projectile {
         setOwner(owner);
     }
 
-    @Override protected double defaultGravity() { return 0.03; }
+    @Override protected double defaultGravity() { return 0.03F; }
 
     @Override
     public void tick() {
         super.tick();
         Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-        if (hit != null) hitTargetOrDeflectSelf(hit);
+        if (hit != null) preOnHit(hit);
         checkInsideBlocks();   // 바닐라 ThrowableProjectile.tick: 맞음 처리 뒤, 움직이기 전 — 관문·지옥문 등 entityInside
         double dx = vx(), dy = vy(), dz = vz();
         double nx = x() + dx, ny = y() + dy, nz = z() + dz;
@@ -57,15 +62,12 @@ public abstract class ThrowableProjectile extends Projectile {
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
-        tag.putCompound("Item", ItemStackNbt.write(getItem()));
+        if (!getItemRaw().isEmpty()) tag.putCompound("Item", ItemStackNbt.write(getItemRaw()));
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.tags().get("Item") instanceof NbtCompound c) {
-            ItemStack s = ItemStackNbt.read(c);
-            if (!s.isEmpty()) setItem(s);
-        }
+        setItem(tag.tags().get("Item") instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY);
     }
 }

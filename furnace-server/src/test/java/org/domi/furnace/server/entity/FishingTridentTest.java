@@ -15,6 +15,8 @@ import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.world.GameMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.List;
+import java.util.ArrayList;
 
 class FishingTridentTest {
 
@@ -211,7 +213,10 @@ class FishingTridentTest {
     /** 급류: 물에 닿아 있으면 쓰기 시작, 놓으면 삼지창은 손에 남고(내구도 1) 20틱 회전 공격·회전 비트(4). */
     @Test
     void riptideInWaterStartsSpin() {
-        var level = new BlockPlacementTest.TestLevel();
+        List<String> sounds = new ArrayList<>();
+        var level = new BlockPlacementTest.TestLevel() {
+            @Override public void playSound(org.domi.furnace.server.block.BlockActor except, Player player, String sound, String source, float volume, float pitch) { sounds.add(sound); }
+        };
         var p = player(GameMode.SURVIVAL);
         p.wasTouchingWater = true;
         var actor = holding(p, EnchantTools.update(stack("trident", 1), m -> m.put("minecraft:riptide", 2)));
@@ -221,7 +226,7 @@ class FishingTridentTest {
         assertEquals(1, ItemTools.damage(actor.itemInHand(0)));
         assertEquals(Tridents.SPIN_TICKS, p.autoSpinAttackTicks);
         assertEquals(4, p.livingFlags() & 4);
-        assertEquals("item.trident.riptide_2", Tridents.sound(actor.itemInHand(0)));
+        assertEquals(List.of("item.trident.riptide_2"), sounds);
     }
 
     /** Paper PlayerRiptideEvent: 급류로 놓을 때 밀기 전에 불리고, 속도 벡터 크기는 급류 세기다. */
@@ -241,7 +246,7 @@ class FishingTridentTest {
         var actor = holding(p, EnchantTools.update(stack("trident", 1), m -> m.put("minecraft:riptide", 2)));
         useFor(level, p, actor, 10);
         assertEquals(1, calls[0]);
-        assertEquals(Tridents.spinStrength(actor.itemInHand(0)), Math.sqrt(seen[0] * seen[0] + seen[1] * seen[1] + seen[2] * seen[2]), 1e-4);
+        assertEquals(2.25, Math.sqrt(seen[0] * seen[0] + seen[1] * seen[1] + seen[2] * seen[2]), 1e-4);
     }
 
     /** 회전 공격은 닿은 생물이 없으면 20틱 뒤 끝나고 비트가 꺼진다. 물 밖에서 놓으면 아무 일도 없다. */

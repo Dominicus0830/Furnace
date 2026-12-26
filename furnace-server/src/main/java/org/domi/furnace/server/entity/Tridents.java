@@ -19,11 +19,7 @@ public final class Tridents {
     /** isTooDamagedToUse: 피해 ≥ 최대 − 1. */
     static boolean tooDamaged(ItemStack s) { return ItemTools.damage(s) >= ItemTools.maxDamage(s) - 1; }
 
-    /** getTridentSpinAttackStrength: 급류 1.5 + 0.75 × (레벨 − 1). */
-    static float spinStrength(ItemStack s) {
-        int lvl = ItemTools.enchantmentLevel(s, "minecraft:riptide");
-        return lvl > 0 ? 1.5F + 0.75F * (lvl - 1) : 0.0F;
-    }
+    static int riptide(ItemStack s) { return ItemTools.enchantmentLevel(s, "minecraft:riptide"); }
 
     /** startAutoSpinAttack(20, 8.0F, stack). */
     public static final int SPIN_TICKS = 20;
@@ -37,68 +33,56 @@ public final class Tridents {
                 || level.isRainingAt(new org.domi.furnace.server.block.Pos(pos.x(), (int) Math.floor(p.boundingBox().maxY()), pos.z()));
     }
 
-    /** 급류 레벨별 소리(trident_sound 효과: riptide_1..3). 급류가 없으면 던지는 소리. */
-    static String sound(ItemStack s) {
-        int lvl = ItemTools.enchantmentLevel(s, "minecraft:riptide");
-        if (lvl <= 0) return "item.trident.throw";
-        return "item.trident.riptide_" + Math.min(lvl, 3);
-    }
-
     /** use: 너무 닳았거나 급류인데 물·비 밖이면 실패(false), 아니면 쓰기 시작(true). */
     static boolean use(ChunkLevel level, BlockActor actor, Player p, int hand) {
         ItemStack s = actor.itemInHand(hand);
         if (tooDamaged(s)) return false;
-        if (spinStrength(s) > 0.0F && !isInWaterOrRain(level, p)) return false;
+        if (riptide(s) > 0 && !isInWaterOrRain(level, p)) return false;
         RangedWeapons.start(p, hand, USE_TICKS);
         return true;
     }
 
     /**
-     * releaseUsing: 10틱 이상이고 (급류가 아니거나 물·비 안)이고 너무 닳지 않았으면 내구도 1. 급류가 아니면 ThrownTrident 를
-     * shootFromRotation(0, 2.5, 1)·창조 전용 줍기·소리·손에서 뺀다. 통계. 급류면 회전 공격을 시작하고 그 레벨 소리.
-     * 돌진 밀기(push)와 땅에서 1.2 띄우기 move 를 서버 속도 그림자에도 한다(위치는 다음 이동 패킷이 덮지만 천장 충돌의 속도 영향은 반영).
+     * releaseUsing(Paper): 10틱 이상이고 급류가 아니거나 물·비 안이면 — 급류가 아니면 ThrownTrident 를 shootFromRotation(0, 2.5, 1)로 던지고(월드에 넣은 뒤
+     * 내구도 1, 손에서 뺀다), 급류면 내구도 1 을 쓰고 보는 쪽으로 밀며 회전 공격을 시작한다. 땅에서 1.2 띄우는 move 는 서버 속도 그림자에 한다.
      */
     static void release(ChunkLevel level, BlockActor actor, Player p, int hand, int remaining) {
-        int ticks = USE_TICKS - remaining;
-        if (ticks < THROW_THRESHOLD) return;
+        if (USE_TICKS - remaining < THROW_THRESHOLD) return;
         ItemStack s = actor.itemInHand(hand);
-        float spin = spinStrength(s);
-        if (spin > 0.0F && !isInWaterOrRain(level, p)) return;
-        if (tooDamaged(s)) return;
-        String sound = sound(s);
-        ItemStack original = s;
-        BlockBreaking.hurtAndBreak(level, actor, hand, s, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
-        ItemStack cur = actor.itemInHand(hand);
-        if (spin == 0.0F) {
-            var t = new ThrownTrident(level, level.nextEntityId(), p, cur);
-            t.shootFromRotation(p.pitch(), p.yaw(), 0.0F, SHOOT_POWER, 1.0F, p.knownMovement(), p.onGround());
+        int riptide = riptide(s);
+        if (riptide > 0 && !isInWaterOrRain(level, p)) return;
+        if (riptide == 0) {
+            var t = new ThrownTrident(level, level.nextEntityId(), p, s);
+            t.shootFromRotation(p.pitch(), p.yaw(), 0.0F, SHOOT_POWER, 1.0F, p.motion().velocity(), p.onGround());
             if (p.hasInfiniteMaterials()) t.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-            var launch = level.gameEvents().playerLaunchProjectile(p, original, t);   // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전
-            if (launch.cancelled() || !level.addFreshEntity(t)) {   // 플러그인이 던지기를 취소: 내구도도 쓰지 않는다
-                actor.setItemInHand(hand, original);
+            var launch = level.gameEvents().playerLaunchProjectile(p, s, t);   // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전
+            if (launch.cancelled() || !level.addFreshEntity(t)) {
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
                 return;
             }
-            level.playSound(null, t, sound, "players", 1.0F, 1.0F);
-            if (!launch.consume()) actor.setItemInHand(hand, original);   // consumeItem 을 끄면 내구도도 쓰지 않고 손에 그대로
-            else if (!p.hasInfiniteMaterials()) actor.setItemInHand(hand, ItemStack.EMPTY);
+            if (launch.consume()) BlockBreaking.hurtAndBreak(level, actor, hand, s, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
+            t.setTridentItem(actor.itemInHand(hand));   // Paper: 닳은 뒤의 삼지창이 날아간다
+            level.playSound(null, t, "item.trident.throw", "players", 1.0F, 1.0F);
+            if (launch.consume() && !p.hasInfiniteMaterials()) actor.setItemInHand(hand, ItemStack.EMPTY);
+        } else {
+            BlockBreaking.hurtAndBreak(level, actor, hand, s, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON, null);
         }
         p.awardStat("minecraft:used:minecraft:trident", 1);
-        if (spin > 0.0F) {
-            // 돌진 밀기: 바닐라 서버도 player.push(방향 × 세기) 를 한다(속도만 — 패킷 없음). 땅에서 1.2 띄우는 move 는 아래에서 그림자로
+        if (riptide > 0) {
             float g = p.yaw(), h = p.pitch();
             float j = -Mth.sin(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
             float k = -Mth.sin(h * (float) (Math.PI / 180.0));
             float l = Mth.cos(g * (float) (Math.PI / 180.0)) * Mth.cos(h * (float) (Math.PI / 180.0));
-            float mm = (float) Math.sqrt(j * j + k * k + l * l);
-            j *= spin / mm;
-            k *= spin / mm;
-            l *= spin / mm;
-            level.gameEvents().playerRiptide(p, cur, j, k, l);   // Paper PlayerRiptideEvent: 밀기 전
+            float len = (float) Math.sqrt(j * j + k * k + l * l);
+            float strength = 3.0F * ((1.0F + riptide) / 4.0F);
+            j *= strength / len;
+            k *= strength / len;
+            l *= strength / len;
+            level.gameEvents().playerRiptide(p, actor.itemInHand(hand), j, k, l);   // Paper PlayerRiptideEvent: 밀기 전
             p.addDeltaMovement((double) j, (double) k, (double) l);
             p.startAutoSpinAttack(SPIN_TICKS);
             if (p.onGround()) p.runOnOwnerOrNow(() -> p.motion().moveOnce(level, 0.0, 1.1999999F, 0.0));   // TridentItem: 땅이면 move(SELF, (0, 1.2, 0))
-            level.playSound(null, p, sound, "players", 1.0F, 1.0F);
+            level.playSound(null, p, "item.trident.riptide_" + Math.min(riptide, 3), "players", 1.0F, 1.0F);
         }
     }
 

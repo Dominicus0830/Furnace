@@ -1,18 +1,31 @@
-// 바닐라 Arrow: 화살. 물약 효과(색)를 실을 수 있고 맞은 생물에게 효과를 건다. 
+// 바닐라 Arrow: 화살. 물약(potion)과 사용자 지정 효과를 실을 수 있고 맞은 생물에게 건다. 박힌 지 600틱이 지나면 사용자 지정 효과를 실은 화살은 보통 화살이 된다.
 package org.domi.furnace.server.entity;
 
-import org.domi.furnace.server.item.PotionItems;
+import java.util.ArrayList;
+import java.util.List;
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.effect.MobEffectInstance;
+import org.domi.furnace.server.effect.Potions;
 import org.domi.furnace.server.item.ItemContext;
+import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.item.PotionItems;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.Arrow")
 public class Arrow extends AbstractArrow {
     public static final int DATA_EFFECT_COLOR = EntityDataIds.Arrow_ID_EFFECT_COLOR;
 
+    /** 물약(없으면 minecraft:empty). 맞히면 지속 시간 1/8. */
+    private String potion = PotionItems.EMPTY;
+    /** 사용자 지정 효과(맞히면 그대로). */
+    private final List<MobEffectInstance> effects = new ArrayList<>();
+    /** 색이 효과에서 나온 것이 아니라 정해진 것인가. */
+    private boolean fixedColor;
+
     public Arrow(ChunkLevel level, int id) { super(EntityType.ARROW, level, id); }
 
-    /** Arrow(level, x, y, z, pickupItem, firingWeapon): 위치에 만든다. */
+    /** Arrow(level, x, y, z). */
     public Arrow(ChunkLevel level, int id, double x, double y, double z) {
         this(level, id);
         setPos(x, y, z);
@@ -24,81 +37,108 @@ public class Arrow extends AbstractArrow {
         entityData.define(DATA_EFFECT_COLOR, SetEntityData.SERIALIZER_INT, -1);
     }
 
-    /** 물약(potion) 효과(맞히면 지속 시간 1/8)와 사용자 지정(custom) 효과(그대로). */
-    private final java.util.List<org.domi.furnace.server.effect.MobEffectInstance> effects = new java.util.ArrayList<>(), custom = new java.util.ArrayList<>();
+    /** 물약 이름. 없으면 null. */
+    public String potion() { return potion.equals(PotionItems.EMPTY) ? null : potion; }
 
-    private String potion;
-    private Integer customColor;
+    /** 정해진 색(setFixedColor). 없으면 null. */
+    public Integer customColor() { return fixedColor ? (Integer) color() : null; }
 
-    public String potion() { return potion; }
-
-    public Integer customColor() { return customColor; }
-
-    public java.util.List<org.domi.furnace.server.effect.MobEffectInstance> customEffects() { return new java.util.ArrayList<>(custom); }
+    public List<MobEffectInstance> customEffects() { return new ArrayList<>(effects); }
 
     public int color() { return (Integer) entityData.get(DATA_EFFECT_COLOR); }
 
-    /** 바닐라 setPotionContents: 기본 물약 + 사용자 지정 효과 + 사용자 지정 색. 비면 색 -1, 아니면 PotionContents.getColor. */
-    public void setPotionContents(String potionId, java.util.List<org.domi.furnace.server.effect.MobEffectInstance> customList, Integer color) {
-        potion = potionId;
+    /** 물약·사용자 지정 효과·정해진 색을 한꺼번에 정한다(null 은 없음). */
+    public void setPotionContents(String potionId, List<MobEffectInstance> custom, Integer color) {
+        potion = potionId == null ? PotionItems.EMPTY : potionId;
         effects.clear();
-        if (potionId != null) for (var e : org.domi.furnace.server.effect.Potions.effectsOf(potionId)) effects.add(e.deepCopy());
-        custom.clear();
-        custom.addAll(customList);
-        customColor = color;
-        updateColor();
+        effects.addAll(custom);
+        if (color != null) setFixedColor(color);
+        else updateColor();
     }
 
-    /** Arrow.updateColor: 내용물이 비면 -1, 아니면 PotionContents.getColor(사용자 지정 색, 없으면 효과 색 평균). */
-    private void updateColor() {
-        int color = -1;
-        if (customColor != null) color = customColor;
-        else if (potion != null || !custom.isEmpty()) {
-            java.util.List<org.domi.furnace.server.effect.MobEffectInstance> all = new java.util.ArrayList<>(effects);
-            all.addAll(custom);
-            color = Creeper.effectsColor(all);
+    /** Arrow.setEffectsFromItem: 물약 화살이면 아이템의 물약·효과·색을 싣고, 보통 화살이면 비운다. */
+    public void setEffectsFromItem(ItemStack stack) {
+        switch (ItemTools.itemName(stack)) {
+            case "minecraft:tipped_arrow" -> {
+                potion = PotionItems.potion(stack);
+                effects.addAll(PotionItems.customEffects(stack.tag().nbt()));
+                int color = stack.tag().contains("CustomPotionColor", 99) ? stack.tag().getInt("CustomPotionColor") : -1;
+                if (color == -1) updateColor();
+                else setFixedColor(color);
+            }
+            case "minecraft:arrow" -> clearEffects();
+            default -> { }
         }
+    }
+
+    private void clearEffects() {
+        potion = PotionItems.EMPTY;
+        effects.clear();
+        entityData.set(DATA_EFFECT_COLOR, -1);
+    }
+
+    public void setFixedColor(int color) {
+        fixedColor = true;
         entityData.set(DATA_EFFECT_COLOR, color);
     }
 
+    private void updateColor() {
+        fixedColor = false;
+        entityData.set(DATA_EFFECT_COLOR, potion() == null && effects.isEmpty() ? -1 : effectColor());
+    }
+
+    /** PotionUtils.getColor(getAllEffects(potion, effects)). */
+    private int effectColor() {
+        List<MobEffectInstance> all = Potions.effectsOf(potion);
+        all.addAll(effects);
+        return PotionItems.color(all);
+    }
+
     /** Arrow.addEffect: 사용자 지정 효과를 더하고 색을 다시 센다. */
-    public void addEffect(org.domi.furnace.server.effect.MobEffectInstance e) {
-        custom.add(e);
-        updateColor();
+    public void addEffect(MobEffectInstance e) {
+        effects.add(e);
+        entityData.set(DATA_EFFECT_COLOR, effectColor());
     }
 
-    /** Arrow(level, owner, pickupItem, weapon): 줍는 아이템의 potion_contents(물부리 화살)를 싣고 색을 맞춘다. */
-    public void setPotionFromItem(ItemStack pickup) {
-        if (!org.domi.furnace.server.item.ItemTools.itemName(pickup).equals("minecraft:tipped_arrow")) return;
-        String id = PotionItems.potion(pickup);
-        setPotionContents(id.equals(PotionItems.EMPTY) ? null : id, PotionItems.customEffects(pickup.tag().nbt()),
-                pickup.tag().contains("CustomPotionColor", 99) ? (Integer) pickup.tag().getInt("CustomPotionColor") : null);
-    }
-
-    /** Arrow.setPickupItemStack: 줍는 아이템을 바꾸면 효과·색을 새 스택의 potion_contents 로 다시 정한다(일반 화살이면 색 -1). */
     @Override
-    public void setPickupItemStack(ItemStack stack) {
-        super.setPickupItemStack(stack);
-        effects.clear();
-        custom.clear();
-        potion = null;
-        customColor = null;
-        entityData.set(DATA_EFFECT_COLOR, -1);
-        setPotionFromItem(getPickupItem());
+    public void tick() {
+        super.tick();
+        if (inGround && inGroundTime >= 600 && !effects.isEmpty()) {
+            broadcastEntityEvent((byte) 0);
+            clearEffects();
+        }
     }
 
     /** 바닐라 Arrow.doPostHurtEffects: 물약 효과는 지속 시간 1/8(적어도 1틱), 사용자 지정 효과는 그대로. */
     @Override
-    protected java.util.List<org.domi.furnace.server.effect.MobEffectInstance> hitEffects() {
-        var out = new java.util.ArrayList<org.domi.furnace.server.effect.MobEffectInstance>(effects.size() + custom.size());
-        for (var e : effects) {
-            int duration = e.isInfiniteDuration() ? e.duration() : Math.max(e.duration() / 8, 1);
-            out.add(new org.domi.furnace.server.effect.MobEffectInstance(e.effect(), duration, e.amplifier(), e.ambient(), e.visible()));
-        }
-        for (var e : custom) out.add(e.deepCopy());
+    protected List<MobEffectInstance> hitEffects() {
+        List<MobEffectInstance> out = new ArrayList<>();
+        for (var e : Potions.effectsOf(potion)) out.add(new MobEffectInstance(e.effect(), Math.max(e.isInfiniteDuration() ? e.duration() : e.duration() / 8, 1), e.amplifier(), e.ambient(), e.visible()));
+        for (var e : effects) out.add(e.deepCopy());
         return out;
     }
 
     @Override
-    protected ItemStack getDefaultPickupItem() { return new ItemStack(ItemContext.id("minecraft:item", "arrow"), 1); }
+    public ItemStack getPickupItem() {
+        if (potion() == null && effects.isEmpty()) return new ItemStack(ItemContext.id("minecraft:item", "arrow"), 1);
+        ItemStack stack = PotionItems.withCustomEffects(PotionItems.of("tipped_arrow", potion), effects);
+        return fixedColor ? stack.edit(t -> t.putInt("CustomPotionColor", color())) : stack;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(NbtCompound tag) {
+        super.addAdditionalSaveData(tag);
+        if (potion() != null) tag.putString("Potion", potion);
+        if (fixedColor) tag.putInt("Color", color());
+        if (!effects.isEmpty()) PotionItems.putCustomEffects(tag, effects);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(NbtCompound tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Potion", 8)) potion = PotionItems.potion(tag.getString("Potion"));
+        for (var e : PotionItems.customEffects(tag)) addEffect(e);
+        if (tag.contains("Color", 99)) setFixedColor(tag.getInt("Color"));
+        else updateColor();
+    }
 }

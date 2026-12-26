@@ -2,6 +2,7 @@
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.ThrownEnderpearl")
 public class ThrownEnderpearl extends ThrowableProjectile {
@@ -39,43 +40,32 @@ public class ThrownEnderpearl extends ThrowableProjectile {
         }
         if (isRemoved()) return;
         Targetable owner = getOwner();
-        // isAllowedToTeleportOwner(같은 차원): 생물은 살아 있고 자고 있지 않을 때, 그 밖의 엔티티는 살아 있을 때
         if (owner instanceof Player p && !p.isDisconnected() && p.isAlive() && !p.isSleeping()) {
-            if (p.vehicle() != null) Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            // Paper: 순간이동(PlayerTeleportEvent ENDER_PEARL)을 먼저 하고, 취소되면 진주만 사라진다 — 엔더마이트는 도착한 자리에
-            var at = p.pearlTeleport(x(), y(), z());
-            if (at == null) {
-                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
-                return;
-            }
-            if (random.nextFloat() < 0.05F && level.gameRule("doMobSpawning") && at.dimension().equals(p.dimension())) {
-                Endermite mite = new Endermite(level, level.nextEntityId());
-                mite.moveTo(at.x(), at.y(), at.z(), at.yaw(), at.pitch());
-                level.addFreshEntity(mite);
-            }
-            p.vitals().resetFallDistance();
-            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F));   // Paper fall().customEventDamager(this)
-            playTeleportSound();
-        } else if (owner instanceof Entity e && (e instanceof LivingEntity le ? le.isAlive() && !le.isSleeping() : e.isAlive())) {
-            // 1.21.1: 플레이어가 아닌 주인은 순간이동·낙하 거리 초기화·소리만(엔더마이트·낙하 피해 없음)
-            if (e.vehicle() != null) Entity.dismount(e, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
-            // Paper Entity.changeDimension: EntityTeleportEvent 가 정한 자리로, 속도는 그대로. 취소해도 낙하 거리와 소리는 간다
-            var to = level.gameEvents().entityChangeDimension(e, new org.domi.furnace.server.plugin.GameEvents.Arrival(e.dimensionKey(), x(), y(), z(), e.yRot(), e.xRot(),
-                    e.vx(), e.vy(), e.vz()), null, false);
-            if (to != null && !e.isRemoved()) {
-                if (to.dimension().equals(e.dimensionKey())) {
-                    e.moveTo(to.x(), to.y(), to.z(), to.yaw(), e.xRot());
-                    e.setDeltaMovement(to.vx(), to.vy(), to.vz());
-                } else {
-                    e.changeDimensionTo(to.dimension(), to.x(), to.y(), to.z(), to.yaw(), to.vx(), to.vy(), to.vz(), () -> { });
+            // Paper: PlayerTeleportEvent(ENDER_PEARL) 를 먼저 묻고, 취소되면 진주만 사라진다. 엔더마이트는 떠나는 자리에 나온다
+            p.pearlTeleport(x(), y(), z(), () -> {
+                if (random.nextFloat() < 0.05F && level.gameRule("doMobSpawning")) {
+                    Endermite mite = new Endermite(level, level.nextEntityId());
+                    mite.moveTo(p.x(), p.y(), p.z(), p.yaw(), p.pitch());
+                    level.addFreshEntity(mite);
                 }
-            }
+                if (p.vehicle() != null) Entity.dismount(p, org.domi.furnace.api.event.entity.DismountReason.TELEPORT);
+            }, () -> {
+                p.vitals().resetFallDistance();
+                org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F));   // Paper CraftEventFactory.entityDamage = 진주
+            });
+        } else if (owner instanceof Entity e) {
+            // 플레이어가 아닌 주인: 그 자리로 옮기고 낙하 거리만 지운다(이벤트·엔더마이트·낙하 피해 없음, 탄 채로)
+            e.teleportTo(x(), y(), z());
             e.resetFallDistance();
-            playTeleportSound();
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
-    /** ThrownEnderpearl.playSound: 진주 자리에서 플레이어 순간이동 소리. */
-    private void playTeleportSound() { level.playSound(null, x(), y(), z(), "minecraft:entity.player.teleport", "players", 1.0F, 1.0F); }
+    /** Paper disable-unloaded-chunk-enderpearl-exploit(기본 켬): 불러온 진주는 주인을 잊는다. */
+    @Override
+    protected void readAdditionalSaveData(NbtCompound tag) {
+        super.readAdditionalSaveData(tag);
+        setOwner(null);
+    }
+
 }
