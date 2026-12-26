@@ -147,11 +147,10 @@ class PacketRegistryShimTest {
         assertThrows(io.netty.handler.codec.EncoderException.class, () -> small.writeUtf("abcd", 3));
         small.writeUtf("abc", 3);
         assertThrows(io.netty.handler.codec.DecoderException.class, () -> small.readUtf(2));
-        // 바닐라 wp.a: 길이가 남은 바이트보다 크면 DecoderException
+        // 바닐라 1.20.1: 길이가 남은 바이트보다 크면 netty 의 IndexOutOfBoundsException
         FriendlyByteBuf truncated = new FriendlyByteBuf(Unpooled.buffer());
         truncated.writeVarInt(5).writeBytes(new byte[] {1, 2});
-        var ex = assertThrows(io.netty.handler.codec.DecoderException.class, truncated::readUtf);
-        assertEquals("Not enough bytes in buffer, expected 5, but got 2", ex.getMessage());
+        assertThrows(IndexOutOfBoundsException.class, truncated::readUtf);
     }
 
     private static byte[] bytes(ByteBuf b) {

@@ -142,7 +142,7 @@ public final class DispenseBehaviors {
             var stand = new org.domi.furnace.server.entity.ArmorStand(cl, cl.nextEntityId());
             stand.moveTo(p.x() + 0.5, p.y(), p.z() + 0.5, org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(cl.random().nextFloat() * 360.0F), 0.0F);
             stand.setYRot(BlockSource.toYRot(s.facing()));
-            org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, null, stand);   // appendDefaultStackConfig: 방향 → 이름 → entity_data
+            org.domi.furnace.server.entity.EntityStackConfig.apply(cl, stack, null, stand);   // appendDefaultStackConfig: 방향 → 이름 → EntityTag
             cl.addFreshEntityWithPassengers(stand);
             return stack.withCount(stack.count() - 1);
         }

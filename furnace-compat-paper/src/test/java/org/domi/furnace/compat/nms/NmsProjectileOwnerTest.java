@@ -75,7 +75,7 @@ class NmsProjectileOwnerTest {
         });
         on(() -> { ((AbstractArrow) arrow).setOwner(null); return null; });
         assertNull(on(() -> ((org.bukkit.entity.Arrow) arrow.getBukkitEntity()).getShooter()));
-        on(() -> { ((AbstractArrow) arrow).setOwner(owner.getHandle(), false); return null; });
+        on(() -> { ((AbstractArrow) arrow).setOwner(owner.getHandle()); return null; });
         assertEquals(owner, on(() -> ((org.bukkit.entity.Arrow) arrow.getBukkitEntity()).getShooter()));
         on(() -> { arrow.getBukkitEntity().remove(); return null; });
     }
