@@ -2250,7 +2250,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
 
             public void openEnderChest(Player owner) {
-                ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openEnderChest(p, owner));
+                queueMenuTask(ctx, p, () -> ConnectionHandler.this.openEnderChest(p, owner));   // 앞서 부른 closeMenu 가 이 창을 닫지 않게
             }
 
             public void openContainerAt(int x, int y, int z) {
@@ -4039,7 +4039,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var menu = new org.domi.furnace.server.menu.EnderChestMenu(containerId, p.inventoryMenu().inventoryContainer(), c, null, menus);
             Text shown = Text.text("Ender Chest");
             if (login.core != null && (shown = login.core.gameEvents().inventoryOpen(p, menu, shown)) == null) return;
-            send(ctx, new OpenScreen(containerId, menuTypeId(menu), p.localize(shown)));
+            menus.out(new OpenScreen(containerId, menuTypeId(menu), p.localize(shown)));
             menu.addSlotListener(menus);
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);
