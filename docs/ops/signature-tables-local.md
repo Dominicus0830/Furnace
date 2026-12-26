@@ -13,7 +13,7 @@ bash tools/compat/sig-tables.sh 1.21.1                                   # 표 �
 ./gradlew --offline -PskipOracle=true :furnace-compat-paper:shimLock     # 명세(*.spec)를 고친 뒤 잠금 파일 다시 쓰기
 ./gradlew --offline -PskipOracle=true :furnace-compat-paper:shimLockCheck
 ```
-`sig-tables.sh` 는 Paper 서버 칸만 오라클을 켠다(스크립트가 알아서). 콘솔이 깨지면 `JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8`. 자세한 규칙: `tools/vanilla-extract/README.md` "서명 관문", `furnace-compat-paper/src/shimspec/README.md`.
+`sig-tables.sh` 는 Paper 서버 jar 를 PaperMC 의 공개 빌드에서 만든다(오라클을 켜지 않는다). 콘솔이 깨지면 `JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8`. 자세한 규칙: `tools/vanilla-extract/README.md` "서명 관문", `furnace-compat-paper/src/shimspec/README.md`.
 
 ## 작업 요령
 - PR 브랜치는 별도 worktree 로 받아 작업한다(본인 작업 폴더를 건드리지 않는다). 예: `git worktree add ../Furnace-sig<번호> -b sig<번호> origin/<PR 브랜치>`, 끝나면 `git worktree remove`.

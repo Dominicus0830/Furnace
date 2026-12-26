@@ -179,7 +179,7 @@ class CompatPluginTest {
                 name: Newer
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.ProbePlugin
-                api-version: '1.21.4'
+                api-version: '1.99'
                 """, ProbePlugin.class);
         Path wrongMain = Jars.bukkit(tmp.resolve("wrong.jar"), "plugin.yml", """
                 name: WrongMain

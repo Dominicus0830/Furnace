@@ -31,6 +31,29 @@ class PlayerRosterRaceTest {
     }
 
     /** 두 스레드가 같은 플레이어 위치를 번갈아 쓴다(applyMove 대 setPosRaw). 멈춘 뒤 칸 = 위치 칸이어야 한다. */
+    /** 접속 직후 region 편입을 기다리는 사이 나간 사람: 늦은 편입이 목록에 다시 올리면 같은 계정의 재접속이 옛 접속이 빠지길 끝없이 기다린다. */
+    @Test
+    void lateAdoptionDoesNotBringBackAPlayerWhoLeft() throws Exception {
+        for (int round = 0; round < 2000; round++) {
+            PlayerRoster roster = new PlayerRoster();
+            Player p = np(1, 0, 0);
+            roster.put(p);
+            CountDownLatch go = new CountDownLatch(1);
+            Thread adopt = new Thread(() -> {
+                try { go.await(); } catch (InterruptedException e) { return; }
+                roster.putConnected(p);
+            });
+            adopt.start();
+            go.countDown();
+            p.markDisconnected();
+            roster.remove(p.entityId());
+            adopt.join();
+            assertEquals(List.of(), roster.onlineInOrder(), "round " + round);
+            roster.putConnected(p);
+            assertEquals(List.of(), roster.onlineInOrder());
+        }
+    }
+
     @Test
     void twoWritersSamePlayerConverge() throws Exception {
         int stale = 0;
