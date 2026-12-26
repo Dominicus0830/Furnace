@@ -30,6 +30,12 @@ public record AABB(double minX, double minY, double minZ, double maxX, double ma
         return new AABB(minX - dx, minY - dy, minZ - dz, maxX + dx, maxY + dy, maxZ + dz);
     }
 
+    /** minmax: 두 상자를 함께 담는 상자. */
+    public AABB minmax(AABB o) {
+        return new AABB(Math.min(minX, o.minX), Math.min(minY, o.minY), Math.min(minZ, o.minZ),
+                Math.max(maxX, o.maxX), Math.max(maxY, o.maxY), Math.max(maxZ, o.maxZ));
+    }
+
     /** getSize: 세 변 길이의 평균. */
     public double size() { return ((maxX - minX) + (maxY - minY) + (maxZ - minZ)) / 3.0; }
 

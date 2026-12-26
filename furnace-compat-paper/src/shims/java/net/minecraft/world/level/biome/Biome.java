@@ -21,15 +21,20 @@ class Biome {
     private volatile BiomeGenerationSettings generationSettings;
     // 빌더로 만든 것(효과에 소리·음악·입자가 이미 들어 있다)
     private final boolean built;
-    /** 바닐라 필드(비공개): 자리마다 구한 온도를 스레드별로 1,024개까지 기억한다(없는 값 NaN) — getTemperature 몸통이 쓴다. */
-    private final ThreadLocal<it.unimi.dsi.fastutil.longs.Long2FloatLinkedOpenHashMap> temperatureCache = ThreadLocal.withInitial(() -> {
-        var m = new it.unimi.dsi.fastutil.longs.Long2FloatLinkedOpenHashMap(1024, 0.25F) {
-            @Override
-            protected void rehash(int n) {}
-        };
-        m.defaultReturnValue(Float.NaN);
-        return m;
-    });
+    /** 바닐라 칸: 스레드마다 최근 1024칸의 온도(복사한 Paper {@code getTemperature} 가 읽고 쓴다). */
+    private final ThreadLocal<it.unimi.dsi.fastutil.longs.Long2FloatLinkedOpenHashMap> temperatureCache = ThreadLocal.withInitial(TemperatureCache::new);
+
+    /** 바닐라처럼 크기를 늘리지 않고, 없는 칸은 NaN 이다. */
+    private static final class TemperatureCache extends it.unimi.dsi.fastutil.longs.Long2FloatLinkedOpenHashMap {
+
+        TemperatureCache() {
+            super(1024, 0.25F);
+            defaultReturnValue(Float.NaN);
+        }
+
+        @Override
+        protected void rehash(int size) {}
+    }
 
     /** 바닐라 Biome.TemperatureModifier(이름만). */
     public enum TemperatureModifier implements net.minecraft.util.StringRepresentable {

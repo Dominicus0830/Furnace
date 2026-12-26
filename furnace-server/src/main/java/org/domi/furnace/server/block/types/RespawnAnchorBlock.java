@@ -94,6 +94,12 @@ public class RespawnAnchorBlock extends org.domi.furnace.server.block.BlockBehav
     /** 충전(0~4). */
     public static int charge(int state) { return CHARGE.intValue(state); }
 
+    /** 되살아나며 쓴 충전 하나를 돌려놓는다(그 자리가 아직 덜 찬 정박기일 때만). */
+    public static void refund(BlockLevel level, Pos pos) {
+        int st = level.getBlockState(pos);
+        if (B.behavior(st) instanceof RespawnAnchorBlock && canBeCharged(st)) level.setBlock(pos, withCharge(st, charge(st) + 1), 3);
+    }
+
     public static int withCharge(int state, int charge) { return CHARGE.withInt(state, charge); }
 
     /** RESPAWN_HORIZONTAL_OFFSETS: 북·서·남·동, 그다음 네 모서리. */

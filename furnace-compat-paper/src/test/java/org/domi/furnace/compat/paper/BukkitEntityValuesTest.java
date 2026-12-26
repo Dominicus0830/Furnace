@@ -223,14 +223,14 @@ class BukkitEntityValuesTest {
                 z.setArrowsInBody(5, false);
                 assertEquals(5, z.getArrowsInBody());
                 assertThrows(IllegalArgumentException.class, () -> z.setArrowsInBody(-1));
-                assertEquals(40, z.getArrowCooldown());
+                assertEquals(0, z.getArrowCooldown(), "틱이 돌기 전");
                 z.setArrowCooldown(10);
 
                 assertEquals(0, z.getBeeStingersInBody());
                 z.setBeeStingersInBody(4);
                 assertEquals(4, z.getBeeStingersInBody());
                 assertThrows(IllegalArgumentException.class, () -> z.setBeeStingersInBody(-1));
-                assertEquals(30, z.getBeeStingerCooldown());
+                assertEquals(0, z.getBeeStingerCooldown(), "틱이 돌기 전");
                 z.setBeeStingerCooldown(7);
                 return null;
             });
@@ -248,7 +248,7 @@ class BukkitEntityValuesTest {
                 assertEquals(org.bukkit.Material.AIR, z.getActiveItem().getType());
 
                 z.getEquipment().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.BOW));
-                assertEquals(org.bukkit.Material.BOW, z.getActiveItem().getType());
+                assertEquals(org.bukkit.Material.AIR, z.getActiveItem().getType(), "1.20.1: 쓰는 중이 아니면 비어 있다");
                 z.clearActiveItem();
 
                 assertThrows(IllegalArgumentException.class, () -> z.setNoActionTicks(-1));
@@ -256,8 +256,6 @@ class BukkitEntityValuesTest {
                 assertEquals(55, z.getNoActionTicks());
                 z.setBodyYaw(33.0F);
                 assertEquals(33.0F, z.getBodyYaw(), 1e-6);
-                assertFalse(z.isRiptiding());
-                assertTrue(z.isRiptiding());
                 assertFalse(z.isRiptiding());
                 assertFalse(z.isLeashed());
                 assertFalse(z.setLeashHolder(null));
