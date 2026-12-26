@@ -217,9 +217,9 @@ class PluginMessagingTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(messagingJar()).start()) {
             JavaPlugin pl = plugin(server, "Messaging");
             Messenger messenger = Bukkit.getMessenger();
-            // 프록시(BungeeCord·Velocity)는 접속하자마자 bungeecord:main 을 알린다
+            // 프록시(BungeeCord·Velocity)는 들어오면서 bungeecord:main 을 알린다
             TestPlayer tp = server.join("Proxied", "bungeecord:main");
-            tp.sync();
+            tp.sync();   // 1.20.1 에는 구성 단계가 없다 — register 는 접속 뒤 플레이 패킷으로 온다
             Player p = Bukkit.getPlayerExact("Proxied");
             assertEquals(Set.of("BungeeCord"), p.getListeningPluginChannels());
 
@@ -306,7 +306,7 @@ class PluginMessagingTest {
     @Test
     void clientChannelRegistrationFiresBukkitChannelEvents() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(messagingJar()).pluginJar(recorderJar()).start()) {
-            // 1.20.1 에는 구성 단계가 없어 채널 알림은 접속 알림(PlayerJoinEvent) 뒤에 온다
+            // 1.20.1 에는 구성 단계가 없다 — 채널 알림은 플레이 패킷이라 접속 알림(PlayerJoinEvent) 뒤에 온다
             TestPlayer tp = server.join("Modded", "mod:a", "bungeecord:main");
             tp.registerChannels("mod:b", "mod:a");   // mod:a 는 이미 있다 — 다시 오지 않는다
             tp.unregisterChannels("mod:a", "mod:zzz");   // 없는 채널은 이벤트가 없다

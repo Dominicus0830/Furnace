@@ -239,10 +239,10 @@ class SpigotRemapPluginTest {
             assertEquals(11, NmsProbe.get("offset.x"));
             assertEquals("hi", NmsProbe.get("component"), "정적 인터페이스 메서드 IChatBaseComponent.b → Component.literal");
             assertEquals(null, NmsProbe.get("reflect"), () -> String.valueOf(NmsProbe.get("reflect")));
-            assertEquals("net.minecraft.core.BlockPos", NmsProbe.get("reflect.class"), "Class.forName 의 Spigot 문자열 이름도 바꾼다(Paper 와 같다)");
-            assertEquals("connection", NmsProbe.get("reflect.field"));
-            assertEquals("getX", NmsProbe.get("reflect.method"));
-            assertEquals("getX", NmsProbe.get("reflect.helper"), "NMS 이름이 없는 도우미 클래스의 getMethod 도 옮긴다(Paper 의 리플렉션 재매핑과 같다)");
+            assertEquals("net.minecraft.core.BlockPosition", NmsProbe.get("reflect.class"), "Spigot 문자열로 찾고, 읽히는 이름도 Spigot 이름(Paper 1.20.1 은 실행 때 이름이 Spigot)");
+            assertEquals("c", NmsProbe.get("reflect.field"));
+            assertEquals("u", NmsProbe.get("reflect.method"));
+            assertEquals("u", NmsProbe.get("reflect.helper"), "NMS 이름이 없는 도우미 클래스의 getMethod 도 옮긴다(Paper 의 리플렉션 재매핑과 같다)");
             List<String> log = messages();
             assertTrue(log.stream().anyMatch(m -> m.startsWith("Plugin SpigUser: of ") && m.contains("rewritten to Mojang names")
                     && m.contains("not available yet 0")), () -> String.join("\n", log));
@@ -272,8 +272,8 @@ class SpigotRemapPluginTest {
         try (FurnaceTestServer server = start(pluginJar("mojang"), "files")) {
             assertEquals(Boolean.TRUE, NmsProbe.get("enabled"));
             assertEquals(null, NmsProbe.get("direct"), () -> String.valueOf(NmsProbe.get("direct")));
-            assertEquals("net.minecraft.core.BlockPos", NmsProbe.get("reflect.class"));
-            assertEquals("connection", NmsProbe.get("reflect.field"));
+            assertEquals("net.minecraft.core.BlockPosition", NmsProbe.get("reflect.class"));
+            assertEquals("c", NmsProbe.get("reflect.field"));
         }
     }
 
@@ -282,8 +282,8 @@ class SpigotRemapPluginTest {
     void mojangNamesStayUsable() throws Exception {
         try (FurnaceTestServer server = start(mojangJar(), "files")) {
             assertEquals(null, NmsProbe.get("m.error"), () -> String.valueOf(NmsProbe.get("m.error")));
-            assertEquals("getX", NmsProbe.get("m.mojang"), "Mojang 이름은 그대로 찾는다");
-            assertEquals("getX", NmsProbe.get("m.spigot"), "Spigot 이름('u')도 Mojang 이름으로 바꿔 찾는다");
+            assertEquals("u", NmsProbe.get("m.mojang"), "Mojang 이름으로도 찾고, 읽히는 이름은 Spigot 이름");
+            assertEquals("u", NmsProbe.get("m.spigot"), "Spigot 이름('u')으로 찾는다");
             assertEquals(Boolean.TRUE, NmsProbe.get("m.missing"), "대응표에도 없는 이름은 그대로 못 찾는다");
             assertEquals(Boolean.TRUE, NmsProbe.get("enabled"));
         }
