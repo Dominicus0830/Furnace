@@ -1,4 +1,4 @@
-// S→C 채팅 지우기(0x1C): MessageSignature.Packed — VarInt(id+1), id 가 없으면(0) 서명 256바이트가 이어진다.
+// S→C 채팅 지우기(0x19): MessageSignature.Packed — VarInt(id+1), id 가 없으면(0) 서명 256바이트가 이어진다.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

@@ -32,8 +32,8 @@ class PlayerInfoWireTest {
     @Test
     void privateWireMethodsMatchTheServerCodecForEveryActionSet() throws Exception {
         var type = net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.class;
-        var write = type.getDeclaredMethod("write", net.minecraft.network.RegistryFriendlyByteBuf.class);
-        var read = type.getDeclaredConstructor(net.minecraft.network.RegistryFriendlyByteBuf.class);
+        var write = type.getDeclaredMethod("write", net.minecraft.network.FriendlyByteBuf.class);
+        var read = type.getDeclaredConstructor(net.minecraft.network.FriendlyByteBuf.class);
         write.setAccessible(true);
         read.setAccessible(true);
         var session = new ClientboundPlayerInfoUpdatePacket.ChatSession(UUID.randomUUID(), Instant.now().plusSeconds(86_400), rsaKey(), new byte[] {1, 2});
@@ -47,22 +47,21 @@ class PlayerInfoWireTest {
             var actions = EnumSet.noneOf(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.class);
             for (var a : all) if ((bits & 1 << a.ordinal()) != 0) actions.add(a);
             var packet = net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.of(actions, shim.entries());
-            byte[] server = bytes(out -> net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.STREAM_CODEC.encode(out, packet));
+            byte[] server = bytes(out -> packet.write(out));
             byte[] paper = bytes(out -> write.invoke(packet, out));
             assertArrayEquals(server, paper, "write " + actions);
-            var back = read.newInstance(new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(server),
-                    net.minecraft.core.RegistryAccess.SERVER));
+            var back = read.newInstance(new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(server)));
             assertEquals(actions, back.actions());
             assertArrayEquals(server, bytes(out -> write.invoke(back, out)), "read " + actions);
         }
     }
 
     private interface Writing {
-        void to(net.minecraft.network.RegistryFriendlyByteBuf out) throws Exception;
+        void to(net.minecraft.network.FriendlyByteBuf out) throws Exception;
     }
 
     private static byte[] bytes(Writing writing) throws Exception {
-        var out = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), net.minecraft.core.RegistryAccess.SERVER);
+        var out = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         writing.to(out);
         return io.netty.buffer.ByteBufUtil.getBytes(out);
     }

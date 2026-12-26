@@ -1,4 +1,4 @@
-// 컨테이너 데이터 하나 갱신(clientbound container_set_data 0x14): 창 id, 데이터 번호, 값 — 화로 진행도·석재 절단기 고른 레시피 등.
+// 컨테이너 데이터 하나 갱신(clientbound container_set_data 0x13): 창 id, 데이터 번호, 값 — 화로 진행도·석재 절단기 고른 레시피 등.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

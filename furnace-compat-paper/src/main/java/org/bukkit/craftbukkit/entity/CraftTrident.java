@@ -29,6 +29,6 @@ public class CraftTrident extends org.bukkit.craftbukkit.entity.CraftAbstractArr
     @Override
     public void setItem(org.bukkit.inventory.ItemStack item) {
         org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.CompatItems.toFurnace(item);
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.ProjectileState.class, s -> s.setArrowPickupItem(f), "Trident#setItem");
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.ProjectileState.class, s -> s.setTridentItem(f), "Trident#setItem");
     }
 }

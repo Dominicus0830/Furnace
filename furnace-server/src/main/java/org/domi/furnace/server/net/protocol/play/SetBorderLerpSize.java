@@ -1,4 +1,4 @@
-// S→C 월드 보더 크기 보간 시작(0x4E): double 현재 크기, double 목표 크기, VarLong 남은 시간(ms) (ClientboundSetBorderLerpSizePacket).
+// S→C 월드 보더 크기 보간 시작(0x48): double 현재 크기, double 목표 크기, VarLong 남은 시간(ms) (ClientboundSetBorderLerpSizePacket).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

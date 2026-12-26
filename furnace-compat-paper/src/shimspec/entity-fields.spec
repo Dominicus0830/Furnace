@@ -35,6 +35,7 @@ class net.minecraft.world.entity.projectile.AbstractArrow  owner=org.domi.furnac
   inGroundTime:I => server read=owner write
   life:I => server read=owner write
   pickup => org.domi.furnace.compat.nms.NmsEntityFields.pickup read=owner write
+  knockback:I => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   baseDamage:D => server read=owner write
 class net.minecraft.world.entity.projectile.SpectralArrow  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -67,6 +68,7 @@ class net.minecraft.world.entity.projectile.ThrownTrident  owner=org.domi.furnac
   dealtDamage:Z => server read=owner write
   # 필드 짝 증명(tools/runner/proof/FieldProof.java 관문 0·1 통과, 12-06)
   clientSideReturnTridentTickCount:I => server read=owner write
+  tridentItem => org.domi.furnace.compat.nms.NmsEntityFields.tridentItem read=owner write
 class net.minecraft.world.entity.projectile.LargeFireball  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   explosionPower:I => server read=owner write
 class net.minecraft.world.entity.monster.hoglin.Hoglin  owner=org.domi.furnace.compat.nms.NmsEntityOwner

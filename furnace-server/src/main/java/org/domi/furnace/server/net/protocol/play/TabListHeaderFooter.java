@@ -1,4 +1,4 @@
-// S→C 탭 목록 머리말·꼬리말(0x6D).
+// S→C 탭 목록 머리말·꼬리말(0x65).
 package org.domi.furnace.server.net.protocol.play;
 
 import org.domi.furnace.server.net.io.Types;

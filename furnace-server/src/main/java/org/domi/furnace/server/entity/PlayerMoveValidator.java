@@ -1,4 +1,4 @@
-// 바닐라 ServerGamePacketListenerImpl.handleMovePlayer(1.21.1)의 서버 검증: 너무 빠른 이동(moved too quickly), 충돌로 어긋난 이동(moved wrongly),
+// 바닐라 ServerGamePacketListenerImpl.handleMovePlayer의 서버 검증: 너무 빠른 이동(moved too quickly), 충돌로 어긋난 이동(moved wrongly),
 // 이동 후 블록·단단한 엔티티에 끼는 위치 되돌리기(isPlayerCollidingWithAnythingNew), 떠 있는 틱 세기와 비행 킥(tick 의 clientIsFloating).
 // 플레이어를 가진 region 스레드에서만 부른다. 연결(IO) 스레드는 패킷을 Player 의 검증 대기열에 넣기만 한다.
 // 바닐라와 다른 점은 docs/feature-parity/context-notes.md 2026-10-31 항목.

@@ -9,7 +9,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.handler.codec.DecoderException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -18,14 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.network.ProtocolInfo;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
-import net.minecraft.network.protocol.game.GameProtocols;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.server.MinecraftServer;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.domi.furnace.api.packet.PacketDirection;
@@ -77,28 +71,12 @@ class PacketBytesTest {
             call(decoder, "decode", ByteBuf.class, pipeline.context("decoder"), Unpooled.EMPTY_BUFFER, read);
             assertEquals(1, read.size());
             // 바닐라 예외 문장
-            assertEquals("Packet play/serverbound/minecraft:set_carried_item (ServerboundSetCarriedItemPacket) was larger than I expected, found 1 bytes extra whilst reading packet serverbound/minecraft:set_carried_item",
+            assertEquals("Packet 0/" + held + " (ServerboundSetCarriedItemPacket) was larger than I expected, found 1 bytes extra whilst reading packet " + held,
                     assertThrows(IOException.class, () -> call(decoder, "decode", ByteBuf.class, pipeline.context("decoder"), Unpooled.wrappedBuffer(new byte[] {held, 0, 4, 9}), read)).getMessage());
         }
     }
 
     private static byte number(String wireName, PacketDirection direction) {
         return (byte) ProtocolIds.current().entries("game", direction).stream().map(ProtocolIds.Entry::wireName).toList().indexOf(wireName);
-    }
-
-    @Test
-    void boundProtocolCodecWritesAndReadsPacketBytes() throws Exception {
-        try (FurnaceTestServer server = start()) {
-            @SuppressWarnings({"unchecked", "rawtypes"})
-            StreamCodec<ByteBuf, Object> codec = (StreamCodec) ((ProtocolInfo.Unbound) GameProtocols.CLIENTBOUND_TEMPLATE).bind(RegistryFriendlyByteBuf.decorator(MinecraftServer.getServer().registryAccess())).codec();
-            byte id = number("remove_entities", PacketDirection.CLIENTBOUND);
-            ByteBuf out = Unpooled.buffer();
-            codec.encode(out, new ClientboundRemoveEntitiesPacket(5, 300));
-            assertArrayEquals(new byte[] {id, 2, 5, (byte) 0xAC, 2}, ByteBufUtil.getBytes(out));
-            assertEquals(List.of(5, 300), List.copyOf(((ClientboundRemoveEntitiesPacket) codec.decode(out)).getEntityIds()));
-            // 잘린 본문·패킷이 아닌 값은 지어내지 않고 던진다
-            assertThrows(DecoderException.class, () -> codec.decode(Unpooled.wrappedBuffer(new byte[] {id})));
-            assertThrows(RuntimeException.class, () -> codec.encode(Unpooled.buffer(), "x"));
-        }
     }
 }

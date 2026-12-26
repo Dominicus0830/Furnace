@@ -169,10 +169,10 @@ class NmsValueShimsTest {
         assertEquals("ab", c.getString());
         var text = Component.furnace(c);
         assertEquals("ab", text.plainText());
-        String json = Component.Serializer.toJson(c, RegistryAccess.SERVER);
-        assertEquals(json, Component.Serializer.toJson(Component.Serializer.fromJson(json, RegistryAccess.SERVER), RegistryAccess.SERVER));
+        String json = Component.Serializer.toJson(c);
+        assertEquals(json, Component.Serializer.toJson(Component.Serializer.fromJson(json)));
         // adventure 의 옛 직렬화 길: italic:false 처럼 꺼진 값이 든 JSON
-        assertEquals("x", Component.furnace(Component.Serializer.fromJson("{\"text\":\"x\",\"italic\":false}", RegistryAccess.SERVER)).plainText());
+        assertEquals("x", Component.furnace(Component.Serializer.fromJson("{\"text\":\"x\",\"italic\":false}")).plainText());
         assertSame(ChatFormatting.RED, ChatFormatting.getByCode('c'));
         assertEquals(0xFF5555, ChatFormatting.RED.getColor());
         assertEquals("§c", ChatFormatting.RED.toString());

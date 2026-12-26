@@ -75,7 +75,12 @@ public abstract class WorldCarver {
                 String carvedName = reg.nameOf(carved);
                 boolean hasFluid = carvedName.equals("minecraft:water") || carvedName.equals("minecraft:lava");
                 Integer top = surfaceSystem.topMaterial(worldX, y - 1, worldZ, hasFluid, nc, chunkX, chunkZ, surfaceYGrid);
-                if (top != null) col.setBlock(lx, y - 1, lz, top);
+                if (top != null) {
+                    col.setBlock(lx, y - 1, lz, top);
+                    if (org.domi.furnace.server.world.gen.feature.FluidKinds.shared().of(top) != org.domi.furnace.server.world.gen.feature.FluidKind.EMPTY) {
+                        col.markPosForPostprocessing(lx, y - 1, lz);
+                    }
+                }
             }
         }
         return true;

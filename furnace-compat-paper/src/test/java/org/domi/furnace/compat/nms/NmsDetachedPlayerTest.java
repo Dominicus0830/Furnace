@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import java.util.UUID;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.HumanoidArm;
@@ -40,11 +39,10 @@ import org.junit.jupiter.api.TestInstance;
 class NmsDetachedPlayerTest {
 
     static final GameProfile PROFILE = new GameProfile(UUID.nameUUIDFromBytes("worldedit".getBytes()), "[WorldEdit]");
-    static final ClientInformation INFO = new ClientInformation("en_US", 16, ChatVisiblity.FULL, true, 0, HumanoidArm.LEFT, false, false);
 
     /** FAWE 가짜 플레이어 모양(재정의는 그 일부). */
     static final class FakePlayer extends ServerPlayer {
-        FakePlayer(ServerLevel level, GameProfile profile) { super(level.getServer(), level, profile, INFO); }
+        FakePlayer(ServerLevel level, GameProfile profile) { super(level.getServer(), level, profile); }
 
         @Override
         public Vec3 position() { return new Vec3(0, 0, 0); }

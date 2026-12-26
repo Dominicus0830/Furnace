@@ -8,7 +8,7 @@ import com.destroystokyo.paper.antixray.ChunkPacketInfo;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -103,7 +103,7 @@ class ChunkPacketDataTest {
         var body = Unpooled.buffer();
         ChunkSerializer.serialize(body, snapshot, 15, 6, world.dimensionType().minY(), world.dimensionType().hasSkyLight());
         body.skipBytes(8);
-        return new ClientboundLevelChunkPacketData(new RegistryFriendlyByteBuf(body, net.minecraft.core.RegistryAccess.SERVER), cx, cz);
+        return new ClientboundLevelChunkPacketData(new FriendlyByteBuf(body), cx, cz);
     }
 
     private static java.util.Set<String> blockEntities(ClientboundLevelChunkPacketData data) {

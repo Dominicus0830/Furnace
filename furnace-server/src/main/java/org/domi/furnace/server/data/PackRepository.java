@@ -124,8 +124,6 @@ public final class PackRepository {
 
     private Map<String, Pack> discover() {
         Map<String, Pack> out = new TreeMap<>();
-        Pack paper = paperPack();
-        if (paper != null) out.put(paper.id(), paper);
         if (vanillaRoot != null) {
             Pack v = vanillaPack();
             if (v != null) out.put(v.id(), v);
@@ -150,56 +148,33 @@ public final class PackRepository {
         return out;
     }
 
-    /** Paper 내장 데이터 팩 id. */
-    public static final String PAPER = "paper";
-
     /**
-     * Paper 내장 데이터 팩(Paper ServerPacksSource.createBuiltinPack "paper"): 늘 켜지고(required) 맨 위에 고정, 제목은 글자 그대로 "paper".
-     * 내용은 채팅 타입 paper:raw 하나 — 플러그인이 채팅 렌더러를 바꾼 채팅을 Paper 처럼 서명 채팅으로 보낼 때 쓴다(내용만, "%s").
+     * Paper 서버 jar 가 바닐라 팩에 함께 싣는 파일(1.20.1 ServerPacksSource 는 "paper" 이름공간도 바닐라 팩에서 내보인다):
+     * 채팅 타입 paper:raw — 플러그인이 채팅 렌더러를 바꾼 채팅을 Paper 처럼 서명 채팅으로 보낼 때 쓴다(내용만, "%s").
      */
-    private static Pack paperPack() {
-        java.nio.charset.Charset utf8 = java.nio.charset.StandardCharsets.UTF_8;
-        Map<String, byte[]> files = Map.of(
-                "pack.mcmeta", """
-                        {
-                            "pack": {
-                                "description": "Built-in Paper Datapack",
-                                "pack_format": %d
-                            }
-                        }""".formatted(DATA_PACK_FORMAT).getBytes(utf8),
-                "data/paper/chat_type/raw.json", """
-                        {
-                            "chat": {
-                                "parameters": [
-                                    "content"
-                                ],
-                                "translation_key": "%s"
-                            },
-                            "narration": {
-                                "parameters": [
-                                    "content"
-                                ],
-                                "translation_key": "%s"
-                            }
-                        }""".getBytes(utf8));
-        Supplier<PackResources> opener = () -> new PackResources.MemoryPack(PAPER, files);
-        try (PackResources r = opener.get()) {
-            PackMetadata meta = PackMetadata.read(r.getRootResource("pack.mcmeta"));
-            if (meta == null) return null;
-            Pack.Compatibility compat = Pack.Compatibility.of(meta.packFormat(), DATA_PACK_FORMAT);
-            return new Pack(PAPER, Text.text(PAPER), Pack.Source.BUILT_IN, meta, compat, true, Pack.Position.TOP, true, opener);
-        } catch (Exception e) {
-            log.warn("Failed to read pack {} metadata", PAPER, e);
-            return null;
-        }
-    }
+    private static final Map<String, byte[]> PAPER_FILES = Map.of("data/paper/chat_type/raw.json", """
+            {
+                "chat": {
+                    "parameters": [
+                        "content"
+                    ],
+                    "translation_key": "%s"
+                },
+                "narration": {
+                    "parameters": [
+                        "content"
+                    ],
+                    "translation_key": "%s"
+                }
+            }""".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
     private Pack vanillaPack() {
         PackMetadata meta = new PackMetadata(Text.translatable("dataPack.vanilla.description"), DATA_PACK_FORMAT,
             Set.of(FeatureFlags.VANILLA), List.of());
         Path root = vanillaRoot;
         return new Pack(VANILLA, Text.translatable("dataPack.vanilla.name"), Pack.Source.BUILT_IN, meta,
-            Pack.Compatibility.COMPATIBLE, false, Pack.Position.BOTTOM, false, () -> new PackResources.PathPack(VANILLA, root));
+            Pack.Compatibility.COMPATIBLE, false, Pack.Position.BOTTOM, false, 
+            () -> new PackResources.Overlay(new PackResources.PathPack(VANILLA, root), new PackResources.MemoryPack(VANILLA, PAPER_FILES)));
     }
 
     /** 폴더 안의 팩들(바닐라 FolderRepositorySource.discoverPacks). */

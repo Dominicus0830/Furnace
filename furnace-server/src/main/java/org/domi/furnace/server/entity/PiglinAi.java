@@ -287,7 +287,7 @@ public final class PiglinAi {
     }
 
     private static List<ItemStack> getBarterResponseItems(Piglin piglin) {
-        return piglin.level().entityDrops("minecraft:gameplay/piglin_bartering", piglin.lootEntity(), piglin.x(), piglin.y(), piglin.z(), "generic", null, null, 0L);
+        return piglin.level().entityDrops("minecraft:gameplay/piglin_bartering", piglin.lootEntity(), piglin.x(), piglin.y(), piglin.z(), LootEntities.source("generic", null, null), null, 0L);
     }
 
     private static boolean wantsToDance(Piglin piglin, Targetable target) {

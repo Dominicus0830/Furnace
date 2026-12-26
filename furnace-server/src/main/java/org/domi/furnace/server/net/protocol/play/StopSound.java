@@ -1,4 +1,4 @@
-// S→C 소리 멈추기(0x6A): 플래그 1=분류 있음, 2=소리 있음. 분류는 varint(SoundSource 순서), 소리는 리소스 이름 문자열.
+// S→C 소리 멈추기(0x63): 플래그 1=분류 있음, 2=소리 있음. 분류는 varint(SoundSource 순서), 소리는 리소스 이름 문자열.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

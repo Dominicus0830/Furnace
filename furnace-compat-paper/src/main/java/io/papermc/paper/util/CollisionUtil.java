@@ -5,6 +5,8 @@ import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockCollisions;
+import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,15 +19,15 @@ import org.domi.furnace.compat.nms.NmsShapes;
 import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 
 /**
- * Paper(Moonrise) 충돌 도우미 — Paper 몸통(Entity#collide·Level#noCollision·findSupportingBlock·isUnobstructed·Spider#tick …)이 부르는 공개 정적 멤버.
+ * Paper 충돌 도우미 — Paper 몸통(Entity#collide·CollisionGetter#noCollision·findSupportingBlock …)과 플러그인이 부르는 공개 정적 멤버(1.20.1 의 겉모양).
  * 설계 docs/compat/level-shim-roots-design-2026-12-16.md 4.2.
  * <ul>
- *   <li>상자 수학(isEmpty·voxelShapeIntersect·collide·offset/expand/cut·perform*Collisions·isCollidingWithBorder)은 Paper 1.21.1 바이트코드를 그대로 옮겼다(12-05 완화 범위).</li>
- *   <li>모양 격자 연산(collideX/Y/Z(VoxelShape)·voxelShapeIntersectNoEmpty·joinOptimized·equals …)과 그것을 쓰는 perform* 는 여기 없다 — 전체 껍데기가 Paper 몸통을
- *       이 클래스에 합친다(BodyCopies.PAPER_PURE, 2026-12-23). 손 코드는 {@link NmsShapes} 로 부른다.</li>
- *   <li>레벨을 읽는 셋(getCollisionsForBlocksOrWorldBorder·getEntityHardCollisions·getCollisions)은 서버 엔티티 이동이 쓰는 같은 충돌 수집({@code ChunkInternals#blockCollisionsNow}·
- *       {@code entityCollidersNow})을 받아 Paper 와 같은 기준(1e-7 엄격 겹침·술어·CHECK_ONLY·보더·불러오지 않은 청크)으로 거른다. 블록 문맥은 엔티티가 월드에 있으면 그 서버 엔티티,
- *       월드 밖 엔티티면 빈 문맥(서버 엔티티가 없다).</li>
+ *   <li>상자 수학(isEmpty·voxelShapeIntersect·collide·offset/expand/cut·perform*Collisions·보더 판정)은 Paper 바이트코드를 그대로 옮겼다(12-05 완화 범위).</li>
+ *   <li>모양 연산({@code addBoxesTo}·{@code addBoxesToIfIntersects})은 여기 없다 — 전체 껍데기가 Paper 몸통을 이 클래스에 합친다(BodyCopies.PAPER_PURE).
+ *       손 코드는 {@link NmsShapes} 로 부른다.</li>
+ *   <li>레벨을 읽는 셋(getCollisionsForBlocksOrWorldBorder·getEntityHardCollisions·getCollisions)은 서버 엔티티 이동이 쓰는 같은 충돌 수집
+ *       ({@code ChunkInternals#blockCollisionsNow}·{@code entityCollidersNow})을 받아 Paper 와 같은 기준(1e-7 엄격 겹침·술어·checkOnly·보더·불러오지 않은 청크)으로
+ *       거른다. 블록 문맥은 엔티티가 월드에 있을 때만 그 엔티티, 월드 밖 엔티티면 빈 문맥(서버 엔티티가 없다).</li>
  * </ul>
  * 목록 차례는 서버(바닐라 BlockCollisions·getEntities) 차례 — Paper 는 청크·구역 차례(결과 이동량·참거짓은 같다).
  */
@@ -34,12 +36,17 @@ public final class CollisionUtil {
     private CollisionUtil() {}
 
     public static final double COLLISION_EPSILON = 1.0E-7;
-    public static final it.unimi.dsi.fastutil.doubles.DoubleArrayList ZERO_ONE = it.unimi.dsi.fastutil.doubles.DoubleArrayList.wrap(new double[] {0.0, 1.0});
 
-    public static final int COLLISION_FLAG_LOAD_CHUNKS = 1 << 0;
-    public static final int COLLISION_FLAG_COLLIDE_WITH_UNLOADED_CHUNKS = 1 << 1;
-    public static final int COLLISION_FLAG_CHECK_BORDER = 1 << 2;
-    public static final int COLLISION_FLAG_CHECK_ONLY = 1 << 3;
+    // 구역이 블록마다 두 비트로 적어 두는 충돌 종류
+    public static final long KNOWN_EMPTY_BLOCK = 0b00;
+    public static final long KNOWN_FULL_BLOCK = 0b01;
+    public static final long KNOWN_UNKNOWN_BLOCK = 0b10;
+    public static final long KNOWN_SPECIAL_BLOCK = 0b11;
+
+    /** 바닐라 충돌 탐색이 이웃 칸까지 보는 블록(한 칸을 넘는 모양·움직이는 피스톤). */
+    public static boolean isSpecialCollidingBlock(net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase block) {
+        return org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube(block) || block.getBlock() == net.minecraft.world.level.block.Blocks.MOVING_PISTON;
+    }
 
     // ------------------------------------------------------------------ 상자 수학(Paper 그대로)
 
@@ -156,63 +163,70 @@ public final class CollisionUtil {
 
     // ------------------------------------------------------------------ 이동 충돌(Paper 그대로 — 축 차례 Y, 그다음 |x|<|z| 면 Z·X 아니면 X·Z)
 
-    public static double performAABBCollisionsX(AABB currentBoundingBox, double value, List<AABB> potentialCollisions) {
-        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) {
-            if (Math.abs(value) < COLLISION_EPSILON) return 0.0;
-            value = collideX(potentialCollisions.get(i), currentBoundingBox, value);
-        }
+    public static double performCollisionsX(AABB currentBoundingBox, double value, List<AABB> potentialCollisions) {
+        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) value = collideX(potentialCollisions.get(i), currentBoundingBox, value);
         return value;
     }
 
-    public static double performAABBCollisionsY(AABB currentBoundingBox, double value, List<AABB> potentialCollisions) {
-        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) {
-            if (Math.abs(value) < COLLISION_EPSILON) return 0.0;
-            value = collideY(potentialCollisions.get(i), currentBoundingBox, value);
-        }
+    public static double performCollisionsY(AABB currentBoundingBox, double value, List<AABB> potentialCollisions) {
+        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) value = collideY(potentialCollisions.get(i), currentBoundingBox, value);
         return value;
     }
 
-    public static double performAABBCollisionsZ(AABB currentBoundingBox, double value, List<AABB> potentialCollisions) {
-        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) {
-            if (Math.abs(value) < COLLISION_EPSILON) return 0.0;
-            value = collideZ(potentialCollisions.get(i), currentBoundingBox, value);
-        }
+    public static double performCollisionsZ(AABB currentBoundingBox, double value, List<AABB> potentialCollisions) {
+        for (int i = 0, len = potentialCollisions.size(); i < len; ++i) value = collideZ(potentialCollisions.get(i), currentBoundingBox, value);
         return value;
     }
 
-    public static Vec3 performAABBCollisions(Vec3 moveVector, AABB axisalignedbb, List<AABB> potentialCollisions) {
+    public static Vec3 performCollisions(Vec3 moveVector, AABB axisalignedbb, List<AABB> potentialCollisions) {
         double x = moveVector.x, y = moveVector.y, z = moveVector.z;
         if (y != 0.0) {
-            y = performAABBCollisionsY(axisalignedbb, y, potentialCollisions);
+            y = performCollisionsY(axisalignedbb, y, potentialCollisions);
             if (y != 0.0) axisalignedbb = offsetY(axisalignedbb, y);
         }
         boolean xSmaller = Math.abs(x) < Math.abs(z);
         if (xSmaller && z != 0.0) {
-            z = performAABBCollisionsZ(axisalignedbb, z, potentialCollisions);
+            z = performCollisionsZ(axisalignedbb, z, potentialCollisions);
             if (z != 0.0) axisalignedbb = offsetZ(axisalignedbb, z);
         }
         if (x != 0.0) {
-            x = performAABBCollisionsX(axisalignedbb, x, potentialCollisions);
+            x = performCollisionsX(axisalignedbb, x, potentialCollisions);
             if (!xSmaller && x != 0.0) axisalignedbb = offsetX(axisalignedbb, x);
         }
-        if (!xSmaller && z != 0.0) z = performAABBCollisionsZ(axisalignedbb, z, potentialCollisions);
+        if (!xSmaller && z != 0.0) z = performCollisionsZ(axisalignedbb, z, potentialCollisions);
         return new Vec3(x, y, z);
     }
 
     // ------------------------------------------------------------------ 월드 보더(Paper 그대로)
 
-    public static boolean isCollidingWithBorder(WorldBorder worldborder, AABB boundingBox) {
-        return isCollidingWithBorder(worldborder, boundingBox.minX, boundingBox.maxX, boundingBox.minZ, boundingBox.maxZ);
+    public static boolean isAlmostCollidingOnBorder(WorldBorder worldborder, AABB boundingBox) {
+        return isAlmostCollidingOnBorder(worldborder, boundingBox.minX, boundingBox.maxX, boundingBox.minZ, boundingBox.maxZ);
     }
 
-    /** 상자가 정수로 넓힌 보더 기둥 밖으로 1e-7 넘게 나가는가. */
-    public static boolean isCollidingWithBorder(WorldBorder worldborder, double boxMinX, double boxMaxX, double boxMinZ, double boxMaxZ) {
-        double borderMinX = Math.floor(worldborder.getMinX());
-        double borderMaxX = Math.ceil(worldborder.getMaxX());
-        double borderMinZ = Math.floor(worldborder.getMinZ());
-        double borderMaxZ = Math.ceil(worldborder.getMaxZ());
-        return (borderMinX - boxMinX) > COLLISION_EPSILON || (borderMaxX - boxMaxX) < -COLLISION_EPSILON
-                || (borderMinZ - boxMinZ) > COLLISION_EPSILON || (borderMaxZ - boxMaxZ) < -COLLISION_EPSILON;
+    /** 상자가 보더 선에 닿아 있는가: 1e-7 넓히면 보더 안과 겹치고, 1e-7 좁히면 겹치지 않는다. */
+    public static boolean isAlmostCollidingOnBorder(WorldBorder worldborder, double boxMinX, double boxMaxX, double boxMinZ, double boxMaxZ) {
+        double borderMinX = worldborder.getMinX();
+        double borderMaxX = worldborder.getMaxX();
+        double borderMinZ = worldborder.getMinZ();
+        double borderMaxZ = worldborder.getMaxZ();
+        double ni = Double.NEGATIVE_INFINITY, pi = Double.POSITIVE_INFINITY;
+        return !voxelShapeIntersect(boxMinX + COLLISION_EPSILON, ni, boxMinZ + COLLISION_EPSILON, boxMaxX - COLLISION_EPSILON, pi, boxMaxZ - COLLISION_EPSILON,
+                        borderMinX, ni, borderMinZ, borderMaxX, pi, borderMaxZ)
+                && voxelShapeIntersect(boxMinX - COLLISION_EPSILON, ni, boxMinZ - COLLISION_EPSILON, boxMaxX + COLLISION_EPSILON, pi, boxMaxZ + COLLISION_EPSILON,
+                        borderMinX, ni, borderMinZ, borderMaxX, pi, borderMaxZ);
+    }
+
+    public static boolean isCollidingWithBorderEdge(WorldBorder worldborder, AABB boundingBox) {
+        return isCollidingWithBorderEdge(worldborder, boundingBox.minX, boundingBox.maxX, boundingBox.minZ, boundingBox.maxZ);
+    }
+
+    /** 상자가 1e-7 좁힌 보더 밖으로 나가는가. */
+    public static boolean isCollidingWithBorderEdge(WorldBorder worldborder, double boxMinX, double boxMaxX, double boxMinZ, double boxMaxZ) {
+        double borderMinX = worldborder.getMinX() + COLLISION_EPSILON;
+        double borderMaxX = worldborder.getMaxX() - COLLISION_EPSILON;
+        double borderMinZ = worldborder.getMinZ() + COLLISION_EPSILON;
+        double borderMaxZ = worldborder.getMaxZ() - COLLISION_EPSILON;
+        return boxMinX < borderMinX || boxMaxX > borderMaxX || boxMinZ < borderMinZ || boxMaxZ > borderMaxZ;
     }
 
     // ------------------------------------------------------------------ 레벨 읽기(서버 충돌 수집 → Paper 기준으로 거르기)
@@ -225,73 +239,85 @@ public final class CollisionUtil {
     }
 
     /**
-     * 상자와 겹치는 블록 충돌 모양(한 상자 모양은 aabbs, 나머지는 voxels)과, CHECK_BORDER 이고 엔티티가 보더 가까이 안에 있으며 상자가 보더 밖으로 나가면 보더 모양(voxels).
-     * 술어는 겹치는 블록에만 묻는다. CHECK_ONLY 면 첫 충돌에서 참을 돌려준다. 불러오지 않은 청크는 COLLIDE_WITH_UNLOADED_CHUNKS 면 그 청크 기둥 상자(aabbs), 아니면 건너뛴다
-     * (LOAD_CHUNKS 는 그 자리에서 청크를 불러오지 못해 UnsupportedNmsCall). 무엇이든 넣었으면 참.
+     * 상자와 겹치는 블록 충돌 상자와, checkBorder 이고 상자가 보더 선에 닿으면 보더 모양의 상자를 into 에 넣는다. 술어는 겹치는 블록에만 묻는다. checkOnly 면
+     * 첫 충돌에서 참을 돌려준다(into 는 null 이어도 된다). 불러오지 않은 청크는 collidesWithUnloaded 면 그 청크 기둥 상자, 아니면 건너뛴다(loadChunks 는 그
+     * 자리에서 청크를 불러오지 못해 UnsupportedNmsCall). 무엇이든 넣었으면 참.
      */
-    public static boolean getCollisionsForBlocksOrWorldBorder(Level world, Entity entity, AABB aabb, List<VoxelShape> intoVoxel, List<AABB> intoAABB,
-                                                              int collisionFlags, BiPredicate<BlockState, BlockPos> predicate) {
-        boolean checkOnly = (collisionFlags & COLLISION_FLAG_CHECK_ONLY) != 0;
-        boolean ret = false;
-        if ((collisionFlags & COLLISION_FLAG_CHECK_BORDER) != 0) {
-            WorldBorder worldBorder = world.getWorldBorder();
-            if (isCollidingWithBorder(worldBorder, aabb) && entity != null && worldBorder.isInsideCloseToBorder(entity, aabb)) {
-                if (checkOnly) return true;
-                intoVoxel.add(worldBorder.getCollisionShape());
-                ret = true;
-            }
+    public static boolean getCollisionsForBlocksOrWorldBorder(CollisionGetter getter, Entity entity, AABB aabb, List<AABB> into, boolean loadChunks,
+                                                              boolean collidesWithUnloaded, boolean checkBorder, boolean checkOnly,
+                                                              BiPredicate<BlockState, BlockPos> predicate) {
+        boolean[] hit = {false};
+        if (checkBorder && isAlmostCollidingOnBorder(getter.getWorldBorder(), aabb)) {
+            if (checkOnly) return true;
+            NmsShapes.addBoxes(getter.getWorldBorder().getCollisionShape(), into);
+            hit[0] = true;
         }
-        boolean[] hit = {ret};
+        if (!(getter instanceof Level world)) return regionCollisions(getter, entity, aabb, into, checkOnly, predicate) || hit[0];
         boolean[] stop = {false};
         var unloaded = new it.unimi.dsi.fastutil.longs.LongArrayList(0);
         NmsChunks.bridge().blockCollisionsNow(world.getWorld().furnaceHandle(), serverHandle(entity),
                 new double[] {aabb.minX, aabb.minY, aabb.minZ, aabb.maxX, aabb.maxY, aabb.maxZ}, (x, y, z, state, boxes) -> {
-                    if (boxes.length == 0) return true;
-                    if (boxes.length == 6) {   // 한 상자 모양(Paper getSingleAABBRepresentation)
-                        AABB box = new AABB(boxes[0], boxes[1], boxes[2], boxes[3], boxes[4], boxes[5]);
-                        if (!voxelShapeIntersect(aabb, box)) return true;
-                        if (predicate != null && !predicate.test(Block.stateById(state), new BlockPos(x, y, z))) return true;
+                    boolean asked = predicate == null;
+                    for (int i = 0; i < boxes.length; i += 6) {
+                        if (!voxelShapeIntersect(aabb, boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3], boxes[i + 4], boxes[i + 5])
+                                || isEmpty(boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3], boxes[i + 4], boxes[i + 5])) continue;
+                        if (!asked && !predicate.test(Block.stateById(state), new BlockPos(x, y, z))) return true;
+                        asked = true;
                         hit[0] = true;
                         if (checkOnly) {
                             stop[0] = true;
                             return false;
                         }
-                        intoAABB.add(box);
-                        return true;
+                        into.add(new AABB(boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3], boxes[i + 4], boxes[i + 5]));
                     }
-                    VoxelShape shape = VoxelShape.furnaceOf(boxes);
-                    if (!NmsShapes.intersects(shape, aabb)) return true;
-                    if (predicate != null && !predicate.test(Block.stateById(state), new BlockPos(x, y, z))) return true;
-                    hit[0] = true;
-                    if (checkOnly) {
-                        stop[0] = true;
-                        return false;
-                    }
-                    intoVoxel.add(shape);
                     return true;
                 }, unloaded::add);
+        if (stop[0]) return true;
         if (!unloaded.isEmpty()) {
-            if ((collisionFlags & COLLISION_FLAG_LOAD_CHUNKS) != 0) {
-                throw new UnsupportedNmsCall("CollisionUtil#getCollisions(LOAD_CHUNKS)", "Furnace cannot load a chunk synchronously from a collision query");
+            if (loadChunks) {
+                throw new UnsupportedNmsCall("CollisionUtil#getCollisions(loadChunks)", "Furnace cannot load a chunk synchronously from a collision query");
             }
-            if ((collisionFlags & COLLISION_FLAG_COLLIDE_WITH_UNLOADED_CHUNKS) != 0) {
+            if (collidesWithUnloaded) {
                 if (checkOnly) return true;
                 for (int i = 0; i < unloaded.size(); i++) {
                     long key = unloaded.getLong(i);
-                    intoAABB.add(getBoxForChunk((int) key, (int) (key >>> 32)));
+                    into.add(getBoxForChunk((int) key, (int) (key >>> 32)));
                 }
                 return true;
             }
         }
-        return stop[0] || hit[0];
+        return hit[0];
+    }
+
+    /** 월드가 아닌 읽기(청크 생성 구역·길 찾기 구역): 바닐라 블록 충돌 반복자가 준 모양을 상자로 푼다. */
+    private static boolean regionCollisions(CollisionGetter getter, Entity entity, AABB aabb, List<AABB> into, boolean checkOnly,
+                                            BiPredicate<BlockState, BlockPos> predicate) {
+        var found = new BlockCollisions<Boolean>(getter, entity, aabb, false, (pos, shape) -> {
+            boolean any = false;
+            double[] b = shape.furnaceBoxes();
+            for (int i = 0; i < b.length; i += 6) {
+                if (!voxelShapeIntersect(aabb, b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5]) || isEmpty(b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5])) continue;
+                if (!any && predicate != null && !predicate.test(getter.getBlockState(pos), pos)) return false;
+                any = true;
+                if (checkOnly) return true;
+                into.add(new AABB(b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5]));
+            }
+            return any;
+        });
+        boolean any = false;
+        while (found.hasNext()) {
+            any |= found.next();
+            if (any && checkOnly) return true;
+        }
+        return any;
     }
 
     /**
      * 상자(1e-7 좁힘)와 겹치는 엔티티 가운데 entity 와 부딪히는 것(관전자 아님, entity 가 없으면 canBeCollidedWith, 아니면 entity.canCollideWith)이고 술어를 통과한 것의
-     * 충돌 상자. CHECK_ONLY 면 첫 것에서 참. 넣었으면 참.
+     * 충돌 상자. checkOnly 면 첫 것에서 참. 넣었으면 참. 빈 상자나 엔티티를 읽을 수 없는 곳이면 거짓.
      */
-    public static boolean getEntityHardCollisions(Level world, Entity entity, AABB aabb, List<AABB> into, int collisionFlags, Predicate<Entity> predicate) {
-        boolean checkOnly = (collisionFlags & COLLISION_FLAG_CHECK_ONLY) != 0;
+    public static boolean getEntityHardCollisions(CollisionGetter getter, Entity entity, AABB aabb, List<AABB> into, boolean checkOnly, Predicate<Entity> predicate) {
+        if (isEmpty(aabb) || !(getter instanceof Level world)) return false;
         AABB q = new AABB(aabb.minX + COLLISION_EPSILON, aabb.minY + COLLISION_EPSILON, aabb.minZ + COLLISION_EPSILON,
                 aabb.maxX - COLLISION_EPSILON, aabb.maxY - COLLISION_EPSILON, aabb.maxZ - COLLISION_EPSILON);   // inflate(-ε) — 생성자가 min·max 를 정렬하는 것까지 같다
         int before = into == null ? 0 : into.size();
@@ -314,14 +340,14 @@ public final class CollisionUtil {
         return false;
     }
 
-    /** 블록·보더 다음 엔티티. CHECK_ONLY 면 앞쪽이 참이면 엔티티는 보지 않는다. */
-    public static boolean getCollisions(Level world, Entity entity, AABB aabb, List<VoxelShape> intoVoxel, List<AABB> intoAABB, int collisionFlags,
-                                        BiPredicate<BlockState, BlockPos> blockPredicate, Predicate<Entity> entityPredicate) {
-        if ((collisionFlags & COLLISION_FLAG_CHECK_ONLY) != 0) {
-            return getCollisionsForBlocksOrWorldBorder(world, entity, aabb, intoVoxel, intoAABB, collisionFlags, blockPredicate)
-                    || getEntityHardCollisions(world, entity, aabb, intoAABB, collisionFlags, entityPredicate);
+    /** 블록·보더 다음 엔티티. checkOnly 면 앞쪽이 참이면 엔티티는 보지 않는다. */
+    public static boolean getCollisions(CollisionGetter world, Entity entity, AABB aabb, List<AABB> into, boolean loadChunks, boolean collidesWithUnloadedChunks,
+                                        boolean checkBorder, boolean checkOnly, BiPredicate<BlockState, BlockPos> blockPredicate, Predicate<Entity> entityPredicate) {
+        if (checkOnly) {
+            return getCollisionsForBlocksOrWorldBorder(world, entity, aabb, into, loadChunks, collidesWithUnloadedChunks, checkBorder, true, blockPredicate)
+                    || getEntityHardCollisions(world, entity, aabb, into, true, entityPredicate);
         }
-        return getCollisionsForBlocksOrWorldBorder(world, entity, aabb, intoVoxel, intoAABB, collisionFlags, blockPredicate)
-                | getEntityHardCollisions(world, entity, aabb, intoAABB, collisionFlags, entityPredicate);
+        return getCollisionsForBlocksOrWorldBorder(world, entity, aabb, into, loadChunks, collidesWithUnloadedChunks, checkBorder, false, blockPredicate)
+                | getEntityHardCollisions(world, entity, aabb, into, false, entityPredicate);
     }
 }

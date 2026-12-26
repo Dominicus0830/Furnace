@@ -1,4 +1,4 @@
-// S→C 점수판 목표(0x5E): String 이름, byte 방식(0 추가·1 제거·2 갱신), 0/2 면 글(JSON) 표시 이름 + VarInt 표시 방식.
+// S→C 점수판 목표(0x58): String 이름, byte 방식(0 추가·1 제거·2 갱신), 0/2 면 글(JSON) 표시 이름 + VarInt 표시 방식.
 // 바닐라 ClientboundSetObjectivePacket 의 필드 순서.
 package org.domi.furnace.server.net.protocol.play;
 

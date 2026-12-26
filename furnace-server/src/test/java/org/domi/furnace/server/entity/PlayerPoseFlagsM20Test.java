@@ -58,7 +58,7 @@ class PlayerPoseFlagsM20Test {
         assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 0.5, -40, 0.5, 0, 0));
         assertTrue(p.clientVehicleIsFloating, "허공·내려앉지 않음·중력 있음·주변 블록 없음");
         for (int i = 1; i <= 80; i++) p.tickRiding();
-        assertNull(p.kickReason(), "++count > 80 이라 80 까지는 괜찮다");
+        assertNull(p.kickReason(), "++count > 80 까지는 괜찮다");
         p.tickRiding();
         assertEquals(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.flying"), p.kickReason());
     }

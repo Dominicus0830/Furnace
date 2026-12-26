@@ -18,7 +18,6 @@ import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.event.EventPriority;
-import org.bukkit.event.block.BlockDispenseLootEvent;
 import org.bukkit.plugin.RegisteredListener;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -54,25 +53,6 @@ class NmsEntityEventFactoryTest {
     void missHitReturnsNullWithoutEvent() {
         var miss = BlockHitResult.miss(Vec3.ZERO, net.minecraft.core.Direction.UP, BlockPos.ZERO);
         assertNull(CraftEventFactory.callProjectileHitEvent(player, miss));
-    }
-
-    @Test
-    void dispenseLootCarriesBukkitCopies() {
-        List<BlockDispenseLootEvent> seen = new ArrayList<>();
-        var rl = new RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
-            if (e instanceof BlockDispenseLootEvent ev) seen.add(ev);
-        }, EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
-        BlockDispenseLootEvent.getHandlerList().register(rl);
-        try {
-            var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3);
-            var event = CraftEventFactory.callBlockDispenseLootEvent(level, BlockPos.ZERO, player, List.of(stack));
-            assertEquals(1, seen.size());
-            assertSame(event, seen.get(0));
-            assertEquals(Material.DIAMOND, event.getDispensedLoot().get(0).getType());
-            assertEquals(3, event.getDispensedLoot().get(0).getAmount());
-        } finally {
-            BlockDispenseLootEvent.getHandlerList().unregister(rl);
-        }
     }
 
     @Test

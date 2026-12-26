@@ -16,7 +16,7 @@ public final class PluginChannels {
     public static final String REGISTER = "minecraft:register";
     public static final String UNREGISTER = "minecraft:unregister";
     /**
-     * 연결 하나가 등록할 수 있는 채널 수(Paper 1.21.1 CraftPlayer.addChannel 의 128). 이미 128개일 때 또 등록하면(이미 있는 이름이어도)
+     * 연결 하나가 등록할 수 있는 채널 수(Paper CraftPlayer.addChannel 의 128). 이미 128개일 때 또 등록하면(이미 있는 이름이어도)
      * Paper 처럼 {@link InvalidChannelException} → 연결 종료. {@code -Dpaper.disableChannelLimit} 이 있으면 제한이 없다(Paper 와 같은 속성).
      */
     public static final int MAX_CHANNELS = 128;

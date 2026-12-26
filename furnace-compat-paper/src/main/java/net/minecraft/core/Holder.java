@@ -126,6 +126,9 @@ public interface Holder<T> {
          */
         public static <T> Reference<T> furnaceIntrusive(T value) { return new Reference<>(null, value); }
 
+        /** 호환 모듈 전용 — 레지스트리가 등록할 때 {@link #bindKey} 를 부르는 길. */
+        public final void furnaceBind(ResourceKey<T> key) { bindKey(key); }
+
         /** 바닐라 bindKey: 다른 이름에 이미 묶였으면 던진다. */
         void bindKey(ResourceKey<T> key) {
             if (this.key != null && key != this.key) throw new IllegalStateException("Can't change holder key: existing=" + this.key + ", new=" + key);

@@ -82,6 +82,7 @@ public final class DataPackManager implements AutoCloseable {
     public static DataPackManager start(Path vanillaRoot, Path worldDir, LevelData levelData, RegistrySet dynamicRegistries,
                                         boolean newWorld, List<String> initialEnabled, List<String> initialDisabled,
                                         PluginHooks hooks) {
+        writeBukkitPack(worldDir.resolve("datapacks").resolve("bukkit"));
         PackRepository repo = new PackRepository(vanillaRoot, worldDir.resolve("datapacks"));
         if (hooks != null && hooks.packs() != null) repo.pluginPacks(hooks.packs());
         DataPackManager m = new DataPackManager(repo, levelData);
@@ -109,6 +110,23 @@ public final class DataPackManager implements AutoCloseable {
             throw e;
         }
         return m;
+    }
+
+    /** CraftBukkit: 플러그인이 코드로 더한 자료(발전 과제)를 적는 월드 팩 "file/bukkit". 켤 때마다 pack.mcmeta 를 다시 쓴다. */
+    private static void writeBukkitPack(Path dir) {
+        try {
+            java.nio.file.Files.createDirectories(dir);
+            java.nio.file.Files.writeString(dir.resolve("pack.mcmeta"), """
+                    {
+                        "pack": {
+                            "description": "Data pack for resources provided by Bukkit plugins",
+                            "pack_format": %d
+                        }
+                    }
+                    """.formatted(PackRepository.DATA_PACK_FORMAT));
+        } catch (java.io.IOException e) {
+            throw new RuntimeException("Could not initialize Bukkit datapack", e);
+        }
     }
 
     /** 플러그인 전리품 표 등록(needsBase 거짓)·고치기(참). 잘못된 JSON·없는 표면 IllegalArgumentException. */

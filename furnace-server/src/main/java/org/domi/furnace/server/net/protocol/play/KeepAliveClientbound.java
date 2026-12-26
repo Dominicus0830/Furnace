@@ -1,4 +1,4 @@
-// S→C 연결 유지 핑. 클라는 같은 id로 Keep Alive(serverbound 0x18)를 되돌려야 한다.
+// S→C 연결 유지 핑. 클라는 같은 id로 Keep Alive(serverbound 0x12)를 되돌려야 한다.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

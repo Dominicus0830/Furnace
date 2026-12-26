@@ -146,7 +146,18 @@ class SignedChatFlowTest {
                 byte[] ack3Bytes = java.util.Arrays.copyOf(ack3.toByteArray(), 3);
                 a.write(PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, "forged"); x.writeLong(t4.toEpochMilli()); x.writeLong(14L); x.writeBoolean(true);
                     bad.write(x); Types.writeVarInt(x, 1); x.writeBytes(ack3Bytes); });
+                // 바로 뒤따른 채팅은 서명이 맞아도 방송되지 않는다(끊기로 정해진 연결의 줄은 버린다)
+                Instant t5 = t4.plusMillis(1);
+                MessageSignature late = signer.sign(new SignedMessageBody("too late", t5, 15L, new LastSeenMessages(List.of(s1, s2))));
+                try {
+                    a.write(PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, "too late"); x.writeLong(t5.toEpochMilli()); x.writeLong(15L); x.writeBoolean(true);
+                        late.write(x); Types.writeVarInt(x, 0); x.writeBytes(ack3Bytes); });
+                } catch (java.io.IOException closed) {
+                    // 이미 끊겼으면 보낼 수 없다
+                }
                 assertEquals("{\"translate\":\"multiplayer.disconnect.unsigned_chat\"}", Types.readString(a.await(PacketIds.PLAY_CLIENTBOUND_DISCONNECT), 262144));
+                b.await(PacketIds.PLAY_CLIENTBOUND_SYSTEM_CHAT, x -> x.toString(StandardCharsets.UTF_8).contains("multiplayer.player.left"));
+                assertTrue(console.stream().noneMatch(l -> l.contains("too late")), console.toString());
             }
         } finally {
             if (server != null) server.stop();

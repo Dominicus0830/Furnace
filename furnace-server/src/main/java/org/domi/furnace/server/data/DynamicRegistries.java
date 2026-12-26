@@ -109,7 +109,7 @@ public final class DynamicRegistries {
                         continue;
                     }
                     String pack = e.getValue().packId();
-                    entries.put(id, new Def(json.getAsJsonObject(), PackRepository.VANILLA.equals(pack), pack));
+                    entries.put(id, new Def(json.getAsJsonObject(), PackRepository.VANILLA.equals(pack) && id.namespace().equals("minecraft"), pack));
                 }
             }
             // 내장 목록(바닐라 core 팩)은 늘 있다 — 바닐라 데이터를 읽지 못하고 돌 때(시험 등)도 번호가 클라와 맞게 정의 없이 넣는다
