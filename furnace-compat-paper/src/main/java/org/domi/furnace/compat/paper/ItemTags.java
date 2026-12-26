@@ -31,6 +31,9 @@ public final class ItemTags {
         return read.contains("Damage") ? read.size() > 1 || read.getInt("Damage") > 0 : !read.isEmpty();
     }
 
+    /** 태그에 적힌 내구도(없으면 0). */
+    public static int damage(ItemTag tag) { return tag.present() ? read(tag).getInt("Damage") : 0; }
+
     /** 묶음 → 태그 값. 닳지 않은 내구도(Damage 0)는 태그에 적지 않는다({@link ItemTag} 규칙). */
     public static ItemTag write(CompoundTag tag) {
         var nbt = tag.furnace();

@@ -68,7 +68,7 @@ class BlockBehaviour {
         }
 
         /** Paper 생성자 — {@code BlockState} 의 것 참고. */
-        protected BlockStateBase(Block owner, it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<Property<?>, Comparable<?>> values,
+        protected BlockStateBase(Block owner, com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> values,
             com.mojang.serialization.MapCodec<BlockState> propertiesCodec) {
             this(owner, (Map<Property<?>, Comparable<?>>) values, owner.furnaceStateIdOf(values));
         }

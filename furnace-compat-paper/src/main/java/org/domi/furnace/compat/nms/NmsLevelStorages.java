@@ -153,6 +153,16 @@ public final class NmsLevelStorages {
         }
     }
 
+    /** Paper {@code RegionFile.fileLock} 을 잡는다. 서버에 묶인 지역 파일은 만들 때 넣어 둔 자물쇠({@link Storage})라 이름으로 읽는다. */
+    public static void lock(RegionFile file) {
+        try {
+            var f = RegionFile.class.getField("fileLock");
+            ((java.util.concurrent.locks.ReentrantLock) f.get(file)).lock();
+        } catch (ReflectiveOperationException e) {
+            throw new UnsupportedNmsCall("RegionFile#fileLock", "the full shell RegionFile is not loaded");
+        }
+    }
+
     /** {@link RegionFile}: 서버 지역 파일의 청크 자리를 읽고 쓴다. 닫기는 내려 쓰기까지만 한다(파일은 서버가 쥔다). */
     private static final class FileView extends View {
         private final Path path;

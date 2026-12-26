@@ -53,17 +53,13 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     @Override public boolean isShotFromCrossbow() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowShotFromCrossbow, false, "AbstractArrow#isShotFromCrossbow"); }
 
-    @Override public void setShotFromCrossbow(boolean shotFromCrossbow) { }
+    @Override public void setShotFromCrossbow(boolean shotFromCrossbow) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowShotFromCrossbow(shotFromCrossbow), "AbstractArrow#setShotFromCrossbow"); }
 
-    /**
-     * Paper: {@code CraftItemStack.asCraftMirror(handle.getPickupItem())} — 살아 있는 거울. 서버 줍는 아이템은 불변 스택이라 NMS 스택을 줄 수 없어,
-     * 줍는 아이템에 묶인 NMS 스택 보기({@code liveContainerSlot})를 거울로 감싼다: 고치면 화살의 줍는 아이템에 되쓴다(그새 바뀌었으면 떨어진다).
-     */
+    /** Paper: {@code CraftItemStack.asCraftMirror(handle.getPickupItem())} — 1.20.1 은 부를 때마다 새로 만든 스택이라 고쳐도 화살은 그대로다. */
     @Override
     public org.bukkit.craftbukkit.inventory.CraftItemStack getItemStack() {
         org.domi.furnace.api.item.ItemStack now = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowPickupItem, org.domi.furnace.api.item.ItemStack.EMPTY, "AbstractArrow#getItemStack");
-        var nms = net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, s -> s.replaceArrowPickupItem(expect, next), false, "AbstractArrow#getItemStack"), now);
-        return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(nms);
+        return org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(net.minecraft.world.item.ItemStack.fromFurnace(now, now.amount()));
     }
 
     @Override
