@@ -1,5 +1,37 @@
 package org.bukkit;
 
+import com.google.common.base.Preconditions; // api-copy:import
+import com.google.common.base.Predicates; // api-copy:import
+import com.google.common.collect.ImmutableMap; // api-copy:import
+import com.google.common.collect.Iterables; // api-copy:import
+import io.papermc.paper.datacomponent.DataComponentType; // api-copy:import
+import io.papermc.paper.registry.RegistryAccess; // api-copy:import
+import io.papermc.paper.registry.RegistryKey; // api-copy:import
+import io.papermc.paper.registry.TypedKey; // api-copy:import
+import io.papermc.paper.registry.tag.Tag; // api-copy:import
+import io.papermc.paper.registry.tag.TagKey; // api-copy:import
+import java.util.Collection; // api-copy:import
+import java.util.Objects; // api-copy:import
+import net.kyori.adventure.key.Key; // api-copy:import
+import org.bukkit.advancement.Advancement; // api-copy:import
+import org.bukkit.block.BlockType; // api-copy:import
+import org.bukkit.block.banner.PatternType; // api-copy:import
+import org.bukkit.boss.KeyedBossBar; // api-copy:import
+import org.bukkit.damage.DamageType; // api-copy:import
+import org.bukkit.entity.Cat; // api-copy:import
+import org.bukkit.entity.Frog; // api-copy:import
+import org.bukkit.entity.Villager; // api-copy:import
+import org.bukkit.entity.Wolf; // api-copy:import
+import org.bukkit.entity.memory.MemoryKey; // api-copy:import
+import org.bukkit.generator.structure.Structure; // api-copy:import
+import org.bukkit.generator.structure.StructureType; // api-copy:import
+import org.bukkit.inventory.ItemType; // api-copy:import
+import org.bukkit.inventory.MenuType; // api-copy:import
+import org.bukkit.inventory.meta.trim.TrimMaterial; // api-copy:import
+import org.bukkit.inventory.meta.trim.TrimPattern; // api-copy:import
+import org.bukkit.loot.LootTables; // api-copy:import
+import org.bukkit.map.MapCursor; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -162,6 +194,9 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
 
     /** {@link #EFFECT} 의 Paper 이름. */
     Registry<PotionEffectType> POTION_EFFECT_TYPE = EFFECT;
+
+    /** {@link #EFFECT} 의 1.21.4 이름. */
+    Registry<PotionEffectType> MOB_EFFECT = EFFECT;
     /** 입자 종류. */
     Registry<Particle> PARTICLE_TYPE = new SimpleRegistry<>(Particle.class);
     /** 물약 종류. */
@@ -179,6 +214,9 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
             "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box"), null, k -> new org.bukkit.craftbukkit.CraftJukeboxSong(k, null)));
     /** 소리. */
     Registry<Sound> SOUNDS = org.domi.furnace.compat.paper.CompatRegistries.fixed(Sound.class, java.util.List.of(Sound.values()));
+
+    /** {@link #SOUNDS} 의 1.21.4 이름. */
+    Registry<Sound> SOUND_EVENT = SOUNDS;
     /** 방어구 장식 재료(데이터 팩이 더한 것까지). */
     Registry<org.bukkit.inventory.meta.trim.TrimMaterial> TRIM_MATERIAL = org.domi.furnace.compat.paper.CompatRegistries.craft(org.domi.furnace.compat.paper.TrimRegistry.materials());
     /** 방어구 장식 무늬(데이터 팩이 더한 것까지). */
@@ -266,4 +304,44 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
             return tag;
         }
     }
+
+    @ApiStatus.Internal
+    abstract class NotARegistry<A extends Keyed> implements Registry<A> {
+
+        @Override
+        public Stream<A> stream() {
+            return StreamSupport.stream(this.spliterator(), false);
+        }
+
+        @Override
+        public int size() {
+            return Iterables.size(this);
+        }
+
+        @Override
+        public NamespacedKey getKey(final A value) {
+            return value.getKey();
+        }
+
+        @Override
+        public boolean hasTag(final TagKey<A> key) {
+            throw new UnsupportedOperationException("This is not a real registry and therefore cannot support tags");
+        }
+
+        @Override
+        public Tag<A> getTag(final TagKey<A> key) {
+            throw new UnsupportedOperationException("This is not a real registry and therefore cannot support tags");
+        }
+
+        @Override
+        public Collection<Tag<A>> getTags() {
+            throw new UnsupportedOperationException("This is not a real registry and therefore cannot support tags");
+        }
+    }
+
+    /** 레지스트리에 든 값의 수. */
+    default int size() { return (int) stream().count(); }
+
+    /** 태그가 있는 레지스트리의 태그 모두. */
+    default java.util.Collection<io.papermc.paper.registry.tag.Tag<T>> getTags() { throw new UnsupportedOperationException(this + " doesn't have tags"); }
 }

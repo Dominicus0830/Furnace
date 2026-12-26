@@ -99,4 +99,6 @@ public interface AbstractArrow extends Projectile {
     void setLifetimeTicks(int ticks);
 
     void setShooter(@Nullable org.bukkit.projectiles.ProjectileSource source, boolean resetPickup);
+
+    java.util.List<org.bukkit.block.Block> getAttachedBlocks();
 }

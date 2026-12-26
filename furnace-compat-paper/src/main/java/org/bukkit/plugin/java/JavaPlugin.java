@@ -1,5 +1,11 @@
 package org.bukkit.plugin.java;
 
+import io.papermc.paper.command.brigadier.BasicCommand; // api-copy:import
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents; // api-copy:import
+import java.util.Collection; // api-copy:import
+import java.util.Collections; // api-copy:import
+import org.bukkit.plugin.PluginLoader; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
 import com.google.common.base.Charsets;
 import com.google.common.base.Preconditions;
 import java.io.FileOutputStream;
@@ -275,4 +281,86 @@ public abstract class JavaPlugin extends PluginBase {
     @Override
     public String toString() { return init.description().getFullName(); }
 
+
+    /**
+     * Registers a command for this plugin. Only valid to be called inside {@link #onEnable()}.
+     *
+     * <p>Commands have certain overriding behavior:
+     * <ul>
+     *   <li>Aliases will not override already existing commands (excluding namespaced ones)</li>
+     *   <li>Aliases are <b>not</b> Brigadier redirects, they just copy the command to a different label</li>
+     *   <li>The main command/namespaced label will override already existing commands</li>
+     * </ul>
+     *
+     * @param label        the label of the to-be-registered command
+     * @param basicCommand the basic command instance to register
+     * @see LifecycleEvents#COMMANDS
+     */
+    @ApiStatus.Experimental
+    public void registerCommand(final String label, final BasicCommand basicCommand) {
+        this.registerCommand(label, null, Collections.emptyList(), basicCommand);
+    }
+
+    /**
+     * Registers a command for this plugin. Only valid to be called inside {@link #onEnable()}.
+     *
+     * <p>Commands have certain overriding behavior:
+     * <ul>
+     *   <li>Aliases will not override already existing commands (excluding namespaced ones)</li>
+     *   <li>Aliases are <b>not</b> Brigadier redirects, they just copy the command to a different label</li>
+     *   <li>The main command/namespaced label will override already existing commands</li>
+     * </ul>
+     *
+     * @param label        the label of the to-be-registered command
+     * @param description  the help description for the root literal node
+     * @param basicCommand the basic command instance to register
+     * @see LifecycleEvents#COMMANDS
+     */
+    @ApiStatus.Experimental
+    public void registerCommand(final String label, final String description, final BasicCommand basicCommand) {
+        this.registerCommand(label, description, Collections.emptyList(), basicCommand);
+    }
+
+    /**
+     * Registers a command for this plugin. Only valid to be called inside {@link #onEnable()}.
+     *
+     * <p>Commands have certain overriding behavior:
+     * <ul>
+     *   <li>Aliases will not override already existing commands (excluding namespaced ones)</li>
+     *   <li>Aliases are <b>not</b> Brigadier redirects, they just copy the command to a different label</li>
+     *   <li>The main command/namespaced label will override already existing commands</li>
+     * </ul>
+     *
+     * @param label        the label of the to-be-registered command
+     * @param aliases      a collection of aliases to register the basic command under.
+     * @param basicCommand the basic command instance to register
+     * @see LifecycleEvents#COMMANDS
+     */
+    @ApiStatus.Experimental
+    public void registerCommand(final String label, final Collection<String> aliases, final BasicCommand basicCommand) {
+        this.registerCommand(label, null, aliases, basicCommand);
+    }
+
+    /**
+     * Registers a command for this plugin. Only valid to be called inside {@link #onEnable()}.
+     *
+     * <p>Commands have certain overriding behavior:
+     * <ul>
+     *   <li>Aliases will not override already existing commands (excluding namespaced ones)</li>
+     *   <li>Aliases are <b>not</b> Brigadier redirects, they just copy the command to a different label</li>
+     *   <li>The main command/namespaced label will override already existing commands</li>
+     * </ul>
+     *
+     * @param label        the label of the to-be-registered command
+     * @param description  the help description for the root literal node
+     * @param aliases      a collection of aliases to register the basic command under.
+     * @param basicCommand the basic command instance to register
+     * @see LifecycleEvents#COMMANDS
+     */
+    @ApiStatus.Experimental
+    public void registerCommand(final String label, final String description, final Collection<String> aliases, final BasicCommand basicCommand) {
+        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            event.registrar().register(label, description, aliases, basicCommand);
+        });
+    }
 }

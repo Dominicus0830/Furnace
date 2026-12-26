@@ -1622,4 +1622,20 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         }
         return result == null ? null : result.getLocation();
     }
+
+    /** Paper save(flush): flush 면 디스크에 쓸 때까지 기다린다. */
+    @Override
+    public void save(boolean flush) {
+        org.spigotmc.AsyncCatcher.catchOp("world save");
+        if (org.bukkit.Bukkit.getServer() instanceof CraftServer cs) cs.checkSaveState();
+        var saved = handle.save();
+        if (flush) saved.join();
+    }
+
+    @Override
+    public org.bukkit.util.RayTraceResult rayTrace(java.util.function.Consumer<io.papermc.paper.raytracing.PositionedRayTraceConfigurationBuilder> builderConsumer) {
+        var b = new io.papermc.paper.raytracing.PositionedRayTraceConfigurationBuilderImpl();
+        builderConsumer.accept(b);
+        return b.run(this);
+    }
 }

@@ -866,10 +866,14 @@ public class CraftEventFactory {
         return event;
     }
 
-    public static org.bukkit.event.entity.FireworkExplodeEvent callFireworkExplodeEvent(net.minecraft.world.entity.projectile.FireworkRocketEntity firework) {
+    /** 1.21.4: 터뜨려도 되면 true. 취소되면 폭죽을 없애고 false. */
+    public static boolean callFireworkExplodeEvent(net.minecraft.world.entity.projectile.FireworkRocketEntity firework) {
         org.bukkit.event.entity.FireworkExplodeEvent event = new org.bukkit.event.entity.FireworkExplodeEvent((org.bukkit.entity.Firework) firework.getBukkitEntity());
-        Bukkit.getPluginManager().callEvent(event);
-        return event;
+        if (!event.callEvent()) {
+            firework.discard();
+            return false;
+        }
+        return true;
     }
 
     public static boolean callTNTPrimeEvent(net.minecraft.world.level.Level world, net.minecraft.core.BlockPos pos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause cause,
@@ -988,7 +992,7 @@ public class CraftEventFactory {
     }
 
     public static void callRaidSpawnWaveEvent(net.minecraft.world.entity.raid.Raid raid, net.minecraft.world.entity.raid.Raider leader,
-            List<net.minecraft.world.entity.raid.Raider> raiders) {
+            java.util.Set<net.minecraft.world.entity.raid.Raider> raiders) {
         org.bukkit.entity.Raider bukkitLeader = (org.bukkit.entity.Raider) leader.getBukkitEntity();
         List<org.bukkit.entity.Raider> bukkitRaiders = new java.util.ArrayList<>();
         for (net.minecraft.world.entity.raid.Raider r : raiders) bukkitRaiders.add((org.bukkit.entity.Raider) r.getBukkitEntity());

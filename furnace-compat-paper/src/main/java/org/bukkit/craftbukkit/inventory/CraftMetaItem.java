@@ -1144,4 +1144,14 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
 
     @Override
     public String toString() { return "ItemMeta" + work.components() + flags; }
+
+    // 1.21.4: customName 은 displayName(custom_name 컴포넌트)의 새 이름이다
+    @Override
+    public net.kyori.adventure.text.Component customName() { return displayName(); }
+
+    @Override
+    public void customName(net.kyori.adventure.text.Component customName) { displayName(customName); }
+
+    @Override
+    public boolean hasCustomName() { return hasDisplayName(); }
 }

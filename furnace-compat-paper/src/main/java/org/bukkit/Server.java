@@ -1,5 +1,38 @@
 package org.bukkit;
 
+import com.google.common.collect.ImmutableList; // api-copy:import
+import java.awt.image.BufferedImage; // api-copy:import
+import java.io.Serializable; // api-copy:import
+import java.net.InetAddress; // api-copy:import
+import java.util.Collections; // api-copy:import
+import java.util.Iterator; // api-copy:import
+import java.util.Map; // api-copy:import
+import java.util.function.Consumer; // api-copy:import
+import net.kyori.adventure.text.Component; // api-copy:import
+import net.kyori.adventure.text.minimessage.MiniMessage; // api-copy:import
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver; // api-copy:import
+import org.bukkit.advancement.Advancement; // api-copy:import
+import org.bukkit.boss.KeyedBossBar; // api-copy:import
+import org.bukkit.command.CommandException; // api-copy:import
+import org.bukkit.entity.EntityFactory; // api-copy:import
+import org.bukkit.entity.EntitySnapshot; // api-copy:import
+import org.bukkit.entity.SpawnCategory; // api-copy:import
+import org.bukkit.event.server.ServerListPingEvent; // api-copy:import
+import org.bukkit.inventory.ItemCraftResult; // api-copy:import
+import org.bukkit.inventory.ItemStack; // api-copy:import
+import org.bukkit.inventory.MenuType; // api-copy:import
+import org.bukkit.inventory.Merchant; // api-copy:import
+import org.bukkit.inventory.Recipe; // api-copy:import
+import org.bukkit.inventory.meta.ItemMeta; // api-copy:import
+import org.bukkit.loot.LootTable; // api-copy:import
+import org.bukkit.map.MapView; // api-copy:import
+import org.bukkit.packs.DataPackManager; // api-copy:import
+import org.bukkit.packs.ResourcePack; // api-copy:import
+import org.bukkit.permissions.Permissible; // api-copy:import
+import org.bukkit.structure.StructureManager; // api-copy:import
+import org.bukkit.util.CachedServerIcon; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
+import org.jetbrains.annotations.Contract; // api-copy:import
 import java.io.File;
 import java.util.Set;
 import org.bukkit.Warning.WarningState;
@@ -758,4 +791,44 @@ public interface Server extends org.bukkit.plugin.messaging.PluginMessageRecipie
     boolean removeRecipe(@org.jetbrains.annotations.NotNull NamespacedKey key);
 
     boolean removeRecipe(@org.jetbrains.annotations.NotNull NamespacedKey key, boolean resendRecipes);
+
+    // Paper end
+
+    /**
+     * Sends a message with the MiniMessage format to the server.
+     * <p>
+     * See <a href="https://docs.advntr.dev/minimessage/">MiniMessage docs</a>
+     * for more information on the format.
+     *
+     * @param message MiniMessage content
+     */
+    default void sendRichMessage(final @NotNull String message) {
+        this.sendMessage(MiniMessage.miniMessage().deserialize(message, this));
+    }
+
+    /**
+     * Sends a message with the MiniMessage format to the server.
+     * <p>
+     * See <a href="https://docs.advntr.dev/minimessage/">MiniMessage docs</a> and <a href="https://docs.advntr.dev/minimessage/dynamic-replacements">MiniMessage Placeholders docs</a>
+     * for more information on the format.
+     *
+     * @param message MiniMessage content
+     * @param resolvers resolvers to use
+     */
+    default void sendRichMessage(final @NotNull String message, final @NotNull TagResolver... resolvers) {
+        this.sendMessage(MiniMessage.miniMessage().deserialize(message, this, resolvers));
+    }
+
+    /**
+     * Sends a plain message to the server.
+     *
+     * @param message plain message
+     */
+    default void sendPlainMessage(final @NotNull String message) {
+        this.sendMessage(Component.text(message));
+    }
+
+    org.bukkit.inventory.Merchant createMerchant();
+
+    void restart();
 }

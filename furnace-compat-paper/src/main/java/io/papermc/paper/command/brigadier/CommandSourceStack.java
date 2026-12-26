@@ -15,4 +15,8 @@ public interface CommandSourceStack {
 
     /** 실행하는 엔티티. 없으면 null. */
     Entity getExecutor();
+
+    CommandSourceStack withExecutor(org.bukkit.entity.Entity executor);
+
+    CommandSourceStack withLocation(org.bukkit.Location location);
 }

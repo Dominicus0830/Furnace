@@ -7,7 +7,5 @@ org.domi.furnace.compat.paper.BukkitEntityExtrasTest#copyMakesANewEntityWithoutP
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-asm-prefilter
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-block-reads
 org.domi.furnace.compat.paper.CompatSceneLibraryTest#compat-entity-reads
-org.domi.furnace.compat.paper.UnsafeSerializeApiTest#spawnEggColorsComeFromTheVanillaEggTable
-org.domi.furnace.compat.shimgen.CraftHierarchyTest#craftDeclarationsMatchPaperOrAreListed
 org.domi.furnace.compat.shimgen.ShimSpecBuildTest#generatedClassesMatchTheLockedDeclarations
 org.domi.furnace.compat.shimgen.ShimSpecBuildTest#redirectAccessorsMatchTheSpec

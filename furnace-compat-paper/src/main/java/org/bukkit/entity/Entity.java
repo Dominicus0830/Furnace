@@ -1,5 +1,24 @@
 package org.bukkit.entity;
 
+import java.util.Set; // api-copy:import
+import io.papermc.paper.entity.LookAnchor; // api-copy:import
+import org.bukkit.Chunk; // api-copy:import
+import org.bukkit.EntityEffect; // api-copy:import
+import org.bukkit.Nameable; // api-copy:import
+import org.bukkit.Server; // api-copy:import
+import org.bukkit.Sound; // api-copy:import
+import org.bukkit.block.BlockFace; // api-copy:import
+import org.bukkit.block.PistonMoveReaction; // api-copy:import
+import org.bukkit.event.entity.CreatureSpawnEvent; // api-copy:import
+import org.bukkit.event.entity.EntityDamageEvent; // api-copy:import
+import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause; // api-copy:import
+import org.bukkit.material.Directional; // api-copy:import
+import org.bukkit.util.BoundingBox; // api-copy:import
+import org.bukkit.util.Vector; // api-copy:import
+import org.jetbrains.annotations.ApiStatus; // api-copy:import
+import org.jetbrains.annotations.Contract; // api-copy:import
+import org.jetbrains.annotations.NotNull; // api-copy:import
+import org.jetbrains.annotations.Nullable; // api-copy:import
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.Location;
@@ -424,4 +443,16 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     /** 메인 점수판 팀의 접두사·접미사·색을 입힌 이름. */
     @org.jetbrains.annotations.NotNull
     net.kyori.adventure.text.Component teamDisplayName();
+
+    /**
+     * Causes the entity to look towards the given position.
+     *
+     * @param position Position to look at in the player's current world
+     * @param entityAnchor What part of the entity should face the given position
+     */
+    default void lookAt(@NotNull io.papermc.paper.math.Position position, @NotNull LookAnchor entityAnchor) {
+        this.lookAt(position.x(), position.y(), position.z(), entityAnchor);
+    }
+
+    void lookAt(double x, double y, double z, io.papermc.paper.entity.LookAnchor entityAnchor);
 }
