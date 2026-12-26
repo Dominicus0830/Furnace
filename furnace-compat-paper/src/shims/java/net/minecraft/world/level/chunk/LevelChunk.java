@@ -23,8 +23,6 @@ class LevelChunk {
      * 내림 여부는 {@code getLevel().hasChunk} 로 본다).
      */
     public boolean loaded = true;
-    /** Paper: 올린 뒤 마무리(postProcessGeneration)를 했는가. 서버 청크는 서버가 올리면서 끝내고, 플러그인이 만든 청크는 아직이다. */
-    public boolean isPostProcessingDone = !furnaceLoose();
     /** 바닐라: 참이면 저장하지 않는다. Furnace 는 이 필드를 보지 않는다(받기만 한다 — 설계 3.8). */
     public boolean mustNotSave;
 
