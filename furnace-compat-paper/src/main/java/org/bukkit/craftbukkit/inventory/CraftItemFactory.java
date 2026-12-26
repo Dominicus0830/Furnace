@@ -105,15 +105,6 @@ public final class CraftItemFactory implements ItemFactory {
     }
 
     @Override
-    public ItemStack enchantItem(Entity entity, ItemStack item, int level, boolean allowTreasures) { throw enchantUnsupported(); }
-
-    @Override
-    public ItemStack enchantItem(World world, ItemStack item, int level, boolean allowTreasures) { throw enchantUnsupported(); }
-
-    @Override
-    public ItemStack enchantItem(ItemStack item, int level, boolean allowTreasures) { throw enchantUnsupported(); }
-
-    @Override
     public ItemStack enchantWithLevels(ItemStack itemStack, int levels, boolean allowTreasure, java.util.Random random) { throw enchantUnsupported(); }
 
     private static UnsupportedFeature enchantUnsupported() {

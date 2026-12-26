@@ -24,7 +24,6 @@ public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.e
     PluginDescriptionFile getDescription();
 
     /** Paper: 플러그인 설명(plugin.yml 플러그인은 PluginDescriptionFile 그대로). */
-    @Override
     io.papermc.paper.plugin.configuration.PluginMeta getPluginMeta();
 
 

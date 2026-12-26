@@ -29,10 +29,8 @@ public interface LivingEntity extends Entity, io.papermc.paper.entity.Frictional
     // getHealth·getMaxHealth·setHealth 는 Paper 처럼 Damageable 에 선언돼 있다.
 
     /** Paper 는 LivingEntity 에 다시 선언한다(Entity 의 것과 같다). */
-    @Override
     boolean isInvisible();
 
-    @Override
     void setInvisible(boolean invisible);
 
     /** 주 손을 휘두른다(보는 플레이어와 본인에게 animate). */

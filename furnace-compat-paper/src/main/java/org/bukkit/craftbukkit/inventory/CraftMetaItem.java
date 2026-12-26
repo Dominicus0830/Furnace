@@ -189,17 +189,6 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     }
 
     @Override
-    public boolean hasItemName() { return work.components().containsKey("minecraft:item_name"); }
-
-    @Override
-    public String getItemName() { return hasItemName() ? Compat.legacy(work.get(ItemComponents.ITEM_NAME)) : null; }
-
-    @Override
-    public void setItemName(String name) {
-        work = name == null ? work.without(ItemComponents.ITEM_NAME) : work.with(ItemComponents.ITEM_NAME, Compat.text(name));
-    }
-
-    @Override
     public boolean hasLore() {
         List<Text> l = work.get(ItemComponents.LORE);
         return l != null && !l.isEmpty();
@@ -253,18 +242,6 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     @Override
     public void displayName(net.kyori.adventure.text.Component displayName) {
         work = displayName == null ? work.without(ItemComponents.CUSTOM_NAME) : work.with(ItemComponents.CUSTOM_NAME, AdventureBridge.text(displayName));
-    }
-
-    /** 기본 아이템 이름(없으면 빈 글 — Paper asAdventure(null)). */
-    @Override
-    public net.kyori.adventure.text.Component itemName() {
-        Text t = hasItemName() ? work.get(ItemComponents.ITEM_NAME) : null;
-        return t == null ? net.kyori.adventure.text.Component.empty() : AdventureBridge.component(t);
-    }
-
-    @Override
-    public void itemName(net.kyori.adventure.text.Component name) {
-        work = name == null ? work.without(ItemComponents.ITEM_NAME) : work.with(ItemComponents.ITEM_NAME, AdventureBridge.text(name));
     }
 
     /** 설명 줄(없으면 null). 빈 목록으로 둔 설명은 빈 목록. */
@@ -387,12 +364,6 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         return true;
     }
 
-    /** Paper: 마법 부여 칸을 비운다(패치에서 뺀다 — 종류 기본값의 빈 목록으로 돌아간다). */
-    @Override
-    public void removeEnchantments() {
-        if (hasEnchants()) work = unpatched("minecraft:enchantments");
-    }
-
     /** Paper checkConflictingEnchants: 들고 있는 마법 부여 중 하나라도 ench 와 충돌하면(같은 것 포함) 참. */
     @Override
     public boolean hasConflictingEnchant(Enchantment ench) {
@@ -460,97 +431,7 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
         else if (!isUnbreakable()) work = work.with(ItemComponents.UNBREAKABLE, new Unbreakable(true));
     }
 
-    @Override
-    public boolean isFireResistant() { return patched("minecraft:fire_resistant"); }
-
-    /** Paper: 거짓이면 칸을 비운다(종류 기본값 — 네더라이트 등 — 은 남는다). */
-    @Override
-    public void setFireResistant(boolean fireResistant) {
-        work = fireResistant ? work.with(ItemComponents.FIRE_RESISTANT) : unpatched("minecraft:fire_resistant");
-    }
-
-    @Override
-    public boolean isHideTooltip() { return work.has(ItemComponents.HIDE_TOOLTIP); }
-
-    @Override
-    public void setHideTooltip(boolean hideTooltip) {
-        work = hideTooltip ? work.with(ItemComponents.HIDE_TOOLTIP) : work.without(ItemComponents.HIDE_TOOLTIP);
-    }
-
-    @Override
-    public boolean hasEnchantmentGlintOverride() { return patched("minecraft:enchantment_glint_override"); }
-
-    @Override
-    public Boolean getEnchantmentGlintOverride() {
-        Boolean v = hasEnchantmentGlintOverride() ? work.get(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE) : null;
-        if (v == null) throw new IllegalStateException("We don't have an enchantment_glint_override! Check hasEnchantmentGlintOverride first!");
-        return v;
-    }
-
-    @Override
-    public void setEnchantmentGlintOverride(Boolean override) {
-        work = override == null ? unpatched("minecraft:enchantment_glint_override") : work.with(ItemComponents.ENCHANTMENT_GLINT_OVERRIDE, override);
-    }
-
     // ---- 최대 묶음 수·희귀도(Paper: 패치 칸만)
-
-    @Override
-    public boolean hasMaxStackSize() { return patched("minecraft:max_stack_size"); }
-
-    @Override
-    public int getMaxStackSize() {
-        if (!hasMaxStackSize()) throw new IllegalStateException("We don't have max_stack_size! Check hasMaxStackSize first!");
-        return work.get(ItemComponents.MAX_STACK_SIZE);
-    }
-
-    @Override
-    public void setMaxStackSize(Integer max) {
-        if (max != null && max <= 0) throw new IllegalArgumentException("max_stack_size must be > 0");
-        if (max != null && max > 99) throw new IllegalArgumentException("max_stack_size must be <= 99");
-        work = max == null ? unpatched("minecraft:max_stack_size") : work.with(ItemComponents.MAX_STACK_SIZE, max);
-    }
-
-    @Override
-    public boolean hasFood() { return patched("minecraft:food"); }
-
-    @Override
-    public org.bukkit.inventory.meta.components.FoodComponent getFood() {
-        return hasFood() ? org.domi.furnace.compat.paper.ComponentCodecs.foodFrom(work.components().get("minecraft:food")) : org.domi.furnace.compat.paper.ComponentCodecs.defaultFood();
-    }
-
-    @Override
-    public void setFood(org.bukkit.inventory.meta.components.FoodComponent food) {
-        if (food == null) clearComponent("minecraft:food");
-        else setComponent("minecraft:food", org.domi.furnace.compat.paper.ComponentCodecs.foodTo(food));
-    }
-
-    @Override
-    public boolean hasTool() { return patched("minecraft:tool"); }
-
-    @Override
-    public org.bukkit.inventory.meta.components.ToolComponent getTool() {
-        return hasTool() ? org.domi.furnace.compat.paper.ComponentCodecs.toolFrom(work.components().get("minecraft:tool")) : org.domi.furnace.compat.paper.ComponentCodecs.defaultTool();
-    }
-
-    @Override
-    public void setTool(org.bukkit.inventory.meta.components.ToolComponent tool) {
-        if (tool == null) clearComponent("minecraft:tool");
-        else setComponent("minecraft:tool", org.domi.furnace.compat.paper.ComponentCodecs.toolTo(tool));
-    }
-
-    @Override
-    public boolean hasRarity() { return patched("minecraft:rarity"); }
-
-    @Override
-    public org.bukkit.inventory.ItemRarity getRarity() {
-        if (!hasRarity()) throw new IllegalStateException("We don't have rarity! Check hasRarity first!");
-        return org.bukkit.inventory.ItemRarity.valueOf(work.get(ItemComponents.RARITY).name());
-    }
-
-    @Override
-    public void setRarity(org.bukkit.inventory.ItemRarity rarity) {
-        work = rarity == null ? unpatched("minecraft:rarity") : work.with(ItemComponents.RARITY, org.domi.furnace.api.item.Rarity.valueOf(rarity.name()));
-    }
 
     // ---- 옛 지역 이름(Paper 1.21.1: 칸이 없어 표시 이름을 돌려준다)
 
@@ -714,23 +595,6 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
 
     // ------------------------------------------------------------------ 문자열 표현
 
-    /** 컴포넌트 문자열 {@code [키=값,…]}(minecraft: 접두 생략, 지운 컴포넌트는 {@code !키={}}). 가정: Paper 의 출력 틀을 바닐라 /give 틀로 맞췄다. */
-    @Override
-    public String getAsComponentString() {
-        ItemStack e = effective();
-        StringBuilder sb = new StringBuilder("[");
-        java.util.TreeMap<String, String> all = new java.util.TreeMap<>();
-        for (Map.Entry<String, String> c : e.components().entrySet()) all.put(shortId(c.getKey()), c.getValue());
-        for (String r : e.removedComponents()) all.put("!" + shortId(r), "{}");
-        boolean first = true;
-        for (Map.Entry<String, String> c : all.entrySet()) {
-            if (!first) sb.append(',');
-            first = false;
-            sb.append(c.getKey()).append('=').append(c.getValue());
-        }
-        return sb.append(']').toString();
-    }
-
     private static String shortId(String id) { return id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id; }
 
     @Override
@@ -835,29 +699,6 @@ class CraftMetaItem implements ItemMeta, Damageable, Repairable, org.bukkit.inve
     public void setDamage(int damage) {
         // 0 은 종류 기본값이라 타입 있는 쓰기가 칸을 떼어 버린다 — Paper 메타는 0 으로 정했다는 사실을 들고 다니므로 칸을 직접 둔다
         work = damage == 0 ? work.withComponent("minecraft:damage", "0") : work.with(ItemComponents.DAMAGE, damage);
-    }
-
-    /** Paper: damage 칸이 정해졌는가(0 으로 정했어도 참). */
-    @Override
-    public boolean hasDamageValue() { return patched("minecraft:damage"); }
-
-    /** Paper: 칸을 비워 종류 기본값(0)으로 되돌린다. */
-    @Override
-    public void resetDamage() { work = unpatched("minecraft:damage"); }
-
-    @Override
-    public boolean hasMaxDamage() { return patched("minecraft:max_damage"); }
-
-    @Override
-    public int getMaxDamage() {
-        if (!hasMaxDamage()) throw new IllegalStateException("We don't have max_damage! Check hasMaxDamage first!");
-        return work.get(ItemComponents.MAX_DAMAGE);
-    }
-
-    @Override
-    public void setMaxDamage(Integer maxDamage) {
-        if (maxDamage != null && maxDamage <= 0) throw new IllegalArgumentException("max_damage must be > 0");
-        work = maxDamage == null ? unpatched("minecraft:max_damage") : work.with(ItemComponents.MAX_DAMAGE, maxDamage);
     }
 
     @Override

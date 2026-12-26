@@ -1,197 +1,24 @@
-// 상태 효과 종류 — minecraft:mob_effect 레지스트리 1.21.1 의 39종(레지스트리 순서). 상수 이름은 키를 대문자로 한 것이다.
-// 분류·즉시 여부는 바닐라 정의 값이다(서버 effect.MobEffect 와 같은지 시험이 본다). 색·속성 수정치는 서버 데이터라 두지 않는다.
 package org.bukkit.potion;
 
+import com.google.common.base.Preconditions;
 import java.util.Arrays;
 import java.util.HashMap;
-
-import com.google.common.base.Preconditions;
-import com.google.common.collect.BiMap;
-import com.google.common.collect.HashBiMap;
-import com.google.common.collect.Lists;
+import java.util.Map;
 import org.bukkit.Color;
-import org.bukkit.Registry;
-import org.bukkit.Translatable;
+import org.bukkit.Keyed;
+import org.bukkit.NamespacedKey;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Locale;
-import java.util.Map;
-import org.bukkit.Keyed;
-import org.bukkit.NamespacedKey;
 
-/** 상태 효과 종류. 키(minecraft:speed)로 구분한다. Paper 처럼 추상 클래스이고 같은 키는 같은 객체다. */
-public abstract class PotionEffectType implements Keyed {
-
-    private static final Map<String, PotionEffectType> BY_KEY = new LinkedHashMap<>();
-    private static final Map<Integer, PotionEffectType> BY_ID = new LinkedHashMap<>();
-
-    public static final PotionEffectType SPEED = create(1, "speed", PotionEffectTypeCategory.BENEFICIAL, false, "SPEED");
-
-
-
-
-
-
-
-
-    public static final PotionEffectType REGENERATION = create(10, "regeneration", PotionEffectTypeCategory.BENEFICIAL, false, "REGENERATION");
-
-    public static final PotionEffectType FIRE_RESISTANCE = create(12, "fire_resistance", PotionEffectTypeCategory.BENEFICIAL, false, "FIRE_RESISTANCE");
-    public static final PotionEffectType WATER_BREATHING = create(13, "water_breathing", PotionEffectTypeCategory.BENEFICIAL, false, "WATER_BREATHING");
-    public static final PotionEffectType INVISIBILITY = create(14, "invisibility", PotionEffectTypeCategory.BENEFICIAL, false, "INVISIBILITY");
-    public static final PotionEffectType BLINDNESS = create(15, "blindness", PotionEffectTypeCategory.HARMFUL, false, "BLINDNESS");
-    public static final PotionEffectType NIGHT_VISION = create(16, "night_vision", PotionEffectTypeCategory.BENEFICIAL, false, "NIGHT_VISION");
-    public static final PotionEffectType HUNGER = create(17, "hunger", PotionEffectTypeCategory.HARMFUL, false, "HUNGER");
-    public static final PotionEffectType WEAKNESS = create(18, "weakness", PotionEffectTypeCategory.HARMFUL, false, "WEAKNESS");
-    public static final PotionEffectType POISON = create(19, "poison", PotionEffectTypeCategory.HARMFUL, false, "POISON");
-    public static final PotionEffectType WITHER = create(20, "wither", PotionEffectTypeCategory.HARMFUL, false, "WITHER");
-    public static final PotionEffectType HEALTH_BOOST = create(21, "health_boost", PotionEffectTypeCategory.BENEFICIAL, false, "HEALTH_BOOST");
-    public static final PotionEffectType ABSORPTION = create(22, "absorption", PotionEffectTypeCategory.BENEFICIAL, false, "ABSORPTION");
-    public static final PotionEffectType SATURATION = create(23, "saturation", PotionEffectTypeCategory.BENEFICIAL, true, "SATURATION");
-    public static final PotionEffectType GLOWING = create(24, "glowing", PotionEffectTypeCategory.NEUTRAL, false, "GLOWING");
-    public static final PotionEffectType LEVITATION = create(25, "levitation", PotionEffectTypeCategory.HARMFUL, false, "LEVITATION");
-    public static final PotionEffectType LUCK = create(26, "luck", PotionEffectTypeCategory.BENEFICIAL, false, "LUCK");
-    public static final PotionEffectType UNLUCK = create(27, "unluck", PotionEffectTypeCategory.HARMFUL, false, "UNLUCK");
-    public static final PotionEffectType SLOW_FALLING = create(28, "slow_falling", PotionEffectTypeCategory.BENEFICIAL, false, "SLOW_FALLING");
-    public static final PotionEffectType CONDUIT_POWER = create(29, "conduit_power", PotionEffectTypeCategory.BENEFICIAL, false, "CONDUIT_POWER");
-    public static final PotionEffectType DOLPHINS_GRACE = create(30, "dolphins_grace", PotionEffectTypeCategory.BENEFICIAL, false, "DOLPHINS_GRACE");
-    public static final PotionEffectType BAD_OMEN = create(31, "bad_omen", PotionEffectTypeCategory.NEUTRAL, false, "BAD_OMEN");
-    public static final PotionEffectType HERO_OF_THE_VILLAGE = create(32, "hero_of_the_village", PotionEffectTypeCategory.BENEFICIAL, false, "HERO_OF_THE_VILLAGE");
-    public static final PotionEffectType DARKNESS = create(33, "darkness", PotionEffectTypeCategory.HARMFUL, false, "DARKNESS");
-
-
-
-
-
-
-
-    private static PotionEffectType create(int id, String key, PotionEffectTypeCategory category, boolean instant, String legacyName) {
-        PotionEffectType t = org.domi.furnace.compat.paper.PotionEffectTypes.vanilla(id, NamespacedKey.minecraft(key), category, instant, legacyName);
-        BY_KEY.put(t.getKey().toString(), t);
-        BY_ID.put(id, t);
-        return t;
-    }
-
-    public PotionEffectType() {}
-
+/**
+ * Represents a type of potion and its effect on an entity.
+ */
+public abstract class PotionEffectType implements Keyed, net.kyori.adventure.translation.Translatable { // Paper - implement Translatable
     /**
-     * Creates a PotionEffect from this PotionEffectType, applying duration
-     * modifiers and checks.
-     *
-     * @param duration time in ticks
-     * @param amplifier the effect's amplifier
-     * @return a resulting potion effect
-     * @see PotionBrewer#createEffect(PotionEffectType, int, int)
+     * Increases movement speed.
      */
-    @NotNull
-    public PotionEffect createEffect(int duration, int amplifier) {
-        return new PotionEffect(this, isInstant() ? 1 : (int) (duration * getDurationModifier()), amplifier);
-    }
-
-    /** Paper: 효과 색(바닐라 MobEffect.getColor). */
-    public Color getColor() {
-        int rgb = org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().mobEffectColor(getKey().toString());
-        Preconditions.checkState(rgb >= 0, "Unknown effect color for %s", getKey());
-        return Color.fromRGB(rgb);
-    }
-
-    /** 즉시 효과인가(즉시 회복·즉시 피해·포화). */
-    public abstract boolean isInstant();
-
-
-
-    /** @deprecated 늘 1.0(Bukkit 과 같다). */
-    @Deprecated
-    public abstract double getDurationModifier();
-
-    /**
-     * Returns the unique ID of this type.
-     *
-     * @return Unique ID
-     * @deprecated Magic value
-     */
-    @Deprecated
-    public int getId() {
-        return id;
-    }
-
-    /** @deprecated 옛 이름(SLOW, INCREASE_DAMAGE …). 옛 이름이 없는 새 효과는 키 문자열. */
-    @Deprecated
-    public abstract String getName();
-
-    /** 번역 키(effect.minecraft.speed). */
-    public String translationKey() { return "effect." + getKey().getNamespace() + "." + getKey().getKey(); }
-
-    /** @deprecated 키로 찾는다. 없으면 null. */
-    @Deprecated
-    public static PotionEffectType getByKey(NamespacedKey key) { return key == null ? null : BY_KEY.get(key.toString()); }
-
-    /** @deprecated 옛 번호로 찾는다. 없으면 null. */
-    @Deprecated
-    public static PotionEffectType getById(int id) { return BY_ID.get(id); }
-
-    /**
-     * @deprecated 키 문자열(대소문자 무시, 이름공간 생략 가능)로 찾는다. 옛 이름(SLOW·INCREASE_DAMAGE)은 Paper 처럼 플러그인 클래스를 올릴 때
-     * 바꾼 다리(compat.nms.ApiRenames)가 먼저 새 이름으로 바꿔 넘긴다 — 이 메서드 자체는 옛 이름을 모른다(Bukkit 과 같다).
-     */
-    @Deprecated
-    public static PotionEffectType getByName(String name) {
-        if (name == null) throw new IllegalArgumentException("name cannot be null");
-        NamespacedKey k = NamespacedKey.fromString(name.toLowerCase(Locale.ROOT));
-        return k == null ? null : BY_KEY.get(k.toString());
-    }
-
-    /** @deprecated 모든 종류(레지스트리 순서). */
-    @Deprecated
-    public static PotionEffectType[] values() { return BY_KEY.values().toArray(new PotionEffectType[0]); }
-
-    /** 호환 모듈 전용: 키 문자열(minecraft:speed)로. 없으면 null. */
-    public static PotionEffectType fromKey(String key) {
-        if (key == null) return null;
-        return BY_KEY.get(key.indexOf(':') < 0 ? "minecraft:" + key : key);
-    }
-
-    /** 호환 모듈 전용: 모든 종류(바꿀 수 없음). */
-    public static java.util.Collection<PotionEffectType> all() { return Collections.unmodifiableCollection(BY_KEY.values()); }
-
-    @Override
-    public boolean equals(Object o) { return this == o || o instanceof PotionEffectType t && t.getKey().equals(getKey()); }
-
-    @Override
-    public int hashCode() { return getKey().hashCode(); }
-
-    @Override
-    public String toString() { return "CraftPotionEffectType[" + getKey() + "]"; }
-
-    /**
-     * Category of {@link PotionEffectType}s
-     */
-    public enum Category {
-
-        BENEFICIAL(net.kyori.adventure.text.format.NamedTextColor.BLUE),
-        HARMFUL(net.kyori.adventure.text.format.NamedTextColor.RED),
-        NEUTRAL(net.kyori.adventure.text.format.NamedTextColor.BLUE);
-
-        private final net.kyori.adventure.text.format.TextColor color;
-
-        Category(net.kyori.adventure.text.format.TextColor color) {
-            this.color = color;
-        }
-
-        /**
-         * Gets the text color used when displaying potions
-         * of this category.
-         *
-         * @return the text color
-         */
-        @NotNull
-        public net.kyori.adventure.text.format.TextColor getColor() {
-            return color;
-        }
-    }
+    public static final PotionEffectType SPEED = new PotionEffectTypeWrapper(1, "speed");
 
     /**
      * Decreases movement speed.
@@ -234,17 +61,170 @@ public abstract class PotionEffectType implements Keyed {
     public static final PotionEffectType CONFUSION = new PotionEffectTypeWrapper(9, "nausea");
 
     /**
+     * Regenerates health.
+     */
+    public static final PotionEffectType REGENERATION = new PotionEffectTypeWrapper(10, "regeneration");
+
+    /**
      * Decreases damage dealt to an entity.
      */
     public static final PotionEffectType DAMAGE_RESISTANCE = new PotionEffectTypeWrapper(11, "resistance");
 
-    private final int id;
+    /**
+     * Stops fire damage.
+     */
+    public static final PotionEffectType FIRE_RESISTANCE = new PotionEffectTypeWrapper(12, "fire_resistance");
 
+    /**
+     * Allows breathing underwater.
+     */
+    public static final PotionEffectType WATER_BREATHING = new PotionEffectTypeWrapper(13, "water_breathing");
+
+    /**
+     * Grants invisibility.
+     */
+    public static final PotionEffectType INVISIBILITY = new PotionEffectTypeWrapper(14, "invisibility");
+
+    /**
+     * Blinds an entity.
+     */
+    public static final PotionEffectType BLINDNESS = new PotionEffectTypeWrapper(15, "blindness");
+
+    /**
+     * Allows an entity to see in the dark.
+     */
+    public static final PotionEffectType NIGHT_VISION = new PotionEffectTypeWrapper(16, "night_vision");
+
+    /**
+     * Increases hunger.
+     */
+    public static final PotionEffectType HUNGER = new PotionEffectTypeWrapper(17, "hunger");
+
+    /**
+     * Decreases damage dealt by an entity.
+     */
+    public static final PotionEffectType WEAKNESS = new PotionEffectTypeWrapper(18, "weakness");
+
+    /**
+     * Deals damage to an entity over time.
+     */
+    public static final PotionEffectType POISON = new PotionEffectTypeWrapper(19, "poison");
+
+    /**
+     * Deals damage to an entity over time and gives the health to the
+     * shooter.
+     */
+    public static final PotionEffectType WITHER = new PotionEffectTypeWrapper(20, "wither");
+
+    /**
+     * Increases the maximum health of an entity.
+     */
+    public static final PotionEffectType HEALTH_BOOST = new PotionEffectTypeWrapper(21, "health_boost");
+
+    /**
+     * Increases the maximum health of an entity with health that cannot be
+     * regenerated, but is refilled every 30 seconds.
+     */
+    public static final PotionEffectType ABSORPTION = new PotionEffectTypeWrapper(22, "absorption");
+
+    /**
+     * Increases the food level of an entity each tick.
+     */
+    public static final PotionEffectType SATURATION = new PotionEffectTypeWrapper(23, "saturation");
+
+    /**
+     * Outlines the entity so that it can be seen from afar.
+     */
+    public static final PotionEffectType GLOWING = new PotionEffectTypeWrapper(24, "glowing");
+
+    /**
+     * Causes the entity to float into the air.
+     */
+    public static final PotionEffectType LEVITATION = new PotionEffectTypeWrapper(25, "levitation");
+
+    /**
+     * Loot table luck.
+     */
+    public static final PotionEffectType LUCK = new PotionEffectTypeWrapper(26, "luck");
+
+    /**
+     * Loot table unluck.
+     */
+    public static final PotionEffectType UNLUCK = new PotionEffectTypeWrapper(27, "unluck");
+
+    /**
+     * Slows entity fall rate.
+     */
+    public static final PotionEffectType SLOW_FALLING = new PotionEffectTypeWrapper(28, "slow_falling");
+
+    /**
+     * Effects granted by a nearby conduit. Includes enhanced underwater abilities.
+     */
+    public static final PotionEffectType CONDUIT_POWER = new PotionEffectTypeWrapper(29, "conduit_power");
+
+    /**
+     * Increses underwater movement speed.<br>
+     * Squee'ek uh'k kk'kkkk squeek eee'eek.
+     */
+    public static final PotionEffectType DOLPHINS_GRACE = new PotionEffectTypeWrapper(30, "dolphins_grace");
+
+    /**
+     * Triggers a raid when the player enters a village.<br>
+     * oof.
+     */
+    public static final PotionEffectType BAD_OMEN = new PotionEffectTypeWrapper(31, "bad_omen");
+
+    /**
+     * Reduces the cost of villager trades.<br>
+     * \o/.
+     */
+    public static final PotionEffectType HERO_OF_THE_VILLAGE = new PotionEffectTypeWrapper(32, "hero_of_the_village");
+
+    /**
+     * Causes the player's vision to dim occasionally.
+     */
+    public static final PotionEffectType DARKNESS = new PotionEffectTypeWrapper(33, "darkness");
+
+    private final int id;
     private final NamespacedKey key;
 
     protected PotionEffectType(int id, @NotNull NamespacedKey key) {
         this.id = id;
         this.key = key;
+    }
+
+    /**
+     * Creates a PotionEffect from this PotionEffectType, applying duration
+     * modifiers and checks.
+     *
+     * @param duration time in ticks
+     * @param amplifier the effect's amplifier
+     * @return a resulting potion effect
+     * @see PotionBrewer#createEffect(PotionEffectType, int, int)
+     */
+    @NotNull
+    public PotionEffect createEffect(int duration, int amplifier) {
+        return new PotionEffect(this, isInstant() ? 1 : (int) (duration * getDurationModifier()), amplifier);
+    }
+
+    /**
+     * Returns the duration modifier applied to effects of this type.
+     *
+     * @return duration modifier
+     * @deprecated unused, always 1.0
+     */
+    @Deprecated
+    public abstract double getDurationModifier();
+
+    /**
+     * Returns the unique ID of this type.
+     *
+     * @return Unique ID
+     * @deprecated Magic value
+     */
+    @Deprecated
+    public int getId() {
+        return id;
     }
 
     @NotNull
@@ -253,14 +233,98 @@ public abstract class PotionEffectType implements Keyed {
        return key;
     }
 
+    /**
+     * Returns the name of this effect type.
+     *
+     * @return The name of this effect type
+     */
+    @NotNull
+    public abstract String getName();
+
+    /**
+     * Returns whether the effect of this type happens once, immediately.
+     *
+     * @return whether this type is normally instant
+     */
+    public abstract boolean isInstant();
+
+    /**
+     * Returns the color of this effect type.
+     *
+     * @return the color
+     */
+    @NotNull
+    public abstract Color getColor();
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj == null) {
+            return false;
+        }
+        if (!(obj instanceof PotionEffectType)) {
+            return false;
+        }
+        final PotionEffectType other = (PotionEffectType) obj;
+        if (this.id != other.id) {
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    public int hashCode() {
+        return id;
+    }
+
+    @Override
+    public String toString() {
+        return "PotionEffectType[" + id + ", " + getName() + "]";
+    }
+
     private static final PotionEffectType[] byId = new PotionEffectType[34];
-
     private static final Map<String, PotionEffectType> byName = new HashMap<String, PotionEffectType>();
-
     private static final Map<NamespacedKey, PotionEffectType> byKey = new HashMap<NamespacedKey, PotionEffectType>();
-
     // will break on updates.
     private static boolean acceptingNew = true;
+
+    /**
+     * Gets the PotionEffectType at the specified key
+     *
+     * @param key key to fetch
+     * @return Resulting PotionEffectType, or null if not found
+     */
+    @Contract("null -> null")
+    @Nullable
+    public static PotionEffectType getByKey(@Nullable NamespacedKey key) {
+        return byKey.get(key);
+    }
+
+    /**
+     * Gets the effect type specified by the unique id.
+     *
+     * @param id Unique ID to fetch
+     * @return Resulting type, or null if not found.
+     * @deprecated Magic value
+     */
+    @Deprecated
+    @Nullable
+    public static PotionEffectType getById(int id) {
+        if (id >= byId.length || id < 0)
+            return null;
+        return byId[id];
+    }
+
+    /**
+     * Gets the effect type specified by the given name.
+     *
+     * @param name Name of PotionEffectType to fetch
+     * @return Resulting PotionEffectType, or null if not found.
+     */
+    @Nullable
+    public static PotionEffectType getByName(@NotNull String name) {
+        Preconditions.checkArgument(name != null, "name cannot be null");
+        return byName.get(name.toLowerCase(java.util.Locale.ENGLISH));
+    }
 
     /**
      * Registers an effect type with the given object.
@@ -288,4 +352,81 @@ public abstract class PotionEffectType implements Keyed {
     public static void stopAcceptingRegistrations() {
         acceptingNew = false;
     }
+
+    /**
+     * Returns an array of all the registered {@link PotionEffectType}s.
+     * This array is not necessarily in any particular order.
+     *
+     * @return Array of types.
+     */
+    @NotNull
+    public static PotionEffectType[] values() {
+        return Arrays.copyOfRange(byId, 1, byId.length);
+    }
+    // Paper start
+    /**
+     * Gets the effect attributes in an immutable map.
+     *
+     * @return the attribute map
+     */
+    public abstract @NotNull Map<org.bukkit.attribute.Attribute, org.bukkit.attribute.AttributeModifier> getEffectAttributes();
+
+    /**
+     * Gets the true modifier amount based on the effect amplifier.
+     *
+     * @param attribute the attribute
+     * @param effectAmplifier the effect amplifier (0 indexed)
+     * @return the modifier amount
+     * @throws IllegalArgumentException if the supplied attribute is not present in the map from {@link #getEffectAttributes()}
+     */
+    public abstract double getAttributeModifierAmount(@NotNull org.bukkit.attribute.Attribute attribute, int effectAmplifier);
+
+    /**
+     * Gets the category of this effect
+     *
+     * @return the category
+     */
+    public abstract @NotNull PotionEffectType.Category getEffectCategory();
+
+    /**
+     * Category of {@link PotionEffectType}s
+     */
+    public enum Category {
+
+        BENEFICIAL(net.kyori.adventure.text.format.NamedTextColor.BLUE),
+        HARMFUL(net.kyori.adventure.text.format.NamedTextColor.RED),
+        NEUTRAL(net.kyori.adventure.text.format.NamedTextColor.BLUE);
+
+        private final net.kyori.adventure.text.format.TextColor color;
+
+        Category(net.kyori.adventure.text.format.TextColor color) {
+            this.color = color;
+        }
+
+        /**
+         * Gets the text color used when displaying potions
+         * of this category.
+         *
+         * @return the text color
+         */
+        @NotNull
+        public net.kyori.adventure.text.format.TextColor getColor() {
+            return color;
+        }
+    }
+    // Paper end
+
+    // Furnace: 바닐라 33종을 CraftPotionEffectType 으로 등록한다(Paper 는 서버가 켜질 때 한다)
+    static {
+        org.bukkit.craftbukkit.potion.CraftPotionEffectType.registerVanilla();
+    }
+
+    /** 호환 모듈 전용: 키 문자열(minecraft:speed)로. 없으면 null. */
+    public static PotionEffectType fromKey(String key) {
+        if (key == null) return null;
+        return byKey.get(NamespacedKey.fromString(key));
+    }
+
+    /** 호환 모듈 전용: 모든 종류(번호 순, 바꿀 수 없음). */
+    public static java.util.Collection<PotionEffectType> all() { return java.util.List.of(values()); }
 }

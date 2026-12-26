@@ -122,16 +122,6 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public java.util.Set<org.bukkit.entity.Player> getTrackedBy() {
-        java.util.Set<org.bukkit.entity.Player> out = new java.util.LinkedHashSet<>();
-        for (java.util.UUID id : CompatInternals.get().trackingPlayers(furnaceHandle())) {
-            org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayer(id);
-            if (p != null) out.add(p);
-        }
-        return java.util.Collections.unmodifiableSet(out);
-    }
-
-    @Override
     public java.util.Set<org.bukkit.entity.Player> getTrackedPlayers() { return getTrackedBy(); }
 
     @Override
@@ -270,17 +260,6 @@ public class CraftEntity implements Entity {
             return !EntityStates.read(handle, EntityState.class, EntityState::isSpawning, false, "Entity#isDead");
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException | UnsupportedFeature raced) {
             return true;
-        }
-    }
-
-    /** Paper isInWorld: 월드에 붙어 있으면 true(죽는 중이라도 지워지기 전까지). */
-    @Override
-    public boolean isInWorld() {
-        if (!EntityStates.live(handle)) return handle.isValid();
-        try {
-            return EntityStates.read(handle, EntityState.class, EntityState::isValid, false, "Entity#isInWorld");
-        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException | UnsupportedFeature raced) {
-            return handle.isValid();
         }
     }
 
@@ -502,38 +481,11 @@ public class CraftEntity implements Entity {
     /** 종류는 엔티티가 사는 동안 안 바뀐다 — 처음 한 번만 문자열을 정규화해 찾고 객체에 붙여 둔다(T-078). 없는 종류는 붙이지 않고 매번 같은 예외. */
     private volatile org.bukkit.entity.EntityType kind;
 
-    @Override
-    public org.bukkit.entity.EntitySnapshot createSnapshot() { return CraftEntitySnapshot.create(this); }
-
     /** Paper CraftEntity#copy(level): 위치·UUID 를 뺀 저장 태그로 새 엔티티(승객까지). */
     private net.minecraft.world.entity.Entity copy(net.minecraft.world.level.Level level) {
         var tag = new net.minecraft.nbt.CompoundTag();
         getHandle().saveAsPassenger(tag, false);
         return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, java.util.function.Function.identity());
-    }
-
-    @Override
-    public org.bukkit.entity.Entity copy() {
-        var copy = copy(getHandle().level());
-        com.google.common.base.Preconditions.checkArgument(copy != null, "Error creating new entity.");
-        return copy.getBukkitEntity();
-    }
-
-    @Override
-    public org.bukkit.entity.Entity copy(Location location) {
-        com.google.common.base.Preconditions.checkArgument(location.getWorld() != null, "Location has no world");
-        var level = ((org.bukkit.craftbukkit.CraftWorld) location.getWorld()).getHandle();
-        var copy = copy(level);
-        com.google.common.base.Preconditions.checkArgument(copy != null, "Error creating new entity.");
-        copy.setPos(location.getX(), location.getY(), location.getZ());
-        level.addFreshEntityWithPassengers(copy, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);   // World#addEntity
-        return copy.getBukkitEntity();
-    }
-
-    @Override
-    public String getAsString() {
-        var tag = new net.minecraft.nbt.CompoundTag();
-        return getHandle().saveAsPassenger(tag, false) ? tag.getAsString() : null;
     }
 
     /**
@@ -561,12 +513,6 @@ public class CraftEntity implements Entity {
     public boolean wouldCollideUsing(org.bukkit.util.BoundingBox b) {
         var box = new org.domi.furnace.api.world.Aabb(b.getMinX(), b.getMinY(), b.getMinZ(), b.getMaxX(), b.getMaxY(), b.getMaxZ());
         return st(s -> s.collidesIn(box), false, "Entity#wouldCollideUsing");
-    }
-
-    @Override
-    public void broadcastHurtAnimation(java.util.Collection<org.bukkit.entity.Player> players) {
-        com.google.common.base.Preconditions.checkArgument(!players.contains(this), "Cannot broadcast hurt animation to self without a yaw");
-        for (org.bukkit.entity.Player p : players) ((CraftPlayer) p).sendHurtAnimation(0.0F, this);
     }
 
     @Override
@@ -943,30 +889,10 @@ public class CraftEntity implements Entity {
     public void setVisualFire(boolean fire) { stWrite(s -> s.setVisualFire(fire), "Entity#setVisualFire"); }
 
     @Override
-    public boolean isInvisible() { return st(EntityValues::isInvisible, false, "Entity#isInvisible"); }
-
-    @Override
-    public void setInvisible(boolean invisible) { stWrite(s -> s.setInvisible(invisible), "Entity#setInvisible"); }
-
-    @Override
     public boolean isPersistent() { return st(EntityValues::persistent, true, "Entity#isPersistent"); }
 
     @Override
     public void setPersistent(boolean persistent) { stWrite(s -> s.setPersistent(persistent), "Entity#setPersistent"); }
-
-    @Override
-    public boolean hasNoPhysics() {
-        var h = handle;
-        if (h instanceof org.domi.furnace.api.entity.Player) return h.noPhysics();
-        return EntityStates.read(h, EntityState.class, EntityState::noPhysics, false, "Entity#hasNoPhysics");
-    }
-
-    @Override
-    public void setNoPhysics(boolean noPhysics) {
-        var h = handle;
-        if (h instanceof org.domi.furnace.api.entity.Player) h.setNoPhysics(noPhysics);
-        else EntityStates.write(h, EntityState.class, s -> s.setNoPhysics(noPhysics), "Entity#setNoPhysics");
-    }
 
     @Override
     public boolean isSneaking() { return st(EntityValues::sneaking, false, "Entity#isSneaking"); }

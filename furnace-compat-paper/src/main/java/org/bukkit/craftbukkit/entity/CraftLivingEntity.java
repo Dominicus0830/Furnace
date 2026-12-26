@@ -40,7 +40,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public net.minecraft.world.entity.LivingEntity getHandle() { return (net.minecraft.world.entity.LivingEntity) super.getHandle(); }
 
-
     /** 몹은 소유 스레드면 지금 체력(setHealth 직후 곧바로 바뀐 값), 아니면 핸들 시점 값. 플레이어 핸들은 그 자체가 지금 값이다. */
     @Override
     public double getHealth() {
@@ -533,15 +532,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     }
 
     @Override
-    public int getNextArrowRemoval() { return getArrowCooldown(); }
-
-    @Override
-    public void setNextArrowRemoval(int ticks) {
-        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "New amount of ticks before next arrow removal must be >= 0");
-        setArrowCooldown(ticks);
-    }
-
-    @Override
     public int getBeeStingersInBody() { return lv(org.domi.furnace.api.entity.LivingValues::stingerCount, 0, "LivingEntity#getBeeStingersInBody"); }
 
     @Override
@@ -555,15 +545,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public void setBeeStingerCooldown(int ticks) { lvWrite(s -> s.setRemoveStingerTime(ticks), "LivingEntity#setBeeStingerCooldown"); }
-
-    @Override
-    public int getNextBeeStingerRemoval() { return getBeeStingerCooldown(); }
-
-    @Override
-    public void setNextBeeStingerRemoval(int ticks) {
-        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "New amount of ticks before next bee stinger removal must be >= 0");
-        setBeeStingerCooldown(ticks);
-    }
 
     // ---- 행동 시간·몸 방향·이동 입력·급류(Paper CraftLivingEntity)
 
@@ -583,19 +564,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     public void setBodyYaw(float bodyYaw) { lvWrite(s -> s.setBodyYaw(bodyYaw), "LivingEntity#setBodyYaw"); }
 
     @Override
-    public float getForwardsMovement() { return lv(org.domi.furnace.api.entity.LivingValues::forwardsMovement, 0.0F, "LivingEntity#getForwardsMovement"); }
-
-    @Override
-    public float getSidewaysMovement() { return lv(org.domi.furnace.api.entity.LivingValues::sidewaysMovement, 0.0F, "LivingEntity#getSidewaysMovement"); }
-
-    @Override
-    public float getUpwardsMovement() { return lv(org.domi.furnace.api.entity.LivingValues::upwardsMovement, 0.0F, "LivingEntity#getUpwardsMovement"); }
-
-    @Override
     public boolean isRiptiding() { return lv(org.domi.furnace.api.entity.LivingValues::riptiding, false, "LivingEntity#isRiptiding"); }
-
-    @Override
-    public void setRiptiding(boolean riptiding) { lvWrite(s -> s.setRiptiding(riptiding), "LivingEntity#setRiptiding"); }
 
     @Override
     public boolean isLeashed() { return false; }
@@ -608,9 +577,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     // ---- 쓰는 중인 아이템(Paper CraftLivingEntity)
 
-    @Override
-    public boolean hasActiveItem() { return isHandRaised(); }
-
     private int usingHand() { return lv(org.domi.furnace.api.entity.LivingValues::usingHand, -1, "LivingEntity#getActiveItem"); }
 
     @Override
@@ -622,57 +588,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     }
 
     @Override
-    public org.bukkit.inventory.EquipmentSlot getActiveItemHand() {
-        return usingHand() == 1 ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND;
-    }
-
-    @Override
-    public int getActiveItemUsedTime() {
-        return isHandRaised() ? lv(org.domi.furnace.api.entity.LivingValues::useItemDuration, 0, "LivingEntity#getActiveItemUsedTime")
-                - lv(org.domi.furnace.api.entity.LivingValues::useItemRemaining, 0, "LivingEntity#getActiveItemUsedTime") : 0;
-    }
-
-    @Override
-    public int getActiveItemRemainingTime() { return lv(org.domi.furnace.api.entity.LivingValues::useItemRemaining, 0, "LivingEntity#getActiveItemRemainingTime"); }
-
-    @Override
-    public void setActiveItemRemainingTime(int ticks) {
-        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "ticks must be >= 0");
-        com.google.common.base.Preconditions.checkArgument(ticks <= lv(org.domi.furnace.api.entity.LivingValues::useItemDuration, 0, "LivingEntity#setActiveItemRemainingTime"),
-                "ticks must be <= item use duration");
-        lvWrite(s -> s.setUseItemRemaining(ticks), "LivingEntity#setActiveItemRemainingTime");
-    }
-
-    @Override
     public void clearActiveItem() { lvWrite(org.domi.furnace.api.entity.LivingValues::stopUsingItem, "LivingEntity#clearActiveItem"); }
-
-    @Override
-    public void startUsingItem(org.bukkit.inventory.EquipmentSlot hand) {
-        com.google.common.base.Preconditions.checkArgument(hand != null, "hand must not be null");
-        switch (hand) {
-            case HAND -> lvWrite(s -> s.startUsingItem(0), "LivingEntity#startUsingItem");
-            case OFF_HAND -> lvWrite(s -> s.startUsingItem(1), "LivingEntity#startUsingItem");
-            default -> throw new IllegalArgumentException("hand may only be HAND or OFF_HAND");
-        }
-    }
-
-    @Override
-    public void completeUsingActiveItem() { lvWrite(org.domi.furnace.api.entity.LivingValues::completeUsingItem, "LivingEntity#completeUsingActiveItem"); }
-
-    @Override
-    @Deprecated
-    public org.bukkit.inventory.ItemStack getItemInUse() {
-        org.bukkit.inventory.ItemStack s = getActiveItem();
-        return s.getType().isAir() ? null : s;
-    }
-
-    @Override
-    @Deprecated
-    public int getItemInUseTicks() { return getActiveItemRemainingTime(); }
-
-    @Override
-    @Deprecated
-    public void setItemInUseTicks(int ticks) { lvWrite(s -> s.setUseItemRemaining(ticks), "LivingEntity#setItemInUseTicks"); }
 
     // ---- 시선(Paper CraftLivingEntity)
 
@@ -795,13 +711,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     private void hurt(double amount, String type, java.util.UUID attacker) {
         lvWrite(s -> s.hurt(type, (float) amount, attacker), "Damageable#damage");
-    }
-
-    /** Paper: getHandle().heal((float) amount, reason). */
-    @Override
-    public void heal(double amount, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason reason) {
-        var r = reason == null ? null : org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.valueOf(reason.name());   // Paper 도 null 을 그대로 넘긴다
-        lvWrite(s -> s.heal((float) amount, r), "Damageable#heal");
     }
 
     @Override
