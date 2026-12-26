@@ -123,9 +123,9 @@ class BukkitEntityVehicleMembersTest {
         } finally {
             owner(() -> { cart.remove(); return null; });
         }
-        for (var e : new Object[][] {{EntityType.CHEST_MINECART, Material.CHEST_MINECART}, {EntityType.FURNACE_MINECART, Material.FURNACE_MINECART},
-                {EntityType.TNT_MINECART, Material.TNT_MINECART}, {EntityType.HOPPER_MINECART, Material.HOPPER_MINECART},
-                {EntityType.COMMAND_BLOCK_MINECART, Material.COMMAND_BLOCK_MINECART}, {EntityType.SPAWNER_MINECART, Material.MINECART}}) {
+        for (var e : new Object[][] {{EntityType.MINECART_CHEST, Material.CHEST_MINECART}, {EntityType.MINECART_FURNACE, Material.FURNACE_MINECART},
+                {EntityType.MINECART_TNT, Material.TNT_MINECART}, {EntityType.MINECART_HOPPER, Material.HOPPER_MINECART},
+                {EntityType.MINECART_COMMAND, Material.COMMAND_BLOCK_MINECART}, {EntityType.MINECART_MOB_SPAWNER, Material.MINECART}}) {
             Minecart m = spawn((EntityType) e[0]);
             try {
                 assertEquals(e[1], owner(m::getMinecartMaterial), String.valueOf(e[0]));

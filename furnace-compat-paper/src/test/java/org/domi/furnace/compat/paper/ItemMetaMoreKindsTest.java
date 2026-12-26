@@ -82,17 +82,17 @@ class ItemMetaMoreKindsTest {
     void enchantedBook() throws Exception {   // 수준 제한·충돌은 서버의 마법 정의가 필요해 여기서는 제한 무시로만 본다
         EnchantmentStorageMeta m = meta(Material.ENCHANTED_BOOK);
         assertFalse(m.hasStoredEnchants());
-        assertTrue(m.addStoredEnchant(Enchantment.SHARPNESS, 9, true));
-        assertFalse(m.addStoredEnchant(Enchantment.SHARPNESS, 9, true));
-        assertTrue(m.addStoredEnchant(Enchantment.UNBREAKING, 3, true));
+        assertTrue(m.addStoredEnchant(Enchantment.DAMAGE_ALL, 9, true));
+        assertFalse(m.addStoredEnchant(Enchantment.DAMAGE_ALL, 9, true));
+        assertTrue(m.addStoredEnchant(Enchantment.DURABILITY, 3, true));
         m.addItemFlags(ItemFlag.HIDE_STORED_ENCHANTS);
         EnchantmentStorageMeta back = roundTrip(Material.ENCHANTED_BOOK, m);
-        assertEquals(9, back.getStoredEnchantLevel(Enchantment.SHARPNESS));
+        assertEquals(9, back.getStoredEnchantLevel(Enchantment.DAMAGE_ALL));
         assertEquals(2, back.getStoredEnchants().size());
         assertTrue(back.hasItemFlag(ItemFlag.HIDE_STORED_ENCHANTS));
         assertFalse(back.hasEnchants());
-        assertTrue(back.removeStoredEnchant(Enchantment.SHARPNESS));
-        assertFalse(back.hasStoredEnchant(Enchantment.SHARPNESS));
+        assertTrue(back.removeStoredEnchant(Enchantment.DAMAGE_ALL));
+        assertFalse(back.hasStoredEnchant(Enchantment.DAMAGE_ALL));
     }
 
     @Test

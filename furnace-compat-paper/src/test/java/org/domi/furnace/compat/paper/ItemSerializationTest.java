@@ -94,8 +94,8 @@ class ItemSerializationTest {
         ItemMeta m = s.getItemMeta();
         m.setDisplayName("§6Excalibur");
         m.setLore(List.of("§7first", "second"));
-        m.addEnchant(Enchantment.SHARPNESS, 5, true);
-        m.addEnchant(Enchantment.UNBREAKING, 3, true);
+        m.addEnchant(Enchantment.DAMAGE_ALL, 5, true);
+        m.addEnchant(Enchantment.DURABILITY, 3, true);
         m.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_UNBREAKABLE);
         m.setUnbreakable(true);
         m.setCustomModelData(12);
@@ -112,8 +112,8 @@ class ItemSerializationTest {
         ItemMeta m = s.getItemMeta();
         assertEquals("§6Excalibur", m.getDisplayName());
         assertEquals(List.of("§7first", "second"), m.getLore());
-        assertEquals(5, m.getEnchantLevel(Enchantment.SHARPNESS));
-        assertEquals(3, m.getEnchantLevel(Enchantment.UNBREAKING));
+        assertEquals(5, m.getEnchantLevel(Enchantment.DAMAGE_ALL));
+        assertEquals(3, m.getEnchantLevel(Enchantment.DURABILITY));
         assertTrue(m.hasItemFlag(ItemFlag.HIDE_ENCHANTS));
         assertTrue(m.hasItemFlag(ItemFlag.HIDE_UNBREAKABLE));
         assertTrue(m.isUnbreakable());
@@ -366,7 +366,7 @@ class ItemSerializationTest {
         m.put("enchantments", new LinkedHashMap<>(Map.of("minecraft:efficiency", 4)));
         ItemStack s = ItemStack.deserialize(m);
         assertEquals(5, s.getDurability());
-        assertEquals(4, s.getEnchantmentLevel(Enchantment.EFFICIENCY));
+        assertEquals(4, s.getEnchantmentLevel(Enchantment.DIG_SPEED));
 
         assertThrows(IllegalArgumentException.class, () -> ItemStack.deserialize(Map.of("v", 3955, "type", "NOT_A_THING")));
 
