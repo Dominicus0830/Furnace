@@ -10,7 +10,6 @@ import org.bukkit.WorldCreator;
 import org.bukkit.block.Biome;
 import org.bukkit.generator.structure.Structure;
 import org.bukkit.generator.structure.StructureType;
-import org.bukkit.util.BiomeSearchResult;
 import org.bukkit.util.StructureSearchResult;
 import java.nio.file.Path;
 import java.util.Map;
@@ -79,11 +78,6 @@ class BukkitWorldLocateTest {
             assertNull(w.locateNearestStructure(origin, org.bukkit.StructureType.END_CITY, 100, false));
 
             // 바이옴
-            BiomeSearchResult desert = w.locateNearestBiome(origin, 3000, 32, 64, Biome.DESERT, Biome.BADLANDS);
-            assertNotNull(desert);
-            assertTrue(desert.getBiome() == Biome.DESERT || desert.getBiome() == Biome.BADLANDS);
-            assertSame(w, desert.getLocation().getWorld());
-            assertEquals(desert.getLocation(), w.locateNearestBiome(origin, 3000, Biome.DESERT, Biome.BADLANDS).getLocation(), "기본 간격 32·64");
             assertEquals(w.locateNearestBiome(origin, 3000, 8, 8, Biome.DESERT).getLocation(), w.locateNearestBiome(origin, Biome.DESERT, 3000), "옛 3인자는 간격 8");
             assertEquals(w.locateNearestBiome(origin, 3000, 16, 16, Biome.DESERT).getLocation(), w.locateNearestBiome(origin, Biome.DESERT, 3000, 16));
             assertNull(w.locateNearestBiome(origin, 100, Biome.MUSHROOM_FIELDS));

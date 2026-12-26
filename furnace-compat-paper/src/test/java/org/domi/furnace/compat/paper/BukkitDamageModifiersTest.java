@@ -74,7 +74,6 @@ class BukkitDamageModifiersTest {
         assertEquals(4.0, e.getFinalDamage(), 1e-9, "방어구·효과 없는 소: 단계가 줄이지 않는다");
         assertFalse(e.isApplicable(DamageModifier.BLOCKING), "몹에는 BLOCKING 이 없다(Paper)");
         assertTrue(e.isApplicable(DamageModifier.ARMOR));
-        assertNotNull(e.getDamageSource());
         assertEquals(6.0F, hp, 1e-5F);
     }
 

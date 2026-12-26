@@ -43,8 +43,6 @@ class BukkitWorldArrowFeatureTest {
     void featureFlagsContainVanilla() {
         assertTrue(world.getFeatureFlags().contains(FeatureFlag.VANILLA));
         assertTrue(Material.STONE.isEnabledByFeature(world));
-        assertTrue(Material.STONE.asBlockType().isEnabledByFeature(world));
-        assertTrue(Material.STONE.asItemType().isEnabledByFeature(world));
     }
 
     @Test

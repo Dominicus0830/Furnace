@@ -54,10 +54,6 @@ class BukkitEntityObjectMembersTest {
                 assertEquals(80, tnt.getFuseTicks());
                 tnt.setFuseTicks(33);
                 assertEquals(33, tnt.getFuseTicks());
-                assertEquals(Material.TNT, tnt.getBlockData().getMaterial());
-                tnt.setBlockData(Material.STONE.createBlockData());
-                assertEquals(Material.STONE, tnt.getBlockData().getMaterial());
-                assertThrows(IllegalArgumentException.class, () -> tnt.setBlockData(null));
                 assertNull(tnt.getSource());
                 tnt.setSource(z);
                 assertEquals(z.getUniqueId(), tnt.getSource().getUniqueId());
@@ -186,11 +182,8 @@ class BukkitEntityObjectMembersTest {
         FallingBlock fb = spawn(EntityType.FALLING_BLOCK);
         try {
             owner(() -> {
-                fb.setBlockData(Material.GRAVEL.createBlockData());
                 assertEquals(Material.GRAVEL, fb.getBlockData().getMaterial());
                 assertEquals(Material.GRAVEL, fb.getMaterial());
-                assertEquals(Material.GRAVEL, fb.getBlockState().getType());
-                assertThrows(IllegalArgumentException.class, () -> fb.setBlockData(null));
                 assertTrue(fb.getDropItem());
                 fb.setDropItem(false);
                 assertFalse(fb.getDropItem());

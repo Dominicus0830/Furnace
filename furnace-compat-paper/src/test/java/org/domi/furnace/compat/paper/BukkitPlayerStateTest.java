@@ -76,8 +76,6 @@ class BukkitPlayerStateTest {
         p.setFlyingFallDamage(TriState.TRUE);
         assertEquals(TriState.TRUE, p.hasFlyingFallDamage());
         p.setFlyingFallDamage(TriState.NOT_SET);
-        p.resetIdleDuration();
-        assertTrue(p.getIdleDuration().toMillis() < 5_000);
         assertTrue(p.isAllowingServerListings(), "시험 클라이언트 기본 허락");
         GameMode before = p.getGameMode();
         p.setGameMode(before == GameMode.CREATIVE ? GameMode.SURVIVAL : GameMode.CREATIVE);

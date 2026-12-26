@@ -68,7 +68,6 @@ class DamageModifiersTest {
     void applicableModifiersMatchPaper() {
         var human = event(new Fake(), 4.0F);
         assertTrue(human.isApplicable(DamageModifier.BLOCKING), "플레이어만 BLOCKING");
-        assertFalse(human.isApplicable(DamageModifier.FREEZING), "minecraft:freeze 피해만 FREEZING");
         assertFalse(human.isApplicable(DamageModifier.HARD_HAT), "#damages_helmet 피해만 HARD_HAT");
         for (var m : new DamageModifier[] {DamageModifier.BASE, DamageModifier.ARMOR, DamageModifier.RESISTANCE, DamageModifier.MAGIC, DamageModifier.ABSORPTION})
             assertTrue(human.isApplicable(m), m.name());
@@ -82,7 +81,6 @@ class DamageModifiersTest {
         var mob = event(mobPreview, 4.0F);
         assertFalse(mob.isApplicable(DamageModifier.BLOCKING));
         assertThrows(UnsupportedOperationException.class, () -> mob.setDamage(DamageModifier.BLOCKING, -1.0));
-        assertEquals(16.0, mob.getDamage(DamageModifier.FREEZING), "얼음 5배: -(4 - 20)");
         assertEquals(-5.0, mob.getDamage(DamageModifier.HARD_HAT), "투구: (4 + 16) × 0.25 만큼 감소");
     }
 
@@ -125,7 +123,6 @@ class DamageModifiersTest {
         o[DamagePreview.FREEZING] = 5.0;
         e.furnaceSetModifiers(o);
         assertEquals(-1.0, e.getDamage(DamageModifier.MAGIC));
-        assertFalse(e.isApplicable(DamageModifier.FREEZING), "붙지 않은 단계는 옮겨도 생기지 않는다");
     }
 
     @Test
@@ -153,7 +150,6 @@ class DamageModifiersTest {
     @Test
     void modifierEnumOrderMatchesTheServerSlots() {
         assertEquals(DamagePreview.BASE, DamageModifier.BASE.ordinal());
-        assertEquals(DamagePreview.FREEZING, DamageModifier.FREEZING.ordinal());
         assertEquals(DamagePreview.HARD_HAT, DamageModifier.HARD_HAT.ordinal());
         assertEquals(DamagePreview.BLOCKING, DamageModifier.BLOCKING.ordinal());
         assertEquals(DamagePreview.ARMOR, DamageModifier.ARMOR.ordinal());

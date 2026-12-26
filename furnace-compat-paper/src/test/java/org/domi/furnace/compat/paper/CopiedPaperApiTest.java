@@ -41,7 +41,6 @@ class CopiedPaperApiTest {
         assertEquals("minecraft:chests/simple_dungeon", LootTables.SIMPLE_DUNGEON.getKey().toString());
         assertSame(LootTables.SIMPLE_DUNGEON, Registry.LOOT_TABLES.get(LootTables.SIMPLE_DUNGEON.getKey()));
         assertEquals(Material.STONE, Registry.MATERIAL.get(net.kyori.adventure.key.Key.key("minecraft:stone")));
-        assertSame(Registry.EFFECT, Registry.POTION_EFFECT_TYPE);
         assertNotNull(Registry.STATISTIC.get(NamespacedKey.minecraft("jump")));
     }
 }

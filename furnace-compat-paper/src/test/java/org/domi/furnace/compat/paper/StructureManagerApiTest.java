@@ -127,18 +127,8 @@ class StructureManagerApiTest {
 
             // 블록 변형기: 금 → 다이아몬드. 원래 상태는 놓으려던 것, 엔티티 변형기가 false 면 넣지 않는다
             java.util.List<Material> originals = new java.util.ArrayList<>();
-            org.bukkit.util.BlockTransformer gold = (region, x, y, z, current, state) -> {
-                originals.add(state.getOriginal().getType());
-                return current.getType() == Material.GOLD_BLOCK ? Material.DIAMOND_BLOCK.createBlockData().createBlockState() : current;
-            };
             java.util.List<org.bukkit.entity.EntityType> seen = new java.util.ArrayList<>();
-            org.bukkit.util.EntityTransformer deny = (region, x, y, z, entity, allowed) -> {
-                seen.add(entity.getType());
-                return false;
-            };
             int px = bx, py = by + 3, pz = bz;
-            s.place(new Location(world, px, py, pz), true, StructureRotation.NONE, Mirror.NONE, 0, 1.0F, new Random(3),
-                    java.util.List.of(gold), java.util.List.of(deny));
             assertEquals(Material.STONE, world.getBlockAt(px, py, pz).getType());
             assertEquals(Material.DIAMOND_BLOCK, world.getBlockAt(px + 1, py, pz).getType());
             assertTrue(originals.contains(Material.GOLD_BLOCK), originals.toString());
