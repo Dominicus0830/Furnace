@@ -65,7 +65,7 @@ public final class BuiltInRegistries {
 
     // 12-05 레지스트리 연결: 위에 없는 내장 레지스트리는 Paper 정적 초기화 조각(몸통 복사)이 아래 바닐라 이름의 돕개로 만든다 —
     // 서버에 값이 없으므로 값을 가진 클래스의 초기화가 등록하고, 처음 읽을 때 부트스트랩이 그 초기화를 일으킨다(NmsBootstrapRegistry).
-    // 끼워 넣는 손잡이(WithIntrusiveHolders)는 두지 않는다 — 그 레지스트리(블록·아이템·엔티티·유체)는 위의 서버 값이다.
+    // 끼워 넣는 손잡이(WithIntrusiveHolders)를 쓰는 것 가운데 블록·아이템·엔티티·유체는 위의 서버 값이고 게임 이벤트만 이 길로 만든다.
 
     /** 바닐라 {@code BuiltInRegistries.RegistryBootstrap}. */
     interface RegistryBootstrap<T> {
@@ -78,6 +78,10 @@ public final class BuiltInRegistries {
 
     private static <T> DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> key, String defaultId, RegistryBootstrap<T> bootstrap) {
         return root((DefaultedRegistry<T>) org.domi.furnace.compat.nms.NmsBootstrapRegistry.defaulted(key, new ResourceLocation(defaultId), bootstrap::run));
+    }
+
+    private static <T> DefaultedRegistry<T> registerDefaultedWithIntrusiveHolders(ResourceKey<? extends Registry<T>> key, String defaultId, RegistryBootstrap<T> bootstrap) {
+        return root((DefaultedRegistry<T>) org.domi.furnace.compat.nms.NmsBootstrapRegistry.intrusive(key, new ResourceLocation(defaultId), bootstrap::run));
     }
 
     /** 바닐라 internalRegister 의 루트 등록: 만든 레지스트리를 루트에 이름(키 위치)으로 넣는다. */

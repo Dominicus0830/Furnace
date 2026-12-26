@@ -11,7 +11,7 @@ import org.domi.furnace.compat.nms.NmsStateCodec;
 
 /**
  * 속성 값 묶음을 가진 상태(Mojang 이름 shim, N0). 예외 문구·toString({@code Block{minecraft:oak_stairs}[facing=north,half=bottom,…]})·
- * {@code cycle} 의 다음 값 고르기는 바닐라 1.21.1 {@code dte} 와 같다. 값 바꾸기는 바닐라처럼 미리 만든 상태 표에서 찾아 같은 객체를 돌려준다.
+ * {@code cycle} 의 다음 값 고르기는 바닐라 와 같다. 값 바꾸기는 바닐라처럼 미리 만든 상태 표에서 찾아 같은 객체를 돌려준다.
  */
 class StateHolder {
 
@@ -25,16 +25,16 @@ class StateHolder {
      */
     protected final com.mojang.serialization.MapCodec<S> propertiesCodec;
     protected final O owner;
-    private final Map<Property<?>, Comparable<?>> values;
+    private final com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> values;
 
     protected StateHolder(O owner, Map<Property<?>, Comparable<?>> values) {
         this.owner = owner;
-        this.values = org.domi.furnace.compat.nms.NmsCollections.identityOrderedMap(values);   // 바닐라처럼 동일 객체로만 찾는다
+        this.values = com.google.common.collect.ImmutableMap.copyOf(values);   // 속성은 동일 객체끼리만 같다(Property#equals)
         this.propertiesCodec = createPropertiesCodec();
     }
 
     /** Paper 생성자. 코덱은 넘겨받은 것 대신 늘 만드는 것을 쓴다. */
-    protected StateHolder(O owner, it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap<Property<?>, Comparable<?>> values,
+    protected StateHolder(O owner, com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> values,
             com.mojang.serialization.MapCodec<S> propertiesCodec) {
         this(owner, (Map<Property<?>, Comparable<?>>) values);
     }
@@ -114,5 +114,5 @@ class StateHolder {
         return hasProperty(property) ? setValue(property, value) : (S) this;
     }
 
-    public Map<Property<?>, Comparable<?>> getValues() { return values; }
+    public com.google.common.collect.ImmutableMap<Property<?>, Comparable<?>> getValues() { return values; }
 }
