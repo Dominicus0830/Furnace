@@ -4,6 +4,7 @@ package org.domi.furnace.server.plugin;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.Map;
 import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.world.BlockRegistry;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,7 @@ class TransformStateTest {
     private static final BlockRegistry REGISTRY = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
     private final ChunkInternalsImpl bridge = new ChunkInternalsImpl(null);
 
-    private static int furnace(String facing) { return REGISTRY.exactStateId("minecraft:furnace[facing=" + facing + ",lit=false]"); }
+    private static int furnace(String facing) { return REGISTRY.stateIdOrAir("minecraft:furnace", Map.of("facing", facing, "lit", "false")); }
 
     @Test
     void rotatesThenMirrorsLikeVanilla() {
