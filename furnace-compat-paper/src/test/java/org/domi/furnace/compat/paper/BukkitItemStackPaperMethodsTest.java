@@ -85,6 +85,9 @@ class BukkitItemStackPaperMethodsTest {
         assertEquals(List.of("a", "b"), s.getLore());
         assertEquals(2, s.lore().size());
         s.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+        assertFalse(s.hasItemFlag(ItemFlag.HIDE_ENCHANTS), "마법 부여 칸이 없으면 Paper 도 숨김 표시를 둘 자리가 없다");
+        s.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.SHARPNESS, 1);
+        s.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         assertTrue(s.hasItemFlag(ItemFlag.HIDE_ENCHANTS));
         assertEquals(Set.of(ItemFlag.HIDE_ENCHANTS), s.getItemFlags());
         s.removeItemFlags(ItemFlag.HIDE_ENCHANTS);
