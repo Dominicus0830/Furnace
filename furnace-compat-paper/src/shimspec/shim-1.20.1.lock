@@ -4081,9 +4081,6 @@ C	net/minecraft/world/item/alchemy/Potion	33	java/lang/Object	-	-	-	paper-server
 Q	net/minecraft/world/item/alchemy/Potion
 M	net/minecraft/world/item/alchemy/Potion	byName	(Ljava/lang/String;)Lnet/minecraft/world/item/alchemy/Potion;	9	-
 C	net/minecraft/world/item/alchemy/PotionBrewing	33	java/lang/Object	-	-	-	paper-server-1.20.1
-Q	net/minecraft/world/item/alchemy/PotionBrewing
-M	net/minecraft/world/item/alchemy/PotionBrewing	addPotionMix	(Lio/papermc/paper/potion/PotionMix;)V	9	-
-M	net/minecraft/world/item/alchemy/PotionBrewing	removePotionMix	(Lorg/bukkit/NamespacedKey;)Z	9	-
 C	net/minecraft/world/item/crafting/AbstractCookingRecipe	1057	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	net/minecraft/world/item/crafting/Recipe	Lio/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe<Lnet/minecraft/world/Container;>;Lnet/minecraft/world/item/crafting/Recipe<Lnet/minecraft/world/Container;>;	-	paper-server-1.20.1
 Q	net/minecraft/world/item/crafting/AbstractCookingRecipe
 M	net/minecraft/world/item/crafting/AbstractCookingRecipe	getId	()Lnet/minecraft/resources/ResourceLocation;	1	-

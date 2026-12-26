@@ -4549,6 +4549,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public boolean brewingIngredient(org.domi.furnace.api.item.ItemStack ingredient) {
+        return org.domi.furnace.server.item.PotionBrewing.isIngredient(ApiConvert.item(ingredient));
+    }
+
+    @Override
+    public boolean hasPotionMix(org.domi.furnace.api.item.ItemStack bottle, org.domi.furnace.api.item.ItemStack ingredient) {
+        return org.domi.furnace.server.item.PotionBrewing.hasMix(ApiConvert.item(bottle), ApiConvert.item(ingredient));
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack brew(org.domi.furnace.api.item.ItemStack ingredient, org.domi.furnace.api.item.ItemStack bottle) {
+        var from = ApiConvert.item(bottle);
+        var to = org.domi.furnace.server.item.PotionBrewing.mix(ApiConvert.item(ingredient), from);
+        return to == from ? null : apiItem(to);
+    }
+
+    @Override
     public org.domi.furnace.api.nbt.NbtCompound itemToNbt(org.domi.furnace.api.item.ItemStack stack) {
         return ApiNbt.toApi(org.domi.furnace.server.entity.ItemStackNbt.write(ApiConvert.item(stack)));
     }

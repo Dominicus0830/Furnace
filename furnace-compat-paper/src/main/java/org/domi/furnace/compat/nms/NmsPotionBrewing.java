@@ -33,7 +33,15 @@ public final class NmsPotionBrewing {
         synchronized (CUSTOM) { CUSTOM.clear(); }
     }
 
-    /** Paper {@code customMixes}: 넣기(putAndMoveToFirst)·빼기(remove)를 서버 양조 목록에도 전한다. */
+    /** Paper {@code PotionBrewing.reload}: 플러그인이 더한 것을 양쪽에서 지운다. */
+    public static void reload() {
+        synchronized (CUSTOM) {
+            NmsChunks.bridge().resetPotionMixes();
+            CUSTOM.clear();
+        }
+    }
+
+    /** Paper {@code CUSTOM_MIXES}: 넣기(putAndMoveToFirst)·빼기(remove)를 서버 양조 목록에도 전한다. */
     private static final class Linked extends Object2ObjectLinkedOpenHashMap<NamespacedKey, PaperPotionMix> {
 
         void record(NamespacedKey key, PaperPotionMix mix) { super.putAndMoveToFirst(key, mix); }

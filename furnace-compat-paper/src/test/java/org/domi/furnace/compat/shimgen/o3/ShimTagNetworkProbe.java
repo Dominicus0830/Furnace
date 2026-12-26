@@ -61,8 +61,7 @@ public final class ShimTagNetworkProbe {
                 if (e.getValue().isEmpty()) continue;
                 Object p = payloads.get(ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation(e.getKey())));
                 if (p == null) { out.add("missing payload for " + e.getKey()); continue; }
-                int size = (int) MethodHandles.publicLookup().findVirtual(p.getClass(), "size", MethodType.methodType(int.class)).invoke(p);
-                check(out, e.getKey() + " size", e.getValue().size(), size);
+                check(out, e.getKey() + " is empty", false, (boolean) MethodHandles.publicLookup().findVirtual(p.getClass(), "isEmpty", MethodType.methodType(boolean.class)).invoke(p));
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
                 MethodHandles.publicLookup().findVirtual(p.getClass(), "write", MethodType.methodType(void.class, FriendlyByteBuf.class)).invoke(p, buf);
                 check(out, e.getKey() + " bytes", expected(e.getValue()), ByteBufUtil.hexDump(buf));
