@@ -97,7 +97,7 @@ public final class JsonTextSerializer {
         if (m.containsKey("translate")) {
             List<Object> args = new ArrayList<>();
             if (m.get("with") instanceof List<?> with) {
-                for (Object a : with) args.add(unwrapTextArgument(toText(a)));
+                for (Object a : with) args.add(a instanceof Map<?, ?> ? toText(a) : unwrapTextArgument(toText(a), a));
             }
             Object fb = m.get("fallback");
             return new Content.Translatable(str(m.get("translate")), fb == null ? null : str(fb), args);
@@ -123,9 +123,13 @@ public final class JsonTextSerializer {
         throw new IllegalArgumentException("Don't know how to turn " + m + " into a Component");
     }
 
-    /** 바닐라 unwrapTextArgument: 꾸밈도 자식도 없는 글자 인자는 그 글자로 접는다. */
-    private static Object unwrapTextArgument(Text t) {
-        return t.content() instanceof Content.Literal l && t.style().isEmpty() && t.children().isEmpty() ? l.text() : t;
+    /**
+     * 바닐라 unwrapTextArgument: 글자 인자(그 하나만 든 배열도)는 그 글자로 접는다. 묶음({"text":"x"})은 접지 않는다 — 바닐라는 묶음을 읽으면
+     * 빈 꾸밈이라도 새 Style 을 만들고, 비었는지는 EMPTY 객체인지로 본다.
+     */
+    private static Object unwrapTextArgument(Text t, Object from) {
+        while (from instanceof List<?> l && l.size() == 1) from = l.get(0);
+        return from instanceof Map<?, ?> || from instanceof List<?> ? t : ((Content.Literal) t.content()).text();
     }
 
     @SuppressWarnings("unchecked")

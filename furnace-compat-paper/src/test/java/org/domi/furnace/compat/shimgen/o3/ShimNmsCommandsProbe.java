@@ -47,7 +47,17 @@ public final class ShimNmsCommandsProbe {
     public static String dispatcherIdentity() throws ReflectiveOperationException {
         var ms = net.minecraft.server.MinecraftServer.getServer();
         var d = ms.getCommands().getDispatcher();
-        return "functions=" + (call(call(ms, "getFunctions"), "getDispatcher") == d) + ";stack=" + (call(console(), "dispatcher") == d);
+        return "functions=" + (call(call(ms, "getFunctions"), "getDispatcher") == d) + ";vanilla=" + (vanilla(ms).getDispatcher() == d)
+                + ";nodes=" + names(vanilla(ms).vanillaCommandNodes, "say", "give") + ";blank=" + new net.minecraft.commands.Commands().getDispatcher().getRoot().getChildren().size();
+    }
+
+    /** 플러그인이 읽는 {@code MinecraftServer.vanillaCommandDispatcher}(필드 읽기는 연결기가 이 접근자로 바꾼다). */
+    private static net.minecraft.commands.Commands vanilla(net.minecraft.server.MinecraftServer ms) {
+        return org.domi.furnace.compat.nms.NmsCommands.vanilla(ms);
+    }
+
+    private static boolean names(List<com.mojang.brigadier.tree.CommandNode<net.minecraft.commands.CommandSourceStack>> nodes, String... want) {
+        return nodes.stream().map(com.mojang.brigadier.tree.CommandNode::getName).toList().containsAll(List.of(want));
     }
 
     /** Paper 정적 몸통 Commands.literal 로 만든 노드 이름과, 서버 명령 그림자의 모습. */
@@ -71,8 +81,8 @@ public final class ShimNmsCommandsProbe {
         net.minecraft.commands.Commands.class.getMethod("validate").invoke(null);
         var d = made.getDispatcher();
         var root = d.getRoot();
-        boolean all = root.getChild("give") != null && root.getChild("ban") != null && root.getChild("minecraft:tp") != null
-                && root.getChild("debugconfig") == null && root.getChild("publish") == null;
+        boolean all = root.getChild("give") != null && root.getChild("ban") != null && root.getChild("tp") != null
+                && root.getChild("minecraft:tp") == null && root.getChild("random") == null && made.vanillaCommandNodes.size() == root.getChildren().size() && root.getChild("publish") == null;
         return "roots=" + all + ";can=" + root.getChild("say").canUse(console()) + ";run=" + d.execute("say probe", console());
     }
 
@@ -111,7 +121,7 @@ public final class ShimNmsCommandsProbe {
     }
 
     /**
-     * 남은 바닐라 인자 값(2편): 프로필·메시지는 선택자 읽개 손 조각, 차원·시선 기준·시간·글자 모양은 손 조각 읽기, 꺼내기는 Paper 몸통.
+     * 남은 바닐라 인자 값(2편): 프로필·메시지는 선택자 읽개 손 조각, 차원·시선 기준·시간은 손 조각 읽기, 꺼내기는 Paper 몸통.
      * 메시지의 선택자는 플레이어 표시 이름을 주인 스레드에서 읽으므로 다른 스레드에서 부르고 서버 틱을 돌린다.
      */
     public static String arguments() throws Exception {
@@ -149,10 +159,6 @@ public final class ShimNmsCommandsProbe {
         out.append(";timeErr=").append(error(() -> tt.parse(new com.mojang.brigadier.StringReader("5x"))));
         var tmin = (com.mojang.brigadier.arguments.ArgumentType<?>) time.getMethod("time", int.class).invoke(null, 100);
         out.append(";timeMin=").append(error(() -> tmin.parse(new com.mojang.brigadier.StringReader("1t"))));
-        Class<?> style = Class.forName(A + "StyleArgument");
-        Object st = style.getMethod("style", Class.forName("net.minecraft.commands.CommandBuildContext")).invoke(null, buildContext());
-        var s = (net.minecraft.network.chat.Style) style.getMethod("getStyle", com.mojang.brigadier.context.CommandContext.class, String.class).invoke(null, ctx(st, "{\"bold\":true}"), "t");
-        out.append(";style=").append(s.isBold()).append(',').append(s.isItalic());
         return out.toString();
     }
 
@@ -175,14 +181,15 @@ public final class ShimNmsCommandsProbe {
         invoke(commands, "runSync", player, new ArrayList<>(List.of("abc")), root);
         invoke(commands, "sendAsync", player);
         server.tick(2);
-        var parse = commands.getDispatcher().parse("nothing here", stack);
-        Object chain = invoke(commands, "finishParsing", parse, "nothing here", stack, "nothing here");
-        out.append(";unknown=").append(chain == null);
         var nullSource = Class.forName("net.minecraft.commands.CommandSource").getField("NULL");
         nullSource.setAccessible(true);
         var get = Class.forName("net.minecraft.commands.CommandSource").getMethod("getBukkitSender", net.minecraft.commands.CommandSourceStack.class);
         get.setAccessible(true);
-        out.append(";null='").append(((org.bukkit.command.CommandSender) get.invoke(nullSource.get(null), stack)).getName()).append('\'');
+        try {
+            get.invoke(nullSource.get(null), stack);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            out.append(";null=").append(e.getCause().getClass().getSimpleName());   // Paper 1.20.1 의 빈 출처는 Bukkit 보낸 이가 없다
+        }
         var bukkit = player.getBukkitEntity();
         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "execute at " + bukkit.getName() + " run summon minecraft:pig ~ ~ ~");
         for (int i = 0; i < 100 && bukkit.getWorld().getEntities().size() < 2; i++) server.tick(1);
@@ -217,13 +224,6 @@ public final class ShimNmsCommandsProbe {
         } catch (Exception e) {
             return e.toString();
         }
-    }
-
-    /** 플러그인(CommandAPI 등)이 만드는 것과 같은 명령 문맥: 서버 레지스트리 + 켜진 기능. */
-    private static Object buildContext() throws Exception {
-        var srv = net.minecraft.server.MinecraftServer.getServer();
-        return Class.forName("net.minecraft.commands.CommandBuildContext").getMethod("simple", Class.forName("net.minecraft.core.HolderLookup$Provider"),
-                Class.forName("net.minecraft.world.flag.FeatureFlagSet")).invoke(null, srv.registryAccess(), srv.getWorldData().getDataConfiguration().enabledFeatures());
     }
 
     private static String profileNames(Object profiles) {

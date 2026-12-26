@@ -57,10 +57,7 @@ final class AdventureTexts {
         } else if (c.getClass() == TRANSLATABLE) {
             TranslatableComponent t = (TranslatableComponent) c;
             List<Object> args = new ArrayList<>(t.args().size());
-            for (Component x : t.args()) {
-                String plain = plain(x);
-                args.add(plain != null ? plain : convert(x));
-            }
+            for (Component x : t.args()) args.add(convert(x));   // 꾸밈 없는 글자도 {"text":…} 묶음으로 나간다(Adventure 4.14 의 JSON)
             content = new Content.Translatable(t.key(), t.fallback(), args);
         } else return viaJson(c);
         List<Component> kids = c.children();
@@ -70,7 +67,7 @@ final class AdventureTexts {
         return Text.of(content, style(c), out);
     }
 
-    /** JSON 에서 따옴표 글자 하나로 접히는 글이면 그 글자(바닐라 tryCollapseToString), 아니면 null. */
+    /** 꾸밈도 자식도 없는 글자면 그 글자, 아니면 null. */
     private static String plain(Component c) {
         return c.getClass() == LITERAL && !c.hasStyling() && c.children().isEmpty() ? ((TextComponent) c).content() : null;
     }
