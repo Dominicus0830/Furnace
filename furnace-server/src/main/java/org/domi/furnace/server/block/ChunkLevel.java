@@ -1872,6 +1872,11 @@ public abstract class ChunkLevel implements BlockLevel {
         services().resolveLecternBook(this, pos.x(), pos.y(), pos.z(), book, apply);
     }
 
+    /** TextDisplay.readAdditionalSaveData 의 updateForEntity({@link LevelServices#resolveEntityText}). */
+    public void resolveEntityText(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text, java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+        services().resolveEntityText(e, text, apply);
+    }
+
     @Override
     public void resolveSignLines(Pos pos, java.util.List<org.domi.furnace.api.text.Text> lines,
                                  java.util.function.BiConsumer<BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {

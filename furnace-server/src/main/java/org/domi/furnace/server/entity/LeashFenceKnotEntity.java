@@ -30,6 +30,7 @@ public class LeashFenceKnotEntity extends HangingEntity {
         double cx = blockPos.x() + 0.5, cy = blockPos.y() + 0.375, cz = blockPos.z() + 0.5;
         setPosRaw(cx, cy, cz);
         refreshBoundingBox();
+        hasImpulse = true;
     }
 
     @Override protected AABB calculateBoundingBox(Pos pos, int direction) { return makeBb(pos.x() + 0.5, pos.y() + 0.375, pos.z() + 0.5); }

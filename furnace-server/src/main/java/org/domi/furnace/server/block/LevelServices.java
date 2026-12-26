@@ -275,6 +275,12 @@ public interface LevelServices {
         return true;
     }
 
+    /**
+     * 글자 표시(TextDisplay)가 읽은 글을 그 엔티티 소스(권한 2)로 푼다. 다른 region 의 엔티티를 찾지 않으면 그 자리에서, 찾으면 끝난 뒤 그 엔티티
+     * 칸의 주인 스레드에서 apply 를 부른다. 풀지 못하면(명령 오류) 부르지 않는다. 서버 없는 레벨은 그대로.
+     */
+    default void resolveEntityText(org.domi.furnace.server.entity.Entity e, Text text, java.util.function.Consumer<Text> apply) { apply.accept(text); }
+
     /** 표지판 글 풀기(BlockLevel.resolveSignLines). 서버 없는 레벨은 그대로 level 에서 바로. */
     default void resolveSignLines(BlockLevel level, int x, int y, int z, java.util.List<org.domi.furnace.api.text.Text> lines,
                                   java.util.function.BiConsumer<BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {
@@ -407,6 +413,7 @@ public interface LevelServices {
                                      java.util.function.BiConsumer<BlockLevel, java.util.List<org.domi.furnace.api.text.Text>> apply) {
             d.resolveSignLines(level, x, y, z, lines, apply);
         }
+        public void resolveEntityText(org.domi.furnace.server.entity.Entity e, Text text, java.util.function.Consumer<Text> apply) { d.resolveEntityText(e, text, apply); }
         public void resolveLecternBook(BlockLevel level, int x, int y, int z, org.domi.furnace.server.entity.ItemStack book,
                                        java.util.function.BiConsumer<BlockLevel, org.domi.furnace.server.entity.ItemStack> apply) {
             d.resolveLecternBook(level, x, y, z, book, apply);
