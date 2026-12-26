@@ -1,6 +1,6 @@
 // 1.21.1 엔티티 메타데이터 변환: API 값 종류(EntityDataType 31종) ↔ 직렬화 번호·와이어, 이름 있는 칸(EntityDataKey) → 칸 번호,
 // 엔티티 종류별 칸 배치(어느 번호에 어떤 값 종류가 있는지 — 없는 칸을 보내면 클라이언트가 끊으므로 미리 거른다).
-// 칸 번호 표(EntityDataIndex767)는 서버 엔티티 정의에서 만들었고, 배치 표는 resources/entity_data/layouts-1.21.3.txt 다
+// 칸 번호 표(EntityDataIndex767)는 서버 엔티티 정의에서 만들었고, 배치 표는 resources/entity_data/layouts-1.21.4.txt 다
 // (EntityDataKeysTest 가 둘 다 서버 엔티티의 SynchedData 와 대조한다).
 package org.domi.furnace.server.plugin.packet;
 

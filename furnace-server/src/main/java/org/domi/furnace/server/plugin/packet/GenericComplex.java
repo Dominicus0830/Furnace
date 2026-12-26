@@ -228,7 +228,7 @@ final class GenericComplex {
 
     // ------------------------------------------------------------------ 폭발
 
-    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.3.txt. */
+    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.4.txt. */
     private static final class ClientRegistries {
         static final Set<String> NAMES = load();
 

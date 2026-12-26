@@ -5,7 +5,7 @@ ROOT = os.environ.get("N2B6_ROOT", os.path.dirname(os.path.abspath(__file__)))  
 JAVA = os.environ.get("N2B6_JAVA", "java")
 JARS = {"paper": os.path.join(ROOT, "jars", "paper-1.21.1-133.jar"),
         "furnace": os.path.join(ROOT, "jars", "furnace-server.jar")}
-MOJANG = os.environ["N2B6_VANILLA_CACHE"]   # cache/ 에 넣을 mojang_1.21.3.jar·vanilla-data-1.21.1 가 든 폴더
+MOJANG = os.environ["N2B6_VANILLA_CACHE"]   # cache/ 에 넣을 mojang_1.21.4.jar·vanilla-data-1.21.1 가 든 폴더
 SEED = "20261115"
 
 def log(*a):
@@ -21,7 +21,7 @@ class Server:
         if os.path.exists(self.dir): shutil.rmtree(self.dir)
         os.makedirs(os.path.join(self.dir, "cache"))
         for n in os.listdir(MOJANG):
-            if self.kind == "paper" and n != "mojang_1.21.3.jar": continue
+            if self.kind == "paper" and n != "mojang_1.21.4.jar": continue
             s = os.path.join(MOJANG, n); d = os.path.join(self.dir, "cache", n)
             (shutil.copytree if os.path.isdir(s) else shutil.copy2)(s, d)
         props = ["online-mode=false", "spawn-protection=0", "level-seed=" + SEED, "allow-nether=false",

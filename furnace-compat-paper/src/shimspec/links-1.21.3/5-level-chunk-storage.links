@@ -1,4 +1,0 @@
-#furnace-links 1 1.21.3 area=5
-# 손으로 쓴 연결 줄(5번 영역: 월드·청크·저장)
-class net.minecraft.world.level.chunk.storage.SerializableChunkData
-  copyOf(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;)Lnet/minecraft/world/level/chunk/storage/SerializableChunkData; -> org.domi.furnace.compat.nms.NmsChunkSave.copyOf read=any via=hand proof=review

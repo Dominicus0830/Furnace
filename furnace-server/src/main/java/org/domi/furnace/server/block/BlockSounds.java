@@ -1,4 +1,4 @@
-// 블록별 SoundType(바닐라 BlockBehaviour.Properties.sound → BlockState.getSoundType) — blocks/soundtypes_1.21.3.txt.
+// 블록별 SoundType(바닐라 BlockBehaviour.Properties.sound → BlockState.getSoundType) — blocks/soundtypes_1.21.4.txt.
 // 걸음·착지·부수기·놓기·맞기 소리의 크기·높이·이름. 상태가 달라도 소리 종류가 달라지는 블록은 바닐라 1.21.1 에 없다
 // (장식 항아리는 BlockState.getSoundType 을 덮어 금 간 상태만 break 소리가 다르다 — 표의 [state-overrides] 구역).
 package org.domi.furnace.server.block;

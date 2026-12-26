@@ -10,8 +10,8 @@ public class ChunkDiff {
     java.nio.file.Path w0 = java.nio.file.Path.of(a[3]);
     java.nio.file.Path w = "nether".equals(System.getenv("DIM")) ? w0.resolve("DIM-1") : "end".equals(System.getenv("DIM")) ? w0.resolve("DIM1") : w0;
     java.util.regex.Pattern f = a.length > 4 ? java.util.regex.Pattern.compile(a[4]) : null;
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.4.txt");
     boolean nether = "nether".equals(System.getenv("DIM"));
     NoiseWorldSource src = nether ? NoiseWorldSource.nether(seed, reg, r) : "end".equals(System.getenv("DIM")) ? NoiseWorldSource.end(seed, reg, r) : NoiseWorldSource.overworld(seed, reg, r);
     if ("1".equals(System.getenv("NO_STRUCT"))) src.structureEngine().setStructuresEnabled(false);

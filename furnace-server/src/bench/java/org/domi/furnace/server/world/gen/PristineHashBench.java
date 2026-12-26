@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 class PristineHashBench {
     @Test
     void hashAndTime() throws Exception {
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.3.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.4.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.4.txt");
         NoiseWorldSource source = NoiseWorldSource.overworld(12345L, blocks, registries);
         for (int i = 0; i < 40; i++) { var g = source.generateWorldChunk(-300 + i, 300); source.applyCarvers(g, -300 + i, 300); }
         java.util.List<String> lines = new java.util.ArrayList<>();
@@ -39,8 +39,8 @@ class PristineHashBench {
 
     @Test
     void structureStarts() throws Exception {
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.3.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.3.txt");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.4.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.21.4.txt");
         java.util.List<String> lines = new java.util.ArrayList<>();
         for (long seed : new long[] {12345L, 51532L}) {
             NoiseWorldSource source = NoiseWorldSource.overworld(seed, blocks, registries);

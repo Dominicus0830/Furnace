@@ -1,4 +1,4 @@
-// 바닐라 GameEvent 레지스트리(1.21.1): 이름·레지스트리 순번·알림 반경(notificationRadius). 태그는 tags-1.21.3.txt 의 game_event 쪽.
+// 바닐라 GameEvent 레지스트리(1.21.1): 이름·레지스트리 순번·알림 반경(notificationRadius). 태그는 tags-1.21.4.txt 의 game_event 쪽.
 // 진동 주파수 표(VibrationSystem.VIBRATION_FREQUENCY_FOR_EVENT)와 공명 이벤트(resonate_1..15)도 여기 둔다.
 package org.domi.furnace.server.world.gameevent;
 
@@ -8,7 +8,7 @@ import java.util.Map;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.level.gameevent.GameEvent")
 public final class GameEvent {
 
-    /** 레지스트리 순서(builtin-1.21.3.txt 와 같다). */
+    /** 레지스트리 순서(builtin-1.21.4.txt 와 같다). */
     private static final String[] NAMES = {
             "block_activate", "block_attach", "block_change", "block_close", "block_deactivate", "block_destroy", "block_detach",
             "block_open", "block_place", "container_close", "container_open", "drink", "eat", "elytra_glide", "entity_damage",

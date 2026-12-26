@@ -25,7 +25,7 @@ import org.objectweb.asm.Opcodes;
  * 있어야 하고, 기준선은 줄어들기만 한다(같아진 줄이 남아 있으면 지우라며 실패). 설계 docs/feature-parity/compat-craft-hierarchy-t264-design-2026-11-23.md 3.2.
  */
 class CraftHierarchyTest {
-    static final Path LOCK = Path.of("src/shimspec/craft-hierarchy-1.21.3.lock");
+    static final Path LOCK = Path.of("src/shimspec/craft-hierarchy-1.21.4.lock");
     static final Path BASELINE = Path.of("src/test/resources/craft-hierarchy-baseline.txt");
     /** 비교하는 클래스 플래그(접근 범위·final·abstract·종류). */
     static final int FLAGS = Opcodes.ACC_PUBLIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED | Opcodes.ACC_FINAL | Opcodes.ACC_ABSTRACT
@@ -139,7 +139,7 @@ class CraftHierarchyTest {
     void noMojangNamesInCraftFiles() throws IOException {
         Pattern mojang = Pattern.compile("net[/.]minecraft|com[/.]mojang");
         List<Path> files = new ArrayList<>(List.of(LOCK, BASELINE, CraftLiveMethodsTest.TABLE));
-        Path identity = Path.of("src/test/resources/craft-identity-paper-1.21.3.tsv");
+        Path identity = Path.of("src/test/resources/craft-identity-paper-1.21.4.tsv");
         if (Files.exists(identity)) files.add(identity);
         for (Path f : files) {
             List<String> lines = Files.readAllLines(f, StandardCharsets.UTF_8);

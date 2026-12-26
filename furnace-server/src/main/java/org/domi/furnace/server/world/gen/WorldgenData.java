@@ -25,7 +25,7 @@ import org.domi.furnace.server.data.ResourceId;
  */
 public final class WorldgenData {
 
-    private final String basePath; // e.g. "worldgen/1.21.3"
+    private final String basePath; // e.g. "worldgen/1.21.4"
     private Map<String, Float> biomeTemperatures; // lazy-loaded
     /** 만들어질 때의 데이터 팩 자료 — 이름을 찾을 때 내장 자료보다 먼저 본다(팩이 없으면 비어 있다). */
     private final WorldgenPacks packs;

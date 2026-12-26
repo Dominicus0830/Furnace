@@ -14,8 +14,8 @@ public class StructCmp {
     String sub = "nether".equals(dim) ? "DIM-1" : "end".equals(dim) ? "DIM1" : null;
     java.nio.file.Path on = sub == null ? java.nio.file.Path.of(a[4]) : java.nio.file.Path.of(a[4]).resolve(sub);
     java.nio.file.Path off = a.length > 5 ? (sub == null ? java.nio.file.Path.of(a[5]) : java.nio.file.Path.of(a[5]).resolve(sub)) : null;
-    BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
-    RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
+    BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
+    RegistrySet r = RegistrySet.load("registries/1.21.4.txt");
     NoiseWorldSource src = "nether".equals(dim) ? NoiseWorldSource.nether(seed, reg, r) : "end".equals(dim) ? NoiseWorldSource.end(seed, reg, r) : NoiseWorldSource.overworld(seed, reg, r);
     var starts = src.applyStructureStarts(sx, sz);
     org.domi.furnace.server.world.gen.structure.StructureStart st = null;

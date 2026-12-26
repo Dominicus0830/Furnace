@@ -1,4 +1,4 @@
-// 수상한 스튜 효과(SuspiciousEffectHolder) — 꽃 아이템 → 효과 목록. 원본: items/stew_effects_1.21.3.txt (tools/vanilla-data/ExportStewEffects.java).
+// 수상한 스튜 효과(SuspiciousEffectHolder) — 꽃 아이템 → 효과 목록. 원본: items/stew_effects_1.21.4.txt (tools/vanilla-data/ExportStewEffects.java).
 package org.domi.furnace.server.recipe;
 
 import org.domi.furnace.api.GameVersion;

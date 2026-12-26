@@ -48,7 +48,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 /**
- * T-231: 블록·아이템 객체가 바닐라와 같은 클래스인가. 정답은 바닐라 서버를 부트스트랩해 뽑은 종류 표({@code src/shimspec/kind-classes-1.21.3.txt}, vanilla-extract
+ * T-231: 블록·아이템 객체가 바닐라와 같은 클래스인가. 정답은 바닐라 서버를 부트스트랩해 뽑은 종류 표({@code src/shimspec/kind-classes-1.21.4.txt}, vanilla-extract
  * {@code kind-classes})이고, 그 클래스의 상위 사슬은 서명표에서 푼 잠금 파일이 정한다 — 그래서 객체 클래스가 같으면 모든 {@code instanceof} 가 바닐라와 같다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -67,7 +67,7 @@ class NmsKindClassesTest {
 
     private static List<String[]> table(char kind) throws Exception {
         List<String[]> out = new ArrayList<>();
-        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-classes-1.21.3.txt"), StandardCharsets.UTF_8)) {
+        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-classes-1.21.4.txt"), StandardCharsets.UTF_8)) {
             if (l.isBlank() || l.startsWith("#")) continue;
             String[] w = l.split(" ");
             if (w[0].charAt(0) == kind) out.add(w);
@@ -156,8 +156,8 @@ class NmsKindClassesTest {
     @Test
     void blockItemsPlaceTheirVanillaBlock() throws Exception {
         int n = 0;
-        try (var in = NmsKindClassesTest.class.getClassLoader().getResourceAsStream("items/itemblocks_1.21.3.txt")) {
-            assertNotNull(in, "items/itemblocks_1.21.3.txt");
+        try (var in = NmsKindClassesTest.class.getClassLoader().getResourceAsStream("items/itemblocks_1.21.4.txt")) {
+            assertNotNull(in, "items/itemblocks_1.21.4.txt");
             var r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String l; (l = r.readLine()) != null; ) {
                 if (!l.startsWith("I ")) continue;

@@ -1,4 +1,4 @@
-// 엔티티 종류별 자연 스폰 정보(EntityType 의 category·canSummon·canSpawnFarFromPlayer·fireImmune) — entities/entity_meta-1.21.3.txt 에서 읽는다.
+// 엔티티 종류별 자연 스폰 정보(EntityType 의 category·canSummon·canSpawnFarFromPlayer·fireImmune) — entities/entity_meta-1.21.4.txt 에서 읽는다.
 package org.domi.furnace.server.entity.spawn;
 
 import org.domi.furnace.api.GameVersion;

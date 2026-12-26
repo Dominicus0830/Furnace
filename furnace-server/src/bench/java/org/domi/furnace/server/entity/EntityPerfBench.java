@@ -16,7 +16,7 @@ class EntityPerfBench {
     @BeforeAll
     static void install() {
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
-                org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.3.txt")));
+                org.domi.furnace.server.net.registry.RegistrySet.load("registries/1.21.4.txt")));
     }
 
     static final class Arena extends BlockPlacementTest.TestLevel {

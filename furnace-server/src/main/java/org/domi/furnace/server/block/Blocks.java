@@ -1,4 +1,4 @@
-// 블록 정의 표(바닐라 1.21.1 reports/blocks.json → blocks/definitions_1.21.3.txt): 블록 번호, 정의 종류(바닐라 블록 클래스 종류),
+// 블록 정의 표(바닐라 1.21.1 reports/blocks.json → blocks/definitions_1.21.4.txt): 블록 번호, 정의 종류(바닐라 블록 클래스 종류),
 // 상태 id 범위, 기본 상태, 속성 배치. 상태 id 는 바닐라처럼 속성 이름순 혼합 기수(마지막 속성이 가장 빨리 바뀜)라서
 // 속성 읽기·바꾸기가 나눗셈·덧셈 한 번이다.
 package org.domi.furnace.server.block;

@@ -503,8 +503,8 @@ class LinkInferTest {
 
     @Test
     void adoptRewritesOnlyMachineFilesWithShapeProof() throws Exception {
-        Path dir = Files.createDirectories(tmp.resolve("links-1.21.3"));
-        Files.writeString(dir.resolve("2-entity.links"), "#furnace-links 1 1.21.3 area=2\n");          // 손 줄 파일: 그대로
+        Path dir = Files.createDirectories(tmp.resolve("links-1.21.4"));
+        Files.writeString(dir.resolve("2-entity.links"), "#furnace-links 1 1.21.4 area=2\n");          // 손 줄 파일: 그대로
         Files.writeString(dir.resolve("2-entity.auto.links"), "old\n");                               // 다시 씀
         Files.writeString(dir.resolve("9-util.auto.links"), "old\n");                                 // 줄이 없어졌으니 지움
         LinkInfer.Shell isBaby = new LinkInfer.Shell(MOB, "isBaby", "()Z", Opcodes.ACC_PUBLIC);
@@ -516,10 +516,10 @@ class LinkInferTest {
                 new LinkInfer.Candidate(level, "this.base", "pure", "G3", "alias"));   // 별칭도 모양 증명(바닐라·Paper 꼴 + 대상이 살아 있음 — 빌드 검사)
         List<String[]> areas = List.<String[]>of(new String[] {"2", "entity", "net/minecraft/zz/"}, new String[] {"9", "util", "net/minecraft/util/"});
         assertEquals(3, LinkInfer.adopt(dir, ok, areas));
-        assertEquals("#furnace-links 1 1.21.3 area=2\n", Files.readString(dir.resolve("2-entity.links")));
+        assertEquals("#furnace-links 1 1.21.4 area=2\n", Files.readString(dir.resolve("2-entity.links")));
         assertTrue(!Files.exists(dir.resolve("9-util.auto.links")));
         String auto = Files.readString(dir.resolve("2-entity.auto.links"));
-        assertTrue(auto.startsWith("#furnace-links 1 1.21.3 area=2\n# T-263 machine-adopted"), auto);
+        assertTrue(auto.startsWith("#furnace-links 1 1.21.4 area=2\n# T-263 machine-adopted"), auto);
         assertTrue(auto.endsWith("class net.minecraft.zz.Mob\n"
                 + "  " + Links.fingerprint(MOB, "hidden") + "()I -> @idiom(entity-data-get, #0123456789) read=owner via=G1 proof=shape\n"
                 + "  isBaby()Z -> @idiom(entity-data-get, #0123456789) read=owner via=G1 proof=shape\n"

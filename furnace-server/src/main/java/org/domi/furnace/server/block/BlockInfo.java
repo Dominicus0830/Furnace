@@ -1,9 +1,9 @@
 // 바닐라에서 뽑은 블록·상태 속성 표(블록 동작 틀이 BlockBehaviour.Properties·BlockStateBase 캐시 대신 읽는다).
-//  blocks/blockprops_1.21.3.txt      블록별: 충돌 유무·폭발 저항·도구 필요·무작위 틱·마찰·피스톤 반응·동적 모양·어긋남·소리·전리품 표·힘줌·지형 입자·어긋남 꼴
-//  blocks/stateflags_1.21.3.txt.gz   상태별: FULL/CENTER/RIGID 지지면, replaceable·legacySolid·blocksMotion·블록 엔티티·비교기 출력·
+//  blocks/blockprops_1.21.4.txt      블록별: 충돌 유무·폭발 저항·도구 필요·무작위 틱·마찰·피스톤 반응·동적 모양·어긋남·소리·전리품 표·힘줌·지형 입자·어긋남 꼴
+//  blocks/stateflags_1.21.4.txt.gz   상태별: FULL/CENTER/RIGID 지지면, replaceable·legacySolid·blocksMotion·블록 엔티티·비교기 출력·
 //                                    전도체·질식·시야 막음·후처리·발광 렌더, 빛 세기, 지도 색
-//  blocks/blockshapes_1.21.3.txt.gz  상태별 모양(outline·collision·support·occlusion·interaction)
-//  blocks/hardness_1.21.3.txt        블록별 destroyTime
+//  blocks/blockshapes_1.21.4.txt.gz  상태별 모양(outline·collision·support·occlusion·interaction)
+//  blocks/hardness_1.21.4.txt        블록별 destroyTime
 package org.domi.furnace.server.block;
 
 import org.domi.furnace.api.GameVersion;

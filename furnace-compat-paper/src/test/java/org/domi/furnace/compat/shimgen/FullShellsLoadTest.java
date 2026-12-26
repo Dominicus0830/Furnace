@@ -196,7 +196,7 @@ class FullShellsLoadTest {
         int checked = 0, notInitialized = 0;
         List<String> wrong = new ArrayList<>();
         try (URLClassLoader cl = new URLClassLoader(urls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
-            var res = cl.getResourceAsStream("entity_data/ids-1.21.3.txt");
+            var res = cl.getResourceAsStream("entity_data/ids-1.21.4.txt");
             assertTrue(res != null, "entity data id table missing from the loader");
             // shim 에 값 종류 상수가 없는 칸은 생성기가 채우지 않는다(초기화가 실패하지 않게) — 견주지 않는다
             java.util.Set<String> kinds = new java.util.HashSet<>();

@@ -5,7 +5,7 @@
 //    받은 파일은 운영자 캐시에만 남는다(docs/policy/licensing.md).
 //  - Mojang server.txt: 주소·sha1·크기를 코드에 고정했다. 값은 Mojang 버전 목록 → 1.21.3 버전 파일(piston-meta, sha1 2f218380…)의
 //    downloads.server_mappings 에서 옮겼고, 같은 파일의 downloads.server.sha1(45810d23…)이 바닐라 1.21.3 서버 jar 해시와 같음을 확인했다(2026-12-25).
-//  - Spigot BuildData(클래스·멤버 csrg): Spigot 은 체크섬을 내지 않는다. hub.spigotmc.org/versions/1.21.3.json 의 BuildData 커밋에 고정해 받고,
+//  - Spigot BuildData(클래스·멤버 csrg): Spigot 은 체크섬을 내지 않는다. hub.spigotmc.org/versions/1.21.4.json 의 BuildData 커밋에 고정해 받고,
 //    그 커밋의 info.json 이 가리키는 Mojang 매핑이 위 sha1 과 같은지 확인한 뒤, 처음 받은 커밋·sha256 을 잠금 파일(spigot-mappings.lock)에 적는다.
 //    그 뒤로는 다른 커밋·다른 바이트를 받지도 쓰지도 않는다(의도한 갱신이면 잠금 파일을 지운다).
 //  - 받기가 연결·제한 시간 문제로 실패하면 그 사실을 캐시(download-failed.properties)에 남기고, 다음 시작들은 기다림 없이 건너뛴다(10분 → 1시간 → 6시간 → 24시간 상한 백오프).

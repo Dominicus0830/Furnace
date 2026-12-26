@@ -63,7 +63,7 @@ class MultiPlayerChunkSendBench {
     /** staggered=false: N명이 같은 청크를 동시에 요청(같이 접속·같이 이동). true: 한 명씩 차례로(앞 사람 완료 뒤). */
     private void run(int players, int vd, int rep, boolean staggered) throws Exception {
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
         ExecutorService io = Executors.newSingleThreadExecutor(), gen = Executors.newSingleThreadExecutor();
         int cores = Runtime.getRuntime().availableProcessors();
         World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(poolThreads), sched, cores, 4, 1, vd, vd,

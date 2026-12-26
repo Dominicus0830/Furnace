@@ -47,7 +47,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * N2b-6: FAWE 2.16.2 의 1.21.1 어댑터가 켜질 때·편집할 때 닿는 NMS 표면. 정답은 Paper 1.21.1 jar 를 부트스트랩해 잰 값이다
- * (시험 자원 {@code n2b/1.21.3/*.tsv} — 만드는 법은 보고서 docs/feature-parity/compat-nms-n2b6-2026-11-16.md 4장).
+ * (시험 자원 {@code n2b/1.21.4/*.tsv} — 만드는 법은 보고서 docs/feature-parity/compat-nms-n2b6-2026-11-16.md 4장).
  */
 class NmsFaweSurfaceTest {
 

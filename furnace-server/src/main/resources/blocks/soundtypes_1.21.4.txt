@@ -1,0 +1,1218 @@
+# 자동 생성(tools/vanilla-data/ExportBlockSoundTypes.java, 바닐라 1.21.4): 블록별 SoundType.
+# [types] 번호 크기 높이 break step place hit fall (소리 이름은 minecraft: 생략)
+# [blocks] 블록 이름 종류번호 (BlockBehaviour.Properties.sound; 문·다락문·버튼·압력판·울타리 문·표지판은 BlockSetType/WoodType 소리)
+[types]
+0 1.0 1.0 intentionally_empty intentionally_empty intentionally_empty intentionally_empty intentionally_empty
+1 1.0 1.0 block.wood.break block.wood.step block.wood.place block.wood.hit block.wood.fall
+2 1.0 1.0 block.gravel.break block.gravel.step block.gravel.place block.gravel.hit block.gravel.fall
+3 1.0 1.0 block.grass.break block.grass.step block.grass.place block.grass.hit block.grass.fall
+4 1.0 1.0 block.big_dripleaf.break block.big_dripleaf.step block.lily_pad.place block.big_dripleaf.hit block.big_dripleaf.fall
+5 1.0 1.0 block.stone.break block.stone.step block.stone.place block.stone.hit block.stone.fall
+6 1.0 1.5 block.metal.break block.metal.step block.metal.place block.metal.hit block.metal.fall
+7 1.0 1.0 block.glass.break block.glass.step block.glass.place block.glass.hit block.glass.fall
+8 1.0 1.0 block.wool.break block.wool.step block.wool.place block.wool.hit block.wool.fall
+9 1.0 1.0 block.sand.break block.sand.step block.sand.place block.sand.hit block.sand.fall
+10 1.0 1.0 block.snow.break block.snow.step block.snow.place block.snow.hit block.snow.fall
+11 1.0 1.0 block.powder_snow.break block.powder_snow.step block.powder_snow.place block.powder_snow.hit block.powder_snow.fall
+12 1.0 1.0 block.ladder.break block.ladder.step block.ladder.place block.ladder.hit block.ladder.fall
+13 0.3 1.0 block.anvil.break block.anvil.step block.anvil.place block.anvil.hit block.anvil.fall
+14 1.0 1.0 block.slime_block.break block.slime_block.step block.slime_block.place block.slime_block.hit block.slime_block.fall
+15 1.0 1.0 block.honey_block.break block.honey_block.step block.honey_block.place block.honey_block.hit block.honey_block.fall
+16 1.0 1.0 block.wet_grass.break block.wet_grass.step block.wet_grass.place block.wet_grass.hit block.wet_grass.fall
+17 1.0 1.0 block.coral_block.break block.coral_block.step block.coral_block.place block.coral_block.hit block.coral_block.fall
+18 1.0 1.0 block.bamboo.break block.bamboo.step block.bamboo.place block.bamboo.hit block.bamboo.fall
+19 1.0 1.0 block.bamboo_sapling.break block.bamboo.step block.bamboo_sapling.place block.bamboo_sapling.hit block.bamboo.fall
+20 1.0 1.0 block.scaffolding.break block.scaffolding.step block.scaffolding.place block.scaffolding.hit block.scaffolding.fall
+21 1.0 1.0 block.sweet_berry_bush.break block.grass.step block.sweet_berry_bush.place block.grass.hit block.grass.fall
+22 1.0 1.0 block.crop.break block.grass.step item.crop.plant block.grass.hit block.grass.fall
+23 1.0 1.0 block.wood.break block.wood.step item.crop.plant block.wood.hit block.wood.fall
+24 1.0 1.0 block.vine.break block.vine.step block.vine.place block.vine.hit block.vine.fall
+25 1.0 1.0 block.nether_wart.break block.stone.step item.nether_wart.plant block.stone.hit block.stone.fall
+26 1.0 1.0 block.lantern.break block.lantern.step block.lantern.place block.lantern.hit block.lantern.fall
+27 1.0 1.0 block.stem.break block.stem.step block.stem.place block.stem.hit block.stem.fall
+28 1.0 1.0 block.nylium.break block.nylium.step block.nylium.place block.nylium.hit block.nylium.fall
+29 1.0 1.0 block.fungus.break block.fungus.step block.fungus.place block.fungus.hit block.fungus.fall
+30 1.0 1.0 block.roots.break block.roots.step block.roots.place block.roots.hit block.roots.fall
+31 1.0 1.0 block.shroomlight.break block.shroomlight.step block.shroomlight.place block.shroomlight.hit block.shroomlight.fall
+32 1.0 1.0 block.weeping_vines.break block.weeping_vines.step block.weeping_vines.place block.weeping_vines.hit block.weeping_vines.fall
+33 1.0 1.0 block.soul_sand.break block.soul_sand.step block.soul_sand.place block.soul_sand.hit block.soul_sand.fall
+34 1.0 1.0 block.soul_soil.break block.soul_soil.step block.soul_soil.place block.soul_soil.hit block.soul_soil.fall
+35 1.0 1.0 block.basalt.break block.basalt.step block.basalt.place block.basalt.hit block.basalt.fall
+36 1.0 1.0 block.wart_block.break block.wart_block.step block.wart_block.place block.wart_block.hit block.wart_block.fall
+37 1.0 1.0 block.netherrack.break block.netherrack.step block.netherrack.place block.netherrack.hit block.netherrack.fall
+38 1.0 1.0 block.nether_bricks.break block.nether_bricks.step block.nether_bricks.place block.nether_bricks.hit block.nether_bricks.fall
+39 1.0 1.0 block.nether_sprouts.break block.nether_sprouts.step block.nether_sprouts.place block.nether_sprouts.hit block.nether_sprouts.fall
+40 1.0 1.0 block.nether_ore.break block.nether_ore.step block.nether_ore.place block.nether_ore.hit block.nether_ore.fall
+41 1.0 1.0 block.bone_block.break block.bone_block.step block.bone_block.place block.bone_block.hit block.bone_block.fall
+42 1.0 1.0 block.netherite_block.break block.netherite_block.step block.netherite_block.place block.netherite_block.hit block.netherite_block.fall
+43 1.0 1.0 block.ancient_debris.break block.ancient_debris.step block.ancient_debris.place block.ancient_debris.hit block.ancient_debris.fall
+44 1.0 1.0 block.lodestone.break block.lodestone.step block.lodestone.place block.lodestone.hit block.lodestone.fall
+45 1.0 1.0 block.chain.break block.chain.step block.chain.place block.chain.hit block.chain.fall
+46 1.0 1.0 block.nether_gold_ore.break block.nether_gold_ore.step block.nether_gold_ore.place block.nether_gold_ore.hit block.nether_gold_ore.fall
+47 1.0 1.0 block.gilded_blackstone.break block.gilded_blackstone.step block.gilded_blackstone.place block.gilded_blackstone.hit block.gilded_blackstone.fall
+48 1.0 1.0 block.candle.break block.candle.step block.candle.place block.candle.hit block.candle.fall
+49 1.0 1.0 block.amethyst_block.break block.amethyst_block.step block.amethyst_block.place block.amethyst_block.hit block.amethyst_block.fall
+50 1.0 1.0 block.amethyst_cluster.break block.amethyst_cluster.step block.amethyst_cluster.place block.amethyst_cluster.hit block.amethyst_cluster.fall
+51 1.0 1.0 block.small_amethyst_bud.break block.amethyst_cluster.step block.small_amethyst_bud.place block.amethyst_cluster.hit block.amethyst_cluster.fall
+52 1.0 1.0 block.medium_amethyst_bud.break block.amethyst_cluster.step block.medium_amethyst_bud.place block.amethyst_cluster.hit block.amethyst_cluster.fall
+53 1.0 1.0 block.large_amethyst_bud.break block.amethyst_cluster.step block.large_amethyst_bud.place block.amethyst_cluster.hit block.amethyst_cluster.fall
+54 1.0 1.0 block.tuff.break block.tuff.step block.tuff.place block.tuff.hit block.tuff.fall
+55 1.0 1.0 block.tuff_bricks.break block.tuff_bricks.step block.tuff_bricks.place block.tuff_bricks.hit block.tuff_bricks.fall
+56 1.0 1.0 block.polished_tuff.break block.polished_tuff.step block.polished_tuff.place block.polished_tuff.hit block.polished_tuff.fall
+57 1.0 1.0 block.calcite.break block.calcite.step block.calcite.place block.calcite.hit block.calcite.fall
+58 1.0 1.0 block.dripstone_block.break block.dripstone_block.step block.dripstone_block.place block.dripstone_block.hit block.dripstone_block.fall
+59 1.0 1.0 block.pointed_dripstone.break block.pointed_dripstone.step block.pointed_dripstone.place block.pointed_dripstone.hit block.pointed_dripstone.fall
+60 1.0 1.0 block.copper.break block.copper.step block.copper.place block.copper.hit block.copper.fall
+61 1.0 1.0 block.copper_bulb.break block.copper_bulb.step block.copper_bulb.place block.copper_bulb.hit block.copper_bulb.fall
+62 1.0 1.0 block.copper_grate.break block.copper_grate.step block.copper_grate.place block.copper_grate.hit block.copper_grate.fall
+63 1.0 1.0 block.cave_vines.break block.cave_vines.step block.cave_vines.place block.cave_vines.hit block.cave_vines.fall
+64 1.0 1.0 block.spore_blossom.break block.spore_blossom.step block.spore_blossom.place block.spore_blossom.hit block.spore_blossom.fall
+65 1.0 1.0 block.azalea.break block.azalea.step block.azalea.place block.azalea.hit block.azalea.fall
+66 1.0 1.0 block.flowering_azalea.break block.flowering_azalea.step block.flowering_azalea.place block.flowering_azalea.hit block.flowering_azalea.fall
+67 1.0 1.0 block.moss_carpet.break block.moss_carpet.step block.moss_carpet.place block.moss_carpet.hit block.moss_carpet.fall
+68 1.0 1.0 block.pink_petals.break block.pink_petals.step block.pink_petals.place block.pink_petals.hit block.pink_petals.fall
+69 1.0 1.0 block.moss.break block.moss.step block.moss.place block.moss.hit block.moss.fall
+70 1.0 1.0 block.big_dripleaf.break block.big_dripleaf.step block.big_dripleaf.place block.big_dripleaf.hit block.big_dripleaf.fall
+71 1.0 1.0 block.small_dripleaf.break block.small_dripleaf.step block.small_dripleaf.place block.small_dripleaf.hit block.small_dripleaf.fall
+72 1.0 1.0 block.rooted_dirt.break block.rooted_dirt.step block.rooted_dirt.place block.rooted_dirt.hit block.rooted_dirt.fall
+73 1.0 1.0 block.hanging_roots.break block.hanging_roots.step block.hanging_roots.place block.hanging_roots.hit block.hanging_roots.fall
+74 1.0 1.0 block.azalea_leaves.break block.azalea_leaves.step block.azalea_leaves.place block.azalea_leaves.hit block.azalea_leaves.fall
+75 1.0 1.0 block.sculk_sensor.break block.sculk_sensor.step block.sculk_sensor.place block.sculk_sensor.hit block.sculk_sensor.fall
+76 1.0 1.0 block.sculk_catalyst.break block.sculk_catalyst.step block.sculk_catalyst.place block.sculk_catalyst.hit block.sculk_catalyst.fall
+77 1.0 1.0 block.sculk.break block.sculk.step block.sculk.place block.sculk.hit block.sculk.fall
+78 1.0 1.0 block.sculk_vein.break block.sculk_vein.step block.sculk_vein.place block.sculk_vein.hit block.sculk_vein.fall
+79 1.0 1.0 block.sculk_shrieker.break block.sculk_shrieker.step block.sculk_shrieker.place block.sculk_shrieker.hit block.sculk_shrieker.fall
+80 1.0 1.0 block.grass.break block.vine.step block.grass.place block.grass.hit block.grass.fall
+81 1.0 1.0 block.deepslate.break block.deepslate.step block.deepslate.place block.deepslate.hit block.deepslate.fall
+82 1.0 1.0 block.deepslate_bricks.break block.deepslate_bricks.step block.deepslate_bricks.place block.deepslate_bricks.hit block.deepslate_bricks.fall
+83 1.0 1.0 block.deepslate_tiles.break block.deepslate_tiles.step block.deepslate_tiles.place block.deepslate_tiles.hit block.deepslate_tiles.fall
+84 1.0 1.0 block.polished_deepslate.break block.polished_deepslate.step block.polished_deepslate.place block.polished_deepslate.hit block.polished_deepslate.fall
+85 1.0 1.0 block.froglight.break block.froglight.step block.froglight.place block.froglight.hit block.froglight.fall
+86 1.0 1.0 block.frogspawn.break block.frogspawn.step block.frogspawn.place block.frogspawn.hit block.frogspawn.fall
+87 1.0 1.0 block.mangrove_roots.break block.mangrove_roots.step block.mangrove_roots.place block.mangrove_roots.hit block.mangrove_roots.fall
+88 1.0 1.0 block.muddy_mangrove_roots.break block.muddy_mangrove_roots.step block.muddy_mangrove_roots.place block.muddy_mangrove_roots.hit block.muddy_mangrove_roots.fall
+89 1.0 1.0 block.mud.break block.mud.step block.mud.place block.mud.hit block.mud.fall
+90 1.0 1.0 block.mud_bricks.break block.mud_bricks.step block.mud_bricks.place block.mud_bricks.hit block.mud_bricks.fall
+91 1.0 1.0 block.packed_mud.break block.packed_mud.step block.packed_mud.place block.packed_mud.hit block.packed_mud.fall
+92 1.0 1.0 block.hanging_sign.break block.hanging_sign.step block.hanging_sign.place block.hanging_sign.hit block.hanging_sign.fall
+93 1.0 1.0 block.nether_wood_hanging_sign.break block.nether_wood_hanging_sign.step block.nether_wood_hanging_sign.place block.nether_wood_hanging_sign.hit block.nether_wood_hanging_sign.fall
+94 1.0 1.0 block.bamboo_wood_hanging_sign.break block.bamboo_wood_hanging_sign.step block.bamboo_wood_hanging_sign.place block.bamboo_wood_hanging_sign.hit block.bamboo_wood_hanging_sign.fall
+95 1.0 1.0 block.bamboo_wood.break block.bamboo_wood.step block.bamboo_wood.place block.bamboo_wood.hit block.bamboo_wood.fall
+96 1.0 1.0 block.nether_wood.break block.nether_wood.step block.nether_wood.place block.nether_wood.hit block.nether_wood.fall
+97 1.0 1.0 block.cherry_wood.break block.cherry_wood.step block.cherry_wood.place block.cherry_wood.hit block.cherry_wood.fall
+98 1.0 1.0 block.cherry_sapling.break block.cherry_sapling.step block.cherry_sapling.place block.cherry_sapling.hit block.cherry_sapling.fall
+99 1.0 1.0 block.cherry_leaves.break block.cherry_leaves.step block.cherry_leaves.place block.cherry_leaves.hit block.cherry_leaves.fall
+100 1.0 1.0 block.cherry_wood_hanging_sign.break block.cherry_wood_hanging_sign.step block.cherry_wood_hanging_sign.place block.cherry_wood_hanging_sign.hit block.cherry_wood_hanging_sign.fall
+101 1.0 1.0 block.chiseled_bookshelf.break block.chiseled_bookshelf.step block.chiseled_bookshelf.place block.chiseled_bookshelf.hit block.chiseled_bookshelf.fall
+102 1.0 1.0 block.suspicious_sand.break block.suspicious_sand.step block.suspicious_sand.place block.suspicious_sand.hit block.suspicious_sand.fall
+103 1.0 1.0 block.suspicious_gravel.break block.suspicious_gravel.step block.suspicious_gravel.place block.suspicious_gravel.hit block.suspicious_gravel.fall
+104 1.0 1.0 block.decorated_pot.break block.decorated_pot.step block.decorated_pot.place block.decorated_pot.hit block.decorated_pot.fall
+105 1.0 1.0 block.decorated_pot.shatter block.decorated_pot.step block.decorated_pot.place block.decorated_pot.hit block.decorated_pot.fall
+106 1.0 1.0 block.trial_spawner.break block.trial_spawner.step block.trial_spawner.place block.trial_spawner.hit block.trial_spawner.fall
+107 1.0 1.0 block.sponge.break block.sponge.step block.sponge.place block.sponge.hit block.sponge.fall
+108 1.0 1.0 block.wet_sponge.break block.wet_sponge.step block.wet_sponge.place block.wet_sponge.hit block.wet_sponge.fall
+109 1.0 1.0 block.vault.break block.vault.step block.vault.place block.vault.hit block.vault.fall
+110 1.0 1.0 block.creaking_heart.break block.creaking_heart.step block.creaking_heart.place block.creaking_heart.hit block.creaking_heart.fall
+111 1.0 1.0 block.heavy_core.break block.heavy_core.step block.heavy_core.place block.heavy_core.hit block.heavy_core.fall
+112 1.0 1.0 block.cobweb.break block.cobweb.step block.cobweb.place block.cobweb.hit block.cobweb.fall
+113 1.0 1.0 block.spawner.break block.spawner.step block.spawner.place block.spawner.hit block.spawner.fall
+114 1.0 1.0 block.resin.break block.resin.step block.resin.place intentionally_empty block.resin.fall
+115 1.0 1.0 block.resin_bricks.break block.resin_bricks.step block.resin_bricks.place block.resin_bricks.hit block.resin_bricks.fall
+[blocks]
+air 5
+stone 5
+granite 5
+polished_granite 5
+diorite 5
+polished_diorite 5
+andesite 5
+polished_andesite 5
+grass_block 3
+dirt 2
+coarse_dirt 2
+podzol 2
+cobblestone 5
+oak_planks 1
+spruce_planks 1
+birch_planks 1
+jungle_planks 1
+acacia_planks 1
+cherry_planks 97
+dark_oak_planks 1
+pale_oak_wood 1
+pale_oak_planks 1
+mangrove_planks 1
+bamboo_planks 95
+bamboo_mosaic 95
+oak_sapling 3
+spruce_sapling 3
+birch_sapling 3
+jungle_sapling 3
+acacia_sapling 3
+cherry_sapling 98
+dark_oak_sapling 3
+pale_oak_sapling 3
+mangrove_propagule 3
+bedrock 5
+water 0
+lava 0
+sand 9
+suspicious_sand 102
+red_sand 9
+gravel 2
+suspicious_gravel 103
+gold_ore 5
+deepslate_gold_ore 81
+iron_ore 5
+deepslate_iron_ore 81
+coal_ore 5
+deepslate_coal_ore 81
+nether_gold_ore 46
+oak_log 1
+spruce_log 1
+birch_log 1
+jungle_log 1
+acacia_log 1
+cherry_log 97
+dark_oak_log 1
+pale_oak_log 1
+mangrove_log 1
+mangrove_roots 87
+muddy_mangrove_roots 88
+bamboo_block 95
+stripped_spruce_log 1
+stripped_birch_log 1
+stripped_jungle_log 1
+stripped_acacia_log 1
+stripped_cherry_log 97
+stripped_dark_oak_log 1
+stripped_pale_oak_log 1
+stripped_oak_log 1
+stripped_mangrove_log 1
+stripped_bamboo_block 95
+oak_wood 1
+spruce_wood 1
+birch_wood 1
+jungle_wood 1
+acacia_wood 1
+cherry_wood 97
+dark_oak_wood 1
+mangrove_wood 1
+stripped_oak_wood 1
+stripped_spruce_wood 1
+stripped_birch_wood 1
+stripped_jungle_wood 1
+stripped_acacia_wood 1
+stripped_cherry_wood 97
+stripped_dark_oak_wood 1
+stripped_pale_oak_wood 1
+stripped_mangrove_wood 1
+oak_leaves 3
+spruce_leaves 3
+birch_leaves 3
+jungle_leaves 3
+acacia_leaves 3
+cherry_leaves 99
+dark_oak_leaves 3
+pale_oak_leaves 3
+mangrove_leaves 3
+azalea_leaves 74
+flowering_azalea_leaves 74
+sponge 107
+wet_sponge 108
+glass 7
+lapis_ore 5
+deepslate_lapis_ore 81
+lapis_block 5
+dispenser 5
+sandstone 5
+chiseled_sandstone 5
+cut_sandstone 5
+note_block 1
+white_bed 1
+orange_bed 1
+magenta_bed 1
+light_blue_bed 1
+yellow_bed 1
+lime_bed 1
+pink_bed 1
+gray_bed 1
+light_gray_bed 1
+cyan_bed 1
+purple_bed 1
+blue_bed 1
+brown_bed 1
+green_bed 1
+red_bed 1
+black_bed 1
+powered_rail 6
+detector_rail 6
+sticky_piston 5
+cobweb 112
+short_grass 3
+fern 3
+dead_bush 3
+seagrass 16
+tall_seagrass 16
+piston 5
+piston_head 5
+white_wool 8
+orange_wool 8
+magenta_wool 8
+light_blue_wool 8
+yellow_wool 8
+lime_wool 8
+pink_wool 8
+gray_wool 8
+light_gray_wool 8
+cyan_wool 8
+purple_wool 8
+blue_wool 8
+brown_wool 8
+green_wool 8
+red_wool 8
+black_wool 8
+moving_piston 5
+dandelion 3
+torchflower 3
+poppy 3
+blue_orchid 3
+allium 3
+azure_bluet 3
+red_tulip 3
+orange_tulip 3
+white_tulip 3
+pink_tulip 3
+oxeye_daisy 3
+cornflower 3
+wither_rose 3
+lily_of_the_valley 3
+brown_mushroom 3
+red_mushroom 3
+gold_block 6
+iron_block 6
+bricks 5
+tnt 3
+bookshelf 1
+chiseled_bookshelf 101
+mossy_cobblestone 5
+obsidian 5
+torch 1
+wall_torch 1
+fire 8
+soul_fire 8
+spawner 113
+creaking_heart 110
+oak_stairs 1
+chest 1
+redstone_wire 5
+diamond_ore 5
+deepslate_diamond_ore 81
+diamond_block 6
+crafting_table 1
+wheat 22
+farmland 2
+furnace 5
+oak_sign 1
+spruce_sign 1
+birch_sign 1
+acacia_sign 1
+cherry_sign 97
+jungle_sign 1
+dark_oak_sign 1
+pale_oak_sign 1
+mangrove_sign 1
+bamboo_sign 95
+oak_door 1
+ladder 12
+rail 6
+cobblestone_stairs 5
+oak_wall_sign 1
+spruce_wall_sign 1
+birch_wall_sign 1
+acacia_wall_sign 1
+cherry_wall_sign 97
+jungle_wall_sign 1
+dark_oak_wall_sign 1
+pale_oak_wall_sign 1
+mangrove_wall_sign 1
+bamboo_wall_sign 95
+oak_hanging_sign 92
+spruce_hanging_sign 92
+birch_hanging_sign 92
+acacia_hanging_sign 92
+cherry_hanging_sign 100
+jungle_hanging_sign 92
+dark_oak_hanging_sign 92
+pale_oak_hanging_sign 92
+crimson_hanging_sign 93
+warped_hanging_sign 93
+mangrove_hanging_sign 92
+bamboo_hanging_sign 94
+oak_wall_hanging_sign 92
+spruce_wall_hanging_sign 92
+birch_wall_hanging_sign 92
+acacia_wall_hanging_sign 92
+cherry_wall_hanging_sign 100
+jungle_wall_hanging_sign 92
+dark_oak_wall_hanging_sign 92
+pale_oak_wall_hanging_sign 92
+mangrove_wall_hanging_sign 92
+crimson_wall_hanging_sign 93
+warped_wall_hanging_sign 93
+bamboo_wall_hanging_sign 94
+lever 5
+stone_pressure_plate 5
+iron_door 6
+oak_pressure_plate 1
+spruce_pressure_plate 1
+birch_pressure_plate 1
+jungle_pressure_plate 1
+acacia_pressure_plate 1
+cherry_pressure_plate 97
+dark_oak_pressure_plate 1
+pale_oak_pressure_plate 1
+mangrove_pressure_plate 1
+bamboo_pressure_plate 95
+redstone_ore 5
+deepslate_redstone_ore 81
+redstone_torch 1
+redstone_wall_torch 1
+stone_button 5
+snow 10
+ice 7
+snow_block 10
+cactus 8
+clay 2
+sugar_cane 3
+jukebox 1
+oak_fence 1
+netherrack 37
+soul_sand 33
+soul_soil 34
+basalt 35
+polished_basalt 35
+soul_torch 1
+soul_wall_torch 1
+glowstone 7
+nether_portal 7
+carved_pumpkin 1
+jack_o_lantern 1
+cake 8
+repeater 5
+white_stained_glass 7
+orange_stained_glass 7
+magenta_stained_glass 7
+light_blue_stained_glass 7
+yellow_stained_glass 7
+lime_stained_glass 7
+pink_stained_glass 7
+gray_stained_glass 7
+light_gray_stained_glass 7
+cyan_stained_glass 7
+purple_stained_glass 7
+blue_stained_glass 7
+brown_stained_glass 7
+green_stained_glass 7
+red_stained_glass 7
+black_stained_glass 7
+oak_trapdoor 1
+spruce_trapdoor 1
+birch_trapdoor 1
+jungle_trapdoor 1
+acacia_trapdoor 1
+cherry_trapdoor 97
+dark_oak_trapdoor 1
+pale_oak_trapdoor 1
+mangrove_trapdoor 1
+bamboo_trapdoor 95
+stone_bricks 5
+mossy_stone_bricks 5
+cracked_stone_bricks 5
+chiseled_stone_bricks 5
+packed_mud 91
+mud_bricks 90
+infested_stone 5
+infested_cobblestone 5
+infested_stone_bricks 5
+infested_mossy_stone_bricks 5
+infested_cracked_stone_bricks 5
+infested_chiseled_stone_bricks 5
+brown_mushroom_block 1
+red_mushroom_block 1
+mushroom_stem 1
+iron_bars 6
+chain 45
+glass_pane 7
+pumpkin 1
+melon 1
+attached_pumpkin_stem 1
+attached_melon_stem 1
+pumpkin_stem 23
+melon_stem 23
+vine 24
+glow_lichen 80
+resin_clump 114
+oak_fence_gate 1
+brick_stairs 5
+stone_brick_stairs 5
+mud_brick_stairs 90
+mycelium 3
+lily_pad 4
+resin_block 114
+resin_bricks 115
+resin_brick_stairs 115
+resin_brick_slab 115
+resin_brick_wall 115
+chiseled_resin_bricks 115
+nether_bricks 38
+nether_brick_fence 38
+nether_brick_stairs 38
+nether_wart 25
+enchanting_table 5
+brewing_stand 5
+cauldron 5
+water_cauldron 5
+lava_cauldron 5
+powder_snow_cauldron 5
+end_portal 5
+end_portal_frame 7
+end_stone 5
+dragon_egg 5
+redstone_lamp 7
+cocoa 1
+sandstone_stairs 5
+emerald_ore 5
+deepslate_emerald_ore 81
+ender_chest 5
+tripwire_hook 1
+tripwire 5
+emerald_block 6
+spruce_stairs 1
+birch_stairs 1
+jungle_stairs 1
+command_block 5
+beacon 5
+cobblestone_wall 5
+mossy_cobblestone_wall 5
+flower_pot 5
+potted_torchflower 5
+potted_oak_sapling 5
+potted_spruce_sapling 5
+potted_birch_sapling 5
+potted_jungle_sapling 5
+potted_acacia_sapling 5
+potted_cherry_sapling 5
+potted_dark_oak_sapling 5
+potted_pale_oak_sapling 5
+potted_mangrove_propagule 5
+potted_fern 5
+potted_dandelion 5
+potted_poppy 5
+potted_blue_orchid 5
+potted_allium 5
+potted_azure_bluet 5
+potted_red_tulip 5
+potted_orange_tulip 5
+potted_white_tulip 5
+potted_pink_tulip 5
+potted_oxeye_daisy 5
+potted_cornflower 5
+potted_lily_of_the_valley 5
+potted_wither_rose 5
+potted_red_mushroom 5
+potted_brown_mushroom 5
+potted_dead_bush 5
+potted_cactus 5
+carrots 22
+potatoes 22
+oak_button 1
+spruce_button 1
+birch_button 1
+jungle_button 1
+acacia_button 1
+cherry_button 97
+dark_oak_button 1
+pale_oak_button 1
+mangrove_button 1
+bamboo_button 95
+skeleton_skull 5
+skeleton_wall_skull 5
+wither_skeleton_skull 5
+wither_skeleton_wall_skull 5
+zombie_head 5
+zombie_wall_head 5
+player_head 5
+player_wall_head 5
+creeper_head 5
+creeper_wall_head 5
+dragon_head 5
+dragon_wall_head 5
+piglin_head 5
+piglin_wall_head 5
+anvil 13
+chipped_anvil 13
+damaged_anvil 13
+trapped_chest 1
+light_weighted_pressure_plate 6
+heavy_weighted_pressure_plate 6
+comparator 5
+daylight_detector 1
+redstone_block 6
+nether_quartz_ore 40
+hopper 6
+quartz_block 5
+chiseled_quartz_block 5
+quartz_pillar 5
+quartz_stairs 5
+activator_rail 6
+dropper 5
+white_terracotta 5
+orange_terracotta 5
+magenta_terracotta 5
+light_blue_terracotta 5
+yellow_terracotta 5
+lime_terracotta 5
+pink_terracotta 5
+gray_terracotta 5
+light_gray_terracotta 5
+cyan_terracotta 5
+purple_terracotta 5
+blue_terracotta 5
+brown_terracotta 5
+green_terracotta 5
+red_terracotta 5
+black_terracotta 5
+white_stained_glass_pane 7
+orange_stained_glass_pane 7
+magenta_stained_glass_pane 7
+light_blue_stained_glass_pane 7
+yellow_stained_glass_pane 7
+lime_stained_glass_pane 7
+pink_stained_glass_pane 7
+gray_stained_glass_pane 7
+light_gray_stained_glass_pane 7
+cyan_stained_glass_pane 7
+purple_stained_glass_pane 7
+blue_stained_glass_pane 7
+brown_stained_glass_pane 7
+green_stained_glass_pane 7
+red_stained_glass_pane 7
+black_stained_glass_pane 7
+acacia_stairs 1
+cherry_stairs 97
+dark_oak_stairs 1
+pale_oak_stairs 1
+mangrove_stairs 1
+bamboo_stairs 95
+bamboo_mosaic_stairs 95
+slime_block 14
+barrier 5
+light 5
+iron_trapdoor 6
+prismarine 5
+prismarine_bricks 5
+dark_prismarine 5
+prismarine_stairs 5
+prismarine_brick_stairs 5
+dark_prismarine_stairs 5
+prismarine_slab 5
+prismarine_brick_slab 5
+dark_prismarine_slab 5
+sea_lantern 7
+hay_block 3
+white_carpet 8
+orange_carpet 8
+magenta_carpet 8
+light_blue_carpet 8
+yellow_carpet 8
+lime_carpet 8
+pink_carpet 8
+gray_carpet 8
+light_gray_carpet 8
+cyan_carpet 8
+purple_carpet 8
+blue_carpet 8
+brown_carpet 8
+green_carpet 8
+red_carpet 8
+black_carpet 8
+terracotta 5
+coal_block 5
+packed_ice 7
+sunflower 3
+lilac 3
+rose_bush 3
+peony 3
+tall_grass 3
+large_fern 3
+white_banner 1
+orange_banner 1
+magenta_banner 1
+light_blue_banner 1
+yellow_banner 1
+lime_banner 1
+pink_banner 1
+gray_banner 1
+light_gray_banner 1
+cyan_banner 1
+purple_banner 1
+blue_banner 1
+brown_banner 1
+green_banner 1
+red_banner 1
+black_banner 1
+white_wall_banner 1
+orange_wall_banner 1
+magenta_wall_banner 1
+light_blue_wall_banner 1
+yellow_wall_banner 1
+lime_wall_banner 1
+pink_wall_banner 1
+gray_wall_banner 1
+light_gray_wall_banner 1
+cyan_wall_banner 1
+purple_wall_banner 1
+blue_wall_banner 1
+brown_wall_banner 1
+green_wall_banner 1
+red_wall_banner 1
+black_wall_banner 1
+red_sandstone 5
+chiseled_red_sandstone 5
+cut_red_sandstone 5
+red_sandstone_stairs 5
+oak_slab 1
+spruce_slab 1
+birch_slab 1
+jungle_slab 1
+acacia_slab 1
+cherry_slab 97
+dark_oak_slab 1
+pale_oak_slab 1
+mangrove_slab 1
+bamboo_slab 95
+bamboo_mosaic_slab 95
+stone_slab 5
+smooth_stone_slab 5
+sandstone_slab 5
+cut_sandstone_slab 5
+petrified_oak_slab 5
+cobblestone_slab 5
+brick_slab 5
+stone_brick_slab 5
+mud_brick_slab 90
+nether_brick_slab 38
+quartz_slab 5
+red_sandstone_slab 5
+cut_red_sandstone_slab 5
+purpur_slab 5
+smooth_stone 5
+smooth_sandstone 5
+smooth_quartz 5
+smooth_red_sandstone 5
+spruce_fence_gate 1
+birch_fence_gate 1
+jungle_fence_gate 1
+acacia_fence_gate 1
+cherry_fence_gate 97
+dark_oak_fence_gate 1
+pale_oak_fence_gate 1
+mangrove_fence_gate 1
+bamboo_fence_gate 95
+spruce_fence 1
+birch_fence 1
+jungle_fence 1
+acacia_fence 1
+cherry_fence 97
+dark_oak_fence 1
+pale_oak_fence 1
+mangrove_fence 1
+bamboo_fence 95
+spruce_door 1
+birch_door 1
+jungle_door 1
+acacia_door 1
+cherry_door 97
+dark_oak_door 1
+pale_oak_door 1
+mangrove_door 1
+bamboo_door 95
+end_rod 1
+chorus_plant 1
+chorus_flower 1
+purpur_block 5
+purpur_pillar 5
+purpur_stairs 5
+end_stone_bricks 5
+torchflower_crop 22
+pitcher_crop 22
+pitcher_plant 22
+beetroots 22
+dirt_path 3
+end_gateway 5
+repeating_command_block 5
+chain_command_block 5
+frosted_ice 7
+magma_block 5
+nether_wart_block 36
+red_nether_bricks 38
+bone_block 41
+structure_void 5
+observer 5
+shulker_box 5
+white_shulker_box 5
+orange_shulker_box 5
+magenta_shulker_box 5
+light_blue_shulker_box 5
+yellow_shulker_box 5
+lime_shulker_box 5
+pink_shulker_box 5
+gray_shulker_box 5
+light_gray_shulker_box 5
+cyan_shulker_box 5
+purple_shulker_box 5
+blue_shulker_box 5
+brown_shulker_box 5
+green_shulker_box 5
+red_shulker_box 5
+black_shulker_box 5
+white_glazed_terracotta 5
+orange_glazed_terracotta 5
+magenta_glazed_terracotta 5
+light_blue_glazed_terracotta 5
+yellow_glazed_terracotta 5
+lime_glazed_terracotta 5
+pink_glazed_terracotta 5
+gray_glazed_terracotta 5
+light_gray_glazed_terracotta 5
+cyan_glazed_terracotta 5
+purple_glazed_terracotta 5
+blue_glazed_terracotta 5
+brown_glazed_terracotta 5
+green_glazed_terracotta 5
+red_glazed_terracotta 5
+black_glazed_terracotta 5
+white_concrete 5
+orange_concrete 5
+magenta_concrete 5
+light_blue_concrete 5
+yellow_concrete 5
+lime_concrete 5
+pink_concrete 5
+gray_concrete 5
+light_gray_concrete 5
+cyan_concrete 5
+purple_concrete 5
+blue_concrete 5
+brown_concrete 5
+green_concrete 5
+red_concrete 5
+black_concrete 5
+white_concrete_powder 9
+orange_concrete_powder 9
+magenta_concrete_powder 9
+light_blue_concrete_powder 9
+yellow_concrete_powder 9
+lime_concrete_powder 9
+pink_concrete_powder 9
+gray_concrete_powder 9
+light_gray_concrete_powder 9
+cyan_concrete_powder 9
+purple_concrete_powder 9
+blue_concrete_powder 9
+brown_concrete_powder 9
+green_concrete_powder 9
+red_concrete_powder 9
+black_concrete_powder 9
+kelp 16
+kelp_plant 16
+dried_kelp_block 3
+turtle_egg 6
+sniffer_egg 6
+dead_tube_coral_block 5
+dead_brain_coral_block 5
+dead_bubble_coral_block 5
+dead_fire_coral_block 5
+dead_horn_coral_block 5
+tube_coral_block 17
+brain_coral_block 17
+bubble_coral_block 17
+fire_coral_block 17
+horn_coral_block 17
+dead_tube_coral 5
+dead_brain_coral 5
+dead_bubble_coral 5
+dead_fire_coral 5
+dead_horn_coral 5
+tube_coral 16
+brain_coral 16
+bubble_coral 16
+fire_coral 16
+horn_coral 16
+dead_tube_coral_fan 5
+dead_brain_coral_fan 5
+dead_bubble_coral_fan 5
+dead_fire_coral_fan 5
+dead_horn_coral_fan 5
+tube_coral_fan 16
+brain_coral_fan 16
+bubble_coral_fan 16
+fire_coral_fan 16
+horn_coral_fan 16
+dead_tube_coral_wall_fan 5
+dead_brain_coral_wall_fan 5
+dead_bubble_coral_wall_fan 5
+dead_fire_coral_wall_fan 5
+dead_horn_coral_wall_fan 5
+tube_coral_wall_fan 16
+brain_coral_wall_fan 16
+bubble_coral_wall_fan 16
+fire_coral_wall_fan 16
+horn_coral_wall_fan 16
+sea_pickle 14
+blue_ice 7
+conduit 5
+bamboo_sapling 19
+bamboo 18
+potted_bamboo 5
+void_air 5
+cave_air 5
+bubble_column 0
+polished_granite_stairs 5
+smooth_red_sandstone_stairs 5
+mossy_stone_brick_stairs 5
+polished_diorite_stairs 5
+mossy_cobblestone_stairs 5
+end_stone_brick_stairs 5
+stone_stairs 5
+smooth_sandstone_stairs 5
+smooth_quartz_stairs 5
+granite_stairs 5
+andesite_stairs 5
+red_nether_brick_stairs 38
+polished_andesite_stairs 5
+diorite_stairs 5
+polished_granite_slab 5
+smooth_red_sandstone_slab 5
+mossy_stone_brick_slab 5
+polished_diorite_slab 5
+mossy_cobblestone_slab 5
+end_stone_brick_slab 5
+smooth_sandstone_slab 5
+smooth_quartz_slab 5
+granite_slab 5
+andesite_slab 5
+red_nether_brick_slab 38
+polished_andesite_slab 5
+diorite_slab 5
+brick_wall 5
+prismarine_wall 5
+red_sandstone_wall 5
+mossy_stone_brick_wall 5
+granite_wall 5
+stone_brick_wall 5
+mud_brick_wall 90
+nether_brick_wall 38
+andesite_wall 5
+red_nether_brick_wall 38
+sandstone_wall 5
+end_stone_brick_wall 5
+diorite_wall 5
+scaffolding 20
+loom 1
+barrel 1
+smoker 5
+blast_furnace 5
+cartography_table 1
+fletching_table 1
+grindstone 5
+lectern 1
+smithing_table 1
+stonecutter 5
+bell 13
+lantern 26
+soul_lantern 26
+campfire 1
+soul_campfire 1
+sweet_berry_bush 21
+warped_stem 27
+stripped_warped_stem 27
+warped_hyphae 27
+stripped_warped_hyphae 27
+warped_nylium 28
+warped_fungus 29
+warped_wart_block 36
+warped_roots 30
+nether_sprouts 39
+crimson_stem 27
+stripped_crimson_stem 27
+crimson_hyphae 27
+stripped_crimson_hyphae 27
+crimson_nylium 28
+crimson_fungus 29
+shroomlight 31
+weeping_vines 32
+weeping_vines_plant 32
+twisting_vines 32
+twisting_vines_plant 32
+crimson_roots 30
+crimson_planks 96
+warped_planks 96
+crimson_slab 96
+warped_slab 96
+crimson_pressure_plate 96
+warped_pressure_plate 96
+crimson_fence 96
+warped_fence 96
+crimson_trapdoor 96
+warped_trapdoor 96
+crimson_fence_gate 96
+warped_fence_gate 96
+crimson_stairs 96
+warped_stairs 96
+crimson_button 96
+warped_button 96
+crimson_door 96
+warped_door 96
+crimson_sign 96
+warped_sign 96
+crimson_wall_sign 96
+warped_wall_sign 96
+structure_block 5
+jigsaw 5
+composter 1
+target 3
+bee_nest 1
+beehive 1
+honey_block 15
+honeycomb_block 17
+netherite_block 42
+ancient_debris 43
+crying_obsidian 5
+respawn_anchor 5
+potted_crimson_fungus 5
+potted_warped_fungus 5
+potted_crimson_roots 5
+potted_warped_roots 5
+lodestone 44
+blackstone 5
+blackstone_stairs 5
+blackstone_wall 5
+blackstone_slab 5
+polished_blackstone 5
+polished_blackstone_bricks 5
+cracked_polished_blackstone_bricks 5
+chiseled_polished_blackstone 5
+polished_blackstone_brick_slab 5
+polished_blackstone_brick_stairs 5
+polished_blackstone_brick_wall 5
+gilded_blackstone 47
+polished_blackstone_stairs 5
+polished_blackstone_slab 5
+polished_blackstone_pressure_plate 5
+polished_blackstone_button 5
+polished_blackstone_wall 5
+chiseled_nether_bricks 38
+cracked_nether_bricks 38
+quartz_bricks 5
+candle 48
+white_candle 48
+orange_candle 48
+magenta_candle 48
+light_blue_candle 48
+yellow_candle 48
+lime_candle 48
+pink_candle 48
+gray_candle 48
+light_gray_candle 48
+cyan_candle 48
+purple_candle 48
+blue_candle 48
+brown_candle 48
+green_candle 48
+red_candle 48
+black_candle 48
+candle_cake 8
+white_candle_cake 8
+orange_candle_cake 8
+magenta_candle_cake 8
+light_blue_candle_cake 8
+yellow_candle_cake 8
+lime_candle_cake 8
+pink_candle_cake 8
+gray_candle_cake 8
+light_gray_candle_cake 8
+cyan_candle_cake 8
+purple_candle_cake 8
+blue_candle_cake 8
+brown_candle_cake 8
+green_candle_cake 8
+red_candle_cake 8
+black_candle_cake 8
+amethyst_block 49
+budding_amethyst 49
+amethyst_cluster 50
+large_amethyst_bud 52
+medium_amethyst_bud 53
+small_amethyst_bud 51
+tuff 54
+tuff_slab 54
+tuff_stairs 54
+tuff_wall 54
+polished_tuff 56
+polished_tuff_slab 56
+polished_tuff_stairs 56
+polished_tuff_wall 56
+chiseled_tuff 54
+tuff_bricks 55
+tuff_brick_slab 55
+tuff_brick_stairs 55
+tuff_brick_wall 55
+chiseled_tuff_bricks 55
+calcite 57
+tinted_glass 7
+powder_snow 11
+sculk_sensor 75
+calibrated_sculk_sensor 75
+sculk 77
+sculk_vein 78
+sculk_catalyst 76
+sculk_shrieker 79
+copper_block 60
+exposed_copper 60
+weathered_copper 60
+oxidized_copper 60
+copper_ore 5
+deepslate_copper_ore 81
+oxidized_cut_copper 60
+weathered_cut_copper 60
+exposed_cut_copper 60
+cut_copper 60
+oxidized_chiseled_copper 60
+weathered_chiseled_copper 60
+exposed_chiseled_copper 60
+chiseled_copper 60
+waxed_oxidized_chiseled_copper 60
+waxed_weathered_chiseled_copper 60
+waxed_exposed_chiseled_copper 60
+waxed_chiseled_copper 60
+oxidized_cut_copper_stairs 60
+weathered_cut_copper_stairs 60
+exposed_cut_copper_stairs 60
+cut_copper_stairs 60
+oxidized_cut_copper_slab 60
+weathered_cut_copper_slab 60
+exposed_cut_copper_slab 60
+cut_copper_slab 60
+waxed_copper_block 60
+waxed_weathered_copper 60
+waxed_exposed_copper 60
+waxed_oxidized_copper 60
+waxed_oxidized_cut_copper 60
+waxed_weathered_cut_copper 60
+waxed_exposed_cut_copper 60
+waxed_cut_copper 60
+waxed_oxidized_cut_copper_stairs 60
+waxed_weathered_cut_copper_stairs 60
+waxed_exposed_cut_copper_stairs 60
+waxed_cut_copper_stairs 60
+waxed_oxidized_cut_copper_slab 60
+waxed_weathered_cut_copper_slab 60
+waxed_exposed_cut_copper_slab 60
+waxed_cut_copper_slab 60
+copper_door 60
+exposed_copper_door 60
+oxidized_copper_door 60
+weathered_copper_door 60
+waxed_copper_door 60
+waxed_exposed_copper_door 60
+waxed_oxidized_copper_door 60
+waxed_weathered_copper_door 60
+copper_trapdoor 60
+exposed_copper_trapdoor 60
+oxidized_copper_trapdoor 60
+weathered_copper_trapdoor 60
+waxed_copper_trapdoor 60
+waxed_exposed_copper_trapdoor 60
+waxed_oxidized_copper_trapdoor 60
+waxed_weathered_copper_trapdoor 60
+copper_grate 62
+exposed_copper_grate 62
+weathered_copper_grate 62
+oxidized_copper_grate 62
+waxed_copper_grate 62
+waxed_exposed_copper_grate 62
+waxed_weathered_copper_grate 62
+waxed_oxidized_copper_grate 62
+copper_bulb 61
+exposed_copper_bulb 61
+weathered_copper_bulb 61
+oxidized_copper_bulb 61
+waxed_copper_bulb 61
+waxed_exposed_copper_bulb 61
+waxed_weathered_copper_bulb 61
+waxed_oxidized_copper_bulb 61
+lightning_rod 60
+pointed_dripstone 59
+dripstone_block 58
+cave_vines 63
+cave_vines_plant 63
+spore_blossom 64
+azalea 65
+flowering_azalea 66
+moss_carpet 67
+pink_petals 68
+moss_block 69
+big_dripleaf 70
+big_dripleaf_stem 70
+small_dripleaf 71
+hanging_roots 73
+rooted_dirt 72
+mud 89
+deepslate 81
+cobbled_deepslate 81
+cobbled_deepslate_stairs 81
+cobbled_deepslate_slab 81
+cobbled_deepslate_wall 81
+polished_deepslate 84
+polished_deepslate_stairs 84
+polished_deepslate_slab 84
+polished_deepslate_wall 84
+deepslate_tiles 83
+deepslate_tile_stairs 83
+deepslate_tile_slab 83
+deepslate_tile_wall 83
+deepslate_bricks 82
+deepslate_brick_stairs 82
+deepslate_brick_slab 82
+deepslate_brick_wall 82
+chiseled_deepslate 82
+cracked_deepslate_bricks 82
+cracked_deepslate_tiles 83
+infested_deepslate 81
+smooth_basalt 35
+raw_iron_block 5
+raw_copper_block 5
+raw_gold_block 5
+potted_azalea_bush 5
+potted_flowering_azalea_bush 5
+ochre_froglight 85
+verdant_froglight 85
+pearlescent_froglight 85
+frogspawn 86
+reinforced_deepslate 81
+decorated_pot 104
+crafter 5
+trial_spawner 106
+vault 109
+heavy_core 111
+pale_moss_block 69
+pale_moss_carpet 67
+pale_hanging_moss 67
+open_eyeblossom 3
+closed_eyeblossom 3
+potted_open_eyeblossom 5
+potted_closed_eyeblossom 5
+[state-overrides]
+decorated_pot cracked=true 105

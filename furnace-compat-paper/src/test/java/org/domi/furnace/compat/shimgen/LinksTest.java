@@ -157,7 +157,7 @@ class LinksTest {
     @Test
     void linkedMembersCallTheirBridges() throws Exception {
         String links = String.join("\n",
-                "#furnace-links 1 1.21.3 area=9",
+                "#furnace-links 1 1.21.4 area=9",
                 "# 주석 줄",
                 "class net.minecraft.zz.Mob",
                 "  health()F -> " + BRIDGE + ".health read=any   # 끝 주석",
@@ -217,7 +217,7 @@ class LinksTest {
     @Test
     void badLinesStopTheBuild() throws Exception {
         String links = String.join("\n",
-                "#furnace-links 1 1.21.3 area=9",
+                "#furnace-links 1 1.21.4 area=9",
                 "class net.minecraft.zz.Mob",
                 "  secret()I -> " + BRIDGE + ".secret pure",
                 "  " + Links.fingerprint(Z + "Mob", "plain") + "()I -> " + BRIDGE + ".secret pure",
@@ -266,7 +266,7 @@ class LinksTest {
     /** 이식 줄이 손 shim 멤버에 걸리면 손 몸통이 그 스텁을 불러야 쓰인 줄이다(설계 port-bridge 5장) — 안 부르면 "쓰이지 않은 줄" 로 멈춘다. */
     @Test
     void handBodyCallingThePortStubUsesTheLine() throws Exception {
-        String links = String.join("\n", "#furnace-links 1 1.21.3 area=9", "class net.minecraft.zz.HandBase", "  base()I -> " + BRIDGE + ".secret pure", "");
+        String links = String.join("\n", "#furnace-links 1 1.21.4 area=9", "class net.minecraft.zz.HandBase", "  base()I -> " + BRIDGE + ".secret pure", "");
         String stubPkg = "org/domi/furnace/compat/shimgen/";
         String bridge = BRIDGE.replace('.', '/');
         // 손 몸통이 스텁을 부르지 않으면(11 을 돌려줌) 쓰이지 않은 줄
@@ -305,7 +305,7 @@ class LinksTest {
     @Test
     void mergedHandShimMembersAreLinkedToo() throws Exception {
         String links = String.join("\n",
-                "#furnace-links 1 1.21.3 area=9",
+                "#furnace-links 1 1.21.4 area=9",
                 "class net.minecraft.zz.HandBase",
                 "  extra()I -> " + BRIDGE + ".secret pure",
                 "");
@@ -334,7 +334,7 @@ class LinksTest {
     void parsesCommentsAndFingerprints() {
         Links l = new Links();
         l.parse("a.links", List.of(
-                "#furnace-links 1 1.21.3 area=1",
+                "#furnace-links 1 1.21.4 area=1",
                 "# 머리 주석",
                 "class a.b.C",
                 "  #0123456789()V -> this.x pure  # 끝 주석",
@@ -352,7 +352,7 @@ class LinksTest {
         assertEquals(new Links.StaticTarget("a/b/D", "t"), l.lines.get(2).target());
 
         Links bad = new Links();
-        bad.parse("b.links", List.of("#furnace-links 1 1.21.3", "  m()V -> a.b.D.t pure", "class a.b.C", "  m -> a.b.D.t pure", "  m()V -> a.b.D.t sometimes"));
+        bad.parse("b.links", List.of("#furnace-links 1 1.21.4", "  m()V -> a.b.D.t pure", "class a.b.C", "  m -> a.b.D.t pure", "  m()V -> a.b.D.t sometimes"));
         assertEquals(3, bad.problems.size(), bad.problems.toString());
     }
 
@@ -381,7 +381,7 @@ class LinksTest {
         String fa = Links.fingerprint(Z + "Slots", "DATA_A");
         String fv = Links.fingerprint(Z + "Slots", "DATA_V");
         Map<String, String> slots = Map.of("net.minecraft.zz.Slots " + fa.substring(1), "BYTE", "net.minecraft.zz.Slots " + fv.substring(1), "NO_SUCH_KIND");
-        String ok = String.join("\n", "#furnace-links 1 1.21.3 area=9", "class net.minecraft.zz.Slots", "  a()Z -> @idiom(test-slot, " + fa + ") read=any", "");
+        String ok = String.join("\n", "#furnace-links 1 1.21.4 area=9", "class net.minecraft.zz.Slots", "  a()Z -> @idiom(test-slot, " + fa + ") read=any", "");
         Gen r = gen(ok, slots);
         r.g().checkLinks(null);
         assertEquals(1, r.g().links.linkedMembers);
@@ -420,7 +420,7 @@ class LinksTest {
         assertEquals(List.of("L" + Z + "Slots;", "DATA_A", "org/domi/furnace/compat/nms/NmsEntityData.accessor(Ljava/lang/Class;Ljava/lang/String;)Lnet/minecraft/network/syncher/EntityDataAccessor;",
                 "put DATA_A"), clinit);
 
-        String bad = String.join("\n", "#furnace-links 1 1.21.3 area=9", "class net.minecraft.zz.Slots", "  v()Z -> @idiom(test-slot, " + fv + ") read=any", "");
+        String bad = String.join("\n", "#furnace-links 1 1.21.4 area=9", "class net.minecraft.zz.Slots", "  v()Z -> @idiom(test-slot, " + fv + ") read=any", "");
         Gen rb = gen(bad, slots);
         assertTrue(rb.g().links.problems.stream().anyMatch(p -> p.contains("static field has no value in the shim yet: " + fv)), String.valueOf(rb.g().links.problems));
     }

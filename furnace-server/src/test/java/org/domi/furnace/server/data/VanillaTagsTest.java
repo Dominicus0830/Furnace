@@ -1,5 +1,5 @@
 // 바닐라 데이터(로컬 tools/vanilla-data/server-1.21.1 이 있을 때)를 데이터 팩으로 읽은 태그가,
-// 바닐라 데이터 생성기 출력으로 만든 registries/tags-1.21.3.txt 와 태그·순서까지 같은지.
+// 바닐라 데이터 생성기 출력으로 만든 registries/tags-1.21.4.txt 와 태그·순서까지 같은지.
 package org.domi.furnace.server.data;
 
 import org.domi.furnace.api.GameVersion;

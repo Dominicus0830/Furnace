@@ -1,5 +1,5 @@
 // 입자 종류+옵션(바닐라 ParticleTypes.STREAM_CODEC): VarInt 입자 종류 id, 종류별 옵션 데이터.
-// 종류 id 는 registries/particle_types-1.21.3.txt(데이터 생성기 registries.json 의 particle_type protocol_id 순서, 1.21.1 전용).
+// 종류 id 는 registries/particle_types-1.21.4.txt(데이터 생성기 registries.json 의 particle_type protocol_id 순서, 1.21.1 전용).
 package org.domi.furnace.server.net.protocol.play;
 
 import org.domi.furnace.api.GameVersion;

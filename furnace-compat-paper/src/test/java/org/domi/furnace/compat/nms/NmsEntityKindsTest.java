@@ -45,7 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 /**
- * T-232: 엔티티 객체가 그 종류의 바닐라 클래스인가. 정답은 바닐라에서 뽑은 종류 표({@code src/shimspec/kind-classes-1.21.3.txt} 의 E 줄 — {@code EntityType}
+ * T-232: 엔티티 객체가 그 종류의 바닐라 클래스인가. 정답은 바닐라에서 뽑은 종류 표({@code src/shimspec/kind-classes-1.21.4.txt} 의 E 줄 — {@code EntityType}
  * 상수의 형식 인자, 레벨 없이 만들어지는 46종은 만들어 본 클래스로 대조)이고, 상위 사슬은 잠금 파일이 정한다 — 객체 클래스가 같으면 {@code instanceof} 가 바닐라와 같다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -76,7 +76,7 @@ class NmsEntityKindsTest {
 
     private static List<String[]> entityKinds() throws Exception {
         List<String[]> out = new ArrayList<>();
-        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-classes-1.21.3.txt"), StandardCharsets.UTF_8)) {
+        for (String l : Files.readAllLines(Path.of("src/shimspec/kind-classes-1.21.4.txt"), StandardCharsets.UTF_8)) {
             if (l.startsWith("E ")) out.add(l.split(" "));
         }
         return out;

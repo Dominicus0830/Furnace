@@ -1,4 +1,4 @@
-// 바이옴의 몹 스폰 설정(MobSpawnSettings): 종류별 목록(가중치·묶음 크기)·스폰 비용(에너지 예산·전하)·동물 생성 확률. biome_spawners-1.21.3.json 에서 읽는다.
+// 바이옴의 몹 스폰 설정(MobSpawnSettings): 종류별 목록(가중치·묶음 크기)·스폰 비용(에너지 예산·전하)·동물 생성 확률. biome_spawners-1.21.4.json 에서 읽는다.
 package org.domi.furnace.server.entity.spawn;
 
 import org.domi.furnace.api.GameVersion;

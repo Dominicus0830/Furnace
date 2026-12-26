@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 /** 표지 live=<서버 설정자>: 창이 든 칸 하나(커서 칸)를 돌려주는 줄 — 돌려준 스택을 고치면 그 값이 아직 expect 일 때 설정자로 되쓴다. */
 class PortSpecLiveSetterTest {
 
-    static final String H = "#furnace-ports 1 1.21.3 area=4";
+    static final String H = "#furnace-ports 1 1.21.4 area=4";
     static final String MENU = "class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu";
     static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
 

@@ -47,10 +47,10 @@ import org.junit.jupiter.api.TestInstance;
  * N2b-1(V1): 떨어진 섹션 객체(LevelChunkSection·PalettedContainer·팔레트 4종·비트 저장소)가 바닐라 1.21.1 과 같은가.
  * 정답은 바닐라 jar 로 계산한 표 두 개 — 같은 입력(시드로 다시 만든다)에 바닐라가 낸 숫자뿐이다.
  * <ul>
- * <li>{@code n2b/1.21.3/palette-oracle.txt.gz}({@code tools/vanilla-data/ExportPaletteOracle}): 컨테이너 240개(기본 생성자·5인자 생성자·
+ * <li>{@code n2b/1.21.4/palette-oracle.txt.gz}({@code tools/vanilla-data/ExportPaletteOracle}): 컨테이너 240개(기본 생성자·5인자 생성자·
  *     설정과 저장소 비트가 어긋난 FAWE 모양·섹션)의 쓰기 뒤 직렬화 바이트 해시, 크기, maybeHas, count 합, copy·recreate 직렬화, 섹션 개수 3개,
  *     바닐라가 예외를 낸 쓰기 번호와 종류. 바이옴 레지스트리 크기.</li>
- * <li>{@code n2b/1.21.3/section-oracle.txt.gz}(N2b-0, 서버 시험 자원): 상태별 개수 깃발 26,684개, 섹션 300개의 개수 3개(하나씩 놓기 →
+ * <li>{@code n2b/1.21.4/section-oracle.txt.gz}(N2b-0, 서버 시험 자원): 상태별 개수 깃발 26,684개, 섹션 300개의 개수 3개(하나씩 놓기 →
  *     다시 세기 → 다시 센 뒤 하나씩 바꾸기 — 유체 이중 셈·물 tickingFluid·음수 포함).</li>
  * </ul>
  */

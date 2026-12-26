@@ -1,4 +1,4 @@
-// 제작 뒤에 남는 아이템(바닐라 Item.getCraftingRemainingItem — 양동이·유리병). 원본: items/craft_remainders_1.21.3.txt (tools/vanilla-data/ExportCraftRemainders.java).
+// 제작 뒤에 남는 아이템(바닐라 Item.getCraftingRemainingItem — 양동이·유리병). 원본: items/craft_remainders_1.21.4.txt (tools/vanilla-data/ExportCraftRemainders.java).
 package org.domi.furnace.server.item;
 
 import org.domi.furnace.api.GameVersion;

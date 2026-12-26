@@ -8,8 +8,8 @@ import org.domi.furnace.server.world.gen.NoiseWorldSource;
 public class ReplayDump {
     public static void main(String[] a) throws Exception {
         long seed = Long.parseLong(a[0]);
-        BlockRegistry reg = BlockRegistry.load("blocks/1.21.3.txt");
-        RegistrySet r = RegistrySet.load("registries/1.21.3.txt");
+        BlockRegistry reg = BlockRegistry.load("blocks/1.21.4.txt");
+        RegistrySet r = RegistrySet.load("registries/1.21.4.txt");
         NoiseWorldSource src = NoiseWorldSource.overworld(seed, reg, r);
         new Replay(src, Path.of(a[1]), Path.of(a[2]));
     }

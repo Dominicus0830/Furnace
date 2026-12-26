@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** 표지 hand: 손 shim 멤버가 부르는 줄 — 스텁은 만들고 연결 줄은 만들지 않는다(손 멤버에 연결 줄을 두면 관문 "line not used"). */
 class PortSpecHandTest {
 
-    static final String H = "#furnace-ports 1 1.21.3 area=4";
+    static final String H = "#furnace-ports 1 1.21.4 area=4";
     static final String MENU = "class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu";
 
     @Test

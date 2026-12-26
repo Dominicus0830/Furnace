@@ -62,7 +62,7 @@ import org.junit.jupiter.api.TestInstance;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsRegistryAccessTest {
 
-    static final Path DATA = Path.of("../tools/vanilla-data/server-1.21.3/data/minecraft/worldgen");
+    static final Path DATA = Path.of("../tools/vanilla-data/server-1.21.4/data/minecraft/worldgen");
 
     FurnaceTestServer server;
     RegistryAccess access;
