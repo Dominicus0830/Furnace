@@ -18,7 +18,7 @@ final class ParticleFields {
             case Particle.Block b -> s.with("state", b.block());
             case Particle.Dust d -> s.with("color", vec(d.red(), d.green(), d.blue())).with("scale", d.scale());
             case Particle.DustTransition d -> s.with("from_color", vec(d.fromRed(), d.fromGreen(), d.fromBlue()))
-                    .with("to_color", vec(d.toRed(), d.toGreen(), d.toBlue())).with("scale", d.scale());
+                    .with("scale", d.scale()).with("to_color", vec(d.toRed(), d.toGreen(), d.toBlue()));
             case Particle.Color c -> throw new UnsupportedOperationException("particles do not carry a color in this Minecraft version");
             case Particle.Item i -> s.with("item_stack", i.item());
             case Particle.SculkCharge c -> s.with("roll", c.roll());

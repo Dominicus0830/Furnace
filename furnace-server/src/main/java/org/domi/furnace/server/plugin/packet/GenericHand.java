@@ -41,6 +41,7 @@ final class GenericHand {
     private GenericHand() {}
 
     private static final Node VARINT = GenericCodec.integer("varint", Integer.class);
+    private static final Node I32 = GenericCodec.integer("i32", Integer.class);
     private static final Node I8 = GenericCodec.integer("i8", Byte.class);
     private static final Node I16 = GenericCodec.integer("i16", Short.class);
     private static final Node I8_INT = GenericCodec.integer("i8", Integer.class);
@@ -73,6 +74,19 @@ final class GenericHand {
             case "c:move_entity_rot" -> new Seq()
                     .f("entity_id", VARINT).f("y_rot", I8).f("x_rot", I8).f("on_ground", BOOL).build();
             case "c:set_objective" -> setObjective(c, d);
+            case "c:login" -> new Seq()              // 레지스트리 묶음(NBT)이 차원 목록과 차원 종류 사이에 실린다
+                    .f("player_id", I32).f("hardcore", BOOL).f("game_type", c.fieldNode(d, "gameType")).f("previous_game_type", c.fieldNode(d, "previousGameType"))
+                    .f("levels", c.fieldNode(d, "levels")).f("registry_holder", GenericCodec.NBT)
+                    .f("dimension_type", IDENTIFIER).f("dimension", IDENTIFIER).f("seed", I64)
+                    .f("max_players", VARINT).f("chunk_radius", VARINT).f("simulation_distance", VARINT)
+                    .f("reduced_debug_info", BOOL).f("show_death_screen", BOOL).f("is_debug", BOOL).f("is_flat", BOOL)
+                    .f("last_death_location", GenericCodec.optional(GenericCodec.GLOBAL_POS, false)).f("portal_cooldown", VARINT).build();
+            case "c:set_score" -> setScore(c, d);
+            case "c:command_suggestions" -> new Seq()   // 바꿀 글자 범위와 후보(글자, 설명)
+                    .f("id", VARINT).f("start", VARINT).f("length", VARINT)
+                    .f("suggestions", GenericCodec.list(GenericCodec.structNode(GenericCodec.shape(
+                            List.of("text", "tooltip"), List.of(STRING, GenericCodec.optional(TEXT, false)), null)), false))
+                    .build();
             case "c:set_equipment" -> setEquipment(c, d);
             case "c:section_blocks_update" -> sectionBlocks(c);
             case "c:boss_event" -> bossEvent();
@@ -265,6 +279,28 @@ final class GenericHand {
             STRING.write(o, m.get("objective_name"));
             I8_INT.write(o, method);
             if (p.isPresent()) GenericCodec.writeStruct(params, (PacketStruct) p.get(), o, "parameters");
+        }));
+    }
+
+    /** 주인, 방식, 목표 이름(없으면 빈 글), 그리고 지우기가 아닐 때만 점수. */
+    private static Compiled setScore(GenericCodec c, PacketDef d) {
+        Node method = c.fieldNode(d, "method");
+        return GenericCodec.shape(List.of("owner", "method", "objective_name", "score"),
+                List.of(STRING, method, GenericCodec.optional(STRING, false), GenericCodec.optional(VARINT, false)), hand((b, m) -> {
+            m.put("owner", STRING.read(b));
+            Object how = method.read(b);
+            m.put("method", how);
+            String objective = (String) STRING.read(b);
+            m.put("objective_name", objective.isEmpty() ? Optional.empty() : Optional.of(objective));
+            m.put("score", "REMOVE".equals(how) ? Optional.empty() : Optional.of(VARINT.read(b)));
+        }, (o, m) -> {
+            Optional<?> score = (Optional<?>) m.get("score");
+            boolean remove = "REMOVE".equals(m.get("method"));
+            if (score.isPresent() == remove) throw new IllegalArgumentException("score must be present unless method is REMOVE");
+            STRING.write(o, m.get("owner"));
+            method.write(o, m.get("method"));
+            STRING.write(o, ((Optional<?>) m.get("objective_name")).isPresent() ? ((Optional<?>) m.get("objective_name")).get() : "");
+            if (!remove) VARINT.write(o, score.get());
         }));
     }
 

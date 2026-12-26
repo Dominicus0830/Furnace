@@ -42,8 +42,7 @@ class EntityDataTablesTest {
     void generatedConstantsMatchTable() {
         assertEquals(0, EntityDataIds.SERIALIZER_BYTE);
         assertEquals(16, EntityDataIds.AgeableMob_DATA_BABY_ID);
-        assertEquals(8, EntityDataIds.Boat_DATA_ID_HURT);
-        assertEquals(8, EntityDataIds.AbstractMinecart_DATA_ID_HURT);
+        assertEquals(8, EntityDataIds.VehicleEntity_DATA_ID_HURT);
     }
 
     /** 배치 표의 값 종류는 모두 알려진 종류이고, 모든 종류의 앞 8칸이 번호표의 Entity 칸(0~7번)과 같다. */

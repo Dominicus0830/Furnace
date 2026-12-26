@@ -185,7 +185,7 @@ final class GenericComplex {
 
     /**
      * 입자의 종류별 내용 — {type, …}. 내용이 있는 종류: block·block_marker·falling_dust {state}, dust {color{x,y,z}, scale},
-     * dust_color_transition {from_color, to_color, scale}, item {item_stack}, sculk_charge {roll}, shriek {delay}, vibration {destination, arrival_in_ticks}.
+     * dust_color_transition {from_color, scale, to_color}, item {item_stack}, sculk_charge {roll}, shriek {delay}, vibration {destination, arrival_in_ticks}.
      * 나머지는 {type} 뿐(1.20.1 은 entity_effect 도 내용이 없다 — 색은 level_particles 의 x_dist·y_dist·z_dist 로 보낸다).
      */
     private static Map<String, Compiled> particleShapes(GenericCodec c) {
@@ -193,7 +193,7 @@ final class GenericComplex {
         Map<String, Compiled> shapes = new HashMap<>();
         for (String b : List.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust")) shapes.put(b, block);
         shapes.put("minecraft:dust", shape(List.of("color", "scale"), List.of(VEC3F, SCALE)));
-        shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "to_color", "scale"), List.of(VEC3F, VEC3F, SCALE)));
+        shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "scale", "to_color"), List.of(VEC3F, SCALE, VEC3F)));
         shapes.put("minecraft:item", shape(List.of("item_stack"), List.of(c.itemStack())));
         shapes.put("minecraft:sculk_charge", shape(List.of("roll"), List.of(F32)));
         shapes.put("minecraft:shriek", shape(List.of("delay"), List.of(VARINT)));

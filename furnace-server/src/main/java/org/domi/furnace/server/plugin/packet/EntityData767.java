@@ -298,7 +298,7 @@ public final class EntityData767 {
                     writePos(o, g.pos());
                 });
             }
-            case "painting_variant" -> Types.writeVarInt(o, registryId("minecraft:painting_variant", (String) v) + 1);   // 등록된 종류 = 번호 + 1
+            case "painting_variant" -> Types.writeVarInt(o, registryId("minecraft:painting_variant", (String) v));
             case "sniffer_state" -> Types.writeVarInt(o, indexIn(SNIFFER_STATES, (String) v, "sniffer state"));
             case "vector3" -> {
                 Vector3f x = (Vector3f) v;
@@ -399,8 +399,10 @@ public final class EntityData767 {
         if (Particle.BLOCK_TYPES.contains(type)) return new Particle.Block(type, ApiConvert.block(Types.readVarInt(b), blocks()));
         return switch (type) {
             case "minecraft:dust" -> new Particle.Dust(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
-            case "minecraft:dust_color_transition" -> new Particle.DustTransition(b.readFloat(), b.readFloat(), b.readFloat(),
-                    b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
+            case "minecraft:dust_color_transition" -> {   // 처음 색, 크기, 바뀔 색
+                float r = b.readFloat(), g = b.readFloat(), bl = b.readFloat(), scale = b.readFloat();
+                yield new Particle.DustTransition(r, g, bl, b.readFloat(), b.readFloat(), b.readFloat(), scale);
+            }
             case "minecraft:item" -> new Particle.Item(ApiConvert.item(ItemStackCodecs.readStack(b), items()));
             case "minecraft:sculk_charge" -> new Particle.SculkCharge(b.readFloat());
             case "minecraft:shriek" -> new Particle.Shriek(Types.readVarInt(b));

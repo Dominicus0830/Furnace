@@ -128,7 +128,7 @@ class GenericHandPacketTest {
         vanilla("036f626a01", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 1, "parameters", Optional.empty()));
         vanilla("036f626a02" + HI + "00", raw(Clientbound.SET_OBJECTIVE, "objective_name", "obj", "method", 2,
                 "parameters", Optional.of(s("display_name", Text.text("Hi"), "render_type", "INTEGER"))));
-        vanilla("0509000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
+        vanilla("0508000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:fall", "source_cause_id", -1, "source_direct_id", -1,
                 "source_position", Optional.empty()));
         vanilla("05000809013ff8000000000000c000000000000000400a000000000000", raw(Clientbound.DAMAGE_EVENT, "entity_id", 5, "source_type", "minecraft:arrow",
                 "source_cause_id", 7, "source_direct_id", 8, "source_position", Optional.of(s("x", 1.5, "y", -2.0, "z", 3.25))));
@@ -136,18 +136,18 @@ class GenericHandPacketTest {
 
     @Test
     void blockEntityTypes() {
-        vanilla("@BE", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:sign", "tag",
-                new NbtCompound().put("a", (byte) 1)));
+        vanilla("0000004000009ffb070a0000010001610100", raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(1, -5, 9), "type", "minecraft:sign", "tag",
+                Optional.of(new NbtCompound().put("a", (byte) 1))));
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.BLOCK_ENTITY_DATA, "pos", new BlockPos(0, 0, 0), "type", "minecraft:oven",
-                "tag", new NbtCompound())));
+                "tag", Optional.empty())));
     }
 
     @Test
     void mobEffects() {
-        vanilla("@FX1", raw(Clientbound.UPDATE_MOB_EFFECT, "entity_id", 5, "effect", "minecraft:speed", "effect_amplifier", (byte) 1,
+        vanilla("050101d8040600", raw(Clientbound.UPDATE_MOB_EFFECT, "entity_id", 5, "effect", "minecraft:speed", "effect_amplifier", (byte) 1,
                 "effect_duration_ticks", 600, "flags", (byte) 6, "factor_data", Optional.empty()));
-        vanilla("@FX2", raw(Clientbound.REMOVE_MOB_EFFECT, "entity_id", 5, "effect", "minecraft:darkness"));
-        vanilla("@FX3", g(Serverbound.SET_BEACON, "primary", Optional.of("minecraft:haste"), "secondary", Optional.empty()));
+        vanilla("0521", raw(Clientbound.REMOVE_MOB_EFFECT, "entity_id", 5, "effect", "minecraft:darkness"));
+        vanilla("010300", g(Serverbound.SET_BEACON, "primary", Optional.of("minecraft:haste"), "secondary", Optional.empty()));
     }
 
     @Test
@@ -163,11 +163,11 @@ class GenericHandPacketTest {
 
         var blocks = raw(Clientbound.SECTION_BLOCKS_UPDATE, "section_pos", 0x123456789L, "positions", List.of((short) 0, (short) 4095, (short) 0x123),
                 "states", List.of(BlockData.of("minecraft:stone"), BlockData.AIR, BlockData.of("minecraft:oak_log").with("axis", "z")));
-        vanilla("@SEC", blocks);
+        vanilla("0000000123456789038020ff1fa38221", blocks);
 
-        vanilla("@CLK1", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
+        vanilla("039003fc19010601000501fc05030000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
                 "button_num", 1, "click_type", "PICKUP_ALL", "changed_slots", List.of(s("slot", 5, "item", dia)), "carried_item", ItemStack.EMPTY));
-        vanilla("@CLK2", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
+        vanilla("0001002400010001fc050300", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
                 "click_type", "QUICK_MOVE", "changed_slots", List.of(), "carried_item", dia));
     }
 
@@ -281,13 +281,14 @@ class GenericHandPacketTest {
 
     @Test
     void attributesMapsAndStats() {
-        vanilla("@ATTR",
+        vanilla("0502206d696e6563726166743a67656e657269632e6d6f76656d656e745f73706565643fb999999999999a02112233445566778899aabbccddeeff003fd333333333333302000000000000"
+                + "00010000000000000002bff0000000000000001c6d696e6563726166743a67656e657269632e6d61785f6865616c7468403400000000000000",
                 raw(Clientbound.UPDATE_ATTRIBUTES, "entity_id", 5, "attributes", List.of(
                         s("attribute", "minecraft:generic.movement_speed", "base", 0.1, "modifiers", List.of(
                                 s("id", BOSS, "amount", 0.3, "operation", "MULTIPLY_TOTAL"),
                                 s("id", new java.util.UUID(1, 2), "amount", -1.0, "operation", "ADDITION"))),
                         s("attribute", "minecraft:generic.max_health", "base", 20.0, "modifiers", List.of()))));
-        vanilla("@MAP", raw(Clientbound.MAP_ITEM_DATA, "map_id", 7, "scale", (byte) 2, "locked", true,
+        vanilla("070201010200fd640f010d7b2274657874223a224869227d1a0000000002010a7f0204fb", raw(Clientbound.MAP_ITEM_DATA, "map_id", 7, "scale", (byte) 2, "locked", true,
                 "decorations", Optional.of(List.of(s("type", "minecraft:player", "x", (byte) -3, "y", (byte) 100, "rot", (byte) 15, "name", Optional.of(Text.text("Hi"))),
                         s("type", "minecraft:red_x", "x", (byte) 0, "y", (byte) 0, "rot", (byte) 0, "name", Optional.empty()))),
                 "color_patch", Optional.of(s("width", 2, "height", 1, "start_x", 10, "start_y", 127, "map_colors", new byte[]{4, -5}))));
@@ -306,7 +307,7 @@ class GenericHandPacketTest {
                 body(rawWith(empty, "color_patch", Optional.of(s("width", 128, "height", 128, "start_x", 0, "start_y", 0, "map_colors", new byte[16384])))), "지도 전체 조각");
         // 통계 하나씩(바닐라는 해시 맵이라 둘 이상이면 다시 쓴 순서가 다를 수 있다)
         vanilla("01000103", raw(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:mined", "value", "minecraft:stone", "amount", 3))));
-        vanilla("@STAT", raw(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:custom", "value", "minecraft:jump", "amount", 300))));
+        vanilla("010815ac02", raw(Clientbound.AWARD_STATS, "stats", List.of(s("type", "minecraft:custom", "value", "minecraft:jump", "amount", 300))));
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.AWARD_STATS, "stats", List.of(
                 s("type", "minecraft:mined", "value", "minecraft:stone", "amount", 3), s("type", "mined", "value", "stone", "amount", 4)))), "같은 통계 두 번");
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.AWARD_STATS, "stats", List.of(
@@ -325,7 +326,7 @@ class GenericHandPacketTest {
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", 3, "full_signature", Optional.of(sig)))));
         assertThrows(IllegalArgumentException.class, () -> body(raw(Clientbound.DELETE_CHAT, "message_signature", s("id", -1, "full_signature", Optional.of(new byte[255])))));
 
-        vanilla("@DISG", raw(Clientbound.DISGUISED_CHAT, "message", hi, "chat_type",
+        vanilla("0d7b2274657874223a224869227d040d7b2274657874223a224869227d010d7b2274657874223a224869227d", raw(Clientbound.DISGUISED_CHAT, "message", hi, "chat_type",
                 s("chat_type", "minecraft:say_command", "name", hi, "target_name", Optional.of(hi))));
         // 1.20.1 의 명령 패킷은 하나다: 명령, 시각, 소금, 인자 서명들, 확인한 메시지
         var signed = new org.domi.furnace.api.packet.serverbound.ServerboundChatCommandPacket("msg Steve hi", java.time.Instant.ofEpochMilli(1700000000123L), -5L,

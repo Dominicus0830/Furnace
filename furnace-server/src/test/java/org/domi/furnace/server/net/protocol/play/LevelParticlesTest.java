@@ -71,8 +71,7 @@ class LevelParticlesTest {
         ByteBuf b = Unpooled.buffer();
         new ParticleOptions.DustTransition(1, 0, 0, 0, 0, 1, 0.001F).write(b);
         assertEquals(id("dust_color_transition"), Types.readVarInt(b));
-        for (float f : new float[] {1, 0, 0, 0, 0, 1}) assertEquals(f, b.readFloat());
-        assertEquals(0.01F, b.readFloat());
+        for (float f : new float[] {1, 0, 0, 0.01F, 0, 0, 1}) assertEquals(f, b.readFloat());   // 처음 색, 크기(0.01 로 죔), 바뀔 색
         assertEquals(0, b.readableBytes());
 
         b = Unpooled.buffer();

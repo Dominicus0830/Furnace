@@ -148,13 +148,7 @@ class ConnectionLimitsTest {
 
     // ------------------------------------------------------------------ 아이템 글자 수 상한
 
-    private static ItemStack stack(String snbt) {
-        try {
-            return new ItemStack(1, 1).withTag(org.domi.furnace.server.command.arguments.TagParser.parseTag(snbt));
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-            throw new AssertionError(snbt, e);
-        }
-    }
+    private static ItemStack stack(String tag) { return new ItemStack(1, 1, org.domi.furnace.server.item.TagItems.tag(tag)); }
 
     private static ConnectionLimits itemLimits(String... kv) {
         return ConnectionLimits.fromProperties(props(kv), m -> {});

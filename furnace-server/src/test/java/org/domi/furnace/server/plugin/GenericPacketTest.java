@@ -247,7 +247,7 @@ class GenericPacketTest {
     @Test
     void stringEnumAndServerboundKinds() {
         var jig = GenericPacket.of(Serverbound.SET_JIGSAW_BLOCK).with("pos", new BlockPos(1, 2, 3)).with("name", "minecraft:a").with("target", "minecraft:b")
-                .with("pool", "minecraft:c").with("final_state", "minecraft:air").with("joint", "ROLLABLE").with("selection_priority", 0).with("placement_priority", 0);
+                .with("pool", "minecraft:c").with("final_state", "minecraft:air").with("joint", "ROLLABLE");
         byte[] b = body(jig);
         assertTrue(new String(b, StandardCharsets.ISO_8859_1).contains("rollable"), "바닐라 getSerializedName(소문자)");
         assertEquals(jig, decode(Serverbound.SET_JIGSAW_BLOCK, b));

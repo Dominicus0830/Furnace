@@ -305,10 +305,8 @@ class EntityDataKeysTest {
 
     // ------------------------------------------------------------------ 이름으로 읽고 쓰기
 
-    @SuppressWarnings("unchecked")
-    private static <T> T cast(Object o) { return (T) o; }
-
     @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
     void getWithWithoutByKey() {
         var p = ClientboundSetEntityDataPacket.builder(3)
                 .set(EntityDataKeys.Entity.SHARED_FLAGS, EntityFlags.of(EntityFlags.ON_FIRE))
@@ -331,7 +329,7 @@ class EntityDataKeysTest {
         assertEquals(2, glow.without(EntityDataKeys.Display.SCALE).entries().size());
         roundTrip(glow);
 
-        assertThrows(IllegalArgumentException.class, () -> Value.of(EntityDataType.PARTICLE, cast("x")), "값 종류 검사");
+        assertThrows(IllegalArgumentException.class, () -> Value.of((EntityDataType) EntityDataType.PARTICLE, "x"), "값 종류 검사");
         assertThrows(NullPointerException.class, () -> p.with(EntityDataKeys.Entity.CUSTOM_NAME, null), "없음은 Optional.empty()");
         assertThrows(IllegalArgumentException.class, () -> codec.encode(ClientboundSetEntityDataPacket.of(1,
                 ClientboundSetEntityDataPacket.entry(0, Value.of(EntityDataType.CAT_VARIANT, "minecraft:nope"))), Unpooled.buffer()));

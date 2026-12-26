@@ -1,4 +1,4 @@
-// E5 범용 패킷 12종(입자·폭발·청크·빛·명령 트리·레시피 둘·발전 과제·태그·서명 채팅·상인 거래·번들 구분자): 바닐라 1.21.1 jar 로 확인한 바이트,
+// E5 범용 패킷 12종(입자·폭발·청크·빛·명령 트리·레시피 둘·발전 과제·태그·서명 채팅·상인 거래·번들 구분자): 바닐라 1.20.1 jar 로 확인한 바이트,
 // 쓰기 검사(바닐라 클라이언트가 끊기는 값), 서버 자신의 패킷 읽기. 넓은 표본 대조(132 프레임)는 docs/feature-parity/context-notes/2026-11-12-easy-nms-e5.md.
 package org.domi.furnace.server.plugin;
 
@@ -104,17 +104,17 @@ class GenericComplexPacketTest {
     void particlesExplosionAndLightMatchVanillaBytes() {
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
                 "max_speed", 1f, "count", 12, "particle", s("type", "minecraft:dust", "color", v3(1f, 0.5f, 0f), "scale", 2.5f)),
-                "@DUST");
+                "0e013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c3f8000003f0000000000000040200000");
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
                 "count", 0, "particle", s("type", "minecraft:vibration", "destination", s("type", "minecraft:entity", "entity_id", 42, "y_offset", 1.62f), "arrival_in_ticks", 5)),
-                "@VIB");
+                "29000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000106d696e6563726166743a656e746974792a3fcf5c2905");
         // to_blow 는 폭발 중심 칸(floor)에서 i8 차이 — -138·191 같은 먼 칸도 i8 안이면 그대로
         vanilla(raw(Clientbound.EXPLODE, "x", -10.5, "y", 64.0, "z", 3.99, "power", 4f,
                 "to_blow", List.of(new BlockPos(-11, 64, 3), new BlockPos(-138, 191, -124), new BlockPos(116, 64, 130)),
                 "knockback_x", 0.1f, "knockback_y", 0.2f, "knockback_z", -0.3f),
                 "c0250000000000004050000000000000400feb851eb851ec4080000003000000817f817f007f3dcccccd3e4ccccdbe99999a");
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
-                "count", 1, "particle", s("type", "minecraft:entity_effect")), "@FXP");
+                "count", 1, "particle", s("type", "minecraft:entity_effect")), "15000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001");
         vanilla(raw(Clientbound.LIGHT_UPDATE, "x", -5, "z", 100000, "light_data", NO_LIGHT), "fbffffff0fa08d06000000000000");
         vanilla(g(Clientbound.BUNDLE_DELIMITER), "");
     }
@@ -137,7 +137,8 @@ class GenericComplexPacketTest {
                         s("base_cost_a", new ItemStack("minecraft:emerald", 64), "result", new ItemStack("minecraft:bread", 6), "cost_b", Optional.empty(), "out_of_stock", true,
                                 "uses", 12, "max_uses", 12, "xp", 0, "special_price_diff", 0, "price_multiplier", 0.2f, "demand", 0)),
                         "villager_level", 3, "villager_xp", 120, "show_progress", true, "can_restock", false),
-                "@MERCH");
+                "050201fd050300019d06010a000003000644616d616765000000030001f506020000000000010000000c00000005fffffffe3d4ccccd0000000301fd05400001af06060000010000000c00"
+                + "00000c00000000000000003e4ccccd0000000003780100");
         // 플레이어 채팅 — 바닐라 jar 가 쓴 프레임(서명·마지막 확인 목록·부분 거름 / 서명 없음·채팅 종류 대상 이름)을 읽고 그대로 다시 쓴다.
         UUID u = new UUID(0x1122334455667788L, 0x99AABBCCDDEEFF00L);
         var chat = (org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket) vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_PARTIALLY_FILTERED);
@@ -150,8 +151,15 @@ class GenericComplexPacketTest {
         assertEquals(org.domi.furnace.api.packet.clientbound.ChatFilterMask.Type.PASS_THROUGH, chat.filterMask().type());
     }
 
-    private static final String CHAT_PARTIALLY_FILTERED = "@CHAT1";
-    private static final String CHAT_UNSIGNED = "@CHAT2";
+    private static final String CHAT_PARTIALLY_FILTERED = "112233445566778899aabbccddeeff000201000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738"
+                + "393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283"
+                + "8485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdce"
+                + "cfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0568656c6c6f0000018bcfe56800000000000000002a02000108"
+                + "0f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e15"
+                + "1c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b22"
+                + "2930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f"
+                + "363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa0401117b2274657874223a2268656c6c6f21227d0201000000000000000a000d7b2274657874223a224869227d00";
+    private static final String CHAT_UNSIGNED = "112233445566778899aabbccddeeff0000000568656c6c6f0000018bcfe568000000000000000000000000010d7b2274657874223a224869227d010c7b2274657874223a2254227d";
 
     /** 레시피와 발전 과제 — 바닐라 1.20.1 이 읽고 다시 써서 같은 바이트. */
     @Test
@@ -168,13 +176,18 @@ class GenericComplexPacketTest {
                 s("type", "minecraft:smithing_trim", "id", "x:f", "template", List.of(stone), "base", List.of(stick), "addition", List.of(stone)),
                 s("type", "minecraft:crafting_special_bookcloning", "id", "x:g", "category", "EQUIPMENT"),
                 s("type", "minecraft:crafting_decorated_pot", "id", "x:h", "category", "MISC"))),
-                "@RECIPES");
+                "08196d696e6563726166743a6372616674696e675f73686170656403783a61020101670301010101000001a7060400011c6d696e6563726166743a6372616674696e675f73686170656c65"
+                + "737303783a62000001020101010001a706040001010100126d696e6563726166743a736d656c74696e6703783a630001010101010001a70604003f000000c801166d696e6563726166743a"
+                + "73746f6e6563757474696e6703783a6400010101010001a70604001c6d696e6563726166743a736d697468696e675f7472616e73666f726d03783a6501010101000101a706040001010101"
+                + "0001a7060400176d696e6563726166743a736d697468696e675f7472696d03783a6601010101000101a70604000101010100266d696e6563726166743a6372616674696e675f7370656369"
+                + "616c5f626f6f6b636c6f6e696e6703783a6702206d696e6563726166743a6372616674696e675f6465636f72617465645f706f7403783a6803");
         vanilla(raw(Clientbound.UPDATE_ADVANCEMENTS, "reset", true, "added", List.of(
                         s("id", "x:root", "parent", Optional.empty(), "display", Optional.of(s("title", Text.text("T"), "description", Text.text("D"), "icon", stone,
                                 "type", "CHALLENGE", "show_toast", true, "hidden", false, "background", Optional.of("minecraft:bg.png"), "x", 1f, "y", -2f)),
                                 "criteria", List.of("a"), "requirements", List.of(List.of("a")), "sends_telemetry_event", true)),
                         "removed", List.of("x:old"), "progress", List.of(s("id", "x:root", "criteria", List.of(s("name", "a", "obtained", Optional.of(1000L)))))),
-                "@ADV");
+                "010106783a726f6f7400010c7b2274657874223a2254227d0c7b2274657874223a2244227d010101000100000003106d696e6563726166743a62672e706e673f800000c000000001016101"
+                + "010161010105783a6f6c640106783a726f6f740101610100000000000003e8");
     }
 
     /** 바닐라 본문을 읽어 다시 쓰면 같은 바이트. */

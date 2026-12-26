@@ -73,14 +73,17 @@ class PacketLayoutBytesTest {
                 case "bytes" -> { int n = rnd.nextInt(20); varint(b, n); for (int i = 0; i < n; i++) b.writeByte(rnd.nextInt(256)); }
                 case "longs" -> { int n = rnd.nextInt(5); varint(b, n); for (int i = 0; i < n; i++) b.writeLong(rnd.nextLong()); }
                 case "varints" -> { int n = rnd.nextInt(5); varint(b, n); for (int i = 0; i < n; i++) varint(b, rnd.nextInt(1000)); }
-                case "nbt" -> { b.writeByte(10); b.writeByte(0); }   // 빈 복합 태그(이름 없는 루트)
-                case "nbt_opt" -> { if (rnd.nextBoolean()) b.writeByte(0); else { b.writeByte(10); b.writeByte(0); } }
+                case "nbt" -> emptyCompound(b);
+                case "nbt_opt" -> { if (rnd.nextBoolean()) b.writeByte(0); else emptyCompound(b); }
                 default -> {
                     if (tok.startsWith("list<")) {
                         String in = inner(tok, "list");
                         int n = rnd.nextInt(4);
                         varint(b, n);
-                        for (int i = 0; i < n; i++) write(in, b);
+                        for (int i = 0; i < n; i++) {
+                            if (in.equals("identifier")) string(b, 0, "minecraft:" + (char) ('a' + i));   // 이름 목록은 바닐라 집합이라 겹치지 않게
+                            else write(in, b);
+                        }
                     } else if (tok.startsWith("optional<")) {
                         String in = inner(tok, "optional");
                         boolean present = rnd.nextBoolean();
@@ -91,6 +94,10 @@ class PacketLayoutBytesTest {
                         int n = rnd.nextInt(3);
                         varint(b, n);
                         for (int i = 0; i < n; i++) { write(kv.get(0), b); write(kv.get(1), b); }
+                    } else if (tok.equals("struct(uuid,f64,i8)")) {   // 속성 수정자: 끝이 연산 번호
+                        write("uuid", b);
+                        write("f64", b);
+                        b.writeByte(rnd.nextInt(3));
                     } else if (tok.startsWith("struct(")) {
                         for (String t : split(tok.substring(7, tok.length() - 1))) write(t, b);
                     } else {
@@ -98,6 +105,13 @@ class PacketLayoutBytesTest {
                     }
                 }
             }
+        }
+
+        /** 빈 복합 태그(이름이 빈 루트). */
+        static void emptyCompound(ByteBuf b) {
+            b.writeByte(10);
+            b.writeShort(0);
+            b.writeByte(0);
         }
 
         void string(ByteBuf b, int max) {
@@ -149,12 +163,11 @@ class PacketLayoutBytesTest {
             java.util.Map.entry("block_update", java.util.Map.of("getBlockState", 1)),
             java.util.Map.entry("change_difficulty", java.util.Map.of("difficulty", 4)),
             java.util.Map.entry("custom_chat_completions", java.util.Map.of("action", 3)),
-            java.util.Map.entry("debug_sample", java.util.Map.of("debugSampleType", 1)),
             java.util.Map.entry("open_book", java.util.Map.of("hand", 2)),
             java.util.Map.entry("player_position", java.util.Map.of("relativeArguments", 32)),
             java.util.Map.entry("set_display_objective", java.util.Map.of("slot", 3)),
+            java.util.Map.entry("client_information", java.util.Map.of("chatVisibility", 3, "mainHand", 2)),
             java.util.Map.entry("client_command", java.util.Map.of("action", 2)),
-            java.util.Map.entry("debug_sample_subscription", java.util.Map.of("sampleType", 1)),
             java.util.Map.entry("player_action", java.util.Map.of("action", 7, "direction", 6)),
             java.util.Map.entry("player_command", java.util.Map.of("action", 9)),
             java.util.Map.entry("recipe_book_change_settings", java.util.Map.of("bookType", 4)),
@@ -234,7 +247,7 @@ class PacketLayoutBytesTest {
         Run base = run(PacketLayoutLock.parse(text));
         assertTrue(base.failures().isEmpty());
         String victim = base.checked().stream().filter(s -> s.startsWith("CLIENTBOUND:container_set_data")).findFirst().orElseThrow();
-        String broken = text.replaceFirst("(game\tC\tcontainer_set_data\tcodec\t-\t)i8@containerId i16@id i16@value", "$1i8@containerId i32@id i16@value");
+        String broken = text.replaceFirst("(game\tC\tcontainer_set_data\twrite\t-\t)i8@containerId i16@id i16@value", "$1i8@containerId i32@id i16@value");
         assertNotEquals(text, broken, "lock line for " + victim + " was not found (the test sample is out of date)");
         Run r = run(PacketLayoutLock.parse(broken));
         assertTrue(r.failures().stream().anyMatch(s -> s.contains("container_set_data")), r.failures().toString());
@@ -253,8 +266,8 @@ class PacketLayoutBytesTest {
         // 가변 정수(varint)를 한 바이트 정수(i8)로 바꾼 잠금도 잡는다 — 열거형이 아닌 칸에서 여러 바이트 값을 쓰기 때문.
         String text = readLock();
         String[][] cases = {
-                {"game\tC\tchunk_batch_finished\tcodec\t-\tvarint@batchSize", "game\tC\tchunk_batch_finished\tcodec\t-\ti8@batchSize"},
-                {"game\tC\tset_chunk_cache_radius\tcodec\t-\tvarint@radius", "game\tC\tset_chunk_cache_radius\tcodec\t-\ti8@radius"},
+                {"game\tC\tset_chunk_cache_center\twrite\t-\tvarint@x ", "game\tC\tset_chunk_cache_center\twrite\t-\ti8@x "},
+                {"game\tC\tset_chunk_cache_radius\twrite\t-\tvarint@radius", "game\tC\tset_chunk_cache_radius\twrite\t-\ti8@radius"},
         };
         for (String[] c : cases) {
             String broken = text.replace(c[0], c[1]);
@@ -270,8 +283,8 @@ class PacketLayoutBytesTest {
         // 선택 값의 있음/없음 바이트를 지운(optional<x> → x) 잠금도 잡는다.
         String text = readLock();
         String[][] cases = {
-                {"game\tC\treset_score\tcodec\t-\tstring@owner optional<string>@objectiveName", "game\tC\treset_score\tcodec\t-\tstring@owner string@objectiveName"},
-                {"game\tC\tselect_advancements_tab\tcodec\t-\toptional<identifier>@tab", "game\tC\tselect_advancements_tab\tcodec\t-\tidentifier@tab"},
+                {"game\tS\tedit_book\twrite\t-\tvarint@slot list<string>@pages optional<string>@title", "game\tS\tedit_book\twrite\t-\tvarint@slot list<string>@pages string@title"},
+                {"game\tC\tselect_advancements_tab\twrite\t-\toptional<identifier>@tab", "game\tC\tselect_advancements_tab\twrite\t-\tidentifier@tab"},
         };
         Run base = run(PacketLayoutLock.parse(text));
         for (String[] c : cases) {
