@@ -89,7 +89,7 @@ public class TurtleEggBlock extends BlockBehavior {
 
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
-        if (onSand(level, pos)) level.levelEvent(null, 2012, pos, 15);
+        if (onSand(level, pos)) level.levelEvent(null, 2005, pos, 0);
     }
 
     private static boolean shouldUpdateHatchLevel(BlockLevel level) {

@@ -67,18 +67,16 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         return s;
     }
 
-    /** setItem: 책이면 넣고 상태 갱신, 빈 스택이면 removeItem(slot, 1), 그 밖에는 무시. */
+    /** setItem: 책이면 넣고 상태 갱신. 빈 스택을 포함해 그 밖에는 무시(1.20.1). */
     public void setItem(int slot, ItemStack s, BlockLevel level) {
         if (isBook(s)) {
             items[slot] = s;
             updateState(slot, level);
-        } else if (s.isEmpty()) {
-            removeItem(slot, 1, level);
         }
     }
 
-    /** canPlaceItem: 책이고 칸이 비었고 수가 최대 수량(1). */
-    public boolean canPlaceItem(int slot, ItemStack s) { return isBook(s) && items[slot].isEmpty() && s.count() == 1; }
+    /** canPlaceItem: 책이고 칸이 비었을 때(1.20.1 은 수량을 보지 않는다). */
+    public boolean canPlaceItem(int slot, ItemStack s) { return isBook(s) && items[slot].isEmpty(); }
 
     @Override
     public void load(NbtCompound tag) {
