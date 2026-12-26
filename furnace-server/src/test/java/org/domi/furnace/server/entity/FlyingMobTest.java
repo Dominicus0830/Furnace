@@ -82,7 +82,7 @@ class FlyingMobTest {
         phantom.setPhantomSize(5);
         var p2 = (Phantom) Entities.load(level, phantom.save());
         assertEquals(5, p2.getPhantomSize());
-        assertEquals(0.9F * 1.75F, p2.bbWidth(), 1.0E-5F);
+        assertEquals(0.9F + 0.2F * 5, p2.bbWidth(), 1.0E-5F);
         assertEquals(11.0, p2.attributeValue(org.domi.furnace.server.attribute.Attribute.ATTACK_DAMAGE), 1.0E-9);
     }
 

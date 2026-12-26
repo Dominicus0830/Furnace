@@ -23,7 +23,7 @@ public final class NmsPlayerEnderChest extends PlayerEnderChestContainer impleme
             @Override public <T> T call(String what, java.util.function.Function<org.domi.furnace.api.inventory.Inventory, T> task) {
                 return task.apply(handle.get().enderChest());
             }
-        }, () -> true, () -> super.items);
+        }, () -> true, () -> (net.minecraft.core.NonNullList<ItemStack>) super.getContents());
     }
 
     private final NmsContainerList items = NmsContainerList.of(this);

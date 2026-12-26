@@ -1,4 +1,4 @@
-// S→C 바라보게 하기(0x3F): VarInt 앵커(0 발, 1 눈), double x,y,z, boolean 엔티티 있음, [VarInt 엔티티 번호, VarInt 엔티티 앵커].
+// S→C 바라보게 하기(0x3B): VarInt 앵커(0 발, 1 눈), double x,y,z, boolean 엔티티 있음, [VarInt 엔티티 번호, VarInt 엔티티 앵커].
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

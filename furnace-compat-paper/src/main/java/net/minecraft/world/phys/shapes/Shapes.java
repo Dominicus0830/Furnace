@@ -12,22 +12,29 @@ public final class Shapes {
     // 바닐라와 같은 이름(합친 바닐라 몸통이 읽는다)
     private static final VoxelShape BLOCK;
     private static final VoxelShape EMPTY;
+    /** Paper: 상자 하나로 들고 있는 꽉 찬 블록 모양({@link #block()} 이 준다). 껍데기 없는 축소 빌드에는 없다. */
+    public static final io.papermc.paper.voxel.AABBVoxelShape BLOCK_OPTIMISED;
 
     static {
         if (org.domi.furnace.compat.nms.NmsShellRefCheck.shellsLoaded()) {
             BLOCK = furnaceVanilla(true);
             EMPTY = furnaceVanilla(false);
+            BLOCK_OPTIMISED = new io.papermc.paper.voxel.AABBVoxelShape(new net.minecraft.world.phys.AABB(0.0, 0.0, 0.0, 1.0, 1.0, 1.0));
         } else {
             BLOCK = VoxelShape.furnaceOf(new double[] {0, 0, 0, 1, 1, 1});
             EMPTY = VoxelShape.furnaceOf(new double[0]);
+            BLOCK_OPTIMISED = null;
         }
     }
 
-    private Shapes() {}
+    public Shapes() {}
 
     public static VoxelShape empty() { return EMPTY; }
 
-    public static VoxelShape block() { return BLOCK; }
+    public static VoxelShape block() { return BLOCK_OPTIMISED != null ? BLOCK_OPTIMISED : BLOCK; }
+
+    /** Paper: 격자로 된 바닐라 꽉 찬 블록 모양. */
+    public static VoxelShape getFullUnoptimisedCube() { return BLOCK; }
 
     /** 바닐라 isShapeFullBlock: 모양이 한 칸 블록 전체를 덮는가. */
     public static boolean furnaceIsFullBlock(VoxelShape shape) { return shape.furnaceIsFullBlock(); }

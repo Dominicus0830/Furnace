@@ -1,4 +1,4 @@
-// S→C recipe(0x41, 바닐라 ClientboundRecipePacket) — 상태(INIT·ADD·REMOVE), 책 설정 8개, 레시피 id, INIT 이면 강조 id.
+// S→C recipe(0x3D, 바닐라 ClientboundRecipePacket) — 상태(INIT·ADD·REMOVE), 책 설정 8개, 레시피 id, INIT 이면 강조 id.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

@@ -1,4 +1,4 @@
-// 통계 갱신(clientbound award_stats 0x04): 항목 수, 각 항목 (stat_type 번호, 값 번호, 값).
+// 통계 갱신(clientbound award_stats 0x05): 항목 수, 각 항목 (stat_type 번호, 값 번호, 값).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

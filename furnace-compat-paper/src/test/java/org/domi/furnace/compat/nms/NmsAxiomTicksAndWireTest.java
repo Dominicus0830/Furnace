@@ -19,7 +19,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundChunksBiomesPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -78,60 +77,6 @@ class NmsAxiomTicksAndWireTest {
     void run(BlockPos p, Runnable task) { on(p, () -> { task.run(); return null; }); }
 
     BlockState at(BlockPos p) { return on(p, () -> level.getBlockState(p)); }
-
-    static RegistryFriendlyByteBuf buf() { return new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.SERVER); }
-
-    static RegistryFriendlyByteBuf buf(byte... bytes) { return new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), RegistryAccess.SERVER); }
-
-    static ItemStack stack(String type, int count, Map<String, String> components, Set<String> removed) {
-        return ItemStack.fromFurnace(new org.domi.furnace.api.item.ItemStack(type, Math.max(count, 0), components, removed), count);
-    }
-
-    @Test
-    void itemStreamCodecsWritePaperBytes() {
-        Map<String, String> comps = new LinkedHashMap<>();
-        comps.put("minecraft:max_stack_size", "16");
-        comps.put("minecraft:damage", "5");
-        comps.put("minecraft:custom_name", "'\"Hi\"'");
-        Object[][] cases = {
-            {ItemStack.EMPTY, "00"},
-            {stack("minecraft:diamond", 3, Map.of(), Set.of()), "03a5060000"},
-            {stack("minecraft:stick", 300, Map.of(), Set.of()), "ac02d0060000"},
-            // Paper 는 컴포넌트를 넣은 순서(01 max_stack_size, 03 damage, 05 custom_name)로 쓴다: 01c60603010110030505080002486908.
-            // Furnace 는 이름 순서(custom_name, damage, max_stack_size)다 — 같은 아이템으로 읽힌다(아래에서 Paper 바이트를 읽어 확인, user-todo 5e-3c-2 ①)
-            {stack("minecraft:diamond_sword", 1, comps, Set.of("minecraft:rarity")), "01c60603010508000248690305011008"},
-            {stack("minecraft:diamond", 0, Map.of(), Set.of()), "00"},
-        };
-        for (Object[] c : cases) {
-            ItemStack s = (ItemStack) c[0];
-            var b = buf();
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(b, s);
-            assertEquals(c[1], ByteBufUtil.hexDump(b), "쓰기 " + s);
-            b.writeByte(0x7F);   // 뒤에 남은 바이트는 읽지 않는다
-            ItemStack back = ItemStack.OPTIONAL_STREAM_CODEC.decode(b);
-            assertEquals(1, b.readableBytes(), "다시 읽기는 한 스택만");
-            assertEquals(s.getCount(), back.getCount());
-            assertSame(s.getItem(), back.getItem());
-            if (s.isEmpty()) {
-                assertSame(ItemStack.EMPTY, back);
-                assertEquals("Empty ItemStack not allowed", assertThrows(EncoderException.class, () -> ItemStack.STREAM_CODEC.encode(buf(), s)).getMessage());
-            } else {
-                var nb = buf();
-                ItemStack.STREAM_CODEC.encode(nb, s);
-                assertEquals(c[1], ByteBufUtil.hexDump(nb));
-                assertEquals(s.furnaceValue(), ItemStack.STREAM_CODEC.decode(nb).furnaceValue());
-            }
-        }
-        var paper = buf(io.netty.buffer.ByteBufUtil.decodeHexDump("01c60603010110030505080002486908"));
-        assertEquals(((ItemStack) cases[3][0]).furnaceValue(), ItemStack.STREAM_CODEC.decode(paper).furnaceValue(), "Paper 순서 바이트도 같은 아이템");
-        assertEquals(0, paper.readableBytes());
-        var zero = buf((byte) 0, (byte) 7);
-        assertEquals("Empty ItemStack not allowed", assertThrows(DecoderException.class, () -> ItemStack.STREAM_CODEC.decode(zero)).getMessage());
-        assertEquals(1, zero.readerIndex());
-        var neg = buf((byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0x0F, (byte) 9);
-        assertSame(ItemStack.EMPTY, ItemStack.OPTIONAL_STREAM_CODEC.decode(neg), "음수 개수는 빈 스택");
-        assertEquals(5, neg.readerIndex());
-    }
 
     @Test
     void chunksBiomesPacketCarriesEachSectionBiomeContainer() {

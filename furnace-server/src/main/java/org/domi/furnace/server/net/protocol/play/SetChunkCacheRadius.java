@@ -1,4 +1,4 @@
-// S→C 청크 캐시 반경(0x55): VarInt. 바닐라 PlayerList 가 시야 거리가 바뀔 때 보낸다.
+// S→C 청크 캐시 반경(0x4F): VarInt. 바닐라 PlayerList 가 시야 거리가 바뀔 때 보낸다.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

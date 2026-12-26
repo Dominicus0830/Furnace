@@ -71,21 +71,20 @@ class CombatApiTest {
 
     @Test
     void playerDeathReportsSpawnedItems() {
-        List<Integer> counts = new ArrayList<>();
+        List<Integer> counts = new java.util.concurrent.CopyOnWriteArrayList<>();
         try (var server = FurnaceTestServer.builder().plugin(CounterPlugin.class).start()) {
             var plugin = server.plugin(CounterPlugin.class);
             server.api().events().subscribe(plugin, DeathDropsSpawnedEvent.class, e -> counts.add(e.items().size()));
             TestPlayer tp = server.join("Dana");
-            server.tick(2);
+            server.awaitPlayersTicking();
             tp.sync();
             tp.player().inventory().set(0, new ItemStack("minecraft:dirt", 4));
             tp.player().inventory().set(1, new ItemStack("minecraft:stone", 2));
             server.tick(5);
             tp.sync();
             tp.player().setHealth(0f);
-            server.tick(3);
-            tp.sync();
-            server.tick(3);
+            server.tickUntil(() -> !counts.isEmpty(), "DeathDropsSpawnedEvent");
+            server.tick(3);   // 두 번 불리지 않는지
         }
         assertEquals(List.of(2), counts);
     }

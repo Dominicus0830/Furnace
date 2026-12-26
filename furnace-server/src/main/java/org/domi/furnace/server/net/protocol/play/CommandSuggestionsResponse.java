@@ -1,4 +1,4 @@
-// S→C 명령 자동완성 응답(0x10) — 요청 id, 바꿀 범위(start, length), 후보(text + 선택적 툴팁).
+// S→C 명령 자동완성 응답(0x0F) — 요청 id, 바꿀 범위(start, length), 후보(text + 선택적 툴팁).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

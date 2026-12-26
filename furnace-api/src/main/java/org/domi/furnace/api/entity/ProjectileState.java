@@ -51,6 +51,9 @@ public interface ProjectileState extends EntityState {
 
     default void setArrowHitSound(String key) { throw new UnsupportedOperationException("setArrowHitSound"); }
 
+    /** 화살이 벽을 통과하는 상태인가(바닐라 noPhysics). */
+    default boolean arrowNoPhysics() { throw new UnsupportedOperationException("arrowNoPhysics"); }
+
     /** 줍는 아이템(바닐라 getPickupItem 의 사본). */
     default org.domi.furnace.api.item.ItemStack arrowPickupItem() { throw new UnsupportedOperationException("arrowPickupItem"); }
 

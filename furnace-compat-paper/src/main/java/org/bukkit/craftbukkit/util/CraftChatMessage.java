@@ -274,6 +274,8 @@ public final class CraftChatMessage {
             hadFormat = true;
         }
         if (text.content() instanceof Content.Literal l) out.append(l.text());
+        else if (text.content() instanceof Content.Keybind k) out.append(k.keybind());   // 서버는 키 이름·선택자를 풀지 않는다
+        else if (text.content() instanceof Content.Selector s) out.append(s.pattern());
         else out.append(Text.of(text.content(), Style.empty(), List.of()).plainText());
         for (Text child : text.children()) hadFormat = writeLegacy(child, out, hadFormat);
         return hadFormat;

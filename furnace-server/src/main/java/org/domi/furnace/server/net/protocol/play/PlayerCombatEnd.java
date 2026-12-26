@@ -1,4 +1,4 @@
-// S→C 전투 끝(0x3A): VarInt 전투 지속 틱. 바닐라 CombatTracker.recheckStatus.
+// S→C 전투 끝(0x36): VarInt 전투 지속 틱. 바닐라 CombatTracker.recheckStatus.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

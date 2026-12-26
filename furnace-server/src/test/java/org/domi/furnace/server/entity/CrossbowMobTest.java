@@ -51,9 +51,12 @@ class CrossbowMobTest {
         Crossbow.releaseUsing(p, EquipmentSlot.MAINHAND, 25);
         assertTrue(Crossbow.isCharged(p.getItemBySlot(EquipmentSlot.MAINHAND)));
         Crossbow.performShooting(p, 0, 1.6F, 0.0F, target(level));
-        assertFalse(Crossbow.isCharged(p.getItemBySlot(EquipmentSlot.MAINHAND)));
+        // performShooting 은 화살 목록만 비운다. Charged 표시는 부른 쪽(목표)이 끈다
+        assertTrue(Crossbow.isCharged(p.getItemBySlot(EquipmentSlot.MAINHAND)));
         assertEquals(1, shots(level).size());
         assertTrue(shots(level).get(0) instanceof Arrow);
+        Crossbow.performShooting(p, 0, 1.6F, 0.0F, target(level));
+        assertEquals(1, shots(level).size(), "화살 목록이 비어 더 쏘지 않는다");
     }
 
     @Test

@@ -854,9 +854,13 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    private void handleMessageDecodeFailure(org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
-        if (e.shouldDisconnect()) kickWithCause(ctx, e.component(), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.UNSIGNED_CHAT);
-        else player.sendSystemMessage(e.component().color(org.domi.furnace.api.text.NamedTextColor.RED), false);
+    /** 끊는 실패면 끊을지 정해질 때 끝나는 future — 채팅 사슬이 그때까지 다음 채팅을 풀지 않는다(Paper 도 disconnect 를 기다린다). */
+    private java.util.concurrent.CompletableFuture<?> handleMessageDecodeFailure(org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
+        if (e.shouldDisconnect()) {
+            return kickWithCause(ctx, e.component(), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.UNSIGNED_CHAT);
+        }
+        player.sendSystemMessage(e.component().color(org.domi.furnace.api.text.NamedTextColor.RED), false);
+        return null;
     }
 
     /** chat.strict-order=false 로 끊지 않은 순서 어긋난 메시지·명령은 여기서 버린다(알림만 보낸다). */
@@ -883,8 +887,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 msg = p.chat().decoder().unpack(signature,
                         new org.domi.furnace.server.chat.SignedMessageBody(message, timeStamp, salt, lastSeen));
             } catch (org.domi.furnace.server.chat.SignedMessageChain.DecodeException e) {
-                handleMessageDecodeFailure(e);
-                return null;
+                return handleMessageDecodeFailure(e);
             }
             if (dropIfLate(late)) return null;
             return deliverChat(core, p, msg, message, spam);
@@ -1017,7 +1020,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             String raw = message.substring(1);
             p.chat().chain().appendGlobal(core.scheduler().global(), () -> runChatCommand(core, p, raw, noSpam));
         } else if (visibility != org.domi.furnace.server.chat.PlayerChatState.VISIBILITY_SYSTEM) {
-            p.chat().chain().appendThen(() -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam));
+            java.util.function.Supplier<java.util.concurrent.CompletableFuture<?>> step =
+                    () -> deliverChat(core, p, org.domi.furnace.server.chat.PlayerChatMessage.system(message), message, noSpam);
+            // 퇴장 이벤트 처리기가 부른 채팅은 사슬이 닫힌 뒤에도 나간다(Paper 는 이 길에서 사슬을 쓰지 않는다)
+            if (p.chat().chain().isClosed()) org.domi.furnace.server.chat.ChatChain.executor().execute(step::get);
+            else p.chat().chain().appendThen(step);
         }
     }
 
@@ -6957,27 +6964,28 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 플레이 단계에서 Paper 가 PlayerKickEvent(원인)로 내는 끊기. 전역 스레드에서 이벤트를 내고, 플러그인이 취소하면 끊지 않는다(Paper 와 같다).
      * 플레이어가 없거나 플레이 단계가 아니면(로그인) 이벤트 없이 지금처럼 바로 끊는다.
      */
-    private void kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
+    private java.util.concurrent.CompletableFuture<?> kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
                                org.domi.furnace.api.net.QuitReason why) {
-        kickWithCause(ctx, reason, cause, why, null);
+        return kickWithCause(ctx, reason, cause, why, null);
     }
 
-    private void kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
+    private java.util.concurrent.CompletableFuture<?> kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause,
                                org.domi.furnace.api.net.QuitReason why, Runnable onCancelled) {
         Player p = player;
         if (state != ConnectionState.PLAY || p == null || p.isDisconnected() || login == null || login.core == null) {
             kick(ctx, reason, why);
-            return;
+            return null;
         }
         if (why != org.domi.furnace.api.net.QuitReason.KICKED) markQuit(why);
-        login.core.kickOnGlobal(p, reason, cause, () -> {
+        return login.core.kickOnGlobal(p, reason, cause, () -> {
             quitReason.compareAndSet(why, null);
             if (onCancelled != null) onCancelled.run();
         });   // 취소되면 남겨 둔 이유도 되돌린다
     }
 
-    private void kickWithCause(ChannelHandlerContext ctx, Text reason, org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause) {
-        kickWithCause(ctx, reason, cause, org.domi.furnace.api.net.QuitReason.KICKED);
+    private java.util.concurrent.CompletableFuture<?> kickWithCause(ChannelHandlerContext ctx, Text reason,
+                               org.domi.furnace.api.event.player.PlayerKickEvent.Cause cause) {
+        return kickWithCause(ctx, reason, cause, org.domi.furnace.api.net.QuitReason.KICKED);
     }
 
     private java.util.List<Player> duplicateSessions(java.util.UUID uuid) {

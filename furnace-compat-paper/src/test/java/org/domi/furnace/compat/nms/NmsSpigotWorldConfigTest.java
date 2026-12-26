@@ -55,28 +55,6 @@ class NmsSpigotWorldConfigTest {
     }
 
     @Test
-    void moonriseChunkSystemLevelReadsLoadedChunksOnly() {
-        ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
-        ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel cs = level;
-        assertSame(level.moonrise$getEntityLookup(), cs.moonrise$getEntityLookup());
-        assertNull(cs.moonrise$getFullChunkIfLoaded(9000, 9000), "안 불러온 청크는 만들지 않고 null");
-        assertNull(cs.moonrise$getAnyChunkIfLoaded(9000, 9000));
-        assertNull(cs.moonrise$getSpecificChunkIfLoaded(9000, 9000, net.minecraft.world.level.chunk.ChunkStatus.EMPTY));
-        var lookup = new io.papermc.paper.chunk.system.entity.EntityLookup(level);
-        cs.moonrise$setEntityLookup(lookup);
-        assertSame(lookup, cs.moonrise$getEntityLookup());
-        cs.moonrise$midTickTasks();
-    }
-
-    @Test
-    void moonriseCollisionLevelSectionsFollowTheBuildHeight() {
-        ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
-        ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel cl = level;
-        assertEquals(level.getMinBuildHeight() >> 4, cl.moonrise$getMinSection());
-        assertEquals((level.getMaxBuildHeight() - 1) >> 4, cl.moonrise$getMaxSection(), "Moonrise 는 가장 높은 구역을 포함해 센다");
-    }
-
-    @Test
     void moonriseTickThreadChecksSeparateTickThreadsFromOthers() {
         ServerLevel level = ((CraftWorld) Bukkit.getWorlds().get(0)).getHandle();
         var tt = io.papermc.paper.util.TickThread.class;

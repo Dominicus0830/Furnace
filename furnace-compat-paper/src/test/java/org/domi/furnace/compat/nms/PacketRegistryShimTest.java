@@ -1,6 +1,5 @@
-// N3 1단계 패킷 등록부 shim: 패킷 라이브러리(ProtocolLib)가 리플렉션으로 읽는 모양을 그대로 따라 읽어 본다 —
-// *Protocols 의 static final 틀 → bind → codec(IdDispatchCodec) → byId 목록의 Entry(type·serializer) → *PacketTypes 필드(제네릭 인자 = 패킷 클래스).
-// 번호·이름은 번호 표(furnace-api ProtocolIds)·스키마와 대조한다. 진짜 ProtocolLib 5.4.0 jar 로는 docs/feature-parity/compat-protocollib-registry-2026-11-12.md 의 방법으로 확인.
+// N3 1단계 패킷 등록부 shim: 패킷 라이브러리(ProtocolLib)가 1.20.1 에서 리플렉션으로 읽는 모양(ConnectionProtocol 의 방향별 번호·패킷 클래스)을
+// 번호 표(furnace-api ProtocolIds)·스키마와 대조한다.
 package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -9,23 +8,14 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelFuture;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.ProtocolInfo;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.IdDispatchCodec;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerConnectionListener;
@@ -39,9 +29,6 @@ class PacketRegistryShimTest {
 
     private static final ProtocolIds IDS = ProtocolIds.current();
     private static final PacketSchema SCHEMA = PacketSchema.current();
-    private static final String PKG = "net.minecraft.network.protocol.";
-
-    private static String cap(String s) { return Character.toUpperCase(s.charAt(0)) + s.substring(1); }
 
     private static ConnectionProtocol connectionProtocol(String protocol) {
         return switch (protocol) {
@@ -49,142 +36,33 @@ class PacketRegistryShimTest {
             case "handshake" -> ConnectionProtocol.HANDSHAKING;
             case "status" -> ConnectionProtocol.STATUS;
             case "login" -> ConnectionProtocol.LOGIN;
-            case "configuration" -> ConnectionProtocol.CONFIGURATION;
             default -> throw new IllegalArgumentException(protocol);
         };
     }
 
-    /** ProtocolLib 이 하는 대로: Class 이름으로 찾고, static final 필드 중 Unbound 인 값을 모은다. */
-    private static List<ProtocolInfo.Unbound<?, ?>> unboundTemplates(String protocol) throws Exception {
-        Class<?> c = Class.forName(PKG + protocol + "." + cap(protocol) + "Protocols");
-        List<ProtocolInfo.Unbound<?, ?>> out = new ArrayList<>();
-        for (Field f : c.getDeclaredFields()) {
-            if (!Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers())) continue;
-            f.setAccessible(true);
-            if (f.get(null) instanceof ProtocolInfo.Unbound<?, ?> u) out.add(u);
-        }
-        return out;
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static List<Object> byId(ProtocolInfo<?> bound) throws Exception {
-        Object codec = bound.codec();
-        assertInstanceOf(IdDispatchCodec.class, codec);
-        for (Field f : IdDispatchCodec.class.getDeclaredFields()) {
-            if (List.class.isAssignableFrom(f.getType())) {   // ProtocolLib: List 에서 파생된 유일한 필드
-                f.setAccessible(true);
-                return (List<Object>) f.get(codec);
-            }
-        }
-        return fail("byId 목록 필드가 없다");
-    }
-
-    private static Object entryField(Object entry, String accessor) throws Exception {
-        Method m = entry.getClass().getDeclaredMethod(accessor);
-        m.setAccessible(true);
-        return m.invoke(entry);
-    }
-
-    /** *PacketTypes 의 static final PacketType 필드: 값 → (필드 이름, 제네릭 인자 = 패킷 클래스). */
-    private static java.util.Map<Object, Class<?>> packetTypeClasses(String holder) throws Exception {
-        Class<?> c = Class.forName(PKG + holder + "." + cap(holder) + "PacketTypes");
-        java.util.Map<Object, Class<?>> out = new java.util.IdentityHashMap<>();
-        for (Field f : c.getDeclaredFields()) {
-            if (!Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers()) || f.getType() != PacketType.class) continue;
-            Type arg = ((ParameterizedType) f.getGenericType()).getActualTypeArguments()[0];
-            out.put(f.get(null), arg instanceof Class<?> k ? k : (Class<?>) ((ParameterizedType) arg).getRawType());
-        }
-        return out;
-    }
-
     @Test
     void connectionProtocolAndFlowMatchVanillaOrder() {
-        assertArrayEquals(new String[] {"HANDSHAKING", "PLAY", "STATUS", "LOGIN", "CONFIGURATION"},
+        assertArrayEquals(new String[] {"HANDSHAKING", "PLAY", "STATUS", "LOGIN"},
                 java.util.Arrays.stream(ConnectionProtocol.values()).map(Enum::name).toArray(String[]::new));
-        assertEquals("play", ConnectionProtocol.PLAY.id());
+        assertEquals(0, ConnectionProtocol.PLAY.getId());
         assertEquals(PacketFlow.SERVERBOUND, PacketFlow.values()[0]);
         assertEquals(PacketFlow.CLIENTBOUND, PacketFlow.SERVERBOUND.getOpposite());
-        assertEquals("clientbound", PacketFlow.CLIENTBOUND.id());
     }
 
     @Test
-    void everyProtocolRegistryMatchesTheIdTable() throws Exception {
-        int total = 0;
+    void everyProtocolRegistryMatchesTheIdTable() {
         for (String protocol : IDS.protocols()) {
-            List<ProtocolInfo.Unbound<?, ?>> templates = unboundTemplates(protocol);
-            assertEquals(protocol.equals("handshake") ? 1 : 2, templates.size(), protocol + " 의 방향별 틀 수");
-            for (ProtocolInfo.Unbound<?, ?> u : templates) {
-                assertEquals(connectionProtocol(protocol), u.id());
-                PacketDirection d = u.flow() == PacketFlow.CLIENTBOUND ? PacketDirection.CLIENTBOUND : PacketDirection.SERVERBOUND;
+            for (PacketDirection d : PacketDirection.values()) {
                 List<ProtocolIds.Entry> expected = IDS.entries(protocol, d);
-
-                @SuppressWarnings({"unchecked", "rawtypes"})
-                ProtocolInfo<?> bound = ((ProtocolInfo.Unbound) u).bind(Function.identity());
-                assertEquals(u.id(), bound.id());
-                assertEquals(u.flow(), bound.flow());
-                List<Object> entries = byId(bound);
-                assertEquals(expected.size(), entries.size(), protocol + " " + d);
-
-                List<PacketType<?>> listed = new ArrayList<>();
-                u.listPackets((type, id) -> { assertEquals(listed.size(), id); listed.add(type); });
-                assertEquals(expected.size(), listed.size());
-
+                var byId = connectionProtocol(protocol).getPacketsByIds(d == PacketDirection.CLIENTBOUND ? PacketFlow.CLIENTBOUND : PacketFlow.SERVERBOUND);
+                assertEquals(expected.size(), byId.size(), protocol + " " + d);
                 for (int i = 0; i < expected.size(); i++) {
                     ProtocolIds.Entry e = expected.get(i);
-                    PacketType<?> type = (PacketType<?>) entryField(entries.get(i), "type");
-                    assertSame(listed.get(i), type, "번호 " + i);
-                    assertEquals(d == PacketDirection.CLIENTBOUND ? PacketFlow.CLIENTBOUND : PacketFlow.SERVERBOUND, type.flow());
-                    assertEquals(new ResourceLocation(e.wireName()), type.id(), protocol + " " + d + " #" + i);
-                    assertInstanceOf(StreamCodec.class, entryField(entries.get(i), "serializer"));
-
-                    // 종류 상수는 그 holder 의 *PacketTypes 필드와 같은 객체이고, 제네릭 인자가 스키마의 패킷 클래스다
-                    Class<?> packetClass = packetTypeClasses(e.holder()).get(type);
-                    assertNotNull(packetClass, e.holder() + ":" + e.wireName() + " 가 " + cap(e.holder()) + "PacketTypes 필드가 아니다");
                     PacketDef def = SCHEMA.packet(e.holder(), d, e.wireName()).orElseThrow();
-                    assertEquals(def.binaryName(), packetClass.getName(), e.holder() + ":" + e.wireName());
+                    assertEquals(def.binaryName(), byId.get(i).getName(), protocol + " " + d + " #" + i);
                 }
-                total += expected.size();
             }
         }
-        assertEquals(223, total);
-    }
-
-    @Test
-    void packetTypesDeclareEverySchemaPacketOnce() throws Exception {
-        int n = 0;
-        for (String holder : IDS.types().stream().map(ProtocolIds.Type::holder).distinct().toList()) {
-            n += packetTypeClasses(holder).size();
-        }
-        assertEquals(IDS.types().size(), n);
-        assertEquals(202, n);
-        // 번들 종류(번호 없음)도 필드로 있다
-        assertEquals("clientbound/minecraft:bundle", net.minecraft.network.protocol.game.GamePacketTypes.CLIENTBOUND_BUNDLE.toString());
-        assertEquals("serverbound/minecraft:intention", net.minecraft.network.protocol.handshake.HandshakePacketTypes.SERVERBOUND_INTENTION.toString());
-    }
-
-    @Test
-    void idDispatchCodecWritesVarIntIdThenBody() {
-        PacketType<?> a = new PacketType<>(PacketFlow.CLIENTBOUND, new ResourceLocation("a"));
-        PacketType<?> b = new PacketType<>(PacketFlow.CLIENTBOUND, new ResourceLocation("b"));
-        StreamCodec<ByteBuf, Object> bytes = StreamCodec.of((buf, v) -> buf.writeByte((Integer) v), buf -> (int) buf.readByte());
-        StreamCodec<ByteBuf, Object> broken = StreamCodec.of((buf, v) -> { throw new IllegalArgumentException("x"); }, buf -> { throw new IllegalArgumentException("x"); });
-        IdDispatchCodec<ByteBuf, Object, Object> codec = IdDispatchCodec.<ByteBuf, Object, Object>builder(x -> x.equals(7) ? b : x.equals(8) ? a : "nope").add(a, broken).add(b, bytes).build();
-        assertEquals(0, codec.idOf(a));
-        assertEquals(1, codec.idOf(b));
-        assertEquals(-1, codec.idOf("nope"));
-        assertSame(b, codec.typeOf(1));
-        assertNull(codec.typeOf(2));
-        assertThrows(IllegalStateException.class, () -> IdDispatchCodec.<ByteBuf, Object, Object>builder(x -> null).add(a, bytes).add(a, bytes).build());
-
-        ByteBuf out = Unpooled.buffer();
-        codec.encode(out, 7);
-        assertArrayEquals(new byte[] {1, 7}, io.netty.buffer.ByteBufUtil.getBytes(out));
-        assertEquals(7, codec.decode(out));
-        // 바닐라 예외 문장
-        assertEquals("Sending unknown packet 'nope'", assertThrows(io.netty.handler.codec.EncoderException.class, () -> codec.encode(Unpooled.buffer(), 9)).getMessage());
-        assertEquals("Failed to encode packet '" + a + "'", assertThrows(io.netty.handler.codec.EncoderException.class, () -> codec.encode(Unpooled.buffer(), 8)).getMessage());
-        assertEquals("Received unknown packet id 2", assertThrows(io.netty.handler.codec.DecoderException.class, () -> codec.decode(Unpooled.wrappedBuffer(new byte[] {2}))).getMessage());
-        assertEquals("Failed to decode packet '" + a + "'", assertThrows(io.netty.handler.codec.DecoderException.class, () -> codec.decode(Unpooled.wrappedBuffer(new byte[] {0}))).getMessage());
     }
 
     @Test
@@ -274,13 +152,6 @@ class PacketRegistryShimTest {
         truncated.writeVarInt(5).writeBytes(new byte[] {1, 2});
         var ex = assertThrows(io.netty.handler.codec.DecoderException.class, truncated::readUtf);
         assertEquals("Not enough bytes in buffer, expected 5, but got 2", ex.getMessage());
-    }
-
-    @Test
-    void registryFriendlyByteBufCarriesTheRegistryAccess() {
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), net.minecraft.core.RegistryAccess.SERVER);
-        assertSame(net.minecraft.core.RegistryAccess.SERVER, buf.registryAccess());
-        assertSame(net.minecraft.core.RegistryAccess.SERVER, RegistryFriendlyByteBuf.decorator(net.minecraft.core.RegistryAccess.SERVER).apply(Unpooled.buffer()).registryAccess());
     }
 
     private static byte[] bytes(ByteBuf b) {
