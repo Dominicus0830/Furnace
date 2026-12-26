@@ -343,6 +343,7 @@ public final class Texts {
         if (s.isEmpty() || inh.isEmpty()) return s;
         Style r = s;
         if (r.color() != null && r.color().equals(inh.color())) r = r.color(null);
+        if (r.shadowColor() != null && r.shadowColor().equals(inh.shadowColor())) r = r.shadowColor(null);
         for (TextDecoration d : TextDecoration.values()) {
             TriState v = r.decoration(d);
             if (v != TriState.NOT_SET && v == inh.decoration(d)) r = r.decoration(d, TriState.NOT_SET);

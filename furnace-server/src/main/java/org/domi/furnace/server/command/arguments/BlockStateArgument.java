@@ -47,8 +47,20 @@ public final class BlockStateArgument implements ArgumentType<BlockStateArgument
         }
     }
 
-    /** BlockInput: 상태 하나 + 블록 엔티티 NBT(없으면 null). */
-    public record BlockInput(int state, Object nbt) {}
+    /** BlockInput: 상태 하나 + 블록 엔티티 NBT(없으면 null) + 명령에 적은 속성 이름. */
+    public record BlockInput(int state, Object nbt, java.util.Set<String> defined) {
+        public BlockInput(int state, Object nbt) { this(state, nbt, java.util.Set.of()); }
+
+        /** 바닐라 overwriteWithDefinedProperties(1.21.4): 모양 갱신이 바꾼 상태에 명령에 적은 속성 값을 다시 얹는다. */
+        public int overwriteWithDefined(int shaped) {
+            if (shaped == state) return shaped;
+            for (String name : defined) {
+                Prop from = propOf(name, state), to = propOf(name, shaped);
+                if (from != null && to != null && to.indexOf(shaped, from.valueName(state)) >= 0) shaped = to.with(shaped, from.valueName(state));
+            }
+            return shaped;
+        }
+    }
 
     /** 파서 결과: 블록이면 state ≥ 0(속성은 그 상태에 반영, 지정한 속성 이름도 남긴다), 태그면 tag 와 문자열 속성. */
     public record Parsed(int state, Map<String, String> properties, String tag, Object nbt) {}
@@ -60,7 +72,7 @@ public final class BlockStateArgument implements ArgumentType<BlockStateArgument
     @Override
     public BlockInput parse(StringReader reader) throws CommandSyntaxException {
         Parsed p = parse(reader, false, true);
-        return new BlockInput(p.state(), p.nbt());
+        return new BlockInput(p.state(), p.nbt(), p.properties().keySet());
     }
 
     /** BlockStateParser.parseForBlock / parseForTesting. */

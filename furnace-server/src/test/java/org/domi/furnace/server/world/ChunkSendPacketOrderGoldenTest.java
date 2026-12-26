@@ -109,7 +109,7 @@ class ChunkSendPacketOrderGoldenTest {
             w.submitAtChunk(C00, r -> { r.adopt(a); r.adopt(b); return null; }).get(10, TimeUnit.SECONDS);
             w.startTicking();
             List<String> join = settle(w, chA);
-            assertEquals(ChunkTrackingViewTest.vanillaCount(2), join.stream().filter(x -> x.startsWith("chunk")).count(), "접속 시야 2 = 바닐라 둥근 모양 45: " + join);
+            assertEquals(ChunkTrackingViewTest.vanillaCount(2), join.stream().filter(x -> x.startsWith("chunk")).count(), "접속 시야 2 = 바닐라 둥근 모양 49: " + join);
             settle(w, chB);
 
             // 한 인박스 작업(= 다음 틱 드레인, 그 틱의 게임 틱 직전): 이미 받은 청크 (0,0) 편집, A 는 청크 (1,0) 으로 이동,
@@ -127,7 +127,7 @@ class ChunkSendPacketOrderGoldenTest {
             // 그래서 같은 틱의 엔티티 이동 패킷이 청크보다 앞선다. 새 구독 청크 (4,0) 편집(1틱 지연 작업)은 전달 뒤라 즉시 나간다.
             assertEquals(List.of("block@1,-61,1", "center", "unload", "unload", "unload", "unload", "unload", "unload", "unload",
                     "batchStart", "movePosRot", "head",
-                    "chunk@4,0", "chunk@4,-1", "chunk@4,1", "chunk@3,-3", "chunk@3,3", "chunk@4,-2", "chunk@4,2", "batchEnd",
+                    "chunk@4,0", "chunk@4,-1", "chunk@4,1", "chunk@4,-2", "chunk@4,2", "chunk@4,-3", "chunk@4,3", "batchEnd",
                     "block@64,-61,1"), seq);
         } finally {
             sched.close();

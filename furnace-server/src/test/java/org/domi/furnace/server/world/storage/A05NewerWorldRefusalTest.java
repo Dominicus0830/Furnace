@@ -31,11 +31,11 @@ class A05NewerWorldRefusalTest {
 
     @Test
     void newerLevelDat_isRefusedAndLeftUntouched(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), 4189, 4189, "1.21.4", "main");
+        writeLevel(dir.resolve("level.dat"), 4190, 4190, "1.21.5", "main");
         byte[] before = Files.readAllBytes(dir.resolve("level.dat"));
         try (LevelStorage ls = LevelStorage.open(dir)) {
             var e = assertThrows(LevelStorage.IncompatibleWorldException.class, ls::loadLevelData);
-            assertTrue(e.getMessage().contains("4189"), e.getMessage());
+            assertTrue(e.getMessage().contains("4190"), e.getMessage());
         }
         assertArrayEquals(before, Files.readAllBytes(dir.resolve("level.dat")), "level.dat 을 건드리지 않는다");
         assertFalse(Files.exists(dir.resolve("level.dat_old")), "깨진 파일로 다뤄 level.dat_old 로 되돌리지 않는다");
@@ -43,7 +43,7 @@ class A05NewerWorldRefusalTest {
 
     @Test
     void newerVersionIdWithoutDataVersion_isRefused(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), null, 4189, "1.21.4", null);
+        writeLevel(dir.resolve("level.dat"), null, 4190, "1.21.5", null);
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertThrows(LevelStorage.IncompatibleWorldException.class, ls::loadLevelData);
         }
@@ -52,7 +52,7 @@ class A05NewerWorldRefusalTest {
     @Test
     void newerLevelDatOld_isRefusedToo(@TempDir Path dir) throws Exception {
         Files.write(dir.resolve("level.dat"), new byte[] {1, 2, 3});   // 깨진 level.dat → level.dat_old 로 넘어간다
-        writeLevel(dir.resolve("level.dat_old"), 4189, 4189, "1.21.4", "main");
+        writeLevel(dir.resolve("level.dat_old"), 4190, 4190, "1.21.5", "main");
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertThrows(LevelStorage.IncompatibleWorldException.class, ls::loadLevelData);
         }
@@ -109,7 +109,7 @@ class A05NewerWorldRefusalTest {
 
     @Test
     void paperOverride_opensNewerWorld(@TempDir Path dir) throws Exception {
-        writeLevel(dir.resolve("level.dat"), 4189, 4189, "1.21.4", "main");
+        writeLevel(dir.resolve("level.dat"), 4190, 4190, "1.21.5", "main");
         System.setProperty(NewerDataVersionException.IGNORE_PROPERTY, "true");
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertNotNull(ls.loadLevelData());
@@ -124,7 +124,7 @@ class A05NewerWorldRefusalTest {
         try (LevelStorage ls = LevelStorage.open(dir)) {
             assertThrows(LevelStorage.IncompatibleWorldException.class, ls::loadLevelData);
         }
-        for (int v : new int[] {2860, 3955, 4080, 4081}) {
+        for (int v : new int[] {2860, 3955, 4082, 4187, 4189}) {
             writeLevel(dir.resolve("level.dat"), v, v, "1.x", "main");
             try (LevelStorage ls = LevelStorage.open(dir)) {
                 assertNotNull(ls.loadLevelData(), "데이터 버전 " + v);

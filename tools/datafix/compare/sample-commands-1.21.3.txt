@@ -1,0 +1,19 @@
+gamerule doDaylightCycle false
+gamerule doMobSpawning false
+forceload add -32 -32 47 47
+fill 0 99 0 40 99 20 stone
+setblock 0 100 0 chest{Items:[{Slot:0b,id:"minecraft:stick",count:1,components:{"minecraft:custom_model_data":7}},{Slot:1b,id:"minecraft:diamond_helmet",count:1,components:{"minecraft:equippable":{slot:"head",model:"minecraft:iron"},"minecraft:custom_model_data":123456}},{Slot:2b,id:"minecraft:bundle",count:1,components:{"minecraft:bundle_contents":[{id:"minecraft:apple",count:3,components:{"minecraft:custom_model_data":-1}}]}},{Slot:3b,id:"minecraft:diamond_sword",count:1,components:{"minecraft:enchantments":{levels:{"minecraft:sharpness":5}},"minecraft:damage":10,"minecraft:attribute_modifiers":{modifiers:[{type:"minecraft:attack_damage",id:"minecraft:x",amount:2.0,operation:"add_value",slot:"mainhand"}]}}},{Slot:4b,id:"minecraft:netherite_chestplate",count:1,components:{"minecraft:trim":{material:"minecraft:gold",pattern:"minecraft:silence"}}}]}
+setblock 2 100 0 spawner{SpawnData:{entity:{id:"minecraft:salmon"}},SpawnPotentials:[{weight:1,data:{entity:{id:"minecraft:creaking",attributes:[{id:"minecraft:max_health",base:40.0}]}}}]}
+setblock 4 100 0 command_block{Command:"give @p minecraft:stick[minecraft:custom_model_data=3]"}
+setblock 6 100 0 jukebox{RecordItem:{id:"minecraft:music_disc_13",count:1,components:{"minecraft:custom_model_data":2}}}
+setblock 8 100 0 shulker_box{Items:[{Slot:0b,id:"minecraft:chest",count:1,components:{"minecraft:container":[{slot:0,item:{id:"minecraft:stick",count:1,components:{"minecraft:custom_model_data":5}}}]}}]}
+summon minecraft:salmon 1 100 5 {NoAI:1b}
+summon minecraft:salmon 3 100 5 {NoAI:1b,type:"large"}
+summon minecraft:armor_stand 5 100 5 {NoGravity:1b,ArmorItems:[{},{},{id:"minecraft:iron_chestplate",count:1,components:{"minecraft:equippable":{slot:"chest",model:"minecraft:gold"}}},{}]}
+summon minecraft:item_frame 7 100 5 {Item:{id:"minecraft:clock",count:1,components:{"minecraft:custom_model_data":9}},Facing:1b}
+summon minecraft:item 9 101 5 {Item:{id:"minecraft:diamond",count:3,components:{"minecraft:custom_model_data":11}},Age:-32768s}
+summon minecraft:zombie 11 100 5 {NoAI:1b,HandItems:[{id:"minecraft:iron_sword",count:1},{}],attributes:[{id:"minecraft:max_health",base:30.0}]}
+summon minecraft:oak_chest_boat 13 101 5 {Items:[{Slot:0b,id:"minecraft:stick",count:1,components:{"minecraft:custom_model_data":4}}]}
+summon minecraft:frog 15 100 5 {NoAI:1b}
+data merge storage furnace:test {item:{id:"minecraft:stick",count:1,components:{"minecraft:custom_model_data":6}},n:1}
+setworldspawn 0 100 0

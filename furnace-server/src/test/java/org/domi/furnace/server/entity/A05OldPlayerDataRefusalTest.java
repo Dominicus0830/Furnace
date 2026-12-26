@@ -40,7 +40,7 @@ class A05OldPlayerDataRefusalTest {
     @Test
     void newerPlayerFile_isRefused() throws Exception {
         UUID id = UUID.randomUUID();
-        saveWithDataVersion(id, 4189);
+        saveWithDataVersion(id, 4190);
         assertThrows(NewerDataVersionException.class, () -> PlayerData.load(world, id));
         assertTrue(Files.exists(dat(id)));
     }
@@ -65,13 +65,13 @@ class A05OldPlayerDataRefusalTest {
     }
 
     @Test
-    void boundary_4080Upgraded_4081AndLaterReadAsIs() throws Exception {   // 바닐라 1.21.3 DataFixers 마지막 스키마 4081
+    void boundary_4186Upgraded_4187AndLaterReadAsIs() throws Exception {   // 바닐라 1.21.4 DataFixers 마지막 스키마 4187
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
-        saveWithDataVersion(a, 4080);
+        saveWithDataVersion(a, 4186);
         assertEquals(org.domi.furnace.api.GameVersion.DATA_VERSION, PlayerData.load(world, a).root().getInt("DataVersion"));
-        saveWithDataVersion(b, 4081);
+        saveWithDataVersion(b, 4187);
         assertNotNull(PlayerData.load(world, b));
-        saveWithDataVersion(c, 4082);
+        saveWithDataVersion(c, 4189);
         assertNotNull(PlayerData.load(world, c));
     }
 }

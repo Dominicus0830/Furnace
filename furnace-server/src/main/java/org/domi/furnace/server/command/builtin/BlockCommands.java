@@ -176,6 +176,7 @@ public final class BlockCommands {
     private static boolean place(BlockLevel level, Pos pos, BlockStateArgument.BlockInput input, int flags) {
         int s = B.updateFromNeighbourShapes(input.state(), level, pos);
         if (B.isAir(s)) s = input.state();
+        s = input.overwriteWithDefined(s);
         if (!level.setBlock(pos, s, flags)) return false;
         if (input.nbt() instanceof NbtCompound tag) {
             // loadWithComponents(바닐라는 setChanged 없이 불러오기만)

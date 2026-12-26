@@ -39,7 +39,8 @@ class TextEncodingTest {
                 Text.nbt("Pos", true, null, new Content.NbtSource.Entity("@s")),
                 Text.text("esc \" \\ \n \t \u0001 <>&='  한글"),
                 Text.translatable("chat.type.admin", Text.text("Server"), Text.translatable("commands.time.set", 1000))
-                        .color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, true));
+                        .color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, true),
+                Text.text("s").style(Style.empty().shadowColor(0xFF0000FF)));
     }
 
     private static String hex(byte[] b) {
@@ -68,9 +69,10 @@ class TextEncodingTest {
         Text t = Text.translatableWithFallback("k", "f", "a").color(NamedTextColor.RED)
                 .decorate(TextDecoration.BOLD, TextDecoration.ITALIC, TextDecoration.UNDERLINED, TextDecoration.STRIKETHROUGH, TextDecoration.OBFUSCATED)
                 .clickEvent(ClickEvent.runCommand("/x")).hoverText(Text.text("h")).insertion("i").font("minecraft:default").append(Text.text("e"));
+        t = t.style(t.style().shadowColor(0x7F000000));
         assertEquals("{\"translate\":\"k\",\"fallback\":\"f\",\"with\":[\"a\"],\"extra\":[\"e\"],\"hoverEvent\":{\"contents\":\"h\",\"action\":\"show_text\"},"
-                + "\"insertion\":\"i\",\"font\":\"minecraft:default\",\"obfuscated\":true,\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/x\"},"
-                + "\"italic\":true,\"underlined\":true,\"strikethrough\":true,\"color\":\"red\",\"bold\":true}", t.toJson());
+                + "\"insertion\":\"i\",\"font\":\"minecraft:default\",\"strikethrough\":true,\"obfuscated\":true,\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/x\"},"
+                + "\"bold\":true,\"italic\":true,\"underlined\":true,\"color\":\"red\",\"shadow_color\":2130706432}", t.toJson());
     }
 
     /** HoverEvent.ItemStackInfo: 컴포넌트 패치가 있으면 contents.components 로 보낸다(빈 패치·개수 1 은 빠진다). */
