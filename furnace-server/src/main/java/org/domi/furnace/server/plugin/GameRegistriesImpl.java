@@ -39,8 +39,8 @@ final class GameRegistriesImpl implements GameRegistries {
         var e = effect == null ? null : org.domi.furnace.server.effect.MobEffect.byName(normalize(effect));
         if (e == null) return List.of();
         var out = new java.util.ArrayList<org.domi.furnace.api.registry.EffectAttributeModifier>();
-        for (Object[] m : e.attributeModifiers()) {
-            out.add(new org.domi.furnace.api.registry.EffectAttributeModifier((String) m[0], (String) m[1], ((Number) m[2]).doubleValue(), (Integer) m[3]));
+        for (var m : e.attributeModifiers()) {
+            out.add(new org.domi.furnace.api.registry.EffectAttributeModifier(m.attribute().name().substring("minecraft:".length()), m.id(), m.amount(), m.operation()));
         }
         return List.copyOf(out);
     }

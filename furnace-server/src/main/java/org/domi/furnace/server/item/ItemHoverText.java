@@ -172,8 +172,8 @@ final class ItemHoverText {
         for (MobEffectInstance i : effects) {
             String n = i.effect().name();
             Text t = Text.translatable("effect." + n.replace(':', '.'));
-            for (Object[] m : i.effect().attributeModifiers()) {
-                mods.add(new Object[] {m[0], ((Number) m[2]).doubleValue() * (i.amplifier() + 1), m[3]});   // AttributeTemplate.create(단계)
+            for (MobEffect.EffectModifier m : i.effect().attributeModifiers()) {
+                mods.add(new Object[] {m.attribute().name().substring("minecraft:".length()), i.effect().modifierFor(m, i.amplifier()).amount(), m.operation()});
             }
             if (i.amplifier() > 0) t = Text.translatable("potion.withAmplifier", t, Text.translatable("potion.potency." + i.amplifier()));
             if (!i.endsWithin(20)) t = Text.translatable("potion.withDuration", t, duration(i, durationScale));

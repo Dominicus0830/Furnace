@@ -1,24 +1,19 @@
-// 바닐라 EnchantmentHelper.doPostAttackEffects 의 서버 로직: 가시(thorns) 반사·돌풍(wind_burst) 폭발.
-// 가시: 맞은 쪽 장비 칸(MAINHAND, OFFHAND, FEET, LEGS, CHEST, HEAD, BODY 순 — 슬롯 그룹이 ANY)마다
-//   확률 0.15F×레벨(=0.15F + 0.15F×(L-1)) 를 레벨 난수(ServerLevel.random)로 굴리고, 성공하면 때린 쪽 난수로
-//   randomBetween(1, 5) 피해(thorns, 원인 = 가시 주인)를 준 뒤 그 장비 내구도 2 를 깎는다.
+// 바닐라 EnchantmentHelper.doPostHurtEffects·doPostDamageEffects 의 서버 로직(가시·살충)과 장비 내구도 깎기(ItemStack.hurtAndBreak).
 // 소유권: 때리는 쪽·맞는 쪽을 가진 region 스레드에서만 부른다.
-// 차이: 가시 아이템 파괴 통계(item_broken)는 아직 없다. 투사체 맞음(화살 등) 경로는 연결하지 않았다.
 package org.domi.furnace.server.entity;
 
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.entity.damage.DamageSource;
 import org.domi.furnace.server.entity.damage.DamageType;
-import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.protocol.play.EntityEvent;
 
 public final class EnchantEffects {
     private EnchantEffects() {}
 
-    /** 장비 칸 순서(EquipmentSlot.values()). */
+    /** 장비 칸 순서(getAllSlots): 주 손, 보조 손, 발, 다리, 가슴, 머리. */
     private static final EquipmentSlot[] SLOTS = EquipmentSlot.values();
+    private static final EquipmentSlot[] ARMOR = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
 
     /** DamageSource.getWeaponItem: 직접 때린 쪽이 생물(플레이어 포함)이면 주 손 아이템. 아니면 null. */
     public static ItemStack weaponOf(Rider direct) {
@@ -33,7 +28,7 @@ public final class EnchantEffects {
         return ItemStack.EMPTY;
     }
 
-    /** 플레이어 창 칸 번호(5 머리 .. 8 발, 45 왼손, 주 손 = 든 칸). 몸 칸은 없다(-1). */
+    /** 플레이어 창 칸 번호(5 머리 .. 8 발, 45 왼손, 주 손 = 든 칸). */
     private static int windowSlot(Player p, EquipmentSlot slot) {
         return switch (slot) {
             case MAINHAND -> p.inventory().heldWindowSlot();
@@ -42,11 +37,10 @@ public final class EnchantEffects {
             case CHEST -> 6;
             case LEGS -> 7;
             case FEET -> 8;
-            case BODY -> -1;
         };
     }
 
-    /** LivingEntity.getEquipmentBreakEvent: 주 손 47, 왼손 48, 머리 49, 가슴 50, 다리 51, 발 52, 몸 65(동물 갑옷). */
+    /** LivingEntity.getEquipmentBreakEvent: 주 손 47, 왼손 48, 머리 49, 가슴 50, 다리 51, 발 52. */
     private static byte breakEvent(EquipmentSlot slot) {
         return (byte) switch (slot) {
             case MAINHAND -> 47;
@@ -55,12 +49,11 @@ public final class EnchantEffects {
             case CHEST -> 50;
             case LEGS -> 51;
             case FEET -> 52;
-            case BODY -> 65;
         };
     }
 
     /**
-     * ItemStack.hurtAndBreak(amount, level, owner, onBreak): 내구성 확률로 줄이고(레벨 난수) 깎고, 다 닳으면 하나 줄인다.
+     * ItemStack.hurtAndBreak(amount, owner, onBreak): 내구성 확률로 줄이고(든 쪽 난수) 깎고, 다 닳으면 하나 줄인다.
      * 반환: 새 스택, 부서졌는지는 {@code broke} 로. holder 가 플레이어면 Paper 의 PlayerItemDamageEvent·PlayerItemBreakEvent 를 부른다.
      */
     static ItemStack hurtStack(ChunkLevel level, Object holder, ItemStack stack, int amount, boolean[] broke,
@@ -68,15 +61,7 @@ public final class EnchantEffects {
         if (!ItemTools.isDamageable(stack)) return stack;
         if (amount > 0) {
             int original = amount;
-            int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-            if (unbreaking > 0 && level != null) {
-                boolean armor = ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
-                float chance = armor ? (2.0F + 2.0F * (unbreaking - 1)) / (10.0F + 5.0F * (unbreaking - 1))
-                        : (float) unbreaking / (2.0F + (unbreaking - 1));
-                int removed = 0;
-                for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
-                amount -= removed;
-            }
+            if (holder instanceof Targetable t) amount = Enchants.afterUnbreaking(stack, amount, randomOf(t));
             amount = ItemDamage.fire(level == null ? org.domi.furnace.server.plugin.GameEvents.NONE : level.gameEvents(), holder, stack, amount, original, cause, other);   // Paper PlayerItemDamageEvent
             if (amount <= 0) return stack;
         }
@@ -96,16 +81,6 @@ public final class EnchantEffects {
     }
 
     /** 장비 칸의 아이템을 깎는다(owner 가 크리에이티브 플레이어면 그대로). 부서지면 칸을 비우고 부서짐 이벤트. */
-    /**
-     * EnchantmentHelper.isImmuneToDamage(damage_immunity 효과): 차가운 걸음 부츠면 밟아서 타는 피해(#burn_from_stepping — 마그마 블록·모닥불)를 안 받는다.
-     * damageType 은 이름공간이 있어도 없어도 된다.
-     */
-    static boolean immuneToDamage(ItemStack boots, String damageType) {
-        return !boots.isEmpty() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(boots, LocationEffects.FROST_WALKER) > 0
-                && org.domi.furnace.server.entity.damage.DamageType.keyHasTag(damageType, "burn_from_stepping")
-                && !org.domi.furnace.server.entity.damage.DamageType.keyHasTag(damageType, "bypasses_invulnerability");
-    }
-
     static void damageEquipment(ChunkLevel level, Targetable owner, EquipmentSlot slot, ItemStack stack, int amount) {
         damageEquipment(level, owner, slot, stack, amount, org.domi.furnace.api.event.entity.ItemDamageCause.ENCHANTMENT, null);
     }
@@ -117,7 +92,6 @@ public final class EnchantEffects {
         ItemStack result = hurtStack(level, owner, stack, amount, broke, cause, other);
         if (owner instanceof Player p) {
             int ws = windowSlot(p, slot);
-            if (ws < 0) return;
             if (result != stack) {   // 깎였다 → item_durability_changed(깎기 전 스택, 새 피해 값). 부서졌으면 새 값은 최대 내구 이상(가정: 정확한 합은 hurtStack 안에만 있다)
                 int nd = ItemTools.damage(result);
                 AdvTriggers.durability(p, stack, broke[0] ? Math.max(nd, ItemTools.maxDamage(stack)) : nd);
@@ -152,20 +126,47 @@ public final class EnchantEffects {
         return result;
     }
 
-    /** 가시: victim 의 장비 칸마다. attacker 는 때린 쪽(null 이면 아무것도 안 한다). */
-    public static void thorns(ChunkLevel level, Targetable victim, Targetable attacker) {
-        if (level == null || attacker == null || victim == null || !(victim instanceof LivingEntity || victim instanceof Player)) return;
-        for (EquipmentSlot slot : SLOTS) {
-            ItemStack stack = stackIn(victim, slot);
-            int lvl = ItemTools.enchantmentLevel(stack, "minecraft:thorns");
-            if (lvl <= 0) continue;
-            float chance = 0.15F + 0.15F * (lvl - 1);   // perLevel(0.15F) = linear(base=0.15, per_level_above_first=0.15)
-            if (!(level.random().nextFloat() < chance)) continue;
-            // DamageEntity(min 1, max 5, thorns): Mth.randomBetween(때린 쪽 난수, 1, 5)
-            float amount = randomOf(attacker).nextFloat() * (5.0F - 1.0F) + 1.0F;
-            hurtByThorns(attacker, victim, amount);
-            damageEquipment(level, victim, slot, stack, 2, org.domi.furnace.api.event.entity.ItemDamageCause.ENCHANTMENT, attacker);   // DamageItem(2)
+    /**
+     * doPostHurtEffects(맞은 쪽, 때린 쪽): 맞은 쪽 장비 칸마다 가시를 굴리고, 때린 쪽이 플레이어면 맞은 쪽 주 손을 한 번 더 본다.
+     * 가시 하나마다 가시 붙은 방어구 하나를 고르고, 15% × 단계로 맞으면 1~4(10 단계를 넘으면 단계 - 10) 피해를 되돌려준 뒤 고른 방어구를 2 깎는다. 난수는 맞은 쪽 것.
+     */
+    public static void doPostHurt(ChunkLevel level, Targetable victim, Targetable attacker) {
+        if (level == null || attacker == null || !(victim instanceof LivingEntity || victim instanceof Player)) return;
+        for (EquipmentSlot slot : SLOTS) thorns(level, victim, attacker, stackIn(victim, slot));
+        if (attacker instanceof Player) thorns(level, victim, attacker, stackIn(victim, EquipmentSlot.MAINHAND));
+    }
+
+    private static void thorns(ChunkLevel level, Targetable victim, Targetable attacker, ItemStack carrier) {
+        int lvl = ItemTools.enchantmentLevel(carrier, "minecraft:thorns");
+        if (lvl <= 0) return;
+        var random = randomOf(victim);
+        EquipmentSlot[] worn = new EquipmentSlot[ARMOR.length];
+        int n = 0;
+        for (EquipmentSlot slot : ARMOR) if (ItemTools.enchantmentLevel(stackIn(victim, slot), "minecraft:thorns") > 0) worn[n++] = slot;
+        EquipmentSlot chosen = n == 0 ? null : worn[random.nextInt(n)];
+        if (!(random.nextFloat() < 0.15F * lvl)) return;
+        hurtByThorns(attacker, victim, lvl > 10 ? lvl - 10 : 1 + random.nextInt(4));
+        if (chosen != null) {
+            damageEquipment(level, victim, chosen, stackIn(victim, chosen), 2, org.domi.furnace.api.event.entity.ItemDamageCause.ENCHANTMENT, attacker);
         }
+    }
+
+    /**
+     * doPostDamageEffects(때린 쪽, 맞은 쪽): 때린 쪽이 든 것·입은 것의 살충마다 절지동물에게 느림 IV 를 20 + (0 ~ 10×단계-1) 틱 건다.
+     * 때린 쪽이 플레이어면 주 손을 한 번 더 본다. 난수는 때린 쪽 것.
+     */
+    public static void doPostDamage(Targetable attacker, Targetable victim) {
+        if (!(attacker instanceof LivingEntity || attacker instanceof Player)) return;
+        for (EquipmentSlot slot : SLOTS) bane(attacker, victim, stackIn(attacker, slot));
+        if (attacker instanceof Player) bane(attacker, victim, stackIn(attacker, EquipmentSlot.MAINHAND));
+    }
+
+    private static void bane(Targetable attacker, Targetable victim, ItemStack weapon) {
+        int lvl = ItemTools.enchantmentLevel(weapon, "minecraft:bane_of_arthropods");
+        if (lvl <= 0 || !(victim instanceof LivingEntity le) || le.getMobType() != MobType.ARTHROPOD) return;
+        int ticks = 20 + randomOf(attacker).nextInt(10 * lvl);
+        le.addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SLOWNESS, ticks, 3),
+                org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
     }
 
     private static org.domi.furnace.server.block.RandomSource randomOf(Targetable t) {

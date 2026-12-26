@@ -38,6 +38,7 @@ public class CaveSpider extends Spider {
     @Override
     public Object finalizeSpawnGroup(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, Object group) { return group; }
 
+    /** getStandingEyeHeight(1.20.1). */
     @Override
-    protected double riderAttachY() { return 0.21875; }
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 0.45F; }
 }

@@ -287,27 +287,17 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /**
      * 바닐라 Player.createAttributes 의 속성 목록. 장비·효과·달리기 수정자는 syncAttributes 가 매 틱 맞추고, 바뀐 속성만
-     * update_attributes 로 본인과 보는 사람에게 간다. 최대 체력·산소 보너스는 PlayerVitals 로 넘겨 쓴다(syncAttributes).
+     * update_attributes 로 본인과 보는 사람에게 간다. 최대 체력은 PlayerVitals 로 넘겨 쓴다(syncAttributes).
      * 공격력·채굴 속도 같은 계산은 PlayerAttributes.value 가 같은 수정자 함수(modifiers)로 직접 합성한다.
      */
     public synchronized org.domi.furnace.server.attribute.AttributeMap attributes() {
         if (attributes == null) {
             var m = new org.domi.furnace.server.attribute.AttributeMap();
             m.add(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH, 20.0).add(org.domi.furnace.server.attribute.Attribute.KNOCKBACK_RESISTANCE, 0.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.ATTACK_KNOCKBACK, 0.0).add(org.domi.furnace.server.attribute.Attribute.ARMOR, 0.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.ARMOR_TOUGHNESS, 0.0).add(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION, 0.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.STEP_HEIGHT, 0.6).add(org.domi.furnace.server.attribute.Attribute.SCALE, 1.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.GRAVITY, 0.08).add(org.domi.furnace.server.attribute.Attribute.SAFE_FALL_DISTANCE, 3.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.FALL_DAMAGE_MULTIPLIER, 1.0).add(org.domi.furnace.server.attribute.Attribute.JUMP_STRENGTH, 0.42F)
-                    .add(org.domi.furnace.server.attribute.Attribute.OXYGEN_BONUS, 0.0).add(org.domi.furnace.server.attribute.Attribute.BURNING_TIME, 1.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.EXPLOSION_KNOCKBACK_RESISTANCE, 0.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.WATER_MOVEMENT_EFFICIENCY, 0.0).add(org.domi.furnace.server.attribute.Attribute.MOVEMENT_EFFICIENCY, 0.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.ATTACK_DAMAGE, 1.0).add(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED, PlayerAttributes.base(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED))
-                    .add(org.domi.furnace.server.attribute.Attribute.ATTACK_SPEED, 4.0).add(org.domi.furnace.server.attribute.Attribute.LUCK, 0.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE, 4.5).add(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE, 3.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED, 1.0).add(org.domi.furnace.server.attribute.Attribute.SUBMERGED_MINING_SPEED, 0.2)
-                    .add(org.domi.furnace.server.attribute.Attribute.SNEAKING_SPEED, 0.3).add(org.domi.furnace.server.attribute.Attribute.MINING_EFFICIENCY, 0.0)
-                    .add(org.domi.furnace.server.attribute.Attribute.SWEEPING_DAMAGE_RATIO, 0.0);
+                    .add(org.domi.furnace.server.attribute.Attribute.ARMOR, 0.0).add(org.domi.furnace.server.attribute.Attribute.ARMOR_TOUGHNESS, 0.0);
+            m.add(org.domi.furnace.server.attribute.Attribute.ATTACK_DAMAGE, 1.0)
+                    .add(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED, PlayerAttributes.base(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED))
+                    .add(org.domi.furnace.server.attribute.Attribute.ATTACK_SPEED, 4.0).add(org.domi.furnace.server.attribute.Attribute.LUCK, 0.0);
             attributes = m.supplierDone();
         }
         return attributes;
@@ -612,15 +602,16 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void stowedRiders(org.domi.furnace.server.world.RiderGroup g) { stowedRiders = g; }
 
-    /** Entity.positionRider(passenger): 승객 위치 = 내 승객 부착점 − 승객의 탈것 부착점. */
+    /** Entity.positionRider(passenger). */
     @Override
     public void positionRider(Rider r) {
-        if (!hasPassenger(r)) return;
-        // LivingEntity.getPassengerRidingPosition: 지금 자세의 몸 크기 × 크기 배율. 플레이어 자세에는 승객 부착점이 따로 없어 (0, 높이, 0)
-        double top = bbHeight();
-        Vec3 off = r.vehicleAttachmentPoint(this);
-        r.setRidingPos(x - off.x(), y + top - off.y(), z - off.z());
+        if (hasPassenger(r)) r.setRidingPos(x, y + getPassengersRidingOffset() + r.getMyRidingOffset(), z);
     }
+
+    /** Entity.getPassengersRidingOffset 기본: 지금 자세 높이의 3/4. */
+    @Override public double getPassengersRidingOffset() { return bbHeight() * 0.75; }
+
+    @Override public double getMyRidingOffset() { return -0.35; }
 
     /** Entity.getDismountLocationForPassenger 기본: 내 몸통 꼭대기 가운데. */
     @Override public Vec3 getDismountLocationForPassenger(Rider r) { return new Vec3(x, boundingBox().maxY(), z); }
@@ -710,9 +701,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** canRide: 웅크리지 않았고 다시 타기 기다림이 끝났다(Entity.canRide). */
     @Override public boolean canRide(Rider v) { return !sneaking && boardingCooldown <= 0; }
-
-    /** Player 의 탈것 부착점(0, 0.6, 0). */
-    @Override public Vec3 vehicleAttachmentPoint(Rider v) { return EntityAttachments.rotate(EntityAttachments.PLAYER_VEHICLE, yaw).scale(scale); }
 
     /** positionRider 가 플레이어를 옮긴다(region 스레드). 클라이언트는 탈것에 맞춰 스스로 그리므로 보내지 않는다. */
     @Override
@@ -845,9 +833,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** Entity.clearFire: 0 으로(면역 틱으로 되돌리지 않는다). */
     public void clearFire() { setRemainingFireTicks(0); }
 
-    /** LivingEntity.igniteForTicks: 태우는 시간 속성(불 보호 인챈트가 줄인다)을 곱해 올림하고, 지금보다 길 때만 늘린다. */
+    /** Entity.setSecondsOnFire 의 끝: 불 보호 인챈트가 줄인 틱이 지금보다 길 때만 늘린다. */
     public void igniteForTicks(int ticks) {
-        int t = (int) Math.ceil(ticks * PlayerAttributes.value(this, org.domi.furnace.server.attribute.Attribute.BURNING_TIME));
+        int t = Enchants.fireTicks(this, ticks);
         if (remainingFireTicks < t) setRemainingFireTicks(t);
     }
 
@@ -920,7 +908,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             vehicleFirstGood[1] = vehicleLastGood[1] = root.y();
             vehicleFirstGood[2] = vehicleLastGood[2] = root.z();
             if (clientVehicleIsFloating) {
-                if (++aboveGroundVehicleTickCount > PlayerMoveValidator.maximumFlyingTicks(VehicleMoves.gravityOf(root))) {
+                if (++aboveGroundVehicleTickCount > PlayerMoveValidator.MAX_FLYING_TICKS) {
                     org.slf4j.LoggerFactory.getLogger(Player.class).warn("{} was kicked for floating a vehicle too long!", name());
                     kick(new org.domi.furnace.server.net.protocol.play.Disconnect(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.flying")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_VEHICLE);
                 }
@@ -1401,13 +1389,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     public int entityId() { return detached && detachedNumber != null ? detachedNumber : entityId; }
-    /** ServerPlayer.raidOmenPosition: 습격 징조를 받은 자리(끝날 때 습격을 연다). 저장은 PlayerVitals(raid_omen_position). */
-    public org.domi.furnace.server.block.Pos raidOmenPosition() { return vitals().raidOmenPosition(); }
-
-    public void setRaidOmenPosition(org.domi.furnace.server.block.Pos p) { vitals().raidOmenPosition(p); }
-    /** ServerPlayer.clearRaidOmenPosition: raidOmenPosition = null. */
-    public void clearRaidOmenPosition() { vitals().raidOmenPosition(null); }
-
     /** ServerPlayer.getRespawnPosition: 리스폰 자리(없으면 null). 저장은 PlayerVitals 정수 세 칸. */
     public org.domi.furnace.server.block.Pos getRespawnPosition() {
         int[] p = vitals().respawnPos();
@@ -1418,9 +1399,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void giveExperienceLevels(int levels) { vitals().giveExperienceLevels(levels); }
     public void setExperienceLevels(int level) { vitals().setExperienceLevels(level); }
     public void setExperiencePointsVanilla(int points) { vitals().setExperiencePointsClamped(points); }
-    /** ServerPlayer.resetSentInfo / setSpawnExtraParticlesOnFall. */
+    /** ServerPlayer.resetSentInfo. */
     public void resetSentInfoVanilla() { vitals().resetSentInfoVanilla(); }
-    public void setSpawnExtraParticlesOnFall(boolean v) { vitals().setSpawnExtraParticlesOnFall(v); }
     /** ServerPlayer.getRespawnAngle. */
     public float getRespawnAngle() { return vitals().respawnAngle(); }
     /** ServerPlayer.isRespawnForced. */
@@ -1562,20 +1542,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private boolean isCrouchPose() { return sneaking || forcedCrouch; }
 
     /** 바닐라 getEyeHeight(Player.POSES 의 눈높이, float): 죽는 중(DYING) 1.62, 겉날개·수영·회전 공격 0.4, 잠 0.2, 웅크림 1.27, 서기 1.62. */
-    public float eyeHeight() { return vitals.isDeadOrDying() ? 1.62F : sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.4F : isCrouchPose() ? 1.27F : 1.62F) * scale; }
+    public float eyeHeight() { return vitals.isDeadOrDying() ? 1.62F : sleepingPos != null && !fallFlying ? 0.2F : isLowPose() ? 0.4F : isCrouchPose() ? 1.27F : 1.62F; }
 
     /** 키 0.6·눈 0.4 인 자세(겉날개·수영·기어가기·회전 공격). */
     private boolean isLowPose() { return fallFlying || isSwimPose() || autoSpinAttackTicks > 0; }
 
-    /** LivingEntity.appliedScale: 크기(SCALE) 속성을 몸에 반영한 값 — 틱 끝의 {@link #syncAttributes} 가 갱신한다. */
-    private volatile float scale = 1.0F;
+    @Override public float bbWidth() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : 0.6F; }
 
-    public float scale() { return scale; }
-
-    @Override public float bbWidth() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : 0.6F * scale; }
-
-    /** 자세 크기(Player.POSES): 죽는 중(DYING, 바닐라 die 가 자세를 바꿈)과 잠은 0.2×0.2 고정, 겉날개·수영 0.6×0.6, 웅크림 1.5, 서기 1.8 은 크기 속성을 곱한다. */
-    @Override public float bbHeight() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : (isLowPose() ? 0.6F : isCrouchPose() ? 1.5F : 1.8F) * scale; }
+    /** 자세 크기(Player.POSES): 죽는 중(DYING, 바닐라 die 가 자세를 바꿈)과 잠은 0.2×0.2 고정, 겉날개·수영 0.6×0.6, 웅크림 0.6×1.5, 서기 0.6×1.8. */
+    @Override public float bbHeight() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : isLowPose() ? 0.6F : isCrouchPose() ? 1.5F : 1.8F; }
 
     @Override
     public AABB boundingBox() {
@@ -1645,6 +1620,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /** 투명 효과가 있는가(LivingEntity.updateInvisibilityStatus: 공유 플래그 5). */
+    /** getViewVector: 바라보는 방향의 단위 벡터. */
+    public Vec3 viewVector() { return Entity.rotationVector(pitch(), yaw()); }
+
+    /** 바닐라 LivingEntity.maxUpStep: 걸어 오를 수 있는 높이. */
+    public static final float MAX_UP_STEP = 0.6F;
+
     public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
 
     /** 이번 틱 눈이 물속인가(바닐라 wasEyeInWater && isInWater — 자세 계산이 매 틱 넣는다). */
@@ -1664,12 +1645,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     @Override
     public boolean hurtByMob(Entity.Damage source, float amount, Mob attacker) {
-        return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, null), null);
+        return vitals.hurtVia(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, null), null);
     }
 
     /** 직접 엔티티(투사체가 아닌 것도 — 소환사 송곳니)가 따로 있는 몹 피해: 방패·넉백 방향은 그 직접 엔티티 위치(바닐라 getSourcePosition). */
     public boolean hurtByMobVia(Entity.Damage source, float amount, Mob attacker, Entity direct) {
-        return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, direct), direct);
+        return vitals.hurtVia(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, direct), direct);
     }
 
     /**
@@ -1830,23 +1811,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * LivingEntity.knockback: 막힘 저항을 곱하고, 방향이 거의 0 이면 무작위로 다시 뽑고, 서버 속도를 바꾼다(보내기는 sendPendingKnockback).
+     * LivingEntity.knockback: 막힘 저항을 뺀 세기가 0 이하면 그대로, 아니면 서버 속도를 바꾼다(보내기는 sendPendingKnockback).
      * 기준은 서버 물리 그림자 속도(바닐라 deltaMovement).
      */
     @Override
     public void knockback(double strength, double dx, double dz) { knockback(strength, dx, dz, null, "UNKNOWN"); }
 
-    /** Paper 처럼 저항이 1 이라 세기가 0 이어도 속도는 절반이 된다. */
     @Override
     public void knockback(double strength, double dx, double dz, Rider attacker, String cause) {
         strength *= 1.0 - attributes().value(org.domi.furnace.server.attribute.Attribute.KNOCKBACK_RESISTANCE);
-        var rnd = java.util.concurrent.ThreadLocalRandom.current();
-        while (dx * dx + dz * dz < 1.0E-5F) {
-            dx = (rnd.nextDouble() - rnd.nextDouble()) * 0.01;
-            dz = (rnd.nextDouble() - rnd.nextDouble()) * 0.01;
-        }
-        double len = Math.sqrt(dx * dx + dz * dz);
-        double nx = dx / len * strength, nz = dz / len * strength;
+        if (!(strength > 0.0)) return;
+        double len = Math.sqrt(dx * dx + dz * dz);   // Vec3.normalize: 1e-4 미만이면 0
+        double nx = len < 1.0E-4 ? 0.0 : dx / len * strength, nz = len < 1.0E-4 ? 0.0 : dz / len * strength;
         final double str = strength;
         runOnOwnerOrNow(() -> {
             double[] v = motion.velocity();
@@ -1856,31 +1832,27 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * Player.hurtArmor → doHurtEquipment: 방어구(ArmorItem)마다 max(1, 피해/4) 내구도를 깎고 다 닳으면 부서진다(entity_event 49..52).
-     * TODO(불 저항 아이템).
+     * Player.hurtArmor → Inventory.hurtArmor(ALL_ARMOR_SLOTS): 발부터 머리까지 방어구(ArmorItem)마다 max(1, 피해/4) 내구도를 깎고 다 닳으면 부서진다(entity_event 49..52).
+     * 불 피해는 불에 타지 않는 아이템(네더라이트)을 건너뛴다.
      */
-    public void hurtArmor(float amount) { hurtArmor(amount, null); }
+    public void hurtArmor(String damageType, float amount, Object attacker) { hurtEquipment(damageType, amount, 0, attacker); }
 
-    public void hurtArmor(float amount, Object attacker) { hurtEquipment(amount, 0, 3, attacker); }
+    /** Player.hurtHelmet → Inventory.hurtArmor(HELMET_SLOT_ONLY): 투구만 깎는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
+    public void hurtHelmet(String damageType, float amount, Object attacker) { hurtEquipment(damageType, amount, 3, attacker); }
 
-    /** Player.hurtHelmet(cmx.c) → doHurtEquipment(HEAD): 투구만 깎는다(떨어지는 모루·블록·종유석 — #damages_helmet). */
-    public void hurtHelmet(float amount) { hurtHelmet(amount, null); }
-
-    public void hurtHelmet(float amount, Object attacker) { hurtEquipment(amount, 0, 0, attacker); }
-
-    /** doHurtEquipment: 방어구 칸 first..last(0 머리 .. 3 발) 중 방어구가 max(1, 피해/4) 내구도를 잃는다. */
-    private void hurtEquipment(float amount, int first, int last, Object attacker) {
+    /** 방어구 칸 from(0 발 .. 3 머리)부터 머리까지. */
+    private void hurtEquipment(String damageType, float amount, int from, Object attacker) {
         if (amount <= 0.0F) return;   // Inventory.hurtArmor: 피해 0(방패로 막음)이면 그대로
         amount /= 4.0F;
         if (amount < 1.0F) amount = 1.0F;
         int n = (int) amount;
-        for (int i = first; i <= last; i++) {
-            int ws = 5 + i;
+        boolean fire = org.domi.furnace.server.entity.damage.DamageType.keyHasTag(damageType, "is_fire");
+        for (int k = from; k <= 3; k++) {
+            int i = 3 - k, ws = 5 + i;
             ItemStack stack = inventory.get(ws);
-            String name = stack.isEmpty() ? "" : org.domi.furnace.server.item.ItemTools.itemName(stack);
-            boolean armorItem = name.endsWith("_helmet") || name.endsWith("_chestplate") || name.endsWith("_leggings") || name.endsWith("_boots");
-            if (!armorItem || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
-            // ItemStack.hurtAndBreak: 내구성 인챈트 확률(레벨 난수)·PlayerItemDamageEvent·PlayerItemBreakEvent
+            if (stack.isEmpty() || fire && org.domi.furnace.server.item.ItemTools.isFireResistant(stack)) continue;
+            if (!Enchants.isArmorItem(stack) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
+            // ItemStack.hurtAndBreak: 내구성 인챈트 확률·PlayerItemDamageEvent·PlayerItemBreakEvent
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
             if (result == stack) continue;
@@ -1997,10 +1969,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
     /** Player.lastItemInMainHand(주 손이 다른 아이템으로 바뀌었는지 보는 데). */
     ItemStack lastItemInMainHand = ItemStack.EMPTY;
-    /** 급류 회전 공격: 남은 틱·피해·쓴 삼지창. */
+    /** 급류 회전 공격의 남은 틱. */
     public int autoSpinAttackTicks;
-    public float autoSpinAttackDmg;
-    public ItemStack autoSpinAttackItem;
     /** 지난 틱 기준 물에 닿았는가(Entity.wasTouchingWater) — region 이 생존 틱에서 갱신. */
     public boolean wasTouchingWater;
     /** wasTouchingWater 를 실제로 잰 적이 있는가(첨벙 판정의 firstTick 대용). */
@@ -2199,12 +2169,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private static boolean sameItem(ItemStack a, ItemStack b) { return a.isEmpty() ? b.isEmpty() : !b.isEmpty() && a.itemId() == b.itemId(); }
 
-    /** startAutoSpinAttack(ticks, dmg, item): 회전 공격 비트를 켠다. */
-    public void startAutoSpinAttack(int ticks, float dmg, ItemStack item) {
+    /** startAutoSpinAttack(ticks): 회전 공격 비트를 켠다. */
+    public void startAutoSpinAttack(int ticks) {
         autoSpinAttackTicks = ticks;
         removeEntitiesOnShoulder();   // startAutoSpinAttack: 어깨의 몹을 내려놓는다
-        autoSpinAttackDmg = dmg;
-        autoSpinAttackItem = item;
     }
 
     private byte sentSharedFlags;
@@ -2536,7 +2504,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             case CHEST -> inv.get(6);
             case LEGS -> inv.get(7);
             case FEET -> inv.get(8);
-            case BODY -> ItemStack.EMPTY;
         };
     }
 
@@ -2577,7 +2544,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private java.util.List<Object> lastEffectSignature = java.util.List.of();
     private boolean lastSprintForAttributes;
     /** 이 동기가 단 수정자 id(속성별) — /attribute 로 사람이 단 수정자는 건드리지 않으려고 따로 기억한다. */
-    private final java.util.Map<org.domi.furnace.server.attribute.Attribute, java.util.Set<String>> managedModifiers = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<org.domi.furnace.server.attribute.Attribute, java.util.Set<java.util.UUID>> managedModifiers = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile org.domi.furnace.server.net.protocol.play.UpdateAttributes pairingAttributesSnap;
     private int lastLocationVersion = -1;
     private org.domi.furnace.server.attribute.AttributeModifier lastFrostModifier;
@@ -2607,13 +2574,13 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         var map = attributes();
         for (var inst : map.all()) {
             var managed = managedModifiers.get(inst.attribute());
-            for (String id : java.util.List.copyOf(inst.modifiers().keySet())) {
+            for (java.util.UUID id : java.util.List.copyOf(inst.modifiers().keySet())) {
                 if (managed == null || !managed.contains(id)) inst.removeModifier(id);
             }
         }
     }
 
-    /** 위치에 따라 붙는 수정자: 영혼 가속·서리 걸음(locationEffects) + 가루눈 얼음(이동 속도, PlayerVitals 의 tryAddFrost). */
+    /** 위치에 따라 붙는 수정자: 영혼 가속(locationEffects) + 가루눈 얼음(이동 속도, PlayerVitals 의 tryAddFrost). */
     public java.util.Collection<org.domi.furnace.server.attribute.AttributeModifier> locatedModifiers(org.domi.furnace.server.attribute.Attribute attr) {
         var loc = locationEffects.modifiers(attr);
         var frost = attr == org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED ? vitals.frostModifier() : null;
@@ -2622,7 +2589,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         out.add(frost);
         return out;
     }
-    /** 위치 변화 인챈트(영혼 가속·서리 걸음)의 상태 — region 스레드 전용. */
+    /** 영혼 가속·차가운 걸음의 상태 — region 스레드 전용. */
     public final PlayerLocationEffects.State locationEffects = new PlayerLocationEffects.State();
 
     /** 리스폰·차원 이동으로 클라이언트가 새 플레이어를 만들었다 — 다음 동기에 속성을 전부 다시 보낸다. */
@@ -2632,19 +2599,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public org.domi.furnace.server.net.protocol.play.UpdateAttributes pairingAttributes() { return pairingAttributesSnap; }
 
     /**
-     * region 스레드 전용. 장비·효과·달리기가 바뀌었으면 맵의 수정자를 맞추고, 최대 체력·산소 보너스를 PlayerVitals 로 넘기고,
+     * region 스레드 전용. 장비·효과·달리기가 바뀌었으면 맵의 수정자를 맞추고, 최대 체력을 PlayerVitals 로 넘기고,
      * 바뀐 속성(처음이면 syncable 전부)을 본인과 보는 사람에게 보낸다.
      */
     public void syncAttributes() {
         var map = attributes();
-        // 바닐라가 매 틱 getAttribute 로 만드는 것: removeFrost(이동 속도), ServerPlayer.updatePlayerAttributes(상호작용 거리 둘)
-        map.get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).materialize();
-        map.get(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE).materialize();
-        map.get(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE).materialize();
-        // 바닐라·Paper ServerPlayer.updatePlayerAttributes: 크리에이티브면 손이 닿는 거리가 늘어난다(저장하지 않는 수정자)
-        boolean creative = gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE;
-        creativeModifier(map.get(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE), CREATIVE_BLOCK_REACH, creative);
-        creativeModifier(map.get(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE), CREATIVE_ENTITY_REACH, creative);
+        map.get(org.domi.furnace.server.attribute.Attribute.MOVEMENT_SPEED).materialize();   // 바닐라가 매 틱 getAttribute 로 만드는 것: removeFrost
         boolean changed = !attributeInputsKnown;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack cur = equipment(slot), last = attributeEquipment[slot.ordinal()];
@@ -2667,93 +2627,67 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             attributeInputsKnown = true;
             reconcileModifiers(map, effects, sprint);
         }
-        scale = (float) map.get(org.domi.furnace.server.attribute.Attribute.SCALE).value();
         pushVitalsInputs(map, effects);
         refreshAttributesSave(map, effects);
         attributeView = map.snapshot();   // 버전이 같으면 이전 것 그대로
         boolean first = !armorAttributesSent;
         java.util.List<org.domi.furnace.server.attribute.AttributeInstance> out = first ? map.syncable() : map.takeDirty();
         if (first) map.takeDirty();
-        map.takeToUpdate();   // 최대 체력·흡수 상한은 vitals 가 스스로 자른다 — 바닐라처럼 목록만 비운다
         if (out.isEmpty()) return;
         armorAttributesSent = true;
         var pkt = org.domi.furnace.server.net.protocol.play.UpdateAttributes.snapshot(entityId, out);
         pairingAttributesSnap = first ? pkt : org.domi.furnace.server.net.protocol.play.UpdateAttributes.snapshot(entityId, map.syncable());
         send(pkt);
         vitals.broadcastToTrackers(pkt);
-        if (clientBreakSpeed != 1.0) {   // 진짜 값이 방금 나갔다 — 캐는 중인 사용자 블록 배율을 다시 씌운다
-            for (var i : out) if (i.attribute() == org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED) { sendClientBreakSpeed(); break; }
-        }
     }
 
-    private static final org.domi.furnace.server.attribute.AttributeModifier CREATIVE_BLOCK_REACH = new org.domi.furnace.server.attribute.AttributeModifier(
-            "minecraft:creative_mode_block_range", 0.5, org.domi.furnace.server.attribute.AttributeModifier.ADD_VALUE);
-    private static final org.domi.furnace.server.attribute.AttributeModifier CREATIVE_ENTITY_REACH = new org.domi.furnace.server.attribute.AttributeModifier(
-            "minecraft:creative_mode_entity_range", 2.0, org.domi.furnace.server.attribute.AttributeModifier.ADD_VALUE);
-
-    private static void creativeModifier(org.domi.furnace.server.attribute.AttributeInstance inst,
-            org.domi.furnace.server.attribute.AttributeModifier modifier, boolean creative) {
-        if (creative) inst.addOrReplaceTransientModifier(modifier);
-        else inst.removeModifier(modifier.id());
-    }
-
-    /** 바닐라 Player.blockInteractionRange. */
-    public double blockInteractionRange() { return attributes().value(org.domi.furnace.server.attribute.Attribute.BLOCK_INTERACTION_RANGE); }
-
-    /** 바닐라 Player.entityInteractionRange. */
-    public double entityInteractionRange() { return attributes().value(org.domi.furnace.server.attribute.Attribute.ENTITY_INTERACTION_RANGE); }
-
-    /** 바닐라 Player.canInteractWithEntity(box, buffer): 눈에서 상자까지 거리² < (엔티티 상호작용 거리 + buffer)². */
-    public boolean canInteractWithEntity(AABB box, double buffer) {
+    /** 사용 중인 엔티티 상호작용이 닿는가: 눈에서 상자까지 6칸 안(ServerGamePacketListenerImpl.MAX_INTERACTION_DISTANCE). */
+    public boolean withinInteraction(AABB box) {
         double ex = x(), ey = eyeY(), ez = z();
         double dx = Math.max(Math.max(box.minX() - ex, ex - box.maxX()), 0.0);
         double dy = Math.max(Math.max(box.minY() - ey, ey - box.maxY()), 0.0);
         double dz = Math.max(Math.max(box.minZ() - ez, ez - box.maxZ()), 0.0);
-        double r = entityInteractionRange() + buffer;
-        return dx * dx + dy * dy + dz * dz < r * r;
+        return dx * dx + dy * dy + dz * dz < 36.0;
     }
 
-    /** 바닐라 Player.canInteractWithBlock(pos, buffer): 눈에서 블록 칸까지 거리² < (블록 상호작용 거리 + buffer)². */
-    public boolean canInteractWithBlock(int x, int y, int z, double buffer) {
-        double ex = x(), ey = eyeY(), ez = z();
-        double dx = Math.max(Math.max(x - ex, ex - (x + 1)), 0.0);
-        double dy = Math.max(Math.max(y - ey, ey - (y + 1)), 0.0);
-        double dz = Math.max(Math.max(z - ez, ez - (z + 1)), 0.0);
-        double r = blockInteractionRange() + buffer;
-        return dx * dx + dy * dy + dz * dz < r * r;
+    /** 블록 상호작용이 닿는가: 눈에서 칸 중심까지 6칸 안. */
+    public boolean withinInteraction(int x, int y, int z) {
+        double dx = x() - (x + 0.5), dy = eyeY() - (y + 0.5), dz = z() - (z + 0.5);
+        return dx * dx + dy * dy + dz * dz <= 36.0;
     }
 
-    /** 본인 클라이언트에만 보인 block_break_speed 배율(1 = 진짜 값). 서버 속성은 바꾸지 않는다. region 스레드 전용. */
-    private double clientBreakSpeed = 1.0;
-    /** 클라이언트에만 붙이는 수정자 id(서버 속성 맵에는 없다). */
-    static final String CLIENT_BREAK_SPEED_MODIFIER = "furnace:custom_block_break_speed";
+    public double distanceToSqr(double x, double y, double z) {
+        double dx = x() - x, dy = y() - y, dz = z() - z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** 서버가 이끄는 캐기 중인가(본인 클라이언트에만 채굴 피로를 보여 두었다). region 스레드 전용. */
+    private boolean serverPacedBreaking;
 
     /**
-     * 캐는 칸이 다른 모양으로 보이는 사용자 블록일 때: 클라이언트가 그 모양으로 예측하는 캐기 진행이 서버 진행과 같도록 block_break_speed 를
-     * 그 플레이어에게만 factor 배로 보인다(진짜 기본값·수정자 + 곱하기 수정자 하나). 1 이면 진짜 값으로 되돌린다. region 스레드 전용.
+     * 다른 모양으로 보이는 사용자 블록을 캐는 동안: 1.20.1 클라이언트에는 캐는 속도를 맞출 속성이 없어, 본인에게만 채굴 피로를 보여 스스로 부수지 못하게 하고
+     * 서버가 다 캔 때 부순다. 끝나면 진짜 채굴 피로로(없으면 지워서) 되돌린다. 서버 쪽 효과·속도는 그대로다.
      */
-    public void clientBreakSpeed(double factor) {
-        if (!(factor >= 0.0) || Double.isInfinite(factor)) factor = 1.0;
-        if (factor == clientBreakSpeed) return;
-        clientBreakSpeed = factor;
-        sendClientBreakSpeed();
-    }
-
-    private void sendClientBreakSpeed() {
-        var real = attributes().get(org.domi.furnace.server.attribute.Attribute.BLOCK_BREAK_SPEED);
-        if (real == null) return;
-        var shown = new org.domi.furnace.server.attribute.AttributeInstance(real.attribute(), () -> {});
-        shown.setBaseValue(real.baseValue());
-        for (var m : real.modifiers().values()) shown.addOrReplaceModifier(m);
-        if (clientBreakSpeed != 1.0) {
-            shown.addOrReplaceModifier(new org.domi.furnace.server.attribute.AttributeModifier(CLIENT_BREAK_SPEED_MODIFIER, clientBreakSpeed - 1.0,
-                    org.domi.furnace.server.attribute.AttributeModifier.ADD_MULTIPLIED_TOTAL));
+    public void serverPacedBreaking(boolean on) {
+        if (on == serverPacedBreaking) return;
+        serverPacedBreaking = on;
+        var fatigue = org.domi.furnace.server.effect.MobEffect.MINING_FATIGUE;
+        if (on) {
+            send(new org.domi.furnace.server.net.protocol.play.UpdateMobEffect(entityId, fatigue.registryId(), 9, -1, (byte) 0));
+            return;
         }
-        send(new org.domi.furnace.server.net.protocol.play.UpdateAttributes(entityId, java.util.List.of(shown)));
+        var real = vitals.getEffect(fatigue);
+        send(real != null ? org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(entityId, real, false)
+                : new org.domi.furnace.server.net.protocol.play.RemoveMobEffect(entityId, fatigue.registryId()));
     }
 
-    /** 시험용: 지금 클라이언트에 보인 캐기 배율. */
-    public double clientBreakSpeed() { return clientBreakSpeed; }
+    /** 시험용. */
+    public boolean serverPacedBreaking() { return serverPacedBreaking; }
+
+    /** 서버가 이끄는 캐기의 금 간 모양을 본인에게(-1 이면 지움). 클라이언트가 자기 id 로 그리는 것과 겹치지 않게 다른 번호를 쓴다. */
+    public void selfBreakProgress(org.domi.furnace.server.block.Pos pos, int stage) {
+        send(new org.domi.furnace.server.net.protocol.play.BlockDestruction(-1 - entityId, pos.x(), pos.y(), pos.z(), stage));
+    }
 
     /**
      * /attribute 가 맵에 직접 단 기본값과 수정자(장비·효과·달리기·위치 효과 수정자는 제외). PlayerAttributes.value 가 이것을 합쳐 쓴다.
@@ -2779,14 +2713,14 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             var attr = inst.attribute();
             var want = PlayerAttributes.modifiers(attr, attributeEquipment, effects, sprint, locatedModifiers(attr));
             var had = managedModifiers.get(attr);
-            if (had != null) for (String id : had) if (!want.containsKey(id)) inst.removeModifier(id);
+            if (had != null) for (java.util.UUID id : had) if (!want.containsKey(id)) inst.removeModifier(id);
             for (var m : want.values()) if (!m.equals(inst.getModifier(m.id()))) inst.addOrReplaceModifier(m);
             if (want.isEmpty()) managedModifiers.remove(attr);
             else managedModifiers.put(attr, java.util.Set.copyOf(want.keySet()));
         }
     }
 
-    // 속성 저장(바닐라 LivingEntity "attributes"): 만들어진 속성의 기본값 + permanent 수정자(/attribute·상태 효과). 장비·달리기·위치 효과 수정자
+    // 속성 저장(바닐라 LivingEntity "Attributes"): 만들어진 속성의 기본값 + permanent 수정자(/attribute·상태 효과). 장비·달리기·위치 효과 수정자
     // (managedModifiers 중 효과 밖)는 바닐라 transient 라 빼고 저장한다. 저장은 연결 스레드에서 하므로 소유 스레드가 바뀔 때마다 불변 스냅샷을 떠 둔다.
     private int attributesSaveVersion = -1;
     private volatile org.domi.furnace.server.net.io.nbt.NbtList attributesSave;
@@ -2801,10 +2735,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         });
     }
 
-    /** 저장용 "attributes" 를 붙인다(아무 스레드). 아직 한 번도 동기 전이면 붙이지 않아 파일의 기존 값이 남는다. */
+    /** 저장용 "Attributes" 를 붙인다(아무 스레드). 아직 한 번도 동기 전이면 붙이지 않아 파일의 기존 값이 남는다. */
     public void saveAttributes(org.domi.furnace.server.net.io.nbt.NbtCompound out) {
         var l = attributesSave;
-        if (l != null) out.putList("attributes", l);
+        if (l != null) out.putList("Attributes", l);
     }
 
     /**
@@ -2812,46 +2746,22 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      * 넘겨 두어야 늘린 최대 체력 위의 체력이 20 으로 잘리지 않는다.
      */
     public void loadAttributes(org.domi.furnace.server.net.io.nbt.NbtCompound in) {
-        if (!(in.tags().get("attributes") instanceof org.domi.furnace.server.net.io.nbt.NbtList l)) return;
+        if (!(in.tags().get("Attributes") instanceof org.domi.furnace.server.net.io.nbt.NbtList l)) return;
         var map = attributes();
         map.load(l);
         attributesSave = l;
         attributesSaveVersion = map.version();
         var hp = map.get(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH);
-        vitals.attributeInputs(hp.baseValue(), java.util.List.copyOf(hp.modifiers().values()),
-                map.value(org.domi.furnace.server.attribute.Attribute.OXYGEN_BONUS));
-        var ab = map.get(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION);
-        if (ab != null) vitals.absorptionInputs(ab.baseValue(), nonEffectModifiers(ab, org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION, java.util.List.of()));
+        vitals.attributeInputs(hp.baseValue(), java.util.List.copyOf(hp.modifiers().values()));
     }
 
-    /** 최대 체력(기본값 + 효과 밖 수정자)과 산소 보너스를 PlayerVitals 가 쓰도록 넘기고, 최대 체력이 줄었으면 체력을 자른다. */
+    /** 최대 체력(기본값 + 효과 밖 수정자)을 PlayerVitals 가 쓰도록 넘긴다. */
     private void pushVitalsInputs(org.domi.furnace.server.attribute.AttributeMap map, java.util.List<org.domi.furnace.server.effect.MobEffectInstance> effects) {
         var hp = map.get(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH);
         var fromEffects = PlayerAttributes.effectModifiers(org.domi.furnace.server.attribute.Attribute.MAX_HEALTH, effects).keySet();
         java.util.List<org.domi.furnace.server.attribute.AttributeModifier> extra = new java.util.ArrayList<>();
         for (var m : hp.modifiers().values()) if (!fromEffects.contains(m.id())) extra.add(m);
-        vitals.attributeInputs(hp.baseValue(), extra, map.value(org.domi.furnace.server.attribute.Attribute.OXYGEN_BONUS));
-        var ab = map.get(org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION);
-        if (ab != null) vitals.absorptionInputs(ab.baseValue(), nonEffectModifiers(ab, org.domi.furnace.server.attribute.Attribute.MAX_ABSORPTION, effects));
-        pushFallInputs(map, effects);
-    }
-
-    /** 낙하 피해 입력: generic.safe_fall_distance·generic.fall_damage_multiplier 의 기본값과 효과 밖 수정자(효과 몫은 PlayerVitals 가 지금 효과로 더한다). */
-    private void pushFallInputs(org.domi.furnace.server.attribute.AttributeMap map, java.util.List<org.domi.furnace.server.effect.MobEffectInstance> effects) {
-        var safe = org.domi.furnace.server.attribute.Attribute.SAFE_FALL_DISTANCE;
-        var mult = org.domi.furnace.server.attribute.Attribute.FALL_DAMAGE_MULTIPLIER;
-        var si = map.get(safe);
-        var mi = map.get(mult);
-        if (si == null || mi == null) return;
-        vitals.fallInputs(si.baseValue(), nonEffectModifiers(si, safe, effects), mi.baseValue(), nonEffectModifiers(mi, mult, effects));
-    }
-
-    private static java.util.List<org.domi.furnace.server.attribute.AttributeModifier> nonEffectModifiers(org.domi.furnace.server.attribute.AttributeInstance inst,
-            org.domi.furnace.server.attribute.Attribute attr, java.util.List<org.domi.furnace.server.effect.MobEffectInstance> effects) {
-        var fromEffects = PlayerAttributes.effectModifiers(attr, effects).keySet();
-        java.util.List<org.domi.furnace.server.attribute.AttributeModifier> extra = new java.util.ArrayList<>();
-        for (var m : inst.modifiers().values()) if (!fromEffects.contains(m.id())) extra.add(m);
-        return extra;
+        vitals.attributeInputs(hp.baseValue(), extra);
     }
 
     /** 다른 region 스레드가 페어링 때 읽는 불변 스냅샷(소유 스레드가 동기 직후 공개). */
@@ -3016,18 +2926,18 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 직접 원인 엔티티(투사체)가 따로 있는 피해: 막기 방향·관통은 그 엔티티로 본다. */
     public boolean hurtByVia(Entity.Damage source, float amount, Targetable attacker, Entity direct) {
-        return vitals.hurtWithBaseKnockback(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, direct), direct);
+        return vitals.hurtVia(org.domi.furnace.server.entity.damage.DamageType.byKey(source.type()), amount, attacker, shieldSource(source.type(), attacker, direct), direct);
     }
 
     /** 피해 원인 위치: 직접 원인 엔티티(없으면 때린 몹) 위치. */
     public Shields.Source shieldSource(String type, Targetable attacker, Entity direct) {
         if (direct == null && attacker instanceof Player ap)   // 플레이어가 직접 때림: 위치는 그 플레이어, 막으면 밀리고 도끼면 방패가 풀린다
-            return new Shields.Source(type, true, ap.x(), ap.z(), ap, true, false, shieldLevel);
+            return new Shields.Source(type, true, ap.x(), ap.y(), ap.z(), ap, true, false, shieldLevel);
         Entity d = direct != null ? direct : attacker instanceof Entity e ? e : null;
         if (d == null) return Shields.Source.none(type);
         boolean piercing = d instanceof AbstractArrow a && a.getPierceLevel() > 0;
         boolean living = d instanceof LivingEntity && !org.domi.furnace.server.entity.damage.DamageType.keyHasTag(type, "is_projectile");
-        return new Shields.Source(type, true, d.x(), d.z(), d instanceof LivingEntity le ? le : null, living, piercing, d.level());
+        return new Shields.Source(type, true, d.x(), d.y(), d.z(), d instanceof LivingEntity le ? le : null, living, piercing, d.level());
     }
 
     /** 쇠뇌 장전 소리(시작·중간)를 이미 냈는가 — 바닐라는 CrossbowItem 객체 필드라 전역이지만 여기선 플레이어별. */
@@ -3128,7 +3038,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (org.domi.furnace.server.menu.Stacks.isSameItemSameTags(oldItem, newItem) || oldItem.isEmpty() && newItem.isEmpty()) return;
         if (vitals().tickCount() == 0 || gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
         boolean sound = !newItem.isEmpty() && DispenserEquip.equipableSlot(newItem) == slot;
-        boolean event = slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR;
+        boolean event = slot.type() == EquipmentSlot.Type.ARMOR;
         if (!sound && !event) return;
         if (sound) random().nextLong();   // playSeededSound 의 씨앗(엔티티 난수)
         double x = x(), y = y(), z = z();

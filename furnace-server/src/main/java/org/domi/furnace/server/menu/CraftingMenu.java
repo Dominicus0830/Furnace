@@ -50,7 +50,7 @@ public class CraftingMenu extends AbstractContainerMenu implements RecipeBookMen
     public boolean stillValid(MenuPlayer player) {
         if (!checkReachable) return true;   // CraftBukkit: 강제로 연 창은 거리·블록을 보지 않는다
         return blockIsCraftingTable.getAsBoolean()
-                && player.canReachBlock(blockPos, 4.0);
+                && player.canReachBlock(blockPos);
     }
 
     @Override

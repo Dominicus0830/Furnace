@@ -1,5 +1,5 @@
 // 바닐라 Horse: 털 색 7가지 × 무늬 5가지(변종 정수 하나), 체력·속도·점프가 무작위. 말·당나귀와 번식(말+말=말, 말+당나귀=노새).
-// 몸통 갑옷(말 갑옷 4종)을 입는다 — 우클릭이나 인벤토리 창의 갑옷 칸. 방어 수치는 장비 칸 속성 수정자(detectEquipmentUpdates)가 단다.
+// 말 갑옷 4종을 입는다 — 우클릭이나 인벤토리 창의 갑옷 칸(인벤토리 1번). 가슴 칸이 그것을 비추고, 방어 수치는 여기서 임시 수정자로 단다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
@@ -11,6 +11,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class Horse extends AbstractHorse {
     public static final int DATA_ID_TYPE_VARIANT = EntityDataIds.Horse_DATA_ID_TYPE_VARIANT;
     private static final int COLORS = 7, MARKINGS = 5;
+    private static final java.util.UUID ARMOR_MODIFIER_UUID = java.util.UUID.fromString("556E1665-8B10-40C8-8F9D-CF9B1667F295");
 
     public Horse(ChunkLevel level, int id) { super(EntityType.HORSE, level, id); }
 
@@ -41,34 +42,67 @@ public class Horse extends AbstractHorse {
     protected void addAdditionalSaveData(NbtCompound tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", variant());
+        if (!inventory[1].isEmpty()) tag.putCompound("ArmorItem", ItemStackNbt.write(inventory[1]));
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         setVariantRaw(tag.getIntOr0("Variant"));
+        if (tag.tags().get("ArmorItem") instanceof NbtCompound c) {
+            ItemStack s = ItemStackNbt.read(c);
+            if (isArmor(s)) setArmorItem(s);
+        }
+        updateContainerEquipment();
     }
 
-    /** canUseSlot(BODY): 말은 늘 된다. */
-    @Override public boolean canUseBodySlot() { return true; }
-
-    /** isBodyArmorItem: AnimalArmorItem 중 말용(EQUESTRIAN). */
+    /** Horse.updateContainerEquipment: 인벤토리 1번을 가슴 칸에 비추고(떨굼 확률 0) 방어 수치 수정자를 다시 단다. */
     @Override
-    public boolean isBodyArmorItem(ItemStack s) {
-        if (s.isEmpty()) return false;
+    protected void updateContainerEquipment() {
+        super.updateContainerEquipment();
+        ItemStack s = inventory[1];
+        setItemSlot(EquipmentSlot.CHEST, s);
+        setDropChance(EquipmentSlot.CHEST, 0.0F);
+        var armor = attributes().get(Attribute.ARMOR).materialize();
+        armor.removeModifier(ARMOR_MODIFIER_UUID);
+        int protection = protection(s);
+        if (protection != 0) {
+            armor.addTransientModifier(new org.domi.furnace.server.attribute.AttributeModifier(ARMOR_MODIFIER_UUID, "Horse armor bonus", protection,
+                    org.domi.furnace.server.attribute.AttributeModifier.ADD_VALUE));
+        }
+    }
+
+    /** HorseArmorItem.getProtection: 말 갑옷이 아니면 0. */
+    private static int protection(ItemStack s) {
+        if (s.isEmpty()) return 0;
         return switch (org.domi.furnace.server.item.ItemTools.itemName(s)) {
-            case "minecraft:leather_horse_armor", "minecraft:iron_horse_armor", "minecraft:golden_horse_armor", "minecraft:diamond_horse_armor" -> true;
-            default -> false;
+            case "minecraft:leather_horse_armor" -> 3;
+            case "minecraft:iron_horse_armor" -> 5;
+            case "minecraft:golden_horse_armor" -> 7;
+            case "minecraft:diamond_horse_armor" -> 11;
+            default -> 0;
         };
     }
 
-    /** containerChanged: 몸통 갑옷이 (틱 20 뒤) 다른 말 갑옷으로 바뀌었으면 갑옷 소리. 1.21.1 에선 갑옷이 인벤토리 밖이라 사실상 울리지 않는다. */
+    @Override public boolean canWearArmor() { return true; }
+
+    /** isArmor: HorseArmorItem. */
+    @Override public boolean isArmor(ItemStack s) { return protection(s) != 0; }
+
+    /** containerChanged: 틱 20 뒤에 다른 말 갑옷으로 바뀌었으면 갑옷 소리. */
     @Override
     protected void containerChanged() {
-        ItemStack before = getItemBySlot(EquipmentSlot.BODY);
+        ItemStack before = getItemBySlot(EquipmentSlot.CHEST);
         super.containerChanged();
-        ItemStack after = getItemBySlot(EquipmentSlot.BODY);
-        if (tickCount > 20 && isBodyArmorItem(after) && before != after) playSound("entity.horse.armor", 0.5F, 1.0F);
+        ItemStack after = getItemBySlot(EquipmentSlot.CHEST);
+        if (tickCount > 20 && isArmor(after) && before != after) playSound("entity.horse.armor", 0.5F, 1.0F);
+    }
+
+    /** Horse.playGallopSound: 질주 소리에 10분의 1 확률로 숨소리(크기 ×0.6). */
+    @Override
+    protected void playGallopSound(org.domi.furnace.server.block.BlockSounds.SoundType type) {
+        super.playGallopSound(type);
+        if (random.nextInt(10) == 0) playSound("minecraft:entity.horse.breathe", type.volume() * 0.6F, type.pitch());
     }
 
     @Override public String getAmbientSound() { return "entity.horse.ambient"; }

@@ -45,9 +45,9 @@ final class RaidAccessImpl implements RaidAccess {
 
     @Override
     public void setOmenLevel(int level) {
-        int max = raid.maxRaidOmenLevel();
+        int max = raid.maxBadOmenLevel();
         if (level < 0 || level > max) throw new IllegalArgumentException("Bad Omen level must be between 0 and " + max);
-        raid.setRaidOmenLevel(level);
+        raid.setBadOmenLevel(level);
     }
 
     @Override

@@ -121,7 +121,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 6.0).add(Attribute.FLYING_SPEED, 0.4F).add(Attribute.MOVEMENT_SPEED, 0.2F).add(Attribute.ATTACK_DAMAGE, 3.0);
+        map.add(Attribute.MAX_HEALTH, 6.0).add(Attribute.FLYING_SPEED, 0.4F).add(Attribute.MOVEMENT_SPEED, 0.2F);
     }
 
     @Override
@@ -335,4 +335,8 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     /** Parrot.playStepSound: parrot.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.parrot.step", 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.6F; }
 }

@@ -28,6 +28,7 @@ public class Frog extends Animal {
 
     public Frog(ChunkLevel level, int id) {
         super(EntityType.FROG, level, id);
+        setMaxUpStep(1.0F);
         lookControl = new FrogLookControl(this);
         setPathfindingMalus(PathType.WATER, 4.0F);
         setPathfindingMalus(PathType.TRAPDOOR, -1.0F);
@@ -55,7 +56,7 @@ public class Frog extends Animal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.MAX_HEALTH, 10.0).add(Attribute.ATTACK_DAMAGE, 10.0).add(Attribute.STEP_HEIGHT, 1.0);
+        map.add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.MAX_HEALTH, 10.0).add(Attribute.ATTACK_DAMAGE, 10.0);
     }
 
     @Override

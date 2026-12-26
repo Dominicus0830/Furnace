@@ -22,7 +22,7 @@ public interface RaidAccess extends org.domi.furnace.api.bossbar.LiveBossBar {
     /** 바닐라 Raid.addHeroOfTheVillage: 영웅 목록에 UUID 를 더한다(습격이 이기면 마을의 영웅 효과를 받는다). */
     default void addHero(UUID entity) { throw new UnsupportedOperationException("addHero"); }
 
-    /** 습격 징조 단계를 바꾼다(바닐라 Raid.raidOmenLevel 직접 쓰기). 0..5 밖이면 IllegalArgumentException. */
+    /** 나쁜 징조 단계를 바꾼다(바닐라 Raid.badOmenLevel 직접 쓰기). 0..5 밖이면 IllegalArgumentException. */
     void setOmenLevel(int level);
 
     /** 습격의 영속 데이터(raids.dat 의 BukkitValues). 바뀌면 저장된다. */

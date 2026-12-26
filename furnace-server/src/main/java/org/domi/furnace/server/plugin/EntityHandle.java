@@ -105,7 +105,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
             containerSize = pl.inventorySize();   // 5칸(Paper CraftPillager.getInventory)
         } else if (e instanceof org.domi.furnace.server.entity.AbstractHorse h) {
             containerType = type;
-            containerSize = 1 + h.getInventorySize();   // 0 안장, 1 몸통 갑옷, 2.. 상자 칸(바닐라 HorseInventoryMenu 칸 차례)
+            containerSize = h.getInventorySize();   // 0 안장, 1 갑옷, 2.. 상자 칸(바닐라 HorseInventoryMenu 칸 차례)
         } else {
             containerType = null;
             containerSize = 0;
@@ -661,7 +661,7 @@ public class EntityHandle implements org.domi.furnace.api.entity.Entity {
         }
         if (e instanceof org.domi.furnace.server.entity.AbstractHorse h) {
             return new OwnedInventory.Slots() {
-                public int size() { return 1 + h.getInventorySize(); }
+                public int size() { return h.getInventorySize(); }
 
                 public org.domi.furnace.server.entity.ItemStack get(int slot) { return h.containerSlot(slot); }
 

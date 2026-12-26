@@ -2091,8 +2091,7 @@ public final class Region {
             org.domi.furnace.server.entity.Tridents.tickSpin(meleeWorld, p, t -> meleeAttack(p, t));   // 급류 회전 공격
             p.tickArrowCount();    // 박힌 화살이 20 × (30 − 수) 틱마다 하나씩 빠진다
             p.syncLivingFlags();   // 사용 중(먹기·활·방패) 플래그를 다른 사람에게
-            org.domi.furnace.server.entity.PlayerLocationEffects.tick(p, level, () -> onSoulSpeedBlock(p));   // 칸 이동·발 장비 변경 시 영혼 가속·서리 걸음
-            org.domi.furnace.server.entity.PlayerLocationEffects.tickEffects(p, level, () -> onSoulSpeedBlock(p));   // 영혼 가속 tick 효과(소울 입자·소리)
+            org.domi.furnace.server.entity.PlayerLocationEffects.tick(p, level, groundOf(p));   // 영혼 가속·차가운 걸음
             p.syncEquipment();     // 든 아이템·방어구가 바뀌면 다른 사람에게(set_equipment)
             pushEntities(p);
             touchEntities(p);
@@ -2312,7 +2311,6 @@ public final class Region {
             boolean eyeInWater = probe.eyeInWater(blocks, m.x(), m.y(), m.z(), eye);
             String climbable = probe.climbable(blocks, m.x(), m.y(), m.z());
             boolean waterOnPath = dy < 0 && probe.waterOnPath(blocks, m.x(), prev.y(), m.y(), m.z());
-            p.vitals().currentMoveY(m.y());
             p.vitals().landingStalagmite(landingState >= 0 && org.domi.furnace.server.block.B.behavior(landingState)
                     instanceof org.domi.furnace.server.block.types.PointedDripstoneBlock
                     && org.domi.furnace.server.block.types.PointedDripstoneBlock.isStalagmiteTip(landingState)
@@ -2320,17 +2318,13 @@ public final class Region {
             p.vitals().onMove(dx, dy, dz, prev.onGround(), m.onGround(), p.sprinting(), sneaking,
                     inWater, eyeInWater, climbable, landing, waterOnPath);
             float landed = p.vitals().landedFallDistance();
-            if (landed > 0.0f && level != null && landingState >= 0) {   // ServerPlayer.checkFallDamage: 철퇴 착지 입자가 LivingEntity 입자보다 먼저
-                org.domi.furnace.server.entity.LandingParticles.spawnMaceDustPillar(level, p.vitals(), landingPos[0], landingPos[1], landingPos[2], landingState, landed);
-            }
-            // LivingEntity.checkFallDamage 머리의 onChangedBlock(위치에 따라 켜지는 마법 부여) — 착지 입자보다 먼저
-            if (landed > 0.0f && level != null) org.domi.furnace.server.entity.PlayerLocationEffects.landed(p, level, () -> onSoulSpeedBlock(p));
+            // LivingEntity.checkFallDamage 머리의 영혼 가속 다시 맞추기 — 착지 입자보다 먼저
+            if (landed > 0.0f && level != null) org.domi.furnace.server.entity.PlayerLocationEffects.landed(p, level, groundOf(p));
             if (landed > 0.0f && level != null && landingState >= 0) {
                 // 바닐라 LivingEntity.checkFallDamage 의 착지 블록 입자(ServerPlayer.doCheckFallDamage → super): 발밑 칸 getOnPosLegacy
                 org.domi.furnace.server.entity.LandingParticles.spawn(level, m.x(), m.y(), m.z(),
                         new org.domi.furnace.server.block.Pos((int) Math.floor(m.x()), (int) Math.floor(m.y()), (int) Math.floor(m.z())),
-                        new org.domi.furnace.server.block.Pos(landingPos[0], landingPos[1], landingPos[2]), landingState, landed,
-                        p.attributes().value(org.domi.furnace.server.attribute.Attribute.SAFE_FALL_DISTANCE));
+                        new org.domi.furnace.server.block.Pos(landingPos[0], landingPos[1], landingPos[2]), landingState, landed);
             }
             if (landed > 0.0f && level != null) {
                 // 바닐라 doCheckFallDamage → Block.fallOn(getOnPosLegacy 칸). 피해는 위 onMove 가 이미 처리했다
@@ -3092,7 +3086,7 @@ public final class Region {
         if (!ev.wantsInteract()) return;
         double ex = p.x(), ey = p.eyeY(), ez = p.z();
         double[] v = org.domi.furnace.server.block.Clip.viewVector(p.pitch(), p.yaw());
-        double reach = Math.max(p.blockInteractionRange(), p.entityInteractionRange());   // Paper handleAnimate
+        double reach = p.gameMode() == org.domi.furnace.server.world.GameMode.CREATIVE ? 5.0 : 4.5;   // Paper handleAnimate
         double tx = ex + v[0] * reach, ty = ey + v[1] * reach, tz = ez + v[2] * reach;
         if (!org.domi.furnace.server.block.Clip.clip(level(), ex, ey, ez, tx, ty, tz, org.domi.furnace.server.block.Clip.FluidMode.NONE).miss()) return;
         var sweep = new org.domi.furnace.server.entity.AABB(Math.min(ex, tx), Math.min(ey, ty), Math.min(ez, tz),
@@ -3303,9 +3297,9 @@ public final class Region {
                 org.domi.furnace.server.plugin.ClientResync.block(p, level, pos);
             }
 
-            public void clientBreakSpeed(double factor) {
-                p.clientBreakSpeed(factor);
-            }
+            public void serverPacedBreaking(boolean on) { p.serverPacedBreaking(on); }
+
+            public void selfBreakProgress(org.domi.furnace.server.block.Pos pos, int stage) { p.selfBreakProgress(pos, stage); }
 
             public boolean allowBreak(org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos, int state) {
                 Player.InventoryHost inv = p.inventoryHost();
@@ -3411,6 +3405,16 @@ public final class Region {
 
     /** 매 틱 생존 상태 — 주변 블록을 보고 공허·익사·허기·회복·사망 틱을 돌린다. */
     /** Entity.getBlockPosBelowThatAffectsMyMovement(getOnPos(0.500001F)) 의 블록이 #soul_speed_blocks 인가. */
+    private org.domi.furnace.server.entity.PlayerLocationEffects.Ground groundOf(Player p) {
+        return new org.domi.furnace.server.entity.PlayerLocationEffects.Ground(() -> onSoulSpeedBlock(p), () -> {
+            PlayerProbe probe = world.probe();
+            if (probe == null) return true;
+            int[] o = probe.onPosLegacyPos(blocks, p.x(), p.y(), p.z(), p.bbWidth(), p.onGround());
+            int st = blocks.stateAt(o[0], o[1], o[2]);
+            return st < 0 || org.domi.furnace.server.block.B.isAir(st);
+        });
+    }
+
     private boolean onSoulSpeedBlock(Player p) {
         PlayerProbe probe = world.probe();
         if (probe == null) return false;
@@ -3563,7 +3567,7 @@ public final class Region {
             var veh = p.vehicleEntity();
             adv.tickPlayer(new org.domi.furnace.server.advancement.PlayerAdvancements.TickState(new double[] {p.x(), p.y(), p.z()}, v.tickCount(),
                     v.hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION), v.fallDistance(), v.health() > 0.0F,
-                    veh == null ? 0 : veh.isInLava() ? 1 : -1, v.currentImpulsePos(), v.currentImpulseCause()));
+                    veh == null ? 0 : veh.isInLava() ? 1 : -1));
         }
     }
 

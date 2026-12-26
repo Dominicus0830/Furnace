@@ -27,7 +27,6 @@ public final class Tridents {
 
     /** startAutoSpinAttack(20, 8.0F, stack). */
     public static final int SPIN_TICKS = 20;
-    public static final float SPIN_DAMAGE = 8.0F;
 
     /** Entity.isInWaterOrRain: 물에 닿았거나(지난 틱) 발 칸·머리 높이 칸에 비가 온다. */
     public static boolean isInWaterOrRain(ChunkLevel level, Player p) {
@@ -97,7 +96,7 @@ public final class Tridents {
             l *= spin / mm;
             level.gameEvents().playerRiptide(p, cur, j, k, l);   // Paper PlayerRiptideEvent: 밀기 전
             p.addDeltaMovement((double) j, (double) k, (double) l);
-            p.startAutoSpinAttack(SPIN_TICKS, SPIN_DAMAGE, cur);
+            p.startAutoSpinAttack(SPIN_TICKS);
             if (p.onGround()) p.runOnOwnerOrNow(() -> p.motion().moveOnce(level, 0.0, 1.1999999F, 0.0));   // TridentItem: 땅이면 move(SELF, (0, 1.2, 0))
             level.playSound(null, p, sound, "players", 1.0F, 1.0F);
         }
@@ -105,7 +104,7 @@ public final class Tridents {
 
     /**
      * LivingEntity.aiStep 의 회전 공격: 남은 틱을 하나 줄이고 checkAutoSpinAttack(이동 전·후 상자를 합친 곳)에서 처음 만난 생물을
-     * doAutoAttackOnTouch(= Player.attack, 피해는 autoSpinAttackDmg) 하고 끝낸다. 끝나면 회전 비트를 끈다.
+     * doAutoAttackOnTouch(= Player.attack) 하고 끝낸다. 끝나면 회전 비트를 끈다.
      * 되튕김(속도 × -0.2)과 벽 충돌로 끝나는 것은 클라이언트 이동이라 서버는 보지 않는다.
      */
     public static void tickSpin(PlayerMelee.World w, Player p, java.util.function.Consumer<Targetable> attack) {
@@ -126,10 +125,6 @@ public final class Tridents {
         if (hit != null) {
             attack.accept(hit);
             p.autoSpinAttackTicks = 0;
-        }
-        if (p.autoSpinAttackTicks <= 0) {
-            p.autoSpinAttackDmg = 0.0F;
-            p.autoSpinAttackItem = null;
         }
     }
 }

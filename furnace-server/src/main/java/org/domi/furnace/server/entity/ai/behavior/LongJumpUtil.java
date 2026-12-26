@@ -4,7 +4,6 @@ package org.domi.furnace.server.entity.ai.behavior;
 import java.util.Optional;
 import org.domi.furnace.server.entity.AABB;
 import org.domi.furnace.server.entity.PathfinderMob;
-import org.domi.furnace.server.attribute.Attribute;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.LongJumpUtil")
 public final class LongJumpUtil {
@@ -21,7 +20,7 @@ public final class LongJumpUtil {
         double horizAngle = Math.atan2(dz, dx);
         double horizSqr = dx * dx + dz * dz;
         double horiz = Math.sqrt(horizSqr);
-        double gravity = mob.attributeValue(Attribute.GRAVITY);
+        double gravity = 0.08;
         double sin2a = Math.sin(2.0F * angle);
         double cos2a = Math.pow(Math.cos(angle), 2.0);
         double sina = Math.sin(angle);

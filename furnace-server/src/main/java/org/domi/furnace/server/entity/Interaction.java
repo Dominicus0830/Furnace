@@ -40,12 +40,8 @@ public class Interaction extends Entity {
         return new AABB(px - hw, py, pz - hw, px + hw, py + h, pz + hw);
     }
 
-    /** 바닐라 refreshDimensions(getDimensions(pose) = scalable(width, height), 눈 높이 0.85 배). noPhysics 라 자리 옮기기는 없다. */
     @Override
-    protected void refreshDimensions() {
-        float h = (Float) entityData.get(DATA_HEIGHT);
-        setDimensions((Float) entityData.get(DATA_WIDTH), h, h * 0.85F);
-    }
+    public EntityDimensions getDimensions(int pose) { return EntityDimensions.scalable(width(), height()); }
 
     public float width() { return (Float) entityData.get(DATA_WIDTH); }
 

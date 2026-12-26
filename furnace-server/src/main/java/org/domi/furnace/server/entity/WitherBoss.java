@@ -173,18 +173,15 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     private double headX(int i) {
         if (i <= 0) return x();
         float a = (yBodyRot + 180 * (i - 1)) * (float) (Math.PI / 180.0);
-        return x() + org.domi.furnace.server.entity.ai.control.Mth.cos(a) * 1.3 * scale();
+        return x() + org.domi.furnace.server.entity.ai.control.Mth.cos(a) * 1.3;
     }
 
-    private double headY(int i) { return y() + (i <= 0 ? 3.0F : 2.2F) * scale(); }
-
-    /** 바닐라 getScale: 크기 속성(머리 자리가 함께 커진다). */
-    private float scale() { return (float) attributeValue(Attribute.SCALE); }
+    private double headY(int i) { return y() + (i <= 0 ? 3.0 : 2.2); }
 
     private double headZ(int i) {
         if (i <= 0) return z();
         float a = (yBodyRot + 180 * (i - 1)) * (float) (Math.PI / 180.0);
-        return z() + org.domi.furnace.server.entity.ai.control.Mth.sin(a) * 1.3 * scale();
+        return z() + org.domi.furnace.server.entity.ai.control.Mth.sin(a) * 1.3;
     }
 
     @Override
@@ -355,8 +352,8 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     }
 
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         ItemEntity star = spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:nether_star"), 1));
         if (star != null) star.setExtendedLifetime();
     }
@@ -380,4 +377,6 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
         @Override public boolean canUse() { return getInvulnerableTicks() > 0; }
     }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
 }

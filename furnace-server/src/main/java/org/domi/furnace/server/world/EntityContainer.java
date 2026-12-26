@@ -76,10 +76,10 @@ public final class EntityContainer implements Container {
     /** 엔티티 용기의 setChanged 는 아무것도 하지 않는다(엔티티는 늘 저장된다). */
     @Override public void setChanged() { }
 
-    /** isChestVehicleStillValid: 지워지지 않았고 4칸 여유 안(그리고 이 region 이 엔티티를 가졌다). */
+    /** isChestVehicleStillValid: 지워지지 않았고 8칸 안(그리고 이 region 이 엔티티를 가졌다). */
     @Override public boolean stillValid(MenuPlayer player) {
         var e = entity.asEntity();
-        return MenuBlockContext.ownsEntity(e) && !e.isRemoved() && player.canInteractWithEntity(e.boundingBox(), 4.0);
+        return MenuBlockContext.ownsEntity(e) && !e.isRemoved() && player.distanceToSqr(e.x(), e.y(), e.z()) < 64.0;
     }
 
     @Override public int[] containerPos() { return MenuBlockContext.blockPos(entity.asEntity()); }

@@ -152,4 +152,8 @@ public abstract class AbstractFish extends WaterAnimal implements Bucketable {
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) {}
 
     @Override protected String getSwimSound() { return "minecraft:entity.fish.swim"; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.65F; }
 }

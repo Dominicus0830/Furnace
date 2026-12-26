@@ -200,9 +200,9 @@ public abstract non-sealed class Entity implements Rider {
         defineSynchedData();
         this.dimW = type.width();
         this.dimH = type.height();
-        this.dimEye = type.eyeHeight();
         this.bb = makeBb(0, 0, 0);
         setPos(0, 0, 0);
+        this.dimEye = getEyeHeight(POSE_STANDING, EntityDimensions.of(type));
     }
 
     /** Mth.createInsecureUUID(random). */
@@ -228,8 +228,18 @@ public abstract non-sealed class Entity implements Rider {
      */
     protected void syncLoadedRotation() {}
 
-    /** 바닐라 refreshDimensions 자리. 기본은 아무것도 안 한다(크기가 상태에 따라 바뀌는 종류만 재정의). */
-    protected void refreshDimensions() {}
+    /** getDimensions(pose): 기본은 종류의 크기. */
+    public EntityDimensions getDimensions(int pose) { return EntityDimensions.of(type); }
+
+    /** getEyeHeight(pose, dimensions): 기본은 높이의 0.85 배(생물은 {@link LivingEntity#getStandingEyeHeight}). */
+    protected float getEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.85F; }
+
+    /** 바닐라 refreshDimensions: 지금 자세로 몸 크기와 눈높이를 다시 잰다. */
+    protected void refreshDimensions() {
+        int pose = getPose();
+        EntityDimensions d = getDimensions(pose);
+        setDimensions(d.width(), d.height(), getEyeHeight(pose, d));
+    }
 
     // ------------------------------------------------------------------ 기본
 
@@ -340,7 +350,7 @@ public abstract non-sealed class Entity implements Rider {
 
     /**
      * 바닐라 refreshDimensions: 몸 크기를 바꾸고(아기 등) 지금 위치 기준으로 상자를 다시 만든 뒤(reapplyPosition), 첫 틱 뒤·물리 있음·새 몸 4 이하이고
-     * 너비나 높이가 커졌으면 빈 곳으로 자리를 민다(fudgePositionAfterSizeChange — 플레이어는 이 클래스가 아니라 빠진다). 크기를 다시 재는 자리에서만 부른다.
+     * 너비나 높이가 커졌으면 빈 곳으로 자리를 민다(플레이어는 이 클래스가 아니라 빠진다). 크기를 다시 재는 자리에서만 부른다.
      */
     protected void setDimensions(float w, float h, float eye) {
         float ow = dimW, oh = dimH;
@@ -348,33 +358,17 @@ public abstract non-sealed class Entity implements Rider {
         dimH = h;
         dimEye = eye;
         boundingBox(makeBb(x, y, z));
-        if (!firstTick && !noPhysics && w <= 4.0F && h <= 4.0F && (w > ow || h > oh)) fudgePositionAfterSizeChange(ow, oh);
+        if (!firstTick && !noPhysics && w <= 4.0F && h <= 4.0F && (w > ow || h > oh)) moveToFreePosition(ow, oh);
     }
 
-    /**
-     * 바닐라 fudgePositionAfterSizeChange(옛 크기): 옛 몸 가운데에서 커진 만큼(+1e-6)의 상자로 새 몸이 들어갈 빈 곳을 찾아 옮긴다. 못 찾고 너비·높이가
-     * 둘 다 커졌으면 높이는 옛 높이로 한 번 더(높이 1e-6 상자, 발은 1e-6 위로). 빈 곳 찾기는 이 엔티티의 블록 충돌 문맥.
-     */
-    boolean fudgePositionAfterSizeChange(float ow, float oh) {
+    /** refreshDimensions 의 자리 밀기: 옛 몸 가운데에서 커진 만큼(+1e-6)의 상자로 새 몸이 들어갈 빈 곳을 찾아 옮긴다. */
+    private void moveToFreePosition(float ow, float oh) {
         float nw = dimW, nh = dimH;
         double cx = x, cy = y + (double) oh / 2.0, cz = z;
         double dw = (double) Math.max(0.0F, nw - ow) + 1.0E-6, dh = (double) Math.max(0.0F, nh - oh) + 1.0E-6;
-        var ctx = org.domi.furnace.server.block.CollisionContext.of(this);
-        double[] p = org.domi.furnace.server.block.FreePosition.find(level, ctx,
+        double[] p = org.domi.furnace.server.block.FreePosition.find(level, org.domi.furnace.server.block.CollisionContext.of(this),
                 org.domi.furnace.server.block.FreePosition.ofSize(cx, cy, cz, dw, dh, dw), cx, cy, cz, nw, nh, nw);
-        if (p != null) {
-            setPos(p[0], p[1] + (double) (-nh) / 2.0, p[2]);
-            return true;
-        }
-        if (nw > ow && nh > oh) {
-            p = org.domi.furnace.server.block.FreePosition.find(level, ctx,
-                    org.domi.furnace.server.block.FreePosition.ofSize(cx, cy, cz, dw, 1.0E-6, dw), cx, cy, cz, nw, oh, nw);
-            if (p != null) {
-                setPos(p[0], p[1] + (double) (-oh) / 2.0 + 1.0E-6, p[2]);
-                return true;
-            }
-        }
-        return false;
+        if (p != null) setPos(p[0], p[1] + (double) (-nh) / 2.0, p[2]);
     }
 
     public float bbWidth() { return dimW; }
@@ -2057,12 +2051,16 @@ public abstract non-sealed class Entity implements Rider {
         stuckZ = v[2];
     }
 
-    /** Entity.maxUpStep: 걸어 오를 수 있는 높이. 기본 0, LivingEntity 는 step_height 속성. */
-    public float maxUpStep() { return 0.0F; }
+    private float maxUpStep;
+
+    /** Entity.maxUpStep: 걸어 오를 수 있는 높이. 기본 0, LivingEntity 는 생성자에서 0.6. */
+    public float maxUpStep() { return maxUpStep; }
+
+    public void setMaxUpStep(float h) { maxUpStep = h; }
 
     /**
-     * Entity.collide(movement) 1.21.1: 엔티티 충돌(배·셜커 등 getEntityCollisions)·월드 보더·블록 충돌로 줄인 이동. 바닥(또는 낙하 착지)에서
-     * 옆으로 막히면 충돌 모양의 Y 좌표로 만든 후보 높이(step 이하)를 낮은 것부터 시도해 더 멀리 가는 첫 높이로 오른다.
+     * Entity.collide(movement): 엔티티 충돌(배·셜커 등 getEntityCollisions)·월드 보더·블록 충돌로 줄인 이동. 바닥(또는 낙하 착지)에서
+     * 옆으로 막히면 한 번에 maxUpStep 만큼 올려 보고, 머리 위가 막히면 올릴 수 있는 만큼만 올려 더 멀리 가는 쪽을 고른 뒤 다시 내려놓는다.
      */
     protected double[] collide(double dx, double dy, double dz) {
         return collideMove(level, this, bb, onGround(), maxUpStep(), dx, dy, dz);
@@ -2074,27 +2072,32 @@ public abstract non-sealed class Entity implements Rider {
      */
     public static double[] collideMove(org.domi.furnace.server.block.ChunkLevel level, Rider self, AABB box, boolean onGround, float step,
                                        double dx, double dy, double dz) {
-        // 엔티티 모양은 처음 이동 상자로 한 번만 모아 오르기 탐색에도 그대로 쓴다(바닐라 collide 의 var3)
-        AABB swept = box.expandTowards(dx, dy, dz);
-        var entityShapes = level.entityCollisions(self, swept);
-        double[] r = dx * dx + dy * dy + dz * dz == 0.0 ? new double[] {dx, dy, dz}
-                : collideWithShapes(dx, dy, dz, box, collectColliders(level, self, entityShapes, swept));
+        // 엔티티 모양은 처음 이동 상자로 한 번만 모아 오르기에도 그대로 쓴다(바닐라 collide 의 list)
+        var entityShapes = level.entityCollisions(self, box.expandTowards(dx, dy, dz));
+        double[] r = dx * dx + dy * dy + dz * dz == 0.0 ? new double[] {dx, dy, dz} : collideWith(level, self, entityShapes, box, dx, dy, dz);
         boolean cx = dx != r[0], cy = dy != r[1], cz = dz != r[2];
-        boolean below = cy && dy < 0.0;
-        if (step > 0.0F && (below || onGround) && (cx || cz)) {
-            AABB base = below ? box.move(0.0, r[1], 0.0) : box;
-            AABB search = base.expandTowards(dx, step, dz);
-            if (!below) search = search.expandTowards(0.0, -1.0E-5F, 0.0);
-            var stepShapes = collectColliders(level, self, entityShapes, search);
-            for (float h : stepHeightCandidates(base, stepShapes, step, (float) r[1])) {
-                double[] c = collideWithShapes(dx, h, dz, base, stepShapes);
-                if (c[0] * c[0] + c[2] * c[2] > r[0] * r[0] + r[2] * r[2]) {
-                    c[1] -= box.minY() - base.minY();
-                    return c;
-                }
+        if (step > 0.0F && (onGround || cy && dy < 0.0) && (cx || cz)) {
+            double[] up = collideWith(level, self, entityShapes, box, dx, step, dz);
+            double[] lift = collideWith(level, self, entityShapes, box.expandTowards(dx, 0.0, dz), 0.0, step, 0.0);
+            if (lift[1] < step) {
+                double[] over = collideWith(level, self, entityShapes, box.move(lift[0], lift[1], lift[2]), dx, 0.0, dz);
+                over[0] += lift[0];
+                over[1] += lift[1];
+                over[2] += lift[2];
+                if (over[0] * over[0] + over[2] * over[2] > up[0] * up[0] + up[2] * up[2]) up = over;
+            }
+            if (up[0] * up[0] + up[2] * up[2] > r[0] * r[0] + r[2] * r[2]) {
+                double[] down = collideWith(level, self, entityShapes, box.move(up[0], up[1], up[2]), 0.0, -up[1] + dy, 0.0);
+                return new double[] {up[0] + down[0], up[1] + down[1], up[2] + down[2]};
             }
         }
         return r;
+    }
+
+    /** 바닐라 collideBoundingBox(self, movement, box, level, 이미 모은 엔티티 모양). */
+    private static double[] collideWith(org.domi.furnace.server.block.ChunkLevel level, Rider self, java.util.List<Shape> entityShapes, AABB box,
+                                        double dx, double dy, double dz) {
+        return collideWithShapes(dx, dy, dz, box, collectColliders(level, self, entityShapes, box.expandTowards(dx, dy, dz)));
     }
 
     /**
@@ -2117,28 +2120,6 @@ public abstract non-sealed class Entity implements Rider {
         if (border != null) out.add(border);
         level.blockCollisions(self, box, out);   // 플레이어도 자기 문맥(비계·가루눈)으로
         return out;
-    }
-
-    /** stepHeightCandidates 를 월드 좌표 모양 목록으로(시험용). */
-    static float[] stepHeightCandidates(AABB base, java.util.List<Shape> shapes, float step, float dy) {
-        return stepHeightCandidates(base, Colliders.of(shapes), step, dy);
-    }
-
-    /**
-     * collectCandidateStepUpHeights: 모양들의 Y 좌표 - base.minY 중 0 이상·step 이하·(float)dy 아닌 값, 오름차순(같은 값은 하나).
-     * 바닐라는 VoxelShape 격자 좌표 전부를 쓴다. 엔티티 상자·보더 모양은 격자가 바닐라와 같아 그대로 쓰고(exactYCoords),
-     * 블록 모양은 상자들의 minY/maxY 만 쓴다(오를 높이인 윗면은 둘 다 포함).
-     */
-    static float[] stepHeightCandidates(AABB base, Colliders shapes, float step, float dy) {
-        float[][] buf = {new float[16]};
-        int n = shapes.stepHeights(base.minY(), step, dy, buf, 0);
-        float[] a = buf[0];
-        java.util.Arrays.sort(a, 0, n);   // Float.compare 순서(-0.0 < 0.0) — 예전 TreeSet<Float> 와 같다
-        int m = 0;
-        for (int i = 0; i < n; i++) {
-            if (m == 0 || Float.compare(a[m - 1], a[i]) != 0) a[m++] = a[i];
-        }
-        return java.util.Arrays.copyOf(a, m);
     }
 
     /** Entity.collideWithShapes 를 월드 좌표 모양 목록으로. */
@@ -3177,33 +3158,19 @@ public abstract non-sealed class Entity implements Rider {
         if (hasPassenger(r)) placeRider(r);
     }
 
-    /** positionRider(passenger, moveFunction): 승객 위치 = 탈것의 승객 부착점 − 승객의 탈것 부착점. 덮어쓰는 종류는 뒤에 몸 회전 등을 더 맞춘다. */
-    protected void placeRider(Rider r) {
-        Vec3 at = getPassengerRidingPosition(r);
-        Vec3 off = r.vehicleAttachmentPoint(this);
-        r.setRidingPos(at.x() - off.x(), at.y() - off.y(), at.z() - off.z());
-    }
+    /** positionRider(passenger, moveFunction): 내 자리에서 앉는 높이 + 승객의 탑승 값만큼 위. 덮어쓰는 종류는 자리·몸 회전을 더 맞춘다. */
+    protected void placeRider(Rider r) { r.setRidingPos(x, y + getPassengersRidingOffset() + r.getMyRidingOffset(), z); }
 
-    /** getPassengerRidingPosition: 위치 + getPassengerAttachmentPoint(승객, 몸 크기, 1). */
-    public Vec3 getPassengerRidingPosition(Rider r) { return new Vec3(x, y, z).add(getPassengerAttachmentPoint(r, 1.0F)); }
-
-    /** getPassengerAttachmentPoint(passenger, dimensions, scale): 기본은 그 승객 순번의 부착점. */
-    protected Vec3 getPassengerAttachmentPoint(Rider r, float scale) { return getDefaultPassengerAttachmentPoint(r); }
-
-    /** getDefaultPassengerAttachmentPoint(vehicle, passenger, attachments): 승객 순번(없으면 -1 → 0 번)으로 고른다. */
-    protected final Vec3 getDefaultPassengerAttachmentPoint(Rider r) {
-        return EntityAttachments.passenger(type, passengers.indexOf(r), yRot, dimH, dimensionScale());
-    }
-
-    /** getVehicleAttachmentPoint(vehicle): 종류의 탈것 부착점. */
+    /** getPassengersRidingOffset: 승객이 앉는 높이. 기본은 몸 높이의 3/4. */
     @Override
-    public Vec3 vehicleAttachmentPoint(Rider v) { return EntityAttachments.vehicle(type, yRot, dimensionScale()); }
+    public double getPassengersRidingOffset() { return dimH * 0.75; }
+
+    /** getMyRidingOffset: 탈것 위에서 내 발을 올리거나 내리는 값. */
+    @Override
+    public double getMyRidingOffset() { return 0.0; }
 
     @Override
     public void setRidingPos(double nx, double ny, double nz) { setPos(nx, ny, nz); }
-
-    /** 지금 몸 크기가 종류 크기의 몇 배인가(EntityDimensions.scale — 부착점에 곱한다). */
-    protected float dimensionScale() { return 1.0F; }
 
     /** dismountTo: 내린 자리로 옮긴다. */
     public void dismountTo(double nx, double ny, double nz) { teleportTo(nx, ny, nz); }

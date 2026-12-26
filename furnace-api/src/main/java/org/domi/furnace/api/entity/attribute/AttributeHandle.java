@@ -5,6 +5,7 @@ package org.domi.furnace.api.entity.attribute;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
@@ -24,9 +25,8 @@ public interface AttributeHandle {
     /** 핸들 시점에 달려 있던 수정자 전부. */
     List<AttributeModifier> modifiers();
 
-    default Optional<AttributeModifier> modifier(String id) {
-        String key = new AttributeModifier(id, 0, org.domi.furnace.api.item.AttributeModifiers.Operation.ADD_VALUE).id();   // 네임스페이스를 맞춘다("boost" = "minecraft:boost")
-        for (AttributeModifier m : modifiers()) if (m.id().equals(key)) return Optional.of(m);
+    default Optional<AttributeModifier> modifier(UUID id) {
+        for (AttributeModifier m : modifiers()) if (m.id().equals(id)) return Optional.of(m);
         return Optional.empty();
     }
 
@@ -72,7 +72,7 @@ public interface AttributeHandle {
     }
 
     /** {@link AttributeInstance#removeModifier}. 있었으면 true 로 완료한다. */
-    default CompletableFuture<Boolean> removeModifier(String id) { return edit(i -> i.removeModifier(id)); }
+    default CompletableFuture<Boolean> removeModifier(UUID id) { return edit(i -> i.removeModifier(id)); }
 
     /** 소유 스레드에서 지금 값을 읽는다({@code edit(AttributeInstance::value)} 와 같다). */
     default CompletableFuture<Double> currentValue() { return edit(AttributeInstance::value); }

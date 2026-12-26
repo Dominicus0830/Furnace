@@ -8,7 +8,7 @@ import org.domi.furnace.server.entity.damage.DamageType;
 final class DrivenVitals extends PlayerVitals {
 
     /** 서버가 만든 피해의 원래 값: 재정의가 {@code super.hurt} 로 같은 출처를 돌려주면 그대로 쓴다. */
-    private record Replay(DamageType type, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos, Entity eventDirect) {}
+    private record Replay(DamageType type, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos) {}
 
     private final DrivenPlayer driven;
     /** 기본 몸통을 도는 중(재정의 안의 {@code super.hurt}) — 입구가 걸개로 되돌아가지 않게. 주인 region 스레드. */
@@ -23,11 +23,10 @@ final class DrivenVitals extends PlayerVitals {
     }
 
     @Override
-    boolean hurt(DamageType type, float amount, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos, Entity eventDirect) {
+    boolean hurt(DamageType type, float amount, Targetable attacker, Shields.Source shield, Rider causing, Rider direct, double[] pos) {
         var hook = driven.hurtHook();
-        if (hook == null || defaultDepth > 0) return super.hurt(type, amount, attacker, shield, causing, direct, pos, eventDirect);
-        lastHurtFresh = false;   // 재정의가 super.hurt 를 안 부르면 부른 쪽이 넉백하지 않는다
-        return hook.hurt(type, amount, causing, direct, pos, new Replay(type, attacker, shield, causing, direct, pos, eventDirect));
+        if (hook == null || defaultDepth > 0) return super.hurt(type, amount, attacker, shield, causing, direct, pos);
+        return hook.hurt(type, amount, causing, direct, pos, new Replay(type, attacker, shield, causing, direct, pos));
     }
 
     @Override
@@ -63,11 +62,9 @@ final class DrivenVitals extends PlayerVitals {
     boolean hurtDefault(Object replay, java.util.function.Supplier<DamageSource> source, float amount) {
         defaultDepth++;
         try {
-            // 같은 출처: 서버가 하려던 그대로(넉백은 처음 부른 입구가 한다)
-            if (replay instanceof Replay r) return super.hurt(r.type(), amount, r.attacker(), r.shield(), r.causing(), r.direct(), r.pos(), r.eventDirect());
-            boolean hurt = hurt(source.get(), amount);   // 재정의가 새로 만든 출처: 넉백까지 여기서
-            lastHurtFresh = false;
-            return hurt;
+            // 같은 출처면 서버가 하려던 그대로, 아니면 재정의가 새로 만든 출처로
+            if (replay instanceof Replay r) return super.hurt(r.type(), amount, r.attacker(), r.shield(), r.causing(), r.direct(), r.pos());
+            return hurt(source.get(), amount);
         } finally {
             defaultDepth--;
         }

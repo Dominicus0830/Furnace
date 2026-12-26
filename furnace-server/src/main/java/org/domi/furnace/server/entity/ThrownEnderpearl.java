@@ -54,7 +54,6 @@ public class ThrownEnderpearl extends ThrowableProjectile {
                 level.addFreshEntity(mite);
             }
             p.vitals().resetFallDistance();
-            p.vitals().resetCurrentImpulseContext();
             org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.damager(this), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.FALL, 5.0F));   // Paper fall().customEventDamager(this)
             playTeleportSound();
         } else if (owner instanceof Entity e && (e instanceof LivingEntity le ? le.isAlive() && !le.isSleeping() : e.isAlive())) {

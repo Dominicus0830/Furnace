@@ -71,13 +71,8 @@ public class Spider extends Monster {
 
     @Override protected String getDeathSound() { return "entity.spider.death"; }
 
-    /** Spider.getVehicleAttachmentPoint: 나보다 좁은 탈것에는 (0, 0.3125 × 배율, 0). */
     @Override
-    public Vec3 vehicleAttachmentPoint(Rider v) {
-        return v.bbWidth() <= bbWidth() ? new Vec3(0.0, riderAttachY() * attributeValue(org.domi.furnace.server.attribute.Attribute.SCALE), 0.0) : super.vehicleAttachmentPoint(v);
-    }
-
-    protected double riderAttachY() { return 0.3125; }
+    public double getPassengersRidingOffset() { return bbHeight() * 0.5F; }
 
     @Override
     public void finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty) {
@@ -164,4 +159,10 @@ public class Spider extends Monster {
     /** Spider.playStepSound: spider.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.spider.step", 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 0.65F; }
+
+    @Override public MobType getMobType() { return MobType.ARTHROPOD; }
 }

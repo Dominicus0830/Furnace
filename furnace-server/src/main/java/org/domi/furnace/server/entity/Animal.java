@@ -220,4 +220,7 @@ public abstract class Animal extends AgeableMob {
             if (!left.isEmpty()) region.playerDrop(p, left, false, true);
         }
     }
+
+    @Override
+    public double getMyRidingOffset() { return 0.14; }
 }

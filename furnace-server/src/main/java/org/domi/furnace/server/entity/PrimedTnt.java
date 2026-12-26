@@ -101,4 +101,7 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) { setFuse((short) tag.getIntOr0("Fuse")); }
+
+    @Override
+    protected float getEyeHeight(int pose, EntityDimensions d) { return 0.15F; }
 }
