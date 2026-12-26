@@ -125,7 +125,6 @@ public final class EntitySelectorParser {
             case 'r' -> { maxResults = 1; includesEntities = false; order = EntitySelector.Order.RANDOM; typeLimited = true; onlyType = "minecraft:player"; }
             case 's' -> { maxResults = 1; includesEntities = true; currentEntity = true; }
             case 'e' -> { maxResults = Integer.MAX_VALUE; includesEntities = true; }
-            case 'n' -> { maxResults = 1; includesEntities = true; order = EntitySelector.Order.NEAREST; }
             default -> {
                 reader.setCursor(start);
                 throw ERROR_UNKNOWN_SELECTOR_TYPE.createWithContext(reader, "@" + c);
@@ -229,7 +228,6 @@ public final class EntitySelectorParser {
         b.suggest("@r", Text.translatable("argument.entity.selector.randomPlayer"));
         b.suggest("@s", Text.translatable("argument.entity.selector.self"));
         b.suggest("@e", Text.translatable("argument.entity.selector.allEntities"));
-        b.suggest("@n", Text.translatable("argument.entity.selector.nearestEntity"));
     }
 
     /** 바닐라 EntitySelectorOptions.suggestNames: 지금 쓸 수 있고 입력으로 시작하는 옵션. */
