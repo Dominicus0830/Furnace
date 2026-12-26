@@ -33,7 +33,7 @@ class BukkitWorldStructuresTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(jar).start()) {
             World w = Bukkit.createWorld(new WorldCreator("structs").seed(0L));

@@ -31,7 +31,7 @@ class CommandParityTest {
             name: Parity
             version: '1'
             main: parity.ParityPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

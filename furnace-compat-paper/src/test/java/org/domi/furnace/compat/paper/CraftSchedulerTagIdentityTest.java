@@ -28,7 +28,7 @@ class CraftSchedulerTagIdentityTest {
             name: Probe
             version: '1'
             main: probe.ProbePlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String MAIN = """

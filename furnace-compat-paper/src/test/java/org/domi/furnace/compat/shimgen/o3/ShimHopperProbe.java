@@ -29,7 +29,7 @@ public final class ShimHopperProbe {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, org.domi.furnace.compat.paper.fixtures.OrderPlugin.class);
         FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         List<String> out = new ArrayList<>();
