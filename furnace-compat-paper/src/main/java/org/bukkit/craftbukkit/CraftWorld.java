@@ -312,7 +312,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
                 : org.bukkit.entity.Trident.class.isAssignableFrom(clazz) ? "minecraft:trident" : "minecraft:arrow";
         var e = handle.spawnArrowNow(key, Compat.location(location), direction.getX(), direction.getY(), direction.getZ(), speed, spread);
         org.bukkit.entity.AbstractArrow out = (org.bukkit.entity.AbstractArrow) Compat.entity(e);
-        if (org.bukkit.entity.TippedArrow.class.isAssignableFrom(clazz)) ((org.bukkit.entity.Arrow) out).setBasePotionType(org.bukkit.potion.PotionType.WATER);   // Paper: 팁 화살은 물병 기본 효과
+        if (org.bukkit.entity.TippedArrow.class.isAssignableFrom(clazz)) ((org.bukkit.entity.Arrow) out).setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER));   // Paper: 팁 화살은 물병 기본 효과
         return clazz.cast(out);
     }
 
@@ -503,7 +503,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return rayTraceEntities(start, direction, maxDistance, raySize, null);
     }
 
-    @Override
     public org.bukkit.util.RayTraceResult rayTraceEntities(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, double raySize,
             java.util.function.Predicate<? super org.bukkit.entity.Entity> filter) {
         checkRay(start, direction);
@@ -548,7 +547,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return rayTraceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks, null);
     }
 
-    @Override
     public org.bukkit.util.RayTraceResult rayTraceBlocks(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance,
             org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, java.util.function.Predicate<? super Block> canCollide) {
         checkRay(start, direction);
@@ -568,7 +566,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
                 org.bukkit.block.BlockFace.valueOf(h.face().name()));
     }
 
-    @Override
     public org.bukkit.util.RayTraceResult rayTrace(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance,
             org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, java.util.function.Predicate<? super org.bukkit.entity.Entity> filter,
             java.util.function.Predicate<? super Block> canCollide) {
@@ -591,7 +588,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     private void checkRay(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction) {
         check(start != null, "Location start cannot be null");
         check(!(start instanceof org.bukkit.Location location) || this.equals(location.getWorld()), "Location start cannot be in a different world");
-        check(start.isFinite(), "Location start is not finite");
+        check(Double.isFinite(start.x()) && Double.isFinite(start.y()) && Double.isFinite(start.z()), "Location start is not finite");
         check(direction != null, "Vector direction cannot be null");
         direction.checkFinite();
         check(direction.lengthSquared() > 0, "Direction's magnitude (" + direction.lengthSquared() + ") need to be greater than 0");
@@ -1004,6 +1001,22 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return out;
     }
 
+    @Override
+    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item) { return drop(loc, item, false, null); }
+
+    @Override
+    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<org.bukkit.entity.Item> function) {
+        return drop(loc, item, false, function);
+    }
+
+    @Override
+    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item) { return drop(loc, item, true, null); }
+
+    @Override
+    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<org.bukkit.entity.Item> function) {
+        return drop(loc, item, true, function);
+    }
+
     private org.bukkit.entity.Item drop(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, boolean naturally, java.util.function.Consumer<org.bukkit.entity.Item> function) {
         if (loc == null) throw new IllegalArgumentException("Location cannot be null");
         if (item == null) throw new IllegalArgumentException("ItemStack cannot be null");
@@ -1120,13 +1133,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         handle.setGameRule((org.domi.furnace.api.world.GameRule<Integer>) rule, v);
     }
 
+    private volatile boolean keepSpawnInMemory = true;
+
     @Override
-    public boolean getKeepSpawnInMemory() { return getGameRuleValue(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS) > 0; }
+    public boolean getKeepSpawnInMemory() { return keepSpawnInMemory; }
 
     @Override
     public void setKeepSpawnInMemory(boolean keepLoaded) {
-        if (keepLoaded) setGameRule(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS, getGameRuleDefault(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS));
-        else setGameRule(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS, 0);
+        keepSpawnInMemory = keepLoaded;
+        if (keepLoaded) handle.enableSpawnChunks();
     }
 
     // ---- 나무 생성(T-141 E5) — Paper 1.21.1 CraftWorld·CraftRegionAccessor#generateTree
@@ -1152,7 +1167,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case ACACIA -> "minecraft:acacia";
             case DARK_OAK -> "minecraft:dark_oak";
             case MEGA_REDWOOD -> "minecraft:mega_spruce";
-            case MEGA_PINE -> "minecraft:mega_pine";
             case TALL_BIRCH -> "minecraft:super_birch_bees_0002";
             case CHORUS_PLANT -> null;
             case CRIMSON_FUNGUS -> "minecraft:crimson_fungus_planted";
@@ -1161,7 +1175,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case MANGROVE -> "minecraft:mangrove";
             case TALL_MANGROVE -> "minecraft:tall_mangrove";
             case CHERRY -> "minecraft:cherry";
-            case TREE, CUSTOM -> "minecraft:oak";
+            case TREE -> "minecraft:oak";
         };
     }
 
@@ -1479,7 +1493,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean createExplosion(org.bukkit.entity.Entity source, org.bukkit.Location loc, float power, boolean setFire, boolean breakBlocks) {
-        return createExplosion(source, loc, power, setFire, breakBlocks, false);
+        return createExplosion(loc, power, setFire, breakBlocks, source);
     }
 
     @Override

@@ -14,9 +14,6 @@ public record PaperPotionMix(ItemStack result, Predicate<ItemStack> input, Predi
     }
 
     static Predicate<ItemStack> convert(RecipeChoice choice) {
-        if (choice instanceof PredicateRecipeChoice predicateChoice) {
-            return stack -> predicateChoice.test(CraftItemStack.asBukkitCopy(stack));
-        }
         return CraftRecipe.toIngredient(choice, true);
     }
 }

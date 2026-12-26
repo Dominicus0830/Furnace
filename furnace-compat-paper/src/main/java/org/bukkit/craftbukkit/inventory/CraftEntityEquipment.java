@@ -25,7 +25,6 @@ public class CraftEntityEquipment implements EntityEquipment {
             case LEGS -> "legs";
             case CHEST -> "chest";
             case HEAD -> "head";
-            case BODY -> "body";
         };
     }
 

@@ -85,7 +85,7 @@ public final class CraftMapView implements MapView {
 
     @Override
     public World getWorld() {
-        return Bukkit.getServer().getWorld((net.kyori.adventure.key.Key) NamespacedKey.fromString(info().dimension()));
+        return Bukkit.getServer().getWorld(NamespacedKey.fromString(info().dimension()));
     }
 
     @Override

@@ -19,7 +19,6 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import net.minecraft.commands.CommandSourceStack;
-import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -136,7 +135,6 @@ public final class ClientTreeBridge {
     }
 
     private static ArgType argType(ArgumentType<?> t) {
-        if (t instanceof CustomArgumentType<?, ?> custom) return argType(custom.getNativeType());
         if (t instanceof BoolArgumentType) return ArgType.bool();
         if (t instanceof IntegerArgumentType i) return ArgType.integer(i.getMinimum(), i.getMaximum());
         if (t instanceof LongArgumentType l) return ArgType.longInt(l.getMinimum(), l.getMaximum());
