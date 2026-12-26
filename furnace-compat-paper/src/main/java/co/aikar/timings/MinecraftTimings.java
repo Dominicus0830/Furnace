@@ -17,5 +17,6 @@ public final class MinecraftTimings {
     /** Paper: {@code Timings.ofSafe("Minecraft", "## tickTileEntity - " + type)} — 꺼진 시간 측정에서는 재지 않는다. */
     public static Timing getTileEntityTimings(net.minecraft.world.level.block.entity.BlockEntity entity) { return NullTimingHandler.NULL; }
 
+    /** Paper: {@code Timings.ofSafe("Command Function - " + id)} — 꺼진 시간 측정에서는 재지 않는다. */
     public static Timing getCommandFunctionTiming(net.minecraft.commands.CommandFunction function) { return NullTimingHandler.NULL; }
 }
