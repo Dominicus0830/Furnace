@@ -99,7 +99,7 @@ class BlockStateOracleTest {
         vanUrls.add(0, tmp.toUri().toURL());
         List<URL> shimUrls = ShimLoaderUrls.urls();
 
-        List<Member> members = members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", "1.21.1")));
+        List<Member> members = members(Path.of("src/shimspec/links-" + System.getProperty("furnace.vdiff.mc", org.domi.furnace.api.GameVersion.MINECRAFT)));
         int proved = 0, constants = 0, undiscriminating = 0, opaque = 0, unmodeled = 0, noReceiver = 0, unsupported = 0, privateUnresolved = 0, canaryCaught = 0, canaryMissed = 0;
         long inputs = 0;
         List<String> failures = new ArrayList<>();
@@ -108,6 +108,7 @@ class BlockStateOracleTest {
         ClassLoader old = Thread.currentThread().getContextClassLoader();
         try (URLClassLoader van = new URLClassLoader("vanilla", vanUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader());
              URLClassLoader shim = new URLClassLoader("shim", shimUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+            Thread.currentThread().setContextClassLoader(van);   // 정적 초기화의 로거가 시험 JVM 의 logback 을 줍지 않게 먼저 바꾼다
             Class<?> vp = Class.forName("furnaceo3.VanillaBlockProbe", true, van);
             Class<?> sp = Class.forName(ShimBlockProbe.class.getName(), true, shim);
             assertTrue(sp.getClassLoader() == shim, "shim probe must come from the isolated loader");

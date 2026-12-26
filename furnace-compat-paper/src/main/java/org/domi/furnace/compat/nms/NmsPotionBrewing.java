@@ -41,9 +41,6 @@ public final class NmsPotionBrewing {
         synchronized (CUSTOM) { CUSTOM.forget(key); }
     }
 
-    public static void reset() {
-        synchronized (CUSTOM) { CUSTOM.clear(); }
-    }
 
     // ------------------------------------------------------------------ 바닐라 목록 셋
 
@@ -165,7 +162,15 @@ public final class NmsPotionBrewing {
 
     // ------------------------------------------------------------------ 플러그인 목록
 
-    /** Paper {@code customMixes}: 넣기(putAndMoveToFirst)·빼기(remove)를 서버 양조 목록에도 전한다. */
+    /** Paper {@code PotionBrewing.reload}: 플러그인이 더한 것을 모두(바닐라 목록에 더한 줄도) 양쪽에서 지운다. */
+    public static void reload() {
+        synchronized (CUSTOM) {
+            for (MixList<?> l : List.of(POTIONS, CONTAINERS, ALLOWED)) l.rows.subList(Math.min(l.vanilla, l.rows.size()), l.rows.size()).clear();
+            CUSTOM.clear();
+        }
+    }
+
+    /** Paper {@code CUSTOM_MIXES}: 넣기(putAndMoveToFirst)·빼기(remove)를 서버 양조 목록에도 전한다. */
     private static final class Linked extends Object2ObjectLinkedOpenHashMap<NamespacedKey, PaperPotionMix> {
 
         void record(NamespacedKey key, PaperPotionMix mix) { super.putAndMoveToFirst(key, mix); }

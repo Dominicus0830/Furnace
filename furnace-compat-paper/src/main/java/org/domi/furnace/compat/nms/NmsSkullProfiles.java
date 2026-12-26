@@ -63,6 +63,19 @@ public final class NmsSkullProfiles {
     /** Paper {@code sessionService}. authlib 을 참조하는 플러그인이 없으면(라이브러리가 안 실렸으면) null — Paper 도 채우기 전에는 찾기를 건너뛴다. */
     public static com.mojang.authlib.minecraft.MinecraftSessionService sessionService() { return Profiles.available() ? NmsServices.session() : null; }
 
+    /**
+     * Paper 1.20.1 {@code SkullBlockEntity.updateGameprofile}: 이름은 있는데 UUID 나 스킨이 없으면 이름으로 찾아 주 스레드에서 넘기고,
+     * 아니면(조회가 꺼진 오프라인 서버 포함) 받은 것을 바로 넘긴다.
+     */
+    public static void updateGameprofile(GameProfile profile, java.util.function.Consumer<GameProfile> callback) {
+        if (profile != null && profile.getName() != null && !profile.getName().isEmpty()
+                && (profile.getId() == null || profile.getProperties().get("textures").isEmpty()) && Furnace.server().profileLookups()) {
+            BY_NAME.getUnchecked(profile.getName()).thenAccept(found -> mainThread().execute(() -> callback.accept(found.orElse(profile))));
+        } else {
+            callback.accept(profile);
+        }
+    }
+
     /** Paper {@code mainThreadExecutor}(서버 객체 자신). */
     public static Executor mainThread() { return task -> net.minecraft.server.MinecraftServer.getServer().execute(task); }
 }

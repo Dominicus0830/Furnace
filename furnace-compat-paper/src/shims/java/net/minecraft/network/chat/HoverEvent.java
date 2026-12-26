@@ -159,9 +159,8 @@ class HoverEvent {
         private static CompoundTag parse(String snbt) {
             try {
                 return TagParser.parseTag(snbt);
-            } catch (RuntimeException e) {
-                throw e;
-            } catch (Exception e) {   // CommandSyntaxException — 형을 적으면 Brigadier 없이는 이 클래스가 안 올라간다
+            } catch (Exception e) {   // 읽기 오류(CommandSyntaxException). 형 이름을 적으면 Brigadier 없는 서버에서 이 클래스가 안 올라간다
+                if (e instanceof RuntimeException r && !(e instanceof org.domi.furnace.compat.nms.UnsupportedNmsCall)) throw r;
                 LOGGER.warn("Failed to parse tag: {}", snbt, e);
                 return null;
             }

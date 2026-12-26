@@ -4091,7 +4091,6 @@ M	net/minecraft/world/item/alchemy/Potion	byName	(Ljava/lang/String;)Lnet/minecr
 C	net/minecraft/world/item/alchemy/PotionBrewing	33	java/lang/Object	-	-	-	paper-server-1.20.1
 F	net/minecraft/world/item/alchemy/PotionBrewing	ALLOWED_CONTAINERS	Ljava/util/List;	26	Ljava/util/List<Lnet/minecraft/world/item/crafting/Ingredient;>;
 F	net/minecraft/world/item/alchemy/PotionBrewing	CONTAINER_MIXES	Ljava/util/List;	26	-
-F	net/minecraft/world/item/alchemy/PotionBrewing	CUSTOM_MIXES	Lit/unimi/dsi/fastutil/objects/Object2ObjectLinkedOpenHashMap;	26	Lit/unimi/dsi/fastutil/objects/Object2ObjectLinkedOpenHashMap<Lorg/bukkit/NamespacedKey;Lio/papermc/paper/potion/PaperPotionMix;>;
 F	net/minecraft/world/item/alchemy/PotionBrewing	POTION_MIXES	Ljava/util/List;	26	-
 C	net/minecraft/world/item/alchemy/PotionUtils	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/item/alchemy/PotionUtils
@@ -5117,6 +5116,7 @@ F	net/minecraft/world/level/block/entity/SkullBlockEntity	owner	Lcom/mojang/auth
 F	net/minecraft/world/level/block/entity/SkullBlockEntity	profileCache	Lnet/minecraft/server/players/GameProfileCache;	10	-
 F	net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	10	-
 M	net/minecraft/world/level/block/entity/SkullBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
+M	net/minecraft/world/level/block/entity/SkullBlockEntity	updateGameprofile	(Lcom/mojang/authlib/GameProfile;Ljava/util/function/Consumer;)V	9	(Lcom/mojang/authlib/GameProfile;Ljava/util/function/Consumer<Lcom/mojang/authlib/GameProfile;>;)V
 C	net/minecraft/world/level/block/entity/SmokerBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/entity/SpawnerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/level/block/entity/SpawnerBlockEntity	getSpawner	()Lnet/minecraft/world/level/BaseSpawner;	1	-

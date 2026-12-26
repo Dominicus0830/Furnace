@@ -3004,6 +3004,15 @@ public interface ChunkInternals {
     default void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                               java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) { throw new UnsupportedOperationException("addPotionMix"); }
 
+    /** 바닐라 {@code PotionBrewing.isIngredient}(플러그인이 더한 재료도). 아무 스레드. */
+    default boolean brewingIngredient(org.domi.furnace.api.item.ItemStack ingredient) { throw new UnsupportedOperationException("brewingIngredient"); }
+
+    /** 바닐라 {@code PotionBrewing.hasMix}(플러그인이 더한 것도). 아무 스레드. */
+    default boolean hasPotionMix(org.domi.furnace.api.item.ItemStack bottle, org.domi.furnace.api.item.ItemStack ingredient) { throw new UnsupportedOperationException("hasPotionMix"); }
+
+    /** 바닐라 {@code PotionBrewing.mix}: 바뀐 병, 바뀌지 않으면 null. 아무 스레드. */
+    default org.domi.furnace.api.item.ItemStack brew(org.domi.furnace.api.item.ItemStack ingredient, org.domi.furnace.api.item.ItemStack bottle) { throw new UnsupportedOperationException("brew"); }
+
     /** 바닐라 {@code ItemStack.save}: {id, Count, tag} 저장 NBT(빈 스택은 빈 태그). 아무 스레드. */
     default org.domi.furnace.api.nbt.NbtCompound itemToNbt(org.domi.furnace.api.item.ItemStack stack) { throw new UnsupportedOperationException("itemToNbt"); }
 

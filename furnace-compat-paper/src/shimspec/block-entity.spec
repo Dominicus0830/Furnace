@@ -29,8 +29,8 @@ ref net.minecraft.world.inventory.ContainerData
   getCount
 class net.minecraft.world.level.block.entity.BannerBlockEntity
   load(Lnet/minecraft/nbt/CompoundTag;)V -> org.domi.furnace.compat.nms.NmsBlockEntityMisc.load read=any
-  itemPatterns:Lnet/minecraft/nbt/ListTag; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.itemPatterns port write   # 서버 무늬 [{Pattern, Color}]
   patterns:Ljava/util/List; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.patterns port write   # 서버 무늬(저장 꼴 ↔ Paper 코덱, 12-22)
+  itemPatterns:Lnet/minecraft/nbt/ListTag; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.itemPatterns port write   # 1.20.1 무늬 저장 꼴 [{Pattern, Color}]
   baseColor:Lnet/minecraft/world/item/DyeColor; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.bannerBase port write   # 만들 때 블록 색 — 서버 동작에 안 쓰는 값
   name:Lnet/minecraft/network/chat/Component; => org.domi.furnace.compat.nms.NmsContainerNameLock.bannerName port write   # 서버 배너의 이름(customName JSON)
 class net.minecraft.world.level.block.entity.BarrelBlockEntity
@@ -259,6 +259,7 @@ class net.minecraft.world.level.block.entity.SkullBlockEntity
   # 프로필 캐시와 주 스레드 실행기(12-22 2차): Paper 는 서버가 켜질 때 setup 으로 채운다
   profileCache = org.domi.furnace.compat.nms.NmsSkullProfiles.profileCache()
   sessionService = org.domi.furnace.compat.nms.NmsSkullProfiles.sessionService()
+  updateGameprofile(Lcom/mojang/authlib/GameProfile;Ljava/util/function/Consumer;)V -> org.domi.furnace.compat.nms.NmsSkullProfiles.updateGameprofile read=any
   mainThreadExecutor = org.domi.furnace.compat.nms.NmsSkullProfiles.mainThread()
   owner:Lcom/mojang/authlib/GameProfile; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner port write   # 머리 주인·소리(12-22)
   noteBlockSound:Lnet/minecraft/resources/ResourceLocation; => org.domi.furnace.compat.nms.NmsHeadsAndBanners.noteBlockSound port write

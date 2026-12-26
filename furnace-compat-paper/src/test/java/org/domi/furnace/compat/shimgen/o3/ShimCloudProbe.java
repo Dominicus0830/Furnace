@@ -64,7 +64,7 @@ public final class ShimCloudProbe {
         Method get = Arrays.stream(registryClass.getDeclaredMethods())
                 .filter(it -> it.getParameterCount() == 1 && it.getParameterTypes()[0].equals(loc) && it.getReturnType().equals(Object.class))
                 .findFirst().orElseThrow(() -> new IllegalStateException("Could not find Registry#get(Identifier)"));
-        Object key = loc.getMethod("parse", String.class).invoke(null, id);
+        Object key = loc.getConstructor(String.class).newInstance(id);
         return get.invoke(registry, key);
     }
 
@@ -100,7 +100,7 @@ public final class ShimCloudProbe {
         Class<?> server = mc("server.MinecraftServer");
         java.lang.reflect.Constructor<?> ctr = null;
         try { ctr = ctxClass.getDeclaredConstructors()[0]; } catch (Exception e) { ctr = null; }
-        if (ctr != null) throw new IllegalStateException("CommandBuildContext is an interface in 1.21.1 but has a constructor here");
+        if (ctr != null) throw new IllegalStateException("CommandBuildContext is an interface in 1.20.1 but has a constructor here");
         java.util.List<Method> factories = Arrays.stream(ctxClass.getDeclaredMethods())
                 .filter(it -> it.getParameterCount() == 2 && ctxClass.isAssignableFrom(it.getReturnType()) && Modifier.isStatic(it.getModifiers())).toList();
         if (factories.isEmpty()) throw new IllegalStateException("Could not find CommandBuildContext factory method");
@@ -133,7 +133,7 @@ public final class ShimCloudProbe {
             case "vec3", "vec2" -> arg = cls.getDeclaredConstructor(boolean.class).newInstance(true);
             case "resource_key" -> {
                 Class<?> rk = mc("resources.ResourceKey");
-                Object loc = mc("resources.ResourceLocation").getMethod("parse", String.class).invoke(null, "enchantment");
+                Object loc = mc("resources.ResourceLocation").getConstructor(String.class).newInstance("enchantment");
                 arg = c.newInstance(rk.getMethod("createRegistryKey", mc("resources.ResourceLocation")).invoke(null, loc));
             }
             default -> arg = c.getParameterCount() == 1 ? c.newInstance(buildContext()) : c.newInstance();
@@ -151,7 +151,7 @@ public final class ShimCloudProbe {
             case "vec3", "vec2" -> cls.getDeclaredConstructor(boolean.class).newInstance(true);
             case "resource_key" -> {
                 Class<?> rk = mc("resources.ResourceKey");
-                Object loc = mc("resources.ResourceLocation").getMethod("parse", String.class).invoke(null, "enchantment");
+                Object loc = mc("resources.ResourceLocation").getConstructor(String.class).newInstance("enchantment");
                 yield c.newInstance(rk.getMethod("createRegistryKey", mc("resources.ResourceLocation")).invoke(null, loc));
             }
             default -> c.getParameterCount() == 1 ? c.newInstance(buildContext()) : c.newInstance();

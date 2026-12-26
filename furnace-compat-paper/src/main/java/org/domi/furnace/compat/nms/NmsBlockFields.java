@@ -135,7 +135,7 @@ public final class NmsBlockFields {
                 Class<?> typeClass = Class.forName("net.minecraft.world.level.block.MultifaceSpreader$SpreadType", false, loader);
                 Class<?> configClass = Class.forName("net.minecraft.world.level.block.MultifaceSpreader$SpreadConfig", false, loader);
                 var config = Class.forName(vein + "$SculkVeinSpreaderConfig", true, loader)
-                        .getDeclaredConstructor(veinClass, veinClass, typeClass.arrayType());
+                        .getDeclaredConstructor(veinClass, typeClass.arrayType());
                 config.setAccessible(true);
                 var spreader = Class.forName("net.minecraft.world.level.block.MultifaceSpreader", true, loader).getConstructor(configClass);
                 Object all = java.lang.reflect.Array.newInstance(typeClass, typeClass.getEnumConstants().length);
@@ -143,8 +143,8 @@ public final class NmsBlockFields {
                 Object samePosition = java.lang.reflect.Array.newInstance(typeClass, 1);
                 java.lang.reflect.Array.set(samePosition, 0, typeClass.getEnumConstants()[0]);
                 return new Object[] {
-                        spreader.newInstance(config.newInstance(b, b, all)),
-                        spreader.newInstance(config.newInstance(b, b, samePosition))};
+                        spreader.newInstance(config.newInstance(b, all)),
+                        spreader.newInstance(config.newInstance(b, samePosition))};
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("SculkVeinBlock spreaders", e);
             }

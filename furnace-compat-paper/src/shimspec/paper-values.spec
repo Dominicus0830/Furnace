@@ -12,12 +12,11 @@ ref net.minecraft.network.protocol.status.ServerStatus$Favicon
 ref net.minecraft.network.protocol.status.ServerStatus
 ref net.minecraft.server.network.TextFilterClient
   close
-# 양조 목록: 처음 볼 때 Paper bootStrap 으로 채우고, 그 뒤 더한 것은 서버 양조대에도 전한다(NmsPotionBrewing)
+# 양조(1.20.1 은 정적 목록): 판정은 서버 양조 목록(손 조각). 바닐라 목록 셋은 처음 볼 때 Paper bootStrap 으로 채우고, 그 뒤 더한 것은 서버 양조대에도 전한다(NmsPotionBrewing)
 class net.minecraft.world.item.alchemy.PotionBrewing
   POTION_MIXES = org.domi.furnace.compat.nms.NmsPotionBrewing.potionMixes()
   CONTAINER_MIXES = org.domi.furnace.compat.nms.NmsPotionBrewing.containerMixes()
   ALLOWED_CONTAINERS = org.domi.furnace.compat.nms.NmsPotionBrewing.allowedContainers()
-  CUSTOM_MIXES = org.domi.furnace.compat.nms.NmsPotionBrewing.customMixes()
 ref net.minecraft.stats.RecipeBookSettings
   <init>()V
   isOpen(Lnet/minecraft/world/inventory/RecipeBookType;)Z
