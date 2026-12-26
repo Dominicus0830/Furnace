@@ -7,7 +7,7 @@ import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.compat.paper.CompatBlockData;
 
 /**
- * Paper CraftFurnace: 화로류 블록 상태. 값은 사본 NBT(바닐라 AbstractFurnaceBlockEntity 저장 꼴: BurnTime·CookTime·CookTimeTotal 은 short,
+ * Paper CraftFurnace: 화로류 블록 상태. 값은 사본 NBT(바닐라 AbstractFurnaceBlockEntity 저장 꼴: lit_time_remaining·cooking_time_spent·cooking_total_time 은 short,
  * RecipesUsed 는 레시피 키 → 수)에서 int 로 읽어 들고 update 때 적는다. setBurnTime 은 Paper(SPIGOT-844)처럼 블록 상태 lit 도 맞춘다.
  */
 public abstract class CraftFurnace extends CraftContainer implements org.bukkit.block.Furnace {
@@ -20,9 +20,9 @@ public abstract class CraftFurnace extends CraftContainer implements org.bukkit.
     protected CraftFurnace(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);
         NbtCompound n = snapshotNbt();
-        litTime = n.getShort("BurnTime");
-        cookingProgress = n.getShort("CookTime");
-        cookingTotalTime = n.getShort("CookTimeTotal");
+        litTime = n.getShort("lit_time_remaining");
+        cookingProgress = n.getShort("cooking_time_spent");
+        cookingTotalTime = n.getShort("cooking_total_time");
         cookSpeedMultiplier = n.contains("Paper.CookSpeedMultiplier") ? n.getDouble("Paper.CookSpeedMultiplier") : 1.0;
     }
 
@@ -30,9 +30,9 @@ public abstract class CraftFurnace extends CraftContainer implements org.bukkit.
     protected void applyToSnapshot() {
         super.applyToSnapshot();
         NbtCompound n = snapshotNbt();
-        n.putShort("BurnTime", (short) litTime);
-        n.putShort("CookTime", (short) writtenCookTime());
-        n.putShort("CookTimeTotal", (short) cookingTotalTime);
+        n.putShort("lit_time_remaining", (short) litTime);
+        n.putShort("cooking_time_spent", (short) writtenCookTime());
+        n.putShort("cooking_total_time", (short) cookingTotalTime);
         if (cookSpeedMultiplier != 1.0) n.putDouble("Paper.CookSpeedMultiplier", cookSpeedMultiplier);
         else n.remove("Paper.CookSpeedMultiplier");
     }

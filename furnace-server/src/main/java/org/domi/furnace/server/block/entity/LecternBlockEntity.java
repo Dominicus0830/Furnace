@@ -23,6 +23,8 @@ public class LecternBlockEntity extends BlockEntity {
 
     public LecternBlockEntity(Pos pos, int state) { super("minecraft:lectern", pos, state); }
 
+    @Override public boolean onlyOpCanSetNbt() { return true; }
+
     @Override public boolean isValid(int state) { return B.is(state, "lectern"); }
 
     public ItemStack book() { return book; }

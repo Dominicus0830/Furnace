@@ -26,6 +26,14 @@ public record TrialSpawnerConfig(int spawnRange, float totalMobs, float simultan
             List.of(new WeightedId("minecraft:spawners/trial_chamber/consumables", 1), new WeightedId("minecraft:spawners/trial_chamber/key", 1)),
             "minecraft:spawners/trial_chamber/items_to_drop_when_ominous");
 
+    /** withSpawning: 후보를 그 종류 하나로 바꾼 사본. */
+    public TrialSpawnerConfig withSpawning(String type) {
+        NbtCompound entity = new NbtCompound();
+        entity.putString("id", type);
+        return new TrialSpawnerConfig(spawnRange, totalMobs, simultaneousMobs, totalMobsAddedPerPlayer, simultaneousMobsAddedPerPlayer,
+                ticksBetweenSpawn, List.of(new Weighted(new SpawnData(entity, null, null, null), 1)), lootTablesToEject, itemsToDropWhenOminous);
+    }
+
     /** ticksBetweenItemSpawners: 불길한 아이템 생성기 사이 간격(상수 160). */
     public long ticksBetweenItemSpawners() { return 160L; }
 

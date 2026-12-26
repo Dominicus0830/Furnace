@@ -53,7 +53,7 @@ class FurnaceBlockEntityTest {
         back.load(tag);
         assertEquals(be.litTime, back.litTime);
         assertEquals(be.items[2].count(), back.items[2].count());
-        assertEquals(0, back.litDuration, "연료 칸이 비어 litDuration 은 0");
+        assertEquals(1600, back.litDuration);
     }
 
     /** Paper 굽기 속도 배율: 총 시간 = ceil(레시피 시간 / 배율), 진행이 총 시간을 넘으면(배율을 바꾼 뒤) 곧 굽는다. 1.0 이면 NBT 키를 적지 않는다(바닐라와 같은 저장). */

@@ -38,7 +38,7 @@ f6842580c1ef	3fcc3af5d8dd	옮김	사람	block.ChunkLevel#<init>
 49c84f6bdfcf	5cd3fa043758	옮김	사람	block.ChunkLevel#explode
 6a447aebaaeb	80022db44264	옮김	사람	block.ChunkLevel#explode
 b8d11362a2e3	15d7ba00f37a	옮김	사람	block.ChunkLevel#explode
-c10d4b725d87	2c43acb2b970	옮김	이름	block.ChunkLevel#getEntities
+c10d4b725d87	da4a933da0ae	옮김	사람	block.ChunkLevel#getEntities
 f3c954bd348e	e473787cde79	옮김	이름	block.ChunkLevel#getEntities
 a54289f0a512	048be45265af	옮김	사람	block.ChunkLevel#getNearestPlayer
 79607428b044	89e4f4256d77	옮김	사람	block.ChunkLevel#isRaining
@@ -87,7 +87,7 @@ c3f625886690	bc319cc7a431	옮김	사람	block.Explosion#canTriggerBlocks
 d3257894ca3c	db03359a49ac	옮김	사람	block.Explosion#explode
 183d24370714	5c15a2ec4c5b	옮김	사람	block.Explosion#getSeenPercent
 983f5b39e992	ed7f1bf199c2	옮김	사람	block.Explosion#hitPlayers
-24d7a9b7a984	58b5d03eab82	옮김	사람	block.Explosion#hurtPhase
+24d7a9b7a984	d01f5b8bee64	옮김	사람	block.Explosion#hurtPhase
 70f0ddc37f00	4643a399c53b	옮김	사람	block.Explosion#indirectSourceEntity
 c38a54082504	7b97e0d63e82	옮김	사람	block.Explosion#indirectSourceEntity
 72c61602c2ea	a1571ff51fc1	옮김	사람	block.Explosion#interactWithBlocks
@@ -520,6 +520,7 @@ ff46c6cada7c	67b80f1ab8da	옮김	사람	world.Region
 30d347d752f0	f12a2e00f592	옮김	사람	world.Region#playerDrop
 fb5ad85876a1	7b3c19e1c83f	옮김	사람	world.Region#setCamera
 415af5a75391	cd32780adfdd	옮김	사람	world.Region#throwItem
+04159b66841c	fab8c9ac37a4	옮김	사람	world.Region,block.ChunkLevel
 155977de93ab	9d83b8198b60	옮김	사람	world.Region,block.ChunkLevel
 1934c4f4f423	515babccad7b	옮김	사람	world.Region,block.ChunkLevel
 1e149330f662	fb93593f0585	옮김	사람	world.Region,block.ChunkLevel
@@ -530,13 +531,16 @@ fb5ad85876a1	7b3c19e1c83f	옮김	사람	world.Region#setCamera
 73ae7e8cf404	b46081e33bb9	옮김	사람	world.Region,block.ChunkLevel
 7e72d9550fcc	5386b355244c	옮김	사람	world.Region,block.ChunkLevel
 8237dde8dcd3	f392e6bedc36	옮김	사람	world.Region,block.ChunkLevel
+8280a58cd433	091af165fbe2	옮김	사람	world.Region,block.ChunkLevel
 97562414afab	1f7a79930264	옮김	사람	world.Region,block.ChunkLevel
 a048045e8283	3e251cc4a47f	옮김	사람	world.Region,block.ChunkLevel
 a4c25413ebe0	8058ee51e0b5	옮김	사람	world.Region,block.ChunkLevel
 ae6d8ce2b2f8	8c19a4ab9ffe	옮김	사람	world.Region,block.ChunkLevel
 af96bf617d14	91211e1e053f	옮김	사람	world.Region,block.ChunkLevel
+b56db3e0ef8c	7b33edefca31	옮김	사람	world.Region,block.ChunkLevel
 c926d4dbe1a7	a6ab65020330	옮김	사람	world.Region,block.ChunkLevel
 c992a1728624	8857eb0087e4	옮김	사람	world.Region,block.ChunkLevel
+cd69964c7314	5181c36076a7	옮김	사람	world.Region,block.ChunkLevel
 dd57d824fe6b	0b47321b801a	옮김	사람	world.Region,block.ChunkLevel
 e6c0cac56800	4637eb2df659	옮김	사람	world.Region,block.ChunkLevel
 fcd7cdf9d415	052e7dac6142	옮김	사람	world.Region,block.ChunkLevel
@@ -917,7 +921,6 @@ e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때�
 23d9a60bf925	-	해당없음	사람	1.21.4 에서 사라져 정리함
 2f58acb9b81e	-	해당없음	사람	1.21.4 에서 사라져 정리함
 435670702515	-	해당없음	사람	1.21.4 에서 사라져 정리함
-4d9f5ec56445	-	해당없음	사람	1.21.4 에서 사라져 정리함
 671f7f6c1892	-	해당없음	사람	1.21.4 에서 사라져 정리함
 74c7e921a3c5	-	해당없음	사람	1.21.4 에서 사라져 정리함
 a72ee4cb7b2f	-	해당없음	사람	1.21.4 에서 사라져 정리함
@@ -986,6 +989,7 @@ b69fc92650fa	efcef68d5512	해당없음	사람	바닐라의 청크 작업 스레�
 c00c4035c75a	972e6f5cd01e	해당없음	사람	바닐라의 청크 작업 스레드 구조라 Furnace 에는 없다
 dc3c3d4620f4	78839441eb51	해당없음	사람	바닐라의 청크 작업 스레드 구조라 Furnace 에는 없다
 f9bb7f30d837	ed8f48ea0916	해당없음	사람	바닐라의 청크 작업 스레드 구조라 Furnace 에는 없다
+4d9f5ec56445	0cf6e1cb9f8e	해당없음	사람	바이옴 배치표는 1.21.4 에서 다시 뽑은 자원으로 읽는다
 1587f4ee16f8	d53cdcbf204e	해당없음	사람	빛 엔진에 구역이 비었다는 알림이 따로 없다
 11c0b6a8cb3f	78fd902ec1d6	해당없음	사람	빛 저장 구조가 달라 칼럼 켜짐 조회가 없다
 3ce0301c0291	fb2a65f4618f	해당없음	사람	빛 저장 구조가 달라 칼럼 켜짐 조회가 없다
@@ -996,6 +1000,7 @@ b4ddd4742a01	de84508cfdb7	해당없음	사람	빛 저장 구조가 달라 칼럼
 656e5c9548c0	348373ad4f1e	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 ac97995b3967	44f2053b1917	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 c353f242175d	5db8e08d02aa	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
+6530e01e205c	d53cdcbf204e	해당없음	사람	서버에서는 아무것도 하지 않음
 9c0c3c21f93b	35973c4d0eb6	해당없음	사람	시작할 때 진행률 글자만 만든다
 a1b5f8448bc6	d4c1cd792a7b	해당없음	사람	시작할 때 진행률 글자만 만든다
 c75894b92284	0f2fe23c2e42	해당없음	사람	시작할 때 진행률 글자만 만든다
@@ -1025,6 +1030,7 @@ fdb23f9e7500	79e6437b34fd	해당없음	사람	저장할 청크 표시는 Furnace
 9965fb2e94cb	9baecf9ec52a	해당없음	사람	접근자 이름만 바뀜(getMinBuildHeight → getMinY)
 d17b40b3a01d	8c6806dcb068	해당없음	사람	접근자 이름만 바뀜(getMinBuildHeight → getMinY)
 ecf468840a38	1874e62d51b4	해당없음	사람	접근자 이름만 바뀜(getMinBuildHeight → getMinY)
+4a6007a56d46	595a775c1000	해당없음	사람	접근자만(몸통은 block.Explosion)
 0fea85d35840	86425cd97d78	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 14126a75a0c8	74cbfddeb82d	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 179b10038619	4dfd5c1a5abd	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다

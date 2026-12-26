@@ -858,12 +858,16 @@ class TrialSpawnerBlockEntityTest {
     }
 
     @Test
-    void spawnEggOnTrialSpawnerOnlyChangesNextSpawnData() {
+    void spawnEggOnTrialSpawnerReplacesBothConfigs() {
         Lvl level = new Lvl(5);
         var be = place(level, "inactive", false, new NbtCompound());
-        be.setEntityId("minecraft:skeleton", level.random(), level);
-        assertEquals("minecraft:skeleton", be.trialSpawner().getData().nextSpawnData().get().entity().getString("id"));
-        assertEquals(RandomSource.create(5).nextLong(), level.rnd.nextLong(), "후보가 없으면 난수를 쓰지 않는다");
+        be.setEntityId("minecraft:skeleton", level);
+        for (var config : new TrialSpawnerConfig[] {be.trialSpawner().getNormalConfig(), be.trialSpawner().getOminousConfig()}) {
+            assertEquals(1, config.spawnPotentials().size());
+            assertEquals("minecraft:skeleton", config.spawnPotentials().get(0).data().entity().getString("id"));
+        }
+        assertTrue(be.trialSpawner().getData().nextSpawnData().isEmpty());
+        assertEquals(RandomSource.create(5).nextLong(), level.rnd.nextLong(), "난수를 쓰지 않는다");
         assertTrue(be.onlyOpCanSetNbt());
     }
 

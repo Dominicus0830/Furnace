@@ -195,11 +195,12 @@ public abstract class BlockEntity {
 
     /**
      * applyComponentsFromItemStack: 종류별로 읽고(applyImplicitComponents), 읽지 않은 패치의 추가 항목을 components 로 남긴다.
-     * block_entity_data 는 늘 읽은 것으로 친다.
+     * block_entity_data·block_state 는 늘 읽은 것으로 친다.
      */
     public final void applyComponentsFromItemStack(org.domi.furnace.server.entity.ItemStack stack) {
         java.util.Set<String> read = new java.util.HashSet<>();
         read.add("minecraft:block_entity_data");
+        read.add("minecraft:block_state");
         applyImplicitComponents(name -> {
             read.add(name);
             return org.domi.furnace.server.item.ItemTools.component(stack, name);

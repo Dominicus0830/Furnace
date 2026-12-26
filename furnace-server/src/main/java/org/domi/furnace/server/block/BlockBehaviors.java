@@ -116,6 +116,9 @@ public final class BlockBehaviors {
     }
 
     /** 등록된 정의 종류 수(진행 확인용). */
+    /** 표의 종류 이름에 동작이 등록돼 있는지(시험용). */
+    public static boolean isRegistered(String type) { table(); return FACTORIES.containsKey(type); }
+
     public static int registeredTypes() {
         table();
         return FACTORIES.size();

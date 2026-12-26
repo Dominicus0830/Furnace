@@ -558,6 +558,9 @@ public final class EntityStore {
     /** entityTickList.contains. */
     public boolean contains(Entity e) { return byId.get(e.id()) == e; }
 
+    /** 이 저장소의 드래곤(파트를 찾을 때 구역을 훑지 않게). */
+    private final List<EnderDragon> dragons = new ArrayList<>(0);
+
     /** 넣는다. 같은 UUID 가 이미 있으면 넣지 않는다(바닐라 addEntityUuid). */
     public boolean add(Entity e) {
         if (byUuid.containsKey(e.uuid())) return false;
@@ -567,6 +570,8 @@ public final class EntityStore {
         e.store = this;
         modCount++;
         byUuid.put(e.uuid(), e);
+        if (prev instanceof EnderDragon) dragons.remove(prev);
+        if (e instanceof EnderDragon d) dragons.add(d);
         if (e instanceof Mob m) {
             mobs.put(e.id(), m);
             pathReach.changed();
@@ -582,6 +587,7 @@ public final class EntityStore {
         if (had.store == this) had.store = null;
         modCount++;
         byUuid.remove(e.uuid());
+        if (had instanceof EnderDragon) dragons.remove(had);
         if (e instanceof Mob) {
             mobs.remove(e.id());
             pathReach.changed();
@@ -812,6 +818,14 @@ public final class EntityStore {
         return out;
     }
 
+    /** 바닐라 Level.getEntities 의 뒤쪽: 상자에 걸치고 주인이 except 가 아닌 드래곤 파트. */
+    public void forEachDragonPart(AABB box, Entity except, Consumer<EnderDragonPart> out) {
+        for (EnderDragon d : dragons) {
+            if (d == except) continue;
+            for (EnderDragonPart part : d.subEntities) if (part.boundingBox().intersects(box)) out.accept(part);
+        }
+    }
+
     public List<Entity> getEntities(Entity except, AABB box, Predicate<? super Entity> filter) {
         List<Entity> out = new ArrayList<>();
         forEachIn(box, e -> {
@@ -848,6 +862,7 @@ public final class EntityStore {
         other.trackSlots.clear();
         other.usedSlots.clear();
         other.byId.clear();
+        other.dragons.clear();
         other.byUuid.clear();
         other.mobs.clear();
         other.pathReach.changed();

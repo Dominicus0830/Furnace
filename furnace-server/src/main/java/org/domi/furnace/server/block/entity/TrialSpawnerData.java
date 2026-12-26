@@ -220,11 +220,6 @@ public class TrialSpawnerData {
 
     public boolean isCooldownFinished(long gameTime) { return gameTime >= cooldownEndsAt; }
 
-    /** setEntityId: 다음 데이터의 엔티티 id 를 바꾼다. */
-    public void setEntityId(TrialSpawner spawner, RandomSource random, String type) {
-        getOrCreateNextSpawnData(spawner, random).entity().putString("id", type);
-    }
-
     /**
      * getOrCreateNextSpawnData: 있으면 그것. 없으면 일반 구성 후보에서 하나(nextInt(합) — 후보가 있고 합이 0 이 아닐 때만 난수를 쓴다),
      * 후보가 비었으면 빈 SpawnData. 만든 뒤 markUpdated.

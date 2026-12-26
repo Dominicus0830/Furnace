@@ -97,6 +97,14 @@ public final class TrialSpawner {
         normalConfigId = null;
     }
 
+    /** overrideEntityToSpawn: 스폰 알을 쓸 때. 구성은 이름 참조를 버리고 직접 값이 된다. */
+    public void overrideEntityToSpawn(String type, BlockLevel level) {
+        data.reset();
+        setNormalConfig(normalConfig.withSpawning(type));
+        setOminousConfig(ominousConfig.withSpawning(type));
+        stateAccessor.setState(level, TrialSpawnerState.INACTIVE);
+    }
+
     /** 바닐라 공개 필드 ominousConfig 대입(호환 NMS 보기, 부수 효과 없음). */
     public void setOminousConfig(TrialSpawnerConfig c) {
         ominousConfig = java.util.Objects.requireNonNull(c);

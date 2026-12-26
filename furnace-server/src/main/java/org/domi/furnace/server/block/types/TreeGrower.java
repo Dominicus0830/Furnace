@@ -32,7 +32,7 @@ public final class TreeGrower {
             "acacia", simple("acacia", null, "minecraft:acacia", null),
             "cherry", simple("cherry", null, "minecraft:cherry", "minecraft:cherry_bees_005"),
             "dark_oak", simple("dark_oak", "minecraft:dark_oak", null, null),
-            "pale_oak", simple("pale_oak", "minecraft:pale_oak", null, null));
+            "pale_oak", simple("pale_oak", "minecraft:pale_oak_bonemeal", null, null));
 
     private TreeGrower() {}
 

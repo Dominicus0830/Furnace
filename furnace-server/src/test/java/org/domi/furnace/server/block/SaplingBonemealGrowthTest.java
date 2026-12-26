@@ -86,7 +86,7 @@ class SaplingBonemealGrowthTest {
                     "mangrove", "tall_mangrove", "azalea_tree", "birch", "birch_bees_005", "jungle_tree_no_vine", "mega_jungle_tree",
                     "acacia", "cherry", "cherry_bees_005", "dark_oak", "huge_brown_mushroom", "huge_red_mushroom",
                     "crimson_fungus_planted", "warped_fungus_planted", "moss_patch_bonemeal", "crimson_forest_vegetation_bonemeal",
-                    "warped_forest_vegetation_bonemeal", "nether_sprouts_bonemeal", "twisting_vines_bonemeal")) {
+                    "warped_forest_vegetation_bonemeal", "pale_oak_bonemeal", "nether_sprouts_bonemeal", "twisting_vines_bonemeal")) {
                 LevelFeature f = l.configuredFeature("minecraft:" + id);
                 if (f == null || !f.supported()) bad.add(id);
             }

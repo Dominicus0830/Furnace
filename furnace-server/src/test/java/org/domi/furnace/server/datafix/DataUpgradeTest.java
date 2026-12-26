@@ -61,6 +61,25 @@ class DataUpgradeTest {
         });
     }
 
+    @Test
+    void furnaceTimersFrom1213KeepTheirValues() {
+        NbtCompound be = new NbtCompound();
+        be.putString("id", "minecraft:furnace");
+        be.putShort("BurnTime", (short) 1500);
+        be.putShort("CookTime", (short) 100);
+        be.putShort("CookTimeTotal", (short) 200);
+        NbtList entities = new NbtList(NbtIo.TAG_COMPOUND);
+        entities.add(be);
+        NbtCompound root = new NbtCompound();
+        root.putInt("DataVersion", 4082);
+        root.putString("Status", "minecraft:full");
+        root.putList("block_entities", entities);
+        NbtCompound out = (NbtCompound) DataUpgrade.upgrade(DataUpgrade.Kind.CHUNK, root, "test").getList("block_entities").get(0);
+        assertEquals(1500, out.getShort("lit_time_remaining"));
+        assertEquals(100, out.getShort("cooking_time_spent"));
+        assertEquals(200, out.getShort("cooking_total_time"));
+    }
+
     private static NbtCompound oldSword() {
         NbtCompound enchant = new NbtCompound();
         enchant.putString("id", "minecraft:sharpness");

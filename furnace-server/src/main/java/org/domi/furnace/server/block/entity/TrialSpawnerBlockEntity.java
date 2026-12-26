@@ -7,7 +7,6 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
-import org.domi.furnace.server.block.RandomSource;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @VanillaPort("net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity")
@@ -53,10 +52,10 @@ public class TrialSpawnerBlockEntity extends BlockEntity implements TrialSpawner
         if (lv != null) tick(lv);
     }
 
-    /** setEntityId(type, random): 스폰 알을 쓸 때. */
-    public void setEntityId(String type, RandomSource random, BlockLevel level) {
+    /** setEntityId(type): 스폰 알을 쓸 때. */
+    public void setEntityId(String type, BlockLevel level) {
         this.level = level;
-        trialSpawner.getData().setEntityId(trialSpawner, random, type);
+        trialSpawner.overrideEntityToSpawn(type, level);
         setChanged(level);
     }
 
