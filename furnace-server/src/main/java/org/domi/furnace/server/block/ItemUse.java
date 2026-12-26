@@ -261,7 +261,7 @@ public final class ItemUse {
     /** BundleItem.use: 쓰기를 시작한다(200 틱). 꺼내 떨구기는 쓰는 동안 {@code Bundles.useTick} 이 한다. */
     private static InteractionResult bundleUse(BlockActor player, int hand) {
         if (player.handle() instanceof org.domi.furnace.server.entity.Player p) p.startUsingItem(hand, org.domi.furnace.server.entity.Bundles.USE_TICKS);
-        return InteractionResult.SUCCESS_SERVER;
+        return InteractionResult.SUCCESS;
     }
 
     // ------------------------------------------------------------------ 염소 뿔(GoatHornItem.use)

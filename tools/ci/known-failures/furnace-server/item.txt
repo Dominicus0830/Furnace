@@ -1,2 +1,0 @@
-org.domi.furnace.server.loot.VanillaChestLootTest#chestLootMatchesVanillaServer
-org.domi.furnace.server.recipe.VanillaRecipesTest#recipeDisplaysAndUpdateRecipesMatchVanilla

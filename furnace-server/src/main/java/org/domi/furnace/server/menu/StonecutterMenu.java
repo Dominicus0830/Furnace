@@ -93,6 +93,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(MenuPlayer player, int id) {
+        if (selectedRecipeIndex.get() == id) return false;   // 이미 고른 조합법은 다시 채우지 않는다
         if (isValidRecipeIndex(id)) {
             selectedRecipeIndex.set(id);
             setupResultSlot(id);

@@ -56,7 +56,9 @@ public final class ItemTooltip {
 
     /** ItemStack.getTooltipLines. player 는 설명을 보는 플레이어(없으면 null — 기본 공격력·공격 속도를 더하지 않는다). */
     public static List<Text> lines(ItemStack s, Context ctx, Player player, Flag flag) {
-        if (!flag.creative() && has(s, "minecraft:hide_tooltip")) return List.of();
+        var host = player == null ? null : player.inventoryHost();
+        boolean opWarning = OpItemData.shouldPrintWarning(s, host == null ? 0 : host.permissionLevel());   // BlockItem·SpawnEggItem.shouldPrintOpWarning
+        if (!flag.creative() && has(s, "minecraft:hide_tooltip")) return opWarning ? OpItemData.warningLines() : List.of();
         List<Text> list = new ArrayList<>();
         Text name = Text.empty().append(ItemNames.hoverName(s)).color(ItemNames.rarityColor(s));
         if (has(s, "minecraft:custom_name")) name = name.decorate(TextDecoration.ITALIC);
@@ -93,6 +95,7 @@ public final class ItemTooltip {
             if (n > 0) list.add(Text.translatable("item.components", n).color(NamedTextColor.DARK_GRAY));
         }
         // Item.isEnabled(level.enabledFeatures()): 1.21.1 에는 요구 기능이 있는 아이템이 없어(Items 등록 전부 VANILLA_SET) "비활성화됨" 줄은 안 나온다
+        if (opWarning) list.addAll(OpItemData.warningLines());
         return list;
     }
 
