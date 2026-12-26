@@ -10,6 +10,7 @@ import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockItems;
 import org.domi.furnace.server.block.BoneMealCapture;
 import org.domi.furnace.server.block.BlockLevel;
+import org.domi.furnace.server.block.BlockPatternFind;
 import org.domi.furnace.server.block.BlockPlacement;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Dir;
@@ -466,14 +467,14 @@ public final class DispenseBehaviors {
 
     /** CarvedPumpkinBlock.canSpawnGolem: 눈 골렘 바탕(" ", "#", "#") 또는 철 골렘 바탕("~ ~", "###", "~#~")이 24 방향 중 하나로 맞다. */
     static boolean canSpawnGolem(BlockLevel level, Pos p) {
-        return BlockPatternFind.find(level, p, new String[] {" ", "#", "#"}, st -> B.is(st, "snow_block"))
-                || BlockPatternFind.find(level, p, new String[] {"~ ~", "###", "~#~"}, st -> B.is(st, "iron_block"));
+        return BlockPatternFind.find(level, p, new String[] {" ", "#", "#"}, st -> B.is(st, "snow_block"), st -> false) != null
+                || BlockPatternFind.find(level, p, new String[] {"~ ~", "###", "~#~"}, st -> B.is(st, "iron_block"), st -> false) != null;
     }
 
     /** WitherSkullBlock.canSpawnMob(위더 해골): 바닥 + 2 이상, 평화로움 아님, 위더 바탕("   ", "###", "~#~")이 맞다. */
     static boolean canSpawnWither(BlockLevel level, Pos p) {
         if (p.y() < level.minBuildHeight() + 2 || level.difficulty() == 0) return false;
-        return BlockPatternFind.find(level, p, new String[] {"   ", "###", "~#~"}, st -> B.isTag(st, "minecraft:wither_summon_base_blocks"));
+        return BlockPatternFind.find(level, p, new String[] {"   ", "###", "~#~"}, st -> B.isTag(st, "minecraft:wither_summon_base_blocks"), st -> false) != null;
     }
 
     // ------------------------------------------------------------------ 배·수레
