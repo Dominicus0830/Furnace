@@ -28,8 +28,6 @@ class PlayerMessageComponentTest {
 
         var kick = new PlayerKickEvent(null, "r", "l");
         assertEquals(Component.text("l"), kick.leaveMessage());
-        kick.leaveMessage(null);
-        assertNull(kick.getLeaveMessage());
         kick.reason(Component.text("why"));
         assertEquals("why", kick.getReason());
     }

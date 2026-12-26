@@ -9,7 +9,6 @@
 T ELDER_GUARDIAN org.bukkit.entity.ElderGuardian CraftElderGuardian
 T WITHER_SKELETON org.bukkit.entity.WitherSkeleton CraftWitherSkeleton
 T STRAY org.bukkit.entity.Stray CraftStray
-T BOGGED org.bukkit.entity.Bogged CraftBogged
 T HUSK org.bukkit.entity.Husk CraftHusk
 T ZOMBIE_VILLAGER org.bukkit.entity.ZombieVillager CraftVillagerZombie
 T SKELETON_HORSE org.bukkit.entity.SkeletonHorse CraftSkeletonHorse
@@ -86,15 +85,11 @@ T TADPOLE org.bukkit.entity.Tadpole CraftTadpole
 T WARDEN org.bukkit.entity.Warden CraftWarden
 T CAMEL org.bukkit.entity.Camel CraftCamel
 T SNIFFER org.bukkit.entity.Sniffer CraftSniffer
-T BREEZE org.bukkit.entity.Breeze CraftBreeze
-T ARMADILLO org.bukkit.entity.Armadillo CraftArmadillo
 T ENDER_DRAGON org.bukkit.entity.EnderDragon CraftEnderDragon
 T FIREBALL org.bukkit.entity.LargeFireball CraftLargeFireball
 T SMALL_FIREBALL org.bukkit.entity.SmallFireball CraftSmallFireball
 T WITHER_SKULL org.bukkit.entity.WitherSkull CraftWitherSkull
 T DRAGON_FIREBALL org.bukkit.entity.DragonFireball CraftDragonFireball
-T WIND_CHARGE org.bukkit.entity.WindCharge CraftWindCharge
-T BREEZE_WIND_CHARGE org.bukkit.entity.BreezeWindCharge CraftBreezeWindCharge
 T PAINTING org.bukkit.entity.Painting CraftPainting
 T ITEM_FRAME org.bukkit.entity.ItemFrame CraftItemFrame
 T GLOW_ITEM_FRAME org.bukkit.entity.GlowItemFrame CraftGlowItemFrame
@@ -109,7 +104,6 @@ T SHULKER_BULLET org.bukkit.entity.ShulkerBullet CraftShulkerBullet
 T BOAT org.bukkit.entity.Boat CraftBoat
 T LLAMA_SPIT org.bukkit.entity.LlamaSpit CraftLlamaSpit
 T CHEST_BOAT org.bukkit.entity.ChestBoat CraftChestBoat
-T OMINOUS_ITEM_SPAWNER org.bukkit.entity.OminousItemSpawner CraftOminousItemSpawner
 T MARKER org.bukkit.entity.Marker CraftMarker
 T BLOCK_DISPLAY org.bukkit.entity.BlockDisplay CraftBlockDisplay
 T INTERACTION org.bukkit.entity.Interaction CraftInteraction
@@ -140,14 +134,12 @@ I org.bukkit.entity.AbstractArrow org.bukkit.entity.Projectile
 I org.bukkit.entity.AbstractHorse org.bukkit.entity.Vehicle org.bukkit.entity.Tameable
 I org.bukkit.entity.AbstractSkeleton org.bukkit.entity.Monster
 I org.bukkit.entity.AbstractVillager org.bukkit.entity.Breedable org.bukkit.entity.NPC
-I org.bukkit.entity.AbstractWindCharge org.bukkit.entity.Fireball
 I org.bukkit.entity.Ageable org.bukkit.entity.Creature
 I org.bukkit.entity.Allay org.bukkit.entity.Creature
 I org.bukkit.entity.Ambient org.bukkit.entity.Mob
 I org.bukkit.entity.AnimalTamer
 I org.bukkit.entity.Animals org.bukkit.entity.Breedable
 I org.bukkit.entity.AreaEffectCloud org.bukkit.entity.Entity
-I org.bukkit.entity.Armadillo org.bukkit.entity.Animals
 I org.bukkit.entity.ArmorStand org.bukkit.entity.LivingEntity
 I org.bukkit.entity.Arrow org.bukkit.entity.AbstractArrow
 I org.bukkit.entity.Axolotl org.bukkit.entity.Animals
@@ -156,11 +148,8 @@ I org.bukkit.entity.Bee org.bukkit.entity.Animals
 I org.bukkit.entity.Blaze org.bukkit.entity.Monster
 I org.bukkit.entity.BlockDisplay org.bukkit.entity.Display
 I org.bukkit.entity.Boat org.bukkit.entity.Vehicle
-I org.bukkit.entity.Bogged org.bukkit.entity.AbstractSkeleton org.bukkit.entity.Shearable
 I org.bukkit.entity.Boss org.bukkit.entity.Entity
 I org.bukkit.entity.Breedable org.bukkit.entity.Ageable
-I org.bukkit.entity.Breeze org.bukkit.entity.Monster
-I org.bukkit.entity.BreezeWindCharge org.bukkit.entity.AbstractWindCharge
 I org.bukkit.entity.Camel org.bukkit.entity.AbstractHorse org.bukkit.entity.Sittable
 I org.bukkit.entity.Cat org.bukkit.entity.Tameable org.bukkit.entity.Sittable
 I org.bukkit.entity.CaveSpider org.bukkit.entity.Spider
@@ -234,7 +223,6 @@ I org.bukkit.entity.Mule org.bukkit.entity.ChestedHorse
 I org.bukkit.entity.MushroomCow org.bukkit.entity.Cow
 I org.bukkit.entity.NPC org.bukkit.entity.Creature
 I org.bukkit.entity.Ocelot org.bukkit.entity.Animals
-I org.bukkit.entity.OminousItemSpawner org.bukkit.entity.Entity
 I org.bukkit.entity.Painting org.bukkit.entity.Hanging
 I org.bukkit.entity.Panda org.bukkit.entity.Animals org.bukkit.entity.Sittable
 I org.bukkit.entity.Parrot org.bukkit.entity.Tameable org.bukkit.entity.Sittable
@@ -253,8 +241,7 @@ I org.bukkit.entity.Rabbit org.bukkit.entity.Animals
 I org.bukkit.entity.Raider org.bukkit.entity.Monster
 I org.bukkit.entity.Ravager org.bukkit.entity.Raider
 I org.bukkit.entity.Salmon io.papermc.paper.entity.SchoolableFish
-I org.bukkit.entity.Shearable
-I org.bukkit.entity.Sheep org.bukkit.entity.Animals org.bukkit.entity.Shearable
+I org.bukkit.entity.Sheep org.bukkit.entity.Animals io.papermc.paper.entity.Shearable
 I org.bukkit.entity.Shulker org.bukkit.entity.Golem org.bukkit.entity.Enemy
 I org.bukkit.entity.ShulkerBullet org.bukkit.entity.Projectile
 I org.bukkit.entity.Silverfish org.bukkit.entity.Monster
@@ -292,7 +279,6 @@ I org.bukkit.entity.Vindicator org.bukkit.entity.Illager
 I org.bukkit.entity.WanderingTrader org.bukkit.entity.AbstractVillager
 I org.bukkit.entity.Warden org.bukkit.entity.Monster
 I org.bukkit.entity.WaterMob org.bukkit.entity.Creature
-I org.bukkit.entity.WindCharge org.bukkit.entity.AbstractWindCharge
 I org.bukkit.entity.Witch org.bukkit.entity.Raider
 I org.bukkit.entity.Wither org.bukkit.entity.Monster org.bukkit.entity.Boss
 I org.bukkit.entity.WitherSkeleton org.bukkit.entity.AbstractSkeleton

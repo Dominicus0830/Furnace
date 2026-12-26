@@ -217,8 +217,9 @@ class PluginMessagingTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(messagingJar()).start()) {
             JavaPlugin pl = plugin(server, "Messaging");
             Messenger messenger = Bukkit.getMessenger();
-            // 프록시(BungeeCord·Velocity)는 구성 단계에서 bungeecord:main 을 알린다
+            // 프록시(BungeeCord·Velocity)는 접속하자마자 bungeecord:main 을 알린다
             TestPlayer tp = server.join("Proxied", "bungeecord:main");
+            tp.sync();
             Player p = Bukkit.getPlayerExact("Proxied");
             assertEquals(Set.of("BungeeCord"), p.getListeningPluginChannels());
 
@@ -305,7 +306,7 @@ class PluginMessagingTest {
     @Test
     void clientChannelRegistrationFiresBukkitChannelEvents() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(messagingJar()).pluginJar(recorderJar()).start()) {
-            // 구성 단계에서 알린 채널은 접속 알림(PlayerJoinEvent) 앞에 온다
+            // 1.20.1 에는 구성 단계가 없어 채널 알림은 접속 알림(PlayerJoinEvent) 뒤에 온다
             TestPlayer tp = server.join("Modded", "mod:a", "bungeecord:main");
             tp.registerChannels("mod:b", "mod:a");   // mod:a 는 이미 있다 — 다시 오지 않는다
             tp.unregisterChannels("mod:a", "mod:zzz");   // 없는 채널은 이벤트가 없다
@@ -316,7 +317,7 @@ class PluginMessagingTest {
                 else if (e instanceof PlayerUnregisterChannelEvent u) order.add("-" + u.getChannel());
                 else if (e instanceof PlayerChannelEvent) order.add("?");
             }
-            assertEquals(List.of("+mod:a", "+BungeeCord", "join", "+mod:b", "-mod:a"), order);
+            assertEquals(List.of("join", "+mod:a", "+BungeeCord", "+mod:b", "-mod:a"), order);
             // PlayerRegisterChannelEvent 만 받는 처리기에는 거둔 이벤트가 오지 않는다
             assertEquals(List.of("Modded mod:a", "Modded BungeeCord", "Modded mod:b"), MessagingPlugin.REGISTERED);
             assertEquals(Set.of("BungeeCord", "mod:b"), Bukkit.getPlayerExact("Modded").getListeningPluginChannels());
