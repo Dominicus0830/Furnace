@@ -122,9 +122,9 @@ public final class ItemEffects {
     }
 
     /**
-     * Mob.checkAndHandleImportantInteractions 의 스폰 알(SpawnEggItem.spawnOffspringFromSpawnEgg): 든 알의 종류(entity_data 의 id, 없으면 알의 기본 종류)가
+     * Mob.checkAndHandleImportantInteractions 의 스폰 알(SpawnEggItem.spawnOffspringFromSpawnEgg): 든 알의 종류(EntityTag 의 id, 없으면 알의 기본 종류)가
      * 이 몹과 같으면 같은 종류의 새끼를 이 몹 자리에 낳는다. AgeableMob 은 getBreedOffspring, 그 밖은 같은 종류를 새로 만들어 아기로 바꾼다
-     * (아기가 될 수 없는 종류면 아무것도 안 한다). 알의 이름(custom_name)이 새끼 이름이 되고 알이 하나 줄어든다(크리에이티브 제외).
+     * (아기가 될 수 없는 종류면 아무것도 안 한다). 알의 이름(display.Name)이 새끼 이름이 되고 알이 하나 줄어든다(크리에이티브 제외).
      * 알이 아니거나 종류가 다르거나 새끼가 안 만들어지면 넘긴다(false). 알 종류 판정과 달리 Fox 는 새끼가 주인을 믿는다.
      */
     public static boolean spawnEggOffspring(Player p, int hand, ItemStack held, Mob target) {
