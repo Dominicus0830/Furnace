@@ -41,19 +41,19 @@ def write(rel, text):
         f.write(text)
 
 
-entities = keys_of("entity_types-1.21.1.txt")
+entities = keys_of("entity_types-1.20.1.txt")
 # 살아 있는 종류(바닐라 클래스가 LivingEntity 하위) — 엔티티 데이터 주인 부류 표(바닐라 1.21.1 클래스 계층에서 뽑음)로 정한다.
 living = set()
-with open(os.path.join(repo, "furnace-server", "src", "main", "resources", "entity_data", "owners-1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(repo, "furnace-server", "src", "main", "resources", "entity_data", "owners-1.20.1.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#") and "LivingEntity" in p[1:]:
             living.add(p[0][len("minecraft:"):])
 # Paper EntityType 의 independent=false(isSpawnable 거짓) 종류. UNKNOWN 도 거짓.
 NOT_SPAWNABLE = {"fishing_bobber", "player"}
-# Paper EntityType 의 (클래스, 옛 typeId) — entity-type-classes-1.21.1.txt (Paper 소스에서 뽑은 표).
+# Paper EntityType 의 (클래스, 옛 typeId) — entity-type-classes-1.20.1.txt (Paper 소스에서 뽑은 표).
 classes = {}
-with open(os.path.join(here, "entity-type-classes-1.21.1.txt"), encoding="utf-8") as f:
+with open(os.path.join(here, "entity-type-classes-1.20.1.txt"), encoding="utf-8") as f:
     for line in f:
         p = line.split()
         if p and not p[0].startswith("#"):

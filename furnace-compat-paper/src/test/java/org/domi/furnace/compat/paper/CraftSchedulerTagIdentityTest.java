@@ -49,7 +49,7 @@ class CraftSchedulerTagIdentityTest {
     /** Paper 관측표: 키 → 클래스 이름. */
     private static Map<String, String> paper() throws Exception {
         Map<String, String> out = new HashMap<>();
-        try (var in = CraftSchedulerTagIdentityTest.class.getResourceAsStream("/craft-identity-paper-1.21.1.tsv")) {
+        try (var in = CraftSchedulerTagIdentityTest.class.getResourceAsStream("/craft-identity-paper-1.20.1.tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 if (line.startsWith("#") || line.isBlank()) continue;
                 String[] t = line.split("\t");

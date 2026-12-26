@@ -59,7 +59,7 @@ class DrivenPlayerShellMethodsTest {
             }
         }
         Set<String> table = new LinkedHashSet<>();
-        try (var in = DrivenPlayerShellMethodsTest.class.getResourceAsStream("/furnace-compat-nms/driven-player-1.21.1.tsv")) {
+        try (var in = DrivenPlayerShellMethodsTest.class.getResourceAsStream("/furnace-compat-nms/driven-player-1.20.1.tsv")) {
             new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> !l.startsWith("#") && !l.isBlank())
                     .forEach(l -> table.add(l.split("\t")[1]));
         }

@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 class FullGenProfile {
     @Test
     void profile() throws Exception {
-        BlockRegistry blocks = BlockRegistry.load("blocks/1.21.1.txt");
-        RegistrySet registries = RegistrySet.load("registries/1.21.1.txt");
+        BlockRegistry blocks = BlockRegistry.load("blocks/1.20.1.txt");
+        RegistrySet registries = RegistrySet.load("registries/1.20.1.txt");
         NoiseWorldSource source = NoiseWorldSource.overworld(12345L, blocks, registries);
         if (Boolean.getBoolean("furnace.bench.nostruct")) source.structureEngine().setStructuresEnabled(false);
         for (int i = 0; i < 10; i++) source.generateWithFeatures(-500 + i, 500);

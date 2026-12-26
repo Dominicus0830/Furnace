@@ -35,8 +35,8 @@ public final class VanillaData {
     private static final Logger log = LoggerFactory.getLogger("Furnace");
 
     public static final String VERSION = GameVersion.MINECRAFT;
-    /** 공식 1.21.1 서버 jar(번들러) sha1 — 버전 메타데이터의 downloads.server.sha1 과 같다. */
-    static final String SERVER_JAR_SHA1 = "59353fb40c36d304f2035d51e7d6e6baa98dc05c";
+    /** 공식 1.20.1 서버 jar(번들러) sha1 — 버전 메타데이터의 downloads.server.sha1 과 같다. */
+    static final String SERVER_JAR_SHA1 = "84194a2f286ef7c14ed7ce0090dba59902951553";
     /** 푼 폴더의 완료 표시. 푸는 범위를 바꾸면 끝의 번호를 올린다(2: 영어 언어 파일 추가). */
     static final String MARKER = SERVER_JAR_SHA1 + " 2";
     private static final String MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";

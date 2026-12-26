@@ -56,7 +56,7 @@ class CloudNativeBrigadierTest {
     /** command_argument_type 은 Paper 순서(바이트코드) 그대로 54종 — 번호·이름이 바닐라 번호표와 같다. */
     @Test
     void commandArgumentTypeRegistryMatchesVanillaOrder() throws Exception {
-        List<String> vanilla = Files.readAllLines(Path.of("../furnace-server/src/main/resources/registries/builtin-1.21.1.txt")).stream()
+        List<String> vanilla = Files.readAllLines(Path.of("../furnace-server/src/main/resources/registries/builtin-1.20.1.txt")).stream()
                 .filter(l -> l.startsWith("minecraft:command_argument_type ")).map(l -> l.substring(l.indexOf(' ') + 1)).collect(Collectors.toList());
         assertEquals(54, vanilla.size());
         withProbe(p -> {

@@ -503,7 +503,7 @@ class LinkInferTest {
 
     @Test
     void adoptRewritesOnlyMachineFilesWithShapeProof() throws Exception {
-        Path dir = Files.createDirectories(tmp.resolve("links-1.21.1"));
+        Path dir = Files.createDirectories(tmp.resolve("links-1.20.1"));
         Files.writeString(dir.resolve("2-entity.links"), "#furnace-links 1 1.21.1 area=2\n");          // 손 줄 파일: 그대로
         Files.writeString(dir.resolve("2-entity.auto.links"), "old\n");                               // 다시 씀
         Files.writeString(dir.resolve("9-util.auto.links"), "old\n");                                 // 줄이 없어졌으니 지움

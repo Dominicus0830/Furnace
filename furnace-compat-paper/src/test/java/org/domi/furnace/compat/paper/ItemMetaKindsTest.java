@@ -67,7 +67,7 @@ class ItemMetaKindsTest {
         java.util.List<String> wrong = new java.util.ArrayList<>();
         java.util.Map<String, Integer> pending = new java.util.TreeMap<>();
         int matched = 0;
-        try (var in = ItemMetaKindsTest.class.getResourceAsStream("/craft-identity-paper-1.21.1.tsv")) {
+        try (var in = ItemMetaKindsTest.class.getResourceAsStream("/craft-identity-paper-1.20.1.tsv")) {
             for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 if (!line.startsWith("itemmeta.")) continue;
                 String[] t = line.split("\t");

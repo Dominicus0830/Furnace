@@ -41,7 +41,7 @@ import org.objectweb.asm.Type;
  */
 @Tag("full-shells")
 class CraftLiveMethodsTest {
-    static final Path TABLE = Path.of("src/test/resources/craft-live-api-methods-1.21.1.txt");
+    static final Path TABLE = Path.of("src/test/resources/craft-live-api-methods-1.20.1.txt");
 
     @Test
     void liveApiMethodsOnlyGrow() throws Exception {

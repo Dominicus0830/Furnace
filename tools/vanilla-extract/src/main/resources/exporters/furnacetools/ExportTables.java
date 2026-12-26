@@ -146,28 +146,40 @@ public class ExportTables {
 
     static void paintings(HolderLookup.Provider data, String path) throws IOException {
         Map<String, String> rows = new TreeMap<>();
-        data.lookupOrThrow(Registries.PAINTING_VARIANT).listElements().forEach(h ->
-                rows.put(Vanilla.path(h.key()), h.value().width() + " " + h.value().height()));
+        var ops = data.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        data.lookupOrThrow(Registries.PAINTING_VARIANT).listElements().forEach(h -> {
+            // 제목·작가는 1.21.2 부터 있다. 필드를 바로 부르면 옛 판에서 컴파일되지 않으므로 코덱 출력에서 읽는다
+            var o = net.minecraft.world.entity.decoration.PaintingVariant.DIRECT_CODEC.encodeStart(ops, h.value()).getOrThrow().getAsJsonObject();
+            String text = o.has("title") || o.has("author") ? " " + paintingText(o, "title") + " " + paintingText(o, "author") : "";
+            rows.put(Vanilla.path(h.key()), h.value().width() + " " + h.value().height() + text);
+        });
         try (PrintStream out = open(path)) {
             rows.forEach((k, v) -> out.print(k + " " + v + "\n"));
         }
+    }
+
+    /** 색 하나 + 번역 키 하나인 글을 "색:키" 로, 없으면 "-". 다른 모양이면 표로 옮길 수 없으므로 멈춘다. */
+    private static String paintingText(com.google.gson.JsonObject o, String key) {
+        if (!o.has(key)) return "-";
+        var t = o.getAsJsonObject(key);
+        if (t.size() != 2 || !t.has("color") || !t.has("translate")) throw new IllegalStateException("painting " + key + " has a new shape: " + t);
+        return t.get("color").getAsString() + ":" + t.get("translate").getAsString();
     }
 
     static void biomes(HolderLookup.Provider data, String overworld, String nether, String temperatures, String spawners) throws IOException {
         var presets = MultiNoiseBiomeSourceParameterList.knownPresets();
         TreeSet<String> overworldBiomes = new TreeSet<>();
         for (var e : presets.entrySet()) {
-            // 1.21.3 에는 실험 기능용 overworld_winter_drop 프리셋도 있다: 기본 데이터팩의 두 프리셋만 뽑는다
             String preset = (String) Vanilla.call(Vanilla.call(e.getKey(), "id"), "getPath");
-            if (!preset.equals("overworld") && !preset.equals("nether")) continue;
-            boolean isNether = preset.equals("nether");
+            String path = preset.equals("overworld") ? overworld : preset.equals("nether") ? nether : null;
+            if (path == null) continue;
             List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> list = e.getValue().values();
-            try (PrintStream out = open(isNether ? nether : overworld)) {
+            try (PrintStream out = open(path)) {
                 out.print("[\n");
                 for (int n = 0; n < list.size(); n++) {
                     Climate.ParameterPoint p = list.get(n).getFirst();
                     String biome = Vanilla.location(list.get(n).getSecond()).toString();
-                    if (!isNether) overworldBiomes.add(biome);
+                    if (preset.equals("overworld")) overworldBiomes.add(biome);
                     out.print("  {\"biome\":\"" + biome + "\",\"temperature\":" + range(p.temperature()) + ",\"humidity\":" + range(p.humidity())
                             + ",\"continentalness\":" + range(p.continentalness()) + ",\"erosion\":" + range(p.erosion()) + ",\"depth\":" + range(p.depth())
                             + ",\"weirdness\":" + range(p.weirdness()) + ",\"offset\":" + p.offset() + "}" + (n + 1 < list.size() ? "," : "") + "\n");

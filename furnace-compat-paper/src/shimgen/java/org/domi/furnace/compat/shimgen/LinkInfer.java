@@ -1253,7 +1253,7 @@ public final class LinkInfer {
 
     /** 영역 연결 파일 글: 머리 + 주석 + 클래스별 줄(정렬된 후보). */
     static String areaFile(String area, List<Candidate> cs, String comment, String proof) {
-        StringBuilder sb = new StringBuilder(Links.MAGIC + " " + Links.FORMAT + " 1.21.1 area=" + area.substring(0, area.indexOf('-')) + "\n");
+        StringBuilder sb = new StringBuilder(Links.MAGIC + " " + Links.FORMAT + " 1.20.1 area=" + area.substring(0, area.indexOf('-')) + "\n");
         sb.append(comment);
         String cls = null;
         for (Candidate c : cs) {

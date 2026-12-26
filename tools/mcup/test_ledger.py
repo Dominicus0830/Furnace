@@ -13,7 +13,8 @@ import unittest
 TEMP = tempfile.TemporaryDirectory()
 os.environ["FURNACE_VANILLA_CACHE"] = os.path.join(TEMP.name, "cache")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ledger  # noqa: E402
+import ledger
+import packs  # noqa: E402
 import mcup  # noqa: E402
 
 BODY = "m1:Pig.a m2:Pig.b f3:Pig.c c:7 i1 i2 i3 i4"
@@ -146,6 +147,20 @@ class LedgerTest(unittest.TestCase):
         self.assertIn("소스에 없는 위치: entity.Pig#grow", run("check", "9.2")[1])
         self.assertIn("entity.Pig#grow", run("status")[1])
 
+    def test_limit_allows_only_the_listed_number(self):
+        left = len(ledger.Work("9.2").todo)
+        path = os.path.join(ledger.DIR, "REMAINING")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(f"# 설명\n9.2\t{left - 1}\n")
+        self.assertEqual(run("check", "9.2")[0], 1)                      # 하나라도 많으면 실패
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(f"# 설명\n9.2\t{left + 2}\n")
+        self.assertEqual(run("check", "9.2", "--lower")[0], 0)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), f"# 설명\n9.2\t{left}\n")        # 남은 수로 낮춘다
+        os.remove(path)
+        self.assertEqual(run("check", "9.2")[0], 1)                      # 파일이 없으면 0 이어야 한다
+
     def test_edited_print_is_caught(self):
         self.done("Pig.grow", "--at", "entity.Pig#grow")
         row = next(iter(self.rows().values()))
@@ -185,6 +200,15 @@ class CommittedLedgerTest(unittest.TestCase):
     def test_format(self):
         """저장소에 든 장부의 형식·겹친 열쇠·Mojang 이름."""
         self.assertEqual([], ledger.Ledger().problems)
+
+
+class PackTest(unittest.TestCase):
+    def test_every_class_has_one_pack(self):
+        for owner, name in (("world/entity/monster/creaking/Creaking", "block"), ("world/entity/monster/Zombie", "entity"),
+                            ("network/protocol/game/ClientboundRecipeBookAddPacket", "item"), ("server/network/ServerGamePacketListenerImpl", "network"),
+                            ("world/level/portal/TeleportTransition", "entity"), ("world/level/portal/PortalShape", "block"),
+                            ("world/item/BundleItem", "item"), ("world/level/ServerExplosion", "block"), ("core/MappedRegistry", "network")):
+            self.assertEqual(name, packs.pack("net/minecraft/" + owner), owner)
 
 
 if __name__ == "__main__":

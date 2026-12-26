@@ -180,7 +180,7 @@ class NmsEntitySettersTest {
     void entityTypeConstantsMatchTheKindTable() throws Exception {
         int rows = 0;
         try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(
-                java.nio.file.Files.newInputStream(java.nio.file.Path.of("src/shimspec/kind-classes-1.21.1.txt")), java.nio.charset.StandardCharsets.UTF_8))) {
+                java.nio.file.Files.newInputStream(java.nio.file.Path.of("src/shimspec/kind-classes-1.20.1.txt")), java.nio.charset.StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
                 if (!line.startsWith("E ")) continue;
                 String[] p = line.split(" ");
@@ -231,7 +231,7 @@ class NmsEntitySettersTest {
     @Test
     void vanillaConstructorsMakeEntitiesNotInAWorldYet() throws Exception {
         int made = 0;
-        try (var in = java.nio.file.Files.lines(java.nio.file.Path.of("src/shimspec/kind-classes-1.21.1.txt"))) {
+        try (var in = java.nio.file.Files.lines(java.nio.file.Path.of("src/shimspec/kind-classes-1.20.1.txt"))) {
             for (String line : (Iterable<String>) in.filter(l -> l.startsWith("E "))::iterator) {
                 Class<?> c = Class.forName(line.split(" ")[2]);
                 var k = c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class);

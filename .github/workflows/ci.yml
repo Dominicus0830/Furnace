@@ -17,6 +17,7 @@ on:
     branches:
       - claude/quirky-wright-lra834   # 기준 브랜치가 바뀌면 이 이름과 아래 BASE_BRANCH, 그리고 coverage-tests·coverage 작업의 if(하드코딩) 모두 바꾼다
       - main
+      - 'ver/**'   # 새 판 가지(docs/ci.md "새 판 가지")
   pull_request:
   # 손으로 띄우는 전체 검사(docs/ci.md "손으로 띄우기"). 병합 열차가 올린 기준 브랜치 커밋에는 push 실행이 생기지 않아서 쓴다. 언제나 전체를 돈다.
   workflow_dispatch:
@@ -28,7 +29,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  BASE_BRANCH: refs/heads/claude/quirky-wright-lra834
+  # 새 마크 판을 만드는 동안에는 그 판의 가지(ver/<MC>)가 그 판의 기준이다 — 캐시 저장·영향 표를 가지마다 따로 본다(docs/ci.md "새 판 가지").
+  BASE_BRANCH: ${{ startsWith(github.ref, 'refs/heads/ver/') && github.ref || startsWith(github.base_ref, 'ver/') && format('refs/heads/{0}', github.base_ref) || 'refs/heads/claude/quirky-wright-lra834' }}
   # 전체 시험을 돌 때의 서버 시험 조각 수. 아래 server-tests 의 `|| '[1,2,3,4,5,6]'`·`|| 6`(select 작업이 아예 못 돈 경우의 대비)도 같은 수여야 한다 —
   # tools/ci/test_test_impact.py 가 셋이 같은지 확인한다. (strategy 안에서는 env 를 못 쓴다.)
   MAX_SHARDS: 6
@@ -232,9 +234,15 @@ jobs:
           retention-days: 30
       # 부하에서 가끔 실패하는 시간 민감 시험(CommandBlockOneTickTest 등): 처음에 실패한 시험 클래스만 한 번 다시 돌린다.
       # 재시도하지 않는 경우(JVM 이상 종료, 제한시간 초과, @NoRetry 실패)와 흔들린 시험 기록은 tools/ci/retry-failed-tests.sh 에 있다.
+      # 새 판 가지(ver/<MC>)에만 "아직 실패하는 시험" 목록이 있다. 시험은 모두 돌고, 목록에 없는 실패·이미 고친 줄이 있으면 실패한다(docs/ci.md "새 판 가지").
+      - name: 아직 실패하는 시험 목록과 대조
+        id: known
+        if: always() && steps.server-test.outcome != 'skipped' && hashFiles('tools/ci/known-failures/furnace-server/*.txt') != ''
+        continue-on-error: true
+        run: python3 -I tools/ci/known-failures.py check furnace-server --log /tmp/shard-run.log
       - name: 실패한 시험만 재시도(1회)
         id: retry
-        if: steps.server-test.outcome == 'failure'
+        if: steps.server-test.outcome == 'failure' && steps.known.outcome != 'success'
         run: tools/ci/retry-failed-tests.sh ${{ matrix.shard }} ${{ needs.select.outputs.shards || 6 }}
       # 재시도에서 통과한 시험(= 처음에 실패한 시험) 기록. 초록 뒤에 가려지지 않도록 30일 보관한다 — 두 번 이상 나온 시험은 고칠 대상(docs/ci.md).
       - name: 흔들린 시험 기록 올리기
@@ -263,7 +271,7 @@ jobs:
       # 서버 시험 단계는 continue-on-error 라 단계 제한시간으로 끝나도 작업이 초록이 될 수 있다(outcome 이 failure 가 아닌 값으로 남는 경우 포함).
       # 서버 시험이 성공하지 못했는데 재시도도 성공하지 못했으면 여기서 확실히 실패시킨다(보고서는 위에서 이미 올렸다).
       - name: 서버 시험 판정
-        if: always() && steps.server-test.outcome != 'success' && steps.retry.outcome != 'success'
+        if: always() && steps.retry.outcome != 'success' && (steps.known.outcome == 'failure' || (steps.known.outcome != 'success' && steps.server-test.outcome != 'success'))
         run: |
           echo "::error::서버 테스트 조각 ${{ matrix.shard }}/${{ needs.select.outputs.shards || 6 }} 가 성공하지 못했습니다(server-test=${{ steps.server-test.outcome }}, retry=${{ steps.retry.outcome }})."
           exit 1
@@ -290,13 +298,14 @@ jobs:
         continue-on-error: true
         run: |
           python3 -I tools/ci/test_test_impact.py
+          python3 -I tools/ci/test_known_failures.py
           python3 -I tools/mcup/test_ledger.py
           python3 -I tools/mcup/test_cards.py
           python3 -I tools/scene-diff/test_scene_diff.py
       - name: API 테스트
         id: api-test
         continue-on-error: true
-        run: ./gradlew -PskipOracle=true :furnace-api:test
+        run: python3 -I tools/ci/known-failures.py run furnace-api -- ./gradlew -PskipOracle=true :furnace-api:test
       # 샘플 플러그인이 공개 API 만으로 컴파일되는지(테스트 코드는 없다)
       - name: 플러그인 샘플 컴파일
         run: ./gradlew -PskipOracle=true :furnace-plugin-test:classes
@@ -304,12 +313,12 @@ jobs:
       - name: 시험 서버 모듈 테스트
         id: test-module-test
         continue-on-error: true
-        run: ./gradlew -PskipOracle=true :furnace-test:test
+        run: python3 -I tools/ci/known-failures.py run furnace-test -- ./gradlew -PskipOracle=true :furnace-test:test
       # Bukkit·Paper 호환 계층(H 묶음) 시험 — 헤드리스 시험 서버 위에서 돈다
       - name: 호환 계층 모듈 테스트
         id: compat-test
         continue-on-error: true
-        run: ./gradlew -PskipOracle=true :furnace-compat-paper:test
+        run: python3 -I tools/ci/known-failures.py run furnace-compat-paper -- ./gradlew -PskipOracle=true :furnace-compat-paper:test
       # V-02: 서버 코드에 블록 상태 번호가 숫자로 박히지 않았는지(StateIds 를 써야 한다, AGENTS.md 규칙 6)
       - name: raw 상태 번호 검사
         run: |
@@ -367,7 +376,7 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     name: vanilla-gates
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -383,44 +392,56 @@ jobs:
           path: ~/.cache/furnace-vanilla-extract
           key: vanilla-extract-${{ hashFiles('gradle/minecraft.properties') }}-1
       - name: 바닐라 보고서 대조 시험 (T-238)
-        run: ./gradlew -PskipOracle=true :furnace-server:vanillaReportsTest
+        run: python3 -I tools/ci/known-failures.py run vanilla-reports --results furnace-server/build/test-results/vanillaReportsTest -- ./gradlew -PskipOracle=true :furnace-server:vanillaReportsTest
       # T-235: 이름 푼 바닐라 jar ↔ shim 값 클래스 차분 시험. 바뀐 영역 선택은 changes 작업의 vdiff(기준 브랜치 push 는 언제나 돈다).
       - name: 바닐라 차분 시험 (T-235)
-        if: needs.changes.outputs.vdiff == 'true'
+        if: ${{ !cancelled() && needs.changes.outputs.vdiff == 'true' }}
         env:
           VQUICK: ${{ needs.changes.outputs.vquick }}
         run: |
-          ./gradlew -PskipOracle=true -PvdiffQuick="${VQUICK:-false}" :furnace-compat-paper:vanillaDiffTest
+          python3 -I tools/ci/known-failures.py run vanilla-diff --results furnace-compat-paper/build/test-results/vanillaDiffTest -- \
+            ./gradlew -PskipOracle=true -PvdiffQuick="${VQUICK:-false}" :furnace-compat-paper:vanillaDiffTest
           sed -n '1,12p' furnace-compat-paper/build/reports/vanilla-diff/shim-proof-report.md >> "$GITHUB_STEP_SUMMARY"
-      # T-228: 기준 서명표 셋(바닐라·paper-api·Mojang 이름 Paper 서버)을 만든다. Paper 서버 칸은 paperweight 가 Paper 저장소에 닿아야 하므로
-      # 이 스크립트만 오라클을 켠다. 못 구하면 다음 관문이 "기준 표 없음"으로 건너뛰지 않고 실패한다.
+      # T-228: 기준 서명표 셋(바닐라·paper-api·Mojang 이름 Paper 서버)을 만든다. Paper 서버 칸은 첫 기동(RuntimeShells)이
+      # 받는 것과 같은 공개 빌드로 만든다. 못 구하면 다음 관문이 "기준 표 없음"으로 건너뛰지 않고 실패한다.
+      # 관문은 서로 독립이라 앞의 것이 떨어져도 뒤의 것을 돈다 — 한 번에 어디가 틀렸는지 모두 보인다.
       - name: 서명표 만들기 (T-228)
+        if: ${{ !cancelled() }}
         run: tools/compat/sig-tables.sh
       - name: 서명 관문 (T-228)
+        if: ${{ !cancelled() }}
         run: ./gradlew -PskipOracle=true :vanilla-extract:signatureGate
       # T-229: 연결 명세의 잠금 파일(src/shimspec/shim-<판>.lock)이 서명표·명세로 다시 푼 것과 같은지 본다(낡으면 실패 — 목록이 할 일)
       - name: shim 잠금 파일 (T-229)
+        if: ${{ !cancelled() }}
         run: ./gradlew -PskipOracle=true :furnace-compat-paper:shimLockCheck
       # T-264: CraftBukkit 계층 잠금(src/shimspec/craft-hierarchy-<판>.lock)이 Paper 서명표와 같은지 본다
       - name: CraftBukkit 계층 잠금 (T-264)
+        if: ${{ !cancelled() }}
         run: ./gradlew -PskipOracle=true :furnace-compat-paper:craftLockCheck
       # 엔티티 데이터 D2: 칸 상수 DATA_* 명세가 서명표에서 다시 만든 것과 같은지(낡으면 tools/compat/entity-data-spec.py 를 돌려 커밋)
       - name: 엔티티 데이터 칸 상수 명세
+        if: ${{ !cancelled() }}
         run: python3 -I tools/compat/entity-data-spec.py --check
       # T-260: 서명표에서 Paper 내부 클래스 전부의 껍데기를 만들고(지문 src/shimspec/full-shells-<판>.fp 와 표가 같아야 함) 전부 올려 초기화해 본다
       - name: 전체 껍데기 (T-260)
-        run: ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest
+        if: ${{ !cancelled() }}
+        run: python3 -I tools/ci/known-failures.py run full-shells --results furnace-compat-paper/build/test-results/fullShellsTest -- ./gradlew -PskipOracle=true :furnace-compat-paper:fullShellsTest
       # 배포 jar 는 껍데기 jar 를 싣지 않고 첫 기동 때 만든다 — 그 생성기를 돌려(PaperMC 에서 받음) 위에서 만든 것과 항목 하나하나 같은지 본다
       - name: 첫 기동 껍데기 = 빌드 껍데기
+        if: ${{ !cancelled() }}
         run: ./gradlew -PskipOracle=true -PrequireFullShells=true :furnace-compat-paper:runtimeShellsCheck
-      # T-252: 바닐라 jar 에서 패킷 와이어 모양을 다시 뽑아 커밋된 잠금(protocol-767.layout)과 같은지 본다(추출기가 바뀌었거나 잠금이 낡았으면 실패)
+      # T-252: 바닐라 jar 에서 패킷 와이어 모양을 다시 뽑아 커밋된 잠금(protocol-<번호>.layout)과 같은지 본다(추출기가 바뀌었거나 잠금이 낡았으면 실패)
       - name: 패킷 와이어 모양 잠금 (T-252)
+        if: ${{ !cancelled() }}
         run: ./gradlew -PskipOracle=true :vanilla-extract:run -Pmc=$(sed -n 's/^mc.version=//p' gradle/minecraft.properties) -Pmode=packet-layout -PlayoutVerify=true
       # 배포 jar 는 블록·아이템 표를 싣지 않고 첫 기동 때 추출기로 만든다 — 추출 결과가 저장소의 커밋된 표(시험이 읽는 것)와 같은지 본다
       - name: 추출기 결과 = 커밋된 표
-        run: ./gradlew -PskipOracle=true :vanilla-extract:run -Pmc=$(sed -n 's/^mc.version=//p' gradle/minecraft.properties) -Pmode=verify -Pprotocol=767
+        if: ${{ !cancelled() }}
+        run: ./gradlew -PskipOracle=true :vanilla-extract:run -Pmc=$(sed -n 's/^mc.version=//p' gradle/minecraft.properties) -Pmode=verify -Pprotocol=$(sed -n 's/^mc.protocol=//p' gradle/minecraft.properties)
       # 이식 장부: 적힌 지문이 바닐라 jar 의 본문과 맞는지, 장부의 기준 판에서 지금 판까지 처리하지 않은 바뀐 메서드가 없는지(tools/mcup/README.md)
       - name: 이식 장부
+        if: ${{ !cancelled() }}
         run: |
           mc=$(sed -n 's/^mc.version=//p' gradle/minecraft.properties)
           base=$(cat tools/mcup/ledger/BASE)

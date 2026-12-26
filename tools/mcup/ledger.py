@@ -19,6 +19,7 @@ import re
 import sys
 
 import mcup
+import packs
 
 DIR = os.path.join(mcup.HERE, "ledger")
 SRC = os.path.join(mcup.REPO, "furnace-server", "src", "main", "java")
@@ -561,6 +562,8 @@ def cmd_status(o):
             print(f"{ledger.base} → {target}, {title}: 바뀐 것 {len(todo) + sum(work.scoped(c) == scoped for c in work.done)}, 남은 일 {len(todo)}")
             print(f"  있던 메서드 {len(known)} ({summary(r for r in known if r)} · 장부에 없음 {sum(r is None for r in known)}), "
                   f"새 메서드 {sum(c.old is None for c in todo)}")
+        count = collections.Counter(packs.pack((c.new or c.old)[0]) for c in work.todo)
+        print("  묶음마다 남은 일: " + ", ".join(f"{n} {count[n]}" for n in packs.NAMES))
 
 
 def cmd_todo(o):
@@ -572,11 +575,40 @@ def cmd_todo(o):
             continue
         if o.area and area((change.new or change.old)[0]) != o.area:
             continue
+        if o.pack and packs.pack((change.new or change.old)[0]) != o.pack:
+            continue
         print(describe(change, base=o.unknown) + "\t" + ("\t".join((row.state, row.where)) if row else "장부에 없음\t"))
 
 
+def limit_path():
+    return os.path.join(DIR, "REMAINING")
+
+
+def limit(target):
+    """새 판을 올리는 동안만 있는 상한(`REMAINING`: 판<TAB>수). 없으면 0 — 남은 일이 하나도 없어야 한다."""
+    if os.path.exists(limit_path()):
+        with open(limit_path(), encoding="utf-8") as f:
+            for line in f:
+                if not line.startswith("#") and line.split("\t")[0] == target:
+                    return int(line.split("\t")[1])
+    return 0
+
+
+def lower(target, count):
+    """상한을 지금 남은 수로 낮춘다. 올리지는 않는다. 0 이면 파일을 지운다."""
+    if count >= limit(target):
+        return
+    if count == 0:
+        os.remove(limit_path())
+        return
+    with open(limit_path(), encoding="utf-8") as f:
+        head = [x for x in f if x.startswith("#")]
+    with open(limit_path(), "w", encoding="utf-8") as f:
+        f.writelines(head + [f"{target}\t{count}\n"])
+
+
 def cmd_check(o):
-    """목표 판까지 남은 일이 없는지. 하나라도 있으면 실패한다."""
+    """목표 판까지 남은 일이 없는지. 하나라도 있으면 실패한다(올리는 중인 판은 REMAINING 의 수보다 많으면 실패한다)."""
     ledger = Ledger()
     problems = list(ledger.problems)
     places = Places()
@@ -595,7 +627,12 @@ def cmd_check(o):
             problems += [f"소스에 없는 위치: {p}" for p in places.missing(row)]
     print("\n".join(problems[:50]))
     print(f"{ledger.base} → {target}: 장부 {len(ledger.rows)}줄, 잘못된 줄 {len(problems)}, 남은 일 {len(work.todo)}")
-    if problems or work.todo:
+    allowed = limit(target)
+    if allowed:
+        print(f"올리는 중인 판이다: 남은 일이 {allowed}개를 넘으면 실패한다. 이 판은 아직 공개할 수 없다")
+        if o.lower and not problems:
+            lower(target, len(work.todo))
+    if problems or len(work.todo) > allowed:
         sys.exit(1)
 
 
@@ -670,8 +707,10 @@ def add_commands(sub):
     c.add_argument("--gone", action="store_true"); c.set_defaults(run=cmd_done)
     c = sub.add_parser("status"); c.add_argument("target", nargs="*"); c.set_defaults(run=cmd_status)
     c = sub.add_parser("todo"); c.add_argument("target"); c.add_argument("--area", choices=[n for n, _ in AREAS])
+    c.add_argument("--pack", choices=packs.NAMES)
     c.add_argument("--unknown", action="store_true"); c.set_defaults(run=cmd_todo)
-    c = sub.add_parser("check"); c.add_argument("target", nargs="?"); c.set_defaults(run=cmd_check)
+    c = sub.add_parser("check"); c.add_argument("target", nargs="?")
+    c.add_argument("--lower", action="store_true"); c.set_defaults(run=cmd_check)
     c = sub.add_parser("advance"); c.add_argument("target"); c.set_defaults(run=cmd_advance)
     c = sub.add_parser("tidy"); c.set_defaults(run=cmd_tidy)
     c = sub.add_parser("lint"); c.set_defaults(run=cmd_lint)
