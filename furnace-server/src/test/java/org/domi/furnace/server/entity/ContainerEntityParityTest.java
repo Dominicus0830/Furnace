@@ -96,36 +96,36 @@ class ContainerEntityParityTest {
     // ------------------------------------------------------------------ 라마 카펫
 
     @Test
-    void llamaWearsOnlyWoolCarpetsInBodySlot() {
+    void llamaWearsOnlyWoolCarpets() {
         var level = new Lvl();
         var llama = new Llama(level, level.nextEntityId());
-        assertTrue(llama.canUseBodySlot());
-        assertTrue(llama.isBodyArmorItem(item("minecraft:white_carpet", 1)));
-        assertTrue(llama.isBodyArmorItem(item("minecraft:red_carpet", 1)));
-        assertFalse(llama.isBodyArmorItem(item("minecraft:moss_carpet", 1)), "이끼 카펫은 양털 카펫 태그가 아니다");
-        assertFalse(llama.isBodyArmorItem(item("minecraft:iron_horse_armor", 1)));
-        assertFalse(llama.isBodyArmorItem(ItemStack.EMPTY));
-        assertFalse(llama.isWearingBodyArmor());
-        llama.setBodyArmorItem(item("minecraft:red_carpet", 1));
-        assertTrue(llama.isWearingBodyArmor());
+        assertTrue(llama.canWearArmor());
+        assertTrue(llama.isArmor(item("minecraft:white_carpet", 1)));
+        assertTrue(llama.isArmor(item("minecraft:red_carpet", 1)));
+        assertFalse(llama.isArmor(item("minecraft:moss_carpet", 1)), "이끼 카펫은 양털 카펫 태그가 아니다");
+        assertFalse(llama.isArmor(item("minecraft:iron_horse_armor", 1)));
+        assertFalse(llama.isArmor(ItemStack.EMPTY));
+        assertFalse(llama.isWearingArmor());
+        llama.inventory[1] = item("minecraft:red_carpet", 1);
+        assertTrue(llama.isWearingArmor());
 
         var back = (Llama) Entities.load(level, llama.save());
-        assertEquals("minecraft:red_carpet", org.domi.furnace.server.item.ItemTools.itemName(back.getItemBySlot(EquipmentSlot.BODY)));
+        assertEquals("minecraft:red_carpet", org.domi.furnace.server.item.ItemTools.itemName(back.inventory[1]));
     }
 
     @Test
     void traderLlamaAlsoWearsCarpet() {
         var level = new Lvl();
         var llama = new TraderLlama(level, level.nextEntityId());
-        assertTrue(llama.canUseBodySlot());
-        assertTrue(llama.isBodyArmorItem(item("minecraft:blue_carpet", 1)));
+        assertTrue(llama.canWearArmor());
+        assertTrue(llama.isArmor(item("minecraft:blue_carpet", 1)));
     }
 
     @Test
     void donkeyAndMuleCannotWearBodyArmor() {
         var level = new Lvl();
-        assertFalse(new Donkey(level, level.nextEntityId()).canUseBodySlot());
-        assertFalse(new Mule(level, level.nextEntityId()).canUseBodySlot());
+        assertFalse(new Donkey(level, level.nextEntityId()).canWearArmor());
+        assertFalse(new Mule(level, level.nextEntityId()).canWearArmor());
     }
 
     // ------------------------------------------------------------------ 열지 않은 전리품 표

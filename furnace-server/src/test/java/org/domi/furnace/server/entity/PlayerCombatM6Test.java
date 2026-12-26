@@ -187,8 +187,8 @@ class PlayerCombatM6Test {
     }
 
     @Test
-    void dragonPartHitUsesParentForDurabilityAndMaceSmash() {
-        // 바닐라 cmx.e 1048~1065: 파트를 맞히면 hurtEnemy·postHurtEnemy·철퇴 낙하 초기화는 부모 드래곤 기준
+    void dragonPartHitUsesParentForDurability() {
+        // 바닐라 cmx.e 1048~1065: 파트를 맞히면 hurtEnemy 는 부모 드래곤 기준
         var level = new DimensionTestLevel("minecraft:the_end");
         var d = new EnderDragon(level, level.nextEntityIds(9));
         d.moveTo(1.5, -60, 0.5, 0.0F, 0.0F);
@@ -203,11 +203,6 @@ class PlayerCombatM6Test {
         assertTrue(r.hurt());
         assertEquals(1, r.weaponDamage(), "내구도는 부모 드래곤(LivingEntity) 기준으로 깎인다");
         assertNull(a.getLastHurtMob(), "setLastHurtMob 는 파트 자신(LivingEntity 아님)이라 null");
-        ready(a, item("minecraft:mace"), 200);
-        a.vitals().setFallDistance(4.0F);
-        assertTrue(PlayerMelee.attack(w, a, d.body).hurt());
-        assertTrue(a.vitals().isIgnoringFallDamageFromCurrentImpulse(), "철퇴 스매시가 돈다");
-        assertEquals(0.0F, a.vitals().fallDistance(), "postHurtEnemy 가 낙하 거리를 지운다");
     }
 
     // ------------------------------------------------------------------ 찌르기 근접 피해
@@ -218,7 +213,7 @@ class PlayerCombatM6Test {
         var trident = enchanted("minecraft:trident", "minecraft:impaling", 3);
         var squid = new Squid(level, level.nextEntityId());
         var zombie = new Zombie(level, level.nextEntityId());
-        assertEquals(7.5F, PlayerMelee.enchantDamageBonus(trident, squid), 1e-6, "2.5 × 3, #sensitive_to_impaling");
+        assertEquals(7.5F, PlayerMelee.enchantDamageBonus(trident, squid), 1e-6, "2.5 × 3, MobType.WATER");
         assertEquals(0.0F, PlayerMelee.enchantDamageBonus(trident, zombie), 1e-6);
     }
 
@@ -236,65 +231,9 @@ class PlayerCombatM6Test {
         var slow = spider.getEffect(MobEffect.SLOWNESS);
         assertNotNull(slow, "느림");
         assertEquals(3, slow.amplifier(), "느림 IV");
-        // 지속: 1.5초 ~ 1.5 + 0.5 × 4 = 3.5초 (×20 반올림)
-        assertTrue(slow.duration() >= 30 && slow.duration() <= 70, "지속 " + slow.duration());
+        // 지속: 20 + nextInt(10 × 5)
+        assertTrue(slow.duration() >= 20 && slow.duration() < 70, "지속 " + slow.duration());
     }
 
-    // ------------------------------------------------------------------ 철퇴 착지 먼지 기둥
 
-    @Test
-    void maceSmashOnGroundedTargetArmsDustPillarAndAirTargetDoesNot() {
-        for (boolean onGround : new boolean[] {true, false}) {
-            var env = new PlayerVitalsTest.TestEnv();
-            var level = new ParticleSoundEventsTest.RecLevel(1L);
-            var a = player(1, 0.5, -90, env);
-            var z = new Zombie(level, level.nextEntityId());
-            z.moveTo(1.5, -60, 0.5, 0, 0);
-            z.setOnGround(onGround);
-            ready(a, item("minecraft:mace"), 200);
-            a.vitals().setFallDistance(4.0F);
-            assertTrue(PlayerMelee.attack(world(level, a), a, z).hurt());
-            assertEquals(onGround, a.vitals().spawnExtraParticlesOnFall(), onGround ? "땅 위 대상: 표시 켜짐" : "공중 대상: 표시 없음");
-        }
-    }
-
-    @Test
-    void maceDustPillarOnLanding() {
-        var level = new ParticleSoundEventsTest.RecLevel(1L);
-        var a = player(1, 0.5, 0, new PlayerVitalsTest.TestEnv());
-        int stone = B.defaultState("minecraft:stone");
-        assertFalse(LandingParticles.spawnMaceDustPillar(level, a.vitals(), 3, -61, 4, stone, 2.0F), "표시가 꺼져 있으면 아무 일도 없다");
-        assertTrue(level.particles.isEmpty());
-        a.vitals().setSpawnExtraParticlesOnFall(true);
-        assertFalse(LandingParticles.spawnMaceDustPillar(level, a.vitals(), 3, -61, 4, stone, 0.0F), "낙하 거리 0 은 제외");
-        assertTrue(a.vitals().spawnExtraParticlesOnFall(), "조건이 안 맞으면 표시는 그대로");
-        assertTrue(LandingParticles.spawnMaceDustPillar(level, a.vitals(), 3, -61, 4, stone, 2.0F));
-        assertFalse(a.vitals().spawnExtraParticlesOnFall(), "쓰면 꺼진다");
-        assertEquals(1, level.particles.size());
-        var pt = level.particles.get(0);
-        assertEquals(new ParticleOptions.Block("minecraft:dust_pillar", stone), pt.options());
-        assertEquals(100, pt.count(), "(int)clamp(50 × 2, 0, 200)");
-        assertEquals(3.5, pt.x(), 1e-9);
-        assertEquals(-60.0, pt.y(), 1e-9, "칸 가운데 + 0.5");
-        assertEquals(4.5, pt.z(), 1e-9);
-        assertEquals(0.30000001192092896, pt.dx(), 1e-12);
-        assertEquals(0.15000000596046448, pt.speed(), 1e-12);
-        level.particles.clear();
-        a.vitals().setSpawnExtraParticlesOnFall(true);
-        LandingParticles.spawnMaceDustPillar(level, a.vitals(), 3, -61, 4, stone, 30.0F);
-        assertEquals(200, level.particles.get(0).count(), "상한 200");
-    }
-
-    @Test
-    void dustPillarFlagIsSavedLikeVanilla() {
-        var a = player(1, 0.5, 0, new PlayerVitalsTest.TestEnv());
-        a.vitals().setSpawnExtraParticlesOnFall(true);
-        var tag = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        a.vitals().save(tag);
-        assertTrue(tag.getBoolean("spawn_extra_particles_on_fall"));
-        var b = player(2, 0.5, 0, new PlayerVitalsTest.TestEnv());
-        assertFalse(b.vitals().spawnExtraParticlesOnFall());
-        b.vitals().load(tag);
-        assertTrue(b.vitals().spawnExtraParticlesOnFall());
-    }
 }

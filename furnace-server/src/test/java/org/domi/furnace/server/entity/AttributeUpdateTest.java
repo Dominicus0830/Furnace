@@ -1,4 +1,4 @@
-// 바닐라 LivingEntity.onAttributeUpdated: 최대 체력·흡수 상한이 내려가면 다음 갱신에서 지금 값을 자른다. 대기 목록은 AttributeMap 이 든다.
+// 바닐라 AttributeMap 의 보낼 목록(dirtyAttributes)과, 최대 체력이 내려가도 체력은 다음 setHealth 까지 그대로인 1.20.1 동작.
 package org.domi.furnace.server.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -11,34 +11,26 @@ import org.junit.jupiter.api.Test;
 class AttributeUpdateTest {
 
     @Test
-    void loweredMaximumsClampHealthAndAbsorption() {
+    void loweredMaximumClampsHealthOnlyAtTheNextWrite() {
         var level = new BlockPlacementTest.TestLevel();
         Cow c = new Cow(level, level.nextEntityId());
-        c.attributes().get(Attribute.MAX_ABSORPTION).setBaseValue(8.0);
         c.setAbsorptionAmount(7.0F);
-        c.refreshDirtyAttributes();
-        assertEquals(7.0F, c.getAbsorptionAmount());
-        c.attributes().get(Attribute.MAX_ABSORPTION).setBaseValue(2.0);
         c.attributes().get(Attribute.MAX_HEALTH).setBaseValue(4.0);
-        assertEquals(7.0F, c.getAbsorptionAmount());   // 갱신 전에는 그대로
-        c.refreshDirtyAttributes();
-        assertEquals(2.0F, c.getAbsorptionAmount());
+        assertEquals(10.0F, c.health(), "속성이 바뀐 것만으로는 자르지 않는다");
+        c.setHealth(c.health());
         assertEquals(4.0F, c.health());
-        assertEquals(List.of(), c.attributes().pendingUpdate());
+        assertEquals(7.0F, c.getAbsorptionAmount(), "흡수 체력에는 상한이 없다");
     }
 
     @Test
-    void pendingListsFollowChangesAndWrites() {
+    void pendingListFollowsChangesAndWrites() {
         var level = new BlockPlacementTest.TestLevel();
         var map = new Cow(level, level.nextEntityId()).attributes();
         map.pendingSync(List.of());
-        map.pendingUpdate(List.of());
         map.markDirty(Attribute.MAX_HEALTH);
         assertEquals(List.of(Attribute.MAX_HEALTH), map.pendingSync());
-        assertEquals(List.of(Attribute.MAX_HEALTH), map.pendingUpdate());
         map.pendingSync(List.of());
         assertEquals(List.of(), map.takeDirty());
-        assertEquals(List.of(Attribute.MAX_HEALTH), map.takeToUpdate());
         assertThrows(IllegalArgumentException.class, () -> map.markDirty(Attribute.FLYING_SPEED));
     }
 }
