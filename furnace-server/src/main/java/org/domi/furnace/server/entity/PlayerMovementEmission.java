@@ -149,8 +149,8 @@ public final class PlayerMovementEmission {
         } else if (b == SHRIEKER) {
             org.domi.furnace.server.block.types.SculkShriekerBlock.stepOnBy(level, pos, state, p);
         } else if (B.behavior(state) instanceof org.domi.furnace.server.block.types.MagmaBlock) {
-            // MagmaBlock.stepOn: 웅크리지 않은 생물에게 hot_floor 1(차가운 걸음 부츠는 isInvulnerableTo 가 막는다)
-            if (!p.sneaking())
+            // MagmaBlock.stepOn: 웅크리지 않은 생물에게 hot_floor 1(차가운 걸음 부츠는 빼고)
+            if (!p.sneaking() && !org.domi.furnace.server.block.types.CampfireBlock.hasFrostWalker(p.inventory().get(8)))
                 org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("hot_floor"), 1.0F));
         } else if (B.behavior(state) instanceof org.domi.furnace.server.block.types.RedStoneOreBlock) {
             org.domi.furnace.server.block.types.RedStoneOreBlock.stepOnBy(level, pos, state, p.sneaking(), p);
