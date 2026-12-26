@@ -225,7 +225,7 @@ public final class ItemEntity extends Entity {
         }
     }
 
-    /** areMergable(a, b): 합친 개수가 b 의 최대 이하이고 같은 아이템·컴포넌트. */
+    /** areMergable(a, b): 합친 개수가 b 의 최대 이하이고 같은 아이템·태그. */
     public static boolean areMergable(ItemStack a, ItemStack b) {
         return b.count() + a.count() <= ItemStackCodecs.maxStackSize(b) && a.sameItemSameTags(b);
     }

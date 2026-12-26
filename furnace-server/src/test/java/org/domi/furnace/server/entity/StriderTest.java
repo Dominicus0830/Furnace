@@ -133,6 +133,7 @@ class StriderTest {
         Player p = player();
         s.interact(p, 0, ItemStack.EMPTY, null);
         ItemStack stick = item("warped_fungus_on_a_stick");
+        p.inventory().set(p.inventory().heldWindowSlot(), stick);   // 막대를 들고 있어야 모는 사람이다(getControllingPassenger)
         var actor = new PlayerActor(p, stick, ItemStack.EMPTY, 0);
         var r = ItemUse.useItem(level, actor, 0);
         assertTrue(r.consumesAction(), "가속: " + r);
