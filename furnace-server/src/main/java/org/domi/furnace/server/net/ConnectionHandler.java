@@ -5253,10 +5253,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.ServerCore core = login.core;
         if (core == null || !pluginEvents().listensPlayerRespawn()) return at;
         var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(at.world().dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch());
+        int[] block = p.vitals().respawnPos();
+        boolean charged = at.depleteSeed() != null && !p.vitals().respawnForced();
         var l = pluginEvents().playerRespawn(p, first, at.worldSpawn(), at.kind(), reason);
         if (l.equals(first)) return at;
         World to = core.world(l.dimension());
         if (to == null || worldGone(core, to)) return at;   // 그사이 내린 월드
+        // Paper 1.20.1 은 처리기가 자리를 바꾸면 정박기 충전을 쓰지 않는다 — 자리를 찾을 때 이미 쓴 하나를 돌려놓는다
+        if (charged && block != null) at.world().runAt(block[0], block[2], r -> org.domi.furnace.server.block.types.RespawnAnchorBlock.refund(r.level(), new org.domi.furnace.server.block.Pos(block[0], block[1], block[2])));
         var free = raised(to, l.x(), l.y(), l.z());
         return new Landing(to, free.x(), free.y(), free.z(), l.yaw(), l.pitch(), at.missing(), null, at.worldSpawn(), at.kind());   // 자리를 바꾸면 정박기 소리 없음
     }

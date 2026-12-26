@@ -48,7 +48,7 @@ public final class NewKindCtorProbe {
         if (props != null) {
             Object p = props;
             Class<?> tier = Class.forName("net.minecraft.world.item.Tier", true, l);
-            expectFrozen(out, "SwordItem(IRON, props)", () -> ctor(l, "net.minecraft.world.item.SwordItem", tier, itemProps).newInstance(iron, p));
+            expectFrozen(out, "SwordItem(IRON, 3, -2.4, props)", () -> ctor(l, "net.minecraft.world.item.SwordItem", tier, int.class, float.class, itemProps).newInstance(iron, 3, -2.4F, p));
         }
         // 블록도 같은 길(손 Block(Properties) 는 속성 null 이면 Paper 처럼 먼저 NPE — BlockBehaviour 생성자가 속성을 읽는다)
         Object bp = blockProps.getMethod("of").invoke(null);

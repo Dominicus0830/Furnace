@@ -200,6 +200,9 @@ public final class ShimTextValuesProbe {
         var brew = brewing.getMethod("mix", ItemStack.class, ItemStack.class);
         check("unchanged bottle", true, brew.invoke(null, stone, water) == water);
         check("brewed potion", "minecraft:awkward", ((ItemStack) brew.invoke(null, new ItemStack(Items.NETHER_WART), water)).getTag().getString("Potion"));
+        var brewable = brewing.getMethod("isBrewablePotion", net.minecraft.world.item.alchemy.Potion.class);
+        check("awkward can be brewed", true, brewable.invoke(null, net.minecraft.world.item.alchemy.Potion.byName("awkward")));
+        check("water cannot be brewed", false, brewable.invoke(null, net.minecraft.world.item.alchemy.Potion.byName("water")));
         check("no mix yet", false, has.invoke(null, stone, dirt));
         var key = new NamespacedKey("probe", "mix");
         var mix = new io.papermc.paper.potion.PotionMix(key, new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND),

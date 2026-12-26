@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Paper 리스폰 지점 API: getRespawnLocation(지금 되살아날 자리)·getPotentialBedLocation(칸 그대로)·setRespawnLocation(까닭 PLUGIN),
+ * Paper 리스폰 지점 API: getBedSpawnLocation(지금 되살아날 자리)·getPotentialBedLocation(칸 그대로)·setBedSpawnLocation(까닭 PLUGIN),
  * PlayerSpawnChangeEvent 가 다 돈 뒤 그 결과(취소 포함)로 PlayerSetSpawnEvent, /spawnpoint 는 COMMAND, 오프라인은 저장 파일.
  */
 class BukkitRespawnLocationTest {
@@ -63,11 +63,17 @@ class BukkitRespawnLocationTest {
             Player p = Compat.player(tp.player());
             World w = p.getWorld();
             UUID id = p.getUniqueId();
+            assertNull(p.getBedSpawnLocation());
             assertNull(p.getPotentialBedLocation());
 
             // 평지(풀 -61)의 강제 지점: 그 칸과 위 칸이 비어 있으면 그 칸 가운데 +0.1
+            server.onGlobal(() -> { p.setBedSpawnLocation(new Location(w, 5.7, -60, 5.2, 90, 10), true); return null; });
             assertEquals(List.of("change PLUGIN 5,-60,5 true", "set PLUGIN 5,-60,5 true cancelled=false notify=false"), LOG);
             assertEquals(new Location(w, 5, -60, 5), p.getPotentialBedLocation());
+            Location r = p.getBedSpawnLocation();   // 서버 틱 밖 스레드: 주인 region 에서 보고 기다린다
+            assertEquals(new Location(w, 5.5, -59.9, 5.5, 90, 0), r);
+            assertEquals(r, server.onGlobal(p::getBedSpawnLocation), "전역 스레드는 region 을 빌려 본다");
+            assertEquals(r, p.getBedSpawnLocation());
 
             LOG.clear();
             mode = "cancel";
@@ -76,13 +82,17 @@ class BukkitRespawnLocationTest {
             assertEquals(new Location(w, 5, -60, 5), p.getPotentialBedLocation(), "취소면 그대로");
 
             mode = "uncancel";   // 2단계가 취소를 풀면 적용된다(Paper: 최종 결정은 PlayerSetSpawnEvent)
+            server.onGlobal(() -> { p.setBedSpawnLocation(new Location(w, 8, -60, 8)); return null; });
             assertEquals(new Location(w, 8, -60, 8), p.getPotentialBedLocation());
+            assertNull(p.getBedSpawnLocation(), "강제가 아니고 침대·정박기가 없으면 되살아날 자리가 없다");
 
             mode = "move";
+            server.onGlobal(() -> { p.setBedSpawnLocation(new Location(w, 3, -60, 3), true); return null; });
             assertEquals(new Location(w, 4, -60, 3), p.getPotentialBedLocation(), "1단계가 바꾼 자리가 2단계로 이어진다");
 
             mode = "";
             LOG.clear();
+            server.onGlobal(() -> { p.setBedSpawnLocation(null); return null; });
             assertEquals(List.of("change PLUGIN null false", "set PLUGIN null false cancelled=false notify=false"), LOG);
             assertNull(p.getPotentialBedLocation(), "null 이면 지운다");
 
@@ -98,6 +108,9 @@ class BukkitRespawnLocationTest {
             PlayerPlayHistoryTest.awaitFirstSave(server.directory().resolve("world"), id);
             OfflinePlayer off = Bukkit.getOfflinePlayer(id);
             assertNotSame(p, off);
+            assertEquals(new Location(w, 2, -60, 2, 0, 0), off.getBedSpawnLocation(), "저장 파일의 지점(블록은 보지 않는다)");
+            assertEquals(off.getBedSpawnLocation(), off.getBedSpawnLocation());
+            assertNull(Bukkit.getOfflinePlayer(UUID.randomUUID()).getBedSpawnLocation());
         } finally {
             mode = "";
             LOG.clear();
