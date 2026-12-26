@@ -4,9 +4,7 @@ package org.domi.furnace.server.world.gen.structure;
 import com.google.gson.JsonObject;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.domi.furnace.server.world.gen.carver.HeightProvider;
 import org.domi.furnace.server.world.gen.carver.LegacyRandom;
@@ -25,16 +23,13 @@ public final class JigsawStructure extends StructureType {
     private final boolean useExpansionHack;
     private final Integer projectHeightmap;   // null = 투영 없음
     private final int maxDistanceFromCenter;
-    private final int paddingBottom, paddingTop;
-    private final boolean keepLiquids;
-    private final List<JsonObject> poolAliases;
 
     public JigsawStructure(StructureRegistry.Def def) {
         JsonObject j = def.json();
         startPool = j.get("start_pool");
         if (startPool == null) throw new IllegalArgumentException("no key start_pool");
         startJigsawName = j.has("start_jigsaw_name") ? j.get("start_jigsaw_name").getAsString() : null;
-        maxDepth = StructureRegistry.range(j, "size", 0, 20, null);
+        maxDepth = StructureRegistry.range(j, "size", 0, 7, null);
         startHeight = HeightProvider.fromJson(j.getAsJsonObject("start_height"));
         useExpansionHack = j.get("use_expansion_hack").getAsBoolean();
         projectHeightmap = j.has("project_start_to_heightmap")
@@ -45,21 +40,6 @@ public final class JigsawStructure extends StructureType {
         if (maxDistanceFromCenter + ("none".equals(def.terrainAdaptation()) ? 0 : 12) > 128) {
             throw new IllegalArgumentException("Structure size including terrain adaptation must not exceed 128");
         }
-        if (j.has("dimension_padding")) {
-            com.google.gson.JsonElement p = j.get("dimension_padding");
-            if (p.isJsonPrimitive()) {
-                paddingBottom = paddingTop = p.getAsInt();
-            } else {
-                JsonObject po = p.getAsJsonObject();
-                paddingBottom = po.has("bottom") ? po.get("bottom").getAsInt() : 0;
-                paddingTop = po.has("top") ? po.get("top").getAsInt() : 0;
-            }
-        } else {
-            paddingBottom = paddingTop = 0;
-        }
-        keepLiquids = !j.has("liquid_settings") || j.get("liquid_settings").getAsString().equals("apply_waterlogging");
-        poolAliases = new ArrayList<>();
-        if (j.has("pool_aliases")) for (com.google.gson.JsonElement e : j.getAsJsonArray("pool_aliases")) poolAliases.add(e.getAsJsonObject());
     }
 
     /**
@@ -79,21 +59,18 @@ public final class JigsawStructure extends StructureType {
         LegacyRandom random = c.random;
         int y0 = startHeight.sample(random, c.terrain.contextMinY(), c.terrain.contextDepth());
         int px = c.minBlockX(), pz = c.minBlockZ();
-        PoolAliases aliases = PoolAliases.create(poolAliases, px, y0, pz, c.seed);
-        return addPieces(c, c.engine.pools().ref(startPool), startJigsawName, maxDepth, px, y0, pz, useExpansionHack, projectHeightmap, maxDistanceFromCenter,
-            aliases, paddingBottom, paddingTop, keepLiquids);
+        return addPieces(c, c.engine.pools().ref(startPool), startJigsawName, maxDepth, px, y0, pz, useExpansionHack, projectHeightmap, maxDistanceFromCenter);
     }
 
     /** 바닐라 JigsawPlacement.addPieces — 시작 위치(startPos)에서 풀의 조각을 이어 붙이는 stub. */
     static Optional<Stub> addPieces(GenContext c, String startPool, String startJigsawName, int maxDepth, int px, int y0, int pz,
-                                    boolean useExpansionHack, Integer projectHeightmap, int maxDistanceFromCenter, PoolAliases aliases,
-                                    int paddingBottom, int paddingTop, boolean keepLiquids) {
+                                    boolean useExpansionHack, Integer projectHeightmap, int maxDistanceFromCenter) {
         LegacyRandom random = c.random;
         StructureEngine e = c.engine;
         BlockStateTable table = e.table();
 
         int rotation = random.nextInt(4);   // Rotation.getRandom
-        Pool pool = e.pools().pool(aliases.lookup(startPool));
+        Pool pool = e.pools().pool(startPool);
         if (pool == null) return Optional.empty();
         Element start = pool.randomTemplate(random);
         if (start == JigsawPools.EMPTY) return Optional.empty();
@@ -102,7 +79,7 @@ public final class JigsawStructure extends StructureType {
         if (startJigsawName != null) {
             Jig found = null;
             for (Jig j : start.shuffledJigsaws(e, px, y0, pz, rotation, random)) {
-                if (j.name() != null && PoolAliases.ns(startJigsawName).equals(PoolAliases.ns(j.name()))) { found = j; break; }   // ResourceLocation 비교
+                if (j.name() != null && JigsawPools.rl(startJigsawName).equals(JigsawPools.rl(j.name()))) { found = j; break; }   // ResourceLocation 비교
             }
             if (found == null) return Optional.empty();
             ax = found.x(); ay = found.y(); az = found.z();
@@ -110,7 +87,7 @@ public final class JigsawStructure extends StructureType {
         int offX = ax - px, offY = ay - y0, offZ = az - pz;
         int sx = px - offX, sy = y0 - offY, sz = pz - offZ;
         JigsawPiece startPiece = new JigsawPiece(start, sx, sy, sz, start.groundLevelDelta(), rotation,
-            start.boundingBox(e, sx, sy, sz, rotation), keepLiquids);
+            start.boundingBox(e, sx, sy, sz, rotation));
         BoundingBox bb = startPiece.boundingBox();
         int cx = (bb.maxX() + bb.minX()) / 2;
         int cz = (bb.maxZ() + bb.minZ()) / 2;
@@ -123,16 +100,15 @@ public final class JigsawStructure extends StructureType {
             List<JigsawPiece> pieces = new ArrayList<>();
             pieces.add(startPiece);
             if (maxDepth > 0) {
-                // 바닐라 JigsawPlacement.addPieces: 차원 높이(LevelHeightAccessor) 기준 — 생성기 minY 가 아니다(평지 0, 네더 노이즈 높이 128)
-                int minBuild = c.terrain.levelMinY(), maxBuild = c.terrain.levelMaxY();
-                int[] outer = {cx - maxDistanceFromCenter, Math.max(stubY - maxDistanceFromCenter, minBuild + paddingBottom), cz - maxDistanceFromCenter,
-                    cx + maxDistanceFromCenter + 1, Math.min(stubY + maxDistanceFromCenter + 1, maxBuild - paddingTop), cz + maxDistanceFromCenter + 1};
+                // 1.20.1 은 위아래를 차원 높이로 자르지 않는다(1.20.5 의 dimension_padding 부터 자른다)
+                int[] outer = {cx - maxDistanceFromCenter, stubY - maxDistanceFromCenter, cz - maxDistanceFromCenter,
+                    cx + maxDistanceFromCenter + 1, stubY + maxDistanceFromCenter + 1, cz + maxDistanceFromCenter + 1};
                 FreeSpace free = new FreeSpace(outer);
                 free.subtract(startPiece.boundingBox());
-                Placer placer = new Placer(e, table, c.terrain, maxDepth, pieces, random, aliases).withExpansionHack(useExpansionHack);
+                Placer placer = new Placer(e, table, c.terrain, maxDepth, pieces, random).withExpansionHack(useExpansionHack);
                 placer.tryPlacingChildren(startPiece, new FreeRef(free), 0);
                 Placer.Item item;
-                while ((item = placer.queue.next()) != null) {
+                while ((item = placer.queue.pollFirst()) != null) {
                     placer.tryPlacingChildren(item.piece, item.free, item.depth);
                 }
             }
@@ -141,14 +117,14 @@ public final class JigsawStructure extends StructureType {
     }
 
     /**
-     * 바닐라 JigsawPlacement.generateJigsaw 의 조각 생성 부분(/place jigsaw): 시작 높이 = pos.y, 별칭 없음, 확장 핵·투영 없음,
-     * 최대 거리 128, 기본 패딩(0)·액체 설정(침수 적용). 실패하면 null. 조각은 PiecesBuilder 순서.
+     * 바닐라 JigsawPlacement.generateJigsaw 의 조각 생성 부분(/place jigsaw): 시작 높이 = pos.y, 확장 핵·투영 없음,
+     * 최대 거리 128. 실패하면 null. 조각은 PiecesBuilder 순서.
      */
     public static List<JigsawPiece> generateForCommand(StructureEngine engine, TerrainAccess terrain, String pool, String target, int maxDepth,
                                                       int x, int y, int z) {
         StructureRegistry.Def dummy = new StructureRegistry.Def("minecraft:jigsaw_command", "minecraft:jigsaw", 0, "none", java.util.Set.of(), new JsonObject());
         GenContext ctx = new GenContext(engine, dummy, engine.seed(), Math.floorDiv(x, 16), Math.floorDiv(z, 16), terrain);
-        Optional<Stub> stub = addPieces(ctx, pool, target, maxDepth, x, y, z, false, null, 128, new PoolAliases(Map.of()), 0, 0, true);
+        Optional<Stub> stub = addPieces(ctx, pool, target, maxDepth, x, y, z, false, null, 128);
         if (stub.isEmpty()) return null;
         PiecesBuilder b = new PiecesBuilder();
         stub.get().generator().accept(b);
@@ -197,63 +173,22 @@ public final class JigsawStructure extends StructureType {
     static final class Placer {
         record Item(JigsawPiece piece, FreeRef free, int depth) {}
 
-        /** 바닐라 SequencedPriorityIterator: 높은 우선순위 먼저, 같은 우선순위는 FIFO. */
-        static final class PriorityQueue {
-            private final Map<Integer, ArrayDeque<Item>> byPriority = new HashMap<>();
-            private ArrayDeque<Item> current;
-            private int currentPriority = Integer.MIN_VALUE;
-
-            void add(Item item, int priority) {
-                if (priority == currentPriority && current != null) {
-                    current.addLast(item);
-                } else {
-                    ArrayDeque<Item> d = byPriority.computeIfAbsent(priority, k -> new ArrayDeque<>());
-                    d.addLast(item);
-                    if (priority >= currentPriority) {
-                        current = d;
-                        currentPriority = priority;
-                    }
-                }
-            }
-
-            Item next() {
-                if (current == null) return null;
-                Item it = current.pollFirst();
-                if (it == null) return null;
-                if (current.isEmpty()) {
-                    int best = Integer.MIN_VALUE;
-                    ArrayDeque<Item> bestD = null;
-                    for (Map.Entry<Integer, ArrayDeque<Item>> en : byPriority.entrySet()) {
-                        if (en.getKey() > best && !en.getValue().isEmpty()) {
-                            best = en.getKey();
-                            bestD = en.getValue();
-                        }
-                    }
-                    currentPriority = best;
-                    current = bestD;
-                }
-                return it;
-            }
-        }
-
         final StructureEngine e;
         final BlockStateTable table;
         final TerrainAccess terrain;
         final int maxDepth;
         final List<JigsawPiece> pieces;
         final LegacyRandom random;
-        final PoolAliases aliases;
-        final PriorityQueue queue = new PriorityQueue();
+        final ArrayDeque<Item> queue = new ArrayDeque<>();   // 1.20.1 은 넣은 차례대로(우선순위 없음)
 
         Placer(StructureEngine e, BlockStateTable table, TerrainAccess terrain, int maxDepth, List<JigsawPiece> pieces,
-               LegacyRandom random, PoolAliases aliases) {
+               LegacyRandom random) {
             this.e = e;
             this.table = table;
             this.terrain = terrain;
             this.maxDepth = maxDepth;
             this.pieces = pieces;
             this.random = random;
-            this.aliases = aliases;
         }
 
         private static final int[] STEP_X = {0, 0, 0, 0, -1, 1}, STEP_Y = {-1, 1, 0, 0, 0, 0}, STEP_Z = {0, 0, -1, 1, 0, 0};
@@ -271,7 +206,7 @@ public final class JigsawStructure extends StructureType {
                 int tx = jig.x() + STEP_X[facing], ty = jig.y() + STEP_Y[facing], tz = jig.z() + STEP_Z[facing];
                 int relY = jig.y() - minY;
                 int surfaceY = -1;
-                String poolKey = aliases.lookup(jig.pool());
+                String poolKey = JigsawPools.rl(jig.pool());
                 Pool pool = e.pools().pool(poolKey);
                 if (pool == null) continue;
                 if (pool.size() == 0 && !poolKey.equals(JigsawPools.EMPTY_POOL)) continue;
@@ -290,7 +225,6 @@ public final class JigsawStructure extends StructureType {
                 List<Element> candidates = new ArrayList<>();
                 if (depth != maxDepth) candidates.addAll(pool.shuffledTemplates(random));
                 candidates.addAll(fallback.shuffledTemplates(random));
-                int placementPriority = jig.placementPriority();
 
                 for (Element cand : candidates) {
                     if (cand == JigsawPools.EMPTY) break;
@@ -305,7 +239,7 @@ public final class JigsawStructure extends StructureType {
                                 if (!candBox0.isInside(cj.x() + STEP_X[f], cj.y() + STEP_Y[f], cj.z() + STEP_Z[f])) {
                                     v = 0;
                                 } else {
-                                    Pool p = e.pools().pool(aliases.lookup(cj.pool()));
+                                    Pool p = e.pools().pool(JigsawPools.rl(cj.pool()));
                                     int a = p == null ? 0 : p.maxSize(e);
                                     Pool fb = p == null ? null : e.pools().pool(p.fallback);
                                     int b = fb == null ? 0 : fb.maxSize(e);
@@ -341,7 +275,7 @@ public final class JigsawStructure extends StructureType {
                             free.value.subtract(box2);
                             int pieceGround = piece.groundLevelDelta;
                             int g2 = candRigid ? pieceGround - dy : cand.groundLevelDelta();
-                            JigsawPiece np = new JigsawPiece(cand, nx, ny, nz, g2, rot2, box2, piece.keepLiquids);
+                            JigsawPiece np = new JigsawPiece(cand, nx, ny, nz, g2, rot2, box2);
                             int junctionY;
                             if (rigid) {
                                 junctionY = minY + relY;
@@ -354,7 +288,7 @@ public final class JigsawStructure extends StructureType {
                             piece.junctions.add(new JigsawPiece.Junction(tx, junctionY - relY + pieceGround, tz, dy, cand.rigid()));
                             np.junctions.add(new JigsawPiece.Junction(jig.x(), junctionY - cjY + g2, jig.z(), -dy, element.rigid()));
                             pieces.add(np);
-                            if (depth + 1 <= maxDepth) queue.add(new Item(np, free, depth + 1), placementPriority);
+                            if (depth + 1 <= maxDepth) queue.addLast(new Item(np, free, depth + 1));
                             continue outer;
                         }
                     }
@@ -371,62 +305,6 @@ public final class JigsawStructure extends StructureType {
             List<Integer> l = new ArrayList<>(List.of(0, 1, 2, 3));
             JigsawPools.shuffle(l, random);
             return new int[]{l.get(0), l.get(1), l.get(2), l.get(3)};
-        }
-    }
-
-    // ------------------------------------------------------------------ 풀 별칭(1.21 pool_aliases)
-
-    static final class PoolAliases {
-        private final Map<String, String> map;
-
-        PoolAliases(Map<String, String> map) { this.map = map; }
-
-        String lookup(String id) {
-            String key = id.contains(":") ? id : "minecraft:" + id;
-            return map.getOrDefault(key, key);
-        }
-
-        static PoolAliases create(List<JsonObject> bindings, int x, int y, int z, long seed) {
-            if (bindings.isEmpty()) return new PoolAliases(Map.of());
-            // RandomSource.create(seed).forkPositional().at(pos)
-            LegacyRandom base = new LegacyRandom(seed);
-            long fork = base.nextLong();
-            LegacyRandom r = new LegacyRandom(org.domi.furnace.server.world.gen.structure.template.PlaceSettings.getSeed(x, y, z) ^ fork);
-            Map<String, String> m = new HashMap<>();
-            for (JsonObject b : bindings) resolve(b, r, m);
-            return new PoolAliases(m);
-        }
-
-        private static String ns(String s) { return s.contains(":") ? s : "minecraft:" + s; }
-
-        private static void resolve(JsonObject b, LegacyRandom r, Map<String, String> out) {
-            String type = b.get("type").getAsString();
-            switch (type) {
-                case "minecraft:direct" -> out.put(ns(b.get("alias").getAsString()), ns(b.get("target").getAsString()));
-                case "minecraft:random" -> {
-                    com.google.gson.JsonArray targets = b.getAsJsonArray("targets");
-                    String chosen = weighted(targets, r).get("data").getAsString();
-                    out.put(ns(b.get("alias").getAsString()), ns(chosen));
-                }
-                case "minecraft:random_group" -> {
-                    com.google.gson.JsonArray groups = b.getAsJsonArray("groups");
-                    JsonObject g = weighted(groups, r);
-                    for (com.google.gson.JsonElement e : g.getAsJsonArray("data")) resolve(e.getAsJsonObject(), r, out);
-                }
-                default -> throw new IllegalArgumentException("unsupported pool alias: " + type);
-            }
-        }
-
-        /** SimpleWeightedRandomList.getRandom(random): total 가중치에서 nextInt 후 누적 차감. */
-        private static JsonObject weighted(com.google.gson.JsonArray arr, LegacyRandom r) {
-            int total = 0;
-            for (com.google.gson.JsonElement e : arr) total += e.getAsJsonObject().get("weight").getAsInt();
-            int v = r.nextInt(total);
-            for (com.google.gson.JsonElement e : arr) {
-                v -= e.getAsJsonObject().get("weight").getAsInt();
-                if (v < 0) return e.getAsJsonObject();
-            }
-            throw new IllegalStateException();
         }
     }
 }

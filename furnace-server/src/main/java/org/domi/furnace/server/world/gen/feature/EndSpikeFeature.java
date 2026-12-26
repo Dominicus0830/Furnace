@@ -1,4 +1,4 @@
-// end_spike — 바닐라 EndSpikeFeature(+SpikeCacheLoader 시드 파생 스파이크 목록) 이식: 흑요석 기둥, 철창 우리, 엔드 수정 엔티티, 기반암+불
+// end_spike — 바닐라 EndSpikeFeature(+SpikeCacheLoader 시드 파생 스파이크 목록) 이식: 흑요석 기둥, 철창 우리, 엔드 수정 엔티티, 기반암
 package org.domi.furnace.server.world.gen.feature;
 
 import java.util.ArrayList;
@@ -55,7 +55,7 @@ public final class EndSpikeFeature implements ConfiguredFeature {
         return out;
     }
 
-    private final int obsidian, air, bedrock, fire;
+    private final int obsidian, air, bedrock;
     /** iron_bars 16 상태: 비트 0 north, 1 east, 2 south, 3 west. */
     private final int[] bars = new int[16];
     private final boolean crystalInvulnerable;
@@ -66,9 +66,6 @@ public final class EndSpikeFeature implements ConfiguredFeature {
         this.obsidian = registry.defaultStateId("minecraft:obsidian");
         this.air = registry.defaultStateId("minecraft:air");
         this.bedrock = registry.defaultStateId("minecraft:bedrock");
-        // BaseFireBlock.getState(level, crystalPos): 아래가 방금 놓은 기반암(soul_fire_base_blocks 아님, 윗면 단단함)이라
-        // FireBlock.getStateForPlacement 가 속성이 모두 기본값인 fire 를 돌려준다.
-        this.fire = registry.defaultStateId("minecraft:fire");
         for (int bits = 0; bits < 16; bits++) {
             Map<String, String> p = new java.util.HashMap<>();
             p.put("north", String.valueOf((bits & 1) != 0));
@@ -137,14 +134,19 @@ public final class EndSpikeFeature implements ConfiguredFeature {
         // EndCrystal 생성: setBeamTarget → setInvulnerable → moveTo(x+0.5, height+1, z+0.5, random.nextFloat()*360, 0) → addFreshEntity
         float yaw = random.nextFloat() * 360.0F;
         view.addEntity("minecraft:end_crystal", cx + 0.5, height + 1, cz + 0.5, yaw, 0.0F, crystal -> {
-            // Entity.saveWithoutId 의 Invulnerable + EndCrystal.addAdditionalSaveData(beam_target, ShowBottom=기본 true)
+            // Entity.saveWithoutId 의 Invulnerable + EndCrystal.addAdditionalSaveData(BeamTarget, ShowBottom=기본 true)
             crystal.putByte("Invulnerable", (byte) (crystalInvulnerable ? 1 : 0));
-            if (crystalBeamTarget != null) crystal.put("beam_target", new int[]{crystalBeamTarget[0], crystalBeamTarget[1], crystalBeamTarget[2]});
+            if (crystalBeamTarget != null) {
+                NbtCompound t = new NbtCompound();   // NbtUtils.writeBlockPos
+                t.putInt("X", crystalBeamTarget[0]);
+                t.putInt("Y", crystalBeamTarget[1]);
+                t.putInt("Z", crystalBeamTarget[2]);
+                crystal.putCompound("BeamTarget", t);
+            }
             crystal.putByte("ShowBottom", (byte) 1);
             crystal.putByte("Paper.GeneratedByDragonFight", (byte) 1);   // Paper: placeSpike 가 표시한다
         });
-        // 엔티티 blockPosition() = (cx, height+1, cz): 아래에 기반암, 그 자리에 불.
+        // 1.20.1 은 수정 아래 기반암만 놓는다(수정 자리의 불은 뒤 판부터 — 수정 엔티티가 스스로 붙인다)
         view.setBlock(cx, height, cz, bedrock);
-        view.setBlock(cx, height + 1, cz, fire);
     }
 }

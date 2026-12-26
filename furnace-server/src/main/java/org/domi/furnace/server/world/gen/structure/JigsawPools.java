@@ -118,9 +118,7 @@ public final class JigsawPools {
             case "minecraft:single_pool_element":
             case "minecraft:legacy_single_pool_element": {
                 List<Processor> procs = parseProcessors(o.get("processors"));
-                Boolean liquid = null;
-                if (o.has("override_liquid_settings")) liquid = "apply_waterlogging".equals(o.get("override_liquid_settings").getAsString());
-                Single s = new Single(rl(o.get("location").getAsString()), procs, projection, liquid, type.equals("minecraft:legacy_single_pool_element"));
+                Single s = new Single(rl(o.get("location").getAsString()), procs, projection, type.equals("minecraft:legacy_single_pool_element"));
                 s.processorsJson = o.get("processors");
                 return s;
             }
@@ -212,7 +210,7 @@ public final class JigsawPools {
     public static final class Jig {
         private final int x, y, z, state;
         private final NbtCompound nbt;
-        final int front, top, selectionPriority, placementPriority;
+        final int front, top;
         final boolean rollable;
         final String name, target, pool;
 
@@ -221,8 +219,6 @@ public final class JigsawPools {
             int o = orientation(t, state);
             this.front = o >> 4;
             this.top = o & 15;
-            this.selectionPriority = nbt != null && nbt.contains("selection_priority") ? nbt.getInt("selection_priority") : 0;
-            this.placementPriority = nbt != null && nbt.contains("placement_priority") ? nbt.getInt("placement_priority") : 0;
             String joint = nbt != null && nbt.contains("joint") ? nbt.getString("joint") : "";
             if (joint.equals("rollable")) this.rollable = true;
             else if (joint.equals("aligned")) this.rollable = false;
@@ -236,7 +232,6 @@ public final class JigsawPools {
         private Jig(Jig o, int dx, int dy, int dz) {
             this.x = o.x + dx; this.y = o.y + dy; this.z = o.z + dz; this.state = o.state; this.nbt = o.nbt;
             this.front = o.front; this.top = o.top;
-            this.selectionPriority = o.selectionPriority; this.placementPriority = o.placementPriority;
             this.rollable = o.rollable; this.name = o.name; this.target = o.target; this.pool = o.pool;
         }
 
@@ -250,7 +245,6 @@ public final class JigsawPools {
         public String name() { return name; }
         public String target() { return target; }
         public String pool() { return pool; }
-        public int placementPriority() { return placementPriority; }
     }
 
     /** 직소 상태 → (front<<4 | top). 직소 방향 상태는 12개뿐이라 상태 id 별로 기억한다. */
@@ -276,7 +270,7 @@ public final class JigsawPools {
 
         public abstract BoundingBox boundingBox(StructureEngine e, int x, int y, int z, int rotation);
 
-        public abstract boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepLiquids, boolean keepJigsaws);
+        public abstract boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepJigsaws);
 
         public int groundLevelDelta() { return 1; }
 
@@ -302,7 +296,7 @@ public final class JigsawPools {
         }
 
         @Override
-        public boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepLiquids, boolean keepJigsaws) { return true; }
+        public boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepJigsaws) { return true; }
 
         @Override
         public org.domi.furnace.server.net.io.nbt.NbtCompound encode(String projection) {
@@ -318,16 +312,14 @@ public final class JigsawPools {
     static final class Single extends Element {
         final String location;
         final List<Processor> processors;
-        final Boolean overrideLiquid;
         final boolean legacy;
         /** 원본 JSON 의 processors(목록 id 문자열 또는 인라인 {processors:[…]}) — 저장 때 그대로 인코딩한다. */
         com.google.gson.JsonElement processorsJson;
 
-        Single(String location, List<Processor> processors, String projection, Boolean overrideLiquid, boolean legacy) {
+        Single(String location, List<Processor> processors, String projection, boolean legacy) {
             super(projection);
             this.location = location;
             this.processors = processors;
-            this.overrideLiquid = overrideLiquid;
             this.legacy = legacy;
         }
 
@@ -349,8 +341,6 @@ public final class JigsawPools {
                 for (Jig j : rel) out.add(j.moved(x, y, z));
             }
             shuffle(out, random);
-            // selection_priority 내림차순(안정 정렬)
-            out.sort((a, b) -> Integer.compare(b.selectionPriority, a.selectionPriority));
             return out;
         }
 
@@ -381,7 +371,7 @@ public final class JigsawPools {
             return new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]);
         }
 
-        PlaceSettings settings(int rotation, BoundingBox box, boolean keepLiquids, boolean keepJigsaws) {
+        PlaceSettings settings(int rotation, BoundingBox box, boolean keepJigsaws) {
             PlaceSettings st = new PlaceSettings();
             st.boundingBox = new int[]{box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()};
             st.rotation = rotation;
@@ -390,7 +380,6 @@ public final class JigsawPools {
             Processor ignore = Processors.BlockIgnore.structureBlock();
             st.processors.add(ignore);
             st.finalizeEntities = true;
-            st.keepLiquids = overrideLiquid != null ? overrideLiquid : keepLiquids;
             if (!keepJigsaws) st.processors.add(new Processors.JigsawReplacement());
             st.processors.addAll(processors);
             if (!rigid()) st.processors.add(new Processors.Gravity("world_surface_wg", -1));
@@ -402,13 +391,13 @@ public final class JigsawPools {
         }
 
         @Override
-        public boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepLiquids, boolean keepJigsaws) {
+        public boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepJigsaws) {
             StructureTemplate t = c.engine.template(location);
-            PlaceSettings st = settings(rotation, box, keepLiquids, keepJigsaws);
+            PlaceSettings st = settings(rotation, box, keepJigsaws);
             return TemplatePlacer.placeInWorld(t, c.view, c.shapes(), c.table(), c.processorCtx(), x, y, z, c.pivotX, c.pivotY, c.pivotZ, st, c.random, 18);
         }
 
-        /** SinglePoolElement 코덱: location, processors(Holder — 레지스트리 항목이면 id, 아니면 인라인), projection, override_liquid_settings(있을 때만). */
+        /** SinglePoolElement 코덱: location, processors(Holder — 레지스트리 항목이면 id, 아니면 인라인), projection. */
         @Override
         public org.domi.furnace.server.net.io.nbt.NbtCompound encode(String projection) {
             org.domi.furnace.server.net.io.nbt.NbtCompound t = new org.domi.furnace.server.net.io.nbt.NbtCompound();
@@ -419,7 +408,6 @@ public final class JigsawPools {
             else if (pj.isJsonPrimitive()) t.putString("processors", rl(pj.getAsString()));
             else t.put("processors", org.domi.furnace.server.data.JsonNbt.convert(pj));
             t.putString("projection", projection);
-            if (overrideLiquid != null) t.putString("override_liquid_settings", overrideLiquid ? "apply_waterlogging" : "ignore_waterlogging");
             return t;
         }
 
@@ -452,7 +440,7 @@ public final class JigsawPools {
         }
 
         @Override
-        public boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepLiquids, boolean keepJigsaws) {
+        public boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepJigsaws) {
             PlacedFeature pf = c.engine.placedFeature(feature);
             if (pf == null) return false;   // 미지원 feature — 배치하지 않는다
             // 통로 모드(T-211 2단계): 지형지물 쓰기 flag — 1단계와 같이 맨 위 지형지물로 정한다(나무 19, 그 밖 3). 인자 수는 감싸개 그대로 4개. 통로가 아니면 flag 그대로
@@ -504,8 +492,8 @@ public final class JigsawPools {
         }
 
         @Override
-        public boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepLiquids, boolean keepJigsaws) {
-            for (Element el : elements) if (!el.place(c, x, y, z, rotation, box, keepLiquids, keepJigsaws)) return false;
+        public boolean place(PostCtx c, int x, int y, int z, int rotation, BoundingBox box, boolean keepJigsaws) {
+            for (Element el : elements) if (!el.place(c, x, y, z, rotation, box, keepJigsaws)) return false;
             return true;
         }
 

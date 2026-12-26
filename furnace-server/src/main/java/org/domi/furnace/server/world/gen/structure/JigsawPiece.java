@@ -14,10 +14,9 @@ public final class JigsawPiece extends StructurePiece {
     int px, py, pz;
     final int groundLevelDelta;
     final int rotation;
-    final boolean keepLiquids;
     final List<Junction> junctions = new ArrayList<>();
 
-    JigsawPiece(JigsawPools.Element element, int x, int y, int z, int groundLevelDelta, int rotation, BoundingBox box, boolean keepLiquids) {
+    JigsawPiece(JigsawPools.Element element, int x, int y, int z, int groundLevelDelta, int rotation, BoundingBox box) {
         super(box, Direction.NORTH);
         this.element = element;
         this.px = x;
@@ -25,7 +24,6 @@ public final class JigsawPiece extends StructurePiece {
         this.pz = z;
         this.groundLevelDelta = groundLevelDelta;
         this.rotation = rotation;
-        this.keepLiquids = keepLiquids;
     }
 
     public JigsawPools.Element element() { return element; }
@@ -63,8 +61,6 @@ public final class JigsawPiece extends StructurePiece {
             list.add(c);
         }
         t.putList("junctions", list);
-        // 기본값(apply_waterlogging)이면 쓰지 않는다
-        if (!keepLiquids) t.putString("liquid_settings", "ignore_waterlogging");
     }
 
     @Override
@@ -77,12 +73,12 @@ public final class JigsawPiece extends StructurePiece {
 
     @Override
     public void postProcess(PostCtx c) {
-        element.place(c, px, py, pz, rotation, c.writableBox, keepLiquids, false);
+        element.place(c, px, py, pz, rotation, c.writableBox, false);
     }
 
     /** 바닐라 PoolElementStructurePiece.place(level, …, random, box, pivot, keepJigsaws) — 피벗·상자는 c 의 것. */
     public void place(PostCtx c, boolean keepJigsaws) {
-        element.place(c, px, py, pz, rotation, c.writableBox, keepLiquids, keepJigsaws);
+        element.place(c, px, py, pz, rotation, c.writableBox, keepJigsaws);
     }
 
     @Override

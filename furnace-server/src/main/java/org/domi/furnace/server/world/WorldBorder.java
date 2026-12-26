@@ -183,10 +183,10 @@ public final class WorldBorder {
     /** 바닐라 Mth.lerp(delta, start, end). */
     private static double lerp(double delta, double start, double end) { return start + delta * (end - start); }
 
-    /** WorldBorder.clampToBounds(x, y, z) = BlockPos.containing(clamp(x, minX, maxX - 1), y, clamp(z, minZ, maxZ - 1)). */
+    /** WorldBorder.clampToBounds(x, y, z) = BlockPos.containing(clamp(x, minX, maxX), y, clamp(z, minZ, maxZ)). 최대 변에 닿으면 경계 밖 칸이 된다(1.20.1 그대로). */
     @PortAnyThread
     public synchronized org.domi.furnace.server.block.Pos clampToBounds(double x, double y, double z) {
-        return new org.domi.furnace.server.block.Pos(floor(clampTo(x, getMinX(), getMaxX() - 1.0D)), floor(y), floor(clampTo(z, getMinZ(), getMaxZ() - 1.0D)));
+        return new org.domi.furnace.server.block.Pos(floor(clampTo(x, getMinX(), getMaxX())), floor(y), floor(clampTo(z, getMinZ(), getMaxZ())));
     }
 
     /** WorldBorder.clampToBounds(BlockPos). */
@@ -227,35 +227,42 @@ public final class WorldBorder {
 
     // ------------------------------------------------------------------ 범위 판정
 
-    public boolean isWithinBounds(int blockX, int blockZ) { return isWithinBounds((double) blockX, (double) blockZ); }
+    /** 바닐라 isWithinBounds(BlockPos): 칸이 경계에 조금이라도 걸치면 안. */
+    public boolean isWithinBounds(int blockX, int blockZ) { return overlaps(blockX, blockZ, blockX + 1, blockZ + 1); }
+
+    /** 1.20.1 의 칸·청크·상자 판정은 모두 "조금이라도 겹치면 안"이다. */
+    private boolean overlaps(double minX, double minZ, double maxX, double maxZ) {
+        double[] b = bounds();
+        return maxX > b[0] && minX < b[2] && maxZ > b[1] && minZ < b[3];
+    }
 
     @PortAnyThread
     public boolean isWithinBounds(double x, double z) { return isWithinBounds(x, z, 0.0); }
 
     @PortAnyThread
     public synchronized boolean isWithinBounds(double x, double z, double margin) {
-        return x >= getMinX() - margin && x < getMaxX() + margin && z >= getMinZ() - margin && z < getMaxZ() + margin;
+        return x > getMinX() - margin && x < getMaxX() + margin && z > getMinZ() - margin && z < getMaxZ() + margin;
     }
 
-    /** Paper isBlockInBounds(x, z): 블록 (x, 64, z) 의 x·z 가 isWithinBounds(double, double) 안(Paper 는 BlockPos 를 거쳐 같은 두 값으로 부른다). */
+    /** Paper isBlockInBounds(x, z): isWithinBounds(BlockPos(x, 64, z)). */
     @PortAnyThread
-    public boolean isBlockInBounds(int blockX, int blockZ) { return isWithinBounds((double) blockX, (double) blockZ); }
+    public boolean isBlockInBounds(int blockX, int blockZ) { return isWithinBounds(blockX, blockZ); }
 
-    /** Paper isChunkInBounds(cx, cz): 청크의 최대 모서리 블록((cx<<4)+15, (cz<<4)+15) 하나만 본다(isWithinBounds(ChunkPos) 의 두 모서리와 다르다). */
+    /** Paper isChunkInBounds(cx, cz): 청크의 최대 모서리 블록((cx<<4)+15, (cz<<4)+15) 하나만 본다. */
     @PortAnyThread
     public boolean isChunkInBounds(int chunkX, int chunkZ) {
-        return isWithinBounds((double) ((chunkX << 4) + 15), (double) ((chunkZ << 4) + 15));
+        return isWithinBounds((chunkX << 4) + 15, (chunkZ << 4) + 15);
     }
 
-    /** 청크 전체가 경계 안인지(청크의 두 모서리 블록이 모두 안). */
+    /** 바닐라 isWithinBounds(ChunkPos): 청크의 최소 블록부터 최대 블록까지가 경계에 걸치는지. */
     public boolean isWithinBounds(ChunkPos chunk) {
-        return isWithinBounds((double) (chunk.x() << 4), (double) (chunk.z() << 4))
-                && isWithinBounds((double) ((chunk.x() << 4) + 15), (double) ((chunk.z() << 4) + 15));
+        int x = chunk.x() << 4, z = chunk.z() << 4;
+        return overlaps(x, z, x + 15, z + 15);
     }
 
-    /** 바닐라 isWithinBounds(AABB): 최대 모서리에서 1e-5 를 뺀 뒤 두 모서리가 모두 안이어야 한다. */
+    /** 바닐라 isWithinBounds(AABB): 상자가 경계에 걸치는지. */
     public boolean isWithinBounds(double minX, double minZ, double maxX, double maxZ) {
-        return isWithinBounds(minX, minZ) && isWithinBounds(maxX - 1.0E-5F, maxZ - 1.0E-5F);
+        return overlaps(minX, minZ, maxX, maxZ);
     }
 
     /** 바닐라 getDistanceToBorder(x, z): 네 변 중 가장 가까운 변까지의 거리(밖이면 음수). */

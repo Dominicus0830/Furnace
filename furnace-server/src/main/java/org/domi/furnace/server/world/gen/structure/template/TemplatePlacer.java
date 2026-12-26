@@ -20,15 +20,15 @@ public final class TemplatePlacer {
 
     private static final Set<String> RANDOMIZABLE_CONTAINERS = Set.of(
         "minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel", "minecraft:dispenser", "minecraft:dropper",
-        "minecraft:hopper", "minecraft:decorated_pot");
+        "minecraft:hopper");   // 1.20.1 의 장식 단지는 RandomizableContainerBlockEntity 가 아니다
 
     private static boolean isRandomizableContainer(String name) {
         return RANDOMIZABLE_CONTAINERS.contains(name) || name.endsWith("shulker_box");
     }
 
-    /** Paper CraftLootable(RandomizableContainerBlockEntity 하위 상태)인가 — 변형기 길에서만 쓴다. 장식 단지는 아니고 제작기는 맞다. */
+    /** Paper CraftLootable(RandomizableContainerBlockEntity 하위 상태)인가 — 변형기 길에서만 쓴다. */
     private static boolean isLootable(String name) {
-        return !name.equals("minecraft:decorated_pot") && (isRandomizableContainer(name) || name.equals("minecraft:crafter"));
+        return isRandomizableContainer(name);
     }
 
     /**
@@ -85,7 +85,7 @@ public final class TemplatePlacer {
             int x = info.x(), y = info.y(), z = info.z();
             if (!st.inBox(x, y, z)) continue;
             int before = view.getBlock(x, y, z);
-            // 바닐라: shouldApplyWaterlogging 이면 놓기 전 칸의 유체(없으면 -1 = null)
+            // 바닐라: shouldKeepLiquids 이면 놓기 전 칸의 유체(없으면 -1 = null)
             int prevFluid = st.keepLiquids ? org.domi.furnace.server.world.gen.feature.FeatureWorldView.fluidTypeOf(before) : -1;
             int state = table.transform(info.state(), st.mirror, st.rotation);
             if (sink && info.nbt() != null) {

@@ -51,7 +51,6 @@ public final class IglooStructure extends StructureType {
         st.pivotY = pv[1];
         st.pivotZ = pv[2];
         st.processors.add(Processors.BlockIgnore.structureBlock());
-        st.keepLiquids = false;   // LiquidSettings.IGNORE_WATERLOGGING
         return st;
     }
 

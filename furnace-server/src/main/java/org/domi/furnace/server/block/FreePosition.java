@@ -48,13 +48,11 @@ public final class FreePosition {
         return new double[] {cx - w / 2.0, cy - h / 2.0, cz - d / 2.0, cx + w / 2.0, cy + h / 2.0, cz + d / 2.0};
     }
 
-    /** WorldBorder.isWithinBounds(AABB): 두 모서리(최대는 1e-5 안쪽)가 보더 안. */
+    /** WorldBorder.isWithinBounds(AABB): 상자가 보더에 조금이라도 걸치면 안. */
     private static boolean withinBorder(ChunkLevel level, double[] b) {
         double[] w = level.borderBounds();
-        return inside(w, b[0], b[2]) && inside(w, b[3] - 1.0E-5F, b[5] - 1.0E-5F);
+        return b[3] > w[0] && b[0] < w[2] && b[5] > w[1] && b[2] < w[3];
     }
-
-    private static boolean inside(double[] w, double x, double z) { return x >= w[0] && x < w[2] && z >= w[1] && z < w[3]; }
 
     /** 상자 a 에서 b 를 뺀 나머지(부피가 있는 조각만)를 out 에(Shapes.join ONLY_FIRST 의 기하). */
     private static void subtract(double[] a, double[] b, List<double[]> out) {
