@@ -1,8 +1,7 @@
-// Paper 1.21.1 CraftMetaSuspiciousStew — minecraft:suspicious_stew_effects [{id,duration}].
+// CraftMetaSuspiciousStew — minecraft:suspicious_stew_effects [{id,duration}].
 package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.base.Preconditions;
-import io.papermc.paper.potion.SuspiciousEffectEntry;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -29,6 +28,11 @@ public class CraftMetaSuspiciousStew extends CraftMetaItem implements Suspicious
     MetaKind kind() { return MetaKind.SUSPICIOUS_STEW; }
 
     static final String COMPONENT = "minecraft:suspicious_stew_effects";
+
+    /** 저장 값 한 칸(효과 종류·지속 틱). */
+    private record SuspiciousEffectEntry(PotionEffectType effect, int duration) {
+        static SuspiciousEffectEntry create(PotionEffectType effect, int duration) { return new SuspiciousEffectEntry(effect, duration); }
+    }
 
     private List<SuspiciousEffectEntry> entries() {
         List<SuspiciousEffectEntry> out = new ArrayList<>();
@@ -63,8 +67,7 @@ public class CraftMetaSuspiciousStew extends CraftMetaItem implements Suspicious
         return addCustomEffect(SuspiciousEffectEntry.create(effect.getType(), effect.getDuration()), overwrite);
     }
 
-    @Override
-    public boolean addCustomEffect(SuspiciousEffectEntry entry, boolean overwrite) {
+    private boolean addCustomEffect(SuspiciousEffectEntry entry, boolean overwrite) {
         Preconditions.checkArgument(entry != null, "Suspicious effect entry cannot be null");
         List<SuspiciousEffectEntry> list = entries();
         List<SuspiciousEffectEntry> same = list.stream().filter(e -> e.effect() == entry.effect()).toList();

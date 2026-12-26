@@ -1,6 +1,37 @@
-// 생성됨: tools/compat/gen-bukkit-block-state-classes.py — 손으로 고치려면 이 줄을 지운다.
 package org.bukkit.block;
 
-/** Paper 1.21.1 SculkShrieker 의 형(종류 가르기용). 메서드는 아직 없다. */
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Represents a captured state of a sculk shrieker.
+ */
 public interface SculkShrieker extends TileState {
+
+    /**
+     * Gets the most recent warning level of this block.
+     *
+     * When the warning level reaches 4, the shrieker will attempt to spawn a
+     * Warden.
+     *
+     * @return current warning level
+     */
+    int getWarningLevel();
+
+    /**
+     * Sets the most recent warning level of this block.
+     *
+     * When the warning level reaches 4, the shrieker will attempt to spawn a
+     * Warden.
+     *
+     * @param level new warning level
+     */
+    void setWarningLevel(int level);
+
+    /**
+     * Simulates a player causing a vibration.
+     *
+     * @param player the player that "caused" the shriek
+     */
+    void tryShriek(@Nullable Player player);
 }

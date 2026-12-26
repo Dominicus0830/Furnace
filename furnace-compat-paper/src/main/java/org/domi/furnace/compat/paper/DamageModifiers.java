@@ -47,26 +47,4 @@ final class DamageModifiers {
         values.put(k, v);
         functions.put(k, fn);
     }
-
-    /** Furnace 피해 이벤트의 출처 → Bukkit DamageSource(피해 유형·원인·직접 엔티티·명시 위치). 모르는 유형은 generic. */
-    static org.bukkit.damage.DamageSource source(org.domi.furnace.api.event.entity.EntityDamageEvent f) {
-        return source(f.cause(), f.causingEntity(), f.directEntity(), f.damageLocation());
-    }
-
-    /** 죽인 피해(사망 이벤트의 killingDamage) → Bukkit DamageSource. Paper 는 die(DamageSource) 의 출처를 그대로 싣는다. */
-    static org.bukkit.damage.DamageSource source(org.domi.furnace.api.event.entity.KillingDamage k) {
-        return source(k.cause(), k.causingEntity(), k.directEntity(), k.damageLocation());
-    }
-
-    private static org.bukkit.damage.DamageSource source(String cause, org.domi.furnace.api.entity.Entity causingEntity, org.domi.furnace.api.entity.Entity directEntity,
-                                                         org.domi.furnace.api.world.Location at) {
-        org.bukkit.damage.DamageType type = null;
-        var key = org.bukkit.NamespacedKey.fromString(cause);
-        if (key != null) type = org.bukkit.Registry.DAMAGE_TYPE.get(key);
-        if (type == null) type = org.bukkit.damage.DamageType.GENERIC;
-        var causing = causingEntity == null ? null : Compat.entity(causingEntity);
-        var direct = directEntity == null ? null : Compat.entity(directEntity);   // Paper getDirectEntity(원인만 있으면 없음)
-        // 명시 위치(침대·정박기 폭발, /damage … at) — 월드는 CraftDamageSource 가 원인 엔티티 월드로(Paper)
-        return new org.bukkit.craftbukkit.damage.CraftDamageSource(type, causing, direct, at == null ? null : new org.bukkit.Location(null, at.x(), at.y(), at.z()));
-    }
 }

@@ -19,7 +19,7 @@ public final class BukkitAttributes {
 
     /** API 속성 → Bukkit 속성(모르는 키면 null). */
     public static org.bukkit.attribute.Attribute bukkit(org.domi.furnace.api.entity.attribute.Attribute a) {
-        return org.bukkit.attribute.Attribute.byKey(NamespacedKey.fromString(a.key()));
+        return org.bukkit.Registry.ATTRIBUTE.get(NamespacedKey.fromString(a.key()));
     }
 
     /** Paper convert(nms): 칸 묶음 없는 엔티티 수정자는 ANY. */

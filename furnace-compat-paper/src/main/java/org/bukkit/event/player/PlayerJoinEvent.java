@@ -1,34 +1,79 @@
 package org.bukkit.event.player;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
-import org.jetbrains.annotations.Nullable;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+/**
+ * Called when a player joins a server
+ */
 public class PlayerJoinEvent extends PlayerEvent {
-
-    private String joinMessage;
-
-    public PlayerJoinEvent(Player playerJoined, String joinMessage) {
+    private static final HandlerList handlers = new HandlerList();
+    // Paper start
+    private net.kyori.adventure.text.Component joinMessage;
+    public PlayerJoinEvent(@NotNull final Player playerJoined, @Nullable final net.kyori.adventure.text.Component joinMessage) {
         super(playerJoined);
         this.joinMessage = joinMessage;
     }
 
-    /** 입장 메시지(레거시 § 서식 문자열). 없애려면 null. */
-    public String getJoinMessage() { return joinMessage; }
+    @Deprecated // Paper end
+    public PlayerJoinEvent(@NotNull final Player playerJoined, @Nullable final String joinMessage) {
+        super(playerJoined);
+        this.joinMessage = joinMessage != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(joinMessage) : null; // Paper end
+    }
 
-    public void setJoinMessage(String joinMessage) { this.joinMessage = joinMessage; }
+    // Paper start
+    /**
+     * Gets the join message to send to all online players
+     *
+     * @return string join message. Can be null
+     */
+    public net.kyori.adventure.text.@Nullable Component joinMessage() {
+        return this.joinMessage;
+    }
 
-    /** Paper: 같은 메시지의 Component 형(없으면 null). */
-    public @Nullable Component joinMessage() { return joinMessage == null ? null : LegacyComponentSerializer.legacySection().deserialize(joinMessage); }
+    /**
+     * Sets the join message to send to all online players
+     *
+     * @param joinMessage join message. If null, no message will be sent
+     */
+    public void joinMessage(net.kyori.adventure.text.@Nullable Component joinMessage) {
+        this.joinMessage = joinMessage;
+    }
+    // Paper end
 
-    public void joinMessage(@Nullable Component message) { joinMessage = message == null ? null : LegacyComponentSerializer.legacySection().serialize(message); }
+    /**
+     * Gets the join message to send to all online players
+     *
+     * @return string join message. Can be null
+     * @deprecated in favour of {@link #joinMessage()}
+     */
+    @Nullable
+    @Deprecated // Paper
+    public String getJoinMessage() {
+        return this.joinMessage == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(this.joinMessage); // Paper
+    }
 
-    private static final HandlerList handlers = new HandlerList();
+    /**
+     * Sets the join message to send to all online players
+     *
+     * @param joinMessage join message. If null, no message will be sent
+     * @deprecated in favour of {@link #joinMessage(net.kyori.adventure.text.Component)}
+     */
+    @Deprecated // Paper
+    public void setJoinMessage(@Nullable String joinMessage) {
+        this.joinMessage = joinMessage != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(joinMessage) : null; // Paper
+    }
 
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return handlers; }
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return handlers; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
 }

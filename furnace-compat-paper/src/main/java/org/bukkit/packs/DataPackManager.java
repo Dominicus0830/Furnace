@@ -4,9 +4,7 @@ import java.util.Collection;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.block.BlockType;
 import org.bukkit.entity.EntityType;
-import org.bukkit.inventory.ItemType;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -15,7 +13,8 @@ import org.jetbrains.annotations.Nullable;
  * Manager of data packs.
  * @deprecated use {@link io.papermc.paper.datapack.DatapackManager}
  */
-@Deprecated(forRemoval = true, since = "1.20") // Paper
+@ApiStatus.Experimental
+@Deprecated(forRemoval = true) // Paper
 public interface DataPackManager {
 
     /**
@@ -61,10 +60,6 @@ public interface DataPackManager {
      * @return {@code True} if the Item/Block related to the material is enabled
      */
     public boolean isEnabledByFeature(@NotNull Material material, @NotNull World world);
-
-
-
-
 
     /**
      * Gets if the EntityType is enabled for use by the Features in World.

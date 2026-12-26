@@ -1,4 +1,4 @@
-// Bukkit SkullMeta — 소유자는 minecraft:profile(바닐라 ResolvableProfile), 음표 소리는 minecraft:note_block_sound 컴포넌트에서 읽고 쓴다.
+// Bukkit SkullMeta — 소유자는 minecraft:profile(Paper 1.20.1 처럼 GameProfile), 음표 소리는 minecraft:note_block_sound 컴포넌트에서 읽고 쓴다.
 // 프로필 값은 블록 쪽(CraftSkull)과 같은 ProfileValue. 서버가 Mojang 에 물어 스킨을 채우지는 않는다(받은 값 그대로 둔다).
 package org.bukkit.craftbukkit.inventory;
 
@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import net.minecraft.world.item.component.ResolvableProfile;
+import com.mojang.authlib.GameProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
@@ -17,7 +17,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.profile.PlayerProfile;
 import org.domi.furnace.api.item.ItemStack;
-import org.domi.furnace.compat.nms.NmsHeadsAndBanners;
+import org.domi.furnace.compat.nms.Profiles;
 import org.domi.furnace.compat.paper.ItemPdc;
 import org.domi.furnace.compat.paper.MetaKind;
 import org.domi.furnace.compat.paper.ProfileValue;
@@ -40,18 +40,18 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
     MetaKind kind() { return MetaKind.SKULL; }
 
     /** Paper 와 같은 이름의 칸 — 플러그인이 리플렉션으로 읽고 쓴다. 바뀌었는지는 {@link #sync()} 가 {@link #seen} 과 견줘 안다. */
-    private ResolvableProfile profile;
-    private ResolvableProfile seen;
+    private GameProfile profile;
+    private GameProfile seen;
     private String seenRaw;
 
     /** Paper 와 같은 비공개 메서드 — 머리 텍스처를 넣는 플러그인이 리플렉션으로 부른다. */
-    private void setProfile(ResolvableProfile profile) { this.profile = profile; }
+    private void setProfile(GameProfile profile) { this.profile = profile; }
 
     /** {@link #profile} 칸과 컴포넌트를 맞춘다: 칸이 바뀌었으면 컴포넌트를 쓰고, 컴포넌트가 바뀌었으면 칸을 다시 읽는다. */
     private void sync() {
         if (profile != seen) {
             if (profile == null) clearComponent(SkullProfileFill.PROFILE);
-            else setComponent(SkullProfileFill.PROFILE, Snbt.write(NmsHeadsAndBanners.value(profile).toNbt()));
+            else setComponent(SkullProfileFill.PROFILE, Snbt.write(new ProfileValue(profile.getId(), profile.getName(), Profiles.properties(profile)).toNbt()));
             seen = profile;
             seenRaw = work.components().get(SkullProfileFill.PROFILE);
             return;
@@ -59,7 +59,7 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
         String raw = work.components().get(SkullProfileFill.PROFILE);
         if (Objects.equals(raw, seenRaw)) return;
         ProfileValue v = raw == null ? null : ProfileValue.fromNbt(Snbt.parse(raw));
-        profile = seen = v == null ? null : NmsHeadsAndBanners.profile(v);
+        profile = seen = v == null ? null : Profiles.of(v.id(), v.name(), v.properties());
         seenRaw = raw;
     }
 

@@ -1,94 +1,212 @@
 package org.bukkit.event.player;
 
-import org.jetbrains.annotations.NotNull;
-
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
-import org.jetbrains.annotations.Nullable;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.NotNull;
 
+/**
+ * Called when a player gets kicked from the server
+ */
 public class PlayerKickEvent extends PlayerEvent implements Cancellable {
+    private static final HandlerList handlers = new HandlerList();
+    private net.kyori.adventure.text.Component leaveMessage; // Paper
+    private net.kyori.adventure.text.Component kickReason; // Paper
+    private final Cause cause; // Paper
+    private boolean cancel;
 
-    private String kickReason;
-    private String leaveMessage;
-    private boolean cancelled;
-    private final Cause cause;
-
-    public PlayerKickEvent(Player playerKicked, String kickReason, String leaveMessage) {
-        this(playerKicked, kickReason, leaveMessage, Cause.UNKNOWN);
+    @Deprecated // Paper
+    public PlayerKickEvent(@NotNull final Player playerKicked, @NotNull final String kickReason, @NotNull final String leaveMessage) {
+        super(playerKicked);
+        this.kickReason = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(kickReason); // Paper
+        this.leaveMessage = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(leaveMessage); // Paper
+        this.cause  = Cause.UNKNOWN; // Paper
+        this.cancel = false;
+    }
+    // Paper start
+    @Deprecated
+    public PlayerKickEvent(@NotNull final Player playerKicked, @NotNull final net.kyori.adventure.text.Component kickReason, @NotNull final net.kyori.adventure.text.Component leaveMessage) {
+        super(playerKicked);
+        this.kickReason = kickReason;
+        this.leaveMessage = leaveMessage;
+        this.cancel = false;
+        this.cause = Cause.UNKNOWN;
     }
 
-    /** Furnace 가 원인을 싣는 생성자(Paper 는 같은 모양을 Component 사문으로 가진다). */
-    public PlayerKickEvent(Player playerKicked, String kickReason, String leaveMessage, Cause cause) {
+    public PlayerKickEvent(@NotNull final Player playerKicked, @NotNull final net.kyori.adventure.text.Component kickReason, @NotNull final net.kyori.adventure.text.Component leaveMessage, @NotNull final Cause cause) {
         super(playerKicked);
-        this.cause = cause;
         this.kickReason = kickReason;
+        this.leaveMessage = leaveMessage;
+        this.cancel = false;
+        this.cause = cause;
+    }
+
+    /**
+     * Gets the leave message send to all online players
+     *
+     * @return string kick reason
+     */
+    public net.kyori.adventure.text.@NotNull Component leaveMessage() {
+        return this.leaveMessage;
+    }
+
+    /**
+     * Sets the leave message send to all online players
+     *
+     * @param leaveMessage leave message
+     */
+    public void leaveMessage(net.kyori.adventure.text.@NotNull Component leaveMessage) {
         this.leaveMessage = leaveMessage;
     }
 
-    /** 킥 원인. */
-    public Cause getCause() { return cause; }
+    /**
+     * Gets the reason why the player is getting kicked
+     *
+     * @return string kick reason
+     */
+    public net.kyori.adventure.text.@NotNull Component reason() {
+        return this.kickReason;
+    }
 
-    public String getReason() { return kickReason; }
+    /**
+     * Sets the reason why the player is getting kicked
+     *
+     * @param kickReason kick reason
+     */
+    public void reason(net.kyori.adventure.text.@NotNull Component kickReason) {
+        this.kickReason = kickReason;
+    }
+    // Paper end
 
-    public void setReason(String kickReason) { this.kickReason = kickReason; }
+    /**
+     * Gets the reason why the player is getting kicked
+     *
+     * @return string kick reason
+     * @deprecated in favour of {@link #reason()}
+     */
+    @NotNull
+    @Deprecated // Paper
+    public String getReason() {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(this.kickReason); // Paper
+    }
 
-    public String getLeaveMessage() { return leaveMessage; }
-
-    /** 나갔다는 방송 문구 — 바꾸면 이어서 오는 PlayerQuitEvent 의 처음 퇴장 메시지가 된다(null·빈 문자열이면 알림 없음). */
-    public void setLeaveMessage(String leaveMessage) { this.leaveMessage = leaveMessage; }
-
-    /** Paper: 같은 메시지의 Component 형(없으면 null). */
-    public @Nullable Component leaveMessage() { return leaveMessage == null ? null : LegacyComponentSerializer.legacySection().deserialize(leaveMessage); }
-
-    public void leaveMessage(@Nullable Component message) { leaveMessage = message == null ? null : LegacyComponentSerializer.legacySection().serialize(message); }
-
-    /** Paper: 킥 사유의 Component 형. */
-    public @org.jetbrains.annotations.NotNull Component reason() { return kickReason == null ? Component.empty() : LegacyComponentSerializer.legacySection().deserialize(kickReason); }
-
-    public void reason(@org.jetbrains.annotations.NotNull Component reason) { kickReason = LegacyComponentSerializer.legacySection().serialize(reason); }
+    /**
+     * Gets the leave message send to all online players
+     *
+     * @return string kick reason
+     * @deprecated in favour of {@link #leaveMessage()}
+     */
+    @NotNull
+    @Deprecated // Paper
+    public String getLeaveMessage() {
+        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(this.leaveMessage); // Paper
+    }
 
     @Override
-    public boolean isCancelled() { return cancelled; }
+    public boolean isCancelled() {
+        return cancel;
+    }
 
     @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    public void setCancelled(boolean cancel) {
+        this.cancel = cancel;
+    }
 
-    private static final HandlerList handlers = new HandlerList();
+    /**
+     * Sets the reason why the player is getting kicked
+     *
+     * @param kickReason kick reason
+     * @deprecated in favour of {@link #reason(net.kyori.adventure.text.Component)}
+     */
+    @Deprecated // Paper
+    public void setReason(@NotNull String kickReason) {
+        this.kickReason = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(kickReason); // Paper
+    }
 
+    /**
+     * Sets the leave message send to all online players
+     *
+     * @param leaveMessage leave message
+     * @deprecated in favour of {@link #leaveMessage(net.kyori.adventure.text.Component)}
+     */
+    @Deprecated // Paper
+    public void setLeaveMessage(@NotNull String leaveMessage) {
+        this.leaveMessage = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(leaveMessage); // Paper
+    }
+
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return handlers; }
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return handlers; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+    // Paper start
+    /**
+     * Gets the cause of this kick
+     *
+     * @return
+     */
+    @NotNull
+    public org.bukkit.event.player.PlayerKickEvent.Cause getCause() {
+        return cause;
+    }
 
     public enum Cause {
+
         PLUGIN,
+
         WHITELIST,
+
         BANNED,
+
         IP_BANNED,
+
         KICK_COMMAND,
+
         FLYING_PLAYER,
+
         FLYING_VEHICLE,
+
         TIMEOUT,
+
         IDLING,
+
         INVALID_VEHICLE_MOVEMENT,
+
         INVALID_PLAYER_MOVEMENT,
+
         INVALID_ENTITY_ATTACKED,
+
         INVALID_PAYLOAD,
+
         SPAM,
+
         ILLEGAL_ACTION,
+
         ILLEGAL_CHARACTERS,
+
         OUT_OF_ORDER_CHAT,
+
         UNSIGNED_CHAT,
+
         CHAT_VALIDATION_FAILED,
+
         EXPIRED_PROFILE_PUBLIC_KEY,
+
         INVALID_PUBLIC_KEY_SIGNATURE,
+
         TOO_MANY_PENDING_CHATS,
+
         SELF_INTERACTION,
+
         DUPLICATE_LOGIN,
+
         RESOURCE_PACK_REJECTION,
+
         /**
          * Spigot's restart command
          */
@@ -96,6 +214,7 @@ public class PlayerKickEvent extends PlayerEvent implements Cancellable {
         /**
          * Fallback cause
          */
-        UNKNOWN;
+        UNKNOWN,
     }
+    // Paper end
 }

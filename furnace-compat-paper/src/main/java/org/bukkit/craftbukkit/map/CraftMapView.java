@@ -236,7 +236,7 @@ public final class CraftMapView implements MapView {
         List<ChunkInternals.MapCursorInfo> out = new ArrayList<>();
         for (MapCursor c : cursors) {
             if (!c.isVisible()) continue;
-            out.add(new ChunkInternals.MapCursorInfo(CraftMapCursor.CraftType.toName(c.getType()), c.getX(), c.getY(), c.getDirection(),
+            out.add(new ChunkInternals.MapCursorInfo(CraftMapCursor.toName(c.getType()), c.getX(), c.getY(), c.getDirection(),
                     c.caption() == null ? null : org.domi.furnace.compat.paper.AdventureBridge.text(c.caption())));
         }
         return out;

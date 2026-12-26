@@ -1,4 +1,17 @@
 package org.bukkit.command;
 
-/** RCON 으로 들어온 명령의 발신자(이름 "Rcon"). */
-public interface RemoteConsoleCommandSender extends CommandSender {}
+import java.net.SocketAddress;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+
+public interface RemoteConsoleCommandSender extends CommandSender {
+
+    /**
+     * Gets the socket address of this remote sender.
+     *
+     * @return the remote sender's address
+     */
+    @NotNull
+    @ApiStatus.Experimental
+    public SocketAddress getAddress();
+}

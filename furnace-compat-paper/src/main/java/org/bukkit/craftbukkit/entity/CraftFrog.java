@@ -24,7 +24,7 @@ public class CraftFrog extends org.bukkit.craftbukkit.entity.CraftAnimals implem
 
     @Override
     public Variant getVariant() {
-        return org.bukkit.Registry.FROG_VARIANT.getOrThrow(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::frogVariant, "minecraft:temperate", "Frog#getVariant")));
+        return org.bukkit.Registry.FROG_VARIANT.get(CraftVillager.key(EntityStates.read(furnaceHandle(), M, MobState::frogVariant, "minecraft:temperate", "Frog#getVariant")));
     }
 
     @Override
@@ -34,50 +34,4 @@ public class CraftFrog extends org.bukkit.craftbukkit.entity.CraftAnimals implem
         EntityStates.write(furnaceHandle(), M, s -> s.setFrogVariant(key), "Frog#setVariant");
     }
 
-    /** Paper CraftFrog.CraftVariant: 개구리 변종 하나. 키마다 한 객체. 이름은 minecraft 값이면 대문자 경로, 아니면 키 전체. */
-    public static class CraftVariant implements Variant, org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.entity.animal.FrogVariant> {
-
-        private static int count;
-        private final org.bukkit.NamespacedKey key;
-        private final net.minecraft.world.entity.animal.FrogVariant frogVariant;
-        private final String name;
-        private final int ordinal;
-
-        /** Paper 와 같은 생성자. handle 이 null 이면 getHandle 이 같은 키의 NMS 값을 레지스트리에서 찾는다. ordinal 은 만든 차례. */
-        public CraftVariant(org.bukkit.NamespacedKey key, net.minecraft.world.entity.animal.FrogVariant handle) {
-            this.key = key;
-            this.frogVariant = handle;
-            this.name = org.bukkit.NamespacedKey.MINECRAFT.equals(key.getNamespace()) ? key.getKey().toUpperCase(java.util.Locale.ROOT) : key.toString();
-            this.ordinal = count++;
-        }
-
-        @Override
-        public net.minecraft.world.entity.animal.FrogVariant getHandle() {
-            if (frogVariant != null) return frogVariant;
-            return (net.minecraft.world.entity.animal.FrogVariant) org.domi.furnace.compat.nms.CraftConvert.bukkitToMinecraft(this, net.minecraft.core.registries.Registries.FROG_VARIANT, "CraftFrog.CraftVariant#getHandle");
-        }
-
-        @Override
-        public org.bukkit.NamespacedKey getKey() { return key; }
-
-        @Override
-        public int compareTo(Variant other) { return ordinal - other.ordinal(); }
-
-        @Override
-        public String name() { return name; }
-
-        @Override
-        public int ordinal() { return ordinal; }
-
-        @Override
-        public String toString() { return name; }
-
-        @Override
-        public boolean equals(Object other) {
-            return this == other || other instanceof CraftVariant t && key.equals(t.key);
-        }
-
-        @Override
-        public int hashCode() { return key.hashCode(); }
-    }
 }

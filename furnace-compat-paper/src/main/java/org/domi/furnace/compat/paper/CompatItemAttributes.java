@@ -21,7 +21,7 @@ public final class CompatItemAttributes {
         for (var e : Compat.furnace().gameRegistries().defaultItemAttributeModifiers(material.getKey().toString())) {
             EquipmentSlotGroup group = EquipmentSlotGroup.getByName(e.slot());
             if (!test.test(group)) continue;
-            Attribute attribute = Attribute.byKey(NamespacedKey.fromString(e.attribute()));
+            Attribute attribute = org.bukkit.Registry.ATTRIBUTE.get(NamespacedKey.fromString(e.attribute()));
             out.put(attribute, new AttributeModifier(NamespacedKey.fromString(e.id()), e.amount(),
                     AttributeModifier.Operation.values()[e.operation().ordinal()], group));
         }

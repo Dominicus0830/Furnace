@@ -5,61 +5,186 @@ import org.bukkit.loot.Lootable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** AI 가 있는 몹(Bukkit 계층 이름). Paper 1.21.1 Mob 의 대상·인식·바라보기·손·경험치 멤버. */
-public interface Mob extends LivingEntity, org.bukkit.loot.Lootable, io.papermc.paper.entity.Leashable {
+/**
+ * Represents a Mob. Mobs are living entities with simple AI.
+ */
+public interface Mob extends LivingEntity, Lootable {
 
-    /** Paper: 이 몹의 길찾기. */
+    // Paper start
+    @Override
+    org.bukkit.inventory.@org.jetbrains.annotations.NotNull EntityEquipment getEquipment();
+
+    /**
+     * Enables access to control the pathing of an Entity
+     * @return Pathfinding Manager for this entity
+     */
+    @NotNull
     com.destroystokyo.paper.entity.Pathfinder getPathfinder();
 
-    @Override
-    org.bukkit.inventory.EntityEquipment getEquipment();
-
-    /** 해를 받아 타는 틱인가(바닐라 isSunBurnTick — 낮·하늘 보임·물·비 아님, 몹 난수를 한 번 쓴다). */
+    /**
+     * Check if this mob is exposed to daylight
+     *
+     * @return True if mob is exposed to daylight
+     */
     boolean isInDaylight();
 
-    /** 그 자리를 본다(같은 월드만, 몹의 고개 돌리는 속도로). */
-    void lookAt(org.bukkit.Location location);
+    /**
+     * Instruct this Mob to look at a specific Location
+     * <p>
+     * Useful when implementing custom mob goals
+     *
+     * @param location location to look at
+     */
+    void lookAt(@NotNull org.bukkit.Location location);
 
-    void lookAt(org.bukkit.Location location, float headRotationSpeed, float maxHeadPitch);
+    /**
+     * Instruct this Mob to look at a specific Location
+     * <p>
+     * Useful when implementing custom mob goals
+     *
+     * @param location location to look at
+     * @param headRotationSpeed head rotation speed
+     * @param maxHeadPitch max head pitch rotation
+     */
+    void lookAt(@NotNull org.bukkit.Location location, float headRotationSpeed, float maxHeadPitch);
 
-    /** 그 엔티티를 본다(살아 있으면 눈 높이, 아니면 몸 가운데). */
-    void lookAt(Entity entity);
+    /**
+     * Instruct this Mob to look at a specific Entity
+     * <p>
+     * If a LivingEntity, look at eye location
+     * <p>
+     * Useful when implementing custom mob goals
+     *
+     * @param entity entity to look at
+     */
+    void lookAt(@NotNull Entity entity);
 
-    void lookAt(Entity entity, float headRotationSpeed, float maxHeadPitch);
+    /**
+     * Instruct this Mob to look at a specific Entity
+     * <p>
+     * If a LivingEntity, look at eye location
+     * <p>
+     * Useful when implementing custom mob goals
+     *
+     * @param entity entity to look at
+     * @param headRotationSpeed head rotation speed
+     * @param maxHeadPitch max head pitch rotation
+     */
+    void lookAt(@NotNull Entity entity, float headRotationSpeed, float maxHeadPitch);
 
+    /**
+     * Instruct this Mob to look at a specific position
+     * <p>
+     * Useful when implementing custom mob goals
+     *
+     * @param x x coordinate
+     * @param y y coordinate
+     * @param z z coordinate
+     */
     void lookAt(double x, double y, double z);
 
+    /**
+     * Instruct this Mob to look at a specific position
+     * <p>
+     * Useful when implementing custom mob goals
+     *
+     * @param x x coordinate
+     * @param y y coordinate
+     * @param z z coordinate
+     * @param headRotationSpeed head rotation speed
+     * @param maxHeadPitch max head pitch rotation
+     */
     void lookAt(double x, double y, double z, float headRotationSpeed, float maxHeadPitch);
 
-    /** 바닐라 getHeadRotSpeed(종류별, 기본 10). */
+    /**
+     * Gets the head rotation speed
+     *
+     * @return the head rotation speed
+     */
     int getHeadRotationSpeed();
 
-    /** 바닐라 getMaxHeadXRot(종류별, 기본 40). */
+    /**
+     * Gets the max head pitch rotation
+     *
+     * @return the max head pitch rotation
+     */
     int getMaxHeadPitch();
+    // Paper end
+    /**
+     * Instructs this Mob to set the specified LivingEntity as its target.
+     * <p>
+     * Hostile creatures may attack their target, and friendly creatures may
+     * follow their target.
+     *
+     * @param target New LivingEntity to target, or null to clear the target
+     */
+    public void setTarget(@Nullable LivingEntity target);
 
-    /** 공격 대상을 정한다(null 이면 지운다). Paper 처럼 EntityTargetEvent 를 내지 않는다. */
-    void setTarget(LivingEntity target);
+    /**
+     * Gets the current target of this Mob
+     *
+     * @return Current target of this creature, or null if none exists
+     */
+    @Nullable
+    public LivingEntity getTarget();
 
-    /** 지금 공격 대상(없으면 null). */
-    LivingEntity getTarget();
+    /**
+     * Sets whether this mob is aware of its surroundings.
+     *
+     * Unaware mobs will still move if pushed, attacked, etc. but will not move
+     * or perform any actions on their own. Unaware mobs may also have other
+     * unspecified behaviours disabled, such as drowning.
+     *
+     * @param aware whether the mob is aware
+     */
+    public void setAware(boolean aware);
 
-    /** Paper aware: 거짓이면 목표·감지·길찾기·움직임 조종을 건너뛴다(중력·밀림은 그대로). */
-    void setAware(boolean aware);
+    /**
+     * Gets whether this mob is aware of its surroundings.
+     *
+     * Unaware mobs will still move if pushed, attacked, etc. but will not move
+     * or perform any actions on their own. Unaware mobs may also have other
+     * unspecified behaviours disabled, such as drowning.
+     *
+     * @return whether the mob is aware
+     */
+    public boolean isAware();
 
-    boolean isAware();
+    /**
+     * Get the {@link Sound} this mob makes while ambiently existing. This sound
+     * may change depending on the current state of the entity, and may also
+     * return null under specific conditions. This sound is not constant.
+     * For instance, villagers will make different passive noises depending
+     * on whether or not they are actively trading with a player, or make no
+     * ambient noise while sleeping.
+     *
+     * @return the ambient sound, or null if this entity is ambiently quiet
+     */
+    @Nullable
+    public Sound getAmbientSound();
 
+    // Paper start
+    /**
+     * Check if Mob is left-handed
+     *
+     * @return True if left-handed
+     */
+    public boolean isLeftHanded();
 
+    /**
+      * Set if Mob is left-handed
+      *
+      * @param leftHanded True if left-handed
+      */
+    public void setLeftHanded(boolean leftHanded);
+    // Paper end
 
-
-
-    boolean isLeftHanded();
-
-    void setLeftHanded(boolean leftHanded);
-
-    /** 죽인 자가 없을 때 떨어뜨릴 경험치(바닐라 getExperienceReward — 장비 덤은 몹 난수). */
-    int getPossibleExperienceReward();
-
-    /** Paper getAmbientSound: 가끔 내는 주변 소리, 없으면 null. */
-    @org.jetbrains.annotations.Nullable
-    org.bukkit.Sound getAmbientSound();
+    // Paper start
+    /**
+     * Gets the amount of experience the mob will possibly drop. This value is randomized and it can give different results
+     *
+     * @return the amount of experience the mob will possibly drop
+     */
+    public int getPossibleExperienceReward();
+    // Paper end
 }

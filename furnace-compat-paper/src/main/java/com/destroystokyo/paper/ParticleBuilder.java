@@ -1,12 +1,6 @@
 package com.destroystokyo.paper;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import com.google.common.base.Preconditions;
 import com.google.common.collect.Lists;
-import java.util.Collection;
-import java.util.List;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -14,11 +8,17 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.util.NumberConversions;
 
+import java.util.Collection;
+import java.util.List;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
- * Paper ParticleBuilder(1.21.1 몸통과 같게): 입자 하나를 여러 설정으로 만들어 {@link World#spawnParticle} 로 보낸다.
- * 이 클래스가 있는지로 Paper 를 알아보는 플러그인이 많다(nightcore 의 Version.checkPaper, 2026-12-21 실측).
+ * Helps prepare a particle to be sent to players.
+ *
+ * Usage of the builder is preferred over the super long {@link World#spawnParticle(Particle, Location, int, double, double, double, double, Object)} API
  */
-public class ParticleBuilder implements Cloneable {
+public class ParticleBuilder {
 
     private Particle particle;
     private List<Player> receivers;
@@ -30,7 +30,7 @@ public class ParticleBuilder implements Cloneable {
     private Object data;
     private boolean force = true;
 
-    public ParticleBuilder(Particle particle) {
+    public ParticleBuilder(@NotNull Particle particle) {
         this.particle = particle;
     }
 
@@ -60,7 +60,14 @@ public class ParticleBuilder implements Cloneable {
         return particle;
     }
 
-    public ParticleBuilder particle(final Particle particle) {
+    /**
+     * Changes what particle will be sent
+     *
+     * @param particle The particle
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder particle(@NotNull Particle particle) {
         this.particle = particle;
         return this;
     }
@@ -85,23 +92,51 @@ public class ParticleBuilder implements Cloneable {
             receivers != null && !receivers.isEmpty());
     }
 
-    /** 받는 사람을 그 월드 모두로 되돌린다. */
+    /**
+     * Sends this particle to all players in the world. This is rather silly and you should likely not
+     * be doing this.
+     *
+     * Just be a logical person and use receivers by radius or collection.
+     *
+     * @return a reference to this object.
+     */
+    @NotNull
     public ParticleBuilder allPlayers() {
         this.receivers = null;
         return this;
     }
 
-    public ParticleBuilder receivers(final List<Player> receivers) {
+    /**
+     * @param receivers List of players to receive this particle, or null for all players in the
+     * world
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder receivers(@Nullable List<Player> receivers) {
+        // Had to keep this as we first made API List<> and not Collection, but removing this may break plugins compiled on older jars
+        // TODO: deprecate?
         this.receivers = receivers != null ? Lists.newArrayList(receivers) : null;
         return this;
     }
 
-    public ParticleBuilder receivers(final Collection<Player> receivers) {
+    /**
+     * @param receivers List of players to receive this particle, or null for all players in the
+     * world
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder receivers(@Nullable Collection<Player> receivers) {
         this.receivers = receivers != null ? Lists.newArrayList(receivers) : null;
         return this;
     }
 
-    public ParticleBuilder receivers(final Player... receivers) {
+    /**
+     * @param receivers List of players to be receive this particle, or null for all players in the
+     * world
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder receivers(@Nullable Player... receivers) {
         this.receivers = receivers != null ? Lists.newArrayList(receivers) : null;
         return this;
     }
@@ -119,17 +154,27 @@ public class ParticleBuilder implements Cloneable {
         return receivers(radius, radius);
     }
 
-    /** byDistance 면 구(거리), 아니면 정육면체 반경. */
-    public ParticleBuilder receivers(final int radius, final boolean byDistance) {
+    /**
+     * Selects all players within the specified radius around the particle location. If byDistance is
+     * false, behavior uses cuboid selection the same as {@link #receivers(int, int)} If byDistance is
+     * true, radius is tested by distance in a spherical shape
+     *
+     * @param radius amount to add on each axis
+     * @param byDistance true to use a spherical radius, false to use a cuboid
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder receivers(int radius, boolean byDistance) {
         if (!byDistance) {
-            return this.receivers(radius, radius, radius);
+            return receivers(radius, radius, radius);
         } else {
             this.receivers = Lists.newArrayList();
-            for (final Player nearbyPlayer : this.location.getWorld().getNearbyPlayers(this.location, radius, radius, radius)) {
-                final Location loc = nearbyPlayer.getLocation();
-                final double x = NumberConversions.square(this.location.getX() - loc.getX());
-                final double y = NumberConversions.square(this.location.getY() - loc.getY());
-                final double z = NumberConversions.square(this.location.getZ() - loc.getZ());
+            for (Player nearbyPlayer : location.getWorld()
+                .getNearbyPlayers(location, radius, radius, radius)) {
+                Location loc = nearbyPlayer.getLocation();
+                double x = NumberConversions.square(location.getX() - loc.getX());
+                double y = NumberConversions.square(location.getY() - loc.getY());
+                double z = NumberConversions.square(location.getZ() - loc.getZ());
                 if (Math.sqrt(x + y + z) > radius) {
                     continue;
                 }
@@ -154,19 +199,30 @@ public class ParticleBuilder implements Cloneable {
         return receivers(xzRadius, yRadius, xzRadius);
     }
 
-    /** byDistance 면 원기둥(수평 거리·높이), 아니면 상자. */
-    public ParticleBuilder receivers(final int xzRadius, final int yRadius, final boolean byDistance) {
+    /**
+     * Selects all players within the specified radius around the particle location. If byDistance is
+     * false, behavior uses cuboid selection the same as {@link #receivers(int, int)} If byDistance is
+     * true, radius is tested by distance on the y plane and on the x/z plane, in a cylinder shape.
+     *
+     * @param xzRadius amount to add on the x/z axis
+     * @param yRadius amount to add on the y axis
+     * @param byDistance true to use a cylinder shape, false to use cuboid
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder receivers(int xzRadius, int yRadius, boolean byDistance) {
         if (!byDistance) {
-            return this.receivers(xzRadius, yRadius, xzRadius);
+            return receivers(xzRadius, yRadius, xzRadius);
         } else {
             this.receivers = Lists.newArrayList();
-            for (final Player nearbyPlayer : this.location.getWorld().getNearbyPlayers(this.location, xzRadius, yRadius, xzRadius)) {
-                final Location loc = nearbyPlayer.getLocation();
+            for (Player nearbyPlayer : location.getWorld()
+                .getNearbyPlayers(location, xzRadius, yRadius, xzRadius)) {
+                Location loc = nearbyPlayer.getLocation();
                 if (Math.abs(loc.getY() - this.location.getY()) > yRadius) {
                     continue;
                 }
-                final double x = NumberConversions.square(this.location.getX() - loc.getX());
-                final double z = NumberConversions.square(this.location.getZ() - loc.getZ());
+                double x = NumberConversions.square(location.getX() - loc.getX());
+                double z = NumberConversions.square(location.getZ() - loc.getZ());
                 if (x + z > NumberConversions.square(xzRadius)) {
                     continue;
                 }
@@ -202,7 +258,14 @@ public class ParticleBuilder implements Cloneable {
         return source;
     }
 
-    public ParticleBuilder source(final Player source) {
+    /**
+     * Sets the source of this particle for visibility concerns (Vanish API)
+     *
+     * @param source The player who is considered the source
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder source(@Nullable Player source) {
         this.source = source;
         return this;
     }
@@ -215,12 +278,29 @@ public class ParticleBuilder implements Cloneable {
         return location;
     }
 
-    public ParticleBuilder location(final Location location) {
+    /**
+     * Sets the location of where to spawn the particle
+     *
+     * @param location The location of the particle
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder location(@NotNull Location location) {
         this.location = location.clone();
         return this;
     }
 
-    public ParticleBuilder location(final World world, final double x, final double y, final double z) {
+    /**
+     * Sets the location of where to spawn the particle
+     *
+     * @param world World to spawn particle in
+     * @param x X location
+     * @param y Y location
+     * @param z Z location
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder location(@NotNull World world, double x, double y, double z) {
         this.location = new Location(world, x, y, z);
         return this;
     }
@@ -232,7 +312,14 @@ public class ParticleBuilder implements Cloneable {
         return count;
     }
 
-    public ParticleBuilder count(final int count) {
+    /**
+     * Sets the number of particles to spawn
+     *
+     * @param count Number of particles
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder count(int count) {
         this.count = count;
         return this;
     }
@@ -264,7 +351,16 @@ public class ParticleBuilder implements Cloneable {
         return offsetZ;
     }
 
-    public ParticleBuilder offset(final double offsetX, final double offsetY, final double offsetZ) {
+    /**
+     * Sets the particle offset. Varies by particle on how this is used
+     *
+     * @param offsetX Particle offset X
+     * @param offsetY Particle offset Y
+     * @param offsetZ Particle offset Z
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder offset(double offsetX, double offsetY, double offsetZ) {
         this.offsetX = offsetX;
         this.offsetY = offsetY;
         this.offsetZ = offsetZ;
@@ -280,7 +376,14 @@ public class ParticleBuilder implements Cloneable {
         return extra;
     }
 
-    public ParticleBuilder extra(final double extra) {
+    /**
+     * Sets the particle extra data. Varies by particle on how this is used
+     *
+     * @param extra the extra particle data
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder extra(double extra) {
         this.extra = extra;
         return this;
     }
@@ -297,7 +400,15 @@ public class ParticleBuilder implements Cloneable {
         return (T) data;
     }
 
-    public <T> ParticleBuilder data(final T data) {
+    /**
+     * Sets the particle custom data. Varies by particle on how this is used
+     *
+     * @param data The new particle data
+     * @param <T> The Particle data type
+     * @return a reference to this object.
+     */
+    @NotNull
+    public <T> ParticleBuilder data(@Nullable T data) {
         this.data = data;
         return this;
     }
@@ -309,7 +420,16 @@ public class ParticleBuilder implements Cloneable {
         return force;
     }
 
-    public ParticleBuilder force(final boolean force) {
+    /**
+     * Sets whether the particle is forcefully shown to the player. If forced, the particle will show
+     * faraway, as far as the player's view distance allows. If false, the particle will show
+     * according to the client's particle settings.
+     *
+     * @param force true to force, false for normal
+     * @return a reference to this object.
+     */
+    @NotNull
+    public ParticleBuilder force(boolean force) {
         this.force = force;
         return this;
     }
@@ -362,18 +482,4 @@ public class ParticleBuilder implements Cloneable {
     public ParticleBuilder color(int r, int g, int b) {
         return color(Color.fromRGB(r, g, b));
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

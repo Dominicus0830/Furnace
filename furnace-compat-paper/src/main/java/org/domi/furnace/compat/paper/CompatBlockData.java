@@ -276,12 +276,6 @@ public class CompatBlockData extends CraftBlockData {
     }
 
     @Override
-    public org.bukkit.Color getMapColor() {
-        int id = stateIdOrNeg();
-        return org.bukkit.Color.fromRGB(id < 0 ? 0 : states().table().mapColor()[id] & 0xFFFFFF);
-    }
-
-    @Override
     public boolean requiresCorrectToolForDrops() {
         int id = stateIdOrNeg();
         return id >= 0 && org.domi.furnace.compat.nms.NmsChunks.bridge().stateRequiresCorrectTool(id);
@@ -345,14 +339,6 @@ public class CompatBlockData extends CraftBlockData {
     public org.bukkit.Material getPlacementMaterial() {
         String item = getState().getBlock().asItem().furnaceKey().toString();
         return item.equals("minecraft:air") ? Material.AIR : Compat.material(item);
-    }
-
-    @Override
-    public void copyTo(BlockData other) {
-        CompatBlockData o = (CompatBlockData) other;
-        for (var e : data.properties().entrySet()) {
-            if (o.data.properties().containsKey(e.getKey())) o.setRawProp(e.getKey(), e.getValue());
-        }
     }
 
     @Override

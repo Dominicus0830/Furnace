@@ -1,51 +1,98 @@
 package org.bukkit.event.player;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+/**
+ * Called when a player leaves a server
+ */
 public class PlayerQuitEvent extends PlayerEvent {
+    private static final HandlerList handlers = new HandlerList();
+    private net.kyori.adventure.text.Component quitMessage; // Paper
+    private final QuitReason reason; // Paper
 
-    private String quitMessage;
-
-    private final QuitReason reason;
-
-    public PlayerQuitEvent(Player who, String quitMessage) {
-        this(who, quitMessage, QuitReason.DISCONNECTED);
+    @Deprecated // Paper
+    public PlayerQuitEvent(@NotNull final Player who, @Nullable final String quitMessage) {
+        // Paper start
+        this(who, quitMessage, null);
     }
-
-    public PlayerQuitEvent(Player who, String quitMessage, QuitReason reason) {
+    @Deprecated // Paper
+    public PlayerQuitEvent(@NotNull final Player who, @Nullable final String quitMessage, @Nullable QuitReason quitReason) {
+        super(who);
+        this.quitMessage = quitMessage != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(quitMessage) : null; // Paper
+        this.reason = quitReason == null ? QuitReason.DISCONNECTED : quitReason;
+    }
+    // Paper start
+    @Deprecated
+    public PlayerQuitEvent(@NotNull final Player who, @Nullable final net.kyori.adventure.text.Component quitMessage) {
+        this(who, quitMessage, null);
+    }
+    public PlayerQuitEvent(@NotNull final Player who, @Nullable final net.kyori.adventure.text.Component quitMessage, @Nullable QuitReason quitReason) {
         super(who);
         this.quitMessage = quitMessage;
-        this.reason = reason == null ? QuitReason.DISCONNECTED : reason;
+        this.reason = quitReason == null ? QuitReason.DISCONNECTED : quitReason;
     }
 
-    /** Paper: 같은 메시지의 Component 형 생성자. */
-    public PlayerQuitEvent(Player who, @Nullable Component quitMessage, QuitReason reason) {
-        this(who, quitMessage == null ? null : LegacyComponentSerializer.legacySection().serialize(quitMessage), reason);
+    /**
+     * Gets the quit message to send to all online players
+     *
+     * @return string quit message
+     */
+    public net.kyori.adventure.text.@Nullable Component quitMessage() {
+        return quitMessage;
     }
 
-    /** Paper: 연결이 끊긴 이유. */
-    public QuitReason getReason() { return reason; }
+    /**
+     * Sets the quit message to send to all online players
+     *
+     * @param quitMessage quit message
+     */
+    public void quitMessage(net.kyori.adventure.text.@Nullable Component quitMessage) {
+        this.quitMessage = quitMessage;
+    }
+    // Paper end
 
-    public String getQuitMessage() { return quitMessage; }
+    /**
+     * Gets the quit message to send to all online players
+     *
+     * @return string quit message
+     * @deprecated in favour of {@link #quitMessage()}
+     */
+    @Nullable
+    @Deprecated // Paper
+    public String getQuitMessage() {
+        return this.quitMessage == null ? null : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(this.quitMessage); // Paper
+    }
 
-    public void setQuitMessage(String quitMessage) { this.quitMessage = quitMessage; }
+    /**
+     * Sets the quit message to send to all online players
+     *
+     * @param quitMessage quit message
+     * @deprecated in favour of {@link #quitMessage(net.kyori.adventure.text.Component)}
+     */
+    @Deprecated // Paper
+    public void setQuitMessage(@Nullable String quitMessage) {
+        this.quitMessage = quitMessage != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(quitMessage) : null; // Paper
+    }
 
-    /** Paper: 같은 메시지의 Component 형(없으면 null). */
-    public @Nullable Component quitMessage() { return quitMessage == null ? null : LegacyComponentSerializer.legacySection().deserialize(quitMessage); }
-
-    public void quitMessage(@Nullable Component message) { quitMessage = message == null ? null : LegacyComponentSerializer.legacySection().serialize(message); }
-
-    private static final HandlerList handlers = new HandlerList();
-
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return handlers; }
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return handlers; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
+    // Paper start
+    @NotNull
+    public QuitReason getReason() {
+        return this.reason;
+    }
 
     public enum QuitReason {
         /**
@@ -74,4 +121,5 @@ public class PlayerQuitEvent extends PlayerEvent {
          */
         ERRONEOUS_STATE,
     }
+    // Paper end
 }

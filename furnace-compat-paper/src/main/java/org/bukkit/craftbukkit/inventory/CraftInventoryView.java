@@ -18,19 +18,16 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
     private final Inventory top;
     private final InventoryType type;
     private final String title;
-    /** 이벤트 시점의 커서(빈 것은 EMPTY). 이벤트 밖에서 만든 창은 null — 커서를 모른다. */
-    private final org.domi.furnace.api.item.ItemStack cursor;
     /** 플러그인이 NMS 로 만든 창(Paper 생성자). 칸·커서·제목이 그 창의 것이다. 서버 창을 비춘 것이면 null. */
     private final net.minecraft.world.inventory.AbstractContainerMenu container;
     /** 플러그인 창에서 setTitle 로 바꾼 제목. */
     private String retitled;
 
-    public CraftInventoryView(CraftHumanEntity player, Inventory top, InventoryType type, String title, org.domi.furnace.api.item.ItemStack cursor) {
+    public CraftInventoryView(CraftHumanEntity player, Inventory top, InventoryType type, String title) {
         this.player = player;
         this.top = top;
         this.type = type;
         this.title = title;
-        this.cursor = cursor;
         this.container = null;
     }
 
@@ -40,7 +37,6 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
         this.top = viewing;
         this.type = null;
         this.title = org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(container.getTitle());
-        this.cursor = null;
         this.container = container;
     }
 
@@ -82,28 +78,6 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
         return shown == InventoryType.CRAFTING && player.getGameMode() == org.bukkit.GameMode.CREATIVE ? InventoryType.CREATIVE : shown;
     }
 
-    @Override
-    public void setCursor(ItemStack item) {
-        if (container != null) {
-            container.setCarried(CraftItemStack.asNMSCopy(item));
-            return;
-        }
-        throw new UnsupportedFeature("InventoryView#setCursor", "there is no Furnace API to change the cursor item");
-    }
-
-    /** 커서 아이템(비었으면 AIR). 이벤트 밖에서 얻은 창은 UnsupportedFeature. */
-    @Override
-    public ItemStack getCursor() {
-        if (container != null) return CraftItemStack.asCraftMirror(container.getCarried());
-        if (cursor == null) throw new UnsupportedFeature("InventoryView#getCursor", "the cursor item is only known inside an inventory event");
-        return CompatItems.copyOf(cursor);
-    }
-
-    @Override
-    public void open() {
-        player.openInventory(top);
-    }
-
     /** Paper: 이 창의 제목(setTitle 로 바꿨으면 그 값). 같은 인벤토리를 보는 다른 사람의 setTitle 은 보이지 않는다. */
     @Override
     public String getTitle() {
@@ -118,22 +92,18 @@ public class CraftInventoryView extends CraftAbstractInventoryView {
     @Override
     public String getOriginalTitle() { return top instanceof CraftInventoryCustom m ? m.titleText() : title; }
 
-    /** Paper 정적 도우미(플러그인이 직접 부른다): 인자를 확인하고 그 창의 {@link InventoryView#setTitle} 로 제목을 다시 보낸다. */
+    /** Paper 정적 도우미(플러그인이 직접 부른다): 인자를 확인하고 이 플레이어 창의 제목을 다시 보낸다. */
     public static void sendInventoryTitleChange(org.bukkit.inventory.InventoryView view, String title) {
         if (view == null) throw new IllegalArgumentException("InventoryView cannot be null");
         if (title == null) throw new IllegalArgumentException("Title cannot be null");
         if (!(view.getPlayer() instanceof org.bukkit.entity.Player)) throw new IllegalArgumentException("NPCs are not currently supported for this function");
         if (!view.getTopInventory().getType().isCreatable()) throw new IllegalArgumentException("Only creatable inventories can have their title changed");
-        view.setTitle(title);
+        if (!(view instanceof CraftInventoryView v)) throw new UnsupportedFeature("CraftInventoryView#sendInventoryTitleChange", "only windows made by the server can change their title");
+        v.retitle(title);
     }
 
-    /**
-     * Paper CraftInventoryView#setTitle: 이 플레이어 창에만 open_screen 을 다시 보낸다 — 인벤토리 제목·다른 보는 사람·다음에 여는 창은 그대로.
-     * null 은 IllegalArgumentException("Title cannot be null").
-     */
-    @Override
-    public void setTitle(String title) {
-        if (title == null) throw new IllegalArgumentException("Title cannot be null");
+    /** 이 플레이어 창에만 open_screen 을 다시 보낸다 — 인벤토리 제목·다른 보는 사람·다음에 여는 창은 그대로. */
+    private void retitle(String title) {
         if (container != null && player instanceof CraftPlayer cp) {
             if (!top.getType().isCreatable()) throw new IllegalArgumentException("Only creatable inventories can have their title changed");
             cp.getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundOpenScreenPacket(container.containerId, container.getType(),

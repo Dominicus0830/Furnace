@@ -2,211 +2,459 @@ package org.bukkit.entity;
 
 import java.util.Collection;
 import java.util.Set;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.InventoryView;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MainHand;
 import org.bukkit.inventory.Merchant;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import org.bukkit.GameMode;
-import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
-
+/**
+ * Represents a human entity, such as an NPC or a player
+ */
 public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder {
 
-    /** 리스폰 지점 칸(블록이 있는지는 보지 않는다). 없거나 그 차원이 없으면 null. */
-    org.bukkit.Location getPotentialBedLocation();
-
+    // Paper start
     @Override
-    PlayerInventory getInventory();
-
-    /** 엔더 상자(27칸). 어느 엔더 상자를 열든 같은 칸이다. */
-    org.bukkit.inventory.Inventory getEnderChest();
-
-    /** Paper: 사람 엔티티의 장비는 인벤토리 그 자체. */
-    @Override
-    org.bukkit.inventory.EntityEquipment getEquipment();
-
-    /** 옛 이름: 주 손 아이템(비어 있어도 null 이 아니라 공기 스택). */
-    ItemStack getItemInHand();
-
-    void setItemInHand(ItemStack item);
-
-    GameMode getGameMode();
-
-    void setGameMode(GameMode mode);
+    org.bukkit.inventory.@NotNull EntityEquipment getEquipment();
+    // Paper end
 
     /**
-     * 그 인벤토리를 창으로 연다. Furnace 는 플러그인이 만든 인벤토리(Bukkit.createInventory)만 열 수 있다. 여는 일은 연결 스레드에서
-     * 이뤄지므로 InventoryOpenEvent 가 취소돼도 창 객체를 돌려준다(Paper 는 null).
+     * Returns the name of this player
+     *
+     * @return Player name
      */
-    org.bukkit.inventory.InventoryView openInventory(org.bukkit.inventory.Inventory inventory);
+    @NotNull
+    @Override
+    public String getName();
 
-    /** Paper: 이미 만든 창(InventoryView)을 이 사람에게 연다. 창의 주인이 이 사람이어야 한다(아니면 IllegalArgumentException). */
-    void openInventory(org.bukkit.inventory.InventoryView inventory);
+    /**
+     * Get the player's inventory.
+     *
+     * @return The inventory of the player, this also contains the armor
+     *     slots.
+     */
+    @NotNull
+    @Override
+    public PlayerInventory getInventory();
 
-    /** 주민과 거래하는 창을 연다. 다른 사람이 거래 중이면 force 일 때만 연다(그 사람 창은 닫힌다). 열 수 없으면 null. */
-    org.bukkit.inventory.InventoryView openMerchant(org.bukkit.entity.Villager trader, boolean force);
+    /**
+     * Get the player's EnderChest inventory
+     *
+     * @return The EnderChest of the player
+     */
+    @NotNull
+    public Inventory getEnderChest();
 
-    /** 상인(주민·떠돌이 상인·Bukkit.createMerchant)과 거래하는 창을 연다. 규칙은 {@link #openMerchant(org.bukkit.entity.Villager, boolean)} 와 같다. */
-    org.bukkit.inventory.InventoryView openMerchant(org.bukkit.inventory.Merchant merchant, boolean force);
+    /**
+     * Gets the player's selected main hand
+     *
+     * @return the players main hand
+     */
+    @NotNull
+    public MainHand getMainHand();
 
-    /** 커서에 든 아이템(없으면 빈 공기 스택). 쓰면 열린 창의 커서 칸이 바뀐다. */
-    org.bukkit.inventory.ItemStack getItemOnCursor();
+    /**
+     * If the player currently has an inventory window open, this method will
+     * set a property of that window, such as the state of a progress bar.
+     *
+     * @param prop The property.
+     * @param value The value to set the property to.
+     * @return True if the property was successfully set.
+     */
+    public boolean setWindowProperty(@NotNull InventoryView.Property prop, int value);
 
-    /** 커서 아이템을 바꾸고 클라이언트에 바로 알린다. */
-    void setItemOnCursor(org.bukkit.inventory.ItemStack item);
+    /**
+     * Gets the player's current enchantment seed.
+     *
+     * The Seed is used to generate enchantment options in the enchanting table
+     * for the player.
+     *
+     * @return the player's enchantment seed
+     */
+    public int getEnchantmentSeed();
 
-    /** 제작대 창을 연다. location 이 null 이면 플레이어 위치, force 가 아니면 그 칸이 제작대가 아닐 때 null. */
-    org.bukkit.inventory.InventoryView openWorkbench(org.bukkit.Location location, boolean force);
+    /**
+     * Sets the player's enchantment seed.
+     *
+     * The Seed is used to generate enchantment options in the enchanting table
+     * for the player.
+     *
+     * @param seed the player's new enchantment seed
+     */
+    public void setEnchantmentSeed(int seed);
 
-    org.bukkit.inventory.InventoryView openEnchanting(org.bukkit.Location location, boolean force);
+    /**
+     * Gets the inventory view the player is currently viewing. If they do not
+     * have an inventory window open, it returns their internal crafting view.
+     *
+     * @return The inventory view.
+     */
+    @NotNull
+    public InventoryView getOpenInventory();
 
-    org.bukkit.inventory.InventoryView openAnvil(org.bukkit.Location location, boolean force);
+    /**
+     * Opens an inventory window with the specified inventory on the top and
+     * the player's inventory on the bottom.
+     *
+     * @param inventory The inventory to open
+     * @return The newly opened inventory view
+     */
+    @Nullable
+    public InventoryView openInventory(@NotNull Inventory inventory);
 
-    org.bukkit.inventory.InventoryView openCartographyTable(org.bukkit.Location location, boolean force);
+    /**
+     * Opens an empty workbench inventory window with the player's inventory
+     * on the bottom.
+     *
+     * @param location The location to attach it to. If null, the player's
+     *     location is used.
+     * @param force If false, and there is no workbench block at the location,
+     *     no inventory will be opened and null will be returned.
+     * @return The newly opened inventory view, or null if it could not be
+     *     opened.
+     */
+    @Nullable
+    public InventoryView openWorkbench(@Nullable Location location, boolean force);
 
-    org.bukkit.inventory.InventoryView openGrindstone(org.bukkit.Location location, boolean force);
+    /**
+     * Opens an empty enchanting inventory window with the player's inventory
+     * on the bottom.
+     *
+     * @param location The location to attach it to. If null, the player's
+     *     location is used.
+     * @param force If false, and there is no enchanting table at the
+     *     location, no inventory will be opened and null will be returned.
+     * @return The newly opened inventory view, or null if it could not be
+     *     opened.
+     */
+    @Nullable
+    public InventoryView openEnchanting(@Nullable Location location, boolean force);
 
-    org.bukkit.inventory.InventoryView openLoom(org.bukkit.Location location, boolean force);
+    /**
+     * Opens an inventory window to the specified inventory view.
+     *
+     * @param inventory The view to open
+     */
+    public void openInventory(@NotNull InventoryView inventory);
 
-    org.bukkit.inventory.InventoryView openSmithingTable(org.bukkit.Location location, boolean force);
+    /**
+     * Starts a trade between the player and the villager.
+     *
+     * Note that only one player may trade with a villager at once. You must use
+     * the force parameter for this.
+     *
+     * @param trader The merchant to trade with. Cannot be null.
+     * @param force whether to force the trade even if another player is trading
+     * @return The newly opened inventory view, or null if it could not be
+     * opened.
+     */
+    @Nullable
+    public InventoryView openMerchant(@NotNull Villager trader, boolean force);
 
-    org.bukkit.inventory.InventoryView openStonecutter(org.bukkit.Location location, boolean force);
+    /**
+     * Starts a trade between the player and the merchant.
+     *
+     * Note that only one player may trade with a merchant at once. You must use
+     * the force parameter for this.
+     *
+     * @param merchant The merchant to trade with. Cannot be null.
+     * @param force whether to force the trade even if another player is trading
+     * @return The newly opened inventory view, or null if it could not be
+     * opened.
+     */
+    @Nullable
+    public InventoryView openMerchant(@NotNull Merchant merchant, boolean force);
 
-    /** 열린 창을 닫는다(플레이어 인벤토리만 보이게). */
-    void closeInventory();
+    // Paper start - Add additional containers
+    /**
+     * Opens an empty anvil inventory window with the player's inventory
+     * on the bottom.
+     *
+     * @param location The location to attach it to. If null, the player's
+     *     location is used.
+     * @param force If false, and there is no anvil block at the location,
+     *     no inventory will be opened and null will be returned.
+     * @return The newly opened inventory view, or null if it could not be
+     *     opened.
+     */
+    @Nullable
+    public InventoryView openAnvil(@Nullable Location location, boolean force);
 
-    /** Paper: 사유를 붙여 닫는다. Furnace 의 InventoryCloseEvent 사유는 늘 UNKNOWN 이다. */
-    default void closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason reason) { closeInventory(); }
+    /**
+     * Opens an empty cartography table inventory window with the player's inventory
+     * on the bottom.
+     *
+     * @param location The location to attach it to. If null, the player's
+     *     location is used.
+     * @param force If false, and there is no cartography table block at the location,
+     *     no inventory will be opened and null will be returned.
+     * @return The newly opened inventory view, or null if it could not be
+     *     opened.
+     */
+    @Nullable
+    public InventoryView openCartographyTable(@Nullable Location location, boolean force);
 
-    /** 지금 열린 창(아무것도 없으면 플레이어 인벤토리 창). */
-    org.bukkit.inventory.InventoryView getOpenInventory();
+    /**
+     * Opens an empty grindstone inventory window with the player's inventory
+     * on the bottom.
+     *
+     * @param location The location to attach it to. If null, the player's
+     *     location is used.
+     * @param force If false, and there is no grindstone block at the location,
+     *     no inventory will be opened and null will be returned.
+     * @return The newly opened inventory view, or null if it could not be
+     *     opened.
+     */
+    @Nullable
+    public InventoryView openGrindstone(@Nullable Location location, boolean force);
 
-    /** 다음 레벨까지 필요한 경험치 점수(바닐라 getXpNeededForNextLevel). */
-    int getExpToLevel();
+    /**
+     * Opens an empty loom inventory window with the player's inventory
+     * on the bottom.
+     *
+     * @param location The location to attach it to. If null, the player's
+     *     location is used.
+     * @param force If false, and there is no loom block at the location,
+     *     no inventory will be opened and null will be returned.
+     * @return The newly opened inventory view, or null if it could not be
+     *     opened.
+     */
+    @Nullable
+    public InventoryView openLoom(@Nullable Location location, boolean force);
 
-    /** Paper 1.21.1 은 아무것도 하지 않고 false 를 돌려준다. */
-    boolean setWindowProperty(org.bukkit.inventory.InventoryView.Property prop, int value);
+    /**
+     * Opens an empty smithing table inventory window with the player's inventory
+     * on the bottom.
+     *
+     * @param location The location to attach it to. If null, the player's
+     *     location is used.
+     * @param force If false, and there is no smithing table block at the location,
+     *     no inventory will be opened and null will be returned.
+     * @return The newly opened inventory view, or null if it could not be
+     *     opened.
+     */
+    @Nullable
+    public InventoryView openSmithingTable(@Nullable Location location, boolean force);
 
-    int getFoodLevel();
+    /**
+     * Opens an empty stonecutter inventory window with the player's inventory
+     * on the bottom.
+     *
+     * @param location The location to attach it to. If null, the player's
+     *     location is used.
+     * @param force If false, and there is no stonecutter block at the location,
+     *     no inventory will be opened and null will be returned.
+     * @return The newly opened inventory view, or null if it could not be
+     *     opened.
+     */
+    @Nullable
+    public InventoryView openStonecutter(@Nullable Location location, boolean force);
+    // Paper end
 
-    void setFoodLevel(int value);
+    /**
+     * Force-closes the currently open inventory view for this player, if any.
+     */
+    public void closeInventory();
 
-    float getSaturation();
+    // Paper start
+    /**
+     * Force-closes the currently open inventory view for this player, if any.
+     *
+     * @param reason why the inventory is closing
+     */
+    public void closeInventory(@NotNull org.bukkit.event.inventory.InventoryCloseEvent.Reason reason);
+    // Paper end
 
-    void setSaturation(float value);
-
-    float getExhaustion();
-
-    void setExhaustion(float value);
-
-    /** Paper: 포화가 있을 때 회복 주기(틱, 기본 10). */
-    int getSaturatedRegenRate();
-
-    void setSaturatedRegenRate(int ticks);
-
-    /** Paper: 포화 없이 허기 18 이상일 때 회복 주기(틱, 기본 80). */
-    int getUnsaturatedRegenRate();
-
-    void setUnsaturatedRegenRate(int ticks);
-
-    /** Paper: 허기 0 일 때 굶주림 피해 주기(틱, 기본 80). */
-    int getStarvationRate();
-
-    void setStarvationRate(int ticks);
-
-    int getEnchantmentSeed();
-
-    void setEnchantmentSeed(int seed);
-
-    int getSleepTicks();
-
-    boolean isDeeplySleeping();
-
-    /** 자고 있지 않으면 IllegalStateException("Not sleeping"). */
-    org.bukkit.Location getBedLocation();
-
-    /** 공격 충전(0~1, 바닐라 getAttackStrengthScale(0.5)). */
-    float getAttackCooldown();
-
-    org.bukkit.inventory.MainHand getMainHand();
-
-    boolean isBlocking();
-
-    boolean hasCooldown(org.bukkit.Material material);
-
-    int getCooldown(org.bukkit.Material material);
-
-    void setCooldown(org.bukkit.Material material, int ticks);
-
-    org.bukkit.Location getLastDeathLocation();
-
-    void setLastDeathLocation(org.bukkit.Location location);
-
-    // ---- 레시피 발견(Paper)
-
-    boolean discoverRecipe(org.bukkit.NamespacedKey recipe);
-
-    /** 새로 배운 레시피 수(없는 키는 건너뛴다). */
-    int discoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes);
-
-    boolean undiscoverRecipe(org.bukkit.NamespacedKey recipe);
-
-    int undiscoverRecipes(java.util.Collection<org.bukkit.NamespacedKey> recipes);
-
-    boolean hasDiscoveredRecipe(org.bukkit.NamespacedKey recipe);
-
-    java.util.Set<org.bukkit.NamespacedKey> getDiscoveredRecipes();
-
-    /** 폭죽 로켓을 몸에 붙여 쏜다(겉날개로 날고 있으면 가속). 스폰이 취소되면 null. */
-    @org.jetbrains.annotations.Nullable
-    Firework fireworkBoost(@org.jetbrains.annotations.NotNull org.bukkit.inventory.ItemStack fireworkItemStack);
-
-
-
-    /** @deprecated Paper: openSign(Sign, Side) 를 쓴다. */
+    /**
+     * Returns the ItemStack currently in your hand, can be empty.
+     *
+     * @return The ItemStack of the item you are currently holding.
+     * @deprecated Humans may now dual wield in their off hand, use explicit
+     * methods in {@link PlayerInventory}.
+     */
     @Deprecated
-    default void openSign(org.bukkit.block.Sign sign) {
-        this.openSign(sign, org.bukkit.block.sign.Side.FRONT);
-    }
+    @NotNull
+    public ItemStack getItemInHand();
 
-    /** Paper openSign: 그 표지판의 글 편집 화면을 연다(같은 월드의 놓인 표지판만). */
-    void openSign(org.bukkit.block.Sign sign, org.bukkit.block.sign.Side side);
+    /**
+     * Sets the item to the given ItemStack, this will replace whatever the
+     * user was holding.
+     *
+     * @param item The ItemStack which will end up in the hand
+     * @deprecated Humans may now dual wield in their off hand, use explicit
+     * methods in {@link PlayerInventory}.
+     */
+    @Deprecated
+    public void setItemInHand(@Nullable ItemStack item);
 
-    /** Paper sleep: 그 위치의 침대에서 자게 한다. force 면 침대 판정의 문제를 무시한다. 침대가 아니거나 막히면 false. */
-    boolean sleep(org.bukkit.Location location, boolean force);
+    /**
+     * Returns the ItemStack currently on your cursor, can be empty. Will
+     * always be empty if the player currently has no open window.
+     *
+     * @return The ItemStack of the item you are currently moving around.
+     */
+    @NotNull
+    public ItemStack getItemOnCursor();
 
-    /** Paper wakeup: 깨운다(자고 있지 않으면 IllegalStateException). setSpawnLocation 은 그 차원 자는 사람 목록을 다시 세는지(Paper 와 같은 자리). */
-    void wakeup(boolean setSpawnLocation);
+    /**
+     * Sets the item to the given ItemStack, this will replace whatever the
+     * user was moving. Will always be empty if the player currently has no
+     * open window.
+     *
+     * @param item The ItemStack which will end up in the hand
+     */
+    public void setItemOnCursor(@Nullable ItemStack item);
 
-    /** Paper dropItem: 든 칸에서 하나(dropAll 이면 전부) 던진다. 던졌으면 true. */
-    boolean dropItem(boolean dropAll);
+    /**
+     * Check whether a cooldown is active on the specified material.
+     *
+     * @param material the material to check
+     * @return if a cooldown is active on the material
+     * @throws IllegalArgumentException if the material is not an item
+     */
+    public boolean hasCooldown(@NotNull Material material);
 
-    /** Paper: 어깨(왼쪽)에 앉은 몹을 월드 밖 엔티티로 만들어 돌려준다. 비었으면 null. */
-    org.bukkit.entity.Entity getShoulderEntityLeft();
+    /**
+     * Get the cooldown time in ticks remaining for the specified material.
+     *
+     * @param material the material to check
+     * @return the remaining cooldown time in ticks
+     * @throws IllegalArgumentException if the material is not an item
+     */
+    public int getCooldown(@NotNull Material material);
 
-    /** Paper: 왼쪽 어깨에 이 엔티티를 앉히고(NBT 로 저장) 원래 엔티티는 지운다. null 이면 비운다. */
-    void setShoulderEntityLeft(org.bukkit.entity.Entity entity);
+    /**
+     * Set a cooldown on the specified material for a certain amount of ticks.
+     * ticks. 0 ticks will result in the removal of the cooldown.
+     * <p>
+     * Cooldowns are used by the server for items such as ender pearls and
+     * shields to prevent them from being used repeatedly.
+     * <p>
+     * Note that cooldowns will not by themselves stop an item from being used
+     * for attacking.
+     *
+     * @param material the material to set the cooldown for
+     * @param ticks the amount of ticks to set or 0 to remove
+     * @throws IllegalArgumentException if the material is not an item
+     */
+    public void setCooldown(@NotNull Material material, int ticks);
 
-    org.bukkit.entity.Entity getShoulderEntityRight();
+    // Paper start
+    /**
+     * Sets player hurt direction
+     *
+     * @param hurtDirection hurt direction
+     */
+    @Override
+    void setHurtDirection(float hurtDirection);
+    // Paper end
 
-    void setShoulderEntityRight(org.bukkit.entity.Entity entity);
+    // Paper start
+    /**
+     * If the player has slept enough to count towards passing the night.
+     *
+     * @return true if the player has slept enough
+     */
+    public boolean isDeeplySleeping();
+    // Paper end
 
-    /** Paper: 왼쪽 어깨 몹을 지금 세상에 내려놓고 그 엔티티를 돌려준다. 비었거나 못 세우면 null. */
-    org.bukkit.entity.Entity releaseLeftShoulderEntity();
+    /**
+     * Get the sleep ticks of the player. This value may be capped.
+     *
+     * @return slumber ticks
+     */
+    public int getSleepTicks();
 
-    org.bukkit.entity.Entity releaseRightShoulderEntity();
 
-    /** Paper: 이 플레이어가 던져 둔 낚시찌(없으면 null). */
-    @org.jetbrains.annotations.Nullable
+    // Paper start - Potential bed api
+    /**
+     * Gets the Location of the player's bed, null if they have not slept
+     * in one. This method will not attempt to validate if the current bed
+     * is still valid.
+     *
+     * @return Bed Location if has slept in one, otherwise null.
+     */
+    @Nullable
+    public Location getPotentialBedLocation();
+    // Paper end
+    // Paper start
+    /**
+     * @return the player's fishing hook if they are fishing
+     */
+    @Nullable
     FishHook getFishHook();
+    // Paper end
+
+    /**
+     * Attempts to make the entity sleep at the given location.
+     * <br>
+     * The location must be in the current world and have a bed placed at the
+     * location. The game may also enforce other requirements such as proximity
+     * to bed, monsters, and dimension type if force is not set.
+     *
+     * @param location the location of the bed
+     * @param force whether to try and sleep at the location even if not
+     * normally possible
+     * @return whether the sleep was successful
+     */
+    public boolean sleep(@NotNull Location location, boolean force);
+
+    /**
+     * Causes the player to wakeup if they are currently sleeping.
+     *
+     * @param setSpawnLocation whether to set their spawn location to the bed
+     * they are currently sleeping in
+     * @throws IllegalStateException if not sleeping
+     */
+    public void wakeup(boolean setSpawnLocation);
+
+    /**
+     * Gets the location of the bed the player is currently sleeping in
+     *
+     * @return location
+     * @throws IllegalStateException if not sleeping
+     */
+    @NotNull
+    public Location getBedLocation();
+
+    /**
+     * Gets this human's current {@link GameMode}
+     *
+     * @return Current game mode
+     */
+    @NotNull
+    public GameMode getGameMode();
+
+    /**
+     * Sets this human's current {@link GameMode}
+     *
+     * @param mode New game mode
+     */
+    public void setGameMode(@NotNull GameMode mode);
+
+    /**
+     * Check if the player is currently blocking (ie with a shield).
+     *
+     * @return Whether they are blocking.
+     */
+    public boolean isBlocking();
+
+    /**
+     * Check if the player currently has their hand raised (ie about to begin
+     * blocking).
+     *
+     * @return Whether their hand is raised
+     */
+    public boolean isHandRaised();
 
     /**
      * Gets the item that the player is using (eating food, drawing back a bow,
@@ -219,4 +467,342 @@ public interface HumanEntity extends LivingEntity, AnimalTamer, InventoryHolder 
     @Deprecated // Paper
     @Nullable
     public ItemStack getItemInUse();
+
+    /**
+     * Get the total amount of experience required for the player to level
+     *
+     * @return Experience required to level up
+     */
+    public int getExpToLevel();
+
+    // Paper start
+    /**
+     * If there is an Entity on this entities left shoulder, it will be released to the world and returned.
+     * If no Entity is released, null will be returned.
+     *
+     * @return The released entity, or null
+     */
+    @Nullable
+    public Entity releaseLeftShoulderEntity();
+
+    /**
+     * If there is an Entity on this entities left shoulder, it will be released to the world and returned.
+     * If no Entity is released, null will be returned.
+     *
+     * @return The released entity, or null
+     */
+    @Nullable
+    public Entity releaseRightShoulderEntity();
+    // Paper end
+
+    /**
+     * Gets the current cooldown for a player's attack.
+     *
+     * This is used to calculate damage, with 1.0 representing a fully charged
+     * attack and 0.0 representing a non-charged attack
+     *
+     * @return A float between 0.0-1.0 representing the progress of the charge
+     */
+    public float getAttackCooldown();
+
+    /**
+     * Discover a recipe for this player such that it has not already been
+     * discovered. This method will add the key's associated recipe to the
+     * player's recipe book.
+     *
+     * @param recipe the key of the recipe to discover
+     *
+     * @return whether or not the recipe was newly discovered
+     */
+    public boolean discoverRecipe(@NotNull NamespacedKey recipe);
+
+    /**
+     * Discover a collection of recipes for this player such that they have not
+     * already been discovered. This method will add the keys' associated
+     * recipes to the player's recipe book. If a recipe in the provided
+     * collection has already been discovered, it will be silently ignored.
+     *
+     * @param recipes the keys of the recipes to discover
+     *
+     * @return the amount of newly discovered recipes where 0 indicates that
+     * none were newly discovered and a number equal to {@code recipes.size()}
+     * indicates that all were new
+     */
+    public int discoverRecipes(@NotNull Collection<NamespacedKey> recipes);
+
+    /**
+     * Undiscover a recipe for this player such that it has already been
+     * discovered. This method will remove the key's associated recipe from the
+     * player's recipe book.
+     *
+     * @param recipe the key of the recipe to undiscover
+     *
+     * @return whether or not the recipe was successfully undiscovered (i.e. it
+     * was previously discovered)
+     */
+    public boolean undiscoverRecipe(@NotNull NamespacedKey recipe);
+
+    /**
+     * Undiscover a collection of recipes for this player such that they have
+     * already been discovered. This method will remove the keys' associated
+     * recipes from the player's recipe book. If a recipe in the provided
+     * collection has not yet been discovered, it will be silently ignored.
+     *
+     * @param recipes the keys of the recipes to undiscover
+     *
+     * @return the amount of undiscovered recipes where 0 indicates that none
+     * were undiscovered and a number equal to {@code recipes.size()} indicates
+     * that all were undiscovered
+     */
+    public int undiscoverRecipes(@NotNull Collection<NamespacedKey> recipes);
+
+    /**
+     * Check whether or not this entity has discovered the specified recipe.
+     *
+     * @param recipe the key of the recipe to check
+     *
+     * @return true if discovered, false otherwise
+     */
+    public boolean hasDiscoveredRecipe(@NotNull NamespacedKey recipe);
+
+    /**
+     * Get an immutable set of recipes this entity has discovered.
+     *
+     * @return all discovered recipes
+     */
+    @NotNull
+    public Set<NamespacedKey> getDiscoveredRecipes();
+
+    /**
+     * Gets the entity currently perched on the left shoulder or null if no
+     * entity.
+     * <br>
+     * The returned entity will not be spawned within the world, so most
+     * operations are invalid unless the entity is first spawned in.
+     *
+     * @return left shoulder entity
+     * @deprecated There are currently no well defined semantics regarding
+     * serialized entities in Bukkit. Use with care.
+     */
+    @Deprecated
+    @Nullable
+    public Entity getShoulderEntityLeft();
+
+    /**
+     * Sets the entity currently perched on the left shoulder, or null to
+     * remove. This method will remove the entity from the world.
+     * <br>
+     * Note that only a copy of the entity will be set to display on the
+     * shoulder.
+     * <br>
+     * Also note that the client will currently only render {@link Parrot}
+     * entities.
+     *
+     * @param entity left shoulder entity
+     * @deprecated There are currently no well defined semantics regarding
+     * serialized entities in Bukkit. Use with care.
+     */
+    @Deprecated
+    public void setShoulderEntityLeft(@Nullable Entity entity);
+
+    /**
+     * Gets the entity currently perched on the right shoulder or null if no
+     * entity.
+     * <br>
+     * The returned entity will not be spawned within the world, so most
+     * operations are invalid unless the entity is first spawned in.
+     *
+     * @return right shoulder entity
+     * @deprecated There are currently no well defined semantics regarding
+     * serialized entities in Bukkit. Use with care.
+     */
+    @Deprecated
+    @Nullable
+    public Entity getShoulderEntityRight();
+
+    /**
+     * Sets the entity currently perched on the right shoulder, or null to
+     * remove. This method will remove the entity from the world.
+     * <br>
+     * Note that only a copy of the entity will be set to display on the
+     * shoulder.
+     * <br>
+     * Also note that the client will currently only render {@link Parrot}
+     * entities.
+     *
+     * @param entity right shoulder entity
+     * @deprecated There are currently no well defined semantics regarding
+     * serialized entities in Bukkit. Use with care.
+     */
+    @Deprecated
+    public void setShoulderEntityRight(@Nullable Entity entity);
+    // Paper start - Add method to open already placed sign
+    /**
+     * Opens an editor window for the specified sign
+     *
+     * @param sign The sign to open
+     * @deprecated use {@link #openSign(org.bukkit.block.Sign, org.bukkit.block.sign.Side)}
+     */
+    @Deprecated
+    default void openSign(@NotNull org.bukkit.block.Sign sign) {
+        this.openSign(sign, org.bukkit.block.sign.Side.FRONT);
+    }
+
+    /**
+     * Opens an editor window for the specified sign
+     *
+     * @param sign The sign to open
+     * @param side The side of the sign to open
+     */
+    void openSign(org.bukkit.block.@NotNull Sign sign, org.bukkit.block.sign.@NotNull Side side);
+    // Paper end
+
+    /**
+     * Make the entity drop the item in their hand.
+     * <br>
+     * This will force the entity to drop the item they are holding with
+     * an option to drop the entire {@link ItemStack} or just 1 of the items.
+     *
+     * @param dropAll True to drop entire stack, false to drop 1 of the stack
+     * @return True if item was dropped successfully
+     */
+    public boolean dropItem(boolean dropAll);
+
+    /**
+     * Gets the players current exhaustion level.
+     * <p>
+     * Exhaustion controls how fast the food level drops. While you have a
+     * certain amount of exhaustion, your saturation will drop to zero, and
+     * then your food will drop to zero.
+     *
+     * @return Exhaustion level
+     */
+    public float getExhaustion();
+
+    /**
+     * Sets the players current exhaustion level
+     *
+     * @param value Exhaustion level
+     */
+    public void setExhaustion(float value);
+
+    /**
+     * Gets the players current saturation level.
+     * <p>
+     * Saturation is a buffer for food level. Your food level will not drop if
+     * you are saturated {@literal >} 0.
+     *
+     * @return Saturation level
+     */
+    public float getSaturation();
+
+    /**
+     * Sets the players current saturation level
+     *
+     * @param value Saturation level
+     */
+    public void setSaturation(float value);
+
+    /**
+     * Gets the players current food level
+     *
+     * @return Food level
+     */
+    public int getFoodLevel();
+
+    /**
+     * Sets the players current food level
+     *
+     * @param value New food level
+     */
+    public void setFoodLevel(int value);
+
+    /**
+     * Get the regeneration rate (1 health per x ticks) of
+     * the HumanEntity when they have saturation and
+     * their food level is {@literal >=} 20. Default is 10.
+     *
+     * @return the regeneration rate
+     */
+    public int getSaturatedRegenRate();
+
+    /**
+     * Set the regeneration rate (1 health per x ticks) of
+     * the HumanEntity when they have saturation and
+     * their food level is {@literal >=} 20. Default is 10.
+     * Not affected if the world's difficulty is peaceful.
+     *
+     * @param ticks the amount of ticks to gain 1 health.
+     */
+    public void setSaturatedRegenRate(int ticks);
+
+    /**
+     * Get the regeneration rate (1 health per x ticks) of
+     * the HumanEntity when they have no saturation and
+     * their food level is {@literal >=} 18. Default is 80.
+     *
+     * @return the regeneration rate
+     */
+    public int getUnsaturatedRegenRate();
+
+    /**
+     * Get the regeneration rate (1 health per x ticks) of
+     * the HumanEntity when they have no saturation and
+     * their food level is {@literal >=} 18. Default is 80.
+     * Not affected if the world's difficulty is peaceful.
+     *
+     * @param ticks the amount of ticks to gain 1 health.
+     */
+    public void setUnsaturatedRegenRate(int ticks);
+
+    /**
+     * Get the starvation rate (1 health per x ticks) of
+     * the HumanEntity. Default is 80.
+     *
+     * @return the starvation rate
+     */
+    public int getStarvationRate();
+
+    /**
+     * Get the starvation rate (1 health per x ticks) of
+     * the HumanEntity. Default is 80.
+     *
+     * @param ticks the amount of ticks to lose 1 health
+     */
+    public void setStarvationRate(int ticks);
+
+    /**
+     * Gets the player's last death location.
+     *
+     * @return the last death location if it exists, otherwise null.
+     */
+    @Nullable
+    public Location getLastDeathLocation();
+
+    /**
+     * Sets the player's last death location.
+     * <br>
+     * <b>Note:</b> This data is updated in the player's client only when the
+     * player respawns.
+     *
+     * @param location where to set the last death player location
+     */
+    public void setLastDeathLocation(@Nullable Location location);
+
+    /**
+     * Perform a firework boost.
+     * <p>
+     * This method will only work such that {@link #isGliding()} is true and
+     * the entity is actively gliding with an elytra. Additionally, the supplied
+     * {@code fireworkItemStack} must be a firework rocket. The power of the boost
+     * will directly correlate to {@link FireworkMeta#getPower()}.
+     *
+     * @param fireworkItemStack the firework item stack to use to glide
+     * @return the attached {@link Firework}, or null if the entity could not
+     * be boosted
+     * @throws IllegalArgumentException if the fireworkItemStack is not a firework
+     */
+    @Nullable
+    public Firework fireworkBoost(@NotNull ItemStack fireworkItemStack);
+
 }

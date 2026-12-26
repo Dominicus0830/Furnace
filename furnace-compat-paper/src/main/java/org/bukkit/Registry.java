@@ -47,20 +47,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 통계. */
     Registry<Statistic> STATISTIC = new SimpleRegistry<>(Statistic.class);
 
-    default T get(net.kyori.adventure.key.Key key) {
-        return key instanceof NamespacedKey k ? get(k) : get(new NamespacedKey(key.namespace(), key.value()));
-    }
-
-    default T get(io.papermc.paper.registry.TypedKey<T> key) { return get(key.key()); }
-
-    default T getOrThrow(net.kyori.adventure.key.Key key) {
-        T value = get(key);
-        if (value == null) throw new java.util.NoSuchElementException("No value for " + key + " in " + this);
-        return value;
-    }
-
-    default T getOrThrow(io.papermc.paper.registry.TypedKey<T> key) { return getOrThrow(key.key()); }
-
     /** 그림 변종. */
     Registry<Art> ART = new SimpleRegistry<>(Art.class);
     /** 엔티티 속성. */
@@ -70,30 +56,28 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<Biome> BIOME = new SimpleRegistry<>(Biome.class, b -> b != Biome.CUSTOM);
 
     /** 마법부여. */
-    Registry<Enchantment> ENCHANTMENT = org.domi.furnace.compat.paper.CompatRegistries.fixedWritable(Enchantment.class, Enchantment.all());
+    Registry<Enchantment> ENCHANTMENT = new Registry<Enchantment>() {
+        @Override
+        public Enchantment get(NamespacedKey key) { return Enchantment.getByKey(key); }
+
+        @Override
+        public Stream<Enchantment> stream() { return StreamSupport.stream(spliterator(), false); }
+
+        @Override
+        public Iterator<Enchantment> iterator() { return java.util.Arrays.asList(Enchantment.values()).iterator(); }
+    };
     /** 엔티티 종류(UNKNOWN 은 없다). */
     Registry<EntityType> ENTITY_TYPE = new SimpleRegistry<>(EntityType.class, t -> t != EntityType.UNKNOWN);
     /** 재료(블록·아이템). */
     Registry<Material> MATERIAL = new SimpleRegistry<>(Material.class, m -> !m.isLegacy());
     /** 주민 직업(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Villager.Profession.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_PROFESSION, null,
-            k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftProfession(k, null)));
+    Registry<org.bukkit.entity.Villager.Profession> VILLAGER_PROFESSION = new SimpleRegistry<>(org.bukkit.entity.Villager.Profession.class);
     /** 주민 종류(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Villager.Type.class, org.domi.furnace.compat.paper.EntityVariantValues.VILLAGER_TYPE, null,
-            k -> new org.bukkit.craftbukkit.entity.CraftVillager.CraftType(k, null)));
+    Registry<org.bukkit.entity.Villager.Type> VILLAGER_TYPE = new SimpleRegistry<>(org.bukkit.entity.Villager.Type.class);
     /** 서버 발전 과제(Paper 와 같이 Bukkit 호출을 그대로 부르는 이름 없는 구현 — Paper 는 Registry$1). */
     Registry<org.bukkit.advancement.Advancement> ADVANCEMENT = new Registry<org.bukkit.advancement.Advancement>() {
         @Override
         public org.bukkit.advancement.Advancement get(NamespacedKey key) { return Bukkit.getAdvancement(key); }
-
-        @Override
-        public org.bukkit.advancement.Advancement getOrThrow(NamespacedKey key) {
-            org.bukkit.advancement.Advancement advancement = get(key);
-            if (advancement == null) throw new IllegalArgumentException("No Advancement registry entry found for key " + key + ".");
-            return advancement;
-        }
 
         @Override
         public Stream<org.bukkit.advancement.Advancement> stream() { return StreamSupport.stream(spliterator(), false); }
@@ -105,13 +89,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.boss.KeyedBossBar> BOSS_BARS = new Registry<org.bukkit.boss.KeyedBossBar>() {
         @Override
         public org.bukkit.boss.KeyedBossBar get(NamespacedKey key) { return Bukkit.getBossBar(key); }
-
-        @Override
-        public org.bukkit.boss.KeyedBossBar getOrThrow(NamespacedKey key) {
-            org.bukkit.boss.KeyedBossBar bar = get(key);
-            if (bar == null) throw new IllegalArgumentException("No KeyedBossBar registry entry found for key " + key + ".");
-            return bar;
-        }
 
         @Override
         public Stream<org.bukkit.boss.KeyedBossBar> stream() { return StreamSupport.stream(spliterator(), false); }
@@ -129,26 +106,16 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         public org.bukkit.entity.memory.MemoryKey get(NamespacedKey key) { return org.bukkit.entity.memory.MemoryKey.getByKey(key); }
 
         @Override
-        public org.bukkit.entity.memory.MemoryKey getOrThrow(NamespacedKey key) {
-            org.bukkit.entity.memory.MemoryKey memoryKey = get(key);
-            if (memoryKey == null) throw new IllegalArgumentException("No MemoryKey registry entry found for key " + key + ".");
-            return memoryKey;
-        }
-
-        @Override
         public Stream<org.bukkit.entity.memory.MemoryKey> stream() { return StreamSupport.stream(spliterator(), false); }
     };
 
     /** 개구리 변종(바닐라 고정 목록). */
-    Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
-            org.bukkit.entity.Frog.Variant.class, org.domi.furnace.compat.paper.EntityVariantValues.FROG, null, k -> new org.bukkit.craftbukkit.entity.CraftFrog.CraftVariant(k, null)));
+    Registry<org.bukkit.entity.Frog.Variant> FROG_VARIANT = new SimpleRegistry<>(org.bukkit.entity.Frog.Variant.class);
 
     /** 게임 이벤트(플러그인이 RegistryEvents.GAME_EVENT 로 더한 것까지). */
     Registry<GameEvent> GAME_EVENT = org.domi.furnace.compat.paper.CompatRegistries.writable(new org.domi.furnace.compat.paper.LiveRegistry<>(GameEvent.class, GameEvent::values));
     /** 유체. */
     Registry<Fluid> FLUID = new SimpleRegistry<>(Fluid.class);
-
-
 
     /** 구조물(바닐라 1.21.1 worldgen/structure). */
     Registry<org.bukkit.generator.structure.Structure> STRUCTURE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
@@ -158,7 +125,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     Registry<org.bukkit.generator.structure.StructureType> STRUCTURE_TYPE = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             org.bukkit.generator.structure.StructureType.class, org.domi.furnace.compat.paper.StructureNames.TYPE_NAMES, null,
             k -> new org.bukkit.craftbukkit.generator.structure.CraftStructureType(k, null)));
-
 
     /**
      * Potion effect types.
@@ -185,8 +151,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         }
     };
 
-
-
     /** 염소 뿔 악기(바닐라 instrument). */
     Registry<MusicInstrument> INSTRUMENT = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             MusicInstrument.class, java.util.List.of("ponder_goat_horn", "sing_goat_horn", "seek_goat_horn", "feel_goat_horn", "admire_goat_horn",
@@ -202,23 +166,9 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 키의 값(없으면 null). */
     T get(NamespacedKey key);
 
-
-
-
-
-
-
     Stream<T> stream();
 
     /** Paper: 그 이름의 태그가 있는가. 태그가 없는 레지스트리는 UnsupportedOperationException. */
-    default boolean hasTag(io.papermc.paper.registry.tag.TagKey<T> key) { throw new UnsupportedOperationException(this + " doesn't have tags"); }
-
-    /** Paper: 이름 붙은 태그. 없으면 NoSuchElementException, 태그가 없는 레지스트리면 UnsupportedOperationException. */
-    default io.papermc.paper.registry.tag.Tag<T> getTag(io.papermc.paper.registry.tag.TagKey<T> key) {
-        throw new UnsupportedOperationException(this + " doesn't have tags");
-    }
-
-    /** 사람이 쓴 이름("Diamond Sword"·"minecraft:stone")으로 찾기: 소문자로, 공백 묶음은 '_' 로 바꿔 키로 읽는다. 없으면 null. */
     default T match(String input) {
         if (input == null) throw new IllegalArgumentException("input must not be null");
         NamespacedKey key = NamespacedKey.fromString(input.toLowerCase(Locale.ROOT).replaceAll("\\s+", "_"));
@@ -228,7 +178,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 열거형 값의 레지스트리(Bukkit 과 같은 이름 — 플러그인이 직접 만들기도 한다). */
     class SimpleRegistry<T extends Enum<T> & Keyed> implements Registry<T> {
 
-
         private final Map<NamespacedKey, T> map;
 
         public SimpleRegistry(Class<T> type) { this(type, t -> true); }
@@ -236,14 +185,11 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         public SimpleRegistry(Class<T> type, Predicate<T> predicate) {
             Map<NamespacedKey, T> m = new LinkedHashMap<>();
             for (T t : type.getEnumConstants()) if (predicate.test(t)) m.put(t.getKey(), t);
-            this.type = type;
             this.map = Collections.unmodifiableMap(m);
         }
 
         @Override
         public T get(NamespacedKey key) { return map.get(key); }
-
-
 
         @Override
         public Stream<T> stream() { return StreamSupport.stream(spliterator(), false); }
@@ -251,19 +197,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
         @Override
         public Iterator<T> iterator() { return map.values().iterator(); }
 
-
-
-        @Override
-        @SuppressWarnings("deprecation")
-        public boolean hasTag(io.papermc.paper.registry.tag.TagKey<T> key) { return Bukkit.getUnsafe().getTag(key) != null; }
-
-        @Override
-        @SuppressWarnings("deprecation")
-        public io.papermc.paper.registry.tag.Tag<T> getTag(io.papermc.paper.registry.tag.TagKey<T> key) {
-            io.papermc.paper.registry.tag.Tag<T> tag = Bukkit.getUnsafe().getTag(key);
-            if (tag == null) throw new java.util.NoSuchElementException("No tag " + key + " found");
-            return tag;
-        }
     }
 
     // Paper start

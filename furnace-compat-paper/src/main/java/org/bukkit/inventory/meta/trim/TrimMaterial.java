@@ -1,27 +1,53 @@
 package org.bukkit.inventory.meta.trim;
 
-import org.bukkit.Material;
-
 import org.bukkit.Keyed;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
-import org.bukkit.Translatable;
 
-/** 장식 재료(Paper 1.21.1 TrimMaterial). 데이터 팩이 더한 값은 {@link Registry#TRIM_MATERIAL} 에서 찾는다. Adventure 의 description() 은 이 호환 계층에 없다. */
-public interface TrimMaterial extends Keyed, Translatable {
+/**
+ * Represents a material that may be used in an {@link ArmorTrim}.
+ */
+public interface TrimMaterial extends Keyed {
 
-    TrimMaterial QUARTZ = getTrimMaterial("quartz");
-    TrimMaterial IRON = getTrimMaterial("iron");
-    TrimMaterial NETHERITE = getTrimMaterial("netherite");
-    TrimMaterial REDSTONE = getTrimMaterial("redstone");
-    TrimMaterial COPPER = getTrimMaterial("copper");
-    TrimMaterial GOLD = getTrimMaterial("gold");
-    TrimMaterial EMERALD = getTrimMaterial("emerald");
-    TrimMaterial DIAMOND = getTrimMaterial("diamond");
-    TrimMaterial LAPIS = getTrimMaterial("lapis");
-    TrimMaterial AMETHYST = getTrimMaterial("amethyst");
-
-
-
-
+    /**
+     * {@link Material#QUARTZ}.
+     */
+    public static final TrimMaterial QUARTZ = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("quartz"));
+    /**
+     * {@link Material#IRON_INGOT}.
+     */
+    public static final TrimMaterial IRON = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("iron"));
+    /**
+     * {@link Material#NETHERITE_INGOT}.
+     */
+    public static final TrimMaterial NETHERITE = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("netherite"));
+    /**
+     * {@link Material#REDSTONE}.
+     */
+    public static final TrimMaterial REDSTONE = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("redstone"));
+    /**
+     * {@link Material#COPPER_INGOT}.
+     */
+    public static final TrimMaterial COPPER = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("copper"));
+    /**
+     * {@link Material#GOLD_INGOT}.
+     */
+    public static final TrimMaterial GOLD = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("gold"));
+    /**
+     * {@link Material#EMERALD}.
+     */
+    public static final TrimMaterial EMERALD = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("emerald"));
+    /**
+     * {@link Material#DIAMOND}.
+     */
+    public static final TrimMaterial DIAMOND = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("diamond"));
+    /**
+     * {@link Material#LAPIS_LAZULI}.
+     */
+    public static final TrimMaterial LAPIS = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("lapis"));
+    /**
+     * {@link Material#AMETHYST_SHARD}.
+     */
+    public static final TrimMaterial AMETHYST = Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft("amethyst"));
 }

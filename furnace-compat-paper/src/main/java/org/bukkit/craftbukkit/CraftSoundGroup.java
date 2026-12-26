@@ -31,7 +31,7 @@ public class CraftSoundGroup implements SoundGroup {
         fallSound = sound(p[6]);
     }
 
-    private static Sound sound(String key) { return Sound.byKey(NamespacedKey.fromString(key)); }
+    private static Sound sound(String key) { return org.bukkit.Registry.SOUNDS.get(NamespacedKey.fromString(key)); }
 
     /** 서버 블록 소리 표 한 줄(BlockStateInternals.blockSoundType)의 묶음. */
     public static SoundGroup of(String row) { return SOUND_GROUPS.computeIfAbsent(row, CraftSoundGroup::new); }

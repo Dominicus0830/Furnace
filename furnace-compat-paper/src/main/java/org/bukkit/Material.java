@@ -10686,14 +10686,4 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
         return Bukkit.getDataPackManager().isEnabledByFeature(this, world);
     }
 
-    /** 퇴비통에 넣을 수 있는가(바닐라 ComposterBlock.COMPOSTABLES). */
-    public boolean isCompostable() { return item && org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().compostChance(getKey().toString()) >= 0F; }
-
-    /** 퇴비통 단계가 오를 확률(0~1). 아이템이 아니거나 퇴비가 안 되면 IllegalArgumentException(Paper 문구). */
-    public float getCompostChance() {
-        if (!item) throw new IllegalArgumentException("The Material is not an item!");
-        float c = org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().compostChance(getKey().toString());
-        if (c < 0F) throw new IllegalArgumentException("The item type " + getKey() + " is not compostable");
-        return c;
-    }
 }

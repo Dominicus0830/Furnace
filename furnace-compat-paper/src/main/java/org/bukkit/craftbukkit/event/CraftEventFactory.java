@@ -698,7 +698,7 @@ public class CraftEventFactory {
         org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity.getBukkitEntity();
         org.bukkit.entity.ExperienceOrb bukkitSource = (org.bukkit.entity.ExperienceOrb) source.getBukkitEntity();
         int expAmount = bukkitSource.getExperience();
-        org.bukkit.event.player.PlayerExpChangeEvent event = new org.bukkit.event.player.PlayerExpChangeEvent(player, bukkitSource, expAmount);
+        org.bukkit.event.player.PlayerExpChangeEvent event = new org.bukkit.event.player.PlayerExpChangeEvent(player, expAmount);
         Bukkit.getPluginManager().callEvent(event);
         return event;
     }
@@ -1485,12 +1485,11 @@ public class CraftEventFactory {
     /** Paper: 피해 출처에서 까닭(DamageCause)과 때린 것을 골라 세 이벤트(엔티티가·블록이·그 밖) 가운데 하나를 부른다. 고르는 차례까지 그대로다. */
     private static org.bukkit.event.entity.EntityDamageEvent handleEntityDamageEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource source,
             java.util.Map<DamageModifier, Double> modifiers, java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled) {
-        var bukkitSource = new org.bukkit.craftbukkit.damage.CraftDamageSource(source);
         net.minecraft.world.entity.Entity damager = source.getCustomEventDamager();
         if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
-            if (damager == null) return callBlockDamage(source, entity, DamageCause.BLOCK_EXPLOSION, bukkitSource, modifiers, functions, cancelled);
+            if (damager == null) return callBlockDamage(source, entity, DamageCause.BLOCK_EXPLOSION, modifiers, functions, cancelled);
             DamageCause cause = damager.getBukkitEntity() instanceof org.bukkit.entity.TNTPrimed ? DamageCause.BLOCK_EXPLOSION : DamageCause.ENTITY_EXPLOSION;
-            return callEntityDamage(damager, entity, cause, bukkitSource, modifiers, functions, cancelled, source.isCritical());
+            return callEntityDamage(damager, entity, cause, modifiers, functions, cancelled, source.isCritical());
         }
         if (damager != null || source.getDirectEntity() != null) {
             DamageCause cause = source.isSweep() ? DamageCause.ENTITY_SWEEP_ATTACK : DamageCause.ENTITY_ATTACK;
@@ -1504,10 +1503,10 @@ public class CraftEventFactory {
             else if (source.is(DamageTypes.FALL)) cause = DamageCause.FALL;
             else if (source.is(DamageTypes.DRAGON_BREATH)) cause = DamageCause.DRAGON_BREATH;
             else if (source.is(DamageTypes.MAGIC)) cause = DamageCause.MAGIC;
-            return callEntityDamage(damager, entity, cause, bukkitSource, modifiers, functions, cancelled, source.isCritical());
+            return callEntityDamage(damager, entity, cause, modifiers, functions, cancelled, source.isCritical());
         }
-        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) return callBlockDamage(source, entity, DamageCause.VOID, bukkitSource, modifiers, functions, cancelled);
-        if (source.is(DamageTypes.LAVA)) return callBlockDamage(source, entity, DamageCause.LAVA, bukkitSource, modifiers, functions, cancelled);
+        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) return callBlockDamage(source, entity, DamageCause.VOID, modifiers, functions, cancelled);
+        if (source.is(DamageTypes.LAVA)) return callBlockDamage(source, entity, DamageCause.LAVA, modifiers, functions, cancelled);
         if (source.getDirectBlock() != null) {
             DamageCause cause;
             if (source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH) || source.is(DamageTypes.STALAGMITE)
@@ -1518,7 +1517,7 @@ public class CraftEventFactory {
             else if (source.is(DamageTypes.CAMPFIRE)) cause = DamageCause.CAMPFIRE;
             else throw new IllegalStateException(String.format("Unhandled damage of %s by %s from %s [%s]", entity, source.getDirectBlock(), source.getMsgId(),
                     source.typeHolder().getRegisteredName()));
-            return callBlockDamage(source, entity, cause, bukkitSource, modifiers, functions, cancelled);
+            return callBlockDamage(source, entity, cause, modifiers, functions, cancelled);
         }
         DamageCause cause;
         if (source.is(DamageTypes.IN_FIRE)) cause = DamageCause.FIRE;
@@ -1538,21 +1537,21 @@ public class CraftEventFactory {
         else if (source.is(DamageTypes.GENERIC_KILL)) cause = DamageCause.KILL;
         else if (source.is(DamageTypes.OUTSIDE_BORDER)) cause = DamageCause.WORLD_BORDER;
         else cause = DamageCause.CUSTOM;
-        return callEntityDamage(null, entity, cause, bukkitSource, modifiers, functions, cancelled, source.isCritical());
+        return callEntityDamage(null, entity, cause, modifiers, functions, cancelled, source.isCritical());
     }
 
     private static org.bukkit.event.entity.EntityDamageEvent callEntityDamage(net.minecraft.world.entity.Entity damager, net.minecraft.world.entity.Entity damagee, DamageCause cause,
-            org.bukkit.damage.DamageSource source, java.util.Map<DamageModifier, Double> modifiers,
+            java.util.Map<DamageModifier, Double> modifiers,
             java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled, boolean critical) {
         return callDamage(damager != null
-                ? new org.bukkit.event.entity.EntityDamageByEntityEvent(damager.getBukkitEntity(), damagee.getBukkitEntity(), cause, source, modifiers, functions, critical)
-                : new org.bukkit.event.entity.EntityDamageEvent(damagee.getBukkitEntity(), cause, source, modifiers, functions), damagee, cancelled);
+                ? new org.bukkit.event.entity.EntityDamageByEntityEvent(damager.getBukkitEntity(), damagee.getBukkitEntity(), cause, modifiers, functions, critical)
+                : new org.bukkit.event.entity.EntityDamageEvent(damagee.getBukkitEntity(), cause, modifiers, functions), damagee, cancelled);
     }
 
     private static org.bukkit.event.entity.EntityDamageEvent callBlockDamage(net.minecraft.world.damagesource.DamageSource from, net.minecraft.world.entity.Entity damagee, DamageCause cause,
-            org.bukkit.damage.DamageSource source, java.util.Map<DamageModifier, Double> modifiers,
+            java.util.Map<DamageModifier, Double> modifiers,
             java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled) {
-        return callDamage(new org.bukkit.event.entity.EntityDamageByBlockEvent(from.getDirectBlock(), from.getDirectBlockState(), damagee.getBukkitEntity(), cause, source, modifiers, functions),
+        return callDamage(new org.bukkit.event.entity.EntityDamageByBlockEvent(from.getDirectBlock(), damagee.getBukkitEntity(), cause, modifiers, functions, from.getDirectBlockState()),
                 damagee, cancelled);
     }
 

@@ -3,142 +3,523 @@ package org.bukkit;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 import org.bukkit.ban.ProfileBanList;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.bukkit.entity.AnimalTamer;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
+import org.bukkit.permissions.ServerOperator;
 import org.bukkit.profile.PlayerProfile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.UUID;
-import org.bukkit.entity.Player;
-import org.bukkit.permissions.ServerOperator;
-
 /**
- * 접속 중이 아닐 수도 있는 플레이어. ConfigurationSerializable 이라 설정에 넣을 수 있다 — 별칭 {@code Player}, 키 {@code UUID}
- * (접속 중인 {@link Player} 는 {@code name} 키로 저장되고 같은 별칭으로 되읽힌다. Paper 와 같다, A15-01).
+ * Represents a reference to a player identity and the data belonging to a
+ * player that is stored on the disk and can, thus, be retrieved without the
+ * player needing to be online.
  */
-public interface OfflinePlayer extends ServerOperator, org.bukkit.entity.AnimalTamer, org.bukkit.configuration.serialization.ConfigurationSerializable, io.papermc.paper.persistence.PersistentDataViewHolder {
-
-    boolean isOnline();
-
-    String getName();
-
-    UUID getUniqueId();
-
-    /** 접속 중이면 Player, 아니면 null. */
-    Player getPlayer();
+public interface OfflinePlayer extends ServerOperator, AnimalTamer, ConfigurationSerializable {
 
     /**
-     * 이 플레이어의 프로필(UUID·이름·속성). 접속 중이면 접속 때 받은 속성(스킨)이 들어 있고, 아니면 서버가 아는 이름과 UUID 만 든다.
-     * 값 복사본이다.
+     * Checks if this player is currently online
+     *
+     * It should be noted that this will return true if any instance of this player is
+     * online! This instance may have disconnected. If you wish to check if this specific
+     * instance of the player is still online, see {@link OfflinePlayer#isConnected()}.
+     *
+     * @return true if they are online
      */
-    com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile();
+    public boolean isOnline();
 
+    // Paper start
+    /**
+     * Checks whether the connection to this player is still valid. This will return
+     * true as long as this specific instance of the player is still connected. This
+     * will return false after this instance has disconnected, even if the same player
+     * has reconnected since.
+     *
+     * @return true if this player instance is connected
+     */
+    public boolean isConnected();
+    // Paper end
 
+    /**
+     * Returns the name of this player
+     * <p>
+     * Names are no longer unique past a single game session. For persistent storage
+     * it is recommended that you use {@link #getUniqueId()} instead.
+     *
+     * @return Player name or null if we have not seen a name for this player yet
+     */
+    @Override
+    @Nullable
+    public String getName();
 
-    // ---- 접속 기록(밀리초, Paper 와 같다 — 접속 중이면 지금 값, 아니면 저장 파일의 "bukkit"·"Paper" 묶음, 없으면 파일을 고친 때, 파일이 없으면 0)
+    /**
+     * Returns the UUID of this player
+     *
+     * @return Player UUID
+     */
+    @Override
+    @NotNull
+    public UUID getUniqueId();
 
-    /** 접속 중인 플레이어 객체면 지금 연결이 살아 있는가. 그 밖의 OfflinePlayer 는 늘 false(Paper 와 같다). */
-    boolean isConnected();
+    /**
+     * Gets a copy of the player's profile.
+     * <p>
+     * If the player is online, the returned profile will be complete.
+     * Otherwise, only the unique id is guaranteed to be present. You can use
+     * {@link PlayerProfile#update()} to complete the returned profile.
+     *
+     * @return the player's profile
+     */
+    @NotNull
+    com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile(); // Paper
 
-    /** 저장 데이터가 있는가(Player 는 들어올 때 있었는가). */
-    boolean hasPlayedBefore();
+    /**
+     * Checks if this player has had their profile banned.
+     *
+     * @return true if banned, otherwise false
+     */
+    public boolean isBanned();
+    // Paper start
 
-    long getFirstPlayed();
+    /**
+     * Permanently Bans this player from the server
+     *
+     * @param reason Reason for Ban
+     * @return Ban Entry
+     */
+    @NotNull
+    public default BanEntry banPlayer(@Nullable String reason) {
+        return banPlayer(reason, null, null);
+    }
 
-    @Deprecated
-    long getLastPlayed();
+    /**
+     * Permanently Bans this player from the server
+     * @param reason Reason for Ban
+     * @param source Source of the ban, or null for default
+     * @return Ban Entry
+     */
+    @NotNull
+    public default BanEntry banPlayer(@Nullable String reason, @Nullable String source) {
+        return banPlayer(reason, null, source);
+    }
 
-    long getLastLogin();
+    /**
+     * Bans this player from the server
+     * @param reason Reason for Ban
+     * @param expires When to expire the ban
+     * @return Ban Entry
+     */
+    @NotNull
+    public default BanEntry banPlayer(@Nullable String reason, @Nullable java.util.Date expires) {
+        return banPlayer(reason, expires, null);
+    }
 
-    long getLastSeen();
-
-    /** 옛 이름 — {@link #getRespawnLocation()} 와 같다. */
-    @Deprecated
-    Location getBedSpawnLocation();
-
-
-
-    // ---- 통계(Paper OfflinePlayer — 접속 중이면 지금 통계, 아니면 저장 파일을 읽고 쓴다)
-
-    void incrementStatistic(org.bukkit.Statistic statistic);
-
-    void decrementStatistic(org.bukkit.Statistic statistic);
-
-    void incrementStatistic(org.bukkit.Statistic statistic, int amount);
-
-    void decrementStatistic(org.bukkit.Statistic statistic, int amount);
-
-    void setStatistic(org.bukkit.Statistic statistic, int newValue);
-
-    int getStatistic(org.bukkit.Statistic statistic);
-
-    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
-
-    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
-
-    int getStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material);
-
-    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount);
-
-    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int amount);
-
-    void setStatistic(org.bukkit.Statistic statistic, org.bukkit.Material material, int newValue);
-
-    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
-
-    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
-
-    int getStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType);
-
-    void incrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount);
-
-    void decrementStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int amount);
-
-    void setStatistic(org.bukkit.Statistic statistic, org.bukkit.entity.EntityType entityType, int newValue);
-
-    // ---- 밴·화이트리스트·마지막 위치(Paper OfflinePlayer)
-
-    /** 프로필 밴 목록에 올라 있는가. */
-    boolean isBanned();
-
-    @Deprecated(since = "1.20.4")
-    default BanEntry banPlayer(String reason) { return banPlayer(reason, null, null); }
-
-    @Deprecated(since = "1.20.4")
-    default BanEntry banPlayer(String reason, String source) { return banPlayer(reason, null, source); }
-
-    @Deprecated(since = "1.20.4")
-    default BanEntry banPlayer(String reason, java.util.Date expires) { return banPlayer(reason, expires, null); }
-
-    @Deprecated(since = "1.20.4")
-    default BanEntry banPlayer(String reason, java.util.Date expires, String source) { return banPlayer(reason, expires, source, true); }
-
-    /** 이름 밴 목록에 올리고, 접속 중이면 내보낸다. */
-    @Deprecated(since = "1.20.4")
-    default BanEntry banPlayer(String reason, java.util.Date expires, String source, boolean kickIfOnline) {
+    /**
+     * Bans this player from the server
+     * @param reason Reason for Ban
+     * @param expires When to expire the ban
+     * @param source Source of the ban or null for default
+     * @return Ban Entry
+     */
+    @NotNull
+    public default BanEntry banPlayer(@Nullable String reason, @Nullable java.util.Date expires, @Nullable String source) {
+        return banPlayer(reason, expires, source, true);
+    }
+    @NotNull
+    public default BanEntry banPlayer(@Nullable String reason, @Nullable java.util.Date expires, @Nullable String source, boolean kickIfOnline) {
         BanEntry banEntry = Bukkit.getServer().getBanList(BanList.Type.NAME).addBan(getName(), reason, expires, source);
         if (kickIfOnline && isOnline()) {
             getPlayer().kickPlayer(reason);
         }
         return banEntry;
     }
+    // Paper end
 
-    /** 프로필 밴 목록에 올린다. 접속 중인 사람은 내보내지 않는다. */
-    <E extends BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.util.Date expires, String source);
+    /**
+     * Adds this user to the {@link ProfileBanList}. If a previous ban exists, this will
+     * update the entry.
+     *
+     * @param reason reason for the ban, null indicates implementation default
+     * @param expires date for the ban's expiration (unban), or null to imply
+     *     forever
+     * @param source source of the ban, null indicates implementation default
+     * @return the entry for the newly created ban, or the entry for the
+     *     (updated) previous ban
+     */
+    @Nullable
+    public <E extends BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(@Nullable String reason, @Nullable Date expires, @Nullable String source); // Paper - fix ban list API
 
-    <E extends BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Instant expires, String source);
+    /**
+     * Adds this user to the {@link ProfileBanList}. If a previous ban exists, this will
+     * update the entry.
+     *
+     * @param reason reason for the ban, null indicates implementation default
+     * @param expires instant for the ban's expiration (unban), or null to imply
+     *     forever
+     * @param source source of the ban, null indicates implementation default
+     * @return the entry for the newly created ban, or the entry for the
+     *     (updated) previous ban
+     */
+    @Nullable
+    public <E extends BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(@Nullable String reason, @Nullable Instant expires, @Nullable String source); // Paper - fix ban list API
 
-    <E extends BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(String reason, java.time.Duration duration, String source);
+    /**
+     * Adds this user to the {@link ProfileBanList}. If a previous ban exists, this will
+     * update the entry.
+     *
+     * @param reason reason for the ban, null indicates implementation default
+     * @param duration how long the ban last, or null to imply
+     *     forever
+     * @param source source of the ban, null indicates implementation default
+     * @return the entry for the newly created ban, or the entry for the
+     *     (updated) previous ban
+     */
+    @Nullable
+    public <E extends BanEntry<? super com.destroystokyo.paper.profile.PlayerProfile>> E ban(@Nullable String reason, @Nullable Duration duration, @Nullable String source); // Paper - fix ban list API
 
-    boolean isWhitelisted();
+    /**
+     * Checks if this player is whitelisted or not
+     *
+     * @return true if whitelisted
+     */
+    public boolean isWhitelisted();
 
-    void setWhitelisted(boolean value);
+    /**
+     * Sets if this player is whitelisted or not
+     *
+     * @param value true if whitelisted
+     */
+    public void setWhitelisted(boolean value);
 
-    /** 저장 파일에 적힌 마지막 죽은 자리. 없으면 null. */
-    Location getLastDeathLocation();
+    /**
+     * Gets a {@link Player} object that this represents, if there is one
+     * <p>
+     * If the player is online, this will return that player. Otherwise,
+     * it will return null.
+     *
+     * @return Online player
+     */
+    @Nullable
+    public Player getPlayer();
 
+    /**
+     * Gets the first date and time that this player was witnessed on this
+     * server.
+     * <p>
+     * If the player has never played before, this will return 0. Otherwise,
+     * it will be the amount of milliseconds since midnight, January 1, 1970
+     * UTC.
+     *
+     * @return Date of first log-in for this player, or 0
+     */
+    public long getFirstPlayed();
 
+    /**
+     * Gets the last date and time that this player was witnessed on this
+     * server.
+     * <p>
+     * If the player has never played before, this will return 0. Otherwise,
+     * it will be the amount of milliseconds since midnight, January 1, 1970
+     * UTC.
+     *
+     * @return Date of last log-in for this player, or 0
+     * @deprecated The API contract is ambiguous and the implementation may or may not return the correct value given this API ambiguity. It is instead recommended use {@link #getLastLogin()} or {@link #getLastSeen()} depending on your needs.
+     */
+    @Deprecated
+    public long getLastPlayed();
+
+    /**
+     * Checks if this player has played on this server before.
+     *
+     * @return True if the player has played before, otherwise false
+     */
+    public boolean hasPlayedBefore();
+
+    /**
+     * Gets the Location where the player will spawn at their bed, null if
+     * they have not slept in one or their current bed spawn is invalid.
+     *
+     * @return Bed Spawn Location if bed exists, otherwise null.
+     */
+    @Nullable
+    public Location getBedSpawnLocation();
+    // Paper start
+    /**
+     * Gets the last date and time that this player logged into the server.
+     * <p>
+     * If the player has never played before, this will return 0. Otherwise,
+     * it will be the amount of milliseconds since midnight, January 1, 1970
+     * UTC.
+     *
+     * @return last login time
+     */
+    public long getLastLogin();
+
+    /**
+     * Gets the last date and time that this player was seen on the server.
+     * <p>
+     * If the player has never played before, this will return 0. If the
+     * player is currently online, this will return the current time.
+     * Otherwise it will be the amount of milliseconds since midnight,
+     * January 1, 1970 UTC.
+     *
+     * @return last seen time
+     */
+    public long getLastSeen();
+    // Paper end
+
+    /**
+     * Increments the given statistic for this player.
+     * <p>
+     * This is equivalent to the following code:
+     * <code>incrementStatistic(Statistic, 1)</code>
+     *
+     * @param statistic Statistic to increment
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if the statistic requires an
+     *     additional parameter
+     */
+    public void incrementStatistic(@NotNull Statistic statistic) throws IllegalArgumentException;
+
+    /**
+     * Decrements the given statistic for this player.
+     * <p>
+     * This is equivalent to the following code:
+     * <code>decrementStatistic(Statistic, 1)</code>
+     *
+     * @param statistic Statistic to decrement
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if the statistic requires an
+     *     additional parameter
+     */
+    public void decrementStatistic(@NotNull Statistic statistic) throws IllegalArgumentException;
+
+    /**
+     * Increments the given statistic for this player.
+     *
+     * @param statistic Statistic to increment
+     * @param amount Amount to increment this statistic by
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if amount is negative
+     * @throws IllegalArgumentException if the statistic requires an
+     *     additional parameter
+     */
+    public void incrementStatistic(@NotNull Statistic statistic, int amount) throws IllegalArgumentException;
+
+    /**
+     * Decrements the given statistic for this player.
+     *
+     * @param statistic Statistic to decrement
+     * @param amount Amount to decrement this statistic by
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if amount is negative
+     * @throws IllegalArgumentException if the statistic requires an
+     *     additional parameter
+     */
+    public void decrementStatistic(@NotNull Statistic statistic, int amount) throws IllegalArgumentException;
+
+    /**
+     * Sets the given statistic for this player.
+     *
+     * @param statistic Statistic to set
+     * @param newValue The value to set this statistic to
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if newValue is negative
+     * @throws IllegalArgumentException if the statistic requires an
+     *     additional parameter
+     */
+    public void setStatistic(@NotNull Statistic statistic, int newValue) throws IllegalArgumentException;
+
+    /**
+     * Gets the value of the given statistic for this player.
+     *
+     * @param statistic Statistic to check
+     * @return the value of the given statistic
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if the statistic requires an
+     *     additional parameter
+     */
+    public int getStatistic(@NotNull Statistic statistic) throws IllegalArgumentException;
+
+    /**
+     * Increments the given statistic for this player for the given material.
+     * <p>
+     * This is equivalent to the following code:
+     * <code>incrementStatistic(Statistic, Material, 1)</code>
+     *
+     * @param statistic Statistic to increment
+     * @param material Material to offset the statistic with
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if material is null
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void incrementStatistic(@NotNull Statistic statistic, @NotNull Material material) throws IllegalArgumentException;
+
+    /**
+     * Decrements the given statistic for this player for the given material.
+     * <p>
+     * This is equivalent to the following code:
+     * <code>decrementStatistic(Statistic, Material, 1)</code>
+     *
+     * @param statistic Statistic to decrement
+     * @param material Material to offset the statistic with
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if material is null
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void decrementStatistic(@NotNull Statistic statistic, @NotNull Material material) throws IllegalArgumentException;
+
+    /**
+     * Gets the value of the given statistic for this player.
+     *
+     * @param statistic Statistic to check
+     * @param material Material offset of the statistic
+     * @return the value of the given statistic
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if material is null
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public int getStatistic(@NotNull Statistic statistic, @NotNull Material material) throws IllegalArgumentException;
+
+    /**
+     * Increments the given statistic for this player for the given material.
+     *
+     * @param statistic Statistic to increment
+     * @param material Material to offset the statistic with
+     * @param amount Amount to increment this statistic by
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if material is null
+     * @throws IllegalArgumentException if amount is negative
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void incrementStatistic(@NotNull Statistic statistic, @NotNull Material material, int amount) throws IllegalArgumentException;
+
+    /**
+     * Decrements the given statistic for this player for the given material.
+     *
+     * @param statistic Statistic to decrement
+     * @param material Material to offset the statistic with
+     * @param amount Amount to decrement this statistic by
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if material is null
+     * @throws IllegalArgumentException if amount is negative
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void decrementStatistic(@NotNull Statistic statistic, @NotNull Material material, int amount) throws IllegalArgumentException;
+
+    /**
+     * Sets the given statistic for this player for the given material.
+     *
+     * @param statistic Statistic to set
+     * @param material Material to offset the statistic with
+     * @param newValue The value to set this statistic to
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if material is null
+     * @throws IllegalArgumentException if newValue is negative
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void setStatistic(@NotNull Statistic statistic, @NotNull Material material, int newValue) throws IllegalArgumentException;
+
+    /**
+     * Increments the given statistic for this player for the given entity.
+     * <p>
+     * This is equivalent to the following code:
+     * <code>incrementStatistic(Statistic, EntityType, 1)</code>
+     *
+     * @param statistic Statistic to increment
+     * @param entityType EntityType to offset the statistic with
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if entityType is null
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void incrementStatistic(@NotNull Statistic statistic, @NotNull EntityType entityType) throws IllegalArgumentException;
+
+    /**
+     * Decrements the given statistic for this player for the given entity.
+     * <p>
+     * This is equivalent to the following code:
+     * <code>decrementStatistic(Statistic, EntityType, 1)</code>
+     *
+     * @param statistic Statistic to decrement
+     * @param entityType EntityType to offset the statistic with
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if entityType is null
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void decrementStatistic(@NotNull Statistic statistic, @NotNull EntityType entityType) throws IllegalArgumentException;
+
+    /**
+     * Gets the value of the given statistic for this player.
+     *
+     * @param statistic Statistic to check
+     * @param entityType EntityType offset of the statistic
+     * @return the value of the given statistic
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if entityType is null
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public int getStatistic(@NotNull Statistic statistic, @NotNull EntityType entityType) throws IllegalArgumentException;
+
+    /**
+     * Increments the given statistic for this player for the given entity.
+     *
+     * @param statistic Statistic to increment
+     * @param entityType EntityType to offset the statistic with
+     * @param amount Amount to increment this statistic by
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if entityType is null
+     * @throws IllegalArgumentException if amount is negative
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void incrementStatistic(@NotNull Statistic statistic, @NotNull EntityType entityType, int amount) throws IllegalArgumentException;
+
+    /**
+     * Decrements the given statistic for this player for the given entity.
+     *
+     * @param statistic Statistic to decrement
+     * @param entityType EntityType to offset the statistic with
+     * @param amount Amount to decrement this statistic by
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if entityType is null
+     * @throws IllegalArgumentException if amount is negative
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void decrementStatistic(@NotNull Statistic statistic, @NotNull EntityType entityType, int amount);
+
+    /**
+     * Sets the given statistic for this player for the given entity.
+     *
+     * @param statistic Statistic to set
+     * @param entityType EntityType to offset the statistic with
+     * @param newValue The value to set this statistic to
+     * @throws IllegalArgumentException if statistic is null
+     * @throws IllegalArgumentException if entityType is null
+     * @throws IllegalArgumentException if newValue is negative
+     * @throws IllegalArgumentException if the given parameter is not valid
+     *     for the statistic
+     */
+    public void setStatistic(@NotNull Statistic statistic, @NotNull EntityType entityType, int newValue);
+
+    /**
+     * Gets the player's last death location.
+     *
+     * @return the last death location if it exists, otherwise null.
+     */
+    @Nullable
+    public Location getLastDeathLocation();
 }

@@ -6,113 +6,310 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataHolder;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
-/** 청크 좌표 핸들(블록 접근은 H3). */
+
+/**
+ * Represents a chunk of blocks.
+ *
+ * If the chunk is not yet fully generated and data is requested from the chunk,
+ * then the chunk will only be generated as far as it needs to provide the
+ * requested data.
+ */
 public interface Chunk extends PersistentDataHolder {
 
+    /**
+     * Gets the X-coordinate of this chunk
+     *
+     * @return X-coordinate
+     */
     int getX();
 
+    /**
+     * Gets the Z-coordinate of this chunk
+     *
+     * @return Z-coordinate
+     */
     int getZ();
 
+    // Paper start
+    /**
+     * @return The Chunks X and Z coordinates packed into a long
+     */
+    default long getChunkKey() {
+        return getChunkKey(getX(), getZ());
+    }
+
+    /**
+     * @param loc Location to get chunk key
+     * @return Location's chunk coordinates packed into a long
+     */
+    static long getChunkKey(@NotNull Location loc) {
+        return getChunkKey((int) Math.floor(loc.getX()) >> 4, (int) Math.floor(loc.getZ()) >> 4);
+    }
+
+    /**
+     * @param x X Coordinate
+     * @param z Z Coordinate
+     * @return Chunk coordinates packed into a long
+     */
+    static long getChunkKey(int x, int z) {
+        return (long) x & 0xffffffffL | ((long) z & 0xffffffffL) << 32;
+    }
+    // Paper end
+
+    /**
+     * Gets the world containing this chunk
+     *
+     * @return Parent World
+     */
+    @NotNull
     World getWorld();
 
+    /**
+     * Gets a block from this chunk
+     *
+     * @param x 0-15
+     * @param y world minHeight (inclusive) - world maxHeight (exclusive)
+     * @param z 0-15
+     * @return the Block
+     */
+    @NotNull
+    Block getBlock(int x, int y, int z);
+
+    /**
+     * Capture thread-safe read-only snapshot of chunk data
+     *
+     * @return ChunkSnapshot
+     */
+    @NotNull
+    ChunkSnapshot getChunkSnapshot();
+
+    /**
+     * Capture thread-safe read-only snapshot of chunk data
+     *
+     * @param includeMaxblocky - if true, snapshot includes per-coordinate
+     *     maximum Y values
+     * @param includeBiome - if true, snapshot includes per-coordinate biome
+     *     type
+     * @param includeBiomeTempRain - if true, snapshot includes per-coordinate
+     *     raw biome temperature and rainfall
+     * @return ChunkSnapshot
+     */
+    @NotNull
+    ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain);
+
+    /**
+     * Checks if entities in this chunk are loaded.
+     *
+     * @return True if entities are loaded.
+     */
+    boolean isEntitiesLoaded();
+
+    /**
+     * Get a list of all entities in the chunk.
+     * This will force load any entities, which are not loaded.
+     *
+     * @return The entities.
+     */
+    @NotNull
+    Entity[] getEntities();
+
+    /**
+     * Get a list of all tile entities in the chunk.
+     *
+     * @return The tile entities.
+     */
+    @NotNull
+    // Paper start
+    default BlockState[] getTileEntities() {
+        return getTileEntities(true);
+    }
+
+    /**
+     * Get a list of all tile entities in the chunk.
+     *
+     * @param useSnapshot Take snapshots or direct references
+     * @return The tile entities.
+     */
+    @NotNull
+    BlockState[] getTileEntities(boolean useSnapshot);
+
+    /**
+     * Get a list of all tile entities that match a given predicate in the chunk.
+     *
+     * @param blockPredicate The predicate of blocks to return tile entities for
+     * @param useSnapshot Take snapshots or direct references
+     * @return The tile entities.
+     */
+    @NotNull
+    Collection<BlockState> getTileEntities(java.util.function.@NotNull Predicate<Block> blockPredicate, boolean useSnapshot);
+    // Paper end
+
+    /**
+     * Checks if the chunk is fully generated.
+     *
+     * @return True if it is fully generated.
+     */
+    boolean isGenerated();
+
+    /**
+     * Checks if the chunk is loaded.
+     *
+     * @return True if it is loaded.
+     */
     boolean isLoaded();
 
-    /** Paper: 이 청크의 블록 엔티티(스냅샷). 로드되지 않았으면 빈 배열(Paper 는 불러온다). 이 청크를 가진 region 스레드에서만. */
-    /** Paper: 최대 높이 포함 사본(바이옴·빛 없음). */
-    default ChunkSnapshot getChunkSnapshot() { return getChunkSnapshot(true, false, false); }
-
-    default ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain) {
-        return getChunkSnapshot(includeMaxblocky, includeBiome, includeBiomeTempRain, true);
-    }
-
-
-
-    default org.bukkit.block.BlockState[] getTileEntities() { return getTileEntities(true); }
-
-    /** Paper: useSnapshot 이면 사본 상태, 아니면 살아 있는 상태. */
-    default org.bukkit.block.BlockState[] getTileEntities(boolean useSnapshot) {
-        return getTileEntities(b -> true, useSnapshot).toArray(new org.bukkit.block.BlockState[0]);
-    }
-
-    /** Paper: 조건에 맞는 블록 엔티티 상태. */
-    Collection<org.bukkit.block.BlockState> getTileEntities(java.util.function.Predicate<? super Block> blockPredicate, boolean useSnapshot);
-
-    /** Paper: /forceload 로 붙잡힌 청크인가. */
-    default boolean isForceLoaded() { return getWorld().isChunkForceLoaded(getX(), getZ()); }
-
-    /** Paper: 청크를 붙잡거나 놓는다. */
-    default void setForceLoaded(boolean forced) { getWorld().setChunkForceLoaded(getX(), getZ(), forced); }
-
-
-
-    /** Paper: 슬라임이 나오는 청크인가(월드 시드와 슬라임 시드 987234911 로 정해진다). */
-    boolean isSlimeChunk();
-
-    /** Paper: 플레이어가 이 청크 가까이 머문 틱 수. 로드돼 있지 않으면 Paper 처럼 불러온다. */
-    long getInhabitedTime();
-
-    /** Paper: 머문 틱 수를 정한다. */
-    void setInhabitedTime(long ticks);
-
-    /** Paper: 이 청크에 그 블록 데이터가 하나라도 있는가. */
-    boolean contains(BlockData block);
-
-    /** Paper: 이 청크에 그 바이옴이 하나라도 있는가. */
-    boolean contains(Biome biome);
-
-    /** Paper: 엔티티가 불러와졌는가(Furnace 는 엔티티가 청크와 함께 로드되므로 isLoaded 와 같다). */
-    default boolean isEntitiesLoaded() { return isLoaded(); }
-
-    /** Paper: 이 청크가 이미 생성돼 있는가(저장된 것 포함). */
-    default boolean isGenerated() { return getWorld().isChunkGenerated(getX(), getZ()); }
-
-    /** Paper: 이 청크에 플러그인 티켓을 건다(World#addPluginChunkTicket). */
-    boolean addPluginChunkTicket(org.bukkit.plugin.Plugin plugin);
-
-    boolean removePluginChunkTicket(org.bukkit.plugin.Plugin plugin);
-
-    java.util.Collection<org.bukkit.plugin.Plugin> getPluginChunkTickets();
-
     /**
-     * 청크 안 좌표(x·z 0..15, y 는 월드 최저..최고 높이 — Paper 처럼 최고 높이도 받는다)의 블록. 범위 밖이면 Paper 와 같은 문구의 IllegalArgumentException.
-     * 블록 읽기·쓰기는 Block 의 스레드 규칙을 따른다.
+     * Loads the chunk.
+     *
+     * @param generate Whether or not to generate a chunk if it doesn't
+     *     already exist
+     * @return true if the chunk has loaded successfully, otherwise false
      */
-    default org.bukkit.block.Block getBlock(int x, int y, int z) {
-        World w = getWorld();
-        if (x < 0 || x > 15) throw new IllegalArgumentException("x out of range (expected 0-15, got " + x + ")");
-        if (y < w.getMinHeight() || y > w.getMaxHeight()) {
-            throw new IllegalArgumentException("y out of range (expected " + w.getMinHeight() + "-" + w.getMaxHeight() + ", got " + y + ")");
-        }
-        if (z < 0 || z > 15) throw new IllegalArgumentException("z out of range (expected 0-15, got " + z + ")");
-        return w.getBlockAt((getX() << 4) | x, y, (getZ() << 4) | z);
-    }
-
-    /**
-     * 청크를 불러온다. Furnace 는 동기로 불러오지 않는다 — 이미 로드돼 있으면 true, 아니면 아무것도 하지 않고 false
-     * (Paper 는 그 자리에서 불러오거나 만들고 true). 붙잡아 두려면 Furnace ChunkTickets 를 쓴다.
-     */
-    /** Paper: 이 청크를 내린다(저장). */
-    boolean unload(boolean save);
-
-    /** Paper: unload(true). */
-    boolean unload();
-
     boolean load(boolean generate);
 
-    /** load(true). */
+    /**
+     * Loads the chunk.
+     *
+     * @return true if the chunk has loaded successfully, otherwise false
+     */
     boolean load();
 
     /**
-     * 이 청크 안(엔티티 위치 기준)의 엔티티(플레이어 포함). 이 청크를 가진 region 스레드에서만(아니면 ThreadOwnershipException — 전역 스레드의
-     * 동기 작업은 region 을 빌려 읽는다). 로드되지 않았으면 빈 배열(Paper 는 불러온다).
+     * Unloads and optionally saves the Chunk
+     *
+     * @param save Controls whether the chunk is saved
+     * @return true if the chunk has unloaded successfully, otherwise false
      */
-    org.bukkit.entity.Entity[] getEntities();
+    boolean unload(boolean save);
 
-    /** 지금 이 청크가 어디까지 처리되는가. */
+    /**
+     * Unloads and optionally saves the Chunk
+     *
+     * @return true if the chunk has unloaded successfully, otherwise false
+     */
+    boolean unload();
+
+    /**
+     * Checks if this chunk can spawn slimes without being a swamp biome.
+     *
+     * @return true if slimes are able to spawn in this chunk
+     */
+    boolean isSlimeChunk();
+
+    /**
+     * Gets whether the chunk at the specified chunk coordinates is force
+     * loaded.
+     * <p>
+     * A force loaded chunk will not be unloaded due to lack of player activity.
+     *
+     * @return force load status
+     * @see World#isChunkForceLoaded(int, int)
+     */
+    boolean isForceLoaded();
+
+    /**
+     * Sets whether the chunk at the specified chunk coordinates is force
+     * loaded.
+     * <p>
+     * A force loaded chunk will not be unloaded due to lack of player activity.
+     *
+     * @param forced force load status
+     * @see World#setChunkForceLoaded(int, int, boolean)
+     */
+    void setForceLoaded(boolean forced);
+
+    /**
+     * Adds a plugin ticket for this chunk, loading this chunk if it is not
+     * already loaded.
+     * <p>
+     * A plugin ticket will prevent a chunk from unloading until it is
+     * explicitly removed. A plugin instance may only have one ticket per chunk,
+     * but each chunk can have multiple plugin tickets.
+     * </p>
+     *
+     * @param plugin Plugin which owns the ticket
+     * @return {@code true} if a plugin ticket was added, {@code false} if the
+     * ticket already exists for the plugin
+     * @throws IllegalStateException If the specified plugin is not enabled
+     * @see World#addPluginChunkTicket(int, int, Plugin)
+     */
+    boolean addPluginChunkTicket(@NotNull Plugin plugin);
+
+    /**
+     * Removes the specified plugin's ticket for this chunk
+     * <p>
+     * A plugin ticket will prevent a chunk from unloading until it is
+     * explicitly removed. A plugin instance may only have one ticket per chunk,
+     * but each chunk can have multiple plugin tickets.
+     * </p>
+     *
+     * @param plugin Plugin which owns the ticket
+     * @return {@code true} if the plugin ticket was removed, {@code false} if
+     * there is no plugin ticket for the chunk
+     * @see World#removePluginChunkTicket(int, int, Plugin)
+     */
+    boolean removePluginChunkTicket(@NotNull Plugin plugin);
+
+    /**
+     * Retrieves a collection specifying which plugins have tickets for this
+     * chunk. This collection is not updated when plugin tickets are added or
+     * removed to this chunk.
+     * <p>
+     * A plugin ticket will prevent a chunk from unloading until it is
+     * explicitly removed. A plugin instance may only have one ticket per chunk,
+     * but each chunk can have multiple plugin tickets.
+     * </p>
+     *
+     * @return unmodifiable collection containing which plugins have tickets for
+     * this chunk
+     * @see World#getPluginChunkTickets(int, int)
+     */
+    @NotNull
+    Collection<Plugin> getPluginChunkTickets();
+
+    /**
+     * Gets the amount of time in ticks that this chunk has been inhabited.
+     *
+     * Note that the time is incremented once per tick per player within mob
+     * spawning distance of this chunk.
+     *
+     * @return inhabited time
+     */
+    long getInhabitedTime();
+
+    /**
+     * Sets the amount of time in ticks that this chunk has been inhabited.
+     *
+     * @param ticks new inhabited time
+     */
+    void setInhabitedTime(long ticks);
+
+    /**
+     * Tests if this chunk contains the specified block.
+     *
+     * @param block block to test
+     * @return if the block is contained within
+     */
+    boolean contains(@NotNull BlockData block);
+
+    /**
+     * Tests if this chunk contains the specified biome.
+     *
+     * @param biome biome to test
+     * @return if the biome is contained within
+     */
+    boolean contains(@NotNull Biome biome);
+
+    /**
+     * Gets the load level of this chunk, which determines what game logic is
+     * processed.
+     *
+     * @return the load level
+     */
+    @NotNull
     LoadLevel getLoadLevel();
 
     /**
@@ -141,34 +338,4 @@ public interface Chunk extends PersistentDataHolder {
          */
         UNLOADED;
     }
-
-    // Paper start
-    /**
-     * @return The Chunks X and Z coordinates packed into a long
-     */
-    default long getChunkKey() {
-        return getChunkKey(getX(), getZ());
-    }
-
-    /**
-     * @param loc Location to get chunk key
-     * @return Location's chunk coordinates packed into a long
-     */
-    static long getChunkKey(@NotNull Location loc) {
-        return getChunkKey((int) Math.floor(loc.getX()) >> 4, (int) Math.floor(loc.getZ()) >> 4);
-    }
-
-    /**
-     * @param x X Coordinate
-     * @param z Z Coordinate
-     * @return Chunk coordinates packed into a long
-     */
-    static long getChunkKey(int x, int z) {
-        return (long) x & 0xffffffffL | ((long) z & 0xffffffffL) << 32;
-    }
-
-
-
-
-
 }

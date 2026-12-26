@@ -4,7 +4,6 @@ package org.bukkit.craftbukkit.inventory;
 import com.google.common.base.Preconditions;
 import java.util.EnumSet;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.entity.EntitySnapshot;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.SpawnEggMeta;
@@ -13,7 +12,6 @@ import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.nbt.Snbt;
 import org.domi.furnace.compat.paper.ItemPdc;
 import org.domi.furnace.compat.paper.MetaKind;
-import org.domi.furnace.compat.paper.SpawnerEntries;
 
 @DelegateDeserialization(SerializableMeta.class)
 public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
@@ -35,15 +33,6 @@ public class CraftMetaSpawnEgg extends CraftMetaItem implements SpawnEggMeta {
 
     @Override
     public void setSpawnedType(EntityType type) { throw new UnsupportedOperationException("Must change item type to set spawned type"); }
-
-    @Override
-    public EntitySnapshot getSpawnedEntity() { return SpawnerEntries.snapshot(entityData()); }
-
-    @Override
-    public void setSpawnedEntity(EntitySnapshot snapshot) {
-        Preconditions.checkArgument(snapshot.getEntityType().isSpawnable(), "Entity is not spawnable");
-        setComponent(COMPONENT, Snbt.write(SpawnerEntries.entityTag(snapshot)));
-    }
 
     @Override
     public EntityType getCustomSpawnedType() {

@@ -40,7 +40,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public net.minecraft.world.entity.LivingEntity getHandle() { return (net.minecraft.world.entity.LivingEntity) super.getHandle(); }
 
-
     /** 몹은 소유 스레드면 지금 체력(setHealth 직후 곧바로 바뀐 값), 아니면 핸들 시점 값. 플레이어 핸들은 그 자체가 지금 값이다. */
     @Override
     public double getHealth() {
@@ -244,7 +243,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     // ---- 소리(Paper: 바닐라 getHurtSound(generic)·getDeathSound·getFallSounds). 플레이어는 상태 손잡이가 없어 바닐라 Player 의 소리 이름을 쓴다.
 
-    private static org.bukkit.Sound soundOf(String name) { return name == null ? null : org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(name)); }
+    private static org.bukkit.Sound soundOf(String name) { return name == null ? null : org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(name)); }
 
     @Override
     public org.bukkit.Sound getHurtSound() {
@@ -279,7 +278,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         org.bukkit.entity.EntityType type = getType();
         if (type == org.bukkit.entity.EntityType.FOX) return org.bukkit.Sound.ENTITY_FOX_EAT;
         if (type == org.bukkit.entity.EntityType.SNIFFER) return org.bukkit.Sound.ENTITY_SNIFFER_EAT;
-        if (type == org.bukkit.entity.EntityType.ARMADILLO) return org.bukkit.Sound.ENTITY_ARMADILLO_EAT;
         if (this instanceof org.bukkit.entity.Goat goat) return goat.isScreaming() ? org.bukkit.Sound.ENTITY_GOAT_SCREAMING_EAT : org.bukkit.Sound.ENTITY_GOAT_EAT;
         return itemStack.getType() == org.bukkit.Material.HONEY_BOTTLE ? org.bukkit.Sound.ITEM_HONEY_BOTTLE_DRINK : org.bukkit.Sound.ENTITY_GENERIC_EAT;
     }
@@ -313,23 +311,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public org.bukkit.Sound getFallDamageSoundBig() { return fall(true); }
-
-    /** Paper: getHandle().canUseSlot(CraftEquipmentSlot.getNMS(slot)). 플레이어는 상태 손잡이가 없어 바닐라 Player.canUseSlot(body 만 불가)을 그대로 쓴다. */
-    @Override
-    public boolean canUseEquipmentSlot(org.bukkit.inventory.EquipmentSlot slot) {
-        java.util.Objects.requireNonNull(slot, "slot");
-        String name = switch (slot) {
-            case HAND -> "mainhand";
-            case OFF_HAND -> "offhand";
-            case FEET -> "feet";
-            case LEGS -> "legs";
-            case CHEST -> "chest";
-            case HEAD -> "head";
-            case BODY -> "body";
-        };
-        if (furnaceHandle() instanceof org.domi.furnace.api.entity.Player) return slot != org.bukkit.inventory.EquipmentSlot.BODY;
-        return EntityStates.read(furnaceHandle(), LivingEntityState.class, st -> st.canUseSlot(name), false, "LivingEntity#canUseEquipmentSlot");
-    }
 
     // ---- 눈 높이(Paper CraftLivingEntity — 지금 자세의 눈높이)
 
@@ -533,15 +514,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     }
 
     @Override
-    public int getNextArrowRemoval() { return getArrowCooldown(); }
-
-    @Override
-    public void setNextArrowRemoval(int ticks) {
-        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "New amount of ticks before next arrow removal must be >= 0");
-        setArrowCooldown(ticks);
-    }
-
-    @Override
     public int getBeeStingersInBody() { return lv(org.domi.furnace.api.entity.LivingValues::stingerCount, 0, "LivingEntity#getBeeStingersInBody"); }
 
     @Override
@@ -555,15 +527,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public void setBeeStingerCooldown(int ticks) { lvWrite(s -> s.setRemoveStingerTime(ticks), "LivingEntity#setBeeStingerCooldown"); }
-
-    @Override
-    public int getNextBeeStingerRemoval() { return getBeeStingerCooldown(); }
-
-    @Override
-    public void setNextBeeStingerRemoval(int ticks) {
-        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "New amount of ticks before next bee stinger removal must be >= 0");
-        setBeeStingerCooldown(ticks);
-    }
 
     // ---- 행동 시간·몸 방향·이동 입력·급류(Paper CraftLivingEntity)
 
@@ -583,19 +546,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     public void setBodyYaw(float bodyYaw) { lvWrite(s -> s.setBodyYaw(bodyYaw), "LivingEntity#setBodyYaw"); }
 
     @Override
-    public float getForwardsMovement() { return lv(org.domi.furnace.api.entity.LivingValues::forwardsMovement, 0.0F, "LivingEntity#getForwardsMovement"); }
-
-    @Override
-    public float getSidewaysMovement() { return lv(org.domi.furnace.api.entity.LivingValues::sidewaysMovement, 0.0F, "LivingEntity#getSidewaysMovement"); }
-
-    @Override
-    public float getUpwardsMovement() { return lv(org.domi.furnace.api.entity.LivingValues::upwardsMovement, 0.0F, "LivingEntity#getUpwardsMovement"); }
-
-    @Override
     public boolean isRiptiding() { return lv(org.domi.furnace.api.entity.LivingValues::riptiding, false, "LivingEntity#isRiptiding"); }
-
-    @Override
-    public void setRiptiding(boolean riptiding) { lvWrite(s -> s.setRiptiding(riptiding), "LivingEntity#setRiptiding"); }
 
     @Override
     public boolean isLeashed() { return false; }
@@ -608,9 +559,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     // ---- 쓰는 중인 아이템(Paper CraftLivingEntity)
 
-    @Override
-    public boolean hasActiveItem() { return isHandRaised(); }
-
     private int usingHand() { return lv(org.domi.furnace.api.entity.LivingValues::usingHand, -1, "LivingEntity#getActiveItem"); }
 
     @Override
@@ -622,57 +570,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     }
 
     @Override
-    public org.bukkit.inventory.EquipmentSlot getActiveItemHand() {
-        return usingHand() == 1 ? org.bukkit.inventory.EquipmentSlot.OFF_HAND : org.bukkit.inventory.EquipmentSlot.HAND;
-    }
-
-    @Override
-    public int getActiveItemUsedTime() {
-        return isHandRaised() ? lv(org.domi.furnace.api.entity.LivingValues::useItemDuration, 0, "LivingEntity#getActiveItemUsedTime")
-                - lv(org.domi.furnace.api.entity.LivingValues::useItemRemaining, 0, "LivingEntity#getActiveItemUsedTime") : 0;
-    }
-
-    @Override
-    public int getActiveItemRemainingTime() { return lv(org.domi.furnace.api.entity.LivingValues::useItemRemaining, 0, "LivingEntity#getActiveItemRemainingTime"); }
-
-    @Override
-    public void setActiveItemRemainingTime(int ticks) {
-        com.google.common.base.Preconditions.checkArgument(ticks >= 0, "ticks must be >= 0");
-        com.google.common.base.Preconditions.checkArgument(ticks <= lv(org.domi.furnace.api.entity.LivingValues::useItemDuration, 0, "LivingEntity#setActiveItemRemainingTime"),
-                "ticks must be <= item use duration");
-        lvWrite(s -> s.setUseItemRemaining(ticks), "LivingEntity#setActiveItemRemainingTime");
-    }
-
-    @Override
     public void clearActiveItem() { lvWrite(org.domi.furnace.api.entity.LivingValues::stopUsingItem, "LivingEntity#clearActiveItem"); }
-
-    @Override
-    public void startUsingItem(org.bukkit.inventory.EquipmentSlot hand) {
-        com.google.common.base.Preconditions.checkArgument(hand != null, "hand must not be null");
-        switch (hand) {
-            case HAND -> lvWrite(s -> s.startUsingItem(0), "LivingEntity#startUsingItem");
-            case OFF_HAND -> lvWrite(s -> s.startUsingItem(1), "LivingEntity#startUsingItem");
-            default -> throw new IllegalArgumentException("hand may only be HAND or OFF_HAND");
-        }
-    }
-
-    @Override
-    public void completeUsingActiveItem() { lvWrite(org.domi.furnace.api.entity.LivingValues::completeUsingItem, "LivingEntity#completeUsingActiveItem"); }
-
-    @Override
-    @Deprecated
-    public org.bukkit.inventory.ItemStack getItemInUse() {
-        org.bukkit.inventory.ItemStack s = getActiveItem();
-        return s.getType().isAir() ? null : s;
-    }
-
-    @Override
-    @Deprecated
-    public int getItemInUseTicks() { return getActiveItemRemainingTime(); }
-
-    @Override
-    @Deprecated
-    public void setItemInUseTicks(int ticks) { lvWrite(s -> s.setUseItemRemaining(ticks), "LivingEntity#setItemInUseTicks"); }
 
     // ---- 시선(Paper CraftLivingEntity)
 
@@ -780,28 +678,8 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         else hurt(amount, "generic", null);
     }
 
-    /** Paper: CraftDamageSource 만 받는다. 원인·직접 엔티티는 uuid 로, 위치는 명시한 것만 넘긴다. */
-    @Override
-    public void damage(double amount, org.bukkit.damage.DamageSource damageSource) {
-        com.google.common.base.Preconditions.checkArgument(damageSource != null, "damageSource cannot be null");
-        var src = (org.bukkit.craftbukkit.damage.CraftDamageSource) damageSource;
-        var causing = src.getCausingEntity() == null ? null : src.getCausingEntity().getUniqueId();
-        var direct = src.getDirectEntity() == null ? null : src.getDirectEntity().getUniqueId();
-        var at = src.getDamageLocation();
-        double[] pos = at == null ? null : new double[] {at.getX(), at.getY(), at.getZ()};
-        String type = src.getDamageType().getKey().getKey();
-        lvWrite(s -> s.hurtSource(type, (float) amount, causing, direct, pos), "Damageable#damage");
-    }
-
     private void hurt(double amount, String type, java.util.UUID attacker) {
         lvWrite(s -> s.hurt(type, (float) amount, attacker), "Damageable#damage");
-    }
-
-    /** Paper: getHandle().heal((float) amount, reason). */
-    @Override
-    public void heal(double amount, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason reason) {
-        var r = reason == null ? null : org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.valueOf(reason.name());   // Paper 도 null 을 그대로 넘긴다
-        lvWrite(s -> s.heal((float) amount, r), "Damageable#heal");
     }
 
     @Override

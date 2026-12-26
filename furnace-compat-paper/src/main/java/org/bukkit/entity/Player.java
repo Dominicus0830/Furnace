@@ -62,10 +62,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     @Deprecated
     void setBedSpawnLocation(org.bukkit.Location location, boolean force);
 
-
-
-
-
     /** Paper: 이 플레이어 UUID 의 Adventure 신원. */
     @Override
     default net.kyori.adventure.identity.Identity identity() { return net.kyori.adventure.identity.Identity.identity(getUniqueId()); }
@@ -91,29 +87,13 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void setResourcePack(String url, byte[] hash, String prompt, boolean force);
 
-    default void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
-        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, prompt, force);
-    }
+    void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force);
 
+    void setResourcePack(String url, String hash);
 
+    void setResourcePack(String url, String hash, boolean required);
 
-    void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force);
-
-    default void setResourcePack(String url, String hash) { setResourcePack(url, hash, false); }
-
-    default void setResourcePack(String url, String hash, boolean required) { setResourcePack(url, hash, required, null); }
-
-    default void setResourcePack(String url, String hash, boolean required, net.kyori.adventure.text.Component resourcePackPrompt) {
-        setResourcePack(java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)), url, hash, resourcePackPrompt, required);
-    }
-
-    default void setResourcePack(java.util.UUID uuid, String url, String hash, net.kyori.adventure.text.Component resourcePackPrompt, boolean required) {
-        sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest.resourcePackRequest()
-                .required(required)
-                .replace(true)
-                .prompt(resourcePackPrompt)
-                .packs(net.kyori.adventure.resource.ResourcePackInfo.resourcePackInfo(uuid, java.net.URI.create(url), hash)));
-    }
+    void setResourcePack(String url, String hash, boolean required, net.kyori.adventure.text.Component resourcePackPrompt);
 
     org.bukkit.event.player.PlayerResourcePackStatusEvent.Status getResourcePackStatus();
 
@@ -128,13 +108,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     String getResourcePackHash();
 
     default boolean hasResourcePack() { return getResourcePackStatus() == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED; }
-
-
-
-
-
-
-
 
     /** 이 플레이어의 프로필(Paper 형). 접속 때 받은 속성(스킨)을 복사해 담은 값 복사본이다 — 고쳐도 접속한 플레이어의 프로필은 바뀌지 않는다. */
     @Override
@@ -178,9 +151,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     // ---- 패킷만 보내는 연출(Paper Player)
 
-    /** 엔티티 연출(EntityEffect)을 이 플레이어에게만 보낸다. 그 엔티티에 맞지 않는 연출이면 아무 일도 없다. */
-    void sendEntityEffect(@org.jetbrains.annotations.NotNull org.bukkit.EntityEffect effect, @org.jetbrains.annotations.NotNull Entity target);
-
     /**
      * Boost a Player that's {@link #isGliding()} using a {@link Firework}.
      * If the creation of the entity is cancelled, no boosting is done.
@@ -209,10 +179,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void sendEquipmentChange(org.bukkit.entity.LivingEntity entity, java.util.Map<org.bukkit.inventory.EquipmentSlot, org.bukkit.inventory.ItemStack> items);
 
-
-
-
-
     /** 서버 권한은 그대로 두고 클라이언트가 아는 권한 수준(0~4)만 바꾼다. */
     void sendOpLevel(byte level);
 
@@ -239,8 +205,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     @Deprecated
     void removeAdditionalChatCompletions(java.util.Collection<String> completions);
 
-
-
     /** Paper: 이 플레이어가 손으로 부순 것처럼 그 블록을 부순다(이벤트·드롭·도구 닳기). 같은 월드의 블록만. */
     boolean breakBlock(org.bukkit.block.Block block);
 
@@ -255,24 +219,10 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     void giveExp(int amount, boolean applyMending);
 
-
-
-
-
-
-
-
-
     int getExpCooldown();
 
     /** Paper: 쿨다운을 바꾼다(PlayerExpCooldownChangeEvent PLUGIN 이 불려 값을 바꿀 수 있다). */
     void setExpCooldown(int ticks);
-
-
-
-
-
-
 
     // ---- 밴(Paper Player: 프로필·IP 밴 목록에 올리고 kickPlayer 면 내보낸다)
 
@@ -380,8 +330,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     org.bukkit.Location getBedSpawnLocation();
 
-
-
     void sendRawMessage(String message);
 
     int getLevel();
@@ -403,12 +351,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     void setTotalExperience(int exp);
 
     void giveExpLevels(int amount);
-
-
-
-
-
-
 
     /** 걷기 속도(Paper 값 = 능력 값 × 2, 기본 0.2). */
     float getWalkSpeed();
@@ -475,10 +417,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     default void showElderGuardian() { showElderGuardian(false); }
 
     void showElderGuardian(boolean silent);
-
-
-
-
 
     boolean isAllowingServerListings();
 
@@ -678,12 +616,8 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
     /** Paper getClientOption: 클라이언트가 보낸 설정 값. */
     <T> T getClientOption(com.destroystokyo.paper.ClientOption<T> type);
 
-
-
     /** Paper chat: 이 플레이어가 그 글을 친 것처럼 처리한다('/' 로 시작하면 명령). */
     void chat(String msg);
-
-
 
     /** 기본 시간(나타남 10, 머묾 70, 사라짐 20 틱)으로 제목을 띄운다. */
     @Deprecated
@@ -792,33 +726,17 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     default void playSound(org.bukkit.Location location, String sound, float volume, float pitch) { playSound(location, sound, org.bukkit.SoundCategory.MASTER, volume, pitch); }
 
-    default void playSound(org.bukkit.Location location, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch) {
-        playSound(location, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
-    }
+    void playSound(org.bukkit.Location location, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch);
 
-    default void playSound(org.bukkit.Location location, String sound, org.bukkit.SoundCategory category, float volume, float pitch) {
-        playSound(location, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
-    }
-
-
-
-
+    void playSound(org.bukkit.Location location, String sound, org.bukkit.SoundCategory category, float volume, float pitch);
 
     default void playSound(Entity entity, org.bukkit.Sound sound, float volume, float pitch) { playSound(entity, sound, org.bukkit.SoundCategory.MASTER, volume, pitch); }
 
     default void playSound(Entity entity, String sound, float volume, float pitch) { playSound(entity, sound, org.bukkit.SoundCategory.MASTER, volume, pitch); }
 
-    default void playSound(Entity entity, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch) {
-        playSound(entity, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
-    }
+    void playSound(Entity entity, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch);
 
-    default void playSound(Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch) {
-        playSound(entity, sound, category, volume, pitch, java.util.concurrent.ThreadLocalRandom.current().nextLong());
-    }
-
-
-
-
+    void playSound(Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch);
 
     default void stopSound(org.bukkit.Sound sound) { stopSound(sound, null); }
 
@@ -872,13 +790,7 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
         spawnParticle(particle, location.getX(), location.getY(), location.getZ(), count, offsetX, offsetY, offsetZ, extra, data);
     }
 
-    default <T> void spawnParticle(org.bukkit.Particle particle, double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double extra, T data) {
-        spawnParticle(particle, x, y, z, count, offsetX, offsetY, offsetZ, extra, data, false);
-    }
-
-
-
-
+    <T> void spawnParticle(org.bukkit.Particle particle, double x, double y, double z, int count, double offsetX, double offsetY, double offsetZ, double extra, T data);
 
     /** Paper 1.21.1 Player.Spigot. 기본 몸은 Paper 처럼 UnsupportedOperationException — CraftPlayer 가 채운다. */
     class Spigot extends Entity.Spigot {
@@ -915,19 +827,6 @@ public interface Player extends HumanEntity, org.bukkit.conversations.Conversabl
 
     @Override
     Spigot spigot();
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     /**
      * Sends the component to the player

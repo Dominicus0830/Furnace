@@ -20,7 +20,7 @@ public class CraftSound {
     public static Sound minecraftToBukkit(SoundEvent minecraft) {
         if (minecraft == null) throw new IllegalArgumentException();
         ResourceLocation loc = BuiltInRegistries.SOUND_EVENT.getResourceKey(minecraft).orElseThrow().location();
-        Sound bukkit = Sound.byKey(new NamespacedKey(loc.getNamespace(), loc.getPath()));
+        Sound bukkit = org.bukkit.Registry.SOUNDS.get(new NamespacedKey(loc.getNamespace(), loc.getPath()));
         if (bukkit == null) throw new IllegalArgumentException();
         return bukkit;
     }

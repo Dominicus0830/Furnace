@@ -1,58 +1,184 @@
 package io.papermc.paper.math;
 
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.util.NumberConversions;
-
-/** 칸 좌표(정수)와 실수 좌표를 같은 꼴로 다루는 위치(Paper {@code io.papermc.paper.math.Position}). */
+/**
+ * Common interface for {@link FinePosition} and {@link BlockPosition}.
+ * <p>
+ * <b>May see breaking changes until Experimental annotation is removed.</b>
+ */
+@ApiStatus.Experimental
 public interface Position {
 
-    /** 정수 칸 좌표 위치. */
-    static BlockPosition block(int x, int y, int z) { return new BlockPositionImpl(x, y, z); }
+    FinePosition FINE_ZERO = new FinePositionImpl(0, 0, 0);
+    BlockPosition BLOCK_ZERO = new BlockPositionImpl(0, 0, 0);
 
-    /** 위치의 칸 좌표(floor). */
-    static BlockPosition block(Location location) { return block(location.getBlockX(), location.getBlockY(), location.getBlockZ()); }
+    /**
+     * Gets the block x value for this position
+     *
+     * @return the block x value
+     */
+    int blockX();
 
-    /** 실수 좌표 위치. */
-    static FinePosition fine(double x, double y, double z) { return new FinePositionImpl(x, y, z); }
+    /**
+     * Gets the block x value for this position
+     *
+     * @return the block x value
+     */
+    int blockY();
 
-    static FinePosition fine(Location location) { return fine(location.getX(), location.getY(), location.getZ()); }
+    /**
+     * Gets the block x value for this position
+     *
+     * @return the block x value
+     */
+    int blockZ();
 
+    /**
+     * Gets the x value for this position
+     *
+     * @return the x value
+     */
     double x();
 
+    /**
+     * Gets the y value for this position
+     *
+     * @return the y value
+     */
     double y();
 
+    /**
+     * Gets the z value for this position
+     *
+     * @return the z value
+     */
     double z();
 
-    default int blockX() { return NumberConversions.floor(x()); }
-
-    default int blockY() { return NumberConversions.floor(y()); }
-
-    default int blockZ() { return NumberConversions.floor(z()); }
-
+    /**
+     * Checks of this position represents a {@link BlockPosition}
+     *
+     * @return true if block
+     */
     boolean isBlock();
 
+    /**
+     * Checks if this position represents a {@link FinePosition}
+     *
+     * @return true if fine
+     */
     boolean isFine();
 
-    /** 이 위치를 칸 모서리로 내린 위치. */
-    default BlockPosition toBlock() { return block(blockX(), blockY(), blockZ()); }
+    /**
+     * Returns a position offset by the specified amounts.
+     *
+     * @param x x value to offset
+     * @param y y value to offset
+     * @param z z value to offset
+     * @return the offset position
+     */
+    @NotNull Position offset(int x, int y, int z);
 
-    /** 이 위치가 든 칸의 가운데(+0.5). */
-    default FinePosition toCenter() { return fine(blockX() + 0.5, blockY() + 0.5, blockZ() + 0.5); }
+    /**
+     * Returns a position offset by the specified amounts.
+     *
+     * @param x x value to offset
+     * @param y y value to offset
+     * @param z z value to offset
+     * @return the offset position
+     */
+    @NotNull FinePosition offset(double x, double y, double z);
 
-    Position offset(int x, int y, int z);
+    /**
+     * Returns a new position at the center of the block position this represents
+     *
+     * @return a new center position
+     */
+    @Contract(value = "-> new", pure = true)
+    default @NotNull FinePosition toCenter() {
+        return new FinePositionImpl(this.blockX() + 0.5, this.blockY() + 0.5, this.blockZ() + 0.5);
+    }
 
-    Position offset(double x, double y, double z);
+    /**
+     * Returns the block position of this position
+     * or itself if it already is a block position
+     *
+     * @return the block position
+     */
+    @Contract(pure = true)
+    @NotNull BlockPosition toBlock();
 
-    default Location toLocation(World world) { return new Location(world, x(), y(), z()); }
+    /**
+     * Converts this position to a vector
+     *
+     * @return a new vector
+     */
+    @Contract(value = "-> new", pure = true)
+    default @NotNull Vector toVector() {
+        return new Vector(this.x(), this.y(), this.z());
+    }
 
+    /**
+     * Creates a new location object at this position with the specified world
+     *
+     * @param world the world for the location object
+     * @return a new location
+     */
+    @Contract(value = "_ -> new", pure = true)
+    default @NotNull Location toLocation(@NotNull World world) {
+        return new Location(world, this.x(), this.y(), this.z());
+    }
 
+    /**
+     * Creates a position at the coordinates
+     *
+     * @param x x coord
+     * @param y y coord
+     * @param z z coord
+     * @return a position with those coords
+     */
+    @Contract(value = "_, _, _ -> new", pure = true)
+    static @NotNull BlockPosition block(int x, int y, int z) {
+        return new BlockPositionImpl(x, y, z);
+    }
 
-    /** 같은 좌표의 Vector. */
-    default org.bukkit.util.Vector toVector() { return new org.bukkit.util.Vector(x(), y(), z()); }
+    /**
+     * Creates a position from the location.
+     *
+     * @param location the location to copy the position of
+     * @return a new position at that location
+     */
+    @Contract(value = "_ -> new", pure = true)
+    static @NotNull BlockPosition block(@NotNull Location location) {
+        return new BlockPositionImpl(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+    }
+
+    /**
+     * Creates a position at the coordinates
+     *
+     * @param x x coord
+     * @param y y coord
+     * @param z z coord
+     * @return a position with those coords
+     */
+    @Contract(value = "_, _, _ -> new", pure = true)
+    static @NotNull FinePosition fine(double x, double y, double z) {
+        return new FinePositionImpl(x, y, z);
+    }
+
+    /**
+     * Creates a position from the location.
+     *
+     * @param location the location to copy the position of
+     * @return a new position at that location
+     */
+    @Contract(value = "_ -> new", pure = true)
+    static @NotNull FinePosition fine(@NotNull Location location) {
+        return new FinePositionImpl(location.getX(), location.getY(), location.getZ());
+    }
 }

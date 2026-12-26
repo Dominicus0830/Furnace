@@ -304,8 +304,6 @@ public final class Bukkit {
     @Deprecated(since = "1.20.4")
     public static <T extends BanList<?>> T getBanList(BanList.Type type) { return s().getBanList(type); }
 
-    public static <B extends BanList<E>, E> B getBanList(io.papermc.paper.ban.BanListType<B> type) { return s().getBanList(type); }
-
     public static java.util.Set<OfflinePlayer> getBannedPlayers() { return s().getBannedPlayers(); }
 
     public static java.util.Set<String> getIPBans() { return s().getIPBans(); }
@@ -318,8 +316,6 @@ public final class Bukkit {
     public static org.bukkit.packs.DataPackManager getDataPackManager() { return s().getDataPackManager(); }
 
     public static org.bukkit.structure.StructureManager getStructureManager() { return s().getStructureManager(); }
-
-
 
     public static org.bukkit.command.CommandSender createCommandSender(java.util.function.Consumer<? super net.kyori.adventure.text.Component> feedback) { return s().createCommandSender(feedback); }
 
@@ -334,8 +330,6 @@ public final class Bukkit {
     public static boolean reloadCommandAliases() { return s().reloadCommandAliases(); }
 
     public static org.bukkit.loot.LootTable getLootTable(NamespacedKey key) { return s().getLootTable(key); }
-
-
 
     public static java.util.List<org.bukkit.entity.Entity> selectEntities(org.bukkit.command.CommandSender sender, String selector) throws IllegalArgumentException {
         return s().selectEntities(sender, selector);
@@ -381,11 +375,7 @@ public final class Bukkit {
 
     public static void setDefaultGameMode(GameMode mode) { s().setDefaultGameMode(mode); }
 
-
-
     public static boolean isEnforcingSecureProfiles() { return s().isEnforcingSecureProfiles(); }
-
-
 
     public static boolean getHideOnlinePlayers() { return s().getHideOnlinePlayers(); }
 
@@ -414,8 +404,6 @@ public final class Bukkit {
     public static double getAverageTickTime() { return s().getAverageTickTime(); }
 
     public static long[] getTickTimes() { return s().getTickTimes(); }
-
-
 
     public static net.kyori.adventure.text.Component motd() { return s().motd(); }
 
@@ -449,8 +437,6 @@ public final class Bukkit {
 
     public static World getWorld(NamespacedKey worldKey) { return s().getWorld(worldKey); }
 
-
-
     public static boolean isOwnedByCurrentRegion(Location location) { return s().isOwnedByCurrentRegion(location); }
 
     public static boolean isOwnedByCurrentRegion(Location location, int squareRadiusChunks) { return s().isOwnedByCurrentRegion(location, squareRadiusChunks); }
@@ -472,7 +458,6 @@ public final class Bukkit {
     public static Server.Spigot spigot() { return s().spigot(); }
 
     
-
 
     @Nullable
     public static org.bukkit.advancement.Advancement getAdvancement(@NotNull NamespacedKey key) { return s().getAdvancement(key); }
@@ -518,12 +503,6 @@ public final class Bukkit {
     public static org.bukkit.inventory.Recipe getCraftingRecipe(org.bukkit.inventory.ItemStack[] craftingMatrix, World world) { return s().getCraftingRecipe(craftingMatrix, world); }
 
     public static org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) { return s().craftItem(craftingMatrix, world, player); }
-
-
-
-
-
-
 
     public static java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator() { return s().recipeIterator(); }
 

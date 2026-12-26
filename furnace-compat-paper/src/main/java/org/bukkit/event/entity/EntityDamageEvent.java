@@ -1,8 +1,5 @@
 package org.bukkit.event.entity;
 
-import org.bukkit.Material;
-import org.bukkit.WorldBorder;
-
 import com.google.common.base.Function;
 import com.google.common.base.Functions;
 import com.google.common.base.Preconditions;
@@ -10,20 +7,18 @@ import com.google.common.collect.ImmutableMap;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
-import org.bukkit.damage.DamageSource;
-import org.bukkit.damage.DamageType;
-import org.bukkit.entity.Player;
-import org.jetbrains.annotations.NotNull;
+import org.bukkit.Material;
+import org.bukkit.WorldBorder;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * 엔티티가 피해를 받기 직전(Paper 1.21.1 과 같다). 단계 값(DamageModifier)은 서버가 이벤트 시점에 바닐라 식으로 미리 계산해 담고,
- * 처리기가 바꾼 값은 다리가 서버에 돌려줘 실제 피해에 쓴다(BASE 만 바뀌면 바닐라 계산을 새 값으로 다시, 다른 단계를 직접 바꾸면 Paper 규칙으로 합을 쓴다).
+ * Stores data for damage events
  */
 public class EntityDamageEvent extends EntityEvent implements Cancellable {
-
     private static final HandlerList handlers = new HandlerList();
     private static final DamageModifier[] MODIFIERS = DamageModifier.values();
     private static final Function<? super Double, Double> ZERO = Functions.constant(-0.0);
@@ -33,12 +28,9 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
     private boolean cancelled;
     private final DamageCause cause;
 
-
     public EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, final double damage) {
         this(damagee, cause, new EnumMap<DamageModifier, Double>(ImmutableMap.of(DamageModifier.BASE, damage)), new EnumMap<DamageModifier, Function<? super Double, Double>>(ImmutableMap.of(DamageModifier.BASE, ZERO)));
     }
-
-
 
     public EntityDamageEvent(@NotNull final Entity damagee, @NotNull final DamageCause cause, @NotNull final Map<DamageModifier, Double> modifiers, @NotNull final Map<DamageModifier, ? extends Function<? super Double, Double>> modifierFunctions) {
         super(damagee);
@@ -53,84 +45,222 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
         this.modifierFunctions = modifierFunctions;
     }
 
-
-
     @Override
-    public boolean isCancelled() { return cancelled; }
-
-    @Override
-    public void setCancelled(boolean cancel) { this.cancelled = cancel; }
-
-    public double getOriginalDamage(@NotNull DamageModifier type) throws IllegalArgumentException {
-        Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
-        Double damage = originals.get(type);
-        return damage != null ? damage : 0.0;
+    public boolean isCancelled() {
+        return cancelled;
     }
 
+    @Override
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
+    }
+
+    /**
+     * Gets the original damage for the specified modifier, as defined at this
+     * event's construction.
+     *
+     * @param type the modifier
+     * @return the original damage
+     * @throws IllegalArgumentException if type is null
+     */
+    public double getOriginalDamage(@NotNull DamageModifier type) throws IllegalArgumentException {
+        final Double damage = originals.get(type);
+        if (damage != null) {
+            return damage;
+        }
+        if (type == null) {
+            throw new IllegalArgumentException("Cannot have null DamageModifier");
+        }
+        return 0;
+    }
+
+    /**
+     * Sets the damage for the specified modifier.
+     *
+     * @param type the damage modifier
+     * @param damage the scalar value of the damage's modifier
+     * @throws IllegalArgumentException if type is null
+     * @throws UnsupportedOperationException if the caller does not support
+     *     the particular DamageModifier, or to rephrase, when {@link
+     *     #isApplicable(DamageModifier)} returns false
+     * @see #getFinalDamage()
+     */
     public void setDamage(@NotNull DamageModifier type, double damage) throws IllegalArgumentException, UnsupportedOperationException {
-        Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
-        if (!modifiers.containsKey(type)) throw new UnsupportedOperationException(type + " is not applicable to " + getEntity());
+        if (!modifiers.containsKey(type)) {
+            throw type == null ? new IllegalArgumentException("Cannot have null DamageModifier") : new UnsupportedOperationException(type + " is not applicable to " + getEntity());
+        }
         modifiers.put(type, damage);
     }
 
+    /**
+     * Gets the damage change for some modifier
+     *
+     * @param type the damage modifier
+     * @return The raw amount of damage caused by the event
+     * @throws IllegalArgumentException if type is null
+     * @see DamageModifier#BASE
+     */
     public double getDamage(@NotNull DamageModifier type) throws IllegalArgumentException {
         Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
-        Double damage = modifiers.get(type);
-        return damage == null ? 0.0 : damage;
+        final Double damage = modifiers.get(type);
+        return damage == null ? 0 : damage;
     }
 
+    /**
+     * This checks to see if a particular modifier is valid for this event's
+     * caller, such that, {@link #setDamage(DamageModifier, double)} will not
+     * throw an {@link UnsupportedOperationException}.
+     * <p>
+     * {@link DamageModifier#BASE} is always applicable.
+     *
+     * @param type the modifier
+     * @return true if the modifier is supported by the caller, false otherwise
+     * @throws IllegalArgumentException if type is null
+     */
     public boolean isApplicable(@NotNull DamageModifier type) throws IllegalArgumentException {
         Preconditions.checkArgument(type != null, "Cannot have null DamageModifier");
         return modifiers.containsKey(type);
     }
 
-    public double getDamage() { return getDamage(DamageModifier.BASE); }
+    /**
+     * Gets the raw amount of damage caused by the event
+     *
+     * @return The raw amount of damage caused by the event
+     * @see DamageModifier#BASE
+     */
+    public double getDamage() {
+        return getDamage(DamageModifier.BASE);
+    }
 
+    /**
+     * Gets the amount of damage caused by the event after all damage
+     * reduction is applied.
+     *
+     * @return the amount of damage caused by the event
+     */
     public final double getFinalDamage() {
-        double damage = 0.0;
-        for (DamageModifier modifier : MODIFIERS) damage += getDamage(modifier);
+        double damage = 0;
+        for (DamageModifier modifier : MODIFIERS) {
+            damage += getDamage(modifier);
+        }
         return damage;
     }
 
-    /** 받은 피해(BASE)를 바꾸고, 다른 단계는 바닐라 식이 새 값에서 낼 차이만큼 함께 옮긴다(Paper 와 같다). */
+    /**
+     * Sets the raw amount of damage caused by the event.
+     * <p>
+     * For compatibility this also recalculates the modifiers and scales
+     * them by the difference between the modifier for the previous damage
+     * value and the new one.
+     *
+     * @param damage The raw amount of damage caused by the event
+     */
     public void setDamage(double damage) {
+        // These have to happen in the same order as the server calculates them, keep the enum sorted
         double remaining = damage;
         double oldRemaining = getDamage(DamageModifier.BASE);
         for (DamageModifier modifier : MODIFIERS) {
-            if (!isApplicable(modifier)) continue;
+            if (!isApplicable(modifier)) {
+                continue;
+            }
+
             Function<? super Double, Double> modifierFunction = modifierFunctions.get(modifier);
             double newVanilla = modifierFunction.apply(remaining);
             double oldVanilla = modifierFunction.apply(oldRemaining);
             double difference = oldVanilla - newVanilla;
+
+            // Don't allow value to cross zero, assume zero values should be negative
             double old = getDamage(modifier);
-            if (old > 0.0) setDamage(modifier, Math.max(0.0, old - difference));
-            else setDamage(modifier, Math.min(0.0, old - difference));
+            if (old > 0) {
+                setDamage(modifier, Math.max(0, old - difference));
+            } else {
+                setDamage(modifier, Math.min(0, old - difference));
+            }
             remaining += newVanilla;
             oldRemaining += oldVanilla;
         }
+
         setDamage(DamageModifier.BASE, damage);
     }
 
+    /**
+     * Gets the cause of the damage.
+     *
+     * @return A DamageCause value detailing the cause of the damage.
+     */
     @NotNull
-    public DamageCause getCause() { return cause; }
-
-
-
-    /** 호환 모듈 전용(Paper 에 없음): 단계 값 8칸(DamageModifier 순서, 붙지 않은 단계 0) — 서버가 이 값으로 피해를 끝낸다. */
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public double[] furnaceModifiers() {
-        double[] out = new double[MODIFIERS.length];
-        for (DamageModifier m : MODIFIERS) out[m.ordinal()] = getDamage(m);
-        return out;
+    public DamageCause getCause() {
+        return cause;
     }
 
-    /** 호환 모듈 전용: 붙은 단계의 값을 values(DamageModifier 순서)로 덮어쓴다 — 다른 처리기(Furnace)가 이벤트 사이에 바꾼 값을 옮긴다. */
-    @org.jetbrains.annotations.ApiStatus.Internal
-    public void furnaceSetModifiers(double[] values) {
-        for (DamageModifier m : MODIFIERS) if (modifiers.containsKey(m)) modifiers.put(m, values[m.ordinal()]);
+    @NotNull
+    @Override
+    public HandlerList getHandlers() {
+        return handlers;
     }
 
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
+    /**
+     * An enum to specify the types of modifier
+     *
+     * @deprecated This API is responsible for a large number of implementation
+     * problems and is in general unsustainable to maintain. It is likely to be
+     * removed very soon in a subsequent release. Please see
+     * https://www.spigotmc.org/threads/194446/ for more information.
+     */
+    @Deprecated
+    public enum DamageModifier {
+        /**
+         * This represents the amount of damage being done, also known as the
+         * raw {@link EntityDamageEvent#getDamage()}.
+         */
+        BASE,
+        /**
+         * This represents the damage reduced by a wearing a helmet when hit
+         * by a falling block.
+         */
+        HARD_HAT,
+        /**
+         * This represents  the damage reduction caused by blocking, only present for
+         * {@link Player Players}.
+         */
+        BLOCKING,
+        /**
+         * This represents the damage reduction caused by wearing armor.
+         */
+        ARMOR,
+        /**
+         * This represents the damage reduction caused by the Resistance potion effect.
+         */
+        RESISTANCE,
+        /**
+         * This represents the damage reduction caused by the combination of:
+         * <ul>
+         * <li>
+         *     Armor enchantments
+         * </li><li>
+         *     Witch's potion resistance
+         * </li>
+         * </ul>
+         */
+        MAGIC,
+        /**
+         * This represents the damage reduction caused by the absorption potion
+         * effect.
+         */
+        ABSORPTION,
+        ;
+    }
+
+    /**
+     * An enum to specify the cause of the damage
+     */
     public enum DamageCause {
+
         /**
          * Damage caused by /kill command
          * <p>
@@ -329,65 +459,6 @@ public class EntityDamageEvent extends EntityEvent implements Cancellable {
          * <p>
          * Damage: 10
          */
-        SONIC_BOOM
-    }
-
-    @NotNull
-    @Override
-    public HandlerList getHandlers() { return handlers; }
-
-    @NotNull
-    public static HandlerList getHandlerList() { return handlers; }
-
-    /**
-     * An enum to specify the types of modifier
-     *
-     * @deprecated This API is responsible for a large number of implementation
-     * problems and is in general unsustainable to maintain. It is likely to be
-     * removed very soon in a subsequent release. Please see
-     * <a href="https://www.spigotmc.org/threads/194446/">this thread</a> for more information.
-     */
-    @Deprecated
-    public enum DamageModifier {
-        /**
-         * This represents the amount of damage being done, also known as the
-         * raw {@link EntityDamageEvent#getDamage()}.
-         */
-        BASE,
-        /**
-         * This represents the damage reduced by a wearing a helmet when hit
-         * by a falling block.
-         */
-        HARD_HAT,
-        /**
-         * This represents  the damage reduction caused by blocking, only present for
-         * {@link Player Players}.
-         */
-        BLOCKING,
-        /**
-         * This represents the damage reduction caused by wearing armor.
-         */
-        ARMOR,
-        /**
-         * This represents the damage reduction caused by the Resistance potion effect.
-         */
-        RESISTANCE,
-        /**
-         * This represents the damage reduction caused by the combination of:
-         * <ul>
-         * <li>
-         *     Armor enchantments
-         * </li><li>
-         *     Witch's potion resistance
-         * </li>
-         * </ul>
-         */
-        MAGIC,
-        /**
-         * This represents the damage reduction caused by the absorption potion
-         * effect.
-         */
-        ABSORPTION,
-        ;
+        SONIC_BOOM;
     }
 }

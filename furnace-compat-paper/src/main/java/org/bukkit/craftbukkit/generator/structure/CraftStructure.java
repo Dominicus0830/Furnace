@@ -39,7 +39,7 @@ public class CraftStructure extends Structure implements org.bukkit.craftbukkit.
     public StructureType getStructureType() {
         String type = NamespacedKey.MINECRAFT.equals(key.getNamespace()) ? org.domi.furnace.compat.paper.StructureNames.TYPES.get(key.getKey()) : null;
         if (type == null && structure != null) type = structure.furnaceTypeId().replaceFirst("^minecraft:", "");
-        return Registry.STRUCTURE_TYPE.getOrThrow(NamespacedKey.minecraft(type));
+        return Registry.STRUCTURE_TYPE.get(NamespacedKey.minecraft(type));
     }
 
     @Override

@@ -1,5 +1,5 @@
 // Bukkit 책과 깃펜(WRITABLE_BOOK)의 메타 — Paper 1.21.1 CraftMetaBook. 쪽(문자열, 최대 100쪽·쪽마다 1024자)은 minecraft:writable_book_content 컴포넌트에 둔다.
-// 이 메타는 BookMeta 도 구현하지만(Paper 와 같다) 제목·저자·세대는 없다(has* 는 false, 설정은 무시).
+// 이 메타는 BookMeta 를 구현하지만(Paper 와 같다) 제목·저자·세대는 없다(has* 는 false, 설정은 무시).
 package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.base.Preconditions;
@@ -14,7 +14,6 @@ import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.craftbukkit.util.CraftChatMessage;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.BookMeta;
-import org.bukkit.inventory.meta.WritableBookMeta;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.nbt.NbtCompound;
 import org.domi.furnace.api.nbt.NbtList;
@@ -23,7 +22,7 @@ import org.domi.furnace.compat.paper.ItemPdc;
 import org.domi.furnace.compat.paper.MetaKind;
 
 @DelegateDeserialization(SerializableMeta.class)
-public class CraftMetaBook extends CraftMetaItem implements BookMeta, WritableBookMeta {
+public class CraftMetaBook extends CraftMetaItem implements BookMeta {
 
     static final int MAX_PAGES = 100;
     static final int MAX_PAGE_LENGTH = 1024;

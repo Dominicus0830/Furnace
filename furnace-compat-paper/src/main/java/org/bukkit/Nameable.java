@@ -1,19 +1,62 @@
 package org.bukkit;
 
+import org.jetbrains.annotations.Nullable;
+
 /**
- * Paper 1.21.1 Nameable: 이름을 붙일 수 있는 것(엔티티, 이름 붙인 용기·신호기·현수막·마법 부여대 상태). Adventure 글이나 레거시 § 문자열로 읽고 쓴다.
+ * Represents a block, entity, or other object that may receive a custom name.
  */
 public interface Nameable {
 
-    /** Paper: 붙인 이름 글, 없으면 null. */
-    net.kyori.adventure.text.Component customName();
+    // Paper start
+    /**
+     * Gets the custom name.
+     *
+     * <p>This value has no effect on players, they will always use their real name.</p>
+     *
+     * @return the custom name
+     */
+    net.kyori.adventure.text.@Nullable Component customName();
 
-    /** Paper: 이름을 붙인다(서식 그대로). null 이면 뗀다. */
-    void customName(net.kyori.adventure.text.Component customName);
+    /**
+     * Sets the custom name.
+     *
+     * <p>This name will be used in death messages and can be sent to the client as a nameplate over the mob.</p>
+     *
+     * <p>Setting the name to {@code null} will clear it.</p>
+     *
+     * <p>This value has no effect on players, they will always use their real name.</p>
+     *
+     * @param customName the custom name to set
+     */
+    void customName(final net.kyori.adventure.text.@Nullable Component customName);
+    // Paper end
 
-    /** 붙인 이름(§ 서식 코드 포함), 없으면 null. */
-    String getCustomName();
+    /**
+     * Gets the custom name on a mob or block. If there is no name this method
+     * will return null.
+     * <p>
+     * This value has no effect on players, they will always use their real
+     * name.
+     *
+     * @deprecated in favour of {@link #customName()}
+     * @return name of the mob/block or null
+     */
+    @Deprecated // Paper
+    @Nullable
+    public String getCustomName();
 
-    /** 이름을 붙인다. null·빈 문자열이면 뗀다. */
-    void setCustomName(String name);
+    /**
+     * Sets a custom name on a mob or block. This name will be used in death
+     * messages and can be sent to the client as a nameplate over the mob.
+     * <p>
+     * Setting the name to null or an empty string will clear it.
+     * <p>
+     * This value has no effect on players, they will always use their real
+     * name.
+     *
+     * @deprecated in favour of {@link #customName(net.kyori.adventure.text.Component)}
+     * @param name the name to set
+     */
+    @Deprecated // Paper
+    public void setCustomName(@Nullable String name);
 }

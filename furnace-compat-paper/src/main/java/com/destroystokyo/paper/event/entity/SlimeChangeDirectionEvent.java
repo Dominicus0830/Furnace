@@ -1,10 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.bukkit.entity.Slime;
 import org.bukkit.event.Cancellable;
 import org.jetbrains.annotations.NotNull;
-
-import org.bukkit.entity.Slime;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Fired when a Slime decides to change its facing direction.
@@ -12,12 +10,10 @@ import org.jetbrains.annotations.ApiStatus;
  * This event does not fire for the entity's actual movement. Only when it
  * is choosing to change direction.
  */
-public class SlimeChangeDirectionEvent extends SlimePathfindEvent {
-
+public class SlimeChangeDirectionEvent extends SlimePathfindEvent implements Cancellable {
     private float yaw;
 
-    @ApiStatus.Internal
-    public SlimeChangeDirectionEvent(final Slime slime, final float yaw) {
+    public SlimeChangeDirectionEvent(@NotNull Slime slime, float yaw) {
         super(slime);
         this.yaw = yaw;
     }
@@ -36,7 +32,7 @@ public class SlimeChangeDirectionEvent extends SlimePathfindEvent {
      *
      * @param yaw Chosen yaw
      */
-    public void setNewYaw(final float yaw) {
+    public void setNewYaw(float yaw) {
         this.yaw = yaw;
     }
 }
