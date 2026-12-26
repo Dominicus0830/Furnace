@@ -115,6 +115,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public void setYBodyRot(float v) { if (Float.isFinite(v)) yBodyRot = v; }
 
+    /** 바닐라가 yBodyRot 필드에 바로 쓰는 자리(좀벌레·엔더마이트의 setYBodyRot 재정의를 거치지 않는다). */
+    public final void yBodyRotField(float v) { yBodyRot = v; }
+
+    /** 바닐라가 yHeadRot 필드에 바로 쓰는 자리(시선·몸통 조종 — 염소의 setYHeadRot 재정의를 거치지 않는다). */
+    public final void yHeadRotField(float v) { yHeadRot = v; }
+
     /** 저장 읽기: 머리·몸 방향을 읽은 yRot 으로(Entity.load 가 readAdditionalSaveData 전에 부른다). */
     @Override
     protected void syncLoadedRotation() {
@@ -2133,6 +2139,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void clearSleepingPos() { entityData.set(DATA_SLEEPING_POS, null); }
 
     public boolean isSleeping() { return getSleepingPos().isPresent(); }
+
+    @Override public boolean canUsePortal(boolean allowPassengers) { return super.canUsePortal(allowPassengers) && !isSleeping(); }
 
     /** startSleeping: 타고 있으면 내리고, 침대를 점유 상태로, 자는 자세, 침대 위(0.5, 0.6875, 0.5)로 옮기고 멈춘다. */
     public void startSleeping(org.domi.furnace.server.block.Pos pos) {

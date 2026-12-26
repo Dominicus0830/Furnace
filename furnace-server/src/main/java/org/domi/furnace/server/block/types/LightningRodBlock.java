@@ -69,5 +69,17 @@ public class LightningRodBlock extends DirectionalBlock {
     @Override
     public boolean isSignalSource(int state) { return true; }
 
-    // 1.21 에는 onProjectileHit 가 없다 — 집전 삼지창이 피뢰침을 맞히면 치는 벼락은 마법 효과 hit_block(ThrownTrident.onHitBlock)이 맡는다.
+    /** onProjectileHit: 뇌우 중 집전 삼지창이 하늘이 보이는 피뢰침을 맞히면 그 위에 벼락(원인 = 던진 플레이어)과 천둥 소리. */
+    @Override
+    public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
+                                org.domi.furnace.server.entity.Projectile projectile) {
+        if (!level.isThundering() || !(projectile instanceof org.domi.furnace.server.entity.ThrownTrident t) || !t.isChanneling()) return;
+        Pos pos = hit.blockPos();
+        if (!(level instanceof org.domi.furnace.server.block.ChunkLevel cl) || !cl.canSeeSky(pos)) return;
+        var bolt = new org.domi.furnace.server.entity.LightningBolt(cl, cl.nextEntityId());
+        bolt.moveTo(pos.x() + 0.5, pos.y() + 1, pos.z() + 0.5, 0.0F, 0.0F);
+        if (t.getOwner() instanceof org.domi.furnace.server.entity.Player p) bolt.setCause(p);
+        cl.strikeLightning(bolt, org.domi.furnace.server.plugin.GameEvents.LIGHTNING_TRIDENT);
+        level.playSound(null, pos, "minecraft:item.trident.thunder", "weather", 5.0F, 1.0F);
+    }
 }

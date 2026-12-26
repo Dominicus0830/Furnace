@@ -14,5 +14,5 @@ public class FletchingTableBlock extends CraftingTableBlock {
     public FletchingTableBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) { return InteractionResult.PASS; }
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) { return InteractionResult.PASS; }
 }

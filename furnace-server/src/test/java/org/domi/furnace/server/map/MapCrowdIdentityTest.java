@@ -51,14 +51,14 @@ class MapCrowdIdentityTest {
                 boolean scan = true;
                 for (Viewer v : all) {
                     if (r.nextInt(5) == 0) continue;   // 이 액자를 안 보는 사람
-                    if (chained) scan = d.tickCarriedBy(v, stack, 1, frame, 0L, Map.of(), scan);
-                    else d.tickCarriedBy(v, stack, 1, frame, 0L, Map.of());
+                    if (chained) scan = d.tickCarriedBy(v, stack, frame, 0L, Map.of(), scan);
+                    else d.tickCarriedBy(v, stack, frame, 0L, Map.of());
                     record(out, d, v);
                 }
             }
             for (Viewer v : all) {
                 if (!v.holding || v.gone) continue;
-                d.tickCarriedBy(v, stack, 1, null, 0L, Map.of());
+                d.tickCarriedBy(v, stack, null, 0L, Map.of());
                 if (r.nextInt(3) == 0) d.updateColor(r.nextInt(128), r.nextInt(128), (byte) r.nextInt(100));
                 record(out, d, v);
             }
@@ -100,7 +100,7 @@ class MapCrowdIdentityTest {
             boolean framed = r.nextInt(3) == 0;
             for (Viewer v : all) {
                 if (v == null || !framed && !v.holding || r.nextInt(3) == 0) continue;
-                d.tickCarriedBy(v, stack, 1, framed ? new MapData.Frame(5, 60, 3, 90, 100) : null, 0L, Map.of());
+                d.tickCarriedBy(v, stack, framed ? new MapData.Frame(5, 60, 3, 90, 100) : null, 0L, Map.of());
                 record(out, d, v);
             }
             StringBuilder names = new StringBuilder();

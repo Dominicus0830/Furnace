@@ -11,7 +11,6 @@ import org.domi.furnace.server.block.Blocks;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 
@@ -35,17 +34,13 @@ public class CandleCakeBlock extends AbstractCandleBlock {
     public static int byCandle(int candleBlock) { return B.defaultState(BY_CANDLE.get(candleBlock)); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (B.holds(stack, "flint_and_steel") || B.holds(stack, "fire_charge")) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        ItemStack stack = player.itemInHand(hand);
+        if (B.holds(stack, "flint_and_steel") || B.holds(stack, "fire_charge")) return InteractionResult.PASS;
         if (candleHit(hit) && stack.isEmpty() && LIT.is(state)) {
             extinguish(player, state, level, pos);
-            return ItemInteractionResult.sidedSuccess(false);
+            return InteractionResult.sidedSuccess(false);
         }
-        return super.useItemOn(stack, state, level, pos, player, hand, hit);
-    }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
         InteractionResult r = CakeBlock.eat(level, pos, B.defaultState(CAKE), player);
         if (r.consumesAction()) {
             level.dropResources(state, pos);

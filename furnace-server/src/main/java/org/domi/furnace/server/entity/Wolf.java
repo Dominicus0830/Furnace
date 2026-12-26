@@ -111,14 +111,13 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         interestedAngleO = interestedAngle;
         if (isInterested()) interestedAngle += (1.0F - interestedAngle) * 0.4F;
         else interestedAngle += (0.0F - interestedAngle) * 0.4F;
-        if (!isWet && isInWaterRainOrBubble() ) isWet = true;
-        if (isWet && !isInWaterRainOrBubble() && !isShaking && !getNavigation().isInProgress() && onGround()) {
-            isShaking = true;
-            shakeAnim = 0.0F;
-            shakeAnimO = 0.0F;
-            broadcastEntityEvent((byte) 8);
-        }
-        if (isShaking) {
+        if (isInWaterRainOrBubble()) {
+            isWet = true;
+            if (isShaking) {
+                broadcastEntityEvent((byte) 56);
+                cancelShake();
+            }
+        } else if (isShaking) {
             if (shakeAnim == 0.0F) {   // 털기 시작 틱에 소리와 ENTITY_SHAKE(소리 높이는 난수 두 번)
                 playSound("entity.wolf.shake", 0.4F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
                 gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_SHAKE);
@@ -132,8 +131,28 @@ public class Wolf extends TamableAnimal implements NeutralMob {
                 shakeAnim = 0.0F;
             }
         }
-        updatePersistentAnger(level.gameRule("universalAnger"));
     }
+
+    private void cancelShake() {
+        isShaking = false;
+        shakeAnim = 0.0F;
+        shakeAnimO = 0.0F;
+    }
+
+    /** Wolf.aiStep: 젖은 채 땅에 서서 걷지 않으면 털기 시작하고, 화난 시간을 줄인다. */
+    @Override
+    protected void aiStep() {
+        super.aiStep();
+        if (isWet && !isShaking && !getNavigation().isInProgress() && onGround()) {
+            isShaking = true;
+            shakeAnim = 0.0F;
+            shakeAnimO = 0.0F;
+            broadcastEntityEvent((byte) 8);
+        }
+        updatePersistentAnger(true);
+    }
+
+    @Override public int getMaxHeadXRot() { return isInSittingPose() ? 20 : super.getMaxHeadXRot(); }
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {

@@ -2,6 +2,7 @@
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.ChunkLevel;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.projectile.ThrownEnderpearl")
 public class ThrownEnderpearl extends ThrowableProjectile {
@@ -64,6 +65,13 @@ public class ThrownEnderpearl extends ThrowableProjectile {
             e.resetFallDistance();
         }
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
+    }
+
+    /** Paper disable-unloaded-chunk-enderpearl-exploit(기본 켬): 불러온 진주는 주인을 잊는다. */
+    @Override
+    protected void readAdditionalSaveData(NbtCompound tag) {
+        super.readAdditionalSaveData(tag);
+        setOwner(null);
     }
 
     /** PlayerTeleportEvent(ENDER_PEARL — 취소면 아무 일도 없다) → 5% 엔더마이트(떠나기 전 자리에) → 탈것에서 내림 → 순간이동 → 낙하 피해 5. */

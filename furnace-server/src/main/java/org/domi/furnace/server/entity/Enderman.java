@@ -156,7 +156,7 @@ public class Enderman extends Monster implements NeutralMob {
     @Override
     protected void aiStep() {
         jumping = false;
-        updatePersistentAnger(level.gameRule("universalAnger"));
+        updatePersistentAnger(true);
         super.aiStep();
     }
 
@@ -451,4 +451,7 @@ public class Enderman extends Monster implements NeutralMob {
     /** getStandingEyeHeight(1.20.1). */
     @Override
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 2.55F; }
+
+    /** EnderMan.requiresCustomPersistence: 블록을 들고 있으면 사라지지 않는다. */
+    @Override protected boolean requiresCustomPersistence() { return super.requiresCustomPersistence() || getCarriedBlock() != null; }
 }

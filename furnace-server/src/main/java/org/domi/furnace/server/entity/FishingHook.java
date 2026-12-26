@@ -22,6 +22,9 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 public class FishingHook extends Projectile {
 
     /** 바닐라 FishingHook.canHitEntity: 보통 규칙이거나, 살아 있는 아이템 엔티티(소유자 규칙 없이). */
+    /** FishingHook.canChangeDimensions: 차원문을 지나지 않는다. */
+    @Override public boolean canUsePortal(boolean allowPassengers) { return false; }
+
     @Override
     protected boolean canHit(Object t) { return super.canHit(t) || t instanceof ItemEntity ie && ie.isAlive(); }
     public static final int DATA_HOOKED_ENTITY = EntityDataIds.FishingHook_DATA_HOOKED_ENTITY, DATA_BITING = EntityDataIds.FishingHook_DATA_BITING;
@@ -271,8 +274,8 @@ public class FishingHook extends Projectile {
             }
         }
         // 다른 투사체와 같은 길: 튕김 판정과 맞음 이벤트를 거친 뒤 onHit
-        if (ent != null) hitTargetOrDeflectSelf(ent);
-        else if (block != null) hitTargetOrDeflectSelf(block);
+        if (ent != null) preOnHit(ent);
+        else if (block != null) preOnHit(block);
     }
 
     private static double sq(double a, double b, double c) { return a * a + b * b + c * c; }
@@ -392,7 +395,7 @@ public class FishingHook extends Projectile {
     /** Paper resetTimeUntilLured: 기다림 범위에서 뽑고, 미끼 속도(applyLure)만큼 줄인다(속도가 최대 기다림 이상이면 1 만 줄인다). */
     public void resetTimeUntilLured() {
         timeUntilLured = nextInt(random, minWaitTime, maxWaitTime);
-        timeUntilLured -= applyLure ? (lureSpeed >= maxWaitTime ? timeUntilLured - 1 : lureSpeed) : 0;
+        timeUntilLured -= applyLure ? (lureSpeed * 20 * 5 >= maxWaitTime ? timeUntilLured - 1 : lureSpeed * 20 * 5) : 0;
     }
 
     // ------------------------------------------------------------------ 플러그인 접근(Paper CraftFishHook)

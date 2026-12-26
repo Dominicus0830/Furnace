@@ -231,8 +231,8 @@ class BlockRemainderM17Test {
         level.setBlock(pos, tnt, 3);
         var actor = new Actor();
         actor.hands[0] = stack("flint_and_steel", 1);
-        var r = B.behavior(tnt).useItemOn(actor.hands[0], tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
-        assertEquals(ItemInteractionResult.CONSUME, r);
+        var r = B.behavior(tnt).use(tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
+        assertEquals(InteractionResult.CONSUME, r);
         assertEquals(1, ItemTools.damage(actor.hands[0]));
         assertEquals(List.of("minecraft:used:minecraft:flint_and_steel"), actor.stats);
         assertTrue(B.isAir(level.getBlockState(pos)));
@@ -246,13 +246,13 @@ class BlockRemainderM17Test {
         var actor = new Actor();
         level.setBlock(pos, tnt, 3);
         actor.hands[0] = stack("fire_charge", 3);
-        B.behavior(tnt).useItemOn(actor.hands[0], tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
+        B.behavior(tnt).use(tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
         assertEquals(2, actor.hands[0].count());
         assertEquals(List.of("minecraft:used:minecraft:fire_charge"), actor.stats);
 
         level.setBlock(pos, tnt, 3);
         actor.creative = true;
-        B.behavior(tnt).useItemOn(actor.hands[0], tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
+        B.behavior(tnt).use(tnt, level, pos, actor, 0, new Hit(pos, Dir.UP, 5.5, -59, 5.5, false));
         assertEquals(2, actor.hands[0].count(), "크리에이티브는 소모하지 않는다");
     }
 
@@ -264,8 +264,8 @@ class BlockRemainderM17Test {
         level.setBlock(pos, pumpkin, 3);
         var actor = new Actor();
         actor.hands[0] = stack("shears", 1);
-        var r = B.behavior(pumpkin).useItemOn(actor.hands[0], pumpkin, level, pos, actor, 0, new Hit(pos, Dir.NORTH, 5.5, -59.5, 5.0, false));
-        assertEquals(ItemInteractionResult.CONSUME, r);
+        var r = B.behavior(pumpkin).use(pumpkin, level, pos, actor, 0, new Hit(pos, Dir.NORTH, 5.5, -59.5, 5.0, false));
+        assertEquals(InteractionResult.CONSUME, r);
         assertEquals(1, ItemTools.damage(actor.hands[0]));
         assertEquals(List.of("minecraft:used:minecraft:shears"), actor.stats);
         assertTrue(B.is(level.getBlockState(pos), "carved_pumpkin"));

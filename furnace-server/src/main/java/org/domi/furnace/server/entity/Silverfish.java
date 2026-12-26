@@ -167,4 +167,10 @@ public class Silverfish extends Monster {
     public double getMyRidingOffset() { return 0.1; }
 
     @Override public MobType getMobType() { return MobType.ARTHROPOD; }
+
+    @Override
+    public void setYBodyRot(float v) {
+        setYRot(v);
+        super.setYBodyRot(v);
+    }
 }

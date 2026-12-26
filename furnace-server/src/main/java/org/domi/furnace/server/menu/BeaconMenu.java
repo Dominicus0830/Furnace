@@ -48,15 +48,11 @@ public class BeaconMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
     }
 
-    /** BeaconMenu.encodeEffect: 효과 레지스트리 번호(1.20.1 은 1부터라 0 이 "없음"). */
-    static int encode(String effect) {
-        if (effect == null) return 0;
-        Integer id = ItemContext.id("minecraft:mob_effect", effect);
-        return id == null ? 0 : id;
-    }
+    /** BeaconBlockEntity 자료 값: 효과 레지스트리 번호, 없으면 -1. */
+    static int encode(String effect) { return BeaconBlockEntity.effectId(effect); }
 
-    /** BeaconMenu.decodeEffect. */
-    static String decode(int v) { return v == 0 ? null : ItemContext.name("minecraft:mob_effect", v); }
+    /** MobEffect.byId: 0 이하는 없음. */
+    static String decode(int v) { return v <= 0 ? null : ItemContext.name("minecraft:mob_effect", v); }
 
     @Override public int[] containerBlockPos() { return blockPos; }
 

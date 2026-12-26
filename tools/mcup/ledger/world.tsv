@@ -1,6 +1,8 @@
 # 이식 장부 — 손으로 고치지 않는다. python3 tools/mcup/mcup.py done 으로 적는다(tools/mcup/README.md). 칸: 열쇠, 지문, 상태, 근거, 위치
 233d44ee3b9c	08c4fe907181	옮김	사람	ServerCore
 6c2ea8343374	dee4cc920bd9	옮김	사람	ServerCore
+640dc9017c51	e3419a554df1	옮김	사람	block.BlockBreaking
+bd5eb09daa40	cc2e029aab57	옮김	사람	block.BlockBreaking
 3ff3e3e87ba3	8b8231851a4c	옮김	사람	block.BlockLevel
 723a43c8a937	ac5c1015bc00	옮김	사람	block.BlockLevel
 d80658d6c885	31d1367bc0a6	옮김	사람	block.BlockLevel
@@ -10,7 +12,7 @@ de72822c8bc0	72435083a9c2	옮김	사람	block.BlockLevel
 ab7b00f4ceeb	5a8f91e36527	옮김	이름	block.BlockLevel#scheduleTick
 ba1b1f8807db	a1d5adb5ab2a	옮김	이름	block.BlockLevel#scheduleTick
 c1755591022d	b221d9824aff	옮김	이름	block.BlockLevel#scheduleTick
-b02e53913130	f1b8495ecc14	옮김	이름	block.BlockPlacement#useItemOn
+b02e53913130	35efceda583f	옮김	사람	block.BlockPlacement#useItemOn
 68acef70ef02	9331f2325005	옮김	사람	block.BlockTicks
 4cf8cc89b56e	3070c89fcb51	옮김	이름	block.BlockTicks#<init>
 f4c03906d0c0	2ff42baeedc4	옮김	이름	block.BlockTicks#schedule
@@ -74,7 +76,6 @@ fea2b3f2eecd	9bfe458ad948	옮김	사람	block.Explosion
 d550c3ec9d9b	a80ea8693277	옮김	이름	block.Explosion#<init>
 e434cb93fdd7	03f9c8d958e2	옮김	이름	block.Explosion#<init>
 4de4bf4f07f4	ba7e9b4524c7	옮김	이름	block.Explosion#addOrAppendStack
-48445cfb9f76	7c9963e262a0	옮김	이름	block.Explosion#canTriggerBlocks
 99fc52a50321	f0a92b78cf3b	옮김	이름	block.Explosion#explode
 d65f12f2b93b	f9fdbbf4fa60	옮김	이름	block.Explosion#finalizeExplosion
 9af47a997e59	5c15a2ec4c5b	옮김	이름	block.Explosion#getSeenPercent
@@ -95,13 +96,8 @@ b972588ae31d	ca259fa9237d	옮김	이름	block.InteractionResult#<clinit>
 21e815d4154d	6a4bde400ac4	옮김	이름	block.InteractionResult#consumesAction
 d4d73d756925	8fbd6d443d5a	옮김	이름	block.InteractionResult#shouldSwing
 e38d88a4ad16	d9248c555b5b	옮김	이름	block.InteractionResult#sidedSuccess
-1471e513ba36	fd1541524c29	옮김	이름	block.ItemInteractionResult
-d261503a0955	e15385b12d6c	옮김	이름	block.ItemInteractionResult#<clinit>
-5db30936ed7e	daefdee4cdf3	옮김	이름	block.ItemInteractionResult#consumesAction
-ecab6a3ea11a	55b4281da6d9	옮김	이름	block.ItemInteractionResult#result
-ed9b144b837b	670de0e8c2b8	옮김	이름	block.ItemInteractionResult#sidedSuccess
 caac9ddc030a	c8a2eca4792c	옮김	주석	block.ItemUse#openWrittenBook
-b222e6d60a8d	236fb9d71811	옮김	이름	block.ItemUse#useItem
+b222e6d60a8d	3acf58756333	옮김	사람	block.ItemUse#useItem
 700ae79fcf5b	d402b06e4c5a	옮김	사람	block.Shape
 d409b20f4f4c	57d796f42226	옮김	사람	block.Shape
 dadb4b600ac0	824d15644685	옮김	사람	block.SpawnLocation,world.RespawnFinder#worldSpawn
@@ -145,7 +141,11 @@ c66596c26e91	2475258380d4	옮김	이름	entity.EndDragonFight#onCrystalDestroyed
 ae7833383f17	f41b6669bb2a	옮김	이름	entity.EndDragonFight#spawnExitPortal
 073ae368a0b5	976bd2344e5a	옮김	이름	entity.EndDragonFight#spawnNewGateway
 c165ed929c81	a8d2de3e0ce0	옮김	사람	entity.EntityStore
+054997bac761	4f66d5b01007	옮김	사람	entity.EntityTracker
 06ef15c1e490	048b4a85f03a	옮김	사람	entity.EntityTracker
+60ad2924cc06	4b38a87ae33f	옮김	사람	entity.EntityTracker
+787d8cd481bc	dcc2064a6bb7	옮김	사람	entity.EntityTracker
+e35b16b5fd38	932d12574b14	옮김	사람	entity.EntityTracker
 4a50590abe71	9e4a16174f4b	옮김	사람	entity.Player#<init>
 8d24a1af33a5	c342816b0558	옮김	주석	entity.Player#setPlayerInput
 9617f267c742	70ce1ab0d3ee	옮김	사람	entity.Player#startRiding
@@ -282,7 +282,7 @@ cc0ed65ae8f9	4137b3dc1160	옮김	사람	map.MapStore,world.raid.RaidStore
 a36a9de7304a	1f9f5c8d5442	옮김	사람	net.ConnectionHandler
 c054bb6bbc1f	49a493b7c2ab	옮김	사람	net.ConnectionHandler
 829ec1eb27eb	bbff6202d178	옮김	주석	net.ConnectionHandler#applyDimensionChange
-ee2e57ffb36a	1390072a8cda	옮김	주석	net.ConnectionHandler#handleBlockBreak
+ee2e57ffb36a	8f1ed8d430fc	옮김	사람	net.ConnectionHandler#handleBlockBreak
 d9458cdcaf25	160df1c78681	옮김	사람	net.ConnectionHandler,entity.Player#setMainArm
 d3cf929f692d	42560c5f668a	옮김	사람	net.ConnectionHandler,entity.PlayerVitals#respawn
 c514451b01d0	75194135fd92	옮김	사람	net.protocol.play.Respawn
@@ -474,6 +474,31 @@ eafe73023a34	b7bbfab78c39	표	사람	tables
 bd842fcebd89	9cfd84fea8a5	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 d7e79982548a	0f36e84d0128	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	e0b39c4c0d0c	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
+051bed4b9870	-	해당없음	사람	1.20.1 에서 사라져 정리함
+077639d59d1d	-	해당없음	사람	1.20.1 에서 사라져 정리함
+0bd09a89d5f4	-	해당없음	사람	1.20.1 에서 사라져 정리함
+132924799567	-	해당없음	사람	1.20.1 에서 사라져 정리함
+249668976661	-	해당없음	사람	1.20.1 에서 사라져 정리함
+2ba051dc8f64	-	해당없음	사람	1.20.1 에서 사라져 정리함
+37ee58b5566f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+43911777859b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+529856b91562	-	해당없음	사람	1.20.1 에서 사라져 정리함
+5e218905d433	-	해당없음	사람	1.20.1 에서 사라져 정리함
+6a502e4b0029	-	해당없음	사람	1.20.1 에서 사라져 정리함
+73c671fe24de	-	해당없음	사람	1.20.1 에서 사라져 정리함
+75b905c2bd3a	-	해당없음	사람	1.20.1 에서 사라져 정리함
+859f758b844f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+8e68072da1c8	-	해당없음	사람	1.20.1 에서 사라져 정리함
+98192d3a83b7	-	해당없음	사람	1.20.1 에서 사라져 정리함
+9dc0d5db717b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b1551cb8e77f	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b871b627dbe2	-	해당없음	사람	1.20.1 에서 사라져 정리함
+b91d746017ff	-	해당없음	사람	1.20.1 에서 사라져 정리함
+c9e97dc2447b	-	해당없음	사람	1.20.1 에서 사라져 정리함
+e1a8560b6c03	-	해당없음	사람	1.20.1 에서 사라져 정리함
+ea2a70938393	-	해당없음	사람	1.20.1 에서 사라져 정리함
+edd18c009a4c	-	해당없음	사람	1.20.1 에서 사라져 정리함
+f2f979f5194d	-	해당없음	사람	1.20.1 에서 사라져 정리함
 93ba3b9f3660	cfda4e9f0836	해당없음	사람	개발용 검사
 71d08a620d76	5b424d1d9391	해당없음	사람	늘 15 인 상수
 91421dcb10f4	031bf9de18a8	해당없음	사람	바닐라의 청크 작업 스레드 구조라 Furnace 에는 없다

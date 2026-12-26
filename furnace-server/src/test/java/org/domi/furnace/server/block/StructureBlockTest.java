@@ -127,23 +127,19 @@ class StructureBlockTest {
         assertEquals("minecraft:empty", t.getString("pool"));
         assertEquals("minecraft:air", t.getString("final_state"));
         assertEquals("rollable", t.getString("joint"));
-        assertEquals(0, t.getInt("placement_priority"));
+        assertFalse(t.contains("placement_priority"), "1.20.1 에는 우선순위가 없다");
         NbtCompound in = new NbtCompound();
         in.putString("name", "a:b");
         in.putString("target", "c:d");
         in.putString("pool", "minecraft:village/plains/houses");
         in.putString("final_state", "minecraft:stone");
         in.putString("joint", "aligned");
-        in.putInt("placement_priority", 3);
-        in.putInt("selection_priority", 9);
         be.load(in);
         NbtCompound out = be.saveCustomOnly();
         assertEquals("a:b", out.getString("name"));
         assertEquals("c:d", out.getString("target"));
         assertEquals("minecraft:village/plains/houses", out.getString("pool"));
         assertEquals("aligned", out.getString("joint"));
-        assertEquals(3, out.getInt("placement_priority"));
-        assertEquals(9, out.getInt("selection_priority"));
         // joint 가 없으면 앞 방향으로: 기본 상태(north_up)는 수평이라 aligned, 위쪽을 보는 상태는 rollable
         var h = new JigsawBlockEntity(new Pos(0, 64, 0), B.defaultState(B.id("jigsaw")));
         h.load(new NbtCompound());

@@ -8,7 +8,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
-import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.entity.Cow;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.Test;
@@ -84,24 +83,22 @@ class TickFreezeRegionTest {
             });
             assertTrue(done.await(10, TimeUnit.SECONDS));
             Cow cow = holder[0];
-            var console = CommandSource.console(core);
-            var d = core.commands().getDispatcher();
             until(() -> cow.y() < -20.5, 5_000);
             assertTrue(cow.y() < -20.5, "정지 전에는 떨어진다: " + cow.y());
-            d.execute("tick freeze", console);
+            core.setTickFrozen(true);   // 1.20.1 에는 /tick 명령이 없다 — 서버 함수로 멈춘다
             Thread.sleep(300);   // 진행 중이던 틱이 끝나기를 기다린다
             double frozenY = cow.y();
             Thread.sleep(600);
             assertEquals(frozenY, cow.y(), 0.0, "정지 중에는 엔티티가 움직이지 않는다");
             // step 1: 정확히 한 번 더 틱한 뒤 다시 멈춘다
-            d.execute("tick step 1", console);
+            assertTrue(core.stepTicks(1));
             until(() -> cow.y() != frozenY, 3_000);
             double afterStep = cow.y();
             assertNotEquals(frozenY, afterStep);
             Thread.sleep(500);
             assertEquals(afterStep, cow.y(), 0.0, "step 이 끝나면 다시 멈춘다");
             // 해제하면 다시 떨어진다
-            d.execute("tick unfreeze", console);
+            core.setTickFrozen(false);
             until(() -> cow.y() < afterStep - 0.5, 5_000);
             assertTrue(cow.y() < afterStep - 0.5, "해제하면 다시 틱한다");
         } finally {

@@ -16,11 +16,11 @@ public class SmoothSwimmingLookControl extends LookControl {
     public void tick() {
         if (lookAtCooldown > 0) {
             lookAtCooldown--;
-            getYRotD().ifPresent(v -> mob.setYHeadRot(rotateTowards(mob.yHeadRot(), (float) v + 20.0F, yMaxRotSpeed)));
+            getYRotD().ifPresent(v -> mob.yHeadRotField(rotateTowards(mob.yHeadRot(), (float) v + 20.0F, yMaxRotSpeed)));
             getXRotD().ifPresent(v -> mob.setXRot(rotateTowards(mob.xRot(), (float) v + 10.0F, xMaxRotAngle)));
         } else {
             if (mob.getNavigation().isDone()) mob.setXRot(rotateTowards(mob.xRot(), 0.0F, 5.0F));
-            mob.setYHeadRot(rotateTowards(mob.yHeadRot(), mob.yBodyRot(), yMaxRotSpeed));
+            mob.yHeadRotField(rotateTowards(mob.yHeadRot(), mob.yBodyRot(), yMaxRotSpeed));
         }
         float diff = Mth.wrapDegrees(mob.yHeadRot() - mob.yBodyRot());
         if (diff < -maxYRotFromCenter) mob.setYBodyRot(mob.yBodyRot() - 4.0F);

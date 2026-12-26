@@ -171,9 +171,9 @@ public final class AttributeCommand {
 
     static int opGetModifier(CommandSource s, Rider r, Attribute a, UUID id, double scale) throws CommandSyntaxException {
         AttributeModifier m = instance(r, a).getModifier(id);
-        if (m == null) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
+        if (m == null) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id.toString());
         double v = m.amount();
-        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.value.get.success", id, attrName(a), name(r), v), false);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.value.get.success", id.toString(), attrName(a), name(r), v), false);
         return (int) (v * scale);
     }
 
@@ -186,17 +186,17 @@ public final class AttributeCommand {
     static int opAddModifier(CommandSource s, Rider r, Attribute a, AttributeModifier m) throws CommandSyntaxException {
         AttributeInstance i = instance(r, a);
         UUID id = m.id();
-        if (i.hasModifier(id)) throw ERROR_MODIFIER_ALREADY_PRESENT.create(name(r), attrName(a), id);
+        if (i.hasModifier(id)) throw ERROR_MODIFIER_ALREADY_PRESENT.create(name(r), attrName(a), id.toString());
         i.addPermanentModifier(m);
-        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.add.success", id, attrName(a), name(r)), false);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.add.success", id.toString(), attrName(a), name(r)), false);
         return 1;
     }
 
     static int opRemoveModifier(CommandSource s, Rider r, Attribute a, UUID id) throws CommandSyntaxException {
         // removePermanentModifier: 장비·효과가 단 저장하지 않는 수정자는 없는 것으로 친다
         AttributeInstance i = instance(r, a).materialize();
-        if (i.isTransient(id) || !i.removeModifier(id)) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id);
-        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.remove.success", id, attrName(a), name(r)), false);
+        if (i.isTransient(id) || !i.removeModifier(id)) throw ERROR_NO_SUCH_MODIFIER.create(name(r), attrName(a), id.toString());
+        s.sendSuccess(() -> Text.translatable("commands.attribute.modifier.remove.success", id.toString(), attrName(a), name(r)), false);
         return 1;
     }
 

@@ -2856,24 +2856,14 @@ public final class Region {
     }
 
     /**
-     * 생물이 아닌 엔티티(보트·수레·액자·그림·수정 …)를 때린다(Player.attack — PlayerMelee). skipAttackInteraction 이면 그쪽이 처리하고,
-     * 튕길 수 있는 투사체는 시선 방향으로 튕기고 끝난다. 그 밖에는 생물과 같은 쿨다운·힘/나약함·마법 부여·소리·밀치기를 탄다.
+     * 생물이 아닌 엔티티(보트·수레·액자·그림·수정 …)를 때린다(Player.attack — PlayerMelee). skipAttackInteraction 이면 그쪽이 처리한다.
+     * 그 밖에는 생물과 같은 쿨다운·힘/나약함·마법 부여·소리·밀치기를 탄다.
      */
     public void attackEntity(Player p, org.domi.furnace.server.entity.Entity target) {
         world.assertOwns(this);
         if (!players.containsKey(p.entityId()) || target.isRemoved()) return;
         boolean willAttack = target.isAttackable() && !target.skipAttackInteraction(p);
         if (!world.levelServices().gameEvents().prePlayerAttack(p, target, willAttack) || !willAttack) return;   // Paper PrePlayerAttackEntityEvent
-        // Player.attack: redirectable_projectile 는 시선 방향으로 튕기고(AIM_DEFLECT, 주인은 플레이어) 피해·소모 없이 끝난다
-        if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable()) {
-            // Paper: 튕기기 전에 피해 이벤트(마법 부여 추가 피해 × 공격 세기, BASE 하나) — 취소면 아무 일 없이 끝난다
-            if (org.domi.furnace.server.entity.PlayerMelee.deflectDamageCancelled(p, fb)) return;
-        }
-        if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable() && fb.deflectAim(p, p, true)) {
-            // Paper Player.attack 은 공격 쿨다운을 초기화하지 않는다(휘두르기 패킷이 한다)
-            level().playSound(null, p.x(), p.y(), p.z(), "entity.player.attack.nodamage", "players", 1.0F, 1.0F);
-            return;
-        }
         meleeAttack(p, new org.domi.furnace.server.entity.PlayerMelee.Raw(target));
     }
 
@@ -3601,7 +3591,7 @@ public final class Region {
                 if (level.difficulty() != 0) p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.WITHER, 40),
                         org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE);
             } else if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
-                cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals());
+                cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals(), p.equipment(org.domi.furnace.server.entity.EquipmentSlot.FEET));
             } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
                 org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), new org.domi.furnace.server.block.Pos(bx, by, bz));
             } else if (insideCauldronOrSnow(p, beh, s, bx, by, bz)) {
@@ -3667,9 +3657,9 @@ public final class Region {
 
     // ------------------------------------------------------------------ 포털·차원 이동(플레이어)
 
-    /** canChangeDimensions(탄 것도 태운 것도 없이 살아 있다) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
+    /** canChangeDimensions(탄 것도 태운 것도 없이 깨어 살아 있다) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
     public static boolean canTriggerPortals(Player p) {
-        return p.vehicle() == null && p.passengers().isEmpty() && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
+        return p.vehicle() == null && p.passengers().isEmpty() && !p.isSleeping() && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
     }
 
     /** Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 차원문(엔드 관문은 블록 엔티티가 틱에서 보낸다). */
@@ -3725,7 +3715,7 @@ public final class Region {
         final int cause = org.domi.furnace.server.plugin.GameEvents.PORTAL_END;
         if (!canTriggerPortals(p) || !(org.domi.furnace.server.block.B.behavior(level.getBlockState(pos)) instanceof org.domi.furnace.server.block.types.EndPortalBlock portal)) return false;
         var events = world.levelServices().gameEvents();
-        if (!events.entityPortalEnter(p, pos, cause) || p.isSleeping()) return false;
+        if (!events.entityPortalEnter(p, pos, cause) ) return false;
         if (org.domi.furnace.server.block.types.EndPortalBlock.isEnd(level)) {
             leaveEnd(p);
             return true;

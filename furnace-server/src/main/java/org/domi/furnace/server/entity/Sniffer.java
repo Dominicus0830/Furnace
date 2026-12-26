@@ -103,7 +103,7 @@ public class Sniffer extends Animal {
     }
 
     private double[] getHeadPosition() {
-        double[] v = Clip.viewVector(xRot(), yRot());
+        double[] v = org.domi.furnace.server.entity.ai.control.Mth.directionFromRotation(xRot(), yRot());   // getForward
         return new double[] {x() + v[0] * 2.25, y() + v[1] * 2.25, z() + v[2] * 2.25};
     }
 

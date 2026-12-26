@@ -1,4 +1,4 @@
-// 화살이 피해를 못 주면 deflect(REVERSE) → ×0.2, 멈추면 (줍기 가능 시) 아이템 드롭.
+// 화살이 피해를 못 주면 속도 × -0.1, 180도 돌고(1.20.1 은 난수를 쓰지 않는다), 멈추면 (줍기 가능 시) 아이템 드롭.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
@@ -36,7 +36,7 @@ class ArrowDeflectParityTest {
     }
 
     @Test
-    void deflectRotatesByRandomAndSetsImpulse() {
+    void blockedArrowTurnsHalfwayWithoutRandom() {
         var level = new ZombieCombatTest.ArenaLevel();
         var z = zombie(level, 0.5);
         var a = blockedArrow(level, z, 1.0);
@@ -44,19 +44,15 @@ class ArrowDeflectParityTest {
         a.yRotO = 10.0F;
         ((LegacyRandomSource) a.random()).setSeed(1234L);
         var ref = new LegacyRandomSource(1234L);
-        float rot = 170.0F + ref.nextFloat() * 20.0F;
-        a.hasImpulse = false;
         a.onHitEntity(new Projectile.Hit(z, null, 0, 0.5, -59, 0.5));
-        assertEquals(10.0F + rot, a.yRot());
-        assertEquals(10.0F + rot, a.yRotO);
-        assertTrue(rot >= 170.0F && rot < 190.0F);
-        assertEquals(ref.rawState(), ((LegacyRandomSource) a.random()).rawState(), "난수는 nextFloat 1회만");
-        assertTrue(a.hasImpulse);
+        assertEquals(190.0F, a.yRot());
+        assertEquals(190.0F, a.yRotO);
+        assertEquals(ref.rawState(), ((LegacyRandomSource) a.random()).rawState(), "난수는 안 쓴다");
         assertEquals(-0.1, a.vx(), 1e-9);
         assertFalse(a.isRemoved());
     }
 
-    /** 막힌 크리티컬 화살: 엔티티 난수에서 crit nextInt → deflect nextFloat 순서. 레벨 난수는 안 쓴다. */
+    /** 막힌 크리티컬 화살: 엔티티 난수에서 crit nextInt 한 번뿐이다. 레벨 난수는 안 쓴다. */
     @Test
     void blockedCritArrowConsumesEntityRandomInOrder() {
         var level = new ZombieCombatTest.ArenaLevel();
@@ -68,9 +64,8 @@ class ArrowDeflectParityTest {
         ((LegacyRandomSource) a.random()).setSeed(99L);
         var ref = new LegacyRandomSource(99L);
         ref.nextInt(2 / 2 + 2);
-        float rot = 170.0F + ref.nextFloat() * 20.0F;
         a.onHitEntity(new Projectile.Hit(z, null, 0, 0.5, -59, 0.5));
-        assertEquals(rot, a.yRot());
+        assertEquals(180.0F, a.yRot());
         assertEquals(ref.rawState(), ((LegacyRandomSource) a.random()).rawState());
     }
 

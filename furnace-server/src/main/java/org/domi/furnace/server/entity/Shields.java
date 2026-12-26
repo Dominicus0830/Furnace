@@ -110,7 +110,7 @@ public final class Shields {
     static boolean hurtAndBreak(Player p, int ws, ItemStack stack, int amount, org.domi.furnace.api.event.entity.ItemDamageCause cause, Object other) {
         if (!ItemTools.isDamageable(stack) || p.hasInfiniteMaterials()) return false;
         int original = amount;
-        amount = Enchants.afterUnbreaking(stack, amount, p.random());
+        amount -= org.domi.furnace.server.item.EnchantTools.unbreakingSaves(stack, amount, p.random());
         if (original > 0) amount = ItemDamage.fire(p.gameEvents(), p, stack, amount, original, cause, other);   // Paper PlayerItemDamageEvent
         if (amount <= 0) return false;
         int nd = ItemTools.damage(stack) + amount;
