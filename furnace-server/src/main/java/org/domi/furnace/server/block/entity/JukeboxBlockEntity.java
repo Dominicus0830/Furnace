@@ -1,6 +1,6 @@
 // 바닐라 1.20.1 JukeboxBlockEntity: 음반 한 장(RecordItem)과 재생 시각(IsPlaying·RecordStartTick·TickCount).
 // Container(ContainerSingleItem) 이다: 칸 1개, 넣기는 #music_discs 이고 빈 칸일 때, 빼기는 받는 쪽에 빈 칸이 있을 때, 빼면 음반 통째로 나오고 재생이 멈춘다.
-// 재생 중 1초마다 음표 입자 색 난수 한 번(level.random.nextInt(4))을 쓴다 — 입자 패킷은 아직 없지만 난수는 바닐라와 같게 소비한다.
+// 재생 중 1초마다 음표 입자를 보낸다(색은 level.random.nextInt(4)).
 package org.domi.furnace.server.block.entity;
 
 import org.domi.furnace.server.VanillaPort;
@@ -144,7 +144,9 @@ public class JukeboxBlockEntity extends BlockEntity {
             } else if (ticksSinceLastEvent >= 20) {
                 ticksSinceLastEvent = 0;
                 level.gameEvent("minecraft:jukebox_play", pos, null, state);
-                level.random().nextInt(4);   // spawnMusicParticles 의 음표 색 난수(입자 패킷은 아직 없다)
+                float color = level.random().nextInt(4) / 24.0F;   // spawnMusicParticles
+                level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("note"),
+                        pos.x() + 0.5, pos.y() + 1.2F, pos.z() + 0.5, 0, color, 0.0, 0.0, 1.0);
             }
         }
         tickCount++;

@@ -30,8 +30,8 @@ public class BeehiveBlockEntity extends BlockEntity {
     /** 벌을 담을 때 지우는 엔티티 태그(바닐라 IGNORED_BEE_TAGS, 순서 그대로). */
     static final List<String> IGNORED_BEE_TAGS = List.of("Air", "ArmorDropChances", "ArmorItems", "Brain", "CanPickUpLoot", "DeathTime", "FallDistance",
             "FallFlying", "Fire", "HandDropChances", "HandItems", "HurtByTimestamp", "HurtTime", "LeftHanded", "Motion", "NoGravity", "OnGround",
-            "PortalCooldown", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "CannotEnterHiveTicks", "TicksSincePollination",
-            "CropsGrownSincePollination", "hive_pos", "Passengers", "leash", "UUID");
+            "PortalCooldown", "Pos", "Rotation", "CannotEnterHiveTicks", "TicksSincePollination",
+            "CropsGrownSincePollination", "HivePos", "Passengers", "Leash", "UUID");
     public static final int MAX_OCCUPANTS = 3;
     private static final int MIN_TICKS_BEFORE_REENTERING_HIVE = 400;
     private static final int MIN_OCCUPATION_TICKS_NECTAR = 2400;
@@ -93,7 +93,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     /**
      * BeeData: 담긴 벌 하나 — 들어온 뒤 지난 틱을 센다. Paper 는 나갈 때를 따로 센다(exitTickCounter, 처음엔 ticksInHive): 나가려다 못 나가면
-     * 그 칸을 최소 머무름의 절반으로 되돌려 매 틱 다시 시도하지 않는다. 나이(ticksInHive)는 그대로 늘어 저장된다(Paper 1.21.1 바이트코드).
+     * 그 칸을 최소 머무름의 절반으로 되돌려 매 틱 다시 시도하지 않는다. 나이(ticksInHive)는 그대로 늘어 저장된다(Paper).
      */
     static final class BeeData {
         private final Occupant occupant;

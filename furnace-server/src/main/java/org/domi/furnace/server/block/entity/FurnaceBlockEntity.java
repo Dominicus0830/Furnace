@@ -77,14 +77,13 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
     @Override
     public void load(NbtCompound tag) {
         super.load(tag);
-        litTime = tag.getIntOr0("BurnTime");
-        cookingProgress = tag.getIntOr0("CookTime");
-        cookingTotalTime = tag.getIntOr0("CookTimeTotal");
+        litTime = tag.getShort("BurnTime");
+        cookingProgress = tag.getShort("CookTime");
+        cookingTotalTime = tag.getShort("CookTimeTotal");
         double loaded = tag.contains("Paper.CookSpeedMultiplier") ? tag.getDouble("Paper.CookSpeedMultiplier") : 1.0;
         if (loaded != cookSpeedMultiplier) multiplierChanged = true;
         cookSpeedMultiplier = loaded;
         litDuration = burnDuration(items[1]);
-        recipesUsed.clear();
         if (tag.contains("RecipesUsed")) {
             NbtCompound used = tag.getCompound("RecipesUsed");
             for (String k : used.tags().keySet()) recipesUsed.put(ResourceId.parse(k), used.getIntOr0(k));
@@ -119,7 +118,7 @@ public class FurnaceBlockEntity extends ContainerBlockEntity {
         if (result.isEmpty()) return false;
         ItemStack out = items[2];
         if (out.isEmpty()) return true;
-        if (!Stacks.isSameItemSameTags(out, result)) return false;
+        if (out.itemId() != result.itemId()) return false;   // isSameItem: 태그는 안 본다(태그가 다르면 burn 이 굽지 않는다 — Paper)
         return out.count() < maxStack && out.count() < Stacks.maxStack(out) ? true : out.count() < Stacks.maxStack(result);
     }
 

@@ -78,15 +78,23 @@ public final class SignText {
         return true;
     }
 
-    private boolean filteredSame() {
-        for (int i = 0; i < LINES; i++) if (!filtered[i].equals(messages[i])) return false;
-        return true;
+    /** getOnlyFilteredMessages: 원문과 다른 줄만 담고 같은 줄은 빈 글로 둔다. 다른 줄이 없으면 null. */
+    private Text[] onlyFiltered() {
+        Text[] only = empty();
+        boolean any = false;
+        for (int i = 0; i < LINES; i++) {
+            if (filtered[i].equals(messages[i])) continue;
+            only[i] = filtered[i];
+            any = true;
+        }
+        return any ? only : null;
     }
 
     public NbtCompound save() {
         NbtCompound t = new NbtCompound();
         t.putList("messages", lines(messages));
-        if (!filteredSame()) t.putList("filtered_messages", lines(filtered));
+        Text[] only = onlyFiltered();
+        if (only != null) t.putList("filtered_messages", lines(only));
         t.putString("color", color);
         t.putBoolean("has_glowing_text", glowing);
         return t;

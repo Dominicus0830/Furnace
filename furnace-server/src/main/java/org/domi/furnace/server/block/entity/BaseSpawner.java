@@ -195,7 +195,7 @@ public abstract class BaseSpawner {
                 return;
             }
             level.levelEvent(null, 2004, pos, 0);
-            level.gameEventFrom("minecraft:entity_place", at, e, level.getBlockState(at));
+            level.gameEventFrom("minecraft:entity_place", at, e, -1);
             if (e instanceof Mob mob) mob.spawnAnim();
         }
         if (spawned) delay(level, pos);

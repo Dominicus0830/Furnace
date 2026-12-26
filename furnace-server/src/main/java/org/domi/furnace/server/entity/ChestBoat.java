@@ -131,7 +131,7 @@ public class ChestBoat extends Boat implements ContainerEntity {
         if (tag.tags().get("LootTable") instanceof String t) {   // readChestVehicleSaveData
             lootTable = t;
             lootableData.load(tag);   // Paper.LootableData
-            lootTableSeed = tag.tags().get("LootTableSeed") instanceof Long seed ? seed : 0L;
+            lootTableSeed = tag.getLong("LootTableSeed");
         }
         // Paper: 표가 있어도 아이템을 읽는다
         NbtList list = tag.getList("Items");
