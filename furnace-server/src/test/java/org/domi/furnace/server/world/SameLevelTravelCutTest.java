@@ -1,4 +1,4 @@
-// PR #185 검토 R1 회귀(검토 재현 시험을 고친 경로로): 같은 레벨 이동(엔드 관문 — EndGatewayBlock.travelWithinLevel →
+// PR #185 검토 R1 회귀(검토 재현 시험을 고친 경로로): 같은 레벨 이동(엔드 관문 — EndGatewayBlock.findArrival →
 // DimensionTravel.withLoadedChunks)은 목적 월드 incoming 을 세지 않는다. Entity.moveAcross 가 떠나기 전 departing, 도착 뒤 settled 로
 // 원천 월드가 세므로 holdForShutdown 은 출구 청크를 기다리는 이동이 도착한 뒤에 끝난다(그 뒤 저장해도 엔티티가 사라지지 않는다).
 package org.domi.furnace.server.world;
@@ -53,7 +53,7 @@ class SameLevelTravelCutTest {
         CountDownLatch arrived = new CountDownLatch(1);
         try {
             io.execute(() -> { try { gate.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } });   // IO 레인을 잠깐 막아 출구 청크 준비가 날아가는 중이게
-            // 관문 이동의 도착 쪽(EndGatewayBlock.travelWithinLevel 과 같은 호출) — 엔티티는 이 시점에 이미 원천에서 빠져 있다(moveAcross.depart)
+            // 관문 이동의 도착 쪽(EndGatewayBlock.findArrival 과 같은 호출) — 엔티티는 이 시점에 이미 원천에서 빠져 있다(moveAcross.depart)
             var travel = end.travelService();
             travel.departing();   // moveAcross 가 depart 직전에 부른다
             travel.withLoadedChunks(FAR.x() * 16 + 8, FAR.z() * 16 + 8, 0, lvl -> {

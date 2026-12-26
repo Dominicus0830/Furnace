@@ -76,7 +76,7 @@ public final class MapItems {
         Map<String, MapData.Marker> out = new LinkedHashMap<>();
         for (int i = 0; i < l.size(); i++) {
             NbtCompound e = l.getCompound(i);
-            out.putIfAbsent(e.getString("id"), new MapData.Marker(MapDecorationType.byId(e.getByte("type")), e.getDouble("x"), e.getDouble("z"), (float) e.getDouble("rot")));
+            out.putIfAbsent(e.getString("id"), new MapData.Marker(MapDecorationType.byId(e.getByte("type")), e.getDouble("x"), e.getDouble("z"), e.getDouble("rot")));
         }
         return out;
     }
@@ -115,7 +115,7 @@ public final class MapItems {
         Map<String, MapData.Marker> markers = markers(stack);
         boolean scan = true;
         for (Player p : viewers) {
-            scan = data.tickCarriedBy(p, stack, id, info, dayTime, markers, scan);
+            scan = data.tickCarriedBy(p, stack, info, dayTime, markers, scan);
             MapItemData packet = data.getUpdatePacket(id, p);
             if (packet != null) p.send(packet);
         }
@@ -148,7 +148,7 @@ public final class MapItems {
             Integer id = mapId(s);
             MapData data = id == null ? null : MapStore.get(id);
             if (data == null) continue;
-            data.tickCarriedBy(p, s, id, null, dayTime, markers(s));
+            data.tickCarriedBy(p, s, null, dayTime, markers(s));
             int compartmentIndex = i < 36 ? i : i < 40 ? i - 36 : 0;
             if (!data.locked() && (selected == compartmentIndex || offhand == s)) {
                 if (t == null) t = terrain.get();

@@ -84,19 +84,19 @@ class MovementBorderM21Test {
         var level = new DimensionTestLevel("minecraft:overworld");
         level.border = new double[] {-10, -10, 10, 10};
         assertTrue(DismountHelper.canDismountTo(level, null, new AABB(0.2, -60, 0.2, 0.8, -58.2, 0.8)));
-        assertFalse(DismountHelper.canDismountTo(level, null, new AABB(9.8, -60, 0.2, 10.4, -58.2, 0.8)), "상자 한쪽이 보더 밖");
-        assertTrue(DismountHelper.canDismountTo(level, null, new AABB(9.3, -60, 0.2, 9.9, -58.2, 0.8)), "최대 모서리는 1e-5 안쪽까지 본다");
-        assertFalse(DismountHelper.canDismountTo(level, null, new AABB(-10.4, -60, 0.2, -9.8, -58.2, 0.8)));
+        assertTrue(DismountHelper.canDismountTo(level, null, new AABB(9.8, -60, 0.2, 10.4, -58.2, 0.8)), "1.20.1: 조금이라도 안에 걸치면 된다");
+        assertFalse(DismountHelper.canDismountTo(level, null, new AABB(10.0, -60, 0.2, 10.6, -58.2, 0.8)), "보더에 닿기만 하면 밖이다");
+        assertFalse(DismountHelper.canDismountTo(level, null, new AABB(-10.6, -60, 0.2, -10.0, -58.2, 0.8)));
     }
 
     @Test
-    void safeDismountChecksWholeBoxAgainstBorder() {
+    void safeDismountAcceptsBoxOverlappingBorder() {
         var level = new DimensionTestLevel("minecraft:overworld");
         level.border = new double[] {0, 0, 10, 10};
         // 칸 (0,-60,5) 가운데 x=0.5 에 너비 0.6 의 몸: 0.2..0.8 → 안. 칸 가운데는 어디나 보더 안이므로 칸 하나 검사와 같다
         assertNotNull(DismountHelper.findSafeDismountLocation(level, 0.6F, 1.8F, new Pos(0, -60, 5), false));
-        // 너비 1.2 의 큰 몸이면 상자(−0.1..1.1)가 보더 밖으로 나간다 — 칸 하나만 보던 예전에는 통과했다
-        assertNull(DismountHelper.findSafeDismountLocation(level, 1.2F, 1.8F, new Pos(0, -60, 5), false));
+        // 너비 1.2 의 큰 몸이면 상자(−0.1..1.1)가 보더를 넘지만 걸쳐 있으면 된다(1.20.1 isWithinBounds(AABB))
+        assertNotNull(DismountHelper.findSafeDismountLocation(level, 1.2F, 1.8F, new Pos(0, -60, 5), false));
     }
 
     @Test
@@ -158,36 +158,33 @@ class MovementBorderM21Test {
         return n;
     }
 
+    /** 차원문은 틱 뒤(postTick)에 처리한다: 포털에 닿은 틱에 내려앉으면 놓이거나 떨어지고 건너지 않는다 — 복제가 없다(Paper). */
     @Test
-    void fallingBlockIntoEndPortalTicksOnAfterLeavingAndDuplicates() {
-        var over = new DimensionTestLevel(EndPortalBlock.OVERWORLD);
-        var end = new DimensionTestLevel(EndPortalBlock.THE_END);
-        DimensionTestLevel.link(over, end);
-        // 모래가 땅(−61 꼭대기) 위 −60 칸에 이미 앉은 채 엔드 포털 칸에 들어 있다 — 포털에 닿는 틱에 착지도 함께 일어난다
-        FallingBlockEntity fb = FallingBlockEntity.fall(over, new Pos(2, -60, 2), B.defaultState("minecraft:sand"));
-        over.setBlock(new Pos(2, -60, 2), B.defaultState("minecraft:end_portal"), 3);
-        over.tickEntities(1);
-        assertTrue(fb.isRemoved());
-        assertEquals(Entity.RemovalReason.CHANGED_DIMENSION, fb.removalReason(), "먼저 빠진 이유가 남는다(건너간 뒤 마저 돌아도)");
-        assertNotNull(only(end, FallingBlockEntity.class), "엔드에는 복사본이 도착");
-        // 엔드 포털은 대체할 수 없는 칸이라 옛 쪽은 아이템으로 떨어진다 — 건너간 복사본 + 떨어진 아이템 = 복제
-        assertEquals(1, itemCount(over), "엔드가 낀 이동은 옛 낙하 블록이 이번 틱을 마저 돌아 아이템을 떨군다");
+    void fallingBlockThatLandsInAPortalDoesNotCross() {
+        for (String portal : new String[] {"minecraft:end_portal", "minecraft:nether_portal"}) {
+            var over = new DimensionTestLevel(EndPortalBlock.OVERWORLD);
+            var other = new DimensionTestLevel(portal.contains("end") ? EndPortalBlock.THE_END : NetherPortalBlock.NETHER);
+            DimensionTestLevel.link(over, other);
+            FallingBlockEntity fb = FallingBlockEntity.fall(over, new Pos(2, -60, 2), B.defaultState("minecraft:sand"));
+            over.setBlock(new Pos(2, -60, 2), B.defaultState(portal), 18);
+            over.tickEntities(1);
+            assertTrue(fb.isRemoved());
+            assertEquals(Entity.RemovalReason.DISCARDED, fb.removalReason(), portal);
+            assertEquals(1, itemCount(over), "대체할 수 없는 칸이라 아이템으로 떨어진다");
+            assertNull(only(other, FallingBlockEntity.class));
+        }
     }
 
     @Test
-    void fallingBlockThroughNetherPortalDoesNotTickOn() {
-        var over = new DimensionTestLevel(NetherPortalBlock.OVERWORLD);
-        var nether = new DimensionTestLevel(NetherPortalBlock.NETHER);
-        DimensionTestLevel.link(over, nether);
-        int portal = B.prop("axis").with(B.defaultState("minecraft:nether_portal"), "x");
-        over.setBlock(new Pos(2, -60, 2), portal, 18);
-        over.setBlock(new Pos(2, -59, 2), portal, 18);
-        FallingBlockEntity fb = FallingBlockEntity.fall(over, new Pos(2, -60, 2), B.defaultState("minecraft:sand"));
-        over.setBlock(new Pos(2, -60, 2), portal, 18);
+    void fallingBlockInTheAirCrossesTheEndPortalOnce() {
+        var over = new DimensionTestLevel(EndPortalBlock.OVERWORLD);
+        var end = new DimensionTestLevel(EndPortalBlock.THE_END);
+        DimensionTestLevel.link(over, end);
+        FallingBlockEntity fb = FallingBlockEntity.fall(over, new Pos(2, -55, 2), B.defaultState("minecraft:sand"));
+        over.setBlock(new Pos(2, -55, 2), B.defaultState("minecraft:end_portal"), 18);
         over.tickEntities(1);
-        assertTrue(fb.isRemoved());
-        assertEquals(Entity.RemovalReason.CHANGED_DIMENSION, fb.removalReason(), "엔드가 아니면 옛 쪽은 그대로 빠진 채 끝");
-        assertEquals(0, itemCount(over), "옛 낙하 블록은 더 돌지 않아 아이템이 없다");
-        assertNotNull(only(nether, FallingBlockEntity.class));
+        assertEquals(Entity.RemovalReason.CHANGED_DIMENSION, fb.removalReason());
+        assertNotNull(only(end, FallingBlockEntity.class));
+        assertEquals(0, itemCount(over));
     }
 }

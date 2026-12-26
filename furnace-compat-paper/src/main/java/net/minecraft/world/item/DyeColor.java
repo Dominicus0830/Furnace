@@ -3,7 +3,7 @@ package net.minecraft.world.item;
 import net.minecraft.world.level.material.MapColor;
 
 /**
- * 염료 색 16가지(Mojang 이름 shim, T-212). 번호·이름·색 값은 바닐라 1.21.1 jar 의 값과 같다(천 색은 바닐라처럼 불투명 알파를 붙인다).
+ * 염료 색 16가지(Mojang 이름 shim, T-212). 번호·이름·색 값은 바닐라 1.20.1 jar 의 값과 같다(천 색은 바닐라처럼 불투명 알파를 붙인다).
  * 코덱({@code CODEC}·{@code STREAM_CODEC})은 두지 않았다.
  */
 public enum DyeColor implements net.minecraft.util.StringRepresentable {
@@ -29,16 +29,16 @@ public enum DyeColor implements net.minecraft.util.StringRepresentable {
     private final int id;
     private final String name;
     private final MapColor mapColor;
-    private final int textureDiffuseColor;
+    private final float[] textureDiffuseColors;
     private final int fireworkColor;
     private final int textColor;
 
-    DyeColor(int id, String name, int textureDiffuseColor, MapColor mapColor, int fireworkColor, int textColor) {
+    DyeColor(int id, String name, int color, MapColor mapColor, int fireworkColor, int textColor) {
         this.id = id;
         this.name = name;
         this.mapColor = mapColor;
         this.textColor = textColor;
-        this.textureDiffuseColor = 0xFF000000 | textureDiffuseColor;   // 바닐라 FastColor.ARGB32.opaque
+        this.textureDiffuseColors = new float[] {(float) (color >> 16 & 255) / 255.0F, (float) (color >> 8 & 255) / 255.0F, (float) (color & 255) / 255.0F};
         this.fireworkColor = fireworkColor;
     }
 
@@ -46,8 +46,8 @@ public enum DyeColor implements net.minecraft.util.StringRepresentable {
 
     public String getName() { return name; }
 
-    /** 천·양털 색(ARGB, 알파 FF). */
-    public int getTextureDiffuseColor() { return textureDiffuseColor; }
+    /** 천·양털 색(빨강·초록·파랑, 0~1). */
+    public float[] getTextureDiffuseColors() { return textureDiffuseColors; }
 
     public MapColor getMapColor() { return mapColor; }
 

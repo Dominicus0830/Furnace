@@ -124,23 +124,6 @@ public final class NmsServerFields {
         return a.value - (NmsServerState.tickCount(self) - a.atTick);
     }
 
-    /** 바닐라 onTickRateChanged: 300초 어치의 틱(최소 100)이 남은 수보다 작으면 그것으로 줄인다. */
-    public static void onTickRateChanged(MinecraftServer self) {
-        var rate = self.tickRateManager();
-        float perSecond = rate.isSprinting() ? 1.0E9F / (float) (averageNanos(self.tickTimes5s.getTimes()) + 1) : rate.tickrate();
-        int interval = Math.max(100, (int) (perSecond * 300.0F));
-        synchronized (NmsServerFields.class) {
-            if (interval < ticksUntilAutosave(self)) autosave = new Autosave(self, interval, NmsServerState.tickCount(self));
-        }
-    }
-
-    /** 최근 100 틱 평균(바닐라 getAverageTickTimeNanos). */
-    private static long averageNanos(long[] ticks) {
-        long sum = 0;
-        for (long t : ticks) sum += t;
-        return ticks.length == 0 ? 0 : sum / ticks.length;
-    }
-
     private record Autosave(MinecraftServer server, int value, int atTick) {}
 
     private static volatile Autosave autosave;
@@ -289,7 +272,7 @@ public final class NmsServerFields {
         var bukkit = self.level.getWorld();
         boolean spectatorsLoad = Boolean.TRUE.equals(bukkit.getGameRuleValue(org.bukkit.GameRule.SPECTATORS_GENERATE_CHUNKS));
         for (ServerPlayer p : self.level.players()) {
-            map.addPlayer(p, !spectatorsLoad && p.getBukkitEntity().getGameMode() == org.bukkit.GameMode.SPECTATOR);
+            map.addPlayer(p.chunkPosition().toLong(), p, !spectatorsLoad && p.getBukkitEntity().getGameMode() == org.bukkit.GameMode.SPECTATOR);
         }
         return map;
     }

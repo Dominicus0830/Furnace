@@ -19,7 +19,14 @@ import org.junit.jupiter.api.Test;
 class HopperTransferTest {
 
     @BeforeAll
-    static void install() { ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"))); }
+    static void install() {
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+        ItemContext.installTags(org.domi.furnace.server.net.registry.TagSet.load("registries/tags-" + GameVersion.RESOURCE_TAG + ".txt"));   // 음반은 #music_discs 로 가린다
+    }
+
+    /** 음반 판정은 태그 music_discs 를 본다. */
+    @org.junit.jupiter.api.BeforeEach
+    void vanillaTags() { ItemContext.installTags(ItemContext.gameplayTags()); }
 
     private static ItemStack stack(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), n); }
 
@@ -108,6 +115,14 @@ class HopperTransferTest {
     }
 
     @Test
+    void suctionBoxesAreTheSuckShape() {
+        // INSIDE(2..14, 11..16) ∪ ABOVE(0..16, 16..32): 바닐라 toAabbs 가 내는 다섯 상자
+        double volume = 0;
+        for (var b : HopperBlockEntity.SUCK_BOXES) volume += (b.maxX() - b.minX()) * (b.maxY() - b.minY()) * (b.maxZ() - b.minZ()) * 4096;
+        assertEquals(12 * 5 * 12 + 16 * 16 * 16, volume, 1e-9);
+    }
+
+    @Test
     void disabledHopperDoesNothing() {
         var l = new PoiManagerTest.Lvl();
         Pos hp = new Pos(0, -50, 0), bp = new Pos(0, -51, 0);
@@ -173,7 +188,7 @@ class HopperTransferTest {
     @Test
     void hopperBelowJukeboxIsLockedWhileSongPlaysThenTakesDisc() {
         // 바닐라: 재생 시작·정지 때 notifyChange(updateNeighborsAt) — 재생 중 주크박스는 신호 15 라 아래 깔때기가 잠겨(enabled=false) 음반을 못 뺀다.
-        // 노래가 끝나 정지(1011)하면 깔때기가 풀리고 다음 틱에 음반을 가져간다(이미 멈춘 뒤라 1011 은 다시 나가지 않는다).
+        // 노래가 끝나 정지(1011)하면 깔때기가 풀리고 다음 틱에 음반을 가져간다(1.20.1 은 빼낼 때 정지 이벤트 1011 을 한 번 더 보낸다).
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -198,13 +213,14 @@ class HopperTransferTest {
         h.tick(l);
         assertTrue(jb.theItem().isEmpty(), "풀린 깔때기가 음반을 가져간다");
         assertFalse(B.prop("has_record").is(l.getBlockState(jp)));
-        assertEquals(n, events.size(), "이미 멈춘 노래라 1011 이 다시 나가지 않는다");
+        assertEquals(n + 1, events.size(), "removeItem 은 멈춘 노래라도 stopPlaying 을 부른다");
+        assertEquals(1011, events.get(n)[0]);
         assertFalse(h.items[0].isEmpty());
     }
 
     @Test
     void jukeboxIsVanillaSingleItemContainer() {
-        // 바닐라 JukeboxBlockEntity(ContainerSingleItem): 칸 1, 최대 1, 음반만·빈 칸에만, 빼면 통째로 + 정지(1011), 받는 쪽 빈 칸 필요
+        // 바닐라 JukeboxBlockEntity(ContainerSingleItem): 칸 1, 음반만·빈 칸에만, 빼면 통째로 + 정지(1011), 받는 쪽 빈 칸 필요
         var events = new java.util.ArrayList<int[]>();
         var l = new PoiManagerTest.Lvl() {
             @Override public void levelEvent(org.domi.furnace.server.block.BlockActor except, int type, Pos pos, int data) { events.add(new int[] {type, data}); }
@@ -217,8 +233,7 @@ class HopperTransferTest {
         assertNotNull(c, "/item·execute if items block 이 쓰는 containerOf 에 주크박스가 잡힌다");
         assertSame(jb, c.blockEntity());
         assertEquals(1, c.size());
-        assertEquals(1, c.maxStackSize());
-        assertEquals(1, c.maxStackSize(stack("stone", 64)));
+        assertEquals(64, c.maxStackSize(), "Paper 는 1 이 아니라 64(찬 칸에는 canPlaceItem 이 막는다)");
         assertFalse(c.canPlaceItem(0, stack("stone", 1)), "음반이 아니면 못 넣는다");
         assertTrue(c.canPlaceItem(0, disc));
         c.setItem(0, disc);

@@ -181,16 +181,16 @@ public class CraftEnchantment extends Enchantment implements Handleable<net.mine
     }
 
     @Override
-    public net.minecraft.world.item.enchantment.Enchantment getHandle() { return bukkitToMinecraftHolder(this).value(); }
+    public net.minecraft.world.item.enchantment.Enchantment getHandle() { return bukkitToMinecraft(this); }
 
-    public static Holder<net.minecraft.world.item.enchantment.Enchantment> bukkitToMinecraftHolder(Enchantment bukkit) {
-        return org.domi.furnace.compat.nms.NmsEnchantments.holder(bukkit.getKey().toString());
+    public static net.minecraft.world.item.enchantment.Enchantment bukkitToMinecraft(Enchantment bukkit) {
+        return org.domi.furnace.compat.nms.NmsEnchantments.find(bukkit.getKey().toString());
     }
 
-    public static Enchantment minecraftHolderToBukkit(Holder<net.minecraft.world.item.enchantment.Enchantment> holder) {
-        var key = holder.unwrapKey().orElseThrow(() -> new IllegalStateException("enchantment holder has no registry key")).location();
-        Enchantment found = org.bukkit.Registry.ENCHANTMENT.get(new NamespacedKey(key.getNamespace(), key.getPath()));
-        if (found == null) throw new IllegalStateException("no Bukkit enchantment for " + key);
+    public static Enchantment minecraftToBukkit(net.minecraft.world.item.enchantment.Enchantment minecraft) {
+        var key = org.domi.furnace.compat.nms.NmsEnchantments.registry().getKey(minecraft);
+        Enchantment found = key == null ? null : org.bukkit.Registry.ENCHANTMENT.get(new NamespacedKey(key.getNamespace(), key.getPath()));
+        if (found == null) throw new IllegalStateException("no Bukkit enchantment for " + minecraft);
         return found;
     }
 }

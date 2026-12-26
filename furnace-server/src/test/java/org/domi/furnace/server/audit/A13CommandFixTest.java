@@ -56,7 +56,7 @@ class A13CommandFixTest {
     /** A13-02: 바닐라 clone move 는 원본을 비우기 전 Clearable.tryClear 로 주크박스 음반을 지워 떨어뜨리지 않는다(복제 방지). */
     @Test
     void cloneMoveJukeboxDoesNotDropRecord() throws Exception {
-        run("setblock 0 70 0 jukebox{RecordItem:{id:\"minecraft:music_disc_13\",count:1}}");
+        run("setblock 0 70 0 jukebox{RecordItem:{id:\"minecraft:music_disc_13\",Count:1b}}");
         assertEquals(1, run("clone 0 70 0 0 70 0 10 70 10 replace move"), out.toString());
         assertEquals(0, run("execute if entity @e[type=item]"), "음반이 떨어지면 목적지 주크박스와 합쳐 둘이 된다(복제)");
     }
@@ -79,7 +79,7 @@ class A13CommandFixTest {
     /** A13-02: 음반이 목적지로 옮겨 가고 원본에서는 사라진다(복제 없음). */
     @Test
     void cloneMoveJukeboxMovesRecord() throws Exception {
-        run("setblock 0 70 0 jukebox{RecordItem:{id:\"minecraft:music_disc_13\",count:1}}");
+        run("setblock 0 70 0 jukebox{RecordItem:{id:\"minecraft:music_disc_13\",Count:1b}}");
         run("clone 0 70 0 0 70 0 10 70 10 replace move");
         assertEquals(1, run("execute if data block 10 70 10 RecordItem"), out.toString());
         assertEquals(0, run("execute if data block 0 70 0 RecordItem"));
@@ -104,7 +104,7 @@ class A13CommandFixTest {
     /** A13-02: 재생 중인 주크박스도 clone move 로 음반이 떨어지지 않는다. */
     @Test
     void cloneMovePlayingJukebox() throws Exception {
-        run("setblock 0 70 0 jukebox{RecordItem:{id:\"minecraft:music_disc_13\",count:1},ticks_since_song_started:5L}");
+        run("setblock 0 70 0 jukebox{RecordItem:{id:\"minecraft:music_disc_13\",Count:1b},ticks_since_song_started:5L}");
         assertEquals(1, run("clone 0 70 0 0 70 0 10 70 10 replace move"), out.toString());
         assertEquals(0, run("execute if entity @e[type=item]"));
         assertEquals(1, run("execute if data block 10 70 10 RecordItem"));
@@ -112,7 +112,7 @@ class A13CommandFixTest {
 
     @Test
     void fillOverJukeboxDoesNotDrop() throws Exception {
-        run("setblock 0 70 0 jukebox{RecordItem:{id:\"minecraft:music_disc_13\",count:1}}");
+        run("setblock 0 70 0 jukebox{RecordItem:{id:\"minecraft:music_disc_13\",Count:1b}}");
         run("fill 0 70 0 0 70 0 stone");
         assertEquals(0, run("execute if entity @e[type=item]"), out.toString());
     }

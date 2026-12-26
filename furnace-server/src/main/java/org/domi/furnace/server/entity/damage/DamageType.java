@@ -163,7 +163,6 @@ public final class DamageType {
     public boolean alwaysMostSignificantFall() { return isInTag("minecraft:always_most_significant_fall"); }
     public boolean isFall() { return isInTag("minecraft:is_fall"); }
     public boolean noImpact() { return isInTag("minecraft:no_impact"); }
-    public boolean noKnockback() { return isInTag("minecraft:no_knockback"); }
     public boolean isDrowning() { return isInTag("minecraft:is_drowning"); }
     public boolean isProjectile() { return isInTag("minecraft:is_projectile"); }
     public boolean isExplosion() { return isInTag("minecraft:is_explosion"); }
@@ -176,8 +175,6 @@ public final class DamageType {
     /** 태그 is_fire(불·용암·모닥불 …): 화염 저항이 막는다. */
     public boolean isFire() { return isInTag("minecraft:is_fire"); }
     public boolean isFreezing() { return isInTag("minecraft:is_freezing"); }
-    /** 태그 panic_causes 에 들어 있나. */
-    public boolean isPanicCause() { return isInTag("minecraft:panic_causes"); }
 
     public boolean isInTag(String tag) {
         int[] ids = org.domi.furnace.server.item.ItemContext.gameplayTags().ids("minecraft:damage_type", tag.indexOf(':') < 0 ? "minecraft:" + tag : tag);
@@ -198,7 +195,7 @@ public final class DamageType {
         return false;
     }
 
-    /** 설정 단계에서 보낸 damage_type 레지스트리 안의 순번(damage_event 패킷용). */
+    /** 로그인 패킷으로 보낸 damage_type 레지스트리 안의 순번(damage_event 패킷용). */
     public int registryId() {
         int id = registryId;
         if (id < 0) registryId = id = Math.max(0, Registry.SET.indexOf("minecraft:damage_type", key()));

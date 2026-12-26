@@ -9,7 +9,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.data.worldgen.BootstapContext;
 import net.minecraft.data.worldgen.NoiseData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -49,9 +49,9 @@ public final class NmsNoiseData {
             lookups.put(DENSITY_FUNCTION, df);
             lookups.put(NOISE_SETTINGS, settings);
             // 바닐라 RegistryDataLoader·VanillaRegistries 와 같은 차례: 노이즈 → 밀도 함수 → 노이즈 설정(뒤가 앞을 찾는다)
-            NoiseData.bootstrap((BootstrapContext) new Ctx(noise, lookups));
-            NoiseRouterData.bootstrap((BootstrapContext) new Ctx(df, lookups));
-            NoiseGeneratorSettings.bootstrap((BootstrapContext) new Ctx(settings, lookups));
+            NoiseData.bootstrap((BootstapContext) new Ctx(noise, lookups));
+            NoiseRouterData.bootstrap((BootstapContext) new Ctx(df, lookups));
+            NoiseGeneratorSettings.bootstrap((BootstapContext) new Ctx(settings, lookups));
             built = b = new Built(noise, df, settings);
             return b;
         }
@@ -138,7 +138,7 @@ public final class NmsNoiseData {
     }
 
     /** 바닐라 {@code RegistrySetBuilder} 의 부트스트랩 맥락 자리 — 넣은 값은 바로 묶인 손잡이가 된다(뒤 레지스트리는 앞 것을 다 넣은 뒤 찾는다). */
-    private static final class Ctx implements BootstrapContext<Object> {
+    private static final class Ctx implements BootstapContext<Object> {
         private final Lookup into;
         private final Map<ResourceKey<?>, Lookup> lookups;
 

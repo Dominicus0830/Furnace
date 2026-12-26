@@ -77,7 +77,7 @@ class AnvilChunkCodecTest {
         assertTrue(restored.items[0].tag().nbt() == null);
         assertEquals(9, restored.items[26].itemId());
         assertEquals(3, restored.items[26].count());
-        assertEquals(TagItems.tag("{CustomModelData:4}"), restored.items[26].tag());
+        assertEquals(4, restored.items[26].tag().nbt().getInt("CustomModelData"));
     }
 
     /**
@@ -215,7 +215,7 @@ class AnvilChunkCodecTest {
         NbtCompound it = new NbtCompound();
         it.putByte("Slot", (byte) 3);
         it.putString("id", "minecraft:stone");
-        it.putInt("count", 7);
+        it.putByte("Count", (byte) 7);
         chestItems.add(it);
         chest.putList("Items", chestItems);
         bes.add(chest);
@@ -226,7 +226,7 @@ class AnvilChunkCodecTest {
         NbtCompound fi = new NbtCompound();
         fi.putByte("Slot", (byte) 0);
         fi.putString("id", "minecraft:coal");
-        fi.putInt("count", 1);
+        fi.putByte("Count", (byte) 1);
         fItems.add(fi);
         furnace.putList("Items", fItems);
         bes.add(furnace);

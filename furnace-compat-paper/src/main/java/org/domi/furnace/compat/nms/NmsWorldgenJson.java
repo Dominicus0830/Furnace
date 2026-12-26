@@ -58,7 +58,6 @@ import net.minecraft.world.level.levelgen.placement.CarvingMaskPlacement;
 import net.minecraft.world.level.levelgen.placement.CountOnEveryLayerPlacement;
 import net.minecraft.world.level.levelgen.placement.CountPlacement;
 import net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement;
-import net.minecraft.world.level.levelgen.placement.FixedPlacement;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
@@ -114,12 +113,6 @@ final class NmsWorldgenJson {
                     o.has("min_inclusive") ? o.get("min_inclusive").getAsInt() : Integer.MIN_VALUE,
                     o.has("max_inclusive") ? o.get("max_inclusive").getAsInt() : Integer.MAX_VALUE);
             case "minecraft:carving_mask" -> CarvingMaskPlacement.forStep(carving(o.get("step").getAsString()));
-            case "minecraft:fixed_placement" -> {
-                JsonArray ps = o.getAsJsonArray("positions");
-                BlockPos[] positions = new BlockPos[ps.size()];
-                for (int i = 0; i < positions.length; i++) { Vec3i v = vec(ps.get(i)); positions[i] = new BlockPos(v.getX(), v.getY(), v.getZ()); }
-                yield FixedPlacement.of(positions);
-            }
             default -> throw new IllegalArgumentException("unknown placement modifier type " + type(o));
         };
     }
@@ -212,7 +205,6 @@ final class NmsWorldgenJson {
             case "minecraft:any_of" -> BlockPredicate.anyOf(predicates(o));
             case "minecraft:not" -> BlockPredicate.not(predicate(o.get("predicate")));
             case "minecraft:true" -> BlockPredicate.alwaysTrue();
-            case "minecraft:unobstructed" -> BlockPredicate.unobstructed(offset(o));
             default -> throw new IllegalArgumentException("unknown block predicate type " + type(o));
         };
     }

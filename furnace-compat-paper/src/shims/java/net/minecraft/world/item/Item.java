@@ -114,6 +114,17 @@ class Item {
     /** 내구도가 없으면 0. */
     public final int getMaxDamage() { return org.domi.furnace.compat.nms.NmsItemFields.maxDamage(this); }
 
+    /** 바닐라: 이 칸에서 듣는 기본 속성 수정자. 도구·검·갑옷은 하위 클래스(Paper 몸통)가 덮고 값은 같다. */
+    public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier>
+            getDefaultAttributeModifiers(net.minecraft.world.entity.EquipmentSlot slot) { return org.domi.furnace.compat.nms.NmsItemFields.defaultModifiers(this, slot); }
+
+    /** 바닐라: 마법이 붙으면 한 단계 오른다(흔함·흔치 않음은 희귀, 희귀는 영웅). */
+    public Rarity getRarity(ItemStack stack) {
+        Rarity base = org.domi.furnace.compat.nms.NmsItemFields.rarity(this);
+        if (!stack.isEnchanted()) return base;
+        return base == Rarity.COMMON || base == Rarity.UNCOMMON ? Rarity.RARE : base == Rarity.RARE ? Rarity.EPIC : base;
+    }
+
     public boolean canBeDepleted() { return getMaxDamage() > 0; }
 
     /** 바닐라와 같다: 등록 이름(minecraft:stone). */

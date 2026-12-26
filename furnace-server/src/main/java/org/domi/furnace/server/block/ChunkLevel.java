@@ -2396,15 +2396,7 @@ public abstract class ChunkLevel implements BlockLevel {
         return e;
     }
 
-    /** 계산기·입자·소리를 지정한 폭발(윈드 차지). */
-    public Explosion explode(Entity source, double x, double y, double z, float radius, Explosion.Calculator calc, int small, int large, String sound) {
-        Explosion e = new Explosion(this, source, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK).withCalculator(calc, small, large, sound);
-        e.explode();
-        e.finalizeExplosion(true);
-        return e;
-    }
-
-    /** ExplosionInteraction → BlockInteraction (게임 규칙 반영). kind: NONE, BLOCK, MOB, TNT, TRIGGER. */
+    /** ExplosionInteraction → BlockInteraction (게임 규칙 반영). kind: NONE, BLOCK, MOB, TNT, STANDARD(그 밖은 블록을 두지 않음). */
     public Explosion.BlockInteraction destroyType(String kind) { return destroyType(kind, this::gameRule); }
 
     /** {@link #destroyType(String)} 의 몸통: gameRule 은 참거짓 게임 규칙 읽기(NMS Level#explode 다리가 서버 규칙으로 부른다). */
@@ -2417,7 +2409,7 @@ public abstract class ChunkLevel implements BlockLevel {
                     : Explosion.BlockInteraction.KEEP;
             case "STANDARD" -> Explosion.BlockInteraction.DESTROY;
             case "TNT" -> gameRule.test("tntExplosionDropDecay") ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY;
-            default -> Explosion.BlockInteraction.TRIGGER_BLOCK;
+            default -> Explosion.BlockInteraction.KEEP;
         };
     }
 
@@ -2453,6 +2445,12 @@ public abstract class ChunkLevel implements BlockLevel {
         });
         return to;
     }
+
+    /**
+     * 엔드 관문이 플레이어를 출구로 보낸다(TheEndGatewayBlockEntity.teleportEntity 의 플레이어 쪽). 연결과 region 이 있는 서버 레벨만 한다.
+     * since 는 관문의 지금 나이, inGateway 는 관문에 든 본인인가(거짓이면 진주 주인 — 다른 곳에 있다).
+     */
+    public void sendPlayerThroughGateway(Player p, Pos gateway, long since, boolean inGateway) {}
 
     /** 상자와 겹치는 플레이어들(Level.getEntitiesOfClass(Player.class, box) 의 플레이어 쪽). */
     @Override
@@ -3653,8 +3651,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);
                 e.setOldPosAndRot();
                 e.tickCount++;
-                if (active) e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
-                else e.inactiveTick();
+                if (active) {
+                    e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
+                    e.postTick();
+                } else e.inactiveTick();
                 if (e.isVehicle()) for (var r : e.passengers()) tickPassenger(e, r);
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-tick-failed", e), ex);
@@ -3686,7 +3686,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** 이 레벨(region)이 그 플레이어를 갖고 있는가 — 넘어오는 중인 승객을 다른 스레드에서 만지지 않게. 기본은 참(시험용 레벨). */
-    protected boolean hasPlayer(Player p) { return true; }
+    public boolean hasPlayer(Player p) { return true; }
 
     /** ServerLevel.tickPassenger: 지워졌거나 다른 것에 탔으면 내리고, 아니면 rideTick 뒤 그 승객의 승객. 플레이어는 자기 틱 대신 탑승 처리만. */
     private void tickPassenger(org.domi.furnace.server.entity.Rider vehicle, org.domi.furnace.server.entity.Rider r) {
@@ -3707,8 +3707,10 @@ public abstract class ChunkLevel implements BlockLevel {
             boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);   // Paper EAR(승객은 따로)
             e.setOldPosAndRot();
             e.tickCount++;
-            if (active) e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
-            else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
+            if (active) {
+                e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
+                e.postTick();
+            } else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
                 e.setDeltaMovement(0.0, 0.0, 0.0);
                 e.inactiveTick();
                 vehicle.positionRider(e);

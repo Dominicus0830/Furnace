@@ -46,7 +46,7 @@ class BukkitEntityObjectMembersTest {
 
     @Test
     void tnt() {
-        TNTPrimed tnt = spawn(EntityType.TNT);
+        TNTPrimed tnt = spawn(EntityType.PRIMED_TNT);
         Cow cow = spawn(EntityType.COW);
         Zombie z = spawn(EntityType.ZOMBIE);
         try {
@@ -72,7 +72,7 @@ class BukkitEntityObjectMembersTest {
 
     @Test
     void crystal() {
-        EnderCrystal c = spawn(EntityType.END_CRYSTAL);
+        EnderCrystal c = spawn(EntityType.ENDER_CRYSTAL);
         try {
             owner(() -> {
                 assertTrue(c.isShowingBottom());
@@ -110,7 +110,7 @@ class BukkitEntityObjectMembersTest {
 
     @Test
     void eyeOfEnder() {
-        EnderSignal eye = spawn(EntityType.EYE_OF_ENDER);
+        EnderSignal eye = spawn(EntityType.ENDER_SIGNAL);
         try {
             owner(() -> {
                 assertEquals(Material.ENDER_EYE, eye.getItem().getType());

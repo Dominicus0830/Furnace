@@ -98,9 +98,6 @@ class XoroshiroRandomSource {
         }
 
         @Override
-        public RandomSource fromSeed(long seed) { return new XoroshiroRandomSource(seed ^ this.lo, seed ^ this.hi); }
-
-        @Override
         public void parityConfigString(StringBuilder sb) { sb.append("seedLo: ").append(this.lo).append(", seedHi: ").append(this.hi); }
     }
 }

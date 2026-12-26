@@ -70,7 +70,7 @@ class ExplorerMapTradeTest {
         assertEquals("{\"translate\":\"filled_map.monument\"}", ItemTools.customName(map));
         assertEquals(3830373, map.tag().nbt().getCompound("display").getInt("MapColor"));
         // 목표 표식 "+" — 위치는 구조물 좌표, 회전 180
-        assertEquals("[{type: 9b, id: \"+\", x: 1000.0d, z: 2000.0d, rot: 180.0d}]", org.domi.furnace.server.item.TagItems.at(map, "Decorations"));
+        assertEquals("[{id:\"+\",rot:180.0d,type:9b,x:1000.0d,z:2000.0d}]", org.domi.furnace.server.item.TagItems.at(map, "Decorations"));
         // 지도 데이터: 배율 2, 구조물을 담는 512 칸 격자(중심 (1216, 2240)), 위치·무제한 추적
         MapData data = MapStore.of(map);
         assertEquals(2, data.scale());
@@ -84,7 +84,7 @@ class ExplorerMapTradeTest {
         var v = new MapPacketTest.Viewer();
         v.x = 1216;
         v.z = 2240;
-        data.tickCarriedBy(v, map, MapItems.mapId(map), null, 0L, MapItems.markers(map));
+        data.tickCarriedBy(v, map, null, 0L, MapItems.markers(map));
         var plus = data.decorations().get("+");
         assertEquals(MapDecorationType.MONUMENT, plus.type());
         assertEquals(-107, plus.x());

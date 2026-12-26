@@ -282,7 +282,7 @@ class EntityInventoryMenuTest {
         assumeTrue(org.domi.furnace.server.recipe.TestRecipes.manager() != null);
         Horse h = tamed(new Horse(level, level.nextEntityId()));
         double base = h.attributeValue(Attribute.ARMOR);
-        h.setItemSlot(EquipmentSlot.CHEST, org.domi.furnace.server.recipe.TestRecipes.item("diamond_horse_armor", 1));
+        h.setArmorItem(org.domi.furnace.server.recipe.TestRecipes.item("diamond_horse_armor", 1));
         h.setOldPosAndRot();
         h.tick();
         assertEquals(base + 11.0, h.attributeValue(Attribute.ARMOR), 1e-9, "다이아 말 갑옷 +11");

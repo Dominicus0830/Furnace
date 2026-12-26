@@ -1,9 +1,8 @@
-// 바닐라 Boat(+ VehicleEntity 의 피해 부분). 1.21.1 은 minecraft:boat 하나에 나무 종류(Type 데이터)를 둔다.
+// 바닐라 Boat. 1.20.1 은 minecraft:boat 하나에 나무 종류(Type 데이터)를 둔다.
 // 서버 권위가 약하다: 플레이어가 조종하면(isControlledByLocalInstance 거짓) 서버는 속도를 지우고 위치는 move_vehicle·노 상태는 paddle_boat 를 따른다.
 // 비었거나 몹이 조종하면 서버가 floatBoat(상태별 마찰·부력) 뒤 move 한다. controlBoat(입력으로 회전·가속)는 클라이언트 몫이라 서버에 없다.
 package org.domi.furnace.server.entity;
 
-import org.domi.furnace.api.event.entity.UnleashReason;
 import java.util.List;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockInfo;
@@ -16,9 +15,9 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.vehicle.Boat")
-public class Boat extends Entity implements Leashable, HardCollider, ProjectileSolid {
+public class Boat extends Entity implements HardCollider, ProjectileSolid {
 
-    /** VehicleEntity: 8 맞은 시간, 9 맞은 방향, 10 피해. Boat: 11 종류, 12·13 왼쪽·오른쪽 노, 14 거품 시간. */
+    /** 8 맞은 시간, 9 맞은 방향, 10 피해, 11 종류, 12·13 왼쪽·오른쪽 노, 14 거품 시간. */
     public static final int DATA_ID_HURT = EntityDataIds.VehicleEntity_DATA_ID_HURT, DATA_ID_HURTDIR = EntityDataIds.VehicleEntity_DATA_ID_HURTDIR, DATA_ID_DAMAGE = EntityDataIds.VehicleEntity_DATA_ID_DAMAGE, DATA_ID_TYPE = EntityDataIds.Boat_DATA_ID_TYPE, DATA_ID_PADDLE_LEFT = EntityDataIds.Boat_DATA_ID_PADDLE_LEFT,
             DATA_ID_PADDLE_RIGHT = EntityDataIds.Boat_DATA_ID_PADDLE_RIGHT, DATA_ID_BUBBLE_TIME = EntityDataIds.Boat_DATA_ID_BUBBLE_TIME;
 
@@ -129,7 +128,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     @Override public boolean collidesOnlyWithHardColliders() { return false; }
 
-    @Override protected double defaultGravity() { return 0.04; }
+    @Override protected double defaultGravity() { return 0.04F; }
 
     /** getDropItem: 나무 종류별 배(대나무는 뗏목). */
     public String dropItem() { return "minecraft:" + getVariant().name + (getVariant() == Type.BAMBOO ? "_raft" : "_boat"); }
@@ -158,39 +157,44 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     public boolean isUnderWater() { return status == Status.UNDER_WATER || status == Status.UNDER_FLOWING_WATER; }
 
-    // ------------------------------------------------------------------ 피해(VehicleEntity.hurt)
+    // ------------------------------------------------------------------ 피해(Boat.hurt)
 
     @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
 
+    /** 이번 피해를 직접 준 투사체 따위(없으면 때린 쪽이 직접 준 것). */
+    protected Entity directHit;
+
+    @Override
+    protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) {
+        directHit = direct;
+        try {
+            return hurtBy(source, amount, attacker);
+        } finally {
+            directHit = null;
+        }
+    }
+
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isRemoved()) return true;
         if (isInvulnerableTo(source)) return false;
-        amount = level.gameEvents().vehicleDamage(this, attacker, amount);   // Paper VehicleDamageEvent: 취소(NaN)면 피해 없음
-        if (Float.isNaN(amount)) return false;
+        if (isRemoved()) return true;
+        if (Float.isNaN(level.gameEvents().vehicleDamage(this, attacker, amount))) return false;   // Paper VehicleDamageEvent: 취소면 피해 없음. 배는 이벤트가 바꾼 양을 쓰지 않는다
         setHurtDir(-getHurtDir());
         setHurtTime(10);
-        markHurt();
         setDamage(getDamage() + amount * 10.0F);
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // VehicleEntity.hurt: source.getEntity()
+        markHurt();
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);
         boolean creative = attacker instanceof Player p && p.vitals().isCreative();
-        if ((creative || !(getDamage() > 40.0F))) {
-            if (creative) {
-                if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }   // Paper VehicleDestroyEvent
-                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
-            }
-        } else {
-            if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }
-            destroy(attacker);
+        if (creative || getDamage() > 40.0F) {
+            if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }   // Paper VehicleDestroyEvent
+            if (!creative && level.gameRule("doEntityDrops")) destroy(attacker);
+            discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
         }
         return true;
     }
 
-    /** destroy(source): 지우고 엔티티 드롭 규칙이면 배 아이템(TODO(이름표): 사용자 지정 이름을 아이템 이름으로). attacker 는 부순 쪽(없으면 null). */
-    protected void destroy(Targetable attacker) {
-        kill();
-        if (level.gameRule("doEntityDrops")) spawnAtLocation(namedItem(dropItem()));
-    }
+    /** destroy(source): 배 아이템(붙인 이름은 옮기지 않는다). attacker 는 부순 쪽(없으면 null). */
+    protected void destroy(Targetable attacker) { spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", dropItem().substring(10)), 1)); }
 
     /** Entity.spawnAtLocation(stack): 발 위치에 아이템 엔티티(줍기 지연 10). */
     protected void spawnAtLocation(ItemStack stack) {
@@ -431,12 +435,9 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         invFriction = 0.05F;
         if (oldStatus == Status.IN_AIR && status != Status.IN_AIR && status != Status.ON_LAND) {
             waterLevel = y() + bbHeight() * 1.0;
-            double ny = getWaterLevelAbove() - bbHeight() + 0.101;
-            if (level.noCollision(this, boundingBox().move(0.0, ny - y(), 0.0))) {
-                move(MOVER_SELF, 0.0, ny - y(), 0.0);   // Paper: 순간이동 대신 움직여 올린다(지나는 블록의 효과를 받는다)
-                setDeltaMovement(vx(), 0.0, vz());
-                lastYd = 0.0;
-            }
+            move(MOVER_SELF, 0.0, getWaterLevelAbove() - bbHeight() + 0.101 - y(), 0.0);   // Paper: 순간이동 대신 움직여 올린다(지나는 블록의 효과를 받는다)
+            setDeltaMovement(vx(), 0.0, vz());
+            lastYd = 0.0;
             status = Status.IN_WATER;
         } else {
             if (status == Status.IN_WATER) {
@@ -456,7 +457,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             }
             setDeltaMovement(vx() * invFriction, vy() + gravity, vz() * invFriction);
             deltaRotation *= invFriction;
-            if (buoyancy > 0.0) setDeltaMovement(vx(), (vy() + buoyancy * (defaultGravity() / 0.65)) * 0.75, vz());
+            if (buoyancy > 0.0) setDeltaMovement(vx(), (vy() + buoyancy * 0.06153846016296973) * 0.75, vz());
         }
     }
 
@@ -492,11 +493,6 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
             a.setYBodyRot(a.yBodyRot() + j);
             a.setYHeadRot(a.yHeadRot() + j);
         }
-    }
-
-    private static boolean contains(int[] ids, int id) {
-        for (int i : ids) if (i == id) return true;
-        return false;
     }
 
     /** clampRotation: 몸 방향을 배 방향으로, 시선은 배 기준 ±105 도. */
@@ -549,7 +545,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         if (p.boundingBox().minY() <= boundingBox().minY() && (isPassengerOfSameVehicle(p) || level.gameEvents().vehicleEntityCollision(this, p))) super.pushByPlayer(p);
     }
 
-    /** interact: 웅크리면 넘기고, 물에 잠긴 지 60 틱 안이면 탄다. TODO(끈): Leashable 상호작용. */
+    /** interact: 웅크리면 넘기고, 물에 잠긴 지 60 틱 안이면 탄다. */
     public boolean interact(Player p, int hand) {
         if (p.sneaking()) return false;
         if (outOfControlTicks < 60.0F) return p.startRiding(this, false);
@@ -568,7 +564,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
                     return;
                 }
                 causeFallDamage(fallDistance, 1.0F, org.domi.furnace.server.entity.Entity.Damage.FALL);
-                if (!isRemoved()) {
+                if (!isRemoved() && level.gameEvents().vehicleDestroy(this, null)) {   // Paper VehicleDestroyEvent: 취소하면 배가 남는다
                     kill();
                     if (level.gameRule("doEntityDrops")) {
                         String planks = getVariant().planks().substring(10);
@@ -588,131 +584,11 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         tag.putString("Type", getVariant().name);
-        Object leash = Leashable.holderPluginRemoved(leashHolder) ? null : leashHolder instanceof LeashFenceKnotEntity k ? k.pos() : leashHolder != null ? Mob.holderUuid(leashHolder) : leashPending;
-        if (leash instanceof java.util.UUID u) {
-            NbtCompound c = new NbtCompound();
-            c.putIntArray("UUID", Entity.uuidToInts(u));
-            tag.putCompound("leash", c);
-        } else if (leash instanceof Pos pos) {
-            tag.putIntArray("leash", new int[]{pos.x(), pos.y(), pos.z()});
-        }
     }
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         if (tag.tags().get("Type") instanceof String s) setVariant(Type.byName(s));
-        Object leashNbt = tag.tags().get("leash");
-        leashHolder = null;
-        leashPending = null;
-        if (leashNbt instanceof NbtCompound l && l.tags().get("UUID") instanceof int[] u && u.length == 4) {
-            leashPending = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        } else if (leashNbt instanceof int[] p && p.length == 3) {
-            leashPending = new Pos(p[0], p[1], p[2]);
-        }
-    }
-
-    // ------------------------------------------------------------------ 가죽끈(Leashable — 몹과 같은 규칙, 바닐라 cov 가 btk 를 구현)
-
-    private Rider leashHolder;
-    private Object leashPending;
-    private boolean holderSeenHere;
-
-    @Override public Rider getLeashHolder() { return leashHolder; }
-
-    @Override public Object leashPending() { return leashPending; }
-
-    @Override
-    public void leashData(Rider holder, Object pending) {
-        leashHolder = holder;
-        holderSeenHere = holder instanceof Entity he && level != null && level.entities().contains(he);
-        leashPending = pending;
-    }
-
-    @Override public boolean isLeashed() { return leashHolder != null; }
-
-    public boolean mayBeLeashed() { return leashHolder != null || leashPending != null; }
-
-    @Override public boolean canBeLeashed() { return !isLeashed(); }
-
-    @Override
-    public void setLeashedTo(Rider holder, boolean broadcast) {
-        leashHolder = holder;
-        holderSeenHere = holder instanceof Entity he && level.entities().contains(he);
-        leashPending = null;
-        if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), holder.id()));
-        if (isPassenger()) stopRiding();
-    }
-
-    @Override
-    public void dropLeash(boolean broadcast, boolean dropItem) {
-        if (leashHolder != null) {
-            leashHolder = null;
-            if (dropItem) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lead"), 1));
-            if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), 0));
-        }
-    }
-
-    /** Boat.remove(cov.a): 파괴되는 제거면 끈을 푼다(끈 아이템 포함). */
-    @Override
-    public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
-        if (reason.shouldDestroy() && isLeashed()) dropLeash(true, true);
-        super.remove(reason, cause);
-    }
-
-    @Override protected void removeAfterChangingDimensions() {
-        if (isLeashed()) unleash(UnleashReason.UNKNOWN, false, false);
-    }
-
-    /** Boat.elasticRangeLeashBehaviour(cov.b): 6칸 넘으면 붙잡은 쪽 방향으로 (거리 - 6) 만큼, 가는 방향이 같으면 0.15 아니면 0.2 배로 당긴다. */
-    private void elasticRangeLeashBehaviour(Rider holder, float dist) {
-        double dx = holder.x() - x(), dy = holder.y() - y(), dz = holder.z() - z();
-        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double s = dist - 6.0;
-        double px = len == 0.0 ? 0.0 : dx / len * s, py = len == 0.0 ? 0.0 : dy / len * s, pz = len == 0.0 ? 0.0 : dz / len * s;
-        boolean same = vx() * px + vy() * py + vz() * pz > 0.0;
-        double k = same ? 0.15F : 0.2F;
-        setDeltaMovement(vx() + px * k, vy() + py * k, vz() + pz * k);
-    }
-
-    /** Leashable.tickLeash(b_) + restoreLeashFromSave. */
-    @Override
-    protected void tickLeash() {
-        if (leashPending != null) restoreLeashFromSave();
-        if (leashHolder == null) return;
-        if (leashHolder instanceof Entity he) {
-            if (level.entities().contains(he)) {
-                holderSeenHere = true;
-            } else {
-                if (holderSeenHere) unleashGone();
-                return;
-            }
-        }
-        if (!isAlive() || !Mob.holderAlive(leashHolder)) unleashGone();
-        Rider holder = leashHolder;
-        if (holder == null) return;
-        if (holder instanceof Player p && !p.dimensionKey().equals(level.dimension())) return;
-        float dist = Mob.distanceTo(this, holder);
-        if (dist > 10.0) {
-            unleash(UnleashReason.DISTANCE, true, true);
-        } else if (dist > 6.0) {
-            elasticRangeLeashBehaviour(holder, dist);
-            if (vy() > -0.5 && fallDistance > 1.0F) fallDistance = 1.0F;   // checkSlowFallDistance
-        }
-    }
-
-    private void restoreLeashFromSave() {
-        if (leashPending instanceof java.util.UUID id) {
-            Rider e = level.entities().get(id);
-            if (e == null) e = level.playerByUuid(id);
-            if (e != null) { setLeashedTo(e, true); return; }
-        } else if (leashPending instanceof Pos pos) {
-            setLeashedTo(LeashFenceKnotEntity.getOrCreateKnot(level, pos), true);
-            return;
-        }
-        if (tickCount > 100) {
-            spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lead"), 1));
-            leashPending = null;
-        }
     }
 
     @Override

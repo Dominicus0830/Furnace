@@ -7,7 +7,6 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
@@ -56,15 +55,9 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
     private static boolean hurtsMoving(double dx, double dz) { return Math.abs(dx) >= 0.003F || Math.abs(dz) >= 0.003F; }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        boolean full = AGE.intValue(state) == 3;
-        return !full && B.holds(stack, "minecraft:bone_meal")
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(stack, state, level, pos, player, hand, hit);
-    }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         int age = AGE.intValue(state);
+        if (age != 3 && B.holds(player.itemInHand(hand), "minecraft:bone_meal")) return InteractionResult.PASS;
         if (age > 1) {
             int n = 1 + level.random().nextInt(2);
             var drops = B.harvest(level, player, pos, B.stack("minecraft:sweet_berries", n + (age == 3 ? 1 : 0)));
@@ -74,9 +67,9 @@ public class SweetBerryBushBlock extends BushBlock implements BonemealableBlock 
             int s = AGE.withInt(state, 1);
             level.setBlock(pos, s, 2);
             level.gameEvent("minecraft:block_change", pos, player, s);
-            return InteractionResult.CONSUME;
+            return InteractionResult.sidedSuccess(false);
         }
-        return super.useWithoutItem(state, level, pos, player, hit);
+        return super.use(state, level, pos, player, hand, hit);
     }
 
     @Override

@@ -86,6 +86,7 @@ public class CraftPersistentDataContainer implements PersistentDataContainer {
      * 몸이 낸 Paper 와 같은 바이트(이름 없는 compound)를 읽어 만든다. 내보낼 수 없는 값 종류가 있으면 IllegalStateException.
      */
     public net.minecraft.nbt.CompoundTag toTagCompound() {
+        if (body instanceof org.domi.furnace.compat.paper.ItemPdc memory) return net.minecraft.nbt.CompoundTag.fromFurnace(memory.toNbt());
         try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.ByteArrayInputStream(body.serializeToBytes()))) {
             return net.minecraft.nbt.NbtIo.read(in);
         } catch (java.io.IOException e) {
@@ -95,6 +96,10 @@ public class CraftPersistentDataContainer implements PersistentDataContainer {
 
     /** Paper {@code putAll(CompoundTag)}: compound 의 모든 항목을 넣는다(같은 이름은 바꾸고 없는 이름은 그대로 — 저장물 읽기가 쓴다). */
     public void putAll(net.minecraft.nbt.CompoundTag compound) {
+        if (body instanceof org.domi.furnace.compat.paper.ItemPdc memory) {
+            memory.putAll(compound.furnace());
+            return;
+        }
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.DataOutputStream out = new java.io.DataOutputStream(bytes)) {
             net.minecraft.nbt.NbtIo.write(compound, out);
@@ -185,6 +190,21 @@ public class CraftPersistentDataContainer implements PersistentDataContainer {
         };
     }
 
+    /** Paper {@code getTagsCloned()}: 항목들의 사본 지도. */
+    public java.util.Map<String, net.minecraft.nbt.Tag> getTagsCloned() {
+        java.util.Map<String, net.minecraft.nbt.Tag> out = new java.util.HashMap<>();
+        if (isEmpty()) return out;
+        net.minecraft.nbt.CompoundTag now = toTagCompound();   // 이미 사본이다
+        for (String key : now.getAllKeys()) out.put(key, now.get(key));
+        return out;
+    }
+
+    /** Paper {@code serialize()}: 설정 파일에 적는 꼴. */
+    @SuppressWarnings("unchecked")
+    public java.util.Map<String, Object> serialize() {
+        return (java.util.Map<String, Object>) org.bukkit.craftbukkit.util.CraftNBTTagConfigSerializer.serialize(toTagCompound());
+    }
+
     private void removeRaw(String key) {
         if (body instanceof org.domi.furnace.compat.paper.PdcBody b) {
             b.removeRaw(key);
@@ -194,9 +214,14 @@ public class CraftPersistentDataContainer implements PersistentDataContainer {
         if (parsed != null) body.remove(parsed);
     }
 
+    /** Paper: 항목 지도끼리 견준다. */
     @Override
-    public boolean equals(Object o) { return o instanceof CraftPersistentDataContainer c && body.equals(c.body); }
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof CraftPersistentDataContainer c)) return false;
+        return isEmpty() ? c.isEmpty() : toTagCompound().equals(c.toTagCompound());
+    }
 
     @Override
-    public int hashCode() { return body.hashCode(); }
+    public int hashCode() { return 3 + toTagCompound().hashCode(); }
 }

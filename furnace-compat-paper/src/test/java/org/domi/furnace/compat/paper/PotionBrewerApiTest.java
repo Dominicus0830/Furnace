@@ -56,7 +56,7 @@ class PotionBrewerApiTest {
         PotionBrewer brewer = Bukkit.getPotionBrewer();
         assertThrows(IllegalArgumentException.class, () -> brewer.getEffects(PotionType.STRONG_HEALING, false, false));
         assertThrows(IllegalArgumentException.class, () -> brewer.getEffects(PotionType.LONG_SWIFTNESS, false, false));
-        assertFalse(brewer.getEffects(PotionType.SWIFTNESS, false, false).isEmpty());
-        assertTrue(brewer.getEffects(PotionType.SWIFTNESS, true, false).size() >= 1);
+        assertFalse(brewer.getEffects(PotionType.SPEED, false, false).isEmpty());
+        assertTrue(brewer.getEffects(PotionType.SPEED, true, false).size() >= 1);
     }
 }

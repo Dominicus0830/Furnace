@@ -31,8 +31,8 @@ class net.minecraft.world.entity.MoverType
   SHULKER_BOX
   SHULKER
 class net.minecraft.world.entity.HumanoidArm
-  LEFT = (0, "left", "options.mainHand.left")
-  RIGHT = (1, "right", "options.mainHand.right")
+  LEFT = (0, "options.mainHand.left")
+  RIGHT = (1, "options.mainHand.right")
   getOpposite -> @hand pure
   getId -> @hand pure
   getKey -> @hand pure
@@ -82,3 +82,4 @@ class net.minecraft.world.entity.player.Abilities
   getWalkingSpeed -> @hand read=any
 # 물약(구름·물약 양조가 쥐는 레지스트리 값)
 ref net.minecraft.world.item.alchemy.Potion
+  byName

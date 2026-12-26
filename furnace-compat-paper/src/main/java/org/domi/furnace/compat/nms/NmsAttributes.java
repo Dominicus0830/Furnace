@@ -90,11 +90,11 @@ public final class NmsAttributes {
     }
 
     public static org.domi.furnace.api.entity.attribute.AttributeModifier furnace(AttributeModifier m) {
-        return new org.domi.furnace.api.entity.attribute.AttributeModifier(furnaceId(m.getId()), m.getAmount(),
+        return new org.domi.furnace.api.entity.attribute.AttributeModifier(m.getId(), m.getName(), m.getAmount(),
                 org.domi.furnace.api.item.AttributeModifiers.Operation.values()[m.getOperation().toValue()]);
     }
 
     public static AttributeModifier nms(org.domi.furnace.api.entity.attribute.AttributeModifier m) {
-        return new AttributeModifier(uuid(m.id()), m.id(), m.amount(), AttributeModifier.Operation.fromValue(m.operation().ordinal()));
+        return new AttributeModifier(m.id(), m.name(), m.amount(), AttributeModifier.Operation.fromValue(m.operation().ordinal()));
     }
 }

@@ -87,12 +87,20 @@ class EndGatewayBlockEntityTest {
         return (EndGatewayBlockEntity) level.getBlockEntity(p);
     }
 
+    private static NbtCompound blockPos(int x, int y, int z) {
+        NbtCompound c = new NbtCompound();
+        c.putInt("X", x);
+        c.putInt("Y", y);
+        c.putInt("Z", z);
+        return c;
+    }
+
     @Test
     void saveAndLoad() {
         var be = new EndGatewayBlockEntity(new Pos(1, 2, 3), B.defaultState("minecraft:end_gateway"));
         NbtCompound tag = new NbtCompound();
         tag.putLong("Age", 1234L);
-        tag.putIntArray("exit_portal", new int[] {10, 70, -20});
+        tag.putCompound("ExitPortal", blockPos(10, 70, -20));
         tag.putBoolean("ExactTeleport", true);
         be.load(tag);
         assertEquals(1234L, be.age());
@@ -100,14 +108,14 @@ class EndGatewayBlockEntityTest {
         assertTrue(be.exactTeleport());
         NbtCompound out = be.saveCustomOnly();
         assertEquals(1234L, out.getLong("Age"));
-        assertArrayEquals(new int[] {10, 70, -20}, out.getIntArray("exit_portal"));
+        assertTrue(org.domi.furnace.server.net.io.nbt.NbtTags.equal(blockPos(10, 70, -20), (NbtCompound) out.tags().get("ExitPortal")));
         assertTrue(out.getBoolean("ExactTeleport"));
         assertTrue(org.domi.furnace.server.net.io.nbt.NbtTags.equal(out, be.updateTag()), "청크·갱신 패킷은 saveCustomOnly");
 
         var fresh = new EndGatewayBlockEntity(Pos.ZERO, B.defaultState("minecraft:end_gateway"));
         NbtCompound empty = fresh.saveCustomOnly();
         assertEquals(0L, empty.getLong("Age"));
-        assertFalse(empty.tags().containsKey("exit_portal"), "출구가 없으면 쓰지 않는다");
+        assertFalse(empty.tags().containsKey("ExitPortal"), "출구가 없으면 쓰지 않는다");
         assertFalse(empty.tags().containsKey("ExactTeleport"), "거짓이면 쓰지 않는다");
     }
 
@@ -115,7 +123,7 @@ class EndGatewayBlockEntityTest {
     void outOfBoundsExitIsIgnored() {
         var be = new EndGatewayBlockEntity(Pos.ZERO, B.defaultState("minecraft:end_gateway"));
         NbtCompound tag = new NbtCompound();
-        tag.putIntArray("exit_portal", new int[] {30000000, 70, 0});
+        tag.putCompound("ExitPortal", blockPos(30000000, 70, 0));
         be.load(tag);
         assertNull(be.exitPortal(), "isInSpawnableBounds 밖");
     }
@@ -125,7 +133,7 @@ class EndGatewayBlockEntityTest {
         NbtCompound tag = new NbtCompound();
         tag.putString("id", "minecraft:end_gateway");
         tag.putLong("Age", 0L);
-        tag.put("exit_portal", new int[] {5, 6, 7});
+        tag.putCompound("ExitPortal", blockPos(5, 6, 7));
         tag.putByte("ExactTeleport", (byte) 1);
         var be = BlockEntities.loadStatic(new Pos(0, 80, 0), B.defaultState("minecraft:end_gateway"), tag);
         assertInstanceOf(EndGatewayBlockEntity.class, be);
@@ -218,9 +226,8 @@ class EndGatewayBlockEntityTest {
         Pig pig = new Pig(level, level.nextEntityId());
         pig.moveTo(96.5, 75.0, 0.5, 30.0F, 0.0F);
         level.addFreshEntity(pig);
-        level.tick(1);   // entityInside → 대기 + 쿨다운
-        assertTrue(g.isCoolingDown());
-        level.tick(1);   // handlePortal → 이동
+        level.tick(1);   // teleportTick 이 칸에 걸친 것을 바로 보낸다
+        assertEquals(EndGatewayBlockEntity.COOLDOWN_TIME, g.teleportCooldown());
         assertNotNull(g.exitPortal(), "출구를 기록했다");
         Pos exit = g.exitPortal();
         // 바깥이 모두 비어 1024 에서 바깥으로 16번(1280) 간 뒤 그 청크에 섬을 만든다(엔드 돌 칸이 없다)
@@ -289,18 +296,55 @@ class EndGatewayBlockEntityTest {
     }
 
     @Test
-    void enderPearlExitsDownward() {
+    void ownerlessPearlPassesWithItsVelocity() {
         var level = new EndLevel();
         Pos gwPos = new Pos(5, 80, 5);
         var g = placeGateway(level, gwPos);
         g.setExitPosition(level, new Pos(40, 100, 40), true);
         ThrownEnderpearl pearl = new ThrownEnderpearl(level, level.nextEntityId());
-        pearl.moveTo(3.5, 80.4, 5.5, 0.0F, 0.0F);
+        pearl.setPos(5.5, 80.4, 5.5);
         pearl.setDeltaMovement(1.0, 0.0, 0.0);
         level.addFreshEntity(pearl);
-        for (int i = 0; i < 5 && pearl.x() < 30; i++) level.tick(1);
-        assertEquals(40.5, pearl.x(), 0.6, "관문을 지나 출구로");
-        assertEquals(40.5, pearl.z(), 1e-9);
-        assertTrue(pearl.vy() < 0 && Math.abs(pearl.vx()) < 1e-9, "진주는 아래로 (0, -1, 0)");
+        g.tick(level);
+        assertEquals(40.5, pearl.x(), 1e-9, "주인이 없으면 진주가 건넌다");
+        assertEquals(100.0, pearl.y(), 1e-9);
+        assertEquals(1.0, pearl.vx(), 1e-9, "처음 자리를 잡는 엔티티라 속도를 잇는다(Paper preserveMotion)");
+    }
+
+    @Test
+    void pearlInTheGatewaySendsItsOwnerInstead() {
+        var level = new EndLevel();
+        Pos gwPos = new Pos(5, 80, 5);
+        var g = placeGateway(level, gwPos);
+        g.setExitPosition(level, new Pos(40, 100, 40), true);
+        Pig owner = new Pig(level, level.nextEntityId());
+        owner.moveTo(20.5, 80.0, 20.5, 0.0F, 0.0F);
+        level.addFreshEntity(owner);
+        ThrownEnderpearl pearl = new ThrownEnderpearl(level, level.nextEntityId());
+        pearl.setOwner(owner);
+        pearl.moveTo(5.5, 80.4, 5.5, 0.0F, 0.0F);
+        level.addFreshEntity(pearl);
+        g.tick(level);
+        assertTrue(pearl.isRemoved(), "진주는 사라진다");
+        assertEquals(40.5, owner.x(), 1e-9, "주인이 출구로 간다");
+        assertTrue(owner.isOnPortalCooldown());
+    }
+
+    @Test
+    void ridersAndMountsStay() {
+        var level = new EndLevel();
+        Pos gwPos = new Pos(5, 80, 5);
+        var g = placeGateway(level, gwPos);
+        g.setExitPosition(level, new Pos(40, 100, 40), true);
+        Pig mount = new Pig(level, level.nextEntityId()), rider = new Pig(level, level.nextEntityId());
+        mount.moveTo(5.5, 80.0, 5.5, 0.0F, 0.0F);
+        rider.moveTo(5.5, 80.5, 5.5, 0.0F, 0.0F);
+        level.addFreshEntity(mount);
+        level.addFreshEntity(rider);
+        assertTrue(rider.startRiding(mount, true));
+        g.tick(level);
+        assertEquals(5.5, mount.x(), 1e-9, "Paper canChangeDimensions: 태운 것은 못 건넌다");
+        assertEquals(5.5, rider.x(), 1e-9, "탄 것도");
+        assertFalse(g.isCoolingDown());
     }
 }

@@ -1,8 +1,6 @@
 // Bukkit ItemStack ↔ Furnace ItemStack 변환(호환 모듈 안에서만 쓴다).
 package org.domi.furnace.compat.paper;
 
-import java.util.Map;
-import java.util.Set;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
@@ -13,7 +11,7 @@ public final class CompatItems {
     /** 평범한 ItemStack 의 새 칸(ItemStack 생성자용). */
     public static ItemSlot plainSlot(Material type, int amount) {
         if (type == null) throw new IllegalArgumentException("Material is null");
-        return new PlainSlot(new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), Math.max(0, amount), Map.of(), Set.of()), amount);
+        return new PlainSlot(new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), Math.max(0, amount)), amount);
     }
 
     /** 복사 생성자용: 값과 개수(0·음수 포함)를 그대로 옮긴 새 칸. */
@@ -44,7 +42,12 @@ public final class CompatItems {
         if (f.isEmpty() || s.getAmount() <= 0) return org.domi.furnace.api.item.ItemStack.EMPTY;
         Material m = Material.matchMaterial(f.type());
         if (m == null || !m.isItem()) return org.domi.furnace.api.item.ItemStack.EMPTY;
-        return f;
+        return serverValue(f);
+    }
+
+    /** 서버로 보낼 값 — 평범한 ItemStack 만 들 수 있는 음수 내구도를 뺀다(바닐라 setDamageValue 는 0 아래로 내려가지 않는다). */
+    public static org.domi.furnace.api.item.ItemStack serverValue(org.domi.furnace.api.item.ItemStack s) {
+        return s.damage() < 0 ? s.editTag(tag -> tag.remove("Damage")) : s;
     }
 
     /** Furnace 종류 키 → Material. */

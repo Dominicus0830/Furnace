@@ -77,8 +77,6 @@ final class CommonNamedFields {
             put("LivingEntity#lastEquipment/" + s.name(), LivingEntity.class, e -> ApiConvert.item(e.lastEquipment(s)),
                     (e, v) -> e.lastEquipment(s, ApiConvert.item((org.domi.furnace.api.item.ItemStack) v)));
         }
-        put("AreaEffectCloud#potionContents", AreaEffectCloud.class, e -> ApiNbt.toApi(e.potionContentsTag()).toString(),
-                (e, v) -> e.potionContentsTag(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) org.domi.furnace.api.nbt.Snbt.parse((String) v))));
     }
 
     static {

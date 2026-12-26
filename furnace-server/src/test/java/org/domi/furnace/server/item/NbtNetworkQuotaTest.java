@@ -32,6 +32,7 @@ class NbtNetworkQuotaTest {
     private static ByteBuf payload(boolean negativeList, byte arrayType, int claim) {
         ByteBuf b = Unpooled.buffer();
         b.writeByte(NbtIo.TAG_COMPOUND);
+        utf(b, "");
         if (negativeList) {
             b.writeByte(NbtIo.TAG_LIST); utf(b, "a");
             b.writeByte(NbtIo.TAG_END);
@@ -73,6 +74,7 @@ class NbtNetworkQuotaTest {
     void negativeListWithElementTypeIsRejected() {
         ByteBuf b = Unpooled.buffer();
         b.writeByte(NbtIo.TAG_LIST);
+        utf(b, "");
         b.writeByte(NbtIo.TAG_INT);
         b.writeInt(-1);
         assertThrows(CodecException.class, () -> NbtVals.readNetwork(b));
@@ -83,6 +85,7 @@ class NbtNetworkQuotaTest {
         for (byte t : new byte[] {NbtIo.TAG_BYTE_ARRAY, NbtIo.TAG_INT_ARRAY, NbtIo.TAG_LONG_ARRAY}) {
             ByteBuf b = Unpooled.buffer();
             b.writeByte(t);
+            utf(b, "");
             b.writeInt(-5);
             CodecException e = assertThrows(CodecException.class, () -> NbtVals.readNetwork(b), "type " + t);
             assertTrue(e.getMessage().contains("negative length"), e.getMessage());
@@ -111,10 +114,7 @@ class NbtNetworkQuotaTest {
         b.writeBoolean(true);
         Types.writeVarInt(b, stone);
         b.writeByte(1);
-        ByteBuf p = payload(true, NbtIo.TAG_INT_ARRAY, 1_000_000);
-        b.writeByte(p.readByte());
-        utf(b, "");
-        b.writeBytes(p);
+        b.writeBytes(payload(true, NbtIo.TAG_INT_ARRAY, 1_000_000));
         Throwable t = assertThrows(Throwable.class, () -> ItemStackCodecs.readStack(b));
         assertInstanceOf(CodecException.class, t, "아이템 칸 디코드에서 한도가 풀렸다: " + t);
     }

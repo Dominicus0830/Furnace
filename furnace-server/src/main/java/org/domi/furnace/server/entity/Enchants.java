@@ -61,23 +61,4 @@ public final class Enchants {
         int l = level("minecraft:blast_protection", e);
         return l > 0 ? strength * Math.clamp(1.0 - l * 0.15, 0.0, 1.0) : strength;
     }
-
-    /** item instanceof ArmorItem. 겉날개·말 갑옷은 아니다. */
-    public static boolean isArmorItem(ItemStack s) {
-        String n = ItemTools.itemName(s);
-        return n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots");
-    }
-
-    /** ItemStack.hurt 의 내구성(DigDurabilityEnchantment): 깎을 1 마다 굴려 무시된 것을 뺀 피해량. */
-    public static int afterUnbreaking(ItemStack stack, int amount, RandomSource random) {
-        int l = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-        if (l <= 0) return amount;
-        boolean armor = isArmorItem(stack);
-        int ignored = 0;
-        for (int i = 0; i < amount; i++) {
-            if (armor && random.nextFloat() < 0.6F) continue;
-            if (random.nextInt(l + 1) > 0) ignored++;
-        }
-        return amount - ignored;
-    }
 }

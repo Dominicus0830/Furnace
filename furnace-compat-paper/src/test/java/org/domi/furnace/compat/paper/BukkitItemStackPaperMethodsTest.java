@@ -101,11 +101,11 @@ class BukkitItemStackPaperMethodsTest {
     @Test
     void withTypeKeepsAmountAndComponents() {
         ItemStack s = new ItemStack(Material.IRON_SWORD, 2);
-        s.addUnsafeEnchantment(Enchantment.SHARPNESS, 3);
+        s.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 3);
         ItemStack d = s.withType(Material.DIAMOND_SWORD);
         assertEquals(Material.DIAMOND_SWORD, d.getType());
         assertEquals(2, d.getAmount());
-        assertEquals(3, d.getEnchantmentLevel(Enchantment.SHARPNESS));
+        assertEquals(3, d.getEnchantmentLevel(Enchantment.DAMAGE_ALL));
         assertEquals(Material.IRON_SWORD, s.getType(), "원본은 그대로");
         assertTrue(s.withType(Material.AIR).isEmpty());
     }
@@ -113,8 +113,8 @@ class BukkitItemStackPaperMethodsTest {
     @Test
     void removeEnchantmentsClearsPatch() {
         ItemStack s = new ItemStack(Material.DIAMOND_SWORD);
-        s.addUnsafeEnchantment(Enchantment.SHARPNESS, 2);
-        s.addUnsafeEnchantment(Enchantment.UNBREAKING, 1);
+        s.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 2);
+        s.addUnsafeEnchantment(Enchantment.DURABILITY, 1);
         s.removeEnchantments();
         assertTrue(s.getEnchantments().isEmpty());
         assertFalse(s.hasItemMeta(), "빈 마법 부여는 아이템 기본값이라 패치에서 빠진다");
@@ -184,7 +184,7 @@ class BukkitItemStackPaperMethodsTest {
         assertTrue(d instanceof net.kyori.adventure.text.TranslatableComponent t && t.key().equals("chat.square_brackets"));
         assertEquals(net.kyori.adventure.text.format.NamedTextColor.WHITE, d.color());
         assertNotNull(d.hoverEvent(), "빈 스택이 아니면 show_item 호버");
-        sword.addUnsafeEnchantment(Enchantment.SHARPNESS, 1);
+        sword.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 1);
         assertEquals(net.kyori.adventure.text.format.NamedTextColor.AQUA, sword.displayName().color());
 
         assertEquals("Diamond Sword", sword.getI18NDisplayName());

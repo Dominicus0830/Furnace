@@ -4315,7 +4315,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             switch (kind) {
                 case USE_ON -> result = org.domi.furnace.server.block.BlockPlacement.useOn(lv, actor, hand, hit).name();
                 case USE_ITEM_ON -> {   // 바닐라 BlockStateBase#useItemOn: 그 상태 객체의 블록으로(칸의 지금 상태가 아니라)
-                    result = org.domi.furnace.server.block.BlockBehaviors.of(state).useItemOn(ApiConvert.item(stack), state, lv, pos, actor, hand, hit).name();
+                    result = org.domi.furnace.server.block.BlockBehaviors.of(state).use(state, lv, pos, actor, hand, hit).name();
                 }
                 default -> {
                     var s = actor.itemInHand(hand);
@@ -4498,14 +4498,26 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public org.domi.furnace.api.item.ItemStack applyItemArguments(org.domi.furnace.api.item.ItemStack stack, String arguments) {
-        org.domi.furnace.server.command.arguments.ItemArgument.ItemInput in;
+        var in = itemInput(arguments);
+        var s = ApiConvert.item(stack);
+        return s.isEmpty() ? stack : apiItem(s.withTag(in.tag() == null ? null : in.tag().copy()));
+    }
+
+    private static org.domi.furnace.server.command.arguments.ItemArgument.ItemInput itemInput(String text) {
         try {
-            in = org.domi.furnace.server.command.arguments.ItemArgument.item().parse(new org.domi.furnace.server.command.brigadier.StringReader(arguments));
+            return org.domi.furnace.server.command.arguments.ItemArgument.item().parse(new org.domi.furnace.server.command.brigadier.StringReader(text));
         } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        var s = ApiConvert.item(stack);
-        return s.isEmpty() ? stack : apiItem(s.withTag(in.tag() == null ? null : in.tag().copy()));
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack parseItem(String input) {
+        try {
+            return apiItem(itemInput(input).createItemStack(1, false));
+        } catch (org.domi.furnace.server.command.brigadier.CommandSyntaxException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
     }
 
     @Override
@@ -4812,7 +4824,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 var frame = f == null ? null : new org.domi.furnace.server.map.MapData.Frame(f[0], f[1], f[2], f[3], f[4]);
                 var world = host.core().world(p.dimension());
                 Long dayTime = world == null ? null : world.dayTime();   // 바닐라 addDecoration(…, player.level(), …) 의 레벨 시각
-                d.tickCarriedBy(p, stack, mapId, frame, dayTime, org.domi.furnace.server.map.MapItems.markers(stack));
+                d.tickCarriedBy(p, stack, frame, dayTime, org.domi.furnace.server.map.MapItems.markers(stack));
             }
             case MapEdit.Adopt e -> adoptMarkers(d, e.decorations(), e.banners(), e.frames(), e.trackedCount());
             case MapEdit.TrackedCount e -> d.trackedDecorationCount(e.count());
@@ -6039,8 +6051,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     String[] dims = {a.id(), a.id2()};
                     yield adv -> adv.trigger(t, dims);
                 }
-                case "minecraft:placed_block", "minecraft:item_used_on_block", "minecraft:allay_drop_item_on_block", "minecraft:any_block_use",
-                     "minecraft:default_block_use" -> {
+                case "minecraft:placed_block", "minecraft:item_used_on_block", "minecraft:allay_drop_item_on_block" -> {
                     int[] at = a.blockPos();
                     LootBlockState s = state(a.blockState());
                     LootStack tool = a.item() == null ? null : stack(a.item());

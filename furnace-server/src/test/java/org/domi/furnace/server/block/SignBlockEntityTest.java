@@ -97,7 +97,7 @@ class SignBlockEntityTest {
         assertEquals("minecraft:sign", be.type());
         NbtCompound tag = be.saveWithoutMetadata();
         NbtCompound front = tag.getCompound("front_text");
-        assertEquals(List.of("\"\"", "\"\"", "\"\"", "\"\""), front.getList("messages").items());
+        assertEquals(List.of("{\"text\":\"\"}", "{\"text\":\"\"}", "{\"text\":\"\"}", "{\"text\":\"\"}"), front.getList("messages").items());
         assertFalse(front.contains("filtered_messages"), "messages 와 같으면 쓰지 않는다");
         assertEquals("black", front.getString("color"));
         assertEquals((byte) 0, front.getByte("has_glowing_text"));
@@ -154,7 +154,7 @@ class SignBlockEntityTest {
         var block = (SignBlock) B.behavior(st[0]);
         Act a = new Act();
         Hit hit = new Hit(POS, Dir.SOUTH, 1.5, -59.5, 1.6, false);
-        assertEquals(InteractionResult.SUCCESS, block.useWithoutItem(st[0], level, POS, a, hit));
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
         assertEquals(1, a.opened.size());
         assertEquals(true, a.opened.get(0)[1]);
         assertEquals(a.id, be.playerWhoMayEdit());
@@ -170,15 +170,15 @@ class SignBlockEntityTest {
         var data = level.broadcasts.stream().filter(p -> p instanceof BlockEntityDataPacket).map(p -> (BlockEntityDataPacket) p).toList();
         assertEquals(1, data.size());
         assertEquals(7, data.get(0).typeId());
-        assertEquals(List.of("\"one\"", "\"two\"", "\"\"", "\"four\""),
+        assertEquals(List.of("{\"text\":\"one\"}", "{\"text\":\"two\"}", "{\"text\":\"\"}", "{\"text\":\"four\"}"),
                 data.get(0).tag().getCompound("front_text").getList("messages").items());
 
         // 이제 글이 있어도 글자 내용이면 다시 열 수 있다
-        assertEquals(InteractionResult.SUCCESS, block.useWithoutItem(st[0], level, POS, a, hit));
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
         assertEquals(2, a.opened.size());
         // 다른 사람은 편집 중이라 못 연다
         Act other = new Act();
-        assertEquals(InteractionResult.PASS, block.useWithoutItem(st[0], level, POS, other, hit));
+        assertEquals(InteractionResult.PASS, block.use(st[0], level, POS, other, 0, hit));
     }
 
     @Test
@@ -189,35 +189,39 @@ class SignBlockEntityTest {
         var block = (SignBlock) B.behavior(st[0]);
         Act a = new Act();
         Hit hit = new Hit(POS, Dir.SOUTH, 1.5, -59.5, 1.6, false);
-        // 글이 없으면 염료는 기본 상호작용으로
+        // 글이 없으면 염료를 바르지 못하고 편집 화면이 열린다
         a.hands[0] = item("red_dye", 3);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(a.hands[0], st[0], level, POS, a, 0, hit));
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
+        assertEquals(3, a.hands[0].count());
+        assertEquals(1, a.opened.size());
         be.updateText(t -> t.setMessage(0, Text.text("x")), true, level);
-        assertEquals(ItemInteractionResult.SUCCESS, block.useItemOn(a.hands[0], st[0], level, POS, a, 0, hit));
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
         assertEquals("red", be.frontText().color());
         assertEquals("black", be.backText().color());
         assertEquals(2, a.hands[0].count());
         assertEquals("minecraft:item.dye.use", level.sounds.get(level.sounds.size() - 1)[0]);
-        // 같은 색은 바뀌지 않아 PASS
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(a.hands[0], st[0], level, POS, a, 0, hit));
+        // 같은 색은 바뀌지 않아 편집 화면으로 넘어간다
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
+        assertEquals(2, a.hands[0].count());
+        a.opened.clear();
 
         a.hands[0] = item("glow_ink_sac", 1);
-        assertEquals(ItemInteractionResult.SUCCESS, block.useItemOn(a.hands[0], st[0], level, POS, a, 0, hit));
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
         assertTrue(be.frontText().hasGlowingText());
         a.hands[0] = item("ink_sac", 1);
-        assertEquals(ItemInteractionResult.SUCCESS, block.useItemOn(a.hands[0], st[0], level, POS, a, 0, hit));
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
         assertFalse(be.frontText().hasGlowingText());
 
         // 벌집은 글이 없어도(뒷면) 밀랍 칠
         a.z = -3.5;
         a.hands[0] = item("honeycomb", 1);
-        assertEquals(ItemInteractionResult.SUCCESS, block.useItemOn(a.hands[0], st[0], level, POS, a, 0, hit));
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
         assertTrue(be.isWaxed());
         assertArrayEquals(new int[] {3003, 0}, level.levelEvents.get(0));
-        // 밀랍이면 더는 바르지 못하고, 손으로 누르면 실패 소리
+        // 밀랍이면 더는 바르지 못하고 실패 소리와 함께 PASS
         a.hands[0] = item("honeycomb", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(a.hands[0], st[0], level, POS, a, 0, hit));
-        assertEquals(InteractionResult.SUCCESS, block.useWithoutItem(st[0], level, POS, a, hit));
+        assertEquals(InteractionResult.PASS, block.use(st[0], level, POS, a, 0, hit));
+        assertEquals(1, a.hands[0].count());
         assertEquals("minecraft:block.sign.waxed_interact_fail", level.sounds.get(level.sounds.size() - 1)[0]);
         assertEquals("blocks", level.sounds.get(level.sounds.size() - 1)[1]);
         assertTrue(a.opened.isEmpty());
@@ -233,7 +237,7 @@ class SignBlockEntityTest {
         Act a = new Act();
         Hit hit = new Hit(POS, Dir.SOUTH, 1.5, -59.5, 1.6, false);
         assertFalse(be.canExecuteClickCommands(true, false), "밀랍이 아니면 canExecute 는 거짓");
-        assertEquals(InteractionResult.SUCCESS, block.useWithoutItem(st[0], level, POS, a, hit));
+        assertEquals(InteractionResult.SUCCESS, block.use(st[0], level, POS, a, 0, hit));
         assertEquals(List.of("/say hi"), level.commands);
         assertTrue(a.opened.isEmpty(), "명령이 돌면 편집 화면을 열지 않는다");
         be.setWaxed(true, level);
@@ -287,8 +291,8 @@ class SignBlockEntityTest {
         new BlockEntityDataPacket(0, 0, 0, 7, t).write(d);
         byte[] out = new byte[d.readableBytes()];
         d.readBytes(out);
-        // pos 0(8바이트) · VarInt 7 · 이름 없는 compound{ byte "is_waxed" 1 } · END
-        byte[] expect = {0, 0, 0, 0, 0, 0, 0, 0, 7, 10, 1, 0, 8, 'i', 's', '_', 'w', 'a', 'x', 'e', 'd', 1, 0};
+        // pos 0(8바이트) · VarInt 7 · 이름이 빈 compound{ byte "is_waxed" 1 } · END
+        byte[] expect = {0, 0, 0, 0, 0, 0, 0, 0, 7, 10, 0, 0, 1, 0, 8, 'i', 's', '_', 'w', 'a', 'x', 'e', 'd', 1, 0};
         assertArrayEquals(expect, out);
         assertEquals(PacketIds.PLAY_CLIENTBOUND_BLOCK_ENTITY_DATA, new BlockEntityDataPacket(0, 0, 0, 7, t).id());
     }
@@ -297,9 +301,18 @@ class SignBlockEntityTest {
     void signTextFilteredWrittenOnlyWhenDifferent() {
         SignText s = new SignText().setMessage(0, Text.text("a"), Text.text("b"));
         NbtCompound tag = s.save();
-        assertEquals(List.of("\"b\"", "\"\"", "\"\"", "\"\""), tag.getList("filtered_messages").items());
+        assertEquals(List.of("{\"text\":\"b\"}", "{\"text\":\"\"}", "{\"text\":\"\"}", "{\"text\":\"\"}"), tag.getList("filtered_messages").items());
         SignText back = SignText.load(tag);
         assertEquals("b", back.message(0, true).getString());
         assertEquals("a", back.message(0, false).getString());
+        // 걸러진 줄이 비어 있으면 원문을 쓴다
+        tag.putList("messages", strings("\"a\"", "\"c\"", "\"\"", "\"\""));
+        assertEquals("c", SignText.load(tag).message(1, true).getString());
+    }
+
+    private static org.domi.furnace.server.net.io.nbt.NbtList strings(String... a) {
+        var l = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
+        for (String s : a) l.add(s);
+        return l;
     }
 }

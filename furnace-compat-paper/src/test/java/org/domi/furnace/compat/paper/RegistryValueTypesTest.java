@@ -58,8 +58,8 @@ class RegistryValueTypesTest {
         Set<String> have = new TreeSet<>();
         for (Enchantment e : Enchantment.all()) have.add(e.getKey().getKey());
         assertEquals(reg, have);
-        assertSame(Enchantment.SHARPNESS, Enchantment.getByKey(NamespacedKey.minecraft("sharpness")));
-        assertSame(Enchantment.UNBREAKING, Enchantment.fromKey("minecraft:unbreaking"));
+        assertSame(Enchantment.DAMAGE_ALL, Enchantment.getByKey(NamespacedKey.minecraft("sharpness")));
+        assertSame(Enchantment.DURABILITY, Enchantment.fromKey("minecraft:unbreaking"));
         assertNull(Enchantment.getByKey(new NamespacedKey("other", "sharpness")));
         assertNull(Enchantment.fromKey("nope"));
     }

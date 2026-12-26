@@ -223,22 +223,19 @@ public final class ExperienceOrb extends Entity {
         int[] pick = candidates.get(player.random().nextInt(candidates.size()));
         int ws = pick[0];
         ItemStack s = inv.get(ws);
-        int ratio = amount * 2;   // repair_with_xp: multiply 2
-        int fixed = Math.min(ratio, ItemTools.damage(s));
-        int consumed = fixed > 0 ? fixed * amount / ratio : 0;
-        fixed = orb.level.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, consumed);
+        int fixed = Math.min(orb.value * 2, ItemTools.damage(s));
+        fixed = orb.level.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, fixed / 2);
         if (fixed < 0) return amount;   // 취소
         inv.set(ws, ItemTools.withDamage(s, ItemTools.damage(s) - fixed));
-        if (fixed > 0) {
-            int left = amount - fixed * amount / ratio;
-            if (left > 0) return repairItems(player, left, orb);
-        }
-        return 0;
+        int left = amount - fixed / 2;
+        orb.value = left;   // Paper: 구슬 값도 남은 양으로 바꾼다(합쳐진 구슬이면 다음에 줍는 것도 이 값이다)
+        if (fixed == 0) return left;
+        return left > 0 ? repairItems(player, left, orb) : 0;
     }
 
     /**
      * Paper CraftPlayer.applyMending: 월드에 없는 임시 구슬(CUSTOM)로 한 번만 고친다(구슬 줍기와 달리 되풀이하지 않는다).
-     * PlayerItemMendEvent 에서 바꾼 고칠 양은 내구도에 쓰고, 쓴 경험치는 이벤트가 알려 준 값 그대로 뺀다. 취소면 아무것도 안 고친다.
+     * PlayerItemMendEvent 에서 바꾼 고칠 양은 내구도에 쓰고, 그 절반을 쓴 경험치로 뺀다. 취소면 아무것도 안 고친다.
      */
     public static int applyMendingOnce(Player player, int amount) {
         List<int[]> candidates = new ArrayList<>();
@@ -252,21 +249,19 @@ public final class ExperienceOrb extends Entity {
         int[] pick = candidates.get(player.random().nextInt(candidates.size()));
         ItemStack s = inv.get(pick[0]);
         ExperienceOrb orb = new ExperienceOrb(player.currentLevel, player.currentLevel.nextEntityId(), player.x(), player.y(), player.z(), amount, CUSTOM, null, null);
-        int ratio = amount * 2;
-        int fixed = Math.min(ratio, ItemTools.damage(s));
-        int consumed = fixed > 0 ? fixed * amount / ratio : 0;
-        int repair = player.currentLevel.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, consumed);
+        int fixed = Math.min(amount * 2, ItemTools.damage(s));
+        int repair = player.currentLevel.gameEvents().playerItemMend(player, orb, pick[1], s, fixed, fixed / 2);
         orb.discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
         if (repair < 0) return amount;   // 취소
         inv.set(pick[0], ItemTools.withDamage(s, ItemTools.damage(s) - repair));
-        return amount - consumed;
+        return amount - repair / 2;
     }
 
     @Override
     protected void addAdditionalSaveData(NbtCompound tag) {
         tag.putShort("Health", (short) health);
         tag.putShort("Age", (short) age);
-        tag.putShort("Value", (short) value);
+        tag.putInt("Value", value);   // Paper
         tag.putInt("Count", count);
         NbtCompound paper = new NbtCompound();   // Paper savePaperNBT: 늘 "Paper.ExpData"(빈 것도), 까닭은 UNKNOWN 이 아닐 때만
         if (sourceEntityId != null) paper.putIntArray("source", uuidToInts(sourceEntityId));
@@ -279,7 +274,7 @@ public final class ExperienceOrb extends Entity {
     protected void readAdditionalSaveData(NbtCompound tag) {
         health = tag.getShort("Health");
         age = tag.getShort("Age");
-        value = tag.getShort("Value");
+        value = tag.getIntOr0("Value");
         count = Math.max(tag.getIntOr0("Count"), 1);
         if (tag.tags().get("Paper.ExpData") instanceof NbtCompound paper) {   // Paper loadPaperNBT
             if (paper.tags().get("source") instanceof int[] u && u.length == 4) sourceEntityId = uuidFromInts(u);

@@ -75,7 +75,7 @@ class BukkitEntitySnifferDragonMembersTest {
     @Test
     void dragonAndMooshroom() {
         EnderDragon dragon = spawn(EntityType.ENDER_DRAGON);
-        MushroomCow cow = spawn(EntityType.MOOSHROOM);
+        MushroomCow cow = spawn(EntityType.MUSHROOM_COW);
         try {
             owner(() -> {
                 dragon.setPhase(EnderDragon.Phase.STRAFING);

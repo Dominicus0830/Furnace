@@ -1,64 +1,75 @@
 package net.minecraft.server.packs.repository;
 
-import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
-import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.world.flag.FeatureFlagSet;
 
 /**
- * 팩 하나의 정보(Mojang 이름 shim). 이름표·메타·고르는 규칙을 들고 읽어 주는 값 객체다. 팩 내용을 여는 {@link #open} 은 Furnace 에 팩 저장소가 없어
- * UnsupportedNmsCall 이다. readMetaAndCreate·getChatLink 같은 읽기 도우미는 두지 않았다(호출 위치에서 실패).
+ * 팩 하나의 정보(Mojang 이름 shim). 이름·메타·고르는 규칙을 들고 읽어 주는 값 객체다. 팩 메타 읽기({@code readMetaAndCreate})와 채팅 링크는 전체 껍데기의 Paper 몸통이 한다.
  */
 class Pack {
 
-    private final PackLocationInfo location;
-    private final ResourcesSupplier resources;
-    private final Metadata metadata;
-    private final PackSelectionConfig selectionConfig;
+    private final String id;
+    public final ResourcesSupplier resources;
+    private final Component title;
+    private final Component description;
+    private final PackCompatibility compatibility;
+    private final FeatureFlagSet requestedFeatures;
+    private final Position defaultPosition;
+    private final boolean required;
+    private final boolean fixedPosition;
+    private final PackSource packSource;
 
-    public Pack(PackLocationInfo location, ResourcesSupplier resources, Metadata metadata, PackSelectionConfig selectionConfig) {
-        this.location = location;
+    private Pack(String id, boolean required, ResourcesSupplier resources, Component title, Info info, PackCompatibility compatibility, Position defaultPosition,
+                 boolean fixedPosition, PackSource packSource) {
+        this.id = id;
         this.resources = resources;
-        this.metadata = metadata;
-        this.selectionConfig = selectionConfig;
+        this.title = title;
+        this.description = info.description();
+        this.compatibility = compatibility;
+        this.requestedFeatures = info.requestedFeatures();
+        this.required = required;
+        this.defaultPosition = defaultPosition;
+        this.fixedPosition = fixedPosition;
+        this.packSource = packSource;
     }
 
-    public PackLocationInfo location() { return this.location; }
+    /** 호환 모듈 전용: 호환 여부를 서버가 이미 정한 팩. */
+    public static Pack furnaceOf(String id, boolean required, ResourcesSupplier resources, Component title, Info info, PackCompatibility compatibility,
+                                 Position defaultPosition, boolean fixedPosition, PackSource packSource) {
+        return new Pack(id, required, resources, title, info, compatibility, defaultPosition, fixedPosition, packSource);
+    }
 
-    public PackSelectionConfig selectionConfig() { return this.selectionConfig; }
+    public String getId() { return id; }
 
-    public String getId() { return this.location.id(); }
+    public Component getTitle() { return title; }
 
-    public Component getTitle() { return this.location.title(); }
+    public Component getDescription() { return description; }
 
-    public Component getDescription() { return this.metadata.description(); }
+    public PackCompatibility getCompatibility() { return compatibility; }
 
-    public PackCompatibility getCompatibility() { return this.metadata.compatibility(); }
+    public FeatureFlagSet getRequestedFeatures() { return requestedFeatures; }
 
-    public FeatureFlagSet getRequestedFeatures() { return this.metadata.requestedFeatures(); }
+    public PackResources open() { return resources.open(id); }
 
-    public PackResources open() { return this.resources.openFull(this.location, this.metadata); }
+    public boolean isRequired() { return required; }
 
-    public boolean isRequired() { return this.selectionConfig.required(); }
+    public boolean isFixedPosition() { return fixedPosition; }
 
-    public boolean isFixedPosition() { return this.selectionConfig.fixedPosition(); }
+    public Position getDefaultPosition() { return defaultPosition; }
 
-    public Position getDefaultPosition() { return this.selectionConfig.defaultPosition(); }
-
-    public PackSource getPackSource() { return this.location.source(); }
+    public PackSource getPackSource() { return packSource; }
 
     @Override
-    public boolean equals(Object o) { return this == o || o instanceof Pack p && this.location.equals(p.location); }
+    public boolean equals(Object o) { return this == o || o instanceof Pack p && id.equals(p.id); }
 
     @Override
-    public int hashCode() { return this.location.hashCode(); }
+    public int hashCode() { return id.hashCode(); }
 
     /** 팩 메타(바닐라 record). */
-    public record Metadata(Component description, PackCompatibility compatibility, FeatureFlagSet requestedFeatures, List<String> overlays) {}
+    public record Info(Component description, int format, FeatureFlagSet requestedFeatures) {}
 
-    /** 목록에서 놓는 자리. insert 는 두지 않았다. */
+    /** 목록에서 놓는 자리. insert 는 전체 껍데기에서 온다. */
     public enum Position {
         TOP,
         BOTTOM;
@@ -67,9 +78,8 @@ class Pack {
     }
 
     /** 팩 내용을 여는 공급자. */
+    @FunctionalInterface
     public interface ResourcesSupplier {
-        PackResources openPrimary(PackLocationInfo location);
-
-        PackResources openFull(PackLocationInfo location, Metadata metadata);
+        PackResources open(String name);
     }
 }

@@ -19,11 +19,6 @@ public class UnmodifiableAttributeInstance extends CraftAttributeInstance {
     }
 
     @Override
-    public void removeModifier(UUID uuid) {
-        throw new UnsupportedOperationException("Cannot modify default attributes");
-    }
-
-    @Override
     public void addModifier(AttributeModifier modifier) {
         throw new UnsupportedOperationException("Cannot modify default attributes");
     }

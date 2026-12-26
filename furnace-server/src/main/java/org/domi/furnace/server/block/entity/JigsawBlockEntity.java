@@ -1,5 +1,5 @@
-// 바닐라 JigsawBlockEntity: 직소 블록의 이름·대상·풀·연결 종류·최종 상태·선택/배치 우선순위. 앞(front) 방향 칸에서 "생성"으로 구조물을 펼친다.
-// 저장 키: name, target, pool, final_state, joint, placement_priority, selection_priority. 클라이언트에는 saveCustomOnly 를 보낸다.
+// 바닐라 JigsawBlockEntity: 직소 블록의 이름·대상·풀·연결 종류·최종 상태. 앞(front) 방향 칸에서 "생성"으로 구조물을 펼친다.
+// 저장 키: name, target, pool, final_state, joint. 클라이언트에는 saveCustomOnly 를 보낸다.
 // Furnace 차이: 생성은 이 칸 region 의 로드된 청크와 노이즈 월드 생성기(구조물 엔진)가 있는 월드에서만 한다.
 package org.domi.furnace.server.block.entity;
 
@@ -43,8 +43,6 @@ public class JigsawBlockEntity extends BlockEntity {
     private ResourceId pool = EMPTY;
     private JointType joint = JointType.ROLLABLE;
     private String finalState = "minecraft:air";
-    private int placementPriority;
-    private int selectionPriority;
 
     public JigsawBlockEntity(Pos pos, int state) { super("minecraft:jigsaw", pos, state); }
 
@@ -64,8 +62,6 @@ public class JigsawBlockEntity extends BlockEntity {
         tag.putString("pool", pool.toString());
         tag.putString("final_state", finalState);
         tag.putString("joint", joint.serializedName);
-        tag.putInt("placement_priority", placementPriority);
-        tag.putInt("selection_priority", selectionPriority);
     }
 
     @Override
@@ -76,8 +72,6 @@ public class JigsawBlockEntity extends BlockEntity {
         finalState = tag.getString("final_state");
         JointType j = JointType.byName(tag.getString("joint"));
         joint = j != null ? j : defaultJoint();
-        placementPriority = tag.getInt("placement_priority");
-        selectionPriority = tag.getInt("selection_priority");
     }
 
     /** ResourceLocation.parse — 바닐라는 잘못된 값이면 예외로 로드가 깨진다. 여기서는 비어 있는 이름으로 대신한다. */
@@ -105,10 +99,6 @@ public class JigsawBlockEntity extends BlockEntity {
 
     public JointType joint() { return joint; }
 
-    public int placementPriority() { return placementPriority; }
-
-    public int selectionPriority() { return selectionPriority; }
-
     public void setName(ResourceId n) { this.name = n; }
 
     public void setTarget(ResourceId t) { this.target = t; }
@@ -118,10 +108,6 @@ public class JigsawBlockEntity extends BlockEntity {
     public void setFinalState(String s) { this.finalState = s; }
 
     public void setJoint(JointType j) { this.joint = j; }
-
-    public void setPlacementPriority(int p) { this.placementPriority = p; }
-
-    public void setSelectionPriority(int p) { this.selectionPriority = p; }
 
     /**
      * generate(level, levels, keepJigsaws): 앞 방향 칸에서 풀·대상으로 구조물을 펼친다. 실패해도 바닐라처럼 아무 말이 없다.

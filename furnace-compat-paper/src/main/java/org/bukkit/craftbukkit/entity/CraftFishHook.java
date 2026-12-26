@@ -145,15 +145,4 @@ public class CraftFishHook extends org.bukkit.craftbukkit.entity.CraftProjectile
     @Override
     public void setWaitTime(int ticks) { EntityStates.write(furnaceHandle(), P, s -> s.setHookWaitTime(ticks), "FishHook#setWaitTime"); }
 
-    @Override
-    public int getTimeUntilBite() { return ri(ProjectileState::hookTimeUntilBite, "FishHook#getTimeUntilBite"); }
-
-    @Override
-    public void setTimeUntilBite(int ticks) {
-        Preconditions.checkArgument(ticks >= 1, "Cannot set time until bite to less than 1 (%s<1)", ticks);
-        EntityStates.write(furnaceHandle(), P, s -> s.setHookTimeUntilBite(ticks), "FishHook#setTimeUntilBite");
-    }
-
-    @Override
-    public void resetFishingState() { EntityStates.write(furnaceHandle(), P, ProjectileState::hookResetFishingState, "FishHook#resetFishingState"); }
 }

@@ -8,7 +8,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -28,23 +27,17 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return new ChiseledBookShelfBlockEntity(pos, state); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (!(level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity be)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (!ChiseledBookShelfBlockEntity.isBook(stack)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        int slot = getHitSlot(hit, state);
-        if (slot < 0) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (SLOT_OCCUPIED[slot].is(state)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        addBook(level, pos, player, hand, be, stack, slot);
-        return ItemInteractionResult.sidedSuccess(false);
-    }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!(level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity be)) return InteractionResult.PASS;
         int slot = getHitSlot(hit, state);
         if (slot < 0) return InteractionResult.PASS;
-        if (!SLOT_OCCUPIED[slot].is(state)) return InteractionResult.CONSUME;
-        removeBook(level, pos, player, be, slot);
+        if (SLOT_OCCUPIED[slot].is(state)) {
+            removeBook(level, pos, player, be, slot);
+            return InteractionResult.sidedSuccess(false);
+        }
+        ItemStack stack = player.itemInHand(hand);
+        if (!ChiseledBookShelfBlockEntity.isBook(stack)) return InteractionResult.CONSUME;
+        addBook(level, pos, player, hand, be, stack, slot);
         return InteractionResult.sidedSuccess(false);
     }
 
@@ -58,6 +51,7 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
         if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         be.setItem(slot, one, level);
         level.playSound(null, pos, sound, "blocks", 1.0F, 1.0F);
+        level.gameEvent("minecraft:block_change", pos, player, -1);
     }
 
     /** removeBook: 칸을 비워 인벤토리에(못 넣으면 떨군다), 소리, block_change. */
@@ -66,7 +60,7 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
         String sound = enchanted(s) ? "minecraft:block.chiseled_bookshelf.pickup.enchanted" : "minecraft:block.chiseled_bookshelf.pickup";
         level.playSound(null, pos, sound, "blocks", 1.0F, 1.0F);
         if (!player.addToInventory(s)) player.drop(s);
-        level.gameEvent("minecraft:block_change", pos, player, level.getBlockState(pos));
+        level.gameEvent("minecraft:block_change", pos, player, -1);
     }
 
     /** getHitSlot: 앞면을 맞혔으면 그 칸 번호(0..5), 아니면 -1. */

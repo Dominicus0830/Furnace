@@ -29,7 +29,7 @@ public class DispenserBlock extends BaseEntityBlock {
     public DispenserBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openContainer(pos);
         player.awardStat(this instanceof DropperBlock ? "minecraft:inspect_dropper" : "minecraft:inspect_dispenser");
         return InteractionResult.CONSUME;
@@ -71,9 +71,9 @@ public class DispenserBlock extends BaseEntityBlock {
         boolean triggered = TRIGGERED.is(state);
         if (signal && !triggered) {
             level.scheduleTick(pos, block, 4);
-            level.setBlock(pos, TRIGGERED.with(state, true), 2);
+            level.setBlock(pos, TRIGGERED.with(state, true), 4);
         } else if (!signal && triggered) {
-            level.setBlock(pos, TRIGGERED.with(state, false), 2);
+            level.setBlock(pos, TRIGGERED.with(state, false), 4);
         }
     }
 

@@ -1,33 +1,20 @@
 package org.domi.furnace.compat.nms;
 
-import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.numbers.BlankFormat;
-import net.minecraft.network.chat.numbers.FixedFormat;
-import net.minecraft.network.chat.numbers.NumberFormat;
-import net.minecraft.network.chat.numbers.StyledFormat;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerScoreboard;
-import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.PlayerScoreEntry;
 import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraft.world.scores.Score;
-import net.minecraft.world.scores.ScoreAccess;
-import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Team;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import org.domi.furnace.api.internal.ScoreboardInternals;
@@ -93,8 +80,8 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
     }
 
     /** 이 점수판에서 그 기준의 목표마다 주인의 점수 칸(없으면 만들고, 잠겨 있어도 쓸 수 있다). */
-    public void forEachScore(ObjectiveCriteria criteria, ScoreHolder holder, java.util.function.Consumer<ScoreAccess> consumer) {
-        for (ScoreboardInternals.ScoreAccess a : board.forAllObjectives(criteria.getName(), name(holder), display(holder))) consumer.accept(new LinkedScore(a));
+    public void forEachScore(ObjectiveCriteria criteria, String holder, java.util.function.Consumer<Score> consumer) {
+        for (Objective o : getObjectives()) if (o.getCriteria() == criteria) consumer.accept(getOrCreatePlayerScore(holder, o));
     }
 
     // ------------------------------------------------------------------ 값 바꾸기
@@ -102,25 +89,6 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
     static Text text(Component c) { return c == null ? null : Component.furnace(c); }
 
     static MutableComponent component(Text t) { return t == null ? null : Component.fromFurnace(t); }
-
-    static ScoreboardInternals.NumberFormat format(NumberFormat f) {
-        if (f == null) return null;
-        if (f instanceof BlankFormat) return ScoreboardInternals.NumberFormat.BLANK;
-        if (f instanceof StyledFormat s) return ScoreboardInternals.NumberFormat.styled(text(s.format(0)).style());
-        if (f instanceof FixedFormat x) return ScoreboardInternals.NumberFormat.fixed(text(x.format(0)));
-        throw new IllegalArgumentException("number format of an unknown type: " + f.getClass().getName());
-    }
-
-    static NumberFormat format(ScoreboardInternals.NumberFormat f) {
-        if (f == null) return null;
-        return switch (f.type()) {
-            case 0 -> BlankFormat.INSTANCE;
-            case 1 -> new StyledFormat(style(f.style()));
-            default -> new FixedFormat(component(f.fixed()));
-        };
-    }
-
-    static Style style(org.domi.furnace.api.text.Style s) { return Component.fromFurnace(Text.empty().style(s)).getStyle(); }
 
     private static final String[] VISIBILITY = {"always", "never", "hideForOtherTeams", "hideForOwnTeam"};
     private static final String[] COLLISION = {"always", "never", "pushOtherTeams", "pushOwnTeam"};
@@ -136,52 +104,6 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
 
     static ObjectiveCriteria criteria(String name) {
         return ObjectiveCriteria.byName(name).orElseThrow(() -> new IllegalStateException("criteria of the server objective is unknown here: " + name));
-    }
-
-    private static final MethodHandle HOLDER_NAME;
-    private static final MethodHandle HOLDER_DISPLAY;
-    private static final MethodHandle FOR_NAME_ONLY;
-
-    static {
-        // ScoreHolder 는 일반 shim 에서 빈 인터페이스(멤버는 전체 껍데기에만) — 실행 때 찾는다
-        MethodHandles.Lookup l = MethodHandles.publicLookup();
-        try {
-            HOLDER_NAME = l.findVirtual(ScoreHolder.class, "getScoreboardName", MethodType.methodType(String.class));
-            HOLDER_DISPLAY = l.findVirtual(ScoreHolder.class, "getDisplayName", MethodType.methodType(Component.class));
-            FOR_NAME_ONLY = l.findStatic(ScoreHolder.class, "forNameOnly", MethodType.methodType(ScoreHolder.class, String.class));
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    static String name(ScoreHolder h) {
-        try {
-            return (String) HOLDER_NAME.invoke(h);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable t) {
-            throw new IllegalStateException(t);
-        }
-    }
-
-    static Text display(ScoreHolder h) {
-        try {
-            return text((Component) HOLDER_DISPLAY.invoke(h));
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable t) {
-            throw new IllegalStateException(t);
-        }
-    }
-
-    public static ScoreHolder holder(String name) {
-        try {
-            return (ScoreHolder) FOR_NAME_ONLY.invoke(name);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable t) {
-            throw new IllegalStateException(t);
-        }
     }
 
     // ------------------------------------------------------------------ 서버 손잡이 ↔ NMS 객체
@@ -212,9 +134,8 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
     public Objective getObjective(String name) { return name == null ? null : wrap(board.objective(name)); }
 
     @Override
-    public Objective addObjective(String name, ObjectiveCriteria criteria, Component displayName, ObjectiveCriteria.RenderType renderType, boolean displayAutoUpdate,
-                                  NumberFormat numberFormat) {
-        return wrap(board.addObjective(name, criteria.getName(), text(displayName), renderType.getId(), displayAutoUpdate, format(numberFormat)));
+    public Objective addObjective(String name, ObjectiveCriteria criteria, Component displayName, ObjectiveCriteria.RenderType renderType) {
+        return wrap(board.addObjective(name, criteria.getName(), text(displayName), renderType.getId(), false, null));
     }
 
     @Override
@@ -235,10 +156,10 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
     public void removeObjective(Objective objective) { board.removeObjective(unwrap(objective)); }
 
     @Override
-    public Objective getDisplayObjective(DisplaySlot slot) { return wrap(board.displayObjective(slot.ordinal())); }
+    public Objective getDisplayObjective(int slot) { return wrap(board.displayObjective(slot)); }
 
     @Override
-    public void setDisplayObjective(DisplaySlot slot, Objective objective) { board.setDisplayObjective(slot.ordinal(), unwrap(objective)); }
+    public void setDisplayObjective(int slot, Objective objective) { board.setDisplayObjective(slot, unwrap(objective)); }
 
     @Override
     public int getObjectiveDisplaySlotCount(Objective objective) { return board.objectiveDisplaySlotCount(unwrap(objective)); }
@@ -246,53 +167,46 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
     // ------------------------------------------------------------------ 점수
 
     @Override
-    public ScoreAccess getOrCreatePlayerScore(ScoreHolder holder, Objective objective) { return getOrCreatePlayerScore(holder, objective, false); }
+    public boolean hasObjective(String name) { return getObjective(name) != null; }
 
     @Override
-    public ScoreAccess getOrCreatePlayerScore(ScoreHolder holder, Objective objective, boolean forceWritable) {
-        return new LinkedScore(board.score(name(holder), display(holder), unwrap(objective), forceWritable));
+    public boolean hasPlayerScore(String holder, Objective objective) { return objective != null && board.scoreInfo(holder, unwrap(objective)) != null; }
+
+    /** 없으면 만든다. 읽기 전용 기준을 막는 것은 바닐라처럼 {@code Score#add} 다(값 넣기는 늘 된다). */
+    @Override
+    public Score getOrCreatePlayerScore(String holder, Objective objective) {
+        return new LinkedScore(this, objective, holder, board.score(holder, null, unwrap(objective), true));
     }
 
+    /** 바닐라 {@code Score.SCORE_COMPARATOR} 차례(점수 오름, 같으면 이름 거꾸로). */
     @Override
-    public ReadOnlyScoreInfo getPlayerScoreInfo(ScoreHolder holder, Objective objective) {
-        ScoreboardInternals.ScoreInfo i = board.scoreInfo(name(holder), unwrap(objective));
-        if (i == null) return null;
-        Score s = new Score();   // 바닐라도 Score 를 돌려준다(읽기 사진 — 서버 점수는 바뀌지 않는다)
-        s.value(i.value());
-        s.setLocked(i.locked());
-        s.display(component(i.display()));
-        s.numberFormat(format(i.numberFormat()));
-        return s;
+    public Collection<Score> getPlayerScores(Objective objective) {
+        List<Score> out = new ArrayList<>();
+        for (ScoreboardInternals.ScoreEntry e : board.listScores(unwrap(objective))) out.add(getOrCreatePlayerScore(e.owner(), objective));
+        out.sort(Comparator.comparingInt(Score::getScore).thenComparing((a, b) -> b.getOwner().compareToIgnoreCase(a.getOwner())));
+        return out;
     }
 
+    /** 바닐라는 살아 있는 맵(점수가 없으면 새 맵) — 서버 점수판의 사진. 값은 서버 점수에 이어져 있다. */
     @Override
-    public Collection<PlayerScoreEntry> listPlayerScores(Objective objective) {
-        List<PlayerScoreEntry> out = new ArrayList<>();
-        for (ScoreboardInternals.ScoreEntry e : board.listScores(unwrap(objective))) {
-            out.add(new PlayerScoreEntry(e.owner(), e.value(), component(e.display()), format(e.numberFormat())));
+    public Map<Objective, Score> getPlayerScores(String holder) {
+        Map<Objective, Score> out = new LinkedHashMap<>();
+        for (ScoreboardInternals.Objective o : board.listScores(holder).keySet()) {
+            Objective objective = wrap(o);
+            out.put(objective, getOrCreatePlayerScore(holder, objective));
         }
         return out;
     }
 
     @Override
-    public Object2IntMap<Objective> listPlayerScores(ScoreHolder holder) {
-        Object2IntMap<Objective> out = new Object2IntLinkedOpenHashMap<>();
-        board.listScores(name(holder)).forEach((o, v) -> out.put(wrap(o), (int) v));
-        return out;
+    public Collection<String> getTrackedPlayers() { return new ArrayList<>(board.trackedPlayers()); }
+
+    /** 바닐라: 목표가 null 이면 그 주인의 점수를 모두 지운다. */
+    @Override
+    public void resetPlayerScore(String holder, Objective objective) {
+        if (objective == null) board.resetAllScores(holder);
+        else board.resetScore(holder, unwrap(objective));
     }
-
-    @Override
-    public Collection<ScoreHolder> getTrackedPlayers() {
-        List<ScoreHolder> out = new ArrayList<>();
-        for (String n : board.trackedPlayers()) out.add(holder(n));
-        return out;
-    }
-
-    @Override
-    public void resetAllPlayerScores(ScoreHolder holder) { board.resetAllScores(name(holder)); }
-
-    @Override
-    public void resetSinglePlayerScore(ScoreHolder holder, Objective objective) { board.resetScore(name(holder), unwrap(objective)); }
 
     // ------------------------------------------------------------------ 팀
 
@@ -346,13 +260,11 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
 
     @Override public void onObjectiveRemoved(Objective objective) { }
 
-    @Override public void onPlayerRemoved(ScoreHolder holder) { }
+    @Override public void onPlayerRemoved(String holder) { }
 
-    @Override public void onPlayerScoreRemoved(ScoreHolder holder, Objective objective) { }
+    @Override public void onPlayerScoreRemoved(String holder, Objective objective) { }
 
-    @Override protected void onScoreChanged(ScoreHolder holder, Objective objective, Score score) { }
-
-    @Override protected void onScoreLockChanged(ScoreHolder holder, Objective objective) { }
+    @Override public void onScoreChanged(Score score) { }
 
     @Override public void onTeamAdded(PlayerTeam team) { }
 
@@ -362,33 +274,25 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
 
     // ------------------------------------------------------------------ 연결 객체
 
-    /** 서버 점수 손잡이(바닐라 getOrCreatePlayerScore 의 ScoreAccess). */
-    private record LinkedScore(ScoreboardInternals.ScoreAccess s) implements ScoreAccess {
-        @Override public int get() { return s.get(); }
+    /** 서버 점수에 잇는 바닐라 Score. */
+    private static final class LinkedScore extends Score {
+        private final ScoreboardInternals.ScoreAccess s;
 
-        @Override public void set(int value) { s.set(value); }
-
-        @Override public int add(int amount) {
-            int v = s.get() + amount;
-            s.set(v);
-            return v;
+        LinkedScore(NmsLinkedScoreboard board, Objective objective, String owner, ScoreboardInternals.ScoreAccess s) {
+            super(board, objective, owner);
+            this.s = s;
         }
 
-        @Override public int increment() { return add(1); }
+        @Override public int getScore() { return s.get(); }
 
-        @Override public void reset() { s.set(0); }
+        @Override public void setScore(int value) { s.set(value); }
 
-        @Override public boolean locked() { return s.locked(); }
+        @Override public boolean isLocked() { return s.locked(); }
 
-        @Override public void unlock() { s.unlock(); }
-
-        @Override public void lock() { s.lock(); }
-
-        @Override public Component display() { return component(s.display()); }
-
-        @Override public void display(Component display) { s.display(text(display)); }
-
-        @Override public void numberFormatOverride(NumberFormat format) { s.numberFormatOverride(format(format)); }
+        @Override public void setLocked(boolean locked) {
+            if (locked) s.lock();
+            else s.unlock();
+        }
     }
 
     /** 서버 목표에 잇는 바닐라 Objective. */
@@ -397,8 +301,7 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
         final ScoreboardInternals.Objective handle;
 
         LinkedObjective(NmsLinkedScoreboard board, ScoreboardInternals.Objective h) {
-            super(board, h.name(), criteria(h.criteria()), component(h.displayName()), ObjectiveCriteria.RenderType.byId(h.renderType()), h.displayAutoUpdate(),
-                    format(h.numberFormat()));
+            super(board, h.name(), criteria(h.criteria()), component(h.displayName()), ObjectiveCriteria.RenderType.byId(h.renderType()));
             this.board = board;
             this.handle = h;
         }
@@ -412,19 +315,6 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
         @Override public ObjectiveCriteria.RenderType getRenderType() { return ObjectiveCriteria.RenderType.byId(handle.renderType()); }
 
         @Override public void setRenderType(ObjectiveCriteria.RenderType type) { handle.renderType(type.getId()); }
-
-        @Override public boolean displayAutoUpdate() { return handle.displayAutoUpdate(); }
-
-        @Override public void setDisplayAutoUpdate(boolean value) { handle.displayAutoUpdate(value); }
-
-        @Override public NumberFormat numberFormat() { return format(handle.numberFormat()); }
-
-        @Override public NumberFormat numberFormatOrDefault(NumberFormat fallback) {
-            NumberFormat f = numberFormat();
-            return f != null ? f : fallback;
-        }
-
-        @Override public void setNumberFormat(NumberFormat format) { handle.numberFormat(format(format)); }
     }
 
     /** 서버 팀에 잇는 바닐라 PlayerTeam. */

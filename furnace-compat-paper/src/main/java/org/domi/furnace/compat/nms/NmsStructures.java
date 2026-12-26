@@ -128,8 +128,7 @@ public final class NmsStructures {
 
     /** {@link StructureStart#placeInChunk} — 유효한 시작만. */
     public static void placeInChunk(World startWorld, FeatureInternals.StructureStartHandle start, WorldGenLevel level, StructureManager structureManager,
-                                    ChunkGenerator generator, RandomSource random, BoundingBox chunkBox, ChunkPos chunkPos,
-                                    org.domi.furnace.api.event.world.StructureGenerateEvent.Cause cause) {
+                                    ChunkGenerator generator, RandomSource random, BoundingBox chunkBox, ChunkPos chunkPos) {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(random, "random");
         Objects.requireNonNull(chunkBox, "chunkBox");
@@ -169,7 +168,7 @@ public final class NmsStructures {
                     throw new NmsFeatures.LevelFailure(e);
                 }
                 return new NmsFeatures.RandomSourceAsJava(r);
-            }, session, sink, cause);
+            }, session, sink, org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION);
         } catch (NmsFeatures.LevelFailure f) {
             throw (RuntimeException) f.getCause();
         } catch (UnsupportedNmsCall e) {

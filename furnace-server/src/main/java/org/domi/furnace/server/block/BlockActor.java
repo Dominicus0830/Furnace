@@ -92,7 +92,7 @@ public interface BlockActor {
     /** getDeltaMovement: 서버가 가진 속도(던지기 속도에 더한다). */
     default double[] deltaMovement() { return new double[3]; }
 
-    /** 발전 과제 기준 발동(placed_block·item_used_on_block·any_block_use·default_block_use) — pos 의 블록은 지금 상태. */
+    /** 발전 과제 기준 발동(placed_block·item_used_on_block) — pos 의 블록은 지금 상태. */
     default void trigger(String criterion, Pos pos, ItemStack stack) {}
 
     /** LivingEntity.swing(hand, true): 팔 휘두르기를 본인과 보는 이에게 보낸다(소유 region 스레드에서 쓰는 쪽만 구현). */

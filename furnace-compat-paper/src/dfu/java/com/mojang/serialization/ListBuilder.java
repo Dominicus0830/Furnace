@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
-/** DataFixerUpper 8.0.16 대역(컴파일·시험 전용): 진짜의 추상 메서드와 같은 서술자. */
+/** DataFixerUpper 6.0.8 대역(컴파일·시험 전용): 진짜의 추상 메서드와 같은 서술자. */
 public interface ListBuilder<T> {
     DynamicOps<T> ops();
 
@@ -36,14 +36,14 @@ public interface ListBuilder<T> {
 
         @Override
         public ListBuilder<T> add(DataResult<T> value) {
-            if (value.isSuccess()) values.add(value.result().get());
+            if (value.result().isPresent()) values.add(value.result().get());
             else withErrorsFrom(value);
             return this;
         }
 
         @Override
         public ListBuilder<T> withErrorsFrom(DataResult<?> result) {
-            if (result.isError()) {
+            if (result.error().isPresent()) {
                 String m = result.error().get().message();
                 error = error == null ? m : error + "; " + m;
             }
@@ -61,7 +61,7 @@ public interface ListBuilder<T> {
             DataResult<T> merged = ops.mergeToList(prefix, values);
             if (error == null) return merged;
             String m = error;
-            return DataResult.error(() -> m, merged.resultOrPartial().orElse(prefix));
+            return DataResult.error(() -> m, merged.resultOrPartial(x -> { }).orElse(prefix));
         }
     }
 }

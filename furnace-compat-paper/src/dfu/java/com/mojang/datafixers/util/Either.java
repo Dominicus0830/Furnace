@@ -4,7 +4,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/** DataFixerUpper 8.0.16 대역(컴파일·시험 전용 — jar 에 넣지 않는다): 이 shim 이 쓰는 멤버만, 진짜와 같은 서술자({@code App} 상속은 뺐다). */
+/** DataFixerUpper 6.0.8 대역(컴파일·시험 전용 — jar 에 넣지 않는다): 이 shim 이 쓰는 멤버만, 진짜와 같은 서술자({@code App} 상속은 뺐다). */
 public abstract class Either<L, R> {
 
     private Either() {}

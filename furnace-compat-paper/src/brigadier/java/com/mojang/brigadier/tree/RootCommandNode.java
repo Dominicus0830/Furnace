@@ -10,7 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). */
 public class RootCommandNode<S> extends CommandNode<S> {
     public RootCommandNode() { super(null, c -> true, null, s -> List.of(s.getSource()), false); }
 

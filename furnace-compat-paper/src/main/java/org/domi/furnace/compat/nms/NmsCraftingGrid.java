@@ -79,7 +79,7 @@ public final class NmsCraftingGrid implements CraftingContainer {
     }
 
     @Override
-    public int getMaxStackSize() { return 99; }
+    public int getMaxStackSize() { return 64; }
 
     @Override
     public void setMaxStackSize(int size) { slot(0).container.setMaxStackSize(size); }
