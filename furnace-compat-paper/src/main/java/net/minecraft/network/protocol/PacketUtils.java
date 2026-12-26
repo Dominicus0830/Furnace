@@ -57,18 +57,23 @@ public class PacketUtils {
         return org.domi.furnace.compat.nms.NmsChunks.bridge().ownsChunk(player.world(), at.blockX() >> 4, at.blockZ() >> 4);
     }
 
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(PacketUtils.class);
+
     private static <T extends PacketListener> void process(Packet<T> packet, T listener) {
         packetProcessing.push(listener);
         try {
             if (listener instanceof ServerGamePacketListenerImpl l && NmsServerFields.processedDisconnect(l)) return;
-            if (!listener.shouldHandleMessage(packet)) return;
+            if (!listener.isAcceptingMessages()) {
+                LOGGER.debug("Ignoring packet due to disconnection: {}", packet);
+                return;
+            }
             try {
                 packet.handle(listener);
             } catch (RunningOnDifferentThreadException moved) {
                 // 처리자가 다시 넘겼다
             } catch (Exception e) {
-                if (e instanceof net.minecraft.ReportedException r && r.getCause() instanceof OutOfMemoryError) throw r;
-                listener.onPacketError(packet, e);
+                if (listener.shouldPropagateHandlingExceptions()) throw e;
+                LOGGER.error("Failed to handle packet {}, suppressing error", packet, e);
             }
         } finally {
             totalMainThreadPacketsProcessed.getAndIncrement();

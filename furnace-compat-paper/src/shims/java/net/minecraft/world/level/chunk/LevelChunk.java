@@ -77,10 +77,10 @@ class LevelChunk {
             if (e.getKey().keepAfterWorldgen()) heightmaps.get(e.getKey()).setRawData(this, e.getKey(), e.getValue().getRawData());
         }
         setLightCorrect(from.isLightCorrect());
-        starlight$setBlockNibbles(from.starlight$getBlockNibbles());
-        starlight$setSkyNibbles(from.starlight$getSkyNibbles());
-        starlight$setSkyEmptinessMap(from.starlight$getSkyEmptinessMap());
-        starlight$setBlockEmptinessMap(from.starlight$getBlockEmptinessMap());
+        setBlockNibbles(from.getBlockNibbles());
+        setSkyNibbles(from.getSkyNibbles());
+        setSkyEmptinessMap(from.getSkyEmptinessMap());
+        setBlockEmptinessMap(from.getBlockEmptinessMap());
         setUnsaved(true);
     }
 
@@ -248,8 +248,8 @@ class LevelChunk {
 
     /**
      * 바닐라 addAndRegisterBlockEntity(NMS shim 5d — Axiom 블록 버퍼): 블록 엔티티를 그 칸의 것으로 넣고(setBlockEntity) 틱·게임 이벤트에 등록한다.
-     * 바닐라 setBlockEntity 그대로: 그 칸 블록(이 스레드가 보는 것)이 블록 엔티티를 갖지 않으면 Paper 처럼 내부 오류를 남기고 넣지 않는다. 블록 엔티티가 든 상태가
-     * 칸과 다르면 경고(종류가 못 받는 상태면 그 뒤 setBlockState 가 IllegalStateException — 바닐라 그대로)하고 칸 상태로 맞춘다. 그 칸에 있던 것은 지움 표시.
+     * 바닐라 setBlockEntity 그대로: 그 칸 블록(이 스레드가 보는 것)이 블록 엔티티를 갖지 않으면 Paper 처럼 내부 오류를 남기고 넣지 않는다. 블록 엔티티가 든 상태는
+     * 칸과 달라도 그대로 둔다(1.20.1 은 견주지 않는다). 그 칸에 있던 것은 지움 표시. 로드된 청크에서 그 칸 블록과 종류가 다른 블록 엔티티는 서버가 가질 수 없어 거절한다.
      * Furnace: 넣은 객체는 그 칸 서버 블록 엔티티의 보기가 된다(든 내용을 싣는다). 다른 스레드는 거울 일지로 주인이 넣는다. 이미 월드의 보기인 객체는 같은 칸에
      * 다시 넣는 것(바닐라: 같은 객체라 바뀌지 않는다)만 된다.
      */
@@ -266,11 +266,9 @@ class LevelChunk {
             LOG.error(msg, new IllegalStateException(msg));   // Paper: ServerInternalException 를 찍고 넣지 않는다
             return;
         }
-        BlockState held = blockEntity.getBlockState();
-        if (held != here) {
-            if (!blockEntity.getType().isValid(here)) LOG.warn("Trying to set block entity {} at position {}, but state {} does not allow it", blockEntity, at, here);
-            else if (here.getBlock() != held.getBlock()) LOG.warn("Block state mismatch on block entity {} in position {}, {} != {}, updating", blockEntity, at, here, held);
-            blockEntity.setBlockState(here);
+        if (!furnaceLoose() && !blockEntity.getType().isValid(here)) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelChunk#addAndRegisterBlockEntity", "a block entity whose type does not fit the block there ("
+                    + blockEntity + " in " + here + ") is not supported");
         }
         blockEntity.setLevel(level);
         blockEntity.clearRemoved();

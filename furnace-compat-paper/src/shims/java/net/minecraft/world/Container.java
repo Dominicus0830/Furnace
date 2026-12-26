@@ -13,8 +13,6 @@ import net.minecraft.world.item.ItemStack;
  */
 interface Container {
 
-    default int getMaxStackSize(ItemStack stack) { return Math.min(getMaxStackSize(), stack.getMaxStackSize()); }
-
     default void startOpen(Player player) {}
 
     default void stopOpen(Player player) {}

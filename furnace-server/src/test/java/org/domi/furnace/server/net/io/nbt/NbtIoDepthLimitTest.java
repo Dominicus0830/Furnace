@@ -1,4 +1,4 @@
-// C1-02: 디스크·스트림 NBT 읽기의 깊이 한도. 바닐라 NbtAccounter(maxDepth 512)는 compound·list 가 513겹이면 "Tried to read NBT tag with too high
+// C1-02: 디스크·스트림 NBT 읽기의 깊이 한도. 바닐라 1.20.1 의 CompoundTag·ListTag 는 루트를 0 으로 세어 514겹째에서 "Tried to read NBT tag with too high
 // complexity, depth > 512" 로 거부한다. 한도가 없으면 깊이 수만 겹 파일이 StackOverflowError 로 읽는 스레드(IO·접속)를 죽인다.
 package org.domi.furnace.server.net.io.nbt;
 
@@ -57,15 +57,15 @@ class NbtIoDepthLimitTest {
     }
 
     @Test
-    void compounds_512Levels_ok_513_rejected() throws Exception {
-        readBoth(nestedCompounds(512), true);
-        readBoth(nestedCompounds(513), false);
+    void compounds_513Levels_ok_514_rejected() throws Exception {
+        readBoth(nestedCompounds(513), true);
+        readBoth(nestedCompounds(514), false);
     }
 
     @Test
-    void lists_512Levels_ok_513_rejected() throws Exception {
-        readBoth(nestedLists(512), true);
-        readBoth(nestedLists(513), false);
+    void lists_513Levels_ok_514_rejected() throws Exception {
+        readBoth(nestedLists(513), true);
+        readBoth(nestedLists(514), false);
     }
 
     @Test

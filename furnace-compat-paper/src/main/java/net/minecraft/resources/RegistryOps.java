@@ -24,21 +24,9 @@ public class RegistryOps<T> extends DelegatingOps<T> {
 
     public static <T> RegistryOps<T> create(DynamicOps<T> delegate, RegistryInfoLookup lookup) { return new RegistryOps<>(delegate, lookup); }
 
-    public static <T> Dynamic<T> injectRegistryContext(Dynamic<T> dynamic, HolderLookup.Provider provider) {
-        return new Dynamic<>(RegistryOps.create(dynamic.getOps(), provider), dynamic.getValue());
-    }
-
     private RegistryOps(DynamicOps<T> delegate, RegistryInfoLookup lookup) {
         super(delegate);
         this.lookupProvider = lookup;
-    }
-
-    public <U> RegistryOps<U> withParent(DynamicOps<U> parent) {
-        if (parent == this.delegate) {
-            @SuppressWarnings("unchecked") RegistryOps<U> same = (RegistryOps<U>) this;
-            return same;
-        }
-        return new RegistryOps<>(parent, lookupProvider);
     }
 
     public <E> Optional<HolderOwner<E>> owner(ResourceKey<? extends Registry<? extends E>> registry) {

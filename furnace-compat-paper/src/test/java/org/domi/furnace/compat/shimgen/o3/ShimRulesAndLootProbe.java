@@ -82,15 +82,15 @@ public final class ShimRulesAndLootProbe {
         check(out, "assigned to the world", 7, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
         call(live, "assignFrom", new GameRules(), level);
         check(out, "defaults assigned to the world", 3, level.getWorld().getGameRuleValue(org.bukkit.GameRule.RANDOM_TICK_SPEED));
-        check(out, "bad number", false, live.getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).tryDeserialize("99"));
-        check(out, "bad number leaves the value", 2, live.getInt(GameRules.RULE_SPAWN_CHUNK_RADIUS));
+        check(out, "bad number", false, live.getRule(GameRules.RULE_SPAWN_RADIUS).tryDeserialize("x"));
+        check(out, "bad number leaves the value", 10, live.getInt(GameRules.RULE_SPAWN_RADIUS));
 
         List<String> seen = new ArrayList<>();
         call(GameRules.class, "visitGameRuleTypes", new GameRules.GameRuleTypeVisitor() {
             @Override public void visitBoolean(GameRules.Key<GameRules.BooleanValue> key, GameRules.Type<GameRules.BooleanValue> type) { seen.add("b " + key.getId()); }
             @Override public void visitInteger(GameRules.Key<GameRules.IntegerValue> key, GameRules.Type<GameRules.IntegerValue> type) { seen.add("i " + key.getId()); }
         });
-        check(out, "visited rules", 51, seen.size());
+        check(out, "visited rules", 45, seen.size());
         check(out, "first visited (by name)", "b announceAdvancements", seen.get(0));
         check(out, "server defaults", true, sameDefaults());
     }

@@ -1,7 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,7 +48,8 @@ class NmsItemMetaStaticsTest {
     @Test
     void emptyStacksHaveNoMeta() {
         assertNull(CraftItemStack.getItemMeta(ItemStack.EMPTY));
-        assertFalse(CraftItemStack.setItemMeta(ItemStack.EMPTY, CraftItemStack.getItemMeta(new ItemStack(Items.APPLE))));
+        // 빈 메타는 어느 스택에나 "태그 없음"으로 들어간다(Paper 1.20.1)
+        assertTrue(CraftItemStack.setItemMeta(ItemStack.EMPTY, CraftItemStack.getItemMeta(new ItemStack(Items.APPLE))));
         assertEquals(Material.AIR, CraftItemStack.asBukkitCopy(ItemStack.EMPTY).getType());
     }
 }

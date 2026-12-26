@@ -63,12 +63,14 @@ public class FriendlyByteBuf extends ByteBuf {
 
     public int readVarInt() {
         int result = 0;
-        for (int shift = 0; shift < MAX_VARINT_BYTES * 7; shift += 7) {
-            byte b = readByte();
-            result |= (b & 0x7F) << shift;
-            if ((b & 0x80) != 128) return result;
-        }
-        throw new RuntimeException("VarInt too big");
+        int i = 0;
+        byte b;
+        do {
+            b = readByte();
+            result |= (b & 127) << i++ * 7;
+            if (i > MAX_VARINT_BYTES) throw new RuntimeException("VarInt too big");
+        } while ((b & 128) == 128);
+        return result;
     }
 
     public FriendlyByteBuf writeVarInt(int value) {

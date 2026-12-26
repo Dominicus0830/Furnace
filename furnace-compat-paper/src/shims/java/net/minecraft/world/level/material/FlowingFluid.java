@@ -42,7 +42,7 @@ class FlowingFluid {
     @Override
     public abstract int getAmount(FluidState state);
 
-    /** 호환 모듈 전용 — 물·용암 블록의 level 을 맞춘 상태(바닐라 createLegacyState). */
+    /** 호환 모듈 전용 — 물·용암 블록의 level 을 맞춘 상태(바닐라 createLegacyBlock). */
     protected static BlockState furnaceLegacyBlock(String block, FluidState state) {
         BlockState base = org.domi.furnace.compat.nms.NmsBlocks.get(block).defaultBlockState();
         @SuppressWarnings("unchecked")

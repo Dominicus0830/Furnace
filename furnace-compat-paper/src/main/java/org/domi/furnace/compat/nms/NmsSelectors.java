@@ -149,7 +149,7 @@ public final class NmsSelectors {
         } catch (ReflectiveOperationException | LinkageError e) {
             // 아래 바닐라 키
         }
-        return new com.mojang.brigadier.exceptions.DynamicCommandExceptionType(t -> net.minecraft.network.chat.Component.translatableEscape("argument.entity.selector.unknown", t));
+        return new com.mojang.brigadier.exceptions.DynamicCommandExceptionType(t -> net.minecraft.network.chat.Component.translatable("argument.entity.selector.unknown", t));
     }
 
     /** EntityArgument 의 바닐라 오류 상수(Paper 몸통이 채운 정적 필드 — 손 조각 컴파일 때는 보이지 않아 이름으로 읽는다). 껍데기 없는 빌드면 같은 번역 키로 만든다. */

@@ -100,8 +100,10 @@ class Item {
     /** 블록과 이름이 같지만 아이템 키를 쓰는 아이템. */
     private static final java.util.Set<String> ITEM_NAMED = java.util.Set.of("minecraft:wheat", "minecraft:nether_wart");
 
-    /** 바닐라 getDescriptionId(stack): 물약·방패·자석 나침반처럼 스택에 따라 키가 바뀌는 종류는 하위 클래스(Paper 몸통)가 덮는다. */
-    public String getDescriptionId(ItemStack stack) { return getDescriptionId(); }
+    /** 바닐라 getDescriptionId(stack): 물약·방패·자석 나침반은 스택에 따라 키가 바뀐다. */
+    public String getDescriptionId(ItemStack stack) {
+        return org.domi.furnace.compat.paper.ItemTranslationKeys.forStack(key, getDescriptionId(), stack.getTag());
+    }
 
     /** 바닐라 getName(stack): 스택의 번역 키로 된 이름. */
     public net.minecraft.network.chat.Component getName(ItemStack stack) { return net.minecraft.network.chat.Component.translatable(getDescriptionId(stack)); }

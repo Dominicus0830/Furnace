@@ -8,7 +8,6 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 /** End 설정된 지형지물 키 모음(Mojang 이름 shim, N2b-6). 키 이름만 있다 — 값은 서버 configured_feature 목록에 있는 같은 이름 항목이다. */
 public class EndFeatures {
 
-    public static final ResourceKey<ConfiguredFeature<?, ?>> END_PLATFORM = key("end_platform");
     public static final ResourceKey<ConfiguredFeature<?, ?>> END_SPIKE = key("end_spike");
     public static final ResourceKey<ConfiguredFeature<?, ?>> END_GATEWAY_RETURN = key("end_gateway_return");
     public static final ResourceKey<ConfiguredFeature<?, ?>> END_GATEWAY_DELAYED = key("end_gateway_delayed");

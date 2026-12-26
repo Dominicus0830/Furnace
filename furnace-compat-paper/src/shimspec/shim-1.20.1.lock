@@ -71,14 +71,6 @@ C	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	49	java/lang/Obj
 Q	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet
 M	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	<init>	()V	1	-
 M	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	add	(Ljava/lang/Object;)Z	1	(TE;)Z
-C	net/minecraft/CrashReportCategory	33	java/lang/Object	-	-	-	paper-server-1.20.1
-Q	net/minecraft/CrashReportCategory
-M	net/minecraft/CrashReportCategory	<init>	(Ljava/lang/String;)V	1	-
-M	net/minecraft/CrashReportCategory	fillInStackTrace	(I)I	1	-
-M	net/minecraft/CrashReportCategory	getDetails	(Ljava/lang/StringBuilder;)V	1	-
-M	net/minecraft/CrashReportCategory	getStacktrace	()[Ljava/lang/StackTraceElement;	1	-
-M	net/minecraft/CrashReportCategory	setDetail	(Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/CrashReportCategory;	1	-
-M	net/minecraft/CrashReportCategory	validateStackTrace	(Ljava/lang/StackTraceElement;Ljava/lang/StackTraceElement;)Z	1	-
 C	net/minecraft/SystemReport	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/SystemReport
 M	net/minecraft/SystemReport	<init>	()V	1	-
@@ -1036,11 +1028,6 @@ M	net/minecraft/world/Container	setItem	(ILnet/minecraft/world/item/ItemStack;)V
 M	net/minecraft/world/Container	setMaxStackSize	(I)V	1025	-
 M	net/minecraft/world/Container	stillValid	(Lnet/minecraft/world/entity/player/Player;)Z	1025	-
 C	net/minecraft/world/ContainerListener	1537	java/lang/Object	-	-	-	paper-server-1.20.1
-C	net/minecraft/world/LockCode	33	java/lang/Object	-	-	-	paper-server-1.20.1
-Q	net/minecraft/world/LockCode
-F	net/minecraft/world/LockCode	NO_LOCK	Lnet/minecraft/world/LockCode;	25	-
-F	net/minecraft/world/LockCode	key	Ljava/lang/String;	17	-
-M	net/minecraft/world/LockCode	<init>	(Ljava/lang/String;)V	1	-
 C	net/minecraft/world/MenuProvider	1537	java/lang/Object	net/minecraft/world/inventory/MenuConstructor	-	-	paper-server-1.20.1
 C	net/minecraft/world/Nameable	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/RandomSequence	33	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -6139,12 +6126,6 @@ M	net/minecraft/world/level/redstone/NeighborUpdater	neighborChanged	(Lnet/minec
 M	net/minecraft/world/level/redstone/NeighborUpdater	shapeUpdate	(Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;II)V	1025	-
 M	net/minecraft/world/level/redstone/NeighborUpdater	updateNeighborsAtExceptFromFacing	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/Direction;)V	1	-
 C	net/minecraft/world/level/saveddata/SavedData	1057	java/lang/Object	-	-	-	paper-server-1.20.1
-C	net/minecraft/world/level/saveddata/maps/MapBanner	33	java/lang/Object	-	-	-	paper-server-1.20.1
-Q	net/minecraft/world/level/saveddata/maps/MapBanner
-M	net/minecraft/world/level/saveddata/maps/MapBanner	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/network/chat/Component;)V	1	-
-M	net/minecraft/world/level/saveddata/maps/MapBanner	getColor	()Lnet/minecraft/world/item/DyeColor;	1	-
-M	net/minecraft/world/level/saveddata/maps/MapBanner	getName	()Lnet/minecraft/network/chat/Component;	1	-
-M	net/minecraft/world/level/saveddata/maps/MapBanner	getPos	()Lnet/minecraft/core/BlockPos;	1	-
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/storage/CommandStorage	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/storage/CommandStorage
@@ -6241,11 +6222,6 @@ M	net/minecraft/world/level/timers/TimerQueue	schedule	(Ljava/lang/String;JLnet/
 M	net/minecraft/world/level/timers/TimerQueue	store	()Lnet/minecraft/nbt/ListTag;	1	-
 M	net/minecraft/world/level/timers/TimerQueue	tick	(Ljava/lang/Object;J)V	1	(TT;J)V
 C	net/minecraft/world/level/validation/DirectoryValidator	33	java/lang/Object	-	-	-	paper-server-1.20.1
-C	net/minecraft/world/level/validation/PathAllowList	33	java/lang/Object	java/nio/file/PathMatcher	-	-	paper-server-1.20.1
-Q	net/minecraft/world/level/validation/PathAllowList
-M	net/minecraft/world/level/validation/PathAllowList	<init>	(Ljava/util/List;)V	1	-
-M	net/minecraft/world/level/validation/PathAllowList	matches	(Ljava/nio/file/Path;)Z	1	-
-M	net/minecraft/world/level/validation/PathAllowList	readPlain	(Ljava/io/BufferedReader;)Lnet/minecraft/world/level/validation/PathAllowList;	9	-
 C	net/minecraft/world/phys/shapes/CollisionContext	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/phys/shapes/CollisionContext
 C	net/minecraft/world/phys/shapes/DiscreteVoxelShape	1057	java/lang/Object	-	-	-	paper-server-1.20.1

@@ -275,7 +275,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         }
         AABB box = boundingBox().inflate(0.2F, 0.0, 0.2F);
         if (getMinecartType() == Type.RIDEABLE && vx() * vx() + vz() * vz() > 0.01) {
-            List<Entity> list = level.getEntities(this, box, en -> !en.isSpectator() && en.isPushable() && !en.collisionExempt(this));
+            List<Entity> list = level.getEntities(this, box, en -> PushScratch.pushableBy(this, en));
             for (Entity en : list) {
                 if (!(en instanceof IronGolem) && !(en instanceof AbstractMinecart) && !isVehicle() && !en.isPassenger()) {
                     if (collides(en)) en.startRiding(this);
@@ -286,8 +286,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
             // 플레이어는 태우지 않고 Player.push(this)(일반 Entity.push): 수레만 밀린다. 바닐라 목록 안 순서와 달리 엔티티 뒤에 둔다.
             List<Player> players = new java.util.ArrayList<>();
             level.forEachPlayerIn(box, players::add);
-            for (Player p : players) if (p.isAlive() && p.gameMode() != org.domi.furnace.server.world.GameMode.SPECTATOR
-                    && (isPassengerOfSameVehicle(p) || collides(p))) pushedByPlayer(p);
+            for (Player p : players) if (PushScratch.pushableBy(this, p) && (isPassengerOfSameVehicle(p) || collides(p))) pushedByPlayer(p);
         } else {
             for (Entity en : level.getEntities(this, box, en -> !en.isSpectator())) {
                 if (!hasPassenger(en) && en.isPushable() && en instanceof AbstractMinecart && collides(en)) en.push(this);

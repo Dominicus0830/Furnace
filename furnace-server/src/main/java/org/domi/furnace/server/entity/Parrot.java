@@ -151,7 +151,8 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_INT, 0);
     }
 
-    public int getVariant() { return Math.floorMod((Integer) entityData.get(DATA_VARIANT_ID), 5); }
+    /** Parrot.Variant.byId: 목록 밖의 번호는 가까운 끝 값. */
+    public int getVariant() { return Math.clamp((Integer) entityData.get(DATA_VARIANT_ID), 0, 4); }
 
     public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
 
@@ -164,7 +165,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        setVariant(Math.floorMod(tag.getIntOr0("Variant"), 5));
+        setVariant(Math.clamp(tag.getIntOr0("Variant"), 0, 4));
     }
 
     /** 바닐라 Parrot.jukebox·partyParrot: 서버는 setRecordPlayingNearby 를 부르지 않는다(클라이언트가 부른다) — 그래서 서버에선 늘 false. */

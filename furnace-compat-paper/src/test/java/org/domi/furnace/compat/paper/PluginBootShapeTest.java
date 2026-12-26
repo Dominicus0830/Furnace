@@ -83,7 +83,7 @@ class PluginBootShapeTest {
             var f = net.minecraft.server.MinecraftServer.class.getDeclaredField("SERVER");
             f.setAccessible(true);
             assertTrue(f.get(null) == mc, "packetevents 식 리플렉션: SERVER 필드가 서버 인스턴스");
-            assertEquals(100, mc.getTickTimesNanos().length);
+            assertEquals(100, mc.tickTimes5s.getTimes().length);
             assertEquals(200, mc.tickTimes10s.getTimes().length);
             assertEquals(1200, mc.tickTimes60s.getTimes().length);
             assertTrue(mc.tickTimes5s.getAverage() >= 0);

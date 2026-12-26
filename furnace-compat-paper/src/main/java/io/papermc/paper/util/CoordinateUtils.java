@@ -61,15 +61,4 @@ public final class CoordinateUtils {
 
     public static int getChunkSectionZ(final long key) { return (int) (key << (Long.SIZE - (SECTION_Z_SHIFT + SECTION_Z_BITS)) >> (Long.SIZE - SECTION_Z_BITS)); }
 
-    public static int getBlockX(final Vec3 pos) { return Mth.floor(pos.x); }
-
-    public static int getBlockY(final Vec3 pos) { return Mth.floor(pos.y); }
-
-    public static int getBlockZ(final Vec3 pos) { return Mth.floor(pos.z); }
-
-    public static int getChunkX(final Vec3 pos) { return Mth.floor(pos.x) >> 4; }
-
-    public static int getChunkY(final Vec3 pos) { return Mth.floor(pos.y) >> 4; }
-
-    public static int getChunkZ(final Vec3 pos) { return Mth.floor(pos.z) >> 4; }
 }

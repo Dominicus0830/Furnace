@@ -108,7 +108,7 @@ public final class ShimPluginChunkProbe {
         ProtoChunk c = new ProtoChunk(pos, UpgradeData.EMPTY, height, biomes, null);
 
         check("pos", pos, c.getPos());
-        check("status", ChunkStatus.EMPTY, c.getPersistedStatus());
+        check("status", ChunkStatus.EMPTY, c.getStatus());
         check("sections", 24, c.getSections().length);
         check("upgrade data", UpgradeData.EMPTY, call(c, A, "getUpgradeData", NONE));
         blocks(c);
@@ -125,10 +125,10 @@ public final class ShimPluginChunkProbe {
         server.loadChunk(3, -5);
         LevelChunk real = level.getChunk(3, -5);
         check("world untouched", Blocks.AIR.defaultBlockState(), real.getBlockState(new BlockPos(48 + 1, 200, -80 + 1)));
-        check("server light is a copy", 26, real.starlight$getSkyNibbles().length);
+        check("server light is a copy", 26, real.getSkyNibbles().length);
         boolean refused = false;
         try {
-            real.starlight$setSkyNibbles(c.starlight$getSkyNibbles());
+            real.setSkyNibbles(c.getSkyNibbles());
         } catch (UnsupportedOperationException e) {
             refused = true;
         }
@@ -147,8 +147,8 @@ public final class ShimPluginChunkProbe {
         // 바닐라: 단계가 적은 하이트맵만 채워진다
         check("worldgen heightmap", 203, c.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 1, 1));
         check("final heightmap is not primed yet", false, c.hasPrimedHeightmap(Heightmap.Types.MOTION_BLOCKING));
-        call(c, P, "setPersistedStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
-        check("new status", ChunkStatus.FEATURES, c.getPersistedStatus());
+        call(c, P, "setStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
+        check("new status", ChunkStatus.FEATURES, c.getStatus());
         go(c, "setBlockState", low, stone, false);
         check("motion blocking", 203, c.getHeight(Heightmap.Types.MOTION_BLOCKING, 1, 1));
         check("without leaves", 200, c.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 1, 1));
@@ -224,15 +224,15 @@ public final class ShimPluginChunkProbe {
     }
 
     private static void light(ProtoChunk c) throws Exception {
-        SWMRNibbleArray[] sky = c.starlight$getSkyNibbles();
+        SWMRNibbleArray[] sky = c.getSkyNibbles();
         check("light sections", 26, sky.length);
         check("no light yet", true, call(sky[3], SWMRNibbleArray.class, "isNullNibbleVisible", NONE));
         SWMRNibbleArray[] mine = sky.clone();
-        c.starlight$setSkyNibbles(mine);
-        check("kept", true, mine == c.starlight$getSkyNibbles());
+        c.setSkyNibbles(mine);
+        check("kept", true, mine == c.getSkyNibbles());
         boolean[] empty = new boolean[24];
-        c.starlight$setBlockEmptinessMap(empty);
-        check("emptiness", true, empty == c.starlight$getBlockEmptinessMap());
+        c.setBlockEmptinessMap(empty);
+        check("emptiness", true, empty == c.getBlockEmptinessMap());
         c.setLightCorrect(true);
         check("light correct", true, c.isLightCorrect());
     }

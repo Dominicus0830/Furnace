@@ -108,14 +108,21 @@ public class CraftLootTable implements LootTable {
             }
             if (context.getKiller() != null) {
                 net.minecraft.world.entity.player.Player nmsKiller = ((CraftHumanEntity) context.getKiller()).getHandle();
-                setMaybe(builder, LootContextParams.ATTACKING_ENTITY, nmsKiller);
+                setMaybe(builder, LootContextParams.KILLER_ENTITY, nmsKiller);
                 setMaybe(builder, LootContextParams.DAMAGE_SOURCE, handle.damageSources().playerAttack(nmsKiller));
                 setMaybe(builder, LootContextParams.LAST_DAMAGE_PLAYER, nmsKiller);
                 // 바닐라는 player.getUseItem()(쓰는 중인 아이템) — 호환 계층 Player 에 그 읽기가 아직 없어 빈 스택(쓰는 중이 아니면 같다)
                 setMaybe(builder, LootContextParams.TOOL, net.minecraft.world.item.ItemStack.EMPTY);
             }
         }
-        return builder.create(getHandle().getParamSet());
+        var set = getHandle().getParamSet();
+        if (context.getLootingModifier() == LootContext.DEFAULT_LOOT_MODIFIER) return builder.create(set);
+        // Paper: 약탈 값은 어느 표든 받는 선택 매개변수다
+        builder.withParameter(LootContextParams.LOOTING_MOD, context.getLootingModifier());
+        var with = new net.minecraft.world.level.storage.loot.parameters.LootContextParamSet.Builder();
+        for (LootContextParam<?> p : set.getRequired()) with.required(p);
+        for (LootContextParam<?> p : set.getAllowed()) if (!set.getRequired().contains(p)) with.optional(p);
+        return builder.create(with.optional(LootContextParams.LOOTING_MOD).build());
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

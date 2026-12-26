@@ -147,4 +147,121 @@ class EntityReview1201Test {
         assertEquals(2.5, v.x(), 0.0);
         assertEquals(2.5, v.z(), 0.0);
     }
+
+    // ------------------------------------------------------------------ 탈것·걸이·표시·떨어지는 블록
+
+    private static NbtCompound compound(Object... kv) {
+        var c = new NbtCompound();
+        for (int k = 0; k < kv.length; k += 2) c.put((String) kv[k], kv[k + 1]);
+        return c;
+    }
+
+    /** Boat.tick 이 고르는 것도 EntitySelector.pushableBy — 밀지 않는 팀이면 배가 태우지도 밀지도 않는다. */
+    @Test
+    void boatSkipsMobsWhoseTeamForbidsPushing() {
+        for (boolean never : new boolean[] {false, true}) {
+            var board = new org.domi.furnace.server.scores.Scoreboard();
+            var level = new BlockPlacementTest.TestLevel() {
+                @Override public org.domi.furnace.server.scores.Scoreboard scoreboard() { return board; }
+            };
+            var boat = new Boat(level, level.nextEntityId());
+            boat.setPos(0.5, -60, 0.5);
+            var pig = new Pig(level, level.nextEntityId());
+            pig.setPos(1.6, -60, 0.5);
+            var team = board.addPlayerTeam("t");
+            if (never) team.collisionRule(org.domi.furnace.server.scores.PlayerTeam.CollisionRule.NEVER);
+            board.addPlayerToTeam(pig.uuid().toString(), team);
+            level.addFreshEntity(boat);
+            level.addFreshEntity(pig);
+            boat.tick();
+            assertEquals(never, pig.vehicle() == null && pig.vx() == 0.0);
+        }
+    }
+
+    /** FallingBlockEntity.causeFallDamage: 살아 있는 것만 맞고(아이템은 안 깨진다) 떨어진 블록 쪽에서 밀린다. */
+    @Test
+    void fallingAnvilHurtsOnlyLivingEntities() {
+        var level = new Level();
+        var anvil = new FallingBlockEntity(level, level.nextEntityId());
+        anvil.load(compound("BlockState", compound("Name", "minecraft:anvil"), "HurtEntities", (byte) 1, "FallHurtAmount", 2.0F, "FallHurtMax", 40));
+        anvil.setPos(0.5, -60, 0.5);
+        var item = new ItemEntity(level, level.nextEntityId(), 0.5, -60, 0.5, new ItemStack(ItemContext.id("minecraft:item", "minecraft:stone"), 1));
+        var cow = new Cow(level, level.nextEntityId());
+        cow.setPos(0.9, -60, 0.5);
+        level.addFreshEntity(anvil);
+        level.addFreshEntity(item);
+        level.addFreshEntity(cow);
+        anvil.causeFallDamage(3.0F, 1.0F, Entity.Damage.FALL);
+        assertFalse(item.isRemoved());
+        assertEquals(6.0F, cow.health());
+        assertTrue(cow.vx() > 0.0);
+    }
+
+    /** Paper filter-bad-tile-entity-nbt-from-falling-blocks: 떨어지는 명령 블록은 명령을 싣지 못한다. */
+    @Test
+    void fallingCommandBlockLosesItsData() {
+        var level = new Level();
+        for (String block : new String[] {"minecraft:command_block", "minecraft:chest"}) {
+            var e = new FallingBlockEntity(level, level.nextEntityId());
+            e.load(compound("BlockState", compound("Name", block), "TileEntityData", compound("Command", "op me")));
+            assertEquals(block.endsWith("chest"), e.blockData() != null);
+        }
+    }
+
+    /** Display: 밝기는 두 값이 다 있고 0~15 일 때만, 점수·선택자 글은 값으로 풀어 담는다. */
+    @Test
+    void displayReadsLikeVanilla() {
+        var level = new BlockPlacementTest.TestLevel() {
+            @Override
+            protected LevelServices services() {
+                return new LevelServices.Delegating(LevelServices.DEFAULT) {
+                    @Override public void resolveEntityText(Entity e, org.domi.furnace.api.text.Text text, Consumer<org.domi.furnace.api.text.Text> apply) {
+                        apply.accept(org.domi.furnace.api.text.Text.text("resolved"));
+                    }
+                };
+            }
+        };
+        var d = new Display.TextDisplay(level, level.nextEntityId());
+        d.load(compound("brightness", compound("block", 3, "sky", 5)));
+        assertEquals(3 << 4 | 5 << 20, d.displayBrightness());
+        d.load(compound("brightness", compound("block", 7)));
+        assertEquals(3 << 4 | 5 << 20, d.displayBrightness());
+        d.load(compound("text", "{\"text\":\"plain\"}"));
+        assertEquals("plain", d.text().getString());
+        d.load(compound("text", "{\"text\":\"\",\"extra\":[{\"selector\":\"@s\"}]}"));
+        assertEquals("resolved", d.text().getString());
+    }
+
+    /** ItemFrame: 공기를 적은 Item 은 액자를 비우고, 빈 태그는 그대로 둔다. */
+    @Test
+    void itemFrameIsEmptiedByAnAirItem() {
+        var level = new Level();
+        var frame = new ItemFrame(level, level.nextEntityId(), new Pos(0, -60, 0), org.domi.furnace.server.block.Dir.NORTH, false);
+        frame.setItem(new ItemStack(ItemContext.id("minecraft:item", "minecraft:stone"), 1));
+        var tag = compound("TileX", 0, "TileY", -60, "TileZ", 0, "Facing", (byte) 2);
+        frame.additionalSaveData(tag);
+        assertFalse(frame.getItem().isEmpty());
+        tag.put("Item", compound("id", "minecraft:air", "Count", (byte) 1));
+        frame.additionalSaveData(tag);
+        assertTrue(frame.getItem().isEmpty());
+        tag.put("TileX", 40);
+        frame.additionalSaveData(tag);
+        assertEquals(new Pos(0, -60, 0), frame.attachedPos());
+    }
+
+    /** ArmorStand.readPose: 실수 목록만 받고, 없거나 다른 종류면 기본 자세. */
+    @Test
+    void armorStandPoseTakesOnlyFloatLists() {
+        var level = new Level();
+        var stand = new ArmorStand(level, level.nextEntityId());
+        var floats = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_FLOAT);
+        floats.add(370.0F);
+        var ints = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_INT);
+        for (int k = 0; k < 3; k++) ints.add(20);
+        stand.additionalSaveData(compound("Pose", compound("Head", floats, "LeftArm", ints)));
+        assertArrayEquals(new float[] {10, 0, 0}, stand.pose(0));
+        assertArrayEquals(new float[] {-10, 0, -10}, stand.pose(2));
+        stand.additionalSaveData(new NbtCompound());
+        assertArrayEquals(new float[] {0, 0, 0}, stand.pose(0));
+    }
 }

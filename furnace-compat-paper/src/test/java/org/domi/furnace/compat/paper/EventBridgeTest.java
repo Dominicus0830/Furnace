@@ -1239,8 +1239,8 @@ class EventBridgeTest {
 
     @Test
     void paperJumpEventSetFromAndSetToStoreTheValuesLikePaper() {
-        var a = new org.bukkit.Location(null, 1, 2, 3);
-        var b = new org.bukkit.Location(null, 4, 5, 6);
+        var a = new org.bukkit.Location(org.bukkit.Bukkit.getWorlds().get(0), 1, 2, 3);
+        var b = new org.bukkit.Location(org.bukkit.Bukkit.getWorlds().get(0), 4, 5, 6);
         var e = new com.destroystokyo.paper.event.player.PlayerJumpEvent(null, a, b);
         e.setFrom(b);
         org.junit.jupiter.api.Assertions.assertSame(b, e.getFrom());

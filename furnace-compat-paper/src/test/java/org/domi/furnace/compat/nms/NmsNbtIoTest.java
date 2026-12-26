@@ -137,9 +137,9 @@ class NmsNbtIoTest {
     @Test
     void ioErrorsInsideACompoundAreReportedAsLoadingNbtData() {
         NbtAccounter big = counting();
-        var tooBig = assertThrows(ReportedException.class, () -> read(new byte[] {10, 0, 0, 7, 0, 1, 'b', 1, 0, 0, 0, 0}, big));
-        assertInstanceOf(EOFException.class, tooBig.getCause());
-        assertEquals(16777318, big.getUsage());
+        // Paper 의 배열 길이 상한(2^24 미만)은 입출력 오류가 아니라 IllegalArgumentException 이고, 길이만큼 세기 전에 걸린다
+        assertThrows(IllegalArgumentException.class, () -> read(new byte[] {10, 0, 0, 7, 0, 1, 'b', 1, 0, 0, 0, 0}, big));
+        assertEquals(102, big.getUsage());
         NbtAccounter badId = counting();
         var r = assertThrows(ReportedException.class, () -> read(new byte[] {10, 0, 0, 99, 0, 1, 'x', 0}, badId));
         assertEquals("Loading NBT data", r.getMessage());

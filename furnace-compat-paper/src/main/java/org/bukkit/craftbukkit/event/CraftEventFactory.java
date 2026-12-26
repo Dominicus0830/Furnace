@@ -21,6 +21,10 @@ import org.bukkit.inventory.ItemStack;
  */
 public class CraftEventFactory {
 
+    /** Paper 1.20.1: 다음 피해를 준 블록·엔티티를 알리는 칸(플러그인이 hurt 앞에 넣고 뒤에 비운다). 서버의 피해는 쓰지 않는다. */
+    public static Block blockDamage;
+    public static net.minecraft.world.entity.Entity entityDamage;
+
     // ------------------------------------------------------------------ 통계 올리기(NMS StatsCounter#increment)
 
     /** Paper: 이벤트를 내지 않는 통계(이동 거리·시간)면 null. */
@@ -1396,7 +1400,7 @@ public class CraftEventFactory {
     /** Paper: 피해 출처에서 까닭(DamageCause)과 때린 것을 골라 세 이벤트(엔티티가·블록이·그 밖) 가운데 하나를 부른다. 고르는 차례까지 그대로다. */
     private static org.bukkit.event.entity.EntityDamageEvent handleEntityDamageEvent(net.minecraft.world.entity.Entity entity, net.minecraft.world.damagesource.DamageSource source,
             java.util.Map<DamageModifier, Double> modifiers, java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled) {
-        net.minecraft.world.entity.Entity damager = source.getCustomEventDamager();
+        net.minecraft.world.entity.Entity damager = source.furnaceEventDamager();
         if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
             if (damager == null) return callBlockDamage(source, entity, DamageCause.BLOCK_EXPLOSION, modifiers, functions, cancelled);
             DamageCause cause = damager.getBukkitEntity() instanceof org.bukkit.entity.TNTPrimed ? DamageCause.BLOCK_EXPLOSION : DamageCause.ENTITY_EXPLOSION;
@@ -1418,14 +1422,14 @@ public class CraftEventFactory {
         }
         if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) return callBlockDamage(source, entity, DamageCause.VOID, modifiers, functions, cancelled);
         if (source.is(DamageTypes.LAVA)) return callBlockDamage(source, entity, DamageCause.LAVA, modifiers, functions, cancelled);
-        if (source.getDirectBlock() != null) {
+        if (source.furnaceDirectBlock() != null) {
             DamageCause cause;
             if (source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH) || source.is(DamageTypes.STALAGMITE)
                     || source.is(DamageTypes.FALLING_STALACTITE) || source.is(DamageTypes.FALLING_ANVIL)) cause = DamageCause.CONTACT;
             else if (source.is(DamageTypes.HOT_FLOOR)) cause = DamageCause.HOT_FLOOR;
             else if (source.is(DamageTypes.MAGIC)) cause = DamageCause.MAGIC;
             else if (source.is(DamageTypes.IN_FIRE)) cause = DamageCause.FIRE;
-            else throw new IllegalStateException(String.format("Unhandled damage of %s by %s from %s [%s]", entity, source.getDirectBlock(), source.getMsgId(),
+            else throw new IllegalStateException(String.format("Unhandled damage of %s by %s from %s [%s]", entity, source.furnaceDirectBlock(), source.getMsgId(),
                     source.typeHolder()));
             return callBlockDamage(source, entity, cause, modifiers, functions, cancelled);
         }
@@ -1461,7 +1465,7 @@ public class CraftEventFactory {
     private static org.bukkit.event.entity.EntityDamageEvent callBlockDamage(net.minecraft.world.damagesource.DamageSource from, net.minecraft.world.entity.Entity damagee, DamageCause cause,
             java.util.Map<DamageModifier, Double> modifiers,
             java.util.Map<DamageModifier, com.google.common.base.Function<? super Double, Double>> functions, boolean cancelled) {
-        return callDamage(new org.bukkit.event.entity.EntityDamageByBlockEvent(from.getDirectBlock(), damagee.getBukkitEntity(), cause, modifiers, functions, from.getDirectBlockState()),
+        return callDamage(new org.bukkit.event.entity.EntityDamageByBlockEvent(from.furnaceDirectBlock(), damagee.getBukkitEntity(), cause, modifiers, functions, from.explodedBlockState),
                 damagee, cancelled);
     }
 

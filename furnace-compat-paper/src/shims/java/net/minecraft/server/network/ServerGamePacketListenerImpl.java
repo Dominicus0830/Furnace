@@ -101,11 +101,11 @@ class ServerGamePacketListenerImpl {
     /** 호환 모듈 전용: 이 접속의 Furnace 플레이어(패킷을 실제로 내보낼 곳). */
     public org.domi.furnace.api.entity.Player furnacePlayer() { return f(); }
 
-    /** 바닐라: 글로 끊는다. */
-    public void disconnect(String reason) { disconnect(net.minecraft.network.chat.Component.literal(reason)); }
+    /** Paper: 글(§ 색 부호를 읽는다)로 끊는다. */
+    public void disconnect(String reason) { disconnect(reason, org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); }
 
     /** Paper: 글과 원인으로 끊는다. */
-    public void disconnect(String reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) { disconnect(net.minecraft.network.chat.Component.literal(reason), cause); }
+    public void disconnect(String reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) { disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(reason), cause); }
 
     /** Paper(더는 쓰지 않음 표시): 원인 없이 부르면 UNKNOWN. */
     public void disconnect(net.minecraft.network.chat.Component reason) { disconnect(reason, org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); }
@@ -116,6 +116,7 @@ class ServerGamePacketListenerImpl {
             furnaceDisconnect(reason, cause);
             return;
         }
+        if (furnaceOnMain(() -> disconnect(reason, cause))) return;
         f().kick(net.minecraft.network.chat.Component.furnace(reason), furnaceCause(cause));
     }
 
@@ -133,8 +134,20 @@ class ServerGamePacketListenerImpl {
 
     /** Paper adventure: 글을 JSON 으로 옮겨 그대로 이유로 쓴다. */
     public void disconnect(net.kyori.adventure.text.Component reason, org.bukkit.event.player.PlayerKickEvent.Cause cause) {
+        if (furnaceOwn) {
+            furnaceDisconnect(io.papermc.paper.adventure.PaperAdventure.asVanilla(reason), cause);
+            return;
+        }
+        if (furnaceOnMain(() -> disconnect(reason, cause))) return;
         f().kick(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(
                 net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(reason)), furnaceCause(cause));
+    }
+
+    /** Paper: 주 스레드가 아니면 끊기를 주 스레드에 맡기고 끝날 때까지 기다린다(내보내기 이벤트가 주 스레드에서 불린다). 맡겼으면 참. */
+    private static boolean furnaceOnMain(Runnable task) {
+        if (org.bukkit.Bukkit.isPrimaryThread() || org.domi.furnace.api.Furnace.server().scheduler().isTickThread()) return false;
+        org.domi.furnace.api.Furnace.server().scheduler().global().execute(task).join();
+        return true;
     }
 
     private static org.domi.furnace.api.event.player.PlayerKickEvent.Cause furnaceCause(org.bukkit.event.player.PlayerKickEvent.Cause cause) {
@@ -337,15 +350,18 @@ class ServerGamePacketListenerImpl {
     public void handleContainerClick(net.minecraft.network.protocol.game.ServerboundContainerClickPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleCustomCommandSuggestions(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleCustomCommandSuggestions0(net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleCustomPayload(net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEditBook(net.minecraft.network.protocol.game.ServerboundEditBookPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleEntityTagQuery(net.minecraft.network.protocol.game.ServerboundEntityTagQuery packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleJigsawGenerate(net.minecraft.network.protocol.game.ServerboundJigsawGeneratePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handleKeepAlive(net.minecraft.network.protocol.game.ServerboundKeepAlivePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleLockDifficulty(net.minecraft.network.protocol.game.ServerboundLockDifficultyPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleMovePlayer(net.minecraft.network.protocol.game.ServerboundMovePlayerPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handleMoveVehicle(net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePaddleBoat(net.minecraft.network.protocol.game.ServerboundPaddleBoatPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePickItem(net.minecraft.network.protocol.game.ServerboundPickItemPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
+    public void handlePong(net.minecraft.network.protocol.game.ServerboundPongPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePlaceRecipe(net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePlayerAbilities(net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }
     public void handlePlayerAction(net.minecraft.network.protocol.game.ServerboundPlayerActionPacket packet) { org.domi.furnace.compat.nms.NmsInbound.receive(this, packet); }

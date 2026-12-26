@@ -41,10 +41,6 @@ public class AnimationState {
         lastTime = now;
     }
 
-    public void fastForward(int ticks, float speed) {
-        if (isStarted()) accumulatedTime += (long) (ticks * 1000 * speed) / 20L;
-    }
-
     public long getAccumulatedTime() { return accumulatedTime; }
 
     public boolean isStarted() { return lastTime != STOPPED; }

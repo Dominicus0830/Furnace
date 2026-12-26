@@ -132,15 +132,6 @@ class ChunkPos {
 
     public int getChessboardDistance(ChunkPos o) { return Math.max(Math.abs(x - o.x), Math.abs(z - o.z)); }
 
-    public int distanceSquared(ChunkPos o) { return distanceSquared(o.x, o.z); }
-
-    public int distanceSquared(long packed) { return distanceSquared(getX(packed), getZ(packed)); }
-
-    private int distanceSquared(int ox, int oz) {
-        int dx = ox - x, dz = oz - z;
-        return dx * dx + dz * dz;
-    }
-
     @Override
     public String toString() { return "[" + x + ", " + z + "]"; }
 }

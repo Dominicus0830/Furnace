@@ -29,7 +29,7 @@ public final class NmsTags {
     public static <T> Stream<TagKey<T>> tagsOf(ResourceKey<T> entry) {
         String reg = entry.registry().toString();
         String id = entry.location().toString();
-        ResourceKey<? extends Registry<T>> regKey = (ResourceKey) entry.registryKey();
+        ResourceKey<? extends Registry<T>> regKey = (ResourceKey) ResourceKey.createRegistryKey(entry.registry());
         GameRegistries g = registries();
         return g.tags(reg).stream().filter(t -> g.isTagged(reg, t, id))
                 .map(t -> TagKey.create(regKey, new net.minecraft.resources.ResourceLocation(t)));

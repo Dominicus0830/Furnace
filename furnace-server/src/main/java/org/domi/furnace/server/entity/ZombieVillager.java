@@ -41,7 +41,7 @@ public class ZombieVillager extends Zombie {
     public int[] villagerData() { return (int[]) entityData.get(DATA_VILLAGER_DATA); }
 
     public void setVillagerData(String type, String profession, int lvl) {
-        int t = Math.max(0, Villager.TYPES.indexOf(type)), p = Math.max(0, Villager.PROFESSIONS.indexOf(profession));
+        int t = Villager.typeIndex(type), p = Math.max(0, Villager.PROFESSIONS.indexOf(profession));
         int[] old = villagerData();
         if (old[1] != p && tradeOffers != null) tradeOffers = null;   // 직업이 바뀌면 거래 초기화
         entityData.set(DATA_VILLAGER_DATA, new int[] {t, p, lvl});
@@ -157,14 +157,13 @@ public class ZombieVillager extends Zombie {
         v.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(v.blockPosition()), null);   // 바닐라: finalizeSpawn(CONVERSION) 뒤 브레인 새로 고침
         v.refreshBrain(level);
         if (conversionStarter != null) {
-            UUID starter = conversionStarter;
-            var zombieSnap = KillCredit.lootOf(this);
-            var villagerSnap = KillCredit.lootOf(v);
-            level.forEachPlayer(p -> {
-                if (!p.uuid().equals(starter)) return;
+            Player p = level.globalPlayer(conversionStarter);
+            if (p != null) {
+                var zombieSnap = KillCredit.lootOf(this);
+                var villagerSnap = KillCredit.lootOf(v);
                 p.triggerAdvancement(a -> a.triggerCured(zombieSnap, villagerSnap));   // 바닐라: 평판 이벤트 직전에 cured_zombie_villager
                 v.onReputationEvent(Villager.ReputationEvent.ZOMBIE_VILLAGER_CURED, p);
-            });
+            }
         }
         v.addEffect(new MobEffectInstance(MobEffect.NAUSEA, 200, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.CONVERSION);
         if (!isSilent()) level.levelEvent(null, 1027, blockPosition(), 0);

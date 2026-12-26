@@ -22,6 +22,19 @@ record ClientboundSystemChatPacket implements NmsPacket {
         this(null, content.length == 1 ? net.md_5.bungee.chat.ComponentSerializer.toString(content[0]) : net.md_5.bungee.chat.ComponentSerializer.toString(content), overlay);
     }
 
+    public ClientboundSystemChatPacket(net.minecraft.network.FriendlyByteBuf buf) { this(null, Component.Serializer.toJson(buf.readComponent()), buf.readBoolean()); }
+
+    /** Paper 처럼 JSON 문자열은 그대로 쓴다. */
+    @Override
+    public void write(net.minecraft.network.FriendlyByteBuf buf) {
+        if (adventure$content != null) {
+            org.domi.furnace.compat.nms.NmsPacketBody.writeBody("game/clientbound/system_chat", this, buf);
+            return;
+        }
+        buf.writeUtf(content, 262144);
+        buf.writeBoolean(overlay);
+    }
+
     @Override
     public boolean isSkippable() { return true; }
 

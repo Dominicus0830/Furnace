@@ -3565,9 +3565,8 @@ public final class Region {
         if (adv != null) {
             var v = p.vitals();
             var veh = p.vehicleEntity();
-            adv.tickPlayer(new org.domi.furnace.server.advancement.PlayerAdvancements.TickState(new double[] {p.x(), p.y(), p.z()}, v.tickCount(),
-                    v.hasEffect(org.domi.furnace.server.effect.MobEffect.LEVITATION), v.fallDistance(), v.health() > 0.0F,
-                    veh == null ? 0 : veh.isInLava() ? 1 : -1));
+            if (adv.tickPlayer(new org.domi.furnace.server.advancement.PlayerAdvancements.TickState(new double[] {p.x(), p.y(), p.z()}, v.tickCount(),
+                    v.fallDistance(), veh != null && veh.isInLava()))) v.trackFallReset();
         }
     }
 
@@ -3623,7 +3622,6 @@ public final class Region {
                 org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(new org.domi.furnace.server.block.Pos(bx, by, bz)),
                         () -> p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("cactus"), 1.0F));
             }
-            if (enterBlock) adv.trigger("minecraft:enter_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
             // HoneyBlock.entityInside: 미끄러지는 중이면 maybeDoSlideAchievement(20틱마다 slide_down_block) → maybeDoSlideEffects
             // (플레이어 이동은 서버가 아는 변위로)
             if (!slid && !blocked && beh instanceof org.domi.furnace.server.block.types.HoneyBlock
@@ -3631,6 +3629,7 @@ public final class Region {
                             : org.domi.furnace.server.block.types.HoneyBlock.isSlidingDown(new org.domi.furnace.server.block.Pos(bx, by, bz), onGround,
                                     px, py, pz, vy, 0.6))) {
                 slid = true;
+                p.vitals().resetFallDistance();   // doSlideMovement 끝
                 if (slide && level.gameTime() % 20L == 0L) {
                     adv.trigger("minecraft:slide_down_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));
                 }
@@ -3642,6 +3641,7 @@ public final class Region {
                             p.vitals().broadcastToTrackers(ev);
                         });
             }
+            if (enterBlock) adv.trigger("minecraft:enter_block", org.domi.furnace.server.loot.LootBlockState.of(world.blockRegistry(), s));   // onInsideBlock: entityInside 다음, 공기도
         }
     }
 
@@ -4138,13 +4138,8 @@ public final class Region {
         if (players.remove(p.entityId()) != null) detachForDimensionChange(p);
     }
 
-    /** 차원 이동 도착(목적 region 스레드): 다음 틱에 체력·경험치를 다시 보내고 편입, 도착 뒤 처리(포털 티켓), 발전 과제(from 이 null 이면 없음 — 죽어서 리스폰). */
-    public void adoptAfterDimensionChange(Player p, org.domi.furnace.server.entity.DimensionTransition t, String fromDimension) {
-        adoptAfterDimensionChange(p, t, fromDimension, fromDimension);
-    }
-
-    /** changedFrom: 플러그인 PlayerChangedWorldEvent 의 떠나온 차원(다른 차원 리스폰은 발전 과제 없이 이것만, null 이면 안 부른다). */
-    public void adoptAfterDimensionChange(Player p, org.domi.furnace.server.entity.DimensionTransition t, String fromDimension, String changedFrom) {
+    /** 차원 이동 도착(목적 region 스레드): 다음 틱에 체력·경험치를 다시 보내고 편입, 도착 뒤 처리(포털 티켓), 발전 과제와 플러그인 PlayerChangedWorldEvent. */
+    public void adoptAfterDimensionChange(Player p, org.domi.furnace.server.entity.DimensionTransition t, DimensionType from) {
         p.vitals().resetSentInfo();
         adopt(p);
         // EntityCallbacks.onTrackingStart/End: 들어온 차원과 떠난 차원의 잠 목록
@@ -4155,25 +4150,31 @@ public final class Region {
         }
         p.worldKnown(world.dimension(), world.levelServices().gameEvents());   // 떠난 월드에서 빠짐 → 이 월드에 들어옴
         if (level != null) level.afterDimensionTransition(t);
-        if (fromDimension != null) triggerDimensionChange(p, fromDimension, world.dimension());
-        if (changedFrom != null && !changedFrom.equals(world.dimension())) world.levelServices().gameEvents().playerChangedWorld(p, changedFrom);
+        triggerDimensionChange(p, from, world.dimensionType());
+        if (!from.levelKey().equals(world.dimension())) world.levelServices().gameEvents().playerChangedWorld(p, from.levelKey());
         // 탈것째 포털을 건넌 승객이면 건너간 새 탈것에 다시 탄다 — 바닐라는 승객의 changeDimension(발전 과제 포함)이 끝난 뒤 탈것 쪽이 태운다
         remountCarried(p, p.takeCarriedVehicle());
     }
 
     /**
-     * 바닐라 ServerPlayer.triggerDimensionChangeTriggers(origin): changed_dimension(origin → 지금), 네더 → 오버월드면 nether_travel(들어갈 때
-     * 오버월드 위치 → 지금), 지금이 네더가 아니면 그 기록을 지운다. 플레이어 소유 스레드에서(발전 과제가 없으면 아무것도 안 한다).
+     * Paper ServerPlayer.triggerDimensionChangeTriggers(origin): changed_dimension 을 추가 월드도 그 계열의 기본 차원 이름으로 부르고
+     * (이름이 다르면 실제 차원 이름으로 한 번 더), 네더 → 오버월드면 nether_travel(들어갈 때 오버월드 위치 → 지금), 지금이 네더가 아니면
+     * 그 기록을 지운다. 플레이어 소유 스레드에서.
      */
-    public static void triggerDimensionChange(Player p, String fromDimension, String toDimension) {
+    public static void triggerDimensionChange(Player p, DimensionType from, DimensionType to) {
+        String mainFrom = from.mainLevelKey(), mainTo = to.mainLevelKey();
         var adv = p.advancements();
-        if (adv == null) return;
-        adv.trigger("minecraft:changed_dimension", new String[] {fromDimension, toDimension});
         var entered = p.enteredNetherPosition;
-        if ("minecraft:the_nether".equals(fromDimension) && "minecraft:overworld".equals(toDimension) && entered != null) {
-            adv.triggerMoved("minecraft:nether_travel", entered, new double[] {p.x(), p.y(), p.z()}, 0, null);
+        if (adv != null) {
+            adv.trigger("minecraft:changed_dimension", new String[] {mainFrom, mainTo});
+            if (!mainFrom.equals(from.levelKey()) || !mainTo.equals(to.levelKey())) {
+                adv.trigger("minecraft:changed_dimension", new String[] {from.levelKey(), to.levelKey()});
+            }
+            if ("minecraft:the_nether".equals(mainFrom) && "minecraft:overworld".equals(mainTo) && entered != null) {
+                adv.triggerMoved("minecraft:nether_travel", entered, new double[] {p.x(), p.y(), p.z()}, 0);
+            }
         }
-        if (!"minecraft:the_nether".equals(toDimension)) p.enteredNetherPosition = null;
+        if (!"minecraft:the_nether".equals(mainTo)) p.enteredNetherPosition = null;
     }
 
     /** 이 region의 타 플레이어들에게서 eid를 디스폰(추적 중이면)하고 탭 목록에서도 뺀다(퇴장). */

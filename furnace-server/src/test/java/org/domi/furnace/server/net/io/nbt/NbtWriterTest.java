@@ -31,6 +31,22 @@ class NbtWriterTest {
         buf.release();
     }
 
+    /** 클라이언트는 DataInput.readUTF 로 읽는다: 이모지·0 이 든 글(표지판 등)을 보통 UTF-8 로 보내면 끊긴다. */
+    @Test
+    void stringsAreModifiedUtf8() throws Exception {
+        NbtCompound c = new NbtCompound();
+        c.putString("이름\uD83D\uDE00", "표지판 \uD83D\uDD25\0 끝");
+        c.putString("long", "가".repeat(30000));
+        c.putInt("after", 1);
+        ByteBuf buf = Unpooled.buffer();
+        new NbtWriter(buf).writeCompound(c);
+        NbtCompound back = NbtIo.read(new java.io.DataInputStream(new io.netty.buffer.ByteBufInputStream(buf)));
+        assertEquals("표지판 \uD83D\uDD25\0 끝", back.getString("이름\uD83D\uDE00"));
+        assertEquals("", back.getString("long"));
+        assertEquals(1, back.getInt("after"));
+        assertFalse(buf.isReadable());
+    }
+
     @Test
     void writeCompound_emptyCompound_isTypeThenEnd() {
         ByteBuf buf = Unpooled.buffer();

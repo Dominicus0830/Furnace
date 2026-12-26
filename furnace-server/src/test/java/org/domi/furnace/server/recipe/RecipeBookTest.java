@@ -84,7 +84,14 @@ class RecipeBookTest {
             assertTrue(book.willHighlight(table));
             assertEquals(List.of(), book.addRecipes(List.of(table), m));
             // 특수 레시피 14개(CustomRecipe 13 + map_extending)는 배우지 않는다
-            assertEquals(m.size() - 1 - 14, book.addRecipes(m.ids(), m).size());
+            // 하나 배울 때마다 바로 알린다(recipe_unlocked): 그때 책에는 그 레시피까지만 들어 있다
+            List<ResourceId> told = new java.util.ArrayList<>();
+            List<ResourceId> learned = book.addRecipes(m.ids(), m, id -> true, id -> {
+                assertTrue(book.contains(id));
+                told.add(id);
+            });
+            assertEquals(m.size() - 1 - 14, learned.size());
+            assertEquals(learned, told);
 
             var tag = book.save();
             // 알 수 없는 레시피는 읽을 때 버린다

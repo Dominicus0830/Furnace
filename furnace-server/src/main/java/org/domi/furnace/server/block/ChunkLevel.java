@@ -1850,6 +1850,9 @@ public abstract class ChunkLevel implements BlockLevel {
         if (hasChunkAt(pos)) markChanged(pos);
     }
 
+    /** CraftBukkit Level.getGlobalPlayerByUUID: 다른 월드에 있는 플레이어도 찾는다. */
+    public Player globalPlayer(java.util.UUID uuid) { return uuid == null ? null : services().globalPlayer(uuid); }
+
     @Override
     public Player playerByUuid(java.util.UUID uuid) {
         Player[] found = new Player[1];
@@ -1868,6 +1871,11 @@ public abstract class ChunkLevel implements BlockLevel {
     @Override
     public void resolveLecternBook(Pos pos, ItemStack book, java.util.function.BiConsumer<BlockLevel, ItemStack> apply) {
         services().resolveLecternBook(this, pos.x(), pos.y(), pos.z(), book, apply);
+    }
+
+    /** TextDisplay.readAdditionalSaveData 의 updateForEntity({@link LevelServices#resolveEntityText}). */
+    public void resolveEntityText(org.domi.furnace.server.entity.Entity e, org.domi.furnace.api.text.Text text, java.util.function.Consumer<org.domi.furnace.api.text.Text> apply) {
+        services().resolveEntityText(e, text, apply);
     }
 
     @Override
@@ -2274,7 +2282,7 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     @Override
-    public void spawnGolem(boolean iron, Pos bottom) {
+    public boolean spawnGolem(boolean iron, Pos bottom, Runnable clear) {
         org.domi.furnace.server.entity.Entity golem;
         if (iron) {
             var g = new org.domi.furnace.server.entity.IronGolem(this, nextEntityId());
@@ -2284,8 +2292,10 @@ public abstract class ChunkLevel implements BlockLevel {
             golem = new org.domi.furnace.server.entity.SnowGolem(this, nextEntityId());
         }
         golem.moveTo(bottom.x() + 0.5, bottom.y() + 0.05, bottom.z() + 0.5, 0.0F, 0.0F);
-        addFreshEntity(golem.spawnReason(iron ? "BUILD_IRONGOLEM" : "BUILD_SNOWMAN"));
+        if (!addFreshEntity(golem.spawnReason(iron ? "BUILD_IRONGOLEM" : "BUILD_SNOWMAN"))) return false;
+        clear.run();
         org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, golem, 5.0);   // 바닐라: 골렘 상자 5칸 안 플레이어에게 summoned_entity
+        return true;
     }
 
     @Override
@@ -2334,14 +2344,16 @@ public abstract class ChunkLevel implements BlockLevel {
     public Object spawnFallingBlock(Pos pos, int state) { return org.domi.furnace.server.entity.FallingBlockEntity.fall(this, pos, state); }
 
     @Override
-    public void spawnWither(Pos bottomCenter, boolean axisX) {
+    public boolean spawnWither(Pos bottomCenter, boolean axisX, Runnable clear) {
         var wither = new org.domi.furnace.server.entity.WitherBoss(this, nextEntityId());
         float yaw = axisX ? 0.0F : 90.0F;
         wither.moveTo(bottomCenter.x() + 0.5, bottomCenter.y() + 0.55, bottomCenter.z() + 0.5, yaw, 0.0F);
         wither.setYBodyRot(yaw);
         wither.makeInvulnerable();
-        org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, wither, 50.0);   // 바닐라: 소환 전에 상자 50칸 안 플레이어에게 summoned_entity
-        addFreshEntity(wither.spawnReason("BUILD_WITHER"));
+        if (!addFreshEntity(wither.spawnReason("BUILD_WITHER"))) return false;
+        clear.run();
+        org.domi.furnace.server.entity.AdvTriggers.summonedNear(this, wither, 50.0);   // 상자 50칸 안 플레이어에게 summoned_entity
+        return true;
     }
 
     /** TntBlock.explode: 점화된 TNT 엔티티를 칸 가운데 윗부분에 만든다(owner 는 점화한 생물). */

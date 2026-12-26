@@ -1369,9 +1369,15 @@ public final class World {
      * 이 월드에 스폰 청크를 켠다(운영 서버가 주 오버월드에 한 번, 바닐라 MinecraftServer.prepareLevels). 켜는 즉시 지금 스폰 자리에
      * 티켓을 걸고 그 청크를 올린다. 이후 {@link #defaultSpawn(SpawnPoint)} 가 따라 옮긴다.
      */
-    public void enableSpawnChunks() {
+    public synchronized void enableSpawnChunks() {
         spawnChunks = true;
         refreshSpawnTicket();
+    }
+
+    /** 스폰 청크를 끄고 티켓을 놓는다(Paper CraftWorld.setKeepSpawnInMemory(false) → removeTicketsForSpawn). 그 청크는 볼 사람이 없으면 내려간다. */
+    public synchronized void disableSpawnChunks() {
+        spawnChunks = false;
+        spawnTicket = null;
     }
 
     public boolean spawnChunksEnabled() { return spawnChunks; }

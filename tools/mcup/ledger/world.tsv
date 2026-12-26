@@ -633,11 +633,11 @@ da77d0f4136b	d4cdb2c4bb69	옮김	사람	loot.LootCondition#parse,loot.DamageSour
 b16cfd51a315	9f20bc6cd084	옮김	사람	loot.LootCondition#parse,loot.LocationPredicate
 b8d2c98303f6	98b293d6f4c8	옮김	사람	loot.LootCondition#parse,loot.LocationPredicate
 d69a9c1bb616	2d3ba7d3fe47	옮김	사람	loot.LootCondition#parse,loot.LocationPredicate
-0e819c581898	d4cdb2c4bb69	옮김	사람	loot.LootCondition#parse,loot.LootCondition#checkProperties
-59da48279551	e965881fcc51	옮김	사람	loot.LootCondition#parse,loot.LootCondition#checkProperties
-8053e55ce9f2	f5f4f92d5e62	옮김	사람	loot.LootCondition#parse,loot.LootCondition#checkProperties
-80a41eaf686c	9d739cc93f51	옮김	사람	loot.LootCondition#parse,loot.LootCondition#checkProperties
-a96ab273aa5d	e128a3fba100	옮김	사람	loot.LootCondition#parse,loot.LootCondition#checkProperties
+0e819c581898	d4cdb2c4bb69	옮김	사람	loot.LootCondition#parse,loot.StateProperties#check
+59da48279551	e965881fcc51	옮김	사람	loot.LootCondition#parse,loot.StateProperties#check
+8053e55ce9f2	f5f4f92d5e62	옮김	사람	loot.LootCondition#parse,loot.StateProperties#check
+80a41eaf686c	9d739cc93f51	옮김	사람	loot.LootCondition#parse,loot.StateProperties#check
+a96ab273aa5d	e128a3fba100	옮김	사람	loot.LootCondition#parse,loot.StateProperties#check
 3b959d1313cc	e35cb46c434d	옮김	사람	loot.LootCondition#parseFile
 51f08a755d06	07898b9817fd	옮김	사람	loot.LootCondition#parseFile
 59f9c2529973	3a5990e18268	옮김	사람	loot.LootCondition#parseFile
