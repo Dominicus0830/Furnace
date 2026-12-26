@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -28,12 +29,17 @@ public final class AcquirePoi {
     private AcquirePoi() {}
 
     public static OneShot<PathfinderMob> create(Predicate<PoiType> poiType, MemoryModuleType<GlobalPos> memory, boolean onlyIfAdult, Optional<Byte> entityEvent) {
-        return create(poiType, memory, memory, onlyIfAdult, entityEvent);
+        return create(poiType, memory, onlyIfAdult, entityEvent, (level, pos) -> true);
+    }
+
+    public static OneShot<PathfinderMob> create(Predicate<PoiType> poiType, MemoryModuleType<GlobalPos> memory, boolean onlyIfAdult, Optional<Byte> entityEvent,
+            BiPredicate<ChunkLevel, Pos> valid) {
+        return create(poiType, memory, memory, onlyIfAdult, entityEvent, valid);
     }
 
     /** memoryToAcquire·memoryToValidate 둘 다 비었을 때만. 찾으면 memoryToValidate 에 둔다. */
     public static OneShot<PathfinderMob> create(Predicate<PoiType> poiType, MemoryModuleType<GlobalPos> memoryToAcquire, MemoryModuleType<GlobalPos> memoryToValidate,
-            boolean onlyIfAdult, Optional<Byte> entityEvent) {
+            boolean onlyIfAdult, Optional<Byte> entityEvent, BiPredicate<ChunkLevel, Pos> valid) {
         long[] nextScheduledStart = {0L};
         Map<Pos, JitteredLinearRetry> batchCache = new HashMap<>();
         return new OneShot<>() {
@@ -57,7 +63,8 @@ public final class AcquirePoi {
                     return true;
                 };
                 List<PoiRecord> all = poi.findAllClosestFirstWithType(poiType, posPred, mob.blockPosition(), SCAN_RANGE, PoiManager.Occupancy.HAS_SPACE);
-                List<PoiRecord> set = all.size() > 5 ? new ArrayList<>(all.subList(0, 5)) : all;
+                // 가까운 5곳을 고른 뒤에 거른다(limit → filter — 걸러져도 더 먼 곳을 채우지 않는다)
+                List<PoiRecord> set = all.stream().limit(5L).filter(r -> valid.test(level, r.pos())).toList();
                 Path path = findPathToPois(mob, set);
                 if (path != null && path.canReach()) {
                     Pos target = path.getTarget();

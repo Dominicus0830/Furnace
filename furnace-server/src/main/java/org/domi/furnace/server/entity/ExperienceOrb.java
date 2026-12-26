@@ -126,12 +126,13 @@ public final class ExperienceOrb extends Entity {
                 setDeltaMovement(vx() + dx * k, vy() + dy * k, vz() + dz * k);
             }
         }
+        double fallSpeed = vy();
         move(MOVER_SELF, vx(), vy(), vz());
         applyEffectsFromBlocks();
         float f = 0.98F;
         if (onGround()) f = frictionBelow() * 0.98F;
         setDeltaMovement(vx() * f, vy() * 0.98, vz() * f);
-        if (onGround()) setDeltaMovement(vx(), vy() * -0.9, vz());
+        if (onGround()) setDeltaMovement(vx(), -fallSpeed * 0.4, vz());   // 1.21.4: 부딪히기 전 속도의 40% 로 튄다
         age++;
         if (age >= LIFETIME) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
     }

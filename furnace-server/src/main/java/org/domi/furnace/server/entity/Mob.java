@@ -518,36 +518,36 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return used.contains(EquipmentSlot.MAINHAND) ? null : EquipmentSlot.MAINHAND;
     }
 
-    /**
-     * Mob.canReplaceCurrentItem: 든 것(existing)보다 나은 것(candidate)인가. 칼은 칼이 아닌 것을 늘 이기고 칼끼리는 공격력, 방어구는 방어구가 아닌
-     * 것을 늘 이기고 방어구끼리는 방어력·강도(벗을 수 없는 저주면 안 바꿈), 도구는 블록을 늘 이기고 도구끼리는 공격력. 같으면 {@link #canReplaceEqualItem}.
-     */
+    /** Mob.canReplaceCurrentItem: 든 것(existing)보다 나은 것(candidate)인가. 방어구 칸은 방어력, 주 손은 무기끼리 견주고 그 밖의 칸은 안 바꾼다. */
     protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
         if (existing.isEmpty()) return true;
-        String cand = ItemTools.itemName(candidate), cur = ItemTools.itemName(existing);
-        if (cand.endsWith("_sword")) {
-            return !cur.endsWith("_sword") || betterAttack(candidate, existing, slot);
-        } else if (cand.equals("minecraft:bow") && cur.equals("minecraft:bow") || cand.equals("minecraft:crossbow") && cur.equals("minecraft:crossbow")) {
-            return canReplaceEqualItem(candidate, existing);
-        } else if (isArmorItem(cand)) {
-            if (ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
-            if (!isArmorItem(cur)) return true;
-            double a = approximateAttributeWith(candidate, Attribute.ARMOR, slot), b = approximateAttributeWith(existing, Attribute.ARMOR, slot);
-            if (a != b) return a > b;
-            a = approximateAttributeWith(candidate, Attribute.ARMOR_TOUGHNESS, slot);
-            b = approximateAttributeWith(existing, Attribute.ARMOR_TOUGHNESS, slot);
-            return a != b ? a > b : canReplaceEqualItem(candidate, existing);
-        } else if (isDiggerItem(cand)) {
-            if (org.domi.furnace.server.block.BlockItems.entry(existing.itemId()) != null) return true;
-            return isDiggerItem(cur) && betterAttack(candidate, existing, slot);
-        }
-        return false;
+        if (slot.type() != EquipmentSlot.Type.HAND) return compareArmor(candidate, existing, slot);
+        return slot == EquipmentSlot.MAINHAND && compareWeapons(candidate, existing, slot);
     }
 
-    private boolean betterAttack(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
+    /** compareArmor: 벗을 수 없는 것(귀속 저주)은 안 바꾸고, 방어력 → 강도 → {@link #canReplaceEqualItem}. */
+    private boolean compareArmor(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
+        if (ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
+        double a = approximateAttributeWith(candidate, Attribute.ARMOR, slot), b = approximateAttributeWith(existing, Attribute.ARMOR, slot);
+        if (a != b) return a > b;
+        a = approximateAttributeWith(candidate, Attribute.ARMOR_TOUGHNESS, slot);
+        b = approximateAttributeWith(existing, Attribute.ARMOR_TOUGHNESS, slot);
+        return a != b ? a > b : canReplaceEqualItem(candidate, existing);
+    }
+
+    /** compareWeapons: 좋아하는 무기 태그에 든 쪽 → 공격력 → {@link #canReplaceEqualItem}. */
+    private boolean compareWeapons(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
+        String preferred = preferredWeaponTag();
+        if (preferred != null) {
+            boolean has = org.domi.furnace.server.item.ItemTags.is(existing, preferred);
+            if (has != org.domi.furnace.server.item.ItemTags.is(candidate, preferred)) return !has;
+        }
         double a = approximateAttributeWith(candidate, Attribute.ATTACK_DAMAGE, slot), b = approximateAttributeWith(existing, Attribute.ATTACK_DAMAGE, slot);
         return a != b ? a > b : canReplaceEqualItem(candidate, existing);
     }
+
+    /** getPreferredWeaponType: 좋아하는 무기의 아이템 태그. 없으면 null. */
+    public String preferredWeaponTag() { return null; }
 
     /** ItemAttributeModifiers.compute(속성 기본값, 칸): 바닐라는 어떤 속성의 수정자인지 가리지 않고 그 칸의 수정자를 모두 더한다. */
     private double approximateAttributeWith(ItemStack stack, Attribute attribute, EquipmentSlot slot) {
@@ -563,16 +563,19 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return d;
     }
 
-    /** instanceof ArmorItem: 갑옷 넷과 말 갑옷·늑대 갑옷(겉날개·머리는 아니다). */
-    private static boolean isArmorItem(String n) {
-        return n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots") || n.endsWith("_horse_armor") || n.equals("minecraft:wolf_armor");
+    /** Mob.canReplaceEqualItem: 인챈트 가짓수가 많은 쪽 → 덜 닳은 쪽 → 붙인 이름이 있는 쪽. */
+    public boolean canReplaceEqualItem(ItemStack candidate, ItemStack existing) {
+        int a = enchantmentCount(candidate), b = enchantmentCount(existing);
+        if (a != b) return a > b;
+        a = ItemTools.damage(candidate);
+        b = ItemTools.damage(existing);
+        if (a != b) return a < b;
+        return ItemTools.component(candidate, "minecraft:custom_name") != null && ItemTools.component(existing, "minecraft:custom_name") == null;
     }
 
-    /** instanceof DiggerItem. */
-    private static boolean isDiggerItem(String n) { return n.endsWith("_axe") || n.endsWith("_pickaxe") || n.endsWith("_shovel") || n.endsWith("_hoe"); }
-
-    /** Mob.canReplaceEqualItem: 덜 닳았으면 바꾼다(바닐라의 두 번째 조건 "후보만 컴포넌트가 있음"은 모든 아이템이 기본 컴포넌트를 가져 늘 거짓이다). */
-    public boolean canReplaceEqualItem(ItemStack candidate, ItemStack existing) { return ItemTools.damage(candidate) < ItemTools.damage(existing); }
+    private static int enchantmentCount(ItemStack s) {
+        return org.domi.furnace.server.item.EnchantTools.levels(s, org.domi.furnace.server.item.EnchantTools.ENCHANTMENTS).size();
+    }
 
     /** Mob.equipItemIfPossible: 알맞은 칸에 장비로 든다(방어구 칸이 안 되면 주 손). 든 만큼을 돌려준다. */
     public ItemStack equipItemIfPossible(ItemStack stack) { return equipItemIfPossible(stack, null); }
@@ -1179,13 +1182,19 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (isPassenger()) stopRiding();
     }
 
-    /** dropLeash(broadcast, dropItem)(a): 풀고, 끈 아이템을 떨구고, 풀렸다고 알린다. 끈 정보가 없어지면 제한 구역도 푼다. */
+    /** dropLeash(broadcast, dropItem)(a): 풀고, 끈 아이템을 떨구고, 풀렸다고 알린다. */
     public void dropLeash(boolean broadcast, boolean dropItem) {
         if (leashHolder != null) {
             leashHolder = null;
+            onLeashRemoved();
             if (dropItem) spawnAtLocation(stackOf("lead"));
             if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), 0));
         }
+    }
+
+    /** Mob.onLeashRemoved: 끈 정보가 없어지면 제한 구역도 푼다. */
+    @Override
+    public void onLeashRemoved() {
         if (!mayBeLeashed()) clearRestriction();
     }
 
@@ -1291,10 +1300,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
             tag.putIntArray("leash", new int[]{pos.x(), pos.y(), pos.z()});
         }
         tag.putBoolean("LeftHanded", ((Byte) entityData.get(DATA_MOB_FLAGS) & 2) != 0);
-        if (deathLootTable != null) {
-            tag.putString("DeathLootTable", deathLootTable);
-            if (deathLootTableSeed != 0L) tag.putLong("DeathLootTableSeed", deathLootTableSeed);
-        }
+        if (deathLootTable != null) tag.putString("DeathLootTable", deathLootTable);
+        if (deathLootTableSeed != 0L) tag.putLong("DeathLootTableSeed", deathLootTableSeed);
         if (isNoAi()) tag.putBoolean("NoAI", true);
         if (!aware) tag.putBoolean("Bukkit.Aware", false);
     }
@@ -1303,19 +1310,22 @@ public abstract class Mob extends LivingEntity implements Leashable {
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
         if (brain != null && tag.tags().get("Brain") instanceof NbtCompound b) brain.load(b);
-        if (tag.contains("CanPickUpLoot")) canPickUpLoot = tag.getBoolean("CanPickUpLoot");
+        if (tag.contains("CanPickUpLoot")) canPickUpLoot = tag.getBoolean("CanPickUpLoot");   // Paper: 없으면 그대로(바닐라 1.21.4 는 끔)
         persistenceRequired = tag.getBoolean("PersistenceRequired");
-        if (tag.tags().get("ArmorItems") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
-            for (int i = 0; i < armorItems.length; i++) armorItems[i] = i < l.size() && l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
-        }
+        // 1.21.4: 태그에 없는 장비·확률은 남기지 않고 비운다(/data 로 지운 것이 되살아나지 않는다)
+        var armorList = tag.tags().get("ArmorItems") instanceof org.domi.furnace.server.net.io.nbt.NbtList l ? l : null;
+        for (int i = 0; i < armorItems.length; i++) armorItems[i] = armorList != null && i < armorList.size() && armorList.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
         if (tag.tags().get("ArmorDropChances") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
             for (int i = 0; i < l.size() && i < armorDropChances.length; i++) armorDropChances[i] = l.get(i) instanceof Number n ? n.floatValue() : 0.0F;
+        } else {
+            java.util.Arrays.fill(armorDropChances, 0.0F);
         }
-        if (tag.tags().get("HandItems") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
-            for (int i = 0; i < handItems.length; i++) handItems[i] = i < l.size() && l.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
-        }
+        var handList = tag.tags().get("HandItems") instanceof org.domi.furnace.server.net.io.nbt.NbtList l ? l : null;
+        for (int i = 0; i < handItems.length; i++) handItems[i] = handList != null && i < handList.size() && handList.get(i) instanceof NbtCompound c ? ItemStackNbt.read(c) : ItemStack.EMPTY;
         if (tag.tags().get("HandDropChances") instanceof org.domi.furnace.server.net.io.nbt.NbtList l) {
             for (int i = 0; i < l.size() && i < handDropChances.length; i++) handDropChances[i] = l.get(i) instanceof Number n ? n.floatValue() : 0.0F;
+        } else {
+            java.util.Arrays.fill(handDropChances, 0.0F);
         }
         if (tag.tags().get("body_armor_item") instanceof NbtCompound c) {
             bodyArmorItem = ItemStackNbt.read(c);
@@ -1323,18 +1333,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
         } else {
             bodyArmorItem = ItemStack.EMPTY;
         }
-        Object leashNbt = tag.tags().get("leash");
-        leashHolder = null;
-        leashPending = null;
-        if (leashNbt instanceof NbtCompound l && l.tags().get("UUID") instanceof int[] u && u.length == 4) {
-            leashPending = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        } else if (leashNbt instanceof int[] p && p.length == 3) {
-            leashPending = new Pos(p[0], p[1], p[2]);
-        }
-        if (tag.tags().get("DeathLootTable") instanceof String lt) {
-            deathLootTable = lt;
-            deathLootTableSeed = tag.tags().get("DeathLootTableSeed") instanceof Number n ? n.longValue() : 0L;
-        }
+        readLeash(Leashable.savedLeash(tag.tags().get("leash")));
+        deathLootTable = tag.tags().get("DeathLootTable") instanceof String lt ? lt : null;
+        deathLootTableSeed = tag.tags().get("DeathLootTableSeed") instanceof Number n ? n.longValue() : 0L;
         byte b = (byte) ((tag.getBoolean("LeftHanded") ? 2 : 0));
         entityData.set(DATA_MOB_FLAGS, b);
         setNoAi(tag.getBoolean("NoAI"));

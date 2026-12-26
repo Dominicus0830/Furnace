@@ -4,7 +4,6 @@ package org.domi.furnace.server.entity;
 import java.util.List;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.item.ItemTools;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
@@ -67,10 +66,9 @@ public class Mooshroom extends Cow {
         if (name.equals("minecraft:shears") && readyForShearing()) {
             return shearToCow(p, hand, held);
         }
-        if (mushroomType().equals("brown") && ItemTags.is(held, "minecraft:small_flowers")) {
+        List<Object> fx = mushroomType().equals("brown") ? StewEffects.of(name) : null;   // 1.21.4: 작은 꽃 태그가 아니라 스튜 효과가 있는 것
+        if (fx != null) {
             if (stewEffects != null) return true;   // 이미 가지고 있으면 연기 입자만
-            List<Object> fx = StewEffects.of(name);
-            if (fx == null) return false;
             if (!p.vitals().isCreative()) {
                 var inv = p.inventory();
                 inv.set(hand == 0 ? inv.heldWindowSlot() : 45, held.withCount(held.count() - 1));

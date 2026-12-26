@@ -7,6 +7,8 @@ import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.LivingEntity;
 import org.domi.furnace.server.entity.Mob;
+import org.domi.furnace.server.entity.Villager;
+import org.domi.furnace.server.entity.AABB;
 import org.domi.furnace.server.entity.ai.brain.GlobalPos;
 import org.domi.furnace.server.entity.ai.brain.MemoryModuleType;
 import org.domi.furnace.server.world.poi.PoiType;
@@ -29,7 +31,7 @@ public final class ValidateNearbyPoi {
                     mob.getBrain().eraseMemory(memory);
                 } else if (bedIsOccupied(level, pos, mob)) {
                     mob.getBrain().eraseMemory(memory);
-                    level.poiManager().release(pos);
+                    if (!bedIsOccupiedByVillager(level, pos)) level.poiManager().release(pos);   // 1.21.4: 자는 주민의 티켓은 두고 온다
                 }
                 return true;
             }
@@ -39,6 +41,11 @@ public final class ValidateNearbyPoi {
     private static boolean bedIsOccupied(ChunkLevel level, Pos pos, Mob mob) {
         int st = level.getBlockState(pos);
         return B.isTag(st, "minecraft:beds") && B.prop("occupied").is(st) && !(mob instanceof LivingEntity le && le.isSleeping());
+    }
+
+    private static boolean bedIsOccupiedByVillager(ChunkLevel level, Pos pos) {
+        var box = new AABB(pos.x(), pos.y(), pos.z(), pos.x() + 1.0, pos.y() + 1.0, pos.z() + 1.0);
+        return !level.getEntitiesOfClass(Villager.class, box, LivingEntity::isSleeping).isEmpty();
     }
 
     /** Vec3i.closerToCenterThan(position, d): 칸 가운데까지 거리 < d. */

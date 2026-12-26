@@ -187,7 +187,7 @@ public class Cat extends TamableAnimal {
             if (isTame()) {
                 child.setOwnerUUID(getOwnerUUID());
                 child.setTame(true, true);
-                child.setCollarColor(random.nextBoolean() ? getCollarColor() : p.getCollarColor());
+                child.setCollarColor(DyeColor.getMixedColor(level.random(), getCollarColor(), p.getCollarColor()));   // 1.21.4: 염료처럼 섞인다
             }
         }
         return child;

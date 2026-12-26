@@ -54,7 +54,7 @@ class PlayerPoseFlagsM20Test {
         Player p = player(931, GameMode.SURVIVAL);
         assertTrue(p.startRiding(boat, true));
         p.tickRiding();
-        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 0.5, -40, 0.5, 0, 0));
+        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 0.5, -40, 0.5, 0, 0, false));
         assertTrue(p.clientVehicleIsFloating, "허공·내려앉지 않음·중력 있음·주변 블록 없음");
         for (int i = 1; i <= 160; i++) p.tickRiding();
         assertNull(p.kickReason(), "++count > ceil(80 × max(0.08/0.04, 1)) = 160 까지는 괜찮다");
@@ -71,7 +71,7 @@ class PlayerPoseFlagsM20Test {
         Player p = player(932, GameMode.SURVIVAL);
         p.startRiding(ground, true);
         p.tickRiding();
-        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 0.5, -60, 0.5, 0, 0));
+        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 0.5, -60, 0.5, 0, 0, true));
         assertFalse(p.clientVehicleIsFloating, "바닥 블록이 0.55 아래까지 있다");
 
         var air = new Boat(level, level.nextEntityId());
@@ -81,7 +81,7 @@ class PlayerPoseFlagsM20Test {
         Player q = player(933, GameMode.SURVIVAL);
         q.startRiding(air, true);
         q.tickRiding();
-        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(q, 4.5, -40, 4.5, 0, 0));
+        assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(q, 4.5, -40, 4.5, 0, 0, false));
         assertFalse(q.clientVehicleIsFloating, "중력 없는 탈것은 떠 있어도 킥하지 않는다");
         assertEquals(Integer.MAX_VALUE, PlayerMoveValidator.maximumFlyingTicks(VehicleMoves.gravityOf(air)));
     }
@@ -95,10 +95,10 @@ class PlayerPoseFlagsM20Test {
         Player p = player(934, GameMode.SURVIVAL);
         p.startRiding(boat, true);
         p.tickRiding();
-        VehicleMoves.handle(p, 0.5, -40, 0.5, 0, 0);
+        VehicleMoves.handle(p, 0.5, -40, 0.5, 0, 0, false);
         for (int i = 0; i < 100; i++) p.tickRiding();
         assertTrue(p.aboveGroundVehicleTickCount > 0);
-        VehicleMoves.handle(p, 0.5, -40.5, 0.5, 0, 0);   // 요청 dy −0.5 < −0.03125: 내려앉는 중
+        VehicleMoves.handle(p, 0.5, -40.5, 0.5, 0, 0, false);   // 요청 dy −0.5 < −0.03125: 내려앉는 중
         assertFalse(p.clientVehicleIsFloating);
         p.tickRiding();
         assertEquals(0, p.aboveGroundVehicleTickCount);

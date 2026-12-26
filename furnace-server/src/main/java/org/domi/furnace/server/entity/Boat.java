@@ -600,14 +600,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
 
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
-        Object leashNbt = tag.tags().get("leash");
-        leashHolder = null;
-        leashPending = null;
-        if (leashNbt instanceof NbtCompound l && l.tags().get("UUID") instanceof int[] u && u.length == 4) {
-            leashPending = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-        } else if (leashNbt instanceof int[] p && p.length == 3) {
-            leashPending = new Pos(p[0], p[1], p[2]);
-        }
+        readLeash(Leashable.savedLeash(tag.tags().get("leash")));
     }
 
     // ------------------------------------------------------------------ 가죽끈(Leashable — 몹과 같은 규칙, 바닐라 cov 가 btk 를 구현)
@@ -646,6 +639,7 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
     public void dropLeash(boolean broadcast, boolean dropItem) {
         if (leashHolder != null) {
             leashHolder = null;
+            onLeashRemoved();
             if (dropItem) spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "lead"), 1));
             if (broadcast && tracker != null) tracker.broadcast(new org.domi.furnace.server.net.protocol.play.SetEntityLink(id(), 0));
         }

@@ -216,14 +216,16 @@ public class Piglin extends AbstractPiglin implements CrossbowAttackMob, Invento
 
     @Override
     protected boolean canReplaceCurrentItem(ItemStack candidate, ItemStack existing, EquipmentSlot slot) {
-        boolean candLoved = PiglinAi.isLovedItem(candidate) || isCrossbow(candidate);
-        boolean existLoved = PiglinAi.isLovedItem(existing) || isCrossbow(existing);
+        if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
+        String preferred = preferredWeaponTag();
+        boolean candLoved = PiglinAi.isLovedItem(candidate) || preferred != null && org.domi.furnace.server.item.ItemTags.is(candidate, preferred);
+        boolean existLoved = PiglinAi.isLovedItem(existing) || preferred != null && org.domi.furnace.server.item.ItemTags.is(existing, preferred);
         if (candLoved && !existLoved) return true;
-        if (!candLoved && existLoved) return false;
-        return isAdult() && !isCrossbow(candidate) && isCrossbow(existing) ? false : super.canReplaceCurrentItem(candidate, existing, slot);
+        return (candLoved || !existLoved) && super.canReplaceCurrentItem(candidate, existing, slot);
     }
 
-    private static boolean isCrossbow(ItemStack s) { return org.domi.furnace.server.item.ItemTools.itemName(s).equals("minecraft:crossbow"); }
+    @Override public String preferredWeaponTag() { return isBaby() ? null : "minecraft:piglin_preferred_weapons"; }
+
 
     @Override
     protected void pickUpItem(ItemEntity ie) {

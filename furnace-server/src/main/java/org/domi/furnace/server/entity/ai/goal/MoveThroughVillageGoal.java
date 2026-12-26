@@ -61,16 +61,15 @@ public class MoveThroughVillageGoal extends Goal {
         if (found == null) return false;
         poiPos = found;
         GroundPathNavigation nav = (GroundPathNavigation) mob.getNavigation();
-        boolean old = nav.canOpenDoors();
         nav.setCanOpenDoors(canDealWithDoors.getAsBoolean());
         path = nav.createPath(poiPos, 0);
-        nav.setCanOpenDoors(old);
+        nav.setCanOpenDoors(true);   // 바닐라 1.21.4: 앞 값으로 되돌리지 않고 늘 켠다
         if (path == null) {
             double[] towards = DefaultRandomPos.getPosTowards(mob, 10, 7, new double[] {poiPos.x() + 0.5, poiPos.y(), poiPos.z() + 0.5}, (float) (Math.PI / 2));
             if (towards == null) return false;
             nav.setCanOpenDoors(canDealWithDoors.getAsBoolean());
             path = mob.getNavigation().createPath(towards[0], towards[1], towards[2], 0);
-            nav.setCanOpenDoors(old);
+            nav.setCanOpenDoors(true);
             if (path == null) return false;
         }
         for (int i = 0; i < path.getNodeCount(); i++) {

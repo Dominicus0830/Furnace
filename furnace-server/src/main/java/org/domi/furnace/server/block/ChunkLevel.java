@@ -2562,7 +2562,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /**
      * EntityType.spawn(level, stack, player, pos, reason, snapToGround, extendDown): create → 바닥에 맞춤 → moveTo(무작위 방향) → (몹이면) 머리·몸통 방향·finalizeSpawn →
-     * (몹이면) 주변 소리 → 아이템 설정(이름·entity_data, createDefaultStackConfig) → 추가. stack 이 없으면 몹만 만든다(몹이 아니면 null).
+     * 아이템 설정(이름·entity_data, createDefaultStackConfig) → 추가 → (몹이면) 주변 소리. stack 이 없으면 몹만 만든다(몹이 아니면 null).
      * 알의 entity_data 가 몹이 아닌 종류(배·수레 등)를 가리키면 그것도 만든다.
      */
     public Entity spawnEntityFromStack(String entityType, Pos pos, boolean snapToGround, boolean extendDown,
@@ -2581,15 +2581,15 @@ public abstract class ChunkLevel implements BlockLevel {
             if (mob instanceof org.domi.furnace.server.entity.Raider r) r.setFinalizeReason(reason);   // 알·발사기 마녀도 습격에 참여
             mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null);   // 무리 데이터 경로(AgeableMob·말 능력치)
         }
-        if (mob != null) mob.makeSound(mob.ambientSoundForSpawn());   // 바닐라 create: finalizeSpawn → 주변 소리 → 이름·entity_data
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, stack, player, e);
         addFreshEntityWithPassengers(mob != null ? mob.spawnReason(pluginReason) : e);
+        if (mob != null && !mob.isRemoved()) mob.playAmbientSound();   // 1.21.4 spawn: 더한 뒤에(entity_data 의 Silent 가 먼저 먹는다)
         return e;
     }
 
     /**
      * MobBucketItem.spawn → EntityType.spawn(level, 양동이, null, pos, BUCKET, true, false): create → 칸 위에서 바닥에 맞춰 내림 → moveTo(무작위 방향) →
-     * 머리·몸통 방향 → finalizeSpawn(BUCKET) → 주변 소리 → 이름(custom_name) → loadFromBucketTag → setFromBucket(true) → 추가.
+     * 머리·몸통 방향 → finalizeSpawn(BUCKET) → 이름(custom_name) → loadFromBucketTag → setFromBucket(true) → 추가 → 주변 소리.
      * 이름과 entity_data 는 createDefaultStackConfig 가 입힌다(EntityStackConfig).
      */
     public org.domi.furnace.server.entity.Mob spawnMobFromBucket(String entityType, ItemStack bucket, Pos pos) {
@@ -2603,7 +2603,6 @@ public abstract class ChunkLevel implements BlockLevel {
         mob.setYHeadRot(mob.yRot());
         mob.setYBodyRot(mob.yRot());
         mob.finalizeSpawnGroup(random, getCurrentDifficultyAt(mob.blockPosition()), null, org.domi.furnace.server.entity.spawn.SpawnReason.BUCKET);
-        mob.makeSound(mob.ambientSoundForSpawn());
         org.domi.furnace.server.entity.EntityStackConfig.apply(this, bucket, null, mob);
         mob.spawnReason("SPAWNER_EGG");   // Paper EntityType.spawn(양동이): 발사기가 아니면 이유는 모두 SPAWNER_EGG
         if (mob instanceof org.domi.furnace.server.entity.Bucketable b) {
@@ -2611,6 +2610,7 @@ public abstract class ChunkLevel implements BlockLevel {
             b.setFromBucket(true);
         }
         addFreshEntityWithPassengers(mob);
+        mob.playAmbientSound();   // 1.21.4: 울음소리는 월드에 넣은 뒤(EntityType.create 에서 빠졌다)
         return mob;
     }
 

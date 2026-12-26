@@ -53,7 +53,7 @@ public class EntityDataDefaultsTest {
     @Test
     void everyKindStartsWithVanillaSlotValues() throws IOException {
         Map<String, List<String[]>> table = vanillaTable();
-        assertEquals(149, table.size(), "플레이어를 뺀 1.21.3 엔티티 종류 수");
+        assertEquals(148, table.size(), "플레이어를 뺀 1.21.4 엔티티 종류 수");   // creaking_transient 가 사라졌다
         var level = new BlockPlacementTest.TestLevel();
         List<String> bad = new ArrayList<>();
         for (var e : table.entrySet()) {

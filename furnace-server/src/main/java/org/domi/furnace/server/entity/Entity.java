@@ -1796,14 +1796,18 @@ public abstract non-sealed class Entity implements Rider {
         }
         boolean collX = !equalish(dx, mx), collZ = !equalish(dz, mz);
         horizontalCollision = collX || collZ;
-        verticalCollision = dy != my;
-        verticalCollisionBelow = verticalCollision && dy < 0.0;
+        // 1.21.4: 세로로 움직이지 않았고 스스로 움직이는 것도 아니면(NoAI·플레이어가 모는 탈것) 세로 충돌·땅 상태를 건드리지 않는다
+        if (Math.abs(dy) > 0.0 || isControlledByLocalInstance()) {
+            verticalCollision = dy != my;
+            verticalCollisionBelow = verticalCollision && dy < 0.0;
+            onGround = verticalCollisionBelow;
+            checkSupportingBlock(verticalCollisionBelow, new double[] {mx, my, mz});
+        }
         minorHorizontalCollision = false;
-        onGround = verticalCollisionBelow;
-        checkSupportingBlock(verticalCollisionBelow, new double[] {mx, my, mz});
         Pos onPos = getOnPosLegacy();
         int onState = level.getBlockState(onPos);
-        checkFallDamage(my, onGround, onState, onPos);
+        // 클라이언트가 모는 것의 낙하는 이동 패킷의 onGround 로 잰다(VehicleMoves → doCheckFallDamage)
+        if (!isControlledByClient()) checkFallDamage(my, onGround, onState, onPos);
         if (isRemoved()) return;
         if (horizontalCollision) setDeltaMovement(collX ? 0.0 : vx, vy, collZ ? 0.0 : vz);
         if (dy != my && isControlledByLocalInstance()) BlockBehaviors.at(level, onPos, onState).updateEntityAfterFallOn(level, this);
@@ -2311,6 +2315,20 @@ public abstract non-sealed class Entity implements Rider {
         return new Pos(floor(x), floor(y - below), floor(z));
     }
 
+    /** setOnGroundWithMovement(onGround, movement): 땅 상태와 디딘 블록만 바꾼다(옆 막힘은 그대로). */
+    public void setOnGroundWithMovement(boolean ground, double dx, double dy, double dz) {
+        onGround = ground;
+        checkSupportingBlock(ground, new double[] {dx, dy, dz});
+    }
+
+    /** doCheckFallDamage: 클라이언트가 보낸 이동의 낙하 처리(탈것). 둘레 청크가 덜 올라왔으면 아무것도 안 한다. */
+    public final void doCheckFallDamage(double dx, double dy, double dz, boolean ground) {
+        if (touchingUnloadedChunk()) return;
+        checkSupportingBlock(ground, new double[] {dx, dy, dz});
+        Pos pos = getOnPosLegacy();
+        checkFallDamage(dy, ground, level.getBlockState(pos), pos);
+    }
+
     /** checkFallDamage(dy, onGround, state, pos). */
     protected void checkFallDamage(double dy, boolean ground, int state, Pos pos) {
         if (ground) {
@@ -2349,9 +2367,8 @@ public abstract non-sealed class Entity implements Rider {
      * 로드되지 않은 칸은 공기로 읽혀 건너뛴다.
      */
     private boolean checkInsideBlocks(double fx, double fy, double fz, double tx, double ty, double tz) {
-        AABB box = bb.deflate(1.0E-5F);
         int recorded = recordedMoveCount;
-        if (recorded == 0) return checkInsideAlong(fx, fy, fz, tx, ty, tz, box, null);
+        if (recorded == 0) return checkInsideAlong(fx, fy, fz, tx, ty, tz, null);
         double[] m = recordedMoves;
         recordedMoves = null;   // 도는 동안 새로 적히는 이동과 섞이지 않게 떼어 둔다
         recordedMoveCount = 0;
@@ -2360,16 +2377,17 @@ public abstract non-sealed class Entity implements Rider {
             boolean burning = false;
             for (int i = 0; i < recorded; i++) {
                 int at = i * 6;
-                burning |= checkInsideAlong(m[at], m[at + 1], m[at + 2], m[at + 3], m[at + 4], m[at + 5], box, visited);
+                burning |= checkInsideAlong(m[at], m[at + 1], m[at + 2], m[at + 3], m[at + 4], m[at + 5], visited);
             }
-            return burning | checkInsideAlong(fx, fy, fz, tx, ty, tz, box, visited);
+            return burning | checkInsideAlong(fx, fy, fz, tx, ty, tz, visited);
         } finally {
             visited.clear();
         }
     }
 
     /** 이동 하나가 지나간 칸들. 한 칸보다 짧게 움직였으면 몸통이 걸친 칸만(x 가 가장 빨리 돌고 y, z 순), 길면 지나온 길의 칸부터. */
-    private boolean checkInsideAlong(double fx, double fy, double fz, double tx, double ty, double tz, AABB box, java.util.HashSet<Pos> visited) {
+    private boolean checkInsideAlong(double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited) {
+        AABB box = makeBb(tx, ty, tz).deflate(1.0E-5F);   // 1.21.4: 지금 상자가 아니라 이 이동의 도착 자리 상자
         boolean heard = level.gameEvents().listensInsideBlock(), burning = false;
         if (!BoxTraversal.isLong(fx, fy, fz, tx, ty, tz)) {
             int x0 = floor(box.minX()), y0 = floor(box.minY()), z0 = floor(box.minZ());
@@ -2396,7 +2414,7 @@ public abstract non-sealed class Entity implements Rider {
         int s = level.getBlockState(p);
         if (B.isAir(s) || visited != null && !visited.add(p)) return false;
         var shape = org.domi.furnace.server.block.InsideBlocks.shape(s, level, p);
-        if (shape != null && !BoxTraversal.touches(bb, fx, fy, fz, tx, ty, tz, p, shape)) return false;
+        if (shape != null && !BoxTraversal.touches(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, shape)) return false;
         // Paper EntityInsideBlockEvent: 취소하면 블록의 동작만 건너뛴다(부르는 자리가 블록의 entityInside 안이라)
         if (!heard || !org.domi.furnace.server.block.InsideBlocks.reacts(s) || level.gameEvents().entityInsideBlock(this, p)) {
             BlockBehaviors.of(s).entityInside(s, level, p, this);
@@ -2865,6 +2883,10 @@ public abstract non-sealed class Entity implements Rider {
             } catch (RuntimeException ignored) {
                 // 바닐라: 경고만 남기고 이름 없이 계속
             }
+        } else if (entityData.get(DATA_CUSTOM_NAME) != null) {   // 1.21.4: 태그에 이름이 없으면 지운다
+            entityData.set(DATA_CUSTOM_NAME, null);
+            customNameJson = null;
+            onCustomNameChanged();
         }
         setCustomNameVisible(tag.getBoolean("CustomNameVisible"));
         entityData.set(DATA_SILENT, tag.getBoolean("Silent"));

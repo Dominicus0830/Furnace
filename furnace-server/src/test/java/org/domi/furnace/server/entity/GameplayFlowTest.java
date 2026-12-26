@@ -51,6 +51,7 @@ class GameplayFlowTest {
             try (TestClient c = TestClient.join(port, "Tester")) {
                 ByteBuf abilities = c.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_ABILITIES);
                 assertEquals(0, abilities.readByte(), "level.dat 기본 서바이벌: 능력 플래그 없음");
+                c.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_PLAYER_LOADED, b -> { });   // 1.21.4: 다 불러오기 전에는 /kill 도 안 먹는다
 
                 for (int i = 0; i < 500 && core.playerByName("Tester") == null; i++) Thread.sleep(20);   // 접속 처리 완료 대기(부하 시 최대 10초)
                 assertNotNull(core.playerByName("Tester"), "접속 처리가 10초 안에 끝났다");

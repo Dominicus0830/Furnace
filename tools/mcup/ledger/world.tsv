@@ -166,7 +166,9 @@ b91d746017ff	3fc89bb9f3ca	옮김	사람	entity.EntityTracker
 e35b16b5fd38	b09514bae125	옮김	사람	entity.EntityTracker
 abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 3c1d2423121e	f378377eb440	옮김	사람	entity.ItemUser#giveExtra
-4a50590abe71	09ff241438c6	옮김	사람	entity.Player#<init>
+42d0a382eb8c	9cb29b74908a	옮김	사람	entity.KillCredit#award
+b9417e5e2fd3	e15b3de865f9	옮김	사람	entity.LandingParticles
+4a50590abe71	723446cdb07e	옮김	사람	entity.Player#<init>
 2eba08c70d3f	29437455d495	옮김	사람	entity.Player#clientInput
 18c0397f8fad	c6e88c2154fd	옮김	사람	entity.Player#deregisterEnderPearl
 a5c80317e7b2	99118be33bee	옮김	사람	entity.Player#getLastClientMoveIntent
@@ -178,7 +180,7 @@ f65406aaa6a7	24c14269365a	옮김	사람	entity.Player#registerEnderPearl
 810540cea171	2a565e17273e	옮김	사람	entity.Player#teleport
 be2d64afdab1	d8b9b500468e	옮김	사람	entity.Player#teleport
 90e18273fe05	f9f381fed404	옮김	사람	entity.Player#teleportRelative
-51dcbe735e54	33b54cd60ad3	옮김	사람	entity.Player#teleportTo
+51dcbe735e54	e612306f80ca	옮김	사람	entity.Player#teleportTo
 f7357617d339	9f9e01aede7c	옮김	사람	entity.Player#teleportTo
 ac6d5e7e1045	7839f7831aa3	옮김	사람	entity.PlayerData
 93ffe627ae5c	668ecc54aa7f	옮김	사람	entity.PlayerData#load
@@ -188,13 +190,14 @@ f9942b2cd772	a472d913039f	옮김	사람	entity.PlayerMotion#jumpFromGround
 e6da9911d3dd	431e86e17fba	옮김	사람	entity.PlayerSleeping#startSleepInBed
 4bf26c68a1fb	afde79bbc0e4	옮김	사람	entity.PlayerVehicleSave
 799829c85aeb	7756041ca9e0	옮김	사람	entity.PlayerVehicleSave
-2c65070ba166	3247efa69818	옮김	사람	entity.PlayerVitals
+2c65070ba166	5226699055d0	옮김	사람	entity.PlayerVitals
 36ebad8e7d64	5317133e0f3b	옮김	사람	entity.PlayerVitals
 fb066abba96b	4c2be75c3c07	옮김	사람	entity.PlayerVitals
-7aed37f129d8	fdf617cc7efa	옮김	사람	entity.PlayerVitals#die
-3b03f8edf9a2	a2e399ce9696	옮김	사람	entity.PlayerVitals#hurt
+7aed37f129d8	d21b61ec2a39	옮김	사람	entity.PlayerVitals#die
+3b03f8edf9a2	01b37e3e8491	옮김	사람	entity.PlayerVitals#hurt
 32a77a25cd6f	a7b8d3301e8a	옮김	사람	entity.PlayerVitals#tellNeutralMobsThatIDied
 7ee7056b7295	1eadf4a5cf96	옮김	사람	entity.PlayerVitals#tick
+a013c2a92a21	c006670ea29a	옮김	사람	entity.PlayerVitals#tick
 82d9b36fd635	e9ec2d9f2baf	옮김	사람	entity.PlayerVitals#tick,map.MapItems#tick
 05ff7b75d2f5	814abca6dd21	옮김	사람	entity.Projectile#clipIncludingBorder
 165082ee74dd	87f9d838f6b8	옮김	사람	entity.TeleportTransition
@@ -914,6 +917,7 @@ d4cc764b86ae	b4b6a94c4fce	해당없음	사람	1.13 이전 청크를 올릴 때�
 d7e79982548a	76e615efb85f	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 14625ff2753f	-	해당없음	사람	1.21.4 에서 사라져 정리함
+16f65859789b	-	해당없음	사람	1.21.4 에서 사라져 정리함
 23d9a60bf925	-	해당없음	사람	1.21.4 에서 사라져 정리함
 2f58acb9b81e	-	해당없음	사람	1.21.4 에서 사라져 정리함
 435670702515	-	해당없음	사람	1.21.4 에서 사라져 정리함

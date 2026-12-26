@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import org.domi.furnace.api.GameVersion;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.world.anvil.NewerDataVersionException;
@@ -40,7 +41,7 @@ class A05OldPlayerDataRefusalTest {
     @Test
     void newerPlayerFile_isRefused() throws Exception {
         UUID id = UUID.randomUUID();
-        saveWithDataVersion(id, 4189);
+        saveWithDataVersion(id, GameVersion.DATA_VERSION + 1);
         assertThrows(NewerDataVersionException.class, () -> PlayerData.load(world, id));
         assertTrue(Files.exists(dat(id)));
     }

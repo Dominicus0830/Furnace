@@ -52,11 +52,16 @@ public final class EntityStackConfig {
      * 관리자만 바꿀 수 있는 종류(명령 블록 수레)는 관리자 플레이어가 놓을 때만 — 발사기(null)는 못 한다.
      */
     public static void updateCustomEntityTag(BlockActor player, Entity entity, NbtCompound data) {
+        if (!isType(data.tags().get("id"), entity)) return;   // 1.21.4: entity_data 의 id 가 이 엔티티의 종류일 때만
         if (entity.onlyOpCanSetNbt() && (player == null || player.permissionLevel() <= 0)) return;
         NbtCompound tag = entity.saveWithoutId(new NbtCompound());
         java.util.UUID uuid = entity.uuid();
         NbtTags.merge(tag, (NbtCompound) NbtTags.copy(data));
         entity.load(tag);
         entity.setUuid(uuid);
+    }
+
+    private static boolean isType(Object id, Entity entity) {
+        return id instanceof String s && (s.indexOf(':') < 0 ? "minecraft:" + s : s).equals(entity.typeName());
     }
 }

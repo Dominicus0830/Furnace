@@ -162,4 +162,6 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         super.addAdditionalSaveData(tag);
         if (!shouldBurnInDay) tag.putBoolean("Paper.ShouldBurnInDay", false);   // 기본값이면 쓰지 않는다
     }
+
+    @Override public String preferredWeaponTag() { return "minecraft:skeleton_preferred_weapons"; }
 }

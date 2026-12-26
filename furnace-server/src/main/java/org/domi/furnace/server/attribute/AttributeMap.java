@@ -59,6 +59,14 @@ public final class AttributeMap {
 
     public int version() { return version; }
 
+    /** resetBaseValue: 공급자에 없는 속성이면 false, 있으면 만들어진 인스턴스의 기본값을 공급자 값으로 되돌리고 true(수정자는 그대로). */
+    public boolean resetBaseValue(Attribute a) {
+        AttributeInstance i = get(a);
+        if (i == null || i.supplierBase() == null) return false;
+        if (i.present()) i.setBaseValue(i.supplierBase());
+        return true;
+    }
+
     /** 한 속성의 어느 순간 값(불변 — 수정자 맵은 갈아 끼우는 사본이라 그대로 공유한다). */
     public record View(Attribute attribute, double base, double value, Map<String, AttributeModifier> modifiers) { }
 
