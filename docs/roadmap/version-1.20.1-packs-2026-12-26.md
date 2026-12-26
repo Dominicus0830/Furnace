@@ -110,6 +110,8 @@ python3 tools/mcup/mcup.py todo 1.20.1 --pack <묶음>
 | `furnace-compat-paper/src/test/resources/n2b/1.20.1/` 의 `material-oracle`·`block-state-properties` | compat-api |
 | `identity/1.20.1/`(서버와 호환 모듈, 우리 서버의 옛 결과를 굳힌 것) | 그 장면을 바꾼 묶음 |
 
+건너뛰는 시험도 증거가 아니다. `DynamicRegistriesTest` 넷은 데이터 팩 인챈트(1.21 부터)를 보는 시험이라 1.20.1 에서 늘 건너뛴다(item 묶음이 지우거나 바꾼다).
+
 추출기로 이미 1.20.1 에서 뽑은 것: `entity_data/defaults`, `collision/context-shapes`, `n2b` 의 `section-oracle`·`rawwrite-oracle`·`palette-oracle`, `vanilla/section-ticking-golden`, `commands/vanilla-commands`.
 
 ### 마지막 확인
