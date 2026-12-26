@@ -36,7 +36,7 @@ class LavaFluid {
     protected boolean isRandomlyTicking() { return true; }
 
     @Override
-    protected BlockState createLegacyBlock(FluidState state) { return furnaceLegacyBlock("minecraft:lava", state); }
+    public BlockState createLegacyBlock(FluidState state) { return furnaceLegacyBlock("minecraft:lava", state); }
 
     /** 흐르는 lava: level(1..8) 속성이 더 있다. */
     public static class Flowing extends LavaFluid {

@@ -49,6 +49,21 @@ class PacketShimVanillaBehaviorTest {
         return new ClientboundAddEntityPacket(1, new UUID(0, 1), 0, 0, 0, xRot, yRot, null, 0, new Vec3(0, 0, 0), yHeadRot);
     }
 
+    /** Paper: 머리·꼬리 Adventure 글을 둘 다 채우면 바닐라 글 대신 그것이 나간다. 하나만 채우면 바닐라 글 그대로다. */
+    @Test
+    void tabListSendsTheAdventureTextOnlyWhenBothAreSet() {
+        var packet = new net.minecraft.network.protocol.game.ClientboundTabListPacket(net.minecraft.network.chat.Component.literal("a"), net.minecraft.network.chat.Component.literal("b"));
+        packet.adventure$header = net.kyori.adventure.text.Component.text("top");
+        assertEquals(List.of("a", "b"), tabTexts(packet));
+        packet.adventure$footer = net.kyori.adventure.text.Component.text("bottom");
+        assertEquals(List.of("top", "bottom"), tabTexts(packet));
+        assertEquals("a", packet.getHeader().getString());
+    }
+
+    private static List<String> tabTexts(net.minecraft.network.protocol.game.ClientboundTabListPacket packet) {
+        return java.util.Arrays.stream(((SchemaPacket) packet).schemaValues()).map(v -> ((net.minecraft.network.chat.Component) v).getString()).toList();
+    }
+
     @Test
     void addEntityHeadRotationIsPackedInDouble() throws Exception {
         double head = 1.40625 - 1e-12;   // 1/256 바퀴 바로 아래 — float 로 깎으면 한 칸 올라간다
