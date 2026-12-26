@@ -140,9 +140,6 @@ public final class ShimPlayerOwnValuesProbe {
     }
 
     private static void positions(List<String> out) {
-        call(player, "setKnownMovement", new Vec3(0.25, 0, -0.5));
-        check(out, "known movement", new Vec3(0.25, 0, -0.5), player.getKnownMovement());
-        check(out, "server known movement", 0.25, server.knownMovement()[0]);
         check(out, "no fall start", null, get(player, "ServerPlayer$startingToFallPosition"));
         server.vitals().setFallDistance(3.0F);
         call(player, "trackStartFallingPosition");

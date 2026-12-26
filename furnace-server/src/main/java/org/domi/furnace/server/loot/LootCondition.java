@@ -53,7 +53,8 @@ public interface LootCondition extends Predicate<LootContext> {
                 float chance = LootJson.req(o, "chance").getAsFloat(), perLevel = LootJson.req(o, "looting_multiplier").getAsFloat();
                 yield ctx -> {
                     LootEntity killer = ctx.param(LootParams.ATTACKING_ENTITY);
-                    int level = killer == null ? 0 : Enchantments.entityLevel(ctx.registries().enchantment("minecraft:looting"), killer);
+                    Integer forced = ctx.param(LootParams.LOOTING_MOD);
+                    int level = forced != null ? forced : killer == null ? 0 : Enchantments.entityLevel(ctx.registries().enchantment("minecraft:looting"), killer);
                     return ctx.random().nextFloat() < chance + level * perLevel;
                 };
             }

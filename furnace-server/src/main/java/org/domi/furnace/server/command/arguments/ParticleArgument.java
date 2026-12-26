@@ -87,7 +87,8 @@ public final class ParticleArgument implements ArgumentType<ParticleOptions> {
             case ParticleOptions.Dust d -> String.format(Locale.ROOT, "%s %.2f %.2f %.2f %.2f", id, d.r(), d.g(), d.b(), d.scale());
             case ParticleOptions.DustTransition d -> String.format(Locale.ROOT, "%s %.2f %.2f %.2f %.2f %.2f %.2f %.2f",
                     id, d.fr(), d.fg(), d.fb(), d.scale(), d.tr(), d.tg(), d.tb());
-            case ParticleOptions.Item i -> id + " " + ItemContext.name("minecraft:item", i.stack().itemId());
+            case ParticleOptions.Item i -> id + " " + ItemContext.name("minecraft:item", i.stack().itemId())
+                    + (i.stack().tag().present() ? org.domi.furnace.server.item.Snbt.write(i.stack().tag().nbt()) : "");   // ItemInput.serialize
             case ParticleOptions.SculkCharge c -> String.format(Locale.ROOT, "%s %.2f", id, c.roll());
             case ParticleOptions.Shriek h -> String.format(Locale.ROOT, "%s %d", id, h.delay());
             case ParticleOptions.Vibration v -> String.format(Locale.ROOT, "%s %.2f %.2f %.2f %d",

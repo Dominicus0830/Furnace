@@ -238,13 +238,14 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         int i = (int) Math.ceil(distance - 1.0F);
         if (i < 0) return false;
         BlockBehavior behavior = BlockBehaviors.of(blockState);
-        Damage src = new Damage(behavior.fallDamageType(), false, false, false);
+        // DamageSources.fallingBlock·anvil·fallingStalactite(this): 원인도 직접 엔티티도 이 블록(그쪽에서 밀린다)
+        var src = org.domi.furnace.server.entity.damage.DamageSource.by(org.domi.furnace.server.entity.damage.DamageType.byKey(behavior.fallDamageType()), this);
         float amount = Math.min((float) Math.floor(i * fallDamagePerDistance), fallDamageMax);
-        for (Entity e : level.getEntities(this, boundingBox(), en -> en.isAlive())) e.hurt(src, amount);
+        for (Entity e : level.getEntities(this, boundingBox(), en -> en instanceof LivingEntity && en.isAlive())) ((LivingEntity) e).hurtBySource(src, amount);
         java.util.List<Player> players = new java.util.ArrayList<>();
         level.forEachPlayerIn(boundingBox(), players::add);
         for (Player p : players) {
-            if (!p.vitals().isSpectator() && !p.vitals().isCreative()) p.hurtByMob(src, amount, null);
+            if (!p.vitals().isSpectator() && !p.vitals().isCreative() && !p.vitals().isDeadOrDying()) p.vitals().hurt(src, amount);
         }
         if (isAnvil(blockState) && amount > 0.0F && random.nextFloat() < 0.05F + i * 0.05F) {
             int damaged = AnvilBlock.damage(blockState);
@@ -262,8 +263,9 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         tag.putBoolean("HurtEntities", hurtEntities);
         tag.putFloat("FallHurtAmount", fallDamagePerDistance);
         tag.putInt("FallHurtMax", fallDamageMax);
-        tag.putBoolean("CancelDrop", cancelDrop);
         if (blockData != null) tag.putCompound("TileEntityData", blockData);
+        tag.putBoolean("CancelDrop", cancelDrop);
+        if (!autoExpire) tag.putBoolean("Paper.AutoExpire", false);
     }
 
     @Override
@@ -279,7 +281,9 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         }
         if (tag.containsNumber("DropItem")) dropItem = tag.getBoolean("DropItem");
         cancelDrop = tag.getBoolean("CancelDrop");
-        if (tag.tags().get("TileEntityData") instanceof NbtCompound c) blockData = c.copy();
+        // Paper filter-bad-tile-entity-nbt-from-falling-blocks(기본 켬): 명령·구조물·직소 블록의 데이터는 받지 않는다
+        if (tag.tags().get("TileEntityData") instanceof NbtCompound c && !org.domi.furnace.server.block.BlockBreaking.isGameMasterBlock(blockState)) blockData = c.copy();
         if (B.isAir(blockState)) blockState = B.defaultState("sand");
+        if (tag.contains("Paper.AutoExpire")) autoExpire = tag.getBoolean("Paper.AutoExpire");
     }
 }

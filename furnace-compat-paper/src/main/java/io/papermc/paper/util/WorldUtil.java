@@ -25,5 +25,4 @@ public final class WorldUtil {
 
     public static int getMaxBlockY(final LevelHeightAccessor world) { return (getMaxSection(world) << 4) | 15; }
 
-    public static String getWorldName(final Level world) { return world == null ? "null world" : world.getWorld().getName(); }
 }

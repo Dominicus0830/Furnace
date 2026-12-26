@@ -1,1 +1,0 @@
-org.domi.furnace.server.plugin.GameRegistriesBuiltInTest#builtInListsFollowVanillaProtocolOrder

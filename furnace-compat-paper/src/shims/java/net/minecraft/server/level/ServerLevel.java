@@ -333,12 +333,6 @@ class ServerLevel {
     private volatile alternate.current.wire.WireHandler furnaceWireHandler;
     private static final long LAG_COMPENSATION_START = System.nanoTime();
 
-    /** Paper: 벽시계로 센 틱 번호(50밀리초마다 하나, 서버 틱이 밀려도 간다). Paper 는 틱마다 한 번 재 두고, 여기서는 물을 때 잰다. */
-    public long getLagCompensationTick() { return (System.nanoTime() - LAG_COMPENSATION_START) / 50_000_000L; }
-
-    /** Paper: 위 번호를 지금으로 — 물을 때 재므로 할 일이 없다. */
-    public void updateLagCompensationTick() {}
-
     /** 호환 모듈 전용(필드 {@code wireHandler}). 처음 물을 때 만든다. */
     public alternate.current.wire.WireHandler furnaceWireHandler() {
         var h = furnaceWireHandler;

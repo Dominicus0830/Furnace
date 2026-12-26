@@ -239,7 +239,7 @@ public final class Consuming {
         boolean creative = v.instabuild();
         ItemStack rest = creative ? s : s.withCount(s.count() - 1);
         if (!creative) inv.set(ws, rest);
-        for (MobEffectInstance i : instant) v.applyInstantaneousEffect(i.effect(), i.amplifier(), 1.0);
+        for (MobEffectInstance i : instant) ThrownPotion.applyInstant(p, i, 1.0, null, p);   // 직접·주인이 모두 마신 플레이어(indirectMagic) — pvp 가 꺼져 있으면 안 맞는다
         if (!creative) {
             ItemStack bottle = new ItemStack(ItemContext.id("minecraft:item", "glass_bottle"), 1);
             if (v.health() <= 0.0F && level != null && !level.gameRule("keepInventory")) {

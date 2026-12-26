@@ -3251,7 +3251,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     t -> test.test(PluginHost.currentInternals().wrapEntity(t));
             return new CompatVanillaGoals.Entities(server, test, g.owner(), g.alive());
         }
-        if (o instanceof ChunkInternals.GoalDamageTag g) return new CompatVanillaGoals.DamageTag(g.tag(), g.dynamic(), g.owner(), g.alive());
         if (o instanceof ChunkInternals.GoalClassList g) {
             java.util.List<CompatVanillaGoals.Targets> any = new java.util.ArrayList<>(g.any().size());
             for (GoalTargets t : g.any()) any.add(new CompatVanillaGoals.Targets(t.playersOnly(), t.types()));
@@ -4647,8 +4646,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         lp.with(org.domi.furnace.server.loot.LootParams.DIRECT_ATTACKING_ENTITY, lootEntity(p.directAttackingEntity()));
         if (p.blockState() != null) lp.with(org.domi.furnace.server.loot.LootParams.BLOCK_STATE, org.domi.furnace.server.ServerCore.lootBlockState(p.blockState()));
         lp.with(org.domi.furnace.server.loot.LootParams.EXPLOSION_RADIUS, p.explosionRadius());
-        lp.with(org.domi.furnace.server.loot.LootParams.ENCHANTMENT_LEVEL, p.enchantmentLevel());
-        lp.with(org.domi.furnace.server.loot.LootParams.ENCHANTMENT_ACTIVE, p.enchantmentActive());
+        lp.with(org.domi.furnace.server.loot.LootParams.LOOTING_MOD, p.lootingModifier());
         lp.luck(p.luck());
         if (p.damageType() != null) {
             String key = p.damageType().indexOf(':') < 0 ? "minecraft:" + p.damageType() : p.damageType();

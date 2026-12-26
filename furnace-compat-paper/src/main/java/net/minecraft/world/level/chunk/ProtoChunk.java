@@ -90,7 +90,7 @@ public class ProtoChunk extends ChunkAccess {
     }
 
     @Override
-    public ChunkStatus getPersistedStatus() { return status; }
+    public ChunkStatus getStatus() { return status; }
 
     /** 바닐라: 블록 엔티티 표(칸 → 블록 엔티티)와 아직 만들지 않은 것의 NBT. */
     public java.util.Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> getBlockEntities() { return blockEntities; }

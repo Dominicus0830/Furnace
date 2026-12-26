@@ -139,7 +139,7 @@ public final class CraftScoreboard implements Scoreboard {
         Preconditions.checkArgument(renderType != null, "RenderType cannot be null");
         Preconditions.checkArgument(name.length() <= Short.MAX_VALUE, "The name '%s' is longer than the limit of 32767 characters (%s)", name, name.length());
         Preconditions.checkArgument(board.objective(name) == null, "An objective of name '%s' already exists", name);
-        ScoreboardInternals.Objective o = board.addObjective(name, ((CraftCriteria) criteria).criteria.name(), displayName, CraftCriteria.render(renderType), true, null);
+        ScoreboardInternals.Objective o = board.addObjective(name, ((CraftCriteria) criteria).criteria.name(), displayName, CraftCriteria.render(renderType), false, null);
         return new CraftObjective(this, o);
     }
 

@@ -29,7 +29,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
             new Hook(TICK, "tick"),
             new Hook(RIDE_TICK, "rideTick"),
             new Hook(MOVE, "move", net.minecraft.world.entity.MoverType.class, net.minecraft.world.phys.Vec3.class),
-            new Hook(HANDLE_PORTAL, "handlePortal"),
+            new Hook(HANDLE_PORTAL, "handleNetherPortal"),
             new Hook(AFFECTED_BY_FLUIDS, "isAffectedByFluids"),
             new Hook(DISMOUNTS_UNDERWATER, "dismountsUnderwater"),
             new Hook(HURT, "hurt", net.minecraft.world.damagesource.DamageSource.class, float.class));

@@ -152,11 +152,11 @@ public class Interaction extends Entity {
         if (tag.contains("height")) entityData.set(DATA_HEIGHT, tag.getFloat("height"));
         attackPlayer = null;
         interactionPlayer = null;
-        if (tag.tags().get("attack") instanceof NbtCompound c && c.tags().get("player") instanceof int[] p) {
+        if (tag.tags().get("attack") instanceof NbtCompound c && c.tags().get("player") instanceof int[] p && p.length == 4 && c.containsNumber("timestamp")) {
             attackPlayer = p;
             attackTime = c.getLong("timestamp");
         }
-        if (tag.tags().get("interaction") instanceof NbtCompound c && c.tags().get("player") instanceof int[] p) {
+        if (tag.tags().get("interaction") instanceof NbtCompound c && c.tags().get("player") instanceof int[] p && p.length == 4 && c.containsNumber("timestamp")) {
             interactionPlayer = p;
             interactionTime = c.getLong("timestamp");
         }

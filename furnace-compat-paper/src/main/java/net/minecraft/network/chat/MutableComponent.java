@@ -167,16 +167,8 @@ public class MutableComponent implements Component {
 
     public MutableComponent withStyle(ChatFormatting f) { return setStyle(style.applyFormat(f)); }
 
-    public MutableComponent withColor(int rgb) { return setStyle(style.withColor(rgb)); }
-
     @Override
     public Style getStyle() { return style; }
-
-    /** 바닐라: 글자 그대로(자식·스타일 없음)이면 그 글자, 아니면 null(던지지 않음). */
-    @Override
-    public String tryCollapseToString() {
-        return contents instanceof Content.Literal l && siblings.isEmpty() && style.isEmpty() ? l.text() : null;
-    }
 
     @Override
     public List<Component> getSiblings() { return siblings; }

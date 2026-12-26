@@ -2401,13 +2401,6 @@ public interface ChunkInternals {
      */
     record GoalEntities(java.util.function.Predicate<org.domi.furnace.api.entity.Entity> test, String owner, java.util.function.BooleanSupplier alive) {}
 
-    /**
-     * 바닐라 PanicGoal 의 피해 종류 태그 매개변수(몹 목표 M2b-2). {@code dynamic} 이 null 이면 고정 태그 {@code tag}(null 이면 어느 피해도 맞지 않음 —
-     * 다른 레지스트리의 태그), 아니면 판정 때마다 부르는 함수(플러그인 코드 — null 을 돌려주면 안 된다, 같은 예외·꺼짐 처리). 함수는 그 몹의 주인
-     * 스레드에서 불리지만, 같은 함수 객체를 여러 몹에 쓰면 서로 다른 region 스레드가 동시에 부를 수 있다.
-     */
-    record GoalDamageTag(String tag, java.util.function.Supplier<String> dynamic, String owner, java.util.function.BooleanSupplier alive) {}
-
     /** 바닐라 목표의 클래스 목록 매개변수(예 HurtByTargetGoal 무시 클래스). 하나라도 맞으면 맞다 — 여기서는 플레이어와 종류가 함께여도 된다. */
     record GoalClassList(java.util.List<GoalTargets> any) {}
 
@@ -2957,7 +2950,7 @@ public interface ChunkInternals {
     record LootRollParams(double[] origin, org.domi.furnace.api.item.ItemStack tool, org.domi.furnace.api.entity.Entity thisEntity,
                           org.domi.furnace.api.entity.Entity lastDamagePlayer, org.domi.furnace.api.entity.Entity attackingEntity,
                           org.domi.furnace.api.entity.Entity directAttackingEntity, Integer blockState, Float explosionRadius,
-                          Integer enchantmentLevel, Boolean enchantmentActive, float luck,
+                          Integer lootingModifier, float luck,
                           String damageType, org.domi.furnace.api.entity.Entity damageEntity, org.domi.furnace.api.entity.Entity damageDirectEntity,
                           Integer blockEntityStateId, org.domi.furnace.api.nbt.NbtCompound blockEntity,
                           java.util.Map<String, java.util.function.Consumer<java.util.function.Consumer<org.domi.furnace.api.item.ItemStack>>> dynamicDrops) {}
