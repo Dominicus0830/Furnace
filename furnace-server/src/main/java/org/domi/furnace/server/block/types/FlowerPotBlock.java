@@ -13,7 +13,6 @@ import org.domi.furnace.server.block.Blocks;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.ItemStack;
 
@@ -37,32 +36,30 @@ public class FlowerPotBlock extends BlockBehavior {
     private boolean isEmpty() { return potted == AIR; }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        ItemStack stack = player.itemInHand(hand);
         BlockItems.Entry e = stack.isEmpty() ? null : BlockItems.entry(stack.itemId());
         int target = e == null ? AIR : POTTED_BY_CONTENT.getOrDefault(e.block(), AIR);
-        if (target == AIR) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!isEmpty()) return ItemInteractionResult.CONSUME;
-        if (player.handle() instanceof org.domi.furnace.server.entity.Player p && !level.gameEvents().playerFlowerPot(p, pos, stack, true)) {   // Paper PlayerFlowerPotManipulateEvent
-            org.domi.furnace.server.plugin.ClientResync.inventory(p);
-            return ItemInteractionResult.CONSUME;
+        // 심을 수 있는 것을 든 것과 빈 화분인 것이 같으면(빈 화분 + 심을 수 없는 것, 찬 화분 + 심을 수 있는 것) 아무것도 안 한다
+        if ((target == AIR) == isEmpty()) return InteractionResult.CONSUME;
+        if (isEmpty()) {
+            if (player.handle() instanceof org.domi.furnace.server.entity.Player p && !level.gameEvents().playerFlowerPot(p, pos, stack, true)) {   // Paper PlayerFlowerPotManipulateEvent
+                org.domi.furnace.server.plugin.ClientResync.inventory(p);
+                return InteractionResult.CONSUME;
+            }
+            level.setBlock(pos, B.defaultState(target), 3);
+            player.awardStat("minecraft:pot_flower");
+            if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
+        } else {
+            ItemStack item = B.stack(BlockItems.asItem(potted).replace("minecraft:", ""), 1);
+            if (player.handle() instanceof org.domi.furnace.server.entity.Player p && !level.gameEvents().playerFlowerPot(p, pos, item, false)) {
+                org.domi.furnace.server.plugin.ClientResync.inventory(p);
+                return InteractionResult.PASS;
+            }
+            if (stack.isEmpty()) player.setItemInHand(hand, item);
+            else if (!player.addToInventory(item)) player.drop(item);
+            level.setBlock(pos, B.defaultState(FLOWER_POT), 3);
         }
-        level.setBlock(pos, B.defaultState(target), 3);
-        level.gameEvent("minecraft:block_change", pos, player, -1);
-        player.awardStat("minecraft:pot_flower");
-        if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
-        return ItemInteractionResult.sidedSuccess(false);
-    }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        if (isEmpty()) return InteractionResult.CONSUME;
-        ItemStack item = B.stack(BlockItems.asItem(potted).replace("minecraft:", ""), 1);
-        if (player.handle() instanceof org.domi.furnace.server.entity.Player p && !level.gameEvents().playerFlowerPot(p, pos, item, false)) {
-            org.domi.furnace.server.plugin.ClientResync.inventory(p);
-            return InteractionResult.PASS;
-        }
-        if (!player.addToInventory(item)) player.drop(item);
-        level.setBlock(pos, B.defaultState(FLOWER_POT), 3);
         level.gameEvent("minecraft:block_change", pos, player, -1);
         return InteractionResult.sidedSuccess(false);
     }

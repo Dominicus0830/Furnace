@@ -26,7 +26,7 @@ public class AnvilBlock extends FallingBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openAnvil(pos);
         player.awardStat("minecraft:interact_with_anvil");
         return InteractionResult.CONSUME;

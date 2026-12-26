@@ -35,55 +35,6 @@ class DecoratedPotBlockEntityTest {
     static final Pos POS = new Pos(1, -60, 1);
 
     @Test
-    void insertSameItemOnlyUpToStackLimitWithSoundAndWobble() {
-        Lvl level = new Lvl();
-        int state = B.defaultState("minecraft:decorated_pot");
-        level.setBlock(POS, state, 3);
-        var block = (DecoratedPotBlock) B.behavior(state);
-        var actor = new BlockPlacementTest.Actor();
-        actor.hands[0] = item("stone", 70);
-        Hit hit = new Hit(POS, Dir.UP, 1.5, -59, 1.5, false);
-        var r = block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit);
-        assertEquals(ItemInteractionResult.SUCCESS, r);
-        var be = (DecoratedPotBlockEntity) level.getBlockEntity(POS);
-        assertEquals(1, be.theItem().count());
-        assertEquals(69, actor.hands[0].count());
-        assertEquals("minecraft:block.decorated_pot.insert", level.sounds.get(0)[0]);
-        assertEquals(0.7F + 0.5F * (1.0F / 64.0F), (float) level.sounds.get(0)[1], 1e-6);
-        assertArrayEquals(new int[] {1, 0}, level.blockEvents.get(0));
-        // 다른 아이템은 거절
-        actor.hands[0] = item("dirt", 5);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
-        // 가득 찰 때까지
-        for (int i = 0; i < 63; i++) {
-            actor.hands[0] = item("stone", 10);
-            assertEquals(ItemInteractionResult.SUCCESS, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
-        }
-        assertEquals(64, be.theItem().count());
-        assertEquals(15, block.getAnalogOutputSignal(state, level, POS));
-        actor.hands[0] = item("stone", 10);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(actor.hands[0], state, level, POS, actor, 0, hit));
-        assertEquals(1.2F, (float) level.sounds.get(level.sounds.size() - 1)[1], 1e-6, "마지막 소리는 가득 찼을 때 0.7 + 0.5");
-    }
-
-    @Test
-    void emptyHandWobblesNegativeWithFailSoundAndSignalZero() {
-        Lvl level = new Lvl();
-        int state = B.defaultState("minecraft:decorated_pot");
-        level.setBlock(POS, state, 3);
-        var block = (DecoratedPotBlock) B.behavior(state);
-        var actor = new BlockPlacementTest.Actor();
-        assertEquals(InteractionResult.SUCCESS, block.useWithoutItem(state, level, POS, actor, new Hit(POS, Dir.UP, 1.5, -59, 1.5, false)));
-        assertEquals("minecraft:block.decorated_pot.insert_fail", level.sounds.get(0)[0]);
-        assertArrayEquals(new int[] {1, 1}, level.blockEvents.get(0));
-        assertEquals(0, block.getAnalogOutputSignal(state, level, POS));
-        var be = (DecoratedPotBlockEntity) level.getBlockEntity(POS);
-        assertTrue(be.triggerEvent(1, 1));
-        assertEquals(1, be.lastWobbleStyle);
-        assertFalse(be.triggerEvent(2, 0));
-    }
-
-    @Test
     void removalSpillsContentsAndDropsMatchCrackedState() {
         Lvl level = new Lvl();
         int state = B.defaultState("minecraft:decorated_pot");

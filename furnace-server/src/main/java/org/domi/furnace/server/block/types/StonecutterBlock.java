@@ -19,7 +19,7 @@ public class StonecutterBlock extends HorizontalDirectionalBlock {
     public int getStateForPlacement(PlaceContext ctx) { return FACING.with(defaultState(), Dir.NAME[Dir.opposite(ctx.horizontalDirection())]); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openStonecutter(pos);
         player.awardStat("minecraft:interact_with_stonecutter");
         return InteractionResult.CONSUME;

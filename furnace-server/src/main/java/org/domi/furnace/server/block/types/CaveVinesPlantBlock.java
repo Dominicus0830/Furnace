@@ -18,7 +18,7 @@ public class CaveVinesPlantBlock extends GrowingPlantBlock.GrowingPlantBody {
     protected int headFromBody(int body, int head) { return CaveVines.BERRIES.with(head, CaveVines.BERRIES.is(body)); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) { return CaveVines.use(player, state, level, pos); }
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) { return CaveVines.use(player, state, level, pos); }
 
     @Override
     public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) { return !CaveVines.BERRIES.is(state); }

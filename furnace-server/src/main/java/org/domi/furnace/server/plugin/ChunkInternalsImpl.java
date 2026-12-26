@@ -4343,7 +4343,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             switch (kind) {
                 case USE_ON -> result = org.domi.furnace.server.block.BlockPlacement.useOn(lv, actor, hand, hit).name();
                 case USE_ITEM_ON -> {   // 바닐라 BlockStateBase#useItemOn: 그 상태 객체의 블록으로(칸의 지금 상태가 아니라)
-                    result = org.domi.furnace.server.block.BlockBehaviors.of(state).useItemOn(ApiConvert.item(stack), state, lv, pos, actor, hand, hit).name();
+                    result = org.domi.furnace.server.block.BlockBehaviors.of(state).use(state, lv, pos, actor, hand, hit).name();
                 }
                 default -> {
                     var s = actor.itemInHand(hand);

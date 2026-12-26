@@ -22,7 +22,7 @@ public class StructureBlock extends BaseEntityBlock {
 
     /** usedBy: 블록 엔티티가 있고 권한 있는 크리에이티브면 소비(화면은 클라이언트가 연다), 아니면 넘긴다. */
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         return level.getBlockEntity(pos) instanceof StructureBlockEntity && player.canUseGameMasterBlocks() ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 

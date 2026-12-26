@@ -26,7 +26,7 @@ public class ShulkerBoxBlock extends BaseEntityBlock {
     public int getStateForPlacement(PlaceContext ctx) { return FACING.with(defaultState(), Dir.NAME[ctx.clickedFace()]); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (player.isSpectator()) return InteractionResult.CONSUME;
         if (!(level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity be)) return InteractionResult.PASS;
         if (canOpen(state, level, pos, be)) {

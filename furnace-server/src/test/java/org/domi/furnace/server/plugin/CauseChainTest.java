@@ -130,7 +130,7 @@ class CauseChainTest {
             level.setBlock(b, TNT, 3);
             var flint = B.stack("minecraft:flint_and_steel", 1);
             var actor = new PlayerActor(p, flint, org.domi.furnace.server.entity.ItemStack.EMPTY, 0);
-            B.behavior(TNT).useItemOn(flint, TNT, level, a, actor, 0, new Hit(a, Dir.UP, 8.5, -49, 8.5, false));
+            B.behavior(TNT).use(TNT, level, a, actor, 0, new Hit(a, Dir.UP, 8.5, -49, 8.5, false));
             PrimedTnt t1 = tntNear(level, a);
             t1.setFuse(1);
             t1.tick();   // 터지며 b 의 TNT 를 휘말리게 한다

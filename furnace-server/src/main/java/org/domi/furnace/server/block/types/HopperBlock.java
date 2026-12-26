@@ -33,7 +33,7 @@ public class HopperBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openContainer(pos);
         player.awardStat("minecraft:inspect_hopper");
         return InteractionResult.CONSUME;

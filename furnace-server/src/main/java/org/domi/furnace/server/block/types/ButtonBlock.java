@@ -28,7 +28,7 @@ public class ButtonBlock extends FaceAttachedHorizontalDirectionalBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (POWERED.is(state)) return InteractionResult.CONSUME;
         press(state, level, pos, player);
         return InteractionResult.CONSUME;

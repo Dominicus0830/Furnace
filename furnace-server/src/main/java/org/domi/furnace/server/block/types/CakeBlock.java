@@ -9,7 +9,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.entity.ItemStack;
@@ -22,29 +21,25 @@ public class CakeBlock extends org.domi.furnace.server.block.BlockBehavior {
     public CakeBlock(int block) { super(block); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        ItemStack stack = player.itemInHand(hand);
         if (B.holdsTag(stack, "minecraft:candles") && BITES.intValue(state) == 0) {
             var e = BlockItems.entry(stack.itemId());
             int candleCake = e == null ? -1 : B.id(B.BLOCKS.name(e.block()) + "_cake");
-            // Paper: EntityChangeBlockEvent 를 막으면 초를 쓰지 않고 기본 상호작용(먹기)으로 넘긴다
+            // Paper: EntityChangeBlockEvent 를 막으면 초를 쓰지 않고 먹기로 넘어간다
             if (candleCake >= 0 && !B.entityChange(level, player, pos, B.defaultState(candleCake))) {
                 player.resyncHands();   // Paper: 막으면 클라이언트가 미리 줄인 초를 다시 보낸다
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-            }
-            if (candleCake >= 0) {
+            } else if (candleCake >= 0) {
                 if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
                 level.playSound(null, pos, "minecraft:block.cake.add_candle", "blocks", 1.0F, 1.0F);
                 level.setBlockAndUpdate(pos, B.defaultState(candleCake));
                 level.gameEvent("minecraft:block_change", pos, player, -1);
                 player.awardStat("minecraft:used:" + org.domi.furnace.server.item.ItemTools.itemName(stack));
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return eat(level, pos, state, player);
     }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) { return eat(level, pos, state, player); }
 
     /** eat: 한 조각. 마지막 조각이면 케이크가 사라진다(BLOCK_DESTROY). */
     protected static InteractionResult eat(BlockLevel level, Pos pos, int state, BlockActor player) {

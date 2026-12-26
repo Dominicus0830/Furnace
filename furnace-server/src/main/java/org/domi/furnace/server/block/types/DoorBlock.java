@@ -101,7 +101,7 @@ public class DoorBlock extends BlockBehavior {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!type.canOpenByHand()) return InteractionResult.PASS;
         state = OPEN.cycle(state);
         level.setBlock(pos, state, 10);

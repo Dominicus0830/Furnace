@@ -29,7 +29,7 @@ public class DispenserBlock extends BaseEntityBlock {
     public DispenserBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openContainer(pos);
         player.awardStat(this instanceof DropperBlock ? "minecraft:inspect_dropper" : "minecraft:inspect_dispenser");
         return InteractionResult.CONSUME;

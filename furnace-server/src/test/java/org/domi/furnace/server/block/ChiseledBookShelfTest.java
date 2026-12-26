@@ -59,28 +59,29 @@ class ChiseledBookShelfTest {
         assertNotNull(be);
         var a = new BlockPlacementTest.Actor();
         a.hands[0] = item("book", 3);
-        assertEquals(ItemInteractionResult.CONSUME, block.useItemOn(a.hands[0], st, level, POS, a, 0, hitSlot(4)));
+        assertEquals(InteractionResult.CONSUME, block.use(st, level, POS, a, 0, hitSlot(4)));
         assertEquals(2, a.hands[0].count());
         int now = level.getBlockState(POS);
         assertTrue(B.prop("slot_4_occupied").is(now));
         assertFalse(B.prop("slot_0_occupied").is(now));
         assertEquals(5, block.getAnalogOutputSignal(now, level, POS));
         assertEquals("minecraft:block.chiseled_bookshelf.insert", level.sounds.get(0));
-        // 찬 칸에는 기본 상호작용으로, 책이 아니면 기본 상호작용으로, 옆면은 SKIP
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(a.hands[0], now, level, POS, a, 0, hitSlot(4)));
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION, block.useItemOn(item("stone", 1), now, level, POS, a, 0, hitSlot(1)));
+        // 책이 아닌 것으로 빈 칸을 누르면 CONSUME, 옆면은 PASS
+        a.hands[0] = item("stone", 1);
+        assertEquals(InteractionResult.CONSUME, block.use(now, level, POS, a, 0, hitSlot(1)));
         Hit side = new Hit(POS, Dir.EAST, POS.x() + 1, POS.y() + 0.5, POS.z() + 0.5, false);
-        assertEquals(ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION, block.useItemOn(a.hands[0], now, level, POS, a, 0, side));
+        assertEquals(InteractionResult.PASS, block.use(now, level, POS, a, 0, side));
         // 빈 칸을 손으로 누르면 CONSUME(아무것도 안 함)
-        assertEquals(InteractionResult.CONSUME, block.useWithoutItem(now, level, POS, a, hitSlot(0)));
+        a.hands[0] = org.domi.furnace.server.entity.ItemStack.EMPTY;
+        assertEquals(InteractionResult.CONSUME, block.use(now, level, POS, a, 0, hitSlot(0)));
         // 마법 책을 0 에
         a.hands[0] = item("enchanted_book", 1);
-        block.useItemOn(a.hands[0], now, level, POS, a, 0, hitSlot(0));
+        block.use(now, level, POS, a, 0, hitSlot(0));
         now = level.getBlockState(POS);
         assertEquals(1, block.getAnalogOutputSignal(now, level, POS));
         assertEquals("minecraft:block.chiseled_bookshelf.insert.enchanted", level.sounds.get(1));
         // 4 를 빼면 비교기 5, 상태 해제
-        assertEquals(InteractionResult.CONSUME, block.useWithoutItem(now, level, POS, a, hitSlot(4)));
+        assertEquals(InteractionResult.CONSUME, block.use(now, level, POS, a, 0, hitSlot(4)));
         now = level.getBlockState(POS);
         assertFalse(B.prop("slot_4_occupied").is(now));
         assertEquals(5, block.getAnalogOutputSignal(now, level, POS));

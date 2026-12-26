@@ -148,13 +148,13 @@ class ItemEffectsTest {
         var dyed = ItemTools.with(item("leather_helmet", 1), "minecraft:dyed_color", Map.of("rgb", 255));
         a.hands[0] = dyed;
         var r = CauldronInteraction.WATER.get(dyed).interact(st, level, POS, a, 0, dyed);
-        assertEquals(ItemInteractionResult.sidedSuccess(false), r);
+        assertEquals(InteractionResult.sidedSuccess(false), r);
         assertNull(ItemTools.component(a.hands[0], "minecraft:dyed_color"));
         assertEquals(List.of("minecraft:clean_armor"), a.stats);
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 색 없는 가죽 모자는 넘긴다
         var plain = item("leather_helmet", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        assertEquals(InteractionResult.PASS,
                 CauldronInteraction.WATER.get(plain).interact(level.getBlockState(POS), level, POS, a, 0, plain));
         // 깃발: 무늬 두 겹 → 한 겹, 3개 중 1개만 건넨다
         st = waterCauldron(level, 3);
@@ -173,7 +173,7 @@ class ItemEffectsTest {
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 패턴 없는 깃발은 넘긴다
         var bare = item("white_banner", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        assertEquals(InteractionResult.PASS,
                 CauldronInteraction.WATER.get(bare).interact(level.getBlockState(POS), level, POS, a, 0, bare));
         // 셜커 상자: 빨간 상자 → 무색 상자
         st = waterCauldron(level, 2);
@@ -187,21 +187,6 @@ class ItemEffectsTest {
     }
 
     // ------------------------------------------------------------------ 불길한 병 · 이름표 · 합창 열매
-
-    @Test
-    void ominousBottleGivesBadOmenWithAmplifier() {
-        Lvl level = new Lvl();
-        Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
-        var bottle = ItemTools.with(item("ominous_bottle", 1), "minecraft:ominous_bottle_amplifier", 3);
-        ItemEffects.ominousBottleDrunk(p, level, bottle);
-        var fx = p.vitals().activeEffects();
-        assertEquals(1, fx.size());
-        assertEquals(120000, fx.get(0).duration());
-        assertEquals(3, fx.get(0).amplifier());
-        assertFalse(fx.get(0).visible());
-        assertEquals(1, level.sounds.size());
-        assertTrue(level.sounds.get(0).startsWith("minecraft:item.ominous_bottle.dispose/players/1.0/1.0"));
-    }
 
     @Test
     void nameTagNamesLivingEntityAndConsumesOneUnlessCreative() {

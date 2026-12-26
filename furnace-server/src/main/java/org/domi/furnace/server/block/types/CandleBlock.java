@@ -7,7 +7,7 @@ import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -21,12 +21,12 @@ public class CandleBlock extends AbstractCandleBlock {
     public CandleBlock(int block) { super(block); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (stack.isEmpty() && player.mayBuild() && LIT.is(state)) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (player.mayBuild() && player.itemInHand(hand).isEmpty() && LIT.is(state)) {
             extinguish(player, state, level, pos);
-            return ItemInteractionResult.sidedSuccess(false);
+            return InteractionResult.sidedSuccess(false);
         }
-        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        return InteractionResult.PASS;
     }
 
     @Override

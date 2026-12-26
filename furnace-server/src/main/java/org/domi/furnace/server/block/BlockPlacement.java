@@ -39,19 +39,12 @@ public final class BlockPlacement {
                 if (hooked.consumesAction()) player.trigger("minecraft:item_used_on_block", pos, copy);
                 return hooked;
             }
-            ItemInteractionResult ir = b.useItemOn(player.itemInHand(hand), state, level, pos, player, hand, hit);
-            if (ir.consumesAction()) {
+            InteractionResult r = b.use(state, level, pos, player, hand, hit);
+            if (r.consumesAction()) {
                 player.trigger("minecraft:item_used_on_block", pos, copy);
-                return ir.result();
+                return r;
             }
-            if (ir == ItemInteractionResult.FAIL && b instanceof CustomBlockHooks.Bound) return InteractionResult.FAIL;   // 사용자 블록이 거절: 아이템 사용도 없다
-            if (ir == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == BlockActor.MAIN_HAND) {
-                InteractionResult r = b.useWithoutItem(state, level, pos, player, hit);
-                if (r.consumesAction()) {
-                    player.trigger("minecraft:default_block_use", pos, ItemStack.EMPTY);
-                    return r;
-                }
-            }
+            if (r == InteractionResult.FAIL && b instanceof CustomBlockHooks.Bound) return r;   // 사용자 블록이 거절: 아이템 사용도 없다
         }
         if (!stack.isEmpty() && !player.isOnCooldown(stack.itemId())) {
             InteractionResult r = useOn(level, player, hand, hit);
@@ -78,11 +71,11 @@ public final class BlockPlacement {
     private static final java.util.Set<String> MENU_CONTAINERS = java.util.Set.of(
             "minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel", "minecraft:shulker_box",
             "minecraft:furnace", "minecraft:blast_furnace", "minecraft:smoker", "minecraft:hopper",
-            "minecraft:dispenser", "minecraft:dropper", "minecraft:brewing_stand", "minecraft:crafter");
+            "minecraft:dispenser", "minecraft:dropper", "minecraft:brewing_stand");
 
     /**
      * ServerPlayerGameMode.useItemOn 의 관전자 길: getMenuProvider(level, pos) 가 있으면 openMenu 하고 참(SUCCESS), 없으면 거짓(PASS).
-     * 블록의 useWithoutItem 을 거치지 않으므로 통계·피글린 분노·셜커 상자 뚜껑 검사가 없다. 상자는 (짝까지) 막혔으면 메뉴가 없다.
+     * 블록의 use 를 거치지 않으므로 통계·피글린 분노·셜커 상자 뚜껑 검사가 없다. 상자는 (짝까지) 막혔으면 메뉴가 없다.
      * 잠금(관전자는 늘 통과)·전리품 표(관전자는 못 엶, container.spectatorCantOpen)는 열기 쪽(createMenu)이 본다.
      */
     static boolean openSpectatorMenu(BlockLevel level, BlockActor player, Pos pos, int state) {

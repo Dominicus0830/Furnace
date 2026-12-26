@@ -3,6 +3,7 @@
 // RaidGardenGoal(age>0) = setBlock → gameEvent(BLOCK_CHANGE, Context.of(rabbit)) → levelEvent(2001).
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.block.InteractionResult;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
@@ -153,7 +154,7 @@ class BlockEventGameEventsTest {
         ch.runPendingTasks();
         Object o;
         while ((o = ch.readOutbound()) != null) ((io.netty.buffer.ByteBuf) o).release();
-        var r = B.behavior(cake).useWithoutItem(cake, level, pos, new org.domi.furnace.server.block.PlayerActor(p), null);
+        var r = B.behavior(cake).use(cake, level, pos, new org.domi.furnace.server.block.PlayerActor(p), 0, null);
         ch.runPendingTasks();
         assertEquals(org.domi.furnace.server.block.InteractionResult.PASS, r);
         assertEquals(cake, level.getBlockState(pos), "막으면 케이크 그대로");

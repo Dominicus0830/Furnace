@@ -17,7 +17,7 @@ public class GrindstoneBlock extends FaceAttachedHorizontalDirectionalBlock {
     public boolean canSurvive(int state, BlockLevel level, Pos pos) { return true; }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openGrindstone(pos);
         player.awardStat("minecraft:interact_with_grindstone");
         return InteractionResult.CONSUME;

@@ -8,7 +8,6 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
-import org.domi.furnace.server.block.ItemInteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -38,43 +37,6 @@ public class DecoratedPotBlock extends BaseEntityBlock {
 
     @Override
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return new DecoratedPotBlockEntity(pos, state); }
-
-
-    @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        if (!(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        ItemStack in = be.theItem(level);
-        if (!stack.isEmpty() && (in.isEmpty() || Stacks.isSameItemSameComponents(in, stack) && in.count() < Stacks.maxStack(in))) {
-            be.wobble(DecoratedPotBlockEntity.WOBBLE_POSITIVE, level);
-            player.awardStat("minecraft:used:" + ItemTools.itemName(stack));
-            ItemStack one = stack.withCount(1);   // consumeAndReturn(1, player)
-            if (!player.isCreative()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
-            float fill;
-            if (in.isEmpty()) {
-                be.setTheItem(one, level);
-                fill = (float) one.count() / Stacks.maxStack(one);
-            } else {
-                ItemStack grown = in.withCount(in.count() + 1);
-                be.setTheItem(grown, level);
-                fill = (float) grown.count() / Stacks.maxStack(grown);
-            }
-            level.playSound(null, pos, "minecraft:block.decorated_pot.insert", "blocks", 1.0F, 0.7F + 0.5F * fill);
-            level.sendParticles(org.domi.furnace.server.net.protocol.play.ParticleOptions.simple("dust_plume"), pos.x() + 0.5, pos.y() + 1.2, pos.z() + 0.5, 7, 0.0, 0.0, 0.0, 0.0);
-            be.setChanged(level);
-            level.gameEvent("minecraft:block_change", pos, player, state);
-            return ItemInteractionResult.SUCCESS;
-        }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        if (!(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity be)) return InteractionResult.PASS;
-        level.playSound(null, pos, "minecraft:block.decorated_pot.insert_fail", "blocks", 1.0F, 1.0F);
-        be.wobble(DecoratedPotBlockEntity.WOBBLE_NEGATIVE, level);
-        level.gameEvent("minecraft:block_change", pos, player, state);
-        return InteractionResult.SUCCESS;
-    }
 
     /** Containers.dropContentsOnDestroy: 다른 블록이 되면 내용물을 쏟는다(열지 않은 전리품은 먼저 채운다). */
     @Override

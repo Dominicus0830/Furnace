@@ -14,7 +14,7 @@ public class BeaconBlock extends BaseEntityBlock {
     public BeaconBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openContainer(pos);
         player.awardStat("minecraft:interact_with_beacon");
         return InteractionResult.CONSUME;

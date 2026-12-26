@@ -8,7 +8,7 @@ import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Blocks;
 import org.domi.furnace.server.block.Dir;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -35,18 +35,19 @@ public class CampfireBlock extends BaseEntityBlock {
     public org.domi.furnace.server.block.entity.BlockEntity newBlockEntity(Pos pos, int state) { return new CampfireBlockEntity(pos, state); }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (level.getBlockEntity(pos) instanceof CampfireBlockEntity be) {
+            ItemStack stack = player.itemInHand(hand);
             var recipe = be.getCookableRecipe(stack, level);
             if (recipe != null) {
                 if (be.placeFood(player, hand, stack, recipe.recipe().cookingTime(), level)) {
                     player.awardStat("minecraft:interact_with_campfire");
-                    return ItemInteractionResult.SUCCESS;
+                    return InteractionResult.SUCCESS;
                 }
-                return ItemInteractionResult.CONSUME;
+                return InteractionResult.CONSUME;
             }
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS;
     }
 
     private static final org.domi.furnace.server.entity.Entity.Damage CAMPFIRE =

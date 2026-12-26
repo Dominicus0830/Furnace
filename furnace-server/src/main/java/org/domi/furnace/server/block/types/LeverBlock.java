@@ -20,8 +20,8 @@ public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
     public LeverBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        pull(state, level, pos, null);
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        pull(state, level, pos, player);
         return InteractionResult.CONSUME;
     }
 
@@ -37,7 +37,7 @@ public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
         state = POWERED.cycle(state);
         level.setBlock(pos, state, 3);
         updateNeighbours(state, level, pos);
-        playSound(player, level, pos, state);
+        playSound(null, level, pos, state);   // 소리는 모두에게, 게임 이벤트의 주체만 플레이어
         level.gameEvent(POWERED.is(state) ? "minecraft:block_activate" : "minecraft:block_deactivate", pos, player, -1);
     }
 

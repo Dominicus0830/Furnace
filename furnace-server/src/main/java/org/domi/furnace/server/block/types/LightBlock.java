@@ -19,7 +19,7 @@ public class LightBlock extends BlockBehavior {
     public LightBlock(int block) { super(block); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (player.canUseGameMasterBlocks()) {
             level.setBlock(pos, LEVEL.cycle(state), 2);
             return InteractionResult.SUCCESS;

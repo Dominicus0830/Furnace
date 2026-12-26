@@ -46,7 +46,7 @@ class A09EnderChestCatTest {
         cat.setInSittingPose(true);
         System.out.println(block + " blockEntity=" + level.getBlockEntity(chest));
         List<String> log = new ArrayList<>();
-        B.behavior(state).useWithoutItem(state, level, chest, actor(log), new Hit(chest, 1, 2.5, -59, 2.5, false));
+        B.behavior(state).use(state, level, chest, actor(log), 0, new Hit(chest, 1, 2.5, -59, 2.5, false));
         System.out.println(block + " 앉은 고양이 위: 열림=" + log.contains("openContainer"));
         assertEquals(expectOpen, log.contains("openContainer"));
     }

@@ -33,7 +33,7 @@ public class BedBlock extends HorizontalDirectionalBlock {
     private static int neighbourDirection(int state) { return head(state) ? Dir.opposite(facing(state)) : facing(state); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!head(state)) {
             pos = pos.relative(facing(state));
             state = level.getBlockState(pos);

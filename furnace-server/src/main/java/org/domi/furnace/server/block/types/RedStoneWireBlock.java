@@ -266,7 +266,7 @@ public class RedStoneWireBlock extends BlockBehavior {
     public boolean isSignalSource(int state) { return shouldSignal(); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!player.mayBuild()) return InteractionResult.PASS;
         if (isCross(state) || isDot(state)) {
             int s = POWER.withInt(isCross(state) ? defaultState() : crossState, POWER.intValue(state));

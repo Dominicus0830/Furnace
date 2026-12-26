@@ -188,11 +188,8 @@ public class BlockBehavior {
 
     // ------------------------------------------------------------------ 상호작용
 
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    /** 우클릭(BlockBehaviour#use). 손마다 한 번씩 불린다 — 1.20.1 은 아이템으로 쓰기와 빈손 쓰기가 나뉘지 않는다. */
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         return InteractionResult.PASS;
     }
 

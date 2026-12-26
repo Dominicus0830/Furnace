@@ -83,7 +83,7 @@ public class ComparatorBlock extends DiodeBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!player.mayBuild()) return InteractionResult.PASS;
         int s = MODE.cycle(state);
         float pitch = subtract(s) ? 0.55F : 0.5F;

@@ -54,7 +54,7 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
     private static boolean isWall(int state) { return B.isTag(state, "minecraft:walls"); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (OPEN.is(state)) {
             state = OPEN.with(state, false);
             level.setBlock(pos, state, 10);

@@ -44,7 +44,7 @@ public class BellBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         return onHit(level, state, hit, player, true) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 

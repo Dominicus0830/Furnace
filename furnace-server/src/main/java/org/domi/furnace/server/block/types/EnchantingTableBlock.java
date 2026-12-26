@@ -43,7 +43,7 @@ public class EnchantingTableBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         player.openEnchanting(pos, screenName(level, pos));
         return InteractionResult.CONSUME;
     }
