@@ -202,7 +202,7 @@ public final class NmsChatSigning {
             try {
                 return nms(server.unpack(bytes(signature), body(body)));
             } catch (ChatSigning.DecodeFailure e) {
-                throw sneaky(new SignedMessageChain.DecodeException(Component.fromFurnace(e.reason()), shouldDisconnect(e.reason()), kickCause(e.reason())));
+                throw sneaky(new SignedMessageChain.DecodeException(Component.fromFurnace(e.reason()), e.disconnect(), kickCause(e.reason())));
             }
         }
 
@@ -283,7 +283,7 @@ public final class NmsChatSigning {
         boolean same = content instanceof io.papermc.paper.adventure.AdventureComponent a
                 ? self.signedContent().equals(plain(a.adventure$component()))
                 : content.equals(Component.literal(self.signedContent()));
-        return new PlayerChatMessage(self.link(), self.signature(), self.signedBody(), same ? null : content, self.filterMask());
+        return new PlayerChatMessage(self.link(), self.signature(), self.signedBody(), same ? null : content, self.filterMask(), self.result());
     }
 
     /** Paper AdventureCodecs#tryCollapseToString: 자식도 꾸밈도 없는 글이면 그 글자, 아니면 null. */

@@ -5,15 +5,11 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
-import net.minecraft.server.packs.PackSelectionConfig;
-import net.minecraft.server.packs.repository.KnownPack;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -92,14 +88,9 @@ public final class NmsPackRepository extends PackRepository {
     private static Pack create(DataPacks.Pack v, Internals.PackPlacement placement) {
         boolean fixed = placement != null && placement.fixedPosition();
         boolean top = placement != null && placement.defaultTop();
-        List<String> overlays = placement == null ? List.of() : placement.overlays();
-        Optional<KnownPack> known = placement == null || placement.knownPackId() == null ? Optional.empty()
-                : Optional.of(KnownPack.vanilla(placement.knownPackId()));
-        var location = new PackLocationInfo(v.id(), Component.fromFurnace(v.title()), source(v.source()), known);
-        var metadata = new Pack.Metadata(Component.fromFurnace(v.description()), PackCompatibility.valueOf(v.compatibility().name()),
-                features(v.requestedFeatures()), List.copyOf(overlays));
-        var selection = new PackSelectionConfig(v.required(), top ? Pack.Position.TOP : Pack.Position.BOTTOM, fixed);
-        return new Pack(location, new Resources(), metadata, selection);
+        var info = new Pack.Info(Component.fromFurnace(v.description()), 15, features(v.requestedFeatures()));
+        return Pack.furnaceOf(v.id(), v.required(), Opened::new, Component.fromFurnace(v.title()), info, PackCompatibility.valueOf(v.compatibility().name()),
+                top ? Pack.Position.TOP : Pack.Position.BOTTOM, fixed, source(v.source()));
     }
 
     private static PackSource source(DataPacks.Source s) {
@@ -123,42 +114,18 @@ public final class NmsPackRepository extends PackRepository {
         return FeatureFlags.REGISTRY.fromNames(ids, id -> {});
     }
 
-    /** 팩 내용 열기: 서버가 팩 파일을 들고 있어 여기서는 이름만 가진 열린 팩을 준다(닫기는 할 일 없음). */
-    private static final class Resources implements Pack.ResourcesSupplier {
-        @Override
-        public PackResources openPrimary(PackLocationInfo location) { return new Opened(location.id(), location); }
-
-        @Override
-        public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) { return new Opened(location.id(), location); }
-    }
-
     /**
      * 연 팩: 파일 읽기는 서버 팩 읽기({@link Internals#packOpen})로 가며 처음 읽을 때 열고 {@link #close} 에서 닫는다(닫은 뒤 읽으면 다시 연다).
      * 자원 보기({@link NmsResourceManager})의 출처로도 쓴다. 서버 팩은 데이터 팩이라 클라이언트 리소스 쪽은 비어 있다.
      */
     static final class Opened implements PackResources {
         private final String packId;
-        private final PackLocationInfo known;
         private Internals.PackFiles files;
 
-        /** 자리를 아직 모르는 팩(이름만) — 물을 때 저장소에서 찾는다. */
-        Opened(String packId) { this(packId, null); }
-
-        Opened(String packId, PackLocationInfo known) {
-            this.packId = packId;
-            this.known = known;
-        }
+        Opened(String packId) { this.packId = packId; }
 
         @Override
         public String packId() { return packId; }
-
-        /** 저장소에서 빠진 팩이면 이름만으로 만든 자리다. */
-        @Override
-        public PackLocationInfo location() {
-            if (known != null) return known;
-            Pack pack = packRepository(null).getPack(packId);
-            return pack != null ? pack.location() : new PackLocationInfo(packId, Component.literal(packId), PackSource.DEFAULT, Optional.empty());
-        }
 
         private synchronized Internals.PackFiles files() {
             if (files == null) files = CompatInternals.get().packOpen(packId);

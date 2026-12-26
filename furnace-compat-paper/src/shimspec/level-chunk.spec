@@ -233,6 +233,7 @@ class net.minecraft.world.entity.raid.Raids
 # 지도 깃발 표식(MapItemSavedData#getBanners 가 서버 깃발 목록으로 만든다 — 지도 표식 쓰기 다리 2026-12-20)
 ref net.minecraft.world.level.saveddata.maps.MapBanner
   <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/network/chat/Component;)V
+  getPos
 # 폭발 원인 종류(Level#explode 인자 — 폭발 결과 다리 2026-12-20): 서버 게임 규칙으로 블록 처리 방식을 정한다
 ref net.minecraft.world.level.Level$ExplosionInteraction
   NONE

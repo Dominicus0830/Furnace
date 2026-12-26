@@ -4102,7 +4102,6 @@ M	net/minecraft/world/item/crafting/StonecutterRecipe	<init>	(Lnet/minecraft/res
 C	net/minecraft/world/item/enchantment/EnchantmentCategory	17441	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/item/enchantment/EnchantmentCategory;>;	-	paper-server-1.20.1
 Q	net/minecraft/world/item/enchantment/EnchantmentCategory
 E	net/minecraft/world/item/enchantment/EnchantmentCategory	14
-M	net/minecraft/world/item/enchantment/EnchantmentCategory	canEnchant	(Lnet/minecraft/world/item/Item;)Z	1025	-
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/item/trading/Merchant	getCraftMerchant	()Lorg/bukkit/craftbukkit/inventory/CraftMerchant;	1025	-
 C	net/minecraft/world/item/trading/MerchantOffer	33	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -4201,6 +4200,7 @@ C	net/minecraft/world/level/Explosion	33	java/lang/Object	-	-	-	paper-server-1.2
 Q	net/minecraft/world/level/Explosion
 F	net/minecraft/world/level/Explosion	source	Lnet/minecraft/world/entity/Entity;	17	-
 F	net/minecraft/world/level/Explosion	wasCanceled	Z	1	-
+M	net/minecraft/world/level/Explosion	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)V	1	-
 M	net/minecraft/world/level/Explosion	getDirectSourceEntity	()Lnet/minecraft/world/entity/Entity;	1	-
 M	net/minecraft/world/level/Explosion	getHitPlayers	()Ljava/util/Map;	1	()Ljava/util/Map<Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/phys/Vec3;>;
 M	net/minecraft/world/level/Explosion	getIndirectSourceEntity	()Lnet/minecraft/world/entity/LivingEntity;	1	-
@@ -5353,6 +5353,8 @@ C	net/minecraft/world/level/chunk/ChunkStatus	33	java/lang/Object	-	-	-	paper-se
 C	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/chunk/ChunkStatus$ChunkType;>;	16409	paper-server-1.20.1
 Q	net/minecraft/world/level/chunk/ChunkStatus$ChunkType
 E	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	2
+F	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	LEVELCHUNK	Lnet/minecraft/world/level/chunk/ChunkStatus$ChunkType;	16409	-
+F	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	PROTOCHUNK	Lnet/minecraft/world/level/chunk/ChunkStatus$ChunkType;	16409	-
 C	net/minecraft/world/level/chunk/DataLayer	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/GlobalPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/HashMapPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1
@@ -6044,6 +6046,7 @@ C	net/minecraft/world/level/saveddata/SavedData	1057	java/lang/Object	-	-	-	pape
 C	net/minecraft/world/level/saveddata/maps/MapBanner	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/saveddata/maps/MapBanner
 M	net/minecraft/world/level/saveddata/maps/MapBanner	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/level/saveddata/maps/MapBanner	getPos	()Lnet/minecraft/core/BlockPos;	1	-
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/storage/CommandStorage	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/storage/CommandStorage
@@ -6190,7 +6193,11 @@ M	net/minecraft/world/scores/PlayerTeam	unpackOptions	(I)V	1	-
 C	net/minecraft/world/scores/Score	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/scores/Score
 M	net/minecraft/world/scores/Score	<init>	(Lnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;Ljava/lang/String;)V	1	-
+M	net/minecraft/world/scores/Score	getOwner	()Ljava/lang/String;	1	-
+M	net/minecraft/world/scores/Score	getScore	()I	1	-
+M	net/minecraft/world/scores/Score	isLocked	()Z	1	-
 M	net/minecraft/world/scores/Score	setLocked	(Z)V	1	-
+M	net/minecraft/world/scores/Score	setScore	(I)V	1	-
 C	net/minecraft/world/scores/Scoreboard	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/scores/Scoreboard
 M	net/minecraft/world/scores/Scoreboard	<init>	()V	1	-
@@ -6209,6 +6216,8 @@ M	net/minecraft/world/scores/Scoreboard	getPlayerTeams	()Ljava/util/Collection;	
 M	net/minecraft/world/scores/Scoreboard	getPlayersTeam	(Ljava/lang/String;)Lnet/minecraft/world/scores/PlayerTeam;	1	-
 M	net/minecraft/world/scores/Scoreboard	getTeamNames	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
 M	net/minecraft/world/scores/Scoreboard	getTrackedPlayers	()Ljava/util/Collection;	1	()Ljava/util/Collection<Ljava/lang/String;>;
+M	net/minecraft/world/scores/Scoreboard	hasObjective	(Ljava/lang/String;)Z	1	-
+M	net/minecraft/world/scores/Scoreboard	hasPlayerScore	(Ljava/lang/String;Lnet/minecraft/world/scores/Objective;)Z	1	-
 M	net/minecraft/world/scores/Scoreboard	onObjectiveAdded	(Lnet/minecraft/world/scores/Objective;)V	1	-
 M	net/minecraft/world/scores/Scoreboard	onObjectiveChanged	(Lnet/minecraft/world/scores/Objective;)V	1	-
 M	net/minecraft/world/scores/Scoreboard	onObjectiveRemoved	(Lnet/minecraft/world/scores/Objective;)V	1	-

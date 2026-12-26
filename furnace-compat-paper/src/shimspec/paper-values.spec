@@ -34,6 +34,7 @@ ref net.minecraft.tags.TagNetworkSerialization
 ref net.minecraft.tags.TagNetworkSerialization$NetworkPayload
 # 폭발(2026-12-20 폭발 결과 다리): 손 Level#explode 가 Paper 생성자로 폭발 객체를 만들고 서버 결과(터진 칸·맞은 플레이어·취소)를 채운다
 ref net.minecraft.world.level.Explosion
+  <init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Explosion$BlockInteraction;)V
   getToBlow
   getHitPlayers
   getDirectSourceEntity

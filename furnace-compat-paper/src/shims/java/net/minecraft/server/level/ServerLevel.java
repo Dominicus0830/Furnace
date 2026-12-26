@@ -549,11 +549,8 @@ class ServerLevel {
      */
     public net.minecraft.world.level.Explosion explode(Entity entity, net.minecraft.world.damagesource.DamageSource damageSource,
             net.minecraft.world.level.ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire,
-            Level.ExplosionInteraction explosionSourceType, net.minecraft.core.particles.ParticleOptions particle,
-            net.minecraft.core.particles.ParticleOptions emitterParticle, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> soundEvent,
-            java.util.function.Consumer<net.minecraft.world.level.Explosion> configurator) {
-        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType,
-                particle, emitterParticle, soundEvent, configurator, true);
+            Level.ExplosionInteraction explosionSourceType) {
+        return org.domi.furnace.compat.nms.NmsExplosions.explode(this, entity, damageSource, behavior, x, y, z, power, createFire, explosionSourceType, true);
     }
 
     /** 바닐라 setDefaultSpawnPos: 스폰을 바꾸고 이벤트·알림·스폰 청크 티켓까지 서버가 한다(Bukkit World#setSpawnLocation 과 같은 길). */

@@ -61,7 +61,7 @@ public final class Profiles {
         List<ProfileProperty> out = new ArrayList<>();
         for (Object o : p.getProperties().values()) {
             Property q = (Property) o;
-            out.add(new ProfileProperty(q.name(), q.value(), q.signature()));
+            out.add(new ProfileProperty(q.getName(), q.getValue(), q.getSignature()));
         }
         return out;
     }
