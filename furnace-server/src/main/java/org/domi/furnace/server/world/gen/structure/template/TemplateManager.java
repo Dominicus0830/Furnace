@@ -5,7 +5,7 @@
 // 구조물 블록 저장은 메모리 템플릿을 갈아 끼우고 generated 에 .nbt 로 쓴다.
 // 차이: .snbt 는 읽지 않는다(바닐라 1.21.1 운영 서버도 gameteststructures 의 .snbt 는 IDE 에서만 읽는다).
 // 옛 DataVersion 파일은 바닐라 readStructure 처럼 모든 source 에서 데이터 픽서(StructureDataFixer, Q8)를 거친다. 픽서가 못 다루는 판
-// (DataVersion 없음·1452 미만·3955 초과)은 경고를 남기고 그대로 읽는다.
+// (DataVersion 없음·1452 미만·3465 초과)은 경고를 남기고 그대로 읽는다.
 package org.domi.furnace.server.world.gen.structure.template;
 
 import org.domi.furnace.api.GameVersion;

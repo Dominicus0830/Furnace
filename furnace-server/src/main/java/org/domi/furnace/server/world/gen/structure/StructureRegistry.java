@@ -168,7 +168,7 @@ public final class StructureRegistry {
         return new SetDef(d.id(), List.copyOf(entries), d.spread(), d.rings(), ez);
     }
 
-    private static final Set<String> TERRAIN_ADAPTATIONS = Set.of("none", "bury", "beard_thin", "beard_box", "encapsulate");
+    private static final Set<String> TERRAIN_ADAPTATIONS = Set.of("none", "bury", "beard_thin", "beard_box");
 
     /** ResourceLocation 꼴(이름공간이 없으면 minecraft). */
     public static String id(String s) { return ResourceId.parse(s).toString(); }

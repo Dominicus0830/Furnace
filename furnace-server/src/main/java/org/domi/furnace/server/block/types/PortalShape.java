@@ -130,7 +130,7 @@ public final class PortalShape {
         Pos min = rect.minCorner();
         double horiz;
         if (w > 0.0) {
-            double start = (axis == Dir.AXIS_X ? min.x() : min.z()) + width / 2.0;
+            float start = (axis == Dir.AXIS_X ? min.x() : min.z()) + (float) width / 2.0F;   // 바닐라가 float 로 더한다
             double v = axis == Dir.AXIS_X ? x : z;
             horiz = Math.clamp(inverseLerp(v - start, 0.0, w), 0.0, 1.0);
         } else {
@@ -154,7 +154,7 @@ public final class PortalShape {
         if (width > 4.0 || height > 4.0) return new double[] {x, y, z};
         double half = height / 2.0;
         double cx = x, cy = y + half, cz = z;
-        // AABB.ofSize(center, w, 0, w).expandTowards(0, 1, 0).inflate(1.0E-6) — 바닐라 1.21.1 은 늘린다(줄이지 않는다)
+        // AABB.ofSize(center, w, 0, w).expandTowards(0, 1, 0).inflate(1.0E-6) — 바닐라는 늘린다(줄이지 않는다)
         double[] start = {cx - width / 2.0 - 1.0E-6, cy - 1.0E-6, cz - width / 2.0 - 1.0E-6,
                 cx + width / 2.0 + 1.0E-6, cy + 1.0 + 1.0E-6, cz + width / 2.0 + 1.0E-6};
         double[] best = org.domi.furnace.server.block.FreePosition.find(level, ctx, start, cx, cy, cz, width, height, width);

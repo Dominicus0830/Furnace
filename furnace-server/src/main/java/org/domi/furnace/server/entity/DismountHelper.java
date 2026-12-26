@@ -24,13 +24,11 @@ public final class DismountHelper {
         return level.noBlockCollision(passenger, box) && withinBorder(level, box);
     }
 
-    /** WorldBorder.isWithinBounds(AABB): 두 모서리(최대는 1e-5 안쪽)가 모두 보더 안(최소 이상, 최대 미만). */
+    /** WorldBorder.isWithinBounds(AABB): 상자가 보더에 조금이라도 걸치면 안. */
     public static boolean withinBorder(ChunkLevel level, AABB box) {
         double[] w = level.borderBounds();
-        return inside(w, box.minX(), box.minZ()) && inside(w, box.maxX() - 1.0E-5F, box.maxZ() - 1.0E-5F);
+        return box.maxX() > w[0] && box.minX() < w[2] && box.maxZ() > w[1] && box.minZ() < w[3];
     }
-
-    private static boolean inside(double[] w, double x, double z) { return x >= w[0] && x < w[2] && z >= w[1] && z < w[3]; }
 
     /** DismountHelper.nonClimbableShape: 오를 수 있는 블록(사다리 등)·열린 다락문은 빈 모양, 나머지는 충돌 모양. */
     public static Shape nonClimbableShape(ChunkLevel level, Pos p) {
