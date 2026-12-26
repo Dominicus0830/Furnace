@@ -34,7 +34,7 @@ class PortBridgeServerTest {
         ItemInventoryPort p = PortBridges.get(ItemInventoryPort.class);
         for (int c : new int[] {0, 1, 2, 5, 39, 1_000_000, Integer.MAX_VALUE / 2, Integer.MAX_VALUE / 2 + 1, Integer.MAX_VALUE}) {
             assertEquals(AnvilMenu.calculateIncreasedRepairCost(c), p.anvilMenu$calculateIncreasedRepairCost(c), "cost " + c);
-            assertEquals((int) Math.min(c * 2L + 1L, Integer.MAX_VALUE), p.anvilMenu$calculateIncreasedRepairCost(c), "vanilla cost " + c);
+            assertEquals(c * 2 + 1, p.anvilMenu$calculateIncreasedRepairCost(c), "vanilla cost " + c);
         }
     }
 

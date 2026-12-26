@@ -7,12 +7,13 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.UnsupportedFeature;
 
-public class CraftInventoryView extends CraftAbstractInventoryView {
+public class CraftInventoryView extends InventoryView {
 
     private final CraftHumanEntity player;
     private final Inventory top;

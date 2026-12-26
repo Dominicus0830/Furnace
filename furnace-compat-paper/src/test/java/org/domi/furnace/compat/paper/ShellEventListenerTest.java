@@ -22,7 +22,7 @@ class ShellEventListenerTest {
             name: ShellEv
             version: '1'
             main: sev.SevPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

@@ -64,7 +64,9 @@ ref net.minecraft.network.chat.FilterMask
 ref net.minecraft.world.level.WorldDataConfiguration
   DEFAULT
   CODEC
+  <init>(Lnet/minecraft/world/level/DataPackConfig;Lnet/minecraft/world/flag/FeatureFlagSet;)V
 ref net.minecraft.world.level.DataPackConfig
+  <init>(Ljava/util/List;Ljava/util/List;)V
 
 # 발전 과제 진행(2026-12-18): Paper 값 클래스 그대로 — 손 PlayerAdvancements.getOrStartProgress 의 NmsAdvancementProgress 가 하위 클래스로 서버 진행을 비춘다.
 # 하위 클래스가 덮는 멤버(Comparable.compareTo 포함 — 틀이 인터페이스 추상 메서드를 갖춰야 컴파일된다)를 적는다.

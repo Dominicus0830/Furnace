@@ -129,7 +129,7 @@ public class LoomMenu extends AbstractContainerMenu {
 
     @Override
     public void slotsChanged(Container container) {
-        if (container != inputContainer) return;   // 바닐라는 slotsChanged 를 이렇게 덮어써 broadcastChanges 를 직접 부른다
+        if (container != inputContainer) return;
         ItemStack banner = bannerSlot.getItem(), dye = dyeSlot.getItem(), pattern = patternSlot.getItem();
         if (!banner.isEmpty() && !dye.isEmpty()) {
             int selected = selectedBannerPatternIndex.get();
@@ -164,13 +164,12 @@ public class LoomMenu extends AbstractContainerMenu {
             } else {
                 resultSlot.set(ItemStack.EMPTY);
             }
-            broadcastChanges();
+            firePrepareResult(owner, resultSlot);
         } else {
             resultSlot.set(ItemStack.EMPTY);
             selectablePatterns = List.of();
             selectedBannerPatternIndex.set(-1);
         }
-        firePrepareResult(owner, resultSlot);
     }
 
     public void setupResultSlot(String pattern) {

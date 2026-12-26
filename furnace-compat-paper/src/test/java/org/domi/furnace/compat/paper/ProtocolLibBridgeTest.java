@@ -45,7 +45,7 @@ class ProtocolLibBridgeTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("plb.jar"), "name: Plb\nversion: '1'\nmain: plb.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("plb.jar"), "name: Plb\nversion: '1'\nmain: plb.P\napi-version: '1.20'\n",
                 Map.of("plb.P", "package plb; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }

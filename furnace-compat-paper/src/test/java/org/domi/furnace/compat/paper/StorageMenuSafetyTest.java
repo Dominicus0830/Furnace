@@ -26,7 +26,7 @@ class StorageMenuSafetyTest {
             name: GuiUser
             version: '1'
             main: gu.GuiUser
-            api-version: '1.21'
+            api-version: '1.20'
             commands:
               gui: {}
             """;

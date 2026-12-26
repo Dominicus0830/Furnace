@@ -26,7 +26,7 @@ class LaunchProjectileTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, java.util.Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 

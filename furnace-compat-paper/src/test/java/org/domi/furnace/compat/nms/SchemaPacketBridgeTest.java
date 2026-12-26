@@ -32,7 +32,7 @@ class SchemaPacketBridgeTest {
 
     private FurnaceTestServer start() throws Exception {
         // 호환 계층은 버킷 플러그인이 있을 때만 켜진다 — 빈 플러그인 하나
-        Path jar = JarCompiler.jar(tmp.resolve("e4c.jar"), "name: E4c\nversion: '1'\nmain: e4c.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("e4c.jar"), "name: E4c\nversion: '1'\nmain: e4c.P\napi-version: '1.20'\n",
                 Map.of("e4c.P", "package e4c; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }

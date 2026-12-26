@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** 게임에 들어가기 전(핸드셰이크·상태 조회·로그인·설정) 패킷을 패킷 라이브러리와 netty 처리기가 보고·바꾸고·버리고·넣는가. 시나리오는 {@link LoginStageProbe}. */
+/** 게임에 들어가기 전(핸드셰이크·상태 조회·로그인) 패킷을 패킷 라이브러리와 netty 처리기가 보고·바꾸고·버리고·넣는가. 시나리오는 {@link LoginStageProbe}. */
 @Tag("full-shells")
 class LoginStageShellTest {
 

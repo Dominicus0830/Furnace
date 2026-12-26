@@ -54,9 +54,9 @@ public final class ShimRaidProbe {
         check(out, "own center", new BlockPos(9, -60, 9), mine.getCenter());
         check(out, "own active", true, mine.isActive());
         check(out, "own started", false, mine.isStarted());
-        mine.setRaidOmenLevel(2);
-        check(out, "own omen", 2, mine.getRaidOmenLevel());
-        check(out, "world raid untouched", 3, serverRaid.raidOmenLevel());
+        call(mine, net.minecraft.world.entity.raid.Raid.class, "setBadOmenLevel", void.class, new Class<?>[]{int.class}, 2);
+        check(out, "own omen", 2, call(mine, net.minecraft.world.entity.raid.Raid.class, "getBadOmenLevel", int.class, NONE));
+        check(out, "world raid untouched", 3, serverRaid.badOmenLevel());
 
         var list = new net.minecraft.world.entity.raid.Raids(level);
         check(out, "empty list", null, list.getNearbyRaid(new BlockPos(9, -60, 9), 9216));
@@ -69,7 +69,7 @@ public final class ShimRaidProbe {
         var loaded = back.get(900);
         check(out, "loaded", true, loaded != null && loaded != mine);
         if (loaded != null) {
-            check(out, "loaded omen", 2, loaded.getRaidOmenLevel());
+            check(out, "loaded omen", 2, call(loaded, net.minecraft.world.entity.raid.Raid.class, "getBadOmenLevel", int.class, NONE));
             check(out, "loaded center", new BlockPos(9, -60, 9), loaded.getCenter());
         }
         check(out, "loaded saves the same", tag, back.save(new net.minecraft.nbt.CompoundTag(), null));
@@ -127,12 +127,12 @@ public final class ShimRaidProbe {
                 check(out, "numGroups", serverRaid.numGroups(), view.numGroups);
                 check(out, "raiders alive", serverRaid.getTotalRaidersAlive(), view.getTotalRaidersAlive());
                 check(out, "all raiders", 0, view.getAllRaiders().size());
-                view.setRaidOmenLevel(3);
-                check(out, "server omen", 3, serverRaid.raidOmenLevel());
-                check(out, "omen", 3, view.getRaidOmenLevel());
+                call(view, net.minecraft.world.entity.raid.Raid.class, "setBadOmenLevel", void.class, new Class<?>[]{int.class}, 3);
+                check(out, "server omen", 3, serverRaid.badOmenLevel());
+                check(out, "omen", 3, call(view, net.minecraft.world.entity.raid.Raid.class, "getBadOmenLevel", int.class, NONE));
                 check(out, "enchant odds (Paper body)", 0.25F, call(view, net.minecraft.world.entity.raid.Raid.class, "getEnchantOdds", float.class, NONE));
                 try {
-                    view.setRaidOmenLevel(9);
+                    call(view, net.minecraft.world.entity.raid.Raid.class, "setBadOmenLevel", void.class, new Class<?>[]{int.class}, 9);
                     out.add("omen 9 accepted");
                 } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
                     // 서버 습격은 0..5 만 든다

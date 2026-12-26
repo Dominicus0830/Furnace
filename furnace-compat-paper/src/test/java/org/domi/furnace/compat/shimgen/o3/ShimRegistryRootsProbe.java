@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,9 +29,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
-import org.bukkit.craftbukkit.block.CraftBlockType;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
-import org.bukkit.craftbukkit.inventory.CraftItemType;
+import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer;
 import org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry;
 import org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer;
@@ -125,22 +123,18 @@ public final class ShimRegistryRootsProbe {
         check(out, "redstone wire", Items.REDSTONE, Item.BY_BLOCK.get(Blocks.REDSTONE_WIRE));
         check(out, "air", null, Item.BY_BLOCK.get(Blocks.AIR));
         check(out, "water", null, Item.BY_BLOCK.get(Blocks.WATER));
-        check(out, "craft block type", Material.STONE, CraftBlockType.minecraftToBukkit(Blocks.STONE));
-        check(out, "block type round trip", Blocks.STONE, CraftBlockType.bukkitToMinecraftNew(CraftBlockType.minecraftToBukkitNew(Blocks.STONE)));
-        check(out, "item type round trip", Items.APPLE, CraftItemType.bukkitToMinecraftNew(CraftItemType.minecraftToBukkitNew(Items.APPLE)));
+        check(out, "block material", Material.STONE, CraftMagicNumbers.getMaterial(Blocks.STONE));
+        check(out, "block type round trip", Blocks.STONE, CraftMagicNumbers.getBlock(CraftMagicNumbers.getMaterial(Blocks.STONE)));
+        check(out, "item type round trip", Items.APPLE, CraftMagicNumbers.getItem(CraftMagicNumbers.getMaterial(Items.APPLE)));
     }
 
-    /** 글자 색·속성 색·소리 이름. */
+    /** 글자 색·소리 이름. */
     static void values(List<String> out) throws Exception {
         TextColor red = TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.RED);
         check(out, "named color keeps its format", net.minecraft.ChatFormatting.RED, red.format);
         check(out, "rgb color has no format", null, TextColor.fromRgb(0x123456).format);
-        check(out, "parse a name", red, ((com.mojang.serialization.DataResult<?>) call(TextColor.class, "parseColor", "red")).result().orElseThrow());
-        check(out, "parse a number", 0x00FF7F, ((TextColor) ((com.mojang.serialization.DataResult<?>) call(TextColor.class, "parseColor", "#00FF7F")).result().orElseThrow()).getValue());
-        // 바닐라: 오르면 좋은 속성은 파랑, 오르면 나쁜 속성은 빨강, 어느 쪽도 아니면 회색
-        check(out, "attack damage up", net.minecraft.ChatFormatting.BLUE, call(Attributes.ATTACK_DAMAGE.value(), "getStyle", true));
-        check(out, "burning time up", net.minecraft.ChatFormatting.RED, call(Attributes.BURNING_TIME.value(), "getStyle", true));
-        check(out, "scale up", net.minecraft.ChatFormatting.GRAY, call(Attributes.SCALE.value(), "getStyle", true));
+        check(out, "parse a name", red, call(TextColor.class, "parseColor", "red"));
+        check(out, "parse a number", 0x00FF7F, ((TextColor) call(TextColor.class, "parseColor", "#00FF7F")).getValue());
         check(out, "sound source", "record", net.minecraft.sounds.SoundSource.RECORDS.getName());
     }
 
@@ -149,8 +143,6 @@ public final class ShimRegistryRootsProbe {
         check(out, "wrap", IntTag.valueOf(5), types.wrap(PersistentDataType.INTEGER, 5));
         check(out, "extract", 5, types.extract(PersistentDataType.INTEGER, IntTag.valueOf(5)));
         check(out, "other type", false, types.isInstanceOf(PersistentDataType.STRING, IntTag.valueOf(5)));
-        var strings = PersistentDataType.LIST.strings();
-        check(out, "list", List.of("a", "b"), types.extract(strings, types.wrap(strings, List.of("a", "b"))));
         CraftPersistentDataContainer c = new CraftPersistentDataContainer(Map.of("probe:n", IntTag.valueOf(3)), types);
         NamespacedKey n = new NamespacedKey("probe", "n");
         check(out, "container from tags", 3, c.get(n, PersistentDataType.INTEGER));
@@ -194,7 +186,7 @@ public final class ShimRegistryRootsProbe {
         check(out, "kind", org.bukkit.event.inventory.InventoryType.GRINDSTONE, view.getType());
         check(out, "slots", 3, view.getTopInventory().getSize());
         var sword = new org.bukkit.inventory.ItemStack(Material.DIAMOND_SWORD);
-        sword.addEnchantment(org.bukkit.enchantments.Enchantment.UNBREAKING, 1);
+        sword.addEnchantment(org.bukkit.enchantments.Enchantment.DURABILITY, 1);
         view.getTopInventory().setItem(0, sword);
         check(out, "bukkit write reaches the menu", Items.DIAMOND_SWORD, menu.getSlot(0).getItem().getItem());
         var result = view.getTopInventory().getItem(2);

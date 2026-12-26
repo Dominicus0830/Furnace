@@ -44,7 +44,7 @@ class EventBridgeTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
@@ -53,7 +53,7 @@ class EventBridgeTest {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, OrderPlugin.class);
     }
 

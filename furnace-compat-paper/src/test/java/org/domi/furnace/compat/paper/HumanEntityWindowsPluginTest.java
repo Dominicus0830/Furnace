@@ -20,7 +20,7 @@ class HumanEntityWindowsPluginTest {
             name: WinUser
             version: '1'
             main: wu.WinUser
-            api-version: '1.21'
+            api-version: '1.20'
             commands:
               win: {}
               cur: {}

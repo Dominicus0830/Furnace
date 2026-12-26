@@ -70,6 +70,26 @@ public final class Consuming {
 
     public static void stop(Player p) { p.stopUsingItem(); }
 
+    /** ServerPlayer.completeUsingItem: 본인 클라이언트에 다 썼다고 알린다(엔티티 이벤트 9 — 클라이언트는 이것을 받아야 끝낸다). */
+    private static void sendComplete(Player p) { p.send(new org.domi.furnace.server.net.protocol.play.EntityEvent(p.entityId(), (byte) 9)); }
+
+    /**
+     * LivingEntity.triggerItemUseEffects(stack, count): 마시기 소리(레벨 난수) 또는 먹기 입자(보이지 않지만 플레이어 난수를 하나에 셋 쓴다)와 소리. 본인에게는 안 보낸다.
+     */
+    private static void useEffects(Player p, org.domi.furnace.server.block.ChunkLevel level, ItemStack s, int count) {
+        if (level == null) return;
+        MobItemUse.Anim anim = MobItemUse.anim(s);
+        if (anim == MobItemUse.Anim.DRINK) {
+            Shields.playSoundExceptSelf(p, level, MobItemUse.drinkingSound(s), 0.5F, level.random().nextFloat() * 0.1F + 0.9F);
+        } else if (anim == MobItemUse.Anim.EAT) {
+            var r = p.random();
+            for (int i = 0; i < count * 3; i++) r.nextFloat();
+            float vol = 0.5F + 0.5F * (float) r.nextInt(2);
+            float a = r.nextFloat(), b = r.nextFloat();
+            Shields.playSoundExceptSelf(p, level, MobItemUse.eatingSound(s), vol, (a - b) * 0.2F + 1.0F);
+        }
+    }
+
     /** 틱마다: 손의 아이템이 바뀌었으면 취소, 다 되면 끝낸다. */
     public static void tick(Player p, org.domi.furnace.server.world.Region region) {
         if (p.usingHand < 0) return;
@@ -85,12 +105,12 @@ public final class Consuming {
             return;
         }
         if (n0(s).equals("minecraft:goat_horn")) {   // 염소 뿔: 사용 시간(instrument 의 use_duration)이 지나면 끝
-            if (--p.usingTicks <= 0) p.stopUsingItem();
+            if (--p.usingTicks <= 0) { sendComplete(p); p.stopUsingItem(); }
             return;
         }
         if (Brushing.isBrush(s)) {   // 솔: 매 틱 onUseTick(남은 틱은 줄이기 전 값), 시선이 블록을 벗어나면 놓는다
             if (region == null || !region.tickBrush(p)) { p.stopUsingItem(); return; }
-            if (--p.usingTicks <= 0) p.stopUsingItem();
+            if (--p.usingTicks <= 0) { sendComplete(p); p.stopUsingItem(); }
             return;
         }
         if (RangedWeapons.usesRelease(s)) {   // 활·쇠뇌·삼지창: 놓을 때 처리
@@ -99,6 +119,7 @@ public final class Consuming {
         }
         if (n0(s).equals("minecraft:spyglass")) {   // 망원경: 1200틱이 다 되면 finishUsingItem → stopUsing(소리)
             if (--p.usingTicks <= 0) {
+                sendComplete(p);
                 p.stopUsingItem();
                 spyglassStopSound(p);
             }
@@ -106,11 +127,15 @@ public final class Consuming {
         }
         if (n0(s).equals("minecraft:ender_eye")) return;   // 엔더의 눈: startUsingItem 만 하고 사용 시간 0 — 놓거나 아이템이 바뀔 때까지 사용 중 표시가 남는다
         if (Shields.isShield(s)) {   // 방패: 72000틱이 다 되면 그냥 끝(finishUsingItem 은 그대로)
-            if (--p.usingTicks <= 0) p.stopUsingItem();
+            if (--p.usingTicks <= 0) { sendComplete(p); p.stopUsingItem(); }
             return;
         }
         if (s.isEmpty() || duration0(s) < 0) { p.stopUsingItem(); return; }
+        var level = region == null ? null : region.level();
+        if (MobItemUse.shouldTriggerUseEffects(s, p.usingTicks)) useEffects(p, level, s, 5);
         if (--p.usingTicks > 0) return;
+        sendComplete(p);
+        useEffects(p, level, s, 16);
         int hand = p.usingHand;
         p.stopUsingItem();
         // 플러그인 PlayerItemConsumeEvent 취소: 효과·소비 없이, 클라이언트가 먼저 줄인 손 칸을 되돌린다
@@ -144,8 +169,14 @@ public final class Consuming {
         }
         ItemProps.Food f = ItemProps.of(s).food();
         if (f != null) {
-            v.eatFood(f.nutrition(), f.saturation(), s);
-            consumeTrigger(p, s);   // 바닐라 Player.eat: foodData.eat → consume_item → super.eat(효과)
+            v.eatFood(f, s);
+            // Player.eat: foodData.eat → 트림 소리(모두에게) → consume_item → super.eat(먹는 소리·효과)
+            if (region != null) {
+                var lr = region.level().random();
+                region.level().playSound(null, p.x(), p.y(), p.z(), "minecraft:entity.player.burp", "players", 0.5F, lr.nextFloat() * 0.1F + 0.9F);
+            }
+            consumeTrigger(p, s);
+            if (region != null) MobItemUse.eatSound(region.level(), p.x(), p.y(), p.z(), s);
             addEatEffect(s, region == null ? p.random() : region.level().random(), v::addEffect);
             gameEventAt(p, org.domi.furnace.server.world.gameevent.GameEvent.EAT);   // LivingEntity.eat 끝
         }
@@ -162,7 +193,7 @@ public final class Consuming {
             case "minecraft:milk_bucket" -> { v.removeAllEffects(org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.MILK); leftover = "minecraft:bucket"; }
             default -> { }
         }
-        boolean creative = v.isCreative();
+        boolean creative = v.instabuild();
         if (!creative) {
             // BowlFoodItem·SuspiciousStewItem 은 남은 개수와 상관없이 그릇 하나를, MilkBucketItem 은 다 비웠을 때만 빈 양동이를 손에 남긴다
             ItemStack rest = "minecraft:bowl".equals(leftover) ? ItemStack.EMPTY : s.withCount(s.count() - 1);
@@ -191,7 +222,7 @@ public final class Consuming {
     }
 
     /**
-     * Paper 1.21.1 PotionItem.finishUsingItem(플레이어, javap 대조 — user-todo U3c 코디네이터 확정): consume_item·사용 통계 → 지속 효과는 바로 걸고
+     * Paper 1.20.1 PotionItem.finishUsingItem(플레이어): consume_item·사용 통계 → 지속 효과는 바로 걸고
      * 즉시 효과는 모아 둔다 → 크리에이티브가 아니면 하나 소모 → 모은 즉시 효과(근접도 1.0) → 크리에이티브가 아니면 유리병: 죽었고 keepInventory 가
      * 아니면 발밑에 떨어뜨리고 칸을 비운 채 끝(drink 게임 이벤트 없음), 물약이 다 떨어졌으면 그 칸에, 아니면 인벤토리에 넣는다(가득이면 사라진다 —
      * Inventory.add 의 반환값을 버린다) → drink 게임 이벤트. 바닐라는 즉시 효과를 목록 순서대로 그 자리에서 적용한다.
@@ -204,7 +235,7 @@ public final class Consuming {
             if (i.effect().isInstantaneous()) instant.add(i);
             else v.addEffect(i, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.POTION_DRINK);
         }
-        boolean creative = v.isCreative();
+        boolean creative = v.instabuild();
         ItemStack rest = creative ? s : s.withCount(s.count() - 1);
         if (!creative) inv.set(ws, rest);
         for (MobEffectInstance i : instant) v.applyInstantaneousEffect(i.effect(), i.amplifier(), 1.0);

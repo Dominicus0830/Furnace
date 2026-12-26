@@ -92,6 +92,7 @@ class net.minecraft.world.level.storage.LevelStorageSource
 class net.minecraft.util.DirectoryLock
 class net.minecraft.world.level.validation.DirectoryValidator
 ref net.minecraft.world.level.validation.PathAllowList
+  <init>(Ljava/util/List;)V
   matches
   readPlain
 # 플레이어 저장 파일(PlayerList.playerIo, 2026-12-22): 읽기·쓰기는 서버 저장 줄로(NmsPlayerFiles)
@@ -247,3 +248,6 @@ class net.minecraft.world.level.GrassColor
   pixels = new int[65536]
 class net.minecraft.world.level.FoliageColor
   pixels = new int[65536]
+# 난수 순서 저장소(손 RandomSequences)의 값 형식
+ref net.minecraft.world.RandomSequence
+  CODEC

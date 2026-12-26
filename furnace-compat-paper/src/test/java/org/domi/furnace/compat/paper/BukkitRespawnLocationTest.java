@@ -54,7 +54,7 @@ class BukkitRespawnLocationTest {
 
     @Test
     void respawnLocationEventsAndOffline() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("s.jar"), "name: SpawnSpy\nversion: '1'\nmain: ss.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("s.jar"), "name: SpawnSpy\nversion: '1'\nmain: ss.P\napi-version: '1.20'\n",
                 Map.of("ss.P", "package ss;\npublic final class P extends org.bukkit.plugin.java.JavaPlugin {}\n"));
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
             Bukkit.getPluginManager().registerEvents(new Spy(), Bukkit.getPluginManager().getPlugin("SpawnSpy"));

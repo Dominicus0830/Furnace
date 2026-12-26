@@ -62,7 +62,7 @@ class WireBytesTest {
 
     @BeforeEach
     void start() throws Exception {
-        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.20'\n",
                 Map.of("pt.P", "package pt; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }

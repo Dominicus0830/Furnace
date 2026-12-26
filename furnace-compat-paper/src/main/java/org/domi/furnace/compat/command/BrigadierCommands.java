@@ -478,9 +478,9 @@ public final class BrigadierCommands {
         }
     }
 
-    /** 명령 한 줄을 서버 명령 큐로(바닐라 Commands#performPrefixedCommand — 실패는 출처에 빨간 문구). */
-    public static void performLine(String line, CommandSourceStack source) {
-        CompatInternals.get().performCommand(line, view(source), permissionOf(source), silentOf(source));
+    /** 명령 한 줄을 서버로(바닐라 Commands#performPrefixedCommand — 실패는 출처에 빨간 문구). 주 스레드면 결과 숫자, 아니면 넘기고 0. */
+    public static int performLine(String line, CommandSourceStack source) {
+        return CompatInternals.get().performCommand(line, view(source), permissionOf(source), silentOf(source));
     }
 
     /**

@@ -230,7 +230,7 @@ public final class DispenseBehaviors {
                             "minecraft:axolotl_bucket", "minecraft:tadpole_bucket" -> ItemUse.emptyMobBucketContents(s.level(), stack, p);
                     default -> emptyPowderSnow(s.level(), p);
                 };
-                if (ok) return B.stack("bucket", 1);   // 바닐라: 칸을 빈 양동이 하나로 바꾼다
+                if (ok) return splitInto(s, stack, B.stack("bucket", 1));   // Paper: 하나만 쓰고 빈 양동이를 남긴다(바닐라는 칸을 통째로 바꿔 겹친 양동이가 사라진다)
                 return DEFAULT.dispense(s, stack);
             }
         };
@@ -539,7 +539,7 @@ public final class DispenseBehaviors {
                 case "minecraft:command_block_minecart" -> AbstractMinecart.Type.COMMAND_BLOCK;
                 default -> AbstractMinecart.Type.RIDEABLE;
             };
-            cl.addFreshEntity(AbstractMinecart.create(cl, x, y + dy, z, type, stack, null));
+            cl.addFreshEntity(AbstractMinecart.create(cl, x, y + dy, z, type, stack));
             return stack.withCount(stack.count() - 1);
         }
 

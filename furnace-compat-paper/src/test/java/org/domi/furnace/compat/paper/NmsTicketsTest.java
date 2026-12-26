@@ -35,7 +35,7 @@ class NmsTicketsTest {
             name: TicketUser
             version: '1'
             main: nmstk.TkPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

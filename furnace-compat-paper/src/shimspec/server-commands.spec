@@ -21,6 +21,8 @@ class net.minecraft.commands.arguments.blocks.BlockPredicateArgument
 class net.minecraft.commands.arguments.blocks.BlockStateParser
 class net.minecraft.commands.arguments.item.ItemPredicateArgument
 class net.minecraft.server.MinecraftServer
+  # CraftBukkit 이 따로 둔 바닐라 명령 관리자(CommandAPI 가 읽는다): Furnace 는 명령 트리가 하나라 getCommands() 와 같은 객체
+  vanillaCommandDispatcher:Lnet/minecraft/commands/Commands; => org.domi.furnace.compat.nms.NmsCommands.vanilla pure
   allowFlight:Z => org.domi.furnace.compat.nms.NmsServerState.allowFlight port write
   isRestarting:Z => org.domi.furnace.compat.nms.NmsServerState.isRestarting pure
   pvp:Z => org.domi.furnace.compat.nms.NmsServerState.pvp port write
@@ -247,7 +249,7 @@ ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
 ref net.minecraft.server.players.IpBanList
 ref net.minecraft.server.players.UserWhiteList
-# 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기. 생성자(2026-12-24)는 로그인 단계 플레이어의 transferCookieConnection 이 쓴다
+# 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기. 생성자(2026-12-24)는 접속이 로그인 단계에 들어설 때 Connection 이 쓴다
 class net.minecraft.server.network.ServerLoginPacketListenerImpl
   <init> -> @hand
   gameProfile = @hand

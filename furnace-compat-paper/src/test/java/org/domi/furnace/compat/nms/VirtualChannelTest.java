@@ -43,7 +43,7 @@ class VirtualChannelTest {
 
     private FurnaceTestServer start() throws Exception {
         // 호환 계층은 버킷 플러그인이 있을 때만 켜진다 — 빈 플러그인 하나
-        Path jar = org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve("vc.jar"), "name: Vc\nversion: '1'\nmain: vc.P\napi-version: '1.21'\n",
+        Path jar = org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve("vc.jar"), "name: Vc\nversion: '1'\nmain: vc.P\napi-version: '1.20'\n",
                 java.util.Map.of("vc.P", "package vc; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), java.util.Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }

@@ -40,7 +40,7 @@ class NmsH7PluginTest {
             name: H7User
             version: '1'
             main: nmsh7.H7Plugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

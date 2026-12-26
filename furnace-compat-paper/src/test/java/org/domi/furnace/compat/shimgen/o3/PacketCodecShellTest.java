@@ -131,16 +131,12 @@ class PacketCodecShellTest {
                     }
                 }
                 Thread.currentThread().setContextClassLoader(shim);
-                Map<String, String> declared = (Map<String, String>) sp.getMethod("declaredCodecs").invoke(null);
                 System.out.println("[packet-codec] kinds " + kinds + ", frames " + frames + ", no sample " + empty + ", failing " + failures.keySet());
                 assertEquals(List.of(), empty, "kinds without a vanilla sample");
                 assertTrue(failures.isEmpty(), () -> "bytes differ from vanilla: " + failures);
                 assertEquals(SHOWN_BY_BYTES, compared, "kinds shown through their bytes that had a sample the server accepts");
                 assertEquals(Set.of("clientbound/bundle_delimiter"), ((Map<String, String>) sp.getMethod("notShown").invoke(null)).keySet(), "kinds that packet listeners cannot see");
                 assertEquals(Set.of(), unusedGaps, "gaps that are fixed now - remove them");
-                // 바닐라에도 STREAM_CODEC 이 없는 셋(묶음은 규약이 풀고, 플러그인 메시지는 단계마다 코덱이 따로다)
-                declared.values().removeIf("ok"::equals);
-                assertEquals(Map.of("ClientboundBundleDelimiterPacket", "missing", "ClientboundBundlePacket", "missing", "ClientboundCustomPayloadPacket", "missing"), declared);
             } finally {
                 sp.getMethod("close").invoke(null);
             }

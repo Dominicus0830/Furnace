@@ -12,7 +12,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.domi.furnace.compat.paper.CompatItems;
 import org.domi.furnace.compat.paper.LegacyMaterials;
 import org.domi.furnace.compat.paper.MetaKind;
-import org.domi.furnace.compat.paper.UnsupportedFeature;
 
 /** Paper CraftItemFactory 의 자리 — 재료를 보고 종류별 메타({@link MetaKind})를 골라 주고, 메타끼리 비교·변환한다. */
 public final class CraftItemFactory implements ItemFactory {
@@ -102,11 +101,20 @@ public final class CraftItemFactory implements ItemFactory {
         return egg != null && egg.isItem() ? egg : null;
     }
 
-    @Override
-    public ItemStack enchantWithLevels(ItemStack itemStack, int levels, boolean allowTreasure, java.util.Random random) { throw enchantUnsupported(); }
+    /** 옛 {@code ItemFactory#getSpawnEgg}(스택을 돌려주던 때)로 컴파일한 플러그인이 여기로 온다. */
+    public ItemStack getSpawnEgg0(EntityType type) {
+        Material egg = getSpawnEgg(type);
+        return egg == null ? null : CraftItemStack.asCraftCopy(new ItemStack(egg));
+    }
 
-    private static UnsupportedFeature enchantUnsupported() {
-        return new UnsupportedFeature("ItemFactory#enchantItem / enchantWithLevels", "the compat adapter cannot call the server's enchanting logic yet");
+    @Override
+    public ItemStack enchantWithLevels(ItemStack itemStack, int levels, boolean allowTreasure, java.util.Random random) {
+        Preconditions.checkArgument(itemStack != null, "Argument 'itemStack' must not be null");
+        Preconditions.checkArgument(itemStack.getType() != Material.AIR, "Argument 'itemStack' must not be of type AIR");
+        Preconditions.checkArgument(itemStack.getAmount() > 0, "Argument 'itemStack' amount must be greater than 0");
+        Preconditions.checkArgument(levels > 0 && levels <= 30, "Argument 'levels' must be in range [1, 30] (attempted " + levels + ")");
+        Preconditions.checkArgument(random != null, "Argument 'random' must not be null");
+        return CompatItems.copyOf(org.domi.furnace.compat.nms.NmsChunks.bridge().enchantWithLevels(CompatItems.toFurnace(itemStack), levels, allowTreasure, random));
     }
 
     /** Paper: 서버 언어(en_us)로 편 번역 키(Language.getOrDefault(Item.getDescriptionId(stack))) — 붙인 이름은 보지 않는다. */

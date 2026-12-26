@@ -7,7 +7,6 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +34,7 @@ public final class ShimOfflinePlayerProbe {
     /** 플러그인의 가짜 플레이어(InvSee++ FakeEntityPlayer 꼴). */
     public static final class FakePlayer extends ServerPlayer {
         FakePlayer(ServerLevel level, UUID id, String name) {
-            super(level.getServer(), level, new GameProfile(id, name), ClientInformation.createDefault());
+            super(level.getServer(), level, new GameProfile(id, name));
         }
     }
 

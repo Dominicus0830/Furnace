@@ -50,7 +50,7 @@ class NmsLiveBlockEntityTest {
             BlockEntity be = level.getBlockEntity(pos);
             assertTrue(be instanceof BeaconBlockEntity);
             assertTrue(be.hasLevel());
-            var tag = be.saveWithId(MinecraftServer.getServer().registryAccess());
+            var tag = be.saveWithId();
             assertEquals("minecraft:beacon", tag.getString("id"));
             return tag.toString();
         });
@@ -59,7 +59,7 @@ class NmsLiveBlockEntityTest {
         var t = new Thread(() -> {
             assertEquals(null, level.getBlockEntity(pos));   // Paper: 틱 스레드가 아니면 null
             BlockEntity be = level.getChunkAt(pos).getBlockEntity(pos);
-            thread.set(be.saveWithId(MinecraftServer.getServer().registryAccess()).toString());
+            thread.set(be.saveWithId().toString());
         });
         t.start();
         for (int i = 0; i < 200 && t.isAlive(); i++) { server.tick(1); t.join(50); }
