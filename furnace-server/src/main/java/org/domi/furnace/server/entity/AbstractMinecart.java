@@ -175,9 +175,22 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         return flipped ? Dir.clockWise(Dir.opposite(d)) : Dir.clockWise(d);
     }
 
-    // ------------------------------------------------------------------ 피해(VehicleEntity.hurt)
+    // ------------------------------------------------------------------ 피해(AbstractMinecart.hurt)
 
     @Override protected boolean hurtBody(Damage source, float amount) { return hurtBy(source, amount, null); }
+
+    /** 이번 피해를 직접 준 투사체 따위(없으면 때린 쪽이 직접 준 것). */
+    protected Entity directHit;
+
+    @Override
+    protected boolean hurtByViaBody(Damage source, float amount, Targetable attacker, Entity direct) {
+        directHit = direct;
+        try {
+            return hurtBy(source, amount, attacker);
+        } finally {
+            directHit = null;
+        }
+    }
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
@@ -189,22 +202,16 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         setHurtTime(10);
         markHurt();
         setDamage(getDamage() + amount * 10.0F);
-        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);   // VehicleEntity.hurt: source.getEntity()
+        gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.ENTITY_DAMAGE, attacker);
         boolean creative = attacker instanceof Player p && p.vitals().isCreative();
-        if ((creative || !(getDamage() > 40.0F)) && !shouldSourceDestroy(source)) {
-            if (creative) {
-                if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }   // Paper VehicleDestroyEvent
-                discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
-            }
-        } else {
-            if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }
-            destroy(source, attacker);
+        if (creative || getDamage() > 40.0F) {
+            if (!level.gameEvents().vehicleDestroy(this, attacker)) { setDamage(40.0F); return true; }   // Paper VehicleDestroyEvent
+            ejectPassengers();
+            if (creative && !hasCustomName()) discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DEATH);
+            else destroy(source, attacker);
         }
         return true;
     }
-
-    /** shouldSourceDestroy: 기본 아니오(TNT 수레는 불·폭발). */
-    protected boolean shouldSourceDestroy(Damage source) { return false; }
 
     /** destroy(source) = destroy(getDropItem()). attacker 는 부순 쪽(없으면 null). */
     protected void destroy(Damage source, Targetable attacker) { destroyAsItem(dropItem()); }
@@ -234,7 +241,6 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (getHurtTime() > 0) setHurtTime(getHurtTime() - 1);
         if (getDamage() > 0.0F) setDamage(getDamage() - 1.0F);
         checkBelowWorld();
-        handlePortalEntry();
         applyGravity();
         int i = floor(x()), j = floor(y()), k = floor(z());
         if (B.isTag(level.getBlockState(new Pos(i, j - 1, k)), "minecraft:rails")) j--;
@@ -327,7 +333,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (!onGround()) setDeltaMovement(vx() * flyingX, vy() * flyingY, vz() * flyingZ);
     }
 
-    /** moveAlongTrack(pos, state): 바닐라 1.21.1 그대로. */
+    /** moveAlongTrack(pos, state): 바닐라 1.20.1 그대로. */
     protected void moveAlongTrack(Pos pos, int state) {
         resetFallDistance();
         double d = x(), e = y(), f = z();

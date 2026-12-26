@@ -3657,9 +3657,9 @@ public final class Region {
 
     // ------------------------------------------------------------------ 포털·차원 이동(플레이어)
 
-    /** canChangeDimensions(탄 것도 태운 것도 없이 살아 있다) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
+    /** canChangeDimensions(탄 것도 태운 것도 없이 깨어 살아 있다) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
     public static boolean canTriggerPortals(Player p) {
-        return p.vehicle() == null && p.passengers().isEmpty() && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
+        return p.vehicle() == null && p.passengers().isEmpty() && !p.isSleeping() && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
     }
 
     /** Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 차원문·엔드 관문. */
@@ -3678,6 +3678,7 @@ public final class Region {
             var b = org.domi.furnace.server.block.B.behavior(s);
             if (heard && org.domi.furnace.server.block.InsideBlocks.isPortal(b) && !level.gameEvents().entityInsideBlock(p, pos)) continue;   // Paper EntityInsideBlockEvent
             if (carrying && !(b instanceof org.domi.furnace.server.block.types.EndGatewayBlock)) continue;
+            if (p.isSleeping() && !(b instanceof org.domi.furnace.server.block.types.EndGatewayBlock)) continue;   // LivingEntity.canChangeDimensions
             if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
                 if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
@@ -3719,7 +3720,7 @@ public final class Region {
         final int cause = org.domi.furnace.server.plugin.GameEvents.PORTAL_END;
         if (!canTriggerPortals(p) || !(org.domi.furnace.server.block.B.behavior(level.getBlockState(pos)) instanceof org.domi.furnace.server.block.types.EndPortalBlock portal)) return false;
         var events = world.levelServices().gameEvents();
-        if (!events.entityPortalEnter(p, pos, cause) || p.isSleeping()) return false;
+        if (!events.entityPortalEnter(p, pos, cause) ) return false;
         if (org.domi.furnace.server.block.types.EndPortalBlock.isEnd(level)) {
             leaveEnd(p);
             return true;

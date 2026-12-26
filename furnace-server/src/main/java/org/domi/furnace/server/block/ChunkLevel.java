@@ -3653,8 +3653,10 @@ public abstract class ChunkLevel implements BlockLevel {
                 boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);
                 e.setOldPosAndRot();
                 e.tickCount++;
-                if (active) e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
-                else e.inactiveTick();
+                if (active) {
+                    e.tickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
+                    e.postTick();
+                } else e.inactiveTick();
                 if (e.isVehicle()) for (var r : e.passengers()) tickPassenger(e, r);
             } catch (RuntimeException | LinkageError | StackOverflowError ex) {
                 org.slf4j.LoggerFactory.getLogger(ChunkLevel.class).error(Lang.t("level.entity-tick-failed", e), ex);
@@ -3707,8 +3709,10 @@ public abstract class ChunkLevel implements BlockLevel {
             boolean active = !activation.on() || org.domi.furnace.server.entity.EntityActivation.checkIfActive(e, activation);   // Paper EAR(승객은 따로)
             e.setOldPosAndRot();
             e.tickCount++;
-            if (active) e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
-            else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
+            if (active) {
+                e.rideTickEntry();   // 플러그인 하위 클래스면 그 재정의(T-237)
+                e.postTick();
+            } else {   // Paper: 멈추고 inactiveTick, 자리만 탈것에 맞춘다
                 e.setDeltaMovement(0.0, 0.0, 0.0);
                 e.inactiveTick();
                 vehicle.positionRider(e);

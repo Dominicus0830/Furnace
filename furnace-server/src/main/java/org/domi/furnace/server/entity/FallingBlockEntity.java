@@ -129,7 +129,7 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         time++;
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
-        handlePortalEntry();
+        if (org.domi.furnace.server.config.OperatorOptions.current().gravityBlockPortalDupe()) tickEndPortal();   // 바닐라: 엔드 차원문은 움직이는 도중 바로 떠난다. 끄면 틱이 끝난 뒤(postTick)
         if (!isRemoved() || forceTickAfterTeleportToDuplicate) {
             Pos pos = blockPosition();
             boolean concrete = behavior instanceof ConcretePowderBlock;
