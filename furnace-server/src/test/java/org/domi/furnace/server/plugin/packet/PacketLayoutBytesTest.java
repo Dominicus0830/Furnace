@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 class PacketLayoutBytesTest {
 
-    private static final List<String> PLAY_STATES = List.of("game", "common", "cookie", "ping");
+    private static final List<String> PLAY_STATES = List.of("game");
     private static final int ROUNDS = 25;
 
     /** 잠금 토큰 하나를 무작위 값으로 쓰는 인코더. 쓸 수 없는 토큰이면 UnsupportedToken. */

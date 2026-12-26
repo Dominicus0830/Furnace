@@ -1,6 +1,6 @@
-// 1.21.1 엔티티 메타데이터 변환: API 값 종류(EntityDataType 31종) ↔ 직렬화 번호·와이어, 이름 있는 칸(EntityDataKey) → 칸 번호,
+// 1.20.1 엔티티 메타데이터 변환: API 값 종류(EntityDataType, 이 판은 28종) ↔ 직렬화 번호·와이어, 이름 있는 칸(EntityDataKey) → 칸 번호,
 // 엔티티 종류별 칸 배치(어느 번호에 어떤 값 종류가 있는지 — 없는 칸을 보내면 클라이언트가 끊으므로 미리 거른다).
-// 칸 번호 표(EntityDataIndex767)는 서버 엔티티 정의에서 만들었고, 배치 표는 resources/entity_data/layouts-1.21.1.txt 다
+// 칸 번호 표(EntityDataIndex767)는 서버 엔티티 정의에서 만들었고, 배치 표는 resources/entity_data/layouts-1.20.1.txt 다
 // (EntityDataKeysTest 가 둘 다 서버 엔티티의 SynchedData 와 대조한다).
 package org.domi.furnace.server.plugin.packet;
 
@@ -44,7 +44,6 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtWriter;
 import org.domi.furnace.server.net.protocol.play.ParticleOptions;
-import org.domi.furnace.server.net.registry.RegistrySet;
 import org.domi.furnace.server.plugin.ApiConvert;
 import org.domi.furnace.server.plugin.ApiNbt;
 import org.domi.furnace.server.world.BlockRegistry;
@@ -52,26 +51,25 @@ import org.domi.furnace.server.world.ItemRegistry;
 
 public final class EntityData767 {
 
-    /** 직렬화 번호 순서(바닐라 EntityDataSerializers 등록 순서, 1.21.1). */
+    /** 직렬화 번호 순서(바닐라 EntityDataSerializers 등록 순서, 1.20.1). */
     static final EntityDataType<?>[] SERIALIZERS = {
             EntityDataType.BYTE, EntityDataType.INT, EntityDataType.LONG, EntityDataType.FLOAT, EntityDataType.STRING, EntityDataType.COMPONENT,
             EntityDataType.OPTIONAL_COMPONENT, EntityDataType.ITEM_STACK, EntityDataType.BOOLEAN, EntityDataType.ROTATIONS, EntityDataType.BLOCK_POS,
             EntityDataType.OPTIONAL_BLOCK_POS, EntityDataType.DIRECTION, EntityDataType.OPTIONAL_UUID, EntityDataType.BLOCK_STATE,
-            EntityDataType.OPTIONAL_BLOCK_STATE, EntityDataType.COMPOUND_TAG, EntityDataType.PARTICLE, EntityDataType.PARTICLES,
+            EntityDataType.OPTIONAL_BLOCK_STATE, EntityDataType.COMPOUND_TAG, EntityDataType.PARTICLE,
             EntityDataType.VILLAGER_DATA, EntityDataType.OPTIONAL_UNSIGNED_INT, EntityDataType.POSE, EntityDataType.CAT_VARIANT,
-            EntityDataType.WOLF_VARIANT, EntityDataType.FROG_VARIANT, EntityDataType.OPTIONAL_GLOBAL_POS, EntityDataType.PAINTING_VARIANT,
-            EntityDataType.SNIFFER_STATE, EntityDataType.ARMADILLO_STATE, EntityDataType.VECTOR3, EntityDataType.QUATERNION
+            EntityDataType.FROG_VARIANT, EntityDataType.OPTIONAL_GLOBAL_POS, EntityDataType.PAINTING_VARIANT,
+            EntityDataType.SNIFFER_STATE, EntityDataType.VECTOR3, EntityDataType.QUATERNION
     };
 
     private static final Map<EntityDataType<?>, Integer> SERIALIZER_IDS = new IdentityHashMap<>();
     static {
         for (int i = 0; i < SERIALIZERS.length; i++) SERIALIZER_IDS.put(SERIALIZERS[i], i);
-        EntityDataKey.installIndexResolver(EntityData767::index);   // API 의 EntityDataKey.index()·패킷 get/with 가 쓰는 표(1.21.1)
+        EntityDataKey.installIndexResolver(EntityData767::index);   // API 의 EntityDataKey.index()·패킷 get/with 가 쓰는 표(1.20.1)
     }
 
-    /** 바닐라 Sniffer.State·Armadillo.ArmadilloState 순서(와이어는 순번). */
+    /** 바닐라 Sniffer.State 순서(와이어는 순번). */
     static final List<String> SNIFFER_STATES = List.of("idling", "feeling_happy", "scenting", "sniffing", "searching", "digging", "rising");
-    static final List<String> ARMADILLO_STATES = List.of("idle", "rolling", "scared", "unrolling");
     private static final int STRING_MAX = 32767;
 
     private final Supplier<BlockRegistry> blocks;
@@ -146,7 +144,10 @@ public final class EntityData767 {
                 line = line.strip();
                 if (line.isEmpty() || line.startsWith("#")) continue;
                 String[] p = line.split("\\s+");
-                m.put(p[0], java.util.Set.of(java.util.Arrays.copyOfRange(p, 1, p.length)));
+                java.util.Set<String> names = new java.util.HashSet<>(java.util.Arrays.asList(p).subList(1, p.length));
+                // 1.20.1 바닐라에는 VehicleEntity 가 없고 수레와 배가 같은 번호에 같은 세 칸(hurt·hurtdir·damage)을 따로 둔다 — API 칸 이름은 하나로 쓴다
+                if (names.contains("AbstractMinecart") || names.contains("Boat")) names.add("VehicleEntity");
+                m.put(p[0], java.util.Set.copyOf(names));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -180,7 +181,7 @@ public final class EntityData767 {
 
     /**
      * 직렬화 번호 ser 의 값 하나를 읽는다. 이 버전이 모르는 번호면 null(길이를 모르므로 부르는 쪽이 멈춘다).
-     * 값을 이름으로 바꾸지 못하면(범위 밖 번호, 직접 정의된 그림·늑대 종류 등) RuntimeException — 부르는 쪽이 Unsupported 로 남기고 멈춘다.
+     * 값을 이름으로 바꾸지 못하면(범위 밖 번호 등) RuntimeException — 부르는 쪽이 Unsupported 로 남기고 멈춘다.
      */
     Value read(int ser, ByteBuf b) {
         EntityDataType<?> t = serializer(ser);
@@ -214,13 +215,6 @@ public final class EntityData767 {
             }
             case "compound_tag" -> ApiNbt.toApi(readCompound(b));
             case "particle" -> readParticle(b);
-            case "particles" -> {
-                int n = Types.readVarInt(b);
-                if (n < 0 || n > b.readableBytes()) throw new IllegalArgumentException("invalid particle count: " + n);
-                List<Particle> l = new ArrayList<>(n);
-                for (int i = 0; i < n; i++) l.add(readParticle(b));
-                yield List.copyOf(l);
-            }
             case "villager_data" -> new VillagerData(nameAt(Villager.TYPES, Types.readVarInt(b), "villager type"),
                     nameAt(Villager.PROFESSIONS, Types.readVarInt(b), "villager profession"), Types.readVarInt(b));
             case "optional_unsigned_int" -> {
@@ -229,20 +223,10 @@ public final class EntityData767 {
             }
             case "pose" -> enumAt(Pose.values(), Types.readVarInt(b), "pose");
             case "cat_variant" -> registryName("minecraft:cat_variant", Types.readVarInt(b));
-            case "wolf_variant" -> {   // 바닐라 holder(WOLF_VARIANT, 직접 코덱): 0 = 직접 정의, 등록된 종류 = 번호 + 1
-                int v = Types.readVarInt(b);
-                if (v == 0) throw new IllegalArgumentException("directly defined wolf variants are not read");
-                yield dataRegistryName("minecraft:wolf_variant", v - 1);
-            }
             case "frog_variant" -> nameAt(List.of(Frog.VARIANTS), Types.readVarInt(b), "frog variant");
             case "optional_global_pos" -> b.readBoolean() ? Optional.of(new GlobalPos(Types.readString(b, STRING_MAX), pos(b))) : Optional.empty();
-            case "painting_variant" -> {
-                int v = Types.readVarInt(b);
-                if (v == 0) throw new IllegalArgumentException("directly defined painting variants are not read");
-                yield dataRegistryName("minecraft:painting_variant", v - 1);
-            }
+            case "painting_variant" -> registryName("minecraft:painting_variant", Types.readVarInt(b));
             case "sniffer_state" -> stateAt(SNIFFER_STATES, Types.readVarInt(b));
-            case "armadillo_state" -> stateAt(ARMADILLO_STATES, Types.readVarInt(b));
             case "vector3" -> new Vector3f(b.readFloat(), b.readFloat(), b.readFloat());
             case "quaternion" -> new Quaternionf(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
             default -> throw new IllegalStateException("value kind " + t);
@@ -292,11 +276,6 @@ public final class EntityData767 {
             }
             case "compound_tag" -> new NbtWriter(o).writeCompound(ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v));
             case "particle" -> particle((Particle) v).write(o);
-            case "particles" -> {
-                List<?> l = (List<?>) v;
-                Types.writeVarInt(o, l.size());
-                for (Object p : l) particle((Particle) p).write(o);
-            }
             case "villager_data" -> {
                 VillagerData d = (VillagerData) v;
                 Types.writeVarInt(o, indexIn(Villager.TYPES, d.type(), "villager type"));
@@ -309,7 +288,6 @@ public final class EntityData767 {
             }
             case "pose" -> Types.writeVarInt(o, ((Pose) v).id());
             case "cat_variant" -> Types.writeVarInt(o, registryId("minecraft:cat_variant", (String) v));
-            case "wolf_variant" -> Types.writeVarInt(o, dataRegistryId("minecraft:wolf_variant", (String) v) + 1);   // 등록된 종류 = 번호 + 1(그림과 같음)
             case "frog_variant" -> Types.writeVarInt(o, indexIn(List.of(Frog.VARIANTS), (String) v, "frog variant"));
             case "optional_global_pos" -> {
                 Optional<?> opt = (Optional<?>) v;
@@ -320,9 +298,8 @@ public final class EntityData767 {
                     writePos(o, g.pos());
                 });
             }
-            case "painting_variant" -> Types.writeVarInt(o, dataRegistryId("minecraft:painting_variant", (String) v) + 1);   // 등록된 종류 = 번호 + 1
+            case "painting_variant" -> Types.writeVarInt(o, registryId("minecraft:painting_variant", (String) v) + 1);   // 등록된 종류 = 번호 + 1
             case "sniffer_state" -> Types.writeVarInt(o, indexIn(SNIFFER_STATES, (String) v, "sniffer state"));
-            case "armadillo_state" -> Types.writeVarInt(o, indexIn(ARMADILLO_STATES, (String) v, "armadillo state"));
             case "vector3" -> {
                 Vector3f x = (Vector3f) v;
                 o.writeFloat(x.x());
@@ -359,7 +336,7 @@ public final class EntityData767 {
 
     /**
      * API 값 → 서버 엔티티 칸 값(SynchedData 가 그 직렬화 번호에 두는 자바 형: 정수 종류는 Integer, 위치는 int[3], 없음은 null …).
-     * 서버 칸이 갖지 않는 종류(optional_global_pos — 1.21.1 서버 엔티티에 그런 칸이 없다)는 IllegalArgumentException.
+     * 서버 칸이 갖지 않는 종류(optional_global_pos — 1.20.1 서버 엔티티에 그런 칸이 없다)는 IllegalArgumentException.
      */
     public Object toServer(Value value) {
         EntityDataType<?> t = value.dataType();
@@ -379,11 +356,6 @@ public final class EntityData767 {
             case "optional_block_state" -> ((Optional<?>) v).map(x -> ApiConvert.stateId((BlockData) x, blocks())).orElse(null);
             case "compound_tag" -> ApiNbt.toServer((org.domi.furnace.api.nbt.NbtCompound) v);
             case "particle" -> particle((Particle) v);
-            case "particles" -> {
-                List<ParticleOptions> l = new ArrayList<>();
-                for (Object p : (List<?>) v) l.add(particle((Particle) p));
-                yield List.copyOf(l);
-            }
             case "villager_data" -> {
                 VillagerData d = (VillagerData) v;
                 yield new int[] {indexIn(Villager.TYPES, d.type(), "villager type"), indexIn(Villager.PROFESSIONS, d.profession(), "villager profession"), d.level()};
@@ -394,11 +366,9 @@ public final class EntityData767 {
             }
             case "pose" -> ((Pose) v).id();
             case "cat_variant" -> registryId("minecraft:cat_variant", (String) v);
-            case "wolf_variant" -> dataRegistryId("minecraft:wolf_variant", (String) v);
             case "frog_variant" -> indexIn(List.of(Frog.VARIANTS), (String) v, "frog variant");
-            case "painting_variant" -> dataRegistryId("minecraft:painting_variant", (String) v);
+            case "painting_variant" -> registryId("minecraft:painting_variant", (String) v);
             case "sniffer_state" -> indexIn(SNIFFER_STATES, (String) v, "sniffer state");
-            case "armadillo_state" -> indexIn(ARMADILLO_STATES, (String) v, "armadillo state");
             case "vector3" -> {
                 Vector3f x = (Vector3f) v;
                 yield new float[] {x.x(), x.y(), x.z()};
@@ -431,16 +401,15 @@ public final class EntityData767 {
             case "minecraft:dust" -> new Particle.Dust(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
             case "minecraft:dust_color_transition" -> new Particle.DustTransition(b.readFloat(), b.readFloat(), b.readFloat(),
                     b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
-            case "minecraft:entity_effect" -> new Particle.Color(type, b.readInt());
             case "minecraft:item" -> new Particle.Item(ApiConvert.item(ItemStackCodecs.readStack(b), items()));
             case "minecraft:sculk_charge" -> new Particle.SculkCharge(b.readFloat());
             case "minecraft:shriek" -> new Particle.Shriek(Types.readVarInt(b));
             case "minecraft:vibration" -> {
-                int src = Types.readVarInt(b);
-                Particle.Vibration.Destination d = switch (src) {
-                    case 0 -> new Particle.Vibration.BlockDestination(pos(b));
-                    case 1 -> new Particle.Vibration.EntityDestination(Types.readVarInt(b), b.readFloat());
-                    default -> throw new IllegalArgumentException("vibration position source kind out of range: " + src);
+                String src = Types.readString(b, STRING_MAX);
+                Particle.Vibration.Destination d = switch (src.indexOf(':') < 0 ? "minecraft:" + src : src) {
+                    case "minecraft:block" -> new Particle.Vibration.BlockDestination(pos(b));
+                    case "minecraft:entity" -> new Particle.Vibration.EntityDestination(Types.readVarInt(b), b.readFloat());
+                    default -> throw new IllegalArgumentException("unknown vibration position source: " + src);
                 };
                 yield new Particle.Vibration(d, Types.readVarInt(b));
             }
@@ -464,7 +433,7 @@ public final class EntityData767 {
     static NbtCompound readCompound(ByteBuf b) {
         Object tag;
         try (ByteBufInputStream in = new ByteBufInputStream(b)) {
-            tag = NbtIo.readUnnamed(in);
+            tag = NbtIo.read(in);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -503,18 +472,5 @@ public final class EntityData767 {
         Integer id = ItemContext.installed() ? ItemContext.id(registry, name.indexOf(':') < 0 ? "minecraft:" + name : name) : null;
         if (id == null) throw new IllegalArgumentException(registry + " has no name: " + name);
         return id;
-    }
-
-    /** 데이터 팩으로 정해지는 레지스트리(늑대·그림 종류) — 접속자에게 보낸 순서가 번호다. */
-    private static String dataRegistryName(String registry, int id) {
-        List<String> l = RegistrySet.current().entries(registry);
-        if (id < 0 || id >= l.size()) throw new IllegalArgumentException(registry + " has no id: " + id);
-        return l.get(id);
-    }
-
-    private static int dataRegistryId(String registry, String name) {
-        int i = RegistrySet.current().indexOf(registry, name.indexOf(':') < 0 ? "minecraft:" + name : name);
-        if (i < 0) throw new IllegalArgumentException(registry + " has no name: " + name);
-        return i;
     }
 }

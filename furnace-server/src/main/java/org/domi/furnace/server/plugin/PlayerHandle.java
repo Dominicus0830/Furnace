@@ -1035,9 +1035,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         var w = core().world(p.dimension());
         var blocks = w != null ? w.blockRegistry() : core().world().blockRegistry();
         var items = w != null ? w.itemRegistry() : core().world().itemRegistry();
-        var opts = ApiEffects.particle(particle, blocks, items);
-        p.send(new org.domi.furnace.server.net.protocol.play.LevelParticles(force, x, y, z, (float) offsetX, (float) offsetY, (float) offsetZ,
-                (float) speed, count, opts));
+        ApiEffects.packets(particle, blocks, items, force, x, y, z, count, offsetX, offsetY, offsetZ, speed).forEach(p::send);
     }
 
     @Override

@@ -108,26 +108,23 @@ class GenericPacketTest {
     @Test
     void everyGenericKindIsReadableOrSaysWhy() {
         var proto = (ProtocolTable) codec;
-        int readable = 0;
         for (PacketDirection d : PacketDirection.values()) {
             for (PacketType<?> t : PacketTypes.all(d)) {
+                if (codec.ids(t).length == 0) {   // 이 판에 없는 종류
+                    assertFalse(host.packets().isSupported(t), t.toString());
+                    assertFalse(codec.readable(t), t + " 이 판에 없는 종류는 읽히지 않는다");
+                    continue;
+                }
+                assertTrue(codec.readable(t), t + " 이 판의 종류는 모두 읽힌다: " + proto.whyUnreadable(t));
                 if (t.typed()) {
-                    assertTrue(codec.readable(t), t + " 타입 레코드는 늘 읽힌다");
-                    // 필드 기반 타입 레코드는 범용 코덱의 필드 나열도 그대로 보인다
-                    if (t.fieldBacked()) readable++;   // 범용 코덱이 와이어를 맡는 종류도 센다
-                    else assertEquals(List.of(), host.packets().fields(t));
-                } else if (codec.readable(t)) {
-                    readable++;
+                    // 필드 기반 타입 레코드는 범용 코덱의 필드 나열도 그대로 보인다(그 밖의 타입 레코드는 빈 목록)
+                    if (!t.fieldBacked()) assertEquals(List.of(), host.packets().fields(t));
+                } else {
                     assertNull(proto.whyUnreadable(t));
                     assertTrue(host.packets().isReadable(t));
-                } else {
-                    assertNotNull(proto.whyUnreadable(t), t + " 못 읽는 까닭");
-                    assertFalse(host.packets().isReadable(t));
-                    assertEquals(List.of(), host.packets().fields(t));
                 }
             }
         }
-        assertEquals(145, readable, "범용 코덱이 읽는 종류 수(E4a 102 + E4b-1 20 + E4b-2 11 + E5 12)");
         assertTrue(codec.readable(Clientbound.BUNDLE_DELIMITER), "E5: 빈 본문");
     }
 
@@ -155,13 +152,13 @@ class GenericPacketTest {
 
     @Test
     void nullableTagIsEndTagNotBoolHeader() {
-        // 바닐라 ClientboundTagQueryPacket 은 writeNbt(tag) — 없으면 END(0) 한 바이트, 있으면 이름 없는 compound(bool 머리 없음)
+        // 바닐라 ClientboundTagQueryPacket 은 writeNbt(tag) — 없으면 END(0) 한 바이트, 있으면 빈 이름이 붙은 compound(bool 머리 없음)
         var empty = new org.domi.furnace.api.packet.clientbound.ClientboundTagQueryPacket(5, Optional.empty());
         assertArrayEquals(bytes(0x05, 0x00), body(empty));
         assertEquals(empty, codec.decode(Clientbound.TAG_QUERY, codec.ids(Clientbound.TAG_QUERY)[0], Unpooled.wrappedBuffer(bytes(0x05, 0x00))));
-        var some = (org.domi.furnace.api.packet.clientbound.ClientboundTagQueryPacket) codec.decode(Clientbound.TAG_QUERY, codec.ids(Clientbound.TAG_QUERY)[0], Unpooled.wrappedBuffer(bytes(0x05, 0x0A, 0x00)));   // 빈 compound
+        var some = (org.domi.furnace.api.packet.clientbound.ClientboundTagQueryPacket) codec.decode(Clientbound.TAG_QUERY, codec.ids(Clientbound.TAG_QUERY)[0], Unpooled.wrappedBuffer(bytes(0x05, 0x0A, 0x00, 0x00, 0x00)));   // 빈 compound
         assertEquals(Optional.of(new NbtCompound()), some.tag());
-        assertArrayEquals(bytes(0x05, 0x0A, 0x00), body(some));
+        assertArrayEquals(bytes(0x05, 0x0A, 0x00, 0x00, 0x00), body(some));
     }
 
     /** 필드 기반 종류의 날 필드(틀린 모양도 넣어 코덱의 거절을 시험한다). */

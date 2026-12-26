@@ -104,17 +104,17 @@ class GenericComplexPacketTest {
     void particlesExplosionAndLightMatchVanillaBytes() {
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
                 "max_speed", 1f, "count", 12, "particle", s("type", "minecraft:dust", "color", v3(1f, 0.5f, 0f), "scale", 2.5f)),
-                "013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d3f8000003f0000000000000040200000");
+                "@DUST");
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
                 "count", 0, "particle", s("type", "minecraft:vibration", "destination", s("type", "minecraft:entity", "entity_id", 42, "y_offset", 1.62f), "arrival_in_ticks", 5)),
-                "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905");
+                "@VIB");
         // to_blow 는 폭발 중심 칸(floor)에서 i8 차이 — -138·191 같은 먼 칸도 i8 안이면 그대로
         vanilla(raw(Clientbound.EXPLODE, "x", -10.5, "y", 64.0, "z", 3.99, "power", 4f,
                 "to_blow", List.of(new BlockPos(-11, 64, 3), new BlockPos(-138, 191, -124), new BlockPos(116, 64, 130)),
-                "knockback_x", 0.1f, "knockback_y", 0.2f, "knockback_z", -0.3f, "block_interaction", "DESTROY",
-                "small_explosion_particles", s("type", "minecraft:explosion"), "large_explosion_particles", s("type", "minecraft:dust", "color", v3(1f, 0.5f, 0f), "scale", 2.5f),
-                "explosion_sound", "minecraft:entity.generic.explode"),
-                "c0250000000000004050000000000000400feb851eb851ec4080000003000000817f817f007f3dcccccd3e4ccccdbe99999a01160d3f8000003f0000000000000040200000c104");
+                "knockback_x", 0.1f, "knockback_y", 0.2f, "knockback_z", -0.3f),
+                "c0250000000000004050000000000000400feb851eb851ec4080000003000000817f817f007f3dcccccd3e4ccccdbe99999a");
+        vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
+                "count", 1, "particle", s("type", "minecraft:entity_effect")), "@FXP");
         vanilla(raw(Clientbound.LIGHT_UPDATE, "x", -5, "z", 100000, "light_data", NO_LIGHT), "fbffffff0fa08d06000000000000");
         vanilla(g(Clientbound.BUNDLE_DELIMITER), "");
     }
@@ -129,15 +129,15 @@ class GenericComplexPacketTest {
                 s("registry", "minecraft:block", "tags", List.of(s("name", "minecraft:logs", "entries", new int[]{1, 2, 300}), s("name", "x:empty", "entries", new int[0]))),
                 s("registry", "minecraft:item", "tags", List.of()))),
                 "020f6d696e6563726166743a626c6f636b020e6d696e6563726166743a6c6f6773030102ac0207783a656d707479000e6d696e6563726166743a6974656d00");
-        ItemStack named = new ItemStack("minecraft:diamond_sword", 2, Map.of("minecraft:custom_name", "'\"Hi\"'", "minecraft:max_stack_size", "16"), Set.of());
-        ItemStack book = new ItemStack("minecraft:book", 2, Map.of("minecraft:custom_name", "'\"Hi\"'", "minecraft:max_stack_size", "16"), Set.of());
+        ItemStack named = new ItemStack("minecraft:diamond_sword", 1).withTag("{Damage:3}");
+        ItemStack book = new ItemStack("minecraft:book", 2);
         vanilla(raw(Clientbound.MERCHANT_OFFERS, "container_id", 5, "offers", List.of(
                         s("base_cost_a", new ItemStack("minecraft:emerald", 3), "result", named, "cost_b", Optional.of(book), "out_of_stock", false,
                                 "uses", 1, "max_uses", 12, "xp", 5, "special_price_diff", -2, "price_multiplier", 0.05f, "demand", 3),
                         s("base_cost_a", new ItemStack("minecraft:emerald", 64), "result", new ItemStack("minecraft:bread", 6), "cost_b", Optional.empty(), "out_of_stock", true,
                                 "uses", 12, "max_uses", 12, "xp", 0, "special_price_diff", 0, "price_multiplier", 0.2f, "demand", 0)),
                         "villager_level", 3, "villager_xp", 120, "show_progress", true, "can_restock", false),
-                "0502a606030002c60602000508000248690110019d070202050800024869011000000000010000000c00000005fffffffe3d4ccccd00000003a606400006d706000000010000000c0000000c00000000000000003e4ccccd0000000003780100");
+                "@MERCH");
         // 플레이어 채팅 — 바닐라 jar 가 쓴 프레임(서명·마지막 확인 목록·부분 거름 / 서명 없음·채팅 종류 대상 이름)을 읽고 그대로 다시 쓴다.
         UUID u = new UUID(0x1122334455667788L, 0x99AABBCCDDEEFF00L);
         var chat = (org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket) vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_PARTIALLY_FILTERED);
@@ -150,8 +150,32 @@ class GenericComplexPacketTest {
         assertEquals(org.domi.furnace.api.packet.clientbound.ChatFilterMask.Type.PASS_THROUGH, chat.filterMask().type());
     }
 
-    private static final String CHAT_PARTIALLY_FILTERED = "112233445566778899aabbccddeeff000301000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0568656c6c6f000001931f7b627bffffffffffffffb3020500000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff0108000268690201000000000000000a01080003426f6200";
-    private static final String CHAT_UNSIGNED = "112233445566778899aabbccddeeff0000008002787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780000000000000000000000000000000000000005080001410108000142";
+    private static final String CHAT_PARTIALLY_FILTERED = "@CHAT1";
+    private static final String CHAT_UNSIGNED = "@CHAT2";
+
+    /** 레시피와 발전 과제 — 바닐라 1.20.1 이 읽고 다시 써서 같은 바이트. */
+    @Test
+    void recipesAndAdvancementsMatchVanillaBytes() {
+        ItemStack stone = new ItemStack("minecraft:stone", 1), stick = new ItemStack("minecraft:stick", 4);
+        vanilla(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(
+                s("type", "minecraft:crafting_shaped", "id", "x:a", "width", 2, "height", 1, "group", "g", "category", "MISC",
+                        "ingredients", List.of(List.of(stone), List.of()), "result", stick, "show_notification", true),
+                s("type", "minecraft:crafting_shapeless", "id", "x:b", "group", "", "category", "BUILDING", "ingredients", List.of(List.of(stone, stick)), "result", stone),
+                s("type", "minecraft:smelting", "id", "x:c", "group", "", "category", "BLOCKS", "ingredient", List.of(stone), "result", stick,
+                        "experience", 0.5f, "cooking_time", 200),
+                s("type", "minecraft:stonecutting", "id", "x:d", "group", "", "ingredient", List.of(stone), "result", stick),
+                s("type", "minecraft:smithing_transform", "id", "x:e", "template", List.of(stone), "base", List.of(stick), "addition", List.of(stone), "result", stick),
+                s("type", "minecraft:smithing_trim", "id", "x:f", "template", List.of(stone), "base", List.of(stick), "addition", List.of(stone)),
+                s("type", "minecraft:crafting_special_bookcloning", "id", "x:g", "category", "EQUIPMENT"),
+                s("type", "minecraft:crafting_decorated_pot", "id", "x:h", "category", "MISC"))),
+                "@RECIPES");
+        vanilla(raw(Clientbound.UPDATE_ADVANCEMENTS, "reset", true, "added", List.of(
+                        s("id", "x:root", "parent", Optional.empty(), "display", Optional.of(s("title", Text.text("T"), "description", Text.text("D"), "icon", stone,
+                                "type", "CHALLENGE", "show_toast", true, "hidden", false, "background", Optional.of("minecraft:bg.png"), "x", 1f, "y", -2f)),
+                                "criteria", List.of("a"), "requirements", List.of(List.of("a")), "sends_telemetry_event", true)),
+                        "removed", List.of("x:old"), "progress", List.of(s("id", "x:root", "criteria", List.of(s("name", "a", "obtained", Optional.of(1000L)))))),
+                "@ADV");
+    }
 
     /** 바닐라 본문을 읽어 다시 쓰면 같은 바이트. */
     private org.domi.furnace.api.packet.Packet vanillaRoundTrip(PacketType<?> t, String hex) {
@@ -164,10 +188,8 @@ class GenericComplexPacketTest {
 
     @Test
     void writesThatVanillaClientsCannotTakeAreRefused() {
-        PacketStruct ex = s("type", "minecraft:explosion");
         assertTrue(rejected(raw(Clientbound.EXPLODE, "x", 0.0, "y", 0.0, "z", 0.0, "power", 1f, "to_blow", List.of(new BlockPos(128, 0, 0)), "knockback_x", 0f,
-                "knockback_y", 0f, "knockback_z", 0f, "block_interaction", "KEEP", "small_explosion_particles", ex, "large_explosion_particles", ex,
-                "explosion_sound", "minecraft:entity.generic.explode")).contains("i8"));
+                "knockback_y", 0f, "knockback_z", 0f)).contains("i8"));
         PacketStruct light = s("sky_y_mask", new long[]{3}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],
                 "sky_updates", List.of(new byte[2048]), "block_updates", List.of());
         assertTrue(rejected(raw(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("bits of"));
@@ -179,8 +201,6 @@ class GenericComplexPacketTest {
         light = s("sky_y_mask", new long[]{1}, "block_y_mask", new long[0], "empty_sky_y_mask", new long[0], "empty_block_y_mask", new long[0],
                 "sky_updates", List.of(new byte[10]), "block_updates", List.of());
         assertTrue(rejected(raw(Clientbound.LIGHT_UPDATE, "x", 0, "z", 0, "light_data", light)).contains("2048"));
-        assertTrue(rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
-                "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:item", "item_stack", ItemStack.EMPTY))).contains("empty item"));
         rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
                 "max_speed", 0f, "count", 1, "particle", s("type", "minecraft:flame", "scale", 1f)));   // 모르는 필드
         rejected(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f,
@@ -217,7 +237,7 @@ class GenericComplexPacketTest {
         for (String parser : List.of("minecraft:resource", "resource_or_tag")) {
             PacketStruct bad = node("ARGUMENT", new int[0], Optional.empty(), "n", s("parser", parser, "registry_key", "x:nope"));
             assertTrue(rejected(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, bad), "root_index", 0)).contains("registry"), parser);
-            for (String reg : List.of("minecraft:enchantment", "entity_type", "worldgen/structure_type")) {
+            for (String reg : List.of("minecraft:enchantment", "entity_type", "worldgen/biome")) {
                 PacketStruct good = node("ARGUMENT", new int[0], Optional.empty(), "n", s("parser", parser, "registry_key", reg));
                 hex(raw(Clientbound.COMMANDS, "entries", List.of(root, tp, alias, good), "root_index", 0));
             }
@@ -229,14 +249,12 @@ class GenericComplexPacketTest {
     @Test
     void recipesAdvancementsAndTagsRefuseDuplicatesAndBadShapes() {
         ItemStack stone = new ItemStack("minecraft:stone", 1);
-        PacketStruct shaped = s("id", "x:a", "type", "minecraft:crafting_shaped", "group", "", "category", "MISC", "width", 2, "height", 1,
+        PacketStruct shaped = s("type", "minecraft:crafting_shaped", "id", "x:a", "width", 2, "height", 1, "group", "", "category", "MISC",
                 "ingredients", List.of(List.of(stone), List.of()), "result", stone, "show_notification", true);
         var ok = raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped));
         assertEquals(Clientbound.UPDATE_RECIPES.ofFields(ok.fields()), decode(Clientbound.UPDATE_RECIPES, hex(ok)));
         assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped, shaped))).contains("twice"));
         assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("width", 3)))).contains("width×height"));
-        assertTrue(rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(shaped.with("result", ItemStack.EMPTY)))).contains("empty item"));
-        rejected(raw(Clientbound.UPDATE_RECIPES, "recipes", List.of(s("id", "x:b", "type", "minecraft:stonecutting", "group", "", "ingredient", List.of(ItemStack.EMPTY), "result", stone))));
         assertTrue(rejected(raw(Clientbound.RECIPE, "state", "ADD", "book_settings", s("crafting_open", true, "crafting_filtering", false, "furnace_open", false,
                 "furnace_filtering", true, "blast_furnace_open", true, "blast_furnace_filtering", true, "smoker_open", false, "smoker_filtering", true),
                 "recipes", List.of(), "to_highlight", Optional.of(List.of()))).contains("INIT"));
@@ -251,10 +269,6 @@ class GenericComplexPacketTest {
         // 클라이언트에 없는 레지스트리는 빈 태그 목록이라도 TagCollector 가 끊는다
         assertTrue(rejected(raw(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "x:nope", "tags", List.of())))).contains("registry"));
         hex(raw(Clientbound.UPDATE_TAGS, "tags", List.of(s("registry", "worldgen/biome", "tags", List.of()), s("registry", "minecraft:enchantment", "tags", List.of()))));
-        assertTrue(rejected(raw(Clientbound.MERCHANT_OFFERS, "container_id", 1, "offers", List.of(s("base_cost_a",
-                new ItemStack("minecraft:emerald", 1, Map.of(), Set.of("minecraft:max_stack_size")), "result", stone, "cost_b", Optional.empty(), "out_of_stock", false,
-                "uses", 0, "max_uses", 1, "xp", 0, "special_price_diff", 0, "price_multiplier", 0f, "demand", 0)),
-                "villager_level", 1, "villager_xp", 0, "show_progress", false, "can_restock", false)).contains("removed components"));
     }
 
     // ------------------------------------------------------------------ 번들 구분자·서버 패킷
@@ -305,7 +319,6 @@ class GenericComplexPacketTest {
         assertEquals(true, p.get("override_limiter"));
         List<String> names = new ArrayList<>();
         host.packets().fields(Clientbound.EXPLODE).forEach(f -> names.add(f.name()));
-        assertEquals(List.of("x", "y", "z", "power", "to_blow", "knockback_x", "knockback_y", "knockback_z", "block_interaction",
-                "small_explosion_particles", "large_explosion_particles", "explosion_sound"), names);
+        assertEquals(List.of("x", "y", "z", "power", "to_blow", "knockback_x", "knockback_y", "knockback_z"), names);
     }
 }

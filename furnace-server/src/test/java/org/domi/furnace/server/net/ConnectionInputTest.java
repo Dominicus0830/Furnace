@@ -871,34 +871,33 @@ class ConnectionInputTest {
         assertTrue(slotsOf()[1].isEmpty(), "제작 격자는 월드에 떨어지고 저장되지 않는다");
     }
 
-    /** 컴포넌트 달린 아이템도 정확히 읽어 그대로 담는다(크리에이티브 슬롯·클릭 모두). */
+    /** 태그 달린 아이템도 정확히 읽어 그대로 담는다(크리에이티브 슬롯·클릭 모두). */
     @Test
-    void componentItems_areDecodedAndKept() throws Exception {
+    void taggedItems_areDecodedAndKept() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
         org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(
                 org.domi.furnace.server.net.registry.RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
-        ItemStack model = new ItemStack(1, 1, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)));
+        ItemStack model = new ItemStack(1, 1).edit(t -> t.putInt("CustomModelData", 7));
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, b -> {
             b.writeShort(36);
             org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, model);
         }));
         if (ch.isActive()) settle();
-        assertEquals(org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)), slotsOf()[36].patch());
+        assertEquals(model, slotsOf()[36]);
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CONTAINER_CLICK, b -> {
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0); b.writeShort(-1); b.writeByte(0);
             Types.writeVarInt(b, 0); Types.writeVarInt(b, 0);   // 변경 슬롯 0개
             org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, model);   // 커서
         }));
         if (ch.isActive()) settle();
-        assertTrue(ch.isActive(), "컴포넌트 아이템 하나로 접속이 끊겼다");
+        assertTrue(ch.isActive(), "태그 달린 아이템 하나로 접속이 끊겼다");
     }
 
     /** limits.item.display-name: 켜면 상한을 넘는 이름의 아이템은 디코드 실패처럼 연결을 끊고, 기본(꺼짐)에서는 그대로 받는다. */
     @Test
     void itemValidation_longCustomName_kicksOnlyWhenEnabled() throws Exception {
         join(new SpawnPoint(0, -60, 0, 0f));
-        var named = new ItemStack(1, 1, org.domi.furnace.server.item.ComponentPatch.of(
-                java.util.Map.of("minecraft:custom_name", "\"" + "x".repeat(40) + "\"")));
+        var named = org.domi.furnace.server.item.ItemTools.withCustomName(new ItemStack(1, 1), "\"" + "x".repeat(40) + "\"");
         Consumer<ByteBuf> body = b -> { b.writeShort(36); org.domi.furnace.server.item.ItemStackCodecs.writeStack(b, named); };
         ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_SET_CREATIVE_MODE_SLOT, body));
         if (ch.isActive()) settle();

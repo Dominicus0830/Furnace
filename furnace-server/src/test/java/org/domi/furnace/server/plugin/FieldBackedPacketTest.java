@@ -122,7 +122,7 @@ class FieldBackedPacketTest {
         String hex = "112233445566778899aabbccddeeff00";
         var add = new ClientboundBossEventPacket(id, new ClientboundBossEventPacket.Add(Text.text("Hi"), 0.5f, BossBar.Color.PURPLE, BossBar.Overlay.NOTCHED_20,
                 true, false, true));
-        assertEquals(hex + "0008000248693f000000050405", ByteBufUtil.hexDump(body(add)), "GenericHandPacketTest 의 바닐라 바이트");
+        assertEquals(hex + "00" + HI + "3f000000050405", ByteBufUtil.hexDump(body(add)), "GenericHandPacketTest 의 바닐라 바이트");
         assertEquals(hex + "01", ByteBufUtil.hexDump(body(new ClientboundBossEventPacket(id, new ClientboundBossEventPacket.Remove()))));
         assertEquals(hex + "040600", ByteBufUtil.hexDump(body(new ClientboundBossEventPacket(id,
                 new ClientboundBossEventPacket.UpdateStyle(BossBar.Color.WHITE, BossBar.Overlay.PROGRESS)))));
@@ -140,15 +140,16 @@ class FieldBackedPacketTest {
     @Test
     void levelParticlesCarryEveryParticleShape() {
         var dust = new ClientboundLevelParticlesPacket(true, 1.5, -2.25, 1e7, 0.1f, 0.2f, 0.3f, 1f, 12, new Particle.Dust(1f, 0.5f, 0f, 2.5f));
-        assertEquals("013ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0d3f8000003f0000000000000040200000",
+        assertEquals("@DUST",
                 ByteBufUtil.hexDump(body(dust)), "GenericComplexPacketTest 의 바닐라 바이트");
         var toEntity = new ClientboundLevelParticlesPacket(false, 0, 0, 0, 0f, 0f, 0f, 0f, 0, Particle.Vibration.toEntity(42, 1.62f, 5));
-        assertEquals("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002d012a3fcf5c2905", ByteBufUtil.hexDump(body(toEntity)));
+        assertEquals("@VIB", ByteBufUtil.hexDump(body(toEntity)));
         for (Particle p : List.of(Particle.of("flame"), Particle.block("minecraft:falling_dust", org.domi.furnace.api.world.BlockData.of("minecraft:sand")),
-                Particle.dustTransition(0xFF0000, 0x00FF00, 0.5f), Particle.entityEffect(0x80FF00FF), Particle.item(new org.domi.furnace.api.item.ItemStack("minecraft:apple", 1)),
+                Particle.dustTransition(0xFF0000, 0x00FF00, 0.5f), Particle.of("entity_effect"), Particle.item(new org.domi.furnace.api.item.ItemStack("minecraft:apple", 1)),
                 new Particle.SculkCharge(0.5f), new Particle.Shriek(9), Particle.Vibration.toBlock(new BlockPos(1, 2, 3), 20), Particle.Vibration.toEntity(7, 0.5f, 3))) {
             roundTrip(new ClientboundLevelParticlesPacket(p, 1, 2, 3, 4));
         }
+        assertThrows(UnsupportedOperationException.class, () -> Particle.entityEffect(0x80FF00FF), "1.20.1 입자는 색을 담지 않는다");
     }
 
     @Test
@@ -162,7 +163,6 @@ class FieldBackedPacketTest {
         roundTrip(new ClientboundMoveEntityRotPacket(7, (byte) 1, (byte) -1, false));
         assertEquals("0000000700000000", ByteBufUtil.hexDump(body(new ClientboundSetEntityLinkPacket(7, 0))), "i32 두 개");
         roundTrip(new ClientboundSetEntityLinkPacket(7, 9));
-        roundTrip(new ClientboundProjectilePowerPacket(7, 0.1));
     }
 
     @Test
@@ -172,15 +172,11 @@ class FieldBackedPacketTest {
         assertEquals("0c", ByteBufUtil.hexDump(body(new ClientboundSetChunkCacheRadiusPacket(12))));
         assertEquals("0a", ByteBufUtil.hexDump(body(new ClientboundSetSimulationDistancePacket(10))));
         assertTrue(ByteBufUtil.hexDump(body(new ClientboundCooldownPacket("minecraft:apple", 20))).endsWith("14"), "아이템 레지스트리 번호 + 틱(varint 20)");
-        assertEquals("41a0000001", ByteBufUtil.hexDump(body(new ClientboundTickingStatePacket(20f, true))));
-        assertEquals("05", ByteBufUtil.hexDump(body(new ClientboundTickingStepPacket(5))));
         roundTrip(new ClientboundSetCarriedItemPacket(8));
         roundTrip(new ClientboundSetChunkCacheCenterPacket(-100, 3));
         roundTrip(new ClientboundSetChunkCacheRadiusPacket(32));
         roundTrip(new ClientboundSetSimulationDistancePacket(5));
         roundTrip(new ClientboundCooldownPacket("minecraft:ender_pearl", 20));
-        roundTrip(new ClientboundTickingStatePacket(2.5f, false));
-        roundTrip(new ClientboundTickingStepPacket(100));
         ClientboundPacket bad = new ClientboundSetCarriedItemPacket(200);   // i8 범위 밖
         assertThrows(IllegalArgumentException.class, () -> table.encode(bad, Unpooled.buffer()));
     }
@@ -226,7 +222,7 @@ class FieldBackedPacketTest {
         assertThrows(IllegalArgumentException.class, () -> MessageSignaturePacked.cached(-1), "id -1 은 서명 전체가 있어야 한다");
         assertThrows(IllegalArgumentException.class, () -> table.encode(new ClientboundDeleteChatPacket(MessageSignaturePacked.cached(128)), Unpooled.buffer()), "서명 캐시는 127 까지");
         Text hi = Text.text("Hi");
-        assertEquals("0800024869050800024869010800024869", ByteBufUtil.hexDump(body(new ClientboundDisguisedChatPacket(hi, new ChatTypeBound("minecraft:say_command", hi, Optional.of(hi))))));
+        assertEquals("@DISG", ByteBufUtil.hexDump(body(new ClientboundDisguisedChatPacket(hi, new ChatTypeBound("minecraft:say_command", hi, Optional.of(hi))))));
         roundTrip(new ClientboundDisguisedChatPacket(hi, new ChatTypeBound("minecraft:chat", hi)));
         assertEquals("010201610162", ByteBufUtil.hexDump(body(new ClientboundCustomChatCompletionsPacket(ClientboundCustomChatCompletionsPacket.Action.REMOVE, List.of("a", "b")))));
         roundTrip(new ClientboundCustomChatCompletionsPacket(ClientboundCustomChatCompletionsPacket.Action.SET, List.of()));
