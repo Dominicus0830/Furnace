@@ -320,8 +320,6 @@ final class GameRegistriesImpl implements GameRegistries {
         t[blocks.block("minecraft:chest")] = "minecraft:chest";
         t[blocks.block("minecraft:trapped_chest")] = "minecraft:trapped_chest";
         t[blocks.block("minecraft:moving_piston")] = "minecraft:piston";
-        // 마법 부여대: 바닐라는 EnchantingTableBlockEntity(이름·책 돌리기)를 두지만 Furnace 는 아직 만들지 않는다 — 표는 바닐라대로.
-        t[blocks.block("minecraft:enchanting_table")] = "minecraft:enchanting_table";
         return BE_TYPES = t;
     }
 

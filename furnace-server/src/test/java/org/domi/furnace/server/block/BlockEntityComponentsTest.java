@@ -10,6 +10,9 @@ import java.util.Map;
 import org.domi.furnace.server.block.entity.BannerBlockEntity;
 import org.domi.furnace.server.block.entity.BeaconBlockEntity;
 import org.domi.furnace.server.block.entity.BlockEntity;
+import org.domi.furnace.server.block.entity.BlockEntities;
+import org.domi.furnace.server.block.entity.EnchantingTableBlockEntity;
+import org.domi.furnace.server.block.types.EnchantingTableBlock;
 import org.domi.furnace.server.block.entity.CampfireBlockEntity;
 import org.domi.furnace.server.block.entity.DecoratedPotBlockEntity;
 import org.domi.furnace.server.block.entity.PistonMovingBlockEntity;
@@ -54,6 +57,27 @@ class BlockEntityComponentsTest {
         assertEquals(new ItemStack(item("minecraft:diamond"), 2), be.items[3]);
         assertEquals("\"Box\"", be.customName);
         assertTrue(be.components().isEmpty());
+    }
+
+    @Test
+    void namedEnchantingTableKeepsNameThroughPlaceSaveReloadAndDrop() {
+        var level = new BlockPlacementTest.TestLevel();
+        var a = new BlockPlacementTest.Actor();
+        a.x = 3.5; a.z = 3.5;
+        a.hands[0] = ItemTools.with(new ItemStack(item("minecraft:enchanting_table"), 1), "minecraft:custom_name", "\"Desk\"");
+        Pos ground = new Pos(1, -61, 1);
+        assertEquals(InteractionResult.SUCCESS, BlockPlacement.useItemOn(level, a, 0, new Hit(ground, Dir.UP, 1.5, -60, 1.5, false)));
+        var be = (EnchantingTableBlockEntity) level.getBlockEntity(ground.above());
+        assertEquals("\"Desk\"", be.customName);
+        var saved = be.saveWithFullMetadata();
+        assertEquals("\"Desk\"", saved.getString("CustomName"));
+        var back = (EnchantingTableBlockEntity) BlockEntities.loadStatic(ground.above(), be.blockState(), saved);
+        assertEquals("\"Desk\"", back.customName);
+        assertEquals("\"Desk\"", back.collectComponents().get("minecraft:custom_name"), "드롭 전리품(copy_components)이 읽는 값");
+        assertEquals("Desk", org.domi.furnace.api.text.serializer.LegacyTextSerializer.section()
+                .serialize(EnchantingTableBlock.screenName(level, ground.above())));
+        be.removeComponentsFromTag(saved);
+        assertFalse(saved.tags().containsKey("CustomName"), "가운데 클릭: 이름은 custom_name 컴포넌트로만 실린다");
     }
 
     @Test
@@ -155,6 +179,28 @@ class BlockEntityComponentsTest {
         };
         assertTrue(BlockPlacement.updateCustomBlockEntityTag(level, op, p, stack));
         assertEquals(77, ((SpawnerBlockEntity) level.getBlockEntity(p)).saveCustomOnly().getShort("Delay"));
+    }
+
+    @Test
+    void blockEntityDataOnlyOpForLectern() {
+        var level = new BlockPlacementTest.TestLevel();
+        Pos p = new Pos(2, -60, 2);
+        level.setBlock(p, Blocks.get().defaultState("minecraft:lectern"), 3);
+        var book = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        book.putString("id", "minecraft:writable_book");
+        book.putInt("count", 1);
+        var data = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        data.putString("id", "minecraft:lectern");
+        data.putCompound("Book", book);
+        var stack = ItemTools.with(new ItemStack(item("minecraft:lectern"), 1), "minecraft:block_entity_data", data);
+        var be = (org.domi.furnace.server.block.entity.LecternBlockEntity) level.getBlockEntity(p);
+        assertFalse(BlockPlacement.updateCustomBlockEntityTag(level, new BlockPlacementTest.Actor(), p, stack), "권한 없으면 적용하지 않는다");
+        assertTrue(be.book().isEmpty());
+        var op = new BlockPlacementTest.Actor() {
+            @Override public boolean canUseGameMasterBlocks() { return true; }
+        };
+        assertTrue(BlockPlacement.updateCustomBlockEntityTag(level, op, p, stack));
+        assertEquals("minecraft:writable_book", ItemTools.itemName(be.book()));
     }
 
     private static org.domi.furnace.server.net.io.nbt.NbtCompound spawnerData() {
