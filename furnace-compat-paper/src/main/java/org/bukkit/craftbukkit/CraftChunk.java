@@ -66,6 +66,8 @@ public final class CraftChunk implements Chunk {
     @Override
     public org.bukkit.block.Block getBlock(int bx, int by, int bz) {
         com.google.common.base.Preconditions.checkArgument(bx >= 0 && bx <= 15, "x out of range (expected 0-15, got %s)", bx);
+        int min = getWorld().getMinHeight(), max = getWorld().getMaxHeight();
+        com.google.common.base.Preconditions.checkArgument(by >= min && by <= max, "y out of range (expected %s-%s, got %s)", min, max, by);
         com.google.common.base.Preconditions.checkArgument(bz >= 0 && bz <= 15, "z out of range (expected 0-15, got %s)", bz);
         return getWorld().getBlockAt((x << 4) | bx, by, (z << 4) | bz);
     }
