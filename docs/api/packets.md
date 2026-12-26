@@ -6,7 +6,7 @@
 `furnace-api` 의 `org.domi.furnace.api.packet` 에 있고, 입구는 `Furnace.server().packets()` 와 `Player.sendPacket`.
 
 결정 D2(공식 패킷 API)와 "1.21.1 이후 버전도 지원" 계획을 따른다: 숫자 패킷 id·바이트 배치는 API 에 드러나지 않는다.
-값은 이름 기반 불변 레코드(`BlockData`, 엔티티 종류 `"minecraft:zombie"`, 소리 `"minecraft:..."`, `Text`)이고, 서버의 버전별 변환 계층(`ProtocolCodec`, 지금은 `ProtocolTable` = 1.21.1)이 실제 와이어 형식과 오간다.
+값은 이름 기반 불변 레코드(`BlockData`, 엔티티 종류 `"minecraft:zombie"`, 소리 `"minecraft:..."`, `Text`)이고, 서버의 버전별 변환 계층(`ProtocolCodec`, 지금은 `ProtocolTable` = 1.20.1)이 실제 와이어 형식과 오간다.
 
 ## 빠른 예
 
@@ -99,12 +99,12 @@ packets.send(player, GenericPacket.of(PacketTypes.Clientbound.SET_BORDER_WARNING
 | `ChunkPos`·`SectionPos` | 바닐라가 쓰는 묶은 `long` |
 
 - `with` 는 이미 있는 필드면 같은 값 종류만 받는다(`Integer` 자리에 `Long` 은 `IllegalArgumentException`). 보낼 때(그리고 리스너의 `setPacket` 때 바로) 필드가 빠졌거나 모르는 이름·범위를 넘는 값(u8 에 256)·바닐라 문법이 아닌 이름(`"minecraft:Bad Name"`)·32767자 넘는 문자열이면 `IllegalArgumentException`.
-  필드마다 더 작은 바닐라 상한도 검사한다(리소스 팩 hash 40자, 쿠키 payload 5120바이트, 명령 제안 32500자, 책 쪽 200개·쪽 8192자·제목 128자 등). 바닐라가 `Set` 인 필드(`login` 의 `levels`)는 같은 값을 두 번 넣으면 거부한다.
+  필드마다 더 작은 바닐라 상한도 검사한다(리소스 팩 hash 40자, 명령 제안 32500자, 책 쪽 200개·쪽 8192자·제목 128자 등). 바닐라가 `Set` 인 필드(`login` 의 `levels`)는 같은 값을 두 번 넣으면 거부한다.
 - 읽을 수 있는 종류라도 패킷 하나가 디코드에 실패하면(클라이언트가 보낸 잘못된 패킷 등) 그 패킷만 `readable()` false 로 리스너에 간다.
 - 값은 넣고 꺼낼 때 복사된다(배열·`NbtCompound` — 목록·`Optional` 안에 있어도). 꺼낸 값을 바꿔도 패킷은 그대로다.
-- **1.21.1 에서 읽는 종류 145개 — 범용 종류 전부**(서버→클라 104, 클라→서버 41). 필드 나열 110개 + 손 코덱 23개(아래 "손 코덱 종류") + 복잡한 종류 12개(아래 "복잡한 종류", E5).
+- **이 판에 있는 범용 종류를 모두 읽는다.** 뒤 판에만 있는 종류(`START_CONFIGURATION`·`TRANSFER`·쿠키·`RESOURCE_PACK_PUSH` 등)의 상수는 남아 있지만 이 판에서 보내면 `IllegalArgumentException` 이고 리스너는 불리지 않는다.
   `readable()` false 는 이제 패킷 하나가 디코드에 실패했을 때뿐이다.
-- 필드 목록은 중립 스키마(`furnace-api/.../packet/schema/protocol-767.schema`) 하나에서 나온다 — NMS 호환 계층의 패킷 shim 과 같은 파일이다.
+- 필드 목록은 중립 스키마(`furnace-api/.../packet/schema/protocol-763.schema`) 하나에서 나온다 — NMS 호환 계층의 패킷 shim 과 같은 파일이다.
 - 와이어 확인: 서버가 실제로 보내는 종류는 바이트 왕복 시험(`GenericPacketRoundTripTest`), 나머지는 바닐라 jar 바이트코드와 하나씩 대조했다(`docs/feature-parity/context-notes/2026-11-12-easy-nms-e4a.md`).
   손 코덱 종류는 바닐라 jar 의 패킷 코덱을 직접 돌려 같은 바이트를 확인했다(`2026-11-12-easy-nms-e4b.md`, 복잡한 종류는 `2026-11-12-easy-nms-e5.md`).
 
@@ -157,7 +157,7 @@ styled 의 `style` 은 보낼 때 바닐라 Style 로 읽히는지 검사한다(
 |---|---|
 | `bundle_delimiter` | 없음. 읽을 수 있지만 혼자 보내면 `IllegalArgumentException` — 번들은 `sendBundle` 로(짝은 서버가 맞춘다). 서버 번들의 구분자는 리스너를 거치지 않고, 이벤트에서도 취소·바꾸기는 `UnsupportedOperationException` |
 | `level_particles` | `override_limiter` `x` `y` `z`(Double) `x_dist` `y_dist` `z_dist` `max_speed`(Float) `count` · `particle` `{type, …}` |
-| `explode` | `x` `y` `z` `power` · `to_blow` `List<BlockPos>`(절대 좌표 — 와이어는 `floor(x,y,z)` 에서 i8 차이라 그 밖은 거부) · `knockback_x/y/z` · `block_interaction`(KEEP·DESTROY·DESTROY_WITH_DECAY·TRIGGER_BLOCK) · `small_explosion_particles` `large_explosion_particles`(입자) · `explosion_sound`(소리 이름 또는 직접 정의 — E4b 소리와 같다) |
+| `explode` | `x` `y` `z` `power` · `to_blow` `List<BlockPos>`(절대 좌표 — 와이어는 `floor(x,y,z)` 에서 i8 차이라 그 밖은 거부) · `knockback_x/y/z` |
 | `light_update` | `x` `z` · `light_data` (아래 빛 묶음) |
 | `level_chunk_with_light` | `x` `z` · `chunk_data` `{heightmaps NbtCompound, buffer byte[], block_entities_data List<{packed_xz, y, type, tag Optional<NbtCompound>}>}` · `light_data` |
 | `commands` | `entries` `List<{type, executable, children int[], redirect Optional<Integer>, name, argument_type, suggestion_id}>` · `root_index` |
@@ -168,8 +168,8 @@ styled 의 `style` 은 보낼 때 바닐라 Style 로 읽히는지 검사한다(
 | `update_tags` | `tags` `List<{registry, tags List<{name, entries int[](그 레지스트리 번호)}>}>` |
 | `merchant_offers` | `container_id` · `offers` `List<{base_cost_a, result, cost_b Optional, out_of_stock, uses, max_uses, xp, special_price_diff, price_multiplier, demand}>` · `villager_level` `villager_xp` `show_progress` `can_restock` |
 
-- **입자** `particle`: 내용이 있는 종류만 필드가 더 있다 — `block`·`block_marker`·`falling_dust`·`dust_pillar` `{state BlockData}`, `dust` `{color {x,y,z}, scale}`,
-  `dust_color_transition` `{from_color, to_color, scale}`, `entity_effect` `{color}`(ARGB), `item` `{item_stack}`(빈 것 안 됨), `sculk_charge` `{roll}`, `shriek` `{delay}`,
+- **입자** `particle`: 내용이 있는 종류만 필드가 더 있다 — `block`·`block_marker`·`falling_dust` `{state BlockData}`, `dust` `{color {x,y,z}, scale}`,
+  `dust_color_transition` `{from_color, scale, to_color}`, `item` `{item_stack}`(빈 것 안 됨), `sculk_charge` `{roll}`, `shriek` `{delay}`,
   `vibration` `{destination {type:"minecraft:block", pos} | {type:"minecraft:entity", entity_id, y_offset}, arrival_in_ticks}`. 먼지 `scale` 은 바닐라 생성자처럼 0.01~4 로 죈다.
 - **빛 묶음** `light_data`: `sky_y_mask` `block_y_mask` `empty_sky_y_mask` `empty_block_y_mask`(long[], 비트 i = 맨 아래 빛 구역에서 i 번째) · `sky_updates` `block_updates` `List<byte[]>`.
   바닐라 클라이언트는 마스크 비트마다 배열 하나를 꺼내고 배열은 꼭 2048바이트여야 하므로, 배열 수 ≠ 비트 수이거나 2048이 아니면 쓰지 않는다.
@@ -178,11 +178,11 @@ styled 의 `style` 은 보낼 때 바닐라 Style 로 읽히는지 검사한다(
   `minecraft:entity` `{single, players_only}`, `minecraft:score_holder` `{multiple}`, `minecraft:time` `{min}`, `minecraft:resource`·`resource_key`·`resource_or_tag`·`resource_or_tag_key` `{registry_key}`, 나머지는 `{parser}` 뿐.
   쓸 때 번호가 목록 안인지, 뿌리가 ROOT 인지, 자식·리다이렉트에 순환이 없는지(바닐라 validateEntries) 본다 — 어기면 클라이언트가 "impossible command tree" 로 끊긴다.
   `minecraft:resource`·`resource_or_tag` 의 `registry_key` 는 클라이언트에 있는 레지스트리여야 한다(받은 클라이언트가 찾다가 끊긴다 — `*_key` 둘은 찾지 않아 검사하지 않는다).
-- **레시피** `type`(recipe_serializer): `crafting_shaped` `{group, category, width, height, ingredients, result, show_notification}`(가로·세로 1~3, 재료 width×height 개),
+- **레시피** `type`(recipe_serializer): `crafting_shaped` `{width, height, group, category, ingredients, result, show_notification}`(가로·세로 1~3, 재료 width×height 개),
   `crafting_shapeless` `{group, category, ingredients(1~9), result}`, `smelting`·`blasting`·`smoking`·`campfire_cooking` `{group, category, ingredient, result, experience, cooking_time}`,
   `stonecutting` `{group, ingredient, result}`, `smithing_transform` `{template, base, addition, result}`, `smithing_trim` `{template, base, addition}`, `crafting_special_*`·`crafting_decorated_pot` `{category}`.
   재료(ingredient) 하나는 `List<ItemStack>`(빈 목록 = 빈 칸). 같은 id 를 두 번 쓰지 않는다(바닐라 클라이언트 RecipeManager 가 끊긴다).
-- **거래 비용** `base_cost_a`·`cost_b` 는 `ItemStack` — 종류·개수·`components`(같아야 하는 컴포넌트). 지운 컴포넌트(`removedComponents`)는 조건으로 나타낼 수 없어 거부한다.
+- **거래 비용** `base_cost_a`·`cost_b` 는 `ItemStack` 이다(와이어는 보통 아이템 셋 — `cost_b` 가 없으면 빈 아이템).
 - **태그 묶음은 전체 교체다**: 받은 클라이언트는 동기화 레지스트리가 아닌 레지스트리(block·item·fluid·entity_type …)의 태그를 모두 지운 뒤 받은 것만 넣는다.
   일부 레지스트리만 보내면 빠진 레지스트리의 태그(`minecraft:climbable` 등)가 사라져 이동 예측이 어긋난다 — 바닐라처럼 언제나 전부 보낸다. `registry` 는 클라이언트에 있는 레지스트리여야 한다(빈 목록이라도 없으면 끊긴다).
 - **청크 `buffer`** 는 구역 데이터를 해석하지 않고 그대로 보낸다. 잘못된 구역 데이터는 클라이언트가 청크를 적용하다 끊기므로 서버가 보낸 값을 바꿀 때 조심한다.
@@ -215,8 +215,8 @@ packets.listen(this, PacketTypes.Clientbound.SET_ENTITY_DATA, e -> e.packet().ge
         e.setPacket(e.packet().with(EntityDataKeys.Entity.SHARED_FLAGS, EntityFlags.set(f, EntityFlags.GLOWING, true)))));
 ```
 
-- 키 207개 = 바닐라 1.21.1 `SynchedEntityData` 정의 전부. 부류·칸 이름은 Mojang 이름(클래스 이름, 필드 이름에서 `DATA_`·`_ID` 를 뺀 것): `Entity.SHARED_FLAGS`, `LivingEntity.HEALTH`, `Display.SCALE`, `ItemDisplay.ITEM_STACK`, `ArmorStand.HEAD_POSE`, `Player.MODE_CUSTOMISATION` …. `EntityDataKeys.byId("Display.scale")` 로도 찾는다.
-- 값 종류 31개(`EntityDataType`) 전부 읽고 쓴다. 자바 값: 아이템 `ItemStack`, 블록 상태 `BlockData`, 벡터 `Vector3f`·`Quaternionf`·`Rotations`(`api.math`), 입자 `Particle`(`api.particle`), NBT `NbtCompound`, 주민 `VillagerData`, 옵션 칸은 `Optional`/`OptionalInt`, 고양이·늑대·개구리·그림 종류는 이름 문자열, 스니퍼·아르마딜로 상태는 소문자 상태 이름.
+- 키는 바닐라 1.20.1 `SynchedEntityData` 정의 전부이고, 뒤 판에서 생긴 칸(아르마딜로 등)의 키도 남아 있지만 이 판의 엔티티에는 없다. 부류·칸 이름은 Mojang 이름(클래스 이름, 필드 이름에서 `DATA_`·`_ID` 를 뺀 것): `Entity.SHARED_FLAGS`, `LivingEntity.HEALTH`, `Display.SCALE`, `ItemDisplay.ITEM_STACK`, `ArmorStand.HEAD_POSE`, `Player.MODE_CUSTOMISATION` …. `EntityDataKeys.byId("Display.scale")` 로도 찾는다.
+- 이 판에 있는 값 종류(`EntityDataType`)를 모두 읽고 쓴다. 자바 값: 아이템 `ItemStack`, 블록 상태 `BlockData`, 벡터 `Vector3f`·`Quaternionf`·`Rotations`(`api.math`), 입자 `Particle`(`api.particle`), NBT `NbtCompound`, 주민 `VillagerData`, 옵션 칸은 `Optional`/`OptionalInt`, 고양이·개구리·그림 종류는 이름 문자열, 스니퍼 상태는 소문자 상태 이름.
 - `get(key)` 은 그 번호에 **같은 값 종류**가 있을 때만 값을 준다(다른 부류의 같은 번호 칸은 empty). `with(key, v)` 는 바꾸거나 더한 새 패킷, `without(key)` 은 뺀 새 패킷.
 - 그 엔티티 종류에 칸이 있는지: `packets.hasEntityData("minecraft:zombie", EntityDataKeys.TextDisplay.TEXT)` → false. 칸의 주인 부류(`key.owner()`)가 그 종류의 바닐라 계층에 있어야 한다 — `interaction` 에 `LivingEntity.HEALTH` 는 번호·값 종류가 우연히 맞아도 false. 없는 칸을 보내면 클라이언트가 연결을 끊으므로, `VirtualEntity.set(key, v)` 는 이것으로 먼저 막는다. 보낼 수 없는 값(없는 고양이 종류 이름 등)도 `set` 에서 바로 `IllegalArgumentException` 이다.
 - 서버 없이 도는 플러그인 단위 시험에서는 칸 번호 표가 없어 `key.index()`·`builder().set`·`get`·`with` 가 `IllegalStateException` 을 낸다(표는 서버가 한 번만 건다).
@@ -224,7 +224,7 @@ packets.listen(this, PacketTypes.Clientbound.SET_ENTITY_DATA, e -> e.packet().ge
 - 가로챈 패킷에서 값 하나를 못 읽으면(이 버전이 모르는 직렬화 번호, 범위 밖 종류 번호, 직접 정의된 그림·늑대 종류) 그 칸을 `Unsupported` 로 남기고 멈춘다. 그런 패킷은 관찰·취소만 되고 다시 보낼 수 없다(`hasUnsupported()`).
 - 숫자 칸(`entry(int, Value)`, `VirtualEntity.setMetadata`)은 그대로 쓸 수 있다 — 번호는 버전마다 다르다. `Value.of(EntityDataType, 값)` 으로 모든 종류의 값을 만들 수 있다.
 - 공통 상태 비트는 `EntityFlags`(`ON_FIRE`·`CROUCHING`·`SPRINTING`·`SWIMMING`·`INVISIBLE`·`GLOWING`·`FALL_FLYING`).
-- 표의 근거: 칸 번호(`EntityDataIndex767`)와 종류별 칸 배치(`resources/entity_data/layouts-1.21.1.txt`)는 서버 엔티티 정의에서 만들었고, `EntityDataKeysTest` 가 엔티티 종류 130개를 만들어 하나하나 대조한다. 같은 값을 서버 자신의 `SetEntityData` 와 같은 바이트로 쓰는지도 시험한다. 배치·번호·값 종류·주인 부류(`resources/entity_data/owners-1.21.1.txt`)는 바닐라 1.21.1 서버 jar 바이트코드와도 대조했다(2026-11-12 독립 검토, 130/130).
+- 표의 근거: 칸 번호(`EntityDataIndex767`)와 종류별 칸 배치(`resources/entity_data/layouts-1.20.1.txt`)는 서버 엔티티 정의에서 만들었고, `EntityDataKeysTest` 가 엔티티 종류를 모두 만들어 하나하나 대조한다. 같은 값을 서버 자신의 `SetEntityData` 와 같은 바이트로 쓰는지도 시험한다. 배치·번호·값 종류·주인 부류(`resources/entity_data/owners-1.20.1.txt`)는 바닐라 1.20.1 서버에서 뽑은 표와 같다.
 
 ### 예전 코드에서 바뀐 점 (E1)
 
@@ -279,7 +279,7 @@ packets.sendBundle(player, List.of(
 ## 주의
 
 - **채팅 서명**: `ServerboundChatPacket.message` 를 바꾸면 서명이 맞지 않는다. 채팅 내용을 바꾸려면 `AsyncChatEvent` 를 쓰고, 이 패킷은 관찰·취소에 쓴다.
-- 범위는 play 단계뿐이다(로그인·구성 단계 패킷은 다루지 않는다).
+- 범위는 play 단계뿐이다(로그인 단계 패킷은 다루지 않는다).
 - `ClientboundDisconnectPacket` 은 클라이언트에 사유만 보인다. 연결을 끊으려면 `Player.kick`.
 - 서버가 연결을 끊을 때 보내는 disconnect(킥·종료)는 연결을 닫는 경로라 리스너를 거치지 않는다. 사유를 바꾸려면 `PlayerKickEvent` 를 쓴다.
 
@@ -290,7 +290,7 @@ packets.sendBundle(player, List.of(
 ## 서버 구현 위치
 
 - API: `furnace-api/.../api/packet/`(+ `entity/Hand`, `world/BlockFace`, `world/SoundCategory`).
-- 구현: `furnace-server/.../plugin/packet/` — `PacketServiceImpl`(등록·연결별 `Tap`), `ProtocolCodec`(버전 계층 인터페이스), `ProtocolTable`(1.21.1 id 표·코덱; id 순서는 바닐라 `GameProtocols` 등록 순서를 바이트코드로 확인), `NetworkText`(네트워크 NBT ↔ `Text`), `GenericCodec767`(스키마로 `GenericPacket` 읽고 쓰기), `GenericHand767`(custom 종류 손 코덱), `GenericComplex767`(E5 복잡한 종류).
+- 구현: `furnace-server/.../plugin/packet/` — `PacketServiceImpl`(등록·연결별 `Tap`), `ProtocolCodec`(버전 계층 인터페이스), `ProtocolTable`(1.20.1 id 표·코덱; id 는 바닐라 `ConnectionProtocol` 에서 뽑은 `protocol-763-ids.txt`), `NetworkText`(JSON 글 ↔ `Text`), `GenericCodec`(스키마로 `GenericPacket` 읽고 쓰기), `GenericHand`(custom 종류 손 코덱), `GenericComplex`(E5 복잡한 종류).
 - 연결 지점: 나가는 쪽은 `SharedChunkFrames.encode`(모든 play 송신이 지나는 곳), 들어오는 쪽은 `ConnectionHandler.dispatchPlay`. 플레이어가 play 에 들어올 때 채널 속성 `PacketTap.KEY` 로 붙는다. `receive` 는 `ConnectionHandler.injectPlay` 로 이벤트 루프에 넣는다.
 - 새 MC 버전 지원: `ProtocolCodec` 구현을 하나 더 만들고 `PluginHost` 에서 고른다. API 타입은 바꾸지 않는다.
 - 시험: `PacketApiTest`(id 표·왕복·가로채기), `PacketApiFlowTest`(실제 연결에서 바꾸기·취소·receive), `GenericPacketTest`(범용 코덱 고정 바이트·검사), `GenericComplexPacketTest`(E5 종류 바닐라 바이트·쓰기 거부), furnace-test `GenericPacketRoundTripTest`(서버가 보낸 바이트 왕복), `furnace-api` 의 `PacketTypesTest`·`GenericPacketApiTest`.

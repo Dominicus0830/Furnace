@@ -16,7 +16,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | 이벤트 | 언제 불리는가 | 취소 | 바꿀 수 있는 것 |
 |---|---|:-:|---|
 | `AsyncChatEvent` | 채팅. 채팅 실행기 스레드("Async Chat Thread")에서 서버 틱과 무관하게 불립니다. 한 플레이어의 채팅은 보낸 순서대로 하나씩 옵니다. 전역 스레드나 region 스레드가 아니므로 처리기가 오래 걸려도 서버가 멈추지 않습니다. | ○ | `renderer`·`message` |
-| `AsyncPlayerConfigureEvent` | 구성 단계의 마지막(레지스트리, 태그, server.properties 리소스 팩이 끝나고 구성 끝 패킷을 보내기 직전)에 불립니다. 비동기 스레드(접속 이벤트 전용 "User Authenticator #N")에서 불립니다. |  | `disallow`·`allow` |
+| `AsyncPlayerConfigureEvent` | 접속 검사가 끝나고 로그인 성공 패킷을 보내기 직전에 불립니다(1.20.1 에는 구성 단계가 없습니다). 로그인 시간 제한 30초 안에 돌아와야 합니다. 비동기 스레드(접속 이벤트 전용 "User Authenticator #N")에서 불립니다. |  | `disallow`·`allow` |
 | `AsyncPlayerPreLoginEvent` | 인증이 끝난 뒤 접속을 받기 전에 불립니다. 블로킹 작업(DB 조회 등)을 해도 되는 비동기 스레드에서 불립니다. 거부하면 사유와 함께 끊습니다. |  | `disallow`·`allow` |
 | `AsyncPlayerSendCommandsEvent` | 플레이어에게 명령 트리를 보내기 직전에 두 번 불립니다(Paper AsyncPlayerSendCommandsEvent): 먼저 비동기(hasFiredAsync()==false), 이어서 전역 스레드에서 동기(true). root() 는 그 플레이어 몫으로 걸러 만든 복사본입니다. |  |  |
 | `AsyncPlayerSendSuggestionsEvent` | 클라이언트에 명령 자동완성 응답을 보내기 직전에 불립니다(Paper AsyncPlayerSendSuggestionsEvent). 후보가 비어 있으면 취소된 채로 불립니다 — 취소를 풀면 빈 응답도 보냅니다. 후보를 바꾸면 바꾼 목록이 나가고, 취소하면 아무것도 보내지 않습니다. | ○ | `setRange` |
@@ -38,8 +38,8 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `PlayerChannelEvent` | 클라이언트가 minecraft:register 나 minecraft:unregister 로 플러그인 채널을 새로 알리거나 거둔 뒤에 불립니다(Bukkit PlayerRegisterChannelEvent, PlayerUnregisterChannelEvent). 채널 하나에 이벤트 하나가 옵니다. |  |  |
 | `PlayerCommandPreprocessEvent` | 플레이어 명령 실행 직전에 불립니다. "/명령 인자" 전체를 담고 있고, 취소하거나 바꿀 수 있습니다(바꾸면 서명 없는 명령으로 실행합니다). 채팅 명령은 전역 스레드에서 불립니다(Paper 의 주 스레드와 같습니다). 표지판 명령(하위 이벤트)은 그 표지판의 region 스레드에서 옵니다. | ○ | `message` |
 | `PlayerCommandSendEvent` | 플레이어에게 명령 트리를 보내기 직전(접속, 권한 변경, 명령 등록 변경, Player.updateCommands)에 불립니다. 바닐라 sendCommands 에 해당합니다(Paper PlayerCommandSendEvent). commands() 는 그 플레이어가 쓸 수 있는 최상위 명령 이름입니다. |  |  |
-| `PlayerConnectionCloseEvent` | 인증을 마친 연결이 닫히면 불립니다(Paper PlayerConnectionCloseEvent). 로그인·구성 단계에서 끊겨 플레이어 객체가 한 번도 생기지 않은 접속도 여기로 옵니다. 월드에 들어왔던 플레이어는 PlayerQuitEvent 뒤에 불립니다. |  |  |
-| `PlayerCreateEvent` | 플레이에 들어가는 시점(구성이 끝나고 저장 데이터를 읽은 직후)에 전역 스레드에서 불립니다. 클라이언트에게 플레이 패킷(login, 권한 레벨, 명령 트리)을 하나도 보내기 전이고 아직 월드에 들어가지 않았습니다. |  | `disallow`·`allow` |
+| `PlayerConnectionCloseEvent` | 인증을 마친 연결이 닫히면 불립니다(Paper PlayerConnectionCloseEvent). 로그인 단계에서 끊겨 플레이어 객체가 한 번도 생기지 않은 접속도 여기로 옵니다. 월드에 들어왔던 플레이어는 PlayerQuitEvent 뒤에 불립니다. |  |  |
+| `PlayerCreateEvent` | 플레이에 들어가는 시점(저장 데이터를 읽은 직후)에 전역 스레드에서 불립니다. 클라이언트에게 플레이 패킷(login, 권한 레벨, 명령 트리)을 하나도 보내기 전이고 아직 월드에 들어가지 않았습니다. |  | `disallow`·`allow` |
 | `PlayerCriticalHitEvent` | 플레이어가 생물을 근접 공격할 때 치명타인지 정하는 자리. 공격자를 가진 region 스레드에서 피해 이벤트보다 먼저 불립니다. 처리기가 없으면 바닐라 그대로입니다(떨어지는 중·땅에 닿지 않음·세게 때림 … 이면 1.5배). |  | `setCritical`·`setMultiplier` |
 | `PlayerDeathEvent` | 플레이어 사망. 사망 메시지(null 이면 알리지 않음), 떨어뜨릴 아이템, 떨어뜨릴 경험치, 인벤토리와 경험치 유지 여부를 바꿀 수 있습니다. 피해를 준 쪽의 스레드(소유 region 이나 명령 스레드)에서 불립니다. 사망 소리(`deathSound`)를 바꾸거나 끌 수 있습니다. | ○ | `deathMessage`·`keepInventory`·`keepLevel`·`droppedExp`·`newExp`·`newLevel`·`newTotalExp`·`shouldDropExperience` 등 |
 | `PlayerDeepSleepEvent` | 플레이어가 침대에서 100틱을 채워 깊이 잠들 때(밤을 넘기는 데 세어지게 될 때) 플레이어를 가진 region 스레드에서 불립니다(Paper PlayerDeepSleepEvent). | ○ |  |
@@ -69,7 +69,7 @@ Furnace 의 이벤트는 모두 377개입니다. 사용법은 [이벤트](api:ev
 | `PlayerLaunchProjectileEvent` | 플레이어가 아이템으로 발사체를 던질 때(Paper PlayerLaunchProjectileEvent): 눈덩이·달걀·엔더 진주·경험치 병·물약·바람 충격구·폭죽(블록 위)에서 발사체를 만들고 쏜 직후(월드에 넣기 전) 소유 region 스레드에서 불립니다. | ○ | `consumeItem` |
 | `PlayerLecternPageChangeEvent` | 플레이어가 독서대 화면의 "이전/다음 쪽" 버튼을 눌러 쪽이 바뀌기 직전에 불립니다(Paper PlayerLecternPageChangeEvent). 취소하면 쪽이 그대로입니다. newPage 를 바꾸면 그 쪽으로 갑니다. 쪽 번호를 직접 고르는 버튼(책 안 쪽 클릭)에는 불리지 않습니다. | ○ | `setNewPage` |
 | `PlayerLevelChangeEvent` | 경험치 레벨이 바뀐 뒤 플레이어를 가진 region 스레드에서 그 틱 끝에 한 번 불립니다. 한 틱에 여러 번 바뀌면 처음과 마지막 레벨을 알려 줍니다. |  |  |
-| `PlayerLinksSendEvent` | 구성 단계에서 서버 링크 목록을 접속자에게 보내기 직전(Paper/Bukkit PlayerLinksSendEvent). 전역 스레드에서 불립니다. links 는 이 접속자에게만 보낼 목록의 사본입니다 — 바꾸면 이 접속자의 목록만 바뀝니다(서버 전체 목록은 그대로). 비면 링크 패킷을 보내지 않습니다. |  | `links` |
+| `PlayerLinksSendEvent` | 서버 링크 목록을 접속자에게 보내기 직전의 이벤트입니다. 서버 링크는 1.20.1 프로토콜에 없어 이 판에서는 불리지 않습니다. |  | `links` |
 | `PlayerLocaleChangeEvent` | 접속 중인 플레이어가 client_information 으로 언어(locale)를 바꿨을 때, 서버가 새 값을 적용하기 전에 불립니다(Paper PlayerLocaleChangeEvent). 접속 때 처음 받는 언어에는 오지 않습니다. |  |  |
 | `PlayerLoginEvent` | 바닐라 접속 검사(밴, 화이트리스트, 인원) 결과를 플러그인이 보고 바꿀 수 있습니다. 연결 스레드에서 불립니다. |  | `disallow`·`allow` |
 | `PlayerMoveEvent` | 플레이어가 움직인 직후(서버 검증 통과 뒤)에 플레이어를 가진 region 스레드에서 불립니다. 취소하면 from 으로 되돌립니다(보정 텔레포트). | ○ | `to` |
