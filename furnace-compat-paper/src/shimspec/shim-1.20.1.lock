@@ -3505,6 +3505,7 @@ C	net/minecraft/world/entity/projectile/AbstractArrow	1057	net/minecraft/world/e
 F	net/minecraft/world/entity/projectile/AbstractArrow	baseDamage	D	4	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGround	Z	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGroundTime	I	4	-
+F	net/minecraft/world/entity/projectile/AbstractArrow	knockback	I	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	lastState	Lnet/minecraft/world/level/block/state/BlockState;	2	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	life	I	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	pickup	Lnet/minecraft/world/entity/projectile/AbstractArrow$Pickup;	1	-
@@ -3623,6 +3624,7 @@ M	net/minecraft/world/entity/projectile/ThrownPotion	<init>	(Lnet/minecraft/worl
 C	net/minecraft/world/entity/projectile/ThrownTrident	33	net/minecraft/world/entity/projectile/AbstractArrow	-	-	-	paper-server-1.20.1
 F	net/minecraft/world/entity/projectile/ThrownTrident	clientSideReturnTridentTickCount	I	1	-
 F	net/minecraft/world/entity/projectile/ThrownTrident	dealtDamage	Z	1	-
+F	net/minecraft/world/entity/projectile/ThrownTrident	tridentItem	Lnet/minecraft/world/item/ItemStack;	1	-
 M	net/minecraft/world/entity/projectile/ThrownTrident	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/ThrownTrident;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/WitherSkull	33	net/minecraft/world/entity/projectile/AbstractHurtingProjectile	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/entity/projectile/WitherSkull	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/WitherSkull;>;Lnet/minecraft/world/level/Level;)V
