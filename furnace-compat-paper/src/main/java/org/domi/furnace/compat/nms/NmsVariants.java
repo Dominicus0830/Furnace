@@ -41,15 +41,22 @@ public final class NmsVariants {
         return r;
     }
 
-    /** 상수 {@code FrogVariant.TEMPERATE} 들: 레지스트리의 같은 객체. */
-    public static FrogVariant frog(String name) { return frogs().get(new ResourceLocation(name)); }
+    /** 개구리 무늬는 1.20.1 에서 상수가 곧 값이다 — 레지스트리에는 그 객체를 넣는다. */
+    private static FrogVariant frog(String name) {
+        return switch (name) {
+            case "temperate" -> FrogVariant.TEMPERATE;
+            case "warm" -> FrogVariant.WARM;
+            case "cold" -> FrogVariant.COLD;
+            default -> new FrogVariant(new ResourceLocation("textures/entity/frog/" + name + "_frog.png"));
+        };
+    }
 
     public static Registry<FrogVariant> frogs() {
         var r = frogs;
         if (r == null) {
             synchronized (NmsVariants.class) {
                 if ((r = frogs) == null) frogs = r = build(Registries.FROG_VARIANT, "minecraft:frog_variant",
-                        p -> new FrogVariant(new ResourceLocation("textures/entity/frog/" + p + "_frog.png")));
+                        NmsVariants::frog);
             }
         }
         return r;
@@ -57,7 +64,7 @@ public final class NmsVariants {
 
     private static volatile NmsDefaultedRegistry<PaintingVariant> paintings;
 
-    /** 그림 종류 레지스트리. 크기는 서버 정의({@code paintingVariant})에서 읽는다. 기본값은 바닐라처럼 minecraft:kebab. */
+    /** 그림 종류 레지스트리. 크기는 서버 정의({@code paintingVariant}, 블록 단위)를 1.20.1 의 픽셀 단위로 바꾼 것. 기본값은 바닐라처럼 minecraft:kebab. */
     public static DefaultedRegistry<PaintingVariant> paintings() {
         var r = paintings;
         if (r == null) {
@@ -70,7 +77,7 @@ public final class NmsVariants {
                         if (ids.isEmpty()) throw new IllegalStateException("the server did not provide the painting_variant registry list");
                         for (String id : ids) {
                             var d = regs.paintingVariant(id).orElseThrow(() -> new IllegalStateException("the server has no definition for painting variant " + id));
-                            reg.add(new ResourceLocation(id), new PaintingVariant(d.width(), d.height()));
+                            reg.add(new ResourceLocation(id), new PaintingVariant(d.width() * 16, d.height() * 16));
                         }
                     });
                     paintings = r;

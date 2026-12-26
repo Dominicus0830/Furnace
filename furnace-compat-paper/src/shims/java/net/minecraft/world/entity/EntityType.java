@@ -33,7 +33,7 @@ class EntityType {
     /** 바닐라 상수 PLAYER(종류 표에 없다 — 플레이어는 EntityType#create 로 만들지 않는다). */
     public static final EntityType<net.minecraft.world.entity.player.Player> PLAYER = (EntityType) of(new ResourceLocation("player"));
 
-    // 나머지 바닐라 상수: 종류 표(src/shimspec/kind-classes-1.21.1.txt 의 E 줄) 그대로 — 형식 인자는 바닐라 상수의 것. NmsEntitySettersTest#entityTypeConstantsMatchTheKindTable 이 표와 견준다
+    // 나머지 바닐라 상수: 종류 표(src/shimspec/kind-classes-1.20.1.txt 의 E 줄) 그대로 — 형식 인자는 바닐라 상수의 것. NmsEntitySettersTest#entityTypeConstantsMatchTheKindTable 이 표와 견준다
     public static final EntityType<net.minecraft.world.entity.animal.allay.Allay> ALLAY = (EntityType) of(new ResourceLocation("allay"));
     public static final EntityType<net.minecraft.world.entity.AreaEffectCloud> AREA_EFFECT_CLOUD = (EntityType) of(new ResourceLocation("area_effect_cloud"));
     public static final EntityType<net.minecraft.world.entity.decoration.ArmorStand> ARMOR_STAND = (EntityType) of(new ResourceLocation("armor_stand"));
@@ -254,11 +254,12 @@ class EntityType {
      * 바닐라 {@code EntityType#create(Level)}(T-212): 아직 월드에 없는 새 엔티티. 플레이어·낚시찌처럼 따로 만들 수 없는 종류는 null(바닐라 공장이 null).
      * 돌려준 엔티티는 {@code load}·{@code absMoveTo}·{@code setUUID} 를 기록했다가 {@code ServerLevel#addFreshEntity} 때 서버 엔티티로 만든다
      * (Furnace 엔티티는 넣을 region 의 레벨에 묶여 만들어지기 때문). 객체는 그 종류의 바닐라 클래스다(좀비는 Zombie — 그 Bukkit 객체의 getHandle 과 같은 클래스, T-232).
-     * 1.21.1 엔티티 종류는 모두 기본 기능 플래그라 {@code isEnabled} 로 거르는 종류는 없다.
+     * 1.20.1 엔티티 종류는 모두 기본 기능 플래그라 {@code isEnabled} 로 거르는 종류는 없다.
      */
     public Entity create(net.minecraft.world.level.Level level) {
         org.bukkit.entity.EntityType bt = "minecraft".equals(key.getNamespace()) ? org.bukkit.entity.EntityType.fromName(key.getPath()) : null;
-        if (bt == null || !bt.isSpawnable()) return null;
+        // Bukkit 의 isSpawnable 은 아이템·떨어지는 블록·폭죽도 거짓이라 쓰지 않는다 — 바닐라 공장이 null 인 것은 둘뿐
+        if (bt == null || bt == org.bukkit.entity.EntityType.PLAYER || bt == org.bukkit.entity.EntityType.FISHING_HOOK) return null;
         return org.domi.furnace.compat.nms.NmsEntityKinds.createFresh(this, level);   // 그 종류의 바닐라 클래스(T-232)
     }
 

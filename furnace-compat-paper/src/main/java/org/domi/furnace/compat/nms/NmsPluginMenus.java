@@ -475,8 +475,7 @@ public final class NmsPluginMenus {
         @Override public void slotSet(int slot, org.domi.furnace.api.item.ItemStack stack) { slot(slot).set(item(stack)); }
 
         @Override public void slotSetByPlayer(int slot, org.domi.furnace.api.item.ItemStack stack, org.domi.furnace.api.item.ItemStack old) {
-            if (old == null) slot(slot).setByPlayer(item(stack));
-            else slot(slot).setByPlayer(item(stack), item(old));
+            slot(slot).setByPlayer(item(stack));
         }
 
         @Override public void slotSetCount(int slot, int count) { slot(slot).getItem().setCount(count); }

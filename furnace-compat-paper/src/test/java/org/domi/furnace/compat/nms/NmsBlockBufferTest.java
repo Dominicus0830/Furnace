@@ -50,7 +50,7 @@ import org.junit.jupiter.api.TestInstance;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsBlockBufferTest {
 
-    static final String ITEMS = "{Items:[{Slot:0b,id:\"minecraft:diamond\",count:5}]}";
+    static final String ITEMS = "{Items:[{Slot:0b,id:\"minecraft:diamond\",Count:5b}]}";
 
     FurnaceTestServer server;
     ServerLevel level;
@@ -197,7 +197,7 @@ class NmsBlockBufferTest {
         return be;
     }
 
-    static final String EMERALDS = "{Items:[{Slot:1b,id:\"minecraft:emerald\",count:9}]}";
+    static final String EMERALDS = "{Items:[{Slot:1b,id:\"minecraft:emerald\",Count:9b}]}";
 
     static String firstItem(CompoundTag saved) { return saved.getList("Items", 10).getCompound(0).getString("id"); }
 

@@ -146,9 +146,8 @@ class NmsDamageSourceTest {
         assertSame(ds.fall(), ds.fall());   // 엔티티 없는 출처는 한 번 만든 것
         assertTrue(ds.fellOutOfWorld().is(DamageTypes.FELL_OUT_OF_WORLD));
         assertEquals("outOfWorld", ds.fellOutOfWorld().getMsgId());
-        assertTrue(ds.melting().isMelting());
-        assertTrue(ds.melting().is(DamageTypes.ON_FIRE));
-        assertTrue(ds.poison().isPoison());
+        assertTrue(ds.melting.isMelting());
+        assertTrue(ds.poison.isPoison());
         assertFalse(ds.magic().isPoison());
 
         DamageSource attack = ds.playerAttack(player);

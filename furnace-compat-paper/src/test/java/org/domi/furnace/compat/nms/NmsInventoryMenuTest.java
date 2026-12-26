@@ -148,7 +148,7 @@ class NmsInventoryMenuTest {
         assertEquals(-1, inv.getFreeSlot());
         assertTrue(inv.contains(new ItemStack(Items.DIRT, 1)));
         assertFalse(inv.contains(new ItemStack(Items.STONE, 1)));
-        assertTrue(inv.contains(s -> s.is(Items.DIRT)));
+        assertTrue(inv.contains(net.minecraft.tags.ItemTags.DIRT));
         assertEquals(0, inv.findSlotMatchingItem(new ItemStack(Items.DIRT)));
         inv.clearContent();
         assertTrue(inv.isEmpty());

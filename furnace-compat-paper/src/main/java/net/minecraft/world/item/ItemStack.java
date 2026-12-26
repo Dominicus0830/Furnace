@@ -418,6 +418,32 @@ public final class ItemStack {
         return getItem().getName(this);
     }
 
+    /** 바닐라 setHoverName: 이름을 태그에 적는다. null 이면 이름만 지운다(빈 display 는 남는다). */
+    public ItemStack setHoverName(net.minecraft.network.chat.Component name) {
+        CompoundTag display = getOrCreateTagElement("display");
+        if (name != null) display.putString("Name", net.minecraft.network.chat.Component.Serializer.toJson(name));
+        else display.remove("Name");
+        return this;
+    }
+
+    /** 바닐라 resetHoverName: 이름을 지우고 비게 된 display·태그도 지운다. */
+    public void resetHoverName() {
+        CompoundTag display = getTagElement("display");
+        if (display != null) {
+            display.remove("Name");
+            if (display.isEmpty()) removeTagKey("display");
+        }
+        if (tag != null && tag.isEmpty()) {
+            tag = null;
+            changed();
+        }
+    }
+
+    public boolean hasCustomHoverName() {
+        CompoundTag display = getTagElement("display");
+        return display != null && display.contains("Name", net.minecraft.nbt.Tag.TAG_STRING);
+    }
+
     /** 바닐라 getDescriptionId: getItem().getDescriptionId(this) — 물약·방패·자석 나침반은 스택에 따라 다르다(비었으면 공기). */
     public String getDescriptionId() { return getItem().getDescriptionId(this); }
 

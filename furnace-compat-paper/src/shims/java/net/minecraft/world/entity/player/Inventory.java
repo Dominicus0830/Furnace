@@ -240,14 +240,12 @@ class Inventory {
         return false;
     }
 
-    public boolean contains(Predicate<ItemStack> test) {
-        sync();
-        for (int i = 0; i < SIZE; i++) if (test.test(store.get(i))) return true;
-        return false;
-    }
-
     public boolean contains(net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
-        return contains(s -> !s.isEmpty() && s.is(tag));
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack s = getItem(i);
+            if (!s.isEmpty() && s.is(tag)) return true;
+        }
+        return false;
     }
 
     /** 바닐라: 같은 종류·컴포넌트 스택이 있는 첫 칸(없으면 -1). */
