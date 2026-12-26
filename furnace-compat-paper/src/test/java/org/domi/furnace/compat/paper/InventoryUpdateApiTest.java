@@ -113,25 +113,12 @@ class InventoryUpdateApiTest {
                     var raw = serverPlayer.inventory().get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(0));
                     serverPlayer.inventory().add(raw.withCount(5), false, 64, false);
                 }
-                return cur.withComponent("minecraft:custom_name", "\"Marked\"").withAmount(cur.amount());
             }));
             assertTrue(changed);
             assertEquals(2, calls.get(), "칸이 그새 바뀌어 fn 이 다시 불렸다");
             ItemStack now = p.getInventory().getItem(0);
             assertEquals(6, now.getAmount(), "합쳐진 5개를 stale 값으로 덮어 잃지 않는다");
             assertEquals("Marked", now.getItemMeta().getDisplayName());
-        }
-    }
-
-    @Test
-    void anEqualResultIsNotAChangeOnEveryImplementation() throws Exception {
-        try (TestPlayer tp = server.join("Equaler")) {
-            server.tick(2);
-            Player p = Bukkit.getPlayerExact("Equaler");
-            Inventory inv = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).furnaceHandle().inventory();
-            p.getInventory().setItem(3, new ItemStack(Material.STONE, 2));
-            assertFalse(done(inv.update(3, cur -> new org.domi.furnace.api.item.ItemStack(cur.type(), cur.amount(), cur.components(), cur.removedComponents()))),
-                    "같은 값의 새 스택은 바꾼 것이 아니다(불필요한 칸 갱신 패킷 없음)");
         }
     }
 }

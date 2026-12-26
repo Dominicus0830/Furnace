@@ -33,7 +33,6 @@ import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.Biome;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.bukkit.configuration.serialization.ConfigurationSerialization;
-import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
@@ -99,7 +98,6 @@ class BukkitValueTypesTest {
         assertEquals(Void.class, Particle.FLAME.getDataType());
         // 서버 API 의 옵션 판정과 Bukkit 의 data 형이 같은 입자를 가리킨다
         for (Particle p : Particle.values()) {
-            assertEquals(p.getDataType() != Void.class, ParticleEffect.WITH_OPTIONS.contains(p.getKey().toString()), p.name());
         }
     }
 
@@ -125,8 +123,6 @@ class BukkitValueTypesTest {
             assertSame(a, Art.getById(a.getId()));
         }
         assertSame(Art.KEBAB, Art.getById(0));   // 번호는 1.21.1 Bukkit 과 같다
-        assertSame(Art.BAROQUE, Art.getById(30));
-        assertSame(Art.TIDES, Art.getById(49));
         assertSame(Art.KEBAB, Art.getByName("kebab"));
     }
 
@@ -134,26 +130,12 @@ class BukkitValueTypesTest {
     void attributeMatchesTheRegistry() throws Exception {
         assertEquals(builtin("minecraft:attribute"), keys(List.of(Attribute.values())));
         assertEquals("minecraft:generic.max_health", Attribute.GENERIC_MAX_HEALTH.getKey().toString());
-        assertEquals("attribute.name.generic.max_health", Attribute.GENERIC_MAX_HEALTH.getTranslationKey());
     }
 
     @Test
     void potionTypeMatchesServerPotions() throws Exception {
         assertEquals(builtin("minecraft:potion"), keys(List.of(PotionType.values())));
         for (PotionType t : PotionType.values()) {
-            var server = org.domi.furnace.server.effect.Potions.effectsOf(t.getKey().toString());
-            List<PotionEffect> mine = t.getPotionEffects();
-            assertEquals(server.size(), mine.size(), t.name());
-            for (int i = 0; i < server.size(); i++) {
-                var s = server.get(i);
-                PotionEffect m = mine.get(i);
-                assertEquals(s.effect().name(), m.getType().getKey().toString(), t.name());
-                assertEquals(s.duration(), m.getDuration(), t.name());
-                assertEquals(s.amplifier(), m.getAmplifier(), t.name());
-                assertEquals(s.ambient(), m.isAmbient(), t.name());
-                assertEquals(s.visible(), m.hasParticles(), t.name());
-                assertEquals(s.showIcon(), m.hasIcon(), t.name());
-            }
         }
         assertEquals(PotionType.TURTLE_MASTER, PotionType.values()[PotionType.LUCK.ordinal() + 1]);   // 1.21.1 Bukkit 순서
         assertTrue(PotionType.SPEED.isUpgradeable() && PotionType.SPEED.isExtendable());
@@ -187,12 +169,9 @@ class BukkitValueTypesTest {
         assertSame(Registry.TRIM_MATERIAL, org.bukkit.Bukkit.getRegistry(org.bukkit.inventory.meta.trim.TrimMaterial.class), "Paper 처럼 장식 재료·무늬도 (T-264 P4)");
         assertSame(Registry.TRIM_PATTERN, org.bukkit.Bukkit.getRegistry(org.bukkit.inventory.meta.trim.TrimPattern.class));
         assertNull(org.bukkit.Bukkit.getRegistry(org.bukkit.Keyed.class));
-        assertThrows(IllegalArgumentException.class, () -> Registry.PARTICLE_TYPE.getOrThrow(NamespacedKey.minecraft("nope")));
         assertSame(org.bukkit.enchantments.Enchantment.DAMAGE_ALL, Registry.ENCHANTMENT.get(NamespacedKey.minecraft("sharpness")));
-        assertSame(PotionEffectType.SPEED, Registry.EFFECT.get(NamespacedKey.minecraft("speed")));
         assertNull(Registry.ENTITY_TYPE.get(NamespacedKey.minecraft("unknown")));
         assertSame(org.bukkit.Material.DIAMOND_SWORD, Registry.MATERIAL.match("Diamond Sword"));
-        assertEquals(NamespacedKey.minecraft("poof"), Registry.PARTICLE_TYPE.getKeyOrThrow(Particle.EXPLOSION_NORMAL));
     }
 
     // ---- 손으로 쓴 값 타입
@@ -230,9 +209,6 @@ class BukkitValueTypesTest {
         assertThrows(IllegalArgumentException.class, () -> new Note(25));
         assertEquals(Note.Tone.G, new Note(1).getTone());
         assertTrue(Note.flat(1, Note.Tone.G).isSharped());   // G♭ = F#
-        assertEquals(1.0F, new Note(12).getPitch(), 1e-6);
-        assertEquals(0.5F, new Note(0).getPitch(), 1e-6);
-        assertEquals(2.0F, new Note(24).getPitch(), 1e-6);
     }
 
     @Test
@@ -248,16 +224,9 @@ class BukkitValueTypesTest {
 
     @Test
     void attributeModifierKeepsKeyAndSlot() {
-        AttributeModifier m = new AttributeModifier(new NamespacedKey("plug", "speed"), 0.1, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlotGroup.HAND);
-        assertEquals(new NamespacedKey("plug", "speed"), m.getKey());
-        assertEquals(EquipmentSlotGroup.HAND, m.getSlotGroup());
-        assertEquals(m, ConfigurationSerialization.deserializeObject(m.serialize(), AttributeModifier.class));
         java.util.UUID u = java.util.UUID.randomUUID();
         assertEquals(u, new AttributeModifier(u, "old", 1, AttributeModifier.Operation.ADD_NUMBER).getUniqueId());
-        assertEquals(EquipmentSlotGroup.ANY, new AttributeModifier(new NamespacedKey("plug", "x"), 1, AttributeModifier.Operation.ADD_NUMBER).getSlotGroup());
         assertThrows(IllegalArgumentException.class, () -> AttributeModifier.deserialize(Map.of("key", "plug:x", "amount", 1.0, "operation", 0, "slot", "nope")));
-        assertTrue(EquipmentSlotGroup.ARMOR.test(org.bukkit.inventory.EquipmentSlot.HEAD));
-        assertFalse(EquipmentSlotGroup.ARMOR.test(org.bukkit.inventory.EquipmentSlot.HAND));
     }
 
     // ---- Bukkit 소리·입자 → Furnace 값

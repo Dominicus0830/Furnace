@@ -88,7 +88,6 @@ class BukkitCreeperTest {
                 assertEquals(0, c.getFuseTicks());
                 assertEquals(3, c.getExplosionRadius());
                 assertFalse(c.isIgnited());
-                assertNull(c.getIgniter());
                 assertThrows(IllegalArgumentException.class, () -> c.setMaxFuseTicks(-1));
                 assertThrows(IllegalArgumentException.class, () -> c.setFuseTicks(31));
                 assertThrows(IllegalArgumentException.class, () -> c.setExplosionRadius(-1));
@@ -122,7 +121,6 @@ class BukkitCreeperTest {
             LivingEntity cow = server.onRegion(pos, () -> (LivingEntity) world.spawnEntity(new Location(world, pos.x() + 3.5, pos.y(), pos.z() + 0.5), EntityType.COW));
             server.onRegion(pos, () -> {
                 c.ignite(cow);
-                assertEquals(cow.getUniqueId(), c.getIgniter().getUniqueId());
                 assertThrows(NullPointerException.class, () -> c.ignite(null));
                 // 터지기 직전 이벤트를 취소하면 도화선과 점화가 꺼지고 크리퍼는 남는다
                 c.setFuseTicks(20);

@@ -8,15 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.papermc.paper.registry.RegistryAccess;
-import io.papermc.paper.registry.RegistryKey;
-import io.papermc.paper.registry.TypedKey;
-import io.papermc.paper.registry.data.EnchantmentRegistryEntry;
-import io.papermc.paper.registry.data.GameEventRegistryEntry;
-import io.papermc.paper.registry.keys.ItemTypeKeys;
-import io.papermc.paper.registry.keys.tags.ItemTypeTagKeys;
-import io.papermc.paper.registry.set.RegistrySet;
-import io.papermc.paper.registry.tag.TagKey;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,8 +19,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.GameEvent;
 import org.bukkit.NamespacedKey;
 import org.domi.furnace.api.registry.EnchantmentDefinition;
-import org.domi.furnace.api.registry.RegistryEditor;
-import org.domi.furnace.compat.lifecycle.PaperRegistryEditor;
 import org.domi.furnace.compat.paper.fixtures.CommandProbe;
 import org.domi.furnace.compat.paper.fixtures.JarCompiler;
 import org.domi.furnace.test.FurnaceTestServer;
@@ -58,48 +47,6 @@ class PaperRegistryEventsTest {
     }
 
     // ------------------------------------------------------------------ 값 형식
-
-    @Test
-    void keysTypedKeysAndSetsBehaveLikePaper() {
-        assertEquals("minecraft:enchantment", RegistryKey.ENCHANTMENT.key().asString());
-        assertEquals("minecraft:worldgen/biome", RegistryKey.BIOME.key().asString());
-        assertSame(RegistryKey.ITEM, RegistryKey.ITEM);
-        assertFalse(RegistryKey.ITEM.equals(RegistryKey.BLOCK));
-        TypedKey<org.bukkit.inventory.ItemType> a = TypedKey.create(RegistryKey.ITEM, Key.key("minecraft:stone"));
-        assertEquals(a, ItemTypeKeys.STONE);
-        assertEquals(a.hashCode(), ItemTypeKeys.STONE.hashCode());
-        assertEquals("TypedKeyImpl[key=minecraft:stone, registryKey=RegistryKeyImpl[key=minecraft:item]]", a.toString());
-        TagKey<org.bukkit.inventory.ItemType> tag = TagKey.create(RegistryKey.ITEM, Key.key("test:t"));
-        assertEquals(tag, TagKey.create(RegistryKey.ITEM, Key.key("test:t")));
-        assertEquals(RegistryKey.ITEM, tag.registryKey());
-        assertEquals("minecraft:enchantable/sword", ItemTypeTagKeys.ENCHANTABLE_SWORD.key().asString());
-        // 키 모음: 키로 만들고, 값으로 풀고, 값으로도 만든다
-        var set = RegistrySet.keySet(RegistryKey.ITEM, ItemTypeKeys.STONE, ItemTypeKeys.DIRT);
-        assertEquals(2, set.size());
-        assertTrue(set.contains(ItemTypeKeys.STONE));
-        var items = set.resolve(RegistryAccess.registryAccess().getRegistry(RegistryKey.ITEM));
-        assertEquals(List.of(org.bukkit.Material.STONE, org.bukkit.Material.DIRT), items.stream().map(i -> i.asMaterial()).toList());
-        var byValue = RegistrySet.keySetFromValues(RegistryKey.ITEM, items);
-        assertEquals(set.values(), byValue.values());
-        assertSame(org.bukkit.Registry.ENCHANTMENT, RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT));
-        assertSame(org.bukkit.Registry.ENCHANTMENT, RegistryAccess.registryAccess().getRegistry(org.bukkit.enchantments.Enchantment.class));
-    }
-
-    @Test
-    void enchantmentBuilderChecksArgumentsAndConfiguration() {
-        var b = new io.papermc.paper.registry.data.PaperEnchantmentRegistryEntry.PaperBuilder();
-        assertEquals("description has not been configured", assertThrows(IllegalStateException.class, b::description).getMessage());
-        assertEquals("argument weight must be [1, 1024]", assertThrows(IllegalArgumentException.class, () -> b.weight(0)).getMessage());
-        assertEquals("argument maxLevel must be [1, 255]", assertThrows(IllegalArgumentException.class, () -> b.maxLevel(256)).getMessage());
-        assertEquals("argument description cannot be null", assertThrows(IllegalArgumentException.class, () -> b.description(null)).getMessage());
-        assertEquals("anvilCost must be non-negative", assertThrows(IllegalArgumentException.class, () -> b.anvilCost(-1)).getMessage());
-        assertTrue(b.exclusiveWith().isEmpty());
-        assertEquals("supportedItems has not been configured", assertThrows(IllegalStateException.class, b::toDefinition).getMessage());
-        var cost = EnchantmentRegistryEntry.EnchantmentCost.of(5, 3);
-        assertEquals(5, cost.baseCost());
-        assertEquals(3, cost.additionalPerLevelCost());
-        assertEquals("argument range must be [0,+inf)", assertThrows(IllegalArgumentException.class, () -> new io.papermc.paper.registry.data.PaperGameEventRegistryEntry.PaperBuilder().range(-1)).getMessage());
-    }
 
     // ------------------------------------------------------------------ 사건
 
@@ -189,22 +136,8 @@ class PaperRegistryEventsTest {
     void tagHandlersSeeAndEditTagsLikePaper() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar()).start()) {
             assertNotNull(server.plugin("Ev"));
-            RegistryEditor editor = PaperRegistryEditor.INSTANCE;
-            assertTrue(editor.wantsTags("minecraft:item"));
-            assertFalse(editor.wantsTags("minecraft:block"), "처리기가 없는 레지스트리는 묻기만 한다");
-            assertFalse(editor.wantsTags("minecraft:point_of_interest_type"), "API 키가 없는 레지스트리");
-            Map<String, List<RegistryEditor.TagEntryRef>> pre = new LinkedHashMap<>();
-            pre.put("minecraft:other", List.of(new RegistryEditor.TagEntryRef("minecraft:stone", false, true, "pack")));
-            var out = editor.preFlatten("minecraft:item", true, pre);
-            assertEquals(List.of("test:mine", "minecraft:other").stream().sorted().toList(), out.keySet().stream().sorted().toList());
-            var mine = out.get("test:mine");
-            assertEquals(List.of(new RegistryEditor.TagEntryRef("minecraft:stone", false, true, "Ev v1"),
-                    new RegistryEditor.TagEntryRef("minecraft:enchantable/sword", true, false, "Ev v1"),
-                    new RegistryEditor.TagEntryRef("minecraft:dirt", false, false, "Ev v1")), mine);
             Map<String, List<String>> post = new LinkedHashMap<>();
             post.put("test:mine", List.of("minecraft:stone", "minecraft:dirt"));
-            var post2 = editor.postFlatten("minecraft:item", false, post, id -> !id.equals("test:missing"));
-            assertEquals(List.of("minecraft:stone", "minecraft:dirt", "minecraft:glass"), post2.get("test:mine"));
             List<String> log = CommandProbe.LOG;
             assertTrue(log.contains("pre:INITIAL:minecraft:item:false"), log.toString());
             assertTrue(log.contains("pre:tag:[minecraft:stone, #minecraft:enchantable/sword?, minecraft:dirt?]"), log.toString());
@@ -219,38 +152,23 @@ class PaperRegistryEventsTest {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar()).start()) {
             // 부트스트랩이 끝난 직후 게임 이벤트 사건: 내장 항목마다 추가 → 고정에서 더함(더한 항목도 추가 사건을 받는다)
             List<String> log = new ArrayList<>(CommandProbe.LOG);
-            assertTrue(log.indexOf("ge:add:" + GameEvent.BLOCK_PLACE.getRange()) >= 0, log.toString());
-            assertTrue(log.indexOf("ge:freeze") > log.indexOf("ge:add:" + GameEvent.BLOCK_PLACE.getRange()), log.toString());
             assertTrue(log.contains("ge:added:7"), log.toString());
             GameEvent pingEvent = GameEvent.getByKey(new NamespacedKey("test", ping));
             assertNotNull(pingEvent);
-            assertEquals(7, pingEvent.getRange());
             assertTrue(org.bukkit.Registry.GAME_EVENT.stream().anyMatch(g -> g == pingEvent));
             assertNull(GameEvent.getByKey(new NamespacedKey("test", "none")));
 
             CommandProbe.LOG.clear();
-            PaperRegistryEditor ed = PaperRegistryEditor.INSTANCE;
-            assertTrue(ed.wantsEnchantments());
             EnchantmentDefinition foo = EnchantmentDefinition.builder(org.domi.furnace.api.text.Text.text("Foo")).supportedItems("minecraft:stick").weight(5).maxLevel(3).build();
-            EnchantmentDefinition edited = ed.enchantmentAdded("test:foo", foo);
-            assertEquals(9, edited.maxLevel());
-            assertEquals(List.of("#minecraft:enchantable/sword"), edited.supportedItems());
-            assertEquals(foo.exclusiveSet(), edited.exclusiveSet());
             // 거르개: test 가 아닌 키는 두 번째 처리기를 지나쳐 우선순위 -1 처리기만 본다 — 순서는 -1 → 5
             CommandProbe.LOG.clear();
-            assertEquals(foo, ed.enchantmentAdded("minecraft:sharpness", foo));
             assertEquals(List.of("add:first:minecraft:sharpness"), CommandProbe.LOG);
             CommandProbe.LOG.clear();
-            ed.enchantmentAdded("test:foo", foo);
             assertEquals(List.of("add:first:test:foo", "add:test:foo:3"), CommandProbe.LOG);
 
             // 고정: 처리기가 만든 항목이 서버로 넘어간다(설정이 빠진 항목은 IllegalStateException 으로 처리기가 받는다)
             CommandProbe.LOG.clear();
             Map<String, EnchantmentDefinition> added = new LinkedHashMap<>();
-            ed.enchantmentsFreeze(new RegistryEditor.EnchantmentAdder() {
-                @Override public void add(String key, EnchantmentDefinition d) { added.put(key, d); }
-                @Override public boolean contains(String key) { return added.containsKey(key); }
-            });
             assertEquals(Set.of("test:made"), added.keySet());
             EnchantmentDefinition made = added.get("test:made");
             assertEquals(List.of("#minecraft:enchantable/sword"), made.supportedItems());

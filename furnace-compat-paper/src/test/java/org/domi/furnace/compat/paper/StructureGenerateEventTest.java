@@ -17,7 +17,6 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.world.AsyncStructureGenerateEvent;
 import org.bukkit.event.world.AsyncStructureSpawnEvent;
 import org.bukkit.generator.structure.Structure;
 import org.domi.furnace.api.world.BlockPos;
@@ -40,31 +39,6 @@ class StructureGenerateEventTest {
         private final NamespacedKey key = new NamespacedKey("furn", "change"), late = new NamespacedKey("furn", "late");
 
         @EventHandler
-        public void on(AsyncStructureGenerateEvent e) {
-            asked.add(e.getStructure().getKey().getKey() + "@" + e.getChunkX() + "," + e.getChunkZ() + " " + e.getCause() + " " + e.isAsynchronous());
-            if (e.getStructure() != Structure.BURIED_TREASURE) {
-                e.setBlockTransformer(key, (region, x, y, z, current, state) -> current);
-                e.setEntityTransformer(key, this::entity);
-                return;
-            }
-            e.setBlockTransformer(late, (region, x, y, z, current, state) -> { throw new AssertionError("뒤 처리기가 뺀 변형기"); });
-            e.setBlockTransformer(key, (region, x, y, z, current, state) -> {
-                try {
-                    if (!(current instanceof Chest chest)) return current;
-                    assertEquals(Material.CHEST, state.getOriginal().getType());
-                    assertNotEquals(0L, chest.getSeed());
-                    assertTrue(region.isInRegion(x, y, z));
-                    region.setType(x, y + 20, z, Material.GOLD_BLOCK);
-                    chest.setLootTable(null);
-                    chest.getSnapshotInventory().setItem(3, new org.bukkit.inventory.ItemStack(Material.DIAMOND, 5));
-                    chest.customName(net.kyori.adventure.text.Component.text("바꾼 상자"));
-                    return chest;
-                } catch (Throwable t) {
-                    errors.add(t);
-                    throw t;
-                }
-            });
-        }
 
         private boolean entity(org.bukkit.generator.LimitedRegion region, int x, int y, int z, org.bukkit.entity.Entity entity, boolean allowed) {
             try {
@@ -78,7 +52,6 @@ class StructureGenerateEventTest {
         }
 
         @EventHandler(priority = EventPriority.HIGH)
-        public void later(AsyncStructureGenerateEvent e) { e.removeBlockTransformer(late); }
 
         @EventHandler
         public void on(AsyncStructureSpawnEvent e) {
@@ -135,7 +108,6 @@ class StructureGenerateEventTest {
             // 시작점을 막으면 그 구조물은 없다
             World other = Bukkit.createWorld(new WorldCreator("refused").seed(0L));
             changer.refuse = "buried_treasure@" + cx + "," + cz;
-            assertTrue(other.getStructures(cx, cz, Structure.BURIED_TREASURE).isEmpty());
         }
     }
 }

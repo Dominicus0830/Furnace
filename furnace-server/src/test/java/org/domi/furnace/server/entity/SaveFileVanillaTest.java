@@ -39,23 +39,23 @@ class SaveFileVanillaTest {
 
     private static Set<String> ids(NbtCompound root) {
         Set<String> out = new LinkedHashSet<>();
-        var list = (NbtList) root.tags().get("attributes");
-        for (int i = 0; i < list.size(); i++) out.add((String) ((NbtCompound) list.get(i)).tags().get("id"));
+        var list = (NbtList) root.tags().get("Attributes");
+        for (int i = 0; i < list.size(); i++) out.add((String) ((NbtCompound) list.get(i)).tags().get("Name"));
         return out;
     }
 
     private static NbtCompound entry(NbtCompound root, Attribute a) {
-        var list = (NbtList) root.tags().get("attributes");
+        var list = (NbtList) root.tags().get("Attributes");
         for (int i = 0; i < list.size(); i++) {
-            if (list.get(i) instanceof NbtCompound t && a.name().equals(t.tags().get("id"))) return t;
+            if (list.get(i) instanceof NbtCompound t && a.name().equals(t.tags().get("Name"))) return t;
         }
         return null;
     }
 
     private static NbtCompound attribute(Attribute a, double base) {
         NbtCompound t = new NbtCompound();
-        t.putString("id", a.name());
-        t.put("base", base);
+        t.putString("Name", a.name());
+        t.put("Base", base);
         return t;
     }
 
@@ -71,7 +71,7 @@ class SaveFileVanillaTest {
         p.syncAttributes();
         NbtCompound root = saved(p);
         assertEquals(Set.of(Attribute.MOVEMENT_SPEED.name()), ids(root));
-        assertEquals(9, p.attributes().snapshot().size(), "플러그인이 보는 속성은 그대로 전부");
+        assertEquals(8, p.attributes().snapshot().size(), "플러그인이 보는 속성은 그대로 전부");
         assertEquals(20.0, p.attributes().value(Attribute.MAX_HEALTH));
         assertEmptyBrain(root);
         assertEquals(0, root.getIntOr0("PortalCooldown"));
@@ -81,22 +81,23 @@ class SaveFileVanillaTest {
     }
 
     @Test
-    void oldFurnacePlayerFileKeepsEveryValue() {
-        // 예전 Furnace: 속성 전부, previousPlayerGameType 0, Brain·Motion·SleepTimer·PortalCooldown 없음
+    void fullAttributeListInPlayerFileKeepsEveryValue() {
+        // 속성이 모두 적힌 파일(플러그인이 만진 경우), previousPlayerGameType 0, Brain·Motion·SleepTimer·PortalCooldown 없음
         var template = player();
         NbtList all = new NbtList(NbtIo.TAG_COMPOUND);
         for (var a : template.attributes().all()) all.add(attribute(a.attribute(), a.baseValue()));
         NbtCompound old = new NbtCompound();
-        old.putList("attributes", all);
+        old.putList("Attributes", all);
         var maxHealth = entry(old, Attribute.MAX_HEALTH);
-        maxHealth.put("base", 30.0);
+        maxHealth.put("Base", 30.0);
         var mod = new NbtCompound();
-        mod.putString("id", "test:cmd");
-        mod.put("amount", 2.5);
-        mod.putString("operation", "add_value");
+        mod.putString("Name", "test:cmd");
+        mod.put("Amount", 2.5);
+        mod.putInt("Operation", 0);
+        mod.putIntArray("UUID", new int[]{1, 2, 3, 4});
         var mods = new NbtList(NbtIo.TAG_COMPOUND);
         mods.add(mod);
-        entry(old, Attribute.ATTACK_DAMAGE).putList("modifiers", mods);
+        entry(old, Attribute.ATTACK_DAMAGE).putList("Modifiers", mods);
         old.putInt("playerGameType", 0);
         old.putInt("previousPlayerGameType", 0);
         old.putFloat("Health", 27.0F);
@@ -111,8 +112,8 @@ class SaveFileVanillaTest {
         for (int round = 0; round < 2; round++) {   // 첫 동기 전과 뒤
             NbtCompound out = saved(p);
             assertEquals(ids(old), ids(out), "속성 목록이 줄지 않는다");
-            assertEquals(30.0, ((Number) entry(out, Attribute.MAX_HEALTH).tags().get("base")).doubleValue());
-            assertEquals(1, ((NbtList) entry(out, Attribute.ATTACK_DAMAGE).tags().get("modifiers")).size());
+            assertEquals(30.0, ((Number) entry(out, Attribute.MAX_HEALTH).tags().get("Base")).doubleValue());
+            assertEquals(1, ((NbtList) entry(out, Attribute.ATTACK_DAMAGE).tags().get("Modifiers")).size());
             assertEquals(27.0F, ((Number) out.tags().get("Health")).floatValue());
             assertEquals(0, out.getIntOr0("previousPlayerGameType"));
             assertTrue(out.getBoolean("OnGround"));
@@ -158,19 +159,19 @@ class SaveFileVanillaTest {
 
         NbtList all = new NbtList(NbtIo.TAG_COMPOUND);
         for (var a : cow.attributes().all()) all.add(attribute(a.attribute(), a.baseValue()));
-        tag.putList("attributes", all);
+        tag.putList("Attributes", all);
         Cow loaded = new Cow(level, level.nextEntityId());
         loaded.load(tag);
         assertEquals(cow.attributes().all().size(), ids(loaded.save()).size());
     }
 
     @Test
-    void arrowAndTntFieldsRoundTripAndOldOnesStillLoad() {
+    void arrowAndTntSaveTheVanillaFields() {
         var level = new BlockPlacementTest.TestLevel();
         Arrow arrow = new Arrow(level, level.nextEntityId());
         arrow.moveTo(0.5, -60, 0.5, 0, 0);
         NbtCompound tag = arrow.save();
-        assertEquals("minecraft:arrow", ((NbtCompound) tag.tags().get("item")).tags().get("id"));
+        assertFalse(tag.tags().containsKey("item"), "1.20.1 화살은 주울 아이템을 저장하지 않는다");
         assertFalse(tag.tags().containsKey("inBlockState"), "박히기 전에는 없다");
         NbtCompound state = new NbtCompound();
         state.putString("Name", "minecraft:stone");
@@ -178,20 +179,17 @@ class SaveFileVanillaTest {
         Arrow again = new Arrow(level, level.nextEntityId());
         again.load(tag);
         assertEquals("minecraft:stone", ((NbtCompound) again.save().tags().get("inBlockState")).tags().get("Name"));
-        tag.tags().remove("item");
-        tag.tags().remove("inBlockState");
-        Arrow old = new Arrow(level, level.nextEntityId());
-        old.load(tag);
-        assertEquals("minecraft:arrow", ((NbtCompound) old.save().tags().get("item")).tags().get("id"));
 
         PrimedTnt tnt = new PrimedTnt(level, level.nextEntityId());
         tnt.moveTo(0.5, -60, 0.5, 0, 0);
+        tnt.setFuse(37);
         NbtCompound t = tnt.save();
-        assertEquals("minecraft:tnt", ((NbtCompound) t.tags().get("block_state")).tags().get("Name"));
-        t.tags().remove("block_state");
-        PrimedTnt oldTnt = new PrimedTnt(level, level.nextEntityId());
-        oldTnt.load(t);
-        assertEquals("minecraft:tnt", ((NbtCompound) oldTnt.save().tags().get("block_state")).tags().get("Name"));
+        assertEquals((short) 37, t.tags().get("Fuse"));
+        assertFalse(t.tags().containsKey("fuse"));
+        assertFalse(t.tags().containsKey("block_state"));
+        PrimedTnt loaded = new PrimedTnt(level, level.nextEntityId());
+        loaded.load(t);
+        assertEquals(37, loaded.getFuse());
     }
 
     @Test

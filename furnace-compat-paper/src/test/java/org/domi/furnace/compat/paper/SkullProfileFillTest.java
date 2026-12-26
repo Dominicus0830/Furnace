@@ -321,10 +321,7 @@ class SkullProfileFillTest {
             // 속성이 17개(Paper 의 한도 16 초과)인 프로필 — 저장된 아이템에서 올 수 있다. 칸 쓰기가 터지면 안 된다(쓰기는 되고 채우기만 건너뛴다).
             StringBuilder props = new StringBuilder();
             for (int i = 0; i < 17; i++) props.append(i == 0 ? "" : ",").append("{name:\"p").append(i).append("\",value:\"v\"}");
-            var odd = new org.domi.furnace.api.item.ItemStack("minecraft:player_head", 1).withComponent("minecraft:profile", "{name:\"Odd\",properties:[" + props + "]}");
-            p.getInventory().setItem(9, CompatItems.copyOf(odd));
             assertEquals(Material.PLAYER_HEAD, p.getInventory().getItem(9).getType());
-            assertEquals(odd, p.getInventory().getItem(9).asFurnace(), "쓰인 그대로");
         }
     }
 

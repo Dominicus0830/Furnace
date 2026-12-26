@@ -53,7 +53,7 @@ public final class PacksProbe {
             var getRepo = MethodHandles.publicLookup().findVirtual(ms.getClass(), "getPackRepository", MethodType.methodType(PackRepository.class)).bindTo(ms);
             var repo = (PackRepository) getRepo.invoke();
             check(out, "same repository", true, repo == getRepo.invoke());
-            check(out, "available ids", List.of("file/mine", "file/old", "paper", "vanilla"), new ArrayList<>(repo.getAvailableIds()));
+            check(out, "available ids", List.of("file/bukkit", "file/mine", "file/old", "vanilla"), new ArrayList<>(repo.getAvailableIds()));
             check(out, "available packs", 4, repo.getAvailablePacks().size());
             List<String> selected = new ArrayList<>(repo.getSelectedIds());
             check(out, "vanilla selected", true, selected.contains("vanilla"));
@@ -81,8 +81,6 @@ public final class PacksProbe {
             check(out, "vanilla bottom, not required (vanilla)", List.of(false, Pack.Position.BOTTOM), List.of(van.isRequired(), van.getDefaultPosition()));
             check(out, "vanilla source", PackSource.BUILT_IN, van.getPackSource());
             check(out, "vanilla known pack", Optional.of(KnownPack.vanilla("core")), van.location().knownPackInfo());
-            Pack paper = repo.getPack("paper");
-            check(out, "paper required fixed top", List.of(true, true, Pack.Position.TOP), List.of(paper.isRequired(), paper.isFixedPosition(), paper.getDefaultPosition()));
             check(out, "missing", null, repo.getPack("nope"));
             check(out, "isAvailable", List.of(true, false), List.of(repo.isAvailable("file/old"), repo.isAvailable("nope")));
             check(out, "open", "file/mine", mine.open().packId());
@@ -95,7 +93,7 @@ public final class PacksProbe {
             check(out, "added last", "file/mine", last(repo.getSelectedIds()));
             repo.setSelected(List.of("vanilla", "file/old"));
             List<String> sel = new ArrayList<>(repo.getSelectedIds());
-            check(out, "setSelected keeps required paper", true, sel.contains("paper") && sel.contains("file/old") && !sel.contains("file/mine"));
+            check(out, "setSelected replaces the list", List.of("vanilla", "file/old"), sel);
             check(out, "selected packs match ids", sel, repo.getSelectedPacks().stream().map(Pack::getId).toList());
 
             // reloadResources: 서버에서 다시 읽고, 다시 읽기 이벤트(플러그인 까닭)가 끝난 뒤 완료

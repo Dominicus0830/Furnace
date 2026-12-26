@@ -59,8 +59,7 @@ class DataPacksApiTest {
     @Test
     void listsAndTogglesLikeDatapackCommand() throws Exception {
         DataPacks api = core.plugins().dataPacks();
-        assertEquals(List.of("file/mine", "file/old", "paper", "vanilla"), ids(api.available()));   // paper: Paper 내장 팩(늘 켜짐)
-        assertTrue(api.find("paper").orElseThrow().required());
+        assertEquals(List.of("file/bukkit", "file/mine", "file/old", "vanilla"), ids(api.available()));   // file/bukkit: CraftBukkit 이 만드는 월드 팩
         var mine = api.find("file/mine").orElseThrow();
         assertEquals(DataPacks.Source.WORLD, mine.source());
         assertEquals(DataPacks.Compatibility.COMPATIBLE, mine.compatibility());
@@ -92,7 +91,7 @@ class DataPacksApiTest {
 
         api.setEnabled("file/mine", true).get(20, TimeUnit.SECONDS);
         List<String> after = ids(api.enabled());
-        assertEquals(List.of("file/mine", "paper"), after.subList(after.size() - 2, after.size()), "/datapack enable 기본 자리(위쪽 끝, 고정된 Paper 내장 팩 아래)");
+        assertEquals("file/mine", after.get(after.size() - 1), "/datapack enable 기본 자리(위쪽 끝)");
         assertTrue(api.find("file/mine").orElseThrow().enabled());
 
         var e = assertThrows(IllegalStateException.class, () -> api.setEnabled("nope", true));

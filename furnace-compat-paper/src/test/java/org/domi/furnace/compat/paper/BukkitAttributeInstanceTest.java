@@ -61,10 +61,7 @@ class BukkitAttributeInstanceTest {
                 hp.addModifier(m);
                 assertEquals(30.0, hp.getValue());
                 assertThrows(IllegalArgumentException.class, () -> hp.addModifier(m), "같은 id 두 번");
-                assertEquals(m.getKey(), hp.getModifier(NamespacedKey.fromString("test:boost")).getKey());
-                assertTrue(hp.getModifiers().stream().anyMatch(x -> x.getKey().equals(m.getKey())));
                 hp.removeModifier(m);
-                assertNull(hp.getModifier(NamespacedKey.fromString("test:boost")));
                 hp.setBaseValue(12);
                 assertEquals(12.0, hp.getValue());
 

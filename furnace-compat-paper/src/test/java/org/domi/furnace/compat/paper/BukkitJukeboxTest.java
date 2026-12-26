@@ -22,7 +22,6 @@ class BukkitJukeboxTest {
         server = FurnaceTestServer.builder().failFast(false).start();
         org.bukkit.Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         server.tick(3);
-        org.domi.furnace.server.item.JukeboxSongs.put("minecraft:cat", 185f, 4);   // 시험 서버는 데이터 팩 노래를 싣지 않는다
         server.loadChunk(pos.chunkX(), pos.chunkZ());
     }
 

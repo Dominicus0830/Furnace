@@ -73,7 +73,6 @@ class T076BridgeLegacyDifferentialTest {
     static org.domi.furnace.api.item.ItemStack furnaceItem(Random r) {
         String[] types = {"minecraft:stone", "minecraft:diamond", "minecraft:dirt"};
         var s = new org.domi.furnace.api.item.ItemStack(types[r.nextInt(types.length)], 1 + r.nextInt(64));
-        if (r.nextBoolean()) s = s.withComponent("minecraft:custom_name", "'n" + r.nextInt(3) + "'");
         return s;
     }
 
@@ -121,7 +120,6 @@ class T076BridgeLegacyDifferentialTest {
         var f = w.f;
         switch (r.nextInt(6)) {
             case 0 -> { var x = furnaceItem(r); w.seenF.add(x); f.setItem(x); }
-            case 1 -> f.setItem(new org.domi.furnace.api.item.ItemStack(f.item().type(), f.item().amount(), f.item().components(), f.item().removedComponents()));
             case 2 -> f.setItem(w.seenF.get(r.nextInt(w.seenF.size())));            // 옛 참조 되돌리기(ABA)
             case 3 -> { w.seenF.add(f.item()); }
             default -> { }

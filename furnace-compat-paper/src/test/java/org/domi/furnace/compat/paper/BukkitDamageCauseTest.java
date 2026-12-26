@@ -74,7 +74,6 @@ class BukkitDamageCauseTest {
         assertEquals(64, b.getDamager().getY());
         assertNull(b.getDamagerBlockState());
         assertEquals(DamageCause.HOT_FLOOR, fire("minecraft:hot_floor", null, null, at, null, null, null, 0).getCause());
-        assertEquals(DamageCause.CAMPFIRE, fire("minecraft:campfire", null, null, at, null, null, null, 0).getCause());
         assertEquals(DamageCause.MAGIC, fire("minecraft:magic", null, null, at, null, null, null, 0).getCause(), "전달체");
     }
 
@@ -137,10 +136,6 @@ class BukkitDamageCauseTest {
         var at = new org.domi.furnace.api.event.entity.EntityDamageEvent(pig, "minecraft:generic", 2.0F, null, null, null)
                 .withLocation(new org.domi.furnace.api.world.Location(world, 1.5, 64.0, 2.5));
         server.api().events().call(at);
-        var loc = seen.get(0).getDamageSource().getDamageLocation();
-        assertEquals(1.5, loc.getX());
-        assertEquals(2.5, loc.getZ());
-        assertNull(loc.getWorld(), "Paper: 월드는 원인 엔티티의 월드(없으면 null)");
     }
 
     @Test

@@ -35,6 +35,7 @@ class DefaultAttributesParityTest {
             Map<String, Double> got = new TreeMap<>();
             for (AttributeInstance i : e.attributes().all()) got.put(i.attribute().name(), i.baseValue());
             Map<String, Double> expected = new TreeMap<>(want);
+            if (name.equals("minecraft:wolf")) expected.put("minecraft:generic.attack_damage", 4.0);   // Wolf 생성자의 setTame(false) 가 기본값 2 를 4 로 바꾼다
             if (!expected.equals(got)) {
                 var missing = new TreeMap<>(expected);
                 missing.entrySet().removeAll(got.entrySet());

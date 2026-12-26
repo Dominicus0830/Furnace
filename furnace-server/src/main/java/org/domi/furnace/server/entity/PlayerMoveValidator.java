@@ -283,41 +283,23 @@ public final class PlayerMoveValidator {
 
     /** Player.maybeBackOffFromEdge. */
     static double[] maybeBackOffFromEdge(ChunkLevel level, Player p, AABB box, boolean onGround, float step, double mx, double my, double mz) {
-        if (!p.vitals().isFlying() && !(my > 0.0) && p.sneaking() && isAboveGround(level, p, box, onGround, step)) {
-            double d = mx, e = mz;
-            double h = Math.signum(d) * 0.05;
-            double i = Math.signum(e) * 0.05;
-            while (d != 0.0 && canFallAtLeast(level, p, box, d, 0.0, step)) {
-                if (Math.abs(d) <= 0.05) {
-                    d = 0.0;
-                    break;
-                }
-                d -= h;
-            }
-            while (e != 0.0 && canFallAtLeast(level, p, box, 0.0, e, step)) {
-                if (Math.abs(e) <= 0.05) {
-                    e = 0.0;
-                    break;
-                }
-                e -= i;
-            }
-            while (d != 0.0 && e != 0.0 && canFallAtLeast(level, p, box, d, e, step)) {
-                d = Math.abs(d) <= 0.05 ? 0.0 : d - h;
-                e = Math.abs(e) <= 0.05 ? 0.0 : e - i;
-            }
-            return new double[] {d, my, e};
+        if (p.vitals().isFlying() || my > 0.0 || !p.sneaking() || !isAboveGround(level, p, box, onGround, step)) return new double[] {mx, my, mz};
+        double d = mx, e = mz;
+        while (d != 0.0 && level.noCollision(p, box.move(d, -step, 0.0))) d = towardsZero(d);
+        while (e != 0.0 && level.noCollision(p, box.move(0.0, -step, e))) e = towardsZero(e);
+        while (d != 0.0 && e != 0.0 && level.noCollision(p, box.move(d, -step, e))) {
+            d = towardsZero(d);
+            e = towardsZero(e);
         }
-        return new double[] {mx, my, mz};
+        return new double[] {d, my, e};
     }
 
-    /** isAboveGround(maxDownStep): 땅 위이거나, 떨어진 거리가 걸어 오르기 높이보다 짧고 그 아래(높이 − 떨어진 거리)에 받침이 있다. */
+    /** 0 쪽으로 0.05. 이미 [-0.05, 0.05) 안이면 0. */
+    private static double towardsZero(double v) { return v < 0.05 && v >= -0.05 ? 0.0 : v > 0.0 ? v - 0.05 : v + 0.05; }
+
+    /** isAboveGround: 땅 위이거나, 떨어진 거리가 걸어 오르기 높이보다 짧고 몸 상자를 (떨어진 거리 − 높이)만큼 내리면 무엇에 닿는다. */
     private static boolean isAboveGround(ChunkLevel level, Player p, AABB box, boolean onGround, float step) {
         float fall = p.vitals().fallDistance();
-        return onGround || fall < step && !canFallAtLeast(level, p, box, 0.0, 0.0, step - fall);
-    }
-
-    /** canFallAtLeast(dx, dz, distance): 발밑 얇은 상자(아래로 distance + 1e-5)에 충돌(noCollision(player, …) — 배·셜커·보더 포함)이 없다. */
-    private static boolean canFallAtLeast(ChunkLevel level, Player p, AABB b, double x, double z, double distance) {
-        return level.noCollision(p, new AABB(b.minX() + x, b.minY() - distance - 1.0E-5F, b.minZ() + z, b.maxX() + x, b.minY(), b.maxZ() + z));
+        return onGround || fall < step && !level.noCollision(p, box.move(0.0, fall - step, 0.0));
     }
 }
