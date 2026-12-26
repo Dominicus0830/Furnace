@@ -310,7 +310,7 @@ public final class DynamicRegistries {
             }
             case "minecraft:banner_pattern" -> req(o, "asset_id", "translation_key");
             case "minecraft:chat_type" -> req(o, "chat", "narration");
-            case "minecraft:trim_material" -> req(o, "asset_name", "ingredient", "item_model_index", "description");
+            case "minecraft:trim_material" -> req(o, "asset_name", "ingredient", "description");
             case "minecraft:trim_pattern" -> req(o, "asset_id", "template_item", "description");
             case "minecraft:jukebox_song" -> req(o, "sound_event", "description", "length_in_seconds", "comparator_output");
             case "minecraft:instrument" -> {

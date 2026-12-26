@@ -801,7 +801,7 @@ public final class BiomeFeatureData {
 
         private ConfiguredFeature parseSimpleBlock(JsonObject config) {
             StateProvider provider = parseToPlaceProvider(config.getAsJsonObject("to_place"));
-            return new SimpleBlockFeature(provider, survival());
+            return new SimpleBlockFeature(provider, survival(), config.has("schedule_tick") && config.get("schedule_tick").getAsBoolean());
         }
 
         private DripstoneFeatures.Support dripstoneSupport;
@@ -1309,7 +1309,7 @@ public final class BiomeFeatureData {
                         obj.get("probability").getAsFloat()));
                     case "minecraft:pale_moss" -> decorators.add(new org.domi.furnace.server.world.gen.feature.decorator.PaleMossDecorator(
                         obj.get("leaves_probability").getAsFloat(), obj.get("trunk_probability").getAsFloat(), obj.get("ground_probability").getAsFloat(),
-                        configuredFeature("minecraft:pale_moss_patch_bonemeal")));
+                        configuredFeature("minecraft:pale_moss_patch")));
                     default -> throw new IllegalArgumentException("unknown tree decorator " + obj.get("type"));
                 }
             }

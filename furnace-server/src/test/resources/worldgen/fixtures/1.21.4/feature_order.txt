@@ -1,4 +1,4 @@
-BIOMES 53
+BIOMES 54
 minecraft:mushroom_fields
 minecraft:deep_frozen_ocean
 minecraft:frozen_ocean
@@ -48,6 +48,7 @@ minecraft:bamboo_jungle
 minecraft:eroded_badlands
 minecraft:windswept_savanna
 minecraft:cherry_grove
+minecraft:pale_garden
 minecraft:frozen_peaks
 minecraft:dripstone_caves
 minecraft:lush_caves
@@ -118,8 +119,12 @@ STEP 8 3
 minecraft:spring_water
 minecraft:spring_lava
 minecraft:spring_lava_frozen
-STEP 9 92
+STEP 9 96
 minecraft:glow_lichen
+minecraft:pale_garden_vegetation
+minecraft:pale_moss_patch
+minecraft:pale_garden_flowers
+minecraft:flower_pale_garden
 minecraft:trees_windswept_savanna
 minecraft:bamboo
 minecraft:bamboo_vegetation

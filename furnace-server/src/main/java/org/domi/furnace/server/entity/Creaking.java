@@ -206,7 +206,6 @@ public class Creaking extends Monster {
             @Override
             protected PathFinder createPathFinder(int maxVisitedNodes) {
                 nodeEvaluator = new HomeNodeEvaluator();
-                nodeEvaluator.setCanPassDoors(true);
                 return new PathFinder(nodeEvaluator, maxVisitedNodes);
             }
 

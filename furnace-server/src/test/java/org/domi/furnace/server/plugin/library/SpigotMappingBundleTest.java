@@ -57,8 +57,8 @@ class SpigotMappingBundleTest {
             var f = SpigotMappingBundle.extract(in, tmp);
             assertTrue(Files.size(f.mojang()) > 1_000_000);
             assertTrue(Files.readString(f.mojang()).startsWith("net.minecraft."));
-            // 파일 이름만 새 판이고 내용은 옛 판인 것을 막는다(1.21.3 에 처음 생긴 클래스)
-            assertTrue(Files.readString(f.mojang()).contains("net.minecraft.world.entity.monster.creaking.Creaking -> "), "names of this game version");
+            // 파일 이름만 새 판이고 내용은 옛 판인 것을 막는다(이 판에 처음 생긴 클래스)
+            assertTrue(Files.readString(f.mojang()).contains("net.minecraft.world.level.block.EyeblossomBlock -> "), "names of this game version");
         }
     }
 }

@@ -367,64 +367,80 @@ a6b9f5d0ceb4	cf3f3b7f0d6d	옮김	사람	entity.ContainerEntity
 4cbf73ba2890	eb40e64e287e	옮김	사람	entity.Cow#createAttributes
 e7e71a80b2e5	b00dbc77b2da	옮김	이름	entity.Cow#getBreedOffspring
 41bfd3a31f41	f6bf77be044f	옮김	사람	entity.Cow#interact
+02af0e84bf7e	6347117e9ef8	옮김	사람	entity.Creaking
+0a05fe81537f	058663d2fb18	옮김	사람	entity.Creaking
+0c3040e36039	3f746078989c	옮김	사람	entity.Creaking
 10a83f5aa8ec	8e4910521d9c	옮김	사람	entity.Creaking
 13065126ca9e	912366221389	옮김	사람	entity.Creaking
+13c82c3bcca1	2eeefd8e5d3f	옮김	사람	entity.Creaking
+13e31637c6d0	63fccfb33e1f	옮김	사람	entity.Creaking
 148a0cbe9b23	8f647950d92a	옮김	사람	entity.Creaking
-1848beb1733a	40786d546344	옮김	사람	entity.Creaking
+16996a570ea3	1678c0fe9ccf	옮김	사람	entity.Creaking
+1848beb1733a	e1216057334b	옮김	사람	entity.Creaking
 285834850bae	321bcc41cb0e	옮김	사람	entity.Creaking
+2cca5372d9cc	30e0bbeba052	옮김	사람	entity.Creaking
+2e89238038e8	9354289a7936	옮김	사람	entity.Creaking
 3f87eb9200f9	1d36e2fab4ff	옮김	사람	entity.Creaking
 4ac7799f938d	88885c02f07f	옮김	사람	entity.Creaking
 52afe28a4e15	88885c02f07f	옮김	사람	entity.Creaking
 556eb7cb1e25	6c9427f91676	옮김	사람	entity.Creaking
+56138a73efe2	3cbb617c87b4	옮김	사람	entity.Creaking
 57e27563e0da	db0d736129d4	옮김	사람	entity.Creaking
-5c15712f52b7	397df32bf298	옮김	사람	entity.Creaking
-63493e68827c	a033dee625c5	옮김	사람	entity.Creaking
-63c582f536b8	25f9a07c1c70	옮김	사람	entity.Creaking
+59ce0aa805ad	920752828a47	옮김	사람	entity.Creaking
+5b94cbd0b9a5	33a5fa1e6870	옮김	사람	entity.Creaking
+5c15712f52b7	6ed87cc2cfcb	옮김	사람	entity.Creaking
+63493e68827c	30928e111b3f	옮김	사람	entity.Creaking
+63c582f536b8	012d8d714a8c	옮김	사람	entity.Creaking
+67511c314b85	59b8217d3196	옮김	사람	entity.Creaking
+6c198f2c2f80	01604f0bae26	옮김	사람	entity.Creaking
 6feb567dae4b	da939cc2ae66	옮김	사람	entity.Creaking
 725822756a65	d01247d4f1c7	옮김	사람	entity.Creaking
+748fbf7a4cd0	25a819dc74ae	옮김	사람	entity.Creaking
+756fc853b1f7	3ac200db3f8f	옮김	사람	entity.Creaking
+779ee10544da	0d4563af2cd3	옮김	사람	entity.Creaking
+79ea1c03705a	a757389b0f68	옮김	사람	entity.Creaking
+79f64cff2441	9428c3d712c0	옮김	사람	entity.Creaking
 7e0e810a5db9	3085143018d3	옮김	사람	entity.Creaking
-7e2b9ab821b1	d98bf6ea082d	옮김	사람	entity.Creaking
+7e2b9ab821b1	88bf9fc154fc	옮김	사람	entity.Creaking
 828be7bfeda5	0f4cf61726cf	옮김	사람	entity.Creaking
+9099015517a0	c888e48f2127	옮김	사람	entity.Creaking
 90b61162c9b8	1af17f3f4621	옮김	사람	entity.Creaking
 93b5502d7c71	a56f350841c2	옮김	사람	entity.Creaking
-9503ad49b8f4	62ec3cbd2a21	옮김	사람	entity.Creaking
+9503ad49b8f4	cad8de1cc12a	옮김	사람	entity.Creaking
+966e8dc0ca8c	9f7150bfb6a3	옮김	사람	entity.Creaking
+9a47aa0e2516	0293d476ccdb	옮김	사람	entity.Creaking
 9b51f180674f	7c3a38179674	옮김	사람	entity.Creaking
-a27992dd0027	29666798d608	옮김	사람	entity.Creaking
+9db78038c5ea	bfaa41477eb5	옮김	사람	entity.Creaking
+a27992dd0027	dcaf2631aebe	옮김	사람	entity.Creaking
+a91eb5cae9ee	aa24b5e0003d	옮김	사람	entity.Creaking
+aa58c5198691	3c882ff4c3c6	옮김	사람	entity.Creaking
 b2ffacac60a3	a432fe5508cc	옮김	사람	entity.Creaking
+bc22d3eb4b49	5b72677f5068	옮김	사람	entity.Creaking
 bce115d34dfe	8cbb76fd5a45	옮김	사람	entity.Creaking
+bfac11e3f4fb	f1ad1fa05d57	옮김	사람	entity.Creaking
 c250d86ac27b	a8f6a15fdc15	옮김	사람	entity.Creaking
 c41866be2c56	991563552fe0	옮김	사람	entity.Creaking
 ccbff7e3e119	3085143018d3	옮김	사람	entity.Creaking
 d01e58151ccc	b2927136f8c9	옮김	사람	entity.Creaking
 e7498fa126a2	88885c02f07f	옮김	사람	entity.Creaking
 e9534e486cc9	88885c02f07f	옮김	사람	entity.Creaking
-f17cb3f12afd	8bd9d446b263	옮김	사람	entity.Creaking
-f553480ed2c0	5016548c0a15	옮김	사람	entity.Creaking
+f17cb3f12afd	3851935206db	옮김	사람	entity.Creaking
+f553480ed2c0	0015a4e76c7a	옮김	사람	entity.Creaking
+f68acfd5fc15	8eb35c4550a2	옮김	사람	entity.Creaking
 10e74a5cf1db	b0d28c52232f	옮김	사람	entity.CreakingAi
 2714b45ea1a8	cedb2517ba5c	옮김	사람	entity.CreakingAi
 3763bff75178	2399cea67609	옮김	사람	entity.CreakingAi
 3d4e44b41c81	2ac23fd7820b	옮김	사람	entity.CreakingAi
 6d5e5bc3f3c3	f0e82ee4f987	옮김	사람	entity.CreakingAi
 846bd1f55a81	80f266b7564b	옮김	사람	entity.CreakingAi
-ac2757ee20b5	ec3ae926187d	옮김	사람	entity.CreakingAi
+ac2757ee20b5	f9b5127abbd7	옮김	사람	entity.CreakingAi
 c630bf6a9e80	e128a3fba100	옮김	사람	entity.CreakingAi
 dd452a8770c4	857aaff91394	옮김	사람	entity.CreakingAi
 e19f3121d0b1	ede52eff96d4	옮김	사람	entity.CreakingAi
-1659fc81470a	41cf48b6b916	옮김	사람	entity.CreakingTransient
 2383497a8cf9	d429f602d8e4	옮김	사람	entity.CreakingTransient
-36ec06680521	412db5b5a4c7	옮김	사람	entity.CreakingTransient
-7214fe77601e	902464f1ee48	옮김	사람	entity.CreakingTransient
 75f18f0c98f5	b5e746f8df42	옮김	사람	entity.CreakingTransient
 78788b694721	3085143018d3	옮김	사람	entity.CreakingTransient
-86c64063fd15	41cf48b6b916	옮김	사람	entity.CreakingTransient
-8e9ad62bdc64	c9f5563101dd	옮김	사람	entity.CreakingTransient
-9419253ddc60	41cf48b6b916	옮김	사람	entity.CreakingTransient
-a134c69d9de9	5c5b6f9ac25d	옮김	사람	entity.CreakingTransient
-a40356343ad1	d3fa69b4157d	옮김	사람	entity.CreakingTransient
 aa81eb1e7bd8	fea50c2c3438	옮김	사람	entity.CreakingTransient
-c368e11b8f1b	4da590429a59	옮김	사람	entity.CreakingTransient
-cb6d4b7c18fe	5abcab7451e9	옮김	사람	entity.CreakingTransient
-ce8811700260	d9ed92957042	옮김	사람	entity.CreakingTransient
 de4291bbbe89	e6b873c9fa55	옮김	사람	entity.CreakingTransient
 da875bde2f63	9a31ebb2a15c	옮김	사람	entity.Creeper#doHurtTarget
 cd0ece788d25	fda67d90fc95	옮김	사람	entity.Creeper#dropCustomDeathLoot
@@ -1597,6 +1613,19 @@ b6c9d4b46f51	9631787d3cfc	표	사람	tables
 c475a1ea4626	16b099461308	표	사람	tables
 c4ade9e1b3ac	7d3325afa143	표	사람	tables
 cd50ccd52b1a	dad3e691a742	표	사람	tables
+1659fc81470a	-	해당없음	사람	1.21.4 에서 사라져 정리함
+36ec06680521	-	해당없음	사람	1.21.4 에서 사라져 정리함
+400e597f45c3	-	해당없음	사람	1.21.4 에서 사라져 정리함
+7214fe77601e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+86c64063fd15	-	해당없음	사람	1.21.4 에서 사라져 정리함
+8e9ad62bdc64	-	해당없음	사람	1.21.4 에서 사라져 정리함
+9419253ddc60	-	해당없음	사람	1.21.4 에서 사라져 정리함
+a134c69d9de9	-	해당없음	사람	1.21.4 에서 사라져 정리함
+a40356343ad1	-	해당없음	사람	1.21.4 에서 사라져 정리함
+c368e11b8f1b	-	해당없음	사람	1.21.4 에서 사라져 정리함
+cb6d4b7c18fe	-	해당없음	사람	1.21.4 에서 사라져 정리함
+ce8811700260	-	해당없음	사람	1.21.4 에서 사라져 정리함
+d7eb6b707d77	-	해당없음	사람	1.21.4 에서 사라져 정리함
 45460b10e1eb	476759fd02c3	해당없음	사람	Furnace 는 region 레벨을 직접 넘긴다
 eef90c52dd82	44f2233860f1	해당없음	사람	Furnace 는 region 레벨을 직접 넘긴다
 3e198352d103	24ddd656b58d	해당없음	사람	Furnace 는 버섯소 종류를 이름 문자열로 들고 버섯은 전리품 표가 준다
@@ -1628,19 +1657,19 @@ daabc990a9e1	c43fb03dd79e	해당없음	사람	엔드에서 돌아올 때만 쓴�
 818ba397d22e	996f5514ad41	해당없음	사람	클라이언트 애니메이션
 4942d6849b61	e617ca9aa094	해당없음	사람	클라이언트 애니메이션에만 쓰는 값
 0105d789c277	fe6f884fa916	해당없음	사람	클라이언트 전용(화면 보간·효과)
-03da4d46f7ea	351e933893f2	해당없음	사람	클라이언트 전용(화면 보간·효과)
+03da4d46f7ea	11dea8460865	해당없음	사람	클라이언트 전용(화면 보간·효과)
 0a321daa760a	1a8cc0909865	해당없음	사람	클라이언트 전용(화면 보간·효과)
 1b7d3f4e31e0	6bbbf99cd20b	해당없음	사람	클라이언트 전용(화면 보간·효과)
 34792013f7ac	d3ff0170799c	해당없음	사람	클라이언트 전용(화면 보간·효과)
-400e597f45c3	5a55a27cde13	해당없음	사람	클라이언트 전용(화면 보간·효과)
+3838b228b684	1512d920d1ee	해당없음	사람	클라이언트 전용(화면 보간·효과)
 701a96b3c067	ff791a1f2104	해당없음	사람	클라이언트 전용(화면 보간·효과)
-84341e07e27c	aa40e1adbdd8	해당없음	사람	클라이언트 전용(화면 보간·효과)
+84341e07e27c	a028d47f93f6	해당없음	사람	클라이언트 전용(화면 보간·효과)
 8988e5b60078	3221bba548bd	해당없음	사람	클라이언트 전용(화면 보간·효과)
 8a05d2751838	b58fddbc93ce	해당없음	사람	클라이언트 전용(화면 보간·효과)
 970369a3996e	329bb6af743e	해당없음	사람	클라이언트 전용(화면 보간·효과)
+9948beaf0402	28e695c5d9b2	해당없음	사람	클라이언트 전용(화면 보간·효과)
 a112c0217cd1	f81925874adb	해당없음	사람	클라이언트 전용(화면 보간·효과)
 bee1a4dd8965	a9c830c1d79f	해당없음	사람	클라이언트 전용(화면 보간·효과)
-d7eb6b707d77	44292d309bd3	해당없음	사람	클라이언트 전용(화면 보간·효과)
 e3940dc82fab	d7a495213c80	해당없음	사람	클라이언트 전용(화면 보간·효과)
 f3aeaed34834	64424a020235	해당없음	사람	클라이언트 전용(화면 보간·효과)
 034c3770965e	7b3c4eb4cef1	해당없음	사람	클라이언트 화면에서만 쓴다

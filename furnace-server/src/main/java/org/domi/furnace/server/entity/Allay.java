@@ -75,7 +75,6 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
         nav.setCanOpenDoors(false);
         nav.setCanFloat(true);
-        nav.setCanPassDoors(true);
         nav.setRequiredPathLength(48.0F);
         return nav;
     }

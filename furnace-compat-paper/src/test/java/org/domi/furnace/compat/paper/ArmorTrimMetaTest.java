@@ -184,7 +184,7 @@ class ArmorTrimMetaTest {
         assertNull(component(bad), "되쓰면 장식이 사라진다");
         // 인라인 재료(레지스트리 키가 아닌 값)도 마찬가지
         ItemStack inline = org.domi.furnace.compat.paper.CompatItems.copyOf(boots.asFurnace().withComponent(TRIM,
-                "{material:{asset_name:\"x\",ingredient:\"minecraft:iron_ingot\",item_model_index:0.5f,description:\"x\"},pattern:\"minecraft:sentry\"}"));
+                "{material:{asset_name:\"x\",ingredient:\"minecraft:iron_ingot\",description:\"x\"},pattern:\"minecraft:sentry\"}"));
         assertFalse(((ArmorMeta) inline.getItemMeta()).hasTrim());
     }
 

@@ -435,7 +435,6 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
         };
         nav.setCanOpenDoors(false);
         nav.setCanFloat(false);
-        nav.setCanPassDoors(true);
         nav.setRequiredPathLength(48.0F);
         return nav;
     }

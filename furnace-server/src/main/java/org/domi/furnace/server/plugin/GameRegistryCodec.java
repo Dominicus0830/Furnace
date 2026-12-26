@@ -56,10 +56,15 @@ public final class GameRegistryCodec {
             b.additionsSound(new BiomeDefinition.AdditionsSound(soundId(a.get("sound")), a.get("tick_chance").getAsDouble()));
         }
         if (fx.has("music")) {
-            var m = fx.getAsJsonObject("music");
-            b.music(new BiomeDefinition.Music(soundId(m.get("sound")), m.get("min_delay").getAsInt(), m.get("max_delay").getAsInt(),
-                    m.get("replace_current_music").getAsBoolean()));
+            var pool = new java.util.ArrayList<BiomeDefinition.WeightedMusic>();
+            for (var w : fx.getAsJsonArray("music")) {
+                var m = w.getAsJsonObject().getAsJsonObject("data");
+                pool.add(new BiomeDefinition.WeightedMusic(new BiomeDefinition.Music(soundId(m.get("sound")), m.get("min_delay").getAsInt(),
+                        m.get("max_delay").getAsInt(), m.get("replace_current_music").getAsBoolean()), w.getAsJsonObject().get("weight").getAsInt()));
+            }
+            b.music(pool);
         }
+        if (fx.has("music_volume")) b.musicVolume(fx.get("music_volume").getAsFloat());
         if (j.has("creature_spawn_probability")) b.creatureSpawnProbability(j.get("creature_spawn_probability").getAsFloat());
         if (j.has("spawners")) {
             for (var e : j.getAsJsonObject("spawners").entrySet()) {
@@ -147,13 +152,21 @@ public final class GameRegistryCodec {
         }
         var music = d.music();
         if (music != null) {
-            NbtCompound m = new NbtCompound();
-            m.putCompound("sound", sound(music.sound()));
-            m.putInt("min_delay", music.minDelay());
-            m.putInt("max_delay", music.maxDelay());
-            m.putBoolean("replace_current_music", music.replaceCurrentMusic());
-            e.putCompound("music", m);
+            var pool = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
+            for (var w : music) {
+                NbtCompound m = new NbtCompound();
+                m.putCompound("sound", sound(w.music().sound()));
+                m.putInt("min_delay", w.music().minDelay());
+                m.putInt("max_delay", w.music().maxDelay());
+                m.putBoolean("replace_current_music", w.music().replaceCurrentMusic());
+                NbtCompound entry = new NbtCompound();
+                entry.putCompound("data", m);
+                entry.putInt("weight", w.weight());
+                pool.add(entry);
+            }
+            e.putList("music", pool);
         }
+        e.putFloat("music_volume", d.musicVolume());
         b.putCompound("effects", e);
         return b;
     }

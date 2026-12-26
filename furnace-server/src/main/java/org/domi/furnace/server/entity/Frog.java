@@ -208,7 +208,6 @@ public class Frog extends Animal {
         @Override
         protected PathFinder createPathFinder(int maxVisitedNodes) {
             nodeEvaluator = new FrogNodeEvaluator(true);
-            nodeEvaluator.setCanPassDoors(true);
             return new PathFinder(nodeEvaluator, maxVisitedNodes);
         }
     }

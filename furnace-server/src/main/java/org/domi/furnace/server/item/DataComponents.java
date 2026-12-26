@@ -379,15 +379,15 @@ public final class DataComponents {
 
     // 갑옷 장식
     private static final PCodec TRIM_MATERIAL_DIRECT = record(req("asset_name", PCodec.STRING), req("ingredient", PCodec.registryId("minecraft:item")),
-            req("item_model_index", PCodec.FLOAT), opt("override_armor_materials", PCodec.map(PCodec.RESOURCE_LOCATION, PCodec.STRING), Map.of()),
+            opt("override_armor_assets", PCodec.map(PCodec.RESOURCE_LOCATION, PCodec.STRING), Map.of()),
             req("description", Codecs.TEXT_TREE));
     private static final PCodec TRIM_PATTERN_DIRECT = record(req("asset_id", PCodec.RESOURCE_LOCATION),
             req("template_item", PCodec.registryId("minecraft:item")), req("description", Codecs.TEXT_TREE), PCodec.orElse("decal", PCodec.BOOL, false));
     private static final PCodec TRIM = record(req("material", Codecs.holder("minecraft:trim_material", TRIM_MATERIAL_DIRECT)),
             req("pattern", Codecs.holder("minecraft:trim_pattern", TRIM_PATTERN_DIRECT)), opt("show_in_tooltip", PCodec.BOOL, true));
     private static final NCodec TRIM_MATERIAL_DIRECT_STREAM = NCodec.record(f("asset_name", NCodec.STRING),
-            f("ingredient", NCodec.registryId("minecraft:item")), f("item_model_index", NCodec.FLOAT),
-            fDef("override_armor_materials", NCodec.map(NCodec.RESOURCE_LOCATION, NCodec.STRING, Integer.MAX_VALUE), Map.of()),
+            f("ingredient", NCodec.registryId("minecraft:item")),
+            fDef("override_armor_assets", NCodec.map(NCodec.RESOURCE_LOCATION, NCodec.STRING, Integer.MAX_VALUE), Map.of()),
             f("description", Codecs.TEXT_TREE_STREAM));
     private static final NCodec TRIM_PATTERN_DIRECT_STREAM = NCodec.record(f("asset_id", NCodec.RESOURCE_LOCATION),
             f("template_item", NCodec.registryId("minecraft:item")), f("description", Codecs.TEXT_TREE_STREAM), f("decal", NCodec.BOOL));

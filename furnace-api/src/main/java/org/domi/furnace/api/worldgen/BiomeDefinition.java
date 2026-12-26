@@ -27,7 +27,8 @@ import java.util.OptionalInt;
  * @param ambientSound     주변 소리 id(없으면 null). 리소스 팩의 소리도 된다
  * @param moodSound        동굴 소리(없으면 null)
  * @param additionsSound   무작위 추가 소리(없으면 null)
- * @param music            배경 음악(없으면 null)
+ * @param music            배경 음악 후보(가중치로 하나를 고른다). 정하지 않으면 null(차원의 기본 음악), 빈 목록이면 음악 없음
+ * @param musicVolume      배경 음악 크기(0~1, 바닐라 기본 1)
  * @param creatureSpawnProbability 청크 생성 때 동물이 나올 확률(0 이상 1 미만, 바닐라 기본 0.1)
  * @param spawners         종류별 스폰 목록(자연 스폰이 이 목록을 가중치로 고른다)
  * @param spawnCosts       몹 종류별 스폰 비용(밀집 제한용, 바닐라 spawn_costs)
@@ -36,7 +37,7 @@ public record BiomeDefinition(
         boolean hasPrecipitation, float temperature, TemperatureModifier temperatureModifier, float downfall,
         int fogColor, int waterColor, int waterFogColor, int skyColor,
         OptionalInt foliageColor, OptionalInt grassColor, GrassColorModifier grassColorModifier,
-        AmbientParticle ambientParticle, String ambientSound, MoodSound moodSound, AdditionsSound additionsSound, Music music,
+        AmbientParticle ambientParticle, String ambientSound, MoodSound moodSound, AdditionsSound additionsSound, List<WeightedMusic> music, float musicVolume,
         float creatureSpawnProbability, Map<SpawnCategory, List<Spawner>> spawners, Map<String, SpawnCost> spawnCosts) {
 
     public enum TemperatureModifier {
@@ -94,6 +95,14 @@ public record BiomeDefinition(
         }
     }
 
+    /** 배경 음악 후보 한 줄: 음악과 가중치(0 이상). */
+    public record WeightedMusic(Music music, int weight) {
+        public WeightedMusic {
+            java.util.Objects.requireNonNull(music, "music");
+            if (weight < 0) throw new IllegalArgumentException("weight must be 0 or more: " + weight);
+        }
+    }
+
     /** 스폰 목록 한 줄: 몹 종류(minecraft:cow), 가중치, 한 번에 나오는 수. */
     public record Spawner(String entityType, int weight, int minCount, int maxCount) {
         public Spawner {
@@ -122,6 +131,8 @@ public record BiomeDefinition(
         }
         Map<SpawnCategory, List<Spawner>> sp = new EnumMap<>(SpawnCategory.class);
         for (var e : spawners.entrySet()) sp.put(e.getKey(), List.copyOf(e.getValue()));
+        if (music != null) music = List.copyOf(music);
+        ResourceKeys.finite("musicVolume", musicVolume);
         spawners = java.util.Collections.unmodifiableMap(sp);
         Map<String, SpawnCost> costs = new LinkedHashMap<>();
         for (var e : spawnCosts.entrySet()) costs.put(ResourceKeys.reference("mob type", e.getKey()), e.getValue());
@@ -149,6 +160,7 @@ public record BiomeDefinition(
         b.moodSound = moodSound;
         b.additionsSound = additionsSound;
         b.music = music;
+        b.musicVolume = musicVolume;
         b.creatureSpawnProbability = creatureSpawnProbability;
         spawners.forEach((k, v) -> b.spawners.put(k, new ArrayList<>(v)));
         b.spawnCosts.putAll(spawnCosts);
@@ -169,7 +181,8 @@ public record BiomeDefinition(
         String ambientSound;
         MoodSound moodSound;
         AdditionsSound additionsSound;
-        Music music;
+        List<WeightedMusic> music;
+        float musicVolume = 1.0f;
         float creatureSpawnProbability = 0.1f;
         final Map<SpawnCategory, List<Spawner>> spawners = new EnumMap<>(SpawnCategory.class);
         final Map<String, SpawnCost> spawnCosts = new LinkedHashMap<>();
@@ -206,7 +219,14 @@ public record BiomeDefinition(
 
         public Builder additionsSound(AdditionsSound v) { additionsSound = v; return this; }
 
-        public Builder music(Music v) { music = v; return this; }
+        /** 배경 음악 하나(가중치 1). null 이면 정하지 않는다. */
+        public Builder music(Music v) { music = v == null ? null : List.of(new WeightedMusic(v, 1)); return this; }
+
+        /** 배경 음악 후보 여럿. null 이면 정하지 않고, 빈 목록이면 음악이 나오지 않는다. */
+        public Builder music(List<WeightedMusic> v) { music = v; return this; }
+
+        /** 배경 음악 크기(0~1). */
+        public Builder musicVolume(float v) { musicVolume = v; return this; }
 
         public Builder creatureSpawnProbability(float v) { creatureSpawnProbability = v; return this; }
 
@@ -227,7 +247,7 @@ public record BiomeDefinition(
 
         public BiomeDefinition build() {
             return new BiomeDefinition(hasPrecipitation, temperature, temperatureModifier, downfall, fogColor, waterColor, waterFogColor,
-                    skyColor, foliageColor, grassColor, grassColorModifier, ambientParticle, ambientSound, moodSound, additionsSound, music,
+                    skyColor, foliageColor, grassColor, grassColorModifier, ambientParticle, ambientSound, moodSound, additionsSound, music, musicVolume,
                     creatureSpawnProbability, spawners, spawnCosts);
         }
     }

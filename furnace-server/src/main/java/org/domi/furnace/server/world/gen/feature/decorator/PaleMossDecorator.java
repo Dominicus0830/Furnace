@@ -1,17 +1,13 @@
-// 바닐라 PaleMossDecorator(1.21.3): 창백한 참나무 아래 땅에 창백한 이끼를 깔고, 줄기·잎에 늘어지는 이끼와 이끼 양탄자를 단다.
+// 바닐라 PaleMossDecorator: 창백한 참나무 아래 땅에 창백한 이끼를 깔고, 줄기·잎 아래에 늘어지는 이끼를 단다.
 package org.domi.furnace.server.world.gen.feature.decorator;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.domi.furnace.server.block.B;
-import org.domi.furnace.server.block.BlockBehaviors;
-import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
-import org.domi.furnace.server.block.types.MossyCarpetBlock;
 import org.domi.furnace.server.world.gen.carver.WorldgenRandom;
 import org.domi.furnace.server.world.gen.feature.BlockPos;
-import org.domi.furnace.server.world.gen.feature.BlockSurvival;
 import org.domi.furnace.server.world.gen.feature.ConfiguredFeature;
 import org.domi.furnace.server.world.gen.feature.TreeFeature;
 
@@ -33,13 +29,6 @@ public record PaleMossDecorator(float leavesProbability, float trunkProbability,
             if (random.nextFloat() < trunkProbability) {
                 BlockPos below = new BlockPos(log.x(), log.y() - 1, log.z());
                 if (context.checkBlock(below, TreeFeature::isAir)) addMossHanger(below, context);
-            }
-            if (random.nextFloat() < trunkProbability) {
-                BlockPos above = new BlockPos(log.x(), log.y() + 1, log.z());
-                if (context.checkBlock(above, TreeFeature::isAir)) {
-                    ((MossyCarpetBlock) BlockBehaviors.of(B.defaultState("minecraft:pale_moss_carpet")))
-                            .placeAt(BlockSurvival.writableLevel(context.view()), new Pos(above.x(), above.y(), above.z()), random::nextBoolean, 3);
-                }
             }
         }
         for (BlockPos leaf : context.leaves()) {

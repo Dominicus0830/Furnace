@@ -130,19 +130,28 @@ caf06c3a9607	fece74b6837b	옮김	사람	block.entity.CampfireBlockEntity#<init>
 669937821772	1bbbfd164f71	옮김	사람	block.entity.ConduitBlockEntity#updateDestroyTarget
 aa44151e117e	989717f88d43	옮김	사람	block.entity.ContainerBlockEntity#load
 5d752247f2b4	5b1d401c55ff	옮김	사람	block.entity.ContainerBlockEntity#saveAdditional
-04de20de10f7	b113f7c1340d	옮김	사람	block.entity.CreakingHeartBlockEntity
+04de20de10f7	502fb16556ae	옮김	사람	block.entity.CreakingHeartBlockEntity
 0c693f1189fd	ce9d3fb2f895	옮김	사람	block.entity.CreakingHeartBlockEntity
-10baae1cab39	29e88f61b07e	옮김	사람	block.entity.CreakingHeartBlockEntity
-3f0b9222eb38	95996effed73	옮김	사람	block.entity.CreakingHeartBlockEntity
+10baae1cab39	ccd0507e6a8a	옮김	사람	block.entity.CreakingHeartBlockEntity
+15c120f51bde	beffa77b771d	옮김	사람	block.entity.CreakingHeartBlockEntity
+230f2b86545a	f6233326360f	옮김	사람	block.entity.CreakingHeartBlockEntity
+2e0e80ec07aa	1c7e04a5eac6	옮김	사람	block.entity.CreakingHeartBlockEntity
+316eb23d7add	68c15d3689f9	옮김	사람	block.entity.CreakingHeartBlockEntity
+3f0b9222eb38	f9c782745571	옮김	사람	block.entity.CreakingHeartBlockEntity
 413cc5994cdb	a2efde8cfded	옮김	사람	block.entity.CreakingHeartBlockEntity
-64ca6ac24343	ba04a5b3aa7f	옮김	사람	block.entity.CreakingHeartBlockEntity
-80463a5aa7b3	dea8c9754b9d	옮김	사람	block.entity.CreakingHeartBlockEntity
+5257ec5e8f39	cf686140dd15	옮김	사람	block.entity.CreakingHeartBlockEntity
+64ca6ac24343	359fc967f9be	옮김	사람	block.entity.CreakingHeartBlockEntity
+80463a5aa7b3	59f593820ed3	옮김	사람	block.entity.CreakingHeartBlockEntity
 8cf7dabe8f82	0287d6a0ff5b	옮김	사람	block.entity.CreakingHeartBlockEntity
 981e25f09f02	295b996105cc	옮김	사람	block.entity.CreakingHeartBlockEntity
 99b659703c1e	5eab79b699a1	옮김	사람	block.entity.CreakingHeartBlockEntity
-9f8645a67b7b	d2504bf300fd	옮김	사람	block.entity.CreakingHeartBlockEntity
+9f8645a67b7b	1766511d46bc	옮김	사람	block.entity.CreakingHeartBlockEntity
+c08b5c16eac9	e7554eb1b0be	옮김	사람	block.entity.CreakingHeartBlockEntity
 d65026e1a753	7796c199e3c9	옮김	사람	block.entity.CreakingHeartBlockEntity
-edeaedcb8c5f	1cfa1a29d083	옮김	사람	block.entity.CreakingHeartBlockEntity
+e53654791745	b722296e706e	옮김	사람	block.entity.CreakingHeartBlockEntity
+edeaedcb8c5f	a2ccdc6c52e5	옮김	사람	block.entity.CreakingHeartBlockEntity
+f2fc55170aca	d546d683553b	옮김	사람	block.entity.CreakingHeartBlockEntity
+f68378dab479	a265fb216edd	옮김	사람	block.entity.CreakingHeartBlockEntity
 6055ee320d11	b8557a40748e	옮김	사람	block.entity.EndGatewayBlockEntity#buildExit
 a7b0557cef84	d5d072c03cf0	옮김	사람	block.entity.EndGatewayBlockEntity#findTallestBlock
 5e2cfce3c687	7d56271ca858	옮김	사람	block.entity.FurnaceBlockEntity#<init>
@@ -306,27 +315,25 @@ c5b48d6a5455	379174c21574	옮김	사람	block.types.CoralFanBlock#onPlace
 54da655cd85b	8407c208efed	옮김	사람	block.types.CoralWallFanBlock#updateShape
 4b4b1464d91d	128fdcd8a915	옮김	사람	block.types.CrafterBlock#useWithoutItem
 2321939d04ab	28976f12f949	옮김	사람	block.types.CraftingTableBlock#useWithoutItem
-00fc3c1307bc	d0745981b2b8	옮김	사람	block.types.CreakingHeartBlock
+00fc3c1307bc	9893ca2577e2	옮김	사람	block.types.CreakingHeartBlock
 14f0cd618269	fa33158fb863	옮김	사람	block.types.CreakingHeartBlock
+197adb2d9373	de284e715924	옮김	사람	block.types.CreakingHeartBlock
 3f224ddd18bd	9a31ebb2a15c	옮김	사람	block.types.CreakingHeartBlock
-534b451eb559	d50f86ad5a66	옮김	사람	block.types.CreakingHeartBlock
+534b451eb559	a8ea4ae6f467	옮김	사람	block.types.CreakingHeartBlock
 55488d440a4b	2d0743b7a6c7	옮김	사람	block.types.CreakingHeartBlock
 555d1f3650dd	7715a55cf52d	옮김	사람	block.types.CreakingHeartBlock
-598ceeee2947	9ed28b62b8c1	옮김	사람	block.types.CreakingHeartBlock
+77cb2a6ec8eb	74186530385e	옮김	사람	block.types.CreakingHeartBlock
 8598f86023bd	217065eeea98	옮김	사람	block.types.CreakingHeartBlock
-8b82f0caec45	48913b46f101	옮김	사람	block.types.CreakingHeartBlock
-9558aea71723	b4c6c89fd470	옮김	사람	block.types.CreakingHeartBlock
+8b82f0caec45	b81411ca8348	옮김	사람	block.types.CreakingHeartBlock
+9558aea71723	0006527b35f6	옮김	사람	block.types.CreakingHeartBlock
 9bb131718545	9b1a681596b6	옮김	사람	block.types.CreakingHeartBlock
-b6bdcad348f0	455d8f5291db	옮김	사람	block.types.CreakingHeartBlock
+b6bdcad348f0	291da4ef3450	옮김	사람	block.types.CreakingHeartBlock
 c3a8f1515015	bc78be554583	옮김	사람	block.types.CreakingHeartBlock
-c40fc2d34782	9496f97c3bd1	옮김	사람	block.types.CreakingHeartBlock
+c40fc2d34782	2915c3956a7b	옮김	사람	block.types.CreakingHeartBlock
 cc3d574afd4e	3cf5f1927e59	옮김	사람	block.types.CreakingHeartBlock
-cc4c2b79292c	a14c9f180fc9	옮김	사람	block.types.CreakingHeartBlock
-cf20e9a7ff4d	2681b068b91e	옮김	사람	block.types.CreakingHeartBlock
-d1fd8cab54ec	80461767f498	옮김	사람	block.types.CreakingHeartBlock
+cc4c2b79292c	14fd9c9a19b1	옮김	사람	block.types.CreakingHeartBlock
 e221adad47a4	d25defd73058	옮김	사람	block.types.CreakingHeartBlock
 ec81a3bab29b	14a4cca33b6e	옮김	사람	block.types.CreakingHeartBlock
-f1d1526c53d3	44ec973d682e	옮김	사람	block.types.CreakingHeartBlock
 3a2eab1a77c8	66a44e63495b	옮김	사람	block.types.CropBlock#entityInside
 c4e28a65bc8d	fa34a18261c7	옮김	사람	block.types.DaylightDetectorBlock#useWithoutItem
 849c1ed2e666	b9227f172590	옮김	사람	block.types.DecoratedPotBlock#onProjectileHit
@@ -364,6 +371,21 @@ b5cdc22be93f	98cb79c51092	옮김	사람	block.types.ExperimentalRedstoneWireEval
 d1fc9f3eca21	9a5e57878c82	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
 e21dc5b28b95	478a24db1fa6	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
 ef0e46280305	3f5dedbfc720	옮김	사람	block.types.ExperimentalRedstoneWireEvaluator
+0fbcd4fd54b7	fb7218f8d3f6	옮김	사람	block.types.EyeblossomBlock
+46e18b8f0023	2f670513b61c	옮김	사람	block.types.EyeblossomBlock
+5c7d22084f5f	a2dcf0d0c7e7	옮김	사람	block.types.EyeblossomBlock
+5e0ec171fc47	cdaa55124013	옮김	사람	block.types.EyeblossomBlock
+60240cb94492	d7588d23af0d	옮김	사람	block.types.EyeblossomBlock
+7ff9579465f8	b9e94d47e22d	옮김	사람	block.types.EyeblossomBlock
+83a43d765e0e	6a831ae8fbf7	옮김	사람	block.types.EyeblossomBlock
+8a552f45b7b3	8670d4e09016	옮김	사람	block.types.EyeblossomBlock
+9ee993d65a09	29a2dc39b2d1	옮김	사람	block.types.EyeblossomBlock
+a023928a7cc4	8f704bec597b	옮김	사람	block.types.EyeblossomBlock
+a269333abd9c	88b87eaab1fd	옮김	사람	block.types.EyeblossomBlock
+af159b0fef6b	3a97a43be84c	옮김	사람	block.types.EyeblossomBlock
+c8bc975eae18	58170b8135c9	옮김	사람	block.types.EyeblossomBlock
+e05d8d3cc867	d0acfe56770f	옮김	사람	block.types.EyeblossomBlock
+fc2893afaaf5	10c0413223d0	옮김	사람	block.types.EyeblossomBlock
 0f74fdd3fd68	beaf0b61d24f	옮김	사람	block.types.FaceAttachedHorizontalDirectionalBlock#updateShape
 6399cefcce4d	2b0fe5f70547	옮김	이름	block.types.FallingBlock#tick
 9b36e9c92634	faab06524c43	옮김	사람	block.types.FallingBlock#updateShape
@@ -450,7 +472,7 @@ ad45707b5b7a	c74e85830906	옮김	사람	block.types.MagmaBlock#stepOn
 233d748fc5af	1c20d23e5a0c	옮김	사람	block.types.MossyCarpetBlock
 27aae2f3d33d	a1517e068489	옮김	사람	block.types.MossyCarpetBlock
 2e9032ce54fd	d7dca844698f	옮김	사람	block.types.MossyCarpetBlock
-3d4053e30841	46f54e560380	옮김	사람	block.types.MossyCarpetBlock
+3d4053e30841	a42faa807b6f	옮김	사람	block.types.MossyCarpetBlock
 427b64ff8a92	b7b036978e2b	옮김	사람	block.types.MossyCarpetBlock
 45b9b530f91b	5a71c6db38dc	옮김	사람	block.types.MossyCarpetBlock
 4c3af93df6e0	a18dd95e0922	옮김	사람	block.types.MossyCarpetBlock
@@ -459,14 +481,14 @@ ad45707b5b7a	c74e85830906	옮김	사람	block.types.MagmaBlock#stepOn
 67812c0de5a5	9a31ebb2a15c	옮김	사람	block.types.MossyCarpetBlock
 6a3426ea028c	79fa6815c09a	옮김	사람	block.types.MossyCarpetBlock
 6ca64e2e9987	444a1d6b761f	옮김	사람	block.types.MossyCarpetBlock
-6cf79eef7e19	8eeaf2e07cde	옮김	사람	block.types.MossyCarpetBlock
+6cf79eef7e19	9a31ebb2a15c	옮김	사람	block.types.MossyCarpetBlock
 77094eecf122	fa64d7db0f46	옮김	사람	block.types.MossyCarpetBlock
 8b11525ea5f2	889f636c1f16	옮김	사람	block.types.MossyCarpetBlock
 a6b896e369fd	b8557e366d86	옮김	사람	block.types.MossyCarpetBlock
 abaea1217f89	9742190c289d	옮김	사람	block.types.MossyCarpetBlock
 b98932feffa8	5dd5fde1515c	옮김	사람	block.types.MossyCarpetBlock
 b9a0fd183395	6eb0b2bb73a8	옮김	사람	block.types.MossyCarpetBlock
-ba0955723814	e40fd14c2bd5	옮김	사람	block.types.MossyCarpetBlock
+ba0955723814	22d40eaddaca	옮김	사람	block.types.MossyCarpetBlock
 dffdf709388f	958134679c75	옮김	사람	block.types.MossyCarpetBlock
 ea28c319829f	41dfe654fdda	옮김	사람	block.types.MossyCarpetBlock
 f34477674a54	66c048c8fb9d	옮김	사람	block.types.MossyCarpetBlock
@@ -699,7 +721,6 @@ b4c18ca69daa	124b88e4127f	표	사람	tables
 b5362ba35d14	41cf48b6b916	표	사람	tables
 b63b44511d42	d0f238c3873d	표	사람	tables
 b6cc30085f69	7e0fea58d920	표	사람	tables
-c4955bb1b105	93ac99c314f5	표	사람	tables
 c91d207c38f5	9d765372fe56	표	사람	tables
 cfc7f3478a2c	29ad3921ab20	표	사람	tables
 d02b1bc9402f	3e93a75af801	표	사람	tables
@@ -730,6 +751,44 @@ fc37662a953c	b446eba46ac3	표	사람	tables
 fd8a0931abc2	8ac51977a29a	표	사람	tables
 fe8294cb125a	00fdb2b245f1	표	사람	tables
 ffa9775c37a0	1e436a6b6965	표	사람	tables
+0064d3c4e862	-	해당없음	사람	1.21.4 에서 사라져 정리함
+087a9d3e815b	-	해당없음	사람	1.21.4 에서 사라져 정리함
+11e7971d1c51	-	해당없음	사람	1.21.4 에서 사라져 정리함
+1708e688f7d6	-	해당없음	사람	1.21.4 에서 사라져 정리함
+1d89749abf9a	-	해당없음	사람	1.21.4 에서 사라져 정리함
+1ff4a44014ed	-	해당없음	사람	1.21.4 에서 사라져 정리함
+24da4d3e8bc4	-	해당없음	사람	1.21.4 에서 사라져 정리함
+26f6a1460ad0	-	해당없음	사람	1.21.4 에서 사라져 정리함
+2af1b2211787	-	해당없음	사람	1.21.4 에서 사라져 정리함
+2ceb2a1837a4	-	해당없음	사람	1.21.4 에서 사라져 정리함
+3deb67d486f9	-	해당없음	사람	1.21.4 에서 사라져 정리함
+48c908d08bef	-	해당없음	사람	1.21.4 에서 사라져 정리함
+49af2e1798a5	-	해당없음	사람	1.21.4 에서 사라져 정리함
+598ceeee2947	-	해당없음	사람	1.21.4 에서 사라져 정리함
+64aa2b1b7351	-	해당없음	사람	1.21.4 에서 사라져 정리함
+65faf5d8b4f0	-	해당없음	사람	1.21.4 에서 사라져 정리함
+75e433511545	-	해당없음	사람	1.21.4 에서 사라져 정리함
+83e0f8c07c41	-	해당없음	사람	1.21.4 에서 사라져 정리함
+9210701b8aae	-	해당없음	사람	1.21.4 에서 사라져 정리함
+9685073db391	-	해당없음	사람	1.21.4 에서 사라져 정리함
+9cf5c20f83de	-	해당없음	사람	1.21.4 에서 사라져 정리함
+a10f6aad9d16	-	해당없음	사람	1.21.4 에서 사라져 정리함
+ab3b65ecc16f	-	해당없음	사람	1.21.4 에서 사라져 정리함
+b02414191d07	-	해당없음	사람	1.21.4 에서 사라져 정리함
+b114d92e6f34	-	해당없음	사람	1.21.4 에서 사라져 정리함
+b6bc98720a5d	-	해당없음	사람	1.21.4 에서 사라져 정리함
+b8998122dfbe	-	해당없음	사람	1.21.4 에서 사라져 정리함
+b99ce45b0daf	-	해당없음	사람	1.21.4 에서 사라져 정리함
+c721636650bd	-	해당없음	사람	1.21.4 에서 사라져 정리함
+cc072c7443f4	-	해당없음	사람	1.21.4 에서 사라져 정리함
+cf20e9a7ff4d	-	해당없음	사람	1.21.4 에서 사라져 정리함
+d1116723a9e8	-	해당없음	사람	1.21.4 에서 사라져 정리함
+d1fd8cab54ec	-	해당없음	사람	1.21.4 에서 사라져 정리함
+d972737d28c2	-	해당없음	사람	1.21.4 에서 사라져 정리함
+e45bd89b83c7	-	해당없음	사람	1.21.4 에서 사라져 정리함
+eb4a6fa0180e	-	해당없음	사람	1.21.4 에서 사라져 정리함
+f1d1526c53d3	-	해당없음	사람	1.21.4 에서 사라져 정리함
+f503b3bf69b7	-	해당없음	사람	1.21.4 에서 사라져 정리함
 8fd5506c1052	a227d3f3474e	해당없음	사람	가림 모양 캐시(서버 상태 표가 대신한다)
 0254c1ab3697	2c6840e6c717	해당없음	사람	가림 판정 캐시(서버 상태 표가 대신한다)
 90db810e9eb6	de0a0799574d	해당없음	사람	가림 판정 캐시(서버 상태 표가 대신한다)
@@ -754,8 +813,20 @@ bac24e189913	8fa61412c419	해당없음	사람	바닐라 데이터 만들기용(�
 c19949a10463	357b275cdc57	해당없음	사람	바닐라 데이터 만들기용(설정은 데이터 팩에서 읽는다)
 d49031476955	07dedadf5d44	해당없음	사람	바닐라 데이터 만들기용(설정은 데이터 팩에서 읽는다)
 dac710d4102b	f557f159069c	해당없음	사람	바닐라 데이터 만들기용(설정은 데이터 팩에서 읽는다)
-c3855eff8ef5	e9b752f55be9	해당없음	사람	클라이언트 전용(화면 보간·효과)
-e82a50c5e032	cd5a7d038c33	해당없음	사람	클라이언트 전용(화면 보간·효과)
+22824e2fe6f6	4e2f54279e26	해당없음	사람	블록 코덱 표는 플러그인용 껍데기에만 있다
+6cc358e5f65a	ede06ca8266a	해당없음	사람	블록 코덱 표는 플러그인용 껍데기에만 있다
+c4955bb1b105	c0097c708f41	해당없음	사람	블록 코덱 표는 플러그인용 껍데기에만 있다
+e43e63a99376	7e18c7f6bfe5	해당없음	사람	블록 코덱 표는 플러그인용 껍데기에만 있다
+08009899545d	6c7ea4994bc2	해당없음	사람	클라이언트 전용(화면 보간·효과)
+240e09214e35	f676884c3eb7	해당없음	사람	클라이언트 전용(화면 보간·효과)
+4a1af8e188df	fe770a87ed64	해당없음	사람	클라이언트 전용(화면 보간·효과)
+a73d3f1ae8e1	54847c5a6556	해당없음	사람	클라이언트 전용(화면 보간·효과)
+c3855eff8ef5	2be5fa93f6ac	해당없음	사람	클라이언트 전용(화면 보간·효과)
+d1bbf1d05fb7	54847c5a6556	해당없음	사람	클라이언트 전용(화면 보간·효과)
+e5e4902dfcbf	ebc0d5e62d38	해당없음	사람	클라이언트 전용(화면 보간·효과)
+e742cdba4e36	9f0844c04658	해당없음	사람	클라이언트 전용(화면 보간·효과)
+e82a50c5e032	8d887bade9fe	해당없음	사람	클라이언트 전용(화면 보간·효과)
+fa201a306cd6	54847c5a6556	해당없음	사람	클라이언트 전용(화면 보간·효과)
 0cf60b69b8e8	f0e18f7a36bc	해당없음	사람	클라이언트 화면에서만 쓴다
 22a40b2d0f64	6f3b7a88408d	해당없음	사람	클라이언트 화면에서만 쓴다
 314ed7df9e4a	4ce47676d9a1	해당없음	사람	클라이언트 화면에서만 쓴다

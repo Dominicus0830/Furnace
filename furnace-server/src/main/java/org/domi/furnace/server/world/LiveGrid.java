@@ -154,6 +154,9 @@ public final class LiveGrid {
             // 실제 레벨에서는 바닐라 level.scheduleTick(pos, 유체, 지연) 이 바로 예약된다(샘·구조물 조각의 물·용암, 침수)
             for (int[] t : cp.generatedFluidTicks()) level.scheduleFluidTick(new Pos(ox + t[0], t[1], oz + t[2]), t[3], t[4]);
             cp.clearGeneratedFluidTicks();
+            // 실제 레벨에 놓는 지형지물이 거는 블록 틱(simple_block 의 schedule_tick — 지연 1)
+            for (int[] t : cp.generatedBlockTicks()) level.scheduleTick(new Pos(ox + t[0], t[1], oz + t[2]), t[3], 1);
+            cp.clearGeneratedBlockTicks();
         }
         for (Entity e : pendingMobs) level.addFreshEntity(e);   // 구조물 몹: 바닐라 addFreshEntityWithPassengers 가 자신·승객마다 부른 차례(스폰 이유는 마무리 때)
         pendingMobs.clear();

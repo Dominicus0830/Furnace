@@ -42,9 +42,10 @@ def check_table(table, now):
     return bad
 
 
-def patterns(table):
-    """(문자열에서 찾을 것, 코드의 숫자로 찾을 것)."""
+def patterns(table, now=None):
+    """(문자열에서 찾을 것, 코드의 숫자로 찾을 것). 내려받기 해시(7·8 칸)는 코드에 한 번 적는 값이라 지금 판이 아닌 것만 찾는다."""
     words = [re.escape(r[0]) for r in table] + [re.escape(r[3]) for r in table] + [r[5] for r in table]
+    words += [h for r in table if r[0] != now for h in r[6:]]
     nums = [n for r in table for n in (r[1], r[2])]
     return re.compile(r"(?<![\w.])(?:" + "|".join(words) + r")(?![\w]|\.\d)"), re.compile(r"(?<![\w.$])(?:" + "|".join(nums) + r")(?![\w.])")
 
@@ -76,8 +77,8 @@ def lang_hits(text, word, num):
             for p in (word, num) for h in p.finditer(l.split("=", 1)[1])]
 
 
-def scan(files, table, allow):
-    word, num = patterns(table)
+def scan(files, table, allow, now=None):
+    word, num = patterns(table, now)
     bad, used = [], set()
     for rel, text in files:
         hits = (java_hits if rel.endswith(".java") else lang_hits)(text, word, num)
@@ -108,6 +109,9 @@ def self_test():
     f = [("A.java", 'a("1.21.1");')]
     assert len(scan(f, t, [])) == 1 and scan(f, t, [("A.java", "a(", "까닭")]) == []
     assert len(scan([], t, [("A.java", "a(", "까닭")])) == 1
+    h = rows("1.21.1\t767\t3955\tv1_21_R1\t48\taaaa\tcccc\tdddd\n1.21.3\t768\t4082\tv1_21_R2\t57\tbbbb\teeee\tffff")
+    f = [("A.java", 'a("eeee");\nb("dddd");')]
+    assert [b.split(":")[1] for b in scan(f, h, [], "1.21.3")] == ["2"]
     print("자체 시험 통과")
 
 
@@ -123,7 +127,8 @@ def main():
     paths += glob.glob(os.path.join(ROOT, "furnace-*", "src", "main", "resources", "furnace*-lang", "*.properties"))
     paths = [p for p in paths if os.sep + "furnace-datafix" + os.sep not in p]   # 가져온 PaperMC DataConverter(판 번호 표가 본문이다)
     files = [(os.path.relpath(p, ROOT).replace(os.sep, "/"), open(p, encoding="utf-8").read()) for p in sorted(paths)]
-    bad = check_table(table, props(read("gradle/minecraft.properties"))) + scan(files, table, allow)
+    now = props(read("gradle/minecraft.properties"))
+    bad = check_table(table, now) + scan(files, table, allow, now["mc.version"])
     for b in bad:
         print(b)
     print(f"판 값 검사: 파일 {len(files)}개, 위반 {len(bad)}건")

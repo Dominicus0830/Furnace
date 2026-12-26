@@ -13,7 +13,8 @@ public abstract class NodeEvaluator {
     private PathfindingContext context;
     private boolean batch;
     protected int entityWidth, entityHeight, entityDepth;
-    protected boolean canPassDoors, canOpenDoors, canFloat, canWalkOverFences;
+    protected boolean canPassDoors = true;
+    protected boolean canOpenDoors, canFloat, canWalkOverFences;
 
     public void prepare(ChunkLevel level, Mob mob) {
         this.level = level;
