@@ -1040,4 +1040,10 @@ public interface World {
 
     /** 이 월드의 스폰 청크(1.20.1 START 티켓, 거리 11)를 올려 두기 시작한다. 주 월드는 늘 켜져 있고, 추가 월드는 부르기 전에는 꺼져 있다. */
     default void enableSpawnChunks() {}
+
+    /** 스폰 청크를 올려 두는 월드인가(기본 참). */
+    default boolean keepsSpawnInMemory() { return true; }
+
+    /** 거짓이면 스폰 청크를 놓아 주고, 참이면 다시 올려 둔다(Paper World#setKeepSpawnInMemory). */
+    default void keepSpawnInMemory(boolean keep) { throw new UnsupportedOperationException("keepSpawnInMemory"); }
 }

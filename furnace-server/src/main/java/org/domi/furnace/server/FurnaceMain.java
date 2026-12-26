@@ -171,7 +171,7 @@ public final class FurnaceMain {
         LevelStorage storage;
         try {
             storage = LevelStorage.open(worldDir);
-        } catch (DirectoryLock.LockException e) {
+        } catch (DirectoryLock.LockException | org.domi.furnace.server.world.storage.SymlinkCheck.ForbiddenSymlinksException e) {
             log.error("Failed to start the minecraft server", e);
             return;
         }
@@ -210,7 +210,7 @@ public final class FurnaceMain {
                 if (!imported.root(key).equals(worldDir)) dimensionDats.add(org.domi.furnace.server.world.storage.DimensionLevelDat.open(imported.root(key),
                         org.domi.furnace.server.world.DefaultWorldGenerators.worldName(levelName, key), key));
             }
-        } catch (DirectoryLock.LockException e) {
+        } catch (DirectoryLock.LockException | org.domi.furnace.server.world.storage.SymlinkCheck.ForbiddenSymlinksException e) {
             log.error("Failed to start the minecraft server", e);
             closeLevelFiles(dimensionDats, storage);
             return;

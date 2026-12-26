@@ -1816,10 +1816,9 @@ public final class ServerCore {
                 new org.domi.furnace.api.world.Location(dimension, previous.x(), previous.y(), previous.z(), previous.yaw(), 0f)));
     }
 
-    /** 바닐라 ServerLevel.setDefaultSpawnPos: 바뀌었으면 level.dat 에 남기고 모두에게 알린다. */
+    /** 바닐라 1.20.1 ServerLevel.setDefaultSpawnPos: level.dat 에 남기고, 같은 자리여도 모두에게 알린다. */
     public void setWorldSpawn(int x, int y, int z, float angle) {
         var old = world.defaultSpawn();
-        if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return;
         var spawn = new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle);
         synchronized (levelData) {   // level.dat 옮기기·쓰기(synchronized(level))와 엇갈려 네 칸이 찢어지지 않게 — 플러그인은 아무 스레드에서 부른다
             levelData.spawnX = x;
@@ -1840,7 +1839,6 @@ public final class ServerCore {
             return;
         }
         var old = w.defaultSpawn();
-        if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return;
         w.ownSpawn(new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle));
         spawnChanged(w, old);
     }

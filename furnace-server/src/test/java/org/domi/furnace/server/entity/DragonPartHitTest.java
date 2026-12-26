@@ -125,6 +125,19 @@ class DragonPartHitTest {
         assertEquals(20.0F / 4.0F + 1.0F, bodyOnly, 1e-4, "본체만이면 몸통 배율");
     }
 
+    /** Paper: 파트는 용 본체가 폭발 거리 안에 있을 때만 맞고, 본체는 따로 맞지 않는다. */
+    @Test
+    void explosionSkipsPartsWhenTheDragonItselfIsOutOfReach() {
+        var level = new DimensionTestLevel("minecraft:the_end");
+        player(level, 0.5, 100, 60.5);
+        EnderDragon d = dragon(level);
+        d.getPhaseManager().setPhase(DragonPhase.HOLDING_PATTERN);
+        // 머리는 본체(발밑)에서 6칸 넘게 떨어져 있다: 반경 2 의 거리(4)에는 머리만 들고 본체는 들지 않는다
+        assertTrue(Math.sqrt(d.distanceToSqr(d.head.x(), d.head.y(0.5), d.head.z())) > 4.0);
+        level.explode(null, d.head.x(), d.head.y(0.5), d.head.z(), 2.0F, false, Explosion.BlockInteraction.KEEP);
+        assertEquals(200.0F, d.health());
+    }
+
     @Test
     void partsAreNotEntities() {
         var level = new DimensionTestLevel("minecraft:the_end");
