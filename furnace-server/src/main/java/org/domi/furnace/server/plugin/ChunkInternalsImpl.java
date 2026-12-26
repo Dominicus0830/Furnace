@@ -4531,6 +4531,14 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public org.domi.furnace.api.item.ItemStack enchantWithLevels(org.domi.furnace.api.item.ItemStack stack, int levels, boolean treasure, java.util.Random random) {
+        var bare = org.domi.furnace.server.ServerCore.toLootStack(ApiConvert.item(stack.editTag(t -> t.remove("Enchantments"))));
+        var out = org.domi.furnace.server.loot.Enchantments.enchantItem(new org.domi.furnace.server.loot.LegacyNoiseRandom(new JavaRandomSource(random)), bare, levels, treasure, null);
+        var made = new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", out.item()), out.count());
+        return apiItem(out.tag() == null ? made : made.withTag(out.tag().copy()));
+    }
+
+    @Override
     public void addPotionMix(String key, org.domi.furnace.api.item.ItemStack result, java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> input,
                              java.util.function.Predicate<org.domi.furnace.api.item.ItemStack> ingredient) {
         org.domi.furnace.server.item.PotionBrewing.addCustomMix(key, ApiConvert.item(result), s -> input.test(apiItem(s)), s -> ingredient.test(apiItem(s)));

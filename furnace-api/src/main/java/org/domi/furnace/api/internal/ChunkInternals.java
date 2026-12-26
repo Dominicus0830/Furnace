@@ -2993,6 +2993,13 @@ public interface ChunkInternals {
     default org.domi.furnace.api.item.ItemStack parseItem(String input) { throw new UnsupportedOperationException("parseItem"); }
 
     /**
+     * Paper ItemFactory#enchantWithLevels: 있던 마법부여를 지우고 마법부여대처럼 골라 붙인 새 스택(책이면 마법 부여된 책). 난수는 random 에서만 뽑는다. 아무 스레드.
+     */
+    default org.domi.furnace.api.item.ItemStack enchantWithLevels(org.domi.furnace.api.item.ItemStack stack, int levels, boolean treasure, java.util.Random random) {
+        throw new UnsupportedOperationException("enchantWithLevels");
+    }
+
+    /**
      * Paper PotionBrewing#addPotionMix: 플러그인 양조 레시피를 더한다(나중에 더한 것이 먼저 맞춰진다). 같은 키가 이미 있으면 IllegalArgumentException.
      * 조건은 서버 스레드 어디서든 불릴 수 있다. 아무 스레드.
      */
