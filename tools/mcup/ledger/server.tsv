@@ -434,6 +434,9 @@ a5b7937ea2e4	35223c1cd788	옮김	사람	advancement.TreeNodePosition
 d38fc7aa9223	527ccaa0cf81	옮김	사람	advancement.TreeNodePosition
 9a9b4c7bf599	256addad297b	옮김	사람	advancement.UpdateAdvancements#write
 ad75662a21df	391477c05aad	옮김	사람	advancement.UpdateAdvancements#write
+ad0a0c22d005	795790ce94ff	옮김	사람	advancement.VisibilityEvaluator#evaluate
+fb238bfbd117	340777f48dfa	옮김	사람	advancement.VisibilityEvaluator#evaluate
+feef47ac6886	1668fe7d9fe8	옮김	사람	advancement.VisibilityEvaluator#rule
 afcdeb8a347e	352ee92abd50	옮김	사람	block.ChunkLevel,world.poi.PoiSection
 97e0260bc46b	d8ea702ccf68	옮김	주석	block.Clip#nearest
 1ec400dccfed	83f848060555	옮김	이름	block.Dir
@@ -558,6 +561,10 @@ ce788e43530c	5e0d21b09b2e	옮김	사람	block.entity.PistonMovingBlockEntity
 8b88b08f9c4d	3f679ef83edb	옮김	이름	block.types.CauldronInteraction$Builder#emptyBucket
 1b6b840f3e58	6667bde0697e	옮김	이름	block.types.CauldronInteraction$Builder#fillBucket
 214ea26fcd5c	2331c5ab7bdf	옮김	사람	block.types.JigsawBlock
+e69de231426e	4185eda78662	옮김	사람	bossbar.CustomBossEvents#load
+f39e4aab03e3	db5c23d5e56a	옮김	사람	bossbar.CustomBossEvents#load
+33e42346862a	d2ba4ae54a56	옮김	사람	bossbar.CustomBossEvents#save
+5319466d89be	f9b0016f3b05	옮김	사람	bossbar.CustomBossEvents#save
 525191892426	e1bb85bf5a30	옮김	사람	chat.ChatCharacters
 1ff5ab4f4ecf	94c8c1388004	옮김	사람	command.NbtText
 21308b3929c1	f5e1285dfc6f	옮김	사람	command.NbtText
@@ -953,6 +960,7 @@ ccc0dea852fa	b62869c90d7f	옮김	사람	recipe.RecipeBook#initPacket
 1178bb6232a6	6f5b8432ef9d	옮김	사람	recipe.RecipeBook#packet
 6ebc096befb2	2d70e31fc52f	옮김	사람	recipe.RecipeBook#removeRecipes
 76e0201c3dca	5c122996b66f	옮김	사람	recipe.RecipeBook#save
+ec3ac5834b87	12af30217c46	옮김	사람	remote.RconServer
 0e15f9f4bdc2	56a09fbe63a3	옮김	사람	scores.ChatFormatting
 c2049d3cafc4	a262e4138797	옮김	사람	scores.ChatFormatting
 0e8060b5126e	bfbf119fcd6c	옮김	사람	scores.ServerScoreboard
@@ -2849,6 +2857,7 @@ fee7087b5f74	e9107570a994	해당없음	사람	값 형식 변환 라이브러리(
 5d97b6aa5ff3	fbd475b27129	해당없음	사람	개발용 검사
 6ba714d09490	917896455a7a	해당없음	사람	개발용 검사
 3af33b5d5227	0a02cb810911	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+84be15ceab2e	02629190c5bc	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 b6c34403e025	e5c6378737c8	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 02780e864ec7	35a71d38b19b	해당없음	사람	기록·관측·오류 보고용
 0c35a7646165	535ed5da9774	해당없음	사람	기록·관측·오류 보고용
@@ -3059,6 +3068,8 @@ fe4c618be57b	42f7ff447aaf	해당없음	사람	바이옴 정의의 입자 칸을 
 03e58c1ba7ae	94b3e68f789b	해당없음	사람	비동기 작업 사슬. Furnace 는 자기 스케줄러를 쓴다
 569017e6326a	dd57f1d7cbb4	해당없음	사람	비동기 작업 사슬. Furnace 는 자기 스케줄러를 쓴다
 9fde7a4a4c9e	687498b1e37b	해당없음	사람	비동기 작업 사슬. Furnace 는 자기 스케줄러를 쓴다
+b08d065dcbce	ebcacc51919d	해당없음	사람	서버 GUI 창이 없다(--nogui 만)
+fb1f5778ab80	b2ab9b186b88	해당없음	사람	서버 GUI 창이 없다(--nogui 만)
 4bbb758dd775	16de4351da15	해당없음	사람	서버는 패킷에서 읽지 않는다(클라이언트 전용)
 53daa70d6dd2	7512cec4f770	해당없음	사람	서버는 패킷에서 읽지 않는다(클라이언트 전용)
 66c33058501f	1c5ecfa8785a	해당없음	사람	서버는 패킷에서 읽지 않는다(클라이언트 전용)
