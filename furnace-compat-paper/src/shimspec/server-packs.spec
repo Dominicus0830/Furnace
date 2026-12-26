@@ -15,3 +15,13 @@ ref net.minecraft.server.packs.repository.PackRepository
   getPack
   isAvailable
   openAllSelected
+# 플러그인이 만든 저장소의 팩 찾기(NmsPackDiscovery)가 부르는 Paper 몸통
+ref net.minecraft.server.packs.repository.FolderRepositorySource
+  loadPacks
+ref net.minecraft.server.packs.repository.FolderRepositorySource$FolderPackDetector
+  <init>
+ref net.minecraft.server.packs.repository.PackDetector
+  detectPackResources
+ref net.minecraft.world.level.validation.ContentValidationException
+  getMessage(Ljava/nio/file/Path;Ljava/util/List;)
+ref net.minecraft.world.level.validation.ForbiddenSymlinkInfo

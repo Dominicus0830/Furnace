@@ -1006,6 +1006,12 @@ R	net/minecraft/server/packs/metadata/MetadataSectionType	codec	Lcom/mojang/seri
 M	net/minecraft/server/packs/metadata/MetadataSectionType	<init>	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)V	1	(Ljava/lang/String;Lcom/mojang/serialization/Codec<TT;>;)V
 M	net/minecraft/server/packs/metadata/MetadataSectionType	codec	()Lcom/mojang/serialization/Codec;	1	()Lcom/mojang/serialization/Codec<TT;>;
 M	net/minecraft/server/packs/metadata/MetadataSectionType	name	()Ljava/lang/String;	1	-
+C	net/minecraft/server/packs/repository/FolderRepositorySource	33	java/lang/Object	net/minecraft/server/packs/repository/RepositorySource	-	-	paper-server-1.21.4
+Q	net/minecraft/server/packs/repository/FolderRepositorySource
+M	net/minecraft/server/packs/repository/FolderRepositorySource	loadPacks	(Ljava/util/function/Consumer;)V	1	(Ljava/util/function/Consumer<Lnet/minecraft/server/packs/repository/Pack;>;)V
+C	net/minecraft/server/packs/repository/FolderRepositorySource$FolderPackDetector	33	net/minecraft/server/packs/repository/PackDetector	-	Lnet/minecraft/server/packs/repository/PackDetector<Lnet/minecraft/server/packs/repository/Pack$ResourcesSupplier;>;	9	paper-server-1.21.4
+Q	net/minecraft/server/packs/repository/FolderRepositorySource$FolderPackDetector
+M	net/minecraft/server/packs/repository/FolderRepositorySource$FolderPackDetector	<init>	(Lnet/minecraft/world/level/validation/DirectoryValidator;)V	1	-
 C	net/minecraft/server/packs/repository/KnownPack	65585	java/lang/Record	-	-	-	paper-server-1.21.4
 R	net/minecraft/server/packs/repository/KnownPack	namespace	Ljava/lang/String;	-
 R	net/minecraft/server/packs/repository/KnownPack	id	Ljava/lang/String;	-
@@ -1017,6 +1023,9 @@ E	net/minecraft/server/packs/repository/PackCompatibility	3
 F	net/minecraft/server/packs/repository/PackCompatibility	COMPATIBLE	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
 F	net/minecraft/server/packs/repository/PackCompatibility	TOO_NEW	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
 F	net/minecraft/server/packs/repository/PackCompatibility	TOO_OLD	Lnet/minecraft/server/packs/repository/PackCompatibility;	16409	-
+C	net/minecraft/server/packs/repository/PackDetector	1057	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.4
+Q	net/minecraft/server/packs/repository/PackDetector
+M	net/minecraft/server/packs/repository/PackDetector	detectPackResources	(Ljava/nio/file/Path;Ljava/util/List;)Ljava/lang/Object;	1	(Ljava/nio/file/Path;Ljava/util/List<Lnet/minecraft/world/level/validation/ForbiddenSymlinkInfo;>;)TT;
 C	net/minecraft/server/packs/repository/PackRepository	33	java/lang/Object	-	-	-	paper-server-1.21.4
 Q	net/minecraft/server/packs/repository/PackRepository
 M	net/minecraft/server/packs/repository/PackRepository	<init>	(Lnet/minecraft/world/level/validation/DirectoryValidator;[Lnet/minecraft/server/packs/repository/RepositorySource;)V	129	-
@@ -7129,7 +7138,14 @@ M	net/minecraft/world/level/timers/TimerQueue	remove	(Ljava/lang/String;)I	1	-
 M	net/minecraft/world/level/timers/TimerQueue	schedule	(Ljava/lang/String;JLnet/minecraft/world/level/timers/TimerCallback;)V	1	(Ljava/lang/String;JLnet/minecraft/world/level/timers/TimerCallback<TT;>;)V
 M	net/minecraft/world/level/timers/TimerQueue	store	()Lnet/minecraft/nbt/ListTag;	1	-
 M	net/minecraft/world/level/timers/TimerQueue	tick	(Ljava/lang/Object;J)V	1	(TT;J)V
+C	net/minecraft/world/level/validation/ContentValidationException	33	java/lang/Exception	-	-	-	paper-server-1.21.4
+Q	net/minecraft/world/level/validation/ContentValidationException
+M	net/minecraft/world/level/validation/ContentValidationException	getMessage	(Ljava/nio/file/Path;Ljava/util/List;)Ljava/lang/String;	9	(Ljava/nio/file/Path;Ljava/util/List<Lnet/minecraft/world/level/validation/ForbiddenSymlinkInfo;>;)Ljava/lang/String;
 C	net/minecraft/world/level/validation/DirectoryValidator	33	java/lang/Object	-	-	-	paper-server-1.21.4
+C	net/minecraft/world/level/validation/ForbiddenSymlinkInfo	65585	java/lang/Record	-	-	-	paper-server-1.21.4
+Q	net/minecraft/world/level/validation/ForbiddenSymlinkInfo
+R	net/minecraft/world/level/validation/ForbiddenSymlinkInfo	link	Ljava/nio/file/Path;	-
+R	net/minecraft/world/level/validation/ForbiddenSymlinkInfo	target	Ljava/nio/file/Path;	-
 C	net/minecraft/world/level/validation/PathAllowList	33	java/lang/Object	java/nio/file/PathMatcher	-	-	paper-server-1.21.4
 Q	net/minecraft/world/level/validation/PathAllowList
 M	net/minecraft/world/level/validation/PathAllowList	matches	(Ljava/nio/file/Path;)Z	1	-

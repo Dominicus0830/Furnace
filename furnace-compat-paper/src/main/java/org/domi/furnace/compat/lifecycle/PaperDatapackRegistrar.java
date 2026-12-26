@@ -31,17 +31,31 @@ import org.domi.furnace.compat.paper.CompatDatapacks;
 
 public final class PaperDatapackRegistrar implements DatapackRegistrar, CompatRegistrar<BootstrapContext> {
 
-    private final DatapackDiscovery discovery;
+    /** 처리기가 보고 고치는 "지금까지 찾은 팩" — 서버 저장소의 것과 플러그인이 만든 저장소의 것(NmsPackDiscovery) 두 가지다. */
+    public interface Packs {
+        /** 이름 → 팩(찾은 차례). */
+        Map<String, DiscoveredDatapack> discovered();
+
+        boolean remove(String id);
+
+        /** 팩이 아니거나 읽지 못하면 null. */
+        DiscoveredDatapack add(String id, Component title, Path path, boolean required, boolean top, boolean fixed) throws IOException;
+    }
+
+    private final Packs packs;
     private BootstrapContext owner;
     private boolean invalid;
 
-    private PaperDatapackRegistrar(DatapackDiscovery discovery) { this.discovery = discovery; }
+    private PaperDatapackRegistrar(Packs packs) { this.packs = packs; }
+
+    /** 서버 팩 저장소가 찾을 때마다 처리기를 부른다. */
+    public static void fire(DatapackDiscovery discovery) { fire(new ServerPacks(discovery)); }
 
     /** 팩 저장소가 찾을 때마다 처리기를 부른다(Paper callStaticRegistrarEvent). */
-    public static void fire(DatapackDiscovery discovery) {
+    public static void fire(Packs packs) {
         var type = LifecycleEvents.DATAPACK_DISCOVERY;
         if (!((LifecycleTypes.Type<?, ?, ?>) type).hasHandlers()) return;
-        var registrar = new PaperDatapackRegistrar(discovery);
+        var registrar = new PaperDatapackRegistrar(packs);
         @SuppressWarnings({"unchecked", "rawtypes"})
         RegistrarEvent<DatapackRegistrar> event = (RegistrarEvent) new RegistrarEvents.Base<PaperDatapackRegistrar, BootstrapContext>(registrar, BootstrapContext.class);
         LifecycleRunner.callEvent(type, event, BootstrapContext.class::isInstance);
@@ -54,24 +68,20 @@ public final class PaperDatapackRegistrar implements DatapackRegistrar, CompatRe
     public void invalidate() { invalid = true; }
 
     @Override
-    public boolean hasPackDiscovered(String name) { return discovery.discovered().containsKey(name); }
+    public boolean hasPackDiscovered(String name) { return packs.discovered().containsKey(name); }
 
     @Override
     public DiscoveredDatapack getDiscoveredPack(String name) {
-        DataPacks.Pack p = discovery.discovered().get(name);
+        DiscoveredDatapack p = packs.discovered().get(name);
         if (p == null) throw new NoSuchElementException("No pack with id " + name + " was discovered");
-        return new Discovered(p);
+        return p;
     }
 
     @Override
-    public boolean removeDiscoveredPack(String name) { return discovery.remove(name); }
+    public boolean removeDiscoveredPack(String name) { return packs.remove(name); }
 
     @Override
-    public Map<String, DiscoveredDatapack> getDiscoveredPacks() {
-        var out = new LinkedHashMap<String, DiscoveredDatapack>();
-        discovery.discovered().forEach((id, p) -> out.put(id, new Discovered(p)));
-        return java.util.Collections.unmodifiableMap(out);
-    }
+    public Map<String, DiscoveredDatapack> getDiscoveredPacks() { return java.util.Collections.unmodifiableMap(packs.discovered()); }
 
     private BootstrapContext owner() {
         if (owner == null || invalid) throw new IllegalStateException("Discovering packs is not supported outside of lifecycle events");
@@ -100,9 +110,7 @@ public final class PaperDatapackRegistrar implements DatapackRegistrar, CompatRe
         String key = meta.getName() + "/" + id;
         var options = new Options(Component.text(id));
         configurer.accept(options);
-        DataPacks.Pack added = discovery.add(key,
-                JsonTextSerializer.json().deserialize(GsonComponentSerializer.gson().serialize(options.title)), path, options.required, options.top, options.fixed);
-        return added == null ? null : new Discovered(added);
+        return packs.add(key, options.title, path, options.required, options.top, options.fixed);
     }
 
     /** 바닐라 VanillaPackResourcesBuilder.safeGetPath — jar 안 주소는 zip 파일 시스템을 열어(열어 둔 채) 그 경로를 돌려준다. */
@@ -143,6 +151,23 @@ public final class PaperDatapackRegistrar implements DatapackRegistrar, CompatRe
             this.fixed = fixed;
             this.top = position == Datapack.Position.TOP;
             return this;
+        }
+    }
+
+    private record ServerPacks(DatapackDiscovery discovery) implements Packs {
+        @Override
+        public Map<String, DiscoveredDatapack> discovered() {
+            var out = new LinkedHashMap<String, DiscoveredDatapack>();
+            discovery.discovered().forEach((id, p) -> out.put(id, new Discovered(p)));
+            return out;
+        }
+
+        @Override public boolean remove(String id) { return discovery.remove(id); }
+
+        @Override
+        public DiscoveredDatapack add(String id, Component title, Path path, boolean required, boolean top, boolean fixed) {
+            DataPacks.Pack added = discovery.add(id, JsonTextSerializer.json().deserialize(GsonComponentSerializer.gson().serialize(title)), path, required, top, fixed);
+            return added == null ? null : new Discovered(added);
         }
     }
 
