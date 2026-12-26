@@ -39,14 +39,14 @@ class ContainerBlockEntityTest {
     void barrelItemsRoundTripInVanillaFormat() {
         var barrel = new BarrelBlockEntity(new Pos(1, -60, 2), -1);
         barrel.items[0] = new ItemStack(id("stone"), 12);
-        barrel.items[26] = new ItemStack(id("diamond_sword"), 1, TagItems.tag("{CustomModelData:4}"));
+        barrel.items[26] = new ItemStack(id("diamond_sword"), 1, TagItems.tag("{CustomModelData:4,Damage:0}"));   // 닳는 아이템은 읽을 때 Damage 가 붙는다
         NbtCompound tag = barrel.saveWithFullMetadata();
         assertEquals("minecraft:barrel", tag.getString("id"));
         assertEquals(2, tag.getList("Items").size());
         var first = (NbtCompound) tag.getList("Items").items().get(0);
         assertEquals((byte) 0, first.getByte("Slot"));
         assertEquals("minecraft:stone", first.getString("id"));
-        assertEquals(12, first.getInt("count"));
+        assertEquals((byte) 12, first.getByte("Count"));
         var back = (BarrelBlockEntity) reload(barrel);
         assertEquals(barrel.items[0], back.items[0]);
         assertEquals(barrel.items[26], back.items[26]);

@@ -215,8 +215,8 @@ public final class AnvilChunkCodec {
             e.putString("LootTable", table);
             if (furnaceTag.tags().get("LootTableSeed") instanceof Long seed) e.putLong("LootTableSeed", seed);
         }
-        if (furnaceTag != null) {   // 이름·잠금·남은 컴포넌트·플러그인 영속 데이터(예전엔 스냅숏에만 있고 디스크에 안 적혔다)
-            for (String k : new String[] {"CustomName", "Lock", "components", org.domi.furnace.server.block.entity.BlockEntity.BUKKIT_VALUES}) {
+        if (furnaceTag != null) {   // 이름·잠금·플러그인 영속 데이터(예전엔 스냅숏에만 있고 디스크에 안 적혔다)
+            for (String k : new String[] {"CustomName", "Lock", org.domi.furnace.server.block.entity.BlockEntity.BUKKIT_VALUES}) {
                 if (furnaceTag.contains(k)) e.put(k, furnaceTag.tags().get(k));
             }
         }
@@ -570,7 +570,8 @@ public final class AnvilChunkCodec {
                 NbtCompound ie = (NbtCompound) io;
                 int slot = ie.getByte("Slot") & 0xFF;
                 if (slot >= stacks.length) continue;
-                stacks[slot] = new ItemStack(ie.getInt("Id"), ie.getInt("Count"));
+                stacks[slot] = new ItemStack(ie.getInt("Id"), ie.getInt("Count"),
+                        ie.tags().get("tag") instanceof NbtCompound t ? org.domi.furnace.server.item.ItemTag.of(t) : null);
             }
         }
         ChestBlockEntity chest = new ChestBlockEntity(x, y, z, stacks);

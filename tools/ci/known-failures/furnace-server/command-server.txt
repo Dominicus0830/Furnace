@@ -25,7 +25,6 @@ org.domi.furnace.server.data.DataPackTest#higherPackOverridesAndFilterHidesLower
 org.domi.furnace.server.data.DataPackTest#overlaysAndZipPacks
 org.domi.furnace.server.data.RegistryEditorTest#aTagEditorThatThrowsLeavesTheDataPackTagsAsTheyWere
 org.domi.furnace.server.data.RegistryEditorTest#tagEditorSeesTagsBeforeAndAfterFlatteningAndItsEditsAreUsed
-org.domi.furnace.server.plugin.CancelContractTest#everyEntryNamesRealTests
 org.domi.furnace.server.plugin.ContainerLockE2ETest#otherContainersBlocked
 org.domi.furnace.server.plugin.ContainerLockE2ETest#spectatorMenuPerBlock
 org.domi.furnace.server.plugin.GameRegistriesBuiltInTest#builtInListsFollowVanillaProtocolOrder

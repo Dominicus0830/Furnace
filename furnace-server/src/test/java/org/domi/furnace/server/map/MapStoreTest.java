@@ -145,9 +145,11 @@ class MapStoreTest {
         assertNotNull(d.frame(3, 64, 4));
         NbtCompound out = d.save();
         assertEquals(1, out.getList("banners").size());
-        assertEquals(b, out.getList("banners").get(0), "MapBanner.save(1.20.1)");
-        assertEquals(f, out.getList("frames").get(0), "MapFrame.save(1.20.1)");
+        assertEquals(snbt(b), snbt(out.getList("banners").get(0)), "MapBanner.save(1.20.1)");
+        assertEquals(snbt(f), snbt(out.getList("frames").get(0)), "MapFrame.save(1.20.1)");
     }
+
+    private static String snbt(Object tag) { return org.domi.furnace.server.item.Snbt.write(tag); }
 
     private static NbtCompound pos(int x, int y, int z) {
         NbtCompound t = new NbtCompound();

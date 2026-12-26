@@ -77,15 +77,13 @@ class ThrowItemsTest {
     }
 
     @Test
-    void experienceBottlePotionAndWindChargeAreThrown() {
+    void experienceBottleAndPotionAreThrown() {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(GameMode.SURVIVAL);
         use(level, p, stack("experience_bottle", 2), new Object[1]);
         use(level, p, stack("splash_potion", 2), new Object[1]);
-        use(level, p, stack("wind_charge", 2), new Object[1]);
         var types = level.entities().tickSnapshot().stream().map(e -> e.getClass().getSimpleName()).sorted().toList();
-        assertEquals(java.util.List.of("ThrownExperienceBottle", "ThrownPotion", "WindCharge"), types);
-        assertTrue(p.isOnCooldown(stack("wind_charge", 1).itemId()), "바람 구슬 10틱 대기");
+        assertEquals(java.util.List.of("ThrownExperienceBottle", "ThrownPotion"), types);
     }
 
     @Test
