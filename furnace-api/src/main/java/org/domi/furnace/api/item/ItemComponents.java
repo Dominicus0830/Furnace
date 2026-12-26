@@ -1,5 +1,7 @@
-// 타입이 있는 아이템 컴포넌트 키 모음. ItemStack.get/with/without 과 함께 쓴다.
-// 여기 없는 컴포넌트는 ItemComponent.raw(id) 로 SNBT 문자열 그대로 다룰 수 있다.
+// 타입이 있는 아이템 값 키 모음. ItemStack.get/with/without 과 함께 쓴다.
+// 이름은 새 판과 같고 1.20.1 서버가 NBT 태그 자리로 옮긴다. 1.20.1 에 없는 값(ITEM_NAME, HIDE_TOOLTIP, ENCHANTMENT_GLINT_OVERRIDE,
+// INTANGIBLE_PROJECTILE, OMINOUS_BOTTLE_AMPLIFIER)은 읽으면 null, 쓰면 IllegalArgumentException 이고, 종류에 매인 값(RARITY, MAX_STACK_SIZE,
+// MAX_DAMAGE, FIRE_RESISTANT)은 읽을 수만 있다. 그 밖의 태그 키는 ItemComponent.raw(키) 로 다룬다.
 package org.domi.furnace.api.item;
 
 import java.util.List;

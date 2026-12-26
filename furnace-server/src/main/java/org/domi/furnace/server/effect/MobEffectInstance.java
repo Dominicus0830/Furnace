@@ -16,6 +16,8 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
     private boolean visible;
     private boolean showIcon;
     private MobEffectInstance hiddenEffect;
+    /** 어둠 효과가 화면을 어둡게 하는 정도(FactorData, 저장 꼴). 그 밖의 효과는 null. 클라이언트가 계산하는 값이라 서버는 저장·전송만 한다. */
+    private NbtCompound factorData;
 
     public MobEffectInstance(MobEffect effect) { this(effect, 0, 0); }
 
@@ -37,10 +39,12 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
         this.visible = visible;
         this.showIcon = showIcon;
         this.hiddenEffect = hidden;
+        this.factorData = initialFactorData(effect);
     }
 
     public MobEffectInstance(MobEffectInstance o) {
         this.effect = o.effect;
+        this.factorData = initialFactorData(o.effect);
         setDetailsFrom(o);
     }
 
@@ -197,43 +201,59 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
     @Override
     public int hashCode() { return java.util.Objects.hash(effect, duration, amplifier, ambient, visible, showIcon); }
 
-    // ------------------------------------------------------------------ NBT(active_effects 의 한 항목)
+    // ------------------------------------------------------------------ NBT(아이템 CustomPotionEffects·엔티티 ActiveEffects 의 한 항목)
 
-    /** 기본값(증폭 0·환경 거짓·입자 참)은 쓰지 않는다. show_icon 은 항상. */
+    /** 바닐라 save: 모든 값을 늘 쓴다. 숨은 효과에도 Id 가 든다. */
     public NbtCompound save() {
         NbtCompound t = new NbtCompound();
-        t.putString("id", effect.name());
-        saveDetails(t);
+        t.putInt("Id", effect.registryId());
+        t.putByte("Amplifier", (byte) amplifier);
+        t.putInt("Duration", duration);
+        t.putBoolean("Ambient", ambient);
+        t.putBoolean("ShowParticles", visible);
+        t.putBoolean("ShowIcon", showIcon);
+        if (hiddenEffect != null) t.putCompound("HiddenEffect", hiddenEffect.save());
+        if (factorData != null) t.putCompound("FactorCalculationData", factorData.copy());
         return t;
     }
 
-    private void saveDetails(NbtCompound t) {
-        if (amplifier != 0) t.putByte("amplifier", (byte) amplifier);
-        if (duration != 0) t.putInt("duration", duration);
-        if (ambient) t.putByte("ambient", (byte) 1);
-        if (!visible) t.putByte("show_particles", (byte) 0);
-        t.putByte("show_icon", (byte) (showIcon ? 1 : 0));
-        if (hiddenEffect != null) {
-            NbtCompound h = new NbtCompound();
-            hiddenEffect.saveDetails(h);
-            t.putCompound("hidden_effect", h);
-        }
-    }
-
+    /** 바닐라 load: 모르는 효과 번호면 null. */
     public static MobEffectInstance load(NbtCompound t) {
-        if (!(t.tags().get("id") instanceof String id)) return null;
-        MobEffect e = MobEffect.byName(id);
-        return e == null ? null : loadDetails(e, t);
+        MobEffect e = MobEffect.byId(t.getInt("Id"));
+        return e == null ? null : load(e, t);
     }
 
-    private static MobEffectInstance loadDetails(MobEffect e, NbtCompound t) {
-        int amp = t.tags().get("amplifier") instanceof Number n ? n.intValue() : 0;
-        int dur = t.tags().get("duration") instanceof Number n ? n.intValue() : 0;
-        boolean ambient = t.tags().get("ambient") instanceof Number n && n.intValue() != 0;
-        boolean visible = !(t.tags().get("show_particles") instanceof Number n) || n.intValue() != 0;
-        boolean icon = t.tags().get("show_icon") instanceof Number n ? n.intValue() != 0 : visible;
-        MobEffectInstance hidden = t.tags().get("hidden_effect") instanceof NbtCompound h ? loadDetails(e, h) : null;
-        return new MobEffectInstance(e, dur, Math.clamp(amp, 0, 255), ambient, visible, icon, hidden);
+    private static MobEffectInstance load(MobEffect e, NbtCompound t) {
+        boolean visible = !(t.tags().get("ShowParticles") instanceof Byte b) || b != 0;
+        boolean icon = t.tags().get("ShowIcon") instanceof Byte b ? b != 0 : visible;
+        MobEffectInstance hidden = t.tags().get("HiddenEffect") instanceof NbtCompound h ? load(e, h) : null;
+        MobEffectInstance i = new MobEffectInstance(e, t.getInt("Duration"), Math.max(t.getByte("Amplifier"), 0), t.getBoolean("Ambient"), visible, icon, hidden);
+        i.factorData = t.tags().get("FactorCalculationData") instanceof NbtCompound f ? readFactorData(f) : null;
+        return i;
+    }
+
+    /** MobEffectInstance.FactorData.CODEC 으로 읽어 다시 쓴 꼴(빠진 값은 기본값). padding_duration 이 없으면 null. */
+    private static NbtCompound readFactorData(NbtCompound f) {
+        if (!f.containsNumber("padding_duration") || f.getInt("padding_duration") < 0 || f.getInt("ticks_active") < 0) return null;
+        return factorData(f.getInt("padding_duration"), f.getFloat("factor_start"), f.containsNumber("factor_target") ? f.getFloat("factor_target") : 1.0F,
+                f.getFloat("factor_current"), f.getInt("ticks_active"), f.getFloat("factor_previous_frame"), f.getBoolean("had_effect_last_tick"));
+    }
+
+    /** MobEffect.createFactorData: 어둠 효과만 있다. */
+    private static NbtCompound initialFactorData(MobEffect effect) {
+        return effect == MobEffect.DARKNESS ? factorData(22, 0.0F, 1.0F, 0.0F, 0, 0.0F, false) : null;
+    }
+
+    private static NbtCompound factorData(int padding, float start, float target, float current, int active, float previous, boolean had) {
+        NbtCompound t = new NbtCompound();
+        t.putInt("padding_duration", padding);
+        t.putFloat("factor_start", start);
+        t.putFloat("factor_target", target);
+        t.putFloat("factor_current", current);
+        t.putInt("ticks_active", active);
+        t.putFloat("factor_previous_frame", previous);
+        t.putBoolean("had_effect_last_tick", had);
+        return t;
     }
 
     @Override

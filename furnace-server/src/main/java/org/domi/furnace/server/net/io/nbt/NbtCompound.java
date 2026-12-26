@@ -8,9 +8,25 @@ import org.domi.furnace.server.VanillaPort;
 @VanillaPort("net.minecraft.nbt.CompoundTag")
 public final class NbtCompound {
 
-    private final Map<String, Object> tags = new LinkedHashMap<>();
+    private Map<String, Object> tags = new LinkedHashMap<>();
 
     public Map<String, Object> tags() { return tags; }
+
+    /**
+     * 이 태그와 안에 든 태그를 모두 읽기 전용으로 굳힌다(고치면 UnsupportedOperationException). 아이템 스택의 태그는 여러 스레드가 나눠 보므로
+     * 굳혀서만 들고 있다. 고칠 때는 {@link #copy()} — 복사본은 다시 고칠 수 있다.
+     */
+    public NbtCompound freeze() {
+        if (frozen) return this;
+        for (Object v : tags.values()) NbtList.freezeValue(v);
+        tags = java.util.Collections.unmodifiableMap(tags);
+        frozen = true;
+        return this;
+    }
+
+    private boolean frozen;
+
+    public boolean isFrozen() { return frozen; }
 
     /** 깊은 복사. */
     public NbtCompound copy() {
@@ -19,6 +35,18 @@ public final class NbtCompound {
         return c;
     }
     public boolean contains(String k) { return tags.containsKey(k); }
+
+    /** 바닐라 contains(k, type): 그 종류의 태그가 있는가. type 99 는 모든 숫자. */
+    public boolean contains(String k, int type) {
+        Object v = tags.get(k);
+        if (v == null) return false;
+        return type == 99 ? v instanceof Number : NbtTags.typeOf(v) == type;
+    }
+
+    /** 바닐라 remove(k). */
+    public void remove(String k) { tags.remove(k); }
+
+    public boolean isEmpty() { return tags.isEmpty(); }
 
     public void putByte(String k, byte v) { tags.put(k, v); }
     public void putInt(String k, int v) { tags.put(k, v); }

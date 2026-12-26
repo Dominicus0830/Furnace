@@ -1,0 +1,201 @@
+# 아이템 저장 대조용 표본(손으로 적은 것). 추출 도구 ExportItemStackOracle 과 시험 ItemStackOracleTest 가 같이 읽는다.
+# "item <이름>" = 모든 표본과 짝지어 답을 통째로 적는 아이템. "tag <이름> <SNBT>" = 표본 태그.
+item minecraft:stone
+item minecraft:diamond_sword
+item minecraft:iron_pickaxe
+item minecraft:bow
+item minecraft:crossbow
+item minecraft:shield
+item minecraft:elytra
+item minecraft:trident
+item minecraft:fishing_rod
+item minecraft:shears
+item minecraft:flint_and_steel
+item minecraft:carrot_on_a_stick
+item minecraft:leather_chestplate
+item minecraft:netherite_boots
+item minecraft:turtle_helmet
+item minecraft:leather_horse_armor
+item minecraft:book
+item minecraft:enchanted_book
+item minecraft:written_book
+item minecraft:writable_book
+item minecraft:knowledge_book
+item minecraft:potion
+item minecraft:splash_potion
+item minecraft:lingering_potion
+item minecraft:tipped_arrow
+item minecraft:spectral_arrow
+item minecraft:suspicious_stew
+item minecraft:firework_rocket
+item minecraft:firework_star
+item minecraft:filled_map
+item minecraft:map
+item minecraft:compass
+item minecraft:clock
+item minecraft:player_head
+item minecraft:bundle
+item minecraft:goat_horn
+item minecraft:white_banner
+item minecraft:creeper_banner_pattern
+item minecraft:shulker_box
+item minecraft:chest
+item minecraft:spawner
+item minecraft:decorated_pot
+item minecraft:oak_sign
+item minecraft:painting
+item minecraft:item_frame
+item minecraft:music_disc_5
+item minecraft:disc_fragment_5
+item minecraft:tropical_fish_bucket
+item minecraft:axolotl_bucket
+item minecraft:honey_bottle
+item minecraft:golden_apple
+item minecraft:enchanted_golden_apple
+item minecraft:nether_star
+item minecraft:experience_bottle
+item minecraft:netherite_upgrade_smithing_template
+item minecraft:coast_armor_trim_smithing_template
+item minecraft:debug_stick
+item minecraft:command_block
+item minecraft:beehive
+item minecraft:egg
+tag empty {}
+tag damage0 {Damage:0}
+tag damage5 {Damage:5}
+tag damage_big {Damage:99999}
+tag damage_negative {Damage:-7}
+tag damage_byte {Damage:3b}
+tag damage_string {Damage:"3"}
+tag damage_float {Damage:2.9f}
+tag unbreakable {Unbreakable:1b}
+tag unbreakable_damaged {Unbreakable:1b,Damage:9}
+tag unbreakable_false {Unbreakable:0b,Damage:9}
+tag unbreakable_int {Unbreakable:1}
+tag custom_model {CustomModelData:42}
+tag ench_one {Enchantments:[{id:"minecraft:sharpness",lvl:5s}]}
+tag ench_many {Enchantments:[{id:"minecraft:mending",lvl:1s},{id:"minecraft:sharpness",lvl:3s},{id:"minecraft:unbreaking",lvl:3s},{id:"minecraft:vanishing_curse",lvl:1s}]}
+tag ench_empty_list {Enchantments:[]}
+tag ench_empty_entry {Enchantments:[{}]}
+tag ench_unknown {Enchantments:[{id:"foo:bar",lvl:2s}]}
+tag ench_no_namespace {Enchantments:[{id:"efficiency",lvl:4s}]}
+tag ench_int_level {Enchantments:[{id:"minecraft:protection",lvl:4}]}
+tag ench_big_level {Enchantments:[{id:"minecraft:sharpness",lvl:1000s}]}
+tag ench_negative_level {Enchantments:[{id:"minecraft:sharpness",lvl:-3s}]}
+tag ench_level_missing {Enchantments:[{id:"minecraft:sharpness"}]}
+tag ench_twice {Enchantments:[{id:"minecraft:sharpness",lvl:2s},{id:"minecraft:sharpness",lvl:4s}]}
+tag ench_curse {Enchantments:[{id:"minecraft:binding_curse",lvl:1s}]}
+tag ench_wrong_type {Enchantments:{id:"minecraft:sharpness",lvl:2s}}
+tag ench_string_list {Enchantments:["minecraft:sharpness"]}
+tag stored_one {StoredEnchantments:[{id:"minecraft:fortune",lvl:3s}]}
+tag stored_many {StoredEnchantments:[{id:"minecraft:channeling",lvl:1s},{id:"minecraft:fire_aspect",lvl:2s}]}
+tag stored_and_ench {Enchantments:[{id:"minecraft:looting",lvl:3s}],StoredEnchantments:[{id:"minecraft:silk_touch",lvl:1s}]}
+tag name_plain {display:{Name:'{"text":"Hat"}'}}
+tag name_string {display:{Name:'"Hat"'}}
+tag name_styled {display:{Name:'{"text":"a","color":"red","italic":false,"bold":true,"extra":[{"text":"b","underlined":true},"c"]}'}}
+tag name_translate {display:{Name:'{"translate":"item.minecraft.stick","with":["x",{"text":"y"}]}'}}
+tag name_keybind {display:{Name:'{"keybind":"key.jump"}'}}
+tag name_score {display:{Name:'{"score":{"name":"a","objective":"b"}}'}}
+tag name_hex {display:{Name:'{"text":"z","color":"#12ab34"}'}}
+tag name_array {display:{Name:'["a",{"text":"b","color":"blue"}]'}}
+tag name_bad {display:{Name:'not json {'}}
+tag name_empty_string {display:{Name:''}}
+tag name_null {display:{Name:'null'}}
+tag name_wrong_type {display:{Name:5}}
+tag display_empty {display:{}}
+tag display_wrong_type {display:"x"}
+tag lore {display:{Lore:['{"text":"one"}','{"text":"two","color":"red","italic":false}','"three"']}}
+tag lore_wrong_type {display:{Lore:'{"text":"one"}'}}
+tag lore_name_color {display:{Name:'{"text":"N"}',Lore:['{"text":"L"}'],color:1122867}}
+tag dyed {display:{color:16711680}}
+tag dyed_zero {display:{color:0}}
+tag dyed_negative {display:{color:-1}}
+tag map_color {display:{MapColor:3830373}}
+tag hide_all {HideFlags:255,Unbreakable:1b,Enchantments:[{id:"minecraft:sharpness",lvl:5s}],display:{color:255,Lore:['{"text":"l"}']},CanDestroy:["minecraft:stone"],CanPlaceOn:["minecraft:dirt"]}
+tag hide_ench {HideFlags:1,Enchantments:[{id:"minecraft:sharpness",lvl:5s}]}
+tag hide_modifiers {HideFlags:2}
+tag hide_unbreakable {HideFlags:4,Unbreakable:1b}
+tag hide_additional {HideFlags:32,Potion:"minecraft:swiftness",BlockEntityTag:{Items:[{Slot:0b,id:"minecraft:stone",Count:3b}]}}
+tag hide_dye {HideFlags:64,display:{color:255}}
+tag hide_float {HideFlags:2.5f}
+tag repair3 {RepairCost:3}
+tag repair_short {RepairCost:3s}
+tag can_destroy {CanDestroy:["minecraft:stone","dirt","minecraft:nope"]}
+tag can_place {CanPlaceOn:["minecraft:oak_log[axis=x]","minecraft:sand"]}
+tag can_empty {CanDestroy:[],CanPlaceOn:[]}
+tag attr_mainhand {AttributeModifiers:[{AttributeName:"minecraft:generic.attack_damage",Name:"dmg",Amount:7.5d,Operation:0,UUID:[I;1,2,3,4],Slot:"mainhand"}]}
+tag attr_anyslot {AttributeModifiers:[{AttributeName:"generic.max_health",Name:"hp",Amount:4,Operation:0,UUID:[I;5,6,7,8]}]}
+tag attr_multiply {AttributeModifiers:[{AttributeName:"minecraft:generic.movement_speed",Name:"sp",Amount:0.25d,Operation:1,UUID:[I;1,2,3,4],Slot:"feet"},{AttributeName:"minecraft:generic.armor",Name:"ar",Amount:-0.5d,Operation:2,UUID:[I;9,9,9,9],Slot:"head"}]}
+tag attr_knockback {AttributeModifiers:[{AttributeName:"minecraft:generic.knockback_resistance",Name:"kb",Amount:0.1d,Operation:0,UUID:[I;1,2,3,4],Slot:"offhand"}]}
+tag attr_empty {AttributeModifiers:[]}
+tag attr_zero_uuid {AttributeModifiers:[{AttributeName:"minecraft:generic.luck",Name:"l",Amount:1.0d,Operation:0,UUID:[I;0,0,0,0]}]}
+tag attr_no_uuid {AttributeModifiers:[{AttributeName:"minecraft:generic.luck",Name:"l",Amount:1.0d,Operation:0}]}
+tag attr_bad_name {AttributeModifiers:[{AttributeName:"minecraft:nope",Name:"l",Amount:1.0d,Operation:0,UUID:[I;1,2,3,4]}]}
+tag attr_bad_operation {AttributeModifiers:[{AttributeName:"minecraft:generic.luck",Name:"l",Amount:1.0d,Operation:7,UUID:[I;1,2,3,4],Slot:"mainhand"}]}
+tag attr_bad_slot {AttributeModifiers:[{AttributeName:"minecraft:generic.luck",Name:"l",Amount:1.0d,Operation:0,UUID:[I;1,2,3,4],Slot:"nose"}]}
+tag attr_zero_amount {AttributeModifiers:[{AttributeName:"minecraft:generic.luck",Name:"l",Amount:0.0d,Operation:0,UUID:[I;1,2,3,4],Slot:"chest"}]}
+tag potion {Potion:"minecraft:long_swiftness"}
+tag potion_strong {Potion:"strong_healing"}
+tag potion_water {Potion:"minecraft:water"}
+tag potion_unknown {Potion:"minecraft:nope"}
+tag potion_custom {Potion:"minecraft:turtle_master",CustomPotionEffects:[{Id:1,Amplifier:1b,Duration:200},{Id:19,Amplifier:0b,Duration:-1,Ambient:1b,ShowParticles:0b,ShowIcon:1b}],CustomPotionColor:1193046}
+tag potion_custom_only {CustomPotionEffects:[{Id:26,Duration:20}]}
+tag potion_hidden {CustomPotionEffects:[{Id:10,Amplifier:2b,Duration:100,HiddenEffect:{Id:10,Amplifier:0b,Duration:900}}]}
+tag potion_bad_effect {CustomPotionEffects:[{Id:0,Duration:20},{Id:99,Duration:20}]}
+tag potion_invisible {CustomPotionEffects:[{Id:14,Duration:3600,ShowParticles:0b}]}
+tag stew {Effects:[{EffectId:16,EffectDuration:100},{EffectId:9}]}
+tag firework {Fireworks:{Flight:2b,Explosions:[{Type:1b,Colors:[I;11743532,123456],FadeColors:[I;15790320],Trail:1b,Flicker:1b},{Type:4b,Colors:[I;1973019]}]}}
+tag firework_flight {Fireworks:{Flight:3b}}
+tag firework_no_flight {Fireworks:{Explosions:[{Type:9b}]}}
+tag explosion {Explosion:{Type:3b,Colors:[I;6719955],Flicker:1b}}
+tag explosion_empty {Explosion:{}}
+tag book {pages:['{"text":"p1"}','{"text":"p2"}'],title:"Title",author:"Someone",generation:1,resolved:1b}
+tag book_no_author {pages:['{"text":"p1"}'],title:"T"}
+tag book_empty_title {title:"",author:"A"}
+tag book_generation3 {title:"T",author:"A",generation:3}
+tag book_writable {pages:["raw page","second"]}
+tag book_filtered {pages:['"a"'],filtered_pages:{"0":'"b"'},title:"T",author:"A",filtered_title:"F"}
+tag charged {Charged:1b,ChargedProjectiles:[{id:"minecraft:arrow",Count:1b}]}
+tag charged_rocket {Charged:1b,ChargedProjectiles:[{id:"minecraft:firework_rocket",Count:1b,tag:{Fireworks:{Flight:1b,Explosions:[{Type:2b,Colors:[I;255]}]}}},{id:"minecraft:air",Count:1b},{}]}
+tag charged_potion {Charged:1b,ChargedProjectiles:[{id:"minecraft:tipped_arrow",Count:1b,tag:{Potion:"minecraft:poison"}}]}
+tag charged_empty {Charged:1b,ChargedProjectiles:[]}
+tag uncharged {Charged:0b,ChargedProjectiles:[{id:"minecraft:arrow",Count:1b}]}
+tag map_id {map:7}
+tag map_id_scale {map:7,map_scale_direction:1}
+tag map_id_lock {map:7,map_to_lock:1b}
+tag map_decorations {map:3,Decorations:[{id:"+",type:26b,x:100.0d,z:-20.0d,rot:180.0d}]}
+tag lodestone {LodestonePos:{X:1,Y:2,Z:3},LodestoneDimension:"minecraft:overworld",LodestoneTracked:1b}
+tag lodestone_dim_only {LodestoneDimension:"minecraft:the_nether"}
+tag skull_name {SkullOwner:"Steve"}
+tag skull_blank {SkullOwner:" "}
+tag skull_compound {SkullOwner:{Id:[I;1,2,3,4],Name:"Alex",Properties:{textures:[{Value:"abc"}]}}}
+tag skull_no_name {SkullOwner:{Id:[I;1,2,3,4]}}
+tag bundle {Items:[{id:"minecraft:stone",Count:10b},{id:"minecraft:ender_pearl",Count:4b},{id:"minecraft:diamond_sword",Count:1b,tag:{Damage:0}}]}
+tag bundle_nested {Items:[{id:"minecraft:bundle",Count:1b,tag:{Items:[{id:"minecraft:dirt",Count:16b}]}}]}
+tag bundle_empty {Items:[]}
+tag instrument {instrument:"minecraft:sing_goat_horn"}
+tag instrument_bad {instrument:"minecraft:nope"}
+tag banner {BlockEntityTag:{Base:11,Patterns:[{Pattern:"cr",Color:0},{Pattern:"bo",Color:15},{Pattern:"zz",Color:3}]}}
+tag banner_many {BlockEntityTag:{Patterns:[{Pattern:"cr",Color:1},{Pattern:"bo",Color:2},{Pattern:"mc",Color:3},{Pattern:"ts",Color:4},{Pattern:"bs",Color:5},{Pattern:"ls",Color:6},{Pattern:"rs",Color:7}]}}
+tag shield_base {BlockEntityTag:{Base:4}}
+tag container {BlockEntityTag:{Items:[{Slot:0b,id:"minecraft:stone",Count:64b},{Slot:1b,id:"minecraft:diamond_sword",Count:1b,tag:{Damage:3,display:{Name:'{"text":"S"}'}}},{Slot:2b,id:"minecraft:dirt",Count:2b},{Slot:3b,id:"minecraft:oak_log",Count:2b},{Slot:4b,id:"minecraft:sand",Count:2b},{Slot:5b,id:"minecraft:gravel",Count:2b},{Slot:6b,id:"minecraft:glass",Count:2b}]}}
+tag container_loot {BlockEntityTag:{LootTable:"minecraft:chests/simple_dungeon"}}
+tag spawner {BlockEntityTag:{SpawnData:{entity:{id:"minecraft:zombie"}}}}
+tag spawner_empty {BlockEntityTag:{SpawnData:{entity:{}}}}
+tag pot {BlockEntityTag:{id:"minecraft:decorated_pot",sherds:["minecraft:angler_pottery_sherd","minecraft:brick","minecraft:skull_pottery_sherd","minecraft:brick"]}}
+tag sign {BlockEntityTag:{front_text:{messages:['{"text":"a"}','{"text":""}','{"text":""}','{"text":""}']}}}
+tag command {BlockEntityTag:{Command:"say hi",auto:1b}}
+tag block_state {BlockStateTag:{axis:"x",honey_level:"5"}}
+tag entity_tag {EntityTag:{NoGravity:1b,variant:"minecraft:kebab"}}
+tag entity_tag_bad {EntityTag:{variant:"minecraft:nope"}}
+tag fish_variant {BucketVariantTag:65536}
+tag fish_variant_common {BucketVariantTag:117506305}
+tag axolotl {Variant:3,Age:0,Health:14.0f}
+tag trim {Trim:{material:"minecraft:gold",pattern:"minecraft:coast"}}
+tag trim_unknown {Trim:{material:"minecraft:nope",pattern:"minecraft:coast"}}
+tag debug_property {DebugProperty:{"minecraft:oak_log":"axis"}}
+tag custom_numbers {a:1b,b:2s,c:3,d:4L,e:5.5f,f:6.25d,g:[B;1b,-2b],h:[I;1,-2],i:[L;1L,-2L],j:"문자\"\\'",k:[],l:[[],[1]],m:[{x:1},{}],n:{o:{p:{}}}}
+tag custom_negative_zero {f:-0.0f,d:-0.0d}
+tag custom_unicode {"키 이름":"값 😀","a.b":"é"}
+tag many_keys {k01:1,k02:2,k03:3,k04:4,k05:5,k06:6,k07:7,k08:8,k09:9,k10:10,k11:11,k12:12,k13:13,k14:14}
+tag bukkit_values {PublicBukkitValues:{"plugin:key":"v"}}

@@ -177,14 +177,14 @@ final class StandardTags implements TagResolver {
                 if (args.hasNext() && args.peek().asInt().isEmpty()) id = id + ":" + args.pop().value();
                 id = namespaced(id);
                 int count = 1;
-                String comps = null;
+                String tag = null;
                 if (args.hasNext()) {
                     OptionalInt c = args.pop().asInt();
                     if (c.isEmpty()) throw ctx.newException("the show_item count is not an integer");
                     count = c.getAsInt();
-                    if (args.hasNext()) comps = args.popRestOr("");
+                    if (args.hasNext()) tag = args.popRestOr("");
                 }
-                ev = new HoverEvent.ShowItem(id, count, comps);
+                ev = new HoverEvent.ShowItem(id, count, tag);
             }
             case "show_entity" -> {
                 String type = args.popOr("show_entity needs an entity type").value();
