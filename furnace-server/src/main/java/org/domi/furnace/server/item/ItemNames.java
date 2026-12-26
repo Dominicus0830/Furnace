@@ -56,6 +56,7 @@ public final class ItemNames {
         if (showsCustomName(s)) inner = inner.decorate(TextDecoration.ITALIC);
         Text out = Text.translatable("chat.square_brackets", inner);
         if (!s.isEmpty()) {
+            if (ItemTools.hasCustomName(s) && !showsCustomName(s)) s = s.edit(t -> ItemTools.element(t, "display").remove("Name"));   // 바닐라는 못 읽는 이름을 지운 태그를 싣는다
             out = out.color(rarityColor(s))
                     .hoverEvent(new HoverEvent.ShowItem(ItemTools.itemName(s), s.count(), s.tag().present() ? s.tag().toString() : null));
         }
@@ -106,6 +107,7 @@ public final class ItemNames {
     }
 
     private static String baseDescriptionId(String item) {
+        if (item.startsWith("minecraft:") && item.endsWith("_smithing_template")) return "item.minecraft.smithing_template";   // SmithingTemplateItem.DESCRIPTION_ID
         return org.domi.furnace.server.recipe.RecipeManager.descriptionId(ResourceId.parse(item));
     }
 

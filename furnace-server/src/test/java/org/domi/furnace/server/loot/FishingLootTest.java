@@ -4,7 +4,6 @@ package org.domi.furnace.server.loot;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.world.gen.noise.NoiseRandom;
@@ -28,7 +27,7 @@ class FishingLootTest {
         LootTable table = data.table("minecraft:gameplay/fishing");
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < n; i++) {
-            LootParams params = LootParams.fishing(new double[] {0.5, 62, 0.5}, LootStack.of("minecraft:fishing_rod", 1, Map.of()), hook, 0.0F);
+            LootParams params = LootParams.fishing(new double[] {0.5, 62, 0.5}, new LootStack("minecraft:fishing_rod", 1), hook, 0.0F);
             var items = table.getRandomItems(table.context(data, world, params, 0L));
             assertEquals(1, items.size(), "풀 하나, 굴림 1");
             seen.add(items.get(0).item());

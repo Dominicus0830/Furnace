@@ -13,6 +13,7 @@ import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeModifier;
+import org.domi.furnace.server.attribute.TestModifiers;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.entity.Cow;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class AttributeCommandTest {
+    private static final UUID BOOST = UUID.fromString("11111111-2222-3333-4444-555555555555"), DOUBLE = UUID.fromString("66666666-7777-8888-9999-aaaaaaaaaaaa");
 
     @TempDir Path tmp;
     FurnaceSchedulerImpl sched;
@@ -59,16 +61,16 @@ class AttributeCommandTest {
         assertEquals(10.0, hp.baseValue());
         core.commands().performPrefixedCommandAsync(console, "attribute @e[tag=target,limit=1] minecraft:generic.max_health base set 30").join();
         TeleportCommandTest.awaitTrue(() -> hp.baseValue() == 30.0);
-        core.commands().performPrefixedCommandAsync(console, "attribute @e[tag=target,limit=1] generic.max_health modifier add test:boost 5 add_value").join();
-        TeleportCommandTest.awaitTrue(() -> hp.hasModifier("test:boost"));
+        core.commands().performPrefixedCommandAsync(console, "attribute @e[tag=target,limit=1] generic.max_health modifier add " + BOOST + " boost 5 add").join();
+        TeleportCommandTest.awaitTrue(() -> hp.hasModifier(BOOST));
         assertEquals(35.0, hp.value());
-        core.commands().performPrefixedCommandAsync(console, "attribute @e[tag=target,limit=1] generic.max_health modifier add test:double 1 add_multiplied_total").join();
-        TeleportCommandTest.awaitTrue(() -> hp.hasModifier("test:double"));
+        core.commands().performPrefixedCommandAsync(console, "attribute @e[tag=target,limit=1] generic.max_health modifier add " + DOUBLE + " double 1 multiply").join();
+        TeleportCommandTest.awaitTrue(() -> hp.hasModifier(DOUBLE));
         assertEquals(70.0, hp.value(), 1e-9);
-        core.commands().performPrefixedCommandAsync(console, "attribute @e[tag=target,limit=1] generic.max_health modifier remove test:double").join();
-        TeleportCommandTest.awaitTrue(() -> !hp.hasModifier("test:double"));
+        core.commands().performPrefixedCommandAsync(console, "attribute @e[tag=target,limit=1] generic.max_health modifier remove " + DOUBLE).join();
+        TeleportCommandTest.awaitTrue(() -> !hp.hasModifier(DOUBLE));
         assertEquals(35.0, hp.value());
-        assertEquals(AttributeModifier.ADD_VALUE, hp.getModifier("test:boost").operation());
+        assertEquals(AttributeModifier.ADD_VALUE, hp.getModifier(BOOST).operation());
     }
 
     @Test
@@ -77,10 +79,10 @@ class AttributeCommandTest {
         assertEquals(10, AttributeCommand.opGet(console, cow, Attribute.MAX_HEALTH, 1.0));
         assertEquals(25, AttributeCommand.opGet(console, cow, Attribute.MAX_HEALTH, 2.5));
         assertEquals(10, AttributeCommand.opGetBase(console, cow, Attribute.MAX_HEALTH, 1.0));
-        AttributeCommand.opAddModifier(console, cow, Attribute.MAX_HEALTH, "t:m", 4.0, AttributeModifier.ADD_VALUE);
+        AttributeCommand.opAddModifier(console, cow, Attribute.MAX_HEALTH, TestModifiers.of("t:m", 4.0, AttributeModifier.ADD_VALUE));
         assertEquals(14, AttributeCommand.opGet(console, cow, Attribute.MAX_HEALTH, 1.0));
         assertEquals(10, AttributeCommand.opGetBase(console, cow, Attribute.MAX_HEALTH, 1.0), "기본값은 수정자에 안 변한다");
-        assertEquals(8, AttributeCommand.opGetModifier(console, cow, Attribute.MAX_HEALTH, "t:m", 2.0));
+        assertEquals(8, AttributeCommand.opGetModifier(console, cow, Attribute.MAX_HEALTH, TestModifiers.id("t:m"), 2.0));
     }
 
     @Test
@@ -92,12 +94,12 @@ class AttributeCommandTest {
         assertEquals("commands.attribute.failed.no_attribute",
                 key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opSetBase(console, cow, Attribute.ATTACK_DAMAGE, 1.0))));
         assertEquals("commands.attribute.failed.no_modifier",
-                key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opGetModifier(console, cow, Attribute.MAX_HEALTH, "t:none", 1.0))));
+                key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opGetModifier(console, cow, Attribute.MAX_HEALTH, TestModifiers.id("t:none"), 1.0))));
         assertEquals("commands.attribute.failed.no_modifier",
-                key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opRemoveModifier(console, cow, Attribute.MAX_HEALTH, "t:none"))));
-        assertDoesNotThrow(() -> AttributeCommand.opAddModifier(console, cow, Attribute.MAX_HEALTH, "t:dup", 1.0, AttributeModifier.ADD_VALUE));
+                key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opRemoveModifier(console, cow, Attribute.MAX_HEALTH, TestModifiers.id("t:none")))));
+        assertDoesNotThrow(() -> AttributeCommand.opAddModifier(console, cow, Attribute.MAX_HEALTH, TestModifiers.of("t:dup", 1.0, AttributeModifier.ADD_VALUE)));
         assertEquals("commands.attribute.failed.modifier_already_present",
-                key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opAddModifier(console, cow, Attribute.MAX_HEALTH, "t:dup", 2.0, AttributeModifier.ADD_VALUE))));
+                key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opAddModifier(console, cow, Attribute.MAX_HEALTH, TestModifiers.of("t:dup", 2.0, AttributeModifier.ADD_VALUE)))));
         assertEquals(11.0, cow.attributes().get(Attribute.MAX_HEALTH).value(), "중복 추가는 값을 바꾸지 않는다");
         // 레지스트리에 없는 속성
         var d = core.commands().getDispatcher();
@@ -111,7 +113,6 @@ class AttributeCommandTest {
         var p = new Player(11, UUID.randomUUID(), "Steve", new ConcurrentEmbeddedChannel());
         assertEquals(20, AttributeCommand.opGet(console, p, Attribute.MAX_HEALTH, 1.0));
         assertEquals(4, AttributeCommand.opGet(console, p, Attribute.ATTACK_SPEED, 1.0));
-        assertEquals(4, AttributeCommand.opGet(console, p, Attribute.BLOCK_INTERACTION_RANGE, 1.0));
         assertEquals(1, AttributeCommand.opGet(console, p, Attribute.ATTACK_DAMAGE, 1.0));
         assertEquals("commands.attribute.failed.no_attribute",
                 key(assertThrows(CommandSyntaxException.class, () -> AttributeCommand.opGet(console, p, Attribute.FOLLOW_RANGE, 1.0))));

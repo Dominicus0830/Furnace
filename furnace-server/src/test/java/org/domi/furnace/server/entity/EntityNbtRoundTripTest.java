@@ -80,7 +80,7 @@ class EntityNbtRoundTripTest {
         t.putLong("DeathLootTableSeed", 42L);
         NbtCompound leash = new NbtCompound();
         leash.putIntArray("UUID", new int[]{5, 6, 7, 8});
-        t.putCompound("leash", leash);
+        t.putCompound("Leash", leash);
         t.put("ArmorDropChances", floats(0.085F, 0.085F, 0.085F, 2.0F));
         t.put("HandDropChances", floats(2.0F, 0.085F));
         return t;

@@ -53,13 +53,13 @@ public final class SnifferAi {
                 resetSniffer((Sniffer) mob);
                 super.start(level, mob, gameTime);
             }
-        }, new MoveToTargetSink(500, 700), new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS)));
+        }, new MoveToTargetSink(10000, 15000), new CountDownCooldownTicks(MemoryModuleType.TEMPTATION_COOLDOWN_TICKS)));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void initIdleActivity(Brain<Sniffer> brain) {
         brain.addActivityWithConditions(Activity.IDLE, List.of(
-                p(0, new AnimalMakeLove(EntityType.SNIFFER) {
+                p(0, new AnimalMakeLove(EntityType.SNIFFER, 1.0F) {
                     @Override
                     protected void start(ChunkLevel level, Animal animal, long gameTime) {
                         resetSniffer((Sniffer) animal);

@@ -9,7 +9,4 @@ public interface RecipeContext {
 
     /** 아이템 태그의 숫자 id 목록(없으면 null). */
     int[] itemTag(ResourceId tag);
-
-    /** 레시피 직렬화기 숫자 id(바닐라 RECIPE_SERIALIZER 레지스트리 순서). */
-    int serializerId(String type);
 }

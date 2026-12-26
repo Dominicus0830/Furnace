@@ -59,7 +59,7 @@ public class BegGoal extends Goal {
         var inv = p.inventory();
         for (int slot : new int[] {inv.heldWindowSlot(), 45}) {
             var s = inv.get(slot);
-            if (!s.isEmpty() && (ItemTools.itemName(s).equals("minecraft:bone") || wolf.isFood(s))) return true;
+            if (!s.isEmpty() && (wolf.isTame() && ItemTools.itemName(s).equals("minecraft:bone") || wolf.isFood(s))) return true;
         }
         return false;
     }

@@ -1,6 +1,7 @@
 // 방랑 상인과 스포너: 거래 구성(5+1), 저장/불러오기, 사라짐, 스포너의 지연·확률 갱신(난수 고정)과 스폰 위치.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.item.PotionItems;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -67,7 +68,10 @@ class WanderingTraderTest {
         t.setWanderTarget(new Pos(10, -60, -20));
         NbtCompound tag = t.saveWithoutId(new NbtCompound());
         assertEquals(12345, tag.getIntOr0("DespawnDelay"));
-        assertArrayEquals(new int[] {10, -60, -20}, (int[]) tag.tags().get("wander_target"));
+        NbtCompound target = (NbtCompound) tag.tags().get("WanderTarget");
+        assertEquals(10, target.getInt("X"));
+        assertEquals(-60, target.getInt("Y"));
+        assertEquals(-20, target.getInt("Z"));
         var back = new WanderingTrader(level, level.nextEntityId());
         back.load(tag);
         assertEquals(12345, back.despawnDelay());
@@ -204,8 +208,7 @@ class WanderingTraderTest {
         var t = trader(level);
         t.setNoAi(true);   // 목표(UseItemGoal)가 끼어들지 않게 — 여기선 마시기 자체만 본다
         level.addFreshEntity(t);
-        var potion = org.domi.furnace.server.item.ItemTools.with(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "potion"), 1),
-                "minecraft:potion_contents", java.util.Map.of("potion", "minecraft:invisibility"));
+        var potion = PotionItems.withPotion(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "potion"), 1), "minecraft:invisibility");
         t.setItemSlot(EquipmentSlot.MAINHAND, potion);
         t.startUsingItem(0);
         for (int i = 0; i < 31; i++) t.tick();

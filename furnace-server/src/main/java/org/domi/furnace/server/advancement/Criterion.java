@@ -39,10 +39,10 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
             "cured_zombie_villager", "villager_trade", "item_durability_changed", "levitation", "changed_dimension", "tick", "tame_animal",
             "placed_block", "consume_item", "effects_changed", "used_totem", "nether_travel", "fishing_rod_hooked", "channeled_lightning",
             "shot_crossbow", "killed_by_crossbow", "hero_of_the_village", "voluntary_exile", "slide_down_block", "bee_nest_destroyed",
-            "target_hit", "item_used_on_block", "default_block_use", "any_block_use", "player_generates_container_loot",
+            "target_hit", "item_used_on_block", "player_generates_container_loot",
             "thrown_item_picked_up_by_entity", "thrown_item_picked_up_by_player", "player_interacted_with_entity", "started_riding",
             "lightning_strike", "using_item", "fall_from_height", "ride_entity_in_lava", "kill_mob_near_sculk_catalyst",
-            "allay_drop_item_on_block", "avoid_vibration", "recipe_crafted", "crafter_recipe_crafted", "fall_after_explosion");
+            "allay_drop_item_on_block", "avoid_vibration", "recipe_crafted");
 
     private static final Set<String> PLAYER_TRIGGERS = Set.of("minecraft:location", "minecraft:slept_in_bed", "minecraft:tick",
             "minecraft:hero_of_the_village", "minecraft:voluntary_exile", "minecraft:avoid_vibration", "minecraft:started_riding");
@@ -174,54 +174,51 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     /** cured_zombie_villager: 좀비 문맥과 주민 문맥. */
     public record CuredEvent(LootContext zombie, LootContext villager) {}
 
-    static Criterion parse(JsonElement e, LootRegistries regs) {
-        JsonObject o = e.getAsJsonObject();
-        if (!o.has("trigger")) throw new IllegalArgumentException("Missing \"trigger\" in: MapLike[" + o + "]");
+    static Criterion parse(JsonObject o, LootRegistries regs) {
+        if (!o.has("trigger")) throw new IllegalArgumentException("Missing trigger, expected to find a string");
         String trigger = ResourceId.parse(o.get("trigger").getAsString()).toString();
         if (!trigger.startsWith("minecraft:") || !TRIGGERS.contains(trigger.substring(10))) {
-            throw new IllegalArgumentException("Unknown registry key in ResourceKey[minecraft:root / minecraft:trigger_type]: " + trigger);
+            throw new IllegalArgumentException("Invalid criterion trigger: " + trigger);
         }
-        JsonObject c = o.has("conditions") && o.get("conditions").isJsonObject() ? o.getAsJsonObject("conditions") : new JsonObject();
+        if (o.has("conditions") && !o.get("conditions").isJsonObject()) {
+            throw new IllegalArgumentException("Expected conditions to be a JsonObject, was " + o.get("conditions"));
+        }
+        JsonObject c = o.has("conditions") ? o.getAsJsonObject("conditions") : new JsonObject();
         // player 조건은 소유 스레드의 살아 있는 보기로 평가한다 — looking_at 을 스냅샷에서 미리 뜨게 만들지 않는다
-        List<LootCondition> player = c.has("player") ? EntityPredicate.liveViewOnly(() -> playerPredicate(c.get("player"), regs)) : List.of();
+        List<LootCondition> player = present(c, "player") ? EntityPredicate.liveViewOnly(() -> playerPredicate(c.get("player"), regs)) : List.of();
         return new Criterion(trigger, matcher(trigger, c, regs), player, inventoryKey(trigger, c));
     }
 
+    private static boolean present(JsonObject c, String key) { return c.has(key) && !c.get(key).isJsonNull(); }
+
     /**
-     * 색인 키: inventory_changed 이고 items 가 술어 하나뿐이며 그 술어가 아이템 id 목록 또는 태그 하나로 제한하면 그 키.
+     * 색인 키: inventory_changed 이고 items 가 술어 하나뿐이며 그 술어가 아이템 id 목록(items) 또는 태그(tag)로 제한하면 그 키.
      * 그 아이템이 아닌 것이 바뀐 사건에는 이 기준이 절대 맞지 않는다(필요 조건). 모르는 모양은 null(항상 후보).
      */
     private static InventoryKey inventoryKey(String trigger, JsonObject c) {
         if (!trigger.equals("minecraft:inventory_changed") || !c.has("items") || !c.get("items").isJsonArray()) return null;
         var arr = c.getAsJsonArray("items");
-        if (arr.size() != 1 || !arr.get(0).isJsonObject() || !arr.get(0).getAsJsonObject().has("items")) return null;
-        JsonElement it = arr.get(0).getAsJsonObject().get("items");
-        List<String> names = new ArrayList<>();
-        if (it.isJsonPrimitive()) {
-            String n = it.getAsString();
-            if (n.startsWith("#")) {
-                ResourceId tag = ResourceId.tryParse(n.substring(1));
-                return tag == null ? null : new InventoryKey(null, tag.toString());
+        if (arr.size() != 1 || !arr.get(0).isJsonObject()) return null;
+        JsonObject p = arr.get(0).getAsJsonObject();
+        if (present(p, "items") && p.get("items").isJsonArray()) {
+            Set<String> out = new java.util.HashSet<>();
+            for (JsonElement x : p.getAsJsonArray("items")) {
+                ResourceId id = x.isJsonPrimitive() ? ResourceId.tryParse(x.getAsString()) : null;
+                if (id == null) return null;
+                out.add(id.toString());
             }
-            names.add(n);
-        } else if (it.isJsonArray() && !it.getAsJsonArray().isEmpty()) {
-            for (JsonElement x : it.getAsJsonArray()) {
-                if (!x.isJsonPrimitive()) return null;
-                names.add(x.getAsString());
-            }
-        } else return null;
-        Set<String> out = new java.util.HashSet<>();
-        for (String n : names) {
-            if (n.startsWith("#")) return null;
-            ResourceId id = ResourceId.tryParse(n);
-            if (id == null) return null;
-            out.add(id.toString());
+            return out.isEmpty() ? null : new InventoryKey(Set.copyOf(out), null);
         }
-        return new InventoryKey(Set.copyOf(out), null);
+        if (present(p, "tag") && p.get("tag").isJsonPrimitive()) {
+            ResourceId tag = ResourceId.tryParse(p.get("tag").getAsString());
+            return tag == null ? null : new InventoryKey(null, tag.toString());
+        }
+        return null;
     }
 
-    /** 바닐라 EntityPredicate.ADVANCEMENT_CODEC — 조건 목록이거나, 엔티티 조건 하나(this 대상 entity_properties). */
+    /** 바닐라 EntityPredicate.fromJson(ContextAwarePredicate) — 조건 목록이거나, 엔티티 조건 하나(this 대상 entity_properties). */
     static List<LootCondition> playerPredicate(JsonElement e, LootRegistries regs) {
+        if (e.isJsonNull()) return List.of();
         if (e.isJsonArray()) {
             List<LootCondition> l = new ArrayList<>();
             for (JsonElement x : e.getAsJsonArray()) l.add(LootCondition.parse(x, regs));
@@ -235,7 +232,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
         if (PLAYER_TRIGGERS.contains(trigger)) return (ev, r) -> true;
         return switch (trigger) {
             case "minecraft:impossible" -> (ev, r) -> false;
-            case "minecraft:recipe_crafted", "minecraft:crafter_recipe_crafted" -> {
+            case "minecraft:recipe_crafted" -> {
                 // 바닐라 RecipeCraftedTrigger.TriggerInstance.matches: 레시피 id 가 같고, 재료 조건마다 아직 안 쓴 스택 하나씩이 맞아야 한다
                 if (!c.has("recipe_id")) throw new IllegalArgumentException("No key recipe_id in MapLike[" + c + "]");
                 ResourceId recipe = ResourceId.parse(c.get("recipe_id").getAsString());
@@ -285,9 +282,9 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                     return remaining.isEmpty();
                 };
             }
-            case "minecraft:placed_block", "minecraft:item_used_on_block", "minecraft:allay_drop_item_on_block",
-                 "minecraft:default_block_use", "minecraft:any_block_use" -> {
-                List<LootCondition> location = c.has("location") ? playerPredicateList(c.get("location"), regs) : List.of();
+            case "minecraft:placed_block", "minecraft:item_used_on_block", "minecraft:allay_drop_item_on_block" -> {
+                if (!c.has("location") || !c.get("location").isJsonArray()) throw new IllegalArgumentException("Failed to parse 'location' field");
+                List<LootCondition> location = playerPredicateList(c.get("location"), regs);
                 yield (ev, r) -> LootCondition.allOf(location, ((LocationEvent) ev).context());
             }
             case "minecraft:consume_item", "minecraft:using_item", "minecraft:filled_bucket", "minecraft:used_totem", "minecraft:shot_crossbow" -> {
@@ -338,7 +335,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 };
             }
             case "minecraft:enter_block", "minecraft:slide_down_block" -> {
-                String block = c.has("block") ? ResourceId.parse(c.get("block").getAsString()).toString() : null;
+                String block = block(c, regs);
                 java.util.Map<String, JsonElement> state = new java.util.LinkedHashMap<>();
                 if (c.has("state")) for (var s : c.getAsJsonObject("state").entrySet()) state.put(s.getKey(), s.getValue());
                 yield (ev, r) -> {
@@ -367,7 +364,15 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
     }
 
     private static List<LootCondition> cond(JsonObject c, String key, LootRegistries regs) {
-        return c.has(key) ? playerPredicate(c.get(key), regs) : null;
+        return present(c, key) ? playerPredicate(c.get(key), regs) : null;
+    }
+
+    /** 바닐라 트리거의 deserializeBlock — 없는 블록은 오류. */
+    private static String block(JsonObject c, LootRegistries regs) {
+        if (!c.has("block")) return null;
+        String id = ResourceId.parse(c.get("block").getAsString()).toString();
+        if (!regs.exists("minecraft:block", id)) throw new IllegalArgumentException("Unknown block type '" + id + "'");
+        return id;
     }
 
     private static ItemPredicate item(JsonObject c, String key, LootRegistries regs) {
@@ -376,17 +381,15 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
 
     private static boolean itemOk(ItemPredicate p, LootStack s, LootRegistries r) { return p == null || p.test(s, r); }
 
-    /** 이동 계열 공통: start_position·distance(·cause). */
-    private static Matcher moved(JsonObject c, LootRegistries regs, boolean cause) {
+    /** 이동 계열 공통: start_position·distance. */
+    private static Matcher moved(JsonObject c, LootRegistries regs) {
         org.domi.furnace.server.loot.LocationPredicate start = c.has("start_position")
                 ? org.domi.furnace.server.loot.LocationPredicate.parse(c.get("start_position"), regs) : null;
         Bounds[] distance = c.has("distance") ? EntityPredicate.parseDistance(c.get("distance")) : null;
-        List<LootCondition> causeCond = cause ? cond(c, "cause", regs) : null;
         return (ev, r) -> {
             MovedEvent m = (MovedEvent) ev;
             if (start != null && !start.matches(m.ctx(), m.start())) return false;
-            if (distance != null && !EntityPredicate.matchesDistance(distance, m.start(), m.now())) return false;
-            return causeCond == null || m.cause() != null && LootCondition.allOf(causeCond, m.cause());
+            return distance == null || EntityPredicate.matchesDistance(distance, m.start(), m.now());
         };
     }
 
@@ -430,6 +433,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
             }
             case "minecraft:brewed_potion" -> {
                 String potion = c.has("potion") ? ResourceId.parse(c.get("potion").getAsString()).toString() : null;
+                if (potion != null && !regs.exists("minecraft:potion", potion)) throw new IllegalArgumentException("Unknown potion '" + potion + "'");
                 yield (ev, r) -> potion == null || potion.equals(ev);
             }
             case "minecraft:summoned_entity" -> {
@@ -451,8 +455,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                     return (distance == null || EntityPredicate.matchesDistance(distance, m.start(), m.now())) && duration.matches(m.duration());
                 };
             }
-            case "minecraft:nether_travel", "minecraft:fall_from_height", "minecraft:ride_entity_in_lava" -> moved(c, regs, false);
-            case "minecraft:fall_after_explosion" -> moved(c, regs, true);
+            case "minecraft:nether_travel", "minecraft:fall_from_height", "minecraft:ride_entity_in_lava" -> moved(c, regs);
             case "minecraft:effects_changed" -> {
                 EntityPredicate effects = c.has("effects") ? effectsOnly(c.get("effects"), regs) : null;
                 List<LootCondition> source = cond(c, "source", regs);
@@ -508,7 +511,7 @@ public record Criterion(String trigger, Matcher matcher, List<LootCondition> pla
                 };
             }
             case "minecraft:bee_nest_destroyed" -> {
-                String block = c.has("block") ? ResourceId.parse(c.get("block").getAsString()).toString() : null;
+                String block = block(c, regs);
                 ItemPredicate item = item(c, "item", regs);
                 Bounds bees = Bounds.parse(c.get("num_bees_inside"));
                 yield (ev, r) -> {

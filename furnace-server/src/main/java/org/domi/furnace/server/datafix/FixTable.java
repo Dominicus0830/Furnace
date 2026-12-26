@@ -1,4 +1,4 @@
-// 고침 단계 표: 바닐라 1.21.1 DataFixers.addFixers 의 순서(스키마 버전·하위 버전, 같은 스키마 안에서는 addFixer 순서)를 그대로 따른다.
+// 고침 단계 표: 바닐라 1.20.1 DataFixers.addFixers 의 순서(스키마 버전·하위 버전, 같은 스키마 안에서는 addFixer 순서)를 그대로 따른다.
 // 구조물 템플릿(팔레트·블록 엔티티·엔티티·아이템)에 닿지 않는 고침(청크·월드 설정·통계·옵션·POI 등)은 넣지 않았다.
 package org.domi.furnace.server.datafix;
 
@@ -216,36 +216,6 @@ final class FixTable {
         }
         step(3447, "Pottery shard to sherd").item(ItemStackFixes.rename(renamer(sherds)));
         step(3448, "DecoratedPotFieldRenameFix").blockEntity(BlockEntityFixes.named("minecraft:decorated_pot", BlockEntityFixes::decoratedPotFields));
-        step(3564, "Drop invalid sign datafix data")
-            .blockEntity(BlockEntityFixes.named("minecraft:sign", BlockEntityFixes::dropInvalidSignData))
-            .blockEntity(BlockEntityFixes.named("minecraft:hanging_sign", BlockEntityFixes::dropInvalidSignData));
-        step(3568, "MobEffectIdFix")
-            .blockEntity(BlockEntityFixes.named("minecraft:beacon", MobEffectFixes::beacon))
-            .entity(MobEffectFixes::entity)
-            .item(MobEffectFixes::item);
-        blockAndItem(3692, "Rename grass to grass", renamer("minecraft:grass", "minecraft:grass"));
-        step(3800, "Rename scute").item(ItemStackFixes.rename(renamer("minecraft:scute", "minecraft:scute")));
-        step(3803, "Rename sweeping enchant").item(ItemStackFixes.tag(ItemStackFixes::sweepingEdge));
-        step(3813, "BlockPosFormatAndRenamesFix")
-            .entity(EntityFixes::blockPosFields)
-            .blockEntity(BlockEntityFixes.named("minecraft:beehive", BlockEntityFixes::beehivePos))
-            .blockEntity(BlockEntityFixes.named("minecraft:end_gateway", BlockEntityFixes::endGatewayPos))
-            .item(ItemStackFixes.tagIf(Set.of("minecraft:compass"), ItemStackFixes::lodestonePos));
-        UnaryOperator<String> jump = renamer("minecraft:horse.jump_strength", "minecraft:generic.jump_strength");
-        step(3814, "Rename jump strength attribute").item(ItemStackFixes.renameAttributes(jump)).entity(EntityFixes.renameAttributes(jump));
-        step(3818, "BeehiveFieldRenameFix").blockEntity(BlockEntityFixes.named("minecraft:beehive", BlockEntityFixes::beehiveFields));
-        step(3818, 1, "BannerPatternFormatFix").blockEntity(BlockEntityFixes.named("minecraft:banner", BlockEntityFixes::bannerPatterns));
-        step(3818, 5, "ItemStackComponentizationFix").item(ItemStackFixes::componentize);
-        step(3820, "PlayerHeadBlockProfileFix").blockEntity(BlockEntityFixes.named("minecraft:skull", BlockEntityFixes::skullProfile));
-        step(3825, "Custom name to item name")
-            .item(ItemStackFixes::customNameToItemName)
-            .blockEntity(BlockEntityFixes.named("minecraft:banner", BlockEntityFixes::bannerOminousName));
-        step(3833, "RemoveEmptyItemInBrushableBlockFix")
-            .blockEntity(BlockEntityFixes.named("minecraft:brushable_block", BlockEntityFixes::brushableEmptyItem));
-        step(3945, "AttributeIdFix, JukeboxTicksSinceSongStartedFix")
-            .item(ItemStackFixes::attributeModifierIds)
-            .entity(EntityFixes::attributeIds)
-            .blockEntity(BlockEntityFixes.named("minecraft:jukebox", BlockEntityFixes::jukeboxTicks));
         STEPS = List.copyOf(StructureDataFixer.sorted(list));
     }
 }

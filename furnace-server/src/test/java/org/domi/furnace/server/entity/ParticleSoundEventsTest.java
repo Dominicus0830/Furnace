@@ -78,113 +78,70 @@ class ParticleSoundEventsTest {
         return p;
     }
 
-    /** 첫 nextFloat 이 기준 아래/이상인 시드. */
-    private static long seedWhere(boolean below035) {
-        for (long s = 1; ; s++) {
-            if ((new LegacyRandomSource(s).nextFloat() < 0.35F) == below035) return s;
-        }
+    // ------------------------------------------------------------------ 영혼 가속 소리(spawnSoulSpeedParticle — 입자는 클라이언트가 스스로 뿌린다)
+
+    private static final PlayerLocationEffects.Ground SOUL_SAND = new PlayerLocationEffects.Ground(() -> true, () -> false);
+    private static final PlayerLocationEffects.Ground STONE = new PlayerLocationEffects.Ground(() -> false, () -> false);
+
+    /** 가로로 움직이는 중인 영혼 가속 신발의 플레이어(tickCount 0). 처음 한 번 돌려 칸 바뀜(내구도 난수)을 먼저 끝낸다. */
+    private static Player soulWalker(RecLevel level) {
+        var p = player(level);
+        p.inventory().set(8, enchanted("minecraft:netherite_boots", "minecraft:soul_speed", 1));
+        p.combatTick();
+        PlayerLocationEffects.tick(p, level, SOUL_SAND);
+        while (p.combatTicks() % 5 != 0) p.combatTick();
+        p.motion().setVelocity(0.1, 0.0, 0.1);
+        level.sounds.clear();
+        return p;
     }
 
-    // ------------------------------------------------------------------ 영혼 가속 tick 효과
-
     @Test
-    void soulSpeedSpawnsSoulParticleAndSound() {
-        var level = new RecLevel(seedWhere(true));
-        var p = player(level);
-        p.inventory().set(8, enchanted("minecraft:iron_boots", "minecraft:soul_speed", 1));
-        PlayerLocationEffects.tickEffects(p, level, () -> true);
-        assertEquals(1, level.particles.size());
-        var pt = level.particles.get(0);
-        assertEquals("minecraft:soul", pt.options().type());
-        assertFalse(pt.force());
-        assertEquals(0, pt.count(), "count 0 = 속도 입자");
-        assertEquals(1.0, pt.speed());
-        assertEquals(-0.02, pt.dx(), 1e-6);   // known movement × -0.2
-        assertEquals(0.1, pt.dy(), 1e-6);
-        assertEquals(0.0, pt.dz(), 1e-9);
-        assertEquals(-59.9, pt.y(), 1e-6);    // 발 + 0.1
-        assertTrue(Math.abs(pt.x() - 0.6) <= 0.3 && Math.abs(pt.z() - 0.5) <= 0.3, "몸 너비 0.6 안");
-        assertEquals(1, level.sounds.size());
+    void soulSpeedDrawsFromTheEntityRandomAndPlaysTheSound() {
+        var level = new RecLevel(1);
+        var p = soulWalker(level);
+        p.random().setSeed(7L);
+        PlayerLocationEffects.tick(p, level, SOUL_SAND);
+        var ref = new LegacyRandomSource(7L);
+        ref.nextDouble();
+        ref.nextDouble();
+        float volume = ref.nextFloat() * 0.4F + ref.nextFloat() > 0.9F ? 0.6F : 0.0F, pitch = 0.6F + ref.nextFloat() * 0.4F;
+        assertTrue(level.particles.isEmpty());
+        assertEquals(1, level.sounds.size(), "소리는 크기가 0 이어도 낸다");
         var s = level.sounds.get(0);
         assertEquals("minecraft:particle.soul_escape", s.sound());
-        assertEquals("player", s.source());
-        assertEquals(0.6F, s.volume());
-        assertTrue(s.pitch() >= 0.6F && s.pitch() < 1.0F);
+        assertEquals(volume, s.volume());
+        assertEquals(pitch, s.pitch());
+        assertEquals(ref.nextInt(), p.random().nextInt(), "난수는 엔티티 것으로 다섯 번");
     }
 
     @Test
-    void soulSpeedSoundOnlyWithChanceButParticleAlways() {
-        var level = new RecLevel(seedWhere(false));   // 첫 nextFloat ≥ 0.35 → 소리 없음
-        var p = player(level);
-        p.inventory().set(8, enchanted("minecraft:iron_boots", "minecraft:soul_speed", 3));
-        PlayerLocationEffects.tickEffects(p, level, () -> true);
-        assertEquals(1, level.particles.size());
-        assertTrue(level.sounds.isEmpty());
-    }
-
-    @Test
-    void soulSpeedNeedsGroundSoulBlockMovementAndFifthTick() {
-        // 조건 하나라도 어긋나면 입자·소리 없음
-        var level = new RecLevel(seedWhere(true));
-        var p = player(level);
-        p.inventory().set(8, enchanted("minecraft:iron_boots", "minecraft:soul_speed", 1));
-        PlayerLocationEffects.tickEffects(p, level, () -> false);   // 영혼 블록 위가 아님
-        assertTrue(level.particles.isEmpty() && level.sounds.isEmpty());
-
+    void soulSpeedNeedsSoulBlockMovementAndFifthTick() {
+        var level = new RecLevel(1);
+        var p = soulWalker(level);
+        PlayerLocationEffects.tick(p, level, STONE);   // 영혼 블록 위가 아님
+        p.motion().setVelocity(0.1, 0.0, 0.0);   // x·z 둘 다 0 이 아니어야 한다
+        PlayerLocationEffects.tick(p, level, SOUL_SAND);
+        p.motion().setVelocity(0.1, 0.0, 0.1);
         p.combatTick();   // tickCount % 5 != 0
-        PlayerLocationEffects.tickEffects(p, level, () -> true);
-        assertTrue(level.particles.isEmpty() && level.sounds.isEmpty());
-        for (int i = 0; i < 4; i++) p.combatTick();   // 다시 5의 배수
-        assertEquals(5, p.combatTicks());
-        PlayerLocationEffects.tickEffects(p, level, () -> true);
-        assertEquals(1, level.particles.size());
-
-        // 멈춰 있으면(known movement 0) 없음
-        level.particles.clear();
-        p.applyMove(0.6, -60, 0.5, 0, 0, true);
-        PlayerLocationEffects.tickEffects(p, level, () -> true);
-        assertTrue(level.particles.isEmpty());
-
-        // 공중
-        p.applyMove(0.7, -59, 0.5, 0, 0, false);
-        PlayerLocationEffects.tickEffects(p, level, () -> true);
-        assertTrue(level.particles.isEmpty());
-    }
-
-    @Test
-    void withoutSoulSpeedBootsNothingAndNoLevelRandomUsed() {
-        var level = new RecLevel(7);
-        var p = player(level);
-        var probe = new LegacyRandomSource(7);
-        PlayerLocationEffects.tickEffects(p, level, () -> true);
-        assertTrue(level.particles.isEmpty() && level.sounds.isEmpty());
-        assertEquals(probe.nextFloat(), level.rnd.nextFloat(), "영혼 가속이 없으면 레벨 난수를 쓰지 않는다");
-    }
-
-    @Test
-    void soulSpeedConsumesOneLevelRandomFloatEveryTick() {
-        // random_chance 는 all_of 의 첫 항이라 입자 조건이 거짓이어도 매 틱 레벨 난수 하나(nextFloat)를 쓴다
-        var level = new RecLevel(11);
-        var p = player(level);
-        p.inventory().set(8, enchanted("minecraft:iron_boots", "minecraft:soul_speed", 1));
-        p.combatTick();   // 5의 배수가 아님
-        PlayerLocationEffects.tickEffects(p, level, () -> true);
-        var probe = new LegacyRandomSource(11);
-        probe.nextFloat();
-        assertEquals(probe.nextFloat(), level.rnd.nextFloat());
+        PlayerLocationEffects.tick(p, level, SOUL_SAND);
+        assertTrue(level.sounds.isEmpty());
+        p.inventory().set(8, ItemStack.EMPTY);
+        while (p.combatTicks() % 5 != 0) p.combatTick();
+        PlayerLocationEffects.tick(p, level, SOUL_SAND);
+        assertTrue(level.sounds.isEmpty(), "신발이 없으면 없다");
     }
 
     // ------------------------------------------------------------------ 착지 블록 입자
 
     @Test
     void landingParticleCountAndCenter() {
-        assertEquals(100, LandingParticles.count(10.0F, 3.0));   // ceil(7)=7 → 0.2+7/15 = 0.6667 → 100
-        assertEquals((int) (150.0 * 2.5), LandingParticles.count(100.0F, 3.0));   // 상한 2.5
-        assertEquals((int) (150.0 * (double) (0.2F + 1.0F / 15.0F)), LandingParticles.count(3.5F, 3.0));   // ceil(0.5)=1
+        assertEquals(100, LandingParticles.count(10.0F));   // ceil(7)=7 → 0.2+7/15 = 0.6667 → 100
+        assertEquals((int) (150.0 * 2.5), LandingParticles.count(100.0F));   // 상한 2.5
+        assertEquals((int) (150.0 * (double) (0.2F + 1.0F / 15.0F)), LandingParticles.count(3.5F));   // ceil(0.5)=1
 
         var level = new RecLevel(1);
         int stone = B.defaultState("minecraft:stone");
-        LandingParticles.spawn(level, 0.5, -60, 0.5, new Pos(0, -60, 0), new Pos(0, -61, 0), stone, 10.0F, 3.0);
+        LandingParticles.spawn(level, 0.5, -60, 0.5, new Pos(0, -60, 0), new Pos(0, -61, 0), stone, 10.0F);
         assertEquals(1, level.particles.size());
         var pt = level.particles.get(0);
         assertEquals("minecraft:block", pt.options().type());
@@ -200,9 +157,9 @@ class ParticleSoundEventsTest {
     void landingParticleSkippedForShortFallAirOrUnloaded() {
         var level = new RecLevel(1);
         int stone = B.defaultState("minecraft:stone");
-        LandingParticles.spawn(level, 0.5, -60, 0.5, new Pos(0, -60, 0), new Pos(0, -61, 0), stone, 3.0F, 3.0);   // fall > safe 가 아님
-        LandingParticles.spawn(level, 0.5, -60, 0.5, new Pos(0, -60, 0), new Pos(0, -61, 0), B.defaultState("minecraft:air"), 10.0F, 3.0);
-        LandingParticles.spawn(level, 0.5, -60, 0.5, new Pos(0, -60, 0), new Pos(0, -61, 0), -1, 10.0F, 3.0);
+        LandingParticles.spawn(level, 0.5, -60, 0.5, new Pos(0, -60, 0), new Pos(0, -61, 0), stone, 3.0F);   // fall > safe 가 아님
+        LandingParticles.spawn(level, 0.5, -60, 0.5, new Pos(0, -60, 0), new Pos(0, -61, 0), B.defaultState("minecraft:air"), 10.0F);
+        LandingParticles.spawn(level, 0.5, -60, 0.5, new Pos(0, -60, 0), new Pos(0, -61, 0), -1, 10.0F);
         assertTrue(level.particles.isEmpty());
     }
 
@@ -211,7 +168,7 @@ class ParticleSoundEventsTest {
         var level = new RecLevel(1);
         int stone = B.defaultState("minecraft:stone");
         // 엔티티는 칸 (0,.,0) 에 있는데 발밑 칸은 (1,.,0): x 로 0.9 → 칸 가운데(1.5) 기준 dx=-0.6, dz=0.0 → max 0.6 → x=1.5+(-0.6/0.6)*0.5=1.0, z=0.5
-        LandingParticles.spawn(level, 0.9, -60, 0.5, new Pos(0, -60, 0), new Pos(1, -61, 0), stone, 10.0F, 3.0);
+        LandingParticles.spawn(level, 0.9, -60, 0.5, new Pos(0, -60, 0), new Pos(1, -61, 0), stone, 10.0F);
         var pt = level.particles.get(0);
         assertEquals(1.0, pt.x(), 1e-9);
         assertEquals(0.5, pt.z(), 1e-9);
@@ -241,7 +198,7 @@ class ParticleSoundEventsTest {
     // ------------------------------------------------------------------ 낙타 질주
 
     @Test
-    void camelDashEmitsEntityActionAndSetsDashing() {
+    void camelDashSoundsAndSetsDashing() {
         var level = new RecLevel(1);
         Camel camel = (Camel) Entities.create(level, "minecraft:camel");
         camel.moveTo(0.5, -60, 0.5, 0, 0);
@@ -252,10 +209,10 @@ class ParticleSoundEventsTest {
         assertFalse(camel.isDashing());
         camel.handleStartJump(80);
         assertTrue(camel.isDashing());
-        assertEquals(List.of(GameEvent.ENTITY_ACTION), level.events);
+        assertTrue(level.events.isEmpty());
         assertEquals(1, level.sounds.size());
         assertEquals("entity.camel.dash", level.sounds.get(0).sound());
-        assertEquals(0.8F, level.sounds.get(0).volume(), "makeSound: 말 계열 크기 0.8");
+        assertEquals(1.0F, level.sounds.get(0).volume());
     }
 
     @Test

@@ -53,16 +53,6 @@ class A10MobParityTest {
         }
     }
 
-    /** copper_grate 는 never(dga.a), 나머지 구리 격자 7종은 ofFullCopy(copper_grate)(dtb$d.a(dtb)) 로 never 를 물려받는다. */
-    @Test
-    void copperGratesAreNeverValidSpawn() {
-        for (String ox : List.of("", "exposed_", "weathered_", "oxidized_")) {
-            for (String wax : List.of("", "waxed_")) {
-                String b = "minecraft:" + wax + ox + "copper_grate";
-                assertFalse(validSpawnOn(b, "minecraft:zombie"), b + ": 바닐라 never");
-            }
-        }
-    }
 
     @Test
     void alwaysBlocksStayValid() {
@@ -76,11 +66,11 @@ class A10MobParityTest {
     @Test
     void catAvoidPlayersGoalPriorityIs4() {
         Cat cat = new Cat(LEVEL, LEVEL.nextEntityId());
-        cat.setTame(false, false);
+        cat.setTame(false);
         var t = MobGoalTableTest.table(cat.goalSelector);
         assertTrue(t.contains("4 CatAvoidEntityGoal"), "바닐라 4 CatAvoidEntityGoal: " + t);
         assertFalse(t.contains("3 CatAvoidEntityGoal"), t.toString());
-        cat.setTame(true, false);
+        cat.setTame(true);
         assertFalse(MobGoalTableTest.table(cat.goalSelector).stream().anyMatch(s -> s.endsWith("CatAvoidEntityGoal")), "길들면 뺀다");
     }
 

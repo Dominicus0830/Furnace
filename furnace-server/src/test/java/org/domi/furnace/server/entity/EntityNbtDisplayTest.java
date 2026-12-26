@@ -278,19 +278,14 @@ class EntityNbtDisplayTest {
     void cloudParticleAndPotionContentsRoundTrip() {
         var level = new BlockPlacementTest.TestLevel();
         NbtCompound in = display("minecraft:area_effect_cloud");
-        NbtCompound particle = new NbtCompound();
-        particle.putString("type", "minecraft:dust");
-        particle.putList("color", floats(1.0F, 0.5F, 0.0F));
-        particle.putFloat("scale", 2.0F);
-        in.putCompound("Particle", particle);
+        in.putString("Particle", "minecraft:dust 1.00 0.50 0.00 2.00");   // 1.20.1: 입자 명령 문법의 글자
         NbtCompound pc = new NbtCompound();
         pc.putString("potion", "minecraft:poison");
         in.putCompound("potion_contents", pc);
         AreaEffectCloud cloud = (AreaEffectCloud) Entities.load(level, in);
         assertEquals(new ParticleOptions.Dust(1.0F, 0.5F, 0.0F, 2.0F), cloud.getParticle());
         NbtCompound out = cloud.save();
-        NbtCompound p2 = (NbtCompound) out.tags().get("Particle");
-        assertEquals("minecraft:dust", p2.tags().get("type"));
+        assertEquals("minecraft:dust 1.00 0.50 0.00 2.00", out.tags().get("Particle"));
         assertEquals("minecraft:poison", ((NbtCompound) out.tags().get("potion_contents")).tags().get("potion"));
     }
 
@@ -437,7 +432,7 @@ class EntityNbtDisplayTest {
         boolean found = false;
         for (Entity e : level.entities().all()) {
             if (e instanceof ItemEntity ie && org.domi.furnace.server.item.ItemTools.itemName(ie.getItem()).equals("minecraft:armor_stand")) {
-                found = org.domi.furnace.server.item.ItemTools.component(ie.getItem(), "minecraft:custom_name") instanceof String s && s.contains("Bob");
+                found = org.domi.furnace.server.item.ItemTools.customName(ie.getItem()) instanceof String s && s.contains("Bob");
             }
         }
         assertTrue(found, "거치대 아이템에 커스텀 이름");

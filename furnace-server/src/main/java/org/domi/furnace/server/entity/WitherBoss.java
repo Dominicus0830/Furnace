@@ -29,7 +29,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     private static final int[] TARGET_IDS = {DATA_TARGET_A, DATA_TARGET_B, DATA_TARGET_C};
     private static final int INVULNERABLE_TICKS = 220;
     private static final java.util.function.Predicate<Targetable> LIVING_SELECTOR =
-            t -> !(t instanceof Entity e && e.type().is("minecraft:wither_friends")) && t.canBeSeenAsEnemy();
+            t -> !(t instanceof LivingEntity e && (e.getMobType() == MobType.UNDEAD || e instanceof ArmorStand)) && t.canBeSeenAsEnemy();   // ArmorStand.attackable 은 거짓
     private static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forCombat().range(20.0).selector(LIVING_SELECTOR);
 
     private final int[] nextHeadUpdate = new int[2];
@@ -277,11 +277,10 @@ public class WitherBoss extends Monster implements RangedAttackMob {
                 destroyBlocksTick--;
                 if (destroyBlocksTick == 0 && level.gameRule("mobGriefing")) {
                     boolean any = false;
-                    int j = (int) Math.floor(bbWidth() / 2.0F + 1.0F), k = (int) Math.floor(bbHeight());
                     int bx = (int) Math.floor(x()), by = (int) Math.floor(y()), bz = (int) Math.floor(z());
-                    for (int px = bx - j; px <= bx + j; px++) {
-                        for (int py = by; py <= by + k; py++) {
-                            for (int pz = bz - j; pz <= bz + j; pz++) {
+                    for (int px = bx - 1; px <= bx + 1; px++) {
+                        for (int pz = bz - 1; pz <= bz + 1; pz++) {
+                            for (int py = by; py <= by + 3; py++) {
                                 Pos pos = new Pos(px, py, pz);
                                 int s = level.getBlockState(pos);
                                 // CraftBukkit(+Paper 새 상태): EntityChangeBlockEvent 를 막은 칸은 건너뛴다
@@ -338,14 +337,14 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         if (source.type().equals("drown") || attacker instanceof WitherBoss) return false;
         if (getInvulnerableTicks() > 0 && !source.bypassesInvulnerability()) return false;
         if (isPowered()) {
             Entity direct = directCause();
-            if (direct != null && (direct.type().is("minecraft:arrows") || direct instanceof WitherSkull)) return false;
+            if (direct instanceof AbstractArrow) return false;
         }
-        if (attacker instanceof Entity e && e.type().is("minecraft:wither_friends")) return false;
+        if (attacker instanceof LivingEntity e && e.getMobType() == getMobType()) return false;
         if (destroyBlocksTick <= 0) destroyBlocksTick = 20;
         for (int i = 0; i < idleHeadUpdates.length; i++) idleHeadUpdates[i] += 3;
         return super.hurtByBody(source, amount, attacker);

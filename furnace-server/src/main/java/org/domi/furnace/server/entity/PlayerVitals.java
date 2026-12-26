@@ -2495,6 +2495,14 @@ public class PlayerVitals {
         return removed;
     }
 
+    /** Paper removeEffectNoUpdate(종류): 클라이언트에 알리지 않고 지운다(습격 대장을 죽여 징조를 겹쳐 걸 때). */
+    public void removeEffectNoUpdate(MobEffect effect) {
+        MobEffectInstance e;
+        synchronized (this) { e = effects.get(effect); }
+        if (e == null || potionCancelled(e, Cause.UNKNOWN, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.REMOVED)) return;
+        synchronized (this) { effects.remove(effect); }
+    }
+
     /** 바닐라 removeAllEffects(우유·/effect clear): 원인 UNKNOWN(Paper). */
     public int removeAllEffects() { return removeAllEffects(Cause.UNKNOWN); }
 

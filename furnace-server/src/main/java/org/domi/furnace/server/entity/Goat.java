@@ -102,7 +102,7 @@ public class Goat extends Animal {
         super.setYHeadRot(yBodyRot() + Math.clamp(diff, (float) -max, (float) max));
     }
 
-    @Override public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:goat_food"); }
+    @Override public boolean isFood(ItemStack s) { return MobItems.is(s, "minecraft:wheat"); }
 
     @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {

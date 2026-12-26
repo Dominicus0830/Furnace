@@ -86,7 +86,7 @@ class AnimalBreedingTest {
     @Test
     void allAnimalsSaveAndLoad() {
         var level = new BlockPlacementTest.TestLevel();
-        for (String id : new String[] {"minecraft:chicken", "minecraft:cow", "minecraft:pig", "minecraft:sheep", "minecraft:mooshroom", "minecraft:rabbit", "minecraft:wolf", "minecraft:ocelot", "minecraft:cat", "minecraft:polar_bear", "minecraft:husk", "minecraft:giant", "minecraft:zombie_villager", "minecraft:zombified_piglin", "minecraft:skeleton", "minecraft:stray", "minecraft:bogged", "minecraft:wither_skeleton", "minecraft:creeper", "minecraft:tnt", "minecraft:spider", "minecraft:cave_spider", "minecraft:slime", "minecraft:magma_cube", "minecraft:enderman", "minecraft:silverfish", "minecraft:endermite", "minecraft:witch", "minecraft:cod", "minecraft:potion"}) {
+        for (String id : new String[] {"minecraft:chicken", "minecraft:cow", "minecraft:pig", "minecraft:sheep", "minecraft:mooshroom", "minecraft:rabbit", "minecraft:wolf", "minecraft:ocelot", "minecraft:cat", "minecraft:polar_bear", "minecraft:husk", "minecraft:giant", "minecraft:zombie_villager", "minecraft:zombified_piglin", "minecraft:skeleton", "minecraft:stray", "minecraft:wither_skeleton", "minecraft:creeper", "minecraft:tnt", "minecraft:spider", "minecraft:cave_spider", "minecraft:slime", "minecraft:magma_cube", "minecraft:enderman", "minecraft:silverfish", "minecraft:endermite", "minecraft:witch", "minecraft:cod", "minecraft:potion"}) {
             Entity e = Entities.create(level, id);
             assertNotNull(e, id);
             e.moveTo(0.5, -60, 0.5, 0, 0);
@@ -124,7 +124,7 @@ class AnimalBreedingTest {
         var p = new Player(3, java.util.UUID.randomUUID(), "Steve", new org.domi.furnace.server.ConcurrentEmbeddedChannel());
         w.tame(p);
         assertTrue(w.isTame());
-        assertEquals(40.0F, w.health(), 0.001);
+        assertEquals(20.0F, w.health(), 0.001);
         NbtCompound tag = w.save();
         Wolf back = (Wolf) Entities.load(level, tag);
         assertTrue(back.isTame());

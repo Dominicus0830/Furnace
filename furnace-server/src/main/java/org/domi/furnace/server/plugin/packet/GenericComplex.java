@@ -1,5 +1,5 @@
 // E5 손 코덱: 값 타입이 크거나 종류마다 모양이 다른 12종(입자·폭발·청크·빛·명령 트리·레시피 둘·발전 과제·태그·서명 채팅·상인 거래·번들 구분자)을
-// 바닐라 1.21.1 와이어 그대로 읽고 쓴다. 규칙은 GenericHand 과 같다: 필드 이름은 Mojang 필드 이름의 snake_case, 필드 순서는 와이어 순서,
+// 바닐라 1.20.1 와이어 그대로 읽고 쓴다. 규칙은 GenericHand 과 같다: 필드 이름은 Mojang 필드 이름의 snake_case, 필드 순서는 와이어 순서,
 // 비트 묶음은 Boolean 필드, 조건부 부분은 Optional. 종류마다 모양이 다른 값(입자·레시피·명령 인자·위치 소스)은 type(명령 인자는 parser) 필드가
 // 나머지 필드를 정한다. 값 모양 표는 docs/api/packets.md "복잡한 종류", 바닐라 근거는 docs/feature-parity/context-notes/2026-11-12-easy-nms-e5.md.
 // 쓰기 검사는 "바닐라 서버가 보낼 수 있는 값"까지다 — 바닐라 클라이언트가 디코드나 적용에서 끊기는 값(빛 배열 크기, 명령 트리 순환, 같은 레시피 id …)은
@@ -61,11 +61,8 @@ final class GenericComplex {
         if (d.direction() != PacketDirection.CLIENTBOUND) return null;
         return switch (d.wireName()) {
             case "bundle_delimiter" -> new Seq().build();   // 본문 없음(구분자 짝은 서버가 맞춘다 — PacketServiceImpl 이 혼자 보내기를 막는다)
-            case "level_particles" -> new Seq()
-                    .f("override_limiter", BOOL).f("x", F64).f("y", F64).f("z", F64)
-                    .f("x_dist", F32).f("y_dist", F32).f("z_dist", F32).f("max_speed", F32).f("count", I32)
-                    .f("particle", particle(c)).build();
-            case "explode" -> explode(c, d);
+            case "level_particles" -> levelParticles(c);
+            case "explode" -> explode();
             case "light_update" -> new Seq().f("x", VARINT).f("z", VARINT).f("light_data", LIGHT_DATA).build();
             case "level_chunk_with_light" -> new Seq().f("x", I32).f("z", I32).f("chunk_data", chunkData()).f("light_data", LIGHT_DATA).build();
             case "commands" -> commands();
@@ -97,14 +94,20 @@ final class GenericComplex {
     private static IllegalArgumentException bad(String msg) { return new IllegalArgumentException(msg); }
 
     /**
-     * {key: 이름, 나머지…} — 이름(와이어는 names 안 번호, varint)이 나머지 필드 모양을 정한다. shapes 에 없는 이름은 fallback 모양
+     * {key: 이름, 나머지…} — 이름(와이어는 names 안 번호 varint, byName 이면 이름 문자열)이 나머지 필드 모양을 정한다. shapes 에 없는 이름은 fallback 모양
      * (null 이면 그 이름은 받지 않는다). 쓸 때 이름은 identifier 규칙으로 고친다(이름공간 없으면 minecraft:).
      */
-    private static Node keyed(String key, String what, List<String> names, Map<String, Compiled> shapes, Compiled fallback) {
+    private static Node keyed(String key, String what, List<String> names, boolean byName, Map<String, Compiled> shapes, Compiled fallback) {
         return node(PacketStruct.class, b -> {
-            int id = Types.readVarInt(b);
-            if (id < 0 || id >= names.size()) throw bad(what + " id out of range: " + id);
-            String name = names.get(id);
+            String name;
+            if (byName) {
+                name = GenericCodec.identifier((String) IDENTIFIER.read(b));
+                if (!names.contains(name)) throw bad("unknown " + what + ": " + name);
+            } else {
+                int id = Types.readVarInt(b);
+                if (id < 0 || id >= names.size()) throw bad(what + " id out of range: " + id);
+                name = names.get(id);
+            }
             Compiled s = shapes.getOrDefault(name, fallback);
             if (s == null) throw bad(what + " " + name + " is not handled yet");
             LinkedHashMap<String, Object> m = new LinkedHashMap<>();
@@ -121,7 +124,8 @@ final class GenericComplex {
             if (s == null) throw bad(what + " " + name + " is not handled yet");
             LinkedHashMap<String, Object> rest = new LinkedHashMap<>(p.asMap());
             rest.remove(key);
-            Types.writeVarInt(o, id);
+            if (byName) Types.writeString(o, name);
+            else Types.writeVarInt(o, id);
             GenericCodec.writeStruct(s, PacketStruct.of(rest), o, what + "(" + name + ")");
         });
     }
@@ -151,19 +155,6 @@ final class GenericComplex {
         return identifier && k instanceof String str && str.indexOf(':') < 0 ? "minecraft:" + str : k;
     }
 
-    /** 빈 스택을 받지 않는 아이템(바닐라 ItemStack.STREAM_CODEC — 읽기도 "Empty ItemStack not allowed" 로 실패). */
-    private static Node nonEmptyItem(GenericCodec c) {
-        Node n = c.itemStack();
-        return node(ItemStack.class, b -> {
-            ItemStack s = (ItemStack) n.read(b);
-            if (s.isEmpty()) throw bad("an empty item cannot appear (Empty ItemStack not allowed)");
-            return s;
-        }, (o, v) -> {
-            if (((ItemStack) v).isEmpty()) throw bad("an empty item cannot be written (the vanilla client disconnects with Empty ItemStack not allowed)");
-            n.write(o, v);
-        });
-    }
-
     /** BitSet(바닐라 writeBitSet = toLongArray — 끝의 0 long 은 빠진다). 값은 long[]; 읽기·쓰기 모두 끝의 0 을 떼어 바닐라와 같은 바이트로. */
     private static final Node BIT_SET = node(long[].class, b -> trim((long[]) GenericCodec.LONGS.read(b)),
             (o, v) -> GenericCodec.LONGS.write(o, trim((long[]) v)));
@@ -181,40 +172,70 @@ final class GenericComplex {
 
     // ------------------------------------------------------------------ 입자
 
-    /** 위치 소스(바닐라 PositionSource.STREAM_CODEC: position_source_type 번호 + 내용) — {type:"minecraft:block", pos} · {type:"minecraft:entity", entity_id, y_offset}. */
-    private static final Node POSITION_SOURCE = keyed("type", "position source", List.of("minecraft:block", "minecraft:entity"), Map.of(
+    /** 위치 소스(바닐라 PositionSourceType.toNetwork: 종류 이름 문자열 + 내용) — {type:"minecraft:block", pos} · {type:"minecraft:entity", entity_id, y_offset}. */
+    private static final Node POSITION_SOURCE = keyed("type", "position source", List.of("minecraft:block", "minecraft:entity"), true, Map.of(
             "minecraft:block", shape(List.of("pos"), List.of(BLOCK_POS)),
             "minecraft:entity", shape(List.of("entity_id", "y_offset"), List.of(VARINT, F32))), null);
 
-    /** 먼지 입자 크기 — 바닐라 ScalableParticleOptionsBase 생성자가 0.01~4 로 죈다(바닐라 서버는 그 밖의 값을 보낼 수 없다). */
+    /** 먼지 입자 크기 — 바닐라 DustParticleOptionsBase 생성자가 0.01~4 로 죈다(바닐라 서버는 그 밖의 값을 보낼 수 없다). */
     private static final Node SCALE = node(Float.class, b -> F32.read(b), (o, v) -> {
         float f = (Float) v;
         o.writeFloat(f < 0.01F ? 0.01F : Math.min(f, 4.0F));
     });
 
     /**
-     * 입자(바닐라 ParticleTypes.STREAM_CODEC: particle_type 번호 + 종류별 내용) — {type, …}. 내용이 있는 종류:
-     * block·block_marker·falling_dust·dust_pillar {state}, dust {color{x,y,z}, scale}, dust_color_transition {from_color, to_color, scale},
-     * entity_effect {color(ARGB i32)}, item {item_stack(빈 것 안 됨)}, sculk_charge {roll}, shriek {delay}, vibration {destination, arrival_in_ticks}.
-     * 나머지는 {type} 뿐.
+     * 입자의 종류별 내용 — {type, …}. 내용이 있는 종류: block·block_marker·falling_dust {state}, dust {color{x,y,z}, scale},
+     * dust_color_transition {from_color, scale, to_color}, item {item_stack}, sculk_charge {roll}, shriek {delay}, vibration {destination, arrival_in_ticks}.
+     * 나머지는 {type} 뿐(1.20.1 은 entity_effect 도 내용이 없다 — 색은 level_particles 의 x_dist·y_dist·z_dist 로 보낸다).
      */
-    private static Node particle(GenericCodec c) {
+    private static Map<String, Compiled> particleShapes(GenericCodec c) {
         Compiled block = shape(List.of("state"), List.of(c.blockState()));
         Map<String, Compiled> shapes = new HashMap<>();
-        for (String b : List.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust", "minecraft:dust_pillar")) shapes.put(b, block);
+        for (String b : List.of("minecraft:block", "minecraft:block_marker", "minecraft:falling_dust")) shapes.put(b, block);
         shapes.put("minecraft:dust", shape(List.of("color", "scale"), List.of(VEC3F, SCALE)));
-        shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "to_color", "scale"), List.of(VEC3F, VEC3F, SCALE)));
-        shapes.put("minecraft:entity_effect", shape(List.of("color"), List.of(I32)));
-        shapes.put("minecraft:item", shape(List.of("item_stack"), List.of(nonEmptyItem(c))));
+        shapes.put("minecraft:dust_color_transition", shape(List.of("from_color", "scale", "to_color"), List.of(VEC3F, SCALE, VEC3F)));
+        shapes.put("minecraft:item", shape(List.of("item_stack"), List.of(c.itemStack())));
         shapes.put("minecraft:sculk_charge", shape(List.of("roll"), List.of(F32)));
         shapes.put("minecraft:shriek", shape(List.of("delay"), List.of(VARINT)));
         shapes.put("minecraft:vibration", shape(List.of("destination", "arrival_in_ticks"), List.of(POSITION_SOURCE, VARINT)));
-        return keyed("type", "particle", ParticleOptions.Registry.names(), shapes, EMPTY);
+        return shapes;
+    }
+
+    /** 와이어: 입자 종류 번호가 맨 앞, 공통 필드(override_limiter … count), 종류별 내용이 맨 뒤. 필드 순서는 바닐라 필드 순서다. */
+    private static Compiled levelParticles(GenericCodec c) {
+        Node particle = keyed("type", "particle", ParticleOptions.Registry.names(), false, particleShapes(c), EMPTY);
+        List<String> common = List.of("override_limiter", "x", "y", "z", "x_dist", "y_dist", "z_dist", "max_speed", "count");
+        List<Node> nodes = List.of(BOOL, F64, F64, F64, F32, F32, F32, F32, I32);
+        List<String> names = new ArrayList<>(common);
+        names.add("particle");
+        List<Node> kinds = new ArrayList<>(nodes);
+        kinds.add(particle);
+        return GenericCodec.shape(names, kinds, GenericHand.hand((b, m) -> {
+            // 종류 번호와 내용 사이에 공통 필드가 끼어 있다: 둘을 이어 붙인 버퍼로 입자 노드에 넘긴다
+            int typeStart = b.readerIndex();
+            Types.readVarInt(b);
+            ByteBuf type = b.slice(typeStart, b.readerIndex() - typeStart);
+            for (int i = 0; i < nodes.size(); i++) m.put(common.get(i), nodes.get(i).read(b));
+            ByteBuf joined = io.netty.buffer.Unpooled.wrappedBuffer(type, b.slice());
+            m.put("particle", particle.read(joined));
+            b.skipBytes(joined.readerIndex() - type.readableBytes());
+        }, (o, m) -> {
+            ByteBuf one = io.netty.buffer.Unpooled.buffer();
+            try {
+                particle.write(one, m.get("particle"));
+                int id = Types.readVarInt(one);
+                Types.writeVarInt(o, id);
+                for (int i = 0; i < nodes.size(); i++) nodes.get(i).write(o, m.get(common.get(i)));
+                o.writeBytes(one);
+            } finally {
+                one.release();
+            }
+        }));
     }
 
     // ------------------------------------------------------------------ 폭발
 
-    /** 바닐라 1.21.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.21.1.txt. */
+    /** 바닐라 1.20.1 클라이언트의 레지스트리 이름(정적 + 동기화). registries/client-registries-1.20.1.txt. */
     private static final class ClientRegistries {
         static final Set<String> NAMES = load();
 
@@ -246,15 +267,13 @@ final class GenericComplex {
     }
 
     /**
-     * x·y·z, power, to_blow(부서진 칸 — 와이어는 floor(x,y,z) 에서 i8 셋 차이, 값은 절대 좌표 BlockPos), 밀림 셋, block_interaction,
-     * small_explosion_particles·large_explosion_particles(입자), explosion_sound(소리). 차이가 i8 밖이면 바닐라는 잘라 엉뚱한 칸을 보내므로 쓰지 않는다.
+     * x·y·z, power, to_blow(부서진 칸 — 와이어는 floor(x,y,z) 에서 i8 셋 차이, 값은 절대 좌표 BlockPos), 밀림 셋.
+     * 차이가 i8 밖이면 바닐라는 잘라 엉뚱한 칸을 보내므로 쓰지 않는다.
      */
-    private static Compiled explode(GenericCodec c, PacketDef d) {
-        Node interaction = c.fieldNode(d, "blockInteraction"), sound = c.fieldNode(d, "explosionSound"), particle = particle(c);
+    private static Compiled explode() {
         Node toBlow = GenericCodec.list(BLOCK_POS, false);
-        List<String> names = List.of("x", "y", "z", "power", "to_blow", "knockback_x", "knockback_y", "knockback_z", "block_interaction",
-                "small_explosion_particles", "large_explosion_particles", "explosion_sound");
-        List<Node> nodes = List.of(F64, F64, F64, F32, toBlow, F32, F32, F32, interaction, particle, particle, sound);
+        List<String> names = List.of("x", "y", "z", "power", "to_blow", "knockback_x", "knockback_y", "knockback_z");
+        List<Node> nodes = List.of(F64, F64, F64, F32, toBlow, F32, F32, F32);
         return GenericCodec.shape(names, nodes, GenericHand.hand((b, m) -> {
             double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
             m.put("x", x);
@@ -270,10 +289,6 @@ final class GenericComplex {
             m.put("knockback_x", b.readFloat());
             m.put("knockback_y", b.readFloat());
             m.put("knockback_z", b.readFloat());
-            m.put("block_interaction", interaction.read(b));
-            m.put("small_explosion_particles", particle.read(b));
-            m.put("large_explosion_particles", particle.read(b));
-            m.put("explosion_sound", sound.read(b));
         }, (o, m) -> {
             double x = (Double) m.get("x"), y = (Double) m.get("y"), z = (Double) m.get("z");
             long fx = floor(x), fy = floor(y), fz = floor(z);
@@ -299,10 +314,6 @@ final class GenericComplex {
             o.writeFloat((Float) m.get("knockback_x"));
             o.writeFloat((Float) m.get("knockback_y"));
             o.writeFloat((Float) m.get("knockback_z"));
-            interaction.write(o, m.get("block_interaction"));
-            particle.write(o, m.get("small_explosion_particles"));
-            particle.write(o, m.get("large_explosion_particles"));
-            sound.write(o, m.get("explosion_sound"));
         }));
     }
 
@@ -348,7 +359,7 @@ final class GenericComplex {
 
     private static final List<String> NODE_TYPES = List.of("ROOT", "LITERAL", "ARGUMENT");
 
-    /** command_argument_type 순서(1.21.1). */
+    /** command_argument_type 순서(1.20.1). */
     private static final List<String> PARSERS;
 
     static {
@@ -393,7 +404,7 @@ final class GenericComplex {
         s.put("minecraft:time", shape(List.of("min"), List.of(I32)));
         Compiled registry = shape(List.of("registry_key"), List.of(IDENTIFIER));
         for (String r : List.of("minecraft:resource_or_tag", "minecraft:resource_or_tag_key", "minecraft:resource", "minecraft:resource_key")) s.put(r, registry);
-        ARGUMENT_TYPE = keyed("parser", "command argument kind", PARSERS, s, EMPTY);
+        ARGUMENT_TYPE = keyed("parser", "command argument kind", PARSERS, false, s, EMPTY);
     }
 
     /** 받은 클라이언트가 생성자에서 레지스트리를 찾는 인자 종류(resource_key·resource_or_tag_key 는 찾지 않는다). */
@@ -513,7 +524,7 @@ final class GenericComplex {
 
     // ------------------------------------------------------------------ 레시피
 
-    /** recipe_serializer 등록 순서(1.21.1 RecipeSerializer). */
+    /** recipe_serializer 이름(1.20.1 RecipeSerializer). */
     private static final List<String> RECIPE_SERIALIZERS = List.of("minecraft:crafting_shaped", "minecraft:crafting_shapeless",
             "minecraft:crafting_special_armordye", "minecraft:crafting_special_bookcloning", "minecraft:crafting_special_mapcloning",
             "minecraft:crafting_special_mapextending", "minecraft:crafting_special_firework_rocket", "minecraft:crafting_special_firework_star",
@@ -526,14 +537,14 @@ final class GenericComplex {
     private static final Node COOKING_CATEGORY = GenericCodec.enumNode("CookingBookCategory", List.of("FOOD", "BLOCKS", "MISC"), "varint");
 
     /**
-     * 레시피 {id, type(recipe_serializer), …}. 재료(ingredient)는 아이템 목록 List&lt;ItemStack&gt;(빈 아이템 없음, 빈 목록 = 빈 칸).
-     * crafting_shaped {group, category, width, height, ingredients(width×height), result, show_notification} — 가로·세로 1~3,
+     * 레시피 {type(recipe_serializer), id, …} — 종류는 번호가 아니라 이름으로 나간다. 재료(ingredient)는 아이템 목록 List&lt;ItemStack&gt;(빈 목록 = 빈 칸).
+     * crafting_shaped {width, height, group, category, ingredients(width×height), result, show_notification} — 가로·세로 1~3,
      * crafting_shapeless {group, category, ingredients(1~9), result}, smelting·blasting·smoking·campfire_cooking {group, category, ingredient, result, experience, cooking_time},
      * stonecutting {group, ingredient, result}, smithing_transform {template, base, addition, result}, smithing_trim {template, base, addition},
      * crafting_special_*·crafting_decorated_pot {category}. 같은 id 두 번은 쓰지 않는다(바닐라 클라이언트 RecipeManager 가 중복 키로 끊긴다).
      */
     private static Node recipes(GenericCodec c) {
-        Node item = nonEmptyItem(c);
+        Node item = c.itemStack();
         Node ingredient = GenericCodec.list(item, false);
         Node ingredients = GenericCodec.list(ingredient, false);
         Map<String, Compiled> s = new HashMap<>();
@@ -560,20 +571,8 @@ final class GenericComplex {
         s.put("minecraft:smithing_trim", shape(List.of("template", "base", "addition"), List.of(ingredient, ingredient, ingredient)));
         Compiled special = shape(List.of("category"), List.of(CRAFTING_CATEGORY));
         for (String t : RECIPE_SERIALIZERS) if (t.contains(":crafting_special_") || t.equals("minecraft:crafting_decorated_pot")) s.put(t, special);
-        Node body = keyed("type", "recipe kind", RECIPE_SERIALIZERS, s, null);
-        Node holder = node(PacketStruct.class, b -> {
-            LinkedHashMap<String, Object> m = new LinkedHashMap<>();
-            m.put("id", IDENTIFIER.read(b));
-            m.putAll(((PacketStruct) body.read(b)).asMap());
-            return PacketStruct.of(m);
-        }, (o, v) -> {
-            PacketStruct p = (PacketStruct) v;
-            if (!(p.asMap().get("id") instanceof String id)) throw bad("the recipe has no id (String): " + p);
-            LinkedHashMap<String, Object> rest = new LinkedHashMap<>(p.asMap());
-            rest.remove("id");
-            IDENTIFIER.write(o, id);
-            body.write(o, PacketStruct.of(rest));
-        });
+        s.replaceAll((t, body) -> withId(body));
+        Node holder = keyed("type", "recipe kind", RECIPE_SERIALIZERS, true, s, null);
         Node list = GenericCodec.list(holder, false);
         return node(List.class, list::read, (o, v) -> {
             HashSet<String> seen = new HashSet<>();
@@ -586,14 +585,31 @@ final class GenericComplex {
         });
     }
 
+    /** 모양 앞에 id(이름)를 붙인다. */
+    private static Compiled withId(Compiled body) {
+        List<String> names = new ArrayList<>(List.of("id"));
+        names.addAll(body.names());
+        List<Node> nodes = new ArrayList<>(List.of(IDENTIFIER));
+        nodes.addAll(body.nodes());
+        return GenericCodec.shape(names, nodes, GenericHand.hand((b, m) -> {
+            m.put("id", IDENTIFIER.read(b));
+            m.putAll(GenericCodec.readStruct(body, b).asMap());
+        }, (o, m) -> {
+            LinkedHashMap<String, Object> rest = new LinkedHashMap<>();
+            for (String n : body.names()) rest.put(n, m.get(n));
+            IDENTIFIER.write(o, m.get("id"));
+            GenericCodec.writeStruct(body, PacketStruct.of(rest), o, String.valueOf(m.get("id")));
+        }));
+    }
+
     /** crafting_shaped: 재료 수가 width×height 로 정해진다(앞에 개수가 없다). */
     private static Compiled shaped(Node item, Node ingredient) {
         Node ingredients = node(List.class, null, null);
-        return GenericCodec.shape(List.of("group", "category", "width", "height", "ingredients", "result", "show_notification"),
-                List.of(STRING, CRAFTING_CATEGORY, VARINT, VARINT, ingredients, item, BOOL), GenericHand.hand((b, m) -> {
+        return GenericCodec.shape(List.of("width", "height", "group", "category", "ingredients", "result", "show_notification"),
+                List.of(VARINT, VARINT, STRING, CRAFTING_CATEGORY, ingredients, item, BOOL), GenericHand.hand((b, m) -> {
+                    int w = Types.readVarInt(b), h = Types.readVarInt(b);
                     m.put("group", STRING.read(b));
                     m.put("category", CRAFTING_CATEGORY.read(b));
-                    int w = Types.readVarInt(b), h = Types.readVarInt(b);
                     long n = (long) w * h;
                     if (w < 0 || h < 0 || n > b.readableBytes()) throw bad("invalid shape size: " + w + "×" + h);
                     m.put("width", w);
@@ -608,10 +624,10 @@ final class GenericComplex {
                     List<?> l = (List<?>) m.get("ingredients");
                     if (w < 1 || w > 3 || h < 1 || h > 3) throw bad("crafting_shaped width and height must be 1 to 3: " + w + "×" + h);
                     if (l.size() != w * h) throw bad("the number of crafting_shaped ingredients must be width×height (" + w * h + "): " + l.size());
-                    STRING.write(o, m.get("group"));
-                    CRAFTING_CATEGORY.write(o, m.get("category"));
                     Types.writeVarInt(o, w);
                     Types.writeVarInt(o, h);
+                    STRING.write(o, m.get("group"));
+                    CRAFTING_CATEGORY.write(o, m.get("category"));
                     for (int i = 0; i < l.size(); i++) {
                         if (!(l.get(i) instanceof List<?>)) throw bad("ingredients[" + i + "] must be a List<ItemStack>: " + l.get(i));
                         ingredient.write(o, l.get(i));
@@ -657,14 +673,14 @@ final class GenericComplex {
 
     // ------------------------------------------------------------------ 발전 과제
 
-    private static final Node ADVANCEMENT_TYPE = GenericCodec.enumNode("AdvancementType", List.of("TASK", "CHALLENGE", "GOAL"), "varint");
+    private static final Node ADVANCEMENT_TYPE = GenericCodec.enumNode("FrameType", List.of("TASK", "CHALLENGE", "GOAL"), "varint");
 
     /**
-     * DisplayInfo: title, description, icon(빈 것 안 됨), type(TASK·CHALLENGE·GOAL), 플래그 i32(1 배경 있음·2 토스트·4 숨김) 자리에 show_toast·hidden,
+     * DisplayInfo: title, description, icon, type(TASK·CHALLENGE·GOAL), 플래그 i32(1 배경 있음·2 토스트·4 숨김) 자리에 show_toast·hidden,
      * background(선택), x, y.
      */
     private static Node display(GenericCodec c) {
-        Node icon = nonEmptyItem(c);
+        Node icon = c.itemStack();
         Compiled s = shape(List.of("title", "description", "icon", "type", "show_toast", "hidden", "background", "x", "y"),
                 List.of(TEXT, TEXT, icon, ADVANCEMENT_TYPE, BOOL, BOOL, GenericCodec.optional(IDENTIFIER, false), F32, F32));
         return node(PacketStruct.class, b -> {
@@ -695,11 +711,11 @@ final class GenericComplex {
         });
     }
 
-    /** AdvancementHolder: {id, parent, display, requirements(List&lt;List&lt;String&gt;&gt;), sends_telemetry_event}. */
+    /** Advancement.Builder: {id, parent, display, criteria(조건 이름 목록), requirements(List&lt;List&lt;String&gt;&gt;), sends_telemetry_event}. */
     private static Node advancement(GenericCodec c) {
-        return struct(List.of("id", "parent", "display", "requirements", "sends_telemetry_event"),
+        return struct(List.of("id", "parent", "display", "criteria", "requirements", "sends_telemetry_event"),
                 List.of(IDENTIFIER, GenericCodec.optional(IDENTIFIER, false), GenericCodec.optional(display(c), false),
-                        GenericCodec.list(GenericCodec.list(STRING, false), false), BOOL));
+                        GenericCodec.list(STRING, true), GenericCodec.list(GenericCodec.list(STRING, false), false), BOOL));
     }
 
     /** 진행도: {id, criteria[{name, obtained(달성 시각 epoch ms, 없으면 empty)}]} — 바닐라는 맵이라 같은 id·name 은 쓰지 않는다. */
@@ -723,12 +739,17 @@ final class GenericComplex {
     // ------------------------------------------------------------------ 상인 거래
 
     /**
-     * MerchantOffer: base_cost_a, result(빈 것 안 됨), cost_b(선택), out_of_stock, uses, max_uses, xp, special_price_diff, price_multiplier, demand.
+     * MerchantOffer: base_cost_a, result, cost_b(없으면 와이어는 빈 아이템), out_of_stock, uses, max_uses, xp, special_price_diff, price_multiplier, demand.
      * 바닐라 클라이언트는 out_of_stock 이 참이면 uses 를 max_uses 로 맞춘다.
      */
     private static Node offer(GenericCodec c) {
-        Node cost = nonEmptyItem(c);
+        Node item = c.itemStack();
+        Node costB = node(Optional.class, b -> Optional.of((ItemStack) item.read(b)).filter(i -> !i.isEmpty()), (o, v) -> {
+            Object x = ((Optional<?>) v).map(Object.class::cast).orElse(ItemStack.EMPTY);
+            if (!(x instanceof ItemStack)) throw bad("cost_b must be an ItemStack: " + x);
+            item.write(o, x);
+        });
         return struct(List.of("base_cost_a", "result", "cost_b", "out_of_stock", "uses", "max_uses", "xp", "special_price_diff", "price_multiplier", "demand"),
-                List.of(cost, nonEmptyItem(c), GenericCodec.optional(cost, false), BOOL, I32, I32, I32, I32, F32, I32));
+                List.of(item, item, costB, BOOL, I32, I32, I32, I32, F32, I32));
     }
 }

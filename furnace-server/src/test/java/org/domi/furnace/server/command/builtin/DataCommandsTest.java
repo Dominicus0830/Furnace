@@ -280,14 +280,13 @@ class DataCommandsTest {
     }
 
     @Test
-    void giveComponentsUseVanillaTagParser() throws Exception {
+    void giveTagUsesVanillaTagParser() throws Exception {
         installItems();
         var arg = org.domi.furnace.server.command.arguments.ItemArgument.item();
-        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("stone[custom_data={a:[I;1b]}]")));
+        var e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("stone{a:[I;1b]}")));
         assertEquals("argument.nbt.array.mixed", key(e));
-        var stack = arg.parse(new StringReader("stone[custom_data={a:true}]")).createItemStack(1, false);
-        Object data = org.domi.furnace.server.command.arguments.ItemArgument.componentValue(stack, "minecraft:custom_data");
-        assertEquals("{a:1b}", Snbt.write(data));
+        var stack = arg.parse(new StringReader("stone{a:true}")).createItemStack(1, false);
+        assertEquals("{a:1b}", Snbt.write(stack.tag().nbt()));
     }
 
     @Test

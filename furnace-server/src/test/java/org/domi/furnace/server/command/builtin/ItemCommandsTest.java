@@ -1,4 +1,4 @@
-// 아이템 인자(item_stack·item_predicate·item_slot(s)) 파싱·오류 키, /give 나눠 넣기·가득 참 떨굼, /clear 세기·지우기, 메시지 분기.
+// 아이템 인자(item_stack·item_predicate·item_slot) 파싱·오류 키, /give 나눠 넣기·가득 참 떨굼, /clear 세기·지우기, 메시지 분기.
 package org.domi.furnace.server.command.builtin;
 
 import org.domi.furnace.api.GameVersion;
@@ -14,7 +14,6 @@ import org.domi.furnace.server.block.LegacyRandomSource;
 import org.domi.furnace.server.command.arguments.ItemArgument;
 import org.domi.furnace.server.command.arguments.ItemPredicateArgument;
 import org.domi.furnace.server.command.arguments.SlotArgument;
-import org.domi.furnace.server.command.arguments.SlotsArgument;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
 import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.entity.ItemStack;
@@ -48,35 +47,27 @@ class ItemCommandsTest {
     }
 
     @Test
-    void itemArgumentParsesIdAndComponents() throws Exception {
+    void itemArgumentParsesIdAndTag() throws Exception {
         var in = item("stone");
         assertEquals("minecraft:stone", in.item());
-        assertTrue(in.components().isEmpty());
+        assertNull(in.tag());
         StringReader r = new StringReader("minecraft:diamond 5");
         ItemArgument.item().parse(r);
         assertEquals(17, r.getCursor(), "아이템 뒤 공백 앞에서 멈춘다");
-        var stack = item("stone[max_stack_size=16]").createItemStack(3, false);
-        assertEquals(16, ItemArgument.maxStackSize(stack));
+        var stack = item("stone{CustomModelData:3}").createItemStack(3, false);
+        assertEquals("{CustomModelData: 3}", org.domi.furnace.server.item.Snbt.write(stack.tag().nbt()));
         assertEquals(3, stack.count());
-        // 기본값과 같은 값은 패치에서 빠진다
-        assertTrue(item("stone[max_stack_size=64]").createItemStack(1, false).patch().isEmpty());
-        var removed = item("stone[!max_stack_size]").components().entries();
-        assertTrue(removed.containsKey("minecraft:max_stack_size") && removed.get("minecraft:max_stack_size") == null);
-        assertNotNull(item("stone[custom_name='\"hi\"', max_stack_size=2]"));
+        assertEquals("{Damage: 0}", org.domi.furnace.server.item.Snbt.write(item("diamond_sword").createItemStack(1, false).tag().nbt()), "내구도 아이템은 Damage 가 붙는다");
     }
 
     @Test
     void itemArgumentErrorKeys() {
         assertEquals("argument.item.id.invalid", errorKey(() -> item("no_such_item")));
-        assertEquals("arguments.item.component.unknown", errorKey(() -> item("stone[foo=1]")));
-        assertEquals("arguments.item.component.malformed", errorKey(() -> item("stone[max_stack_size=500]")));
-        assertEquals("arguments.item.component.repeated", errorKey(() -> item("stone[max_stack_size=5,max_stack_size=6]")));
-        assertEquals("arguments.item.component.expected", errorKey(() -> item("stone[max_stack_size=5,")));
-        assertEquals("parsing.expected", errorKey(() -> item("stone[max_stack_size 5]")));
-        assertEquals("arguments.item.malformed", errorKey(() -> item("diamond_sword[max_stack_size=5]")));
+        assertEquals("argument.item.tag.disallowed", errorKey(() -> item("#minecraft:logs")));
+        assertEquals("argument.nbt.expected.key", errorKey(() -> item("stone{")));
         assertEquals("arguments.item.overstacked", errorKey(() -> item("stone").createItemStack(65, true)));
         // 오류 뒤 커서는 처음 자리로
-        StringReader r = new StringReader("stone[foo=1]");
+        StringReader r = new StringReader("no_such_item");
         assertThrows(CommandSyntaxException.class, () -> ItemArgument.item().parse(r));
         assertEquals(0, r.getCursor());
     }
@@ -85,23 +76,17 @@ class ItemCommandsTest {
     void itemPredicateMatches() throws Exception {
         ItemStack stone = new ItemStack(id("stone"), 3);
         ItemStack log = new ItemStack(id("oak_log"), 1);
-        assertTrue(pred("*").test(stone));
+        ItemStack marked = org.domi.furnace.server.item.TagItems.with(stone, "{a:1b,b:[1,2]}");
         assertTrue(pred("stone").test(stone));
         assertFalse(pred("stone").test(log));
         assertTrue(pred("#minecraft:logs").test(log));
         assertFalse(pred("#minecraft:logs").test(stone));
-        assertTrue(pred("*[count=3]").test(stone));
-        assertFalse(pred("*[count={min:4}]").test(stone));
-        assertTrue(pred("*[count~{max:3}]").test(stone));
-        assertTrue(pred("stone[max_stack_size=64]").test(stone));
-        assertFalse(pred("stone[!max_stack_size]").test(stone));
-        assertTrue(pred("*[custom_name|max_stack_size]").test(stone));
-        assertFalse(pred("*[custom_name]").test(stone));
-        assertTrue(pred("*[]").test(stone));
+        assertTrue(pred("stone{a:1b}").test(marked), "태그는 부분으로 견준다");
+        assertTrue(pred("stone{b:[2]}").test(marked));
+        assertFalse(pred("stone{a:2b}").test(marked));
+        assertFalse(pred("stone{a:1b}").test(stone));
         assertEquals("argument.item.id.invalid", errorKey(() -> pred("no_such_item")));
         assertEquals("arguments.item.tag.unknown", errorKey(() -> pred("#minecraft:no_such_tag")));
-        assertEquals("arguments.item.component.unknown", errorKey(() -> pred("*[foo=1]")));
-        assertEquals("arguments.item.predicate.unknown", errorKey(() -> pred("*[foo~{}]")));
     }
 
     @Test
@@ -109,11 +94,10 @@ class ItemCommandsTest {
         assertEquals(98, SlotArgument.slot().parse(new StringReader("weapon")));
         assertEquals(103, SlotArgument.slot().parse(new StringReader("armor.head")));
         assertEquals(209, SlotArgument.slot().parse(new StringReader("enderchest.9")));
-        assertEquals(502, SlotArgument.slot().parse(new StringReader("player.crafting.2")));
-        assertEquals("slot.only_single_allowed", errorKey(() -> SlotArgument.slot().parse(new StringReader("container.*"))));
+        assertEquals(401, SlotArgument.slot().parse(new StringReader("horse.armor")));
+        assertEquals("slot.unknown", errorKey(() -> SlotArgument.slot().parse(new StringReader("container.*"))));
         assertEquals("slot.unknown", errorKey(() -> SlotArgument.slot().parse(new StringReader("nope"))));
-        assertEquals(5, SlotsArgument.slots().parse(new StringReader("armor.*")).size());
-        assertEquals(27, SlotsArgument.slots().parse(new StringReader("inventory.*")).size());
+        assertEquals("slot.unknown", errorKey(() -> SlotArgument.slot().parse(new StringReader("armor.body"))));
     }
 
     private static Player player() { return new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel()); }

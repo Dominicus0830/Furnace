@@ -238,7 +238,8 @@ public class Enderman extends Monster implements NeutralMob {
         super.dropCustomDeathLoot(source, looting, byPlayer);
         Integer st = getCarriedBlock();
         if (st != null) {
-            for (ItemStack s : org.domi.furnace.server.block.BlockBehaviors.of(st).getDrops(st, level, blockPosition(), null, null, ItemStack.EMPTY)) spawnAtLocation(s);
+            ItemStack axe = org.domi.furnace.server.item.EnchantTools.update(stackOf("minecraft:diamond_axe"), levels -> levels.put("minecraft:silk_touch", 1));
+            for (ItemStack s : org.domi.furnace.server.block.BlockBehaviors.of(st).getDrops(st, level, blockPosition(), null, null, axe)) spawnAtLocation(s);
         }
     }
 
@@ -248,7 +249,7 @@ public class Enderman extends Monster implements NeutralMob {
 
     @Override
     protected boolean hurtByBody(Damage source, float amount, Targetable attacker) {
-        if (isInvulnerableTo(source)) return false;
+        if (isInvulnerableTo(source, attacker)) return false;
         // 바닐라 hurt: is_projectile 태그 피해이거나 직접 원인이 물약이면 맞지 않고 최대 64번 텔레포트를 시도한다. 맑은 물 물약은 피해도 받는다.
         boolean potion = directCause() instanceof ThrownPotion;
         if (potion || org.domi.furnace.server.entity.damage.DamageType.keyHasTag(source.type(), "is_projectile")) {

@@ -747,12 +747,15 @@ public class Fox extends Animal {
         }
     }
 
+    @Override
+    protected int calculateFallDamage(float distance, float multiplier) { return (int) Math.ceil((distance - 5.0F) * multiplier); }
+
     private final class FoxMeleeAttackGoal extends MeleeAttackGoal {
         FoxMeleeAttackGoal(double speed, boolean followEvenIfNotSeen) { super(Fox.this, speed, followEvenIfNotSeen); }
 
         @Override
-        protected void checkAndPerformAttack(Targetable target) {
-            if (canPerformAttack(target)) {
+        protected void checkAndPerformAttack(Targetable target, double distSqr) {
+            if (distSqr <= getAttackReachSqr(target) && isTimeToAttack()) {
                 resetAttackCooldown();
                 doHurtTarget(target);
                 playSound("entity.fox.bite", 1.0F, 1.0F);

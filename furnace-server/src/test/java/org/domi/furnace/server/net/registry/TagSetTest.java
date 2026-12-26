@@ -41,7 +41,7 @@ class TagSetTest {
                 "minecraft:game_event", "minecraft:damage_type", "minecraft:worldgen/biome"}) {
             assertTrue(tags.registries().contains(r), "누락된 태그 레지스트리: " + r);
         }
-        assertTrue(tags.tagCount() > 500);
+        assertTrue(tags.tagCount() > 300);
     }
 
     @Test

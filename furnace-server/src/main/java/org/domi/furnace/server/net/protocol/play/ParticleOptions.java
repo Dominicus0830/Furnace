@@ -54,8 +54,8 @@ public sealed interface ParticleOptions {
         @Override public String type() { return "minecraft:dust_color_transition"; }
         @Override public void writeData(ByteBuf buf) {
             buf.writeFloat(fr); buf.writeFloat(fg); buf.writeFloat(fb);
-            buf.writeFloat(tr); buf.writeFloat(tg); buf.writeFloat(tb);
             buf.writeFloat(scale);
+            buf.writeFloat(tr); buf.writeFloat(tg); buf.writeFloat(tb);
         }
     }
 
