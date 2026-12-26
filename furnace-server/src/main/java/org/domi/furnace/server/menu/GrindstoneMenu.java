@@ -48,11 +48,11 @@ public class GrindstoneMenu extends AbstractContainerMenu {
         for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
     }
 
-    /** 손상됐거나 인챈트가 있어야 놓을 수 있다. */
+    /** 내구도가 있거나 마법이 부여된 책이거나 인챈트가 있어야 놓을 수 있다. */
     private static final class InputSlot extends Slot {
         InputSlot(Container c, int i) { super(c, i); }
 
-        @Override public boolean mayPlace(ItemStack stack) { return ItemTools.isDamageable(stack) || EnchantTools.hasAny(stack); }
+        @Override public boolean mayPlace(ItemStack stack) { return ItemTools.isDamageable(stack) || EnchantTools.isBook(stack) || ItemTools.isEnchanted(stack); }
     }
 
     @Override public int[] containerBlockPos() { return blockPos; }

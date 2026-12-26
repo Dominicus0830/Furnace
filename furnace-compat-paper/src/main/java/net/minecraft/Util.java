@@ -215,7 +215,7 @@ public class Util {
     // ---- 난수(바닐라와 같은 호출 순서)
 
     /** 뒤에서부터: {@code for (i = size; i > 1; i--) swap(i - 1, random.nextInt(i))}. */
-    public static <T> void shuffle(List<T> list, RandomSource random) {
+    public static <T> void shuffle(ObjectArrayList<T> list, RandomSource random) {
         for (int i = list.size(); i > 1; i--) {
             int j = random.nextInt(i);
             list.set(i - 1, list.set(j, list.get(i - 1)));

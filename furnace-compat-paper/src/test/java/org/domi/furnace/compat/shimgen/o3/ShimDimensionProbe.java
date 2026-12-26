@@ -11,9 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
@@ -182,26 +180,24 @@ public final class ShimDimensionProbe {
             ServerLevel nether = ((CraftWorld) Bukkit.createWorld(new org.bukkit.WorldCreator("below").environment(org.bukkit.World.Environment.NETHER)
                     .type(org.bukkit.WorldType.FLAT))).getHandle();
             dimensions(out, nether);
-            player(out, sp, nether);
         } finally {
             server.close();
         }
         return out;
     }
 
-    /** 지움 표시: 원인을 주면 이벤트를 내고, 하위 종류의 remove 를 거치지 않는다. */
+    /** 지움 표시: 하위 종류의 remove 를 거치지 않는다. */
     private static void removal(List<String> out) {
         var cow = spawn(EntityType.COW, 2.5, 0.5);
         var pig = spawn(EntityType.PIG, 3.5, 0.5);
         on(() -> {
-            cow.setRemoved(Entity.RemovalReason.DISCARDED, org.bukkit.event.entity.EntityRemoveEvent.Cause.PLUGIN);
+            cow.setRemoved(Entity.RemovalReason.DISCARDED);
             check(out, "removed", true, cow.isRemoved());
             check(out, "reason", Entity.RemovalReason.DISCARDED, call(cow, "getRemovalReason"));
             pig.setRemoved(Entity.RemovalReason.DISCARDED);
             check(out, "pig removed", true, pig.isRemoved());
             return null;
         });
-        check(out, "only the one with a cause", List.of("minecraft:cow PLUGIN"), List.copyOf(HEARD.removed));
     }
 
     /** 어깨 앵무새 내려놓기(Paper releaseLeftShoulderEntity·removeEntitiesOnShoulder)와 addWithUUID·addDuringTeleport. */
@@ -239,7 +235,7 @@ public final class ShimDimensionProbe {
         listen(org.bukkit.event.entity.EntityDeathEvent.class, e -> {
             StringBuilder b = new StringBuilder();
             for (var d : e.getDrops()) b.append(d.getType()).append(' ');
-            seen.add(e.getEntityType() + " " + b + e.getDamageSource().getDamageType().getKey() + " " + e.shouldPlayDeathSound() + " " + e.getDeathSound());
+            seen.add(e.getEntityType() + " " + b + " " + e.shouldPlayDeathSound() + " " + e.getDeathSound());
             if (cancel[0]) e.setCancelled(true);
             else e.getDrops().add(new org.bukkit.inventory.ItemStack(org.bukkit.Material.GOLD_INGOT, 3));
         });
@@ -249,25 +245,20 @@ public final class ShimDimensionProbe {
             call(stand, "kill");
             check(out, "cancelled kill keeps it", false, stand.isRemoved());
             cancel[0] = false;
-            call(stand, "brokenByPlayer", level, level.damageSources().generic());
+            call(stand, "brokenByPlayer", level.damageSources().generic());
             check(out, "helmet slot emptied", true, stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty());
             call(stand, "kill");
             check(out, "killed", true, stand.isRemoved());
             return null;
         });
-        check(out, "death events", List.of("ARMOR_STAND minecraft:generic_kill true ENTITY_ARMOR_STAND_BREAK",
-                "ARMOR_STAND ARMOR_STAND DIAMOND_HELMET minecraft:generic true ENTITY_ARMOR_STAND_BREAK",
-                "ARMOR_STAND minecraft:generic_kill true ENTITY_ARMOR_STAND_BREAK"), List.copyOf(seen));
+        check(out, "death events", List.of("ARMOR_STAND true ENTITY_ARMOR_STAND_BREAK",
+                "ARMOR_STAND ARMOR_STAND DIAMOND_HELMET true ENTITY_ARMOR_STAND_BREAK",
+                "ARMOR_STAND true ENTITY_ARMOR_STAND_BREAK"), List.copyOf(seen));
         server.tick(2);
         var items = on(() -> level.getWorld().getNearbyEntities(new org.bukkit.Location(level.getWorld(), at.x() + 4.5, at.y(), at.z() + 2.5), 4, 4, 4).stream()
                 .filter(e -> e instanceof org.bukkit.entity.Item).map(e -> ((org.bukkit.entity.Item) e).getItemStack())
                 .map(i -> i.getType() + "x" + i.getAmount()).sorted().toList());
         check(out, "dropped", List.of("ARMOR_STANDx1", "DIAMOND_HELMETx1", "GOLD_INGOTx3", "GOLD_INGOTx3"), items);
-    }
-
-    private static net.minecraft.world.level.portal.DimensionTransition to(ServerLevel target, double x, List<String> arrived) {
-        return new net.minecraft.world.level.portal.DimensionTransition(target, new net.minecraft.world.phys.Vec3(x, 80.0, 0.5), new net.minecraft.world.phys.Vec3(0, 0.1, 0),
-                90.0F, 0.0F, false, e -> arrived.add(String.valueOf(e.level() == target)), org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
     }
 
     private static boolean await(java.util.function.BooleanSupplier done) {
@@ -282,43 +273,11 @@ public final class ShimDimensionProbe {
                 .submit(() -> target.getWorld().getEntity(e.getUUID()) != null && e.level() == target));
     }
 
+    /** 1.20.1 {@code Entity#teleportTo(ServerLevel, …)}: 다른 레벨로 옮긴 객체가 그 레벨에서 보인다. */
     private static void dimensions(List<String> out, ServerLevel nether) {
-        int n = 0;
-        for (EntityType<?> type : List.<EntityType<?>>of(EntityType.COW, EntityType.TNT, EntityType.FALLING_BLOCK, EntityType.VILLAGER)) {
-            var e = spawn(type, 1.5, 4.5);
-            List<String> arrived = new java.util.concurrent.CopyOnWriteArrayList<>();
-            double x = 100.5 + 3 * n++;
-            Entity back = on(() -> e.changeDimension(to(nether, x, arrived)));
-            check(out, type + " returned", e, back);
-            check(out, type + " arrived", true, await(() -> !arrived.isEmpty()));
-            check(out, type + " in the target level", List.of("true"), List.copyOf(arrived));
-            if (type == EntityType.TNT) {
-                check(out, "tnt used a portal", true, server.await(nether.getWorld().furnaceHandle().scheduler(
-                        new org.domi.furnace.api.world.BlockPos((int) Math.floor(x), 80, 0)).submit(() -> get(e, "PrimedTnt$usedPortal"))));
-            }
-            check(out, type + " found there", true, await(() -> there(nether, x, e)));
-        }
         var cow = spawn(EntityType.COW, 1.5, 4.5);
         boolean moved = on(() -> cow.teleportTo(nether, 120.5, 80.0, 0.5, java.util.Set.of(), 10.0F, 0.0F));
         check(out, "teleportTo another level", true, moved);
         check(out, "teleported cow arrives", true, await(() -> there(nether, 120.5, cow)));
-        var dead = spawn(EntityType.PIG, 1.5, 4.5);
-        on(() -> {
-            dead.discard();
-            check(out, "removed entities stay", null, dead.changeDimension(to(nether, 130.5, new ArrayList<>())));
-            return null;
-        });
-        var sheep = spawn(EntityType.SHEEP, 1.5, 4.5);
-        check(out, "cancelled", null, on(() -> sheep.changeDimension(to(nether, 130.5, new ArrayList<>()))));
-        check(out, "sheep stays", level.getWorld(), sheep.getBukkitEntity().getWorld());
-    }
-
-    private static void player(List<String> out, ServerPlayer sp, ServerLevel nether) {
-        List<String> arrived = new java.util.concurrent.CopyOnWriteArrayList<>();
-        Entity back = on(() -> sp.changeDimension(to(nether, 100.5, arrived)));
-        check(out, "player returned", sp, back);
-        check(out, "player arrived", true, await(() -> !arrived.isEmpty()));
-        check(out, "player level", List.of("true"), List.copyOf(arrived));
-        check(out, "teleport event", List.of("PLUGIN " + nether.getWorld().furnaceHandle().dimension()), List.copyOf(HEARD.teleports));
     }
 }

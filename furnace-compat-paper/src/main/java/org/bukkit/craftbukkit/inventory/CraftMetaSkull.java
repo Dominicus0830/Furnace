@@ -176,7 +176,7 @@ class CraftMetaSkull extends CraftMetaItem implements SkullMeta {
 
     @Override
     public void setPlayerProfile(com.destroystokyo.paper.profile.PlayerProfile profile) {
-        owner(profile == null ? null : ((SharedPlayerProfile) profile).buildValue());
+        owner(profile == null ? null : ((com.destroystokyo.paper.profile.CraftPlayerProfile) profile).clone().buildValue());
     }
 
     @Override

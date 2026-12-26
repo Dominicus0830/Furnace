@@ -96,7 +96,7 @@ class QuitReleasesCraftPlayerTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, java.util.Map.of(), org.domi.furnace.compat.paper.fixtures.RecorderPlugin.class)).start()) {
             var w = Bukkit.getWorlds().get(0);
             var plugin = Bukkit.getPluginManager().getPlugin("Recorder");
@@ -174,7 +174,7 @@ class QuitReleasesCraftPlayerTest {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, org.domi.furnace.compat.paper.fixtures.OrderPlugin.class)).start();
     }
 

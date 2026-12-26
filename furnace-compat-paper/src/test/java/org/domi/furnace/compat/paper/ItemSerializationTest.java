@@ -40,10 +40,8 @@ import org.bukkit.inventory.meta.Repairable;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.io.BukkitObjectInputStream;
 import org.bukkit.util.io.BukkitObjectOutputStream;
-import org.domi.furnace.api.item.DyedColor;
-import org.domi.furnace.api.item.ItemComponents;
+import org.domi.furnace.api.item.ItemTag;
 import org.domi.furnace.api.nbt.NbtCompound;
-import org.domi.furnace.api.nbt.Snbt;
 import org.domi.furnace.api.text.serializer.JsonTextSerializer;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.AfterAll;
@@ -52,7 +50,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 /**
- * ItemStack·ItemMeta 직렬화(Paper 1.21.1 맵 모양)와 BukkitObjectOutputStream/InputStream, ConfigurationSerialization, 설정 파일 왕복.
+ * ItemStack·ItemMeta 직렬화(Paper 1.20.1 맵 모양)와 BukkitObjectOutputStream/InputStream, ConfigurationSerialization, 설정 파일 왕복.
  * helper 의 InventorySerialization 이 하는 일(스트림에 쓰고 base64) 그대로다.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -124,13 +122,13 @@ class ItemSerializationTest {
         assertEquals("dana", m.getPersistentDataContainer().get(new NamespacedKey("furnace", "owner"), PersistentDataType.STRING));
     }
 
-    // ------------------------------------------------------------------ 맵 모양(Paper 1.21.1)
+    // ------------------------------------------------------------------ 맵 모양(Paper 1.20.1)
 
     @Test
     void plainStackMapShape() {
         Map<String, Object> m = new ItemStack(Material.STONE).serialize();
         assertEquals(List.of("v", "type"), new ArrayList<>(m.keySet()), "amount 1 · 빈 메타는 뺀다");
-        assertEquals(3955, m.get("v"));
+        assertEquals(3465, m.get("v"));
         assertEquals("STONE", m.get("type"));
 
         Map<String, Object> m3 = new ItemStack(Material.STONE, 3).serialize();
@@ -146,7 +144,7 @@ class ItemSerializationTest {
         assertFalse(m.containsKey("meta"));
 
         Map<String, Object> full = fancySword().serialize();
-        assertEquals(3955, full.get("v"));
+        assertEquals(3465, full.get("v"));
         ItemMeta meta = assertInstanceOf(ItemMeta.class, full.get("meta"), "meta 값은 ItemMeta 객체(스트림·설정이 ==: ItemMeta 로 풀어 쓴다)");
         Map<String, Object> mm = meta.serialize();
         assertEquals("UNSPECIFIC", mm.get("meta-type"));
@@ -156,37 +154,26 @@ class ItemSerializationTest {
         assertEquals(2, lore.size());
         assertEquals("§7first", Compat.legacy(JsonTextSerializer.json().deserialize(lore.get(0))));
         assertEquals(12, mm.get("custom-model-data"));
-        assertEquals(Map.of("minecraft:sharpness", 5, "minecraft:unbreaking", 3), mm.get("enchants"));
+        assertEquals(Map.of("DAMAGE_ALL", 5, "DURABILITY", 3), mm.get("enchants"), "1.20.1 은 옛 이름으로 적는다");
         assertEquals(3, mm.get("repair-cost"));
         assertEquals(List.of("HIDE_ENCHANTS", "HIDE_UNBREAKABLE"), mm.get("ItemFlags"));
         assertEquals(true, mm.get("Unbreakable"));
         assertEquals(7, mm.get("Damage"));
-        assertFalse(mm.containsKey("hide-tool-tip"));
-        // 영속 데이터는 SNBT 문자열
-        NbtCompound pbv = NbtCompound.parse((String) mm.get("PublicBukkitValues"));
-        assertEquals(NbtCompound.parse("{\"furnace:count\":5,\"furnace:owner\":\"dana\"}"), pbv);
+        // 영속 데이터는 맵이고 정수에는 i 가 붙는다
+        assertEquals(Map.of("furnace:count", "5i", "furnace:owner", "dana"), mm.get("PublicBukkitValues"));
         // Paper 가 쓰지 않는 키는 없다
-        assertFalse(mm.containsKey("unhandled"));
-        assertFalse(mm.containsKey("removed"));
-        assertFalse(mm.containsKey("custom"));
+        assertFalse(mm.containsKey("internal"));
     }
 
     @Test
-    void emptyMetaIsOmittedAndNameOnlyMetaIsKept() {
+    void emptyMetaIsOmittedAndFlagOnlyMetaIsKept() {
         ItemStack s = new ItemStack(Material.STONE);
         ItemMeta m = s.getItemMeta();
+        s.setItemMeta(m);
+        assertFalse(s.serialize().containsKey("meta"));
         m.addItemFlags(ItemFlag.HIDE_DESTROYS);
         s.setItemMeta(m);
-        assertFalse(s.serialize().containsKey("meta"), "표시 항목만 있고 컴포넌트가 없는 건 스택에 남지 않는다");
-
-        ItemStack named = new ItemStack(Material.STONE);
-        ItemMeta nm = named.getItemMeta();
-        nm.setItemName("§aStone");
-        nm.setEnchantmentGlintOverride(true);
-        named.setItemMeta(nm);
-        ItemMeta back = ((ItemMeta) named.serialize().get("meta"));
-        assertEquals(true, back.serialize().get("enchantment-glint-override"));
-        assertNotNull(back.serialize().get("item-name"));
+        assertEquals(List.of("HIDE_DESTROYS"), ((ItemMeta) s.serialize().get("meta")).serialize().get("ItemFlags"));
     }
 
     // ------------------------------------------------------------------ BukkitObject 스트림
@@ -273,52 +260,60 @@ class ItemSerializationTest {
         assertInstanceOf(IllegalArgumentException.class, e.getCause());
     }
 
-    // ------------------------------------------------------------------ 컴포넌트 보존(unhandled·removed·custom)
+    // ------------------------------------------------------------------ 모르는 태그 보존(internal)
 
     @Test
-    void componentsTheMetaDoesNotModelSurviveInUnhandled() throws Exception {
-        // 염색 색은 가죽 방어구가 전용 키로 다루므로(MetaKind.LEATHER_ARMOR) 다루지 않는 종류(금속 투구 — ArmorMeta 는 장식(trim)만 맡고 염색 색은 다루지 않는다)로 시험한다
-        var f = new org.domi.furnace.api.item.ItemStack("minecraft:diamond_helmet", 2)
-                .with(ItemComponents.DYED_COLOR, new DyedColor(0xAA3300, true))
-                .with(ItemComponents.MAP_COLOR, 77)
-                .withComponent("minecraft:custom_data", "{bar:\"x\",foo:1b}")
-                .withoutComponent("minecraft:enchantments");
-        ItemStack s = org.domi.furnace.compat.paper.CompatItems.copyOf(f);
+    void tagsTheMetaDoesNotModelSurviveInInternal() throws Exception {
+        String snbt = "{Bar:{a:1,list:[1s,2s]},ArmorColor:255,foo:1b,name:\"x\"}";
+        ItemStack s = org.domi.furnace.compat.paper.CompatItems.copyOf(new org.domi.furnace.api.item.ItemStack("minecraft:diamond_helmet", 2).withTag(snbt));
 
         Map<String, Object> mm = ((ItemMeta) s.serialize().get("meta")).serialize();
-        assertTrue(mm.containsKey("unhandled"));
-        // unhandled 는 Paper 와 같게 base64(gzip NBT) — 우리 NbtBinary 가 아닌 표준 GZIP 으로 풀어 본다
-        byte[] raw = new java.util.zip.GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode((String) mm.get("unhandled")))).readAllBytes();
+        // internal 은 Paper 와 같게 base64(gzip NBT) — 우리 NbtBinary 가 아닌 표준 GZIP 으로 풀어 본다
+        byte[] raw = new java.util.zip.GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode((String) mm.get("internal")))).readAllBytes();
         assertEquals(10, raw[0], "루트는 묶음(태그 10)");
-        assertTrue(new String(raw, java.nio.charset.StandardCharsets.ISO_8859_1).contains("minecraft:dyed_color"));
-        assertEquals(List.of("minecraft:enchantments"), mm.get("removed"));
-        // custom_data 의 나머지는 custom
-        assertTrue(mm.containsKey("custom"));
+        String text = new String(raw, java.nio.charset.StandardCharsets.ISO_8859_1);
+        for (String key : List.of("Bar", "ArmorColor", "foo", "name")) assertTrue(text.contains(key), key);
         assertFalse(mm.containsKey("PublicBukkitValues"));
 
         ItemStack back = roundTrip(s);
-        var bf = back.asFurnace();
-        assertEquals("minecraft:diamond_helmet", bf.type());
+        assertEquals(ItemTag.parse(snbt), back.asFurnace().tag());
+        assertEquals("minecraft:diamond_helmet", back.asFurnace().type());
         assertEquals(2, back.getAmount());
-        assertEquals(new DyedColor(0xAA3300, true), bf.get(ItemComponents.DYED_COLOR));
-        assertEquals(77, bf.get(ItemComponents.MAP_COLOR));
-        assertEquals(NbtCompound.parse("{foo:1b,bar:\"x\"}"), Snbt.parse(bf.components().get("minecraft:custom_data")));
-        assertTrue(bf.removedComponents().contains("minecraft:enchantments"));
         assertEquals(s, back);
     }
 
+    /** 플러그인이 아이템을 읽고, 고치고, 저장했다 다시 읽는 모든 길에서 모르는 태그가 남는다. 값은 Paper 1.20.1 과 견준 것(도구 Probe). */
     @Test
-    void explicitValuesEqualToTheItemDefaultAreKept() throws Exception {
-        // 곡괭이 기본 max_stack_size 는 1 — 64 를 직접 붙인 값이 되읽을 때 임시 종류(stone, 기본 64)와 같다고 지워지면 안 된다
-        var f = new org.domi.furnace.api.item.ItemStack("minecraft:iron_pickaxe", 1).withComponent("minecraft:max_stack_size", "64").withComponent("minecraft:rarity", "\"common\"");
-        ItemStack s = org.domi.furnace.compat.paper.CompatItems.copyOf(f);
-        Map<String, Object> mm = ((ItemMeta) s.serialize().get("meta")).serialize();
-        assertEquals(64, mm.get("max-stack-size"));
-        assertEquals("COMMON", mm.get("rarity"));
-        ItemStack back = roundTrip(s);
-        assertEquals(s, back);
-        assertEquals("64", back.asFurnace().components().get("minecraft:max_stack_size"));
-        assertEquals(64, back.getMaxStackSize());
+    void unknownTagsSurviveEveryPluginPath() throws Exception {
+        String unknown = "Bar:{a:1,deep:{b:[I;1,2],c:[L;3L]}},foo:1b,empty:{},text:\"x\"";
+        for (String type : List.of("stone", "diamond_sword", "leather_boots", "player_head", "white_banner", "shield", "chest", "potion", "written_book",
+                "enchanted_book", "filled_map", "firework_rocket", "firework_star", "compass", "crossbow", "bundle", "cow_spawn_egg", "tropical_fish_bucket",
+                "axolotl_bucket", "suspicious_stew", "knowledge_book", "music_disc_cat", "goat_horn", "item_frame", "armor_stand")) {
+            ItemStack s = org.domi.furnace.compat.paper.CompatItems.copyOf(new org.domi.furnace.api.item.ItemStack("minecraft:" + type, 1).withTag("{" + unknown + "}"));
+            assertKept(type + ": 메타를 그대로", s, unknown, x -> { x.setItemMeta(x.getItemMeta()); return x; });
+            assertKept(type + ": 이름을 고침", s, unknown, x -> { x.editMeta(m -> m.setDisplayName("n")); return x; });
+            assertKept(type + ": 인챈트를 붙임", s, unknown, x -> { x.addUnsafeEnchantment(Enchantment.DURABILITY, 1); return x; });
+            assertKept(type + ": 다른 아이템에 메타를 옮김", s, unknown, x -> { ItemStack o = new ItemStack(x.getType()); o.setItemMeta(x.getItemMeta()); return o; });
+            assertKept(type + ": 종류를 바꿈", s, unknown, x -> { x.setType(Material.STICK); return x; });
+            assertKept(type + ": 사본", s, unknown, ItemStack::clone);
+            assertKept(type + ": 바이트", s, unknown, x -> ItemStack.deserializeBytes(x.serializeAsBytes()));
+            assertKept(type + ": 객체 스트림", s, unknown, ItemSerializationTest::roundTrip);
+            assertKept(type + ": 설정 파일", s, unknown, x -> {
+                YamlConfiguration y = new YamlConfiguration();
+                y.set("i", x);
+                YamlConfiguration back = new YamlConfiguration();
+                back.loadFromString(y.saveToString());
+                return back.getItemStack("i");
+            });
+        }
+    }
+
+    interface Path { ItemStack run(ItemStack s) throws Exception; }
+
+    private static void assertKept(String what, ItemStack s, String unknown, Path path) throws Exception {
+        NbtCompound tag = NbtCompound.parse(path.run(s.clone()).asFurnace().tag().toString());
+        NbtCompound want = NbtCompound.parse("{" + unknown + "}");
+        for (String key : want.keys()) assertEquals(want.get(key), tag.get(key), what + " — " + key);
     }
 
     // ------------------------------------------------------------------ Paper 가 쓴 맵 읽기
@@ -329,12 +324,12 @@ class ItemSerializationTest {
         meta.put("meta-type", "UNSPECIFIC");
         meta.put("display-name", "{\"extra\":[{\"italic\":false,\"color\":\"red\",\"text\":\"Hot\"}],\"text\":\"\"}");
         meta.put("lore", new ArrayList<>(List.of("{\"extra\":[{\"italic\":false,\"text\":\"a\"}],\"text\":\"\"}", "plain legacy")));
-        meta.put("enchants", new LinkedHashMap<>(Map.of("minecraft:fire_aspect", 2)));
-        meta.put("ItemFlags", new ArrayList<>(List.of("HIDE_ATTRIBUTES", "HIDE_REMOVED_LONG_AGO")));
-        meta.put("PublicBukkitValues", "{\"foo:bar\":\"baz\",\"foo:n\":7}");
+        meta.put("enchants", new LinkedHashMap<>(Map.of("FIRE_ASPECT", 2)));
+        meta.put("ItemFlags", new ArrayList<>(List.of("HIDE_ENCHANTS", "HIDE_REMOVED_LONG_AGO")));
+        meta.put("PublicBukkitValues", new LinkedHashMap<>(Map.of("foo:bar", "baz", "foo:n", "7i")));
         meta.put("Damage", 9);
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("v", 3955);
+        m.put("v", 3465);
         m.put("type", "IRON_SWORD");
         m.put("amount", 4);
         m.put("meta", ConfigurationSerialization.deserializeObject(withAlias(meta)));
@@ -345,7 +340,7 @@ class ItemSerializationTest {
         assertEquals("§cHot", im.getDisplayName());
         assertEquals(List.of("a", "plain legacy"), im.getLore());
         assertEquals(2, im.getEnchantLevel(Enchantment.FIRE_ASPECT));
-        assertTrue(im.hasItemFlag(ItemFlag.HIDE_ATTRIBUTES), "알 수 없는 옛 이름은 무시, 아는 것은 적용");
+        assertTrue(im.hasItemFlag(ItemFlag.HIDE_ENCHANTS), "알 수 없는 옛 이름은 무시, 아는 것은 적용");
         assertEquals("baz", im.getPersistentDataContainer().get(new NamespacedKey("foo", "bar"), PersistentDataType.STRING));
         assertEquals(7, im.getPersistentDataContainer().get(new NamespacedKey("foo", "n"), PersistentDataType.INTEGER));
         assertEquals(9, ((Damageable) im).getDamage());
@@ -363,24 +358,24 @@ class ItemSerializationTest {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("type", "DIAMOND_PICKAXE");
         m.put("damage", 5);
-        m.put("enchantments", new LinkedHashMap<>(Map.of("minecraft:efficiency", 4)));
+        m.put("enchantments", new LinkedHashMap<>(Map.of("DIG_SPEED", 4)));
         ItemStack s = ItemStack.deserialize(m);
         assertEquals(5, s.getDurability());
         assertEquals(4, s.getEnchantmentLevel(Enchantment.DIG_SPEED));
 
-        assertThrows(IllegalArgumentException.class, () -> ItemStack.deserialize(Map.of("v", 3955, "type", "NOT_A_THING")));
+        assertThrows(IllegalArgumentException.class, () -> ItemStack.deserialize(Map.of("v", 3465, "type", "NOT_A_THING")));
 
-        assertThrows(NoSuchElementException.class, () -> org.bukkit.craftbukkit.inventory.SerializableMeta.deserialize(Map.of("display-name", "x")));
-        var bad = assertThrows(IllegalArgumentException.class, () -> org.bukkit.craftbukkit.inventory.SerializableMeta.deserialize(Map.of("meta-type", "BOGUS")));
+        assertThrows(NoSuchElementException.class, () -> SerializableMeta.deserialize(Map.of("display-name", "x")));
+        var bad = assertThrows(IllegalArgumentException.class, () -> SerializableMeta.deserialize(Map.of("meta-type", "BOGUS")));
         assertTrue(bad.getMessage().contains("BOGUS"));
-        assertThrows(IllegalArgumentException.class, () -> org.bukkit.craftbukkit.inventory.SerializableMeta.deserialize(Map.of("meta-type", "UNSPECIFIC", "repair-cost", "three")));
+        assertThrows(IllegalArgumentException.class, () -> SerializableMeta.deserialize(Map.of("meta-type", "UNSPECIFIC", "repair-cost", "three")));
         // 종류별 meta-type 은 받아들이고(종류별 키는 무시), 값이 나쁜 경고는 위처럼 거절
         assertNotNull(assertDoesNotThrowMeta(Map.of("meta-type", "POTION", "potion-type", "minecraft:water")));
     }
 
     private static ItemMeta assertDoesNotThrowMeta(Map<String, Object> map) {
         try {
-            return org.bukkit.craftbukkit.inventory.SerializableMeta.deserialize(map);
+            return SerializableMeta.deserialize(map);
         } catch (Throwable t) {
             throw new AssertionError(t);
         }
@@ -428,9 +423,10 @@ class ItemSerializationTest {
     void registryAliasesAndDeserialization() {
         assertEquals("org.bukkit.inventory.ItemStack", ConfigurationSerialization.getAlias(ItemStack.class), "ItemStack 별칭은 클래스 이름");
         assertEquals("ItemMeta", ConfigurationSerialization.getAlias(org.bukkit.craftbukkit.inventory.CraftItemFactory.instance().getItemMeta(org.bukkit.Material.STONE).getClass()), "DelegateDeserialization → SerializableMeta 의 별칭");
-        assertEquals("ItemMeta", ConfigurationSerialization.getAlias(org.bukkit.craftbukkit.inventory.SerializableMeta.class));
+        Class<? extends ConfigurationSerializable> metaClass = ConfigurationSerialization.getClassByAlias("ItemMeta");
+        assertEquals("ItemMeta", ConfigurationSerialization.getAlias(metaClass));
         assertEquals(ItemStack.class, ConfigurationSerialization.getClassByAlias("org.bukkit.inventory.ItemStack"));
-        assertEquals(org.bukkit.craftbukkit.inventory.SerializableMeta.class, ConfigurationSerialization.getClassByAlias("ItemMeta"));
+        assertEquals("org.bukkit.craftbukkit.inventory.CraftMetaItem$SerializableMeta", metaClass.getName());
         assertEquals("==", ConfigurationSerialization.SERIALIZED_TYPE_KEY);
         assertEquals("org.bukkit.craftbukkit.inventory.CraftItemStack", org.bukkit.craftbukkit.inventory.CraftItemStack.class.getName());
         assertEquals("org.bukkit.inventory.ItemStack", ConfigurationSerialization.getAlias(org.bukkit.craftbukkit.inventory.CraftItemStack.class));
@@ -496,7 +492,7 @@ class ItemSerializationTest {
         assertTrue(yaml.contains("ItemMeta"), yaml);
         assertTrue(yaml.contains("meta-type: UNSPECIFIC"), yaml);
         assertTrue(yaml.contains("type: DIAMOND_SWORD"), yaml);
-        assertTrue(yaml.contains("v: 3955"), yaml);
+        assertTrue(yaml.contains("v: 3465"), yaml);
 
         YamlConfiguration back = new YamlConfiguration();
         back.loadFromString(yaml);

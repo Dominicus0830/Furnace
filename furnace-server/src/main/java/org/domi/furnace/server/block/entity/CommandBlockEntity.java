@@ -61,7 +61,7 @@ public class CommandBlockEntity extends BlockEntity {
 
     public BaseCommandBlock logic() { return logic; }
 
-    /** onlyOpCanSetNbt (바닐라 dqr.q): 아이템의 block_entity_data 는 관리자만. */
+    /** onlyOpCanSetNbt (바닐라 dqr.q): 아이템의 BlockEntityTag 는 관리자만. */
     @Override public boolean onlyOpCanSetNbt() { return true; }
 
     /** 칸 블록 상태(BE 가 가진 사본)의 방향. */

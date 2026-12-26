@@ -38,7 +38,7 @@ class LevelSettings {
         this.difficulty = null;
         this.allowCommands = false;
         this.gameRules = GameRules.furnaceOf(world.furnaceHandle());
-        this.dataConfiguration = WorldDataConfiguration.DEFAULT;
+        this.dataConfiguration = null;
         this.live = world;
     }
 
@@ -65,5 +65,8 @@ class LevelSettings {
 
     public GameRules gameRules() { return gameRules; }
 
-    public WorldDataConfiguration getDataConfiguration() { return dataConfiguration; }
+    /** 서버 월드면 지금 켜진·꺼진 데이터 팩과 서버에 켜진 기능. */
+    public WorldDataConfiguration getDataConfiguration() {
+        return live == null ? dataConfiguration : org.domi.furnace.compat.nms.NmsPackRepository.dataConfiguration();
+    }
 }

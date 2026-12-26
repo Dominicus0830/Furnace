@@ -20,7 +20,6 @@ org/domi/furnace/server/advancement/VanillaAdvancementsTest	0.7
 org/domi/furnace/server/attribute/AttributeTest	0.2
 org/domi/furnace/server/attribute/AttributeVanillaOrderTest	0.0
 org/domi/furnace/server/audit/A09BeaconBeamBehaviorReproTest	0.5
-org/domi/furnace/server/audit/A13ItemPredicateReproTest	1.1
 org/domi/furnace/server/block/A08LightBlockTest	0.7
 org/domi/furnace/server/block/A08PowderSnowFallTest	0.2
 org/domi/furnace/server/block/A12BrushLootTriggerTest	0.2

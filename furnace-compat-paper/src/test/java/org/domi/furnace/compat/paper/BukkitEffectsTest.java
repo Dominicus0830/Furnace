@@ -105,13 +105,12 @@ class BukkitEffectsTest {
     @Test
     void worldSoundReachesPlayersInRangeWithTheGivenSeed() {
         World w = a.getWorld();
-        w.playSound(here(0), Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1F, 1F, 42L);
+        w.playSound(here(0), Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1F, 1F);
         sync();
         assertEquals(List.of("Alice", "Bob"), who(sounds));
         ClientboundSoundPacket p = (ClientboundSoundPacket) sounds.get(0).packet();
         assertEquals("minecraft:entity.player.levelup", p.sound());
         assertEquals(org.domi.furnace.api.world.SoundCategory.PLAYERS, p.category());
-        assertEquals(42L, p.seed());
 
         sounds.clear();
         w.playSound(here(20), "minecraft:block.note_block.harp", 1F, 1F);   // 16칸 밖
@@ -333,7 +332,6 @@ class BukkitEffectsTest {
         for (org.bukkit.Material m : org.bukkit.Material.values()) assertEquals(m.name().startsWith("LEGACY_"), m.isLegacy(), m.name());   // LEGACY_ 상수만 옛 것
         assertEquals("LEGACY_", org.bukkit.Material.LEGACY_PREFIX);
         assertTrue(org.bukkit.Material.MUSIC_DISC_CAT.isRecord());
-        assertTrue(org.bukkit.Material.MUSIC_DISC_CREATOR_MUSIC_BOX.isRecord());
         assertFalse(org.bukkit.Material.JUKEBOX.isRecord());
         assertFalse(org.bukkit.Material.DISC_FRAGMENT_5.isRecord());
     }

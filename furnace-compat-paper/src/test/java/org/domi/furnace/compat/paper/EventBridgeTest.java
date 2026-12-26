@@ -44,7 +44,7 @@ class EventBridgeTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
@@ -53,7 +53,7 @@ class EventBridgeTest {
                 name: Order
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, OrderPlugin.class);
     }
 
@@ -179,9 +179,6 @@ class EventBridgeTest {
                     java.util.List.of("minecraft:village_plains"), 100, false));
             fire.put(org.bukkit.event.world.AsyncStructureSpawnEvent.class, () -> new org.domi.furnace.api.event.world.StructureStartEvent(w, "minecraft:village_plains",
                     new org.domi.furnace.api.world.StructureStartInfo.Box(0, 60, 0, 40, 80, 40), 0, 0));
-            fire.put(org.bukkit.event.world.AsyncStructureGenerateEvent.class, () -> new org.domi.furnace.api.event.world.StructureGenerateEvent(w, true,
-                    org.domi.furnace.api.event.world.StructureGenerateEvent.Cause.WORLD_GENERATION, "minecraft:village_plains",
-                    new org.domi.furnace.api.world.StructureStartInfo.Box(0, -63, 0, 15, 318, 15), 0, 0));
             fire.put(org.bukkit.event.world.EntitiesUnloadEvent.class, () -> new org.domi.furnace.api.event.world.EntitiesUnloadEvent(w, 3, 4, java.util.List.of()));
             fire.put(io.papermc.paper.event.block.TargetHitEvent.class, () -> new org.domi.furnace.api.event.block.TargetHitEvent(w, new BlockPos(1, 64, 2), targetProj, "north", 9));
             fire.put(io.papermc.paper.event.block.DragonEggFormEvent.class, () -> new org.domi.furnace.api.event.block.DragonEggFormEvent(w, new BlockPos(1, 64, 2),
@@ -305,8 +302,6 @@ class EventBridgeTest {
                     org.domi.furnace.api.recipe.RecipeChoice.item("beef"), org.domi.furnace.api.item.ItemStack.of("minecraft:cooked_beef"), 0.35f));
             fire.put(org.bukkit.event.inventory.FurnaceStartSmeltEvent.class, () -> new org.domi.furnace.api.event.inventory.FurnaceStartSmeltEvent(w, bp,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:beef"), "minecraft:cooked_beef_from_smoking", 100));
-            fire.put(org.bukkit.event.block.CrafterCraftEvent.class, () -> new org.domi.furnace.api.event.block.CrafterCraftEvent(w, bp, "minecraft:oak_planks",
-                    new org.domi.furnace.api.item.ItemStack[0], org.domi.furnace.api.item.ItemStack.of("minecraft:oak_planks")));
             fire.put(com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent.class, () -> new org.domi.furnace.api.event.player.PlayerConnectionCloseEvent("Dana",
                     p.uniqueId(), null, org.domi.furnace.api.net.ConnectionPhase.PLAY, true, org.domi.furnace.api.net.QuitReason.DISCONNECTED));
             fire.put(org.bukkit.event.entity.SheepDyeWoolEvent.class, () -> new org.domi.furnace.api.event.entity.SheepDyeWoolEvent(sheep, p, 1));
@@ -319,8 +314,6 @@ class EventBridgeTest {
                     org.domi.furnace.api.item.ItemStack.of("minecraft:shears"), org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(com.destroystokyo.paper.event.player.PlayerElytraBoostEvent.class, () -> new org.domi.furnace.api.event.player.PlayerElytraBoostEvent(p,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:firework_rocket"), launchRocket, org.domi.furnace.api.entity.Hand.MAIN_HAND));
-            fire.put(org.bukkit.event.player.PlayerLinksSendEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLinksSendEvent(p,
-                    java.util.List.of(org.domi.furnace.api.net.ServerLinks.Link.known(org.domi.furnace.api.net.ServerLinks.KnownType.WEBSITE, java.net.URI.create("https://example.com")))));
             fire.put(io.papermc.paper.event.player.PlayerArmSwingEvent.class, () -> new org.domi.furnace.api.event.player.PlayerArmSwingEvent(p, org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.player.PlayerStatisticIncrementEvent.class, () -> new org.domi.furnace.api.event.player.PlayerStatisticIncrementEvent(p, "minecraft:jump", 3, 4));
             fire.put(io.papermc.paper.event.player.PlayerChangeBeaconEffectEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChangeBeaconEffectEvent(p, w, bp, "minecraft:speed", null));
@@ -344,12 +337,6 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.EntityTameEvent.class, () -> new org.domi.furnace.api.event.entity.EntityTameEvent(pig, p));
             fire.put(org.bukkit.event.entity.EntityBreedEvent.class, () -> new org.domi.furnace.api.event.entity.EntityBreedEvent(pig,
                     (org.domi.furnace.api.entity.LivingEntity) pig, (org.domi.furnace.api.entity.LivingEntity) pig, p, org.domi.furnace.api.item.ItemStack.of("minecraft:carrot"), 3));
-            fire.put(org.bukkit.event.entity.EntityKnockbackEvent.class, () -> new org.domi.furnace.api.event.entity.EntityKnockbackEvent(
-                    (org.domi.furnace.api.entity.LivingEntity) pig, null, null, org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, 0.5,
-                    new double[] {0, 0, 0}, new double[] {0.5, 0.25, 0}));
-            fire.put(io.papermc.paper.event.entity.EntityKnockbackEvent.class, () -> new org.domi.furnace.api.event.entity.EntityKnockbackEvent(
-                    (org.domi.furnace.api.entity.LivingEntity) pig, null, null, org.domi.furnace.api.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, 0.5,
-                    new double[] {0, 0, 0}, new double[] {0.5, 0.25, 0}));
             fire.put(org.bukkit.event.entity.ItemDespawnEvent.class, () -> new org.domi.furnace.api.event.entity.ItemDespawnEvent(itemEntity));
             fire.put(org.bukkit.event.entity.ItemMergeEvent.class, () -> new org.domi.furnace.api.event.entity.ItemMergeEvent(itemEntity, itemEntity));
             fire.put(org.bukkit.event.entity.EntityResurrectEvent.class, () -> new org.domi.furnace.api.event.entity.EntityResurrectEvent(pig,
@@ -364,8 +351,6 @@ class EventBridgeTest {
                     org.domi.furnace.api.event.entity.UnleashReason.PLAYER_UNLEASH, true, p, org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(org.bukkit.event.entity.PlayerLeashEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLeashEntityEvent(p, pig, p,
                     org.domi.furnace.api.entity.Hand.MAIN_HAND));
-            fire.put(org.bukkit.event.entity.EntityMountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityMountEvent(pig, lootCart));
-            fire.put(org.bukkit.event.entity.EntityDismountEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDismountEvent(pig, lootCart, true));
             fire.put(org.bukkit.event.vehicle.VehicleEnterEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleEnterEvent(lootCart, pig));
             fire.put(org.bukkit.event.vehicle.VehicleExitEvent.class, () -> new org.domi.furnace.api.event.vehicle.VehicleExitEvent(lootCart, pig, true));
             fire.put(org.bukkit.event.player.PlayerAttemptPickupItemEvent.class, () -> new org.domi.furnace.api.event.player.PlayerAttemptPickupItemEvent(p, itemEntity, 0));
@@ -391,8 +376,6 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerTakeLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerTakeLecternBookEvent(p, "minecraft:overworld", lecternPos));
             fire.put(io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent(p, "minecraft:overworld", lecternPos,
                     org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book"), org.domi.furnace.api.event.player.PlayerLecternPageChangeEvent.Direction.RIGHT, 0, 1));
-            fire.put(io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class, () -> new org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent(p, "minecraft:overworld", lecternPos,
-                    org.domi.furnace.api.item.ItemStack.of("minecraft:writable_book")));
             fire.put(io.papermc.paper.event.player.PlayerFailMoveEvent.class, () -> new org.domi.furnace.api.event.player.PlayerFailMoveEvent(p,
                     org.domi.furnace.api.event.player.PlayerFailMoveEvent.Reason.MOVED_WRONGLY, 0, 64, 0, 0f, 0f, 1, 64, 1, 0f, 0f, true));
             fire.put(org.bukkit.event.entity.EntityToggleGlideEvent.class, () -> new org.domi.furnace.api.event.entity.EntityToggleGlideEvent(p, true));
@@ -525,8 +508,6 @@ class EventBridgeTest {
                     java.util.UUID.randomUUID(), org.domi.furnace.api.net.ResourcePackStatus.DOWNLOADED));
             fire.put(org.bukkit.event.player.PlayerLocaleChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerLocaleChangeEvent(p, "ko_kr"));
             // 지우기 알림(Paper EntityRemoveEvent)
-            fire.put(org.bukkit.event.entity.EntityRemoveEvent.class, () -> new org.domi.furnace.api.event.entity.EntityRemoveEvent(pig,
-                    org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN));
             // 효과 변경(Paper EntityPotionEffectEvent)
             fire.put(org.bukkit.event.entity.EntityPotionEffectEvent.class, () -> new org.domi.furnace.api.event.entity.EntityPotionEffectEvent(pig, null,
                     org.domi.furnace.api.entity.MobEffect.of("minecraft:speed", 100, 0), org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.BEACON,
@@ -578,12 +559,6 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.player.PlayerUntrackEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerUntrackEntityEvent(p, pig));
             var shearStack = org.domi.furnace.api.item.ItemStack.of("minecraft:shears");
             var wool = org.domi.furnace.api.item.ItemStack.of("minecraft:white_wool");
-            fire.put(io.papermc.paper.event.block.BlockBreakProgressUpdateEvent.class,
-                    () -> new org.domi.furnace.api.event.block.BlockBreakProgressUpdateEvent(w, bp, 0.5F, pig));
-            fire.put(org.bukkit.event.block.BlockDispenseLootEvent.class,
-                    () -> new org.domi.furnace.api.event.block.BlockDispenseLootEvent(w, bp, p, List.of(wool)));
-            fire.put(org.bukkit.event.block.VaultDisplayItemEvent.class,
-                    () -> new org.domi.furnace.api.event.block.VaultDisplayItemEvent(w, bp, wool));
             fire.put(org.bukkit.event.block.BlockShearEntityEvent.class,
                     () -> new org.domi.furnace.api.event.block.BlockShearEntityEvent(w, bp, pig, shearStack, List.of(wool)));
             fire.put(org.bukkit.event.inventory.HopperInventorySearchEvent.class, () -> new org.domi.furnace.api.event.inventory.HopperInventorySearchEvent(w, bp,
@@ -650,7 +625,6 @@ class EventBridgeTest {
             fire.put(io.papermc.paper.event.entity.EntityDyeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityDyeEvent(wolf2, p, 3));
             fire.put(io.papermc.paper.event.entity.WardenAngerChangeEvent.class, () -> new org.domi.furnace.api.event.entity.WardenAngerChangeEvent(warden2, pig, 5, 40));
             fire.put(io.papermc.paper.event.entity.PufferFishStateChangeEvent.class, () -> new org.domi.furnace.api.event.entity.PufferFishStateChangeEvent(pufferfish2, 1));
-            fire.put(io.papermc.paper.event.entity.ShulkerDuplicateEvent.class, () -> new org.domi.furnace.api.event.entity.ShulkerDuplicateEvent(shulker2, shulker2));
             fire.put(io.papermc.paper.event.entity.TameableDeathMessageEvent.class, () -> new org.domi.furnace.api.event.entity.TameableDeathMessageEvent(wolf2, org.domi.furnace.api.text.Text.text("bye")));
             fire.put(io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.class, () -> new org.domi.furnace.api.event.entity.ElderGuardianAppearanceEvent(elderguardian2, p));
             fire.put(io.papermc.paper.event.entity.EntityLoadCrossbowEvent.class, () -> new org.domi.furnace.api.event.entity.EntityLoadCrossbowEvent(pig, stone, org.domi.furnace.api.entity.Hand.MAIN_HAND, true));
@@ -675,7 +649,6 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.entity.AreaEffectCloudApplyEvent.class, () -> new org.domi.furnace.api.event.entity.AreaEffectCloudApplyEvent(areaeffectcloud2, new java.util.ArrayList<>(List.of(pig))));
             fire.put(com.destroystokyo.paper.event.entity.ProjectileCollideEvent.class, () -> new org.domi.furnace.api.event.entity.ProjectileCollideEvent(bottle3, pig));
             fire.put(org.bukkit.event.entity.SpawnerSpawnEvent.class, () -> new org.domi.furnace.api.event.entity.SpawnerSpawnEvent(pig, w, null));
-            fire.put(org.bukkit.event.entity.TrialSpawnerSpawnEvent.class, () -> new org.domi.furnace.api.event.entity.TrialSpawnerSpawnEvent(pig, w, lecternPos));
             fire.put(com.destroystokyo.paper.event.entity.EntityZapEvent.class, () -> new org.domi.furnace.api.event.entity.EntityZapEvent(villager3, bolt3, witch2));
             fire.put(org.bukkit.event.entity.VillagerCareerChangeEvent.class, () -> new org.domi.furnace.api.event.entity.VillagerCareerChangeEvent(villager3, "minecraft:mason", org.domi.furnace.api.event.entity.VillagerCareerChangeEvent.Reason.EMPLOYED));
             fire.put(org.bukkit.event.entity.EntityEnterLoveModeEvent.class, () -> new org.domi.furnace.api.event.entity.EntityEnterLoveModeEvent(pig, p, 600));
@@ -693,7 +666,6 @@ class EventBridgeTest {
             fire.put(org.bukkit.event.player.PlayerRecipeDiscoverEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRecipeDiscoverEvent(p, "minecraft:stick"));
             fire.put(com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent(p, "minecraft:stick", true));
             fire.put(org.bukkit.event.player.PlayerRecipeBookClickEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent(p, "minecraft:oak_planks", false));
-            fire.put(org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent(p, org.domi.furnace.api.event.player.PlayerRecipeBookSettingsChangeEvent.Book.SMOKER, true, false));
             fire.put(org.bukkit.event.player.PlayerHarvestBlockEvent.class, () -> new org.domi.furnace.api.event.player.PlayerHarvestBlockEvent(p, new org.domi.furnace.api.world.BlockSnapshot(w, lecternPos, stoneData), org.domi.furnace.api.entity.Hand.MAIN_HAND, new java.util.ArrayList<>(List.of(stone))));
             fire.put(org.bukkit.event.player.PlayerBucketEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerBucketEntityEvent(p, cod3, stone, stone, org.domi.furnace.api.entity.Hand.MAIN_HAND));
             fire.put(com.destroystokyo.paper.event.player.PlayerUseUnknownEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerUseUnknownEntityEvent(p, 5, false, org.domi.furnace.api.entity.Hand.MAIN_HAND, null));
@@ -704,7 +676,6 @@ class EventBridgeTest {
                     () -> new org.domi.furnace.api.event.server.ServerInternalErrorEvent("Entity threw exception", new IllegalStateException("x"), false));
             fire.put(org.bukkit.event.raid.RaidStopEvent.class, () -> new org.domi.furnace.api.event.world.RaidStopEvent(raid3, org.domi.furnace.api.event.world.RaidStopEvent.Reason.TIMEOUT));
             fire.put(io.papermc.paper.event.player.PlayerNameEntityEvent.class, () -> new org.domi.furnace.api.event.player.PlayerNameEntityEvent(p, pig, org.domi.furnace.api.text.Text.text("Ham"), true));
-            fire.put(io.papermc.paper.event.player.PlayerShieldDisableEvent.class, () -> new org.domi.furnace.api.event.player.PlayerShieldDisableEvent(p, pig, 100));
             fire.put(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.class, () -> new org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent(p, "ko_kr", 8, 0, true, 127, true, false, true));
             fire.put(org.bukkit.event.player.PlayerChangedMainHandEvent.class, () -> new org.domi.furnace.api.event.player.PlayerChangedMainHandEvent(p, false));
             fire.put(com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent.class, () -> new org.domi.furnace.api.event.player.PlayerNaturallySpawnCreaturesEvent(p, 8));
@@ -730,11 +701,6 @@ class EventBridgeTest {
                 else if (en.getKey() == com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent.class) {
                     var ev = en.getValue().get();
                     server.await(server.overworld().scheduler(gwPos).submit(() -> bus.call(ev)));
-                } else if (en.getKey() == org.bukkit.event.player.PlayerTakeLecternBookEvent.class
-                        || en.getKey() == io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class
-                        || en.getKey() == org.bukkit.event.entity.TrialSpawnerSpawnEvent.class
-                        || en.getKey() == io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class) {   // 독서대 상태는 칸 소유 스레드에서만 읽힌다
-                    var ev = en.getValue().get();
                     server.await(server.overworld().scheduler(lecternPos).submit(() -> bus.call(ev)));
                 } else if (en.getKey() == com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent.class) {
                     var ev = en.getValue().get();
@@ -1277,7 +1243,6 @@ class EventBridgeTest {
         var b = new org.bukkit.Location(null, 4, 5, 6);
         var e = new com.destroystokyo.paper.event.player.PlayerJumpEvent(null, a, b);
         e.setFrom(b);
-        e.setTo(a);
         org.junit.jupiter.api.Assertions.assertSame(b, e.getFrom());
         org.junit.jupiter.api.Assertions.assertSame(a, e.getTo());
     }

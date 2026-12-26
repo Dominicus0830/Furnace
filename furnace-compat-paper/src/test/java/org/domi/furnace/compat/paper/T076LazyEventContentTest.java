@@ -50,7 +50,7 @@ class T076LazyEventContentTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, java.util.Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         Bukkit.setServer(CraftServer.INSTANCE);
@@ -67,17 +67,17 @@ class T076LazyEventContentTest {
     private static final Set<String> MUTATORS = Set.of("setType", "setAmount", "setDurability", "setItemMeta", "addEnchantment", "addEnchantments",
             "addUnsafeEnchantment", "addUnsafeEnchantments", "removeEnchantment",
             // Paper 편의 메서드 — 모두 setAmount·setItemMeta·칸 set 을 거친다(lore 는 읽기 판과 이름이 같다)
-            "add", "subtract", "editMeta", "setLore", "lore", "addItemFlags", "removeItemFlags", "removeEnchantments");
+            "add", "subtract", "editMeta", "setLore", "lore", "addItemFlags", "removeItemFlags");
 
     /** 값을 바꾸지 않는 공개 메서드(읽기·복사·직렬화·번호 자체). */
     private static final Set<String> READERS = Set.of("asFurnace", "furnaceSlot", "getData", "setData", "changeStamp", "getType", "getAmount", "isEmpty", "getMaxStackSize", "getDurability",
-            "getPersistentDataContainer", "hasItemMeta", "getItemMeta", "getEnchantments", "containsEnchantment", "getEnchantmentLevel", "serialize",
+            "hasItemMeta", "getItemMeta", "getEnchantments", "containsEnchantment", "getEnchantmentLevel", "serialize",
             "deserialize", "serializeAsBytes", "deserializeBytes", "isSimilar", "equals", "hashCode", "clone", "toString",
             // Paper 편의 메서드(사본·조회)
-            "of", "empty", "asOne", "asQuantity", "withType", "getLore", "getItemFlags", "hasItemFlag", "getTranslationKey", "translationKey",
+            "empty", "asOne", "asQuantity", "getLore", "getItemFlags", "hasItemFlag", "getTranslationKey", "translationKey",
             "isRepairableBy", "canRepair",
             // 평범한 스택은 원본을 두고 깎은 사본을 돌려준다(CraftItemStack 은 setItemMeta·setAmount 로 깎아 번호가 오른다)
-            "damage", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions", "asHoverEvent", "computeTooltipLines");
+            "damage", "getMaxItemUseDuration", "displayName", "getI18NDisplayName", "ensureServerConversions", "asHoverEvent", "getRarity", "enchantWithLevels");
 
     @Test
     void everyPublicMethodOfItemStackIsClassifiedAsMutatorOrReader() {
@@ -90,7 +90,7 @@ class T076LazyEventContentTest {
         }
         assertTrue(unknown.isEmpty(), "분류 안 된 공개 메서드(값을 바꾸면 PlainSlot 쓰기를 거쳐 번호가 올라야 한다): " + unknown);
         for (String name : MUTATORS) assertTrue(seen.contains(name), "분류표에만 있는 메서드: " + name);
-        for (String name : READERS) assertTrue(seen.contains(name) || name.equals("getPersistentDataContainer"), "분류표에만 있는 메서드: " + name);
+        for (String name : READERS) assertTrue(seen.contains(name), "분류표에만 있는 메서드: " + name);
     }
 
     /**
@@ -146,7 +146,6 @@ class T076LazyEventContentTest {
             s.removeItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
             assertTrue(s.changeStamp() > mid);
         });
-        ops.add(org.bukkit.inventory.ItemStack::removeEnchantments);
         for (int i = 0; i < ops.size(); i++) {
             var s = fresh();
             long before = s.changeStamp();
@@ -155,7 +154,7 @@ class T076LazyEventContentTest {
             assertTrue(s.changeStamp() > before, "변경 연산 " + i + " 가 번호를 올리지 않았다");
         }
         // 연산 이름이 분류표 변경 목록을 모두 덮는지: 위 목록이 쓰는 메서드 이름 = MUTATORS
-        assertEquals(MUTATORS.size(), 17);
+        assertEquals(MUTATORS.size(), 16);
     }
 
     @Test
@@ -168,7 +167,6 @@ class T076LazyEventContentTest {
         s.isEmpty();
         s.getMaxStackSize();
         s.getDurability();
-        s.getPersistentDataContainer();
         s.hasItemMeta();
         s.getItemMeta();
         s.getEnchantments();
@@ -209,7 +207,6 @@ class T076LazyEventContentTest {
     private static org.domi.furnace.api.item.ItemStack furnaceItem(Random r) {
         String[] types = {"minecraft:stone", "minecraft:diamond", "minecraft:dirt"};
         var s = new org.domi.furnace.api.item.ItemStack(types[r.nextInt(types.length)], 1 + r.nextInt(64));
-        if (r.nextBoolean()) s = s.withComponent("minecraft:custom_name", "'n" + r.nextInt(3) + "'");
         return s;
     }
 
@@ -234,13 +231,15 @@ class T076LazyEventContentTest {
                             b.getItem().setItemMeta(meta);
                         }
                     }
-                    case 4 -> b.getItem().addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 1 + r.nextInt(3));
+                    case 4 -> {
+                        int level = 1 + r.nextInt(3);
+                        if (b.getItem().getItemMeta() != null) b.getItem().addUnsafeEnchantment(Enchantment.DAMAGE_ALL, level);   // 빈 거울 스택은 Paper 처럼 예외
+                    }
                     case 5 -> b.getItem().removeEnchantment(Enchantment.DAMAGE_ALL);
                     case 6 -> b.setItem(new org.bukkit.inventory.ItemStack(r.nextBoolean() ? Material.STONE : Material.DIAMOND, 1 + r.nextInt(3)));
                     case 7 -> b.setItem(b.getItem());                                 // 같은 값의 새 객체
                     case 8 -> f.setItem(furnaceItem(r));                              // Furnace 처리기가 바꿈
                     case 9 -> f.setItem(CompatItems.toFurnace(b.getItem()));          // 같은 값(Bukkit 쪽에서 되쓴 것)
-                    case 10 -> f.setItem(new org.domi.furnace.api.item.ItemStack(f.item().type(), f.item().amount(), f.item().components(), f.item().removedComponents()));   // 같은 값 다른 참조
                     case 11 -> b.getItem().setAmount(b.getItem().getAmount());        // 값은 그대로 쓰기
                     case 12 -> b.setItem(CompatItems.copyOf(f.item()));               // 되돌려 맞춤
                     default -> { /* 아무것도 안 함 — 연속 조회 */ }
@@ -372,7 +371,6 @@ class T076LazyEventContentTest {
             });
             var f2 = new org.domi.furnace.api.event.inventory.InventoryMoveItemEvent(snap, loc, snap, loc, stone, true);
             s.api().events().call(f2);
-            assertTrue(f2.item().components().toString().contains("hop"), f2.item().toString());
 
             // setItem 으로 통째 교체 + 같은 값 되쓰기
             RecorderPlugin.ACTIONS.put("InventoryMoveItemEvent", e -> ((org.bukkit.event.inventory.InventoryMoveItemEvent) e)

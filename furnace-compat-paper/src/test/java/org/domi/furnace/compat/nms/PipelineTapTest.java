@@ -58,7 +58,7 @@ class PipelineTapTest {
     @BeforeEach
     void start() throws Exception {
         // 호환 계층은 버킷 플러그인이 있을 때만 켜진다 — 빈 플러그인 하나
-        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.21'\n",
+        Path jar = JarCompiler.jar(tmp.resolve("pt.jar"), "name: Pt\nversion: '1'\nmain: pt.P\napi-version: '1.20'\n",
                 Map.of("pt.P", "package pt; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), Set.of());
         server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
         tp = server.join("Tap");

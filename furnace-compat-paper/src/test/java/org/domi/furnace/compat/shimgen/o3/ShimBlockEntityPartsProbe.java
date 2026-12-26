@@ -28,8 +28,6 @@ final class ShimBlockEntityPartsProbe {
     static Object[][] parts(List<String> out, World w) {
         return new Object[][] {
                 {"openers", (ShimBlockEntityStateProbe.Part) () -> openers(out, w)},
-                {"jukebox", (ShimBlockEntityStateProbe.Part) () -> jukebox(out, w)},
-                {"vault", (ShimBlockEntityStateProbe.Part) () -> vault(out, w)},
                 {"lectern", (ShimBlockEntityStateProbe.Part) () -> lectern(out, w)},
                 {"sculk", (ShimBlockEntityStateProbe.Part) () -> sculk(out, w)},
                 {"entities", (ShimBlockEntityStateProbe.Part) () -> entities(out, w)},
@@ -49,7 +47,7 @@ final class ShimBlockEntityPartsProbe {
     /** 부품을 쓴 블록 엔티티 보기가 버려지면 보기도 지워진다(손잡이가 보기를 붙들지 않는다). */
     static void release(List<String> out, World w) throws Exception {
         List<java.lang.ref.WeakReference<BlockEntity>> seen = new java.util.ArrayList<>();
-        for (Material m : new Material[] {Material.CHEST, Material.TRIAL_SPAWNER, Material.VAULT}) seen.add(used(w, m));
+        seen.add(used(w, Material.CHEST));
         place(w, Material.BARREL);   // 마지막에 놓은 것을 누가 잠깐 들고 있어도 상관없게
         for (int i = 0; i < 50 && seen.stream().anyMatch(r -> r.get() != null); i++) {
             System.gc();
@@ -60,14 +58,8 @@ final class ShimBlockEntityPartsProbe {
 
     private static java.lang.ref.WeakReference<BlockEntity> used(World w, Material m) throws Exception {
         BlockEntity be = place(w, m);
-        if (m == Material.CHEST) {
-            call(NmsBlockEntityParts.chestOpeners(be), "getOpenerCount");
-            NmsBlockEntityParts.lid(be);
-        } else if (m == Material.TRIAL_SPAWNER) {
-            org.domi.furnace.compat.nms.NmsTrialSpawners.trialSpawner(be);
-        } else {
-            NmsBlockEntityParts.vaultServer(be);
-        }
+        call(NmsBlockEntityParts.chestOpeners(be), "getOpenerCount");
+        NmsBlockEntityParts.lid(be);
         return new java.lang.ref.WeakReference<>(be);
     }
 
@@ -90,46 +82,7 @@ final class ShimBlockEntityPartsProbe {
         }
     }
 
-    /** 시험 서버는 데이터 팩을 싣지 않으므로 노래 정의를 넣은 레지스트리를 잠깐 건다. */
-    static void jukebox(List<String> out, World w) throws Exception {
-        var base = org.domi.furnace.server.net.registry.RegistrySet.current();
-        var before = org.domi.furnace.server.data.DynamicRegistries.current();
-        List<org.domi.furnace.server.data.DynamicRegistries.Contribution> songs = new java.util.ArrayList<>();
-        for (String id : base.entries("minecraft:jukebox_song")) {
-            songs.add(new org.domi.furnace.server.data.DynamicRegistries.Contribution("test", "minecraft:jukebox_song", id, com.google.gson.JsonParser.parseString(
-                    "{comparator_output:1,description:{translate:\"jukebox_song.minecraft.13\"},length_in_seconds:178.0,sound_event:\"minecraft:music_disc.13\"}").getAsJsonObject()));
-        }
-        org.domi.furnace.server.data.DynamicRegistries.install(org.domi.furnace.server.data.DynamicRegistries.load(base, null, songs));
-        try {
-            songPlayer(out, w);
-        } finally {
-            org.domi.furnace.server.data.DynamicRegistries.install(before);
-        }
-    }
-
-    private static void songPlayer(List<String> out, World w) throws Exception {
-        ServerLevel level = ((CraftWorld) w).getHandle();
-        BlockEntity be = place(w, Material.JUKEBOX);
-        Object player = call(be, "getSongPlayer");
-        check(out, "silent", false, call(player, "isPlaying"));
-        org.domi.furnace.server.item.JukeboxSongs.put("minecraft:13", 178f, 1);
-        call(be, "setTheItem", new ItemStack(Items.MUSIC_DISC_13));   // Paper 몸통(노래 찾기)은 아직 막혀 있어 서버 값으로 튼다
-        org.domi.furnace.compat.nms.NmsBlockEntityFields.setNamed(be, "JukeboxBlockEntity#song", "minecraft:13");
-        org.domi.furnace.compat.nms.NmsBlockEntityFields.setNamed(be, "JukeboxBlockEntity#ticksSinceSongStarted", 40L);
-        check(out, "song without playing", true, call(player, "isPlaying"));
-        check(out, "song length", 178f, ((net.minecraft.world.item.JukeboxSong) call(player, "getSong")).lengthInSeconds());
-        check(out, "ticks", 40L, call(player, "getTicksSinceSongStarted"));
-        check(out, "saved ticks", 40L, serverSave(be, level).getLong("ticks_since_song_started"));
-        check(out, "bukkit sees it playing", true, ((org.bukkit.block.Jukebox) w.getBlockAt(3, 120, 3).getState()).isPlaying());
-        // 불러오기: Paper 몸통이 음반 컴포넌트에서 노래를 찾는다
-        call(be, "loadAdditional", serverSave(be, level), level.registryAccess());
-        check(out, "loaded song", 178f, ((net.minecraft.world.item.JukeboxSong) call(player, "getSong")).lengthInSeconds());
-        call(player, "stop", level, be.getBlockState());
-        check(out, "stopped", false, call(player, "isPlaying"));
-        check(out, "bukkit sees it stopped", false, ((org.bukkit.block.Jukebox) w.getBlockAt(3, 120, 3).getState()).isPlaying());
-    }
-
-    /** 독서대 불러오기: 책 컴포넌트의 쪽수로 쪽 번호를 자른다(쪽수를 못 읽으면 0 으로 잘려 드러난다). */
+    /** 독서대 불러오기: 책 태그의 쪽수로 쪽 번호를 자른다(쪽수를 못 읽으면 0 으로 잘려 드러난다). */
     static void lectern(List<String> out, World w) throws Exception {
         ServerLevel level = ((CraftWorld) w).getHandle();
         BlockEntity be = place(w, Material.LECTERN);
@@ -142,29 +95,8 @@ final class ShimBlockEntityPartsProbe {
         ((org.bukkit.block.Lectern) w.getBlockAt(3, 120, 3).getState()).getInventory().setItem(0, book);
         var saved = serverSave(be, level);
         saved.putInt("Page", 9);
-        call(be, "loadAdditional", saved, level.registryAccess());
+        call(be, "load", saved);
         check(out, "page clamped to the book", 2, serverSave(be, level).getInt("Page"));
-    }
-
-    @SuppressWarnings("unchecked")
-    static void vault(List<String> out, World w) throws Exception {
-        ServerLevel level = ((CraftWorld) w).getHandle();
-        BlockEntity be = place(w, Material.VAULT);
-        Object data = call(be, "getServerData"), shared = call(be, "getSharedData"), config = call(be, "getConfig");
-        check(out, "same config record", true, config == call(be, "getConfig"));
-        check(out, "default key", "1 minecraft:trial_key", call(config, "keyItem").toString());
-        UUID id = new UUID(5, 6);
-        ((java.util.Set<UUID>) call(data, "getRewardedPlayers")).add(id);
-        check(out, "rewarded player reaches the server", 1, serverSave(be, level).getCompound("server_data").getList("rewarded_players", 11).size());
-        ItemStack three = new ItemStack(Items.APPLE);
-        three.setCount(3);
-        call(data, "setItemsToEject", List.of(new ItemStack(Items.DIAMOND), three));
-        check(out, "server eject list", 2, serverSave(be, level).getCompound("server_data").getList("items_to_eject", 10).size());
-        check(out, "total", 2, serverSave(be, level).getCompound("server_data").getInt("total_ejections_needed"));
-        check(out, "popped", "3 minecraft:apple", call(data, "popNextItemToEject").toString());
-        check(out, "one left", 1, serverSave(be, level).getCompound("server_data").getList("items_to_eject", 10).size());
-        call(shared, "setDisplayItem", three);
-        check(out, "display", 3, serverSave(be, level).getCompound("shared_data").getCompound("display_item").getInt("count"));
     }
 
     static void sculk(List<String> out, World w) throws Exception {

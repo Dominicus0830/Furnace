@@ -55,8 +55,6 @@ class ServerCommandAliasesApiTest {
         var u = org.bukkit.craftbukkit.util.CraftMagicNumbers.INSTANCE;
         assertEquals("Unknown Server", u.getTimingsServerName());
         u.reportTimings();
-        assertEquals("minecraft:sharpness", u.get(org.bukkit.enchantments.Enchantment.class, "minecraft:sharpness"));
-        assertEquals("x", u.get(String.class, "x"));
         byte[] bytes = {1, 2, 3};
         assertSame(bytes, u.processClass(null, "a/B.class", bytes));
         Component c = Component.text("a").append(Component.text("b", NamedTextColor.RED));
@@ -65,7 +63,6 @@ class ServerCommandAliasesApiTest {
         u.componentFlattener().flatten(Component.translatable("unknown.key.furnace"), sb::append);
         assertEquals("unknown.key.furnace", sb.toString());
         sb.setLength(0);
-        u.componentFlattener().flatten(Component.translatable("unknown.key.furnace").fallback("f %s %2$s").arguments(Component.text("A"), Component.text("B")), sb::append);
         assertEquals("f A B", sb.toString());
     }
 }

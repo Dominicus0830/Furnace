@@ -63,6 +63,25 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Whitelist is now turned off"), run("whitelist off"));
     }
 
+    /** 바닐라 1.20.1 performPrefixedCommand 가 돌려주는 수: 명령 결과, 실패·모르는 명령은 0. */
+    @Test
+    void performForResultReturnsTheCommandResult() {
+        java.util.function.ToIntFunction<String> result = c -> sched.global()
+                .submit(() -> core.commands().performForResult(CommandSource.console(core), c)).join();
+        assertEquals(1, result.applyAsInt("whitelist add Steve"));
+        assertEquals(1, result.applyAsInt("whitelist add Alex"));
+        assertEquals(2, result.applyAsInt("whitelist list"));
+        assertEquals(0, result.applyAsInt("whitelist add Steve"), "실패는 0");
+        assertEquals(0, result.applyAsInt("no_such_command"));
+    }
+
+    /** 바닐라 1.20.1: 없는 엔티티 종류는 읽을 때 "Can't find element …", 있지만 소환 못 하는 종류는 "entity.not_summonable". */
+    @Test
+    void summonRejectsUnknownAndUnsummonableTypes() {
+        assertEquals("Can't find element 'minecraft:oak_boat' of type 'minecraft:entity_type'", run("summon oak_boat").get(0).split("\n")[0]);
+        assertEquals("Can't summon entity of type minecraft:player", run("summon player").get(0).split("\\n")[0]);
+    }
+
     @Test
     void banFlow() {
         assertEquals(List.of("There are no bans"), run("banlist"));

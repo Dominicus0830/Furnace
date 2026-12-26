@@ -73,6 +73,21 @@ class CartographyMenuTest {
         assertTrue(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty());
     }
 
+    /** 지도나 재료를 도로 빼면 결과도 사라진다(남으면 재료 없이 지도를 확대·복사할 수 있다). */
+    @Test
+    void takingAnInputBackClearsTheResult() {
+        info = new BlockAccess.MapInfo(false, 1);
+        for (String aux : new String[] {"paper", "map", "glass_pane"}) {
+            for (int slot = 0; slot < 2; slot++) {
+                menu.getSlot(0).set(it("filled_map", 1));
+                menu.getSlot(1).set(it(aux, 1));
+                assertFalse(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty(), aux);
+                menu.getSlot(slot).set(ItemStack.EMPTY);
+                assertTrue(menu.getSlot(CartographyMenu.RESULT_SLOT).getItem().isEmpty(), aux + " 칸 " + slot);
+            }
+        }
+    }
+
     @Test
     void slotsAcceptOnlyTheirKind() {
         assertTrue(menu.getSlot(0).mayPlace(it("filled_map", 1)));

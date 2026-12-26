@@ -241,9 +241,9 @@ class ServerGamePacketListenerImpl {
         teleport(x, y, z, yaw, pitch, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN);
     }
 
-    /** Paper: 상대 축 없이 원인만 준 판. */
-    public boolean teleport(double x, double y, double z, float yaw, float pitch, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
-        return teleport(x, y, z, yaw, pitch, java.util.Collections.emptySet(), cause);
+    /** Paper: 상대 축 없이 원인만 준 판(결과는 버린다). */
+    public void teleport(double x, double y, double z, float yaw, float pitch, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
+        teleport(x, y, z, yaw, pitch, java.util.Collections.emptySet(), cause);
     }
 
     /** Paper: 원인 UNKNOWN 으로 아래를 부른다(결과는 버린다). */

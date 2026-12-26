@@ -49,6 +49,11 @@ public final class ItemTools {
         return s == null || s.isEmpty() ? 0 : s.tag().enchantments().level(enchantment);
     }
 
+    /** 같은 인챈트가 여러 번 적혀 있으면 모두 더한 레벨(EnchantmentHelper.runIterationOnItem 으로 줄마다 더하는 계산용). */
+    public static int enchantmentLevelSum(ItemStack s, String enchantment) {
+        return s == null || s.isEmpty() ? 0 : s.tag().enchantments().levelSum(enchantment);
+    }
+
     /** EnchantmentHelper.getItemEnchantmentLevel > 0 인가. */
     public static boolean hasEnchantment(ItemStack s, String enchantment) { return enchantmentLevel(s, enchantment) > 0; }
 

@@ -32,7 +32,7 @@ class BukkitCreateWorldTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
     }
 
@@ -144,7 +144,6 @@ class BukkitCreateWorldTest {
             assertEquals(WorldType.NORMAL, c.type());
             assertTrue(c.generateStructures());
             assertFalse(c.hardcore());
-            assertFalse(c.keepSpawnInMemory());
             assertEquals("", c.generatorSettings());
             assertEquals(WorldType.LARGE_BIOMES, WorldType.getByName("largebiomes"));
             assertEquals("DEFAULT", WorldType.NORMAL.getName());

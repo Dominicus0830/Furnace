@@ -3,12 +3,12 @@ package org.domi.furnace.compat.shimgen.o3;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import net.minecraft.network.ConnectionProtocol;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
 import java.util.Map;
 import java.util.TreeMap;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.game.GameProtocols;
-import net.minecraft.server.MinecraftServer;
 import org.domi.furnace.api.packet.schema.PacketSchema;
 import org.domi.furnace.compat.CompatTestPlugin;
 import org.domi.furnace.compat.nms.PacketDelivery;
@@ -21,16 +21,20 @@ public final class PacketCodecProbe {
     private PacketCodecProbe() {}
 
     private static FurnaceTestServer server;
-    private static StreamCodec<ByteBuf, Object> clientbound, serverbound;
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void init() {
         server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
         org.bukkit.Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
         server.tick(1);
-        var buffers = RegistryFriendlyByteBuf.decorator(MinecraftServer.getServer().registryAccess());
-        clientbound = (StreamCodec) GameProtocols.CLIENTBOUND_TEMPLATE.bind((java.util.function.Function) buffers).codec();
-        serverbound = (StreamCodec) GameProtocols.SERVERBOUND_TEMPLATE.bind((java.util.function.Function) buffers).codec();
+    }
+
+    private static PacketFlow flow(boolean cb) { return cb ? PacketFlow.CLIENTBOUND : PacketFlow.SERVERBOUND; }
+
+    /** 조각(번호 + 본문)을 바닐라 1.20.1 처럼 {@code ConnectionProtocol#createPacket} 으로 읽는다. 남은 바이트는 {@code in} 에 있다. */
+    private static Packet<?> read(boolean cb, ByteBuf in) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(in);
+        int id = buf.readVarInt();
+        return ConnectionProtocol.PLAY.createPacket(flow(cb), id, buf);
     }
 
     public static void close() {
@@ -40,12 +44,13 @@ public final class PacketCodecProbe {
 
     /** 읽어서 다시 쓴 바이트. 실패하면 가장 안쪽 까닭 글. */
     public static Object rewrite(boolean cb, byte[] frame) {
-        StreamCodec<ByteBuf, Object> c = cb ? clientbound : serverbound;
         try {
-            ByteBuf in = Unpooled.wrappedBuffer(frame), out = Unpooled.buffer();
-            Object packet = c.decode(in);
+            ByteBuf in = Unpooled.wrappedBuffer(frame);
+            Packet<?> packet = read(cb, in);
             if (in.isReadable()) return "left " + in.readableBytes() + " bytes unread";
-            c.encode(out, packet);
+            FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
+            out.writeVarInt(ConnectionProtocol.PLAY.getPacketId(flow(cb), packet));
+            packet.write(out);
             return ByteBufUtil.getBytes(out);
         } catch (Throwable t) {
             Throwable root = t;
@@ -65,7 +70,7 @@ public final class PacketCodecProbe {
         org.domi.furnace.api.packet.Packet value;
         try {
             ByteBuf in = Unpooled.wrappedBuffer(frame);
-            int id = net.minecraft.network.VarInt.read(in);
+            int id = new FriendlyByteBuf(in).readVarInt();
             value = codec.decode(dir, id, ByteBufUtil.getBytes(in)).packet();
             codec.encode(value);
         } catch (IllegalArgumentException refused) {
@@ -84,7 +89,7 @@ public final class PacketCodecProbe {
             }
             var e = codec.encode(back);
             ByteBuf out = Unpooled.buffer();
-            net.minecraft.network.VarInt.write(out, e.id());
+            new FriendlyByteBuf(out).writeVarInt(e.id());
             return ByteBufUtil.getBytes(out.writeBytes(e.body()));
         } catch (Throwable t) {
             return t.getClass().getSimpleName() + ": " + t.getMessage();
@@ -109,26 +114,10 @@ public final class PacketCodecProbe {
     public static int left(boolean cb, byte[] frame) {
         try {
             ByteBuf in = Unpooled.wrappedBuffer(frame);
-            (cb ? clientbound : serverbound).decode(in);
+            read(cb, in);
             return in.readableBytes();
         } catch (Throwable t) {
             return -1;
         }
-    }
-
-    /** 게임 단계 패킷 클래스 → STREAM_CODEC 상태("ok"·"null"·"missing"). 플러그인은 이 상수를 직접 쓰기도 한다. */
-    public static Map<String, String> declaredCodecs() throws ClassNotFoundException, IllegalAccessException {
-        Map<String, String> out = new TreeMap<>();
-        for (var d : PacketSchema.current().packets()) {
-            if (!java.util.Set.of("game", "common", "cookie", "ping").contains(d.state())) continue;
-            String state;
-            try {
-                state = Class.forName(d.binaryName()).getField("STREAM_CODEC").get(null) == null ? "null" : "ok";
-            } catch (NoSuchFieldException e) {
-                state = "missing";
-            }
-            out.put(d.binaryName().substring(d.binaryName().lastIndexOf('.') + 1), state);
-        }
-        return out;
     }
 }

@@ -187,7 +187,7 @@ class RealWorldCompatTest {
                 name: Recorder
                 version: 1.0
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         RecorderPlugin.reset();
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).directory(tmp.resolve("iso")).pluginJar(real).pluginJar(recorder).start()) {

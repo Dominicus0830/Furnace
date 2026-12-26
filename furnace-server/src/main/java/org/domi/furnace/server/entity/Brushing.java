@@ -24,7 +24,7 @@ public final class Brushing {
 
     /**
      * calculateHitResult(player) = ProjectileUtil.getHitResultOnViewVector(player, !spectator && pickable, 5):
-     * 눈에서 시선 방향으로 블록 판정(COLLIDER + 플레이어 문맥, 유체 무시 — 풀·횃불처럼 충돌 모양이 없는 블록은 지나간다) 후, 그 끝점까지 확장 상자 안 엔티티(여유 0)가 먼저 맞으면 엔티티 맞음.
+     * 눈에서 시선 방향으로 블록 판정(COLLIDER + 플레이어 문맥, 유체 무시 — 풀·횃불처럼 충돌 모양이 없는 블록은 지나간다) 후, 그 끝점까지 확장 상자 안 엔티티(여유 0.3)가 먼저 맞으면 엔티티 맞음.
      * 블록에 맞았으면 그 결과, 아니면(빗나감·엔티티가 앞) null. 시선은 현재 회전(바닐라는 xRotO/yRotO — 틱 시작 값과 같다고 가정).
      */
     public static Clip.Result calculateBlockHit(ChunkLevel level, BlockActor actor, Player p) {
@@ -68,8 +68,8 @@ public final class Brushing {
         int elapsed = USE_DURATION - remaining + 1;
         if (elapsed % BRUSH_INTERVAL != 5) return true;
         int state = level.getBlockState(hit.pos());
-        var r = level.random();   // 파티클은 보내지 않지만 서버 난수는 소모한다(spawnDustParticles, 어느 블록이든)
-        int n = 7 + r.nextInt(5);   // nextInt(7, 12)
+        var r = level.random();   // spawnDustParticles: 파티클은 보내지 않지만 서버 난수는 소모한다
+        int n = 7 + r.nextInt(5);
         for (int i = 0; i < n; i++) {
             r.nextDouble();   // 속도 x
             r.nextDouble();   // 속도 z

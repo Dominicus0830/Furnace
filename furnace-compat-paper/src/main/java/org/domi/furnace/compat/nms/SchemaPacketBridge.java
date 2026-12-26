@@ -39,7 +39,7 @@ public final class SchemaPacketBridge {
     private static final PacketSchema SCHEMA = PacketSchema.current();
 
     /** 서버 범용 코덱이 play 연결로 다루는 단계(GenericCodec.PLAY_STATES 와 같다). */
-    private static final Set<String> PLAY_STATES = Set.of("game", "common", "cookie", "ping");
+    private static final Set<String> PLAY_STATES = Set.of("game");
 
     /** 서버 범용 코덱의 Holder 표와 같다(그 밖의 Holder 는 서버도 못 쓴다). */
     private static final Set<String> HOLDERS = Set.of("MobEffect", "DimensionType", "SoundEvent", "Attribute");

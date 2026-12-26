@@ -233,7 +233,7 @@ class BrushingTest {
         Lvl level = new Lvl();
         ((LegacyRandomSource) level.random()).setSeed(5L);
         var ref = new LegacyRandomSource(5L);
-        int n = 7 + ref.nextInt(5);   // nextInt(7, 12)
+        int n = 7 + ref.nextInt(5);   // RandomSource.nextInt(7, 12): 12 는 안 나온다
         for (int i = 0; i < n; i++) {
             ref.nextDouble();
             ref.nextDouble();

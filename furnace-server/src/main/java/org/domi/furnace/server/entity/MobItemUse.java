@@ -65,15 +65,22 @@ public final class MobItemUse {
         return name(s).equals("minecraft:honey_bottle") ? "minecraft:item.honey_bottle.drink" : "minecraft:entity.generic.drink";
     }
 
-    /** Item.getEatingSound. */
+    /** Item.getEatingSound: 꿀은 honey_bottle.drink, 그 밖은 generic.eat. */
     public static String eatingSound(ItemStack s) {
         return name(s).equals("minecraft:honey_bottle") ? "minecraft:item.honey_bottle.drink" : "minecraft:entity.generic.eat";
     }
 
-    /** LivingEntity.shouldTriggerItemUseEffects: 빨리 먹는 음식이거나 쓴 지 7틱이 지났고, 남은 틱이 4 의 배수. */
-    static boolean showsUseEffects(ItemStack s, int remaining) {
+    /** LivingEntity.shouldTriggerItemUseEffects: 빨리 먹는 음식은 처음부터, 그 밖은 7틱 뒤부터 남은 틱이 4 의 배수일 때. */
+    static boolean shouldTriggerUseEffects(ItemStack s, int remaining) {
         var f = food(s);
         return (f != null && f.fast() || remaining <= duration(s) - 7) && remaining % 4 == 0;
+    }
+
+    /** LivingEntity.eat 의 소리: 레벨 난수 둘, 높낮이 1 + (a − b) × 0.4. */
+    static void eatSound(org.domi.furnace.server.block.ChunkLevel level, double x, double y, double z, ItemStack s) {
+        var lr = level.random();
+        float a = lr.nextFloat(), b = lr.nextFloat();
+        level.playSound(null, x, y, z, eatingSound(s), "neutral", 1.0F, 1.0F + (a - b) * 0.4F);
     }
 
     /**
@@ -121,19 +128,17 @@ public final class MobItemUse {
      * → 하나 소모 → eat 게임 이벤트.
      */
     static ItemStack eat(LivingEntity e, ItemStack s) {
-        var lr = e.level().random();
-        float a = lr.nextFloat(), b = lr.nextFloat();
-        e.level().playSound(null, e.x(), e.y(), e.z(), eatingSound(s), "neutral", 1.0F, 1.0F + (a - b) * 0.4F);
-        Consuming.addEatEffect(s, lr, e::addEffect);
+        eatSound(e.level(), e.x(), e.y(), e.z(), s);
+        Consuming.addEatEffect(s, e.level().random(), e::addEffect);
         ItemStack r = s.withCount(s.count() - 1);
         e.gameEvent(GameEvent.EAT);
         return r;
     }
 
     /**
-     * PotionItem.finishUsingItem — 플레이어가 아니면 소모하지 않는다. Paper 를 따른다(javap 대조, user-todo U3c):
-     * Paper 는 forEachEffect 람다에서 지속 효과만 바로 걸고(원인 POTION_DRINK) 즉시 효과는 ArrayList 에 모았다가 그 뒤에 근접도 1.0 으로 적용한다.
-     * 바닐라는 같은 람다에서 즉시 효과도 그 자리에서 적용한다(목록 순서대로).
+     * PotionItem.finishUsingItem — 플레이어가 아니면 소모하지 않는다. Paper 1.20.1 을 따른다:
+     * Paper 는 효과 목록에서 지속 효과만 바로 걸고(원인 POTION_DRINK) 즉시 효과는 ArrayList 에 모았다가 그 뒤에 근접도 1.0 으로 적용한다.
+     * 바닐라는 즉시 효과도 그 자리에서 적용한다(목록 순서대로).
      * Paper: 마신 쪽이 죽었고 keepInventory 가 아니면 유리병을 떨어뜨리고 빈 손(drink 게임 이벤트 없음).
      */
     private static ItemStack potion(LivingEntity e, ItemStack s) {
@@ -154,7 +159,7 @@ public final class MobItemUse {
 
     /**
      * ChorusFruitItem.finishUsingItem 의 순간이동(먹은 뒤): 최대 16번, 엔티티 난수로 x(±8)·y(정수 −8..7, 높이 범위 고정)·z(±8), 탈것에서 내린 뒤
-     * randomTeleport(입자 켬). 성공하면 옛 위치에 teleport 게임 이벤트와 소리(players), 새 위치에서 그 엔티티의 소리(여우는 fox.teleport, 그 밖은 chorus_fruit.teleport).
+     * randomTeleport(입자 켬). 성공하면 옛 위치에 teleport 게임 이벤트, 처음 자리와 새 위치에서 소리(여우는 fox.teleport, 그 밖은 chorus_fruit.teleport).
      */
     private static void chorusTeleport(LivingEntity e) {
         var level = e.level();

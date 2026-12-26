@@ -61,6 +61,6 @@ class UnsafeEntityAttributesApiTest {
         assertThrows(UnsupportedOperationException.class, () -> follow.setBaseValue(1));
         assertThrows(UnsupportedOperationException.class, () -> zombie.registerAttribute(Attribute.GENERIC_LUCK));
         assertThrows(UnsupportedOperationException.class,
-                () -> follow.addModifier(new org.bukkit.attribute.AttributeModifier(NamespacedKey.minecraft("x"), 1, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER)));
+                () -> follow.addModifier(new org.bukkit.attribute.AttributeModifier("x", 1, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER)));
     }
 }

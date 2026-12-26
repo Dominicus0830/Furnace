@@ -609,7 +609,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * completeUsingItem. Paper 의 실시간 먹기 보정(nanoTime)은 하지 않는다 — 틱 기준이 바닐라다.
      */
     private void tickUsingItem(ItemStack s) {
-        if (MobItemUse.showsUseEffects(useItem, useItemRemaining)) triggerItemUseEffects(s, 5);
+        if (MobItemUse.shouldTriggerUseEffects(useItem, useItemRemaining)) triggerItemUseEffects(s, 5);
         if (--useItemRemaining == 0 && !MobItemUse.useOnRelease(s)) {
             useItemRemaining = 0;
             completeUsingItem();
@@ -1970,7 +1970,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void updateItemSlot(EquipmentSlot slot, ItemStack stack) {}
 
     /**
-     * LivingEntity.onEquipItem(slot, old, new): 둘 다 비었거나 같은 아이템·컴포넌트이거나 첫 틱이면 없음. 관전자가 아니면,
+     * LivingEntity.onEquipItem(slot, old, new): 둘 다 비었거나 같은 아이템·태그이거나 첫 틱이면 없음. 관전자가 아니면,
      * 새 것이 이 칸에 입는 장착 아이템일 때만 — 조용하지 않으면 장착 소리(엔티티 난수는 안 쓴다), doesEmitEquipEvent 면 equip.
      */
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {

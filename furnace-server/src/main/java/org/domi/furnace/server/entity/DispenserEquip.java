@@ -64,7 +64,7 @@ public final class DispenserEquip {
         return false;
     }
 
-    /** setItemSlot + onEquipItem. 플레이어는 인벤토리 칸이라 여기서 직접(빈 칸에 새 장비: 장착 칸이 맞으면 장착 소리, 씨앗은 엔티티 난수). */
+    /** setItemSlot + onEquipItem. 플레이어는 인벤토리 칸이라 여기서 직접(빈 칸에 새 장비: 장착 칸이 맞으면 장착 소리). */
     private static void setItemSlot(ChunkLevel level, Object o, EquipmentSlot slot, ItemStack stack) {
         if (o instanceof Player p) {
             var inv = p.inventory();
@@ -80,7 +80,6 @@ public final class DispenserEquip {
             if (p.isSpectator()) return;
             if (equipableSlot(stack) == slot) {
                 level.playSound(null, p.x(), p.y(), p.z(), org.domi.furnace.server.block.ItemUse.equipSound(ItemTools.itemName(stack)), "players", 1.0F, 1.0F);
-                p.random().nextLong();
             }
             // Player.doesEmitEquipEvent: 방어구 칸만
             if (slot.type() == EquipmentSlot.Type.ARMOR) equipEvent(level, p.x(), p.y(), p.z(), p, stack);

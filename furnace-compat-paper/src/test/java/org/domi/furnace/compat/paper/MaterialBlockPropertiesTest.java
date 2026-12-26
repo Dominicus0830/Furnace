@@ -111,9 +111,6 @@ class MaterialBlockPropertiesTest {
 
     @Test
     void entityTypeAliveAndSpawnable() {
-        for (EntityType t : new EntityType[] {EntityType.ZOMBIE, EntityType.PLAYER, EntityType.ARMOR_STAND, EntityType.ENDER_DRAGON,
-                EntityType.BAT, EntityType.COD, EntityType.VILLAGER, EntityType.BREEZE, EntityType.GIANT})
-            assertTrue(t.isAlive(), t.name());
         for (EntityType t : new EntityType[] {EntityType.DROPPED_ITEM, EntityType.ARROW, EntityType.BOAT, EntityType.MINECART, EntityType.ITEM_FRAME,
                 EntityType.PAINTING, EntityType.PRIMED_TNT, EntityType.FALLING_BLOCK, EntityType.EXPERIENCE_ORB, EntityType.ENDER_CRYSTAL,
                 EntityType.LIGHTNING, EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.UNKNOWN})

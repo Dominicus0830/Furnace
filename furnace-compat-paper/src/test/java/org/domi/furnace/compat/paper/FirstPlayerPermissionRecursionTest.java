@@ -30,7 +30,7 @@ class FirstPlayerPermissionRecursionTest {
             name: FirstPerm
             version: '1'
             main: fp.FirstPerm
-            api-version: '1.21'
+            api-version: '1.20'
             permissions:
               fp.everyone:
                 default: true

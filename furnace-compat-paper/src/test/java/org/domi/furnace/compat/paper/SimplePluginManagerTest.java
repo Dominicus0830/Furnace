@@ -47,7 +47,7 @@ class SimplePluginManagerTest {
             name: Spm
             version: '1'
             main: spm.SpmPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             provides: [SpmAlias]
             permissions:
               spm.use:
@@ -125,7 +125,7 @@ import org.bukkit.Server;
             name: Quitter
             version: '1'
             main: quit.QuitPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             commands:
               quitcmd: {}
             """;

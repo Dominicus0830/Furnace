@@ -196,7 +196,7 @@ class PortBridgeCropTest {
     @Test
     void pureStaticLineGivesTheVanillaValue() {
         for (int c : new int[] {0, 1, 7, 31, Integer.MAX_VALUE / 2 + 1, Integer.MAX_VALUE}) {
-            assertEquals((int) Math.min(c * 2L + 1L, Integer.MAX_VALUE), ItemInventoryPorts.AnvilMenu$calculateIncreasedRepairCost(c), "cost " + c);
+            assertEquals(c * 2 + 1, ItemInventoryPorts.AnvilMenu$calculateIncreasedRepairCost(c), "cost " + c);
         }
     }
 

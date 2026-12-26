@@ -35,7 +35,7 @@ class A15PluginSurfaceParityTest {
             name: AuditA
             version: '1'
             main: audita.APlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String A = """
@@ -73,7 +73,7 @@ class A15PluginSurfaceParityTest {
             name: AuditB
             version: '1'
             main: auditb.BPlugin
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String B = """

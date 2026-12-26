@@ -196,7 +196,8 @@ public class CommandDispatcher<S> {
         for (CommandNode<S> node : parent.getChildren()) {
             CompletableFuture<Suggestions> future = Suggestions.empty();
             try {
-                future = node.listSuggestions(context.build(truncatedInput), new SuggestionsBuilder(truncatedInput, truncatedInputLowerCase, start));
+                // Paper: 명령 이름 자리에서는 쓸 수 없는 명령을 권하지 않는다(그 아래 인자는 Brigadier 그대로)
+                if (parent != root || node.canUse(context.getSource())) future = node.listSuggestions(context.build(truncatedInput), new SuggestionsBuilder(truncatedInput, truncatedInputLowerCase, start));
             } catch (CommandSyntaxException ignored) {
             }
             futures[i++] = future;

@@ -59,15 +59,15 @@ public final class FunctionsProbe {
             List<String> ts = new ArrayList<>();
             tagNames.forEach(n -> ts.add(n.toString()));
             check(out, "tag names", List.of("probe:all"), ts);
-            var tag = (Collection<CommandFunction<CommandSourceStack>>) lookup.findVirtual(ServerFunctionManager.class, "getTag",
+            var tag = (Collection<CommandFunction>) lookup.findVirtual(ServerFunctionManager.class, "getTag",
                     MethodType.methodType(Collection.class, ResourceLocation.class)).bindTo(fm).invoke(new ResourceLocation("probe:all"));
             List<String> tagIds = new ArrayList<>();
-            for (var f : tag) tagIds.add(f.id().toString());
+            for (var f : tag) tagIds.add(f.getId().toString());
             check(out, "tag members", List.of("probe:add", "probe:twice"), tagIds);
             var get = lookup.findVirtual(ServerFunctionManager.class, "get", MethodType.methodType(Optional.class, ResourceLocation.class)).bindTo(fm);
             check(out, "missing", Optional.empty(), get.invoke(new ResourceLocation("probe:none")));
-            var twiceFn = (Optional<CommandFunction<CommandSourceStack>>) get.invoke(new ResourceLocation("probe:twice"));
-            check(out, "found", "probe:twice", twiceFn.map(f -> f.id().toString()).orElse(null));
+            var twiceFn = (Optional<CommandFunction>) get.invoke(new ResourceLocation("probe:twice"));
+            check(out, "found", "probe:twice", twiceFn.map(f -> f.getId().toString()).orElse(null));
 
             var stack = (CommandSourceStack) lookup.findVirtual(ms.getClass(), "createCommandSourceStack", MethodType.methodType(CommandSourceStack.class)).bindTo(ms).invoke();
             fm.execute(twiceFn.orElseThrow(), stack);   // 시험 스레드(전역 아님) → 전역에서 돌고 기다린다

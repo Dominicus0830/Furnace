@@ -1,7 +1,6 @@
-// LEGACY-ORACLE since 7b2d6b77: Entity 이동 충돌(collideMove·collideBoundingBox·collectColliders·collideWithShapes, T-018 이전)
+// LEGACY-ORACLE since 7b2d6b77: Entity 이동 충돌(collideMove·collideBoundingBox·collectColliders·collideWithShapes, T-018 이전. 오르기만 1.20.1 바닐라 collide 로 다시 씀)
 // 옮길 때 바꾼 것은 클래스 밖에서 돌게 하는 부분뿐이다: level.blockCollisions(e, box)·level.entityCollisions(self, box) → LegacyBlockCollisions 의 같은 이름(level 첫 인자)
-// (그 커밋의 블록 수집 사본). 모양 목록 순서·충돌·오르기 계산은 그 커밋 그대로고,
-// 오르기만 바닐라 1.20.1 Entity.collide 의 것이다(그 커밋은 1.21 의 높이 후보 방식이었다).
+// (그 커밋의 블록 수집 사본). 모양 목록 순서·충돌 계산은 그 커밋 그대로고, 오르기는 1.20.1 바닐라 Entity#collide 를 따른다.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.block.LegacyBlockCollisions;
@@ -21,25 +20,21 @@ public final class LegacyEntityCollide {
         double[] r = dx * dx + dy * dy + dz * dz == 0.0 ? new double[] {dx, dy, dz}
                 : collideWithShapes(dx, dy, dz, box, collectColliders(level, self, entityShapes, box.expandTowards(dx, dy, dz)));
         boolean cx = dx != r[0], cy = dy != r[1], cz = dz != r[2];
-        if (step > 0.0F && (onGround || cy && dy < 0.0) && (cx || cz)) {
-            double[] up = collideWith(level, self, entityShapes, box, dx, step, dz);
-            double[] lift = collideWith(level, self, entityShapes, box.expandTowards(dx, 0.0, dz), 0.0, step, 0.0);
+        boolean below = cy && dy < 0.0;
+        if (step > 0.0F && (below || onGround) && (cx || cz)) {
+            double[] up = sweep(level, self, entityShapes, box, dx, step, dz);
+            double[] lift = sweep(level, self, entityShapes, box.expandTowards(dx, 0.0, dz), 0.0, step, 0.0);
             if (lift[1] < step) {
-                double[] over = collideWith(level, self, entityShapes, box.move(lift[0], lift[1], lift[2]), dx, 0.0, dz);
+                double[] over = sweep(level, self, entityShapes, box.move(lift[0], lift[1], lift[2]), dx, 0.0, dz);
                 for (int i = 0; i < 3; i++) over[i] += lift[i];
-                if (over[0] * over[0] + over[2] * over[2] > up[0] * up[0] + up[2] * up[2]) up = over;
+                if (flat(over) > flat(up)) up = over;
             }
-            if (up[0] * up[0] + up[2] * up[2] > r[0] * r[0] + r[2] * r[2]) {
-                double[] down = collideWith(level, self, entityShapes, box.move(up[0], up[1], up[2]), 0.0, -up[1] + dy, 0.0);
+            if (flat(up) > flat(r)) {
+                double[] down = sweep(level, self, entityShapes, box.move(up[0], up[1], up[2]), 0.0, -up[1] + dy, 0.0);
                 return new double[] {up[0] + down[0], up[1] + down[1], up[2] + down[2]};
             }
         }
         return r;
-    }
-
-    private static double[] collideWith(org.domi.furnace.server.block.ChunkLevel level, Rider self, java.util.List<Shape> entityShapes, AABB box,
-                                        double dx, double dy, double dz) {
-        return collideWithShapes(dx, dy, dz, box, collectColliders(level, self, entityShapes, box.expandTowards(dx, dy, dz)));
     }
 
     /**
@@ -61,6 +56,15 @@ public final class LegacyEntityCollide {
         if (border != null) out.add(border);
         out.addAll(blocks);
         return out;
+    }
+
+    private static double flat(double[] v) {
+        return v[0] * v[0] + v[2] * v[2];
+    }
+
+    private static double[] sweep(org.domi.furnace.server.block.ChunkLevel level, Rider self, java.util.List<Shape> entityShapes, AABB box,
+                                  double dx, double dy, double dz) {
+        return collideWithShapes(dx, dy, dz, box, collectColliders(level, self, entityShapes, box.expandTowards(dx, dy, dz)));
     }
 
     /** Entity.collideWithShapes: y 먼저, 그다음 |x| < |z| 면 z·x, 아니면 x·z. */

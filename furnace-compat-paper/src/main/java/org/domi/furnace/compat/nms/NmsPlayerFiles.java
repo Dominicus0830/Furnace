@@ -2,7 +2,6 @@ package org.domi.furnace.compat.nms;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
@@ -146,19 +145,23 @@ public final class NmsPlayerFiles {
 
     // ------------------------------------------------------------------ PlayerDataStorage
 
-    /** Paper {@code load(name, uuid)}: 파일의 태그(없거나 못 읽으면 빈 값). 온라인 모드에서 파일이 없으면 그 이름의 오프라인 UUID 파일을 본다. */
-    public static Optional<CompoundTag> load(String name, String uuid) {
+    /** CraftBukkit {@code getPlayerData(uuid)}: 파일의 태그(없거나 못 읽으면 null). */
+    public static CompoundTag read(String uuid) {
         UUID id;
         try {
             id = UUID.fromString(uuid);
         } catch (IllegalArgumentException notUuid) {   // Paper 는 그 이름의 파일을 찾는다 — 있을 수 없다
-            return Optional.empty();
+            return null;
         }
         arm();
-        return editing(id, () -> read(name, id));
+        return editing(id, () -> {
+            var root = port().read(id);
+            return root == null ? null : CompoundTag.fromFurnace(root);
+        });
     }
 
-    private static Optional<CompoundTag> read(String name, UUID id) {
+    /** 온라인 모드에서 파일이 없으면 그 이름의 오프라인 UUID 파일을 본다(Paper load). */
+    private static CompoundTag read(String name, UUID id) {
         var root = port().read(id);
         if (root == null && org.bukkit.Bukkit.getOnlineMode()) {
             // Paper 는 읽은 뒤 파일 이름을 .offline-read 로 바꾼다 — 여기서는 보기만으로 파일이 사라지지 않게 그대로 둔다
@@ -166,21 +169,21 @@ public final class NmsPlayerFiles {
             if (!offline.equals(id)) root = port().read(offline);
             if (root != null) LOG.warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.player-file-offline-uuid", name));
         }
-        return root == null ? Optional.empty() : Optional.of(CompoundTag.fromFurnace(root));
+        return root == null ? null : CompoundTag.fromFurnace(root);
     }
 
     /** Paper {@code load(player)}: 읽어서 {@code player.load(tag)}. 접속한 플레이어의 객체면 서버의 다시 읽기({@code CraftPlayer#loadData}). */
-    public static Optional<CompoundTag> load(Player player) {
+    public static CompoundTag load(Player player) {
         arm();
         UUID id = player.getUUID();
         return editing(id, () -> {
-            Optional<CompoundTag> tag = read(player.getName().getString(), id);
-            if (tag.isEmpty()) return tag;
+            CompoundTag tag = read(player.getName().getString(), id);
+            if (tag == null) return null;
             if (!player.furnaceOutsideWorld()) {
                 await(connected(player).loadData(), "PlayerDataStorage#load");
                 return tag;
             }
-            player.load(tag.get());
+            player.load(tag);
             player.furnaceFileBase(player.furnaceSaveTag());
             return tag;
         });

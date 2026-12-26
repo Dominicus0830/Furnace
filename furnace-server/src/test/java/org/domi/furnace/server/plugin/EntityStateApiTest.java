@@ -134,7 +134,7 @@ class EntityStateApiTest {
         }));
         assertEquals(List.of(true, false, false, true), onRegion(() -> {
             Pig p = s.rawPig();
-            p.tick();   // 투명 표시는 다음 효과 틱에 맞춰진다
+            p.tick();   // 투명 표시는 다음 효과 틱에 바뀐다
             return List.of(p.isInvisible(), p.isPushable(), p.collides, p.isNoAi());
         }));
         var effect = onRegion(() -> ((LivingEntityState) s.pig().stateNow().orElseThrow()).effect("minecraft:invisibility").orElseThrow());

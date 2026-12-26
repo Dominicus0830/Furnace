@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class PaperSchedulerParityTest {
 
-    private static final String YML = "name: Sched\nversion: '1'\nmain: sched.SchedPlugin\napi-version: '1.21'\n";
+    private static final String YML = "name: Sched\nversion: '1'\nmain: sched.SchedPlugin\napi-version: '1.20'\n";
 
     private static final String SRC = """
             package sched;

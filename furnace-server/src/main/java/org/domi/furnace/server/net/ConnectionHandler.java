@@ -2059,7 +2059,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
 
             public void openEnderChest(Player owner) {
-                ctx.channel().eventLoop().execute(() -> ConnectionHandler.this.openEnderChest(p, owner));
+                queueMenuTask(ctx, p, () -> ConnectionHandler.this.openEnderChest(p, owner));   // 앞서 부른 closeMenu 가 이 창을 닫지 않게
             }
 
             public void openContainerAt(int x, int y, int z) {
@@ -3163,9 +3163,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             }
                             if (!set.allow() && !valid) return;   // 바닐라: 검사를 못 넘는 값은 조용히 무시
                             if (inSlot) {
-                                // 바닐라 handleSetCreativeModeSlot: 인벤토리 창의 칸에 놓고, 클라이언트가 이미 아는 값으로 받아들이고, 변경을 방송한다.
+                                // 바닐라 handleSetCreativeModeSlot: 인벤토리 창의 칸에 놓고 변경을 방송한다(1.20.1 은 놓은 칸도 되돌려 보낸다).
                                 im.getSlot(slot).setByPlayer(set.item());
-                                im.setRemoteSlot(slot, sent);
                                 im.broadcastChanges();
                                 return;
                             }
@@ -3609,20 +3608,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         int[] bp = menu.containerBlockPos();
         Runnable body = () -> {
             if (p.containerMenu() != menu || p.vitals().isDeadOrDying()) return;   // 큐에서 기다리는 사이 닫혔거나 죽었다
-            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) { menu.sendAllDataToRemote(); return; }
+            if (p.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return;
             if (!menu.stillValid(menus)) { log.debug("Player {} interacted with invalid menu {}", p.name(), menu); return; }
             var clicked = p.gameEvents().recipeBookClick(p, rid.toString(), shift);   // Paper: 창 확인 뒤, 조합법을 찾기 전
             var chosen = clicked == null ? null : org.domi.furnace.server.data.ResourceId.tryParse(clicked.recipe());
             var found = chosen == null || rm == null ? null : rm.recipe(chosen);
             if (found == null || !rbm.accepts(found) || p.containerMenu() != menu) return;   // 막혔거나 이 창에 놓을 조합법이 아니거나 처리기가 창을 닫았다
             var entry = new org.domi.furnace.server.recipe.RecipeManager.CraftingEntry(chosen, found);
-            rbm.beginPlacingRecipe();
-            try {
-                new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) ->
-                        menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, clicked.makeAll());
-            } finally {
-                rbm.finishPlacingRecipe(entry);
-            }
+            new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) ->
+                    menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, clicked.makeAll());
             menu.broadcastChanges();
         };
         if (bp == null) {
@@ -3735,7 +3729,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var menu = new org.domi.furnace.server.menu.EnderChestMenu(containerId, p.inventoryMenu().inventoryContainer(), c, null, menus);
             Text shown = Text.text("Ender Chest");
             if (login.core != null && (shown = login.core.gameEvents().inventoryOpen(p, menu, shown)) == null) return;
-            send(ctx, new OpenScreen(containerId, menuTypeId(menu), p.localize(shown)));
+            menus.out(new OpenScreen(containerId, menuTypeId(menu), p.localize(shown)));
             menu.addSlotListener(menus);
             p.setContainerMenu(menu);
             menu.setSynchronizer(menus);
@@ -4519,10 +4513,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (!stack.isEmpty()) spawnDrop(stack, false, includeThrower);
         }
 
-        @Override public void placeItemBackInInventory(ItemStack stack) {
+        @Override public void placeItemBackInInventory(ItemStack stack) { placeItemBackInInventory(stack, true); }
+
+        @Override public void placeItemBackInInventory(ItemStack stack, boolean send) {
             if (stack.isEmpty()) return;
+            var filled = new java.util.ArrayList<Integer>(2);
             ItemStack left = inv.add(stack, false, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack),
-                    org.domi.furnace.server.item.ItemTools.damage(stack) > 0);
+                    org.domi.furnace.server.item.ItemTools.damage(stack) > 0, filled);
+            // 창 -2 는 창 번호와 상관없이 인벤토리 칸을 바로 바꾼다
+            if (send) for (int i : filled) out(new ContainerSetSlot(-2, 0, i, inv.get(org.domi.furnace.server.entity.PlayerInventory.windowSlot(i))));
             if (!left.isEmpty()) spawnDrop(left, false, false);
         }
 

@@ -179,7 +179,7 @@ class InternalsApiTest {
         assertEquals(2, nbt.getInt("x"));
         assertEquals(-59, nbt.getInt("y"));
 
-        NbtCompound item = NbtCompound.parse("{Slot:4b,id:\"minecraft:diamond\",count:5}");
+        NbtCompound item = NbtCompound.parse("{Slot:4b,id:\"minecraft:diamond\",Count:5b}");
         assertTrue(w.editBlockEntityNbt(pos, n -> n.list("Items").add(item)).get(10, TimeUnit.SECONDS));
         assertEquals(5, (int) this.<Integer>at(C00, r -> r.chestAt(2, -59, 2).items[4].count()), "loadWithComponents 로 실렸다");
         assertFalse(w.editBlockEntityNbt(pos, n -> {}).get(10, TimeUnit.SECONDS), "그대로면 false");

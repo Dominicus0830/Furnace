@@ -235,10 +235,6 @@ public final class ShimEntityVirtualsProbe {
         check(out, "stopRiding moves to the dismount spot", true, !Objects.equals(y, on(hen::getY)));
         on(() -> { FieldRedirects.set$Entity$stuckSpeedMultiplier(hen, new Vec3(0.25, 0.05, 0.25)); return null; });
         check(out, "stuckSpeedMultiplier", new Vec3(0.25, 0.05, 0.25), on(() -> FieldRedirects.get$Entity$stuckSpeedMultiplier(hen)));
-        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 7);
-        check(out, "hand slot keeps the stack", 7, net.minecraft.world.entity.EquipmentSlot.MAINHAND.limit(stack).getCount());
-        check(out, "armor slot takes one", 1, net.minecraft.world.entity.EquipmentSlot.HEAD.limit(stack).getCount());
-        check(out, "rest stays", 6, stack.getCount());
         on(() -> { pig.discard(); hen.discard(); return null; });
     }
 }

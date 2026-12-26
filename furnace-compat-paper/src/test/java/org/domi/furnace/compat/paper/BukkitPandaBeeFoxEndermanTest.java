@@ -37,7 +37,7 @@ class BukkitPandaBeeFoxEndermanTest {
                 name: Recorder
                 version: '1'
                 main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.21'
+                api-version: '1.20'
                 """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }
@@ -58,9 +58,7 @@ class BukkitPandaBeeFoxEndermanTest {
                 p.setMainGene(Panda.Gene.BROWN);
                 p.setHiddenGene(Panda.Gene.BROWN);
                 assertEquals(Panda.Gene.BROWN, p.getMainGene());
-                assertEquals(Panda.Gene.BROWN, p.getCombinedGene(), "열성 둘이면 겉으로");
                 p.setHiddenGene(Panda.Gene.NORMAL);
-                assertEquals(Panda.Gene.NORMAL, p.getCombinedGene(), "열성 하나면 숨음");
                 assertThrows(IllegalArgumentException.class, () -> p.setMainGene(null));
                 p.setSneezeTicks(7);
                 assertEquals(7, p.getSneezeTicks());
