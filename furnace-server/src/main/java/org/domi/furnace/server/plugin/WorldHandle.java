@@ -29,9 +29,8 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public void enableSpawnChunks() { world.enableSpawnChunks(); }
-
-    @Override
-    public void disableSpawnChunks() { world.disableSpawnChunks(); }
+    @Override public boolean keepsSpawnInMemory() { return world.keepSpawnInMemory(); }
+    @Override public void keepSpawnInMemory(boolean keep) { world.keepSpawnInMemory(keep); }
 
     private final SpawnPolicyImpl spawnPolicy;
 

@@ -145,4 +145,11 @@ class BukkitPerWorldStateTest {
         assertEquals(300, extra.getWorldBorder().getSize());
     }
 
+    /** Paper: keepSpawnLoaded(FALSE) 로 만든 월드는 스폰 청크를 올려 두지 않는다. */
+    @Test
+    void creatorKeepSpawnLoadedFalse() {
+        World w = new WorldCreator("Loose").seed(1L).type(org.bukkit.WorldType.FLAT)
+                .keepSpawnLoaded(net.kyori.adventure.util.TriState.FALSE).createWorld();
+        assertTrue(main.getKeepSpawnInMemory());
+    }
 }

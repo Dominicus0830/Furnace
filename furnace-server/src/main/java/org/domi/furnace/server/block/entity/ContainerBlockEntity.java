@@ -91,7 +91,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
         if (tag.tags().get("LootTable") instanceof String t) {   // 열지 않은 전리품 상자는 아이템 대신 표를 든다
             lootTable = t;
             if (randomizable()) lootableData.load(tag);   // Paper tryLoadLootTable: 다시 채우기 기록
-            lootSeed = tag.tags().get("LootTableSeed") instanceof Long seed ? seed : 0L;
+            lootSeed = tag.getLong("LootTableSeed");
             if (!randomizable()) return;   // Paper: 다시 채울 수 있는 용기는 표가 있어도 아이템을 읽는다(표가 남아 있을 수 있음)
         }
         if (!tag.contains("Items") || !ItemContext.installed()) return;

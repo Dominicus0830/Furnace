@@ -1,6 +1,5 @@
 // 바닐라 DispenserBlock.DISPENSER_REGISTRY + DispenseItemBehavior.bootstrap: 아이템별 발사 동작. 없으면 기본(던지기).
 // 등록 순서도 바닐라 그대로(아이템 생성자의 ArmorItem/Elytra/Shield/Minecart 등록 → bootstrap 이 덮어쓴다).
-// 보류(기본 던지기로 둔다): 몹 양동이 6종(물고기·아홀로틀·올챙이 — 몹 양동이 체계 없음), 양탄자 16색(라마 장식 없음).
 package org.domi.furnace.server.block.dispenser;
 
 import java.util.HashMap;
@@ -59,7 +58,6 @@ public final class DispenseBehaviors {
 
     private static final Prop LIT = B.prop("lit"), HONEY_LEVEL = B.prop("honey_level"), SHAPE = B.prop("shape"), ROTATION = B.prop("rotation");
 
-    /** DispenserBlock.getDispenseMethod: 등록된 동작, 없으면 기본. */
     /** ArmorItem.dispenseArmor(source, stack, self): BlockDispenseArmorEvent 를 거쳐 입힌다. 입혔으면(또는 다른 동작이 돌았으면) 남은 스택, 아니면 null. */
     static ItemStack armorFor(BlockSource s, Pos target, ItemStack stack, DispenseItemBehavior self) {
         if (!(s.level() instanceof ChunkLevel cl)) return null;
@@ -73,6 +71,7 @@ public final class DispenseBehaviors {
         });
     }
 
+    /** DispenserBlock.getDispenseMethod: 등록된 동작, 없으면 기본. */
     public static DispenseItemBehavior get(ItemStack stack) {
         String n = ItemTools.itemName(stack);
         DispenseItemBehavior b = PLUGIN.isEmpty() ? null : PLUGIN.get(n);
@@ -104,7 +103,7 @@ public final class DispenseBehaviors {
 
     private static boolean isEmptyBlock(BlockLevel level, Pos p) { return B.isAir(level.getBlockState(p)); }
 
-    /** ItemStack.hurtAndBreak(amount, level, null, …): 내구성 확률로 줄인 뒤 깎고, 다 닳으면 하나 줄인다. */
+    /** if (stack.hurt(amount, random, null)) stack.setCount(0): 내구성 확률로 줄인 뒤 깎고, 다 닳으면 칸을 비운다. */
     static ItemStack hurtAndBreak(BlockLevel level, ItemStack stack, int amount) {
         if (!ItemTools.isDamageable(stack)) return stack;
         if (amount > 0) {
@@ -114,7 +113,7 @@ public final class DispenseBehaviors {
         int max = ItemTools.maxDamage(stack);
         int dmg = Math.clamp(ItemTools.damage(stack) + amount, 0, max);
         ItemStack damaged = ItemTools.withDamage(stack, dmg);
-        return dmg >= max ? damaged.withCount(damaged.count() - 1) : damaged;
+        return dmg >= max ? damaged.withCount(0) : damaged;
     }
 
     // ------------------------------------------------------------------ 생성 알·갑옷 거치대
