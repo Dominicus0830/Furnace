@@ -82,4 +82,14 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     @Override public void setLifetimeTicks(int ticks) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowLife(ticks), "AbstractArrow#setLifetimeTicks"); }
 
+
+    @Override
+    public boolean hasNoPhysics() {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("AbstractArrow#hasNoPhysics", "the server does not expose the noclip flag of an arrow yet");
+    }
+
+    @Override
+    public void setNoPhysics(boolean noPhysics) {
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.EntityState.class, s -> s.setNoPhysics(noPhysics), "AbstractArrow#setNoPhysics");
+    }
 }
