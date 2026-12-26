@@ -95,6 +95,12 @@ public class AreaEffectCloud extends Entity {
     /** 사용자 지정 효과의 복사본. */
     public List<MobEffectInstance> customEffects() { return new ArrayList<>(effects); }
 
+    /** 사용자 지정 효과만 바꾼다(바닐라 필드처럼 색은 그대로). */
+    public void customEffects(List<MobEffectInstance> list) {
+        effects.clear();
+        effects.addAll(list);
+    }
+
     /** 정한 색(없으면 null). */
     public Integer customColor() { return fixedColor ? (Integer) getColor() : null; }
 

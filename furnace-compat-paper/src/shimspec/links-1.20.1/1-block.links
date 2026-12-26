@@ -23,3 +23,7 @@ class net.minecraft.world.level.block.WallBlock
 # 손 줄(2026-12-23): 깔때기 이벤트용 인벤토리(큰 상자 생성자가 껍데기라 손 다리로)
 class net.minecraft.world.level.block.entity.HopperBlockEntity
   #a789b1f29c(Lnet/minecraft/world/Container;)Lorg/bukkit/inventory/Inventory; -> org.domi.furnace.compat.nms.NmsHoppers.inventory api via=hand proof=review
+# 손 줄(1.20.1 보호 인챈트 감쇠): Explosion#explode·Entity#setSecondsOnFire 몸통 복사가 부른다 — 인챈트 상수 등록은 복사하지 않는다.
+class net.minecraft.world.item.enchantment.ProtectionEnchantment
+  getExplosionKnockbackAfterDampener(Lnet/minecraft/world/entity/LivingEntity;D)D -> org.domi.furnace.compat.nms.NmsExplosions.knockbackAfterDampener read=any via=hand proof=review
+  getFireAfterDampener(Lnet/minecraft/world/entity/LivingEntity;I)I -> org.domi.furnace.compat.nms.NmsExplosions.fireAfterDampener read=any via=hand proof=review

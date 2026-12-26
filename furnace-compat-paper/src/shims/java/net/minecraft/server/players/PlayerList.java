@@ -133,23 +133,11 @@ class PlayerList {
      */
     public ServerPlayer respawn(ServerPlayer player, net.minecraft.server.level.ServerLevel world, boolean alive, org.bukkit.Location location, boolean avoidSuffocation,
                                 org.bukkit.event.player.PlayerRespawnEvent.RespawnReason reason, org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag... flags) {
-        if (location != null && avoidSuffocation) location = furnaceUnstuck(player, location);
         var why = reason == null ? org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN
                 : org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.valueOf(reason.name());
         org.domi.furnace.compat.CompatInternals.get().lifecycle().respawn(player.getBukkitEntity().furnaceHandle(), alive, "DISCARDED", why,
-                location == null ? null : org.domi.furnace.compat.paper.Compat.location(location));
+                location == null ? null : org.domi.furnace.compat.paper.Compat.location(location), avoidSuffocation);
         return location == null && player.hasDisconnected() ? null : player;
-    }
-
-    /** 바닐라: 플레이어 상자가 그 자리에서 무엇에 닿는 동안 한 칸씩 올린다(그 칸의 주인 스레드에서 본다). */
-    private static org.bukkit.Location furnaceUnstuck(ServerPlayer player, org.bukkit.Location at) {
-        var level = ((org.bukkit.craftbukkit.CraftWorld) at.getWorld()).getHandle();
-        return org.domi.furnace.compat.nms.NmsOwner.call(level.getWorld().furnaceHandle(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), "PlayerList#respawn", () -> {
-            org.bukkit.Location to = at.clone();
-            while (to.getY() < level.getMaxBuildHeight() && level.getWorld().hasCollisionsIn(
-                    new org.bukkit.util.BoundingBox(to.getX() - 0.3, to.getY(), to.getZ() - 0.3, to.getX() + 0.3, to.getY() + 1.8, to.getZ() + 0.3))) to.add(0.0, 1.0, 0.0);
-            return to;
-        });
     }
 
     /** Paper: 보통 퇴장 문구("… 나갔습니다")로 아래를 부른다. */

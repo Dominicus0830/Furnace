@@ -1153,9 +1153,10 @@ public final class PluginGameEvents implements GameEvents {
     public TeleportTarget playerRespawn(Player p, TeleportTarget at, boolean worldSpawn, int kind,
                                         org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) {
         if (!wPlayerRespawn.on()) return at;
+        // 1.20.1 의 isBedSpawn 은 정박기가 아닌 리스폰 지점 모두(강제 지점 포함)
         Location l = bus().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(host.player(p),
                 new Location(at.dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch()), worldSpawn,
-                kind == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, kind == org.domi.furnace.server.world.RespawnFinder.KIND_BED, reason)).respawnLocation();
+                kind == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, !worldSpawn && kind != org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, reason)).respawnLocation();
         return new TeleportTarget(l.world(), l.x(), l.y(), l.z(), l.yaw(), l.pitch());
     }
 

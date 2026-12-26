@@ -182,7 +182,7 @@ public final class TrackedEntitiesProbe {
 
     private static boolean spawned(org.domi.furnace.test.TestPlayer p, int id) {
         return p.received(PacketTypes.Clientbound.ADD_ENTITY).stream().anyMatch(x -> x.entityId() == id)
-                || p.received(PacketTypes.Clientbound.ADD_PLAYER).stream().anyMatch(x -> x.entityId() == id);
+                || p.received(PacketTypes.Clientbound.ADD_PLAYER).stream().anyMatch(x -> x.entityId() == id);   // 1.20.1 플레이어는 따로 된 스폰 패킷
     }
 
     private static void eq(List<String> out, Object want, Object got) { eq(out, want, got, "values differ"); }

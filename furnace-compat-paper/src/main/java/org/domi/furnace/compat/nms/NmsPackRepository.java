@@ -184,7 +184,7 @@ public final class NmsPackRepository extends PackRepository {
         @Override
         public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) throws IOException {
             IoSupplier<InputStream> meta = getRootResource("pack.mcmeta");
-            if (meta == null) return null;
+            if (meta == null) return packId.equals("vanilla") ? builtInVanilla(serializer) : null;
             try (InputStream in = meta.get()) {
                 JsonObject all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
                 String name = serializer.getMetadataSectionName();
@@ -192,6 +192,18 @@ public final class NmsPackRepository extends PackRepository {
             } catch (RuntimeException e) {
                 LOG.log(System.Logger.Level.ERROR, "Couldn't load " + serializer.getMetadataSectionName() + " metadata", e);
                 return null;
+            }
+        }
+
+        /** 바닐라 {@code ServerPacksSource} 의 BuiltInMetadata: 내장 "vanilla" 팩은 pack.mcmeta 파일이 없고 {@code PackMetadataSection.TYPE} 에만 답한다. */
+        @SuppressWarnings("unchecked")
+        private static <T> T builtInVanilla(MetadataSectionSerializer<T> serializer) {
+            try {
+                Class<?> section = Class.forName("net.minecraft.server.packs.metadata.pack.PackMetadataSection", true, Opened.class.getClassLoader());
+                if (section.getField("TYPE").get(null) != serializer) return null;
+                return (T) section.getConstructor(Component.class, int.class).newInstance(Component.translatable("dataPack.vanilla.description"), 15);
+            } catch (ReflectiveOperationException noClass) {
+                return null;   // 전체 껍데기가 없는 곳에는 이 조각도 없다
             }
         }
 

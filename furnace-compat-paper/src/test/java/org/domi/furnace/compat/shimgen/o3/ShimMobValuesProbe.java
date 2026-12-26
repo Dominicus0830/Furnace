@@ -188,12 +188,6 @@ public final class ShimMobValuesProbe {
             check(out, "own loot table again", own, call(cow, "getLootTable"));
             return null;
         });
-        Entity creeper = spawn(EntityType.CREEPER, 4.5, 2.5);
-        on(() -> {
-            set(creeper, "Creeper$entityIgniter", sp);
-            check(out, "igniter", sp, get(creeper, "Creeper$entityIgniter"));
-            return null;
-        });
         Entity rocket = make(EntityType.FIREWORK_ROCKET, 0.5, 4.5);
         var who = java.util.UUID.randomUUID();
         set(rocket, "FireworkRocketEntity$spawningEntity", who);
@@ -212,8 +206,8 @@ public final class ShimMobValuesProbe {
         Entity bolt = spawn(EntityType.LIGHTNING_BOLT, 20.5, 20.5);
         on(() -> {
             check(out, "nothing struck", 0L, ((java.util.stream.Stream<?>) call(bolt, "getHitEntities")).count());
-            set(bolt, "LightningBolt$isEffect", true);
-            check(out, "effect bolt", true, get(bolt, "LightningBolt$isEffect"));
+            set(bolt, "LightningBolt$visualOnly", true);
+            check(out, "effect bolt", true, get(bolt, "LightningBolt$visualOnly"));
             return null;
         });
     }

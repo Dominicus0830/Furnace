@@ -5,7 +5,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-/** {@link TagParserShellTest} 가 격리 로더에서 부른다: SNBT 파서의 옮긴 목록 읽기 몸통. */
+/** {@link TagParserShellTest} 가 격리 로더에서 부른다: SNBT 파서의 옮긴 목록 읽기 몸통(1.20.1 은 깊이 한도가 없다). */
 public final class TagParserProbe {
 
     private TagParserProbe() {}

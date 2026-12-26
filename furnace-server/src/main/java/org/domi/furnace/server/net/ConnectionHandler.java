@@ -2119,8 +2119,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void requestRespawn() { onLoop(ctx, () -> ConnectionHandler.this.requestRespawn(ctx, true)); }
 
-            public boolean respawn(boolean keepAll, RemovalReason removal, RespawnReason reason, World at, org.domi.furnace.api.world.Location spot) {
-                return respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot);
+            public boolean respawn(boolean keepAll, RemovalReason removal, RespawnReason reason, World at, org.domi.furnace.api.world.Location spot, boolean raise) {
+                return respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot, raise);
             }
 
             public Text leave(Text message, Text why, boolean broadcast) { return leaveForPlugin(ctx, p, message, why, broadcast); }
@@ -5052,9 +5052,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
      * 거짓이면 연결 스레드에 넘겼다 — region 틱 안(사망 처리 중 포함)이거나 그 region·연결을 지금 받을 수 없을 때. at 이 있으면 그 자리로 가고 PlayerRespawnEvent 는 없다.
      */
     private boolean respawnForPlugin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason,
-                                     World at, org.domi.furnace.api.world.Location spot) {
+                                     World at, org.domi.furnace.api.world.Location spot, boolean raise) {
         if (p.isDisconnected()) return false;
-        if (offTick(ctx)) return onGlobal(() -> respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot), () -> false);
+        if (offTick(ctx)) return onGlobal(() -> respawnForPlugin(ctx, p, keepAll, removal, reason, at, spot, raise), () -> false);
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread() && !p.inDeathEvent) {
             boolean[] ran = new boolean[1];
             try (var access = org.domi.furnace.server.world.RegionBorrow.open()) {
@@ -5064,23 +5064,23 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                         if (player != p || respawnPending || p.isDisconnected()) return;
                         ran[0] = true;
                         if (p.ownerRegion != null) p.runOwnerTasks();   // 앞서 미뤄 둔 쓰기부터
-                        begin(ctx, p, keepAll, removal, reason, at, spot, true);
+                        begin(ctx, p, keepAll, removal, reason, at, spot, raise, true);
                     });
                     if (got) return ran[0];
                 }
             }
         }
         onLoop(ctx, () -> {
-            if (player == p && !respawnPending && !p.isDisconnected()) begin(ctx, p, keepAll, removal, reason, at, spot, false);
+            if (player == p && !respawnPending && !p.isDisconnected()) begin(ctx, p, keepAll, removal, reason, at, spot, raise, false);
         });
         return false;
     }
 
     private void begin(ChannelHandlerContext ctx, Player p, boolean keepAll, RemovalReason removal, RespawnReason reason, World at,
-                       org.domi.furnace.api.world.Location spot, boolean here) {
+                       org.domi.furnace.api.world.Location spot, boolean raise, boolean here) {
         var r = new Respawning(ctx, p, keepAll, removal, reason, here);
         if (at == null) r.start();
-        else r.startAt(at, spot);
+        else r.startAt(at, spot, raise);
     }
 
     /**
@@ -5112,12 +5112,16 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             leaving(this::find);
         }
 
-        /** 정한 자리로(이벤트 없음). */
-        void startAt(World target, org.domi.furnace.api.world.Location l) {
+        /** 정한 자리로(이벤트 없음). raise 면 Paper avoidSuffocation 처럼 막히지 않을 때까지 올린다. */
+        void startAt(World target, org.domi.furnace.api.world.Location l, boolean raise) {
             respawnPending = true;
             p.wonGame = false;
             leaving(() -> target.completeTravel(new org.domi.furnace.server.entity.PortalTravel(target.dimension(), l.blockX(), l.blockZ(), 0, 0,
-                    lvl -> new DimensionTransition(lvl, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())), here, (lvl, t) -> loop(() -> {
+                    lvl -> {
+                        var pos = new org.domi.furnace.server.entity.Vec3(l.x(), l.y(), l.z());
+                        if (raise) pos = org.domi.furnace.server.block.SpawnLocation.raise(lvl, pos);
+                        return new DimensionTransition(lvl, pos.x(), pos.y(), pos.z(), 0, 0, 0, l.yaw(), l.pitch());
+                    }), here, (lvl, t) -> loop(() -> {
                         if (gone()) return;
                         move(() -> arriveAt(target, t != null ? t : new DimensionTransition(null, l.x(), l.y(), l.z(), 0, 0, 0, l.yaw(), l.pitch())));
                     })));
@@ -5249,10 +5253,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.ServerCore core = login.core;
         if (core == null || !pluginEvents().listensPlayerRespawn()) return at;
         var first = new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(at.world().dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch());
+        int[] block = p.vitals().respawnPos();
+        boolean charged = at.depleteSeed() != null && !p.vitals().respawnForced();
         var l = pluginEvents().playerRespawn(p, first, at.worldSpawn(), at.kind(), reason);
         if (l.equals(first)) return at;
         World to = core.world(l.dimension());
         if (to == null || worldGone(core, to)) return at;   // 그사이 내린 월드
+        // Paper 1.20.1 은 처리기가 자리를 바꾸면 정박기 충전을 쓰지 않는다 — 자리를 찾을 때 이미 쓴 하나를 돌려놓는다
+        if (charged && block != null) at.world().runAt(block[0], block[2], r -> org.domi.furnace.server.block.types.RespawnAnchorBlock.refund(r.level(), new org.domi.furnace.server.block.Pos(block[0], block[1], block[2])));
         var free = raised(to, l.x(), l.y(), l.z());
         return new Landing(to, free.x(), free.y(), free.z(), l.yaw(), l.pitch(), at.missing(), null, at.worldSpawn(), at.kind());   // 자리를 바꾸면 정박기 소리 없음
     }

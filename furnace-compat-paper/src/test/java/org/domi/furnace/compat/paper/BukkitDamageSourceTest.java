@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Registry;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.*;
 import org.domi.furnace.api.world.BlockPos;
@@ -14,7 +12,7 @@ import org.domi.furnace.test.FurnaceTestServer;
 import org.domi.furnace.test.TestPlayer;
 import org.junit.jupiter.api.*;
 
-/** DamageSource·DamageType·DamageEffect API 와 damage(double, DamageSource). */
+/** damage(double, Entity) 가 때린 엔티티를 피해 원인으로 넘기는지(1.20.1 Bukkit 에는 DamageSource API 가 없다). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BukkitDamageSourceTest {
 
