@@ -21,6 +21,9 @@ public class RegionFileStorage implements AutoCloseable {
     private final boolean sync;
     private final boolean isChunkData;
     private final LongLinkedOpenHashSet nonExistingRegionFiles = new LongLinkedOpenHashSet();
+    /** 서버 손잡이 칸({@link NmsBoundCalls#bind}). 전역 표에 두면 손잡이가 월드를, 월드가 이 객체를 붙들어 내린 월드가 메모리에 남는다. */
+    @SuppressWarnings("unused")
+    private transient Object furnace$bound;
 
     protected RegionFileStorage(Path folder, boolean sync) { this(folder, sync, false); }
 
