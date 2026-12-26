@@ -61,10 +61,16 @@ class DataPackReloadRestoreTest {
             assertTrue(B.isTag(B.defaultState("minecraft:stone"), "minecraft:climbable"), "옛 태그도 그대로");
 
             fail.set(false);   // 복원된 선택으로 다음 리로드가 정상 동작한다
+            // 플러그인이 바꾼 연료 표는 데이터를 다시 읽으면 기본 표로 돌아간다(바닐라 reloadResources 가 fuelValues 를 새로 만든다)
+            var coal = new org.domi.furnace.server.entity.ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:coal"), 1);
+            org.domi.furnace.server.item.FuelRegistry.replace(java.util.Map.of(coal.itemId(), 7));
+            assertEquals(7, org.domi.furnace.server.item.FuelRegistry.burnTime(coal));
             packs.reload(List.of("vanilla"), Runnable::run).get(30, TimeUnit.SECONDS);
             assertEquals(List.of("vanilla", "paper"), packs.repository().selectedIds());   // Paper 내장 팩은 늘 켜져 맨 위
             assertFalse(B.isTag(B.defaultState("minecraft:stone"), "minecraft:climbable"));
+            assertEquals(1600, org.domi.furnace.server.item.FuelRegistry.burnTime(coal));
         } finally {
+            org.domi.furnace.server.item.FuelRegistry.reset();
             packs.close();
         }
     }

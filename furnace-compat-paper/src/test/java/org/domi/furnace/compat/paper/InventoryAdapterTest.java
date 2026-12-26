@@ -229,6 +229,8 @@ class InventoryAdapterTest {
         ItemMeta m = s.getItemMeta();
         m.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
         m.addEnchant(Enchantment.SHARPNESS, 1, true);
+        // Paper: 속성 칸이 있어야 HIDE_ATTRIBUTES 가 먹는다(플러그인은 종류 기본 속성을 그대로 넣어 숨긴다)
+        m.setAttributeModifiers(Material.DIAMOND_SWORD.getDefaultAttributeModifiers());
         assertTrue(m.hasItemFlag(ItemFlag.HIDE_ENCHANTS));
         s.setItemMeta(m);
         ItemMeta r = s.getItemMeta();

@@ -174,6 +174,14 @@ class FullShellsLoadTest {
             validate.invoke(r, key);   // 풀렸으면 통과
             nms.getMethod("freeze").invoke(r);
             assertEquals(true, frozen.get(r), "freeze() closes it again");
+            // 물려받은 필드는 빈 Paper 값이 아니라 이 레지스트리의 지금 내용을 보여 준다(NmsRegistryFields)
+            for (String n : List.of("byId", "toId", "byLocation", "byKey", "byValue", "frozenTags", "allTags")) {
+                var f = mapped.getDeclaredField(n);
+                f.setAccessible(true);
+                Object view = f.get(r);
+                String from = view.getClass().getName();
+                assertTrue(from.startsWith("org.domi.furnace.compat.nms.NmsRegistryFields") || n.equals("allTags") && f.getType().isInstance(view), n + " is " + from);
+            }
             assertTrue(Class.forName("net.minecraft.core.HolderLookup$RegistryLookup", false, cl).isInstance(r), "1.21.3: a registry is its own lookup");
         }
     }

@@ -88,7 +88,9 @@ ref net.minecraft.network.chat.FilterMask
 ref net.minecraft.world.level.WorldDataConfiguration
   DEFAULT
   CODEC
+  <init>(Lnet/minecraft/world/level/DataPackConfig;Lnet/minecraft/world/flag/FeatureFlagSet;)V
 ref net.minecraft.world.level.DataPackConfig
+  <init>(Ljava/util/List;Ljava/util/List;)V
 ref net.minecraft.core.RegistrationInfo
   BUILT_IN
 

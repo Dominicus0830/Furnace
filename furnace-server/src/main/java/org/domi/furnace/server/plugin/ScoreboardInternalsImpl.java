@@ -54,9 +54,18 @@ final class ScoreboardInternalsImpl {
         @Override
         public Criteria criteria(String name) {
             if (name == null) return null;
-            return ObjectiveCriteria.byName(name).map(c -> new Criteria(c.name(), c.isReadOnly(), c.defaultRenderType().id())).orElse(null);
+            return ObjectiveCriteria.byName(name).map(ScoreboardInternalsImpl::criteriaOf).orElse(null);
+        }
+
+        @Override
+        public List<Criteria> defaultCriteria() {
+            return ObjectiveCriteria.defaults().stream().map(ScoreboardInternalsImpl::criteriaOf).toList();
         }
     };
+
+    private static ScoreboardInternals.Criteria criteriaOf(ObjectiveCriteria c) {
+        return new ScoreboardInternals.Criteria(c.name(), c.isReadOnly(), c.defaultRenderType().id());
+    }
 
     ScoreboardInternals bridge() { return bridge; }
 

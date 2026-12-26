@@ -1,5 +1,5 @@
 // 플레이어 인벤토리의 API 핸들. 서버 PlayerInventory 는 내부 동기화돼 있어 어느 스레드에서든 안전하므로 Future 가 바로 완료된다.
-// 클라이언트 동기화는 다음 틱의 창 broadcastChanges 가 한다(서버 코드가 인벤토리를 직접 바꿀 때와 같다).
+// 클라이언트 동기화는 다음 틱의 창 broadcastChanges 가 한다(서버 코드가 인벤토리를 직접 바꿀 때와 같다). 다른 메뉴가 열려 있을 때의 set 만 바로 보낸다.
 package org.domi.furnace.server.plugin;
 
 import java.util.ArrayList;
@@ -50,13 +50,26 @@ final class PlayerInventoryHandle implements org.domi.furnace.api.inventory.Inve
         RegionFuture<Void> f = new RegionFuture<>();
         p.runOnOwner(() -> {
             try {
-                p.inventory().set(PlayerInventory.windowSlot(slot), converted);
+                int w = PlayerInventory.windowSlot(slot);
+                p.inventory().set(w, converted);
+                showBehindOpenMenu(w, converted);
                 f.complete(null);
             } catch (Throwable t) {
                 f.completeExceptionally(t);
             }
         });
         return f;
+    }
+
+    /**
+     * 다른 메뉴가 열려 있으면 그 칸을 플레이어 인벤토리 창(0번)으로 바로 보낸다(CraftInventoryPlayer#setItem). 열린 메뉴의 갱신에는 방어구·왼손 칸이
+     * 없어서, 보내지 않으면 메뉴를 닫을 때까지 화면이 옛 아이템을 보인다. 메뉴가 없으면 다음 틱의 broadcastChanges 가 보낸다.
+     */
+    private void showBehindOpenMenu(int windowSlot, org.domi.furnace.server.entity.ItemStack stack) {
+        try (var menuHeld = p.menuLock().hold()) {
+            var own = p.inventoryMenu();
+            if (p.containerMenu() != null && p.containerMenu() != own) own.sendSlotChange(windowSlot, stack);
+        }
     }
 
     /**

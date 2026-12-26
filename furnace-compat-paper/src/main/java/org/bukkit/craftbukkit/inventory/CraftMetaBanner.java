@@ -99,6 +99,7 @@ public class CraftMetaBanner extends CraftMetaItem implements BannerMeta {
     public CraftMetaBanner clone() {
         CraftMetaBanner c = new CraftMetaBanner(work, EnumSet.copyOf(flags), pdc.copy(), false);
         c.emptyLore = emptyLore;
+        c.defaultModifiers = defaultModifiers;
         return c;
     }
 

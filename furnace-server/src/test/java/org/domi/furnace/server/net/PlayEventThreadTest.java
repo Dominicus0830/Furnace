@@ -160,6 +160,26 @@ class PlayEventThreadTest {
                 "InventoryOpenEvent region", "InventoryCloseEvent region"), log);
     }
 
+    /** 닫기를 부르고 바로 엔더 상자를 열면(EssentialsX /enderchest) 부른 순서대로 — 늦게 돈 닫기가 새 창을 닫지 않는다. */
+    @Test
+    void closingThenOpeningTheEnderChestKeepsTheNewWindow() throws Exception {
+        on(InventoryOpenEvent.class, e -> { });
+        on(InventoryCloseEvent.class, e -> { });
+        try (TestClient c = TestClient.join(port, "Alex")) {
+            Player p = online(c);
+            var api = core.plugins().player(p);
+            sched.global().submit(() -> {
+                api.closeContainer();
+                api.openEnderChest(api);
+                return null;
+            }).get(15, TimeUnit.SECONDS);
+            until(p::hasOpenContainer, "엔더 상자가 열린다");
+            Thread.sleep(300);
+            assertTrue(p.hasOpenContainer(), "앞서 부른 닫기가 새 창을 닫지 않는다");
+        }
+        assertEquals("InventoryOpenEvent region", log.get(0));
+    }
+
     /** 틱 스레드(전역·region)에서 창 열기 결과를 기다려도 서지 않는다 — 앞서 부른 닫기도 뒤로 밀리지 않는다. */
     @Test
     void openingAWindowAndWaitingOnATickThreadDoesNotStall() throws Exception {

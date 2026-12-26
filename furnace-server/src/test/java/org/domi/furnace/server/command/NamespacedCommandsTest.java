@@ -171,4 +171,23 @@ class NamespacedCommandsTest {
         sendNamespaced(true);
         assertTrue(rootNames(4).contains("minecraft:give"));
     }
+
+    /** Paper: 명령 이름 자리의 자동완성은 쓸 수 있는 명령만 권한다. */
+    @Test
+    void nameSuggestionsHideCommandsTheSourceCannotUse() throws Exception {
+        CommandSource visitor = CommandSource.console(core).withPermission(0);
+        List<String> names = core.commands().suggestions(visitor, "/", true).get().getList().stream().map(s -> s.getText()).toList();
+        assertTrue(names.contains("list"), names.toString());
+        assertFalse(names.contains("gamerule"), "권한 없는 명령 이름은 알려 주지 않는다");
+        assertTrue(suggest("/game").contains("gamerule"));
+    }
+
+    /** Paper {@code sendFailure(문구, false)}: 모르는 명령의 문구는 사유가 빨강이고, 전체를 빨강으로 다시 싸지 않는다. */
+    @Test
+    void unknownCommandMessageIsNotWrappedInRedAgain() {
+        List<org.domi.furnace.api.text.Text> out = new java.util.ArrayList<>();
+        core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "nope").join();
+        assertEquals(1, out.size());
+        assertEquals(3, out.get(0).children().size(), "사유, 줄바꿈, 문맥: " + out);
+    }
 }
