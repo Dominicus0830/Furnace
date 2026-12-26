@@ -31,6 +31,9 @@ class StaticTableOracleTest {
     /** 바닐라 리소스 폴더(assets·data 뿌리)의 경로 표 — 껍데기 jar 에는 Mojang 리소스가 없어 바닐라 몸통도 빈 표를 만든다. */
     private static final java.util.Set<String> NEEDS_VANILLA_RESOURCES = java.util.Set.of("net.minecraft.server.packs.VanillaPackResourcesBuilder#ROOT_DIR_BY_TYPE");
 
+    /** 정적 초기화가 아니라 실행 중 클래스가 올라올 때 채우는 모음 — 어느 클래스를 먼저 올렸는지에 따라 달라 견줄 값이 아니다(1.20.1 엔티티 데이터 번호표). */
+    private static final java.util.Set<String> FILLED_AT_RUNTIME = java.util.Set.of("net.minecraft.network.syncher.SynchedEntityData#ENTITY_ID_POOL");
+
     @Test
     void copiedStaticTablesHoldVanillaContents() throws Exception {
         TreeSet<String> fields = new TreeSet<>();
@@ -70,7 +73,7 @@ class StaticTableOracleTest {
             sp.getMethod("init").invoke(null);
             try {
                 for (String f : fields) {
-                    if (NEEDS_VANILLA_RESOURCES.contains(f)) continue;
+                    if (NEEDS_VANILLA_RESOURCES.contains(f) || FILLED_AT_RUNTIME.contains(f)) continue;
                     int h = f.indexOf('#');
                     Object v, s;
                     try {

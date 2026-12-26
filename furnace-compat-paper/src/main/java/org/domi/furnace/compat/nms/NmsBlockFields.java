@@ -209,6 +209,19 @@ public final class NmsBlockFields {
 
     public static int ticksToStayPressed(Block self) { return Integer.parseInt(param(self, "ticks_to_stay_pressed")); }
 
+    /** 돌 단추 둘(돌·윤이 나는 흑암)만 화살로 안 눌린다 — 바닐라 Blocks 가 생성자에 넘기는 값. */
+    public static boolean arrowsCanPress(Block self) { return !isStoneSet(self); }
+
+    /** 돌 감압판 둘은 생물만, 나무 감압판은 모든 엔티티. */
+    public static net.minecraft.world.level.block.PressurePlateBlock.Sensitivity plateSensitivity(Block self) {
+        return isStoneSet(self) ? net.minecraft.world.level.block.PressurePlateBlock.Sensitivity.MOBS : net.minecraft.world.level.block.PressurePlateBlock.Sensitivity.EVERYTHING;
+    }
+
+    private static boolean isStoneSet(Block self) {
+        String set = param(self, "block_set_type");
+        return set.equals("stone") || set.equals("polished_blackstone");
+    }
+
     public static int maxWeight(Block self) { return Integer.parseInt(param(self, "max_weight")); }
 
     public static boolean automatic(Block self) { return Boolean.parseBoolean(param(self, "automatic")); }

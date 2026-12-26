@@ -9,7 +9,7 @@ import org.bukkit.generator.structure.StructureType;
  * Paper CraftStructure: 구조물 하나(바닐라 1.21.1 worldgen/structure). 종류는 서버의 구조물 정의 JSON 의 type 과 같다.
  * 키마다 한 객체, 서버 레지스트리의 값(핸들)은 처음 쓸 때 찾는다.
  */
-public class CraftStructure extends Structure implements org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.level.levelgen.structure.Structure> {
+public class CraftStructure extends Structure {
 
     public static Structure minecraftToBukkit(net.minecraft.world.level.levelgen.structure.Structure minecraft, net.minecraft.core.RegistryAccess registry) {
         return (Structure) org.domi.furnace.compat.nms.CraftConvert.minecraftToBukkit(minecraft, net.minecraft.core.registries.Registries.STRUCTURE, Structure.class, true,
@@ -30,7 +30,6 @@ public class CraftStructure extends Structure implements org.bukkit.craftbukkit.
         this.structure = structure;
     }
 
-    @Override
     public net.minecraft.world.level.levelgen.structure.Structure getHandle() {
         return structure != null ? structure : bukkitToMinecraft(this);
     }

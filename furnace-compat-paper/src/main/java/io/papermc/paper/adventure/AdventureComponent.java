@@ -86,4 +86,12 @@ public final class AdventureComponent implements net.minecraft.network.chat.Comp
     public boolean equals(final Object obj) {
         return this.deepConverted().equals(obj);
     }
+
+    /** Paper: 감싼 어드벤처 글을 옮기지 않고 그대로 JSON 으로 쓰는 직렬기. */
+    public static class Serializer implements com.google.gson.JsonSerializer<AdventureComponent> {
+        @Override
+        public com.google.gson.JsonElement serialize(final AdventureComponent src, final java.lang.reflect.Type type, final com.google.gson.JsonSerializationContext context) {
+            return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serializer().toJsonTree(src.adventure, net.kyori.adventure.text.Component.class);
+        }
+    }
 }

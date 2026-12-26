@@ -96,6 +96,11 @@ class net.minecraft.world.item.SmithingTemplateItem
   additionalSlotEmptyIcons:Ljava/util/List; => org.domi.furnace.compat.nms.NmsSmithingTemplates.additionalSlotIcons pure
 class net.minecraft.world.item.BannerPatternItem
   bannerPattern:Lnet/minecraft/tags/TagKey; => NmsItemFields.bannerPattern pure
+class net.minecraft.world.item.RecordItem
+  analogOutput:I => NmsItemFields.recordAnalogOutput pure   # 음반(서버 표)
+  lengthInTicks:I => NmsItemFields.recordLengthInTicks pure
+  sound:Lnet/minecraft/sounds/SoundEvent; => NmsItemFields.recordSound pure
+  getBySound -> org.domi.furnace.compat.nms.NmsItemFields.recordBySound pure
 class net.minecraft.world.item.InstrumentItem
   instruments:Lnet/minecraft/tags/TagKey; => NmsItemFields.instruments pure
 class net.minecraft.world.item.MinecartItem
@@ -148,6 +153,7 @@ ref net.minecraft.stats.StatFormatter
 
 # 아이템 스택(12-22): 값의 주인은 손 ItemStack 하나. Paper 몸통이 읽는 components 는 그 스택을 비추는 살아 있는 지도다.
 class net.minecraft.world.item.ItemStack
+ref net.minecraft.world.item.AdventureModeCheck
 # 갑옷 재질(ArmorItem.material)
 ref net.minecraft.world.item.ArmorMaterial
 
@@ -175,3 +181,7 @@ ref net.minecraft.world.level.portal.PortalInfo
   yRot
   xRot
   world
+
+# 1.20.1 마법 부여는 게임에 박힌 상수 — 바닐라 Registry.register 자리를 호환 레지스트리에 넣는 것으로 바꾼다(NmsEnchantments 가 서버 목록과 순서를 견준다)
+class net.minecraft.world.item.enchantment.Enchantments
+  register(Ljava/lang/String;Lnet/minecraft/world/item/enchantment/Enchantment;)Lnet/minecraft/world/item/enchantment/Enchantment; -> org.domi.furnace.compat.nms.NmsEnchantments.register pure

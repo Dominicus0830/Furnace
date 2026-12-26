@@ -1,7 +1,7 @@
 package net.minecraft.nbt;
 
 /**
- * SNBT 읽기(Mojang 이름 shim, H7b). 문법은 바닐라 TagParser 와 같다(Furnace {@link org.domi.furnace.api.nbt.Snbt}).
+ * SNBT 읽기(Mojang 이름 shim, H7b). 문법은 바닐라 TagParser 1.20.1 과 같다(Furnace {@link org.domi.furnace.api.nbt.Snbt}).
  * 틀린 글에는 바닐라처럼 brigadier {@code CommandSyntaxException}(검사 예외)을 던진다. Brigadier 를 쓰는 플러그인이 없어 그 클래스가 없는 서버에서만
  * {@link org.domi.furnace.compat.nms.UnsupportedNmsCall} 에 읽기 오류를 담아 던진다.
  */

@@ -100,8 +100,14 @@ public final class ServerResourcesProbe {
             @Override
             public String fromJson(com.google.gson.JsonObject json) { return json.get("pack_format").getAsString(); }
         };
-        try (PackResources paper = repo.getPack("paper").open()) {
-            check(out, "pack metadata", "15", paper.getMetadataSection(format));
+        try (PackResources vanillaPack = repo.getPack("vanilla").open()) {
+            // 바닐라 1.20.1 의 내장 팩은 pack.mcmeta 가 없어 플러그인이 만든 조각 읽개에는 null, 정해진 조각(TYPE)에만 형식 15 를 답한다
+            check(out, "pack metadata", null, vanillaPack.getMetadataSection(format));
+            Class<?> section = Class.forName("net.minecraft.server.packs.metadata.pack.PackMetadataSection");
+            @SuppressWarnings("unchecked")
+            var type = (MetadataSectionSerializer<Object>) section.getField("TYPE").get(null);
+            Object builtIn = vanillaPack.getMetadataSection(type);
+            check(out, "pack format", 15, builtIn == null ? null : section.getMethod("getPackFormat").invoke(builtIn));
         }
     }
 

@@ -12,8 +12,11 @@ ref net.minecraft.network.protocol.status.ServerStatus$Favicon
 ref net.minecraft.network.protocol.status.ServerStatus
 ref net.minecraft.server.network.TextFilterClient
   close
-# 양조(1.20.1 은 정적 목록): 판정은 서버 양조 목록, 플러그인이 더한 것은 서버와 이어진 CUSTOM_MIXES(NmsPotionBrewing) — 손 조각
+# 양조(1.20.1 은 정적 목록): 판정은 서버 양조 목록(손 조각). 바닐라 목록 셋은 처음 볼 때 Paper bootStrap 으로 채우고, 그 뒤 더한 것은 서버 양조대에도 전한다(NmsPotionBrewing)
 class net.minecraft.world.item.alchemy.PotionBrewing
+  POTION_MIXES = org.domi.furnace.compat.nms.NmsPotionBrewing.potionMixes()
+  CONTAINER_MIXES = org.domi.furnace.compat.nms.NmsPotionBrewing.containerMixes()
+  ALLOWED_CONTAINERS = org.domi.furnace.compat.nms.NmsPotionBrewing.allowedContainers()
 ref net.minecraft.stats.RecipeBookSettings
   <init>()V
   isOpen(Lnet/minecraft/world/inventory/RecipeBookType;)Z
@@ -90,6 +93,7 @@ ref net.minecraft.advancements.CriterionProgress
   getObtained()Ljava/util/Date;
   serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
   fromJson
+  fromNetwork
 # PlayerAdvancements.reload 의 인자 형식(과제 표는 서버 것이라 손 몸통은 인자를 쓰지 않는다). 2026-12-20: 서버 과제 표를 비추는 하위 클래스(NmsAdvancementManager)가 덮는 것
 # 발전 과제 비공개 메서드(2026-12-23): 진행 묶음 코덱과 보임 판정 몸통
 ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator

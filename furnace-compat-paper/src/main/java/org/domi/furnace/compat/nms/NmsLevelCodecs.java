@@ -16,6 +16,11 @@ public final class NmsLevelCodecs {
                 m -> new IllegalStateException("the saved dragon fight does not parse: " + m + " in " + saved));
     }
 
+    /** 이름 붙은 난수 순서 하나의 저장 꼴. */
+    public static Tag randomSequence(net.minecraft.world.RandomSequence sequence) {
+        return net.minecraft.world.RandomSequence.CODEC.encodeStart(NbtOps.INSTANCE, sequence).result().orElseThrow();
+    }
+
     // ------------------------------------------------------------------ level.dat 의 Data 묶음(PrimaryLevelData.parse·createTag)
 
     /** level.dat 의 Data 에서 읽은 값(레벨 설정·월드 생성 값은 부르는 쪽이 따로 준다). */
