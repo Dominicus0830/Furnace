@@ -53,30 +53,4 @@ final class CraftScore implements Score {
     @Override
     public void resetScore() { board().resetScore(entry, objective.handle()); }
 
-    @Override
-    public boolean isTriggerable() {
-        if (objective.getTrackedCriteria() != Criteria.TRIGGER) return false;
-        ScoreboardInternals.ScoreInfo s = board().scoreInfo(entry, objective.handle());
-        return s != null && !s.locked();
-    }
-
-    @Override
-    public void setTriggerable(boolean triggerable) {
-        Preconditions.checkArgument(objective.getTrackedCriteria() == Criteria.TRIGGER, "the criteria isn't 'trigger'");
-        ScoreboardInternals.Board board = board();
-        if (triggerable) access(board).unlock();
-        else access(board).lock();
-    }
-
-    @Override
-    public Component customName() {
-        ScoreboardInternals.Board board = board();
-        if (board.scoreInfo(entry, objective.handle()) == null) return null;
-        return CraftScoreboard.adventure(access(board).display());
-    }
-
-    @Override
-    public void customName(Component customName) {
-        access(board()).display(CraftScoreboard.text(customName));
-    }
 }

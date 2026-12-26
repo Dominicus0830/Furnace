@@ -20,7 +20,6 @@ public class CraftRegistry<B extends Keyed, M> implements Registry<B> {
     @Override
     public B get(NamespacedKey key) { return body.get(key); }
 
-    @Override
     public NamespacedKey getKey(B value) { return body.getKey(value); }
 
     @Override

@@ -35,8 +35,6 @@ public class CraftPanda extends org.bukkit.craftbukkit.entity.CraftAnimals imple
         EntityStates.write(furnaceHandle(), M, s -> s.setPandaHiddenGene(gene.ordinal()), "Panda#setHiddenGene");
     }
 
-    @Override public Gene getCombinedGene() { return Gene.values()[EntityStates.read(furnaceHandle(), M, MobState::pandaCombinedGene, 0, "Panda#getCombinedGene")]; }
-
     @Override public void setSneezeTicks(int ticks) { EntityStates.write(furnaceHandle(), M, s -> s.setPandaSneezeTicks(ticks), "Panda#setSneezeTicks"); }
 
     @Override public int getSneezeTicks() { return EntityStates.read(furnaceHandle(), M, MobState::pandaSneezeTicks, 0, "Panda#getSneezeTicks"); }

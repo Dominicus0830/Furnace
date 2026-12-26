@@ -7,14 +7,6 @@ public class CraftEvokerFangs extends org.bukkit.craftbukkit.entity.CraftEntity 
 
     public CraftEvokerFangs(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
-    @Override public int getAttackDelay() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), S, org.domi.furnace.api.entity.EvokerFangsState::attackDelay, 0, "EvokerFangs#getAttackDelay"); }
-
-    @Override
-    public void setAttackDelay(int delay) {
-        com.google.common.base.Preconditions.checkArgument(delay >= 0, "Delay must be positive");
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), S, s -> s.setAttackDelay(delay), "EvokerFangs#setAttackDelay");
-    }
-
     @Override
     public org.bukkit.entity.LivingEntity getOwner() {
         java.util.UUID id = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), S, org.domi.furnace.api.entity.EvokerFangsState::ownerUuid, null, "EvokerFangs#getOwner");

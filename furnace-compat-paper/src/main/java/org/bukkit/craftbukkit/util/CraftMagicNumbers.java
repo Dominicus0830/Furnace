@@ -178,16 +178,6 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
-    public com.google.gson.JsonObject serializeItemAsJson(org.bukkit.inventory.ItemStack itemStack) {
-        return org.domi.furnace.compat.paper.CompatItemJson.serialize(itemStack);
-    }
-
-    @Override
-    public org.bukkit.inventory.ItemStack deserializeItemFromJson(com.google.gson.JsonObject data) throws IllegalArgumentException {
-        return org.domi.furnace.compat.paper.CompatItemJson.deserialize(data);
-    }
-
-    @Override
     public int getDataVersion() { return dataVersionOf(f().minecraftVersion()); }
 
     @Override
@@ -303,16 +293,10 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
-    public String getTranslationKey(org.bukkit.attribute.Attribute attribute) { return attribute.getTranslationKey(); }
-
-    @Override
     public String getItemTranslationKey(Material material) { return material.getItemTranslationKey(); }
 
     @Override
     public String getBlockTranslationKey(Material material) { return material.getBlockTranslationKey(); }
-
-    @Override
-    public org.bukkit.inventory.ItemStack createEmptyStack() { return org.domi.furnace.compat.paper.CompatItems.plain(Material.AIR, 0); }
 
     @Override
     public boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial) {
@@ -359,24 +343,11 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return material.isItem() ? org.bukkit.inventory.CreativeCategory.BUILDING_BLOCKS : null;
     }
 
-    /** Paper: SpawnEggItem.byId(종류) 가 없으면 null, 있으면 getColor(layer) 의 RGB. */
-    @Override
-    public org.bukkit.Color getSpawnEggLayerColor(org.bukkit.entity.EntityType entityType, int layer) {
-        int rgb = f().gameRegistries().spawnEggColor(entityType.getKey().toString(), layer);
-        return rgb < 0 ? null : org.bukkit.Color.fromRGB(rgb);
-    }
-
     @Override
     public String getTimingsServerName() { return "Unknown Server"; }
 
     @Override
     public void reportTimings() {}
-
-    @Override
-    public String get(Class<?> aClass, String value) { return value; }
-
-    @Override
-    public <T extends org.bukkit.Keyed> T get(org.bukkit.Registry<T> registry, org.bukkit.NamespacedKey namespacedKey) { return registry.get(namespacedKey); }
 
     @Override
     public byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz) { return clazz; }

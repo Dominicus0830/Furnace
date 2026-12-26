@@ -86,22 +86,22 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz) { return spawn(location, clazz, null, true); }
+    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz) { return spawn(location, clazz, (java.util.function.Consumer<? super T>) null, true); }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function) {
-        return spawn(location, clazz, function, true);
+    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, org.bukkit.util.Consumer<T> function) {
+        return spawn(location, clazz, function == null ? null : function::accept, true);
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
+    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, org.bukkit.util.Consumer<T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        return spawn(location, clazz, function, true);
+        return spawn(location, clazz, function == null ? null : function::accept, true);
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, boolean randomizeData, java.util.function.Consumer<? super T> function) {
-        return spawn(location, clazz, function, randomizeData);
+    public <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, boolean randomizeData, org.bukkit.util.Consumer<T> function) {
+        return spawn(location, clazz, function == null ? null : function::accept, randomizeData);
     }
 
     /**

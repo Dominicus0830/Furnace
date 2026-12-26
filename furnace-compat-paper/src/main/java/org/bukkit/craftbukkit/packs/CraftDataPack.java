@@ -35,12 +35,6 @@ public class CraftDataPack implements DataPack {
     public int getPackFormat() { return this.handle.packFormat(); }
 
     @Override
-    public int getMinSupportedPackFormat() { return this.handle.minFormat(); }
-
-    @Override
-    public int getMaxSupportedPackFormat() { return this.handle.maxFormat(); }
-
-    @Override
     public boolean isRequired() { return this.handle.required(); }
 
     @Override

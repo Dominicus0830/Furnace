@@ -70,9 +70,6 @@ public class CraftDragonBattle implements DragonBattle {
     public boolean hasBeenPreviouslyKilled() { return read(DragonFightAccess::previouslyKilled, false); }
 
     @Override
-    public void setPreviouslyKilled(boolean previouslyKilled) { write(a -> a.setPreviouslyKilled(previouslyKilled), "DragonBattle#setPreviouslyKilled"); }
-
-    @Override
     public void initiateRespawn() { write(DragonFightAccess::tryRespawn, "DragonBattle#initiateRespawn"); }
 
     /** Paper: 처치된 적 있고 부활 중이 아니면 — 포털이 없으면 만들고, 이 월드의 수정만으로 부활. */
