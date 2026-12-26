@@ -39,7 +39,10 @@ public class MerchantMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(MenuPlayer player) {
         // Paper 의 ServerLevel 엔티티 제거 훅은 거래 상대를 놓지 못한 채(플러그인 remove·변환·청크 내림) 지워진 상인의 창도 닫는다
-        return trader.tradingPlayer() == player && !(trader instanceof org.domi.furnace.server.entity.Entity e && e.isRemoved());
+        // AbstractVillager.stillValid(1.21.4): 거래 상대이고, 살아 있고, 손이 닿는 거리(+4) 안. 플러그인 상인은 거래 상대만 본다
+        if (!checkReachable) return true;
+        if (trader.tradingPlayer() != player) return false;
+        return !(trader instanceof org.domi.furnace.server.entity.LivingEntity e) || e.isAlive() && player.canInteractWithEntity(e.boundingBox(), 4.0);
     }
 
     @Override public org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason invalidCloseReason() {

@@ -11,7 +11,7 @@ public final class V3814 {
 
     public static void register() {
         final Map<String, String> renames = new HashMap<>(
-                Map.of("minecraft:horse.jump_strength", "minecraft:jump_strength")
+                Map.of("minecraft:horse.jump_strength", "minecraft:generic.jump_strength")
         );
 
         ConverterAbstractOldAttributesRename.register(VERSION, renames::get);

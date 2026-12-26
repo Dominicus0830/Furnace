@@ -57,6 +57,7 @@ class StonecutterMenuTest {
         int slab = names.indexOf("stone_slab_from_stone_stonecutting");
         assertTrue(menu.clickMenuButton(player, slab));
         assertEquals("minecraft:stone_slabx2", name(menu.getSlot(StonecutterMenu.RESULT_SLOT).getItem()));
+        assertFalse(menu.clickMenuButton(player, slab), "이미 고른 번호는 false(1.21.4)");
         assertTrue(menu.clickMenuButton(player, 999), "범위 밖 번호도 true 지만 아무것도 바꾸지 않는다");
         assertEquals(slab, menu.selectedRecipeIndex());
     }

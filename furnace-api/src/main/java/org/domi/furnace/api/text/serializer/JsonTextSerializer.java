@@ -130,6 +130,16 @@ public final class JsonTextSerializer {
         throw new IllegalArgumentException("Don't know how to turn " + m + " into a Component");
     }
 
+    /** 바닐라 ExtraCodecs.ARGB_COLOR_CODEC: 정수 ARGB, 또는 [r, g, b, a] 실수 넷. */
+    private static Integer shadowColor(Object v) {
+        if (v instanceof Number n) return n.intValue();
+        if (v instanceof java.util.List<?> l && l.size() == 4 && l.stream().allMatch(x -> x instanceof Number)) {
+            int[] c = l.stream().mapToInt(x -> (int) Math.floor(((Number) x).floatValue() * 255.0F)).toArray();
+            return (c[3] & 0xFF) << 24 | (c[0] & 0xFF) << 16 | (c[1] & 0xFF) << 8 | c[2] & 0xFF;
+        }
+        return null;
+    }
+
     @SuppressWarnings("unchecked")
     private static Style style(Map<String, Object> m) {
         Style s = Style.empty();
@@ -137,6 +147,8 @@ public final class JsonTextSerializer {
             TextColor col = TextColor.parse(c);
             if (col != null) s = s.color(col);
         }
+        Integer shadow = shadowColor(m.get("shadow_color"));
+        if (shadow != null) s = s.shadowColor(shadow);
         for (TextDecoration d : TextDecoration.values()) {
             Boolean b = bool(m.get(d.key()));
             if (b != null) s = s.decoration(d, TriState.of(b));

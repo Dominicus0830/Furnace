@@ -245,7 +245,7 @@ public class ZombieVillager extends Zombie {
             String prof = vd.tags().get("profession") instanceof String s ? s.replace("minecraft:", "") : "none";
             setVillagerData(type, prof, Math.max(1, vd.getIntOr0("level")));
         }
-        if (tag.tags().get("Offers") instanceof NbtCompound w && w.tags().get("Recipes") instanceof NbtList) tradeOffers = readOffers(w);
+        if (tag.tags().get("Offers") instanceof NbtCompound w) tradeOffers = readOffers(w);
         if (tag.tags().get("Gossips") instanceof NbtList g) gossips = g;
         if (tag.contains("ConversionTime") && tag.getInt("ConversionTime") > -1) {
             UUID starter = tag.tags().get("ConversionPlayer") instanceof int[] u && u.length == 4

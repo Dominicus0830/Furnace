@@ -324,6 +324,7 @@ public class Warden extends Monster implements VibrationSystem {
             w.finalizeTriggeredSpawn(level);
             if (w.checkSpawnRules(level, org.domi.furnace.server.entity.spawn.SpawnReason.TRIGGERED) && w.checkSpawnObstruction(level)) {
                 level.addFreshEntityWithPassengers(w);
+                w.playAmbientSound();   // 1.21.4 SpawnUtil.trySpawnMob
                 return true;
             }
             w.discard();
