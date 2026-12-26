@@ -351,8 +351,8 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     }
 
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         ItemEntity star = spawnAtLocation(new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:nether_star"), 1));
         if (star != null) star.setExtendedLifetime();
     }
@@ -376,4 +376,6 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
         @Override public boolean canUse() { return getInvulnerableTicks() > 0; }
     }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
 }

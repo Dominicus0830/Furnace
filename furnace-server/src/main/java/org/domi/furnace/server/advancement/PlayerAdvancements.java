@@ -653,10 +653,8 @@ public final class PlayerAdvancements {
     /**
      * 플레이어가 이동·상태 기록에 쓰는 한 틱의 값(ServerPlayer.tick 끝에서 보는 것들).
      * @param vehicleLava 0 = 탈것 없음, 1 = 탈것이 용암 속, -1 = 탈것이 용암 밖
-     * @param impulsePos 현재 충격(폭발) 위치(없으면 null), impulseCause 그 원인
      */
-    public record TickState(double[] pos, int tickCount, boolean levitating, float fallDistance, boolean alive, int vehicleLava,
-                            double[] impulsePos, org.domi.furnace.server.loot.LootEntity impulseCause) {}
+    public record TickState(double[] pos, int tickCount, boolean levitating, float fallDistance, boolean alive, int vehicleLava) {}
 
     // 바닐라 ServerPlayer 의 levitationStartPos / startingToFallPosition / enteredLavaOnVehiclePosition (소유 region 스레드에서만 바꾼다)
     private double[] levitationStart;
@@ -688,9 +686,6 @@ public final class PlayerAdvancements {
             }
             if (st.fallDistance() > 0.0F && fallStart == null) {
                 fallStart = st.pos().clone();
-                if (st.impulsePos() != null && st.impulsePos()[1] <= st.pos()[1]) {
-                    triggerMoved("minecraft:fall_after_explosion", st.impulsePos(), st.pos(), 0, st.impulseCause());
-                }
             }
             if (st.vehicleLava() == 1) {
                 if (lavaStart == null) lavaStart = st.pos().clone();

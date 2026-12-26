@@ -900,4 +900,10 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
     /** Bee.playStepSound: 소리 없음(날거나 헤엄치는 몸). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) {}
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.5F; }
+
+    @Override public MobType getMobType() { return MobType.ARTHROPOD; }
 }

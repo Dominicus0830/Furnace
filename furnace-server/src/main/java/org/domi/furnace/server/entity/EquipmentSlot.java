@@ -1,12 +1,12 @@
-// 바닐라 EquipmentSlot: 번호는 set_equipment 패킷의 칸 번호(순서 그대로). 종류: 손·방어구·몸(동물 갑옷).
+// 바닐라 EquipmentSlot: 번호는 set_equipment 패킷의 칸 번호(순서 그대로).
 package org.domi.furnace.server.entity;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.EquipmentSlot")
 public enum EquipmentSlot {
-    MAINHAND(Type.HAND, 0, "mainhand"), OFFHAND(Type.HAND, 1, "offhand"), FEET(Type.HUMANOID_ARMOR, 0, "feet"), LEGS(Type.HUMANOID_ARMOR, 1, "legs"),
-    CHEST(Type.HUMANOID_ARMOR, 2, "chest"), HEAD(Type.HUMANOID_ARMOR, 3, "head"), BODY(Type.ANIMAL_ARMOR, 0, "body");
+    MAINHAND(Type.HAND, 0, "mainhand"), OFFHAND(Type.HAND, 1, "offhand"), FEET(Type.ARMOR, 0, "feet"), LEGS(Type.ARMOR, 1, "legs"),
+    CHEST(Type.ARMOR, 2, "chest"), HEAD(Type.ARMOR, 3, "head");
 
-    public enum Type { HAND, HUMANOID_ARMOR, ANIMAL_ARMOR }
+    public enum Type { HAND, ARMOR }
 
     private final Type type;
     private final int index;
@@ -19,6 +19,8 @@ public enum EquipmentSlot {
     }
 
     public Type type() { return type; }
+
+    public boolean isArmor() { return type == Type.ARMOR; }
 
     /** 그 종류 안의 번호(손 0·1, 방어구 발·다리·가슴·머리 0..3). */
     public int index() { return index; }

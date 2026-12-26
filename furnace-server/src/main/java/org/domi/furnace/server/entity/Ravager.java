@@ -18,6 +18,7 @@ public class Ravager extends Raider {
 
     public Ravager(ChunkLevel level, int id) {
         super(EntityType.RAVAGER, level, id);
+        setMaxUpStep(1.0F);
         xpReward = 20;
         setPathfindingMalus(PathType.LEAVES, 0.0F);
     }
@@ -26,7 +27,7 @@ public class Ravager extends Raider {
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
         map.add(Attribute.MAX_HEALTH, 100.0).add(Attribute.MOVEMENT_SPEED, 0.3).add(Attribute.KNOCKBACK_RESISTANCE, 0.75).add(Attribute.ATTACK_DAMAGE, 12.0)
-                .add(Attribute.ATTACK_KNOCKBACK, 1.5).add(Attribute.FOLLOW_RANGE, 32.0).add(Attribute.STEP_HEIGHT, 1.0);
+                .add(Attribute.ATTACK_KNOCKBACK, 1.5).add(Attribute.FOLLOW_RANGE, 32.0);
     }
 
     @Override
@@ -232,4 +233,7 @@ public class Ravager extends Raider {
     /** Ravager.playStepSound: ravager.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.ravager.step", 0.15F, 1.0F); }
+
+    @Override
+    public double getPassengersRidingOffset() { return 2.1; }
 }

@@ -62,8 +62,19 @@ public class AreaEffectCloud extends Entity {
     /** AreaEffectCloud.onSyncedDataUpdated: 반지름 칸이 바뀌면 refreshDimensions. */
     @Override
     protected void onSyncedDataUpdated(int index) {
-        if (index == DATA_RADIUS) setDimensions(getRadius() * 2.0F, 0.5F, dimEye);
+        if (index == DATA_RADIUS) refreshDimensions();
         super.onSyncedDataUpdated(index);
+    }
+
+    @Override
+    public EntityDimensions getDimensions(int pose) { return EntityDimensions.scalable(getRadius() * 2.0F, 0.5F); }
+
+    /** 크기가 바뀌어도 자리는 밀지 않는다. */
+    @Override
+    protected void refreshDimensions() {
+        double px = x(), py = y(), pz = z();
+        super.refreshDimensions();
+        setPos(px, py, pz);
     }
 
     /** 사용자 지정 효과만 둔다(바닐라 addEffect: 지속 시간을 줄이지 않는다). */

@@ -31,6 +31,7 @@ public class Camel extends AbstractHorse {
 
     public Camel(ChunkLevel level, int id) {
         super(EntityType.CAMEL, level, id);
+        setMaxUpStep(1.5F);
         moveControl = new CamelMoveControl(this);
         if (getNavigation() instanceof GroundPathNavigation g) {
             g.setCanFloat(true);
@@ -64,10 +65,7 @@ public class Camel extends AbstractHorse {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.get(Attribute.MAX_HEALTH).setBaseValue(32.0);
-        map.get(Attribute.MOVEMENT_SPEED).setBaseValue(0.09F);
-        map.get(Attribute.JUMP_STRENGTH).setBaseValue(0.42F);
-        map.get(Attribute.STEP_HEIGHT).setBaseValue(1.5);
+        map.add(Attribute.MAX_HEALTH, 32.0).add(Attribute.MOVEMENT_SPEED, 0.09F).add(Attribute.JUMP_STRENGTH, 0.42F);
     }
 
     @Override
@@ -98,15 +96,11 @@ public class Camel extends AbstractHorse {
         return super.finalizeSpawn(r, difficulty, data);
     }
 
-    @Override protected float babyScale() { return BABY_SCALE; }
+    private static final EntityDimensions SITTING_DIMENSIONS = EntityDimensions.scalable(EntityType.CAMEL.width(), EntityType.CAMEL.height() - 1.43F);
 
-    /** Camel.getDefaultDimensions(pose): 앉은 자세면 SITTING_DIMENSIONS × 나이 배율. */
+    /** 앉은 자세면 몸이 1.43 낮다. */
     @Override
-    protected void refreshBabyDimensions() {
-        float s = getAgeScale();
-        if (getPose() == POSE_SITTING) setDimensions(EntityType.CAMEL.width() * s, SITTING_HEIGHT * s, SITTING_EYE * s);
-        else super.refreshBabyDimensions();
-    }
+    public EntityDimensions getDimensions(int pose) { return pose == POSE_SITTING ? SITTING_DIMENSIONS.scale(getScale()) : super.getDimensions(pose); }
 
     /** Camel.onSyncedDataUpdated: 질주 칸이 바뀌면(첫 틱 제외) 쿨다운이 0 일 때 55. 서버에서도 불려 dash_ready 소리가 난다. 자세는 Entity 훅이 크기를 다시 잰다. */
     @Override
@@ -202,30 +196,47 @@ public class Camel extends AbstractHorse {
     @Override
     protected boolean canAddPassenger(Rider r) { return passengers().size() <= 2; }
 
-    /**
-     * Camel.getPassengerAttachmentPoint: 앞자리 z 0.5, 둘이 타면 뒷자리 -0.7, 동물 승객은 +0.2. 높이는 자세 전환 애니메이션을 따른다
-     * (사라진 낙타는 0.01). 내 몸 방향으로 돌린다.
-     */
+    /** Camel.positionRider: 앞자리 0.5, 둘이 타면 뒷자리 -0.7, 동물 승객은 +0.2. 높이는 자세 전환 애니메이션을 따르고(사라진 낙타는 0.01) 승객을 내 몸 방향으로 묶는다. */
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Rider r, float scale) {
+    protected void placeRider(Rider r) {
         var ps = passengers();
-        int i = Math.max(ps.indexOf(r), 0);
+        int i = ps.indexOf(r);
+        if (i < 0) return;
         boolean first = i == 0;
         float z = 0.5F;
-        float y = (float) (isRemoved() ? 0.01F : bodyAnchorAnimationYOffset(first, 0.0F, poseHeight() * scale, scale));
+        float y = (float) (isRemoved() ? 0.01F : bodyAnchorAnimationYOffset(first, 0.0F) + r.getMyRidingOffset());
         if (ps.size() > 1) {
             if (!first) z = -0.7F;
             if (r instanceof Animal) z += 0.2F;
         }
-        return new Vec3(0.0, y, z * scale).yRot(-yRot() * (float) (Math.PI / 180.0));
+        Vec3 v = new Vec3(0.0, 0.0, z).yRot(-yBodyRot * (float) (Math.PI / 180.0));
+        r.setRidingPos(x() + v.x(), y() + y, z() + v.z());
+        clampRotation(r);
     }
 
-    /** 지금 자세의 기본 몸 높이(배율 전). */
-    private float poseHeight() { return getPose() == POSE_SITTING ? SITTING_HEIGHT : EntityType.CAMEL.height(); }
+    /** Camel.clampRotation: 승객의 몸을 내 몸 방향으로 두고 시선을 앉았을 때·서 있을 때 묶는다. */
+    private void clampRotation(Rider r) {
+        if (r instanceof LivingEntity le) le.setYBodyRot(yRot());
+        float f = r.riderYRot();
+        float f1 = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(f - yRot());
+        float f2 = Math.clamp(f1, -160.0F, 160.0F);
+        float f3 = f + f2 - f1;
+        if (r instanceof Entity e) {
+            e.yRotO += f2 - f1;
+            e.setYRot(f3);
+            if (e instanceof LivingEntity le) le.setYHeadRot(f3);
+        } else if (r instanceof Player p) {
+            p.setRotRaw(f3, p.pitch());
+        }
+    }
 
-    /** Camel.getBodyAnchorAnimationYOffset(first, partialTick, dimensions, scale). */
-    private double bodyAnchorAnimationYOffset(boolean first, float partialTick, float height, float scale) {
-        double y = height - 0.375F * scale;
+    @Override
+    public double getPassengersRidingOffset() { return getDimensions(isCamelSitting() ? POSE_SITTING : POSE_STANDING).height() - (isBaby() ? 0.35F : 0.6F); }
+
+    /** Camel.getBodyAnchorAnimationYOffset(first, partialTick). */
+    private double bodyAnchorAnimationYOffset(boolean first, float partialTick) {
+        double y = getPassengersRidingOffset();
+        float scale = getScale();
         float sittingOffset = scale * 1.43F;
         float lowered = sittingOffset - scale * 0.2F;
         float remain = sittingOffset - lowered;
@@ -395,4 +406,8 @@ public class Camel extends AbstractHorse {
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) {
         playSound(org.domi.furnace.server.block.BlockSounds.get().of(state).stepSound().equals("minecraft:block.sand.step") ? "minecraft:entity.camel.step_sand" : "minecraft:entity.camel.step", 1.0F, 1.0F);
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() - 0.1F; }
 }

@@ -23,8 +23,8 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.Strider")
 public class Strider extends Animal {
     public static final int DATA_BOOST_TIME = EntityDataIds.Strider_DATA_BOOST_TIME, DATA_SUFFOCATING = EntityDataIds.Strider_DATA_SUFFOCATING, DATA_SADDLE_ID = EntityDataIds.Strider_DATA_SADDLE_ID;
-    private static final String SUFFOCATING_MODIFIER_ID = "minecraft:suffocating";
-    private static final AttributeModifier SUFFOCATING_MODIFIER = new AttributeModifier(SUFFOCATING_MODIFIER_ID, -0.34F, AttributeModifier.ADD_MULTIPLIED_BASE);
+    private static final java.util.UUID SUFFOCATING_MODIFIER_ID = java.util.UUID.fromString("9e362924-01de-4ddd-a2b2-d0f7a405a174");
+    private static final AttributeModifier SUFFOCATING_MODIFIER = new AttributeModifier(SUFFOCATING_MODIFIER_ID, "Strider suffocating modifier", -0.34F, AttributeModifier.ADD_MULTIPLIED_BASE);
 
     public Strider(ChunkLevel level, int id) {
         super(EntityType.STRIDER, level, id);
@@ -365,4 +365,12 @@ public class Strider extends Animal {
     /** Strider.playStepSound: 용암 속이면 step_lava, 아니면 step. 크기 1(0.15 를 곱하지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound(isInLava() ? "minecraft:entity.strider.step_lava" : "minecraft:entity.strider.step", 1.0F, 1.0F); }
+
+    /** 걸음에 맞춰 승객이 오르내린다. */
+    @Override
+    public double getPassengersRidingOffset() {
+        float f = Math.min(0.25F, walkAnimation.speed());
+        float f1 = walkAnimation.position();
+        return (double) bbHeight() - 0.19 + (double) (0.12F * org.domi.furnace.server.block.Dir.cos(f1 * 1.5F) * 2.0F * f);
+    }
 }

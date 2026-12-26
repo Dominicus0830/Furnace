@@ -169,8 +169,8 @@ public class Creeper extends Monster {
     }
 
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         dropSkullIfCharged(this, damageSourceEntity(), "creeper_head");
     }
 

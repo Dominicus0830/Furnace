@@ -56,12 +56,9 @@ public class ArmorStand extends LivingEntity {
     private int disabledSlots;
     public long lastHit = Long.MIN_VALUE / 2;
 
-    public ArmorStand(ChunkLevel level, int id) { super(EntityType.ARMOR_STAND, level, id); }
-
-    @Override
-    protected void createAttributes(AttributeMap map) {
-        super.createAttributes(map);
-        map.add(Attribute.STEP_HEIGHT, 0.0);   // ArmorStand.createAttributes
+    public ArmorStand(ChunkLevel level, int id) {
+        super(EntityType.ARMOR_STAND, level, id);
+        setMaxUpStep(0.0F);
     }
 
     @Override
@@ -77,19 +74,18 @@ public class ArmorStand extends LivingEntity {
     public ItemStack getItemBySlot(EquipmentSlot slot) {
         return switch (slot.type()) {
             case HAND -> handItems[slot.index()];
-            case HUMANOID_ARMOR -> armorItems[slot.index()];
-            case ANIMAL_ARMOR -> ItemStack.EMPTY;
+            case ARMOR -> armorItems[slot.index()];
         };
     }
 
-    /** ArmorStand.setItemSlot: 손·방어구 칸을 바꾸고 onEquipItem(old, new). 몸통 칸은 없다. */
+    /** ArmorStand.setItemSlot: 손·방어구 칸을 바꾸고 onEquipItem(old, new). */
     @Override
     public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
         ItemStack old;
         switch (slot.type()) {
             case HAND -> { old = handItems[slot.index()]; handItems[slot.index()] = stack; }
-            case HUMANOID_ARMOR -> { old = armorItems[slot.index()]; armorItems[slot.index()] = stack; }
-            default -> { return; }
+            case ARMOR -> { old = armorItems[slot.index()]; armorItems[slot.index()] = stack; }
+            default -> throw new IllegalStateException();
         }
         noTickEquipmentDirty = true;   // Paper setItemSlot
         onEquipItem(slot, old, stack);
@@ -100,12 +96,9 @@ public class ArmorStand extends LivingEntity {
     public void updateItemSlot(EquipmentSlot slot, ItemStack stack) {
         switch (slot.type()) {
             case HAND -> handItems[slot.index()] = stack;
-            case HUMANOID_ARMOR -> armorItems[slot.index()] = stack;
-            default -> { }
+            case ARMOR -> armorItems[slot.index()] = stack;
         }
     }
-
-    public boolean canUseSlot(EquipmentSlot slot) { return slot != EquipmentSlot.BODY; }
 
     // ------------------------------------------------------------------ 투명
 
@@ -160,14 +153,22 @@ public class ArmorStand extends LivingEntity {
     /** ArmorStand.onSyncedDataUpdated: 깃발 칸이 바뀌면 refreshDimensions(blocksBuilding 은 서버에 아직 없음). */
     @Override
     protected void onSyncedDataUpdated(int index) {
-        if (index == DATA_CLIENT_FLAGS) refreshDims();
+        if (index == DATA_CLIENT_FLAGS) refreshDimensions();
         super.onSyncedDataUpdated(index);
     }
 
-    private void refreshDims() {
-        if (isMarker()) setDimensions(0.0F, 0.0F, 0.0F);
-        else if (isSmall()) setDimensions(0.5F, 0.9875F, 0.88875F);
-        else setDimensions(type.width(), type.height(), type.eyeHeight());
+    private static final EntityDimensions MARKER_DIMENSIONS = EntityDimensions.fixed(0.0F, 0.0F);
+    private static final EntityDimensions BABY_DIMENSIONS = EntityDimensions.of(EntityType.ARMOR_STAND).scale(0.5F);
+
+    @Override
+    public EntityDimensions getDimensions(int pose) { return isMarker() ? MARKER_DIMENSIONS : isBaby() ? BABY_DIMENSIONS : EntityDimensions.of(type); }
+
+    /** 크기가 바뀌어도 자리는 밀지 않는다. */
+    @Override
+    protected void refreshDimensions() {
+        double px = x(), py = y(), pz = z();
+        super.refreshDimensions();
+        setPos(px, py, pz);
     }
 
     public float[] pose(int index) { return (float[]) entityData.get(POSE_IDS[index]); }
@@ -249,7 +250,7 @@ public class ArmorStand extends LivingEntity {
     private EquipmentSlot slotAt(double hitY) {
         EquipmentSlot r = EquipmentSlot.MAINHAND;
         boolean small = isSmall();
-        double d = hitY / ((float) attributeValue(org.domi.furnace.server.attribute.Attribute.SCALE) * (small ? 0.5F : 1.0F));
+        double d = small ? hitY * 2.0 : hitY;
         if (d >= 0.1 && d < 0.1 + (small ? 0.8 : 0.45) && hasItemInSlot(EquipmentSlot.FEET)) r = EquipmentSlot.FEET;
         else if (d >= 0.9 + (small ? 0.3 : 0.0) && d < 0.9 + (small ? 1.0 : 0.7) && hasItemInSlot(EquipmentSlot.CHEST)) r = EquipmentSlot.CHEST;
         else if (d >= 0.4 && d < 0.4 + (small ? 1.0 : 0.8) && hasItemInSlot(EquipmentSlot.LEGS)) r = EquipmentSlot.LEGS;
@@ -273,7 +274,6 @@ public class ArmorStand extends LivingEntity {
             case CHEST -> 3;
             case HEAD -> 4;
             case OFFHAND -> 5;
-            case BODY -> 6;
         };
     }
 
@@ -480,4 +480,11 @@ public class ArmorStand extends LivingEntity {
             }
         }
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * (isBaby() ? 0.5F : 0.9F); }
+
+    @Override
+    public double getMyRidingOffset() { return isMarker() ? 0.0 : 0.1F; }
 }

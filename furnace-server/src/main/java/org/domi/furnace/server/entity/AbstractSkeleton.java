@@ -158,4 +158,13 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         super.addAdditionalSaveData(tag);
         if (!shouldBurnInDay) tag.putBoolean("Paper.ShouldBurnInDay", false);   // 기본값이면 쓰지 않는다
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 1.74F; }
+
+    @Override
+    public double getMyRidingOffset() { return -0.6; }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
 }

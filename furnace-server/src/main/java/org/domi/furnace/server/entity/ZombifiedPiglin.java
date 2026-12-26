@@ -13,8 +13,8 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.ZombifiedPiglin")
 public class ZombifiedPiglin extends Zombie implements NeutralMob {
-    private static final String SPEED_MODIFIER_ATTACKING_ID = "minecraft:attacking";
-    private static final AttributeModifier SPEED_MODIFIER_ATTACKING = new AttributeModifier(SPEED_MODIFIER_ATTACKING_ID, 0.05, AttributeModifier.ADD_VALUE);
+    private static final UUID SPEED_MODIFIER_ATTACKING_ID = UUID.fromString("49455A49-7EC5-45BA-B886-3B90B23A1718");
+    private static final AttributeModifier SPEED_MODIFIER_ATTACKING = new AttributeModifier(SPEED_MODIFIER_ATTACKING_ID, "Attacking speed boost", 0.05, AttributeModifier.ADD_VALUE);
     private int playFirstAngerSoundIn;
     private int remainingPersistentAngerTime;
     private UUID persistentAngerTarget;
@@ -155,4 +155,11 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
     /** ZombifiedPiglin.isPreventingPlayerRest: 그 플레이어에게 화났을 때만. */
     @Override
     public boolean isPreventingPlayerRest(Player player) { return isAngryAt(player); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? 0.96999997F : 1.79F; }
+
+    @Override
+    public double getMyRidingOffset() { return isBaby() ? -0.05 : -0.45; }
 }

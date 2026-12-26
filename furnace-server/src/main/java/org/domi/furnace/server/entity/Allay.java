@@ -370,4 +370,11 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     /** 공중을 나는 동안 날갯짓 진동(FLAP)을 내는 때(Entity.applyMovementEmission). */
     @Override
     protected boolean isFlapping() { return !onGround(); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.6F; }
+
+    @Override
+    public double getMyRidingOffset() { return 0.4; }
 }

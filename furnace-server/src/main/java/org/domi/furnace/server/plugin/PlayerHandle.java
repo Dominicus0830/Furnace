@@ -2206,9 +2206,8 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
 
     @Override
     public void startSpinAttack(int ticks, float damage, org.domi.furnace.api.item.ItemStack weapon) {
-        var item = ApiConvert.item(weapon);
         onOwner(() -> {
-            p.startAutoSpinAttack(ticks, damage, item);
+            p.startAutoSpinAttack(ticks);
             return null;
         });
     }

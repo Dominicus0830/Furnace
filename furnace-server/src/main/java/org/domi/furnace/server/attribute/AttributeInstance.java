@@ -1,4 +1,4 @@
-// 바닐라 AttributeInstance: 기본값 + 수정자(id 로 유일). 값은 바닐라 calculateValue 와 같은 순서·같은 부동소수 연산으로 계산하고 범위로 자른다.
+// 바닐라 AttributeInstance: 기본값 + 수정자(UUID 로 유일). 값은 바닐라 calculateValue 와 같은 순서·같은 부동소수 연산으로 계산하고 범위로 자른다.
 package org.domi.furnace.server.attribute;
 
 import java.util.Collections;
@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.world.entity.ai.attributes.AttributeInstance")
@@ -54,74 +55,70 @@ public final class AttributeInstance {
     }
 
     /** 바닐라 modifierById(Object2ObjectArrayMap): 넣은 순서. */
-    public Map<String, AttributeModifier> modifiers() { return state.byId; }
+    public Map<UUID, AttributeModifier> modifiers() { return state.byId; }
 
-    public boolean hasModifier(String id) { return state.byId.containsKey(id); }
+    public boolean hasModifier(UUID id) { return state.byId.containsKey(id); }
 
-    public AttributeModifier getModifier(String id) { return state.byId.get(id); }
+    public AttributeModifier getModifier(UUID id) { return state.byId.get(id); }
 
-    /**
-     * 같은 id 가 이미 있으면 바닐라는 예외를 던진다 — 여기서는 덮어쓴다. 바닐라 addOrReplacePermanentModifier 와 같이 옛것을 지우고 다시 넣는다
-     * (modifiers() 순서에서 끝으로 간다). 저장되는 수정자가 된다. 연산별 값 계산 순서는 바닐라 해시 맵 순회 순서다(ModifierOrder).
-     * 해시 충돌(같은 칸)이 있으면 지우고 다시 넣기가 계산 순서도 바꾼다 — 바닐라와 같다.
-     */
-    public void addOrReplaceModifier(AttributeModifier m) {
-        State s = state;
-        if (s.byId.containsKey(m.id())) s = s.without(m.id());
-        state = s.with(m, false);
+    /** 바닐라 addPermanentModifier: 엔티티와 함께 저장된다. 같은 UUID 가 이미 있으면 IllegalArgumentException. */
+    public void addPermanentModifier(AttributeModifier m) { add(m, false); }
+
+    /** 바닐라 addTransientModifier: 저장하지 않는다. 같은 UUID 가 이미 있으면 IllegalArgumentException. */
+    public void addTransientModifier(AttributeModifier m) { add(m, true); }
+
+    private void add(AttributeModifier m, boolean isTransient) {
+        if (state.byId.containsKey(m.id())) throw new IllegalArgumentException("Modifier is already applied on this attribute!");
+        state = state.with(m, isTransient);
         setDirty();
     }
 
-    /**
-     * 수정자 여러 개를 차례로 addOrReplaceModifier 한 것과 같은 결과를 상태 복사 한 번으로 만든다(플레이어 값 계산이 매번 새 인스턴스에 몇 개씩 단다).
-     * 비어 있는 인스턴스에 서로 다른 id 만 들어올 때의 빠른 길이고, 그 밖에는 하나씩 단다.
-     */
+    /** removeModifier 뒤 addPermanentModifier. */
+    public void addOrReplaceModifier(AttributeModifier m) {
+        state = state.without(m.id()).with(m, false);
+        setDirty();
+    }
+
+    /** removeModifier 뒤 addTransientModifier(바닐라 addTransientAttributeModifiers 와 같은 차례). */
+    public void addOrReplaceTransientModifier(AttributeModifier m) {
+        state = state.without(m.id()).with(m, true);
+        setDirty();
+    }
+
+    /** 수정자 여러 개를 차례로 addOrReplaceModifier 한 것과 같은 결과를 상태 복사 한 번으로 만든다(플레이어 값 계산이 매번 새 인스턴스에 몇 개씩 단다). */
     public void addAllModifiers(java.util.Collection<AttributeModifier> mods) {
         if (mods.isEmpty()) return;
-        if (!state.byId.isEmpty()) {
-            for (AttributeModifier m : mods) addOrReplaceModifier(m);
-            return;
-        }
-        Map<String, AttributeModifier> byId = new LinkedHashMap<>();
+        Map<UUID, AttributeModifier> byId = new LinkedHashMap<>(state.byId);
+        ModifierOrder[] o = state.order.clone();
+        Set<UUID> t = state.transientIds;
         for (AttributeModifier m : mods) {
-            if (byId.put(m.id(), m) != null) {   // 같은 id 가 겹치면 하나씩(지우고 다시 넣기) 단다
-                for (AttributeModifier x : mods) addOrReplaceModifier(x);
-                return;
-            }
+            AttributeModifier old = byId.remove(m.id());
+            if (old != null) for (int k = 0; k < 3; k++) o[k] = o[k].remove(m.id());
+            byId.put(m.id(), m);
+            o[State.op(m)] = o[State.op(m)].put(m);
+            t = State.withTransient(t, m.id(), false);
         }
-        java.util.List<String>[] ids = newIdLists();
-        for (AttributeModifier m : mods) ids[State.op(m)].add(m.id());
-        ModifierOrder[] o = new ModifierOrder[3];
-        for (int k = 0; k < 3; k++) o[k] = ids[k].isEmpty() ? ModifierOrder.EMPTY : ModifierOrder.EMPTY.putAll(ids[k]);
-        state = new State(Collections.unmodifiableMap(byId), o, Set.of());
+        state = new State(Collections.unmodifiableMap(byId), o, t);
         setDirty();
     }
 
-    @SuppressWarnings("unchecked")
-    private static java.util.List<String>[] newIdLists() {
-        return new java.util.List[] {new java.util.ArrayList<String>(), new java.util.ArrayList<String>(), new java.util.ArrayList<String>()};
-    }
-
     /**
-     * 저장하지 않는 수정자를 단다. 바닐라 addOrUpdateTransientModifier 와 같이 같은 id 가 있으면 제자리에서 바꾼다(순서 유지).
-     * 이미 같은 값의 저장 안 하는 수정자면 아무것도 안 한다. (바닐라 addTransientModifier 의 중복 예외는 부르는 쪽이 검사한다.)
+     * 저장본에서 읽은 수정자(바닐라 AttributeInstance.load 의 한 줄). 같은 UUID 가 이미 있으면 목록에서는 새것으로 바뀌지만
+     * 값 계산에 쓰는 집합에는 옛것이 남는다(HashSet.add) — 바닐라와 같다.
      */
-    public void addOrReplaceTransientModifier(AttributeModifier m) {
-        State s = state;
-        AttributeModifier old = s.byId.get(m.id());
-        if (old == null) {
-            state = s.with(m, true);
-        } else {
-            if (m.equals(old) && s.transientIds.contains(m.id())) return;
-            state = s.replace(old, m, true);
-        }
+    void loadModifier(AttributeModifier m) { state = state.with(m, false); }
+
+    /** 바닐라 load: 저장본의 값을 그대로 두고 늘 바뀐 것으로 친다. */
+    void load(double base, java.util.List<AttributeModifier> mods) {
+        this.base = base;
+        for (AttributeModifier m : mods) loadModifier(m);
         setDirty();
     }
 
     /** 저장하지 않는 수정자인가(AttributeMap.save 가 뺀다). */
-    public boolean isTransient(String id) { return state.transientIds.contains(id); }
+    public boolean isTransient(UUID id) { return state.transientIds.contains(id); }
 
-    public boolean removeModifier(String id) {
+    public boolean removeModifier(UUID id) {
         State s = state;
         if (!s.byId.containsKey(id)) return false;
         state = s.without(id);
@@ -130,7 +127,7 @@ public final class AttributeInstance {
     }
 
     public void removeModifiers() {
-        if (!state.byId.isEmpty()) { state = State.EMPTY; setDirty(); }
+        for (UUID id : state.byId.keySet()) removeModifier(id);
     }
 
     /** 값이 바뀐 것으로 친다(바닐라 setDirty): 다시 계산하고, 모음의 보낼 목록·갱신 목록에 든다. */
@@ -154,62 +151,53 @@ public final class AttributeInstance {
      */
     public double compute() {
         State s = state;
-        double[] acc = {base};
-        s.order[AttributeModifier.ADD_VALUE].forEachId(id -> acc[0] += s.byId.get(id).amount());
-        double d = acc[0];
-        s.order[AttributeModifier.ADD_MULTIPLIED_BASE].forEachId(id -> acc[0] += d * s.byId.get(id).amount());
-        s.order[AttributeModifier.ADD_MULTIPLIED_TOTAL].forEachId(id -> acc[0] *= 1.0 + s.byId.get(id).amount());
-        return attribute.sanitize(acc[0]);
+        double d = base;
+        ModifierOrder o = s.order[AttributeModifier.ADD_VALUE];
+        for (int i = 0; i < o.size(); i++) d += o.at(i).amount();
+        double e = d;
+        o = s.order[AttributeModifier.ADD_MULTIPLIED_BASE];
+        for (int i = 0; i < o.size(); i++) e += d * o.at(i).amount();
+        o = s.order[AttributeModifier.ADD_MULTIPLIED_TOTAL];
+        for (int i = 0; i < o.size(); i++) e *= 1.0 + o.at(i).amount();
+        return attribute.sanitize(e);
     }
 
-    /** 수정자 전체(넣은 순서) + 연산별 바닐라 순회 순서 + 저장 안 하는 id. 불변. */
-    private record State(Map<String, AttributeModifier> byId, ModifierOrder[] order, Set<String> transientIds) {
+    /** 수정자 전체(넣은 순서) + 연산별 바닐라 순회 순서 + 저장 안 하는 UUID. 불변. */
+    private record State(Map<UUID, AttributeModifier> byId, ModifierOrder[] order, Set<UUID> transientIds) {
         static final State EMPTY = new State(Map.of(),
                 new ModifierOrder[] {ModifierOrder.EMPTY, ModifierOrder.EMPTY, ModifierOrder.EMPTY}, Set.of());
 
-        /** 범위 밖 연산 값은 ADD_VALUE 로 본다(operationName·operationOf 의 기본값과 같다 — 옛 compute 는 전체 배율로 처리했다). */
+        /** 범위 밖 연산 값은 ADD_VALUE 로 본다. */
         static int op(AttributeModifier m) {
             int o = m.operation();
             return o == AttributeModifier.ADD_MULTIPLIED_BASE || o == AttributeModifier.ADD_MULTIPLIED_TOTAL ? o : AttributeModifier.ADD_VALUE;
         }
 
-        private static Set<String> withTransient(Set<String> t, String id, boolean isTransient) {
+        private static Set<UUID> withTransient(Set<UUID> t, UUID id, boolean isTransient) {
             if (isTransient == t.contains(id)) return t;
-            Set<String> n = new HashSet<>(t);
+            Set<UUID> n = new HashSet<>(t);
             if (isTransient) n.add(id); else n.remove(id);
             return Set.copyOf(n);
         }
 
         State with(AttributeModifier m, boolean isTransient) {
-            Map<String, AttributeModifier> next = new LinkedHashMap<>(byId);
+            Map<UUID, AttributeModifier> next = new LinkedHashMap<>(byId);
             next.put(m.id(), m);
             ModifierOrder[] o = order.clone();
             int k = op(m);
-            o[k] = o[k].put(m.id());
+            o[k] = o[k].put(m);
             return new State(Collections.unmodifiableMap(next), o, withTransient(transientIds, m.id(), isTransient));
         }
 
-        State without(String id) {
+        State without(UUID id) {
             AttributeModifier old = byId.get(id);
-            Map<String, AttributeModifier> next = new LinkedHashMap<>(byId);
+            if (old == null) return this;
+            Map<UUID, AttributeModifier> next = new LinkedHashMap<>(byId);
             next.remove(id);
             ModifierOrder[] o = order.clone();
             int k = op(old);
             o[k] = o[k].remove(id);
             return new State(Collections.unmodifiableMap(next), o, withTransient(transientIds, id, false));
-        }
-
-        /** 같은 id 의 값만 바꾼다(제자리). 연산이 달라지면 옛 연산 표에서 빼고 새 연산 표에 넣는다. 바닐라와 다른 점(의도): 바닐라 addOrUpdateTransientModifier 는 옛 연산 맵에서 빼지 않아 수정자가 두 번 계산되는 버그가 있고, 저장 목록(permanentModifiers)도 건드리지 않는다. */
-        State replace(AttributeModifier old, AttributeModifier m, boolean isTransient) {
-            Map<String, AttributeModifier> next = new LinkedHashMap<>(byId);
-            next.put(m.id(), m);
-            ModifierOrder[] o = order.clone();
-            int ko = op(old), kn = op(m);
-            if (ko != kn) {
-                o[ko] = o[ko].remove(m.id());
-                o[kn] = o[kn].put(m.id());
-            }
-            return new State(Collections.unmodifiableMap(next), o, withTransient(transientIds, m.id(), isTransient));
         }
     }
 }

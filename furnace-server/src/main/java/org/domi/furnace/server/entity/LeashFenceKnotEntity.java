@@ -157,4 +157,7 @@ public class LeashFenceKnotEntity extends Entity {
     @Override protected void addAdditionalSaveData(NbtCompound tag) {}
 
     @Override protected void readAdditionalSaveData(NbtCompound tag) {}
+
+    @Override
+    protected float getEyeHeight(int pose, EntityDimensions d) { return 0.0625F; }
 }

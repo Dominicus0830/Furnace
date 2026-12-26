@@ -219,4 +219,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
     @Override protected String getSwimSound() { return "minecraft:entity.hostile.swim"; }
 
     @Override protected String swimSplashSound() { return "minecraft:entity.hostile.splash"; }
+
+    @Override
+    public double getPassengersRidingOffset() { return bbHeight() - (isBaby() ? 0.2 : 0.15); }
 }

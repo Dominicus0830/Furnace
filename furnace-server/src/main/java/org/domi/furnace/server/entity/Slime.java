@@ -29,7 +29,7 @@ public class Slime extends Mob implements Enemy {
     protected Slime(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);
         this.moveControl = new SlimeMoveControl(this);
-        applySize();
+        refreshDimensions();
     }
 
     @Override
@@ -59,16 +59,22 @@ public class Slime extends Mob implements Enemy {
     @Override
     protected boolean shouldDespawnInPeaceful() { return getSize() > 0; }
 
-    private void applySize() {
-        int size = getSize();
-        setDimensions(0.52F * size, 0.52F * size, 0.325F * size);
+    @Override
+    public EntityDimensions getDimensions(int pose) { return super.getDimensions(pose).scale(0.255F * (float) getSize()); }
+
+    /** 크기가 바뀌어도 자리는 밀지 않는다. */
+    @Override
+    protected void refreshDimensions() {
+        double px = x(), py = y(), pz = z();
+        super.refreshDimensions();
+        setPos(px, py, pz);
     }
 
     /** Slime.setSize(size, updateHealth). */
     public void setSize(int size, boolean updateHealth) {
         int s = Math.clamp(size, 1, 127);
         entityData.set(DATA_SIZE, s);   // 훅: 크기·방향·물보라
-        applySize();   // 바닐라 setSize 의 refreshDimensions(값이 같아 훅이 안 불려도 잰다)
+        refreshDimensions();   // 바닐라 setSize 의 refreshDimensions(값이 같아 훅이 안 불려도 잰다)
         attributes().get(Attribute.MAX_HEALTH).setBaseValue((double) s * s);
         attributes().get(Attribute.MOVEMENT_SPEED).setBaseValue(0.2F + 0.1F * s);
         attributes().get(Attribute.ATTACK_DAMAGE).setBaseValue(s);
@@ -86,7 +92,7 @@ public class Slime extends Mob implements Enemy {
     @Override
     protected void onSyncedDataUpdated(int index) {
         if (index == DATA_SIZE) {
-            applySize();
+            refreshDimensions();
             setYRot(yHeadRot);
             yBodyRot = yHeadRot;
             if (isInWater() && random.nextInt(20) == 0) doWaterSplashEffect();
@@ -388,4 +394,8 @@ public class Slime extends Mob implements Enemy {
             if (slime.getMoveControl() instanceof SlimeMoveControl c) c.setWantedMovement(1.0);
         }
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 0.625F * d.height(); }
 }

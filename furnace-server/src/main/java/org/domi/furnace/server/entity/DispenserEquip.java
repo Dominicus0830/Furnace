@@ -38,22 +38,13 @@ public final class DispenserEquip {
         if (n.endsWith("_leggings")) return EquipmentSlot.LEGS;
         if (n.endsWith("_boots")) return EquipmentSlot.FEET;
         if (n.equals("minecraft:shield")) return EquipmentSlot.OFFHAND;
-        if (n.equals("minecraft:wolf_armor") || n.endsWith("_horse_armor")) return EquipmentSlot.BODY;
-        if (n.endsWith("_carpet") && org.domi.furnace.server.item.ItemTags.is(stack, "minecraft:wool_carpets")) return EquipmentSlot.BODY;   // WoolCarpetBlock
         return null;
     }
 
-    /** canUseSlot: 생물 기본 false, 몹·거치대·플레이어는 몸통 칸만 빼고, 늑대·말·라마는 모두. */
-    public static boolean canUseSlot(Object e, EquipmentSlot slot) {
-        if (e instanceof Wolf || e instanceof Horse || e instanceof Llama) return true;
-        if (e instanceof Mob || e instanceof ArmorStand || e instanceof Player) return slot != EquipmentSlot.BODY;
-        return false;
-    }
-
-    /** getEquipmentSlotForItem: 장착 칸을 쓸 수 있으면 그 칸, 아니면 주 손. */
-    static EquipmentSlot slotFor(Object e, ItemStack stack) {
+    /** getEquipmentSlotForItem: 장착 아이템이면 그 칸, 아니면 주 손. */
+    static EquipmentSlot slotFor(ItemStack stack) {
         EquipmentSlot s = equipableSlot(stack);
-        return s != null && canUseSlot(e, s) ? s : EquipmentSlot.MAINHAND;
+        return s != null ? s : EquipmentSlot.MAINHAND;
     }
 
     static ItemStack itemBySlot(Object e, EquipmentSlot slot) {
@@ -62,7 +53,7 @@ public final class DispenserEquip {
 
     /** canTakeItem: 알레이는 거절, 돌고래·여우·판다는 주 손만, 몹은 칸이 비고 줍기 가능, 거치대는 칸이 비고 막히지 않음, 플레이어는 칸이 비면. */
     static boolean canTakeItem(Object e, ItemStack stack) {
-        EquipmentSlot slot = slotFor(e, stack);
+        EquipmentSlot slot = slotFor(stack);
         if (e instanceof Allay) return false;
         if (e instanceof Dolphin || e instanceof Fox || e instanceof Panda) {
             return itemBySlot(e, slot).isEmpty() && slot == EquipmentSlot.MAINHAND && ((Mob) e).canPickUpLoot();
@@ -84,16 +75,15 @@ public final class DispenserEquip {
                 case CHEST -> 6;
                 case LEGS -> 7;
                 case FEET -> 8;
-                case BODY -> -1;
             };
-            if (ws >= 0) inv.set(ws, stack);
+            inv.set(ws, stack);
             if (p.isSpectator()) return;
             if (equipableSlot(stack) == slot) {
                 level.playSound(null, p.x(), p.y(), p.z(), org.domi.furnace.server.block.ItemUse.equipSound(ItemTools.itemName(stack)), "players", 1.0F, 1.0F);
                 p.random().nextLong();
             }
             // Player.doesEmitEquipEvent: 방어구 칸만
-            if (slot.type() == EquipmentSlot.Type.HUMANOID_ARMOR) equipEvent(level, p.x(), p.y(), p.z(), p, stack);
+            if (slot.type() == EquipmentSlot.Type.ARMOR) equipEvent(level, p.x(), p.y(), p.z(), p, stack);
             return;
         }
         ((LivingEntity) o).setItemSlot(slot, stack);   // 몹·거치대: setItemSlot 안의 onEquipItem 이 소리·게임 이벤트를 낸다
@@ -120,7 +110,7 @@ public final class DispenserEquip {
         for (Object e : wearersIn(level, pos)) {
             boolean alive = e instanceof Player p ? p.isAlive() && !p.isSpectator() : ((LivingEntity) e).isAlive() && !((LivingEntity) e).isSpectator();
             if (!alive || !canTakeItem(e, stack)) continue;
-            EquipmentSlot slot = slotFor(e, stack);
+            EquipmentSlot slot = slotFor(stack);
             ItemStack one = stack.withCount(1), wear = one;
             boolean shrink = true;
             if (gate != null) {
@@ -164,12 +154,12 @@ public final class DispenserEquip {
         return null;
     }
 
-    /** 말 갑옷: 살아 있고 몸통 칸을 쓰는 말 무리 중 그 갑옷을 입고, 아직 안 입었고, 길들여진 첫째에 하나. 못 했으면 null. */
+    /** 말 갑옷·양탄자: 살아 있고 갑옷 칸을 쓰는 말 무리 중 그 갑옷을 입고, 아직 안 입었고, 길들여진 첫째에 하나. 못 했으면 null. */
     public static ItemStack horseArmor(ChunkLevel level, Pos pos, ItemStack stack) {
         for (LivingEntity e : livingIn(level, pos)) {
-            if (!(e instanceof AbstractHorse h) || !h.isAlive() || !h.canUseBodySlot()) continue;
-            if (h.isBodyArmorItem(stack) && !h.isWearingBodyArmor() && h.isTamed()) {
-                h.setBodyArmorItem(stack.withCount(1));
+            if (!(e instanceof AbstractHorse h) || !h.isAlive() || !h.canWearArmor()) continue;
+            if (h.isArmor(stack) && !h.isWearingArmor() && h.isTamed()) {
+                h.setArmorItem(stack.withCount(1));
                 return stack.withCount(stack.count() - 1);
             }
         }

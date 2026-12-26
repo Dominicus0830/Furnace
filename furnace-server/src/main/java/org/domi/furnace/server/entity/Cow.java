@@ -59,4 +59,8 @@ public class Cow extends Animal {
     /** Cow.playStepSound: cow.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.cow.step", 0.15F, 1.0F); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? d.height() * 0.95F : 1.3F; }
 }

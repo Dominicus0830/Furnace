@@ -511,4 +511,7 @@ public abstract class AbstractArrow extends Projectile {
 
     /** AbstractArrow.isAttackable: redirectable_projectile 태그일 때만(화살은 아니다). */
     @Override public boolean isAttackable() { return isRedirectable(); }
+
+    @Override
+    protected float getEyeHeight(int pose, EntityDimensions d) { return 0.13F; }
 }

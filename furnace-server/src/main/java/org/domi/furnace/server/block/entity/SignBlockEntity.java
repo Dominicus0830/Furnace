@@ -174,7 +174,7 @@ public class SignBlockEntity extends BlockEntity {
     /** playerIsTooFarAwayToEdit. */
     public boolean playerIsTooFarAwayToEdit(UUID uuid, BlockLevel lv) {
         var p = lv.playerByUuid(uuid);
-        return p == null || !new PlayerActor(p).canInteractWithBlock(pos, 4.0);
+        return p == null || p.distanceToSqr(pos.x(), pos.y(), pos.z()) > 64.0;
     }
 
     @Override public boolean ticking() { return true; }

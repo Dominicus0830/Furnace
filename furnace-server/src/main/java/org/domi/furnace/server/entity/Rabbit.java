@@ -72,7 +72,7 @@ public class Rabbit extends Animal {
             if (p[1] > y() + 0.5) f = 0.5F;
         }
         if (moveControl.getSpeedModifier() <= 0.6) f = 0.2F;
-        return super.getJumpPower(f / 0.42F);
+        return f + getJumpBoostPower();
     }
 
     @Override

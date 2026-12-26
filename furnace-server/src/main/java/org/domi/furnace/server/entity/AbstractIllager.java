@@ -37,4 +37,6 @@ public abstract class AbstractIllager extends Raider {
         if (other instanceof AbstractIllager e) return getTeam() == null && e.getTeam() == null;
         return false;
     }
+
+    @Override public MobType getMobType() { return MobType.ILLAGER; }
 }

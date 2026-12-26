@@ -494,4 +494,8 @@ public class Cat extends TamableAnimal {
 
     /** Cat.hiss: 하악질 소리(팬텀이 가까이 있을 때). */
     public void hiss() { playSound("entity.cat.hiss", getSoundVolume(), getVoicePitch()); }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.5F; }
 }

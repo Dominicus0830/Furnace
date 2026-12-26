@@ -89,7 +89,7 @@ public abstract class ItemCombinerMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(MenuPlayer p) {
         if (!checkReachable) return true;   // CraftBukkit: 강제로 연 창은 거리·블록을 보지 않는다
-        return isValidBlock() && p.canReachBlock(blockPos, 4.0);
+        return isValidBlock() && p.canReachBlock(blockPos);
     }
 
     @Override

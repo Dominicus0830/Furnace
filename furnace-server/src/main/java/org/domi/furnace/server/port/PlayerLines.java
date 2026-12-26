@@ -125,13 +125,9 @@ public final class PlayerLines {
 
     public static void setSprinting(Player p, boolean v) { p.sprinting(v); }
 
-    public static double getGravity(Player p) { return PlayerAttributes.value(p, Attribute.GRAVITY); }
-
     public static boolean isOnPortalCooldown(Player p) { return p.portalCooldown > 0; }
 
     public static void setPortalCooldown(Player p) { p.portalCooldown = Player.DIMENSION_CHANGING_DELAY; }
-
-    public static float getAgeScale(Player p) { return 1.0F; }
 
     public static boolean showVehicleHealth(Player p) { return true; }
 

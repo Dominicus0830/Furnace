@@ -317,6 +317,12 @@ public class EnderDragon extends Mob implements Enemy {
         }
     }
 
+    /** Entity.doEnchantDamageEffects(this, 맞은 쪽). */
+    private void doEnchantDamageEffects(Targetable t) {
+        EnchantEffects.doPostHurt(level, t, this);
+        EnchantEffects.doPostDamage(this, t);
+    }
+
     /** 머리·목에 닿은 것에 10 피해. */
     private void hurtAll(AABB box) {
         for (Entity e : level.getEntitiesOfType(LivingEntity.class, box, en -> en != this)) {
@@ -683,4 +689,7 @@ public class EnderDragon extends Mob implements Enemy {
             return phases[id];
         }
     }
+
+    @Override
+    public double getPassengersRidingOffset() { return body.bbHeight(); }
 }

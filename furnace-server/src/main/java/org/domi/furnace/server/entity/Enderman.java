@@ -22,8 +22,8 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.EnderMan")
 public class Enderman extends Monster implements NeutralMob {
     public static final int DATA_CARRY_STATE = EntityDataIds.EnderMan_DATA_CARRY_STATE, DATA_CREEPY = EntityDataIds.EnderMan_DATA_CREEPY, DATA_STARED_AT = EntityDataIds.EnderMan_DATA_STARED_AT;
-    private static final String SPEED_MODIFIER_ATTACKING_ID = "minecraft:attacking";
-    private static final AttributeModifier SPEED_MODIFIER_ATTACKING = new AttributeModifier(SPEED_MODIFIER_ATTACKING_ID, 0.15F, AttributeModifier.ADD_VALUE);
+    private static final UUID SPEED_MODIFIER_ATTACKING_ID = UUID.fromString("020E0DFB-87AE-4653-9556-831010E291A0");
+    private static final AttributeModifier SPEED_MODIFIER_ATTACKING = new AttributeModifier(SPEED_MODIFIER_ATTACKING_ID, "Attacking speed boost", 0.15F, AttributeModifier.ADD_VALUE);
     private int lastStareSound = Integer.MIN_VALUE;
     private int targetChangeTime;
     private int remainingPersistentAngerTime;
@@ -31,14 +31,14 @@ public class Enderman extends Monster implements NeutralMob {
 
     public Enderman(ChunkLevel level, int id) {
         super(EntityType.ENDERMAN, level, id);
+        setMaxUpStep(1.0F);
         setPathfindingMalus(org.domi.furnace.server.entity.ai.navigation.PathType.WATER, -1.0F);
     }
 
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 40.0).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.ATTACK_DAMAGE, 7.0).add(Attribute.FOLLOW_RANGE, 64.0)
-                .add(Attribute.STEP_HEIGHT, 1.0);
+        map.add(Attribute.MAX_HEALTH, 40.0).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.ATTACK_DAMAGE, 7.0).add(Attribute.FOLLOW_RANGE, 64.0);
     }
 
     @Override
@@ -234,8 +234,8 @@ public class Enderman extends Monster implements NeutralMob {
     @Override protected String getDeathSound() { return "entity.enderman.death"; }
 
     @Override
-    protected void dropCustomDeathLoot(Damage source, boolean byPlayer) {
-        super.dropCustomDeathLoot(source, byPlayer);
+    protected void dropCustomDeathLoot(Damage source, int looting, boolean byPlayer) {
+        super.dropCustomDeathLoot(source, looting, byPlayer);
         Integer st = getCarriedBlock();
         if (st != null) {
             ItemStack axe = org.domi.furnace.server.item.EnchantTools.update(stackOf("minecraft:diamond_axe"), levels -> levels.put("minecraft:silk_touch", 1));
@@ -447,4 +447,8 @@ public class Enderman extends Monster implements NeutralMob {
             }
         }
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 2.55F; }
 }

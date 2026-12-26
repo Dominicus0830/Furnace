@@ -43,6 +43,7 @@ public class Axolotl extends Animal implements Bucketable {
 
     public Axolotl(ChunkLevel level, int id) {
         super(EntityType.AXOLOTL, level, id);
+        setMaxUpStep(1.0F);
         setPathfindingMalus(PathType.WATER, 0.0F);
         moveControl = new AxolotlMoveControl(this);
         lookControl = new AxolotlLookControl(this, 20);
@@ -70,7 +71,7 @@ public class Axolotl extends Animal implements Bucketable {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 14.0).add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.ATTACK_DAMAGE, 2.0).add(Attribute.STEP_HEIGHT, 1.0);
+        map.add(Attribute.MAX_HEALTH, 14.0).add(Attribute.MOVEMENT_SPEED, 1.0).add(Attribute.ATTACK_DAMAGE, 2.0);
     }
 
     @Override
@@ -349,4 +350,10 @@ public class Axolotl extends Animal implements Bucketable {
     protected void playAmbientSound() {
         if (!isPlayingDead()) super.playAmbientSound();
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.655F; }
+
+    @Override public MobType getMobType() { return MobType.WATER; }
 }

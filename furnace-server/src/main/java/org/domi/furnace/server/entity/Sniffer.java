@@ -123,16 +123,11 @@ public class Sniffer extends Animal {
         super.onSyncedDataUpdated(index);
     }
 
-    /** Sniffer.getDefaultDimensions: 파는 중이면 scalable(1.9, 1.75 - 0.4).withEyeHeight(0.81) × 나이 배율. */
+    private static final EntityDimensions DIGGING_DIMENSIONS = EntityDimensions.scalable(EntityType.SNIFFER.width(), EntityType.SNIFFER.height() - 0.4F);
+
+    /** 파는 중이면 몸이 0.4 낮다. */
     @Override
-    protected void refreshBabyDimensions() {
-        if (getState() == State.DIGGING) {
-            float s = getAgeScale();
-            setDimensions(EntityType.SNIFFER.width() * s, (EntityType.SNIFFER.height() - 0.4F) * s, 0.81F * s);
-        } else {
-            super.refreshBabyDimensions();
-        }
-    }
+    public EntityDimensions getDimensions(int pose) { return getState() == State.DIGGING ? DIGGING_DIMENSIONS.scale(getScale()) : super.getDimensions(pose); }
 
     @Override
     public void tick() {
@@ -308,4 +303,11 @@ public class Sniffer extends Animal {
         List<GlobalPos> kept = getExploredPositions().filter(p -> !p.equals(g)).collect(java.util.stream.Collectors.toList());
         getBrain().setMemory(MemoryModuleType.SNIFFER_EXPLORED_POSITIONS, kept);
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return getDimensions(pose).height() * 0.6F; }
+
+    @Override
+    public double getPassengersRidingOffset() { return 1.8; }
 }

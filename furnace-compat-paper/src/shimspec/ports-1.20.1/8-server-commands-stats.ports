@@ -14,6 +14,7 @@ class net.minecraft.server.network.ServerGamePacketListenerImpl = chat.ChatChara
   static isChatMessageIllegal(Ljava/lang/String;)Z -> isChatMessageIllegal check=pure
 # 플레이어 받는 쪽(kind=player, 2026-12-05 — 설계 docs/roadmap/port-kinds-batch-2026-12-05.md 플레이어 절). 주인 region 스레드에서 서버 플레이어를 받는다(check=entity),
 # 메뉴를 고치는 줄은 check=entity menulock(주인 스레드로 넘긴 뒤 메뉴 잠금). 바닐라 ServerPlayer:
+# 메뉴를 고치는 줄은 check=entity menulock(주인 스레드로 넘긴 뒤 메뉴 잠금).
 # allowsListing 필드 읽기(클라이언트 정보 allowsListing 에서 받은 값 — 서버 Player 같은 필드)
 class net.minecraft.server.level.ServerPlayer = entity.Player kind=player
   allowsListing()Z -> allowsListing check=entity
@@ -30,9 +31,8 @@ class net.minecraft.server.level.ServerPlayer = entity.Player kind=player
   giveExperienceLevels(I)V -> giveExperienceLevels check=entity
   setExperienceLevels(I)V -> setExperienceLevels check=entity
   setExperiencePoints(I)V -> setExperiencePointsVanilla check=entity
-# resetSentInfo: lastSentHealth=-1.0E8f, lastSentExp=-1 / setSpawnExtraParticlesOnFall: 필드 쓰기(서버 PlayerVitals 같은 필드)
+# resetSentInfo: lastSentHealth=-1.0E8f, lastSentExp=-1
   resetSentInfo()V -> resetSentInfoVanilla check=entity
-  setSpawnExtraParticlesOnFall(Z)V -> setSpawnExtraParticlesOnFall check=entity
 # ClientInformation 원값: requestedViewDistance(클램프 전 값, 기본 2)·canChatColor(기본 켬)·textFilteringEnabled(기본 끔) — 서버는 이 값을 버렸었다
   requestedViewDistance()I -> requestedViewDistance check=entity
   canChatInColor()Z -> canChatInColor check=entity

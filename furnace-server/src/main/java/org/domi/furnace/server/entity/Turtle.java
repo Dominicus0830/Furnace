@@ -42,6 +42,7 @@ public class Turtle extends Animal {
 
     public Turtle(ChunkLevel level, int id) {
         super(EntityType.TURTLE, level, id);
+        setMaxUpStep(1.0F);
         setPathfindingMalus(PathType.WATER, 0.0F);
         setPathfindingMalus(PathType.DOOR_IRON_CLOSED, -1.0F);
         setPathfindingMalus(PathType.DOOR_WOOD_CLOSED, -1.0F);
@@ -124,7 +125,7 @@ public class Turtle extends Animal {
     @Override
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 30.0).add(Attribute.MOVEMENT_SPEED, 0.25).add(Attribute.STEP_HEIGHT, 1.0);
+        map.add(Attribute.MAX_HEALTH, 30.0).add(Attribute.MOVEMENT_SPEED, 0.25);
     }
 
     @Override
@@ -163,7 +164,7 @@ public class Turtle extends Animal {
     public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Turtle(level, level.nextEntityId()); }
 
     @Override
-    protected float babyScale() { return 0.3F; }
+    public float getScale() { return isBaby() ? 0.3F : 1.0F; }
 
     @Override
     protected PathNavigation createNavigation(ChunkLevel level) { return new TurtleNavigation(this, level); }
@@ -528,4 +529,6 @@ public class Turtle extends Animal {
     @Override public void playSwimSound(float volume) { super.playSwimSound(volume * 1.5F); }
 
     @Override public boolean canBreatheUnderwater() { return true; }
+
+    @Override public MobType getMobType() { return MobType.WATER; }
 }

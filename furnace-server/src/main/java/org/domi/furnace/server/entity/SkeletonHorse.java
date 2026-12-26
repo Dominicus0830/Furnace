@@ -175,4 +175,9 @@ public class SkeletonHorse extends AbstractHorse {
     /** SkeletonHorse.playSwimSound: 땅 위면 크기 0.3 고정, 아니면 min(0.1, 크기 ×25). */
     @Override
     public void playSwimSound(float volume) { super.playSwimSound(onGround() ? 0.3F : Math.min(0.1F, volume * 25.0F)); }
+
+    @Override
+    public double getPassengersRidingOffset() { return super.getPassengersRidingOffset() - 0.1875; }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
 }

@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.entity.AABB;
 import org.domi.furnace.server.entity.Entity;
 import org.domi.furnace.server.entity.ItemEntity;
@@ -361,16 +360,14 @@ public final class Explosion {
             double[] kb = affect(p.x(), p.y(), p.eyeY(), p.z(), p.boundingBox(), f2, p, g);
             if (g != null) g.refresh(level);
             if (kb == null) continue;
-            // Paper: (세기 × 계산기 배수) × (1 − 폭발 밀림 저항) — 플레이어도 LivingEntity 라 저항이 곱해진다(마법 부여 폭발 보호 등)
-            double pm = kb[3] * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
-            pm *= 1.0 - org.domi.furnace.server.entity.PlayerAttributes.value(p, Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
+            // 폭발 방지 마법으로 줄인 세기 × 계산기 배수
+            double pm = org.domi.furnace.server.entity.Enchants.explosionKnockback(p, kb[3]) * (calculator != null ? calculator.knockbackMultiplier(p) : 1.0F);
             double[] vec = {kb[0] * pm, kb[1] * pm, kb[2] * pm};
             if (p.vitals().isSpectator()) continue;   // 관전자는 ignoreExplosion 이라 밀림·이벤트·맞은 목록 대상이 아니다
             // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터를 더하고 맞은 플레이어 목록(패킷)에도 그 벡터
             vec = knockbackEvent(p, pm, p.motion().velocity(), vec);
             p.addVelocityNoImpulse(vec[0], vec[1], vec[2]);   // 바닐라: 대상의 deltaMovement 에 더한다(패킷과 같은 벡터)
             if (!p.vitals().isCreative() || !p.vitals().isFlying()) hitPlayers.put(p, vec);
-            p.vitals().onExplosionHit(source);
         }
         if (airCells >= 0 && g.refresh(level)) toBlow();   // 휘말린 쪽이 블록을 바꿨다 — 목록을 만들어 원래 길로
     }
@@ -649,13 +646,11 @@ public final class Explosion {
         if (e.ignoreExplosion()) return;
         double[] kb = affect(e.x(), e.y(), e.eyeYForExplosion(), e.z(), e.boundingBox(), f2, e, g);
         if (kb == null) return;
-        // Paper 곱하는 순서: 세기 × 계산기 배수, 그다음 생물이면 × (1 − 폭발 밀림 저항)
-        double m = kb[3];
+        // 바닐라: 생물이면 폭발 방지 마법으로 줄인 세기. 계산기 배수는 플러그인 계산기 몫
+        double m = e instanceof LivingEntity le ? org.domi.furnace.server.entity.Enchants.explosionKnockback(le, kb[3]) : kb[3];
         if (calculator != null) m *= calculator.knockbackMultiplier(e);
         double[] vec = {kb[0] * m, kb[1] * m, kb[2] * m};
         if (e instanceof LivingEntity le) {
-            m *= 1.0 - le.attributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE);
-            vec = new double[] {kb[0] * m, kb[1] * m, kb[2] * m};
             // Paper: 생물 밀림마다 EntityKnockbackEvent(EXPLOSION) — 취소면 0, 바꾸면 그 벡터
             vec = knockbackEvent(le, m, new double[] {e.vx(), e.vy(), e.vz()}, vec);
         }

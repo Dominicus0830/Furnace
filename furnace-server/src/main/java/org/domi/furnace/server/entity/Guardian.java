@@ -276,4 +276,10 @@ public class Guardian extends Monster {
     protected MovementEmission getMovementEmission() { return MovementEmission.EVENTS; }
 
     @Override public boolean canBreatheUnderwater() { return true; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.5F; }
+
+    @Override public MobType getMobType() { return MobType.WATER; }
 }

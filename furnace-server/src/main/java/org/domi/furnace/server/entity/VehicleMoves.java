@@ -15,13 +15,6 @@ public final class VehicleMoves {
     /** 결과: 받아들임·무시(조종 중이 아님)·되돌림(MoveVehicle 을 보냈다). */
     public enum Result { ACCEPTED, IGNORED, REJECTED }
 
-    /** Entity.getGravity: 중력 없음이면 0, 생물은 중력 속성, 그 밖은 종류의 기본 중력(보트·수레 0.04). */
-    static double gravityOf(Entity v) {
-        if (v.isNoGravity()) return 0.0;
-        if (v instanceof LivingEntity le) return le.attributeValue(org.domi.furnace.server.attribute.Attribute.GRAVITY);
-        return v.defaultGravity();
-    }
-
     /** 값이 NaN·무한이면 연결을 끊어야 한다(multiplayer.disconnect.invalid_vehicle_movement). */
     public static boolean invalid(double x, double y, double z, float yRot, float xRot) {
         return Double.isNaN(x) || Double.isNaN(y) || Double.isNaN(z) || !Float.isFinite(xRot) || !Float.isFinite(yRot);

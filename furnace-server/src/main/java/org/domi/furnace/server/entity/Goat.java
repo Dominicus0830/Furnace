@@ -212,4 +212,9 @@ public class Goat extends Animal {
         brain.eraseMemory(MemoryModuleType.TEMPTING_PLAYER);
         brain.setActiveActivityIfPossible(org.domi.furnace.server.entity.ai.brain.Activity.RAM);
     }
+
+    private static final EntityDimensions LONG_JUMPING_DIMENSIONS = EntityDimensions.scalable(0.9F, 1.3F).scale(0.7F);
+
+    @Override
+    public EntityDimensions getDimensions(int pose) { return pose == POSE_LONG_JUMPING ? LONG_JUMPING_DIMENSIONS.scale(getScale()) : super.getDimensions(pose); }
 }
