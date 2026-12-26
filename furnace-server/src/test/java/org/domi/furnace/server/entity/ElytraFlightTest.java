@@ -178,8 +178,8 @@ class ElytraFlightTest {
         assertEquals(p.y() + 0.4F, p.eyeY(), 1e-9);
         p.syncLivingFlags();
         var d = (SetEntityData) env.trackerPackets.get(before);
-        // 엔티티 11, [0, byte, 0x80], [6, pose(21), 1 FALL_FLYING], 끝
-        assertArrayEquals(new byte[] {11, 0, 0, (byte) 0x80, 6, 21, 1, (byte) 0xFF}, bytes(d));
+        // 엔티티 11, [0, byte, 0x80], [6, pose(20), 1 FALL_FLYING], 끝
+        assertArrayEquals(new byte[] {11, 0, 0, (byte) 0x80, 6, 20, 1, (byte) 0xFF}, bytes(d));
         // 실패한 시작 명령: stopFallFlying 은 같은 값이어도 플래그를 다시 보낸다
         p.applyMove(0.5, -60.0, 0.5, 0, 0, true);
         ElytraFlight.tick(p, null);
@@ -216,17 +216,17 @@ class ElytraFlightTest {
     }
 
     @Test
-    void unbreakingConsumesOneLevelRandomFloatPerWear() {
+    void unbreakingDrawsFromThePlayersOwnRandomPerWear() {
         var level = new BlockPlacementTest.TestLevel();
         var p = player(false);
         p.applyMove(0.5, -20.0, 0.5, 0.0F, 0.0F, false);
         p.inventory().set(ElytraFlight.CHEST_SLOT,
                 org.domi.furnace.server.item.EnchantTools.update(item("minecraft:elytra"), m -> m.put("minecraft:unbreaking", 3)));
         assertTrue(ElytraFlight.tryToStartFallFlying(p));
-        ((org.domi.furnace.server.block.LegacyRandomSource) level.random()).setSeed(1234L);
+        ((org.domi.furnace.server.block.LegacyRandomSource) p.random()).setSeed(1234L);
         var ref = org.domi.furnace.server.block.RandomSource.create(1234L);
         int expected = 0;
-        for (int k = 0; k < 10; k++) if (!(ref.nextFloat() < 3.0F / 4.0F)) expected++;   // 비갑옷: L/(L+1)
+        for (int k = 0; k < 10; k++) if (ref.nextInt(4) == 0) expected++;   // 겉날개는 ArmorItem 이 아니라 0.6 관문이 없다
         for (int t = 0; t < 200; t++) {
             p.applyMove(0.5, -20.0, 0.5, 0.0F, 0.0F, false);
             ElytraFlight.tick(p, level);

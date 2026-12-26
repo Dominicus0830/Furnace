@@ -45,7 +45,7 @@ class PlayerPoseFlagsM20Test {
 
     // ------------------------------------------------------------------ 탑승 비행 킥
 
-    /** 허공의 보트를 조종하며 위로/수평으로만 가는 이동을 보내면 떠 있다고 보고, 중력 0.04 → 160틱 넘게 이어지면 킥. */
+    /** 허공의 보트를 조종하며 위로/수평으로만 가는 이동을 보내면 떠 있다고 보고, 80틱 넘게 이어지면 킥(1.20.1 은 중력을 보지 않는다). */
     @Test
     void floatingVehicleKickedAfterMaximumTicks() {
         var level = new BlockPlacementTest.TestLevel();
@@ -57,8 +57,8 @@ class PlayerPoseFlagsM20Test {
         p.tickRiding();
         assertEquals(VehicleMoves.Result.ACCEPTED, VehicleMoves.handle(p, 0.5, -40, 0.5, 0, 0));
         assertTrue(p.clientVehicleIsFloating, "허공·내려앉지 않음·중력 있음·주변 블록 없음");
-        for (int i = 1; i <= 160; i++) p.tickRiding();
-        assertNull(p.kickReason(), "++count > ceil(80 × max(0.08/0.04, 1)) = 160 까지는 괜찮다");
+        for (int i = 1; i <= 80; i++) p.tickRiding();
+        assertNull(p.kickReason(), "++count > 80 이라 80 까지는 괜찮다");
         p.tickRiding();
         assertEquals(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.flying"), p.kickReason());
     }

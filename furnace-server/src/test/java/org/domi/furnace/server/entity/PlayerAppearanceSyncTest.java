@@ -45,12 +45,14 @@ class PlayerAppearanceSyncTest {
                 new SetEquipment.Entry(EquipmentSlot.MAINHAND, new ItemStack(sword, 1)),
                 new SetEquipment.Entry(EquipmentSlot.HEAD, new ItemStack(helmet, 1)),
                 new SetEquipment.Entry(EquipmentSlot.OFFHAND, ItemStack.EMPTY)));
-        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_EQUIPMENT, pkt.id());   // packets.json 1.21.1 set_equipment
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_SET_EQUIPMENT, pkt.id());   // packets.json set_equipment
         byte[] exp = {
-                (byte) 0xAC, 0x02,                                                          // 엔티티 300
-                (byte) 0x80, 1, (byte) (sword & 0x7F | 0x80), (byte) (sword >> 7), 0, 0,     // 주 손(0)|다음 있음, 개수 1, id, 추가 0·제거 0
-                (byte) 0x85, 1, (byte) (helmet & 0x7F | 0x80), (byte) (helmet >> 7), 0, 0,   // 머리(5)|다음 있음
-                1, 0                                                                        // 보조 손(1, 마지막), 빈 스택
+                (byte) 0xAC, 0x02,                                                              // 엔티티 300
+                (byte) 0x80, 1, (byte) (sword & 0x7F | 0x80), (byte) (sword >> 7), 1,           // 주 손(0)|다음 있음, 있음, id, 개수 1
+                10, 0, 0, 3, 0, 6, 'D', 'a', 'm', 'a', 'g', 'e', 0, 0, 0, 0, 0,                 // {Damage:0}: 닳는 아이템은 만들 때부터 붙는다
+                (byte) 0x85, 1, (byte) (helmet & 0x7F | 0x80), (byte) (helmet >> 7), 1,         // 머리(5)|다음 있음
+                10, 0, 0, 3, 0, 6, 'D', 'a', 'm', 'a', 'g', 'e', 0, 0, 0, 0, 0,
+                1, 0                                                                            // 보조 손(1, 마지막), 빈 스택
         };
         assertArrayEquals(exp, bytes(pkt));
     }

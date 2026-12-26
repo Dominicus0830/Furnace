@@ -82,8 +82,12 @@ class CombatEventHooksTest {
         ev.answer = new double[] {1, 2, 3};
         cow.setDeltaMovement(0.5, 0, 0);
         cow.invulnerableTime = 0;
-        cow.hurt(MOB, 1.0F);   // 때린 엔티티가 없는 피해
-        assertEquals("DAMAGE -", ev.seen.get(1));
+        cow.hurt(MOB, 1.0F);   // 때린 엔티티가 없는 피해는 1.20.1 에서 밀지 않는다
+        assertEquals(1, ev.seen.size());
+        assertEquals(0.5, cow.vx());
+        cow.invulnerableTime = 0;
+        assertTrue(cow.hurtBy(MOB, 1.0F, zombie));
+        assertEquals("ENTITY_ATTACK zombie", ev.seen.get(1));
         assertArrayEquals(new double[] {1.5, 2, 3}, new double[] {cow.vx(), cow.vy(), cow.vz()}, "지금 속도에 바꾼 벡터를 더한다");
 
         ev.answer = null;
@@ -92,7 +96,7 @@ class CombatEventHooksTest {
         cow.knockback(0.4, 1, 0);
         assertEquals("UNKNOWN -", ev.seen.get(2));
         assertEquals(0.5, cow.vx(), "취소하면 속도가 그대로다");
-        assertFalse(cow.hasImpulse);
+        assertTrue(cow.hasImpulse, "표시는 이벤트보다 먼저 켠다");
     }
 
     @Test
@@ -117,12 +121,12 @@ class CombatEventHooksTest {
     }
 
     @Test
-    void fullResistanceStillHalvesTheVelocity() {
+    void fullResistanceLeavesTheVelocityAlone() {
         var level = new Lvl();
         var golem = put(level, new IronGolem(level, level.nextEntityId()), 0.5, 0.5);
         golem.setDeltaMovement(1, 0, 0);
         golem.knockback(0.4, 1, 0);
-        assertEquals(0.5, golem.vx(), 1.0E-9, "Paper: 세기가 0 이어도 속도는 절반이 된다");
+        assertEquals(1.0, golem.vx(), 1.0E-9, "세기가 0 이면 속도를 건드리지 않는다");
     }
 
     @Test
