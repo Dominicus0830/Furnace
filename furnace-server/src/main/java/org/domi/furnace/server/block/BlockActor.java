@@ -127,8 +127,8 @@ public interface BlockActor {
     /** 모루 화면 열기. */
     default void openAnvil(Pos pos) {}
 
-    /** 마법 부여대 화면 열기. */
-    default void openEnchanting(Pos pos) {}
+    /** 마법 부여대 화면 열기. title 은 블록 엔티티의 이름(없으면 null → 기본 제목). */
+    default void openEnchanting(Pos pos, org.domi.furnace.api.text.Text title) {}
 
     /** 대장장이 작업대 화면 열기. */
     default void openSmithing(Pos pos) {}
