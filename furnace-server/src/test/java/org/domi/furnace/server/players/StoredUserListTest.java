@@ -91,7 +91,7 @@ class StoredUserListTest {
         Path f = dir.resolve("usercache.json");
         GameProfileCache c = new GameProfileCache(ProfileLookup.NONE, f);
         GameProfile p = c.get("Notch").orElseThrow();
-        assertEquals(GameProfile.offlineUuid("notch"), p.id(), "바닐라는 소문자 이름으로 조회한다");
+        assertEquals(GameProfile.offlineUuid("Notch"), p.id(), "Paper 는 받은 이름 그대로 조회한다");
         c.add(ALEX);
         c.add(STEVE);
         c.get(ALEX.id());

@@ -100,8 +100,9 @@ class NmsComponentVisitTest {
     }
 
     @Test
-    void keybindResolvesToTranslation() {
-        assertEquals("Jump", Component.keybind("key.jump").getString());
+    void keybindAndSelectorShowTheirOwnText() {
+        assertEquals("key.jump", Component.keybind("key.jump").getString(), "서버에는 키 이름표가 없다(KeybindResolver 기본값은 literal)");
+        assertEquals("a@p", Component.literal("a").append(Component.Serializer.fromJson("{\"selector\":\"@p\"}")).getString());
     }
 
     @Test

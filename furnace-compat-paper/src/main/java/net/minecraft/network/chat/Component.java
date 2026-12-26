@@ -166,7 +166,12 @@ public interface Component extends com.mojang.brigadier.Message, FormattedText, 
         public static MutableComponent fromJson(com.google.gson.JsonElement json) {
             if (json == null || json.isJsonNull() || json.isJsonArray() && json.getAsJsonArray().isEmpty()) return null;
             if (json.isJsonPrimitive()) return literal(json.getAsString());
-            return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json.toString()));
+            try {
+                return fromFurnace(org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json.toString()));
+            } catch (IllegalArgumentException e) {   // 플러그인이 잡는 형(Gson)으로
+                String message = String.valueOf(e.getMessage());
+                throw message.startsWith("Expected ") || message.startsWith("Missing ") || message.startsWith("Invalid ") ? new com.google.gson.JsonSyntaxException(message) : new com.google.gson.JsonParseException(message);
+            }
         }
     }
 }
