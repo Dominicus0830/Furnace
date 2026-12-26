@@ -1,6 +1,6 @@
 // 바닐라 JSON 직렬화(ComponentSerialization + JsonOps, Gson disableHtmlEscaping)와 같은 문자열을 만든다.
 // 필드 순서는 바닐라 출력을 그대로 따른다(DFU RecordCodecBuilder 의 인코딩 순서).
-// 내용, extra, 스타일 순이다. 스타일 안은 hoverEvent, insertion, font, obfuscated, clickEvent, italic, underlined, strikethrough, color, bold 순이다.
+// 내용, extra, 스타일 순이다. 스타일 안은 hoverEvent, insertion, font, strikethrough, obfuscated, clickEvent, bold, italic, underlined, color, shadow_color 순이다(1.21.4).
 // 호버는 contents, action 순이다.
 package org.domi.furnace.api.text;
 
@@ -186,6 +186,7 @@ final class TextJson {
         }
         if (s.insertion() != null) { field("insertion", first, sb); quote(s.insertion(), sb); }
         if (s.font() != null) { field("font", first, sb); quote(s.font(), sb); }
+        bool("strikethrough", s.decoration(TextDecoration.STRIKETHROUGH), first, sb);
         bool("obfuscated", s.decoration(TextDecoration.OBFUSCATED), first, sb);
         if (s.clickEvent() != null) {
             field("clickEvent", first, sb);
@@ -195,11 +196,11 @@ final class TextJson {
             quote(s.clickEvent().value(), sb);
             sb.append('}');
         }
+        bool("bold", s.decoration(TextDecoration.BOLD), first, sb);
         bool("italic", s.decoration(TextDecoration.ITALIC), first, sb);
         bool("underlined", s.decoration(TextDecoration.UNDERLINED), first, sb);
-        bool("strikethrough", s.decoration(TextDecoration.STRIKETHROUGH), first, sb);
         if (s.color() != null) { field("color", first, sb); quote(s.color().serialize(), sb); }
-        bool("bold", s.decoration(TextDecoration.BOLD), first, sb);
+        if (s.shadowColor() != null) { field("shadow_color", first, sb); sb.append(s.shadowColor().intValue()); }
     }
 
     static int[] uuidInts(UUID id) {

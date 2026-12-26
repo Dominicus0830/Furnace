@@ -36,7 +36,7 @@ f2771c8c9a86	f32b9d18ffc1	옮김	사람	ServerCore
 da777cb9ee6d	e135f2faee57	옮김	사람	advancement.Advancement
 fe68d40b88a9	154d5d854f8d	옮김	사람	advancement.Advancement
 109940ee7906	0cb977e2b8bf	옮김	사람	advancement.AdvancementManager
-3441f7c3f6dc	d496f863467c	옮김	사람	advancement.AdvancementManager
+3441f7c3f6dc	9a87d0de3214	옮김	사람	advancement.AdvancementManager
 4df716e1c236	2275c874a2f7	옮김	사람	advancement.AdvancementManager
 7c678759af7c	38587db89a1a	옮김	사람	advancement.AdvancementManager
 fdb0f3a26c33	29f674b39367	옮김	사람	advancement.AdvancementManager
@@ -129,6 +129,7 @@ ed9ee73df9c4	d5a094c973db	옮김	사람	chat.PlayerChatState
 8f3735351511	4628c95aa4c7	옮김	사람	config.ServerProperties
 84403f01b03a	b08c4016e40e	옮김	사람	data.DynamicRegistries#load
 8a5e78fa3c4c	25725cbd0eb3	옮김	사람	data.TagLoader#build
+82a20084cb60	5267f40ef639	옮김	사람	entity.spawn.SpawnUtil
 238b9a3425a4	9862da6b177e	옮김	사람	function.FunctionLibrary
 88a307910bc3	bb79259397e6	옮김	사람	function.FunctionLibrary
 beb83bc994d7	4fa00f25425e	옮김	사람	function.FunctionLibrary
@@ -179,27 +180,28 @@ f54751f56c28	3c00b3cc32d7	옮김	사람	menu.ServerPlaceRecipe#clearGrid
 3a89a779a305	e4f71ff30070	옮김	사람	menu.ServerPlaceRecipe#moveItemToGrid
 7564e2268d97	ca59b17e1738	옮김	사람	menu.ServerPlaceRecipe#testClearGrid
 0040e39913c3	1bdca31791f0	옮김	사람	net.protocol.play.ParticleOptions
-096227e8afe6	647ae2eefd67	옮김	사람	net.protocol.play.ParticleOptions
 11525a176eba	fefc06dacb90	옮김	사람	net.protocol.play.ParticleOptions
-43982311173a	2b9ba3e1ed6b	옮김	사람	net.protocol.play.ParticleOptions
+21cc32ccc990	31fd499799b5	옮김	사람	net.protocol.play.ParticleOptions
 4cf186e02a94	7ff6134feb0a	옮김	사람	net.protocol.play.ParticleOptions
-536a468324ee	88f9597b569f	옮김	사람	net.protocol.play.ParticleOptions
+4fbb7cda947d	2b9ba3e1ed6b	옮김	사람	net.protocol.play.ParticleOptions
 579792ee8659	73a284908da2	옮김	사람	net.protocol.play.ParticleOptions
 60ec3a8d1452	2cb5fff83ef6	옮김	사람	net.protocol.play.ParticleOptions
-656d843c4c02	256e2753a914	옮김	사람	net.protocol.play.ParticleOptions
 678efa0cdaf5	7c3f025a21b2	옮김	사람	net.protocol.play.ParticleOptions
+68579a0ec506	42447e167290	옮김	사람	net.protocol.play.ParticleOptions
+69afe592416d	546745d5b17e	옮김	사람	net.protocol.play.ParticleOptions
 6ec1aec67801	38db0a61ee99	옮김	사람	net.protocol.play.ParticleOptions
-7ec827cae44c	42447e167290	옮김	사람	net.protocol.play.ParticleOptions
 8a9da630ab79	6d9a44a91c1c	옮김	사람	net.protocol.play.ParticleOptions
 8e3a68a70b2c	9d268aad8a76	옮김	사람	net.protocol.play.ParticleOptions
 9653544fe8e8	91477103ca06	옮김	사람	net.protocol.play.ParticleOptions
+97c6083e9d50	deebafa7b4d5	옮김	사람	net.protocol.play.ParticleOptions
 9b28d5ba1e23	340d8c1eefc1	옮김	사람	net.protocol.play.ParticleOptions
 a0a4f879fdea	09cc3e348f8f	옮김	사람	net.protocol.play.ParticleOptions
-af74598672a4	06e2aa8a7403	옮김	사람	net.protocol.play.ParticleOptions
+af74598672a4	8283ca31bb4a	옮김	사람	net.protocol.play.ParticleOptions
 be96f12c0eaa	bee470a7c02b	옮김	사람	net.protocol.play.ParticleOptions
 c1d614519736	f271b0be355a	옮김	사람	net.protocol.play.ParticleOptions
 c299fc1e4615	bb5dc6db3d32	옮김	사람	net.protocol.play.ParticleOptions
 c8eb42296674	849da261a220	옮김	사람	net.protocol.play.ParticleOptions
+cbbf3770e5a2	256e2753a914	옮김	사람	net.protocol.play.ParticleOptions
 f2d4384e2eed	b9ff785d4baa	옮김	사람	net.protocol.play.ParticleOptions
 fe4c618be57b	35589fdac3b5	옮김	사람	net.protocol.play.ParticleOptions
 097f83d944d4	ea99b7eaec06	옮김	사람	net.protocol.play.SoundPacket
@@ -252,9 +254,9 @@ b65baf5c8521	cd68a9907e11	표	사람	GameVersion
 8b12faa69373	fe8884bd4ed5	표	사람	tables
 9f21746ceccc	a954542626b9	표	사람	tables
 b2a23d39a589	95e68ba1e949	표	사람	tables
-bf6ac3fea551	248acba983d0	표	사람	tables
+bf6ac3fea551	4a35947ef08a	표	사람	tables
 d549c345d4ca	7f00eda64072	표	사람	tables
-dd0819902c68	a36f730eb3da	표	사람	tables
+dd0819902c68	d03125314085	표	사람	tables
 e1d5e669c99e	573aed0b14cf	표	사람	tables
 e242f5dc8548	1f80559a421c	표	사람	tables
 f19fff1ebe32	d84c932ac922	표	사람	tables
@@ -262,11 +264,20 @@ f1afe7787815	937aa0965266	표	사람	tables
 f53bd66a2dc7	d2c2b570f634	표	사람	tables
 f5f10f888409	e6786cfe8d3a	표	사람	tables
 d8739090d140	98625e9752a6	해당없음	사람	1.21.3 에서 사라져 정리함
+096227e8afe6	-	해당없음	사람	1.21.4 에서 사라져 정리함
+43982311173a	-	해당없음	사람	1.21.4 에서 사라져 정리함
+536a468324ee	-	해당없음	사람	1.21.4 에서 사라져 정리함
+656d843c4c02	-	해당없음	사람	1.21.4 에서 사라져 정리함
+7ec827cae44c	-	해당없음	사람	1.21.4 에서 사라져 정리함
+88d94a579a1d	-	해당없음	사람	1.21.4 에서 사라져 정리함
 51c51341e6d9	17ad31519b3c	해당없음	사람	개발용 검사
 84be15ceab2e	d5c0c8dd67f1	해당없음	사람	개발용 도구라 정식 서버에는 없다
 cc67fd817210	e53af6addd0c	해당없음	사람	개발용 도구라 정식 서버에는 없다
 3af33b5d5227	ae935fbc5892	해당없음	사람	개발용 명령이라 정식 서버에는 없다
 b6c34403e025	e06fd4abfc30	해당없음	사람	개발용 명령이라 정식 서버에는 없다
+11812405ab71	447fce9717f9	해당없음	사람	공용 순회 도우미 없이 호출하는 본문에 풀어 쓴다. STOP 갈래는 그 본문(블록 묶음)의 몫
+5b75a1e3b551	ce1b36a468c9	해당없음	사람	공용 순회 도우미 없이 호출하는 본문에 풀어 쓴다. STOP 갈래는 그 본문(블록 묶음)의 몫
+dbdf1f9aeda0	fd1541524c29	해당없음	사람	공용 순회 도우미 없이 호출하는 본문에 풀어 쓴다. STOP 갈래는 그 본문(블록 묶음)의 몫
 02ab901e9579	04a639c92100	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 0452236fc701	20f89388ed47	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 06ca81d67873	f283a45f0728	해당없음	사람	기하 도우미 모양 변경·추가이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
@@ -323,7 +334,7 @@ f879fdc221d0	53d6adef6124	해당없음	사람	기하 도우미 모양 변경·�
 352193ec0758	6a63d601e8ce	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 3ddf920c120e	032c3cc224e0	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 468d504bcaf6	ec6569cc7974	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-5cd90a56d195	e0328d1e3ce6	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+5cd90a56d195	e115101bdcc3	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 6463684f97a0	917a98cb757b	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 677363d5d1f1	ead07229b2bb	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 7dac95276db4	3a2a2c0f3a11	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
@@ -331,12 +342,12 @@ f879fdc221d0	53d6adef6124	해당없음	사람	기하 도우미 모양 변경·�
 8b318186a951	39689e4917b8	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 913af1770a03	74bfda5102ac	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 99d2dbfba912	cd0eeddfeba9	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-a5c9214ea320	cda4c66d4ee5	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+a5c9214ea320	5d36c51a483a	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 a64d0519ba11	8444538d8ef2	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 a9294e0ddbe9	910fc5bbc374	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 acb2dfc9198d	a807f9553e35	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 b56b76e4dcd2	ce3ae28015bc	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
-bc834ab08354	9659dce9a891	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
+bc834ab08354	1e0f480f8b7c	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 cc79329247fa	b051c51d9a35	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 cd21f33a6e9d	963b44c4ecbf	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
 d1e5939e9bbc	aca51c29e5b7	해당없음	사람	데이터 다시 읽기 객체 구조 재편(Furnace 는 DataPackManager 가 순서대로 읽는다)
@@ -474,6 +485,10 @@ e1ceb2e73dad	e128a3fba100	해당없음	사람	색 계산 도우미가 ARGB 로 �
 f0353e32187a	b987e5a424c3	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 f471970b02a8	ce596fc4cb0a	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
 fa447a20e40f	f70812225947	해당없음	사람	색 계산 도우미가 ARGB 로 합쳐진 것이며 동작은 부르는 메서드를 옮길 때 함께 옮긴다
+0ad3afd769d8	bdf32c4e4049	해당없음	사람	색을 실수로 바꾸는 도우미이며 클라이언트 그리기용이다
+6e2aa8bd2314	db61a4c33131	해당없음	사람	색을 실수로 바꾸는 도우미이며 클라이언트 그리기용이다
+aaa8861a0dc9	3e534b9cf9f2	해당없음	사람	색을 실수로 바꾸는 도우미이며 클라이언트 그리기용이다
+d104720c14de	d2a084d32068	해당없음	사람	색을 실수로 바꾸는 도우미이며 클라이언트 그리기용이다
 b6e6b024df58	585daf79600a	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 f0758f8a2a11	48fa2bc807db	해당없음	사람	성능 기록과 오류 보고서에만 쓴다
 090d21052e74	60d7510eef6e	해당없음	사람	소리 이벤트가 record 로 바뀐 것이며 번호와 패킷 바이트는 같다
@@ -483,6 +498,7 @@ f0758f8a2a11	48fa2bc807db	해당없음	사람	성능 기록과 오류 보고서�
 93001aa755fa	30b94915a31a	해당없음	사람	소리 이벤트가 record 로 바뀐 것이며 번호와 패킷 바이트는 같다
 cf9f2dc37de4	99f1f04c8c85	해당없음	사람	소리 이벤트가 record 로 바뀐 것이며 번호와 패킷 바이트는 같다
 f18cd3ee0bb1	b0905caade40	해당없음	사람	소리 이벤트가 record 로 바뀐 것이며 번호와 패킷 바이트는 같다
+7e677dbe51b1	7486c43cbfc9	해당없음	사람	스레드 풀 크기 상한이며 Furnace 는 자체 스케줄러를 쓴다
 00a3a9ebe12b	19fca742cf38	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
 02da1ec53bb5	f899c7b8fa5f	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
 031877945736	0174399cb851	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
@@ -520,7 +536,7 @@ f18cd3ee0bb1	b0905caade40	해당없음	사람	소리 이벤트가 record 로 바
 8c601cadea44	6d60c779330e	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
 9025b5fa378c	14abc4174b3d	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
 9d8a71dcf731	80ebf6b78d26	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
-9e5bdf414130	d81e39e757a9	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
+9e5bdf414130	99a804bc47f6	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
 a30f67eed4aa	d7421f094a3f	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
 aaf67a76f241	5aa44ad61a4f	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
 aba9e62d6553	b153f9a5770d	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
@@ -559,7 +575,14 @@ fb6d915bce35	a917bd520df5	해당없음	사람	스레드 풀·작업 큐·조건 
 fc5a475e4cbe	23508ea7556e	해당없음	사람	스레드 풀·작업 큐·조건 묶기 내부 구조이며 Furnace 는 자체 스케줄러를 쓴다
 6227bbab21bd	320da2e36e41	해당없음	사람	스폰 자리 전략 상수이며 부르는 몹 메서드를 옮길 때 함께 옮긴다
 d24f0559f983	618f60457f00	해당없음	사람	싱글플레이 화면에 알릴 때만 쓴다
-98099ec7d0c3	a74aedd3d63e	해당없음	사람	아이템 태그 상수이며 내용은 추출한 데이터에 있다
+213b50635d9b	e92151542365	해당없음	사람	아이템 모델 등 클라이언트 자료용 코덱 도우미다
+564750fc634c	3f45e9a10a6d	해당없음	사람	아이템 모델 등 클라이언트 자료용 코덱 도우미다
+6c6e0dea636d	a2eae770d95f	해당없음	사람	아이템 모델 등 클라이언트 자료용 코덱 도우미다
+92a1ffee17c8	4c40bf66f996	해당없음	사람	아이템 모델 등 클라이언트 자료용 코덱 도우미다
+95f656933d9e	00bce2a1c872	해당없음	사람	아이템 모델 등 클라이언트 자료용 코덱 도우미다
+f18b1fdda36e	67c449ca0682	해당없음	사람	아이템 모델 등 클라이언트 자료용 코덱 도우미다
+f6402a995416	3a6d95988d42	해당없음	사람	아이템 모델 등 클라이언트 자료용 코덱 도우미다
+98099ec7d0c3	670daf221b5f	해당없음	사람	아이템 태그 상수이며 내용은 추출한 데이터에 있다
 1706d7d2cf67	fc40ced75c83	해당없음	사람	옛 월드는 읽는 자리에서 furnace-datafix 가 올린다
 20200538a5d7	a242146d8610	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
 64bf593fb2cc	c484f6b6a48a	해당없음	사람	월드를 통째로 올리는 명령이라 판을 올릴 때 datafix 가 맡는다
@@ -587,6 +610,8 @@ eb94dea5e7cc	c9b1b3a2aab1	해당없음	사람	자료 생성기가 쓰는 조립 
 ed6cae0fd1b1	2ed8a1751fc4	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 fc59455b5ae8	8c941e20ee75	해당없음	사람	자료 생성기가 쓰는 조립 도우미
 ff1683c84cd3	00c82fc1fef5	해당없음	사람	자료 생성기가 쓰는 조립 도우미
+21c130e0ca59	d4aba5170100	해당없음	사람	자료 읽기 코덱 도우미이며 읽는 결과는 같다
+4d9b41442664	4d02edd75999	해당없음	사람	자료 읽기 코덱 도우미이며 읽는 결과는 같다
 0954cf84fbbf	c502722df53a	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
 1066e3f3348e	c5273f5ddff1	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
 13316cdaf007	fafe23718570	해당없음	사람	전리품 문맥 객체 이름·구조 재편이며 결과가 같다
@@ -679,3 +704,4 @@ e448de1c4c51	999366b7151a	해당없음	사람	태그 읽기 객체 구조 재편
 e65acf3c597c	e8a68dff69d4	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 f429a724e17c	2d99def82367	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
 fc7bb017fccd	9bf0e232a688	해당없음	사람	태그 읽기 객체 구조 재편이며 태그 내용과 순서는 같다
+ec9b9282600b	6b47b838a5d3	해당없음	사람	프로파일러 구간만 바뀌었다
