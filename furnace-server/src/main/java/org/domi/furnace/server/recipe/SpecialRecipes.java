@@ -273,7 +273,7 @@ public final class SpecialRecipes {
             }
         }
         if (book.isEmpty() || copies < 1) return ItemStack.EMPTY;
-        if (!book.tag().present() || book.tag().getInt("generation") >= 2) return ItemStack.EMPTY;   // 사본의 사본은 못 만든다
+        if (!book.tag().hasTag() || book.tag().getInt("generation") >= 2) return ItemStack.EMPTY;   // 사본의 사본은 못 만든다
         return book.withCount(copies).edit(t -> t.putInt("generation", t.getInt("generation") + 1));
     }
 

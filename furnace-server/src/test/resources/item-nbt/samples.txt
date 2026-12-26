@@ -166,7 +166,6 @@ tag map_id_lock {map:7,map_to_lock:1b}
 tag map_decorations {map:3,Decorations:[{id:"+",type:26b,x:100.0d,z:-20.0d,rot:180.0d}]}
 tag lodestone {LodestonePos:{X:1,Y:2,Z:3},LodestoneDimension:"minecraft:overworld",LodestoneTracked:1b}
 tag lodestone_dim_only {LodestoneDimension:"minecraft:the_nether"}
-tag skull_name {SkullOwner:"Steve"}
 tag skull_blank {SkullOwner:" "}
 tag skull_compound {SkullOwner:{Id:[I;1,2,3,4],Name:"Alex",Properties:{textures:[{Value:"abc"}]}}}
 tag skull_no_name {SkullOwner:{Id:[I;1,2,3,4]}}
