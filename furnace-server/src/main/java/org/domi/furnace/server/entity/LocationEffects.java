@@ -24,7 +24,8 @@ public final class LocationEffects {
         Targetable self();
         /** 블록 이벤트의 원인. */
         Rider rider();
-        boolean isFallFlying();
+        /** shouldRemoveSoulSpeed 의 비행 갈래: 활공 중인가(플레이어는 날고 있어도 참). */
+        boolean fliesOffSoulBlock();
         boolean onGround();
         /** onSoulSpeedBlock: 움직임에 영향을 주는 아래 칸이 #soul_speed_blocks 인가(플레이어는 날고 있으면 거짓). */
         boolean onSoulBlock();
@@ -46,11 +47,11 @@ public final class LocationEffects {
     /** getBlockSpeedFactor 의 영혼 가속 갈래. */
     static boolean ignoresSoulBlockSlowdown(Host h) { return soulSpeed(h) > 0 && h.onSoulBlock(); }
 
-    /** onChangedBlock: 차가운 걸음 → 공기 위가 아니거나 활공 중이면 영혼 가속을 떼고 → 다시 단다. */
+    /** onChangedBlock: 차가운 걸음 → 공기 위가 아니거나 날고 있으면 영혼 가속을 떼고 → 다시 단다. */
     static void changedBlock(ChunkLevel level, Host h) {
         int l = Enchants.level("minecraft:frost_walker", h.self());
         if (l > 0) freeze(level, h, l);
-        if (!h.standsOnAir() || h.isFallFlying()) removeSoulSpeed(h);
+        if (!h.standsOnAir() || h.fliesOffSoulBlock()) removeSoulSpeed(h);
         tryAddSoulSpeed(level, h);
     }
 

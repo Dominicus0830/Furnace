@@ -1482,7 +1482,6 @@ public class PlayerVitals {
     private void checkMovementStatistics(double dx, double dy, double dz, boolean onGround, boolean sprinting, boolean sneaking,
                                          boolean inWaterNow, boolean eyeInWater, String climbable) {
         if (player.vehicle() != null) return;
-        if (dx == 0.0 && dy == 0.0 && dz == 0.0) return;
         if (gameMode == GameMode.SPECTATOR) climbable = null;   // LivingEntity.onClimbable: 관전자는 항상 false
         int cm3 = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0f);
         int cmH = Math.round((float) Math.sqrt(dx * dx + dz * dz) * 100.0f);
@@ -1535,8 +1534,9 @@ public class PlayerVitals {
      */
     public void checkRidingStatistics(double dx, double dy, double dz) {
         Rider v = player.vehicle();
-        if (v == null || dx == 0.0 && dy == 0.0 && dz == 0.0) return;
+        if (v == null) return;
         int cm = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * 100.0f);
+        if (cm <= 0) return;
         String stat = v instanceof AbstractMinecart ? "minecraft:minecart_one_cm"
                 : v instanceof Boat ? "minecraft:boat_one_cm"
                 : v instanceof Pig ? "minecraft:pig_one_cm"
@@ -2279,7 +2279,7 @@ public class PlayerVitals {
         if (!resetState()) score = 0;
         // death 기록은 지우지 않는다: 주인 스레드로 밀린 entity_die·구슬 작업이 리스폰 뒤에 돌 수 있다. 다음 사망이 새 기록으로 덮는다.
         // 효과는 부르는 쪽이 먼저 removeAllEffects(DEATH) 로 지운다(Paper reset — 플러그인이 취소한 효과는 남는다)
-        health = MAX_HEALTH;
+        health = maxHealthLocked();   // Paper ServerPlayer.reset: 같은 몸이라 기본값·수정자가 남은 최대 체력으로
         absorption = 0;
         ticksFrozen = 0;
         frostModifier = null;
@@ -2290,7 +2290,6 @@ public class PlayerVitals {
         lastDamage = new LastDamage(null, 0L);
         spawnInvulnerableTime = SPAWN_INVULNERABLE_TICKS;
         player.clearHurtRecords();
-        player.runOnOwner(player::clearUserModifiersForRespawn);   // 바닐라 restoreFrom: 기본값만 옮기고 수정자는 사라진다
         inWater = false;
         lastClimbable = null;
         lastClimbablePos = null;
@@ -2556,7 +2555,6 @@ public class PlayerVitals {
             Difficulty difficulty = env.difficulty(player.dimension());
             if (parts.ai() && difficulty == Difficulty.PEACEFUL && env.gameRule(player.dimension(), "naturalRegeneration")) {
                 if (health < maxHealthLocked() && tickCount % 20 == 0) heal(1.0f, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.REGEN, false);
-                if (food.saturationLevel() < 20.0f && tickCount % 20 == 0) food.saturationLevel(food.saturationLevel() + 1.0f);
                 if (food.needsFood() && tickCount % 10 == 0) food.foodLevel(food.foodLevel() + 1);
             }
             if (parts.clock()) combat.recheckStatus(tickCount, true);

@@ -401,7 +401,7 @@ class EntityAttributeApiTest {
     }
 
     @Test
-    void respawnDropsUserModifiersButKeepsBaseValues() throws Exception {
+    void respawnKeepsBaseValuesAndModifiers() throws Exception {
         Player p = new Player(core.world().entityIds().next(), UUID.randomUUID(), "Alex", new EmbeddedChannel());
         core.world().playerOnline(p);
         var ph = host.player(p);
@@ -420,9 +420,7 @@ class EntityAttributeApiTest {
             return null;
         });
         var after = ph.attribute(Attribute.MOVEMENT_SPEED).orElseThrow();
-        assertEquals(0.2, after.baseValue(), 0.0, "기본값은 옮긴다(assignBaseValues)");
-        assertTrue(after.modifier(AttributeModifier.idOf("t:keepme")).isEmpty(), "수정자는 사라진다");
-        // 플러그인이 리스폰 뒤 다시 달 수 있다(옛 수정자가 남아 IAE 가 나지 않는다)
-        run(after.addModifier(new AttributeModifier("t:keepme", 0.1, Operation.ADD_VALUE)));
+        assertEquals(0.2, after.baseValue(), 0.0, "Paper 는 같은 ServerPlayer 를 되살려 기본값이 남는다");
+        assertTrue(after.modifier(AttributeModifier.idOf("t:keepme")).isPresent(), "수정자도 남는다");
     }
 }

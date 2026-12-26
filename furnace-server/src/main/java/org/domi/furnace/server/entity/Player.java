@@ -1621,7 +1621,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public Vec3 viewVector() { return Entity.rotationVector(pitch(), yaw()); }
 
     /** 바닐라 LivingEntity.maxUpStep: 걸어 오를 수 있는 높이. */
-    public static final float MAX_UP_STEP = 0.6F;
+    public static final float MAX_UP_STEP = 1.0F;
 
     public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
 
@@ -2561,20 +2561,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             }
         }
         return v;
-    }
-
-    /**
-     * 리스폰(바닐라 ServerPlayer.restoreFrom 이 assignBaseValues 만 한다): 기본값은 두고 /attribute·플러그인이 단 수정자를 뗀다.
-     * 장비·효과·달리기·위치 효과 수정자(managedModifiers)는 동기가 맞춘다. 소유 스레드 전용.
-     */
-    public void clearUserModifiersForRespawn() {
-        var map = attributes();
-        for (var inst : map.all()) {
-            var managed = managedModifiers.get(inst.attribute());
-            for (java.util.UUID id : java.util.List.copyOf(inst.modifiers().keySet())) {
-                if (managed == null || !managed.contains(id)) inst.removeModifier(id);
-            }
-        }
     }
 
     /** 위치에 따라 붙는 수정자: 영혼 가속(locationEffects) + 가루눈 얼음(이동 속도, PlayerVitals 의 tryAddFrost). */

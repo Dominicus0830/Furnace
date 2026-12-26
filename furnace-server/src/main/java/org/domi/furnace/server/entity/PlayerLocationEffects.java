@@ -38,7 +38,7 @@ public final class PlayerLocationEffects {
     private record Host(Player p, Ground ground) implements LocationEffects.Host {
         @Override public Targetable self() { return p; }
         @Override public Rider rider() { return p; }
-        @Override public boolean isFallFlying() { return p.isFallFlying(); }
+        @Override public boolean fliesOffSoulBlock() { return p.vitals().isFlying() || p.isFallFlying(); }
         @Override public boolean onGround() { return p.onGround(); }
         @Override public boolean onSoulBlock() { return !p.vitals().isFlying() && ground.soulBlock().getAsBoolean(); }   // Player.onSoulSpeedBlock
         @Override public boolean standsOnAir() { return ground.air().getAsBoolean(); }

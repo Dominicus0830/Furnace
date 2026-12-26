@@ -1682,7 +1682,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     private final class LocationHost implements LocationEffects.Host {
         @Override public Targetable self() { return LivingEntity.this; }
         @Override public Rider rider() { return LivingEntity.this; }
-        @Override public boolean isFallFlying() { return isFallFlyingFlag(); }
+        @Override public boolean fliesOffSoulBlock() { return isFallFlyingFlag(); }
         @Override public boolean onGround() { return LivingEntity.this.onGround(); }
         @Override public boolean onSoulBlock() { return org.domi.furnace.server.block.B.isTag(level.getBlockState(getBlockPosBelowThatAffectsMyMovement()), "minecraft:soul_speed_blocks"); }
         @Override public boolean standsOnAir() { return org.domi.furnace.server.block.B.isAir(level.getBlockState(getOnPosLegacy())); }
