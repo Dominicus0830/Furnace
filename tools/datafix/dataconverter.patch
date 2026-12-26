@@ -1,15 +1,3 @@
-diff -urN a/ca/spottedleaf/dataconverter/minecraft/MCVersions.java b/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
---- a/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
-+++ b/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
-@@ -552,7 +552,7 @@
-     public static final int V1_21_2_RC1           = 4078;
-     public static final int V1_21_2_RC2           = 4079;
-     public static final int V1_21_2               = 4080;
--    public static final int V1_21_3               = 4072;
-+    public static final int V1_21_3               = 4082;   // Furnace: 원본 4072 는 24w40a 와 겹쳐 기동마다 경고가 났다
- 
-     private MCVersions() {}
- }
 diff -urN a/ca/spottedleaf/dataconverter/minecraft/converters/chunk/ConverterFlattenChunk.java b/ca/spottedleaf/dataconverter/minecraft/converters/chunk/ConverterFlattenChunk.java
 --- a/ca/spottedleaf/dataconverter/minecraft/converters/chunk/ConverterFlattenChunk.java
 +++ b/ca/spottedleaf/dataconverter/minecraft/converters/chunk/ConverterFlattenChunk.java

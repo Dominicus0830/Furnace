@@ -377,6 +377,7 @@ e7e71a80b2e5	b00dbc77b2da	옮김	이름	entity.Cow#getBreedOffspring
 148a0cbe9b23	8f647950d92a	옮김	사람	entity.Creaking
 16996a570ea3	1678c0fe9ccf	옮김	사람	entity.Creaking
 1848beb1733a	e1216057334b	옮김	사람	entity.Creaking
+2383497a8cf9	d429f602d8e4	옮김	사람	entity.Creaking
 285834850bae	321bcc41cb0e	옮김	사람	entity.Creaking
 2cca5372d9cc	30e0bbeba052	옮김	사람	entity.Creaking
 2e89238038e8	9354289a7936	옮김	사람	entity.Creaking
@@ -397,7 +398,9 @@ e7e71a80b2e5	b00dbc77b2da	옮김	이름	entity.Cow#getBreedOffspring
 725822756a65	d01247d4f1c7	옮김	사람	entity.Creaking
 748fbf7a4cd0	25a819dc74ae	옮김	사람	entity.Creaking
 756fc853b1f7	3ac200db3f8f	옮김	사람	entity.Creaking
+75f18f0c98f5	b5e746f8df42	옮김	사람	entity.Creaking
 779ee10544da	0d4563af2cd3	옮김	사람	entity.Creaking
+78788b694721	3085143018d3	옮김	사람	entity.Creaking
 79ea1c03705a	a757389b0f68	옮김	사람	entity.Creaking
 79f64cff2441	9428c3d712c0	옮김	사람	entity.Creaking
 7e0e810a5db9	3085143018d3	옮김	사람	entity.Creaking
@@ -414,6 +417,7 @@ e7e71a80b2e5	b00dbc77b2da	옮김	이름	entity.Cow#getBreedOffspring
 a27992dd0027	dcaf2631aebe	옮김	사람	entity.Creaking
 a91eb5cae9ee	aa24b5e0003d	옮김	사람	entity.Creaking
 aa58c5198691	3c882ff4c3c6	옮김	사람	entity.Creaking
+aa81eb1e7bd8	fea50c2c3438	옮김	사람	entity.Creaking
 b2ffacac60a3	a432fe5508cc	옮김	사람	entity.Creaking
 bc22d3eb4b49	5b72677f5068	옮김	사람	entity.Creaking
 bce115d34dfe	8cbb76fd5a45	옮김	사람	entity.Creaking
@@ -422,6 +426,7 @@ c250d86ac27b	a8f6a15fdc15	옮김	사람	entity.Creaking
 c41866be2c56	991563552fe0	옮김	사람	entity.Creaking
 ccbff7e3e119	3085143018d3	옮김	사람	entity.Creaking
 d01e58151ccc	b2927136f8c9	옮김	사람	entity.Creaking
+de4291bbbe89	e6b873c9fa55	옮김	사람	entity.Creaking
 e7498fa126a2	88885c02f07f	옮김	사람	entity.Creaking
 e9534e486cc9	88885c02f07f	옮김	사람	entity.Creaking
 f17cb3f12afd	3851935206db	옮김	사람	entity.Creaking
@@ -437,11 +442,6 @@ ac2757ee20b5	f9b5127abbd7	옮김	사람	entity.CreakingAi
 c630bf6a9e80	e128a3fba100	옮김	사람	entity.CreakingAi
 dd452a8770c4	857aaff91394	옮김	사람	entity.CreakingAi
 e19f3121d0b1	ede52eff96d4	옮김	사람	entity.CreakingAi
-2383497a8cf9	d429f602d8e4	옮김	사람	entity.Creaking
-75f18f0c98f5	b5e746f8df42	옮김	사람	entity.Creaking
-78788b694721	3085143018d3	옮김	사람	entity.Creaking
-aa81eb1e7bd8	fea50c2c3438	옮김	사람	entity.Creaking
-de4291bbbe89	e6b873c9fa55	옮김	사람	entity.Creaking
 da875bde2f63	9a31ebb2a15c	옮김	사람	entity.Creeper#doHurtTarget
 cd0ece788d25	fda67d90fc95	옮김	사람	entity.Creeper#dropCustomDeathLoot
 0970bc3cbd0e	14627afdc27b	옮김	사람	entity.Creeper#explodeCreeper

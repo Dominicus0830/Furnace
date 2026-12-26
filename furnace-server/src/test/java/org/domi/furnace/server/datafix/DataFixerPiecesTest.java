@@ -77,6 +77,17 @@ class DataFixerPiecesTest {
         assertEquals(true, be.tags().get("front_text") instanceof NbtCompound);
     }
 
+    /** 1.21.3(4082) 화로의 시간 칸 이름은 1.21.4 이름으로 올라간다(바닐라 FurnaceBlockEntity 변환). */
+    @Test
+    void furnaceTimesFrom1213AreRenamed() {
+        NbtCompound be = StructureDataFixer.fixBlockEntityPiece(nbt("{id:\"minecraft:furnace\",BurnTime:1500s,CookTime:40s,CookTimeTotal:200s,x:1,y:2,z:3}"), 4082);
+        assertEquals(1500, be.getInt("lit_time_remaining"));
+        assertEquals(1500, be.getInt("lit_total_time"));
+        assertEquals(40, be.getInt("cooking_time_spent"));
+        assertEquals(200, be.getInt("cooking_total_time"));
+        assertEquals(false, be.tags().containsKey("BurnTime"));
+    }
+
     @Test
     void sameOrUnsupportedVersionReturnsTheInput() {
         NbtCompound st = nbt("{Name:\"minecraft:grass\"}");
