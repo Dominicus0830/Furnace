@@ -1,59 +1,43 @@
-// 효과 입자(바닐라 MobEffect.createParticleOptions·LivingEntity.updateSynchronizedMobEffectParticles)와 엔티티 데이터 List<ParticleOptions>(18) 직렬화.
+// 효과 입자 색(바닐라 1.20.1 PotionUtils.getColor·LivingEntity.updateInvisibilityStatus): 색 하나로 섞어 엔티티 데이터 INT 칸에 싣는다.
 package org.domi.furnace.server.effect;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.util.List;
-import org.domi.furnace.server.net.io.Types;
-import org.domi.furnace.server.net.protocol.play.ParticleOptions;
-import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.junit.jupiter.api.Test;
 
 class MobEffectParticlesTest {
 
+    private static MobEffectInstance of(MobEffect e, int amplifier, boolean ambient, boolean visible) { return new MobEffectInstance(e, 100, amplifier, ambient, visible); }
+
     @Test
-    void colouredParticleUsesEffectColour_translucentWhenAmbient() {
-        assertEquals(new ParticleOptions.Color(0xFF000000 | 3402751), MobEffect.SPEED.particle(false));
-        assertEquals(new ParticleOptions.Color(38 << 24 | 3402751), MobEffect.SPEED.particle(true));
+    void noVisibleEffectIsZero() {
+        assertEquals(0, MobEffectInstance.particleColor(List.of()));
+        assertEquals(0, MobEffectInstance.particleColor(List.of(of(MobEffect.SPEED, 0, false, false))));
     }
 
     @Test
-    void sixEffectsUseTheirOwnParticle() {
-        assertEquals(new ParticleOptions.Simple("minecraft:trial_omen"), MobEffect.TRIAL_OMEN.particle(false));
-        assertEquals(new ParticleOptions.Simple("minecraft:raid_omen"), MobEffect.RAID_OMEN.particle(true));
-        assertEquals(new ParticleOptions.Simple("minecraft:small_gust"), MobEffect.WIND_CHARGED.particle(false));
-        assertEquals(new ParticleOptions.Simple("minecraft:item_cobweb"), MobEffect.WEAVING.particle(false));
-        assertEquals(new ParticleOptions.Simple("minecraft:item_slime"), MobEffect.OOZING.particle(false));
-        assertEquals(new ParticleOptions.Simple("minecraft:infested"), MobEffect.INFESTED.particle(false));
+    void singleEffectKeepsItsOwnColour_hiddenOnesAreIgnored() {
+        assertEquals(MobEffect.SPEED.color(), MobEffectInstance.particleColor(List.of(of(MobEffect.SPEED, 0, false, true))));
+        assertEquals(MobEffect.POISON.color(), MobEffectInstance.particleColor(List.of(of(MobEffect.POISON, 0, true, true), of(MobEffect.SPEED, 0, false, false))));
+    }
+
+    /** 무게는 증폭+1. 채널마다 (w1*c1 + w2*c2)/(w1+w2) 를 버림 — 부동소수 반올림 때문에 1 까지는 봐준다. */
+    @Test
+    void coloursAreMixedByAmplifierPlusOne() {
+        int a = MobEffect.SPEED.color(), b = MobEffect.POISON.color();
+        int mixed = MobEffectInstance.particleColor(List.of(of(MobEffect.SPEED, 0, false, true), of(MobEffect.POISON, 2, false, true)));
+        for (int shift : new int[] {16, 8, 0}) {
+            int want = ((a >> shift & 255) + 3 * (b >> shift & 255)) / 4;
+            assertEquals(want, mixed >> shift & 255, 1, "채널 " + shift);
+        }
     }
 
     @Test
-    void onlyVisibleEffectsGiveParticles_ambientNeedsAll() {
-        var shown = new MobEffectInstance(MobEffect.POISON, 100, 0, true, true);
-        var hidden = new MobEffectInstance(MobEffect.SPEED, 100, 0, false, false);
-        assertEquals(List.of(MobEffect.POISON.particle(true)), MobEffectInstance.visibleParticles(List.of(shown, hidden)));
-        assertFalse(MobEffectInstance.allAmbient(List.of(shown, hidden)));
-        assertTrue(MobEffectInstance.allAmbient(List.of(shown)));
+    void ambientNeedsAllEffects() {
+        var ambient = of(MobEffect.POISON, 0, true, true);
+        assertTrue(MobEffectInstance.allAmbient(List.of(ambient)));
+        assertFalse(MobEffectInstance.allAmbient(List.of(ambient, of(MobEffect.SPEED, 0, false, false))));
         assertTrue(MobEffectInstance.allAmbient(List.of()), "비어 있으면 true(바닐라 areAllEffectsAmbient)");
-        assertEquals(List.of(), MobEffectInstance.visibleParticles(List.of()));
-    }
-
-    @Test
-    void particleListSerializesAsCountThenEachParticle() {
-        var list = List.<ParticleOptions>of(new ParticleOptions.Color(0xFF123456), new ParticleOptions.Simple("minecraft:small_gust"));
-        ByteBuf buf = Unpooled.buffer();
-        new SetEntityData(5, List.of(new SetEntityData.Item(10, SetEntityData.SERIALIZER_PARTICLES, list))).write(buf);
-        assertEquals(5, Types.readVarInt(buf));
-        assertEquals(10, buf.readUnsignedByte());
-        assertEquals(18, Types.readVarInt(buf), "EntityDataSerializers.PARTICLES");
-        assertEquals(2, Types.readVarInt(buf));
-        assertEquals(ParticleOptions.Registry.id("minecraft:entity_effect"), Types.readVarInt(buf));
-        assertEquals(0xFF123456, buf.readInt());
-        assertEquals(ParticleOptions.Registry.id("minecraft:small_gust"), Types.readVarInt(buf));
-        assertEquals(0xFF, buf.readUnsignedByte(), "끝 표시");
-        assertFalse(buf.isReadable());
-        buf.release();
     }
 }

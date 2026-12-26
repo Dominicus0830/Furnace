@@ -85,7 +85,7 @@ class PlayerDamageEventOrderTest {
     @Test
     void eventReceivesTheDifficultyScaledAmountOnceAndPluginValueIsNotScaledAgain() {
         DamageType scaled = null;
-        for (var t : java.util.List.of(DamageType.GENERIC, DamageType.MAGIC, DamageType.CAMPFIRE, DamageType.WITHER, DamageType.EXPLOSION))
+        for (var t : java.util.List.of(DamageType.GENERIC, DamageType.MAGIC, DamageType.IN_FIRE, DamageType.WITHER, DamageType.EXPLOSION))
             if (t.scalesAlways() && !t.bypassesInvulnerability()) { scaled = t; break; }
         assertNotNull(scaled, "항상 난이도 배율이 붙는 피해 종류");
         var env = new PlayerVitalsTest.TestEnv();

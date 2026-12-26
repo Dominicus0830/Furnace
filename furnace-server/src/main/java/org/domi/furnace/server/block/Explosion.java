@@ -252,7 +252,7 @@ public final class Explosion {
     /** 윈드 차지가 버튼·문을 움직이는가. 브리즈의 것은 mobGriefing 이 켜져 있어야 한다. */
     public boolean canTriggerBlocks() {
         if (interaction != BlockInteraction.TRIGGER_BLOCK) return false;
-        return !(source instanceof org.domi.furnace.server.entity.BreezeWindCharge) || level.gameRule("mobGriefing");
+        return true;
     }
 
     public List<Pos> toBlow() {

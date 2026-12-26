@@ -21,7 +21,6 @@ import org.domi.furnace.server.entity.Cow;
 import org.domi.furnace.server.entity.LivingEntity;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.Zombie;
-import org.domi.furnace.server.net.protocol.play.ParticleOptions;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,8 +74,7 @@ class EffectCommandTest {
         return found;
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<ParticleOptions> particles(LivingEntity e) { return (List<ParticleOptions>) e.entityData().get(LivingEntity.DATA_EFFECT_PARTICLES); }
+    private static Object color(LivingEntity e) { return e.entityData().get(LivingEntity.DATA_EFFECT_COLOR); }
 
     @Test
     void givesAndClearsEffectsOnMobs_withVanillaCountsAndMessages() throws Exception {
@@ -96,7 +94,7 @@ class EffectCommandTest {
         }
         assertTrue(sent(ch, "commands.effect.give.success.multiple"));
         // 입자: 효과 색의 entity_effect(불투명)
-        assertEquals(List.of(new ParticleOptions.Color(0xFF000000 | MobEffect.SPEED.color())), particles(a));
+        assertEquals(MobEffect.SPEED.color(), color(a));
         assertEquals(false, a.entityData().get(LivingEntity.DATA_EFFECT_AMBIENT));
 
         // 이미 더 센 효과가 있으면 실패(give.failed)
@@ -110,8 +108,8 @@ class EffectCommandTest {
         assertTrue(sent(ch, "commands.effect.clear.everything.success.multiple"));
         assertNull(a.getEffect(MobEffect.SPEED));
         assertNull(b.getEffect(MobEffect.SPEED));
-        assertEquals(List.of(), particles(a));
-        assertEquals(List.of(), particles(b));
+        assertEquals(0, color(a));
+        assertEquals(0, color(b));
         // 아무것도 없으면 실패
         assertEquals(0, run(src, "effect clear @e[type=cow]"));
     }
@@ -172,7 +170,7 @@ class EffectCommandTest {
         assertEquals(2, run(src, "effect give @e[type=!player] minecraft:glowing 30 0 true"));
         assertNotNull(c.getEffect(MobEffect.GLOWING));
         assertNotNull(s.getEffect(MobEffect.GLOWING));
-        assertEquals(List.of(), particles(c), "입자 숨김이면 목록이 비어 있다");
+        assertEquals(0, color(c), "입자 숨김이면 색이 0 이다");
         assertTrue(c.isCurrentlyGlowing());
         // 살아 있지 않은 엔티티만 고르면 give.failed
         var item = spawn(l -> new org.domi.furnace.server.entity.ItemEntity(l, l.nextEntityId(), 4.5, -60, 0.5,
@@ -213,7 +211,7 @@ class EffectCommandTest {
             done.countDown();
         });
         assertTrue(done.await(10, TimeUnit.SECONDS));
-        assertEquals(List.of(new ParticleOptions.Color(MobEffect.AMBIENT_PARTICLE_ALPHA << 24 | MobEffect.HASTE.color())), particles(c));
+        assertEquals(MobEffect.HASTE.color(), color(c));
         assertEquals(true, c.entityData().get(LivingEntity.DATA_EFFECT_AMBIENT));
     }
 }

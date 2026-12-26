@@ -39,23 +39,6 @@ class EntityBugs1225Test {
     }
 
     @Test
-    void windChargeBurstsAQuarterBlockOffTheHitFace() {
-        var level = new BlockPlacementTest.TestLevel();
-        level.setBlock(new Pos(5, -50, 5), B.defaultState("stone"), 3);
-        double[] at = new double[3];
-        var charge = new WindCharge(level, level.nextEntityId()) {
-            @Override protected void explode(double x, double y, double z) { at[0] = x; at[1] = y; at[2] = z; }
-        };
-        charge.moveTo(5.5, -48.3, 5.5, 0, 0);
-        level.addFreshEntity(charge);
-        charge.setDeltaMovement(0.0, -1.0, 0.0);
-        for (int i = 0; i < 10 && !charge.isRemoved(); i++) charge.tick();
-        assertTrue(charge.isRemoved());
-        assertEquals(-49.0 + 0.25, at[1], 1e-6, "윗면에서 0.25 위");
-        assertEquals(5.5, at[0], 1e-9);
-    }
-
-    @Test
     void aDyingShooterStillOwnsTheFireballAndItKeepsFlying() {
         var level = new BlockPlacementTest.TestLevel();
         var ghast = new Ghast(level, level.nextEntityId());

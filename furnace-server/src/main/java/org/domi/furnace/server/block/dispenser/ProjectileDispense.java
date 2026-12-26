@@ -17,7 +17,6 @@ import org.domi.furnace.server.entity.ThrowableProjectile;
 import org.domi.furnace.server.entity.ThrownEgg;
 import org.domi.furnace.server.entity.ThrownExperienceBottle;
 import org.domi.furnace.server.entity.ThrownPotion;
-import org.domi.furnace.server.entity.WindCharge;
 
 @VanillaPort({
     "net.minecraft.core.dispenser.ProjectileDispenseBehavior",
@@ -76,17 +75,6 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
         Projectile proj = factory.create(level, p[0], p[1], p[2], stack, dir);
         if (shoots) proj.shoot(Dir.DX[dir], Dir.DY[dir], Dir.DZ[dir], power, uncertainty);
         proj.setDispenserSource(s.pos());
-        return proj;
-    }
-
-    /**
-     * OminousItemSpawner.spawnItem 의 ProjectileItem 경로: asProjectile(level, 위치, 스택, 아래) → shoot(아래, 힘, 흩어짐) → 설정이 정한 이벤트(기본 1002 는 정하지 않은 것).
-     * 아직 월드에 넣지 않은 투사체를 돌려준다. (바닐라는 소유자를 생성기 엔티티로 두지만 생물이 아니라 여기서는 두지 않는다 — 생성기는 같은 틱에 사라진다.)
-     */
-    Projectile launchDown(ChunkLevel level, double x, double y, double z, org.domi.furnace.server.block.Pos eventPos, ItemStack stack) {
-        Projectile proj = factory.create(level, x, y, z, stack, Dir.DOWN);
-        if (shoots) proj.shoot(Dir.DX[Dir.DOWN], Dir.DY[Dir.DOWN], Dir.DZ[Dir.DOWN], power, uncertainty);
-        if (event != 1002) level.levelEvent(null, event, eventPos, 0);
         return proj;
     }
 
@@ -155,14 +143,4 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
         f.setItem(s);
         return f;
     }, ONE_BLOCK, 6.6666665F, 1.0F, 1018, false);
-
-    /** WindChargeItem: 같은 흩음(정규화 없이)을 속도로 바로 준다. 이벤트 1051. */
-    static final ProjectileDispense WIND_CHARGE = new ProjectileDispense((l, x, y, z, s, d) -> {
-        var r = l.random();
-        double mx = r.triangle(Dir.DX[d], 0.11485000000000001), my = r.triangle(Dir.DY[d], 0.11485000000000001), mz = r.triangle(Dir.DZ[d], 0.11485000000000001);
-        WindCharge w = new WindCharge(l, l.nextEntityId());
-        w.launch(x, y, z, mx, my, mz);
-        w.setDeltaMovement(mx, my, mz);
-        return w;
-    }, ONE_BLOCK, 6.6666665F, 1.0F, 1051, false);
 }

@@ -8,7 +8,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.item.PrimedTnt")
 public class PrimedTnt extends Entity implements ProjectileSolid {
-    public static final int DATA_FUSE_ID = EntityDataIds.PrimedTnt_DATA_FUSE_ID, DATA_BLOCK_STATE_ID = EntityDataIds.PrimedTnt_DATA_BLOCK_STATE_ID;
+    public static final int DATA_FUSE_ID = EntityDataIds.PrimedTnt_DATA_FUSE_ID;
     private Targetable owner;
     private java.util.UUID ownerUuid;
     /** Paper PrimedTnt.yield·isIncendiary(Bukkit Explosive): 폭발 세기·불. 저장하지 않는다(1.21.1 바닐라에는 explosion_power 가 없다). */
@@ -36,7 +36,6 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(DATA_FUSE_ID, SetEntityData.SERIALIZER_INT, 80);
-        entityData.define(DATA_BLOCK_STATE_ID, SetEntityData.SERIALIZER_BLOCK_STATE, org.domi.furnace.server.block.B.defaultState("tnt"));
     }
 
     public int getFuse() { return (Integer) entityData.get(DATA_FUSE_ID); }
@@ -48,10 +47,6 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
         owner = o;
         ownerUuid = o == null ? null : NeutralMob.uuidOf(o);
     }
-
-    public int getBlockState() { return (Integer) entityData.get(DATA_BLOCK_STATE_ID); }
-
-    public void setBlockState(int state) { entityData.set(DATA_BLOCK_STATE_ID, state); }
 
     public Targetable getOwner() {
         if (owner != null && owner.isAlive()) return owner;
@@ -100,36 +95,10 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
         level.explode(this, x(), y() + bbHeight() / 16.0F, z(), prime.radius(), prime.fire(), level.destroyType("TNT"));
     }
 
-    /** 바닐라 usedPortal: 포털로 건너온 TNT 의 폭발은 지옥문을 부수지 않고, 지옥문 칸에서 약해지지도 않는다(USED_PORTAL_DAMAGE_CALCULATOR). 저장하지 않는다. */
-    private boolean usedPortal;
-
-    @Override protected void afterDimensionArrival() { usedPortal = true; }
-
-    private static boolean netherPortal(int state) { return org.domi.furnace.server.block.B.is(state, "minecraft:nether_portal"); }
+    /** 1.20.1 은 도화선만 저장한다(주인·블록 상태는 1.20.3 부터). */
+    @Override
+    protected void addAdditionalSaveData(NbtCompound tag) { tag.putShort("Fuse", (short) getFuse()); }
 
     @Override
-    public float blockExplosionResistance(ChunkLevel level, org.domi.furnace.server.block.Pos pos, int state, float resistance) {
-        return usedPortal && netherPortal(state) ? Float.NaN : resistance;
-    }
-
-    @Override
-    public boolean shouldBlockExplode(ChunkLevel level, org.domi.furnace.server.block.Pos pos, int state, float power) {
-        return !(usedPortal && netherPortal(state));
-    }
-
-    @Override public boolean plainBlockExplosion() { return !usedPortal; }
-
-    @Override
-    protected void addAdditionalSaveData(NbtCompound tag) {
-        tag.putShort("fuse", (short) getFuse());
-        tag.putCompound("block_state", org.domi.furnace.server.block.entity.PistonMovingBlockEntity.writeBlockState(getBlockState()));
-        if (ownerUuid != null) tag.putIntArray("owner", uuidToInts(ownerUuid));
-    }
-
-    @Override
-    protected void readAdditionalSaveData(NbtCompound tag) {
-        setFuse(tag.getIntOr0("fuse") == 0 && !tag.contains("fuse") ? 80 : tag.getIntOr0("fuse"));
-        if (tag.tags().get("block_state") instanceof NbtCompound c) setBlockState(org.domi.furnace.server.block.entity.PistonMovingBlockEntity.readBlockState(c));
-        if (tag.tags().get("owner") instanceof int[] u && u.length == 4) ownerUuid = new java.util.UUID((long) u[0] << 32 | u[1] & 0xFFFFFFFFL, (long) u[2] << 32 | u[3] & 0xFFFFFFFFL);
-    }
+    protected void readAdditionalSaveData(NbtCompound tag) { setFuse((short) tag.getIntOr0("Fuse")); }
 }

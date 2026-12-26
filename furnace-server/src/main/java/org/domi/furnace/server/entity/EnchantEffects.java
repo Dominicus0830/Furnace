@@ -182,18 +182,4 @@ public final class EnchantEffects {
             le.hurtByVia(Entity.Damage.of(DamageType.byKey("thorns")), amount, victim, victim instanceof Entity ve ? ve : null);
         }
     }
-
-    /**
-     * 돌풍(wind_burst): 철퇴를 든 공격자가 낙하 1.5 이상이고 비행 중이 아니면 자기 위치에서 반경 3.5 윈드 폭발.
-     * 밀림 배수는 레벨 1~3 이 [1.2, 1.75, 2.2], 그 너머는 1.5 + 0.35 × (L-1).
-     */
-    public static void windBurst(ChunkLevel level, Player attacker, ItemStack weapon) {
-        int l = ItemTools.enchantmentLevel(weapon, "minecraft:wind_burst");
-        if (l <= 0 || level == null) return;
-        var v = attacker.vitals();
-        if (!(v.fallDistance() >= 1.5F) || v.isFlying()) return;   // flags.is_flying=false, movement.fall_distance>=1.5
-        float mult = l <= 3 ? new float[] {1.2F, 1.75F, 2.2F}[l - 1] : 1.5F + 0.35F * (l - 1);
-        level.explode(null, attacker.x(), attacker.y(), attacker.z(), 3.5F, new Explosion.WindCalculator(mult),
-                AbstractWindCharge.GUST_EMITTER_SMALL, AbstractWindCharge.GUST_EMITTER_LARGE, AbstractWindCharge.BURST_SOUND);
-    }
 }

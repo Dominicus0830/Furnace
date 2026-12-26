@@ -303,7 +303,7 @@ public final class VillagerTrades {
                 itemsForEmeralds("glowstone", 4, 1, 12, 10, 0.05F),
             },
             { // 레벨 4
-                emeraldForItems("turtle_scute", 4, 12, 30, 1),
+                emeraldForItems("scute", 4, 12, 30, 1),
                 emeraldForItems("glass_bottle", 9, 12, 30, 1),
                 itemsForEmeralds("ender_pearl", 5, 1, 12, 15, 0.05F),
             },
@@ -430,7 +430,7 @@ public final class VillagerTrades {
                 dyedArmorForEmeralds("leather_chestplate", 7, 12, 1),
             },
             { // 레벨 4
-                emeraldForItems("turtle_scute", 4, 12, 30, 1),
+                emeraldForItems("scute", 4, 12, 30, 1),
                 dyedArmorForEmeralds("leather_horse_armor", 6, 12, 15),
             },
             { // 레벨 5

@@ -175,7 +175,7 @@ public final class BlockShapes {
         if (name.endsWith("_door")) fam = DOOR;
         else if (Set.of("tall_grass", "large_fern", "sunflower", "lilac", "rose_bush", "peony", "pitcher_plant").contains(name)) { fam = DOUBLE_PLANT; place = PLACE_DIRT; }
         else if (name.endsWith("_sapling") && !name.equals("bamboo_sapling") || Set.of("dandelion", "poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip", "orange_tulip",
-            "white_tulip", "pink_tulip", "oxeye_daisy", "cornflower", "lily_of_the_valley", "torchflower", "short_grass", "fern",
+            "white_tulip", "pink_tulip", "oxeye_daisy", "cornflower", "lily_of_the_valley", "torchflower", "grass", "fern",
             "sweet_berry_bush", "pink_petals").contains(name)) { fam = BUSH; place = PLACE_DIRT; }
         else if (Set.of("wheat", "carrots", "potatoes", "beetroots", "melon_stem", "pumpkin_stem").contains(name)) { fam = BUSH; place = PLACE_FARMLAND; }
         else if (name.equals("dead_bush")) { fam = BUSH; place = PLACE_DEAD_BUSH; }
