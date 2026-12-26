@@ -147,7 +147,7 @@ class PacketRegistryShimTest {
         assertThrows(io.netty.handler.codec.EncoderException.class, () -> small.writeUtf("abcd", 3));
         small.writeUtf("abc", 3);
         assertThrows(io.netty.handler.codec.DecoderException.class, () -> small.readUtf(2));
-        // 바닐라 1.20.1: 길이가 남은 바이트보다 크면 netty 의 IndexOutOfBoundsException
+        // 1.20.1 은 남은 바이트를 미리 보지 않는다 — 길이가 남은 바이트보다 크면 netty 의 범위 밖 읽기 예외가 그대로 나간다
         FriendlyByteBuf truncated = new FriendlyByteBuf(Unpooled.buffer());
         truncated.writeVarInt(5).writeBytes(new byte[] {1, 2});
         assertThrows(IndexOutOfBoundsException.class, truncated::readUtf);

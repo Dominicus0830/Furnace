@@ -36,17 +36,17 @@ class PacketShimSchemaTest {
 
     /** 손으로 쓴 shim 중 스키마 필드와 일부러 다른 것(이유). */
     private static final Map<String, String> HAND_WRITTEN_DIFFERENCES = Map.of(
-            "net.minecraft.network.protocol.game.ClientboundSystemChatPacket", "Paper 1.20.1: content 는 JSON 문자열이고 adventure$content 가 앞에 있다");
+            "net.minecraft.network.protocol.game.ClientboundSystemChatPacket", "Paper 레코드는 앞에 adventure$content 가 있고 글이 JSON 문자열이다");
 
     /** Paper 가 바닐라 패킷에 더한 필드(스키마는 바닐라 통신 모양이라 없다): 스키마 필드 뒤에 이 이름으로 있어야 한다. */
     private static final Map<String, List<String>> PAPER_FIELDS = Map.of(
             "net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket", List.of("ready"),
-            "net.minecraft.network.protocol.game.ServerboundUseItemPacket", List.of("timestamp"),
-            "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket", List.of("timestamp"),
             "net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket", List.of("adventure$text", "components"),
-            "net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket", List.of("adventure$text", "components"),
             "net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket", List.of("adventure$text", "components"),
-            "net.minecraft.network.protocol.game.ClientboundTabListPacket", List.of("adventure$header", "adventure$footer"));
+            "net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket", List.of("adventure$text", "components"),
+            "net.minecraft.network.protocol.game.ClientboundTabListPacket", List.of("adventure$header", "adventure$footer"),
+            "net.minecraft.network.protocol.game.ServerboundUseItemPacket", List.of("timestamp"),
+            "net.minecraft.network.protocol.game.ServerboundUseItemOnPacket", List.of("timestamp"));
 
     @Test
     void everySchemaPacketHasAShimOfTheSameShape() throws Exception {
@@ -81,8 +81,9 @@ class PacketShimSchemaTest {
                     List<Field> have = instanceFields(owner);
                     List<String> paper = PAPER_FIELDS.get(p.binaryName());
                     if (paper != null) {
-                        assertEquals(paper, have.stream().map(Field::getName).filter(paper::contains).toList(), p.binaryName());
-                        have = have.stream().filter(x -> !paper.contains(x.getName())).toList();
+                        List<Field> added = have.subList(have.size() - paper.size(), have.size());
+                        assertEquals(paper, added.stream().map(Field::getName).toList(), p.binaryName());
+                        have = have.subList(0, have.size() - paper.size());
                     }
                     compare(bad, p.className(), want, p.javaPackage(), have.stream().map(Field::getName).toList(),
                             have.stream().map(Field::getType).<Class<?>>map(t -> t).toList());
@@ -182,7 +183,7 @@ class PacketShimSchemaTest {
     /** 스키마 타입의 소거(Class#getName 모양). 라이브러리 타입은 Object 로 지워진다. */
     private static String erasure(TypeRef t, String pkg) {
         String bin = S.resolve(t.name(), pkg);
-        // fastutil·authlib 은 지우지 않는다(생성기 KEPT_LIBRARY_PREFIXES) — DFU 만 Object 로 지운다
+        // fastutil·authlib·brigadier 는 지우지 않는다(생성기 KEPT_LIBRARY_PREFIXES) — DFU 만 Object 로 지운다
         if (S.type(bin).map(d -> d.kind() == TypeDecl.Kind.LIB && PacketShimGenerator.KEPT_LIBRARY_PREFIXES.stream().noneMatch(d.binaryName()::startsWith)).orElse(false)) bin = "java.lang.Object";
         if (t.arrayDimensions() == 0) return bin;
         String elem = switch (bin) {

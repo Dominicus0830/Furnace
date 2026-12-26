@@ -258,7 +258,8 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
             return Mth.lerp(tickDelta, factorPreviousFrame, factorCurrent);
         }
 
-        private CompoundTag furnaceSave() {
+        /** 저장 파일과 효과 패킷에 실리는 모양(바닐라 CODEC 과 같은 칸). */
+        public CompoundTag furnaceSave() {
             CompoundTag t = new CompoundTag();
             t.putInt("padding_duration", paddingDuration);
             t.putFloat("factor_start", factorStart);
@@ -271,7 +272,7 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
         }
 
         /** padding_duration 이 없거나 음수면 못 읽은 것(빈 값), 나머지 칸은 없으면 기본값. */
-        private static Optional<FactorData> furnaceLoad(CompoundTag t) {
+        public static Optional<FactorData> furnaceLoad(CompoundTag t) {
             if (!t.contains("padding_duration", Tag.TAG_ANY_NUMERIC) || t.getInt("padding_duration") < 0) return Optional.empty();
             return Optional.of(new FactorData(t.getInt("padding_duration"), t.getFloat("factor_start"),
                     t.contains("factor_target", Tag.TAG_ANY_NUMERIC) ? t.getFloat("factor_target") : 1.0F, t.getFloat("factor_current"),

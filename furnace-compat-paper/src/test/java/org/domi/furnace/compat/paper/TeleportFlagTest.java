@@ -39,21 +39,21 @@ class TeleportFlagTest {
     @AfterAll
     void stop() { server.close(); }
 
+    /** Paper 1.20.1 CraftPlayer#teleport: 상대 깃발을 줘도 값은 목적지이고, 이벤트에는 깃발이 실리지 않는다. */
     @Test
-    void relativeFlagsAddToCurrentPositionAndShowInEvent() {
+    void relativeFlagsKeepTheDestinationAndAreNotInTheEvent() {
         var flagsSeen = new java.util.concurrent.CopyOnWriteArrayList<Integer>();
         server.api().events().subscribe(server.plugin(org.domi.furnace.compat.CompatTestPlugin.class), org.domi.furnace.api.event.player.PlayerTeleportEvent.class,
                 org.domi.furnace.api.event.EventPriority.NORMAL, false, e -> flagsSeen.add(e.relativeFlags()));
-        double x0 = p.getLocation().getX();
-        double y0 = p.getLocation().getY();
-        assertTrue(p.teleport(new Location(w, 2.0, 0.0, 0.0), PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z));
+        var to = p.getLocation().add(2.0, 0.0, 1.0);
+        assertTrue(p.teleport(to, PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z));
         server.tick(2);
-        assertEquals(x0 + 2.0, p.getLocation().getX(), 1e-6);
-        assertEquals(y0, p.getLocation().getY(), 1e-6);
-        assertFalse(flagsSeen.isEmpty());
-        int bits = flagsSeen.get(flagsSeen.size() - 1);
-        assertEquals(org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Z, bits);
-        assertEquals(java.util.Set.of(TeleportFlag.Relative.X, TeleportFlag.Relative.Y, TeleportFlag.Relative.Z), Mappings.relativeFlagSet(bits));
+        assertEquals(to.getX(), p.getLocation().getX(), 1e-6);
+        assertEquals(to.getY(), p.getLocation().getY(), 1e-6);
+        assertEquals(to.getZ(), p.getLocation().getZ(), 1e-6);
+        assertEquals(java.util.List.of(0), flagsSeen);
+        assertEquals(java.util.Set.of(TeleportFlag.Relative.X, TeleportFlag.Relative.Y), Mappings.relativeFlagSet(
+                org.domi.furnace.api.entity.Entity.TP_RELATIVE_X | org.domi.furnace.api.entity.Entity.TP_RELATIVE_Y));
     }
 
     @Test
@@ -83,11 +83,12 @@ class TeleportFlagTest {
     void relativeAxesGoToClientAsPerAxisFlags() {
         tpl.clearReceived();
         double x0 = p.getLocation().getX(), y0 = p.getLocation().getY(), z0 = p.getLocation().getZ();
-        assertTrue(p.teleport(new Location(w, 2.0, y0 + 5.0, z0 + 1.0, 30f, 10f), PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.X, TeleportFlag.Relative.Z));
+        assertTrue(p.teleport(new Location(w, x0 + 2.0, y0 + 5.0, z0 + 1.0, 30f, 10f), PlayerTeleportEvent.TeleportCause.PLUGIN, TeleportFlag.Relative.X, TeleportFlag.Relative.Z));
         server.tick(2);
         tpl.flushReceived();
         var pk = tpl.received(org.domi.furnace.api.packet.PacketTypes.Clientbound.PLAYER_POSITION).stream()
-                .filter(q -> q.x() == 2.0).findFirst().orElseThrow();
+                .filter(q -> Math.abs(q.x() - 2.0) < 1e-9).findFirst().orElseThrow();   // 지금 값과의 차이
+        assertEquals(1.0, pk.z(), 1e-9);
         assertEquals(java.util.EnumSet.of(org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket.Relative.X,
                 org.domi.furnace.api.packet.clientbound.ClientboundPlayerPositionPacket.Relative.Z), pk.relative(), "X·Z 만 상대, Y·회전은 절대");
         assertEquals(y0 + 5.0, pk.y(), 1e-6);

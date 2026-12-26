@@ -40,13 +40,13 @@ class NmsConnectionTeleportTest {
             });
             double x0 = cp.getLocation().getX(), y0 = cp.getLocation().getY(), z0 = cp.getLocation().getZ();
 
-            // 상대 축(X·Z): 서버 위치는 지금 값에 더하고 클라이언트에는 변위와 X·Z 깃발만
+            // 상대 축(X·Z): 값은 목적지이고 클라이언트에는 지금 값과의 차이와 X·Z 깃발만. 돌려주는 값은 취소됐는지다
             tp.clearReceived();
-            assertTrue(conn.teleport(2.0, y0 + 4.0, 3.0, 20f, 5f, EnumSet.of(RelativeMovement.X, RelativeMovement.Z), TeleportCause.PLUGIN));
+            assertFalse(conn.teleport(x0 + 2.0, y0 + 4.0, z0 + 3.0, 20f, 5f, EnumSet.of(RelativeMovement.X, RelativeMovement.Z), TeleportCause.PLUGIN));
             tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             tp.flushReceived();
-            var pk = tp.received(PacketTypes.Clientbound.PLAYER_POSITION).stream().filter(q -> q.x() == 2.0).findFirst().orElseThrow();
+            var pk = tp.received(PacketTypes.Clientbound.PLAYER_POSITION).stream().filter(q -> Math.abs(q.x() - 2.0) < 1e-9).findFirst().orElseThrow();
             assertEquals(EnumSet.of(Relative.X, Relative.Z), pk.relative());
             assertEquals(3.0, pk.z(), 1e-9);
             assertEquals(x0 + 2.0, cp.getLocation().getX(), 1e-6);
@@ -56,15 +56,15 @@ class NmsConnectionTeleportTest {
 
             // 처리기가 setTo 로 바꾸면 그 자리로
             mode[0] = "setTo";
-            assertTrue(conn.teleport(40.5, 90.0, 40.5, 0f, 0f, Set.of(), TeleportCause.COMMAND));
+            assertFalse(conn.teleport(40.5, 90.0, 40.5, 0f, 0f, Set.of(), TeleportCause.COMMAND));
             tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             assertEquals(12.5, cp.getLocation().getX(), 1e-6);
             assertEquals(70.0, cp.getLocation().getY(), 1e-6);
 
-            // 취소: false 를 돌려주고 출발 자리로 보정 텔레포트
+            // 취소: true 를 돌려주고 출발 자리로 보정 텔레포트
             mode[0] = "cancel";
-            assertFalse(conn.teleport(60.5, 95.0, 60.5, 0f, 0f, Set.of(), TeleportCause.COMMAND));
+            assertTrue(conn.teleport(60.5, 95.0, 60.5, 0f, 0f, Set.of(), TeleportCause.COMMAND));
             tp.flushReceived();   // 텔레포트는 연결의 이벤트 루프가 적용한다 — 그 뒤에 틱
             server.tick(2);
             assertEquals(12.5, cp.getLocation().getX(), 1e-6);

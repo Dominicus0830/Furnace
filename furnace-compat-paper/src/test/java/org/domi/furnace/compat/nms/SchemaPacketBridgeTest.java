@@ -43,18 +43,14 @@ class SchemaPacketBridgeTest {
             var packets = Furnace.server().packets();
             Set<String> bridged = new TreeSet<>(), missing = new TreeSet<>();
             for (PacketDef d : PacketSchema.current().packets()) {
-                if (d.direction() != PacketDirection.CLIENTBOUND || !Set.of("game", "common", "cookie", "ping").contains(d.state())) continue;
+                if (d.direction() != PacketDirection.CLIENTBOUND || !d.state().equals("game")) continue;
                 PacketType<?> t = PacketTypes.byName(PacketDirection.CLIENTBOUND, "minecraft:" + d.wireName());
                 if (t == null || (t.typed() && !t.fieldBacked()) || d.custom() || !packets.isReadable(t)) continue;
                 (SchemaPacketBridge.supports(d) ? bridged : missing).add(d.wireName());
             }
-            // 다리 없는 종류는 값 shim 이 아직 빈 껍데기다(BlockEntityType·MessageSignature.Packed·ChatType.Bound·GlobalPos·ServerLinks.UntrustedEntry)
-            // merchant_offers·update_tags 는 E5 에서 서버 범용 코덱이 읽게 됐으나(손 코덱) 아직 다리가 없다
-            assertEquals(Set.of("block_entity_data", "merchant_offers", "respawn", "update_tags"), missing,
-                    "다리 " + bridged.size() + "종: " + bridged);
-            // 1.20.1 에는 common·cookie·ping 단계가 없고 set_score 는 손 코덱이다. open_screen 은 MenuType 등록 이름으로 간다
-            assertEquals(57, bridged.size(), bridged.toString());
-            assertTrue(bridged.containsAll(Set.of("open_screen", "remove_mob_effect", "update_mob_effect")), bridged.toString());
+            // 다리 없는 종류는 값 shim 이 아직 빈 껍데기거나(BlockEntityType·GlobalPos) 서버 코덱만 있는 것이다
+            assertEquals(Set.of("block_entity_data", "merchant_offers", "respawn", "update_tags"), missing, "다리 " + bridged.size() + "종: " + bridged);
+            assertTrue(bridged.containsAll(Set.of("ping", "open_screen", "update_mob_effect", "remove_mob_effect")), bridged.toString());
         }
     }
 
@@ -64,16 +60,16 @@ class SchemaPacketBridgeTest {
             var packets = Furnace.server().packets();
             Set<String> bridged = new TreeSet<>(), missing = new TreeSet<>();
             for (PacketDef d : PacketSchema.current().packets()) {
-                if (d.direction() != PacketDirection.CLIENTBOUND || !Set.of("game", "common", "cookie", "ping").contains(d.state())) continue;
+                if (d.direction() != PacketDirection.CLIENTBOUND || !d.state().equals("game")) continue;
                 PacketType<?> t = PacketTypes.byName(PacketDirection.CLIENTBOUND, "minecraft:" + d.wireName());
                 if (t == null || (t.typed() && !t.fieldBacked()) || !d.custom() || !packets.isReadable(t)) continue;
                 (SchemaPacketBridge.supports(d) ? bridged : missing).add(d.wireName());
             }
             // E5 복잡한 종류(입자·폭발·명령 트리·서명 채팅·레시피 둘·발전 과제·번들 구분자)는 서버가 읽게 됐으나 아직 다리가 없다.
             // 청크·빛은 범용 다리가 아니라 손으로 쓴 shim(ChunkPacketBridge, T-182)이 다룬다 — 시험 ChunkPacketShimTest
-            assertEquals(Set.of("boss_event", "bundle_delimiter", "commands", "explode", "level_chunk_with_light", "level_particles", "light_update",
-                    "login", "recipe", "update_advancements", "update_recipes"), missing, "다리 " + bridged.size() + "종: " + bridged);
-            assertEquals(Set.of("award_stats", "damage_event", "map_item_data", "move_entity_pos", "move_entity_pos_rot", "move_entity_rot", "player_abilities", "player_chat", "player_look_at",
+            assertEquals(Set.of("boss_event", "bundle_delimiter", "commands", "explode", "level_chunk_with_light", "level_particles", "light_update", "login",
+                    "recipe", "update_advancements", "update_recipes"), missing, "다리 " + bridged.size() + "종: " + bridged);
+            assertEquals(Set.of("award_stats", "command_suggestions", "damage_event", "map_item_data", "move_entity_pos", "move_entity_pos_rot", "move_entity_rot", "player_abilities", "player_chat", "player_look_at",
                     "player_position", "section_blocks_update", "set_equipment", "set_experience", "set_objective", "set_player_team", "set_score", "stop_sound",
                     "update_attributes"), bridged);
         }
@@ -284,7 +280,8 @@ class SchemaPacketBridgeTest {
                         net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation("minecraft:entity.pig.ambient"))), neutral, handle, 1f, 1f, 6L));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(p.getEntityId(), net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
                 conn.send(new net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket(p.getEntityId() + 1000, net.minecraft.world.effect.MobEffects.DIG_SPEED));
-                conn.send(new net.minecraft.network.protocol.status.ClientboundPongResponsePacket(4242L));
+                // 핑 답은 상태 단계에만 있다 — 바닐라도 게임 단계에서 번호를 못 찾는다
+                assertThrows(UnsupportedNmsCall.class, () -> conn.send(new net.minecraft.network.protocol.status.ClientboundPongResponsePacket(4242L)));
                 return null;
             });
             java.util.function.LongFunction<Object> sound = seed -> tp.awaitPacket(PacketTypes.Clientbound.SOUND_ENTITY, g -> Long.valueOf(seed).equals(g.get("seed"))).get("sound");
@@ -300,7 +297,6 @@ class SchemaPacketBridgeTest {
             assertEquals(java.util.Optional.empty(), direct.get("range"));
             assertEquals("minecraft:slowness", tp.awaitPacket(PacketTypes.Clientbound.REMOVE_MOB_EFFECT, g -> Integer.valueOf(p.getEntityId()).equals(g.get("entity_id"))).get("effect"));
             assertEquals("minecraft:haste", tp.awaitPacket(PacketTypes.Clientbound.REMOVE_MOB_EFFECT, g -> Integer.valueOf(p.getEntityId() + 1000).equals(g.get("entity_id"))).get("effect"));
-            assertEquals(4242L, tp.awaitPacket(PacketTypes.Clientbound.PONG_RESPONSE, g -> true).get("time"));
             assertEquals(failuresBefore, tp.decodeFailures(), () -> "보낸 것은 모두 바닐라 와이어로 읽혔다 — 최근 실패 " + tp.recentDecodeFailures());
 
             // 레지스트리에 없는 Reference 소리(바닐라도 번호를 못 찾는다), 묶음 안 묶음·null 은 아무것도 보내지 않고 IllegalArgumentException

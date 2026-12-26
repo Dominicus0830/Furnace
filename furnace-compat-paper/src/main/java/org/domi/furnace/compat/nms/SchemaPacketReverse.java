@@ -129,6 +129,8 @@ final class SchemaPacketReverse {
             return new Back(d, List.copyOf(names), java.util.Collections.unmodifiableList(invs), u, mk, null);
         } catch (NoBridge e) {
             return refuse(d, e.getMessage());
+        } catch (LinkageError e) {
+            return refuse(d, "a library this packet needs is not loaded: " + e.getMessage());   // Brigadier 를 싣지 않은 서버의 명령 제안
         }
     }
 
@@ -259,6 +261,7 @@ final class SchemaPacketReverse {
             case "set_equipment" -> SchemaPacketReverse::equipment;
             case "section_blocks_update" -> SchemaPacketReverse::sectionBlocks;
             case "damage_event" -> SchemaPacketReverse::damageEvent;
+            case "command_suggestions" -> SchemaPacketReverse::commandSuggestions;
             case "player_chat" -> SchemaPacketReverse::playerChat;
             case "update_attributes" -> SchemaPacketReverse::attributes;
             case "set_score" -> SchemaPacketReverse::score;
@@ -419,9 +422,30 @@ final class SchemaPacketReverse {
     /** entity_id source_type(이름) source_cause_id source_direct_id source_position → 같은 순서, 피해 종류는 등록된 Reference. */
     private static Object[] damageEvent(PacketStruct m, Back b, String at) {
         return new Object[] {num(m.get("entity_id"), at + ".entity_id").intValue(),
-                reference(net.minecraft.core.registries.Registries.DAMAGE_TYPE, (String) need(m.get("source_type"), at + ".source_type"), null),
+                damageType((String) need(m.get("source_type"), at + ".source_type"), at + ".source_type"),
                 num(m.get("source_cause_id"), at + ".source_cause_id").intValue(), num(m.get("source_direct_id"), at + ".source_direct_id").intValue(),
                 inv(b, idx(b, "source_position"), m.get("source_position"), at)};
+    }
+
+    /** 피해 종류 이름 → 레지스트리 번호. */
+    private static int damageType(String name, String at) {
+        int id = Furnace.server().gameRegistries().entries(SchemaPacketBridge.DAMAGE_TYPE).indexOf(name);
+        if (id < 0) throw new IllegalArgumentException(at + ": name missing from the damage type registry " + name);
+        return id;
+    }
+
+    /** 명령 제안(SchemaPacketBridge.commandSuggestions 의 반대): 후보마다 범위는 전체 범위다(바닐라 read 와 같다). */
+    private static Object[] commandSuggestions(PacketStruct m, Back b, String at) {
+        int start = num(m.get("start"), at + ".start").intValue();
+        var range = com.mojang.brigadier.context.StringRange.between(start, start + num(m.get("length"), at + ".length").intValue());
+        List<com.mojang.brigadier.suggestion.Suggestion> out = new ArrayList<>();
+        for (Object o : (List<?>) need(m.get("suggestions"), at + ".suggestions")) {
+            PacketStruct e = (PacketStruct) o;
+            Optional<?> tooltip = (Optional<?>) need(e.get("tooltip"), at + ".tooltip");
+            out.add(new com.mojang.brigadier.suggestion.Suggestion(range, (String) need(e.get("text"), at + ".text"),
+                    tooltip.map(t -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) t)).orElse(null)));
+        }
+        return new Object[] {num(m.get("id"), at + ".id").intValue(), new com.mojang.brigadier.suggestion.Suggestions(range, out)};
     }
 
     /** 점수(SchemaPacketBridge.score 의 반대): 스키마 차례는 owner, objectiveName, score, method. */
@@ -599,6 +623,9 @@ final class SchemaPacketReverse {
                 case "last_seen_update" -> ChatValues::lastSeenFrom;
                 case "message_signature_packed" -> ChatValues::packedSignatureFrom;
                 case "chat_type_bound" -> ChatValues::chatTypeFrom;
+                case "factor_data" -> (v, at) -> net.minecraft.world.effect.MobEffectInstance.FactorData.furnaceLoad(
+                        net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) need(v, at)))
+                        .orElseThrow(() -> new IllegalArgumentException(at + ": not a darkness factor: " + v));
                 default -> throw new NoBridge(bin.substring(bin.lastIndexOf('.') + 1) + " value shim is still an empty shell");
             };
         }
@@ -663,6 +690,8 @@ final class SchemaPacketReverse {
                     (v, at) -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation((String) need(v, at)));
             case "net.minecraft.world.entity.EntityType" -> (v, at) -> net.minecraft.world.entity.EntityType.byString((String) need(v, at))
                     .orElseThrow(() -> new IllegalArgumentException(at + ": unknown entity type " + v));
+            case "net.minecraft.world.effect.MobEffect" -> (v, at) -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.furnaceHolder(
+                    new net.minecraft.resources.ResourceLocation((String) need(v, at))).orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the effect registry " + v)).value();
             default -> throw new NoBridge("registry id " + bin);
         };
     }
@@ -679,7 +708,7 @@ final class SchemaPacketReverse {
     }
 
     /**
-     * 서버 코덱 Holder 값 → shim Holder(SchemaPacketBridge.holder 의 반대). 이름은 Reference(소리·효과는 레지스트리의 것, 나머지는 키만 든 Reference),
+     * 서버 코덱 Holder 값 → shim Holder(SchemaPacketBridge.holder 의 반대). 이름은 레지스트리의 Reference,
      * 소리 직접 정의 {sound_id, range} 는 Holder.direct(SoundEvent).
      */
     private static Object holder(Object v, String registry, String at) {
@@ -695,18 +724,10 @@ final class SchemaPacketReverse {
         return switch (registry) {
             case "SoundEvent" -> net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.furnaceHolder(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the sound registry " + name));
-            case "MobEffect" -> net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.furnaceHolder(loc)
-                    .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the effect registry " + name));
             case "Attribute" -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.furnaceHolder(loc)
                     .orElseThrow(() -> new IllegalArgumentException(at + ": name missing from the attribute registry " + name));
-            case "DimensionType" -> reference(net.minecraft.core.registries.Registries.DIMENSION_TYPE, name, null);
             default -> throw new IllegalArgumentException(at + ": Holder<" + registry + "> is not handled yet");
         };
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object reference(net.minecraft.resources.ResourceKey registry, String name, Object value) {
-        return new net.minecraft.core.Holder.Reference(net.minecraft.resources.ResourceKey.create(registry, new net.minecraft.resources.ResourceLocation(name)), value);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
