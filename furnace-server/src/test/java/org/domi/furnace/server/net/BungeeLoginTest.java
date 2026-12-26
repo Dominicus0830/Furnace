@@ -68,7 +68,7 @@ class BungeeLoginTest {
             s.connect(new InetSocketAddress("127.0.0.1", port), 2000);
             s.setSoTimeout(10000);
             OutputStream out = s.getOutputStream();
-            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, hostField); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            writeFrame(out, 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, hostField); b.writeShort(25565); Types.writeVarInt(b, 2); });
             writeFrame(out, 0x00, b -> { Types.writeString(b, "Notch"); Types.writeUuid(b, UUID.randomUUID()); });
             ByteBuf reply = readFrame(s.getInputStream());
             return new Object[]{Types.readVarInt(reply), reply};

@@ -38,7 +38,7 @@ public class VanillaAdvancementsTest {
     /** 다른 패키지 시험이 쓴다: 아이콘 변환용 NetworkComponents 도 돌려 준다. */
     public static AdvancementManager vanilla(LootRegistries[] regsOut, NetworkComponents[] itemsOut) throws Exception {
         Path root = Path.of("../tools/vanilla-data/server-" + GameVersion.MINECRAFT);
-        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/advancement")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(root.resolve("data/minecraft/advancements")), "로컬 바닐라 데이터 없음");
         PackRepository repo = new PackRepository(root, null);
         repo.reload();
         repo.setSelected(List.of("vanilla"));
@@ -136,7 +136,7 @@ public class VanillaAdvancementsTest {
         a.save();
         String json = Files.readString(dir.resolve("advancements").resolve(id + ".json"));
         assertTrue(json.contains("\"minecraft:story/root\": {\n    \"criteria\": {\n      \"crafting_table\": "), json);
-        assertTrue(json.endsWith("\"DataVersion\": 3955\n}"), json);
+        assertTrue(json.endsWith("\"DataVersion\": " + org.domi.furnace.api.GameVersion.DATA_VERSION + "\n}"), json);
         PlayerAdvancements b = new PlayerAdvancements(dir, id, m, host);
         assertTrue(b.getOrStartProgress(story).isDone());
         b.flushDirty();

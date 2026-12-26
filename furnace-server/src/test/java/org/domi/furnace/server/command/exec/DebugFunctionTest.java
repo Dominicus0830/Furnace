@@ -49,12 +49,12 @@ class DebugFunctionTest {
         core.world().awaitChunk(new ChunkPos(0, 0));
         core.addConsoleListener(t -> messages.add(t.getString()));
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         Path pack = tmp.resolve("datapacks/mine");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        functionDir = pack.resolve("data/t/function");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        functionDir = pack.resolve("data/t/functions");
         Files.createDirectories(functionDir);
         fn("one", "scoreboard players set #a o 5", "execute if score #a o matches 5 run scoreboard players add #a o 1",
                 "scoreboard players get #nobody o", "function t:inner");

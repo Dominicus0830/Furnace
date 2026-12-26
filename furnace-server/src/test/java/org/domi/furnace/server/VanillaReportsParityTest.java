@@ -12,14 +12,11 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.zip.GZIPInputStream;
@@ -31,8 +28,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * T-238 — 바닐라 데이터 생성기 보고서(`--reports`)와 "Furnace 코드가 실제로 쓰는 표"를 직접 맞댄다: 버전 상수·패킷 번호·블록 상태 번호·아이템·엔티티·입자
+ * T-238 — 바닐라 데이터 생성기 보고서(`--reports`)와 "Furnace 코드가 실제로 쓰는 표"를 직접 맞댄다: 버전 상수·블록 상태 번호·아이템·엔티티·입자
  * 레지스트리·명령 트리 정답 파일. 보고서는 바닐라 서버 jar 로 만든 것이라 저장소에 없다 — 개발자·CI 컴퓨터의 vanilla-extract 캐시에서 읽는다.
+ *
+ * <p>1.20.1 의 데이터 생성기는 packets.json 을 내지 않는다. 패킷 번호는 추출기(protocol-ids)가 바닐라 클래스에서 뽑고 CI 의 "추출기 결과 = 커밋된 표" 가 지킨다.
  *
  * <p>평소 {@code :furnace-server:test} 에는 들어가지 않는다(태그 {@code vanilla-reports} 제외). {@code ./gradlew :furnace-server:vanillaReportsTest} 가
  * 보고서를 만든(캐시가 있으면 재사용) 뒤 이 시험만 돌린다. 보고서가 없으면 건너뛰지 않고 실패한다 — "비교하지 않았는데 초록"을 막는다(AGENTS.md 규칙 5).
@@ -77,26 +76,6 @@ class VanillaReportsParityTest {
             assertEquals(GameVersion.DATA_VERSION, v.get("world_version").getAsInt(), "월드 데이터 버전");
             assertEquals(GameVersion.PACK_FORMAT_DATA, v.getAsJsonObject("pack_version").get("data").getAsInt(), "데이터 팩 형식");
         }
-    }
-
-    /** packets.json 의 상태·방향·이름·번호가 PacketIds 의 상수 이름·값과 양쪽 모두 같다(빠진 것도 남는 것도 없다). */
-    @Test
-    void packetIdsMatchPacketsJson() throws Exception {
-        Map<String, Integer> expected = new TreeMap<>();
-        for (var state : json("packets.json").entrySet()) {
-            for (var dir : state.getValue().getAsJsonObject().entrySet()) {
-                for (var pkt : dir.getValue().getAsJsonObject().entrySet()) {
-                    String name = pkt.getKey().substring(pkt.getKey().indexOf(':') + 1);
-                    String c = (state.getKey() + "_" + dir.getKey() + "_" + name).toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "_");
-                    assertTrue(expected.put(c, pkt.getValue().getAsJsonObject().get("protocol_id").getAsInt()) == null, "상수 이름이 겹친다: " + c);
-                }
-            }
-        }
-        Map<String, Integer> ours = new TreeMap<>();
-        for (Field f : Class.forName("org.domi.furnace.server.net.protocol.PacketIds").getDeclaredFields()) {
-            if (Modifier.isPublic(f.getModifiers()) && Modifier.isStatic(f.getModifiers()) && f.getType() == int.class) ours.put(f.getName(), f.getInt(null));
-        }
-        assertEquals(expected, ours);
     }
 
     /** blocks.json 의 모든 블록·상태 번호·기본 상태가 BlockRegistry 와 같다(상태 키는 속성 이름·값을 포함한다). */

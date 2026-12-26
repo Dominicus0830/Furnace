@@ -1,0 +1,5 @@
+org.domi.furnace.server.entity.A10MobParityTest#copperGratesAreNeverValidSpawn
+org.domi.furnace.server.entity.AllayListenerTest#onlyAllayCanListenEventsReachTheVibrationListener
+org.domi.furnace.server.entity.AnimalBreedingTest#allAnimalsSaveAndLoad
+org.domi.furnace.server.entity.MobEquipGameEventsTest#horseAndWolfBodyArmorOnce
+org.domi.furnace.server.entity.MobGoalTableTest#m4Mobs

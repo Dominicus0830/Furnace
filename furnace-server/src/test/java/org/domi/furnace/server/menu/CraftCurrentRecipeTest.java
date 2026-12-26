@@ -31,7 +31,7 @@ class CraftCurrentRecipeTest {
     static TagRegistries regs;
 
     static RecipeManager planksOnly(Path root) throws Exception {
-        Path dir = root.resolve("data/minecraft/recipe");
+        Path dir = root.resolve("data/minecraft/recipes");
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("oak_planks.json"),
                 "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"building\",\"group\":\"planks\","

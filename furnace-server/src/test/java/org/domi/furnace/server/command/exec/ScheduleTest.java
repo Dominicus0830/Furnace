@@ -42,12 +42,12 @@ class ScheduleTest {
         core.world().awaitChunk(new ChunkPos(0, 0));
         core.addConsoleListener(t -> messages.add(t.getString()));
         Path vanilla = tmp.resolve("vanilla");
-        Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
-        Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
+        Files.createDirectories(vanilla.resolve("data/minecraft/tags/items"));
+        Files.writeString(vanilla.resolve("data/minecraft/tags/items/x.json"), "{\"values\":[]}");
         Path pack = tmp.resolve("datapacks/mine");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        functionDir = pack.resolve("data/t/function");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        functionDir = pack.resolve("data/t/functions");
         Files.createDirectories(functionDir);
         fn("inc", "scoreboard players add #n o 1");
         fn("a", "scoreboard players set #seq o 1");
@@ -56,7 +56,7 @@ class ScheduleTest {
         fn("m2", "scoreboard players add #m o 10");
         fn("probefn", "probe");
         fn("settime", "time set 0");
-        Path tags = tmp.resolve("datapacks/mine/data/t/tags/function");
+        Path tags = tmp.resolve("datapacks/mine/data/t/tags/functions");
         Files.createDirectories(tags);
         Files.writeString(tags.resolve("both.json"), "{\"values\":[\"t:m1\",\"t:m2\"]}");
         packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
