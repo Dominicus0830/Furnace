@@ -48,7 +48,7 @@ public final class BrigadierPatch implements UnaryOperator<byte[]> {
 
             @Override
             public void visitEnd() {
-                if (!hasClientNode) super.visitField(Opcodes.ACC_PUBLIC, "clientNode", "L" + owner + ";", null, null).visitEnd();
+                if (!hasClientNode) super.visitField(Opcodes.ACC_PUBLIC, "clientNode", "Lcom/mojang/brigadier/tree/LiteralCommandNode;", null, null).visitEnd();
                 if (!present) {
                     MethodVisitor m = super.visitMethod(Opcodes.ACC_PUBLIC, NAME, DESC, null, null);
                     m.visitCode();

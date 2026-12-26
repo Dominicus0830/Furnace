@@ -146,29 +146,28 @@ class NmsDamageSourceTest {
         assertSame(ds.fall(), ds.fall());   // 엔티티 없는 출처는 한 번 만든 것
         assertTrue(ds.fellOutOfWorld().is(DamageTypes.FELL_OUT_OF_WORLD));
         assertEquals("outOfWorld", ds.fellOutOfWorld().getMsgId());
-        assertTrue(ds.melting().isMelting());
-        assertTrue(ds.melting().is(DamageTypes.ON_FIRE));
-        assertTrue(ds.poison().isPoison());
+        assertTrue(ds.melting.isMelting());
+        assertTrue(ds.poison.isPoison());
         assertFalse(ds.magic().isPoison());
 
         DamageSource attack = ds.playerAttack(player);
         assertTrue(attack.is(DamageTypes.PLAYER_ATTACK));
         assertSame(player, attack.getEntity());
         assertSame(player, attack.getDirectEntity());
-        assertTrue(attack.isDirect());
+        assertFalse(attack.isIndirect());
         assertFalse(attack.scalesWithDifficulty());   // 원인이 플레이어
         assertTrue(ds.explosion(player, player).is(DamageTypes.PLAYER_EXPLOSION));
         assertTrue(ds.explosion(null, player).is(DamageTypes.EXPLOSION));
         assertTrue(ds.explosion(null, null).is(DamageTypes.EXPLOSION));
         assertTrue(ds.thrown(player, null).is(DamageTypes.THROWN));
-        assertFalse(ds.thrown(player, null).isDirect());
+        assertTrue(ds.thrown(player, null).isIndirect());
         assertTrue(ds.outOfBorder().is(DamageTypes.OUTSIDE_BORDER));
 
         Vec3 at = new Vec3(1, 2, 3);
         DamageSource bed = ds.badRespawnPointExplosion(at);
         assertTrue(bed.is(DamageTypes.BAD_RESPAWN_POINT));
         assertSame(at, bed.getSourcePosition());
-        assertNull(bed.getDirectBlockState());
+        assertNull(bed.explodedBlockState);
         assertEquals(player.position(), attack.getSourcePosition());
         assertNull(attack.sourcePositionRaw());
         assertEquals(DamageScaling.ALWAYS, bed.type().scaling());
@@ -185,16 +184,16 @@ class NmsDamageSourceTest {
         assertTrue(plain.isSweep());
         assertSame(plain, plain.critical());
         assertTrue(plain.isCritical());
-        assertSame(plain, plain.directBlock((org.bukkit.block.Block) null));   // null 이면 그대로
+        assertSame(plain, plain.furnaceWithDirectBlock((org.bukkit.block.Block) null));   // null 이면 그대로
 
-        DamageSource withDamager = plain.customEventDamager(player);   // 복사본에 싣는다
-        assertSame(player, withDamager.getCustomEventDamager());
-        assertNull(plain.getCustomEventDamager());
+        DamageSource withDamager = plain.furnaceWithEventDamager(player);   // 복사본에 싣는다
+        assertSame(player, withDamager.furnaceEventDamager());
+        assertNull(plain.furnaceEventDamager());
         assertTrue(withDamager.isSweep());   // 복사는 sweep 을 옮기고
         assertFalse(withDamager.isCritical());   // critical 은 옮기지 않는다(Paper cloneInstance)
 
         DamageSource attack = ds.playerAttack(player);
-        assertSame(player, attack.getCustomEventDamager());   // 없으면 직접 엔티티
-        assertThrows(IllegalStateException.class, () -> attack.customEventDamager(player));
+        assertSame(player, attack.furnaceEventDamager());   // 없으면 직접 엔티티
+        assertThrows(IllegalStateException.class, () -> attack.furnaceWithEventDamager(player));
     }
 }

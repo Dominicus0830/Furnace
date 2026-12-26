@@ -404,7 +404,7 @@ final class BodyCopies {
             // 충돌 문맥을 처음 물을 때 만드는 감싸개(필드 둘과 바닐라 CollisionContext 호출뿐, 12-23)
             "io/papermc/paper/util/CollisionUtil$LazyEntityCollisionContext",
             // 상자 하나로 된 모양(값만 든 VoxelShape)
-            "io/papermc/paper/voxel/AABBVoxelShape",
+            "io/papermc/paper/voxel/AABBVoxelShape", "io/papermc/paper/voxel/AABBVoxelShape$1",
             // 양조기 창의 숫자 세 칸(양조 시간 기본값만 다르다)과 명령 소스 감싸개(모두 넘겨주기만 한다)
             "io/papermc/paper/commands/DelegatingCommandSource",
             // 도는 중에 빼고 넣어도 되는 순서 있는 묶음(모음 자료 구조, 12-23): EntityTickList 가 쥔다
@@ -432,7 +432,15 @@ final class BodyCopies {
             // 폭발이 칸마다 적어 두는 값(필드뿐)과, 청크 패킷 하나의 구역 배치 기록(배열과 쓰기·읽기뿐)
             "com/destroystokyo/paper/antixray/ChunkPacketInfo",
             // 모양 격자의 합치기·견주기 계산과 모양마다 적어 두는 값(배열·레코드뿐, 레벨을 읽는 셋은 손 CollisionUtil 이 갖는다)
-            "io/papermc/paper/util/CollisionUtil");
+            "io/papermc/paper/util/CollisionUtil",
+            // 1.20.1 의 빛·좌표·비트 도우미(정적 계산뿐)와 청크 바뀜 알림 자리(몸통이 비었거나 서버 표에 한 칸을 넣고 뺀다)
+            "ca/spottedleaf/starlight/common/util/WorldUtil", "ca/spottedleaf/starlight/common/util/IntegerUtil", "ca/spottedleaf/starlight/common/util/CoordinateUtils",
+            "io/papermc/paper/util/IntegerUtil", "io/papermc/paper/util/MCUtil", "io/papermc/paper/util/MCUtil$1", "io/papermc/paper/util/MCUtil$2", "io/papermc/paper/util/MCUtil$CleanerHolder", "io/papermc/paper/chunk/system/ChunkSystem",
+            // 채팅 꾸밈(이벤트 둘을 부르고 결과를 글로 바꾼다)과 채팅 처리, 플러그인 양조 재료(레코드), 전리품 용기 엔티티의 Bukkit 쪽(필드 하나와 넘겨주기)
+            "io/papermc/paper/adventure/ChatDecorationProcessor", "io/papermc/paper/adventure/ChatProcessor", "io/papermc/paper/adventure/ChatProcessor$1",
+            "io/papermc/paper/adventure/ChatProcessor$2", "io/papermc/paper/adventure/ChatProcessor$OutgoingChat", "io/papermc/paper/adventure/ChatProcessor$ServerOutgoingChat",
+            "io/papermc/paper/adventure/ChatProcessor$ViewersOutgoingChat", "io/papermc/paper/adventure/LazyChatAudienceSet", "io/papermc/paper/potion/PaperPotionMix",
+            "com/destroystokyo/paper/loottable/PaperContainerEntityLootableInventory");
 
     private static boolean isLambda(Key k) { return k.name().startsWith(LAMBDA_PREFIX); }
 
@@ -2524,7 +2532,7 @@ final class BodyCopies {
     /** Paper 가 Brigadier 에 더한 멤버 — 실행 때 {@code BrigadierPatch} 가 같은 것을 넣는다(바닐라 라이브러리 jar 에는 없다). */
     private static void paperBrigadier(Model m) {
         m.methods.put("removeCommand(Ljava/lang/String;)V", Opcodes.ACC_PUBLIC);
-        m.fields.put("clientNode:Lcom/mojang/brigadier/tree/CommandNode;", Opcodes.ACC_PUBLIC);
+        m.fields.put("clientNode:Lcom/mojang/brigadier/tree/LiteralCommandNode;", Opcodes.ACC_PUBLIC);
     }
 
     private static Model read(byte[] b) {

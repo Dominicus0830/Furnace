@@ -3251,7 +3251,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     t -> test.test(PluginHost.currentInternals().wrapEntity(t));
             return new CompatVanillaGoals.Entities(server, test, g.owner(), g.alive());
         }
-        if (o instanceof ChunkInternals.GoalDamageTag g) return new CompatVanillaGoals.DamageTag(g.tag(), g.dynamic(), g.owner(), g.alive());
         if (o instanceof ChunkInternals.GoalClassList g) {
             java.util.List<CompatVanillaGoals.Targets> any = new java.util.ArrayList<>(g.any().size());
             for (GoalTargets t : g.any()) any.add(new CompatVanillaGoals.Targets(t.playersOnly(), t.types()));
@@ -4550,6 +4549,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public boolean brewingIngredient(org.domi.furnace.api.item.ItemStack ingredient) {
+        return org.domi.furnace.server.item.PotionBrewing.isIngredient(ApiConvert.item(ingredient));
+    }
+
+    @Override
+    public boolean hasPotionMix(org.domi.furnace.api.item.ItemStack bottle, org.domi.furnace.api.item.ItemStack ingredient) {
+        return org.domi.furnace.server.item.PotionBrewing.hasMix(ApiConvert.item(bottle), ApiConvert.item(ingredient));
+    }
+
+    @Override
+    public org.domi.furnace.api.item.ItemStack brew(org.domi.furnace.api.item.ItemStack ingredient, org.domi.furnace.api.item.ItemStack bottle) {
+        var from = ApiConvert.item(bottle);
+        var to = org.domi.furnace.server.item.PotionBrewing.mix(ApiConvert.item(ingredient), from);
+        return to == from ? null : apiItem(to);
+    }
+
+    @Override
     public org.domi.furnace.api.nbt.NbtCompound itemToNbt(org.domi.furnace.api.item.ItemStack stack) {
         return ApiNbt.toApi(org.domi.furnace.server.entity.ItemStackNbt.write(ApiConvert.item(stack)));
     }
@@ -4647,8 +4663,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         lp.with(org.domi.furnace.server.loot.LootParams.DIRECT_ATTACKING_ENTITY, lootEntity(p.directAttackingEntity()));
         if (p.blockState() != null) lp.with(org.domi.furnace.server.loot.LootParams.BLOCK_STATE, org.domi.furnace.server.ServerCore.lootBlockState(p.blockState()));
         lp.with(org.domi.furnace.server.loot.LootParams.EXPLOSION_RADIUS, p.explosionRadius());
-        lp.with(org.domi.furnace.server.loot.LootParams.ENCHANTMENT_LEVEL, p.enchantmentLevel());
-        lp.with(org.domi.furnace.server.loot.LootParams.ENCHANTMENT_ACTIVE, p.enchantmentActive());
+        lp.with(org.domi.furnace.server.loot.LootParams.LOOTING_MOD, p.lootingModifier());
         lp.luck(p.luck());
         if (p.damageType() != null) {
             String key = p.damageType().indexOf(':') < 0 ? "minecraft:" + p.damageType() : p.damageType();
@@ -6084,12 +6099,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     LootEntity src = entity(a.entity());
                     yield adv -> adv.triggerEffectsChanged(src);
                 }
-                case "minecraft:levitation", "minecraft:nether_travel", "minecraft:fall_from_height", "minecraft:ride_entity_in_lava",
-                     "minecraft:fall_after_explosion" -> {
+                case "minecraft:levitation", "minecraft:nether_travel", "minecraft:fall_from_height", "minecraft:ride_entity_in_lava" -> {
                     // 바닐라는 부르는 순간의 플레이어 위치(player.position())를 끝점으로 본다
                     double[] start = a.position().clone(), now = {p.x(), p.y(), p.z()};
-                    LootEntity cause = entity(a.entity());
-                    yield adv -> adv.triggerMoved(t, start, now, a.value(), cause);
+                    yield adv -> adv.triggerMoved(t, start, now, a.value());
                 }
                 case "minecraft:fishing_rod_hooked" -> {
                     LootStack rod = stack(a.item());
@@ -6230,7 +6243,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
         }
         var calc = q.calculator() == null ? null : explosionCalculator(q.calculator());
-        if (q.sendPackets()) {
+        if (q.sendPackets() && q.smallParticle() != null) {   // 1.20.1 explode 는 입자·소리를 받지 않는다(null) — 서버 기본
             var blocks = lv.world().blockRegistry();
             var items = lv.world().itemRegistry();
             var small = ApiEffects.particleOf(q.smallParticle(), blocks, items);
@@ -6241,8 +6254,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             e.withCalculator(calc, small, large, snd.name(), snd.direct(), snd.fixedRange());
         } else {
-            if (calc != null) e.withCalculator(calc, 22, 21, "minecraft:entity.generic.explode");   // 입자·소리는 패킷에만 쓰인다
-            e.levelExplodeOnly();
+            if (calc != null) e.withCalculator(calc);
+            if (!q.sendPackets()) e.levelExplodeOnly();
         }
         e.explode();
         e.finalizeExplosion(false);

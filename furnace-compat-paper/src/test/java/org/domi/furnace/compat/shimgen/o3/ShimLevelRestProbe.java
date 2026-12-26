@@ -369,7 +369,7 @@ public final class ShimLevelRestProbe {
 
     private static void fromProtoChunk(ServerLevel level) throws Exception {
         ProtoChunk from = new ProtoChunk(LOOSE, UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384), level.registryAccess().registryOrThrow(Registries.BIOME), null);
-        call(from, ProtoChunk.class, "setPersistedStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
+        call(from, ProtoChunk.class, "setStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
         BlockPos chest = new BlockPos(34, 90, 34), waiting = new BlockPos(35, 90, 34);
         for (BlockPos p : List.of(chest, waiting)) ShimPluginChunkProbe.go(from, "setBlockState", p, Blocks.CHEST.defaultBlockState(), false);
         var be = ((EntityBlock) Blocks.CHEST).newBlockEntity(chest, Blocks.CHEST.defaultBlockState());
@@ -460,9 +460,8 @@ public final class ShimLevelRestProbe {
 
     private static void lookup(CraftWorld world, ServerLevel level) throws Exception {
         var lookup = level.getEntityLookup();
-        int before = lookup.getEntityCount();
         var pig = world.spawn(new Location(world, 56, 70, 56), org.bukkit.entity.Pig.class);
-        check("counted", before + 1, lookup.getEntityCount());
+        check("entity in the lookup", pig.getUniqueId(), lookup.get(pig.getUniqueId()).getUUID());
         check("debug info", false, lookup.getDebugInfo().isEmpty());
         check("entity by id", pig.getUniqueId(), level.getEntityOrPart(pig.getEntityId()).getUUID());
         check("no such id", null, level.getEntityOrPart(-12345));

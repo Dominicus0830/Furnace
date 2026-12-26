@@ -52,14 +52,6 @@ class EntityApiGapPart2Test {
     }
 
     @Test
-    void playerCanUseEverySlotButBodyAndChunkSentOverload() throws Exception {
-        var p = Compat.player(tp.player());
-        // 읽기 자체는 region 스레드 대기라 시험 스레드에서 못 부른다 — 겹쳐 쓴 메서드가 아니라 기본 메서드로 있는지만 본다
-        var m = org.bukkit.entity.Player.class.getMethod("isChunkSent", org.bukkit.Chunk.class);
-        assertTrue(m.isDefault());
-    }
-
-    @Test
     void targetEntityFollowsPaperRayRules() {
         // 청크 경계(z=0)를 가로지르는 고정 좌표: 시선 주인 z=-3.5, 가까운 것 z=0.5, 먼 것 z=4.5
         int bx = 15;

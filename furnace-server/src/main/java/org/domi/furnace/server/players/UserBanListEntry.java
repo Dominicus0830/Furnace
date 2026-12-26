@@ -24,7 +24,11 @@ public final class UserBanListEntry extends BanListEntry<GameProfile> {
         super.serialize(json);
     }
 
-    /** 이름이 없으면 바닐라는 번역 키 commands.banlist.entry.unknown 을 쓴다. */
+    /** 이름이 없으면 UUID, 그것도 없으면 "(Unknown)". */
     @Override
-    public String getDisplayName() { return getUser() != null ? getUser().name() : null; }
+    public String getDisplayName() {
+        GameProfile user = getUser();
+        if (user == null) return "(Unknown)";
+        return user.name() != null ? user.name() : java.util.Objects.toString(user.id(), "(Unknown)");
+    }
 }

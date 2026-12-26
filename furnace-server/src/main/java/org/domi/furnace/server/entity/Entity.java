@@ -143,8 +143,6 @@ public abstract non-sealed class Entity implements Rider {
     boolean isTemporarilyActive;
     private boolean invulnerable;
     private RemovalReason removalReason;
-    /** Paper pluginRemoved: 플러그인이 Entity#remove 로 지웠다. */
-    public boolean pluginRemoved;
     /** mainSupportingBlockPos 와 onGroundNoBlocks(바닐라 checkSupportingBlock). */
     private Pos supportingBlock;
     private boolean onGroundNoBlocks;

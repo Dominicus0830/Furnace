@@ -51,6 +51,13 @@ class net.minecraft.server.MinecraftServer
   enforceWhitelist:Z => org.domi.furnace.compat.nms.NmsServerState.enforceWhitelist port write
   serverThread:Ljava/lang/Thread; => org.domi.furnace.compat.nms.NmsServerState.serverThread pure
   nextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime pure
+  # 틱을 기다리는 동안 다음 틱까지 남은 때를 정하는 칸(1.20.1 getAverageTickTime·haveTime, 2026-12-26). forceTicks 는 Furnace 틱이 남은 때를 보고 멈추지 않아 받아 두기만 한다
+  averageTickTime:F => org.domi.furnace.compat.nms.NmsServerState.averageTickTime pure
+  delayedTasksMaxNextTickTime:J => org.domi.furnace.compat.nms.NmsServerState.nextTickTime pure
+  mayHaveDelayedTasks:Z => org.domi.furnace.compat.nms.NmsServerState.mayHaveDelayedTasks pure
+  forceTicks:Z => org.domi.furnace.compat.nms.NmsServerState.forceTicks port write
+  frameTimer:Lnet/minecraft/util/FrameTimer; => org.domi.furnace.compat.nms.NmsServerState.frameTimer pure
+  chatExecutor:Ljava/util/concurrent/ExecutorService; => org.domi.furnace.compat.nms.NmsServerState.chatExecutor pure
   lastTick:J => org.domi.furnace.compat.nms.NmsServerState.lastTick pure
   # 플러그인 수요(2026-12-22): 데이터 픽서는 DataFixers.getDataFixer 와 같은 객체, recentTps 는 1·5·15분 TPS 를 담는 늘 같은 배열
   fixerUpper:Lcom/mojang/datafixers/DataFixer; => org.domi.furnace.compat.nms.NmsServerState.fixerUpper pure
@@ -62,6 +69,9 @@ class net.minecraft.server.MinecraftServer
   resources:Lnet/minecraft/server/MinecraftServer$ReloadableResources; => org.domi.furnace.compat.nms.NmsServerResources.resources pure
   # 불러온 월드 표·양조 목록(2026-12-23): 표에 바닐라 addLevel 처럼 이미 있는 월드를 다시 넣는 것만 받는다. 양조 목록은 서버 양조와 이어진 객체 하나(NmsPotionBrewing)
   levels:Ljava/util/Map; => org.domi.furnace.compat.nms.NmsServerState.levels port write
+ref net.minecraft.util.FrameTimer
+  <init>()V
+  logFrameDuration
 class net.minecraft.server.TickTask
 class net.minecraft.server.PlayerAdvancements
 class net.minecraft.server.dedicated.DedicatedPlayerList
@@ -111,6 +121,8 @@ class net.minecraft.server.level.ServerPlayer  owner=org.domi.furnace.compat.nms
   # Paper 는 순찰대를 플레이어마다 세는 설정(기본 꺼짐)일 때만 쓴다. 그 설정이 없어 늘 처음 값이다(12-23)
   patrolSpawnDelay:I => client
   wonGame:Z => org.domi.furnace.compat.nms.NmsServerFields.wonGame read=any write
+  locale:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsServerFields.playerLanguage read=any
+  latency:I => org.domi.furnace.compat.nms.NmsServerFields.playerLatency read=any write
   enteredNetherPosition:Lnet/minecraft/world/phys/Vec3; => org.domi.furnace.compat.nms.NmsEntityFields.enteredNetherPosition read=owner write
   # 열린 창 닫기(Player.containerMenu 리다이렉트와 짝 — 서버가 창을 닫고 필드를 맞춘다, 2026-12-17)
   closeContainer()V -> @hand write
@@ -159,6 +171,7 @@ class net.minecraft.server.network.ServerGamePacketListenerImpl
   server:Lnet/minecraft/server/MinecraftServer; => org.domi.furnace.compat.nms.NmsServerFields.packetListenerServer pure
   # 끊김 처리가 끝났는가(2026-12-20): 서버 연결이 닫혀 퇴장 처리가 된 것
   processedDisconnect:Z => org.domi.furnace.compat.nms.NmsServerFields.processedDisconnect read=any
+  clientBrandName:Ljava/lang/String; => org.domi.furnace.compat.nms.NmsEntityServerFields.clientBrandName port write
   # keep-alive(2026-12-20): 서버 연결이 판정에 쓰는 값 그대로(서버 쪽 volatile, 아무 스레드) — 쓰면 다음 보내기·시간 초과 판정에 든다
   keepAliveTime:J => org.domi.furnace.compat.nms.NmsServerFields.keepAliveTime port write
   keepAlivePending:Z => org.domi.furnace.compat.nms.NmsServerFields.keepAlivePending port write

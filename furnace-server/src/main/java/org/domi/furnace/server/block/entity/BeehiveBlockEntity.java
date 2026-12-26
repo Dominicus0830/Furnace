@@ -30,8 +30,8 @@ public class BeehiveBlockEntity extends BlockEntity {
     /** 벌을 담을 때 지우는 엔티티 태그(바닐라 IGNORED_BEE_TAGS, 순서 그대로). */
     static final List<String> IGNORED_BEE_TAGS = List.of("Air", "ArmorDropChances", "ArmorItems", "Brain", "CanPickUpLoot", "DeathTime", "FallDistance",
             "FallFlying", "Fire", "HandDropChances", "HandItems", "HurtByTimestamp", "HurtTime", "LeftHanded", "Motion", "NoGravity", "OnGround",
-            "PortalCooldown", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "CannotEnterHiveTicks", "TicksSincePollination",
-            "CropsGrownSincePollination", "hive_pos", "Passengers", "leash", "UUID");
+            "PortalCooldown", "Pos", "Rotation", "CannotEnterHiveTicks", "TicksSincePollination",
+            "CropsGrownSincePollination", "HivePos", "Passengers", "Leash", "UUID");
     public static final int MAX_OCCUPANTS = 3;
     private static final int MIN_TICKS_BEFORE_REENTERING_HIVE = 400;
     private static final int MIN_OCCUPATION_TICKS_NECTAR = 2400;
@@ -39,13 +39,18 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     public enum BeeReleaseStatus { HONEY_DELIVERED, BEE_RELEASED, EMERGENCY }
 
+    /** 벌집에 담거나 꺼낼 때 버리는 태그를 지운다. */
+    public static void removeIgnoredBeeTags(NbtCompound tag) {
+        for (String k : IGNORED_BEE_TAGS) tag.tags().remove(k);
+    }
+
     /** 벌 하나 — 저장·아이템 태그의 Bees 꼴 {EntityData, TicksInHive, MinOccupationTicks}. */
     public record Occupant(NbtCompound entityData, int ticksInHive, int minTicksInHive) {
         /** Occupant.of(entity): 저장하고 무시 태그를 지운다. 꿀이 있으면 2400 틱, 없으면 600 틱. */
         public static Occupant of(Entity e) {
             NbtCompound tag = e.saveAsPassenger();
             if (tag == null) tag = new NbtCompound();
-            for (String k : IGNORED_BEE_TAGS) tag.tags().remove(k);
+            removeIgnoredBeeTags(tag);
             boolean nectar = tag.getBoolean("HasNectar");
             return new Occupant(tag, 0, nectar ? MIN_OCCUPATION_TICKS_NECTAR : MIN_OCCUPATION_TICKS_NECTARLESS);
         }
@@ -60,7 +65,7 @@ public class BeehiveBlockEntity extends BlockEntity {
         /** createEntity: 태그를 복사해 무시 태그를 지우고 불러온다. beehive_inhabitors(벌)만 — 중력 끔, 벌이면 벌집 위치·나이 보정. */
         public Entity createEntity(ChunkLevel level, Pos pos) {
             NbtCompound tag = entityData.copy();
-            for (String k : IGNORED_BEE_TAGS) tag.tags().remove(k);
+            removeIgnoredBeeTags(tag);
             Entity e = Entities.load(level, tag);
             if (e == null || !(e instanceof Bee)) return null;   // #beehive_inhabitors = 벌뿐
             e.setNoGravity(true);
@@ -93,7 +98,7 @@ public class BeehiveBlockEntity extends BlockEntity {
 
     /**
      * BeeData: 담긴 벌 하나 — 들어온 뒤 지난 틱을 센다. Paper 는 나갈 때를 따로 센다(exitTickCounter, 처음엔 ticksInHive): 나가려다 못 나가면
-     * 그 칸을 최소 머무름의 절반으로 되돌려 매 틱 다시 시도하지 않는다. 나이(ticksInHive)는 그대로 늘어 저장된다(Paper 1.21.1 바이트코드).
+     * 그 칸을 최소 머무름의 절반으로 되돌려 매 틱 다시 시도하지 않는다. 나이(ticksInHive)는 그대로 늘어 저장된다(Paper).
      */
     static final class BeeData {
         private final Occupant occupant;

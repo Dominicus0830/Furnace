@@ -192,11 +192,21 @@ public final class NmsServerFields {
         return net.minecraft.world.entity.player.ChatVisiblity.valueOf(self.getBukkitEntity().furnaceHandle().chatVisibility());
     }
 
-    /** {@code ServerPlayer.language}: 클라이언트 언어(소문자, 모르면 바닐라 기본 en_us — {@code Player#getLocale} 과 같은 값). */
+    /** {@code ServerPlayer.locale}: 클라이언트 언어(소문자). 설정 패킷을 받기 전과 월드에 없는 플레이어는 Paper 처럼 null. */
     public static String playerLanguage(ServerPlayer self) {
-        if (self.furnaceDetached()) return "en_us";
+        if (self.furnaceDetached()) return null;
         var locale = self.getBukkitEntity().furnaceHandle().locale();
-        return locale == null ? "en_us" : locale.toString().toLowerCase(java.util.Locale.ROOT);
+        return locale == null ? null : locale.toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** {@code ServerPlayer.latency}: 평활한 지연(밀리초) — 탭 목록 지연과 같은 값. 월드에 없는 플레이어는 제 칸(NPC 플러그인이 탭 항목을 만들 때 쓴다). */
+    public static int playerLatency(ServerPlayer self) {
+        return self.furnaceDetached() ? self.furnaceLatency : self.getBukkitEntity().furnaceHandle().ping();
+    }
+
+    public static void playerLatency(ServerPlayer self, int value) {
+        self.furnaceLatency = value;
+        if (!self.furnaceDetached()) CompatInternals.get().setLatency(self.getBukkitEntity().furnaceHandle(), value);
     }
 
     /** {@code StatsCounter.stats}: 서버 통계를 비추는 맵 보기(통계 보기마다 하나). 서버에 주인이 없는 통계 객체는 이 서버에서 만들어지지 않는다. */

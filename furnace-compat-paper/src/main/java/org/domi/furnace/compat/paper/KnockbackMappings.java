@@ -17,6 +17,7 @@ final class KnockbackMappings {
     static void register() {
         EventBridge.reg(EntityKnockbackEvent.class, com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent.class,
                 f -> {
+                    if (f.cause() == EntityKnockbackEvent.Cause.EXPLOSION) return null;   // 1.20.1 은 LivingEntity.knockback 에서만 부른다
                     if (!(Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity target)) return null;
                     var damager = f.damager() == null ? null : Compat.entity(f.damager());
                     return damager == null ? null

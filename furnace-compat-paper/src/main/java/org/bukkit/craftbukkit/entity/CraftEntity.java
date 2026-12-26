@@ -476,13 +476,6 @@ public class CraftEntity implements Entity {
     /** 종류는 엔티티가 사는 동안 안 바뀐다 — 처음 한 번만 문자열을 정규화해 찾고 객체에 붙여 둔다(T-078). 없는 종류는 붙이지 않고 매번 같은 예외. */
     private volatile org.bukkit.entity.EntityType kind;
 
-    /** Paper CraftEntity#copy(level): 위치·UUID 를 뺀 저장 태그로 새 엔티티(승객까지). */
-    private net.minecraft.world.entity.Entity copy(net.minecraft.world.level.Level level) {
-        var tag = new net.minecraft.nbt.CompoundTag();
-        getHandle().saveAsPassenger(tag, false);
-        return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, java.util.function.Function.identity());
-    }
-
     /**
      * Paper: 월드·자리·방향을 넣고, 아직 월드에 없으면 스폰한다. 이미 월드에 있는 엔티티는 false 이고, Paper 는 이때도 자리를 바꿔 버리지만(다른 월드면
      * 엔티티가 망가진다) 여기서는 건드리지 않는다.
@@ -967,9 +960,7 @@ public class CraftEntity implements Entity {
     public void remove() {
         // 아직 월드에 없는 엔티티: Paper CraftEntity#remove 와 같다 — discard
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) {
-            var nms = getHandle();
-            org.domi.furnace.compat.nms.NmsEntityFields.pluginRemoved(nms, true);
-            nms.discard();
+            getHandle().discard();
             return;
         }
         // 소유 스레드면 곧바로 지운다(Paper 처럼 바로 뒤의 isValid 가 false), 아니면 소유 스레드로 예약. 플레이어는 상태 손잡이가 없어 핸들 경로

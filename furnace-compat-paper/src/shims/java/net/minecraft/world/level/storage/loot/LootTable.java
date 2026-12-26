@@ -140,7 +140,7 @@ class LootTable {
 
     public LootContextParamSet getParamSet() { return paramSet; }
 
-    public ObjectArrayList<ItemStack> getRandomItems(LootParams params) { return getRandomItems(params, RANDOMIZE_SEED); }
+    public ObjectArrayList<ItemStack> getRandomItems(LootParams params) { return getRandomItems(params, 0L); }
 
     public ObjectArrayList<ItemStack> getRandomItems(LootParams params, long seed) {
         ObjectArrayList<ItemStack> out = new ObjectArrayList<>();
@@ -148,7 +148,7 @@ class LootTable {
         return out;
     }
 
-    public void getRandomItems(LootParams params, Consumer<ItemStack> output) { getRandomItems(params, RANDOMIZE_SEED, output); }
+    public void getRandomItems(LootParams params, Consumer<ItemStack> output) { getRandomItems(params, 0L, output); }
 
     public void getRandomItems(LootParams params, long seed, Consumer<ItemStack> output) {
         if (furnaceId == null) {
@@ -161,10 +161,10 @@ class LootTable {
     /** 바닐라 getRandomItemsRaw(LootParams, Consumer): 표 함수까지 적용하고 스택을 나누지 않는다. */
     public void getRandomItemsRaw(LootParams params, Consumer<ItemStack> output) {
         if (furnaceId == null) {
-            PaperBodies.rollRaw(this, context(params, RANDOMIZE_SEED), output);
+            PaperBodies.rollRaw(this, context(params, 0L), output);
             return;
         }
-        for (var r : bridgeCall(params, RANDOMIZE_SEED, "LootTable#getRandomItemsRaw", 1, null, false, null)) output.accept(r.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(r, r.amount()));
+        for (var r : bridgeCall(params, 0L, "LootTable#getRandomItemsRaw", 1, null, false, null)) output.accept(r.isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(r, r.amount()));
     }
 
     /** 바닐라 fill(Container, LootParams, long): 빈 칸에 표 결과를 바닐라 난수 순서대로 채운다(가득 차면 경고하고 멈춤). */
@@ -214,11 +214,12 @@ class LootTable {
         var values = params.furnaceValues();
         var origin = (net.minecraft.world.phys.Vec3) values.get(LootContextParams.ORIGIN);
         var looted = (net.minecraft.world.entity.Entity) values.get(LootContextParams.THIS_ENTITY);
-        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.ATTACKING_ENTITY);
+        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.KILLER_ENTITY);
         if (origin == null) origin = looted.position();
         org.bukkit.World world = params.getLevel().getWorld();
         var context = new org.bukkit.loot.LootContext.Builder(new org.bukkit.Location(world, origin.x, origin.y, origin.z)).luck(params.getLuck());
         if (attacker != null && attacker.getBukkitEntity() instanceof org.bukkit.entity.HumanEntity killer) context.killer(killer);
+        if (values.get(LootContextParams.LOOTING_MOD) instanceof Integer looting) context.lootingModifier(looting);
         if (looted != null) context.lootedEntity(looted.getBukkitEntity());
         return new org.bukkit.event.world.LootGenerateEvent(world, looted == null ? null : looted.getBukkitEntity(), container.getOwner(), craftLootTable(), context.build(), rolled, plugin);
     }
@@ -236,8 +237,8 @@ class LootTable {
         var origin = (net.minecraft.world.phys.Vec3) values.get(LootContextParams.ORIGIN);
         var thisEntity = (net.minecraft.world.entity.Entity) values.get(LootContextParams.THIS_ENTITY);
         var lastPlayer = (net.minecraft.world.entity.Entity) values.get(LootContextParams.LAST_DAMAGE_PLAYER);
-        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.ATTACKING_ENTITY);
-        var direct = (net.minecraft.world.entity.Entity) values.get(LootContextParams.DIRECT_ATTACKING_ENTITY);
+        var attacker = (net.minecraft.world.entity.Entity) values.get(LootContextParams.KILLER_ENTITY);
+        var direct = (net.minecraft.world.entity.Entity) values.get(LootContextParams.DIRECT_KILLER_ENTITY);
         var state = (net.minecraft.world.level.block.state.BlockState) values.get(LootContextParams.BLOCK_STATE);
         var damage = (net.minecraft.world.damagesource.DamageSource) values.get(LootContextParams.DAMAGE_SOURCE);
         String damageType = damage == null ? null : damage.typeHolder().unwrapKey().map(k -> k.location().toString()).orElse(null);
@@ -249,8 +250,7 @@ class LootTable {
                 tool == null ? null : tool.furnaceValue(),
                 apiEntity(thisEntity), apiEntity(lastPlayer), apiEntity(attacker), apiEntity(direct),
                 state == null ? null : state.furnaceStateId(),
-                (Float) values.get(LootContextParams.EXPLOSION_RADIUS), (Integer) values.get(LootContextParams.ENCHANTMENT_LEVEL),
-                (Boolean) values.get(LootContextParams.ENCHANTMENT_ACTIVE), params.getLuck(),
+                (Float) values.get(LootContextParams.EXPLOSION_RADIUS), (Integer) values.get(LootContextParams.LOOTING_MOD), params.getLuck(),
                 damageType, damageEntity, damageDirect,
                 blockEntity == null ? null : blockEntity.getBlockState().furnaceStateId(),
                 blockEntity == null ? null : blockEntity.furnaceSaveForLoot(),

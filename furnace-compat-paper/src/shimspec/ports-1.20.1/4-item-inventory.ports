@@ -145,8 +145,6 @@ class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
   furnaceChooseEffects(Ljava/lang/String;Ljava/lang/String;)V -> chooseEffects check=menu hand
 class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
   furnacePatternCount()I -> selectablePatternCount check=menu hand
-class net.minecraft.world.inventory.EnchantmentMenu = menu.EnchantmentMenu kind=menu
-  setEnchantmentSeed(I)V -> setEnchantmentSeed check=menu hand
 class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
   tryMoveItems(I)V -> tryMoveItems check=menu hand
 # 서버 창 안쪽 메서드 ①(docs/compat/server-menu-internals-2026-12-23.md)
@@ -158,4 +156,4 @@ class net.minecraft.world.inventory.GrindstoneMenu = menu.GrindstoneMenu kind=me
 class net.minecraft.world.inventory.CartographyTableMenu = menu.CartographyMenu kind=menu
   furnaceMapResult(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V -> setupResultSlot check=menu hand
 class net.minecraft.world.inventory.SmithingMenu = menu.SmithingMenu kind=menu
-  furnaceFirstFree(Lnet/minecraft/world/item/ItemStack;)I -> firstAccepting check=menu hand
+  furnaceFirstAccepting(Lnet/minecraft/world/item/ItemStack;)I -> firstAccepting check=menu hand

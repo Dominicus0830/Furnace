@@ -13,13 +13,6 @@ ref net.minecraft.advancements.DisplayInfo
   shouldAnnounceChat
 
 # CrashReport 손 몸통(Paper CrashReport 바이트코드)이 부르는 형식. 새 SystemReport 는 지연 생성(얇은 껍데기 시험에서 던지지 않게)
-ref net.minecraft.CrashReportCategory
-  <init>(Ljava/lang/String;)V
-  fillInStackTrace(I)I
-  validateStackTrace(Ljava/lang/StackTraceElement;Ljava/lang/StackTraceElement;)Z
-  getStacktrace()[Ljava/lang/StackTraceElement;
-  getDetails(Ljava/lang/StringBuilder;)V
-  setDetail(Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/CrashReportCategory;
 ref net.minecraft.SystemReport
   <init>()V
   setDetail(Ljava/lang/String;Ljava/util/function/Supplier;)V
@@ -63,6 +56,7 @@ ref net.minecraft.world.item.trading.MerchantOffer
   xp
   ignoreDiscounts
   getSpecialPriceDiff
+  asBukkit
   <init>(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V
   getResult
   getUses
@@ -92,10 +86,6 @@ ref net.minecraft.advancements.critereon.MinMaxBounds$Ints
   ANY
 ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
   ANY
-ref net.minecraft.world.LockCode
-  <init>(Ljava/lang/String;)V
-  NO_LOCK
-  key
 ref net.minecraft.advancements.FrameType
   getName
   TASK

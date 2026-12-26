@@ -77,13 +77,12 @@ public final class ShimPlayerReceiverProbe {
         call("extinguishFire");
         call("getRemovalReason");
         call("isInWall");
-        call("detectEquipmentUpdatesPublic");
+        call("detectEquipmentUpdates");
         call("setPose", enumOf("net.minecraft.world.entity.Pose", "CROUCHING"));
         expect("pose", 5, p.pose());
         call("setYBodyRot", 30.0F);
         expect("yBodyRot", 30.0F, call("getVisualRotationYInDegrees"));
         call("getAttackAnim", 1.0F);
-        call("getPreciseBodyRotation", 1.0F);
         double x = p.x(), y = p.y(), z = p.z();
         call("move", enumOf("net.minecraft.world.entity.MoverType", "SELF"), vec(0.3, 0.0, 0.0));
         expect("moved", x + 0.3, p.x());
@@ -131,11 +130,10 @@ public final class ShimPlayerReceiverProbe {
         try {
             ClassLoader l = player.getClass().getClassLoader();
             Class<?> server = Class.forName("net.minecraft.server.MinecraftServer", true, l);
-            Class<?> info = Class.forName("net.minecraft.server.level.ClientInformation", true, l);
             Object level = player.getClass().getMethod("serverLevel").invoke(player);
-            var ctor = player.getClass().getConstructor(server, level.getClass(), com.mojang.authlib.GameProfile.class, info);
+            var ctor = player.getClass().getConstructor(server, level.getClass(), com.mojang.authlib.GameProfile.class);
             Object fake = ctor.newInstance(server.getMethod("getServer").invoke(null), level,
-                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "fake"), info.getMethod("createDefault").invoke(null));
+                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "fake"));
             var m = fake.getClass().getMethod(method);
             m.setAccessible(true);
             m.invoke(fake);

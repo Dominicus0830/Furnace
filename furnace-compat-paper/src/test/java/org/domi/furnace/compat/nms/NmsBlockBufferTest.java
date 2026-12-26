@@ -50,7 +50,7 @@ import org.junit.jupiter.api.TestInstance;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NmsBlockBufferTest {
 
-    static final String ITEMS = "{Items:[{Slot:0b,id:\"minecraft:diamond\",count:5}]}";
+    static final String ITEMS = "{Items:[{Slot:0b,id:\"minecraft:diamond\",Count:5b}]}";
 
     FurnaceTestServer server;
     ServerLevel level;
@@ -197,7 +197,7 @@ class NmsBlockBufferTest {
         return be;
     }
 
-    static final String EMERALDS = "{Items:[{Slot:1b,id:\"minecraft:emerald\",count:9}]}";
+    static final String EMERALDS = "{Items:[{Slot:1b,id:\"minecraft:emerald\",Count:9b}]}";
 
     static String firstItem(CompoundTag saved) { return saved.getList("Items", 10).getCompound(0).getString("id"); }
 
@@ -262,7 +262,7 @@ class NmsBlockBufferTest {
 
     /** 든 상태가 칸과 다르면(같은 종류가 받는 상태) 경고하고 칸 상태로 맞춘다. 종류가 못 받는 상태면 IllegalStateException, 서버에는 아무것도 안 들어간다. */
     @Test
-    void heldStateIsAlignedOrRejectedLikeVanilla() {
+    void heldStateIsKeptAndForeignTypesAreRejected() {
         BlockState east = Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST);
         BlockState west = east.setValue(BlockStateProperties.FACING, Direction.WEST);
         BlockPos p = new BlockPos(cx * 16 + 11, baseY, cz * 16 + 11);
@@ -271,20 +271,20 @@ class NmsBlockBufferTest {
             chunk.getSection(level.getSectionIndexFromSectionY(p.getY() >> 4)).setBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15, west, false);
             BlockEntity be = barrel(p, east, ITEMS);
             chunk.addAndRegisterBlockEntity(be);
-            assertEquals(west, be.getBlockState(), "칸 상태로 맞춘다");
+            assertEquals(east, be.getBlockState(), "1.20.1 은 든 상태를 칸에 맞추지 않는다");
         });
         server.tick(1);
         var sb = serverBe(p);
         assertNotNull(sb);
         assertEquals(west.furnaceStateId(), sb.blockState());
-        // 통 칸에 상자 블록 엔티티: 상자 종류는 통 상태를 못 받는다
+        // 통 칸에 상자 블록 엔티티: 서버는 칸의 블록과 종류가 다른 것을 가질 수 없어 거절한다(바닐라는 받는다)
         BlockPos q = new BlockPos(cx * 16 + 13, baseY, cz * 16 + 11);
         AtomicReference<Throwable> thrown = new AtomicReference<>();
         offThread(() -> {
             LevelChunk chunk = level.getChunkIfLoaded(q.getX() >> 4, q.getZ() >> 4);
             chunk.getSection(level.getSectionIndexFromSectionY(q.getY() >> 4)).setBlockState(q.getX() & 15, q.getY() & 15, q.getZ() & 15, east, false);
             BlockEntity chest = ((EntityBlock) Blocks.CHEST).newBlockEntity(q, Blocks.CHEST.defaultBlockState());
-            thrown.set(assertThrows(IllegalStateException.class, () -> chunk.addAndRegisterBlockEntity(chest)));
+            thrown.set(assertThrows(UnsupportedNmsCall.class, () -> chunk.addAndRegisterBlockEntity(chest)));
             assertFalse(chest.furnaceIsView());
         });
         assertNotNull(thrown.get());

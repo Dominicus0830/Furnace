@@ -76,7 +76,8 @@ class ParticleArgumentTest {
     void writeToStringMatchesVanillaFormatAndReadsBack() throws Exception {
         for (String text : new String[] {"minecraft:smoke", "minecraft:dust 1.00 0.50 0.00 1.50",
                 "minecraft:dust_color_transition 1.00 0.00 0.00 2.00 0.00 0.00 1.00", "minecraft:sculk_charge 0.50",
-                "minecraft:shriek 7", "minecraft:vibration 1.50 2.50 3.50 20", "minecraft:block minecraft:stone", "minecraft:item minecraft:apple"}) {
+                "minecraft:shriek 7", "minecraft:vibration 1.50 2.50 3.50 20", "minecraft:block minecraft:stone", "minecraft:item minecraft:apple",
+                "minecraft:item minecraft:apple{CustomModelData:3}"}) {
             assertEquals(text, ParticleArgument.writeToString(parse(text)));
         }
     }

@@ -62,7 +62,8 @@ class GenerationFluidTicksTest {
         if (col.extraNbt() == null) return keys;
         for (Object o : col.extraNbt().getList("fluid_ticks").items()) {
             NbtCompound e = (NbtCompound) o;
-            assertEquals(0, e.getIntOr0("t"), "생성 단계 예약은 지연 0(ProtoChunkTicks)");
+            int t = e.getIntOr0("t");
+            assertTrue(t == 0 || t == org.domi.furnace.server.block.ChunkLevel.POST_PROCESS_T, "생성 단계 예약은 지연 0(ProtoChunkTicks), 후처리 칸은 가장 먼저");
             keys.add(e.getString("i") + "@" + e.getIntOr0("x") + "," + e.getIntOr0("y") + "," + e.getIntOr0("z"));
         }
         return keys;

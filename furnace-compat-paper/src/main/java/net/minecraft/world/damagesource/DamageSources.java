@@ -43,8 +43,8 @@ public class DamageSources {
     private final DamageSource stalagmite;
     private final DamageSource outsideBorder;
     private final DamageSource genericKill;
-    private final DamageSource melting;
-    private final DamageSource poison;
+    public final DamageSource melting;   // Paper: public
+    public final DamageSource poison;   // Paper: public
 
     public DamageSources(RegistryAccess registries) {
         this.damageTypes = registries.registryOrThrow(Registries.DAMAGE_TYPE);
@@ -82,10 +82,6 @@ public class DamageSources {
     private DamageSource source(ResourceKey<DamageType> key, Entity source, Entity attacker) {
         return new DamageSource(damageTypes.getHolderOrThrow(key), source, attacker);
     }
-
-    public DamageSource melting() { return melting; }
-
-    public DamageSource poison() { return poison; }
 
     public DamageSource inFire() { return inFire; }
 
@@ -177,9 +173,11 @@ public class DamageSources {
 
     public DamageSource badRespawnPointExplosion(Vec3 position) { return badRespawnPointExplosion(position, null); }
 
-    /** Paper: 터진 블록 상태를 직접 블록 상태로 싣는다. */
+    /** Paper: 터진 블록 상태를 싣는다. */
     public DamageSource badRespawnPointExplosion(Vec3 position, org.bukkit.block.BlockState state) {
-        return new DamageSource(damageTypes.getHolderOrThrow(DamageTypes.BAD_RESPAWN_POINT), position).directBlockState(state);
+        DamageSource source = new DamageSource(damageTypes.getHolderOrThrow(DamageTypes.BAD_RESPAWN_POINT), position);
+        source.explodedBlockState = state;
+        return source;
     }
 
     public DamageSource outOfBorder() { return outsideBorder; }

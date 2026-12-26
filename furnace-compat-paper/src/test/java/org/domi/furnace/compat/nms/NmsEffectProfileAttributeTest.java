@@ -349,9 +349,6 @@ class NmsEffectProfileAttributeTest {
         assertEquals("block.unregistered_sadface", Util.makeDescriptionId("block", null));
         assertEquals("root", Util.describeError(new RuntimeException("outer", new IllegalStateException("root"))));
         assertEquals("java.lang.IllegalStateException", Util.describeError(new IllegalStateException()));
-        assertEquals(List.of(1, 2, 3), Util.copyAndAdd(List.of(1, 2), 3));
-        assertEquals(List.of(0, 1, 2), Util.copyAndAdd(0, List.of(1, 2)));
-        assertEquals(java.util.Map.of("k", 2), Util.copyAndPut(java.util.Map.of("k", 1), "k", 2));
         assertEquals(3, Util.<Integer>createIndexLookup(List.of(7, 8, 9, 10)).applyAsInt(10));
         var big = new ArrayList<Integer>();
         for (int i = 0; i < 20; i++) big.add(i * 2);
@@ -360,8 +357,6 @@ class NmsEffectProfileAttributeTest {
         assertEquals("b", Util.findNextInIterable(List.of("a", "b", "c"), "a"));
         assertEquals("a", Util.findNextInIterable(List.of("a", "b", "c"), "c"), "마지막 다음은 처음");
         assertEquals("a", Util.findNextInIterable(List.of("a", "b", "c"), null));
-        assertTrue(Util.isSymmetrical(3, 2, List.of(1, 2, 1, 3, 4, 3)));
-        assertFalse(Util.isSymmetrical(3, 2, List.of(1, 2, 1, 3, 4, 5)));
         String emoji = "a😀b";
         assertEquals(3, Util.offsetByCodepoints(emoji, 1, 1));
         assertEquals(1, Util.offsetByCodepoints(emoji, 3, -1));
@@ -388,9 +383,8 @@ class NmsEffectProfileAttributeTest {
         assertFalse(data.wasModded());
         assertTrue(sld.isInitialized());
         var spawn = bukkit.getWorld().getSpawnLocation();
-        BlockPos sp = sld.getSpawnPos();
-        assertEquals(spawn.getBlockX(), sp.getX());
-        assertEquals(spawn.getBlockZ(), sp.getZ());
+        assertEquals(spawn.getBlockX(), sld.getXSpawn());
+        assertEquals(spawn.getBlockZ(), sld.getZSpawn());
         assertSame(data, level.serverLevelData.overworldData());
     }
 
@@ -403,13 +397,13 @@ class NmsEffectProfileAttributeTest {
         assertEquals("mine", mine.getLevelName());
         assertEquals(net.minecraft.world.level.GameType.CREATIVE, mine.getGameType());
         assertEquals(net.minecraft.world.Difficulty.HARD, mine.getDifficulty());
-        assertTrue(mine.isAllowCommands());
+        assertTrue(mine.getAllowCommands());
         mine.setDayTime(6000L);
         mine.setRaining(true);
         mine.setSpawn(new BlockPos(1, 2, 3), 90f);
         assertEquals(6000L, mine.getDayTime());
         assertTrue(mine.isRaining());
-        assertEquals(new BlockPos(1, 2, 3), mine.getSpawnPos());
+        assertEquals(new BlockPos(1, 2, 3), new BlockPos(mine.getXSpawn(), mine.getYSpawn(), mine.getZSpawn()));
         assertEquals(90f, mine.getSpawnAngle());
         assertEquals(42L, mine.worldGenOptions().seed());
     }

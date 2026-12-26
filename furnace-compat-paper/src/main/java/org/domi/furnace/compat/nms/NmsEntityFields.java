@@ -894,11 +894,6 @@ public final class NmsEntityFields {
 
     public static void witchUsingTime(net.minecraft.world.entity.monster.Witch self, int value) { setNamed(self, "Witch#usingTime", value); }
 
-    /** Paper {@code Entity.pluginRemoved}: 플러그인이 {@code Entity#remove} 로 지웠는가. */
-    public static boolean pluginRemoved(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#pluginRemoved"); }
-
-    public static void pluginRemoved(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#pluginRemoved", value); }
-
     public static boolean entityPersist(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#persist"); }
 
     public static void entityPersist(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#persist", value); }
@@ -906,6 +901,16 @@ public final class NmsEntityFields {
     public static long entityActivatedTick(net.minecraft.world.entity.Entity self) { return (Long) named(self, "Entity#activatedTick"); }
 
     public static void entityActivatedTick(net.minecraft.world.entity.Entity self, long value) { setNamed(self, "Entity#activatedTick", value); }
+
+    /** Paper: 비활성이지만 이번 틱만 잠깐 도는 중인가. */
+    public static boolean entityTemporarilyActive(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#isTemporarilyActive"); }
+
+    public static void entityTemporarilyActive(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#isTemporarilyActive", value); }
+
+    /** Spigot {@code defaultActivationState}: 거리와 상관없이 늘 활성인 종류인가. */
+    public static boolean entityDefaultActivationState(net.minecraft.world.entity.Entity self) {
+        return org.spigotmc.ActivationRange.initializeEntityActivationState(self, self.level().spigotConfig);
+    }
 
     public static boolean livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self) { return (Boolean) named(self, "LivingEntity#discardFriction"); }
 

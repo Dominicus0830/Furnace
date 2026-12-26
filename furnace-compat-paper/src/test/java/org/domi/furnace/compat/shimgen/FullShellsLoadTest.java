@@ -72,6 +72,7 @@ class FullShellsLoadTest {
         int initTrapped = 0;
         int staticValueFailures = -1;
         long t0, loadNanos, initNanos;
+        ClassLoader context = Thread.currentThread().getContextClassLoader();
         try (URLClassLoader cl = new URLClassLoader(urls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
             t0 = System.nanoTime();
             List<Class<?>> loaded = new ArrayList<>();
@@ -87,6 +88,8 @@ class FullShellsLoadTest {
             }
             loadNanos = System.nanoTime() - t0;
             t0 = System.nanoTime();
+            // 1.20.1 이 싣는 slf4j 는 구현을 문맥 로더에서 찾는다 — 시험 로더의 것(다른 slf4j 의 하위)이 잡히면 로거를 쓰는 모든 클래스의 초기화가 실패한다
+            Thread.currentThread().setContextClassLoader(cl);
             for (Class<?> c : loaded) {
                 try {
                     Class.forName(c.getName(), true, cl);
@@ -110,6 +113,8 @@ class FullShellsLoadTest {
             } catch (ReflectiveOperationException e) {
                 staticValueFailures = -1;
             }
+        } finally {
+            Thread.currentThread().setContextClassLoader(context);
         }
 
         StringBuilder sb = new StringBuilder("# T-260 full shells load report (generated; contains names - do not commit)\n\n");
@@ -224,7 +229,7 @@ class FullShellsLoadTest {
             // JOML 값(VECTOR3·QUATERNION)이 들어와 지금은 비는 칸이 없다 — 값 종류를 빼면 이 숫자를 함께 고친다(검토 권장)
             assertEquals(0, unsupported, "entity data slots left empty because the shim lacks their value kind");
             Class<?> accessor = Class.forName("net.minecraft.network.syncher.EntityDataAccessor", false, cl);
-            java.lang.reflect.Method id = accessor.getMethod("id");
+            java.lang.reflect.Method id = accessor.getMethod("getId");
             for (String n : merged) {
                 Class<?> c = Class.forName(n, false, cl);
                 List<java.lang.reflect.Field> fs = new ArrayList<>();

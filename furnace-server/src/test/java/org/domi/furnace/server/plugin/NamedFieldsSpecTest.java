@@ -29,7 +29,7 @@ class NamedFieldsSpecTest {
 
     /** 서버 필드가 아니라 보기가 만드는 객체 필드(읽기 전용) — 서버에 같은 이름 칸이 있는지만 본다. */
     private static final java.util.Set<String> VIEW_BUILT = java.util.Set.of("Brain#sensors", "BaseSpawner#nextSpawnData", "BaseSpawner#spawnPotentials",
-            "BeeData#occupant", "Data#currentVibration", "Data#selectionStrategy");
+            "Data#currentVibration", "Data#selectionStrategy");
 
     /** 서버에 칸이 없고 보기가 스스로 답하는 칸 — 퍼지는 덩어리의 월드는 그 촉매의 월드다(NmsSculk, 다른 월드 쓰기는 거절). */
     private static final java.util.Set<String> VIEW_SERVED = java.util.Set.of("SculkSpreader#level");
@@ -43,12 +43,12 @@ class NamedFieldsSpecTest {
             Map.entry("EndDragonFight#respawnCrystals", new String[] {"org.domi.furnace.server.entity.EndDragonFight", "respawnCrystals"}),
             Map.entry("ItemCooldowns#cooldowns", new String[] {"org.domi.furnace.server.entity.Player", "cooldowns"}),
             Map.entry("ItemCooldowns#tickCount", new String[] {"org.domi.furnace.server.entity.Player", "cooldownTick"}),
-            // 끈 정보(2026-12-22): 보기가 서버 끈을 CommonNamedFields 의 Leashable#… 으로 읽고 쓴다. 칸은 몹과 배에 있다
-            Map.entry("LeashData#leashHolder", new String[] {"org.domi.furnace.server.entity.Mob", "leashHolder"}),
-            Map.entry("LeashData#delayedLeashInfo", new String[] {"org.domi.furnace.server.entity.Mob", "leashPending"}),
+            // 담긴 벌의 final 칸: 서버는 Occupant 에 둔다(보기는 BeeData#read 로 읽는다)
+            Map.entry("BeeData#entityData", new String[] {"org.domi.furnace.server.block.entity.BeehiveBlockEntity$Occupant", "entityData"}),
+            Map.entry("BeeData#minOccupationTicks", new String[] {"org.domi.furnace.server.block.entity.BeehiveBlockEntity$Occupant", "minTicksInHive"}),
             // 명령 블록 상태(2026-12-21): 보기가 서버 BaseCommandBlock 의 칸을 EntityEdit.OnCommandBlock 으로 읽고 쓴다(글 칸은 Component ↔ Text 로 바꾼다)
             Map.entry("BaseCommandBlock#command", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "command"}),
-            Map.entry("BaseCommandBlock#customName", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "customName"}),
+            Map.entry("BaseCommandBlock#name", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "customName"}),
             Map.entry("BaseCommandBlock#lastOutput", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "lastOutput"}),
             Map.entry("BaseCommandBlock#successCount", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "successCount"}),
             Map.entry("BaseCommandBlock#trackOutput", new String[] {"org.domi.furnace.server.block.entity.BaseCommandBlock", "trackOutput"}),
@@ -65,8 +65,6 @@ class NamedFieldsSpecTest {
             Map.entry("ContainerOpenersCounter#opened", new String[] {"org.domi.furnace.server.block.entity.OpenersBlockEntity", "apiOpened"}),
             Map.entry("ContainerOpenersCounter#maxInteractionRange", new String[] {"org.domi.furnace.server.block.entity.OpenersBlockEntity", "INTERACTION_RANGE"}),
             Map.entry("ChestLidController#shouldBeOpen", new String[] {"org.domi.furnace.server.block.entity.OpenersBlockEntity", "lidOpen"}),
-            Map.entry("JukeboxSongPlayer#song", new String[] {"org.domi.furnace.server.block.entity.JukeboxBlockEntity", "song"}),
-            Map.entry("JukeboxSongPlayer#ticksSinceSongStarted", new String[] {"org.domi.furnace.server.block.entity.JukeboxBlockEntity", "ticksSinceSongStarted"}),
             Map.entry("VibrationSelector#currentVibrationData", new String[] {"org.domi.furnace.server.world.gameevent.VibrationSystem$VibrationSelector", "candidate"}),
             // 촉매의 퍼지는 덩어리(2026-12-23): 서버 SculkSpreader 는 block.types 에 있고 보기가 NamedBlockEntityFields 의 조작으로 읽고 쓴다
             Map.entry("SculkSpreader#cursors", new String[] {"org.domi.furnace.server.block.types.SculkSpreader", "cursors"}),

@@ -54,6 +54,19 @@ public final class NmsSkullProfiles {
         return server.profileLookups() ? server.fetchProfile(id).thenApply(NmsSkullProfiles::profile) : CompletableFuture.completedFuture(Optional.empty());
     }
 
+    /**
+     * Paper 1.20.1 {@code SkullBlockEntity.updateGameprofile}: 이름은 있는데 UUID 나 스킨이 없으면 이름으로 찾아 주 스레드에서 넘기고,
+     * 아니면(조회가 꺼진 오프라인 서버 포함) 받은 것을 바로 넘긴다.
+     */
+    public static void updateGameprofile(GameProfile profile, java.util.function.Consumer<GameProfile> callback) {
+        if (profile != null && profile.getName() != null && !profile.getName().isEmpty()
+                && (profile.getId() == null || profile.getProperties().get("textures").isEmpty()) && Furnace.server().profileLookups()) {
+            BY_NAME.getUnchecked(profile.getName()).thenAccept(found -> mainThread().execute(() -> callback.accept(found.orElse(profile))));
+        } else {
+            callback.accept(profile);
+        }
+    }
+
     /** Paper {@code mainThreadExecutor}(서버 객체 자신). */
     public static Executor mainThread() { return task -> net.minecraft.server.MinecraftServer.getServer().execute(task); }
 }

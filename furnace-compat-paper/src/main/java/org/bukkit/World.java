@@ -784,10 +784,10 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** 값을 바꾼다(WorldGameRuleChangeEvent 를 부르고, 취소되면 false). 범위 검사는 하지 않는다(Paper 와 같다). */
     <T> boolean setGameRule(GameRule<T> rule, T newValue);
 
-    /** spawnChunkRadius 가 0 보다 큰가(Paper 1.21.1). */
+    /** 스폰 청크를 올려 두는가. */
     boolean getKeepSpawnInMemory();
 
-    /** true 면 spawnChunkRadius 를 기본값(2)으로, false 면 0 으로(Paper 1.21.1). */
+    /** true 면 스폰 청크를 올려 두고, false 면 놓아 준다. */
     void setKeepSpawnInMemory(boolean keepLoaded);
 
     // ---- 나무 생성(T-141 E5, Paper CraftWorld·CraftRegionAccessor#generateTree). 소유 region 스레드 전용.

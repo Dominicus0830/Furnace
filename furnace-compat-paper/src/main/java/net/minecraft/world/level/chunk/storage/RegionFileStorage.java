@@ -21,6 +21,9 @@ public class RegionFileStorage implements AutoCloseable {
     private final boolean sync;
     private final boolean isChunkData;
     private final LongLinkedOpenHashSet nonExistingRegionFiles = new LongLinkedOpenHashSet();
+    /** 서버 손잡이 칸({@link NmsBoundCalls#bind}). 전역 표에 두면 손잡이가 월드를, 월드가 이 객체를 붙들어 내린 월드가 메모리에 남는다. */
+    @SuppressWarnings("unused")
+    private transient Object furnace$bound;
 
     protected RegionFileStorage(Path folder, boolean sync) { this(folder, sync, false); }
 
@@ -64,10 +67,23 @@ public class RegionFileStorage implements AutoCloseable {
 
     /** 바닐라: 연 지역 파일을 모두 닫는다. 서버에 묶인 저장소는 연 파일이 없다. */
     @Override
-    public synchronized void close() throws IOException { paperClose(); }
+    public synchronized void close() throws IOException { eachOpen(RegionFile::close); }
 
-    @NmsPaperBody("close")
-    private void paperClose() throws IOException { throw noBody("close"); }
+    private interface FileStep { void run(RegionFile file) throws IOException; }
+
+    /** 연 파일마다 돈다. 하나가 던져도 나머지를 다 돌고, 첫 예외에 나머지를 붙여 던진다. */
+    private void eachOpen(FileStep step) throws IOException {
+        IOException failed = null;
+        for (RegionFile file : regionCache.values()) {
+            try {
+                step.run(file);
+            } catch (IOException e) {
+                if (failed == null) failed = e;
+                else failed.addSuppressed(e);
+            }
+        }
+        if (failed != null) throw failed;
+    }
 
     public synchronized void flush() throws IOException {
         if (NmsBoundCalls.bound(this)) NmsBoundCalls.call(this, "RegionFileStorage#flush", new Object[0]);

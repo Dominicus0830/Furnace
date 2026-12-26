@@ -41,7 +41,7 @@ class BrigadierPatchTest {
         }.define();
         Object instance = node.getConstructor().newInstance();
         node.getMethod("removeCommand", String.class).invoke(instance, "a");
-        assertEquals(node, node.getField("clientNode").getType(), "Paper 의 clientNode 필드");
+        assertEquals("com.mojang.brigadier.tree.LiteralCommandNode", node.getField("clientNode").getType().getName(), "Paper 의 clientNode 필드");
         java.util.function.Predicate<String> all = s -> true;
         node.getField("requirement").set(instance, all);
         assertEquals(true, node.getMethod("canUse", String.class).invoke(instance, "x"), "Paper 처럼 requirement 를 바꿀 수 있다");

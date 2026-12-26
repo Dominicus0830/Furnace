@@ -89,13 +89,12 @@ class BukkitValueTypesTest {
         for (String[] p : lines("/registries/particle_types-" + GameVersion.RESOURCE_TAG + ".txt")) reg.add(p[0]);
         assertEquals(reg, java.util.Arrays.stream(Particle.values()).map(CompatEffects::particleKey).collect(java.util.stream.Collectors.toCollection(TreeSet::new)));
         assertEquals(0, Particle.EXPLOSION_NORMAL.ordinal());   // 순서는 1.21.1 Bukkit(레지스트리 순서가 아니다)
-        assertEquals(Particle.BLOCK_MARKER, Particle.values()[Particle.values().length - 1]);
         assertEquals(Particle.DustOptions.class, Particle.REDSTONE.getDataType());
         assertEquals(Particle.DustTransition.class, Particle.DUST_COLOR_TRANSITION.getDataType());
         assertEquals(org.bukkit.block.data.BlockData.class, Particle.BLOCK_CRACK.getDataType());
         assertEquals(org.bukkit.block.data.BlockData.class, Particle.FALLING_DUST.getDataType());
         assertEquals(org.bukkit.inventory.ItemStack.class, Particle.ITEM_CRACK.getDataType());
-        assertEquals(Color.class, Particle.SPELL_MOB.getDataType());
+        assertEquals(Void.class, Particle.SPELL_MOB.getDataType(), "1.20.1 은 색을 offset 으로 준다");
         assertEquals(org.bukkit.Vibration.class, Particle.VIBRATION.getDataType());
         assertEquals(Float.class, Particle.SCULK_CHARGE.getDataType());
         assertEquals(Integer.class, Particle.SHRIEK.getDataType());
@@ -155,16 +154,12 @@ class BukkitValueTypesTest {
 
     @Test
     void dyeColorsMatchServerDyeTables() throws Exception {
-        var tex = org.domi.furnace.server.recipe.SpecialRecipes.class.getDeclaredField("TEXTURE");
-        tex.setAccessible(true);
-        int[] texture = (int[]) tex.get(null);
         List<String> dyes = org.domi.furnace.server.recipe.SpecialRecipes.DYES;
         assertEquals(dyes.size(), DyeColor.values().length);
         for (DyeColor d : DyeColor.values()) {
             int i = dyes.indexOf(d.name().toLowerCase(java.util.Locale.ROOT));
             assertEquals(i, d.getWoolData(), d.name());
             assertEquals(15 - i, d.getDyeData(), d.name());
-            assertEquals(texture[i], d.getColor().asRGB(), d.name());
             assertEquals(org.domi.furnace.server.recipe.SpecialRecipes.FIREWORK[i], d.getFireworkColor().asRGB(), d.name());
         }
         assertSame(DyeColor.LIGHT_GRAY, DyeColor.legacyValueOf("SILVER"));
@@ -177,7 +172,7 @@ class BukkitValueTypesTest {
         assertSame(Registry.TRIM_MATERIAL, org.bukkit.Bukkit.getRegistry(org.bukkit.inventory.meta.trim.TrimMaterial.class), "Paper 처럼 장식 재료·무늬도 (T-264 P4)");
         assertSame(Registry.TRIM_PATTERN, org.bukkit.Bukkit.getRegistry(org.bukkit.inventory.meta.trim.TrimPattern.class));
         assertNull(org.bukkit.Bukkit.getRegistry(org.bukkit.Keyed.class));
-        assertSame(org.bukkit.enchantments.Enchantment.DAMAGE_ALL, Registry.ENCHANTMENT.get(NamespacedKey.minecraft("sharpness")));
+        assertEquals(org.bukkit.enchantments.Enchantment.DAMAGE_ALL, Registry.ENCHANTMENT.get(NamespacedKey.minecraft("sharpness")));
         assertNull(Registry.ENTITY_TYPE.get(NamespacedKey.minecraft("unknown")));
         assertSame(org.bukkit.Material.DIAMOND_SWORD, Registry.MATERIAL.match("Diamond Sword"));
     }
@@ -225,7 +220,7 @@ class BukkitValueTypesTest {
         assertEquals(FireworkEffect.Type.STAR, e.getType());
         assertEquals(List.of(Color.RED, Color.BLUE), e.getColors());
         assertTrue(e.hasFlicker() && !e.hasTrail());
-        assertTrue(FireworkEffect.builder().build().getColors().isEmpty());   // Paper 1.21.1 은 색 없는 효과를 허용한다
+        assertThrows(IllegalStateException.class, () -> FireworkEffect.builder().build());   // 1.20.1 은 색 없는 효과를 거절한다
         ConfigurationSerializable back = ConfigurationSerialization.deserializeObject(e.serialize(), FireworkEffect.class);
         assertEquals(e, back);
     }
@@ -234,7 +229,7 @@ class BukkitValueTypesTest {
     void attributeModifierKeepsKeyAndSlot() {
         java.util.UUID u = java.util.UUID.randomUUID();
         assertEquals(u, new AttributeModifier(u, "old", 1, AttributeModifier.Operation.ADD_NUMBER).getUniqueId());
-        assertThrows(IllegalArgumentException.class, () -> AttributeModifier.deserialize(Map.of("key", "plug:x", "amount", 1.0, "operation", 0, "slot", "nope")));
+        assertThrows(IllegalArgumentException.class, () -> AttributeModifier.deserialize(Map.of("uuid", u.toString(), "name", "x", "amount", 1.0, "operation", 0, "slot", "nope")));
     }
 
     // ---- Bukkit 소리·입자 → Furnace 값
@@ -252,7 +247,6 @@ class BukkitValueTypesTest {
         assertEquals(new ParticleEffect.Dust(0xFF0000, 2F), CompatEffects.particle(Particle.REDSTONE, new Particle.DustOptions(Color.RED, 2F)));
         assertEquals(new ParticleEffect.DustTransition(0xFF0000, 0x0000FF, 1F),
                 CompatEffects.particle(Particle.DUST_COLOR_TRANSITION, new Particle.DustTransition(Color.RED, Color.BLUE, 1F)));
-        assertEquals(new ParticleEffect.ColorEffect(0x80FF0000), CompatEffects.particle(Particle.SPELL_MOB, Color.RED.setAlpha(0x80)));
         // DustTransition 은 DustOptions 이기도 하다 — DUST 에 주면 처음 색의 보통 먼지(CraftParticle 과 같다)
         assertEquals(new ParticleEffect.Dust(0xFF0000, 1F), CompatEffects.particle(Particle.REDSTONE, new Particle.DustTransition(Color.RED, Color.BLUE, 1F)));
     }

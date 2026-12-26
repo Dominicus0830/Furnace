@@ -29,7 +29,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
             new Hook(TICK, "tick"),
             new Hook(RIDE_TICK, "rideTick"),
             new Hook(MOVE, "move", net.minecraft.world.entity.MoverType.class, net.minecraft.world.phys.Vec3.class),
-            new Hook(HANDLE_PORTAL, "handlePortal"),
+            new Hook(HANDLE_PORTAL, "handleNetherPortal"),
             new Hook(AFFECTED_BY_FLUIDS, "isAffectedByFluids"),
             new Hook(DISMOUNTS_UNDERWATER, "dismountsUnderwater"),
             new Hook(HURT, "hurt", net.minecraft.world.damagesource.DamageSource.class, float.class));
@@ -134,7 +134,7 @@ public final class NmsEntityOverrides extends EntityOverrides {
                 .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE,
                         new net.minecraft.resources.ResourceLocation(h.type())));
         double[] p = h.position();
-        return new net.minecraft.world.damagesource.DamageSource(type, nms(h.direct()), nms(h.causing()),
+        return net.minecraft.world.damagesource.DamageSource.furnaceOf(type, nms(h.direct()), nms(h.causing()),
                 p == null ? null : new net.minecraft.world.phys.Vec3(p[0], p[1], p[2])).furnaceOrigin(h.origin());
     }
 

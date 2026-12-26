@@ -108,7 +108,7 @@ public interface RegionAccessor extends Keyed {
     }
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz, org.bukkit.util.Consumer<T> function) {
-        throw new UnsupportedFeature("RegionAccessor#spawn", "entities in a region being generated are not available yet (T-218)");
+        return spawn(location, clazz, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, function);
     }
 
     default <T extends org.bukkit.entity.Entity> T spawn(Location location, Class<T> clazz,

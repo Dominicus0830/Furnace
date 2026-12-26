@@ -1,5 +1,6 @@
 package org.domi.furnace.compat.nms;
 
+import org.domi.furnace.compat.nms.link.LinkTarget;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,12 +60,37 @@ public final class NmsExplosions {
         return explosion;
     }
 
+    /** 1.20.1 {@code ProtectionEnchantment.getExplosionKnockbackAfterDampener}: 방어구의 폭발 보호 최고 단계마다 밀림 15% 감소. */
+    @LinkTarget(check = "read=any")
+    public static double knockbackAfterDampener(net.minecraft.world.entity.LivingEntity entity, double knockback) {
+        int level = armorLevel(entity, org.bukkit.enchantments.Enchantment.PROTECTION_EXPLOSIONS);
+        return level > 0 ? knockback * Math.max(0.0, Math.min(1.0, 1.0 - level * 0.15)) : knockback;
+    }
+
+    /** 1.20.1 {@code ProtectionEnchantment.getFireAfterDampener}: 화염 보호 최고 단계마다 불타는 틱 15% 감소(내림). */
+    @LinkTarget(check = "read=any")
+    public static int fireAfterDampener(net.minecraft.world.entity.LivingEntity entity, int ticks) {
+        int level = armorLevel(entity, org.bukkit.enchantments.Enchantment.PROTECTION_FIRE);
+        return level > 0 ? ticks - net.minecraft.util.Mth.floor(ticks * (level * 0.15F)) : ticks;
+    }
+
+    private static int armorLevel(net.minecraft.world.entity.LivingEntity entity, org.bukkit.enchantments.Enchantment enchantment) {
+        var equipment = ((org.bukkit.entity.LivingEntity) entity.getBukkitEntity()).getEquipment();
+        int max = 0;
+        if (equipment != null) {
+            for (var item : equipment.getArmorContents()) {
+                if (item != null) max = Math.max(max, item.getEnchantmentLevel(enchantment));
+            }
+        }
+        return max;
+    }
+
     /**
      * 바닐라가 폭발에 만드는 꼴(서버 폭발이 스스로 만드는 출처와 같다)이면 그 종류 이름, 아니면 null(플러그인 출처를 그대로 넘긴다):
      * explosion·player_explosion 은 직접 원인 = 폭발 엔티티이고 원인 엔티티가 있을 때만 player_explosion, bad_respawn_point 는 원인 없음 — 셋 다 Paper 덧붙임 없음.
      */
     private static String vanillaDamageType(DamageSource ds, Entity source) {
-        if (ds.getDirectBlock() != null || ds.getDirectBlockState() != null || ds.getCustomEventDamager() != ds.getDirectEntity()
+        if (ds.furnaceDirectBlock() != null || ds.explodedBlockState != null || ds.furnaceEventDamager() != ds.getDirectEntity()
                 || ds.isSweep() || ds.isCritical() || ds.isPoison() || ds.isMelting() || ds.sourcePositionRaw() != null) {
             return null;
         }
@@ -82,9 +108,9 @@ public final class NmsExplosions {
         String type = ds.typeHolder().unwrapKey().map(k -> k.location().toString())
                 .orElseThrow(() -> new IllegalArgumentException("Level#explode: damage type " + ds.type().msgId() + " is not registered"));
         Vec3 pos = ds.sourcePositionRaw();
-        var block = ds.getDirectBlock();
-        var state = ds.getDirectBlockState();
-        Entity damager = ds.getCustomEventDamager() != ds.getDirectEntity() ? ds.getCustomEventDamager() : null;
+        var block = ds.furnaceDirectBlock();
+        var state = ds.explodedBlockState;
+        Entity damager = ds.furnaceEventDamager() != ds.getDirectEntity() ? ds.furnaceEventDamager() : null;
         int flags = (ds.isSweep() ? 1 : 0) | (ds.isCritical() ? 2 : 0) | (ds.isPoison() ? 4 : 0) | (ds.isMelting() ? 8 : 0);
         return new ChunkInternals.ExplosionDamage(type, api(ds.getEntity()), api(ds.getDirectEntity()), pos == null ? null : new double[] {pos.x, pos.y, pos.z},
                 block == null ? null : new org.domi.furnace.api.world.BlockPos(block.getX(), block.getY(), block.getZ()),

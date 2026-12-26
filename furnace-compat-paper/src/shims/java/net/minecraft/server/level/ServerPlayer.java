@@ -16,6 +16,8 @@ class ServerPlayer {
     private volatile boolean furnaceDetached;
     /** 플러그인이 만들어 placeNewPlayer 로 접속시킨 플레이어인가. */
     private volatile boolean furnacePluginMade;
+    /** 호환 모듈 전용: 월드에 없는 플레이어의 {@code latency} 칸. */
+    public volatile int furnaceLatency;
 
     /** 바닐라처럼 공개 필드(Paper 도 같다): 게임 모드·블록 부수기(NMS shim 3번 묶음). */
     public final ServerPlayerGameMode gameMode;
@@ -623,12 +625,6 @@ class ServerPlayer {
                     + " its abilities to (vanilla and Paper throw NullPointerException)");
         }
         getAbilities().furnacePush(true);
-    }
-
-    /** Paper {@code resendItemInHands}: 두 손의 칸을 서버 값으로 다시 보낸다(클라이언트가 어긋났을 때). */
-    public void resendItemInHands() {
-        if (furnaceDetached) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayer#resendItemInHands", "a player that is not in a world has no client");
-        org.domi.furnace.compat.nms.NmsChunks.bridge().resendItemInHandsNow(getBukkitEntity().furnaceHandle());
     }
 
     /** 바닐라처럼 공개 필드(Paper 도 같다). 바닐라 생성자로 만든 플레이어와 로그인 단계의 플레이어는 null. */

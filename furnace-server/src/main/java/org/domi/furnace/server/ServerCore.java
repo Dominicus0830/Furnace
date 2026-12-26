@@ -303,6 +303,8 @@ public final class ServerCore {
             return id >= 0 && id < names.size() ? names.get(id) : null;
         }
 
+        public boolean isLoaded(int x, int z) { return world.regionizer().ownerOf(x >> 4, z >> 4) != null; }
+
         /** 그 칸 청크를 지금 스레드가 가진 region 에서만 읽는다(아니면 null — 위치 조건은 거짓). */
         public org.domi.furnace.server.loot.LootBlockState blockAt(int x, int y, int z) {
             int cx = x >> 4, cz = z >> 4;
@@ -1820,10 +1822,9 @@ public final class ServerCore {
                 new org.domi.furnace.api.world.Location(dimension, previous.x(), previous.y(), previous.z(), previous.yaw(), 0f)));
     }
 
-    /** 바닐라 ServerLevel.setDefaultSpawnPos: 바뀌었으면 level.dat 에 남기고 모두에게 알린다. */
+    /** 바닐라 1.20.1 ServerLevel.setDefaultSpawnPos: level.dat 에 남기고, 같은 자리여도 모두에게 알린다. */
     public void setWorldSpawn(int x, int y, int z, float angle) {
         var old = world.defaultSpawn();
-        if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return;
         var spawn = new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle);
         synchronized (levelData) {   // level.dat 옮기기·쓰기(synchronized(level))와 엇갈려 네 칸이 찢어지지 않게 — 플러그인은 아무 스레드에서 부른다
             levelData.spawnX = x;
@@ -1844,7 +1845,6 @@ public final class ServerCore {
             return;
         }
         var old = w.defaultSpawn();
-        if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return;
         w.ownSpawn(new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle));
         spawnChanged(w, old);
     }
@@ -2005,6 +2005,9 @@ public final class ServerCore {
         public boolean ultraWarm() { return false; }
         public int maxChainedNeighborUpdates() { return settings.get().maxChainedNeighborUpdates; }
         public void forEachPlayer(java.util.function.Consumer<Player> c) { world.forEachPlayerHere(c); }
+
+        @Override
+        public Player globalPlayer(UUID id) { return playerByUuid(id); }
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { world.forEachConnectedPlayerHere(c); }
         public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return world.playerIndex(); }
         public boolean biomeIs(int x, int y, int z, String tag) {
@@ -2335,6 +2338,7 @@ public final class ServerCore {
         @Override public float thunderLevel(float delta) { return sky() ? w.clock().thunderLevel(delta) : 0f; }
         @Override public float thunderLevel() { return sky() ? w.clock().thunderLevel() : 0f; }
         @Override public void forEachPlayer(java.util.function.Consumer<Player> c) { w.forEachPlayerHere(c); }
+        @Override public Player globalPlayer(UUID id) { return playerByUuid(id); }
         @Override public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { w.forEachConnectedPlayerHere(c); }
         @Override public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return w.playerIndex(); }
         @Override public org.domi.furnace.server.block.LevelServices.DimensionTravel dimensionTravel() { return w.travelService(); }

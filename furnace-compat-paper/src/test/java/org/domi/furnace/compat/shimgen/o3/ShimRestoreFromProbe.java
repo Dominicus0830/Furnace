@@ -190,7 +190,7 @@ public final class ShimRestoreFromProbe {
         on(() -> { call(tnt, "discard"); return null; });
         on(() -> { level.addDuringTeleport(tnt2); return null; });
         on(() -> {
-            check(out, "tnt source", thrower.getUniqueId(), bTnt.getSource() == null ? null : bTnt.getSource().getUniqueId());
+            check(out, "tnt source is not saved", null, bTnt.getSource());   // 1.20.1 은 저장 값만 옮기고 불붙인 이는 저장하지 않는다
             check(out, "tnt fuse", true, bTnt.getFuseTicks() > 900);
             bTnt.remove();
             return null;
@@ -203,7 +203,7 @@ public final class ShimRestoreFromProbe {
         on(() -> { call(vex2, "restoreFrom", vex); return null; });
         on(() -> { call(vex, "discard"); return null; });
         on(() -> { level.addDuringTeleport(vex2); return null; });
-        check(out, "vex owner", true, on(() -> call(vex2, "getOwner") == zombie));
+        check(out, "vex owner is not saved", null, on(() -> call(vex2, "getOwner")));
         on(() -> { call(zombie, "discard"); call(vex2, "discard"); return null; });
     }
 
@@ -239,8 +239,8 @@ public final class ShimRestoreFromProbe {
             check(out, "item", new ItemStack(Material.DIAMOND, 5), to.getInventory().getItem(2));
             check(out, "helmet", new ItemStack(Material.IRON_HELMET), to.getInventory().getHelmet());
             check(out, "ender chest", new ItemStack(Material.EMERALD, 2), to.getEnderChest().getItem(4));
-            check(out, "max health base", 30.0, to.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getBaseValue());
-            check(out, "health", 25.0, to.getHealth());
+            check(out, "max health base is not copied", 20.0, to.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getBaseValue());
+            check(out, "health up to the maximum", 20.0, to.getHealth());
             check(out, "food", 11, to.getFoodLevel());
             check(out, "saturation", 3.0F, to.getSaturation());
             check(out, "exhaustion", 1.5F, to.getExhaustion());

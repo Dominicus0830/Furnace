@@ -47,14 +47,11 @@ public class BrewingStandMenu extends ContainerBackedMenu {
 
         @Override public int getMaxStackSize() { return 1; }
 
-        /** PotionSlot.onTake: 꺼낸 물약에 potion 이 있으면 brewed_potion(플레이어, potion). */
+        /** PotionSlot.onTake: brewed_potion(플레이어, 꺼낸 병의 물약 — 빈 병이면 minecraft:empty). */
         @Override public void onTake(MenuPlayer player, ItemStack stack) {
-            String potion = org.domi.furnace.server.item.PotionBrewing.potionOf(stack);
+            String potion = PotionBrewing.potionOf(stack);
             var sp = player.entityPlayer();
-            if (potion != null && sp != null) {
-                String id = potion.indexOf(':') < 0 ? "minecraft:" + potion : potion;
-                sp.triggerAdvancement(a -> a.triggerBrewed(id));
-            }
+            if (sp != null) sp.triggerAdvancement(a -> a.triggerBrewed(potion));
             super.onTake(player, stack);
         }
 

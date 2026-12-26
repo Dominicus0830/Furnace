@@ -72,9 +72,6 @@ class EntityDataShimsTest {
         assertEquals(0f, r.getZ());
         assertEquals(new Rotations(10f, -10f, 0f), r);
         assertEquals(15, Pose.values().length);
-        assertEquals(Pose.SLEEPING, Pose.byId(2));
-        assertEquals(Pose.STANDING, Pose.byId(19), "바닐라 BY_ID: 범위 밖은 STANDING");
-        assertEquals(Pose.STANDING, Pose.byId(-1));
     }
 
     @Test

@@ -320,11 +320,11 @@ public final class ChunkPipeline {
     }
 
     /**
-     * 생성 단계 유체 틱을 청크 NBT fluid_ticks(바닐라 ProtoChunk 저장 형식: i·x·y·z·t=0·p=0)로 남긴다. 청크가 레벨에 붙을 때
+     * 생성 단계 유체 틱을 청크 NBT fluid_ticks(바닐라 ProtoChunk 저장 형식: i·x·y·z·t·p=0)로 남긴다. 청크가 레벨에 붙을 때
      * Region 이 예약 틱으로 건다(ChunkLevel.loadChunkTicks).
      * 순서: 후처리 유체 칸 먼저(바닐라 LevelChunk.postProcessGeneration 은 청크가 틱을 받기 시작할 때 그 자리에서 fluidState.tick 을
-     * 돌린 뒤에 ProtoChunk 예약을 푼다 — 여기서는 같은 틱에 먼저 돌도록 0 틱 예약을 앞에 둔다), 그다음 생성 중 예약 순서.
-     * 같은 칸·종류는 하나만(서버 예약 틱도 칸·종류로 겹치지 않는다).
+     * 돌린 뒤에 ProtoChunk 예약을 푼다 — t = ChunkLevel.POST_PROCESS_T 로 적어 두면 레벨이 어느 예약보다 먼저 그 자리에서 돌린다), 그다음 생성 중 예약(t=0) 순서.
+     * 두 갈래마다 같은 칸·종류는 하나만(서버 예약 틱도 칸·종류로 겹치지 않는다).
      */
     static void finishFluidTicks(ChunkColumn col, int cx, int cz, List<int[]> postProcessed) {
         List<int[]> postProcessFluids = new ArrayList<>(postProcessed.size());
@@ -340,8 +340,9 @@ public final class ChunkPipeline {
         if (postProcessFluids.isEmpty() && gen.isEmpty()) return;
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
         java.util.Set<Long> seen = new java.util.HashSet<>();
-        for (int[] t : postProcessFluids) addFluidTick(list, seen, t[0], t[1], t[2], t[3]);
-        for (int[] t : gen) addFluidTick(list, seen, cx * 16 + t[0], t[1], cz * 16 + t[2], t[3]);
+        for (int[] t : postProcessFluids) addFluidTick(list, seen, t[0], t[1], t[2], t[3], org.domi.furnace.server.block.ChunkLevel.POST_PROCESS_T);
+        seen.clear();
+        for (int[] t : gen) addFluidTick(list, seen, cx * 16 + t[0], t[1], cz * 16 + t[2], t[3], 0);
         extraNbtOf(col).putList("fluid_ticks", list);
     }
 
@@ -378,10 +379,10 @@ public final class ChunkPipeline {
 
     private static final String[] FLUID_NAMES = {"minecraft:empty", "minecraft:flowing_water", "minecraft:water", "minecraft:flowing_lava", "minecraft:lava"};
 
-    private static void addFluidTick(org.domi.furnace.server.net.io.nbt.NbtList list, java.util.Set<Long> seen, int x, int y, int z, int type) {
+    private static void addFluidTick(org.domi.furnace.server.net.io.nbt.NbtList list, java.util.Set<Long> seen, int x, int y, int z, int type, int delay) {
         if (type <= 0 || type >= FLUID_NAMES.length) return;
         if (!seen.add((x & 15) | (z & 15) << 4 | (long) type << 8 | (long) y << 12)) return;   // 한 청크 안의 칸·종류
-        list.add(savedTick(FLUID_NAMES[type], x, y, z, 0));
+        list.add(savedTick(FLUID_NAMES[type], x, y, z, delay));
     }
 
     /** 바닐라 SavedTick 저장 형식. */

@@ -91,10 +91,6 @@ class net.minecraft.world.level.storage.LevelStorageSource
 # 플러그인이 만든 월드 폴더(12-23): 폴더 잠금과 심볼릭 링크 검사
 class net.minecraft.util.DirectoryLock
 class net.minecraft.world.level.validation.DirectoryValidator
-ref net.minecraft.world.level.validation.PathAllowList
-  <init>(Ljava/util/List;)V
-  matches
-  readPlain
 # 플레이어 저장 파일(PlayerList.playerIo, 2026-12-22): 읽기·쓰기는 서버 저장 줄로(NmsPlayerFiles)
 class net.minecraft.world.level.storage.PlayerDataStorage
 # 디스크 저장소(2026-12-22, 설계 docs/compat/level-region-storage-2026-12-22.md): 플러그인이 만든 것은 Paper 그대로, 서버 월드의 것은 서버 저장에 묶는다(NmsLevelStorages)
@@ -233,12 +229,6 @@ class net.minecraft.world.entity.raid.Raid
   raidEvent:Lnet/minecraft/server/level/ServerBossEvent; => org.domi.furnace.compat.nms.NmsLiveBossEvent.raid port
 class net.minecraft.world.entity.raid.Raids
   raidMap => org.domi.furnace.compat.nms.NmsRaids.raidMap read=any
-# 지도 깃발 표식(MapItemSavedData#getBanners 가 서버 깃발 목록으로 만든다 — 지도 표식 쓰기 다리 2026-12-20)
-ref net.minecraft.world.level.saveddata.maps.MapBanner
-  <init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/network/chat/Component;)V
-  getPos
-  getColor
-  getName
 # 폭발 원인 종류(Level#explode 인자 — 폭발 결과 다리 2026-12-20): 서버 게임 규칙으로 블록 처리 방식을 정한다
 ref net.minecraft.world.level.Level$ExplosionInteraction
   NONE

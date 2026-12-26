@@ -133,7 +133,7 @@ public final class ShimEntityVirtualsProbe {
         // 살아 있지 않은 종류
         Entity tnt = spawn(EntityType.TNT, 4, 4);
         CompoundTag tt = on(() -> additional(tnt.getClass(), tnt));
-        check(out, "tnt keys " + tt.getAllKeys(), true, tt.contains("fuse"));
+        check(out, "tnt keys " + tt.getAllKeys(), true, tt.contains("Fuse"));
         on(() -> { tnt.discard(); creeper.discard(); fresh.discard(); return null; });
     }
 
@@ -230,9 +230,11 @@ public final class ShimEntityVirtualsProbe {
         check(out, "removeVehicle unlinks", null, on(hen::getVehicle));
         check(out, "removeVehicle does not move", y, on(hen::getY));
         on(() -> hen.startRiding(pig, true));
+        server.tick(2);   // 탄 자리는 탈것의 틱(positionRider)이 정한다
+        check(out, "rides above the pig", true, on(() -> hen.getY() > pig.getY() + 0.5));
         on(() -> { hen.stopRiding(true); return null; });
         check(out, "stopRiding(true) unlinks", null, on(hen::getVehicle));
-        check(out, "stopRiding moves to the dismount spot", true, !Objects.equals(y, on(hen::getY)));
+        check(out, "stopRiding moves to the dismount spot", on(pig::getY), on(hen::getY));
         on(() -> { FieldRedirects.set$Entity$stuckSpeedMultiplier(hen, new Vec3(0.25, 0.05, 0.25)); return null; });
         check(out, "stuckSpeedMultiplier", new Vec3(0.25, 0.05, 0.25), on(() -> FieldRedirects.get$Entity$stuckSpeedMultiplier(hen)));
         on(() -> { pig.discard(); hen.discard(); return null; });

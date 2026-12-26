@@ -74,12 +74,10 @@ class BukkitDamageableTest {
     }
 
     @Test
-    void absorptionIsCappedByTheAttributeAndTakesDamageFirst() {
+    void absorptionTakesDamageFirst() {
         LivingEntity s = skeleton(0);
         try {
             owner(() -> {
-                s.setAbsorptionAmount(4);
-                assertEquals(0.0, s.getAbsorptionAmount(), 1e-6, "최대 흡수 0 이면 잘린다(바닐라 setAbsorptionAmount)");
                 s.setAbsorptionAmount(4);
                 assertEquals(4.0, s.getAbsorptionAmount(), 1e-6);
                 s.damage(3);
@@ -149,7 +147,8 @@ class BukkitDamageableTest {
             java.util.concurrent.locks.LockSupport.parkNanos(2_000_000L);
         }
         p.setAbsorptionAmount(4);
-        assertEquals(0.0, p.getAbsorptionAmount(), 1e-6);
+        assertEquals(4.0, p.getAbsorptionAmount(), 1e-6, "1.20.1 은 흡수에 위 한도가 없다");
+        p.setAbsorptionAmount(0);
         p.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 20000, 1));
         until = System.nanoTime() + 15_000_000_000L;
         while (p.getAbsorptionAmount() == 0 && System.nanoTime() < until) {

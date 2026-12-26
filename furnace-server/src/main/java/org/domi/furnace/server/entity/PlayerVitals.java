@@ -632,7 +632,35 @@ public class PlayerVitals {
 
     public synchronized void setReducedDebugInfo(boolean v) { reducedDebugInfo = v; }
 
-    public synchronized void resetFallDistance() { fallDistance = 0.0f; }
+    public void resetFallDistance() {
+        synchronized (this) { zeroFallDistance(); }
+        flushFallReset();
+    }
+
+    /** 낙하 시작 자리를 기억하는 중인가(PlayerAdvancements 가 켠다) — 그때만 fall_from_height 를 알린다. */
+    private boolean fallTracked;
+    /** 잠금 안에서 낙하 거리를 지운 일: 0 없음, 1 죽은 채로, 2 살아 있을 때. 발전 과제는 잠금 밖에서 부른다. */
+    private byte fallReset;
+
+    public synchronized void trackFallReset() { fallTracked = true; }
+
+    /** ServerPlayer.resetFallDistance 의 잠금 안쪽. */
+    private void zeroFallDistance() {
+        fallDistance = 0.0f;
+        if (!fallTracked) return;
+        fallTracked = false;
+        fallReset = (byte) (health > 0.0f ? 2 : 1);
+    }
+
+    private void flushFallReset() {
+        boolean alive;
+        synchronized (this) {
+            if (fallReset == 0) return;
+            alive = fallReset == 2;
+            fallReset = 0;
+        }
+        player.triggerAdvancement(a -> a.fallReset(new double[] {player.x(), player.y(), player.z()}, alive));
+    }
 
     /** Entity.checkSlowFallDistance: y 속도가 -0.5 보다 크면 낙하 거리를 1 로 줄인다(겉날개 비행). */
     public synchronized void checkSlowFallDistance(double vy) {
@@ -931,11 +959,12 @@ public class PlayerVitals {
     /** entity_hurt_player(맞은 플레이어)·player_hurt_entity(원인이 플레이어) — 듣는 조건이 있을 때만 값을 뜬다. */
     private void fireHurtAdvancements(DamageType type, Rider causing, Rider direct, float dealt, float taken, boolean blocked) {
         var padv = player.advancements();
-        var dmg = padv != null && (padv.hasListeners("minecraft:entity_hurt_player")
-                || causing instanceof Player cp0 && cp0.advancements() != null && cp0.advancements().hasListeners("minecraft:player_hurt_entity"))
-                ? KillCredit.source(type.key(), causing, direct) : null;
-        if (dmg != null && padv != null) player.triggerAdvancement(a -> a.triggerEntityHurtPlayer(dmg, dealt, taken, blocked));
-        if (dmg != null && causing instanceof Player ap) {
+        boolean toVictim = padv != null && padv.hasListeners("minecraft:entity_hurt_player");
+        boolean toAttacker = causing instanceof Player cp && cp.advancements() != null && cp.advancements().hasListeners("minecraft:player_hurt_entity");
+        if (!toVictim && !toAttacker) return;
+        var dmg = KillCredit.source(type.key(), causing, direct);
+        if (toVictim) player.triggerAdvancement(a -> a.triggerEntityHurtPlayer(dmg, dealt, taken, blocked));
+        if (toAttacker && causing instanceof Player ap) {
             var victim = KillCredit.lootOf(player);
             ap.triggerAdvancement(a -> a.triggerHurtEntity(victim, dmg, dealt, taken, blocked));
         }
@@ -1422,11 +1451,12 @@ public class PlayerVitals {
                 queueStat("minecraft:jump", 1);
                 causeFoodExhaustion(sprinting ? 0.2f : 0.05f, sprinting ? org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP_SPRINT : org.domi.furnace.api.event.player.PlayerExhaustionEvent.Reason.JUMP);
             }
-            if (waterOnPath && fallDistance != 0.0f && dx * dx + dy * dy + dz * dz >= 1.0) fallDistance = 0.0f;
+            if (waterOnPath && fallDistance != 0.0f && dx * dx + dy * dy + dz * dz >= 1.0) zeroFallDistance();
             if (landingBlock != null) fallDamage = checkFallDamage(dy, onGround, inWaterNow, landingBlock, sneaking);
             fallType = fallDamageType;
             stalagmite = landingStalagmitePos;
         }
+        flushFallReset();
         // 바닐라 fallOn → causeFallDamage → hurt 는 낙하 거리를 초기화하기 전에 일어난다(전투 기록이 낙하 거리를 본다).
         flushStats();   // jump·fall_one_cm 은 피해(damage_taken)보다 먼저
         if (fallDamage > 0) {
@@ -1436,13 +1466,14 @@ public class PlayerVitals {
         }
         synchronized (this) {
             if (landingBlock != null && onGround) {
-                fallDistance = 0.0f;
+                zeroFallDistance();
                 lastClimbable = null;
                 lastClimbablePos = null;
             }
-            if (dy > 0.0) fallDistance = 0.0f;
+            if (dy > 0.0) zeroFallDistance();
             checkMovementStatistics(dx, dy, dz, onGround, sprinting, sneaking, inWaterNow, eyeInWater, climbable);
         }
+        flushFallReset();
         flushStats();
     }
 
@@ -1559,7 +1590,7 @@ public class PlayerVitals {
     private float checkFallDamage(double dy, boolean onGround, boolean inWaterNow, String landingBlock, boolean sneaking) {
         if (inWaterNow) {
             inWater = true;
-            fallDistance = 0.0f;
+            zeroFallDistance();
         }
         float damage = 0;
         if (onGround) {
@@ -1673,15 +1704,15 @@ public class PlayerVitals {
                 wasUnderwater = s.chunkLoaded() && s.eyeInWater();
                 if (s.chunkLoaded()) {
                     inWater = s.inWater() && gameMode != GameMode.SPECTATOR;
-                    if (inWater) fallDistance = 0.0f;
+                    if (inWater) zeroFallDistance();
                     if (s.climbable() != null && gameMode != GameMode.SPECTATOR) {
                         lastClimbable = s.climbable();
                         lastClimbablePos = new org.domi.furnace.server.block.Pos(
                                 (int) Math.floor(player.x()), (int) Math.floor(player.y()), (int) Math.floor(player.z()));
-                        fallDistance = 0.0f;   // travel → handleOnClimbable → resetFallDistance
+                        zeroFallDistance();   // travel → handleOnClimbable → resetFallDistance
                     }
-                    if (abilities.flying && player.vehicle() == null) fallDistance = 0.0f;   // Player.travel 의 비행 갈래
-                    if (s.stuckInBlock()) fallDistance = 0.0f;   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
+                    if (abilities.flying && player.vehicle() == null) zeroFallDistance();   // Player.travel 의 비행 갈래
+                    if (s.stuckInBlock()) zeroFallDistance();   // 거미줄·가루눈·달콤한 열매 덤불: makeStuckInBlock
                 }
                 var voidRules = env.toggles(player.dimension());   // Paper Entity.checkBelowWorld: 켜져 있고 최소 높이 + 오프셋 아래면 LivingEntity.onBelowWorld(허공 피해량)
                 if (voidRules.voidEnabled() && player.y() < s.minBuildHeight() + voidRules.voidOffset()) after.add(() -> hurt(DamageType.OUT_OF_WORLD, voidRules.voidAmount()));
@@ -1736,13 +1767,15 @@ public class PlayerVitals {
             }
             if (expiring != null) expireEffects(expiring, toSelf);   // 끝난 효과의 EntityPotionEffectEvent 는 잠금 밖에서
         }
-        if (effectsExpired) {   // 끝난 효과마다 바닐라는 onEffectRemoved 에서 effects_changed — 잠금 밖에서 한 번
-            effectsExpired = false;
+        if (effectsTicked) {   // 이번 효과 틱에서 끝났거나(onEffectRemoved) 다시 알린 것(onEffectUpdated)이 있으면 effects_changed — 잠금 밖에서 한 번
+            effectsTicked = false;
+            if (!hasEffect(MobEffect.LEVITATION)) player.triggerAdvancement(a -> a.levitationEnded());
             notifyEffectsChanged();
         }
         runPendingEffectHurts();
         if (parts.base() && effectColor() > 0) LivingEntity.drawEffectParticle(player.random(), player.isInvisible(), effectsAmbient());
         synchronized (this) { freezeHurt = tickAiLocked(s, parts, freezeImmuneWear, toSelf, toTrackers); }
+        flushFallReset();
         if (freezeHurt) hurt(DamageType.byKey("freeze"), 1.0f);
         if (parts.food()) {
             synchronized (this) { food.tick(foodOwner); }   // Player.tick 은 죽은 뒤에도 돌린다(회복 셈은 0 으로)
@@ -2455,6 +2488,11 @@ public class PlayerVitals {
         }
         flushEffectPackets();
         runPendingEffectHurts();
+        if (existing == null && incoming.effect() == MobEffect.LEVITATION) {
+            double[] at = {player.x(), player.y(), player.z()};
+            int tick = tickCount();
+            player.triggerAdvancement(a -> a.levitationStarted(at, tick));
+        }
         if (changed) notifyEffectsChanged(source);
         return changed;
     }
@@ -2474,7 +2512,7 @@ public class PlayerVitals {
 
     private void notifyEffectsChanged(org.domi.furnace.server.loot.LootEntity source) { player.triggerAdvancement(a -> a.triggerEffectsChanged(source)); }
 
-    private volatile boolean effectsExpired;
+    private volatile boolean effectsTicked;
 
     /** 마시기 같은 즉시 효과(근접도 1.0). */
     /** 즉시 효과가 이 플레이어를 때릴 양(피해가 아니면 -1) — 때리는 쪽이 원인(물약·주인)을 붙여 때린다. */
@@ -2504,6 +2542,7 @@ public class PlayerVitals {
             if (removed) onEffectRemovedLocked(e);
         }
         flushEffectPackets();
+        if (removed && effect == MobEffect.LEVITATION) player.triggerAdvancement(a -> a.levitationEnded());
         if (removed) notifyEffectsChanged();
         return removed;
     }
@@ -2526,19 +2565,19 @@ public class PlayerVitals {
     public int removeAllEffects(Cause cause) {
         java.util.List<MobEffectInstance> all;
         synchronized (this) { all = new java.util.ArrayList<>(effects.values()); }
-        boolean any = false;
         for (MobEffectInstance e : all) {
             synchronized (this) { if (effects.get(e.effect()) != e) continue; }
             if (potionCancelled(e, cause, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Action.CLEARED)) continue;
+            // 바닐라는 지우는 도중(그 효과가 아직 목록에 있을 때) onEffectRemoved 를 부른다 — 효과마다 effects_changed
+            if (e.effect() == MobEffect.LEVITATION) player.triggerAdvancement(a -> a.levitationEnded());
+            notifyEffectsChanged();
             synchronized (this) {
                 if (effects.get(e.effect()) != e) continue;
                 effects.remove(e.effect());
                 onEffectRemovedLocked(e);
-                any = true;
             }
         }
         flushEffectPackets();
-        if (any) notifyEffectsChanged();
         return all.size();
     }
 
@@ -2557,7 +2596,7 @@ public class PlayerVitals {
 
     /** 효과 틱 뒤 허기 앞(느린 낙하·공중 부양 낙하 초기화, 냉각, 죽음 시간, 평화로움 회복). 잠금 안에서. 돌려줌: 냉각 피해를 줄지. */
     private boolean tickAiLocked(Surroundings s, TickParts parts, boolean freezeImmuneWear, java.util.List<Packet> toSelf, java.util.List<Packet> toTrackers) {
-        if (effects.containsKey(MobEffect.SLOW_FALLING) || effects.containsKey(MobEffect.LEVITATION)) fallDistance = 0.0f;
+        if (effects.containsKey(MobEffect.SLOW_FALLING) || effects.containsKey(MobEffect.LEVITATION)) zeroFallDistance();
         boolean freezeHurt = parts.ai() && tickFreezingLocked(s, freezeImmuneWear);   // aiStep: travel 바로 뒤
         if (health <= 0.0f) {
             if (parts.base() && ++deathTime >= 20 && !removedAfterDeath) {
@@ -2589,6 +2628,7 @@ public class PlayerVitals {
                 boolean alive = e.tick(effectHost, tickCount, () -> {
                     reapplyLocked(e);
                     pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e));
+                    effectsTicked = true;
                 });
                 if (!alive) {
                     if (events) {
@@ -2597,10 +2637,11 @@ public class PlayerVitals {
                     } else {
                         effects.remove(e.effect());
                         onEffectRemovedLocked(e);
-                        effectsExpired = true;
+                        effectsTicked = true;
                     }
                 } else if (e.duration() % 600 == 0) {
                     pendingEffectPackets.add(org.domi.furnace.server.net.protocol.play.UpdateMobEffect.of(player.entityId(), e));
+                    effectsTicked = true;
                 }
             }
         } finally {
@@ -2624,7 +2665,7 @@ public class PlayerVitals {
                     if (effects.get(e.effect()) != e) continue;
                     effects.remove(e.effect());
                     onEffectRemovedLocked(e);
-                    effectsExpired = true;
+                    effectsTicked = true;
                 }
             }
         } finally {

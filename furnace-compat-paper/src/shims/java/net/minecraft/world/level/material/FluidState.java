@@ -41,7 +41,7 @@ class FluidState {
 
     public boolean isRandomlyTicking() { return owner.isRandomlyTicking(); }
 
-    public BlockState createLegacyBlock() { return owner.createLegacyState(this); }
+    public BlockState createLegacyBlock() { return owner.createLegacyBlock(this); }
 
     public boolean is(TagKey<Fluid> tag) { return owner.builtInRegistryHolder().is(tag); }
 

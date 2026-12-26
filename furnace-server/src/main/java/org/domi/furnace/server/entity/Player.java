@@ -230,7 +230,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
         /** Paper PlayerList.respawn(플러그인): 전역 스레드에서 부르면 보통 돌아오기 전에 끝난다(참). at 이 있으면 그 월드의 spot 으로. 어느 스레드에서든. */
         default boolean respawn(boolean keepAll, Entity.RemovalReason removal, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason,
-                                org.domi.furnace.server.world.World at, org.domi.furnace.api.world.Location spot) { return false; }
+                                org.domi.furnace.server.world.World at, org.domi.furnace.api.world.Location spot, boolean raise) { return false; }
 
         /** Paper PlayerList.remove(broadcast 거짓)·onDisconnect(참): 퇴장 처리를 부른 자리에서 하고 퇴장 문구를 돌려준다(없거나 이미 나갔으면 null). */
         default org.domi.furnace.api.text.Text leave(org.domi.furnace.api.text.Text message, org.domi.furnace.api.text.Text why, boolean broadcast) { return null; }
@@ -1494,10 +1494,10 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** 바닐라 ServerPlayer.awardRecipes — 새로 배운 것만 ADD 로 알린다. @return 새로 배운 수 */
     public int awardRecipes(java.util.Collection<org.domi.furnace.server.data.ResourceId> ids,
                             org.domi.furnace.server.recipe.RecipeManager recipes) {
-        var added = recipeBook.addRecipes(ids, recipes, id -> gameEvents().recipeDiscover(this, id.toString()));
-        // 바닐라 ServerRecipeBook.addRecipes: 레시피마다 recipe_unlocked 를 ADD 패킷보다 먼저
+        // 바닐라 ServerRecipeBook.addRecipes: 레시피를 하나 배울 때마다 바로 recipe_unlocked, ADD 패킷은 다 배운 뒤
         var adv = advancements;
-        if (adv != null) for (var id : added) adv.trigger("minecraft:recipe_unlocked", id);
+        var added = recipeBook.addRecipes(ids, recipes, id -> gameEvents().recipeDiscover(this, id.toString()),
+                id -> { if (adv != null) adv.trigger("minecraft:recipe_unlocked", id); });
         if (!added.isEmpty()) send(recipeBook.packet(org.domi.furnace.server.net.protocol.play.RecipeBookUpdate.ADD, added));
         return added.size();
     }
@@ -1647,8 +1647,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     /** getViewVector: 바라보는 방향의 단위 벡터. */
     public Vec3 viewVector() { return Entity.rotationVector(pitch(), yaw()); }
 
-    /** 바닐라 LivingEntity.maxUpStep: 걸어 오를 수 있는 높이. */
-    public static final float MAX_UP_STEP = 1.0F;
+    /** 바닐라 Entity.maxUpStep: 걸어 오를 수 있는 높이. ServerPlayer 생성자가 1.0 을 넣고 플러그인이 바꿀 수 있다. */
+    public volatile float maxUpStep = 1.0F;
 
     public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
 
@@ -1873,8 +1873,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
             if (result == stack) continue;
-            int nd = broke[0] ? org.domi.furnace.server.item.ItemTools.damage(stack) + n : org.domi.furnace.server.item.ItemTools.damage(result);
-            AdvTriggers.durability(this, stack, broke[0] ? Math.max(nd, org.domi.furnace.server.item.ItemTools.maxDamage(stack)) : nd);
             inventory.set(ws, result);
             if (broke[0]) {
                 var ev = new org.domi.furnace.server.net.protocol.play.EntityEvent(entityId, (byte) (49 + i));
@@ -1901,6 +1899,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 먹기·마시기 중인 손(없으면 -1)과 남은 틱 — region 스레드 전용. */
     public int usingHand = -1, usingTicks;
+    /** 쓰기 시작한 아이템 번호(LivingEntity.useItem 의 종류) — 손의 아이템 종류가 달라지면 쓰기가 끝난다. */
+    private int usingItemId = -1;
     /** Paper LivingEntity.eatStartTime·totalEatTimeTicks(몹 {@link LivingEntity} 와 같은 뜻, 기록만). */
     public long eatStartTime = -1L;
     public int totalEatTimeTicks;
@@ -1932,10 +1932,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (itemHold != null) stopUsingItem();   // 플러그인 동작의 오래 쓰기를 다른 쓰기가 밀어냈다
         boolean was = usingHand >= 0;
         usingHand = hand;
+        ItemStack using = inventory.get(hand == 0 ? inventory.heldWindowSlot() : 45);
+        usingItemId = using.isEmpty() ? -1 : using.itemId();
         usingTicks = totalEatTimeTicks = ticks;
         eatStartTime = System.nanoTime();
         if (!was) itemInteractEvent(org.domi.furnace.server.world.gameevent.GameEvent.ITEM_INTERACT_START);
     }
+
+    /** updatingUsingItem 의 ItemStack.isSameItem(손의 것, useItem). 쓰면서 다 닳아 빈 것(엔더의 눈)은 같은 것으로 본다. */
+    public boolean stillUsing(ItemStack inHand) { return inHand.isEmpty() || inHand.itemId() == usingItemId; }
 
     /** LivingEntity.stopUsingItem: 쓰던 중이었으면 멈추고 item_interact_finish(다 먹음·놓음·취소 모두). */
     public void stopUsingItem() {

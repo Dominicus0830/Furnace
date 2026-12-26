@@ -18,6 +18,7 @@ import org.bukkit.craftbukkit.profile.CraftProfileProperty;
 import org.bukkit.profile.PlayerTextures;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.entity.ProfileData;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.ProfileValue;
 
@@ -284,13 +285,20 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         if (onlineMode && (!completeFromCache || (textures && !hasTextures()))) {
             if (id != null) {
                 // 세션 서버가 준 속성이 이 프로필의 속성을 통째로 바꾼다(이름·UUID 는 그대로)
-                Compat.furnace().fetchProfile(id).join().ifPresent(found -> {
+                var found = CompatInternals.get().sessionFillProfile(data(), true);
+                if (found != null) {
                     properties.clear();
                     for (var p : found.properties()) properties.add(new ProfileProperty(p.name(), p.value(), p.signature()));
-                });
+                }
             }
+            if (isComplete()) CompatInternals.get().profileCacheAdd(data());
         }
         return isComplete() && (!onlineMode || !textures || hasTextures());
+    }
+
+    private ProfileData data() {
+        return new ProfileData(id, name == null ? "" : name,
+                properties.stream().map(p -> new org.domi.furnace.api.entity.ProfileProperty(p.getName(), p.getValue(), p.getSignature())).toList());
     }
 
     // ------------------------------------------------------------------ 복사·같음·직렬화
