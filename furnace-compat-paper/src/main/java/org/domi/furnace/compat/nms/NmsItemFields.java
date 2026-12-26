@@ -103,6 +103,30 @@ public final class NmsItemFields {
 
     /** 바닐라 BannerPatternItem.bannerPattern: {@code <무늬>_banner_pattern} 의 태그 {@code pattern_item/<무늬>}. */
     @SuppressWarnings({"rawtypes", "unchecked"})
+    private static int[] record(Item self) {
+        int[] v = NmsChunks.bridge().recordItem("minecraft:" + path(self));
+        if (v == null) throw new IllegalStateException("not a record item: " + path(self));
+        return v;
+    }
+
+    /** 음반: 비교기 출력·길이(틱)·소리(등록 이름이 아이템 이름의 music_disc_ 를 music_disc. 으로 바꾼 것). */
+    public static int recordAnalogOutput(Item self) { return record(self)[0]; }
+
+    public static int recordLengthInTicks(Item self) { return record(self)[1]; }
+
+    public static net.minecraft.sounds.SoundEvent recordSound(Item self) {
+        record(self);
+        return (net.minecraft.sounds.SoundEvent) net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation(path(self).replaceFirst("_disc_", "_disc.")));
+    }
+
+    /** 바닐라 RecordItem#getBySound(BY_NAME 은 음반마다 소리가 하나라 차례로 견준 것과 같다). 없으면 null. */
+    public static net.minecraft.world.item.RecordItem recordBySound(net.minecraft.sounds.SoundEvent sound) {
+        for (Object i : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (i instanceof net.minecraft.world.item.RecordItem r && recordSound(r) == sound) return r;
+        }
+        return null;
+    }
+
     public static net.minecraft.tags.TagKey bannerPattern(Item self) {
         String p = path(self);
         if (!p.endsWith("_banner_pattern")) throw new IllegalStateException("not a banner pattern item: " + p);

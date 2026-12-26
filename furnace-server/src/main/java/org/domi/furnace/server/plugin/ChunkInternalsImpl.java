@@ -4563,6 +4563,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public boolean removePotionMix(String key) { return org.domi.furnace.server.item.PotionBrewing.removeCustomMix(key); }
 
     @Override
+    public int[] recordItem(String item) {
+        var d = org.domi.furnace.server.item.RecordItems.of(item);
+        return d == null ? null : new int[] {d.analogOutput(), d.lengthInTicks()};
+    }
+
+    @Override
     public void resetPotionMixes() { org.domi.furnace.server.item.PotionBrewing.resetCustomMixes(); }
 
     @Override

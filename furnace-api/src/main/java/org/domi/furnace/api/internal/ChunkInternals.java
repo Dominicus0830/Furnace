@@ -3013,6 +3013,9 @@ public interface ChunkInternals {
     /** Paper PotionBrewing#removePotionMix: 지웠으면 true. */
     default boolean removePotionMix(String key) { throw new UnsupportedOperationException("removePotionMix"); }
 
+    /** 바닐라 RecordItem 의 {비교기 출력, 길이(틱)}. 음반 아이템이 아니면 null. */
+    default int[] recordItem(String item) { throw new UnsupportedOperationException("recordItem"); }
+
     /** Paper PaperPotionBrewer#resetPotionMixes: 플러그인 양조 레시피를 모두 지운다. */
     default void resetPotionMixes() { throw new UnsupportedOperationException("resetPotionMixes"); }
 

@@ -4,6 +4,7 @@
 import org.domi.furnace.compat.nms.NmsGoals
 # 목표가 자기 필드로 갖는 형식(2026-12-22, goal-own 줄) — Paper 껍데기가 이긴다
 ref net.minecraft.world.entity.ai.targeting.TargetingConditions
+  test
 class net.minecraft.world.entity.ai.goal.Goal
   <init> -> @hand
   canUse -> @each(NmsGoals.canUse) read=any

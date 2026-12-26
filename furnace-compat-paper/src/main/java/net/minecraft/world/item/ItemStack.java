@@ -168,6 +168,9 @@ public final class ItemStack {
 
     /** 바닐라 {@code popTime}: 아이템을 집었을 때 인벤토리 칸 표시에 쓰는 값. 서버 상태와 이어지지 않고 이 스택 객체만 든다. */
     private int popTime;
+    /** 모험 모드의 부수기·놓기 태그 검사(마지막 답을 기억하는 도우미). Paper 몸통이 처음 물을 때 만든다. */
+    private net.minecraft.world.item.AdventureModeCheck adventureBreakCheck;
+    private net.minecraft.world.item.AdventureModeCheck adventurePlaceCheck;
 
     public int getPopTime() { return popTime; }
 

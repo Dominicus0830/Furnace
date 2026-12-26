@@ -1094,6 +1094,7 @@ F	net/minecraft/world/entity/Display	cullingBoundingBox	Lnet/minecraft/world/phy
 F	net/minecraft/world/entity/Display	interpolationDuration	I	2	-
 F	net/minecraft/world/entity/Display	interpolationStartClientTick	J	2	-
 F	net/minecraft/world/entity/Display	lastProgress	F	2	-
+F	net/minecraft/world/entity/Display	orientation	Lorg/joml/Quaternionf;	18	-
 F	net/minecraft/world/entity/Display	renderState	Lnet/minecraft/world/entity/Display$RenderState;	2	-
 M	net/minecraft/world/entity/Display	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/Display$BillboardConstraints	16433	java/lang/Enum	net/minecraft/util/StringRepresentable	Ljava/lang/Enum<Lnet/minecraft/world/entity/Display$BillboardConstraints;>;Lnet/minecraft/util/StringRepresentable;	16409	paper-server-1.20.1
@@ -2589,6 +2590,7 @@ Q	net/minecraft/world/entity/ai/sensing/SensorType
 M	net/minecraft/world/entity/ai/sensing/SensorType	create	()Lnet/minecraft/world/entity/ai/sensing/Sensor;	1	()TU;
 C	net/minecraft/world/entity/ai/targeting/TargetingConditions	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/entity/ai/targeting/TargetingConditions
+M	net/minecraft/world/entity/ai/targeting/TargetingConditions	test	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	1	-
 C	net/minecraft/world/entity/ai/village/poi/PoiManager	33	net/minecraft/world/level/chunk/storage/SectionStorage	-	Lnet/minecraft/world/level/chunk/storage/SectionStorage<Lnet/minecraft/world/entity/ai/village/poi/PoiSection;>;	-	paper-server-1.20.1
 F	net/minecraft/world/entity/ai/village/poi/PoiManager	world	Lnet/minecraft/server/level/ServerLevel;	17	-
 M	net/minecraft/world/entity/ai/village/poi/PoiManager	add	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;)V	1	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;)V
@@ -3863,6 +3865,8 @@ C	net/minecraft/world/inventory/SmokerMenu	33	net/minecraft/world/inventory/Abst
 C	net/minecraft/world/inventory/StackedContentsCompatible	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/inventory/StackedContentsCompatible	fillStackedContents	(Lnet/minecraft/world/entity/player/StackedContents;)V	1025	-
 C	net/minecraft/world/inventory/StonecutterMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.20.1
+C	net/minecraft/world/item/AdventureModeCheck	33	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/item/AdventureModeCheck
 C	net/minecraft/world/item/AirItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.20.1
 F	net/minecraft/world/item/AirItem	block	Lnet/minecraft/world/level/block/Block;	18	-
 C	net/minecraft/world/item/ArmorItem	33	net/minecraft/world/item/Item	net/minecraft/world/item/Equipable	-	-	paper-server-1.20.1
@@ -4024,6 +4028,10 @@ F	net/minecraft/world/item/Rarity	EPIC	Lnet/minecraft/world/item/Rarity;	16409	-
 F	net/minecraft/world/item/Rarity	RARE	Lnet/minecraft/world/item/Rarity;	16409	-
 F	net/minecraft/world/item/Rarity	UNCOMMON	Lnet/minecraft/world/item/Rarity;	16409	-
 C	net/minecraft/world/item/RecordItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.20.1
+F	net/minecraft/world/item/RecordItem	analogOutput	I	18	-
+F	net/minecraft/world/item/RecordItem	lengthInTicks	I	18	-
+F	net/minecraft/world/item/RecordItem	sound	Lnet/minecraft/sounds/SoundEvent;	18	-
+M	net/minecraft/world/item/RecordItem	getBySound	(Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/world/item/RecordItem;	9	-
 C	net/minecraft/world/item/SaddleItem	33	net/minecraft/world/item/Item	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/item/ScaffoldingBlockItem	33	net/minecraft/world/item/BlockItem	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/item/ServerItemCooldowns	33	net/minecraft/world/item/ItemCooldowns	-	-	-	paper-server-1.20.1
@@ -4081,9 +4089,14 @@ C	net/minecraft/world/item/alchemy/Potion	33	java/lang/Object	-	-	-	paper-server
 Q	net/minecraft/world/item/alchemy/Potion
 M	net/minecraft/world/item/alchemy/Potion	byName	(Ljava/lang/String;)Lnet/minecraft/world/item/alchemy/Potion;	9	-
 C	net/minecraft/world/item/alchemy/PotionBrewing	33	java/lang/Object	-	-	-	paper-server-1.20.1
-Q	net/minecraft/world/item/alchemy/PotionBrewing
-M	net/minecraft/world/item/alchemy/PotionBrewing	addPotionMix	(Lio/papermc/paper/potion/PotionMix;)V	9	-
-M	net/minecraft/world/item/alchemy/PotionBrewing	removePotionMix	(Lorg/bukkit/NamespacedKey;)Z	9	-
+F	net/minecraft/world/item/alchemy/PotionBrewing	ALLOWED_CONTAINERS	Ljava/util/List;	26	Ljava/util/List<Lnet/minecraft/world/item/crafting/Ingredient;>;
+F	net/minecraft/world/item/alchemy/PotionBrewing	CONTAINER_MIXES	Ljava/util/List;	26	-
+F	net/minecraft/world/item/alchemy/PotionBrewing	CUSTOM_MIXES	Lit/unimi/dsi/fastutil/objects/Object2ObjectLinkedOpenHashMap;	26	Lit/unimi/dsi/fastutil/objects/Object2ObjectLinkedOpenHashMap<Lorg/bukkit/NamespacedKey;Lio/papermc/paper/potion/PaperPotionMix;>;
+F	net/minecraft/world/item/alchemy/PotionBrewing	POTION_MIXES	Ljava/util/List;	26	-
+C	net/minecraft/world/item/alchemy/PotionUtils	33	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/item/alchemy/PotionUtils
+M	net/minecraft/world/item/alchemy/PotionUtils	getPotion	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/alchemy/Potion;	9	-
+M	net/minecraft/world/item/alchemy/PotionUtils	setPotion	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/alchemy/Potion;)Lnet/minecraft/world/item/ItemStack;	9	-
 C	net/minecraft/world/item/crafting/AbstractCookingRecipe	1057	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	net/minecraft/world/item/crafting/Recipe	Lio/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe<Lnet/minecraft/world/Container;>;Lnet/minecraft/world/item/crafting/Recipe<Lnet/minecraft/world/Container;>;	-	paper-server-1.20.1
 Q	net/minecraft/world/item/crafting/AbstractCookingRecipe
 M	net/minecraft/world/item/crafting/AbstractCookingRecipe	getId	()Lnet/minecraft/resources/ResourceLocation;	1	-
@@ -4481,6 +4494,7 @@ C	net/minecraft/world/level/block/BucketPickup	1537	java/lang/Object	-	-	-	paper
 C	net/minecraft/world/level/block/BuddingAmethystBlock	33	net/minecraft/world/level/block/AmethystBlock	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/BushBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/ButtonBlock	33	net/minecraft/world/level/block/FaceAttachedHorizontalDirectionalBlock	-	-	-	paper-server-1.20.1
+F	net/minecraft/world/level/block/ButtonBlock	arrowsCanPress	Z	18	-
 F	net/minecraft/world/level/block/ButtonBlock	ticksToStayPressed	I	18	-
 F	net/minecraft/world/level/block/ButtonBlock	type	Lnet/minecraft/world/level/block/state/properties/BlockSetType;	18	-
 C	net/minecraft/world/level/block/CactusBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.20.1
@@ -4681,6 +4695,12 @@ C	net/minecraft/world/level/block/PowderSnowCauldronBlock	33	net/minecraft/world
 C	net/minecraft/world/level/block/PoweredBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/PoweredRailBlock	33	net/minecraft/world/level/block/BaseRailBlock	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/PressurePlateBlock	33	net/minecraft/world/level/block/BasePressurePlateBlock	-	-	-	paper-server-1.20.1
+F	net/minecraft/world/level/block/PressurePlateBlock	sensitivity	Lnet/minecraft/world/level/block/PressurePlateBlock$Sensitivity;	18	-
+C	net/minecraft/world/level/block/PressurePlateBlock$Sensitivity	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/block/PressurePlateBlock$Sensitivity;>;	16409	paper-server-1.20.1
+Q	net/minecraft/world/level/block/PressurePlateBlock$Sensitivity
+E	net/minecraft/world/level/block/PressurePlateBlock$Sensitivity	2
+F	net/minecraft/world/level/block/PressurePlateBlock$Sensitivity	EVERYTHING	Lnet/minecraft/world/level/block/PressurePlateBlock$Sensitivity;	16409	-
+F	net/minecraft/world/level/block/PressurePlateBlock$Sensitivity	MOBS	Lnet/minecraft/world/level/block/PressurePlateBlock$Sensitivity;	16409	-
 C	net/minecraft/world/level/block/PumpkinBlock	33	net/minecraft/world/level/block/StemGrownBlock	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/RailBlock	33	net/minecraft/world/level/block/BaseRailBlock	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/RedStoneOreBlock	33	net/minecraft/world/level/block/Block	-	-	-	paper-server-1.20.1
@@ -4702,6 +4722,7 @@ F	net/minecraft/world/level/block/Rotation	CLOCKWISE_90	Lnet/minecraft/world/lev
 F	net/minecraft/world/level/block/Rotation	COUNTERCLOCKWISE_90	Lnet/minecraft/world/level/block/Rotation;	16409	-
 F	net/minecraft/world/level/block/Rotation	NONE	Lnet/minecraft/world/level/block/Rotation;	16409	-
 C	net/minecraft/world/level/block/SandBlock	33	net/minecraft/world/level/block/FallingBlock	-	-	-	paper-server-1.20.1
+F	net/minecraft/world/level/block/SandBlock	dustColor	I	18	-
 C	net/minecraft/world/level/block/SaplingBlock	33	net/minecraft/world/level/block/BushBlock	net/minecraft/world/level/block/BonemealableBlock	-	-	paper-server-1.20.1
 F	net/minecraft/world/level/block/SaplingBlock	treeGrower	Lnet/minecraft/world/level/block/grower/AbstractTreeGrower;	18	-
 F	net/minecraft/world/level/block/SaplingBlock	treeType	Lorg/bukkit/TreeType;	9	-
@@ -4851,6 +4872,7 @@ F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	recipesUsed	
 M	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
 C	net/minecraft/world/level/block/entity/BannerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Nameable	-	-	paper-server-1.20.1
 F	net/minecraft/world/level/block/entity/BannerBlockEntity	baseColor	Lnet/minecraft/world/item/DyeColor;	1	-
+F	net/minecraft/world/level/block/entity/BannerBlockEntity	itemPatterns	Lnet/minecraft/nbt/ListTag;	1	-
 F	net/minecraft/world/level/block/entity/BannerBlockEntity	name	Lnet/minecraft/network/chat/Component;	2	-
 F	net/minecraft/world/level/block/entity/BannerBlockEntity	patterns	Ljava/util/List;	2	-
 M	net/minecraft/world/level/block/entity/BannerBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
@@ -5023,7 +5045,11 @@ F	net/minecraft/world/level/block/entity/JigsawBlockEntity	pool	Lnet/minecraft/r
 F	net/minecraft/world/level/block/entity/JigsawBlockEntity	target	Lnet/minecraft/resources/ResourceLocation;	2	-
 M	net/minecraft/world/level/block/entity/JigsawBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
 C	net/minecraft/world/level/block/entity/JukeboxBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/ticks/ContainerSingleItem	-	-	paper-server-1.20.1
+F	net/minecraft/world/level/block/entity/JukeboxBlockEntity	isPlaying	Z	1	-
 F	net/minecraft/world/level/block/entity/JukeboxBlockEntity	items	Lnet/minecraft/core/NonNullList;	18	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
+F	net/minecraft/world/level/block/entity/JukeboxBlockEntity	recordStartedTick	J	1	-
+F	net/minecraft/world/level/block/entity/JukeboxBlockEntity	tickCount	J	1	-
+F	net/minecraft/world/level/block/entity/JukeboxBlockEntity	ticksSinceLastEvent	I	2	-
 M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
 C	net/minecraft/world/level/block/entity/LecternBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Clearable,net/minecraft/world/MenuProvider,net/minecraft/commands/CommandSource	-	-	paper-server-1.20.1
 F	net/minecraft/world/level/block/entity/LecternBlockEntity	book	Lnet/minecraft/world/item/ItemStack;	0	-
@@ -5088,6 +5114,8 @@ F	net/minecraft/world/level/block/entity/SkullBlockEntity	isAnimating	Z	2	-
 F	net/minecraft/world/level/block/entity/SkullBlockEntity	mainThreadExecutor	Ljava/util/concurrent/Executor;	10	-
 F	net/minecraft/world/level/block/entity/SkullBlockEntity	noteBlockSound	Lnet/minecraft/resources/ResourceLocation;	1	-
 F	net/minecraft/world/level/block/entity/SkullBlockEntity	owner	Lcom/mojang/authlib/GameProfile;	1	-
+F	net/minecraft/world/level/block/entity/SkullBlockEntity	profileCache	Lnet/minecraft/server/players/GameProfileCache;	10	-
+F	net/minecraft/world/level/block/entity/SkullBlockEntity	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	10	-
 M	net/minecraft/world/level/block/entity/SkullBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
 C	net/minecraft/world/level/block/entity/SmokerBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/entity/SpawnerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.20.1
@@ -5150,18 +5178,30 @@ F	net/minecraft/world/level/block/state/BlockBehaviour	requiredFeatures	Lnet/min
 F	net/minecraft/world/level/block/state/BlockBehaviour	soundType	Lnet/minecraft/world/level/block/SoundType;	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	speedFactor	F	20	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	1057	net/minecraft/world/level/block/state/StateHolder	-	Lnet/minecraft/world/level/block/state/StateHolder<Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/block/state/BlockState;>;	1033	paper-server-1.20.1
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	blockCollisionBehavior	J	2	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	canOcclude	Z	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	conditionallyFullOpaque	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	emissiveRendering	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	hasPostProcess	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	ignitedByLava	Z	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	instrument	Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isAir	Z	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isRandomlyTicking	Z	2	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isRedstoneConductor	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isSuffocating	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isViewBlocking	Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	legacySolid	Z	131074	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	lightEmission	I	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	liquid	Z	131090	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	mapColor	Lnet/minecraft/world/level/material/MapColor;	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	offsetFunction	Ljava/util/Optional;	18	Ljava/util/Optional<Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction;>;
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	opacityIfCached	I	4	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	pushReaction	Lnet/minecraft/world/level/material/PushReaction;	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	replaceable	Z	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	requiresCorrectToolForDrops	Z	18	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	shapeExceedsCube	Z	4	-
 F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	spawnParticlesOnBreak	Z	18	-
+F	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	useShapeForLightOcclusion	Z	18	-
 C	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction	1537	java/lang/Object	-	-	1545	paper-server-1.20.1
 Q	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction
 M	net/minecraft/world/level/block/state/BlockBehaviour$OffsetFunction	evaluate	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/Vec3;	1025	-

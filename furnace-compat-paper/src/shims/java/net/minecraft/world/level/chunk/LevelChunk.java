@@ -23,6 +23,8 @@ class LevelChunk {
      * 내림 여부는 {@code getLevel().hasChunk} 로 본다).
      */
     public boolean loaded = true;
+    /** Paper: 올린 뒤 마무리(postProcessGeneration)를 했는가. 서버 청크는 서버가 올리면서 끝내고, 플러그인이 만든 청크는 아직이다. */
+    public boolean isPostProcessingDone = !furnaceLoose();
     /** 바닐라: 참이면 저장하지 않는다. Furnace 는 이 필드를 보지 않는다(받기만 한다 — 설계 3.8). */
     public boolean mustNotSave;
 
@@ -364,6 +366,46 @@ class LevelChunk {
 
     /** 바닐라 private 도우미(Paper 와 같은 이름·서명): 블록 엔티티의 게임 이벤트 청취를 건다. 서버가 블록 엔티티를 붙일 때 이미 걸었다. */
     private <T extends net.minecraft.world.level.block.entity.BlockEntity> void addGameEventListener(T blockEntity, net.minecraft.server.level.ServerLevel level) {}
+
+    /** Paper: 둘레 플레이어 가운데 가장 가까운 사람(maxRange 가 음수면 거리 제한 없음). 없으면 null. */
+    public net.minecraft.server.level.ServerPlayer findNearestPlayer(double sourceX, double sourceY, double sourceZ, double maxRange,
+                                                                     java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate) {
+        return org.domi.furnace.compat.nms.NmsNearbyPlayers.nearest(level, getPos().x, getPos().z, sourceX, sourceY, sourceZ,
+                maxRange < 0.0 ? Double.MAX_VALUE : maxRange * maxRange, predicate);
+    }
+
+    /** Paper: 거리 안(range 가 음수면 모두)의 둘레 플레이어를 ret 에 더한다. */
+    public void getNearestPlayers(double sourceX, double sourceY, double sourceZ, java.util.function.Predicate<net.minecraft.world.entity.Entity> predicate, double range,
+                                  java.util.List<net.minecraft.server.level.ServerPlayer> ret) {
+        for (var p : org.domi.furnace.compat.nms.NmsNearbyPlayers.around(level, getPos().x, getPos().z)) {
+            if (range >= 0.0 && org.domi.furnace.compat.nms.NmsNearbyPlayers.distanceSqr(p, sourceX, sourceY, sourceZ) > range * range) continue;
+            if (predicate == null || predicate.test(p)) ret.add(p);
+        }
+    }
+
+    /** Paper: 반경 3 안의 이웃 청크(로드 안 됐으면 null). 반경 밖은 Paper 도 배열 예외다. */
+    public final LevelChunk getRelativeNeighbourIfLoaded(int relativeX, int relativeZ) {
+        java.util.Objects.checkIndex(relativeX + NEIGHBOUR_CACHE_RADIUS, 2 * NEIGHBOUR_CACHE_RADIUS + 1);
+        java.util.Objects.checkIndex(relativeZ + NEIGHBOUR_CACHE_RADIUS, 2 * NEIGHBOUR_CACHE_RADIUS + 1);
+        return level.getChunkIfLoaded(getPos().x + relativeX, getPos().z + relativeZ);
+    }
+
+    public final boolean isNeighbourLoaded(int relativeX, int relativeZ) { return getRelativeNeighbourIfLoaded(relativeX, relativeZ) != null; }
+
+    public final boolean isAnyNeighborsLoaded() {
+        for (int x = -NEIGHBOUR_CACHE_RADIUS; x <= NEIGHBOUR_CACHE_RADIUS; x++) {
+            for (int z = -NEIGHBOUR_CACHE_RADIUS; z <= NEIGHBOUR_CACHE_RADIUS; z++) if (isNeighbourLoaded(x, z)) return true;
+        }
+        return false;
+    }
+
+    public final boolean areNeighboursLoaded(int radius) {
+        if (radius < 0 || radius > NEIGHBOUR_CACHE_RADIUS) throw new IllegalArgumentException("Radius not recognized: " + radius);
+        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) if (!isNeighbourLoaded(x, z)) return false;
+        return true;
+    }
+
+    static final int NEIGHBOUR_CACHE_RADIUS = 3;
 
     /** 바닐라 runPostLoad: 청크를 올린 뒤 한 번 할 일을 한다. 서버 청크는 서버가 이미 했다. */
     public void runPostLoad() {

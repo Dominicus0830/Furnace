@@ -860,6 +860,7 @@ class net.minecraft.world.entity.Display  owner=org.domi.furnace.compat.nms.NmsE
   interpolationDuration:I => client
   lastProgress:F => client
   renderState => client
+  orientation:Lorg/joml/Quaternionf; => org.domi.furnace.compat.nms.NmsDisplays.orientation read=any   # 돌아본 방향에서 다시 만든다(Paper updateOrientation)
   # 위치와 크기에서 늘 다시 나오는 값(12-23)
   cullingBoundingBox => org.domi.furnace.compat.nms.NmsDisplays.cullingBoundingBox read=owner write
 class net.minecraft.world.entity.Display$TextDisplay

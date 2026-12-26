@@ -15,7 +15,7 @@ class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   ignitedByLava:Z => NmsBlockFields.ignitedByLava pure
   liquid:Z => NmsBlockFields.stateLiquid pure
   isRandomlyTicking:Z => NmsBlockFields.stateRandomlyTicking pure
-  offsetFunction:Ljava/util/Optional; => NmsBlockFields.stateOffsetFunction pure   # 블록 속성의 어긋남 함수(없으면 null)
+  offsetFunction:Ljava/util/Optional; => NmsBlockFields.stateOffsetFunction pure   # 블록 속성의 어긋남 함수(없으면 빈 값)
   # 상태 생성자·initCache 값(2026-12-20): 블록 속성 묶음과 서버가 뽑은 빈 세계 캐시 값으로 다시 계산(NmsBlockStateFields)
   isSuffocating:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.isSuffocating pure
   isViewBlocking:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.isViewBlocking pure
@@ -25,6 +25,19 @@ class net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase
   shapeExceedsCube:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.shapeExceedsCube pure
   conditionallyFullOpaque:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.isConditionallyFullOpaque pure
   opacityIfCached:I => org.domi.furnace.compat.nms.NmsBlockStateFields.opacityIfCached pure
+  # 나머지 생성자·initCache 값: 같은 값을 돌려주는 메서드나 블록 속성에서
+  lightEmission:I => org.domi.furnace.compat.nms.NmsBlockStateFields.lightEmission pure
+  useShapeForLightOcclusion:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.useShapeForLightOcclusion pure
+  isAir:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.isAir pure
+  legacySolid:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.legacySolid pure
+  pushReaction:Lnet/minecraft/world/level/material/PushReaction; => org.domi.furnace.compat.nms.NmsBlockStateFields.pushReaction pure
+  mapColor:Lnet/minecraft/world/level/material/MapColor; => org.domi.furnace.compat.nms.NmsBlockStateFields.mapColor pure
+  requiresCorrectToolForDrops:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.requiresCorrectToolForDrops pure
+  canOcclude:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.canOcclude pure
+  isRedstoneConductor:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.isRedstoneConductor pure
+  hasPostProcess:Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate; => org.domi.furnace.compat.nms.NmsBlockStateFields.hasPostProcess pure
+  replaceable:Z => org.domi.furnace.compat.nms.NmsBlockStateFields.replaceable pure
+  blockCollisionBehavior:J => org.domi.furnace.compat.nms.NmsBlockStateFields.blockCollisionBehavior pure
 class net.minecraft.world.level.block.state.BlockState
 
 # 받침 종류(바닐라 SupportType — 상수마다 몸통이 있는 추상 열거형): 손 BlockStateBase#isFaceSturdy 가 이름으로 받는다. 실행 때는 껍데기(몸통 복사)가 이긴다(12-05).
@@ -135,8 +148,13 @@ class net.minecraft.world.level.block.StairBlock
   base:Lnet/minecraft/world/level/block/Block; => NmsBlockFields.stairBase pure
   baseState:Lnet/minecraft/world/level/block/state/BlockState; => NmsBlockFields.stairBaseState pure
 class net.minecraft.world.level.block.ButtonBlock
+  arrowsCanPress:Z => NmsBlockFields.arrowsCanPress pure
   ticksToStayPressed:I => NmsBlockFields.ticksToStayPressed pure
   type:Lnet/minecraft/world/level/block/state/properties/BlockSetType; => NmsBlockFields.blockSetType pure
+class net.minecraft.world.level.block.PressurePlateBlock
+  sensitivity:Lnet/minecraft/world/level/block/PressurePlateBlock$Sensitivity; => NmsBlockFields.plateSensitivity pure
+class net.minecraft.world.level.block.SandBlock
+  dustColor:I => NmsBlockFields.dustColor pure
 class net.minecraft.world.level.block.WeightedPressurePlateBlock
   maxWeight:I => NmsBlockFields.maxWeight pure
 class net.minecraft.world.level.block.CommandBlock

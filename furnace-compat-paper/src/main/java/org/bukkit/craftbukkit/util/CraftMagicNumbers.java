@@ -239,7 +239,9 @@ public final class CraftMagicNumbers implements UnsafeValues {
         try {
             var tag = net.minecraft.nbt.TagParser.parseTag(arguments);
             if (!nms.isEmpty()) nms.setTag(tag);
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+        } catch (RuntimeException ex) {
+            throw ex;
+        } catch (Exception ex) {   // 읽을 수 없는 SNBT(CommandSyntaxException — Brigadier 형을 적으면 그 라이브러리 없이는 이 클래스가 안 올라간다)
             java.util.logging.Logger.getLogger(CraftMagicNumbers.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
         }
         stack.setItemMeta(org.bukkit.craftbukkit.inventory.CraftItemStack.getItemMeta(nms));

@@ -14,7 +14,7 @@ public class RandomSequences extends net.minecraft.world.level.saveddata.SavedDa
 
     @Override
     public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag nbt) {
-        sequences.forEach((id, sequence) -> nbt.put(id.toString(), RandomSequence.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, sequence).result().orElseThrow()));
+        sequences.forEach((id, sequence) -> nbt.put(id.toString(), org.domi.furnace.compat.nms.NmsLevelCodecs.randomSequence(sequence)));
         return nbt;
     }
 }
