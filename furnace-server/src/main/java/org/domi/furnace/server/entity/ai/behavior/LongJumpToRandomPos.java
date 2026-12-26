@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
-import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
@@ -136,9 +135,8 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
     protected double[] calculateOptimalJumpVector(PathfinderMob mob, double[] target) {
         List<Integer> angles = new ArrayList<>(ALLOWED_ANGLES);
         Collections.shuffle(angles);
-        float f = (float) (mob.attributeValue(Attribute.JUMP_STRENGTH) * maxJumpVelocity);
         for (int angle : angles) {
-            Optional<double[]> v = LongJumpUtil.calculateJumpVectorForAngle(mob, target, f, angle, true);
+            Optional<double[]> v = LongJumpUtil.calculateJumpVectorForAngle(mob, target, maxJumpVelocity, angle, true);
             if (v.isPresent()) return v.get();
         }
         return null;

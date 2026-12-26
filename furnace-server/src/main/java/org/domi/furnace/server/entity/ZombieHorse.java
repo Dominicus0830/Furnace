@@ -35,4 +35,6 @@ public class ZombieHorse extends AbstractHorse {
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         return !isTamed() ? false : super.interact(p, hand, held, region);
     }
+
+    @Override public MobType getMobType() { return MobType.UNDEAD; }
 }

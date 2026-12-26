@@ -24,11 +24,11 @@ public final class Clip {
         public Result withPos(Pos p) { return new Result(miss, p, face, x, y, z, inside); }
     }
 
-    /** getPlayerPOVHitResult(level, player, fluidMode): 눈에서 시선 방향으로 블록 상호작용 거리까지. */
+    /** getPlayerPOVHitResult(level, player, fluidMode): 눈에서 시선 방향으로 5칸까지. */
     public static Result playerPOV(BlockLevel level, BlockActor player, FluidMode fluid) {
         double ex = player.x(), ey = player.y() + player.eyeHeight(), ez = player.z();
         double[] v = viewVector(player.xRot(), player.yRot());
-        double r = player.blockInteractionRange();
+        double r = 5.0;
         return clip(level, ex, ey, ez, ex + v[0] * r, ey + v[1] * r, ez + v[2] * r, fluid);
     }
 

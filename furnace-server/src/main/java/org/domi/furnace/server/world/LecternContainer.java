@@ -65,6 +65,6 @@ public final class LecternContainer implements Container {
     @Override public boolean stillValid(MenuPlayer player) {
         if (detached) return true;
         var p = be.pos();
-        return !be.isRemoved() && player.canReachBlock(new int[] {p.x(), p.y(), p.z()}, 4.0);
+        return !be.isRemoved() && player.canReachBlock(new int[] {p.x(), p.y(), p.z()});
     }
 }

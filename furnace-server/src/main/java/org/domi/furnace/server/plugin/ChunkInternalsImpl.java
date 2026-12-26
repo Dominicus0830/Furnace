@@ -2548,7 +2548,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             case HAND_DROP_CHANCES -> mob(e).handDropChancesArray();
             case ARMOR_DROP_CHANCES -> mob(e).armorDropChancesArray();
-            case BODY_ARMOR_DROP_CHANCE -> mob(e).bodyArmorDropChance();
             case EVOKER_WOLOLO_TARGET -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Evoker ev)) throw new IllegalArgumentException("not an evoker: " + e);
                 var s = ev.getWololoTarget();
@@ -2622,7 +2621,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 o.setSourceEntityId(new java.util.UUID(0L, 0L).equals(id) ? null : id);
             }
             case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES -> throw new UnsupportedOperationException("the drop chance arrays are final");
-            case BODY_ARMOR_DROP_CHANCE -> mob(e).bodyArmorDropChance((Float) f.value());
             case EVOKER_WOLOLO_TARGET -> {
                 if (!(e instanceof org.domi.furnace.server.entity.Evoker ev)) throw new IllegalArgumentException("not an evoker: " + e);
                 Object s = f.value() == null || new java.util.UUID(0L, 0L).equals(f.value()) ? null : e.level().getTargetableByUuid((java.util.UUID) f.value());
@@ -3941,7 +3939,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.invulnerableTime();
             case EXP_SOURCE_ENTITY_ID -> throw new IllegalArgumentException("a player is not an experience orb");
-            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES, BODY_ARMOR_DROP_CHANCE -> throw new IllegalArgumentException("a player is not a mob");
+            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES -> throw new IllegalArgumentException("a player is not a mob");
             case FLUID_HEIGHT -> new double[] {sp.motion().fluidHeight(true), sp.motion().fluidHeight(false)};
             case FLUID_ON_EYES -> new boolean[] {sp.motion().eyeInWater(), sp.motion().eyeInLava()};
             case AFFECTS_SPAWNING -> sp.affectsSpawning();
@@ -3999,7 +3997,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case EVOKER_WOLOLO_TARGET -> throw new IllegalArgumentException("a player is not an evoker");
             case INVULNERABLE_TIME -> v.setInvulnerableTime((Integer) value);
             case EXP_SOURCE_ENTITY_ID -> throw new IllegalArgumentException("a player is not an experience orb");
-            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES, BODY_ARMOR_DROP_CHANCE -> throw new IllegalArgumentException("a player is not a mob");
+            case HAND_DROP_CHANCES, ARMOR_DROP_CHANCES -> throw new IllegalArgumentException("a player is not a mob");
             case FLUID_HEIGHT -> throw new UnsupportedOperationException("fluidHeight is read-only");
             case FLUID_ON_EYES -> throw new UnsupportedOperationException("fluidOnEyes is read-only");
             case AFFECTS_SPAWNING -> sp.affectsSpawning((Boolean) value);
@@ -4249,7 +4247,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public float destroySpeed(org.domi.furnace.api.item.ItemStack tool, int stateId, boolean considerEnchants) {
         var stack = tool == null || tool.isEmpty() ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(tool);
         float f = stateId < 0 || stateId >= org.domi.furnace.server.block.Blocks.get().stateCount() ? 1.0F : org.domi.furnace.server.item.ItemTools.destroySpeed(stack, stateId);
-        if (f > 1.0F && considerEnchants) f += (float) org.domi.furnace.server.entity.PlayerAttributes.enchantMiningEfficiency(stack);   // Paper: forEachModifier(MAINHAND) 만
+        if (f > 1.0F && considerEnchants) {   // CraftItemStack.getDestroySpeed
+            int l = org.domi.furnace.server.item.ItemTools.enchantmentLevel(stack, "minecraft:efficiency");
+            if (l > 0) f += l * l + 1;
+        }
         return f;
     }
 

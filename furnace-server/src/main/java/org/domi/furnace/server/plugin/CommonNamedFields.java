@@ -87,9 +87,7 @@ final class CommonNamedFields {
         put("Leashable#leashPending", Entity.class, e -> leashable(e).leashPending() instanceof org.domi.furnace.server.block.Pos p ? BrainValues.toApi(p) : leashable(e).leashPending(),
                 (e, v) -> leashable(e).leashData(leashable(e).getLeashHolder(), v instanceof org.domi.furnace.api.world.BlockPos p ? new org.domi.furnace.server.block.Pos(p.x(), p.y(), p.z()) : (java.util.UUID) v));
         put("LivingEntity#attributesToSync", LivingEntity.class, e -> names(e.attributes().pendingSync()), (e, v) -> e.attributes().pendingSync(attributes(v)));
-        put("LivingEntity#attributesToUpdate", LivingEntity.class, e -> names(e.attributes().pendingUpdate()), (e, v) -> e.attributes().pendingUpdate(attributes(v)));
         put("LivingEntity#dirtyAttribute", LivingEntity.class, e -> null, (e, v) -> attributes(v).forEach(e.attributes()::markDirty));
-        put("LivingEntity#activeLocationEffects", LivingEntity.class, e -> join(e.activeLocationEffects()), null);   // "minecraft:soul_speed 3" 들
         put("LivingEntity#forcedEffect", LivingEntity.class, e -> null, (e, v) -> {   // [종류, 지속, 세기, 주변, 입자, 그림]
             var f = (java.util.List<?>) v;
             e.forceAddEffect(EntityStateImpl.Living.toServer(new org.domi.furnace.api.entity.MobEffect((String) f.get(0), (Integer) f.get(1), (Integer) f.get(2),

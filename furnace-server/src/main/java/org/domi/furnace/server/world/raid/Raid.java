@@ -30,7 +30,7 @@ import org.domi.furnace.server.net.protocol.play.BossEvent;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.raid.Raid")
 public final class Raid {
-    public static final int MAX_RAID_OMEN_LEVEL = 5;
+    public static final int MAX_BAD_OMEN_LEVEL = 5;
     public static final int PRE_RAID_TICKS = 300;
     private static final int MAX_NO_ACTION_TIME = 2400, MAX_CELEBRATION_TICKS = 600, POST_RAID_TICK_LIMIT = 40;
     private static final long MAX_DURATION = 48000L;
@@ -40,8 +40,8 @@ public final class Raid {
     private static final int BAR_RED = 2, BAR_NOTCHED_10 = 2;
 
     private static final Text RAID_NAME = Text.translatable("event.minecraft.raid");
-    private static final Text VICTORY = Text.translatable("event.minecraft.raid.victory.full");
-    private static final Text DEFEAT = Text.translatable("event.minecraft.raid.defeat.full");
+    private static final Text VICTORY = RAID_NAME.append(Text.text(" - "), Text.translatable("event.minecraft.raid.victory"));
+    private static final Text DEFEAT = RAID_NAME.append(Text.text(" - "), Text.translatable("event.minecraft.raid.defeat"));
 
     /** Raid.RaiderType: 순서·파도별 기본 수(인덱스 = 파도 번호, 보너스 파도는 numGroups 칸). */
     public enum RaiderType {
@@ -73,7 +73,7 @@ public final class Raid {
     private long ticksActive;
     private boolean started;
     private float totalHealth;
-    private int raidOmenLevel;
+    private int badOmenLevel;
     private boolean active;
     private int groupsSpawned;
     private int postRaidTicks;
@@ -119,7 +119,7 @@ public final class Raid {
         this.started = tag.getBoolean("Started");
         this.active = tag.getBoolean("Active");
         this.ticksActive = tag.tags().get("TicksActive") instanceof Number n ? n.longValue() : 0L;
-        this.raidOmenLevel = tag.getIntOr0("BadOmenLevel");
+        this.badOmenLevel = tag.getIntOr0("BadOmenLevel");
         this.groupsSpawned = tag.getIntOr0("GroupsSpawned");
         this.raidCooldownTicks = tag.getIntOr0("PreRaidTicks");
         this.postRaidTicks = tag.getIntOr0("PostRaidTicks");
@@ -148,7 +148,7 @@ public final class Raid {
         tag.putBoolean("Started", started);
         tag.putBoolean("Active", active);
         tag.putLong("TicksActive", ticksActive);
-        tag.putInt("BadOmenLevel", raidOmenLevel);
+        tag.putInt("BadOmenLevel", badOmenLevel);
         tag.putInt("GroupsSpawned", groupsSpawned);
         tag.putInt("PreRaidTicks", raidCooldownTicks);
         tag.putInt("PostRaidTicks", postRaidTicks);
@@ -179,8 +179,8 @@ public final class Raid {
     }
 
     /** 이 습격의 전체 파도 수(보너스 파도 포함): 나쁜 징조 단계가 2 이상이면 하나 더. */
-    public static int totalWaves(int difficulty, int raidOmenLevel) {
-        return getNumGroups(difficulty) + (raidOmenLevel > 1 ? 1 : 0);
+    public static int totalWaves(int difficulty, int badOmenLevel) {
+        return getNumGroups(difficulty) + (badOmenLevel > 1 ? 1 : 0);
     }
 
     public int id() { return id; }
@@ -200,15 +200,15 @@ public final class Raid {
 
     public int groupsSpawned() { return groupsSpawned; }
 
-    public int raidOmenLevel() { return raidOmenLevel; }
+    public int badOmenLevel() { return badOmenLevel; }
 
-    public void setRaidOmenLevel(int v) { raidOmenLevel = v; }
+    public void setBadOmenLevel(int v) { badOmenLevel = v; }
 
-    public int maxRaidOmenLevel() { return MAX_RAID_OMEN_LEVEL; }
+    public int maxBadOmenLevel() { return MAX_BAD_OMEN_LEVEL; }
 
-    /** getEnchantOdds: 습격 징조 단계 2 → 0.1, 3 → 0.25, 4 → 0.5, 5 → 0.75, 그 밖은 0. 습격자의 보너스 마법 확률. */
+    /** getEnchantOdds: 나쁜 징조 단계 2 → 0.1, 3 → 0.25, 4 → 0.5, 5 → 0.75, 그 밖은 0. 습격자의 보너스 마법 확률. */
     public float getEnchantOdds() {
-        return switch (raidOmenLevel) {
+        return switch (badOmenLevel) {
             case 2 -> 0.1F;
             case 3 -> 0.25F;
             case 4 -> 0.5F;
@@ -249,7 +249,7 @@ public final class Raid {
 
     private boolean isFinalWave() { return groupsSpawned == numGroups; }
 
-    private boolean hasBonusWave() { return raidOmenLevel > 1; }
+    private boolean hasBonusWave() { return badOmenLevel > 1; }
 
     private boolean hasSpawnedBonusWave() { return groupsSpawned > numGroups; }
 
@@ -300,17 +300,11 @@ public final class Raid {
 
     // ------------------------------------------------------------------ 나쁜 징조
 
-    /** absorbRaidOmen: 습격 징조 단계를 더한다(최대 5). 플레이어에게 습격 징조가 없으면 거짓. */
-    public boolean absorbRaidOmen(Player p) {
-        MobEffectInstance e = p.vitals().getEffect(MobEffect.RAID_OMEN);
-        if (e == null) return false;
-        raidOmenLevel += e.amplifier() + 1;
-        raidOmenLevel = Math.max(0, Math.min(raidOmenLevel, MAX_RAID_OMEN_LEVEL));
-        if (!hasFirstWaveSpawned()) {
-            p.awardStat("minecraft:raid_trigger", 1);
-            p.triggerAdvancement(a -> a.triggerPlayerOnly("minecraft:voluntary_exile"));   // 바닐라 VOLUNTARY_EXILE
-        }
-        return true;
+    /** absorbBadOmen: 플레이어의 나쁜 징조만큼 단계를 올리고(최대 5) 그 효과를 지운다. */
+    public void absorbBadOmen(Player p) {
+        MobEffectInstance e = p.vitals().getEffect(MobEffect.BAD_OMEN);
+        if (e != null) badOmenLevel = Math.max(0, Math.min(badOmenLevel + e.amplifier() + 1, MAX_BAD_OMEN_LEVEL));
+        p.vitals().removeEffect(MobEffect.BAD_OMEN);
     }
 
     // ------------------------------------------------------------------ 틱
@@ -399,7 +393,7 @@ public final class Raid {
                     for (UUID u : heroesOfTheVillage) {
                         Player p = findPlayer(u);
                         if (p != null && !p.isSpectator()) {
-                            p.vitals().addEffect(new MobEffectInstance(MobEffect.HERO_OF_THE_VILLAGE, 48000, raidOmenLevel - 1, false, false, true));
+                            p.vitals().addEffect(new MobEffectInstance(MobEffect.HERO_OF_THE_VILLAGE, 48000, badOmenLevel - 1, false, false, true));
                             p.awardStat("minecraft:raid_win", 1);
                             p.triggerAdvancement(a -> a.triggerPlayerOnly("minecraft:hero_of_the_village"));   // 바닐라 HERO_OF_THE_VILLAGE
                             winners.add(p);

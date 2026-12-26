@@ -22,13 +22,18 @@ public final class Combust {
      * ByEntity 로 불붙이기(좀비 공격, 불붙은 화살·작은 불덩이 적중, 화염 마법 부여·화염 활): 취소면 붙이지 않는다.
      * target 이 엔티티도 플레이어도 아니면 아무것도 안 한다.
      */
-    public static void byEntity(ChunkLevel level, Object target, Rider combuster, float seconds) {
+    public static boolean byEntity(ChunkLevel level, Object target, Rider combuster, float seconds) {
         if (target instanceof Entity e) {
             float d = event(level, e, seconds, combuster, null, false);
-            if (!Float.isNaN(d)) e.igniteForSeconds(d, false);
+            if (Float.isNaN(d)) return false;
+            e.igniteForSeconds(d, false);
+            return true;
         } else if (target instanceof Player p) {
             float d = event(level, p, seconds, combuster, null, false);
-            if (!Float.isNaN(d)) p.runOnOwner(() -> p.igniteForSeconds(d, false));
+            if (Float.isNaN(d)) return false;
+            p.runOnOwner(() -> p.igniteForSeconds(d, false));
+            return true;
         }
+        return false;
     }
 }

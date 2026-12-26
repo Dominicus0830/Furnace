@@ -51,7 +51,6 @@ public class PlayerActor implements BlockActor {
         changed[hand] = true;
     }
 
-    @Override public void touchSubmergedMiningSpeed() { player.attributes().get(org.domi.furnace.server.attribute.Attribute.SUBMERGED_MINING_SPEED).materialize(); }
     @Override public Object handle() { return player; }
     @Override public java.util.UUID uuid() { return player.uuid(); }
     @Override public float luck() { return (float) org.domi.furnace.server.entity.PlayerAttributes.value(player, org.domi.furnace.server.attribute.Attribute.LUCK); }
@@ -124,11 +123,6 @@ public class PlayerActor implements BlockActor {
         return player.vitals().setRespawnPosition(dimension, pos == null ? null : new int[] {pos.x(), pos.y(), pos.z()}, angle, forced, sendMessage, cause);
     }
 
-    @Override
-    public double blockInteractionRange() { return player.blockInteractionRange(); }
-
-    /** 블록 상호작용 거리 판정(Player.canInteractWithBlock): 블록 상자와 눈 사이 거리 < 사거리 + buffer. */
-    public boolean canInteractWithBlock(Pos pos, double buffer) {
-        return player.canInteractWithBlock(pos.x(), pos.y(), pos.z(), buffer);
-    }
+    /** 블록 부수기가 닿는 거리(ServerPlayerGameMode.handleBlockBreakAction): 눈에서 칸 중심까지 6칸. */
+    public boolean withinInteraction(Pos pos) { return player.withinInteraction(pos.x(), pos.y(), pos.z()); }
 }

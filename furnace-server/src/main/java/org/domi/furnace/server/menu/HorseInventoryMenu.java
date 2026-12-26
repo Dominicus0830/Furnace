@@ -1,4 +1,4 @@
-// 바닐라 HorseInventoryMenu — 0 안장, 1 몸통 갑옷, 2.. 상자 칸(열 수 × 3, 당나귀·노새는 5열 15칸), 그 뒤 플레이어 주 27칸·핫바 9칸.
+// 바닐라 HorseInventoryMenu — 0 안장, 1 갑옷(라마 양탄자), 2.. 상자 칸(열 수 × 3, 당나귀·노새는 5열 15칸), 그 뒤 플레이어 주 27칸·핫바 9칸.
 // 화면은 open_screen 이 아니라 horse_screen_open 으로 연다(메뉴 종류 없음). 클릭은 말이 있는 region 에서 처리한다(containerBlockPos).
 package org.domi.furnace.server.menu;
 
@@ -11,14 +11,12 @@ import org.domi.furnace.server.VanillaPort;
 public class HorseInventoryMenu extends AbstractContainerMenu {
 
     private final Container horseContainer;
-    private final Container armorContainer;
     private final AbstractHorse horse;
     private final int columns;
 
     public HorseInventoryMenu(int containerId, Container playerInventory, Container horseContainer, AbstractHorse horse, int columns, MenuPlayer opener) {
         super(null, containerId);
         this.horseContainer = horseContainer;
-        this.armorContainer = horse.bodyArmorAccess();
         this.horse = horse;
         this.columns = columns;
         horseContainer.startOpen(opener);
@@ -27,38 +25,18 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
 
             @Override public boolean isActive() { return horse.isSaddleable(); }
         });
-        addSlot(new BodyArmorSlot(armorContainer, horse));
+        addSlot(new Slot(horseContainer, 1) {
+            @Override public boolean mayPlace(ItemStack stack) { return horse.isArmor(stack); }
+
+            @Override public boolean isActive() { return horse.canWearArmor(); }
+
+            @Override public int getMaxStackSize() { return 1; }
+        });
         if (columns > 0) {
-            for (int r = 0; r < 3; r++) for (int c = 0; c < columns; c++) addSlot(new Slot(horseContainer, 1 + c + r * columns));
+            for (int r = 0; r < 3; r++) for (int c = 0; c < columns; c++) addSlot(new Slot(horseContainer, 2 + c + r * columns));
         }
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c + r * 9 + 9));
         for (int c = 0; c < 9; c++) addSlot(new Slot(playerInventory, c));
-    }
-
-    /** ArmorSlot(몸통): 하나만, 그 말이 입을 수 있는 갑옷만, 결속 저주면 서바이벌에서 못 뺀다. 놓을 때 말의 onEquipItem. */
-    private static final class BodyArmorSlot extends Slot {
-        private final AbstractHorse horse;
-
-        BodyArmorSlot(Container c, AbstractHorse horse) {
-            super(c, 0);
-            this.horse = horse;
-        }
-
-        @Override public int getMaxStackSize() { return 1; }
-
-        @Override public boolean mayPlace(ItemStack stack) { return horse.isBodyArmorItem(stack); }
-
-        @Override public boolean isActive() { return horse.canUseBodySlot(); }
-
-        @Override public void setByPlayer(ItemStack newStack, ItemStack oldStack) {
-            horse.onBodyArmorEquip(oldStack, newStack);
-            super.setByPlayer(newStack, oldStack);
-        }
-
-        @Override public boolean mayPickup(MenuPlayer player) {
-            ItemStack cur = getItem();
-            return cur.isEmpty() || player.isCreative() || !player.hasBindingCurse(cur);
-        }
     }
 
     public AbstractHorse horse() { return horse; }
@@ -72,7 +50,7 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(MenuPlayer player) {
         return MenuBlockContext.ownsEntity(horse) && !horse.hasInventoryChanged(horseContainer) && horseContainer.stillValid(player)
-                && armorContainer.stillValid(player) && horse.isAlive() && player.canInteractWithEntity(horse.boundingBox(), 4.0);
+                && horse.isAlive() && player.distanceToSqr(horse.x(), horse.y(), horse.z()) < 64.0;
     }
 
     @Override public org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason invalidCloseReason() { return reasonForEntity(horse); }
@@ -88,7 +66,7 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
         if (slot != null && slot.hasItem()) {
             ItemStack stack = slot.getItem();
             result = stack;
-            int n = horseContainer.size() + 1;
+            int n = horseContainer.size();
             Moved moved;
             if (index < n) {
                 moved = moveItemStackTo(stack, n, slots.size(), true);
@@ -99,7 +77,7 @@ public class HorseInventoryMenu extends AbstractContainerMenu {
             } else if (getSlot(0).mayPlace(stack)) {
                 moved = moveItemStackTo(stack, 0, 1, false);
                 if (!moved.changed()) return ItemStack.EMPTY;
-            } else if (n <= 1 || !(moved = moveItemStackTo(stack, 2, n, false)).changed()) {
+            } else if (n <= 2 || !(moved = moveItemStackTo(stack, 2, n, false)).changed()) {
                 int inv = n + 27, hot = inv + 9;
                 Moved m;
                 if (index >= inv && index < hot) m = moveItemStackTo(stack, n, inv, false);

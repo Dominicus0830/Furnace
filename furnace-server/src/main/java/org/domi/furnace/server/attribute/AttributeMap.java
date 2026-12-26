@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.VanillaPort;
@@ -18,7 +19,6 @@ public final class AttributeMap {
     private AttributeInstance[] byId = new AttributeInstance[0];
     private final Set<AttributeInstance> dirty = new LinkedHashSet<>();
     // 바닐라 attributesToUpdate: 동기화와 별개로 LivingEntity.refreshDirtyAttributes 가 비운다(최대 체력 클램프 등)
-    private final Set<AttributeInstance> toUpdate = new LinkedHashSet<>();
     /** 기본값·수정자가 바뀔 때마다 오른다(저장용 스냅샷을 다시 뜰지 판단). */
     private int version;
 
@@ -27,7 +27,7 @@ public final class AttributeMap {
         AttributeInstance r = instances.computeIfAbsent(a, k -> {
             added[0] = true;
             AttributeInstance[] self = new AttributeInstance[1];
-            self[0] = new AttributeInstance(k, () -> { dirty.add(self[0]); toUpdate.add(self[0]); version++; });
+            self[0] = new AttributeInstance(k, () -> { dirty.add(self[0]); version++; });
             if (k.id() >= byId.length) byId = java.util.Arrays.copyOf(byId, Math.max(k.id() + 1, byId.length * 2));
             byId[k.id()] = self[0];
             return self[0];
@@ -41,8 +41,7 @@ public final class AttributeMap {
 
     public AttributeMap add(Attribute a, double base) {
         register(a).setBaseValue(base);
-        dirty.clear();
-        toUpdate.clear();   // 처음 설정은 바뀜으로 치지 않는다(처음 보일 때 전부 보낸다)
+        dirty.clear();   // 처음 설정은 바뀜으로 치지 않는다(처음 보일 때 전부 보낸다)
         return this;
     }
 
@@ -53,14 +52,13 @@ public final class AttributeMap {
     public AttributeMap supplierDone() {
         for (AttributeInstance i : instances.values()) i.unmaterialize();
         dirty.clear();
-        toUpdate.clear();
         return this;
     }
 
     public int version() { return version; }
 
     /** 한 속성의 어느 순간 값(불변 — 수정자 맵은 갈아 끼우는 사본이라 그대로 공유한다). */
-    public record View(Attribute attribute, double base, double value, Map<String, AttributeModifier> modifiers) { }
+    public record View(Attribute attribute, double base, double value, Map<UUID, AttributeModifier> modifiers) { }
 
     private Map<Attribute, View> snapshot = Map.of();
     private int snapshotVersion = -1;
@@ -114,14 +112,8 @@ public final class AttributeMap {
     /** 바닐라 attributesToSync 의 지금 내용(꺼내지 않는다). */
     public List<Attribute> pendingSync() { return dirty.stream().map(AttributeInstance::attribute).filter(Attribute::syncable).toList(); }
 
-    /** 바닐라 attributesToUpdate 의 지금 내용(꺼내지 않는다). */
-    public List<Attribute> pendingUpdate() { return toUpdate.stream().map(AttributeInstance::attribute).toList(); }
-
     /** 보낼 목록을 이것들로 바꾼다(가지지 않은 속성은 IllegalArgumentException). */
     public void pendingSync(java.util.Collection<Attribute> attributes) { replace(dirty, attributes); }
-
-    /** 갱신 목록을 이것들로 바꾼다. */
-    public void pendingUpdate(java.util.Collection<Attribute> attributes) { replace(toUpdate, attributes); }
 
     private void replace(Set<AttributeInstance> set, java.util.Collection<Attribute> attributes) {
         var next = attributes.stream().map(this::owned).toList();
@@ -147,35 +139,21 @@ public final class AttributeMap {
         return out;
     }
 
-    /** 갱신 대기 속성을 꺼내고 비운다(바닐라 getAttributesToUpdate + clear). */
-    public List<Attribute> takeToUpdate() {
-        if (toUpdate.isEmpty()) return List.of();
-        List<Attribute> out = new ArrayList<>();
-        for (AttributeInstance i : toUpdate) out.add(i.attribute());
-        toUpdate.clear();
-        return out;
-    }
-
     public NbtList save() { return save((a, id) -> false); }
 
-    /** 바닐라처럼 만들어진 속성만, 그중 skip 이 참인 수정자는 빼고 저장한다(바닐라 AttributeInstance.save 는 permanent 수정자만 — 장비 같은 transient 는 뺀다). */
-    public NbtList save(java.util.function.BiPredicate<Attribute, String> skip) {
+    /** 바닐라처럼 만들어진 속성만 {Name, Base, Modifiers} 로 저장한다. skip 이 참인 수정자와 저장하지 않는(장비 등) 수정자는 뺀다. */
+    public NbtList save(java.util.function.BiPredicate<Attribute, UUID> skip) {
         NbtList list = new NbtList((byte) 10);
         for (AttributeInstance i : instances.values()) {
             if (!i.present()) continue;
             NbtCompound t = new NbtCompound();
-            t.putString("id", i.attribute().name());
-            t.put("base", i.baseValue());
+            t.putString("Name", i.attribute().name());
+            t.put("Base", i.baseValue());
             NbtList mods = new NbtList((byte) 10);
             for (AttributeModifier m : i.modifiers().values()) {
-                if (i.isTransient(m.id()) || skip.test(i.attribute(), m.id())) continue;
-                NbtCompound mt = new NbtCompound();
-                mt.putString("id", m.id());
-                mt.put("amount", m.amount());
-                mt.putString("operation", m.operationName());
-                mods.add(mt);
+                if (!i.isTransient(m.id()) && !skip.test(i.attribute(), m.id())) mods.add(m.save());
             }
-            if (mods.size() > 0) t.putList("modifiers", mods);
+            if (mods.size() > 0) t.putList("Modifiers", mods);
             list.add(t);
         }
         return list;
@@ -184,22 +162,18 @@ public final class AttributeMap {
     public void load(NbtList list) {
         if (list == null) return;
         for (int k = 0; k < list.size(); k++) {
-            if (!(list.get(k) instanceof NbtCompound t) || !(t.tags().get("id") instanceof String id)) continue;
+            if (!(list.get(k) instanceof NbtCompound t) || !(t.tags().get("Name") instanceof String id)) continue;
             Attribute a = Attribute.byName(id);
             AttributeInstance i = a == null ? null : instances.get(a);
             if (i == null) continue;
-            i.materialize();   // 바닐라 load 는 getInstance 를 거친다 — 파일에 있던 속성은 값이 같아도 다시 저장한다
-            if (t.tags().get("base") instanceof Number n) i.setBaseValue(n.doubleValue());
-            i.removeModifiers();   // 바닐라 load 는 비우지 않는다(만들 때 단 기본 수정자는 남는다) — 달라질 수 있는 가정: 저장 목록이 그 상태를 이미 담는다
-            if (t.tags().get("modifiers") instanceof NbtList mods) {
+            List<AttributeModifier> read = new ArrayList<>();
+            if (t.tags().get("Modifiers") instanceof NbtList mods) {
                 for (int j = 0; j < mods.size(); j++) {
-                    if (mods.get(j) instanceof NbtCompound mt && mt.tags().get("id") instanceof String mid && mt.tags().get("amount") instanceof Number amt) {
-                        String op = mt.tags().get("operation") instanceof String o ? o : "add_value";
-                        i.addOrReplaceModifier(new AttributeModifier(mid.indexOf(':') < 0 ? "minecraft:" + mid : mid, amt.doubleValue(), AttributeModifier.operationOf(op)));
-                    }
+                    AttributeModifier m = mods.get(j) instanceof NbtCompound mt ? AttributeModifier.load(mt) : null;
+                    if (m != null) read.add(m);
                 }
             }
+            i.load(t.tags().get("Base") instanceof Number n ? n.doubleValue() : 0.0, read);
         }
-        // 바닐라는 읽은 속성을 바뀐 것으로 남긴다(페어링 뒤 첫 갱신에 한 번 더 나간다)
     }
 }

@@ -85,7 +85,7 @@ public final class PlayerMoveValidator {
         s.started = true;
         s.knownMovePacketCount = s.receivedMovePacketCount;
         if (s.clientIsFloating && !p.isSleeping() && p.vehicle() == null && !p.vitals().isDeadOrDying()) {
-            if (++s.aboveGroundTickCount > maximumFlyingTicks(p)) {
+            if (++s.aboveGroundTickCount > MAX_FLYING_TICKS) {
                 log.warn("{} was kicked for floating too long!", p.name());
                 p.kick(new org.domi.furnace.server.net.protocol.play.Disconnect(Text.translatable("multiplayer.disconnect.flying")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_PLAYER);
             }
@@ -95,17 +95,8 @@ public final class PlayerMoveValidator {
         }
     }
 
-    /** getMaximumFlyingTicks: 중력 속성이 0.08 보다 작을수록 길다. 0 에 가까우면 끝없이. */
-    static int maximumFlyingTicks(Player p) { return p.vitals().noGravity() ? Integer.MAX_VALUE : maximumFlyingTicks(PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.GRAVITY)); }
-
-    /** getMaximumFlyingTicks(entity): 그 엔티티의 중력(getGravity)으로. 탈것은 {@link VehicleMoves#gravityOf}. */
-    static int maximumFlyingTicks(double g) {
-        if (g < 1.0E-5F) return Integer.MAX_VALUE;
-        double e = 0.08 / g;
-        double d = 80.0 * Math.max(e, 1.0);
-        int i = (int) d;
-        return d > i ? i + 1 : i;
-    }
+    /** 떠 있을 수 있는 틱(플레이어·탈것). */
+    static final int MAX_FLYING_TICKS = 80;
 
     /** 서버가 위치를 정했을 때(스폰·텔레포트·리스폰): 기준점을 그 자리로(연결 쪽 확인 응답이 lastGood 을 정하는 것과 같다). */
     public static void teleported(Player p, double x, double y, double z) {
@@ -274,7 +265,7 @@ public final class PlayerMoveValidator {
         double px = p.x(), py = p.y(), pz = p.z();
         if (noPhysics) return new double[] {px + dx, py + dy, pz + dz, 0.0, dx, dy, dz, dx, dy, dz};
         AABB box = box(p);
-        float step = (float) p.attributes().value(org.domi.furnace.server.attribute.Attribute.STEP_HEIGHT);   // maxUpStep = generic.step_height(기본 0.6, /attribute·수정자가 바꾼다)
+        float step = Player.MAX_UP_STEP;
         boolean onGround = p.onGround();
         double[] back = maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
         dx = back[0];

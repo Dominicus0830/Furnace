@@ -280,10 +280,9 @@ public class Panda extends Animal {
 
     // ------------------------------------------------------------------ 틱
 
-    @Override protected void playAttackSound() { playSound("entity.panda.bite", 1.0F, 1.0F); }
-
     @Override
     public boolean doHurtTarget(Targetable t) {
+        playSound("entity.panda.bite", 1.0F, 1.0F);
         if (!isAggressive()) didBite = true;
         return super.doHurtTarget(t);
     }

@@ -23,12 +23,12 @@ public final class Brushing {
     public static boolean isBrush(ItemStack s) { return org.domi.furnace.server.item.ItemTools.itemName(s).equals(ITEM); }
 
     /**
-     * calculateHitResult(player) = ProjectileUtil.getHitResultOnViewVector(player, !spectator && pickable, blockInteractionRange):
+     * calculateHitResult(player) = ProjectileUtil.getHitResultOnViewVector(player, !spectator && pickable, 5):
      * 눈에서 시선 방향으로 블록 판정(COLLIDER + 플레이어 문맥, 유체 무시 — 풀·횃불처럼 충돌 모양이 없는 블록은 지나간다) 후, 그 끝점까지 확장 상자 안 엔티티(여유 0)가 먼저 맞으면 엔티티 맞음.
      * 블록에 맞았으면 그 결과, 아니면(빗나감·엔티티가 앞) null. 시선은 현재 회전(바닐라는 xRotO/yRotO — 틱 시작 값과 같다고 가정).
      */
     public static Clip.Result calculateBlockHit(ChunkLevel level, BlockActor actor, Player p) {
-        double range = actor.blockInteractionRange();
+        double range = 5.0;
         double[] v = Clip.viewVector(actor.xRot(), actor.yRot());
         double vx = v[0] * range, vy = v[1] * range, vz = v[2] * range;
         double ex = actor.x(), ey = actor.y() + actor.eyeHeight(), ez = actor.z();

@@ -30,6 +30,9 @@ import org.domi.furnace.server.world.poi.PoiTypes;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.npc.Villager")
 public final class Villager extends AgeableMob implements AbstractVillager, Merchant, InventoryCarrier {
+
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return isBaby() ? 0.81F : 1.62F; }
     /** canBeLeashed(디컴파일 y): AbstractVillager(cmf)는 못 맨다. */
     @Override
     public boolean canBeLeashed() { return false; }
