@@ -35,8 +35,8 @@ public final class FoodData {
     private int starvationRate = 80;
 
     public void add(int food, float saturation) {
-        foodLevel = Math.clamp(food + foodLevel, 0, 20);
-        saturationLevel = Math.clamp(saturation + saturationLevel, 0.0f, (float) foodLevel);
+        foodLevel = Math.min(food + foodLevel, 20);
+        saturationLevel = Math.min(saturation + saturationLevel, (float) foodLevel);
     }
 
     /** 바닐라 eat(nutrition, saturationModifier): 포화 증가량 = nutrition * modifier * 2. */

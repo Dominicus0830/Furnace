@@ -70,19 +70,22 @@ public class SmithingMenu extends ItemCombinerMenu {
         if (container == inputSlots) firePrepareResult(player, getSlot(3));
     }
 
-    @Override protected boolean canMoveIntoInputSlots(ItemStack stack) { return firstFreeAccepting(stack) >= 0; }
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return slot.container != resultSlots && super.canTakeItemForPickAll(stack, slot); }
 
-    @Override protected int getSlotToQuickMoveTo(ItemStack stack) { return Math.max(firstFreeAccepting(stack), 0); }
+    @Override protected boolean canMoveIntoInputSlots(ItemStack stack) { return firstAccepting(stack) >= 0; }
 
-    /** 바닐라 findSlotToQuickMoveTo: 그 아이템을 받는 첫 칸(거푸집 → 밑감 → 재료 중) 가운데 비어 있는 것. */
-    public int firstFreeAccepting(ItemStack stack) {
+    @Override protected int getSlotToQuickMoveTo(ItemStack stack) { return Math.max(firstAccepting(stack), 0); }
+
+    /** 바닐라 findSlotMatchingIngredient: 그 아이템을 받는 첫 조합법의 칸(거푸집 → 밑감 → 재료 순). 이미 찼는지는 보지 않는다. */
+    public int firstAccepting(ItemStack stack) {
         RecipeManager rm = player.recipes();
         if (rm == null) return -1;
         for (var e : rm.smithingRecipes()) {
             for (int i = 0; i < 3; i++) {
                 boolean ok = i == 0 ? e.recipe().isTemplate(stack, rm.context()) : i == 1 ? e.recipe().isBase(stack, rm.context())
                         : e.recipe().isAddition(stack, rm.context());
-                if (ok && !getSlot(i).hasItem()) return i;
+                if (ok) return i;
             }
         }
         return -1;

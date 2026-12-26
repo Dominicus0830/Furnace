@@ -87,7 +87,7 @@ class FishingTridentTest {
         assertEquals(0, FishingRods.lureSpeed(stack("fishing_rod", 1)));
     }
 
-    /** 첫 catchingFish: 비(nextFloat)·하늘(nextFloat) 뒤 timeUntilLured = nextInt(501) + 100 − 미끼. 이후 단계별 범위. */
+    /** 첫 catchingFish: 비(nextFloat)·하늘(nextFloat) 뒤 timeUntilLured = nextInt(501) + 100 − 미끼 단계 × 100. 이후 단계별 범위. */
     @Test
     void biteTimersFollowVanillaRandomOrder() {
         var level = new BlockPlacementTest.TestLevel();

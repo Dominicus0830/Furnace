@@ -44,12 +44,7 @@ class PlaceRecipeTest {
     void place(RecipeBookMenu menu, String recipe, boolean shift) {
         var rm = player.recipes();
         var entry = rm.craftingEntry(ResourceId.parse(recipe));
-        menu.beginPlacingRecipe();
-        try {
-            new ServerPlaceRecipe(menu, player, inv, (cid, r) -> ghosts.add(r.id().toString())).recipeClicked(entry, shift);
-        } finally {
-            menu.finishPlacingRecipe(entry);
-        }
+        new ServerPlaceRecipe(menu, player, inv, (cid, r) -> ghosts.add(r.id().toString())).recipeClicked(entry, shift);
     }
 
     String name(ItemStack s) { return s.isEmpty() ? "empty" : ItemTools.itemName(s) + "x" + s.count(); }

@@ -3615,13 +3615,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var found = chosen == null || rm == null ? null : rm.recipe(chosen);
             if (found == null || !rbm.accepts(found) || p.containerMenu() != menu) return;   // 막혔거나 이 창에 놓을 조합법이 아니거나 처리기가 창을 닫았다
             var entry = new org.domi.furnace.server.recipe.RecipeManager.CraftingEntry(chosen, found);
-            rbm.beginPlacingRecipe();
-            try {
-                new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) ->
-                        menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, clicked.makeAll());
-            } finally {
-                rbm.finishPlacingRecipe(entry);
-            }
+            new org.domi.furnace.server.menu.ServerPlaceRecipe(rbm, menus, inv, (cid, r) ->
+                    menus.out(new org.domi.furnace.server.net.protocol.play.PlaceGhostRecipe(cid, r.id().toString()))).recipeClicked(entry, clicked.makeAll());
             menu.broadcastChanges();
         };
         if (bp == null) {

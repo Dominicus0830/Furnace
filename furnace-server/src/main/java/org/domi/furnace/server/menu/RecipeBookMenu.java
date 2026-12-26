@@ -37,8 +37,4 @@ public interface RecipeBookMenu {
     boolean recipeMatches(CraftingEntry recipe);
 
     default boolean shouldMoveToInventory(int slot) { return slot != resultSlotIndex(); }
-
-    default void beginPlacingRecipe() { }
-
-    default void finishPlacingRecipe(CraftingEntry recipe) { }
 }
