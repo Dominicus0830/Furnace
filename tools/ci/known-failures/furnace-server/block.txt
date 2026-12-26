@@ -1,0 +1,12 @@
+org.domi.furnace.server.block.BlockBreakingTest#destroyProgress_followsToolAndHardness
+org.domi.furnace.server.block.BlockBreakingTest#destroySpeed_itemAttributeModifiers_blockBreakSpeedAndMiningEfficiency
+org.domi.furnace.server.block.BlockEntityParityM8Test#equipSlotResolutionFollowsEquipable
+org.domi.furnace.server.block.ExplosionFastPathTest#openAir
+org.domi.furnace.server.block.ExplosionFastPathTest#rubbleAndSolid
+org.domi.furnace.server.block.ExplosionFastPathTest#sparseBlocks
+org.domi.furnace.server.block.ExplosionFastPathTest#worldBottomAndTop
+org.domi.furnace.server.block.ExplosionVanillaRandomTest#triggerBlockExplosion_isShuffledLikeVanilla
+org.domi.furnace.server.block.FluidFlatArrayEquivalenceTest#fluidScenesFingerprintMatchesLegacy
+org.domi.furnace.server.block.ScheduledTickSceneGoldenTest#scheduledTickSceneMatchesGolden
+org.domi.furnace.server.plugin.ApiConvertBlockCacheTest#cachedEqualsUncachedForEveryStateAndIsShared
+org.domi.furnace.server.plugin.BlockEntityTypeTableTest#everyVanillaTypeHasBlocks
