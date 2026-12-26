@@ -123,12 +123,11 @@ public final class SharedSuggestions {
     }
 
     public static boolean matchesSubStr(String input, String substring) {
-        for (int i = 0; !substring.startsWith(input, i); i++) {
-            int dot = substring.indexOf('.', i);
-            int under = substring.indexOf('_', i);
-            if (Math.max(dot, under) < 0) return false;
-            if (dot >= 0 && under >= 0) i = Math.min(under, dot);
-            else i = dot >= 0 ? dot : under;
+        for (int i = 0; !substring.startsWith(input, i); ) {
+            int j = i;   // 바닐라 MATCH_SPLITTER = CharMatcher.anyOf("._/")
+            while (j < substring.length() && "._/".indexOf(substring.charAt(j)) < 0) j++;
+            if (j == substring.length()) return false;
+            i = j + 1;
         }
         return true;
     }

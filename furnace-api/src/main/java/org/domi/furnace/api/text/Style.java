@@ -6,9 +6,10 @@ import java.util.Objects;
 public final class Style {
 
     private static final Style EMPTY = new Style(null, TriState.NOT_SET, TriState.NOT_SET, TriState.NOT_SET, TriState.NOT_SET,
-            TriState.NOT_SET, null, null, null, null);
+            TriState.NOT_SET, null, null, null, null, null);
 
     private final TextColor color;
+    private final Integer shadowColor;
     private final TriState bold, italic, underlined, strikethrough, obfuscated;
     private final ClickEvent clickEvent;
     private final HoverEvent hoverEvent;
@@ -16,8 +17,9 @@ public final class Style {
     private final String font;
 
     private Style(TextColor color, TriState bold, TriState italic, TriState underlined, TriState strikethrough, TriState obfuscated,
-                  ClickEvent clickEvent, HoverEvent hoverEvent, String insertion, String font) {
+                  ClickEvent clickEvent, HoverEvent hoverEvent, String insertion, String font, Integer shadowColor) {
         this.color = color;
+        this.shadowColor = shadowColor;
         this.bold = bold;
         this.italic = italic;
         this.underlined = underlined;
@@ -66,7 +68,12 @@ public final class Style {
     /** 글꼴 리소스 키(minecraft:default 등), 없으면 null. */
     public String font() { return font; }
 
-    public Style color(TextColor c) { return new Style(c, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, insertion, font); }
+    /** 글자 그림자 색(ARGB, 1.21.4 의 shadow_color), 정하지 않았으면 null. */
+    public Integer shadowColor() { return shadowColor; }
+
+    public Style shadowColor(Integer argb) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, insertion, font, argb); }
+
+    public Style color(TextColor c) { return new Style(c, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, insertion, font, shadowColor); }
 
     public Style decoration(TextDecoration d, boolean v) { return decoration(d, TriState.of(v)); }
 
@@ -78,16 +85,16 @@ public final class Style {
                 d == TextDecoration.UNDERLINED ? v : underlined,
                 d == TextDecoration.STRIKETHROUGH ? v : strikethrough,
                 d == TextDecoration.OBFUSCATED ? v : obfuscated,
-                clickEvent, hoverEvent, insertion, font);
+                clickEvent, hoverEvent, insertion, font, shadowColor);
     }
 
-    public Style clickEvent(ClickEvent e) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, e, hoverEvent, insertion, font); }
+    public Style clickEvent(ClickEvent e) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, e, hoverEvent, insertion, font, shadowColor); }
 
-    public Style hoverEvent(HoverEvent e) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, e, insertion, font); }
+    public Style hoverEvent(HoverEvent e) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, e, insertion, font, shadowColor); }
 
-    public Style insertion(String s) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, s, font); }
+    public Style insertion(String s) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, s, font, shadowColor); }
 
-    public Style font(String f) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, insertion, f); }
+    public Style font(String f) { return new Style(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, insertion, f, shadowColor); }
 
     /**
      * 부모 스타일 위에 이 스타일을 얹은 결과(바닐라 Style.applyTo): 이 스타일에서 정하지 않은 값은 parent 값을 쓴다.
@@ -105,7 +112,8 @@ public final class Style {
                 clickEvent != null ? clickEvent : parent.clickEvent,
                 hoverEvent != null ? hoverEvent : parent.hoverEvent,
                 insertion != null ? insertion : parent.insertion,
-                font != null ? font : parent.font);
+                font != null ? font : parent.font,
+                shadowColor != null ? shadowColor : parent.shadowColor);
     }
 
     /** 값이 정해진 항목만 other 로 덮는다(Adventure Style.merge 와 같다). */
@@ -115,12 +123,13 @@ public final class Style {
     public boolean equals(Object o) {
         return o instanceof Style s && Objects.equals(color, s.color) && bold == s.bold && italic == s.italic && underlined == s.underlined
                 && strikethrough == s.strikethrough && obfuscated == s.obfuscated && Objects.equals(clickEvent, s.clickEvent)
-                && Objects.equals(hoverEvent, s.hoverEvent) && Objects.equals(insertion, s.insertion) && Objects.equals(font, s.font);
+                && Objects.equals(hoverEvent, s.hoverEvent) && Objects.equals(insertion, s.insertion) && Objects.equals(font, s.font)
+                && Objects.equals(shadowColor, s.shadowColor);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(color, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, insertion, font);
+        return Objects.hash(color, shadowColor, bold, italic, underlined, strikethrough, obfuscated, clickEvent, hoverEvent, insertion, font);
     }
 
     /** 플레이 단계 NBT(이름 없는 루트 compound). 바닐라 Style TRUSTED_STREAM_CODEC 과 같은 바이트다. */
@@ -128,7 +137,7 @@ public final class Style {
 
     @Override
     public String toString() {
-        return "Style{color=" + color + ", bold=" + bold + ", italic=" + italic + ", underlined=" + underlined + ", strikethrough="
+        return "Style{color=" + color + ", shadowColor=" + shadowColor + ", bold=" + bold + ", italic=" + italic + ", underlined=" + underlined + ", strikethrough="
                 + strikethrough + ", obfuscated=" + obfuscated + ", click=" + clickEvent + ", hover=" + hoverEvent + ", insertion="
                 + insertion + ", font=" + font + "}";
     }
@@ -140,6 +149,8 @@ public final class Style {
         Builder(Style s) { this.s = s; }
 
         public Builder color(TextColor c) { s = s.color(c); return this; }
+
+        public Builder shadowColor(Integer argb) { s = s.shadowColor(argb); return this; }
 
         public Builder decorate(TextDecoration... ds) { for (TextDecoration d : ds) s = s.decoration(d, TriState.TRUE); return this; }
 

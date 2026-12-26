@@ -54,7 +54,7 @@ class ChunkCornerLoadTest {
     void squareCorners_areLoadedAndTicking_butNotSentNorSubscribed() throws Exception {
         FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 2);
         BlockRegistry reg = BlockRegistry.load("blocks/" + GameVersion.RESOURCE_TAG + ".txt");
-        int vd = 6;
+        int vd = 8;
         World w = new World(new SuperflatWorldSource(reg, 0), new ChunkWorkerPool(2), sched, 2, 16, vd, vd,
                 reg.directBits(), 7, Executors.newSingleThreadExecutor());
         try {
@@ -80,7 +80,7 @@ class ChunkCornerLoadTest {
                 assertTrue(w.subscribers(cp).isEmpty(), "모서리는 구독하지 않는다(블록 변경 방송·빛 경계에 끼지 않는다) " + cp);
                 assertTrue(w.submitAtChunk(C00, r -> r.naturalSpawningAllowed(fx, fz)).get(10, TimeUnit.SECONDS), "모서리는 엔티티 틱 대상 " + cp);
             }
-            assertTrue(corners > 0, "시야 6 은 정사각에만 있는 모서리가 있다");
+            assertTrue(corners > 0, "시야 8 은 정사각에만 있는 모서리가 있다");
 
             // 한 청크 이동: 새 정사각이 모두 올라오고, 둥근 모양을 막 벗어난 칸(여전히 정사각 안)은 내리지 않는다
             a.publishPosition(24.5, -60, 8.5, 0, 0, true);

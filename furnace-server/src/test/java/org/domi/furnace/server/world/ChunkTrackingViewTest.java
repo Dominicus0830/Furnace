@@ -27,17 +27,16 @@ import org.junit.jupiter.api.Test;
 class ChunkTrackingViewTest {
 
     /**
-     * 바닐라 net.minecraft.server.level.ChunkTrackingView.isWithinDistance(1.21.1) 를 원문 그대로(변수 순서·형 변환까지) 옮긴 기준 구현.
+     * 바닐라 net.minecraft.server.level.ChunkTrackingView.isWithinDistance(1.21.4) 를 원문 그대로(변수 순서·형 변환까지) 옮긴 기준 구현.
      * 서버 쪽 구현과 일부러 따로 쓴다(서로 맞는지 보는 시험이라서).
      */
     private static boolean vanillaIsWithinDistance(int var0, int var1, int var2, int var3, int var4, boolean var5) {
-        int var6 = Math.max(0, Math.abs(var3 - var0) - 1);
-        int var7 = Math.max(0, Math.abs(var4 - var1) - 1);
-        long var8 = (long) Math.max(0, Math.max(var6, var7) - (var5 ? 1 : 0));
-        long var10 = (long) Math.min(var6, var7);
-        long var12 = var10 * var10 + var8 * var8;
-        int var14 = var2 * var2;
-        return var12 < (long) var14;
+        int var6 = var5 ? 2 : 1;
+        long var7 = Math.max(0, Math.abs(var3 - var0) - var6);
+        long var9 = Math.max(0, Math.abs(var4 - var1) - var6);
+        long var11 = var7 * var7 + var9 * var9;
+        int var13 = var2 * var2;
+        return var11 < var13;
     }
 
     /** 바닐라 Positioned.forEach — 중심 둘레 ±(시야+1) 상자 안에서 contains 인 칸. */
@@ -54,8 +53,8 @@ class ChunkTrackingViewTest {
 
     @Test
     void goldenCounts_matchVanilla() {
-        // 바닐라 시야 거리별 보낼 청크 수(O03 보고서 C1: 바닐라 ChunkTrackingView 원문으로 센 값). 정사각이면 25/81/169/289/441/625/1089/2401/4225.
-        int[][] golden = {{2, 45}, {4, 109}, {6, 201}, {8, 313}, {10, 453}, {12, 609}, {16, 1021}, {24, 2125}, {32, 3653}};
+        // 바닐라 시야 거리별 보낼 청크 수(1.21.4 ChunkTrackingView 원문 식으로 센 값). 정사각이면 25/81/169/289/441/625/1089/2401/4225.
+        int[][] golden = {{2, 49}, {4, 117}, {6, 213}, {8, 329}, {10, 473}, {12, 637}, {16, 1057}, {24, 2181}, {32, 3725}};
         for (int[] g : golden) assertEquals(g[1], vanillaCount(g[0]), "기준 구현 시야 " + g[0]);
     }
 
@@ -79,22 +78,22 @@ class ChunkTrackingViewTest {
 
     @Test
     void shape_isRoundNotSquare() {
-        // 시야 10: 축 방향은 11칸(시야+1)까지, 모서리는 안 간다. 정사각 21×21=441 과 다르게 453.
+        // 시야 10: 축 방향은 11칸(시야+1)까지, 모서리는 안 간다. 정사각 21×21=441 과 다르게 473.
         assertTrue(ChunkTrackingView.contains(0, 0, 10, 11, 0));
         assertTrue(ChunkTrackingView.contains(0, 0, 10, 0, -11));
         assertFalse(ChunkTrackingView.contains(0, 0, 10, 12, 0));
         assertFalse(ChunkTrackingView.contains(0, 0, 10, 10, 10), "정사각 모서리는 바닐라가 보내지 않는다");
-        assertEquals(453, vanillaCount(10));
+        assertEquals(473, vanillaCount(10));
         assertEquals(11, ChunkTrackingView.reach(10));
-        // 시야 10: 정사각에만 있는 칸 32, 바닐라에만 있는 칸 44(O03 보고서)
+        // 시야 10: 정사각에만 있는 칸 20, 바닐라에만 있는 칸 52
         int squareOnly = 0, vanillaOnly = 0;
         for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
             boolean sq = Math.abs(x) <= 10 && Math.abs(z) <= 10, v = ChunkTrackingView.contains(0, 0, 10, x, z);
             if (sq && !v) squareOnly++;
             if (!sq && v) vanillaOnly++;
         }
-        assertEquals(32, squareOnly);
-        assertEquals(44, vanillaOnly);
+        assertEquals(20, squareOnly);
+        assertEquals(52, vanillaOnly);
     }
 
     // ---- 실제 서버 경로: 접속 전송 수, 움직임의 보냄·내림 차이, 시야 변경 ----
@@ -155,9 +154,9 @@ class ChunkTrackingViewTest {
             w.startTicking();
 
             Set<ChunkPos> expectJoin = vanillaSet(0, 0, vd);
-            assertEquals(201, expectJoin.size());
+            assertEquals(213, expectJoin.size());
             Seen join = settle(w, ch, 8);
-            assertEquals(expectJoin, join.chunks(), "접속 때 보낸 청크 = 바닐라 집합(정사각 169 아님)");
+            assertEquals(expectJoin, join.chunks(), "접속 때 보낸 청크 = 바닐라 집합(정사각 225 와 다름)");
             assertEquals(expectJoin, new HashSet<>(a.loadedChunks()));
 
             // 동쪽으로 한 청크 이동: 보낼 것·내릴 것 = 바닐라 difference

@@ -73,7 +73,7 @@ public final class StructureDataFixer {
         if (!supports(dataVersion) || dataVersion == CURRENT_VERSION) return state;
         NbtCompound cur = state;
         for (FixStep s : FixTable.STEPS) if (s.key > dataVersion * 10 && s.blockState != null) cur = s.blockState.apply(cur);
-        return cur;
+        return converted(DataUpgrade.Piece.BLOCK_STATE, cur, dataVersion);
     }
 
     /** 블록 이름 하나. */
@@ -95,23 +95,29 @@ public final class StructureDataFixer {
     }
 
     public static NbtCompound fixItem(NbtCompound item, int dataVersion) {
-        return fixPiece(item, dataVersion, StructureDataFixer::visitItem);
+        return fixPiece(DataUpgrade.Piece.ITEM_STACK, item, dataVersion, StructureDataFixer::visitItem);
     }
 
     public static NbtCompound fixBlockEntityPiece(NbtCompound be, int dataVersion) {
-        return fixPiece(be, dataVersion, StructureDataFixer::visitBlockEntity);
+        return fixPiece(DataUpgrade.Piece.BLOCK_ENTITY, be, dataVersion, StructureDataFixer::visitBlockEntity);
     }
 
     public static NbtCompound fixEntityPiece(NbtCompound entity, int dataVersion) {
-        return fixPiece(entity, dataVersion, StructureDataFixer::visitEntity);
+        return fixPiece(DataUpgrade.Piece.ENTITY, entity, dataVersion, StructureDataFixer::visitEntity);
     }
 
-    private static NbtCompound fixPiece(NbtCompound root, int dataVersion, java.util.function.BiFunction<NbtCompound, Visitor, NbtCompound> walker) {
+    private static NbtCompound fixPiece(DataUpgrade.Piece piece, NbtCompound root, int dataVersion, java.util.function.BiFunction<NbtCompound, Visitor, NbtCompound> walker) {
         if (!supports(dataVersion) || dataVersion == CURRENT_VERSION) return root;
         NbtCompound cur = root;
         nsId(cur);
         for (FixStep s : FixTable.STEPS) if (s.key > dataVersion * 10) cur = walker.apply(cur, visitorOf(s));
-        return cur;
+        return converted(piece, cur, dataVersion);
+    }
+
+    /** 손 표(1.21.1 까지) 뒤의 고침은 furnace-datafix 변환기가 마저 한다({@link #update} 와 같은 순서). */
+    private static NbtCompound converted(DataUpgrade.Piece piece, NbtCompound data, int dataVersion) {
+        int from = Math.max(dataVersion, HAND_VERSION);
+        return DataUpgrade.needsUpgrade(from) ? DataUpgrade.upgradePiece(piece, data, from) : data;
     }
 
     /** 바닐라 STRUCTURE 스키마로 한 번 읽고 쓰면 엔티티·블록 엔티티·아이템 id(NamespacedString)는 이름공간이 붙는다. */

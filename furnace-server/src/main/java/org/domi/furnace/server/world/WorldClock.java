@@ -103,6 +103,11 @@ public final class WorldClock {
 
     public synchronized void setDayTime(long t) { dayTime = t; }
 
+    /** 바닐라 forceTimeSynchronization(/time set·add): 20틱을 기다리지 않고 다음 시간 진행에서 바로 알린다. */
+    public synchronized void requestSync() { syncRequested = true; }
+
+    private boolean syncRequested;
+
     public synchronized void restore(long gameTime, long dayTime, int clearWeatherTime, int rainTime, int thunderTime,
                                      boolean raining, boolean thundering) {
         this.gameTime = gameTime;
@@ -230,7 +235,10 @@ public final class WorldClock {
     /** tickTime 의 뒤 절반: dayTime 증가(doDaylightCycle)와 20틱마다 시간 동기화. */
     public synchronized void advanceDayTime(GameRules rules, Consumer<Packet> broadcast) {
         if (rules.getBoolean("doDaylightCycle")) dayTime++;
-        if (++tickCount % 20 == 0) broadcast.accept(timePacket(rules));
+        if (++tickCount % 20 == 0 || syncRequested) {
+            syncRequested = false;
+            broadcast.accept(timePacket(rules));
+        }
     }
 
     /** 밤을 건너뛴 시각: (dayTime + 24000) 에서 24000 의 나머지를 뺀다(다음 날 0). */

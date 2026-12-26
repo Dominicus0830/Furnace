@@ -58,6 +58,7 @@ public final class WorldCommands {
         // Paper TimeCommand.setTime: 그 월드의 TimeSkipEvent(COMMAND, 건너뛸 양 = 새 시각 - 지금), 취소하지 않았으면 지금 + 건너뛸 양
         clock.timeSkip(source.level().dimension(), WorldClock.SKIP_COMMAND, time - clock.dayTime())
                 .ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
+        clock.requestSync();
         source.sendSuccess(() -> Text.translatable("commands.time.set", time), true);
         return dayTime(source);
     }
@@ -65,6 +66,7 @@ public final class WorldCommands {
     private static int addTime(CommandSource source, int amount) {
         WorldClock clock = source.level().clock();
         clock.timeSkip(source.level().dimension(), WorldClock.SKIP_COMMAND, amount).ifPresent(skip -> clock.setDayTime(clock.dayTime() + skip));
+        clock.requestSync();
         int t = dayTime(source);
         source.sendSuccess(() -> Text.translatable("commands.time.set", t), true);
         return t;
