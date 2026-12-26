@@ -15,9 +15,6 @@ import org.domi.furnace.server.TestServers;
 import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.ItemSlots;
-import org.domi.furnace.server.command.arguments.ResourceOrIdArgument;
-import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
-import org.domi.furnace.server.command.brigadier.StringReader;
 import org.domi.furnace.server.entity.EquipmentSlot;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
@@ -95,26 +92,11 @@ class LootItemCommandsTest {
     }
 
     @Test
-    void lootTableArgumentParsing() throws Exception {
-        var arg = ResourceOrIdArgument.lootTable();
-        StringReader r = new StringReader("minecraft:chests/simple_dungeon rest");
-        assertEquals("minecraft:chests/simple_dungeon", arg.parse(r).id());
-        assertEquals(" rest", r.getRemaining());
-        assertEquals("minecraft:foo", arg.parse(new StringReader("foo")).id());
-        var inline = arg.parse(new StringReader("{pools:[{rolls:1,entries:[]}]}"));
-        assertNull(inline.id());
-        assertEquals("{\"pools\":[{\"rolls\":1,\"entries\":[]}]}", inline.inline().toString());
-        CommandSyntaxException e = assertThrows(CommandSyntaxException.class, () -> arg.parse(new StringReader("foo{")));
-        assertEquals("argument.resource_or_id.invalid", e.getRawMessage().translationKey());
-        assertEquals("minecraft:loot_table", arg.networkId());
-        assertEquals("minecraft:loot_modifier", ResourceOrIdArgument.lootModifier().networkId());
-    }
-
-    @Test
     void errorKeys() {
-        assertTrue(console("item modify block 0 0 0 container.0 foo:bar").contains("Failed to parse"), out.toString());
-        assertTrue(console("loot spawn 0 0 0 loot foo:bar").contains("Failed to parse"), out.toString());
-        assertTrue(console("item replace block 0 0 0 container.0 with minecraft:stone 100").contains("Integer must not be more than 99"), out.toString());
+        // 1.20.1: 없는 수정자는 item_modifier.unknown, 없는 전리품 표는 빈 표(오류 없음)
+        assertTrue(console("item modify block 0 0 0 container.0 foo:bar").contains("Unknown item modifier"), out.toString());
+        assertFalse(console("loot spawn 0 0 0 loot foo:bar").contains("Unknown"), out.toString());
+        assertTrue(console("item replace block 0 0 0 container.0 with minecraft:stone 65").contains("Integer must not be more than 64"), out.toString());
         // 플레이어에게 없는 칸(말 안장)은 SlotAccess.NULL → 바닐라 no_changed.known_item / source.no_such_slot
         assertNull(ItemSlots.of(player, 400));
         ItemStack before = player.inventory().get(player.inventory().heldWindowSlot());
