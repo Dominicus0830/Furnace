@@ -62,7 +62,7 @@ class PlayerDataVanillaFormatTest {
         NbtCompound first = (NbtCompound) inv.get(0);
         assertEquals((byte) 0, first.getByte("Slot"));
         assertEquals("minecraft:stone", first.getString("id"));
-        assertEquals(64, first.getInt("count"));
+        assertEquals(64, first.getByte("Count"));
         assertEquals((byte) 20, ((NbtCompound) inv.get(1)).getByte("Slot"));
         assertEquals((byte) 103, ((NbtCompound) inv.get(2)).getByte("Slot"));
         assertEquals((byte) -106, ((NbtCompound) inv.get(3)).getByte("Slot"));

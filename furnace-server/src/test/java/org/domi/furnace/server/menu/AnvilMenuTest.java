@@ -59,7 +59,7 @@ class AnvilMenuTest {
     void renameCostsOneLevelAndSetsCustomName() {
         menu.getSlot(0).set(it("iron_sword", 1));
         menu.setItemName("Foo");
-        assertEquals("\"Foo\"", ItemTools.customName(result()));
+        assertEquals("{\"text\":\"Foo\"}", ItemTools.customName(result()));
         assertEquals(1, menu.cost());
         assertEquals(0, ItemTools.repairCost(result()), "이름만 바꾸면 수리 비용은 오르지 않는다");
         menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
@@ -82,7 +82,7 @@ class AnvilMenuTest {
         menu.setItemName("Stone");
         assertTrue(result().isEmpty());
         menu.setItemName("Stone2");
-        assertEquals("\"Stone2\"", ItemTools.customName(result()));
+        assertEquals("{\"text\":\"Stone2\"}", ItemTools.customName(result()));
     }
 
     @Test
@@ -157,7 +157,7 @@ class AnvilMenuTest {
         menu.getSlot(0).set(it("iron_sword", 1));
         menu.getSlot(1).set(it("dirt", 1));
         assertTrue(result().isEmpty());
-        assertEquals(0, menu.cost());
+        assertEquals(-1, menu.cost(), "Paper: 만들 수 없으면 -1");
     }
 
     @Test
@@ -165,6 +165,6 @@ class AnvilMenuTest {
         menu.getSlot(0).set(it("iron_sword", 1));
         assertFalse(menu.setItemName("x".repeat(51)));
         assertTrue(menu.setItemName("§aBar"));
-        assertEquals("\"aBar\"", ItemTools.customName(result()));
+        assertEquals("{\"text\":\"aBar\"}", ItemTools.customName(result()));
     }
 }
