@@ -102,7 +102,6 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
     @EventHandler public void on(org.bukkit.event.block.BlockCookEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.BlockExpEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.SpongeAbsorbEvent e) { rec(e); }
-    @EventHandler public void on(io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent e) { rec(e); }   // EntityKnockbackByEntityEvent 도 같은 목록
     @EventHandler public void on(org.bukkit.event.block.BlockShearEntityEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.block.FluidLevelChangeEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.inventory.HopperInventorySearchEvent e) { rec(e); }
@@ -233,8 +232,7 @@ public final class RecorderPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void on(org.spigotmc.event.entity.EntityMountEvent e) { rec(e); }
     @EventHandler public void on(org.spigotmc.event.entity.EntityDismountEvent e) { rec(e); }
-    @EventHandler public void on(com.destroystokyo.paper.event.entity.EntityKnockbackByEntityEvent e) { rec(e); }
-    @EventHandler public void on(io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent e) { rec(e); }
+    @EventHandler public void on(io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent e) { rec(e); }   // 하위 EntityKnockbackByEntityEvent 도 같은 목록이라 여기로 온다
     @EventHandler public void on(org.bukkit.event.entity.EntityUnleashEvent e) { if (!(e instanceof org.bukkit.event.player.PlayerUnleashEntityEvent)) rec(e); }
     @EventHandler public void on(org.bukkit.event.player.PlayerUnleashEntityEvent e) { rec(e); }
     @EventHandler public void on(org.bukkit.event.entity.PlayerLeashEntityEvent e) { rec(e); }
