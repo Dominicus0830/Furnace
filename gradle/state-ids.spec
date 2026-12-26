@@ -44,7 +44,7 @@ KELP_FIRST           first  minecraft:kelp
 KELP_LAST            last   minecraft:kelp
 
 # 나무가 덮어 쓸 수 있는 풀·뿌리
-SHORT_GRASS          first  minecraft:short_grass
+SHORT_GRASS          first  minecraft:grass
 FERN                 first  minecraft:fern
 DEAD_BUSH            first  minecraft:dead_bush
 SEAGRASS             first  minecraft:seagrass

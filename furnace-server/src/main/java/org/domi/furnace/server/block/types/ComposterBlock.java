@@ -28,7 +28,7 @@ public class ComposterBlock extends BlockBehavior {
     static {
         add(0.3F, "jungle_leaves oak_leaves spruce_leaves dark_oak_leaves acacia_leaves cherry_leaves birch_leaves azalea_leaves mangrove_leaves "
                 + "oak_sapling spruce_sapling birch_sapling jungle_sapling acacia_sapling cherry_sapling dark_oak_sapling mangrove_propagule "
-                + "beetroot_seeds dried_kelp short_grass kelp melon_seeds pumpkin_seeds seagrass sweet_berries glow_berries wheat_seeds moss_carpet "
+                + "beetroot_seeds dried_kelp grass kelp melon_seeds pumpkin_seeds seagrass sweet_berries glow_berries wheat_seeds moss_carpet "
                 + "pink_petals small_dripleaf hanging_roots mangrove_roots torchflower_seeds pitcher_pod");
         add(0.5F, "dried_kelp_block tall_grass flowering_azalea_leaves cactus sugar_cane vine nether_sprouts weeping_vines twisting_vines melon_slice glow_lichen");
         add(0.65F, "sea_pickle lily_pad pumpkin carved_pumpkin melon apple beetroot carrot cocoa_beans potato wheat brown_mushroom red_mushroom "

@@ -51,7 +51,7 @@ public final class DamageType {
     public static final DamageType PLAYER_EXPLOSION = require("player_explosion");
     public static final DamageType MOB_PROJECTILE = require("mob_projectile");
     public static final DamageType WITHER = require("wither");
-    public static final DamageType CAMPFIRE = require("campfire");
+    public static final DamageType IN_FIRE = require("in_fire");
     /** 침대(네더·엔드)·리스폰 정박기(네더 밖) 폭발 — death_message_type intentional_game_design. */
     public static final DamageType BAD_RESPAWN_POINT = require("bad_respawn_point");
 

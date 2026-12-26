@@ -65,11 +65,11 @@ public final class LootData {
                 log.error("Couldn't parse element {}/{} - {}", "minecraft:enchantment", e.getKey(), ex.getMessage());
             }
         }
-        Map<String, LootCondition> predicates = parseAll(rm, "predicate", e -> LootCondition.parse(e, regs));
-        Map<String, LootFunction> modifiers = parseAll(rm, "item_modifier", e -> LootFunction.parse(e, regs));
-        Map<String, JsonElement> tableJson = read(rm, "loot_table");
+        Map<String, LootCondition> predicates = parseAll(rm, "predicates", e -> LootCondition.parse(e, regs));
+        Map<String, LootFunction> modifiers = parseAll(rm, "item_modifiers", e -> LootFunction.parse(e, regs));
+        Map<String, JsonElement> tableJson = read(rm, "loot_tables");
         if (edits != null) edits.applyTo(tableJson);
-        Map<String, LootTable> tables = parse("loot_table", tableJson, e -> LootTable.parse(e.getAsJsonObject(), regs));
+        Map<String, LootTable> tables = parse("loot_tables", tableJson, e -> LootTable.parse(e.getAsJsonObject(), regs));
         Map<String, EnchantmentProvider> providers = parseAll(rm, "enchantment_provider", e -> EnchantmentProvider.parse(e, regs));
         return new LootData(regs, tables, predicates, modifiers, providers);
     }

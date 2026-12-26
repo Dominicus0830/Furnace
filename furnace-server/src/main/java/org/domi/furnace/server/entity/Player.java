@@ -2363,12 +2363,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         }
     }
 
-    /** LivingEntity.DATA_EFFECT_PARTICLES(10)·DATA_EFFECT_AMBIENCE_ID(11) — 마지막으로 보낸 값. */
-    private java.util.List<org.domi.furnace.server.net.protocol.play.ParticleOptions> sentEffectParticles = java.util.List.of();
+    /** LivingEntity.DATA_EFFECT_COLOR_ID(10)·DATA_EFFECT_AMBIENCE_ID(11) — 마지막으로 보낸 값. */
+    private int sentEffectColor;
     private boolean sentEffectAmbient;
 
-    private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item effectParticlesItem(java.util.List<org.domi.furnace.server.net.protocol.play.ParticleOptions> l) {
-        return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_EFFECT_PARTICLES, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_PARTICLES, l);
+    private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item effectColorItem(int c) {
+        return new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_EFFECT_COLOR, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, c);
     }
 
     private static org.domi.furnace.server.net.protocol.play.SetEntityData.Item effectAmbientItem(boolean v) {
@@ -2454,7 +2454,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (reset) {   // 리스폰: 클라가 기본값 엔티티를 새로 만들었다 — 기본값과 다른 것을 다시 보낸다
             resendEntityData = false;
             sentSharedFlags = 0; sentPose = 0; sentLivingFlags = 0; sentSleepingPos = null; sentSkinParts = 0; sentMainArm = 1; sentShoulderLeft = null; sentShoulderRight = null;
-            sentEffectParticles = java.util.List.of(); sentEffectAmbient = false;
+            sentEffectColor = 0; sentEffectAmbient = false;
             sentArrowCount = 0; sentStingerCount = 0;
             sentTicksFrozen = 0;
             sentSilent = sentNoGravity = sentCustomNameVisible = false; sentScore = 0;
@@ -2478,10 +2478,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         int frozen = vitals.ticksFrozen();
         if (frozen != sentTicksFrozen) items.add(ticksFrozenItem(frozen));
         if (f != sentLivingFlags) items.add(flagItem(8, f));
-        var ep = vitals.effectParticles();   // 효과 입자: 클라이언트가 이 목록을 보고 몸 주위에 뿌린다
-        Boolean ambNow = vitals.effectsAmbient();
-        boolean amb = ambNow == null ? sentEffectAmbient : ambNow;
-        if (!ep.equals(sentEffectParticles)) items.add(effectParticlesItem(ep));
+        int ec = vitals.effectColor();   // 효과 색: 클라이언트가 이 색을 보고 몸 주위에 뿌린다
+        boolean amb = vitals.effectsAmbient();
+        if (ec != sentEffectColor) items.add(effectColorItem(ec));
         if (amb != sentEffectAmbient) items.add(effectAmbientItem(amb));
         int arrows = arrowCount;
         if (arrows != sentArrowCount) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, arrows));
@@ -2506,7 +2505,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         sentScore = score;
         sentPose = pose;
         sentLivingFlags = f;
-        sentEffectParticles = ep;
+        sentEffectColor = ec;
         sentEffectAmbient = amb;
         sentArrowCount = arrows;
         sentStingerCount = stingers;
@@ -2893,7 +2892,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (sentPose != 0) items.add(poseItem(sentPose));
         if (sentTicksFrozen != 0) items.add(ticksFrozenItem(sentTicksFrozen));
         if (sentLivingFlags != 0) items.add(flagItem(8, sentLivingFlags));
-        if (!sentEffectParticles.isEmpty()) items.add(effectParticlesItem(sentEffectParticles));
+        if (sentEffectColor != 0) items.add(effectColorItem(sentEffectColor));
         if (sentEffectAmbient) items.add(effectAmbientItem(true));
         if (sentArrowCount != 0) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, sentArrowCount));
         if (sentStingerCount != 0) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, sentStingerCount));
@@ -2935,7 +2934,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, (byte) 0));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_HEALTH,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, 1.0f));
-        items.add(effectParticlesItem(java.util.List.of()));
+        items.add(effectColorItem(0));
         items.add(effectAmbientItem(false));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
@@ -2979,7 +2978,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
      */
     public org.domi.furnace.server.net.protocol.play.SetEntityData allEntityData() {
         var items = new java.util.ArrayList<org.domi.furnace.server.net.protocol.play.SetEntityData.Item>(21);
-        Boolean amb = vitals.effectsAmbient();
+        boolean amb = vitals.effectsAmbient();
         items.add(flagItem(0, sharedFlags()));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.AIR_SUPPLY,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, vitals.air()));
@@ -2992,8 +2991,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         items.add(flagItem(LivingEntity.DATA_LIVING_FLAGS, livingFlags()));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_HEALTH,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, vitals.health()));
-        items.add(effectParticlesItem(vitals.effectParticles()));
-        items.add(effectAmbientItem(amb == null ? sentEffectAmbient : amb));
+        items.add(effectColorItem(vitals.effectColor()));
+        items.add(effectAmbientItem(amb));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, arrowCount));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT,

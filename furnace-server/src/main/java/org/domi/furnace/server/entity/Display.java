@@ -14,7 +14,7 @@ public abstract class Display extends Entity {
     @Override
     public boolean ignoresPistonPush() { return true; }
 
-    public static final int DATA_START_DELTA = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, DATA_INTERPOLATION = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID, DATA_TELEPORT = EntityDataIds.Display_DATA_POS_ROT_INTERPOLATION_DURATION_ID, DATA_TRANSLATION = EntityDataIds.Display_DATA_TRANSLATION_ID, DATA_SCALE = EntityDataIds.Display_DATA_SCALE_ID, DATA_LEFT_ROT = EntityDataIds.Display_DATA_LEFT_ROTATION_ID, DATA_RIGHT_ROT = EntityDataIds.Display_DATA_RIGHT_ROTATION_ID,
+    public static final int DATA_START_DELTA = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID, DATA_INTERPOLATION = EntityDataIds.Display_DATA_TRANSFORMATION_INTERPOLATION_DURATION_ID, DATA_TRANSLATION = EntityDataIds.Display_DATA_TRANSLATION_ID, DATA_SCALE = EntityDataIds.Display_DATA_SCALE_ID, DATA_LEFT_ROT = EntityDataIds.Display_DATA_LEFT_ROTATION_ID, DATA_RIGHT_ROT = EntityDataIds.Display_DATA_RIGHT_ROTATION_ID,
             DATA_BILLBOARD = EntityDataIds.Display_DATA_BILLBOARD_RENDER_CONSTRAINTS_ID, DATA_BRIGHTNESS = EntityDataIds.Display_DATA_BRIGHTNESS_OVERRIDE_ID, DATA_VIEW_RANGE = EntityDataIds.Display_DATA_VIEW_RANGE_ID, DATA_SHADOW_RADIUS = EntityDataIds.Display_DATA_SHADOW_RADIUS_ID, DATA_SHADOW_STRENGTH = EntityDataIds.Display_DATA_SHADOW_STRENGTH_ID, DATA_WIDTH = EntityDataIds.Display_DATA_WIDTH_ID, DATA_HEIGHT = EntityDataIds.Display_DATA_HEIGHT_ID, DATA_GLOW = EntityDataIds.Display_DATA_GLOW_COLOR_OVERRIDE_ID;
     private static final String[] BILLBOARDS = {"fixed", "vertical", "horizontal", "center"};
 
@@ -27,7 +27,6 @@ public abstract class Display extends Entity {
     protected void defineSynchedData() {
         entityData.define(DATA_START_DELTA, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_INTERPOLATION, SetEntityData.SERIALIZER_INT, 0);
-        entityData.define(DATA_TELEPORT, SetEntityData.SERIALIZER_INT, 0);
         entityData.define(DATA_TRANSLATION, SetEntityData.SERIALIZER_VECTOR3, new float[] {0, 0, 0});
         entityData.define(DATA_SCALE, SetEntityData.SERIALIZER_VECTOR3, new float[] {1, 1, 1});
         entityData.define(DATA_LEFT_ROT, SetEntityData.SERIALIZER_QUATERNION, new float[] {0, 0, 0, 1});
@@ -99,10 +98,6 @@ public abstract class Display extends Entity {
 
     public void setDisplayInterpolationDuration(int v) { entityData.set(DATA_INTERPOLATION, v); }
 
-    public int displayTeleportDuration() { return (Integer) entityData.get(DATA_TELEPORT); }
-
-    public void setDisplayTeleportDuration(int v) { entityData.set(DATA_TELEPORT, v); }
-
     public void setTransformation(float[] translation, float[] leftRot, float[] scale, float[] rightRot) {
         entityData.set(DATA_TRANSLATION, translation);
         entityData.set(DATA_LEFT_ROT, leftRot);
@@ -132,7 +127,6 @@ public abstract class Display extends Entity {
         tag.putCompound("transformation", t);
         tag.putString("billboard", BILLBOARDS[((Number) entityData.get(DATA_BILLBOARD)).intValue() & 3]);
         tag.putInt("interpolation_duration", (Integer) entityData.get(DATA_INTERPOLATION));
-        tag.putInt("teleport_duration", (Integer) entityData.get(DATA_TELEPORT));
         tag.putFloat("view_range", (Float) entityData.get(DATA_VIEW_RANGE));
         tag.putFloat("shadow_radius", (Float) entityData.get(DATA_SHADOW_RADIUS));
         tag.putFloat("shadow_strength", (Float) entityData.get(DATA_SHADOW_STRENGTH));
@@ -160,7 +154,6 @@ public abstract class Display extends Entity {
         }
         if (tag.containsNumber("interpolation_duration")) entityData.set(DATA_INTERPOLATION, tag.getIntOr0("interpolation_duration"));
         if (tag.containsNumber("start_interpolation")) entityData.set(DATA_START_DELTA, tag.getIntOr0("start_interpolation"));
-        if (tag.containsNumber("teleport_duration")) entityData.set(DATA_TELEPORT, Math.max(0, Math.min(59, tag.getIntOr0("teleport_duration"))));
         if (tag.containsNumber("view_range")) entityData.set(DATA_VIEW_RANGE, tag.getFloat("view_range"));
         if (tag.containsNumber("shadow_radius")) entityData.set(DATA_SHADOW_RADIUS, tag.getFloat("shadow_radius"));
         if (tag.containsNumber("shadow_strength")) entityData.set(DATA_SHADOW_STRENGTH, tag.getFloat("shadow_strength"));

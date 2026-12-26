@@ -42,6 +42,8 @@ public sealed interface TreeIntProvider permits TreeIntProvider.Constant, TreeIn
         JsonObject obj = el.getAsJsonObject();
         // vanilla IntProvider 코덱: type 생략 시 uniform으로 해석
         String type = obj.has("type") ? obj.get("type").getAsString() : "minecraft:uniform";
+        // 1.20.1 코덱은 범위 검사가 붙은 종류(uniform·biased_to_bottom·clamped·clamped_normal)의 칸을 "value" 안에 담는다
+        if (obj.get("value") instanceof JsonObject v) obj = v;
         switch (type) {
             case "minecraft:constant" -> {
                 return new TreeIntProvider.Constant(obj.get("value").getAsInt());

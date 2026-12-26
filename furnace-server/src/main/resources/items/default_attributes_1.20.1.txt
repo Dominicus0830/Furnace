@@ -1,65 +1,117 @@
-# 자동 생성(tools/vanilla-data/ExportItemDefaultAttributes.java, 바닐라 1.21.1): 아이템 속성 수정자id 양 연산 칸
-minecraft:turtle_helmet minecraft:generic.armor minecraft:armor.helmet 2.0 add_value head
-minecraft:turtle_helmet minecraft:generic.armor_toughness minecraft:armor.helmet 0.0 add_value head
-minecraft:wolf_armor minecraft:generic.armor minecraft:armor.body 11.0 add_value body
-minecraft:wolf_armor minecraft:generic.armor_toughness minecraft:armor.body 0.0 add_value body
-minecraft:leather_helmet minecraft:generic.armor minecraft:armor.helmet 1.0 add_value head
-minecraft:leather_helmet minecraft:generic.armor_toughness minecraft:armor.helmet 0.0 add_value head
-minecraft:leather_chestplate minecraft:generic.armor minecraft:armor.chestplate 3.0 add_value chest
-minecraft:leather_chestplate minecraft:generic.armor_toughness minecraft:armor.chestplate 0.0 add_value chest
-minecraft:leather_leggings minecraft:generic.armor minecraft:armor.leggings 2.0 add_value legs
-minecraft:leather_leggings minecraft:generic.armor_toughness minecraft:armor.leggings 0.0 add_value legs
-minecraft:leather_boots minecraft:generic.armor minecraft:armor.boots 1.0 add_value feet
-minecraft:leather_boots minecraft:generic.armor_toughness minecraft:armor.boots 0.0 add_value feet
-minecraft:chainmail_helmet minecraft:generic.armor minecraft:armor.helmet 2.0 add_value head
-minecraft:chainmail_helmet minecraft:generic.armor_toughness minecraft:armor.helmet 0.0 add_value head
-minecraft:chainmail_chestplate minecraft:generic.armor minecraft:armor.chestplate 5.0 add_value chest
-minecraft:chainmail_chestplate minecraft:generic.armor_toughness minecraft:armor.chestplate 0.0 add_value chest
-minecraft:chainmail_leggings minecraft:generic.armor minecraft:armor.leggings 4.0 add_value legs
-minecraft:chainmail_leggings minecraft:generic.armor_toughness minecraft:armor.leggings 0.0 add_value legs
-minecraft:chainmail_boots minecraft:generic.armor minecraft:armor.boots 1.0 add_value feet
-minecraft:chainmail_boots minecraft:generic.armor_toughness minecraft:armor.boots 0.0 add_value feet
-minecraft:iron_helmet minecraft:generic.armor minecraft:armor.helmet 2.0 add_value head
-minecraft:iron_helmet minecraft:generic.armor_toughness minecraft:armor.helmet 0.0 add_value head
-minecraft:iron_chestplate minecraft:generic.armor minecraft:armor.chestplate 6.0 add_value chest
-minecraft:iron_chestplate minecraft:generic.armor_toughness minecraft:armor.chestplate 0.0 add_value chest
-minecraft:iron_leggings minecraft:generic.armor minecraft:armor.leggings 5.0 add_value legs
-minecraft:iron_leggings minecraft:generic.armor_toughness minecraft:armor.leggings 0.0 add_value legs
-minecraft:iron_boots minecraft:generic.armor minecraft:armor.boots 2.0 add_value feet
-minecraft:iron_boots minecraft:generic.armor_toughness minecraft:armor.boots 0.0 add_value feet
-minecraft:diamond_helmet minecraft:generic.armor minecraft:armor.helmet 3.0 add_value head
-minecraft:diamond_helmet minecraft:generic.armor_toughness minecraft:armor.helmet 2.0 add_value head
-minecraft:diamond_chestplate minecraft:generic.armor minecraft:armor.chestplate 8.0 add_value chest
-minecraft:diamond_chestplate minecraft:generic.armor_toughness minecraft:armor.chestplate 2.0 add_value chest
-minecraft:diamond_leggings minecraft:generic.armor minecraft:armor.leggings 6.0 add_value legs
-minecraft:diamond_leggings minecraft:generic.armor_toughness minecraft:armor.leggings 2.0 add_value legs
-minecraft:diamond_boots minecraft:generic.armor minecraft:armor.boots 3.0 add_value feet
-minecraft:diamond_boots minecraft:generic.armor_toughness minecraft:armor.boots 2.0 add_value feet
-minecraft:golden_helmet minecraft:generic.armor minecraft:armor.helmet 2.0 add_value head
-minecraft:golden_helmet minecraft:generic.armor_toughness minecraft:armor.helmet 0.0 add_value head
-minecraft:golden_chestplate minecraft:generic.armor minecraft:armor.chestplate 5.0 add_value chest
-minecraft:golden_chestplate minecraft:generic.armor_toughness minecraft:armor.chestplate 0.0 add_value chest
-minecraft:golden_leggings minecraft:generic.armor minecraft:armor.leggings 3.0 add_value legs
-minecraft:golden_leggings minecraft:generic.armor_toughness minecraft:armor.leggings 0.0 add_value legs
-minecraft:golden_boots minecraft:generic.armor minecraft:armor.boots 1.0 add_value feet
-minecraft:golden_boots minecraft:generic.armor_toughness minecraft:armor.boots 0.0 add_value feet
-minecraft:netherite_helmet minecraft:generic.armor minecraft:armor.helmet 3.0 add_value head
-minecraft:netherite_helmet minecraft:generic.armor_toughness minecraft:armor.helmet 3.0 add_value head
-minecraft:netherite_helmet minecraft:generic.knockback_resistance minecraft:armor.helmet 0.10000000149011612 add_value head
-minecraft:netherite_chestplate minecraft:generic.armor minecraft:armor.chestplate 8.0 add_value chest
-minecraft:netherite_chestplate minecraft:generic.armor_toughness minecraft:armor.chestplate 3.0 add_value chest
-minecraft:netherite_chestplate minecraft:generic.knockback_resistance minecraft:armor.chestplate 0.10000000149011612 add_value chest
-minecraft:netherite_leggings minecraft:generic.armor minecraft:armor.leggings 6.0 add_value legs
-minecraft:netherite_leggings minecraft:generic.armor_toughness minecraft:armor.leggings 3.0 add_value legs
-minecraft:netherite_leggings minecraft:generic.knockback_resistance minecraft:armor.leggings 0.10000000149011612 add_value legs
-minecraft:netherite_boots minecraft:generic.armor minecraft:armor.boots 3.0 add_value feet
-minecraft:netherite_boots minecraft:generic.armor_toughness minecraft:armor.boots 3.0 add_value feet
-minecraft:netherite_boots minecraft:generic.knockback_resistance minecraft:armor.boots 0.10000000149011612 add_value feet
-minecraft:iron_horse_armor minecraft:generic.armor minecraft:armor.body 5.0 add_value body
-minecraft:iron_horse_armor minecraft:generic.armor_toughness minecraft:armor.body 0.0 add_value body
-minecraft:golden_horse_armor minecraft:generic.armor minecraft:armor.body 7.0 add_value body
-minecraft:golden_horse_armor minecraft:generic.armor_toughness minecraft:armor.body 0.0 add_value body
-minecraft:diamond_horse_armor minecraft:generic.armor minecraft:armor.body 11.0 add_value body
-minecraft:diamond_horse_armor minecraft:generic.armor_toughness minecraft:armor.body 2.0 add_value body
-minecraft:leather_horse_armor minecraft:generic.armor minecraft:armor.body 3.0 add_value body
-minecraft:leather_horse_armor minecraft:generic.armor_toughness minecraft:armor.body 0.0 add_value body
+# 자동 생성(tools/vanilla-data/ExportItemDefaultAttributes.java, 바닐라 1.20.1): 아이템 속성 수정자UUID 양 연산 칸 수정자이름
+minecraft:turtle_helmet minecraft:generic.armor 2ad3f246-fee1-4e67-b886-69fd380bb150 2.0 addition head Armor modifier
+minecraft:turtle_helmet minecraft:generic.armor_toughness 2ad3f246-fee1-4e67-b886-69fd380bb150 0.0 addition head Armor toughness
+minecraft:wooden_sword minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 3.0 addition mainhand Weapon modifier
+minecraft:wooden_sword minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.4000000953674316 addition mainhand Weapon modifier
+minecraft:wooden_shovel minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 1.5 addition mainhand Tool modifier
+minecraft:wooden_shovel minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:wooden_pickaxe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 1.0 addition mainhand Tool modifier
+minecraft:wooden_pickaxe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.799999952316284 addition mainhand Tool modifier
+minecraft:wooden_axe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 6.0 addition mainhand Tool modifier
+minecraft:wooden_axe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.200000047683716 addition mainhand Tool modifier
+minecraft:wooden_hoe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 0.0 addition mainhand Tool modifier
+minecraft:wooden_hoe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:stone_sword minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 4.0 addition mainhand Weapon modifier
+minecraft:stone_sword minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.4000000953674316 addition mainhand Weapon modifier
+minecraft:stone_shovel minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 2.5 addition mainhand Tool modifier
+minecraft:stone_shovel minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:stone_pickaxe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 2.0 addition mainhand Tool modifier
+minecraft:stone_pickaxe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.799999952316284 addition mainhand Tool modifier
+minecraft:stone_axe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 8.0 addition mainhand Tool modifier
+minecraft:stone_axe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.200000047683716 addition mainhand Tool modifier
+minecraft:stone_hoe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 0.0 addition mainhand Tool modifier
+minecraft:stone_hoe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.0 addition mainhand Tool modifier
+minecraft:golden_sword minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 3.0 addition mainhand Weapon modifier
+minecraft:golden_sword minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.4000000953674316 addition mainhand Weapon modifier
+minecraft:golden_shovel minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 1.5 addition mainhand Tool modifier
+minecraft:golden_shovel minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:golden_pickaxe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 1.0 addition mainhand Tool modifier
+minecraft:golden_pickaxe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.799999952316284 addition mainhand Tool modifier
+minecraft:golden_axe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 6.0 addition mainhand Tool modifier
+minecraft:golden_axe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:golden_hoe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 0.0 addition mainhand Tool modifier
+minecraft:golden_hoe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:iron_sword minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 5.0 addition mainhand Weapon modifier
+minecraft:iron_sword minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.4000000953674316 addition mainhand Weapon modifier
+minecraft:iron_shovel minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 3.5 addition mainhand Tool modifier
+minecraft:iron_shovel minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:iron_pickaxe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 3.0 addition mainhand Tool modifier
+minecraft:iron_pickaxe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.799999952316284 addition mainhand Tool modifier
+minecraft:iron_axe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 8.0 addition mainhand Tool modifier
+minecraft:iron_axe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0999999046325684 addition mainhand Tool modifier
+minecraft:iron_hoe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 0.0 addition mainhand Tool modifier
+minecraft:iron_hoe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -1.0 addition mainhand Tool modifier
+minecraft:diamond_sword minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 6.0 addition mainhand Weapon modifier
+minecraft:diamond_sword minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.4000000953674316 addition mainhand Weapon modifier
+minecraft:diamond_shovel minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 4.5 addition mainhand Tool modifier
+minecraft:diamond_shovel minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:diamond_pickaxe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 4.0 addition mainhand Tool modifier
+minecraft:diamond_pickaxe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.799999952316284 addition mainhand Tool modifier
+minecraft:diamond_axe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 8.0 addition mainhand Tool modifier
+minecraft:diamond_axe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:diamond_hoe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 0.0 addition mainhand Tool modifier
+minecraft:diamond_hoe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 0.0 addition mainhand Tool modifier
+minecraft:netherite_sword minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 7.0 addition mainhand Weapon modifier
+minecraft:netherite_sword minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.4000000953674316 addition mainhand Weapon modifier
+minecraft:netherite_shovel minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 5.5 addition mainhand Tool modifier
+minecraft:netherite_shovel minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:netherite_pickaxe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 5.0 addition mainhand Tool modifier
+minecraft:netherite_pickaxe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.799999952316284 addition mainhand Tool modifier
+minecraft:netherite_axe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 9.0 addition mainhand Tool modifier
+minecraft:netherite_axe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -3.0 addition mainhand Tool modifier
+minecraft:netherite_hoe minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 0.0 addition mainhand Tool modifier
+minecraft:netherite_hoe minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 0.0 addition mainhand Tool modifier
+minecraft:leather_helmet minecraft:generic.armor 2ad3f246-fee1-4e67-b886-69fd380bb150 1.0 addition head Armor modifier
+minecraft:leather_helmet minecraft:generic.armor_toughness 2ad3f246-fee1-4e67-b886-69fd380bb150 0.0 addition head Armor toughness
+minecraft:leather_chestplate minecraft:generic.armor 9f3d476d-c118-4544-8365-64846904b48e 3.0 addition chest Armor modifier
+minecraft:leather_chestplate minecraft:generic.armor_toughness 9f3d476d-c118-4544-8365-64846904b48e 0.0 addition chest Armor toughness
+minecraft:leather_leggings minecraft:generic.armor d8499b04-0e66-4726-ab29-64469d734e0d 2.0 addition legs Armor modifier
+minecraft:leather_leggings minecraft:generic.armor_toughness d8499b04-0e66-4726-ab29-64469d734e0d 0.0 addition legs Armor toughness
+minecraft:leather_boots minecraft:generic.armor 845db27c-c624-495f-8c9f-6020a9a58b6b 1.0 addition feet Armor modifier
+minecraft:leather_boots minecraft:generic.armor_toughness 845db27c-c624-495f-8c9f-6020a9a58b6b 0.0 addition feet Armor toughness
+minecraft:chainmail_helmet minecraft:generic.armor 2ad3f246-fee1-4e67-b886-69fd380bb150 2.0 addition head Armor modifier
+minecraft:chainmail_helmet minecraft:generic.armor_toughness 2ad3f246-fee1-4e67-b886-69fd380bb150 0.0 addition head Armor toughness
+minecraft:chainmail_chestplate minecraft:generic.armor 9f3d476d-c118-4544-8365-64846904b48e 5.0 addition chest Armor modifier
+minecraft:chainmail_chestplate minecraft:generic.armor_toughness 9f3d476d-c118-4544-8365-64846904b48e 0.0 addition chest Armor toughness
+minecraft:chainmail_leggings minecraft:generic.armor d8499b04-0e66-4726-ab29-64469d734e0d 4.0 addition legs Armor modifier
+minecraft:chainmail_leggings minecraft:generic.armor_toughness d8499b04-0e66-4726-ab29-64469d734e0d 0.0 addition legs Armor toughness
+minecraft:chainmail_boots minecraft:generic.armor 845db27c-c624-495f-8c9f-6020a9a58b6b 1.0 addition feet Armor modifier
+minecraft:chainmail_boots minecraft:generic.armor_toughness 845db27c-c624-495f-8c9f-6020a9a58b6b 0.0 addition feet Armor toughness
+minecraft:iron_helmet minecraft:generic.armor 2ad3f246-fee1-4e67-b886-69fd380bb150 2.0 addition head Armor modifier
+minecraft:iron_helmet minecraft:generic.armor_toughness 2ad3f246-fee1-4e67-b886-69fd380bb150 0.0 addition head Armor toughness
+minecraft:iron_chestplate minecraft:generic.armor 9f3d476d-c118-4544-8365-64846904b48e 6.0 addition chest Armor modifier
+minecraft:iron_chestplate minecraft:generic.armor_toughness 9f3d476d-c118-4544-8365-64846904b48e 0.0 addition chest Armor toughness
+minecraft:iron_leggings minecraft:generic.armor d8499b04-0e66-4726-ab29-64469d734e0d 5.0 addition legs Armor modifier
+minecraft:iron_leggings minecraft:generic.armor_toughness d8499b04-0e66-4726-ab29-64469d734e0d 0.0 addition legs Armor toughness
+minecraft:iron_boots minecraft:generic.armor 845db27c-c624-495f-8c9f-6020a9a58b6b 2.0 addition feet Armor modifier
+minecraft:iron_boots minecraft:generic.armor_toughness 845db27c-c624-495f-8c9f-6020a9a58b6b 0.0 addition feet Armor toughness
+minecraft:diamond_helmet minecraft:generic.armor 2ad3f246-fee1-4e67-b886-69fd380bb150 3.0 addition head Armor modifier
+minecraft:diamond_helmet minecraft:generic.armor_toughness 2ad3f246-fee1-4e67-b886-69fd380bb150 2.0 addition head Armor toughness
+minecraft:diamond_chestplate minecraft:generic.armor 9f3d476d-c118-4544-8365-64846904b48e 8.0 addition chest Armor modifier
+minecraft:diamond_chestplate minecraft:generic.armor_toughness 9f3d476d-c118-4544-8365-64846904b48e 2.0 addition chest Armor toughness
+minecraft:diamond_leggings minecraft:generic.armor d8499b04-0e66-4726-ab29-64469d734e0d 6.0 addition legs Armor modifier
+minecraft:diamond_leggings minecraft:generic.armor_toughness d8499b04-0e66-4726-ab29-64469d734e0d 2.0 addition legs Armor toughness
+minecraft:diamond_boots minecraft:generic.armor 845db27c-c624-495f-8c9f-6020a9a58b6b 3.0 addition feet Armor modifier
+minecraft:diamond_boots minecraft:generic.armor_toughness 845db27c-c624-495f-8c9f-6020a9a58b6b 2.0 addition feet Armor toughness
+minecraft:golden_helmet minecraft:generic.armor 2ad3f246-fee1-4e67-b886-69fd380bb150 2.0 addition head Armor modifier
+minecraft:golden_helmet minecraft:generic.armor_toughness 2ad3f246-fee1-4e67-b886-69fd380bb150 0.0 addition head Armor toughness
+minecraft:golden_chestplate minecraft:generic.armor 9f3d476d-c118-4544-8365-64846904b48e 5.0 addition chest Armor modifier
+minecraft:golden_chestplate minecraft:generic.armor_toughness 9f3d476d-c118-4544-8365-64846904b48e 0.0 addition chest Armor toughness
+minecraft:golden_leggings minecraft:generic.armor d8499b04-0e66-4726-ab29-64469d734e0d 3.0 addition legs Armor modifier
+minecraft:golden_leggings minecraft:generic.armor_toughness d8499b04-0e66-4726-ab29-64469d734e0d 0.0 addition legs Armor toughness
+minecraft:golden_boots minecraft:generic.armor 845db27c-c624-495f-8c9f-6020a9a58b6b 1.0 addition feet Armor modifier
+minecraft:golden_boots minecraft:generic.armor_toughness 845db27c-c624-495f-8c9f-6020a9a58b6b 0.0 addition feet Armor toughness
+minecraft:netherite_helmet minecraft:generic.armor 2ad3f246-fee1-4e67-b886-69fd380bb150 3.0 addition head Armor modifier
+minecraft:netherite_helmet minecraft:generic.armor_toughness 2ad3f246-fee1-4e67-b886-69fd380bb150 3.0 addition head Armor toughness
+minecraft:netherite_helmet minecraft:generic.knockback_resistance 2ad3f246-fee1-4e67-b886-69fd380bb150 0.10000000149011612 addition head Armor knockback resistance
+minecraft:netherite_chestplate minecraft:generic.armor 9f3d476d-c118-4544-8365-64846904b48e 8.0 addition chest Armor modifier
+minecraft:netherite_chestplate minecraft:generic.armor_toughness 9f3d476d-c118-4544-8365-64846904b48e 3.0 addition chest Armor toughness
+minecraft:netherite_chestplate minecraft:generic.knockback_resistance 9f3d476d-c118-4544-8365-64846904b48e 0.10000000149011612 addition chest Armor knockback resistance
+minecraft:netherite_leggings minecraft:generic.armor d8499b04-0e66-4726-ab29-64469d734e0d 6.0 addition legs Armor modifier
+minecraft:netherite_leggings minecraft:generic.armor_toughness d8499b04-0e66-4726-ab29-64469d734e0d 3.0 addition legs Armor toughness
+minecraft:netherite_leggings minecraft:generic.knockback_resistance d8499b04-0e66-4726-ab29-64469d734e0d 0.10000000149011612 addition legs Armor knockback resistance
+minecraft:netherite_boots minecraft:generic.armor 845db27c-c624-495f-8c9f-6020a9a58b6b 3.0 addition feet Armor modifier
+minecraft:netherite_boots minecraft:generic.armor_toughness 845db27c-c624-495f-8c9f-6020a9a58b6b 3.0 addition feet Armor toughness
+minecraft:netherite_boots minecraft:generic.knockback_resistance 845db27c-c624-495f-8c9f-6020a9a58b6b 0.10000000149011612 addition feet Armor knockback resistance
+minecraft:trident minecraft:generic.attack_damage cb3f55d3-645c-4f38-a497-9c13a33db5cf 8.0 addition mainhand Tool modifier
+minecraft:trident minecraft:generic.attack_speed fa233e1c-4180-4865-b01b-bcce9785aca3 -2.9000000953674316 addition mainhand Tool modifier

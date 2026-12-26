@@ -65,21 +65,15 @@ public final class ProjectileLaunching {
         double x = shooter.x(), y = shooter.eyeY(), z = shooter.z();
         double[] dir = direction(headYaw, pitch);
         switch (kind) {
-            case "fireball", "small_fireball", "wither_skull", "dragon_fireball", "wind_charge", "breeze_wind_charge" -> {
+            case "fireball", "small_fireball", "wither_skull", "dragon_fireball" -> {
                 AbstractHurtingProjectile h = switch (kind) {
                     case "small_fireball" -> new SmallFireball(level, level.nextEntityId());
                     case "wither_skull" -> new WitherSkull(level, level.nextEntityId());
                     case "dragon_fireball" -> new DragonFireball(level, level.nextEntityId());
-                    case "wind_charge" -> new WindCharge(level, level.nextEntityId());
-                    case "breeze_wind_charge" -> new BreezeWindCharge(level, level.nextEntityId());
                     default -> new LargeFireball(level, level.nextEntityId());
                 };
                 h.setOwner(shooter);
-                if (h instanceof AbstractWindCharge) {
-                    h.shootFromRotation(pitch, yaw, 0.0F, 1.5F, 1.0F, moved, ground);
-                } else {
-                    h.assignDirectionalMovement(dir[0] * 10, dir[1] * 10, dir[2] * 10, 0.1);
-                }
+                h.assignDirectionalMovement(dir[0] * 10, dir[1] * 10, dir[2] * 10, 0.1);
                 h.moveTo(x, y, z, headYaw, pitch);
                 return h;
             }
