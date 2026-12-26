@@ -1,6 +1,10 @@
 // 현수막 무늬 이름 ↔ NBT 의 짧은 이름(바닐라 1.20.1 BannerPatterns 등록 표의 hashname).
 package org.domi.furnace.server.item;
 
+import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,6 +31,23 @@ public final class BannerPatterns {
             HASH.put("minecraft:" + e.substring(0, c), e.substring(c + 1));
             NAME.put(e.substring(c + 1), "minecraft:" + e.substring(0, c));
         }
+    }
+
+    /** BannerBlockEntity.getPatternCount: BlockEntityTag.Patterns 의 겹 수. */
+    public static int count(ItemStack s) {
+        NbtCompound be = ItemTools.blockEntityTag(s);
+        return be == null ? 0 : be.getList("Patterns", NbtIo.TAG_COMPOUND).size();
+    }
+
+    /** BannerBlockEntity.removeLastPattern: 마지막 겹을 지운다. 겹이 없어지면 Patterns 를, 그래서 BlockEntityTag 가 비면 그것도 지운다. */
+    public static ItemStack removeLast(ItemStack s) {
+        if (count(s) == 0) return s;
+        NbtCompound be = ItemTools.blockEntityTag(s).copy();
+        NbtList old = be.getList("Patterns", NbtIo.TAG_COMPOUND), left = new NbtList(NbtIo.TAG_COMPOUND);
+        for (int i = 0; i < old.size() - 1; i++) left.add(old.getCompound(i));
+        if (left.size() == 0) be.remove("Patterns");
+        else be.putList("Patterns", left);
+        return ItemTools.withBlockEntityTag(s, "minecraft:banner", be);
     }
 
     /** "minecraft:creeper" → "cre". 모르면 null. */

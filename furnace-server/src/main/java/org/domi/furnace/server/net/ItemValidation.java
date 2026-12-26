@@ -3,10 +3,10 @@
 // 상자·묶음 같은 안에 든 아이템도 같은 상한으로 검사한다(안에 숨겨 우회하지 못하게).
 package org.domi.furnace.server.net;
 
-import java.util.List;
-import java.util.Map;
 import org.domi.furnace.server.item.CodecException;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtList;
 
 final class ItemValidation {
 
@@ -16,58 +16,39 @@ final class ItemValidation {
 
     static void check(ItemStack s, ConnectionLimits l) {
         if (s == null || s.isEmpty() || !l.itemValidationEnabled()) return;
-        components(s.patch().entries(), l, 0);
+        item(s.tag().nbt(), l, 0);
     }
 
-    private static void components(Map<String, Object> comps, ConnectionLimits l, int depth) {
-        if (depth > MAX_DEPTH) throw new CodecException("item-validation: the item is nested too deeply");
-        for (var e : comps.entrySet()) {
-            Object v = e.getValue();
-            if (v == null) continue;
-            switch (e.getKey()) {
-                case "minecraft:custom_name" -> text(v, l.displayNameLength(), "custom_name");
-                case "minecraft:item_name" -> text(v, l.itemNameLength(), "item_name");
-                case "minecraft:lore" -> {
-                    if (v instanceof List<?> lines) for (Object line : lines) text(line, l.loreLineLength(), "lore");
-                }
-                case "minecraft:writable_book_content", "minecraft:written_book_content" -> book(v, l);
-                default -> { }
-            }
-            nested(v, l, depth);
+    private static void item(NbtCompound tag, ConnectionLimits l, int depth) {
+        if (tag == null) return;
+        if (tag.tags().get("display") instanceof NbtCompound display) {
+            text(display.tags().get("Name"), l.displayNameLength(), "display name");
+            text(display.tags().get("LocName"), l.itemNameLength(), "loc name");
+            lines(display.tags().get("Lore"), l.loreLineLength(), "lore");
         }
-    }
-
-    private static void book(Object v, ConnectionLimits l) {
-        if (!(v instanceof Map<?, ?> m)) return;
-        text(m.get("author"), l.bookAuthorLength(), "book author");
-        if (m.get("pages") instanceof List<?> pages) {
-            for (Object page : pages) {
-                if (page instanceof Map<?, ?> pm) {   // Filterable: {raw, filtered?}
-                    text(pm.get("raw"), l.bookPageLength(), "book page");
-                    text(pm.get("filtered"), l.bookPageLength(), "book page");
-                } else {
-                    text(page, l.bookPageLength(), "book page");
-                }
-            }
+        text(tag.tags().get("author"), l.bookAuthorLength(), "book author");
+        lines(tag.tags().get("pages"), l.bookPageLength(), "book page");
+        if (tag.tags().get("filtered_pages") instanceof NbtCompound pages) {
+            for (Object page : pages.tags().values()) text(page, l.bookPageLength(), "book page");
         }
+        nested(tag, l, depth);
     }
 
-    /** 안에 든 아이템({id, count, components})을 찾아 같은 검사를 한다. */
+    private static void lines(Object v, int max, String what) {
+        if (v instanceof NbtList lines) for (Object line : lines.items()) text(line, max, what);
+    }
+
+    /** 안에 든 아이템({id, Count, tag})을 찾아 같은 검사를 한다. */
     private static void nested(Object v, ConnectionLimits l, int depth) {
-        if (v instanceof Map<?, ?> m) {
-            if (m.get("components") instanceof Map<?, ?> inner) {
-                @SuppressWarnings("unchecked") Map<String, Object> c = (Map<String, Object>) inner;
-                components(c, l, depth + 1);
-            }
-            for (Object child : m.values()) {
-                if (child instanceof Map<?, ?> || child instanceof List<?>) nested(child, l, depth + 1);
-            }
-        } else if (v instanceof List<?> list) {
-            for (Object child : list) {
-                if (child instanceof Map<?, ?> || child instanceof List<?>) nested(child, l, depth + 1);
-            }
-        }
         if (depth > MAX_DEPTH) throw new CodecException("item-validation: the item is nested too deeply");
+        if (v instanceof NbtCompound m) {
+            for (var e : m.tags().entrySet()) {
+                if (e.getKey().equals("tag") && e.getValue() instanceof NbtCompound inner) item(inner, l, depth + 1);
+                else nested(e.getValue(), l, depth + 1);
+            }
+        } else if (v instanceof NbtList list) {
+            for (Object child : list.items()) nested(child, l, depth + 1);
+        }
     }
 
     private static void text(Object v, int max, String what) {

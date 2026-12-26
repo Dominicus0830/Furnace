@@ -5,6 +5,7 @@ package org.domi.furnace.server.block;
 
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.item.ItemProps;
 import org.domi.furnace.server.item.ItemTools;
 
 @VanillaPort("net.minecraft.server.level.ServerPlayerGameMode")
@@ -307,16 +308,25 @@ public final class BlockBreaking {
         return b == COMMAND_BLOCK || b == CHAIN_COMMAND_BLOCK || b == REPEATING_COMMAND_BLOCK || b == STRUCTURE_BLOCK || b == JIGSAW;
     }
 
+    private static final java.util.Set<String> SHEARED = java.util.Set.of("minecraft:cobweb", "minecraft:grass", "minecraft:fern", "minecraft:dead_bush",
+            "minecraft:hanging_roots", "minecraft:vine", "minecraft:tripwire");
+
     /**
-     * ItemStack.mineBlock → Item.mineBlock: 도구(tool 컴포넌트)면 경도가 0 이 아닐 때 damage_per_block 만큼 내구도를 깎고 통계 used.
+     * ItemStack.mineBlock → Item.mineBlock: 채굴 도구는 1, 검과 삼지창은 2 만큼 경도가 0 이 아닐 때 깎고 통계 used.
+     * 가위는 불이 아니면 늘 1 을 깎지만 통계는 가위로 베는 블록일 때만 오른다.
      */
     static void mineBlock(BlockLevel level, BreakerActor player, int state, Pos pos, ItemStack tool) {
-        ItemTools.Tool t = ItemTools.tool(tool);
-        if (t == null) return;
-        if (BlockInfo.get().destroyTime(B.block(state)) != 0.0F && t.damagePerBlock() > 0) {
-            hurtAndBreak(level, player, BlockActor.MAIN_HAND, tool, t.damagePerBlock(), org.domi.furnace.api.event.entity.ItemDamageCause.BLOCK_BREAK, null);
+        String name = ItemTools.itemName(tool);
+        ItemProps.Tool t = ItemTools.tool(tool);
+        boolean shears = name.equals("minecraft:shears");
+        int damage = t != null ? t.damagePerBlock() : name.equals("minecraft:trident") ? 2 : 0;
+        if (damage == 0) return;
+        if (shears ? !B.isTag(state, "minecraft:fire") : BlockInfo.get().destroyTime(B.block(state)) != 0.0F) {
+            hurtAndBreak(level, player, BlockActor.MAIN_HAND, tool, damage, org.domi.furnace.api.event.entity.ItemDamageCause.BLOCK_BREAK, null);
         }
-        player.awardStat("minecraft:used:" + ItemTools.itemName(tool));
+        if (!shears || B.isTag(state, "minecraft:leaves") || B.isTag(state, "minecraft:wool") || SHEARED.contains(B.BLOCKS.nameOfState(state))) {
+            player.awardStat("minecraft:used:" + name);
+        }
     }
 
     /**

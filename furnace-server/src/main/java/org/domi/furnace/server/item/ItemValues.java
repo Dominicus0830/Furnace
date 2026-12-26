@@ -549,7 +549,7 @@ public final class ItemValues {
             NbtList l = new NbtList(COMPOUND);
             for (Object o : Val.list(v)) {
                 NbtCompound e = new NbtCompound();
-                e.putInt("EffectId", effect(Val.map(o).get("id")).id());
+                e.putInt("EffectId", effect(Val.map(o).get("id")).registryId());
                 e.putInt("EffectDuration", num(Val.map(o), "duration", 160));
                 l.add(e);
             }

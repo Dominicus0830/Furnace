@@ -1,6 +1,6 @@
 // 바닐라 BeehiveBlockEntity: 벌집·벌통 안의 벌(최대 3마리). 벌은 NBT(entity_data)로 담겨 있다가 ticks_in_hive 가 min_ticks_in_hive 를 넘으면 앞쪽으로 나온다.
 // 꿀을 가져온 벌이 나오면 honey_level 이 1(1/100 확률로 2) 오른다. 밤·비에는 비상(EMERGENCY)이 아니면 나오지 않는다.
-// 저장: bees[{entity_data, ticks_in_hive, min_ticks_in_hive}], flower_pos(int[3]).
+// 저장: Bees[{EntityData, TicksInHive, MinOccupationTicks}], FlowerPos{X, Y, Z}.
 package org.domi.furnace.server.block.entity;
 
 import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
@@ -343,24 +343,33 @@ public class BeehiveBlockEntity extends BlockEntity {
     @Override
     public void load(NbtCompound tag) {
         stored.clear();
-        if (tag.tags().get("bees") instanceof NbtList list) {
+        if (tag.tags().get("Bees") instanceof NbtList list) {
             for (Object o : list.items()) {
                 if (o instanceof NbtCompound c) {
-                    Occupant oc = Occupant.load(c);
-                    if (oc != null) storeBee(oc);
+                    storeBee(Occupant.load(c));
                 }
             }
         }
-        savedFlowerPos = tag.tags().get("flower_pos") instanceof int[] a && a.length == 3 ? new Pos(a[0], a[1], a[2]) : null;
+        savedFlowerPos = tag.tags().get("FlowerPos") instanceof NbtCompound p ? new Pos(p.getInt("X"), p.getInt("Y"), p.getInt("Z")) : null;
         if (tag.tags().get("Bukkit.MaxEntities") instanceof Number n) maxBees = n.intValue();   // Paper: 있을 때만 읽는다
+    }
+
+    public NbtList writeBees() {
+        NbtList list = new NbtList(NbtIo.TAG_COMPOUND);
+        for (BeeData d : stored) list.add(d.toOccupant().save());
+        return list;
     }
 
     @Override
     protected void saveAdditional(NbtCompound tag) {
-        NbtList list = new NbtList(NbtIo.TAG_COMPOUND);
-        for (BeeData d : stored) list.add(d.toOccupant().save());
-        tag.putList("bees", list);
-        if (savedFlowerPos != null) tag.putIntArray("flower_pos", new int[] {savedFlowerPos.x(), savedFlowerPos.y(), savedFlowerPos.z()});
+        tag.putList("Bees", writeBees());
+        if (savedFlowerPos != null) {
+            NbtCompound p = new NbtCompound();
+            p.putInt("X", savedFlowerPos.x());
+            p.putInt("Y", savedFlowerPos.y());
+            p.putInt("Z", savedFlowerPos.z());
+            tag.putCompound("FlowerPos", p);
+        }
         tag.putInt("Bukkit.MaxEntities", maxBees);   // Paper: 항상 쓴다
     }
 }

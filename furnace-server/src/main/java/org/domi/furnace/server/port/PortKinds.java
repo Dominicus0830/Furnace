@@ -229,8 +229,7 @@ public final class PortKinds {
     /** item 반환(copy): 서버 스택 → api 값. 비었으면 api EMPTY(호환이 바닐라 ItemStack.EMPTY 로 바꾼다). */
     public static org.domi.furnace.api.item.ItemStack itemOut(org.domi.furnace.server.entity.ItemStack s) {
         if (s == null || s.isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
-        var form = s.patch().apiForm();
-        return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemTools.itemName(s), s.count(), form.components(), form.removed());
+        return org.domi.furnace.server.plugin.ApiConvert.item(s);
     }
 
     /**

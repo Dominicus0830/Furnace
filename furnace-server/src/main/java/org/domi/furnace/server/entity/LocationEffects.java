@@ -116,7 +116,7 @@ public final class LocationEffects {
     private static int modifierCount(ItemStack boots) {
         if (boots.isEmpty()) return 0;
         int[] n = {0};
-        for (var e : ItemTools.attributeEntries(boots)) if (ItemTools.slotGroupMatches(e.slot(), EquipmentSlot.FEET.slotName())) n[0]++;
+        n[0] += ItemTools.attributeEntries(boots, EquipmentSlot.FEET.slotName()).size();
         EnchantAttributes.forEachModifier(boots, EquipmentSlot.FEET, (a, m) -> n[0]++);
         return n[0];
     }

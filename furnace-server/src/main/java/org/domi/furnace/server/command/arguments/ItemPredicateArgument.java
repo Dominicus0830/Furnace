@@ -1,53 +1,28 @@
-// 바닐라 ItemPredicateArgument(minecraft:item_predicate)·ComponentPredicateParser 문법:
-//   top        := type ('[' conditions? ']')?
-//   type       := 아이템 | '#'태그 | '*'
-//   conditions := alternatives (',' conditions)?      — 모두 만족
-//   alternatives := term ('|' alternatives)?          — 하나라도
-//   term       := test | '!' test
-//   test       := 컴포넌트 '=' SNBT | 하위술어 '~' SNBT | 컴포넌트(있는가)
-// 각 토큰 앞 공백은 건너뛴다(바닐라 문법 규칙과 같다). 속성 없음.
+// 바닐라 1.20.1 ItemPredicateArgument(minecraft:item_predicate): ("아이템" | "#태그") + "{부분 태그}". 속성 없음.
 package org.domi.furnace.server.command.arguments;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
-import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.brigadier.ArgumentType;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
-import org.domi.furnace.server.command.brigadier.Dynamic2CommandExceptionType;
-import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.StringReader;
-import org.domi.furnace.server.data.ResourceId;
+import org.domi.furnace.server.command.brigadier.Suggestions;
+import org.domi.furnace.server.command.brigadier.SuggestionsBuilder;
 import org.domi.furnace.server.entity.ItemStack;
-import org.domi.furnace.server.item.ComponentType;
-import org.domi.furnace.server.item.DataComponents;
+import org.domi.furnace.server.item.CustomItemLookup;
 import org.domi.furnace.server.item.ItemContext;
-import org.domi.furnace.server.item.ItemPredicates;
-import org.domi.furnace.server.item.ItemView;
-import org.domi.furnace.server.item.RegistryView;
-import org.domi.furnace.server.item.Val;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtTags;
 import org.domi.furnace.server.VanillaPort;
 
-@VanillaPort({"net.minecraft.commands.arguments.item.ItemPredicateArgument", "net.minecraft.commands.arguments.item.ComponentPredicateParser"})
+@VanillaPort("net.minecraft.commands.arguments.item.ItemPredicateArgument")
 public final class ItemPredicateArgument implements ArgumentType<ItemPredicateArgument.Result> {
 
-    private static final List<String> EXAMPLES = List.of("stick", "minecraft:stick", "#stick", "#stick{foo:'bar'}");
-
-    public static final DynamicCommandExceptionType ERROR_UNKNOWN_ITEM = new DynamicCommandExceptionType(id -> Text.translatable("argument.item.id.invalid", id));
-    public static final DynamicCommandExceptionType ERROR_UNKNOWN_TAG = new DynamicCommandExceptionType(id -> Text.translatable("arguments.item.tag.unknown", id));
-    public static final DynamicCommandExceptionType ERROR_UNKNOWN_COMPONENT = new DynamicCommandExceptionType(id -> Text.translatable("arguments.item.component.unknown", id));
-    public static final Dynamic2CommandExceptionType ERROR_MALFORMED_COMPONENT =
-            new Dynamic2CommandExceptionType((t, e) -> Text.translatable("arguments.item.component.malformed", t, e));
-    public static final DynamicCommandExceptionType ERROR_UNKNOWN_PREDICATE = new DynamicCommandExceptionType(id -> Text.translatable("arguments.item.predicate.unknown", id));
-    public static final Dynamic2CommandExceptionType ERROR_MALFORMED_PREDICATE =
-            new Dynamic2CommandExceptionType((t, e) -> Text.translatable("arguments.item.predicate.malformed", t, e));
-
-    /** 바닐라 item_sub_predicate_type 레지스트리(1.21.1). count 는 명령 인자만 따로 받는 가짜 종류다. */
-    private static final List<String> SUB_PREDICATES = ItemPredicates.SUB_PREDICATE_TYPES;
+    private static final List<String> EXAMPLES = List.of("stick", "minecraft:stick", "#stick", "#stick{foo=bar}");
 
     public interface Result extends Predicate<ItemStack> {}
 
@@ -57,177 +32,24 @@ public final class ItemPredicateArgument implements ArgumentType<ItemPredicateAr
 
     @Override
     public Result parse(StringReader reader) throws CommandSyntaxException {
-        int start = reader.getCursor();
-        try {
-            List<Predicate<ItemStack>> all = new ArrayList<>();
-            Predicate<ItemStack> type = readType(reader);
-            if (type != null) all.add(type);
-            int save = reader.getCursor();
-            reader.skipWhitespace();
-            if (reader.canRead() && reader.peek() == '[') {
-                reader.skip();
-                reader.skipWhitespace();
-                if (reader.canRead() && reader.peek() != ']') readConditions(reader, all);
-                reader.skipWhitespace();
-                reader.expect(']');
-            } else {
-                reader.setCursor(save);
-            }
-            List<Predicate<ItemStack>> fixed = List.copyOf(all);
-            return s -> {
-                for (Predicate<ItemStack> p : fixed) if (!p.test(s)) return false;
-                return true;
-            };
-        } catch (CommandSyntaxException e) {
-            reader.setCursor(start);
-            throw e;
+        ItemParser p = ItemParser.parse(reader, true);
+        Predicate<ItemStack> type;
+        if (p.tag != null) {
+            String tag = p.tag;
+            type = s -> ItemContext.isInTag("minecraft:item", tag, s.itemId());
+        } else if (p.custom != null) {
+            String key = p.item;   // 플러그인이 등록한 사용자 아이템이면 그 키를 단 것만
+            type = s -> !s.isEmpty() && key.equals(CustomItemLookup.keyOf(s));
+        } else {
+            int item = p.itemId;
+            type = s -> s.itemId() == item;
         }
+        NbtCompound nbt = p.nbt;
+        return nbt == null ? type::test : s -> type.test(s) && NbtTags.compareNbt(nbt, s.tag().nbt(), true);
     }
 
-    /** '*' 이면 null(조건 없음). */
-    private static Predicate<ItemStack> readType(StringReader reader) throws CommandSyntaxException {
-        reader.skipWhitespace();
-        if (reader.canRead() && reader.peek() == '*') {
-            reader.skip();
-            return null;
-        }
-        if (reader.canRead() && reader.peek() == '#') {
-            reader.skip();
-            reader.skipWhitespace();
-            ResourceId id = ResourceLocationArgument.id().parse(reader);
-            String tag = id.toString();
-            if (!ItemContext.hasTag("minecraft:item", tag)) throw ERROR_UNKNOWN_TAG.createWithContext(reader, tag);
-            return s -> !s.isEmpty() && ItemContext.isInTag("minecraft:item", tag, s.itemId());
-        }
-        ResourceId id = ResourceLocationArgument.id().parse(reader);
-        Integer num = ItemContext.id("minecraft:item", id.toString());
-        if (num == null) {
-            String key = id.toString();   // 플러그인이 등록한 사용자 아이템이면 그 키를 단 것만
-            if (org.domi.furnace.server.item.CustomItemLookup.find(key) != null) return s -> !s.isEmpty() && key.equals(org.domi.furnace.server.item.CustomItemLookup.keyOf(s));
-            throw ERROR_UNKNOWN_ITEM.createWithContext(reader, key);
-        }
-        int item = num;
-        return s -> s.itemId() == item && !s.isEmpty();
-    }
-
-    private static void readConditions(StringReader reader, List<Predicate<ItemStack>> out) throws CommandSyntaxException {
-        while (true) {
-            out.add(readAlternatives(reader));
-            int save = reader.getCursor();
-            reader.skipWhitespace();
-            if (!reader.canRead() || reader.peek() != ',') {
-                reader.setCursor(save);
-                return;
-            }
-            reader.skip();
-        }
-    }
-
-    private static Predicate<ItemStack> readAlternatives(StringReader reader) throws CommandSyntaxException {
-        List<Predicate<ItemStack>> any = new ArrayList<>();
-        while (true) {
-            any.add(readTerm(reader));
-            int save = reader.getCursor();
-            reader.skipWhitespace();
-            if (!reader.canRead() || reader.peek() != '|') {
-                reader.setCursor(save);
-                break;
-            }
-            reader.skip();
-        }
-        if (any.size() == 1) return any.get(0);
-        List<Predicate<ItemStack>> fixed = List.copyOf(any);
-        return s -> {
-            for (Predicate<ItemStack> p : fixed) if (p.test(s)) return true;
-            return false;
-        };
-    }
-
-    private static Predicate<ItemStack> readTerm(StringReader reader) throws CommandSyntaxException {
-        reader.skipWhitespace();
-        if (reader.canRead() && reader.peek() == '!') {
-            reader.skip();
-            return readTest(reader).negate();
-        }
-        return readTest(reader);
-    }
-
-    private static Predicate<ItemStack> readTest(StringReader reader) throws CommandSyntaxException {
-        reader.skipWhitespace();
-        ResourceId id = ResourceLocationArgument.id().parse(reader);
-        String name = id.toString();
-        int save = reader.getCursor();
-        reader.skipWhitespace();
-        char next = reader.canRead() ? reader.peek() : 0;
-        if (next == '~') {
-            reader.skip();
-            reader.skipWhitespace();
-            if (!name.equals("minecraft:count") && !SUB_PREDICATES.contains(name)) throw ERROR_UNKNOWN_PREDICATE.createWithContext(reader, name);
-            Object tag = ItemArgument.readTag(reader);
-            return subPredicate(reader, name, tag);
-        }
-        if (name.equals("minecraft:count")) {
-            if (next == '=') {
-                reader.skip();
-                reader.skipWhitespace();
-                Object tag = ItemArgument.readTag(reader);
-                Ints b = ints(reader, name, tag, true);
-                return s -> b.matches(s.count());
-            }
-            reader.setCursor(save);
-            return s -> true;
-        }
-        ComponentType t = DataComponents.byName(name);
-        if (t == null || t.isTransient()) throw ERROR_UNKNOWN_COMPONENT.createWithContext(reader, name);
-        if (next == '=') {
-            reader.skip();
-            reader.skipWhitespace();
-            Object tag = ItemArgument.readTag(reader);
-            Object value;
-            try {
-                value = t.persistent().normalize(tag);
-            } catch (RuntimeException e) {
-                throw ERROR_MALFORMED_COMPONENT.createWithContext(reader, name, String.valueOf(e.getMessage()));
-            }
-            return s -> t.same(value, ItemArgument.componentValue(s, t.name()));
-        }
-        reader.setCursor(save);
-        return s -> ItemArgument.componentValue(s, t.name()) != null;
-    }
-
-    /** 하위 술어: count(명령 전용 가짜 종류)는 여기서, 레지스트리 14종은 공용 코덱(ItemPredicates)으로. */
-    private static Predicate<ItemStack> subPredicate(StringReader reader, String name, Object tag) throws CommandSyntaxException {
-        if (name.equals("minecraft:count")) {
-            Ints b = ints(reader, name, tag, false);
-            return s -> b.matches(s.count());
-        }
-        ItemPredicates.Test t;
-        try {
-            t = ItemPredicates.sub(name, tag, RegistryView.SERVER);
-        } catch (RuntimeException e) {
-            throw ERROR_MALFORMED_PREDICATE.createWithContext(reader, name, String.valueOf(e.getMessage()));
-        }
-        return s -> t.test(ItemView.of(s));
-    }
-
-    /** MinMaxBounds.Ints.CODEC: 정수 하나, 또는 {min?, max?}. 1.21.1 코덱은 min > max 를 거절하지 않는다(dh 바이트코드). */
-    record Ints(Integer min, Integer max) {
-        static final Ints ANY = new Ints(null, null);
-
-        boolean matches(int v) { return (min == null || min <= v) && (max == null || v <= max); }
-    }
-
-    private static Ints ints(StringReader reader, String name, Object tag, boolean component) throws CommandSyntaxException {
-        try {
-            if (tag instanceof Number n) return new Ints(n.intValue(), n.intValue());
-            Map<String, Object> m = Val.map(tag);
-            Integer min = m.containsKey("min") ? Val.number(m.get("min")).intValue() : null;
-            Integer max = m.containsKey("max") ? Val.number(m.get("max")).intValue() : null;
-            return new Ints(min, max);
-        } catch (RuntimeException e) {
-            throw (component ? ERROR_MALFORMED_COMPONENT : ERROR_MALFORMED_PREDICATE).createWithContext(reader, name, String.valueOf(e.getMessage()));
-        }
-    }
+    @Override
+    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) { return ItemParser.fillSuggestions(builder, true); }
 
     @Override
     public Collection<String> getExamples() { return EXAMPLES; }

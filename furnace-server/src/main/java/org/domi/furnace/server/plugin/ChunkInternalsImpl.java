@@ -1221,20 +1221,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
         NamedBlockEntityFields.write(serverBlockEntity(blockEntity, key), key, value);
     }
 
-    @Override
-    public java.util.Map<String, String> blockEntityComponentsNow(Object blockEntity) {
-        return java.util.Map.copyOf(org.domi.furnace.server.item.ComponentPatch.ofNormalized(
-                serverBlockEntity(blockEntity, "BlockEntity#components").components()).apiForm().components());
-    }
-
-    @Override
-    public void blockEntitySetComponentsNow(Object blockEntity, java.util.Map<String, String> components) {
-        var be = serverBlockEntity(blockEntity, "BlockEntity#components");
-        java.util.Map<String, Object> raw = new java.util.LinkedHashMap<>();
-        for (var e : components.entrySet()) raw.put(e.getKey(), org.domi.furnace.server.item.Snbt.parse(e.getValue()));
-        be.setComponents(org.domi.furnace.server.item.ComponentPatch.of(raw).entries());
-    }
-
     /** 필드 리다이렉트 대상: 해석한 서버 블록 엔티티만(생성 NBT 손잡이는 필드가 없다). */
     private static org.domi.furnace.server.block.entity.BlockEntity serverBlockEntity(Object blockEntity, String key) {
         if (blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity be) return be;
@@ -1293,7 +1279,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (blockEntity instanceof org.domi.furnace.server.block.entity.BlockEntity be) {
             RegionLevel lv = ownedLevel(world, be.pos().x(), be.pos().z(), "BlockEntity#loadWithComponents");
             if (lv == null) return false;
-            be.loadWithComponentsInLevel(lv, (org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(tag)));
+            be.loadInLevel(lv, (org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(tag)));
             return true;
         }
         if (blockEntity instanceof GeneratedBlockEntityRef g) {
@@ -2745,7 +2731,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
                             org.domi.furnace.api.item.ItemStack item, boolean opData) {
         String what = switch (kind) {
             case PLACE_CUSTOM_DATA -> "BlockItem#updateCustomBlockEntityTag";
-            case PLACE_APPLY_COMPONENTS -> "BlockEntity#applyComponentsFromItemStack";
             case PLACE_SET_PLACED_BY -> "Block#setPlacedBy";
             default -> throw new IllegalArgumentException("unknown place step " + kind);
         };
@@ -2757,20 +2742,11 @@ final class ChunkInternalsImpl implements ChunkInternals {
         switch (kind) {
             case PLACE_CUSTOM_DATA -> {
                 // 바닐라 updateCustomBlockEntityTag(서버 BlockPlacement 와 같은 판정 — 관리자 판정만 부르는 쪽이 Paper 규칙으로 넘긴다)
-                if (!(org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:block_entity_data")
-                        instanceof org.domi.furnace.server.net.io.nbt.NbtCompound data) || data.tags().isEmpty()) return 0;
+                var data = org.domi.furnace.server.item.ItemTools.blockEntityTag(stack);
+                if (data == null) return 0;
                 if (!(lv.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.BlockEntity be)) return 0;
                 if (be.onlyOpCanSetNbt() && !opData) return 0;
                 return be.loadCustomDataInto(lv, data) ? 1 : 0;
-            }
-            case PLACE_APPLY_COMPONENTS -> {
-                if (lv.getBlockEntity(p) instanceof org.domi.furnace.server.block.entity.BlockEntity be) {
-                    be.applyComponentsFromItemStack(stack);
-                    // 바닐라는 applyImplicitComponents 안(머리 SkullBlockEntity.setOwner)에서 이름만 있는 프로필 확인을 시작한다 — 서버 이식은 그 일을
-                    // onAddedToLevel 에 두었으므로 놓기 길(BlockPlacement.updateBlockEntityComponents)처럼 이어 부른다. 저장 표시는 바닐라처럼 하지 않는다
-                    be.onAddedToLevel(lv);
-                }
-                return 0;
             }
             default -> {
                 checkState(state);
@@ -4063,8 +4039,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 서버 스택 → API 값(세계·레지스트리 없이, 깔린 아이템 문맥의 이름으로). */
     static org.domi.furnace.api.item.ItemStack apiItem(org.domi.furnace.server.entity.ItemStack s) {
         if (s == null || s.isEmpty()) return org.domi.furnace.api.item.ItemStack.EMPTY;
-        var form = s.patch().apiForm();
-        return new org.domi.furnace.api.item.ItemStack(org.domi.furnace.server.item.ItemTools.itemName(s), s.count(), form.components(), form.removed());
+        return ApiConvert.item(s);
     }
 
     @Override
@@ -4279,9 +4254,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
     @Override
     public java.util.List<org.domi.furnace.api.text.Text> tooltipLines(org.domi.furnace.api.item.ItemStack stack, boolean advanced, boolean creative,
                                                                       org.domi.furnace.api.entity.Player player) {
-        var dp = host.core().dataPacks();
-        var regs = dp == null || dp.loot() == null ? null : dp.loot().registries();
-        var ctx = new org.domi.furnace.server.item.ItemTooltip.Context(regs, 20.0F, id -> null);   // Paper: Item.TooltipContext.of(registries)
+        var ctx = new org.domi.furnace.server.item.ItemTooltip.Context(id -> null);   // 월드 없이(지도 데이터는 모름)
         org.domi.furnace.server.entity.Player p = player instanceof PlayerHandle ph ? ph.handle() : null;
         return org.domi.furnace.server.item.ItemTooltip.lines(stack == null ? org.domi.furnace.server.entity.ItemStack.EMPTY : ApiConvert.item(stack), ctx, p,
                 new org.domi.furnace.server.item.ItemTooltip.Flag(advanced, creative));
@@ -4358,7 +4331,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     } else if (org.domi.furnace.server.entity.Consuming.tryStart(p, hand, s)) {   // 먹기·마시기·방패·망원경: startUsingItem → consume
                         result = "CONSUME";
                         used = ApiConvert.item(s, items);
-                    } else if (org.domi.furnace.server.item.ItemTools.component(s, "minecraft:food") != null) {   // Item#use: 못 먹으면 fail
+                    } else if (org.domi.furnace.server.item.ItemProps.of(s).food() != null) {   // Item#use: 못 먹으면 fail
                         result = "FAIL";
                         used = ApiConvert.item(s, items);
                     } else {
@@ -4396,7 +4369,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
         if (be == null) return null;
         var t = (org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(tag));
         be.loadWithBukkitValues(t);
-        be.loadComponents(t);
         return be;
     }
 
@@ -4534,7 +4506,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
         var s = ApiConvert.item(stack);
-        return s.isEmpty() ? stack : apiItem(org.domi.furnace.server.item.ItemTools.applyComponents(s, in.components()));
+        return s.isEmpty() ? stack : apiItem(s.withTag(in.tag() == null ? null : in.tag().copy()));
     }
 
     @Override
@@ -4552,16 +4524,6 @@ final class ChunkInternalsImpl implements ChunkInternals {
     public org.domi.furnace.api.item.ItemStack itemFromNbt(org.domi.furnace.api.nbt.NbtCompound tag) {
         var s = org.domi.furnace.server.entity.ItemStackNbt.read(ApiNbt.toServer(tag));
         return s.isEmpty() ? null : apiItem(s);
-    }
-
-    @Override
-    public java.util.Map<String, Object> itemToJson(org.domi.furnace.api.item.ItemStack stack) {
-        return org.domi.furnace.server.item.ItemJson.encode(ApiConvert.item(stack));
-    }
-
-    @Override
-    public org.domi.furnace.api.item.ItemStack itemFromJson(java.util.Map<String, Object> json, int dataVersion) {
-        return apiItem(org.domi.furnace.server.item.ItemJson.decode(json, dataVersion));
     }
 
     @Override
@@ -4669,9 +4631,9 @@ final class ChunkInternalsImpl implements ChunkInternals {
         }
         if (p.blockEntity() != null && p.blockEntityStateId() != null) {
             checkState(p.blockEntityStateId());
-            // 떨어진 블록 엔티티에 저장 꼴을 실어 컴포넌트를 모은다(BlockEntity.collectComponents) — 월드의 블록 엔티티를 건드리지 않아 스레드 제약이 없다
+            // 떨어진 블록 엔티티에 저장 꼴을 실어 다시 저장한다(BlockEntity.saveWithFullMetadata) — 월드의 블록 엔티티를 건드리지 않아 스레드 제약이 없다
             var be = detachedBlockEntity(p.blockEntityStateId(), new Pos(0, 0, 0), p.blockEntity());
-            if (be != null) lp.with(org.domi.furnace.server.loot.LootParams.BLOCK_ENTITY, be.collectComponents());
+            if (be != null) lp.with(org.domi.furnace.server.loot.LootParams.BLOCK_ENTITY, be.saveWithFullMetadata());
         }
         if (p.dynamicDrops() != null) {
             for (var e : p.dynamicDrops().entrySet()) {

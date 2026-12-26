@@ -86,6 +86,16 @@ public final class ItemContext {
         return t != null && t.ids(registry, tag.indexOf(':') < 0 ? "minecraft:" + tag : tag) != null;
     }
 
+    /** 그 레지스트리의 태그 이름들(태그가 아직 안 걸렸으면 빈 목록). */
+    public static List<ResourceId> tagNames(String registry) {
+        var t = tags;
+        if (t == null) return List.of();
+        List<ResourceId> out = new java.util.ArrayList<>();
+        var m = t.tagsOf(registry);
+        if (m != null) for (String k : m.keySet()) out.add(ResourceId.parse(k));
+        return out;
+    }
+
     /** 태그의 엔트리 숫자 id들(태그 파일에 적힌 순서, 없으면 빈 배열). */
     public static int[] tagEntries(String registry, String tag) {
         var t = tags;

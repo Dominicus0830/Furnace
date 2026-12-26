@@ -1,32 +1,26 @@
-// 바닐라 ItemCost: 거래 값 — 아이템 하나 + 개수 + (컴포넌트 조건). 지금은 컴포넌트 조건이 없는 값만 네트워크로 보낸다.
+// 거래 값 하나(바닐라 1.20.1 MerchantOffer 의 baseCostA·costB 스택).
 package org.domi.furnace.server.trade;
 
-import java.util.Map;
+import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
-import org.domi.furnace.server.VanillaPort;
+import org.domi.furnace.server.net.io.nbt.NbtTags;
 
-@VanillaPort("net.minecraft.world.item.trading.ItemCost")
-public record ItemCost(String item, int count, Map<String, Object> components) {
+@VanillaPort("net.minecraft.world.item.trading.MerchantOffer")
+public record ItemCost(ItemStack stack) {
 
-    public ItemCost(String item, int count) { this(item, count, Map.of()); }
+    public ItemCost(String item, int count) { this(new ItemStack(ItemContext.id("minecraft:item", item), count)); }
 
-    /** 아이템이 같고 조건 컴포넌트가 모두 같은 값이면 맞다(DataComponentPredicate). */
+    public String item() { return ItemTools.itemName(stack); }
+
+    public int count() { return stack.count(); }
+
+    /** isRequiredItem: 둘 다 비었거나, 아이템이 같고 값에 태그가 있으면 그 태그가 모두 같다. */
     public boolean test(ItemStack s) {
-        if (s == null || s.isEmpty() || !item.equals(ItemTools.itemName(s))) return false;
-        for (var e : components.entrySet()) if (!e.getValue().equals(ItemTools.component(s, e.getKey()))) return false;
-        return true;
+        if (stack.isEmpty() && s.isEmpty()) return true;
+        return stack.itemId() == s.itemId() && (!stack.tag().present() || s.tag().present() && NbtTags.compareNbt(stack.tag().nbt(), s.tag().nbt(), false));
     }
 
-    /** 이 값만큼의 스택(조건 컴포넌트를 채운 것). */
-    public ItemStack stack() {
-        Integer id = ItemContext.id("minecraft:item", item);
-        if (id == null) return ItemStack.EMPTY;
-        ItemStack s = new ItemStack(id, count);
-        for (var e : components.entrySet()) s = ItemTools.with(s, e.getKey(), e.getValue());
-        return s;
-    }
-
-    public int maxStack() { return org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack()); }
+    public int maxStack() { return org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(stack); }
 }

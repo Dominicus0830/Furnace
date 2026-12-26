@@ -66,7 +66,7 @@ public final class Ingredient {
         if (isEmpty()) return stack.isEmpty();
         if (stack.isEmpty()) return false;
         boolean base = false;
-        for (ItemStack e : exact) if (e.itemId() == stack.itemId() && e.patch().equals(stack.patch())) { base = true; break; }
+        for (ItemStack e : exact) if (e.sameItemSameTags(stack)) { base = true; break; }
         if (!base) base = !values.isEmpty() && Arrays.binarySearch(sorted(ctx), stack.itemId()) >= 0;
         return base && (filter == null || filter.test().test(stack));
     }

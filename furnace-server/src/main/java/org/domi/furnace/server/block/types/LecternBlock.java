@@ -28,8 +28,8 @@ public class LecternBlock extends BaseEntityBlock {
         boolean book = false;
         BlockActor player = ctx.player();
         if (player != null && player.canUseGameMasterBlocks()) {
-            Object data = ctx.itemInHand().patch().entries().get("minecraft:block_entity_data");
-            if (data instanceof NbtCompound c && c.contains("Book")) book = true;
+            NbtCompound data = org.domi.furnace.server.item.ItemTools.blockEntityTag(ctx.itemInHand());
+            if (data != null && data.contains("Book")) book = true;
         }
         int s = FACING.with(defaultState(), Dir.NAME[Dir.opposite(ctx.horizontalDirection())]);
         return HAS_BOOK.with(s, book);

@@ -213,12 +213,10 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
                 ce.lootableData().save(tag);   // Paper.LootableData(다시 채우기 기록)
                 if (ce.lootSeed != 0L) tag.putLong("LootTableSeed", ce.lootSeed);
             }
-            if (ce.customName != null || ce.lock != null || !ce.components().isEmpty()) {   // 이름·잠금·남은 컴포넌트
+            if (ce.customName != null || ce.lock != null) {   // 이름·잠금
                 if (tag == null) tag = new NbtCompound();
                 if (ce.customName != null) tag.putString("CustomName", ce.customName);
                 if (ce.lock != null) tag.putString("Lock", ce.lock);
-                NbtCompound full = ce.saveWithoutMetadata();
-                if (full.tags().get("components") instanceof NbtCompound c) tag.putCompound("components", c);
             }
             NbtCompound bukkit = new NbtCompound();
             ce.writeBukkitValues(bukkit);
@@ -248,7 +246,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
         return new ChunkSnapshot(chunkX, chunkZ, base.heightmap, base.worldSurfaceHeightmap, base.sections, chests, save, base.light);
     }
 
-    /** 저장 전 내부 꼴: Compound{ Items: List<Compound>{Slot,Id,Count,components?} }, 빈 체스트면 null(=updateTag 없음). */
+    /** 저장 전 내부 꼴: Compound{ Items: List<Compound>{Slot,Id,Count,tag?} }, 빈 체스트면 null(=updateTag 없음). */
     private static NbtCompound chestTag(ItemStack[] items) {
         NbtList list = new NbtList(NbtIo.TAG_COMPOUND);
         for (int i = 0; i < items.length; i++) {
@@ -258,8 +256,7 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
             entry.putByte("Slot", (byte) i);
             entry.putInt("Id", s.itemId());
             entry.putInt("Count", s.count());
-            NbtCompound components = org.domi.furnace.server.item.ItemNbt.write(s.patch());
-            if (components != null) entry.putCompound(org.domi.furnace.server.item.ItemNbt.KEY, components);
+            if (s.tag().present()) entry.putCompound("tag", s.tag().copy());
             list.add(entry);
         }
         if (list.size() == 0) return null;

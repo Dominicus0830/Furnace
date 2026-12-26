@@ -61,7 +61,7 @@ public class CrafterBlockEntity extends ContainerBlockEntity {
         for (int i = slot + 1; i < 9; i++) {
             if (!isSlotDisabled(i)) {
                 ItemStack o = items[i];
-                if (o.isEmpty() || o.count() < count && Stacks.isSameItemSameComponents(o, s)) return true;
+                if (o.isEmpty() || o.count() < count && Stacks.isSameItemSameTags(o, s)) return true;
             }
         }
         return false;
