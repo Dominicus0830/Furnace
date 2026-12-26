@@ -85,4 +85,27 @@ class FiringBlockStateTest {
             assertEquals("true", server.api().world(dim).block(pos).data().properties().get("bloom"));
         });
     }
+
+    @Test
+    void arrowNoPhysicsAndFishSchool() {
+        server.onRegion(pos, () -> {
+            var w = Compat.block(dim, pos).getWorld();
+            var at = new org.bukkit.Location(w, pos.x() + 0.5, pos.y(), pos.z() + 0.5);
+            var arrow = w.spawn(at, org.bukkit.entity.Arrow.class);
+            assertFalse(arrow.hasNoPhysics());
+            arrow.setNoPhysics(true);
+            assertTrue(arrow.hasNoPhysics());
+            var leader = (io.papermc.paper.entity.SchoolableFish) w.spawn(at, org.bukkit.entity.Cod.class);
+            var follower = (io.papermc.paper.entity.SchoolableFish) w.spawn(at, org.bukkit.entity.Cod.class);
+            follower.startFollowing(leader);
+            assertEquals(leader, follower.getSchoolLeader());
+            assertEquals(2, leader.getSchoolSize());
+            follower.stopFollowing();
+            assertNull(follower.getSchoolLeader());
+            arrow.remove();
+            leader.remove();
+            follower.remove();
+            return null;
+        });
+    }
 }

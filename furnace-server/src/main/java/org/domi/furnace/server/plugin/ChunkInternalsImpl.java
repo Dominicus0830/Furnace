@@ -547,6 +547,36 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return true;
     }
 
+    /** 월드 생성기마다 훅 없는 바닐라 사본 하나(만드는 값이 커서 다시 쓴다). */
+    private final java.util.Map<org.domi.furnace.server.world.gen.NoiseWorldSource, org.domi.furnace.server.world.gen.NoiseWorldSource> vanillaCopies =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    @Override
+    public org.domi.furnace.api.world.BlockData[] vanillaChunkBlocks(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        WorldHandle h = handle(world);
+        var src = h.handle().worldSource();
+        if (src instanceof org.domi.furnace.server.world.gen.AnvilWorldSource a) src = a.base();
+        if (src instanceof org.domi.furnace.server.world.gen.ScratchWorldSource t) src = t.base();
+        var col = src instanceof org.domi.furnace.server.world.gen.NoiseWorldSource noise
+                ? vanillaCopies.computeIfAbsent(noise, n -> {
+                    var copy = n.freshCopy(n.seed());
+                    copy.generationHooks(null);
+                    return copy;
+                }).generateDetached(chunkX, chunkZ)
+                : src.generate(chunkX, chunkZ);
+        int minY = minY(world), height = height(world);
+        var out = new org.domi.furnace.api.world.BlockData[height * 256];
+        var blocks = h.handle().blockRegistry();
+        int top = Math.min(minY + height, col.maxY() + 1);
+        for (int y = Math.max(minY, col.minY()); y < top; y++) {
+            for (int i = 0; i < 256; i++) {
+                int state = col.getBlock(i & 15, y, i >> 4);
+                if (state != 0) out[(y - minY) << 8 | i] = ApiConvert.block(state, blocks);
+            }
+        }
+        return out;
+    }
+
     @Override
     public byte[] itemStackWireBytes(org.domi.furnace.api.item.ItemStack stack) {
         io.netty.buffer.ByteBuf b = io.netty.buffer.Unpooled.buffer();

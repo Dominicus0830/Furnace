@@ -1615,10 +1615,18 @@ public final class CraftServer implements Server {
         return data;
     }
 
-    /** 서버에 월드를 건드리지 않고 바닐라 지형만 만드는 길이 아직 없다. */
+    /** Paper 처럼 월드 밖에서 바닐라 생성 단계를 돌린 청크를 옛 ChunkData 에 담는다(플러그인 populator 는 돌지 않는다). */
     @Override
     @SuppressWarnings("deprecation")
     public org.bukkit.generator.ChunkGenerator.ChunkData createVanillaChunkData(World world, int x, int z) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("Server#createVanillaChunkData", "the server cannot generate vanilla terrain outside a world yet");
+        java.util.Objects.requireNonNull(world, "World cannot be null");
+        var blocks = org.domi.furnace.compat.CompatInternals.get().chunks()
+                .vanillaChunkBlocks(((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle(), x, z);
+        var data = createChunkData(world);
+        int minY = data.getMinHeight();
+        for (int i = 0; i < blocks.length; i++) {
+            if (blocks[i] != null) data.setBlock(i & 15, minY + (i >> 8), (i >> 4) & 15, org.domi.furnace.compat.paper.CompatBlockData.of(blocks[i]));
+        }
+        return data;
     }
 }
