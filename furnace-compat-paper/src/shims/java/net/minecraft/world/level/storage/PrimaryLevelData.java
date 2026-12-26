@@ -141,7 +141,7 @@ class PrimaryLevelData {
             if (saved != null) levelNbt.put("WorldGenSettings", saved);
         }
         levelNbt.putInt("GameType", getGameType().getId());
-        BlockPos spawn = getSpawnPos();
+        BlockPos spawn = furnaceSpawn();
         levelNbt.putInt("SpawnX", spawn.getX());
         levelNbt.putInt("SpawnY", spawn.getY());
         levelNbt.putInt("SpawnZ", spawn.getZ());
@@ -223,7 +223,27 @@ class PrimaryLevelData {
     // ---- LevelData·ServerLevelData·WorldData: 서버 월드는 그 월드(Bukkit 월드)에서 그때그때 읽고, 플러그인이 만든 것은 받은 값·쓴 값 그대로다.
 
     @Override
-    public BlockPos getSpawnPos() {
+    public int getXSpawn() { return furnaceSpawn().getX(); }
+
+    @Override
+    public int getYSpawn() { return furnaceSpawn().getY(); }
+
+    @Override
+    public int getZSpawn() { return furnaceSpawn().getZ(); }
+
+    @Override
+    public void setXSpawn(int x) { setSpawn(new BlockPos(x, getYSpawn(), getZSpawn()), getSpawnAngle()); }
+
+    @Override
+    public void setYSpawn(int y) { setSpawn(new BlockPos(getXSpawn(), y, getZSpawn()), getSpawnAngle()); }
+
+    @Override
+    public void setZSpawn(int z) { setSpawn(new BlockPos(getXSpawn(), getYSpawn(), z), getSpawnAngle()); }
+
+    @Override
+    public void setSpawnAngle(float angle) { setSpawn(furnaceSpawn(), angle); }
+
+    private BlockPos furnaceSpawn() {
         if (live == null) return scratchSpawn;
         var l = live.getSpawnLocation();
         return new BlockPos(l.getBlockX(), l.getBlockY(), l.getBlockZ());
@@ -460,7 +480,7 @@ class PrimaryLevelData {
     }
 
     @Override
-    public boolean isAllowCommands() { return settings.allowCommands(); }
+    public boolean getAllowCommands() { return settings.allowCommands(); }
 
     @Override
     public ServerLevelData overworldData() { return this; }

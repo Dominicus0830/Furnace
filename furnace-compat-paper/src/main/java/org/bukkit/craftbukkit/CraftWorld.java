@@ -1142,8 +1142,10 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public void setKeepSpawnInMemory(boolean keepLoaded) {
+        if (keepSpawnInMemory == keepLoaded) return;
         keepSpawnInMemory = keepLoaded;
         if (keepLoaded) handle.enableSpawnChunks();
+        else handle.disableSpawnChunks();
     }
 
     // ---- 나무 생성(T-141 E5) — Paper 1.21.1 CraftWorld·CraftRegionAccessor#generateTree

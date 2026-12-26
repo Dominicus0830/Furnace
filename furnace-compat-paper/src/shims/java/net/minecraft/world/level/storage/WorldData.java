@@ -57,7 +57,7 @@ interface WorldData {
 
     boolean isHardcore();
 
-    boolean isAllowCommands();
+    boolean getAllowCommands();
 
     GameType getGameType();
 

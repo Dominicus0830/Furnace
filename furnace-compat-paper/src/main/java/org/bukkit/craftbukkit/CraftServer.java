@@ -707,14 +707,14 @@ public final class CraftServer implements Server {
     }
 
     /** 공급자의 WorldInfo 를 생긴 월드에 묶는다(CraftBukkit 은 CustomWorldChunkManager 에 그 CraftWorld 를 넘긴다). */
-    /** Paper: keepSpawnLoaded 가 FALSE 면 새로 만들든 다시 열든 그 월드의 spawnChunkRadius 를 이벤트 없이 0 으로. */
+    /** Paper: 새로 만들든 다시 열든 그 월드의 keepSpawnInMemory 를 keepSpawnLoaded 로 정하고(NOT_SET 이면 지금 값), 켜져 있으면 스폰 둘레를 올린다. */
     private static org.domi.furnace.api.world.World keepSpawn(org.bukkit.WorldCreator creator, org.domi.furnace.api.world.World w) {
-        if (creator.keepSpawnLoaded() == net.kyori.adventure.util.TriState.FALSE) {
-            w.setGameRule(org.domi.furnace.api.world.GameRule.integer("spawnChunkRadius"), 0);
-        }
-        // Paper CraftServer.createWorld → prepareLevels: 만든(다시 연) 월드도 spawnChunkRadius 만큼 스폰 둘레를 올려 둔다
+        World bukkit = Compat.world(w);
+        boolean keep = creator.keepSpawnLoaded().toBooleanOrElse(bukkit.getKeepSpawnInMemory());
+        bukkit.setKeepSpawnInMemory(keep);
+        // Paper CraftServer.createWorld → prepareLevels: 만든(다시 연) 월드도 스폰 둘레를 올려 둔다
         // (없으면 만든 직후 그 월드의 블록을 읽는 플러그인이 실패한다 — Multiverse-Portals 의 안전 위치 검사)
-        w.enableSpawnChunks();
+        if (keep) w.enableSpawnChunks();
         return w;
     }
 

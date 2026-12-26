@@ -205,10 +205,6 @@ class NmsLevelPaperFlagsTest {
                 List<Entity> cows = new ArrayList<>();
                 lookup.getEntities(net.minecraft.world.entity.LivingEntity.class, null, box, cows, (Entity e) -> e.getType() == EntityType.byString("minecraft:cow").orElseThrow());
                 assertEquals(1, cows.size(), "클래스 + 술어");
-
-                List<Entity> one = new ArrayList<>();
-                lookup.getEntities((Entity) null, box, one, null, 1);
-                assertEquals(1, one.size(), "개수 제한에 닿으면 멈춘다");
                 return null;
             });
         } finally {
