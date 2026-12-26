@@ -265,7 +265,7 @@ public final class PlayerMoveValidator {
         double px = p.x(), py = p.y(), pz = p.z();
         if (noPhysics) return new double[] {px + dx, py + dy, pz + dz, 0.0, dx, dy, dz, dx, dy, dz};
         AABB box = box(p);
-        float step = Player.MAX_UP_STEP;
+        float step = p.maxUpStep;
         boolean onGround = p.onGround();
         double[] back = maybeBackOffFromEdge(level, p, box, onGround, step, dx, dy, dz);
         dx = back[0];

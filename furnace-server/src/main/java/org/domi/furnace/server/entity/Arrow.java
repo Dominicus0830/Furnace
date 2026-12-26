@@ -45,6 +45,12 @@ public class Arrow extends AbstractArrow {
 
     public List<MobEffectInstance> customEffects() { return new ArrayList<>(effects); }
 
+    /** 사용자 지정 효과만 바꾼다(바닐라 필드처럼 색은 그대로, 같은 효과는 한 번만). */
+    public void customEffects(List<MobEffectInstance> list) {
+        effects.clear();
+        effects.addAll(new java.util.LinkedHashSet<>(list));
+    }
+
     public int color() { return (Integer) entityData.get(DATA_EFFECT_COLOR); }
 
     /** 물약·사용자 지정 효과·정해진 색을 한꺼번에 정한다(null 은 없음). */

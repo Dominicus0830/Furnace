@@ -52,6 +52,7 @@ public final class PlayerNamedFields {
         put("Entity#xo", p -> p.motion().oldX(), (p, v) -> p.motion().setOldX((Double) v));
         put("Entity#yo", p -> p.motion().oldY(), (p, v) -> p.motion().setOldY((Double) v));
         put("Entity#zo", p -> p.motion().oldZ(), (p, v) -> p.motion().setOldZ((Double) v));
+        put("Entity#maxUpStep", p -> p.maxUpStep, (p, v) -> p.maxUpStep = (Float) v);
         put("Entity#firstTick", p -> p.vitals().tickCount() == 0, null);
         put("Entity#hasImpulse", p -> p.motion().hasImpulse(), (p, v) -> p.motion().setHasImpulse((Boolean) v));
         put("Entity#onGroundNoBlocks", p -> p.motion().onGroundNoBlocks(), (p, v) -> p.motion().setOnGroundNoBlocks((Boolean) v));
@@ -87,7 +88,6 @@ public final class PlayerNamedFields {
         put("LivingEntity#absorptionAmount", p -> p.vitals().absorption(), (p, v) -> p.vitals().setAbsorption((Float) v));
         put("Entity#lastDamageCancelled", p -> p.lastDamageCancelled, (p, v) -> p.lastDamageCancelled = (Boolean) v);
         put("Entity#preserveMotion", p -> false, null);   // 접속할 때 이미 한 번 자리를 잡았다
-        put("Entity#pluginRemoved", p -> false, null);   // Paper 도 플레이어는 remove 로 못 지운다
         put("LivingEntity#attributesToSync", p -> CommonNamedFields.names(p.attributes().pendingSync()), (p, v) -> p.attributes().pendingSync(CommonNamedFields.attributes(v)));
         put("LivingEntity#dirtyAttribute", p -> null, (p, v) -> CommonNamedFields.attributes(v).forEach(p.attributes()::markDirty));
         put("LivingEntity#deathTime", p -> p.vitals().deathTime(), null);
