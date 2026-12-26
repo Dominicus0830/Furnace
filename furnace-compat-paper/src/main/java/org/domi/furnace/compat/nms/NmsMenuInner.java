@@ -46,11 +46,11 @@ public final class NmsMenuInner {
         List<Object> out = new ArrayList<>(found.size());
         try {
             var type = Class.forName("net.minecraft.world.item.enchantment.EnchantmentInstance", true, NmsMenuInner.class.getClassLoader());
-            var holderType = Class.forName("net.minecraft.core.Holder", true, NmsMenuInner.class.getClassLoader());
-            var make = type.getConstructor(holderType, int.class);
+            var valueType = Class.forName("net.minecraft.world.item.enchantment.Enchantment", true, NmsMenuInner.class.getClassLoader());
+            var make = type.getConstructor(valueType, int.class);   // 1.20.1 EnchantmentInstance 는 값을 바로 든다
             for (Object entry : found) {
                 Object[] pair = (Object[]) entry;
-                out.add(make.newInstance(holder("minecraft:enchantment", (String) pair[0]), pair[1]));
+                out.add(make.newInstance(NmsEnchantments.find((String) pair[0]), pair[1]));
             }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
@@ -155,11 +155,20 @@ public final class NmsMenuInner {
     }
 
     private static Object holder(String registry, String name) {
-        // 마법 부여는 데이터 팩 레지스트리 표가 아니라 자기 손 레지스트리를 쓴다
-        Object values = registry.equals("minecraft:enchantment") ? NmsEnchantments.registry()
-                : NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
-        Optional<?> found = (Optional<?>) NmsMenuCalls.call(values, "furnaceHolder", net.minecraft.resources.ResourceLocation.class,
-                new net.minecraft.resources.ResourceLocation(name));
+        var id = new net.minecraft.resources.ResourceLocation(name);
+        Optional<?> found;
+        if (registry.equals("minecraft:banner_pattern")) {   // 1.20.1 현수막 무늬는 게임에 박힌 레지스트리(BuiltInRegistries.BANNER_PATTERN)
+            var key = net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation(registry));
+            Object values = ((Optional<?>) net.minecraft.core.RegistryAccess.SERVER.registry((net.minecraft.resources.ResourceKey) key)).orElse(null);
+            if (values == null) throw new IllegalStateException("no registry " + registry);
+            found = (Optional<?>) NmsMenuCalls.call(values, "getHolder", net.minecraft.resources.ResourceKey.class,
+                    net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) key, id));
+        } else {
+            // 마법 부여는 데이터 팩 레지스트리 표가 아니라 자기 손 레지스트리를 쓴다
+            Object values = registry.equals("minecraft:enchantment") ? NmsEnchantments.registry()
+                    : NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
+            found = (Optional<?>) NmsMenuCalls.call(values, "furnaceHolder", net.minecraft.resources.ResourceLocation.class, id);
+        }
         return found.orElseThrow(() -> new IllegalStateException(name + " is not in " + registry));
     }
 }

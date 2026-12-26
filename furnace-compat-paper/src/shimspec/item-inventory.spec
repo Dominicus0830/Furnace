@@ -181,3 +181,7 @@ ref net.minecraft.world.level.portal.PortalInfo
   yRot
   xRot
   world
+
+# 1.20.1 마법 부여는 게임에 박힌 상수 — 바닐라 Registry.register 자리를 호환 레지스트리에 넣는 것으로 바꾼다(NmsEnchantments 가 서버 목록과 순서를 견준다)
+class net.minecraft.world.item.enchantment.Enchantments
+  register(Ljava/lang/String;Lnet/minecraft/world/item/enchantment/Enchantment;)Lnet/minecraft/world/item/enchantment/Enchantment; -> org.domi.furnace.compat.nms.NmsEnchantments.register pure

@@ -68,7 +68,6 @@ public final class ShimEnchantmentTableProbe {
             int[] count = server.onRegion(spot, () -> {
             try {
             AbstractContainerMenu view = FieldRedirects.get$Player$containerMenu(sp);
-            Object registries = sp.level().registryAccess();
             Object built = Class.forName("net.minecraft.world.inventory.EnchantmentMenu")
                     .getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class).newInstance(99, sp.getInventory());
 
@@ -80,8 +79,8 @@ public final class ShimEnchantmentTableProbe {
                 for (var item : items) {
                     for (int slot = 0; slot < 3; slot++) {
                         for (int cost : new int[] {1, 8, 17, 30}) {
-                            String server1 = list(view, registries, new ItemStack(item, 1), slot, cost);
-                            String paper = list(built, registries, new ItemStack(item, 1), slot, cost);
+                            String server1 = list(view, new ItemStack(item, 1), slot, cost);
+                            String paper = list(built, new ItemStack(item, 1), slot, cost);
                             cases++;
                             if (!paper.isEmpty()) nonEmpty++;
                             if (!server1.equals(paper) && out.size() < 20) {
@@ -156,18 +155,26 @@ public final class ShimEnchantmentTableProbe {
         return b.toString();
     }
 
+    // 1.20.1 Paper 에는 setEnchantmentSeed 가 없다: 서버 창 보기는 서버에 잇는 손 메서드로, 플러그인이 만든 창은 씨앗 칸에 바로 쓴다.
     private static void setSeed(Object menu, int seed) throws Exception {
-        menu.getClass().getMethod("setEnchantmentSeed", int.class).invoke(menu, seed);
+        if ((boolean) ShimBlockComponentsProbe.call(menu, "furnaceServerView")) {
+            menu.getClass().getMethod("furnaceView$setEnchantmentSeed", int.class).invoke(menu, seed);
+            return;
+        }
+        var field = menu.getClass().getDeclaredField("enchantmentSeed");
+        field.setAccessible(true);
+        ShimBlockComponentsProbe.call(field.get(menu), "set", seed);
     }
 
-    private static String list(Object menu, Object registries, ItemStack stack, int slot, int cost) throws Exception {
-        var m = menu.getClass().getDeclaredMethod("getEnchantmentList", net.minecraft.core.RegistryAccess.class, ItemStack.class, int.class, int.class);
+    private static String list(Object menu, ItemStack stack, int slot, int cost) throws Exception {
+        var m = menu.getClass().getDeclaredMethod("getEnchantmentList", ItemStack.class, int.class, int.class);
         m.setAccessible(true);
+        Object registry = Class.forName("net.minecraft.core.registries.BuiltInRegistries").getField("ENCHANTMENT").get(null);
+        var keyOf = Class.forName("net.minecraft.core.Registry").getMethod("getKey", Object.class);
         StringBuilder b = new StringBuilder();
-        for (Object e : (List<?>) m.invoke(menu, registries, stack, slot, cost)) {
-            Object holder = e.getClass().getField("enchantment").get(e);
-            Object key = ((java.util.Optional<?>) holder.getClass().getMethod("unwrapKey").invoke(holder)).orElseThrow();
-            b.append(b.isEmpty() ? "" : ",").append(key.getClass().getMethod("location").invoke(key))
+        for (Object e : (List<?>) m.invoke(menu, stack, slot, cost)) {
+            Object enchantment = e.getClass().getField("enchantment").get(e);
+            b.append(b.isEmpty() ? "" : ",").append(keyOf.invoke(registry, enchantment))
                     .append(':').append(e.getClass().getField("level").get(e));
         }
         return b.toString();

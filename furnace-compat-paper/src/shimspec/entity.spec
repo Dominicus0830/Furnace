@@ -14,6 +14,7 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   hardCollides:Z => org.domi.furnace.compat.nms.NmsEntitySections.isHardColliding read=any
   isLegacyTrackingEntity:Z => client
   addedToWorldStack:Ljava/lang/Throwable; => client
+  lootableData:Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; => org.domi.furnace.compat.nms.NmsLootables.entity read=any   # 다시 채우기 기록 보기(1.20.1 Paper 는 Entity 에 둔다 — 용기 수레·상자 보트)
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
   DATA_POSE = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_POSE")
   DATA_SHARED_FLAGS_ID = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.Entity.class, "DATA_SHARED_FLAGS_ID")
@@ -390,6 +391,7 @@ class net.minecraft.world.entity.decoration.HangingEntity  owner=org.domi.furnac
   pos => org.domi.furnace.compat.nms.NmsEntityFields.attachedPos read=owner write
   getDirection -> @hand read=owner
   rotate -> @hand write
+  pos => org.domi.furnace.compat.nms.NmsEntityFields.attachedPos read=owner write
   direction => org.domi.furnace.compat.nms.NmsEntityServerFields.hangingEntityDirection read=owner write
 class net.minecraft.world.entity.decoration.ItemFrame  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)

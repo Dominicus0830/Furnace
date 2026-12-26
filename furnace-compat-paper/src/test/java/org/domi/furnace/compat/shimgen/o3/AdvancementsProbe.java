@@ -60,8 +60,9 @@ public final class AdvancementsProbe {
         try {
             commands.execute("advancement revoke @s only minecraft:husbandry/balanced_diet carrot", source);
             out.add("revoking a criterion the player does not have must fail");
-        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
-            // 바닐라 commands.advancement.revoke.criterion.to.one.failure
+        } catch (RuntimeException expected) {
+            // 바닐라 commands.advancement.revoke.criterion.to.one.failure — 1.20.1 은 CommandRuntimeException
+            if (!expected.getClass().getName().equals("net.minecraft.commands.CommandRuntimeException")) throw expected;
         }
     }
 
@@ -71,7 +72,7 @@ public final class AdvancementsProbe {
             server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start();
             Bukkit.setServer(CraftServer.INSTANCE);
             Path vanilla = Path.of("../tools/vanilla-data/server-" + org.domi.furnace.api.GameVersion.MINECRAFT);
-            if (!Files.isDirectory(vanilla.resolve("data/minecraft/advancement"))) throw new IllegalStateException("vanilla data missing: " + vanilla.toAbsolutePath());
+            if (!Files.isDirectory(vanilla.resolve("data/minecraft/advancements"))) throw new IllegalStateException("vanilla data missing: " + vanilla.toAbsolutePath());
             var tmp = Files.createTempDirectory("adv-probe");
             var ld = org.domi.furnace.server.world.storage.LevelData.create("world", 1234L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL, false,
                     org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of());
@@ -110,8 +111,8 @@ public final class AdvancementsProbe {
             check(out, "progress has progress", true, prog.hasProgress());
             check(out, "progress percent", 1.0F, prog.getPercent());
             check(out, "criterion done", true, prog.getCriterion("get_stone").isDone());
-            check(out, "criterion date", api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone"), prog.getCriterion("get_stone").getObtained());
-            check(out, "first date", api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone"), prog.getFirstProgressDate());
+            check(out, "criterion date", java.util.Date.from(api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone")), prog.getCriterion("get_stone").getObtained());
+            check(out, "first date", java.util.Date.from(api.progress(tp.player(), "minecraft:story/mine_stone").dateAwarded("get_stone")), prog.getFirstProgressDate());
             check(out, "completed", List.of("get_stone"), list(prog.getCompletedCriteria()));
             check(out, "unknown criterion", null, prog.getCriterion("nope"));
             check(out, "revokeProgress", true, prog.revokeProgress("get_stone"));
@@ -149,7 +150,7 @@ public final class AdvancementsProbe {
             var dietProg = adv.getOrStartProgress(dietHolder);
             int groups = api.progress(tp.player(), "minecraft:husbandry/balanced_diet").snapshot().requirements().size();
             check(out, "diet percent", 1.0F / groups, dietProg.getPercent());
-            check(out, "diet text", net.minecraft.network.chat.Component.translatable("advancements.progress", 1, groups), dietProg.getProgressText());
+            check(out, "diet text", "1/" + groups, dietProg.getProgressText());
 
             // 리스너 떼기 → 트리거가 안 먹는다, 다시 읽기 → 저장한 진행으로 돌아가고 다시 먹는다
             adv.save();
