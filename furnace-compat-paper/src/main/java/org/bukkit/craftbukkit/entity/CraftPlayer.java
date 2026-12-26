@@ -123,7 +123,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     @Deprecated
-    public org.bukkit.Location getBedSpawnLocation() { return getRespawnLocation(); }
+    public org.bukkit.Location getBedSpawnLocation() { return handle.respawnLocationNow().map(Compat::location).orElse(null); }
 
     @Override
     @Deprecated
@@ -131,7 +131,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     @Deprecated
-    public void setBedSpawnLocation(org.bukkit.Location location, boolean override) { setRespawnLocation(location, override); }
+    public void setBedSpawnLocation(org.bukkit.Location location, boolean override) { handle.setRespawnPoint(Compat.location(location), override); }
 
     @Override
     public void furnaceHandle(org.domi.furnace.api.entity.Entity fresh) {
@@ -1116,7 +1116,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     /** Paper handlePushResourcePack. */
     private void pushPack(org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket push, boolean replace) {
         if (!handle.isOnline()) return;
-        if (replace) removeResourcePacks();
+        if (replace) handle.sendPacket(packPop(null));
         lastPackHash = push.hash();
         handle.sendPacket(push);
     }
@@ -1498,7 +1498,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     @Override
     public void sendEntityEffect(org.bukkit.EntityEffect effect, org.bukkit.entity.Entity target) {
-        if (!handle.isOnline() || !effect.isApplicableTo(target)) return;
+        if (!handle.isOnline() || !effect.getApplicable().isInstance(target)) return;
         handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket(target.getEntityId(), effect.getData()));
     }
 
@@ -1564,12 +1564,17 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         com.google.common.base.Preconditions.checkArgument(instrument != null, "Instrument cannot be null");
         com.google.common.base.Preconditions.checkArgument(note != null, "Note cannot be null");
         if (!handle.isOnline()) return;
-        org.bukkit.Sound sound = instrument.getSound();
-        if (sound == null) return;
-        float pitch = instrument.ordinal() < 16 ? note.getPitch() : 1.0F;   // 바닐라 NoteBlockInstrument.isTunable
-        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(org.domi.furnace.compat.paper.CompatEffects.key(sound),
+        String name = NOTE_SOUNDS.length > instrument.ordinal() ? NOTE_SOUNDS[instrument.ordinal()] : null;
+        if (name == null) return;   // 머리 사용자 지정 소리는 음이 없다
+        float pitch = instrument.ordinal() < 16 ? (float) Math.pow(2.0D, (note.getId() - 12) / 12.0D) : 1.0F;   // 바닐라 NoteBlockInstrument.isTunable
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound("minecraft:block.note_block." + name,
                 org.bukkit.SoundCategory.RECORDS, 3.0F, pitch), loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), java.util.concurrent.ThreadLocalRandom.current().nextLong());
     }
+
+    /** Instrument 서수 → 바닐라 소리 이름(1.20.1 Instrument 는 소리를 주지 않는다). */
+    private static final String[] NOTE_SOUNDS = {"harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime", "xylophone",
+            "iron_xylophone", "cow_bell", "didgeridoo", "bit", "banjo", "pling", "imitate.zombie", "imitate.skeleton", "imitate.creeper",
+            "imitate.ender_dragon", "imitate.wither_skeleton", "imitate.piglin"};
 
     @Override
     public void sendBlockChange(org.bukkit.Location loc, org.bukkit.Material material, byte data) {
