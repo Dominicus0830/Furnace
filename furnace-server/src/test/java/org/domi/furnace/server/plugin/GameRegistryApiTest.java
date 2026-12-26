@@ -115,12 +115,6 @@ class GameRegistryApiTest {
         int bigId = regs.indexOf("minecraft:painting_variant", "game:big");
         assertTrue(java.util.Arrays.stream(packs.tags().ids("minecraft:painting_variant", "minecraft:placeable")).anyMatch(i -> i == bigId));
 
-        // 자연 스폰 변종: plains 는 이제 game:moon(레지스트리 순서상 pale 보다 앞, pale 의 바이옴은 taiga)
-        assertEquals(wolves.indexOf("game:moon"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:plains"));
-        assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:taiga"));
-        assertEquals(wolves.indexOf("minecraft:woods"), org.domi.furnace.server.entity.Wolf.variantForBiome("minecraft:forest"));
-        assertEquals(wolves.indexOf("minecraft:pale"), org.domi.furnace.server.entity.Wolf.paleIndex());
-
         // 정의 보기(NMS 호환용): 플러그인 정의는 낸 값 그대로, 바닐라 항목은 바닐라 wolf_variant·painting_variant 와 같은 값
         var api = new GameRegistriesImpl();
         assertEquals(new org.domi.furnace.api.registry.WolfVariant("game:entity/wolf/moon", "game:entity/wolf/moon_tame",

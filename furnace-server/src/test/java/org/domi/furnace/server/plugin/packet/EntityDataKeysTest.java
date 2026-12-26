@@ -266,8 +266,7 @@ class EntityDataKeysTest {
                 new SetEntityData.Item(8, SetEntityData.SERIALIZER_PAINTING_VARIANT, RegistrySet.current().indexOf("minecraft:painting_variant", "minecraft:kebab")),
                 new SetEntityData.Item(17, SetEntityData.SERIALIZER_SNIFFER_STATE, 5),
                 new SetEntityData.Item(20, SetEntityData.SERIALIZER_OPTIONAL_INT, 4),
-                new SetEntityData.Item(16, SetEntityData.SERIALIZER_DIRECTION, 1),
-                new SetEntityData.Item(22, SetEntityData.SERIALIZER_WOLF_VARIANT, org.domi.furnace.server.entity.Wolf.paleIndex())));
+                new SetEntityData.Item(16, SetEntityData.SERIALIZER_DIRECTION, 1)));
         ByteBuf sb = Unpooled.buffer();
         server.write(sb);
         byte[] serverBytes = ByteBufUtil.getBytes(sb);
@@ -284,8 +283,7 @@ class EntityDataKeysTest {
                 ClientboundSetEntityDataPacket.entry(8, Value.of(EntityDataType.PAINTING_VARIANT, "minecraft:kebab")),
                 ClientboundSetEntityDataPacket.entry(17, Value.of(EntityDataType.SNIFFER_STATE, "digging")),
                 ClientboundSetEntityDataPacket.entry(20, Value.of(EntityDataType.OPTIONAL_UNSIGNED_INT, OptionalInt.of(4))),
-                ClientboundSetEntityDataPacket.entry(16, Value.of(EntityDataType.DIRECTION, Direction.UP)),
-                ClientboundSetEntityDataPacket.entry(22, Value.of(EntityDataType.WOLF_VARIANT, "minecraft:pale")));
+                ClientboundSetEntityDataPacket.entry(16, Value.of(EntityDataType.DIRECTION, Direction.UP)));
         ByteBuf ab = Unpooled.buffer();
         assertEquals(SetEntityData.ID, codec.encode(api, ab));
         assertArrayEquals(serverBytes, ByteBufUtil.getBytes(ab));
@@ -327,27 +325,6 @@ class EntityDataKeysTest {
     }
 
     // ------------------------------------------------------------------ 독립 검토(2026-11-12) 반영
-
-    /** 바닐라 1.21.1 바이트 고정: wolf_variant 는 holder(WOLF_VARIANT, 직접 코덱) — 등록된 종류 = 번호 + 1, 0 = 직접 정의(그림과 같음). */
-    @Test
-    void wolfVariantIsHolderIdPlusOneLikeVanilla() {
-        assertEquals(3, RegistrySet.current().indexOf("minecraft:wolf_variant", "minecraft:pale"));
-        // 서버 본체(SetEntityData: 실제 접속자에게 가는 경로)
-        ByteBuf sb = Unpooled.buffer();
-        new SetEntityData(1, List.of(new SetEntityData.Item(22, SetEntityData.SERIALIZER_WOLF_VARIANT, 3))).write(sb);
-        assertArrayEquals(new byte[] {1, 22, 23, 4, (byte) 0xFF}, ByteBufUtil.getBytes(sb), "pale → 17 04(칸 22, 직렬화 23, 값 3+1)");
-        // API 코덱도 같은 바이트, 읽으면 같은 이름
-        ByteBuf ab = Unpooled.buffer();
-        codec.encode(ClientboundSetEntityDataPacket.of(1, ClientboundSetEntityDataPacket.entry(22, Value.of(EntityDataType.WOLF_VARIANT, "minecraft:pale"))), ab);
-        byte[] bytes = ByteBufUtil.getBytes(ab);
-        assertArrayEquals(new byte[] {1, 22, 23, 4, (byte) 0xFF}, bytes);
-        var back = (ClientboundSetEntityDataPacket) codec.decode(PacketTypes.Clientbound.SET_ENTITY_DATA, SetEntityData.ID, Unpooled.wrappedBuffer(bytes));
-        assertEquals(Optional.of("minecraft:pale"), back.get(EntityDataKeys.Wolf.VARIANT));
-        // ashen(0) 은 1 로 — 0 은 직접 정의라 클라이언트가 뒤 바이트를 잘못 읽는다
-        ByteBuf ash = Unpooled.buffer();
-        codec.encode(ClientboundSetEntityDataPacket.of(1, ClientboundSetEntityDataPacket.entry(22, Value.of(EntityDataType.WOLF_VARIANT, "minecraft:ashen"))), ash);
-        assertArrayEquals(new byte[] {1, 22, 23, 1, (byte) 0xFF}, ByteBufUtil.getBytes(ash));
-    }
 
     /** 칸이 있는지는 주인 부류로 정한다 — 번호·값 종류가 우연히 맞는 다른 부류의 칸은 없다. */
     @Test

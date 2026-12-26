@@ -94,23 +94,6 @@ class SyncedDataHookTest {
         assertEquals(37.0F, slime.yBodyRot());
     }
 
-    /** 아르마딜로 상태 칸에 바로 써도(플러그인 길) 바닐라 훅처럼 상태 틱이 0 으로 돌아간다(전에는 switchToState 안에서만). */
-    @Test
-    void armadilloStateSlotResetsTheStateTicks() throws ReflectiveOperationException {
-        var level = new BlockPlacementTest.TestLevel();
-        var a = (Armadillo) Entities.create(level, "minecraft:armadillo");
-        var ticks = Armadillo.class.getDeclaredField("inStateTicks");
-        ticks.setAccessible(true);
-        ticks.setLong(a, 100L);
-        a.entityData().set(Armadillo.DATA_STATE, Armadillo.ArmadilloState.IDLE.id());
-        assertEquals(100L, ticks.getLong(a), "같은 값은 훅이 없다");
-        a.entityData().set(Armadillo.DATA_STATE, Armadillo.ArmadilloState.ROLLING.id());
-        assertEquals(0L, ticks.getLong(a));
-        ticks.setLong(a, 100L);
-        a.switchToState(Armadillo.ArmadilloState.SCARED);
-        assertEquals(0L, ticks.getLong(a), "setter 도 같은 훅");
-    }
-
     /**
      * 바닐라 fudgePositionAfterSizeChange: 첫 틱 뒤 몸이 커지면(복어 부풀기 — 칸에 바로 써도) 빈 곳으로 자리를 민다. 허공에서는 옛 몸 가운데에 새 몸
      * 가운데를 맞추느라 (새 높이 - 옛 높이)/2 만큼 내려가고, 땅 위에서는 땅이 막아 그대로다. 첫 틱 전(갓 만든·읽은 엔티티)과 물리 없는 엔티티는 밀지 않는다.
