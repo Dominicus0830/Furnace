@@ -4,7 +4,7 @@ furnace-compat-paper/src/main/java/org/bukkit/inventory/InventoryView.java	@Depr
 furnace-compat-paper/src/main/java/org/bukkit/craftbukkit/entity/CraftTropicalFish.java	int[] DATA = 	열대어 무늬 번호
 furnace-server/src/main/java/org/domi/furnace/server/entity/TropicalFish.java	PATTERNS = 	열대어 무늬 번호
 furnace-server/src/main/java/org/domi/furnace/server/entity/TropicalFish.java	DASHER = 768	열대어 무늬 번호
-furnace-server/src/main/java/org/domi/furnace/server/datafix/StructureDataFixer.java	HAND_VERSION = 3955	손으로 쓴 픽서가 맡는 마지막 판(그 뒤는 DataConverter)
+furnace-compat-paper/src/main/java/org/bukkit/event/inventory/InventoryType.java	@Deprecated(since = "1.20.1", forRemoval = true)	Paper API 가 그렇게 적은 폐기 시점
 furnace-server/src/main/java/org/domi/furnace/server/world/gen/pipeline/ChunkPipeline.java	RECENT_USES = 768	기억 칸 수
 furnace-server/src/main/java/org/domi/furnace/server/entity/TropicalFish.java	BLOCKFISH = 769	열대어 무늬 번호
 furnace-compat-paper/src/shimgen/java/org/domi/furnace/compat/shimgen/RuntimeShells.java	static final String MC = "1.20.1"	첫 기동의 별도 프로그램이라 GameVersion 을 못 읽는다(판이 틀리면 paperclipSha256 검사와 지문이 막는다)

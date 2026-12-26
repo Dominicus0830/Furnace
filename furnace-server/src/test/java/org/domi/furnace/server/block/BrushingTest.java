@@ -292,7 +292,7 @@ class BrushingTest {
         actor.xRot = 90;   // 아래를 본다
         Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
         p.applyMove(0.5, -59, 0.5, 0f, 90f, false);
-        level.column(0, 0).setBlock(0, -60, 0, B.defaultState("minecraft:short_grass"));
+        level.column(0, 0).setBlock(0, -60, 0, B.defaultState("minecraft:grass"));
         Clip.Result hit = Brushing.calculateBlockHit(level, actor, p);
         assertNotNull(hit);
         assertEquals(new Pos(0, -61, 0), hit.pos(), "풀(윤곽만 있음)을 지나 잔디 블록에 맞는다");

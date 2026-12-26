@@ -37,10 +37,10 @@ class DataPackReloadRestoreTest {
     @Test
     void failedReloadKeepsOldSelectionAndTags() throws Exception {
         Path vanilla = tmp.resolve("vanilla");
-        write(vanilla.resolve("data/minecraft/tags/block/climbable.json"), tag("minecraft:ladder"));
+        write(vanilla.resolve("data/minecraft/tags/blocks/climbable.json"), tag("minecraft:ladder"));
         Path pack = tmp.resolve("datapacks/tagger");
-        write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
-        write(pack.resolve("data/minecraft/tags/block/climbable.json"), tag("minecraft:stone"));
+        write(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
+        write(pack.resolve("data/minecraft/tags/blocks/climbable.json"), tag("minecraft:stone"));
         var packs = DataPackManager.start(vanilla, tmp, LevelData.create("world", 1L, true, false, org.domi.furnace.server.world.GameMode.SURVIVAL,
                 false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),
                 RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true, List.of("vanilla"), List.of());

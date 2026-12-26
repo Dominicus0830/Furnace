@@ -36,6 +36,7 @@ G=(./gradlew -q -PskipOracle=true)
 PS="$CACHE/work/paper-server-mojmap.jar"
 tools/cloud/paper-server-jar.sh "$MC" "$PS"
 is_mc "$PS" || { echo "[준비] $PS 가 $MC 의 jar 가 아니다 — 지우고 다시 돌린다"; rm -f "$PS"; exit 1; }
+"${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=plain-craft -PsigJar="$PS"   # 1.20.4 까지의 v1_20_R1 폴더를 접미사 없는 이름으로
 
 # 3) Paper 서명표·채움표 — paperweight 가 아니라 위에서 만든 jar 로 직접(오라클 없이)
 "${G[@]}" :vanilla-extract:run -Pmc="$MC" -Pmode=sig-table -PsigJar="$PS" -PsigName=paper-server -PsigPrefix=net/minecraft/,com/mojang/,org/bukkit/,io/papermc/,com/destroystokyo/,ca/spottedleaf/,alternate/current/
