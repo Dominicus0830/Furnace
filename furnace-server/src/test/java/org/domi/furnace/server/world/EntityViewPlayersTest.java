@@ -151,7 +151,7 @@ class EntityViewPlayersTest {
         assertEquals(List.of(), ticks(2).stream().filter(i -> i == AddEntity.ID).toList(), "모습이 그대로면 다시 스폰하지 않는다");
 
         // 대상 쪽(자기 화면)은 바뀌지 않는다
-        assertFalse(ids(chTgt).contains(AddEntity.ID));
+        assertFalse(ids(chTgt).contains(AddPlayer.ID));
 
         // 지우면 플레이어로 돌아온다(플레이어 전용 스폰 패킷)
         EntityViewRules.setAppearance(OWNER, tgt.uuid(), obs, null, null, true);
@@ -161,6 +161,6 @@ class EntityViewPlayersTest {
             if (s.id == AddPlayer.ID) back = Types.readVarInt(s.body.duplicate());
             s.body.release();
         }
-        assertEquals(tgt.entityId(), back);
+        assertEquals(tgt.entityId(), back, "플레이어 스폰 패킷(add_player)으로 돌아온다");
     }
 }

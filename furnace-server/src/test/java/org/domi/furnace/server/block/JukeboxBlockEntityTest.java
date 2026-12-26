@@ -42,6 +42,9 @@ class JukeboxBlockEntityTest {
         ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
     }
 
+    @org.junit.jupiter.api.BeforeEach
+    void vanillaTags() { ItemContext.installTags(ItemContext.gameplayTags()); }
+
     static ItemStack disc() { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:music_disc_13"), 1); }
 
     @Test

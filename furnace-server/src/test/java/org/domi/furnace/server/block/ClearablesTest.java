@@ -80,6 +80,7 @@ class ClearablesTest {
 
     @Test
     void jukeboxStopsAndTheFollowingReplaceDropsNothing() {
+        ItemContext.installTags(ItemContext.gameplayTags());   // 음반 판정(music_discs)
         Lvl level = new Lvl();
         Pos pos = new Pos(1, -60, 1);
         int off = B.defaultState("minecraft:jukebox");

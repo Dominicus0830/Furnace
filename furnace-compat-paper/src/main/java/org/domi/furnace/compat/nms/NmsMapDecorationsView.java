@@ -8,13 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntSupplier;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.saveddata.maps.MapDecoration;
-import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import org.domi.furnace.api.internal.ChunkInternals;
 
 /**
@@ -35,21 +32,17 @@ public final class NmsMapDecorationsView extends AbstractMap<String, MapDecorati
 
     /** 서버 표식 → Mojang 이름 표식. */
     public static MapDecoration toNms(ChunkInternals.MapCursorInfo c) {
-        String type = c.type().indexOf(':') < 0 ? "minecraft:" + c.type() : c.type();
-        Holder<MapDecorationType> holder = NmsMapDecorations.holder(type.substring(type.indexOf(':') + 1));
-        Optional<Component> name = c.caption() == null ? Optional.empty() : Optional.of(Component.fromFurnace(c.caption()));
-        return new MapDecoration(holder, c.x(), c.y(), c.direction(), name);
+        String type = c.type().substring(c.type().indexOf(':') + 1);
+        return new MapDecoration(MapDecoration.Type.valueOf(type.toUpperCase(java.util.Locale.ROOT)), c.x(), c.y(), c.direction(), c.caption() == null ? null : Component.fromFurnace(c.caption()));
     }
 
     /** Mojang 이름 표식 → 서버 표식. */
     public static ChunkInternals.MapCursorInfo toInfo(MapDecoration d) {
-        return new ChunkInternals.MapCursorInfo(typeName(d.type()), d.x(), d.y(), d.rot(), d.name().map(Component::furnace).orElse(null));
+        return new ChunkInternals.MapCursorInfo(typeName(d.getType()), d.getX(), d.getY(), d.getRot(), d.getName() == null ? null : Component.furnace(d.getName()));
     }
 
-    /** 표식 종류 손잡이의 등록 이름(minecraft:player). */
-    public static String typeName(Holder<MapDecorationType> type) {
-        return type.unwrapKey().map(k -> k.location().toString()).orElseGet(() -> NmsMapDecorations.registry().getKey(type.value()).toString());
-    }
+    /** 표식 종류의 서버 이름(minecraft:player). */
+    public static String typeName(MapDecoration.Type type) { return "minecraft:" + type.name().toLowerCase(java.util.Locale.ROOT); }
 
     /** 서버에 붙기 전 들고 있던 표식(붙일 때 옮긴다). */
     public Map<String, MapDecoration> detachedEntries() { return detached; }

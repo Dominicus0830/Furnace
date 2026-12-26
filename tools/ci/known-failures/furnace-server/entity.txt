@@ -16,7 +16,6 @@ org.domi.furnace.server.entity.EntityGameEventsTest#armorStandPunchEmitsDamage
 org.domi.furnace.server.entity.EntityHandlesReviewTest#trackingGroupsWithDistinctValues
 org.domi.furnace.server.entity.EntityHandlesTest#trackingRangeByKindFollowsPaper
 org.domi.furnace.server.entity.EntityNbtDisplayTest#armorStandItemKeepsCustomName
-org.domi.furnace.server.entity.EntityNbtDisplayTest#cloudSkipsCreaturesThatCannotBeAffected
 org.domi.furnace.server.entity.MobEffectTriggersTest#playerWindChargedOnRespawnSkipsTheDeadPlayer
 org.domi.furnace.server.entity.MobEffectTriggersTest#windChargedBurstsAndPushesNeighbours
 org.domi.furnace.server.entity.MobLocationEffectsTest#frostWalkerBootsStopDamageFromStepping
@@ -42,17 +41,11 @@ org.domi.furnace.server.entity.StriderTest#ridesOnlyWithSaddleAndControlsOnlyWit
 org.domi.furnace.server.entity.SummonAllTypesLoadTest#emptyNbtLoadsWithoutException
 org.domi.furnace.server.entity.SyncedDataHookTest#paintingVariantSlotFollowsTheName
 org.domi.furnace.server.entity.TeamPvpRulesTest#illagerFriendsAreAlliedOnlyWhenNeitherHasATeam
-org.domi.furnace.server.entity.TotemAndProtectionTest#armorBreakingHitUsesArmorBeforeBreak
-org.domi.furnace.server.entity.TotemAndProtectionTest#armorThenProtection
-org.domi.furnace.server.entity.TotemAndProtectionTest#fireProtection
-org.domi.furnace.server.entity.TotemAndProtectionTest#mobTotemSavesZombie
-org.domi.furnace.server.entity.TotemAndProtectionTest#projectileProtection
 org.domi.furnace.server.entity.damage.DamageTypeTest#allFortySevenTypesLoadedInRegistryOrder
 org.domi.furnace.server.entity.damage.DamageTypeTest#tagsComeFromDamageTypeTags
 org.domi.furnace.server.plugin.EntityDataSlotsTest#entityRandomSeedFixesConstructorChoices
 org.domi.furnace.server.plugin.EntityDataSlotsTest#everyKindMatchesTheLayoutAndTheVanillaTable
 org.domi.furnace.server.plugin.EntityDataSlotsTest#makingSlotsDoesNotTouchEntityIdsOrWorldRandom
-org.domi.furnace.server.plugin.EntityWorldApiTest#enchantedItemConvertsToApi
 org.domi.furnace.server.plugin.VirtualEntitiesTest#namedMetadataKeysOnDisplayEntities
 org.domi.furnace.server.plugin.VirtualEntitiesTest#spawnIsSentAsOneBundle
 org.domi.furnace.server.scene.SceneLibraryTest#activation

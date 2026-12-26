@@ -47,7 +47,7 @@ class LoomMenuTest {
         assertFalse(menu.clickMenuButton(player, 99));
         ItemStack out = menu.getSlot(LoomMenu.RESULT_SLOT).getItem();
         assertEquals("minecraft:white_banner", ItemTools.itemName(out));
-        assertEquals("[{Pattern: \"bs\", Color: 14}]", org.domi.furnace.server.item.TagItems.at(out, "BlockEntityTag.Patterns"));
+        assertEquals("[{Color:14,Pattern:\"bs\"}]", org.domi.furnace.server.item.TagItems.at(out, "BlockEntityTag.Patterns"));
         menu.clicked(LoomMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
         assertEquals(1, menu.getSlot(0).getItem().count());
         assertEquals(1, menu.getSlot(1).getItem().count());

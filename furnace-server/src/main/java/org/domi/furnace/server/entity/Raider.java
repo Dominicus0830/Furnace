@@ -411,7 +411,7 @@ public abstract class Raider extends Monster {
             vz = rz * 0.4 + vz;
             double ux = vx - mob.x(), uy = vy - mob.y(), uz = vz - mob.z();
             double len = Math.sqrt(ux * ux + uy * uy + uz * uz);
-            if (len < 1.0E-5F) { ux = 0; uz = 0; } else { ux /= len; uz /= len; }
+            if (len < 1.0E-4) { ux = 0; uz = 0; } else { ux /= len; uz /= len; }
             int bx = (int) Math.floor(ux * 10.0 + mob.x()), bz = (int) Math.floor(uz * 10.0 + mob.z());
             int by = mob.level().getMotionBlockingNoLeavesHeight(bx, bz);
             if (!nav.moveTo(bx, by, bz, leader ? leaderSpeedModifier : speedModifier)) {

@@ -115,7 +115,7 @@ class ChunkTrackingViewTest {
                     int x = b.readInt(), z = b.readInt();
                     chunks.add(new ChunkPos(x, z));
                 } else if (id == UnloadChunk.ID) {
-                    int x = b.readInt(), z = b.readInt();   // 1.20.1 forget_level_chunk: x, z 차례
+                    int x = b.readInt(), z = b.readInt();   // forget_level_chunk: x, z
                     unloads.add(new ChunkPos(x, z));
                 }
                 b.release();

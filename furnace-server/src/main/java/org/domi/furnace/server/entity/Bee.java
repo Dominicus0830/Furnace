@@ -885,15 +885,15 @@ public class Bee extends Animal implements NeutralMob, FlyingAnimal {
             if (isHiveValid() && !closerThan(hivePos, 22)) {
                 double dx = hivePos.x() + 0.5 - x(), dy = hivePos.y() + 0.5 - y(), dz = hivePos.z() + 0.5 - z();
                 double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                vx = len < 1.0E-5F ? 0.0 : dx / len;
-                vz = len < 1.0E-5F ? 0.0 : dz / len;
+                vx = len < 1.0E-4 ? 0.0 : dx / len;
+                vz = len < 1.0E-4 ? 0.0 : dz / len;
             } else {
                 double[] view = Clip.viewVector(xRot(), yRot());
                 vx = view[0];
                 vz = view[2];
             }
-            double[] p = FlyingRandomPos.getAirPosTowards(Bee.this, 8, 7, vx, vz, (float) (Math.PI / 2), 3, 1);
-            return p != null ? p : FlyingRandomPos.getHoverPos(Bee.this, 8, 4, -2, vx, vz, (float) (Math.PI / 2));
+            double[] p = FlyingRandomPos.getHoverPos(Bee.this, 8, 7, vx, vz, (float) (Math.PI / 2), 3, 1);
+            return p != null ? p : FlyingRandomPos.getAirAndWaterPos(Bee.this, 8, 4, -2, vx, vz, (float) (Math.PI / 2));
         }
     }
 

@@ -152,25 +152,29 @@ final class ChatValues {
         LinkedHashMap<String, Object> m = new LinkedHashMap<>();
         m.put("chat_type", chatTypeKey(b, at));
         m.put("name", Component.furnace(need(b.name(), at + ".name")));
-        m.put("target_name", need(b.targetName(), at + ".targetName").map(Component::furnace));
+        m.put("target_name", java.util.Optional.ofNullable(b.targetName()).map(Component::furnace));
         return PacketStruct.of(m);
     }
 
     /** 레지스트리 이름. 레지스트리에 없는 채팅 종류는 서버가 쓸 수 없다. */
     static String chatTypeKey(ChatType.Bound b, String at) {
-        return need(b.chatType(), at + ".chatType").unwrapKey().orElseThrow(() -> new IllegalArgumentException(
-                at + ".chatType is not in the registry (the server only writes registered chat types)")).location().toString();
+        var key = chatTypes().getKey(need(b.chatType(), at + ".chatType"));
+        if (key == null) throw new IllegalArgumentException(at + ".chatType is not in the registry (the server only writes registered chat types)");
+        return key.toString();
+    }
+
+    private static net.minecraft.core.Registry<ChatType> chatTypes() {
+        return net.minecraft.server.MinecraftServer.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CHAT_TYPE);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     static ChatType.Bound chatTypeFrom(Object v, String at) {
         PacketStruct s = need((PacketStruct) v, at);
-        net.minecraft.core.Registry types = net.minecraft.server.MinecraftServer.getServer().registryAccess()
-                .registryOrThrow((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.CHAT_TYPE);
-        var key = net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) net.minecraft.core.registries.Registries.CHAT_TYPE,
-                new net.minecraft.resources.ResourceLocation((String) s.get("chat_type")));
-        return new ChatType.Bound((net.minecraft.core.Holder<ChatType>) types.getHolderOrThrow(key), Component.fromFurnace((org.domi.furnace.api.text.Text) s.get("name")),
-                ((java.util.Optional<?>) s.get("target_name")).map(t -> Component.fromFurnace((org.domi.furnace.api.text.Text) t)));
+        String id = (String) s.get("chat_type");
+        ChatType type = chatTypes().getOptional(new net.minecraft.resources.ResourceLocation(id))
+                .orElseThrow(() -> new IllegalStateException("chat type missing from the registry: " + id));
+        return new ChatType.Bound(type, Component.fromFurnace((org.domi.furnace.api.text.Text) s.get("name")),
+                ((java.util.Optional<?>) s.get("target_name")).map(t -> Component.fromFurnace((org.domi.furnace.api.text.Text) t)).orElse(null));
     }
 
     /** 20칸 비트 → 정수 마스크(비트 i = 최근 i 번째). */

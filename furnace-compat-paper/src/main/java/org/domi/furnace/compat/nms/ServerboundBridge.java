@@ -123,9 +123,9 @@ public final class ServerboundBridge {
             case ServerboundClientCommandPacket c -> new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(
                     net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.valueOf(c.action().name()));
             case ServerboundClientInformationPacket c -> new net.minecraft.network.protocol.game.ServerboundClientInformationPacket(
-                    new net.minecraft.server.level.ClientInformation(c.locale(), c.viewDistance(),
+                    c.locale(), c.viewDistance(),
                             net.minecraft.world.entity.player.ChatVisiblity.valueOf(c.chatVisibility().name()), c.chatColors(), c.skinParts(),
-                            net.minecraft.world.entity.HumanoidArm.valueOf(c.mainArm().name()), c.textFiltering(), c.allowsListing()));
+                            net.minecraft.world.entity.HumanoidArm.valueOf(c.mainArm().name()), c.textFiltering(), c.allowsListing());
             case ServerboundInteractPacket c -> Interact.make(c);
             case ServerboundMovePlayerPacket m -> move(m);
             case ServerboundPlayerActionPacket a -> new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(
@@ -190,7 +190,7 @@ public final class ServerboundBridge {
             case net.minecraft.network.protocol.game.ServerboundChatPacket c -> chat(c);
             case net.minecraft.network.protocol.game.ServerboundClientCommandPacket c ->
                     new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.valueOf(need(c.getAction(), "action").name()));
-            case net.minecraft.network.protocol.game.ServerboundClientInformationPacket c -> clientInformation(need(c.information(), "information"));
+            case net.minecraft.network.protocol.game.ServerboundClientInformationPacket c -> clientInformation(c);
             case net.minecraft.network.protocol.game.ServerboundInteractPacket c -> Interact.read(c);
             case net.minecraft.network.protocol.game.ServerboundMovePlayerPacket m ->
                     new ServerboundMovePlayerPacket(m.hasPosition(), m.getX(0), m.getY(0), m.getZ(0), m.hasRotation(), m.getYRot(0), m.getXRot(0), m.isOnGround());
@@ -220,7 +220,7 @@ public final class ServerboundBridge {
                 c.signature() == null ? null : c.signature().bytes(), update.offset(), ack);
     }
 
-    private static ServerboundClientInformationPacket clientInformation(net.minecraft.server.level.ClientInformation i) {
+    private static ServerboundClientInformationPacket clientInformation(net.minecraft.network.protocol.game.ServerboundClientInformationPacket i) {
         return new ServerboundClientInformationPacket(need(i.language(), "language"), i.viewDistance(),
                 ServerboundClientInformationPacket.ChatVisibility.valueOf(need(i.chatVisibility(), "chatVisibility").name()), i.chatColors(), i.modelCustomisation(),
                 ServerboundClientInformationPacket.MainArm.valueOf(need(i.mainHand(), "mainHand").name()), i.textFilteringEnabled(), i.allowsListing());

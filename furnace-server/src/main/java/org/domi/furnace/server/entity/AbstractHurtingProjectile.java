@@ -38,7 +38,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     /** Paper CraftFireball.setAcceleration 이 부르는 assignDirectionalMovement(Vec3, speed): 방향 벡터와 속도로 이동 벡터를 정한다. */
     public void assignDirectionalMovement(double mx, double my, double mz, double accel) {
         double len = Math.sqrt(mx * mx + my * my + mz * mz);
-        if (len < 1.0E-5F) setDeltaMovement(0.0, 0.0, 0.0);
+        if (len < 1.0E-4) setDeltaMovement(0.0, 0.0, 0.0);
         else setDeltaMovement(mx / len * accel, my / len * accel, mz / len * accel);
         hasImpulse = true;
     }
@@ -63,7 +63,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
             rotateTowardsMovement(0.2F);
             float inertia = isInWater() ? getLiquidInertia() : getInertia();
             double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            double ux = len < 1.0E-5F ? 0.0 : dx / len, uy = len < 1.0E-5F ? 0.0 : dy / len, uz = len < 1.0E-5F ? 0.0 : dz / len;
+            double ux = len < 1.0E-4 ? 0.0 : dx / len, uy = len < 1.0E-4 ? 0.0 : dy / len, uz = len < 1.0E-4 ? 0.0 : dz / len;
             setDeltaMovement((dx + ux * accelerationPower) * inertia, (dy + uy * accelerationPower) * inertia, (dz + uz * accelerationPower) * inertia);
             setPos(nx, ny, nz);
         } else {

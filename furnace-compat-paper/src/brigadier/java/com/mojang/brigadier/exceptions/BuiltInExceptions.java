@@ -2,7 +2,7 @@ package com.mojang.brigadier.exceptions;
 
 import com.mojang.brigadier.LiteralMessage;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용): 진짜와 같은 문구(바닐라 서버는 이것 대신 BrigadierExceptions 를 넣는다). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용): 진짜와 같은 문구(바닐라 서버는 이것 대신 BrigadierExceptions 를 넣는다). */
 public class BuiltInExceptions implements BuiltInExceptionProvider {
     private static final Dynamic2CommandExceptionType DOUBLE_TOO_SMALL = low("Double");
     private static final Dynamic2CommandExceptionType DOUBLE_TOO_BIG = high("Double");

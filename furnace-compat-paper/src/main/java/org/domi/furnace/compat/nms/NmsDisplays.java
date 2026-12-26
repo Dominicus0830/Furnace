@@ -29,6 +29,15 @@ public final class NmsDisplays {
 
     /** 바닐라 생성자가 만드는 칸: 읽고 쓰는 것이 이 엔티티의 아이템. */
     public static SlotAccess slot(Display.ItemDisplay self) {
-        return SlotAccess.of(() -> self.getEntityData().get(ITEM), stack -> self.getEntityData().set(ITEM, stack));
+        return new SlotAccess() {
+            @Override
+            public ItemStack get() { return self.getEntityData().get(ITEM); }
+
+            @Override
+            public boolean set(ItemStack stack) {
+                self.getEntityData().set(ITEM, stack);
+                return true;
+            }
+        };
     }
 }

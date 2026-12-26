@@ -148,7 +148,7 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
         double mx = mob.x(), my = mob.y(), mz = mob.z();
         double dirX = target[0] - mx, dirZ = target[2] - mz;
         double dl = Math.sqrt(dirX * dirX + dirZ * dirZ);
-        double nx = dl < 1.0E-5F ? 0.0 : dirX / dl * 0.5, nz = dl < 1.0E-5F ? 0.0 : dirZ / dl * 0.5;
+        double nx = dl < 1.0E-4 ? 0.0 : dirX / dl * 0.5, nz = dl < 1.0E-4 ? 0.0 : dirZ / dl * 0.5;
         double ax = target[0] - nx, ay = target[1], az = target[2] - nz;
         double dx = ax - mx, dy = ay - my, dz = az - mz;
         float angle = angleDeg * (float) Math.PI / 180.0F;
@@ -185,7 +185,7 @@ public class LongJumpToRandomPos<E extends PathfinderMob> extends Behavior<E> {
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         double d = Math.min(mob.bbWidth(), mob.bbHeight());
         int steps = (int) Math.ceil(len / d);
-        double ux = len < 1.0E-5F ? 0.0 : dx / len, uy = len < 1.0E-5F ? 0.0 : dy / len, uz = len < 1.0E-5F ? 0.0 : dz / len;
+        double ux = len < 1.0E-4 ? 0.0 : dx / len, uy = len < 1.0E-4 ? 0.0 : dy / len, uz = len < 1.0E-4 ? 0.0 : dz / len;
         double[] cur = from;
         for (int i = 0; i < steps; i++) {
             cur = i == steps - 1 ? to : new double[] {cur[0] + ux * d * 0.9F, cur[1] + uy * d * 0.9F, cur[2] + uz * d * 0.9F};

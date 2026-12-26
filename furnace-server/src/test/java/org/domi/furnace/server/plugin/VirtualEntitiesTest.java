@@ -223,7 +223,7 @@ class VirtualEntitiesTest {
         assertEquals(4, out.size());
         var t0 = (ClientboundSetEntityDataPacket) out.get(0);
         assertEquals(java.util.Optional.of(Text.text("상점")), t0.get(org.domi.furnace.api.entity.data.EntityDataKeys.TextDisplay.TEXT));
-        assertEquals(23, t0.entries().get(0).index(), "1.21.1 TextDisplay.text 칸");
+        assertEquals(22, t0.entries().get(0).index(), "1.20.1 TextDisplay.text 칸");
         var i0 = (ClientboundSetEntityDataPacket) out.get(2);
         assertEquals(java.util.Optional.of(ItemStack.of("minecraft:diamond")), i0.get(org.domi.furnace.api.entity.data.EntityDataKeys.ItemDisplay.ITEM_STACK));
         // 그 종류에 없는 칸은 클라이언트가 끊기기 전에 막는다

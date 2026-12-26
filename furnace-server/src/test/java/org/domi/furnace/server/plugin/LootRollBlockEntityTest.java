@@ -21,6 +21,6 @@ class LootRollBlockEntityTest {
         var api = ApiNbt.toApi((org.domi.furnace.server.net.io.nbt.NbtCompound) NbtTags.thaw(NbtTags.copy(box.saveWithFullMetadata())));
         var detached = ChunkInternalsImpl.detachedBlockEntity(B.defaultState("minecraft:shulker_box"), new Pos(0, 0, 0), api);
         assertNotNull(detached);
-        assertEquals("{CustomName: '\"Loot\"', Items: [{Slot: 0b, id: \"minecraft:diamond\", Count: 5b}]}", org.domi.furnace.server.item.Snbt.write(detached.saveCustomOnly()));
+        assertEquals("{CustomName:'\"Loot\"',Items:[{Count:5b,Slot:0b,id:\"minecraft:diamond\"}]}", org.domi.furnace.server.item.Snbt.write(detached.saveCustomOnly()));
     }
 }

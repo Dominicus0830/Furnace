@@ -11,7 +11,7 @@ import org.domi.furnace.server.entity.ai.navigation.GroundPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
 import org.domi.furnace.server.entity.ai.navigation.WaterBoundPathNavigation;
-import org.domi.furnace.server.entity.ai.util.LandRandomPos;
+import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
 import org.domi.furnace.server.item.ItemTools;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.monster.Drowned")
@@ -268,7 +268,7 @@ public class Drowned extends Zombie implements RangedAttackMob {
         @Override
         public void tick() {
             if (drowned.y() < seaLevel - 1 && (drowned.getNavigation().isDone() || drowned.closeToNextPos())) {
-                double[] v = LandRandomPos.getPosTowards(drowned, 4, 8, new double[] {drowned.x(), seaLevel - 1, drowned.z()}, (float) (Math.PI / 2));
+                double[] v = DefaultRandomPos.getPosTowards(drowned, 4, 8, new double[] {drowned.x(), seaLevel - 1, drowned.z()}, (float) (Math.PI / 2));
                 if (v == null) {
                     stuck = true;
                     return;

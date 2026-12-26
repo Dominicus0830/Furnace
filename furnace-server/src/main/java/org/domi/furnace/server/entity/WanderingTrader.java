@@ -293,7 +293,7 @@ public final class WanderingTrader extends PathfinderMob implements AbstractVill
                 if (wantsToMove(t, 10.0)) {
                     double dx = t.x() - trader.x(), dy = t.y() - trader.y(), dz = t.z() - trader.z();
                     double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    if (len < 1.0E-5) { dx = 0.0; dy = 0.0; dz = 0.0; } else { dx /= len; dy /= len; dz /= len; }
+                    if (len < 1.0E-4) { dx = 0.0; dy = 0.0; dz = 0.0; } else { dx /= len; dy /= len; dz /= len; }
                     trader.getNavigation().moveTo(dx * 10.0 + trader.x(), dy * 10.0 + trader.y(), dz * 10.0 + trader.z(), speedModifier);
                 } else {
                     trader.getNavigation().moveTo(t.x(), t.y(), t.z(), speedModifier);

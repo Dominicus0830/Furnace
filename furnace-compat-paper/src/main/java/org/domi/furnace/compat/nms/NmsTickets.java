@@ -101,7 +101,8 @@ public final class NmsTickets {
                 if (en.getKey().startsWith(prefix)) for (Entry e : en.getValue()) if (e.alive()) now.add(e);
             }
         }
-        for (Entry e : now) to.accept(e.pos, new net.minecraft.server.level.Ticket(e.type, e.level, e.value));
+        long tick = Furnace.server().currentTick();
+        for (Entry e : now) to.accept(e.pos, new net.minecraft.server.level.Ticket(e.type, e.level, e.value, e.expiresAt == Long.MAX_VALUE ? -1L : e.expiresAt - tick));
     }
 
     /** 주인을 아는 걸기(Bukkit {@code World#addPluginChunkTicket} 등). 새로 걸렸으면 true, 이미 같은 티켓이 살아 있으면(만료만 미룸) false. */

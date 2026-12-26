@@ -11,7 +11,7 @@ import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 /**
- * DataFixerUpper 8.0.16 대역(컴파일·시험 전용): 진짜 인터페이스의 공개 메서드를 모두 같은 서술자로 가졌다(DelegatingOps·NbtOps 가 덮어쓰는 것들).
+ * DataFixerUpper 6.0.8 대역(컴파일·시험 전용): 진짜 인터페이스의 공개 메서드를 모두 같은 서술자로 가졌다(DelegatingOps·NbtOps 가 덮어쓰는 것들).
  * 기본 메서드의 본문은 이 호환 계층 시험이 부르는 만큼만 진짜와 같게 썼다 — 나머지 조합 도구(withEncoder 등)는 진짜 라이브러리에만 있다.
  */
 public interface DynamicOps<T> {

@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용) — 노드·범위·출처를 담는 데까지(build 는 없다). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용) — 노드·범위·출처를 담는 데까지(build 는 없다). */
 public class CommandContextBuilder<S> {
     private final Map<String, ParsedArgument<S, ?>> arguments = new LinkedHashMap<>();
     private final CommandNode<S> rootNode;
