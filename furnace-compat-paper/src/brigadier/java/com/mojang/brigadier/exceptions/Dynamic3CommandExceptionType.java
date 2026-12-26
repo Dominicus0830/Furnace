@@ -3,7 +3,7 @@ package com.mojang.brigadier.exceptions;
 import com.mojang.brigadier.ImmutableStringReader;
 import com.mojang.brigadier.Message;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). */
 public class Dynamic3CommandExceptionType implements CommandExceptionType {
     private final Function function;
 

@@ -1,6 +1,6 @@
 package com.mojang.datafixers.util;
 
-/** DataFixerUpper 8.0.16 대역(컴파일·시험 전용): 호환 계층이 쓰는 멤버만(진짜와 같은 서술자). */
+/** DataFixerUpper 6.0.8 대역(컴파일·시험 전용): 호환 계층이 쓰는 멤버만(진짜와 같은 서술자). */
 public class Pair<F, S> {
     private final F first;
     private final S second;

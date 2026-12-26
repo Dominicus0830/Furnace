@@ -74,3 +74,5 @@ ref net.minecraft.world.level.levelgen.WorldGenSettings
 ref net.minecraft.world.level.portal.PortalForcer
   <init>
 ref net.minecraft.world.level.gameevent.PositionSourceType
+  fromNetwork
+  toNetwork

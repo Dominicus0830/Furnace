@@ -1,8 +1,12 @@
 # 컨테이너(칸 저장소)·인벤토리 창(2026-11-23, 서명표 잠금 재생성). 바닐라(Paper)에서 추상인 메서드는 이름만 적어 추상으로 둔다 —
 # 상자 수레·상자 배 같은 생성 클래스는 던지는 몸통과 색인 한 줄을 받고(링크 때 "없음"), 손 구현(Inventory 등)은 모두 직접 채운다.
 # default 메서드(바닐라 규칙)는 조각 src/shims/java/net/minecraft/world/Container.java 에 있다.
+ref net.minecraft.world.inventory.CraftingContainer
+  getWidth
+  getHeight
+  getItems
 class net.minecraft.world.Container
-  MAX_STACK = 99
+  MAX_STACK = 64
   getContainerSize
   isEmpty
   getItem

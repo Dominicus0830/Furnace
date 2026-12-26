@@ -1,6 +1,6 @@
 package com.mojang.brigadier;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용): 글자 그대로의 메시지. */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용): 글자 그대로의 메시지. */
 public class LiteralMessage implements Message {
     private final String string;
 

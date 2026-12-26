@@ -15,7 +15,7 @@ public abstract class DynamicLike<T> {
 
     public abstract DataResult<String> asString();
 
-    public abstract DataResult<Boolean> asBoolean();
+    abstract DataResult<Boolean> bool();
 
     public abstract DataResult<Stream<Dynamic<T>>> asStreamOpt();
 
@@ -37,7 +37,7 @@ public abstract class DynamicLike<T> {
 
     public String asString(String defaultValue) { return asString().result().orElse(defaultValue); }
 
-    public boolean asBoolean(boolean defaultValue) { return asBoolean().result().orElse(defaultValue); }
+    public boolean asBoolean(boolean defaultValue) { return bool().result().orElse(defaultValue); }
 
     public Stream<Dynamic<T>> asStream() { return asStreamOpt().result().orElseGet(Stream::empty); }
 }

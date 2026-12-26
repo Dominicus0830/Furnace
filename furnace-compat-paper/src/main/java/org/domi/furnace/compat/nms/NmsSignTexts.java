@@ -102,7 +102,7 @@ public final class NmsSignTexts {
         NbtList l = tag.getList(key);
         if (l.size() != 4) return null;
         Component[] out = new Component[4];
-        for (int i = 0; i < 4; i++) out[i] = Component.Serializer.fromJson(l.getString(i), null);
+        for (int i = 0; i < 4; i++) out[i] = Component.Serializer.fromJson(l.getString(i));
         return out;
     }
 
@@ -119,7 +119,7 @@ public final class NmsSignTexts {
 
     private static NbtList list(Component[] lines) {
         NbtList l = new NbtList();
-        for (Component c : lines) l.add(Component.Serializer.toJson(c, null));
+        for (Component c : lines) l.add(Component.Serializer.toJson(c));
         return l;
     }
 }

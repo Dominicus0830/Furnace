@@ -3,7 +3,7 @@ package com.mojang.brigadier.suggestion;
 import com.mojang.brigadier.Message;
 import com.mojang.brigadier.context.StringRange;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용): 숫자 후보(숫자 순 정렬). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용): 숫자 후보(숫자 순 정렬). */
 public class IntegerSuggestion extends Suggestion {
     private final int value;
 

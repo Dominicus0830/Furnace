@@ -39,7 +39,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         @Override
         public java.util.Set<java.util.Map.Entry<String, MapBanner>> entrySet() {
             var out = new java.util.LinkedHashMap<String, MapBanner>();
-            for (MapBanner b : getBanners()) out.put("banner-" + b.pos().getX() + "," + b.pos().getY() + "," + b.pos().getZ(), b);   // 바닐라 MapBanner#getId
+            for (MapBanner b : getBanners()) out.put("banner-" + b.getPos().getX() + "," + b.getPos().getY() + "," + b.getPos().getZ(), b);   // 바닐라 MapBanner#getId
             return java.util.Collections.unmodifiableMap(out).entrySet();
         }
     };
@@ -54,15 +54,15 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
 
     /** CraftBukkit 이 더한 필드: 그 차원 월드의 UUID(저장할 때 채운다). */
     public java.util.UUID uniqueId;
-    /** Paper 가 더한 필드: 이 지도의 번호(아직 서버에 없으면 null). */
-    public MapId id;
+    /** CraftBukkit 이 더한 필드: 이 지도의 이름({@code map_번호}, 아직 서버에 없으면 null). */
+    public String id;
 
     /** 서버 지도의 번호(아직 서버에 없으면 -1). */
     private volatile int furnaceId;
 
     private MapItemSavedData(int id, int centerX, int centerZ, ResourceKey<Level> dimension, byte scale, boolean tracking, boolean unlimited, boolean locked, byte[] colors) {
         this.furnaceId = id;
-        this.id = id < 0 ? null : new MapId(id);
+        this.id = id < 0 ? null : "map_" + id;
         this.centerX = centerX;
         this.centerZ = centerZ;
         this.dimension = dimension;
@@ -88,7 +88,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     /**
      * 바닐라 load: 저장 꼴을 읽은, 아직 서버에 없는 지도(표식·깃발·액자까지). 차원은 이름이거나 옛 번호(-1·0·1), CraftBukkit 이 번호로 적은 플러그인 월드(10 이상 + UUID)다.
      */
-    public static MapItemSavedData load(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+    public static MapItemSavedData load(net.minecraft.nbt.CompoundTag tag) {
         net.minecraft.nbt.CompoundTag read = tag.copy();
         read.putString("dimension", dimensionName(tag));
         ChunkInternals.MapContents c = org.domi.furnace.compat.nms.NmsChunks.bridge().mapRead(read.furnace());
@@ -122,7 +122,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     }
 
     /** 바닐라 save: 이 지도의 모든 값을 tag 에 적고 그 tag 를 돌려준다. 서버에 둔 지도는 지금 서버 값이다. 월드 UUID 는 Paper 처럼 덧붙인다. */
-    public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+    public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
         var bridge = org.domi.furnace.compat.nms.NmsChunks.bridge();
         int id = furnaceId;
         ChunkInternals.MapContents now = id >= 0 ? bridge.mapContents(id) : null;
@@ -151,7 +151,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     }
 
     /** 바닐라 getUpdatePacket: 이 플레이어에게 아직 안 보낸 색 조각·표식(없으면 null, 든 사람이 아니어도 null). 꺼낸 것은 서버도 보낸 것으로 친다. 그 플레이어의 주인 스레드. */
-    public net.minecraft.network.protocol.Packet<?> getUpdatePacket(MapId mapId, net.minecraft.world.entity.player.Player player) {
+    public net.minecraft.network.protocol.Packet<?> getUpdatePacket(int mapId, net.minecraft.world.entity.player.Player player) {
         int id = furnaceId;
         if (id < 0) return null;   // 서버에 없는 지도는 든 사람이 없다
         var u = org.domi.furnace.compat.nms.NmsChunks.bridge().mapTakeUpdate(id, ((net.minecraft.server.level.ServerPlayer) player).getBukkitEntity().furnaceHandle());
@@ -168,7 +168,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         for (int i = 0; i < icons.size(); i++) {
             MapDecoration d = icons.get(i);
             decorations.put("icon-" + i, d);
-            if (d.type().value().trackCount()) tracked++;
+            if (d.getType().shouldTrackCount()) tracked++;
         }
         int id = furnaceId;
         if (id < 0) detachedTrackedCount = tracked;
@@ -235,7 +235,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         detachedFrames = java.util.List.of();
         detachedTrackedCount = 0;
         this.furnaceId = id;
-        this.id = new MapId(id);
+        this.id = "map_" + id;
         VIEWS.put(id, this);
         mapView.furnaceSyncRenderer();   // 서버에 두기 전에 플러그인이 더한 그리기 도구를 서버에 알린다
     }
@@ -284,7 +284,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     }
 
     /**
-     * 바닐라 tickCarriedBy(player, stack): 이 플레이어를 들고 있는 사람으로 올리고 위치 표식·액자 표식·스택의 map_decorations 표식을 갱신한다.
+     * 바닐라 tickCarriedBy(player, stack): 이 플레이어를 들고 있는 사람으로 올리고 위치 표식·액자 표식·스택의 Decorations 표식을 갱신한다.
      * 서버 지도의 같은 처리를 부른다(그 플레이어의 주인 스레드).
      */
     public void tickCarriedBy(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack) {
@@ -308,7 +308,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     /**
      * 바닐라 addDecoration(type, level, id, x, z, rotation, name): 월드 좌표를 지도 칸으로 바꿔 넣는다. 네더 지도의 회전은 레벨이 있을 때 그 레벨 시각으로 정한다.
      */
-    private void addDecoration(net.minecraft.core.Holder<MapDecorationType> type, net.minecraft.world.level.LevelAccessor level, String id, double x, double z,
+    private void addDecoration(MapDecoration.Type type, net.minecraft.world.level.LevelAccessor level, String id, double x, double z,
                                double rotation, net.minecraft.network.chat.Component name) {
         Long dayTime = level == null ? null : level.dayTime();
         edit(attachedId("addDecoration"), new ChunkInternals.MapEdit.Add(NmsMapDecorationsView.typeName(type), dayTime, id, x, z, rotation,
@@ -342,7 +342,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         var out = new java.util.ArrayList<MapBanner>(infos.size());
         for (var b : infos) {
             out.add(new MapBanner(new net.minecraft.core.BlockPos(b.x(), b.y(), b.z()), net.minecraft.world.item.DyeColor.byName(b.color(), net.minecraft.world.item.DyeColor.WHITE),
-                    b.name() == null ? java.util.Optional.empty() : java.util.Optional.of(net.minecraft.network.chat.Component.fromFurnace(b.name()))));
+                    b.name() == null ? null : net.minecraft.network.chat.Component.fromFurnace(b.name())));
         }
         return out;
     }
@@ -355,7 +355,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     /** 바닐라 isExplorationMap(): 탐험 지도 표식이 하나라도 있다. */
     public boolean isExplorationMap() {
         for (MapDecoration d : decorations.values()) {
-            if (d.type().value().explorationMapElement()) return true;
+            if (d.getType() == MapDecoration.Type.MANSION || d.getType() == MapDecoration.Type.MONUMENT) return true;
         }
         return false;
     }
@@ -418,12 +418,28 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
         }
 
         /** 바닐라 nextUpdatePacket: 이 사람에게 아직 안 보낸 것({@link MapItemSavedData#getUpdatePacket}). */
-        net.minecraft.network.protocol.Packet<?> nextUpdatePacket(MapId mapId) { return MapItemSavedData.this.getUpdatePacket(mapId, player); }
+        net.minecraft.network.protocol.Packet<?> nextUpdatePacket(int mapId) { return MapItemSavedData.this.getUpdatePacket(mapId, player); }
     }
 
-    /**
-     * 지도 색 조각(바닐라 1.21.1 과 같은 record — 시작 x·y, 너비, 높이, 색 바이트). 패킷에 쓸 때 바닐라는 네 수를 바이트 하나씩(아래 8비트)만 쓴다.
-     * 받은 지도에 칠하는 applyToMap 은 지도 데이터 shim 이 없어 두지 않았다.
-     */
-    public record MapPatch(int startX, int startY, int width, int height, byte[] mapColors) {}
+    /** 지도 색 조각(시작 x·y, 너비, 높이, 색 바이트). 패킷에 쓸 때 바닐라는 네 수를 바이트 하나씩(아래 8비트)만 쓴다. */
+    public static class MapPatch {
+        public final int startX;
+        public final int startY;
+        public final int width;
+        public final int height;
+        public final byte[] mapColors;
+
+        public MapPatch(int startX, int startY, int width, int height, byte[] mapColors) {
+            this.startX = startX;
+            this.startY = startY;
+            this.width = width;
+            this.height = height;
+            this.mapColors = mapColors;
+        }
+
+        /** 바닐라: 조각을 그 지도에 칠한다. */
+        public void applyToMap(MapItemSavedData map) {
+            for (int x = 0; x < width; x++) for (int y = 0; y < height; y++) map.setColor(startX + x, startY + y, mapColors[x + y * width]);
+        }
+    }
 }

@@ -47,7 +47,6 @@ class GameRules {
     public static final Key<BooleanValue> RULE_DISABLE_ELYTRA_MOVEMENT_CHECK = register("disableElytraMovementCheck", Category.PLAYER, BooleanValue.create(false));
     public static final Key<IntegerValue> RULE_MAX_ENTITY_CRAMMING = register("maxEntityCramming", Category.MOBS, IntegerValue.create(24));
     public static final Key<BooleanValue> RULE_WEATHER_CYCLE = register("doWeatherCycle", Category.UPDATES, BooleanValue.create(true));
-    public static final Key<BooleanValue> RULE_LIMITED_CRAFTING = register("doLimitedCrafting", Category.PLAYER, BooleanValue.create(false, (l, v) -> gameEvent(l, net.minecraft.network.protocol.game.ClientboundGameEventPacket.LIMITED_CRAFTING, v)));
     public static final Key<IntegerValue> RULE_MAX_COMMAND_CHAIN_LENGTH = register("maxCommandChainLength", Category.MISC, IntegerValue.create(65536));
     public static final Key<IntegerValue> RULE_MAX_COMMAND_FORK_COUNT = register("maxCommandForkCount", Category.MISC, IntegerValue.create(65536));
     public static final Key<IntegerValue> RULE_COMMAND_MODIFICATION_BLOCK_LIMIT = register("commandModificationBlockLimit", Category.MISC, IntegerValue.create(32768));

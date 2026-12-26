@@ -213,8 +213,7 @@ class AttributeInstance {
 
     /** 엔티티에 붙은 속성에서 그 UUID 의 수정자를 뗀다. 있었으면 true. */
     private boolean detach(UUID id) {
-        String key = org.domi.furnace.compat.nms.NmsAttributes.furnaceId(id);
-        return write(i -> i.removeModifier(key), () -> getModifier(id) != null);
+        return write(i -> i.removeModifier(id), () -> getModifier(id) != null);
     }
 
     public void removeModifier(UUID id) {

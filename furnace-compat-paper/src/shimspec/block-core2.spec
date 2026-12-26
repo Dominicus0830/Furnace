@@ -114,10 +114,10 @@ class net.minecraft.world.level.block.FlowerBlock
 class net.minecraft.world.level.block.AbstractCauldronBlock
   interactions:Ljava/util/Map; => NmsBlockFields.cauldronInteractions pure
 class net.minecraft.core.cauldron.CauldronInteraction
-  EMPTY = org.domi.furnace.compat.nms.NmsCauldrons.newMap("empty")
-  WATER = org.domi.furnace.compat.nms.NmsCauldrons.newMap("water")
-  LAVA = org.domi.furnace.compat.nms.NmsCauldrons.newMap("lava")
-  POWDER_SNOW = org.domi.furnace.compat.nms.NmsCauldrons.newMap("powder_snow")
+  EMPTY = org.domi.furnace.compat.nms.NmsCauldrons.newMap()
+  WATER = org.domi.furnace.compat.nms.NmsCauldrons.newMap()
+  LAVA = org.domi.furnace.compat.nms.NmsCauldrons.newMap()
+  POWDER_SNOW = org.domi.furnace.compat.nms.NmsCauldrons.newMap()
 class net.minecraft.world.level.block.LayeredCauldronBlock
   fillPredicate:Ljava/util/function/Predicate; => NmsBlockFields.precipitation pure
 class net.minecraft.world.level.block.CoralWallFanBlock

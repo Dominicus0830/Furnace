@@ -29,7 +29,7 @@ import net.minecraft.world.level.chunk.PalettedContainerRO;
  *
  * <p>바닐라는 DFU 조합기({@code dispatch}·{@code RecordCodecBuilder}·{@code listOf}·{@code lenientOptionalFieldOf})로 짓는다. 호환 계층은 DFU 를 jar 에 싣지 않고
  * 컴파일 대역만 있어 조합기를 쓸 수 없으므로, 그 조합기들이 내는 결과(값·부분 결과·오류 문구·쓰는 키 순서)를 손으로 같게 냈다. 근거는 DFU 8.0.16 의
- * {@code KeyDispatchCodec}·{@code ListCodec}·{@code FieldDecoder}·{@code OptionalFieldCodec}·{@code DataResult.Error.flatMap} 과 Paper 1.21.1 의
+ * {@code KeyDispatchCodec}·{@code ListCodec}·{@code FieldDecoder}·{@code OptionalFieldCodec}·{@code DataResult.flatMap} 과 Paper 1.21.1 의
  * {@code PalettedContainer.codec}·{@code unpack}·{@code pack}. 맵을 줄이는 ops({@code compressMaps})는 바닐라 저장·패킷에 쓰이지 않아 아직 없다(UnsupportedNmsCall).
  *
  * <p>DFU 타입을 쓰므로 {@link NmsDfu#visible()} 가 참일 때만 로드한다.
@@ -120,7 +120,7 @@ public final class NmsCodecs {
             public <T> DataResult<Pair<BlockState, T>> decode(DynamicOps<T> ops, T input) {
                 noCompression(ops, "BlockState.CODEC");
                 DataResult<MapLike<T>> map = ops.getMap(input);
-                if (map.isError()) return relay(map);
+                if (map.error().isPresent()) return relay(map);
                 MapLike<T> m = map.result().get();
                 T elementName = m.get("Name");
                 if (elementName == null) return DataResult.error(() -> "Input does not contain a key [Name]: " + m);
@@ -168,20 +168,20 @@ public final class NmsCodecs {
             public <O> DataResult<Pair<C, O>> decode(DynamicOps<O> ops, O input) {
                 noCompression(ops, what);
                 DataResult<MapLike<O>> map = ops.getMap(input);
-                if (map.isError()) return relay(map);
+                if (map.error().isPresent()) return relay(map);
                 MapLike<O> m = map.result().get();
                 // palette: fieldOf("palette") + listOf(entry.mapResult(orElsePartial(defaultValue)))
                 O rawPalette = m.get("palette");
                 if (rawPalette == null) return DataResult.error(() -> "No key palette in " + m);
                 DataResult<Consumer<Consumer<O>>> list = ops.getList(rawPalette);
-                if (list.isError()) return relay(list);
+                if (list.error().isPresent()) return relay(list);
                 List<T> entries = new ArrayList<>();
                 List<String> errors = new ArrayList<>();
                 list.result().get().accept(v -> {
                     DataResult<Pair<T, O>> r = entry.decode(ops, v);
-                    if (r.isError()) {
+                    if (r.error().isPresent()) {
                         // ExtraCodecs.orElsePartial: 부분 결과가 없으면 문구를 "(… -> using default)" 로 감싸고 기본값을 부분 결과로, 있으면 그대로
-                        Optional<T> partial = r.resultOrPartial().map(Pair::getFirst);
+                        Optional<T> partial = r.resultOrPartial(m -> { }).map(Pair::getFirst);
                         String message = r.error().get().message();
                         errors.add(partial.isPresent() ? message : "(" + message + " -> using default)");
                         entries.add(partial.orElse(defaultValue));
@@ -197,9 +197,9 @@ public final class NmsCodecs {
                 DataResult<C> unpacked = made instanceof String message ? DataResult.error(() -> message) : DataResult.success((C) made);
                 if (errors.isEmpty()) return unpacked.map(c -> Pair.of(c, input));
                 // ListCodec 은 항목 오류 문구를 뒤 항목부터 잇는다. 앞 단계가 부분 결과가 있는 오류면 DFU 는 부분 결과로 다음 단계를 돌리고
-                // 문구를 잇는다(DataResult.Error.flatMap)
+                // 문구를 잇는다(DataResult.flatMap)
                 String head = String.join("; ", errors.reversed());
-                if (unpacked.isError()) {
+                if (unpacked.error().isPresent()) {
                     String tail = unpacked.error().get().message();
                     return DataResult.error(() -> head + "; " + tail);
                 }

@@ -23,15 +23,9 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.JukeboxSong;
-import net.minecraft.world.item.JukeboxSongPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestLidController;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
-import net.minecraft.world.level.block.entity.vault.VaultClientData;
-import net.minecraft.world.level.block.entity.vault.VaultConfig;
-import net.minecraft.world.level.block.entity.vault.VaultServerData;
-import net.minecraft.world.level.block.entity.vault.VaultSharedData;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.vibrations.VibrationInfo;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSelector;
@@ -39,7 +33,7 @@ import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
 import org.domi.furnace.api.nbt.NbtCompound;
 
 /**
- * 필드 리다이렉트 대상(block-entity.spec, 2026-12-22 2차): 블록 엔티티가 품은 객체 — 여는 사람 수 세개·뚜껑, 주크박스 재생기, 금고 자료 셋과 설정, 스컬크 진동 자료·듣개·사용자,
+ * 필드 리다이렉트 대상(block-entity.spec, 2026-12-22 2차): 블록 엔티티가 품은 객체 — 여는 사람 수 세개·뚜껑, 스컬크 진동 자료·듣개·사용자,
  * 도관 표적, 종 주변 생물, 양조 재료, 창 숫자·독서대 책 칸. Paper 클래스의 객체를 그 블록 엔티티마다 하나 만들고(바닐라 final 필드처럼 늘 같은 객체) {@link NmsBoundCalls#bind} 로 묶어
  * {@code => bound} 필드가 서버 블록 엔티티의 값을 읽고 쓰게 한다. 그래서 Paper 몸통이 서버 값 위에서 돈다. 월드 밖 블록 엔티티는 {@link NmsDetachedFields} 의 칸을 쓴다.
  */
@@ -109,18 +103,11 @@ public final class NmsBlockEntityParts {
             // 서버는 늘 기본 상호작용 거리로 다시 센다(OpenersBlockEntity.INTERACTION_RANGE)
             Map.entry("ContainerOpenersCounter#maxInteractionRange", new Own(4.5)),
             Map.entry("ChestLidController#shouldBeOpen", new Same("OpenersBlockEntity#lidOpen")),
-            Map.entry("JukeboxSongPlayer#ticksSinceSongStarted", new Same("JukeboxBlockEntity#ticksSinceSongStarted")),
-            Map.entry("JukeboxSongPlayer#song", conv((be, key) -> song(be), (be, key, v) -> song(be, (Holder<?>) v))),
-            Map.entry("VaultServerData#rewardedPlayers", view(NmsUuidSetView::new)),
-            Map.entry("VaultServerData#itemsToEject", view((be, key) -> new Items(be, key))),
-            Map.entry("VaultSharedData#connectedPlayers", conv((be, key) -> be.furnaceOwn("view:" + key, () -> new NmsUuidSetView(be, key)),
-                    (be, key, v) -> NmsBlockEntityFields.setNamed(be, key, new ArrayList<>((Set<?>) v)))),
-            Map.entry("VaultSharedData#displayItem", conv((be, key) -> NmsBlockEntityItems.displayItem(be), (be, key, v) -> NmsBlockEntityItems.displayItem(be, (ItemStack) v))),
             Map.entry("Data#selectionStrategy", view((be, key) -> bound(be, NmsBoundBehaviors.allocate(VibrationSelector.class)))),
             Map.entry("Data#currentVibration", conv(
-                    (be, key) -> NmsBlockEntityState.same(be, key, (NbtCompound) NmsBlockEntityFields.named(be, key), NmsBlockEntityCodecs::vibration),
+                    (be, key) -> NmsBlockEntityState.same(be, key, (NbtCompound) NmsBlockEntityFields.named(be, key), NmsVibrationCodecs::vibration),
                     (be, key, v) -> {
-                        NmsBlockEntityFields.setNamed(be, key, v == null ? null : NmsBlockEntityCodecs.vibration((VibrationInfo) v));
+                        NmsBlockEntityFields.setNamed(be, key, v == null ? null : NmsVibrationCodecs.vibration((VibrationInfo) v));
                         NmsBlockEntityState.remember(be, key, NmsBlockEntityFields.named(be, key), v);
                     })),
             Map.entry("VibrationSelector#currentVibrationData", conv(
@@ -210,115 +197,6 @@ public final class NmsBlockEntityParts {
     /** 뚜껑: 열린 쪽인가는 서버 값, 열린 정도(클라이언트 그림)는 Paper 처럼 서버에서 늘 0 이다. */
     public static ChestLidController lid(BlockEntity be) { return part(be, "lid", () -> bound(be, new ChestLidController())); }
 
-    // ------------------------------------------------------------------ 주크박스
-
-    /** 재생기: 노래와 지난 틱은 서버 값이다. 재생기의 play·stop 은 Paper 몸통이 소리와 이웃 갱신을 낸다. */
-    public static JukeboxSongPlayer songPlayer(BlockEntity be) {
-        return part(be, "songPlayer", () -> bound(be, new JukeboxSongPlayer(() -> call(be.getClass(), be, "onSongChanged", new Class<?>[0]), be.getBlockPos())));
-    }
-
-    private static final String SONG = "JukeboxBlockEntity#song";
-
-    private static net.minecraft.core.RegistryAccess registries() { return net.minecraft.server.MinecraftServer.getServer().registryAccess(); }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Holder<JukeboxSong> song(BlockEntity be) {
-        String name = (String) NmsBlockEntityFields.named(be, SONG);
-        if (name == null) return null;
-        if (name.isEmpty()) throw new UnsupportedNmsCall("JukeboxSongPlayer#song", "the playing song is defined inside the disc and has no registry entry");
-        return NmsBlockEntityState.same(be, SONG, name, n -> (Holder<JukeboxSong>) (Holder) registries().registryOrThrow(Registries.JUKEBOX_SONG).furnaceHolder(new ResourceLocation(n))
-                .orElseThrow(() -> new IllegalStateException("unknown jukebox song " + n)));
-    }
-
-    private static void song(BlockEntity be, Holder<?> v) {
-        NmsBlockEntityFields.setNamed(be, SONG, v == null ? null : v.unwrapKey()
-                .orElseThrow(() -> new UnsupportedNmsCall("JukeboxSongPlayer#song", "only songs of the registry can be assigned")).location().toString());
-        NmsBlockEntityState.remember(be, SONG, NmsBlockEntityFields.named(be, SONG), v);
-    }
-
-    // ------------------------------------------------------------------ 금고
-
-    public static VaultServerData vaultServer(BlockEntity be) { return part(be, "vaultServer", () -> bound(be, (VaultServerData) NmsBoundBehaviors.allocate(VaultServerData.class))); }
-
-    public static VaultSharedData vaultShared(BlockEntity be) { return part(be, "vaultShared", () -> bound(be, (VaultSharedData) NmsBoundBehaviors.allocate(VaultSharedData.class))); }
-
-    /** 표시 아이템 회전(클라이언트만 쓴다 — 서버에서는 Paper 처럼 처음 값 0). */
-    public static VaultClientData vaultClient(BlockEntity be) { return part(be, "vaultClient", () -> (VaultClientData) NmsBoundBehaviors.allocate(VaultClientData.class)); }
-
-    private static final String CONFIG = "VaultBlockEntity#config";
-
-    /** 금고 설정(불변 레코드): 서버 저장 꼴을 Paper 코덱으로 바꾼 값, 서버 값이 그대로면 같은 객체. */
-    public static VaultConfig vaultConfig(BlockEntity be) {
-        return NmsBlockEntityState.same(be, CONFIG, (NbtCompound) NmsBlockEntityFields.named(be, CONFIG), NmsBlockEntityCodecs::vaultConfig);
-    }
-
-    public static void vaultConfig(BlockEntity be, VaultConfig v) {
-        NmsBlockEntityFields.setNamed(be, CONFIG, NmsBlockEntityCodecs.vaultConfig(java.util.Objects.requireNonNull(v, CONFIG)));
-        NmsBlockEntityState.remember(be, CONFIG, NmsBlockEntityFields.named(be, CONFIG), v);
-    }
-
-    /** 서버 아이템 목록의 살아 있는 보기: 바꾸기는 새 내용을 서버에 넣고, 꺼낸 스택은 그 칸에 묶인다. */
-    private static final class Items extends AbstractList<ItemStack> {
-        private final BlockEntity be;
-        private final String key;
-
-        Items(BlockEntity be, String key) {
-            this.be = be;
-            this.key = key;
-        }
-
-        @SuppressWarnings("unchecked")
-        private List<org.domi.furnace.api.item.ItemStack> now() { return new ArrayList<>((List<org.domi.furnace.api.item.ItemStack>) NmsBlockEntityFields.named(be, key)); }
-
-        private void put(List<org.domi.furnace.api.item.ItemStack> l) { NmsBlockEntityFields.setNamed(be, key, l); }
-
-        private boolean swap(int i, org.domi.furnace.api.item.ItemStack expect, org.domi.furnace.api.item.ItemStack next) {
-            List<org.domi.furnace.api.item.ItemStack> l = now();
-            if (i >= l.size() || !l.get(i).equals(expect)) return false;
-            l.set(i, next);
-            put(l);
-            return true;
-        }
-
-        @Override
-        public int size() { return now().size(); }
-
-        @Override
-        public ItemStack get(int i) { return ItemStack.liveContainerSlot((e, n) -> swap(i, e, n), now().get(i)); }
-
-        @Override
-        public ItemStack set(int i, ItemStack v) {
-            List<org.domi.furnace.api.item.ItemStack> l = now();
-            var old = l.set(i, v.furnaceValue());
-            put(l);
-            v.furnaceBindLive((e, n) -> swap(i, e, n));
-            return ItemStack.fromFurnace(old, old.amount());
-        }
-
-        @Override
-        public void add(int i, ItemStack v) {
-            List<org.domi.furnace.api.item.ItemStack> l = now();
-            l.add(i, v.furnaceValue());
-            put(l);
-            modCount++;
-        }
-
-        @Override
-        public ItemStack remove(int i) {
-            List<org.domi.furnace.api.item.ItemStack> l = now();
-            var old = l.remove(i);
-            put(l);
-            modCount++;
-            return ItemStack.fromFurnace(old, old.amount());
-        }
-
-        @Override
-        public void clear() {
-            put(List.of());
-            modCount++;
-        }
-    }
-
     // ------------------------------------------------------------------ 스컬크 진동
 
     /** 진동 자료(감지체·비명체): 지금 오는 진동·남은 틱·후보·입자 다시 보내기가 서버 값이다. */
@@ -331,7 +209,7 @@ public final class NmsBlockEntityParts {
         VibrationInfo current = v.getCurrentVibration();
         int travel = v.getTravelTimeInTicks();
         boolean reload = v.shouldReloadVibrationParticle();
-        NmsBlockEntityFields.setNamed(be, "VibrationSelector#currentVibrationData", NmsBlockEntityCodecs.selector(v.getSelectionStrategy()));
+        NmsBlockEntityFields.setNamed(be, "VibrationSelector#currentVibrationData", NmsVibrationCodecs.selector(v.getSelectionStrategy()));
         to.setCurrentVibration(current);
         to.setTravelTimeInTicks(travel);
         to.setReloadVibrationParticle(reload);
@@ -351,7 +229,7 @@ public final class NmsBlockEntityParts {
         if (!(saved.get("event") instanceof NbtCompound e)) return Optional.empty();
         try {
             return Optional.of(Class.forName("org.apache.commons.lang3.tuple.Pair").getMethod("of", Object.class, Object.class)
-                    .invoke(null, NmsBlockEntityCodecs.vibration(e), saved.getLong("tick")));
+                    .invoke(null, NmsVibrationCodecs.vibration(e), saved.getLong("tick")));
         } catch (ReflectiveOperationException x) {
             throw new IllegalStateException(x);
         }
@@ -361,7 +239,7 @@ public final class NmsBlockEntityParts {
         NbtCompound n = new NbtCompound().putLong("tick", -1L);
         if (v.isPresent()) {
             Map.Entry<?, ?> p = (Map.Entry<?, ?>) v.get();   // Pair 는 Map.Entry 다
-            n.put("event", NmsBlockEntityCodecs.vibration((VibrationInfo) p.getKey()));
+            n.put("event", NmsVibrationCodecs.vibration((VibrationInfo) p.getKey()));
             n.putLong("tick", (Long) p.getValue());
         }
         return n;
