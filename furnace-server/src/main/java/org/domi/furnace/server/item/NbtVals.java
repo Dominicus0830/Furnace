@@ -90,11 +90,12 @@ public final class NbtVals {
     public static final long NETWORK_QUOTA = 2_097_152L;
     private static final int MAX_DEPTH = 512;
 
-    /** 이름 없는 루트 태그 읽기(종류 바이트 + 내용). TAG_END 면 null. */
+    /** 네트워크 태그 읽기(종류 바이트 + 이름(버림) + 내용 — 1.20.1 은 루트에 빈 이름이 붙는다). TAG_END 면 null. */
     public static Object readNetwork(ByteBuf buf) {
         byte type = buf.readByte();
         if (type == NbtIo.TAG_END) return null;
-        long[] quota = {NETWORK_QUOTA - 8};
+        buf.skipBytes(buf.readUnsignedShort());   // StringTag.skipString — 이름은 한도에 세지 않는다
+        long[] quota = {NETWORK_QUOTA};
         return readPayload(buf, type, quota, 0);
     }
 
@@ -176,11 +177,12 @@ public final class NbtVals {
         }
     }
 
-    /** 이름 없는 루트 태그 쓰기. null 이면 TAG_END. */
+    /** 네트워크 태그 쓰기(빈 이름이 붙은 루트). null 이면 TAG_END. */
     public static void writeNetwork(ByteBuf buf, Object tag) {
         if (tag == null) { buf.writeByte(NbtIo.TAG_END); return; }
         byte t = typeOf(tag);
         buf.writeByte(t);
+        buf.writeShort(0);
         writePayload(buf, t, tag);
     }
 

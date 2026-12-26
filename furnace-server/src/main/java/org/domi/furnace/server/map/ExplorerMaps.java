@@ -1,5 +1,5 @@
-// 탐험 지도(제도사 거래의 바다·삼림 탐험 지도, 시련 지도 / 전리품 explore_map) 만들기 — 바닐라 VillagerTrades.TreasureMapForEmeralds.getOffer 의 지도 부분:
-// level.findNearestMapStructure → MapItem.create → renderBiomePreviewMap → addTargetDecoration("+") → item_name.
+// 탐험 지도(제도사 거래의 바다·삼림 탐험 지도, 전리품 explore_map) 만들기 — 바닐라 VillagerTrades.TreasureMapForEmeralds.getOffer 의 지도 부분:
+// level.findNearestMapStructure → MapItem.create → renderBiomePreviewMap → addTargetDecoration("+") → 붙인 이름.
 package org.domi.furnace.server.map;
 
 import org.domi.furnace.server.entity.ItemStack;
@@ -34,14 +34,14 @@ public final class ExplorerMaps {
     }
 
     /**
-     * 탐험 지도 한 장(바닐라 배율 2, 위치 추적·무제한 추적). 찾지 못하면 null. 이름은 번역 키(item_name).
+     * 탐험 지도 한 장(바닐라 배율 2, 위치 추적·무제한 추적). 찾지 못하면 null. 이름은 번역 키(display.Name).
      * 서 있는 곳(x, y, z)에서 반경 100(청크 격자 단위)으로 찾는다.
      */
     public static ItemStack create(Backend backend, int x, int y, int z, String structureTag, MapDecorationType type, String nameKey) {
         int[] found = backend.findNearestMapStructure(structureTag, x, y, z, 100, true);   // TreasureMapForEmeralds: skipKnownStructures=true
         if (found == null) return null;
         ItemStack map = createAt(backend, found[0], found[1], (byte) 2, type);
-        return ItemTools.with(map, "minecraft:item_name", "{\"translate\":\"" + nameKey + "\"}");
+        return ItemTools.withCustomName(map, "{\"translate\":\"" + nameKey + "\"}");
     }
 
     /**

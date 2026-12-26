@@ -2018,7 +2018,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
      * 조용하지 않고 새 것이 이 칸에 입는 장착 아이템이면 그 장착 소리(엔티티 난수 씨앗), doesEmitEquipEvent 면 장착 아이템이면 equip, 아니면 unequip.
      */
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {
-        if (newItem.isEmpty() && oldItem.isEmpty() || org.domi.furnace.server.menu.Stacks.isSameItemSameComponents(oldItem, newItem) || firstTick) return;
+        if (newItem.isEmpty() && oldItem.isEmpty() || org.domi.furnace.server.menu.Stacks.isSameItemSameTags(oldItem, newItem) || firstTick) return;
         if (level == null || isSpectator()) return;
         EquipmentSlot equipSlot = DispenserEquip.equipableSlot(newItem);
         if (!isSilent() && equipSlot == slot) {
@@ -2035,7 +2035,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public ItemStack getMainHandItem() { return getItemBySlot(EquipmentSlot.MAINHAND); }
 
-    private static boolean sameStack(ItemStack a, ItemStack b) { return a.itemId() == b.itemId() && a.count() == b.count() && a.patch().equals(b.patch()) || a.isEmpty() && b.isEmpty(); }
+    private static boolean sameStack(ItemStack a, ItemStack b) { return a.count() == b.count() && a.sameItemSameTags(b) || a.isEmpty() && b.isEmpty(); }
 
     /**
      * detectEquipmentUpdates → collectEquipmentChanges: 바뀐 칸의 속성 수정자(방어·공격력 …)를 갈아 끼우고 장비 패킷을 보낸다.
@@ -2053,11 +2053,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
             if (removed == null) removed = new java.util.ArrayList<>();
             removed.add(last);
             lastEquipmentItems.put(slot, cur);
-            for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(last)) {
-                if (!org.domi.furnace.server.item.ItemTools.slotGroupMatches(e.slot(), slot.slotName())) continue;
+            for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(last, slot.slotName())) {
                 Attribute a = Attribute.byName(e.type());
                 var inst = a == null ? null : attributes().get(a);
-                if (inst != null) inst.removeModifier(e.id());
+                if (inst != null) inst.removeModifier(e.id().toString());
             }
             // ItemStack.forEachModifier 의 인챈트 속성 효과(화염 보호의 burning_time 등) — 몹 장비에도 걸린다
             EnchantAttributes.forEachModifier(last, slot, (a, m) -> {
@@ -2070,14 +2069,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
         for (int i = 0; i < changes.size(); i++) {
             EquipmentSlot slot = changes.get(i).slot();
             ItemStack cur = changes.get(i).stack();
-            for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(cur)) {
-                if (!org.domi.furnace.server.item.ItemTools.slotGroupMatches(e.slot(), slot.slotName())) continue;
+            for (var e : org.domi.furnace.server.item.ItemTools.attributeEntries(cur, slot.slotName())) {
                 Attribute a = Attribute.byName(e.type());
                 var inst = a == null ? null : attributes().get(a);
                 if (inst != null) {
-                    inst.removeModifier(e.id());
-                    inst.addOrReplaceTransientModifier(new org.domi.furnace.server.attribute.AttributeModifier(e.id(), e.amount(),
-                            org.domi.furnace.server.attribute.AttributeModifier.operationOf(e.operation())));
+                    inst.removeModifier(e.id().toString());
+                    inst.addOrReplaceTransientModifier(new org.domi.furnace.server.attribute.AttributeModifier(e.id().toString(), e.amount(), e.operation()));
                 }
             }
             EnchantAttributes.forEachModifier(cur, slot, (a, m) -> {

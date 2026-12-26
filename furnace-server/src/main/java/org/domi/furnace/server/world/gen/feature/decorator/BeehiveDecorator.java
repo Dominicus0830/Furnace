@@ -65,7 +65,7 @@ public record BeehiveDecorator(float probability) implements TreeDecorator {
         nbt.putInt("x", chosen.x());
         nbt.putInt("y", chosen.y());
         nbt.putInt("z", chosen.z());
-        nbt.putList("bees", bees);
+        nbt.putList("Bees", bees);
         context.view().putGeneratedBlockEntity(chosen.x(), chosen.y(), chosen.z(), nbt);
     }
 

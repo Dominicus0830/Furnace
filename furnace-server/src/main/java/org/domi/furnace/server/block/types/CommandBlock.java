@@ -138,7 +138,7 @@ public class CommandBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(BlockLevel level, Pos pos, int state, BlockActor placer, org.domi.furnace.server.entity.ItemStack stack) {
         if (level.getBlockEntity(pos) instanceof CommandBlockEntity be) {
-            if (org.domi.furnace.server.item.ItemTools.component(stack, "minecraft:block_entity_data") == null) {
+            if (org.domi.furnace.server.item.ItemTools.blockEntityTag(stack) == null) {
                 be.logic().setTrackOutput(level.gameRule("sendCommandFeedback"));
                 be.setAutomatic(automatic, level);
             }

@@ -28,13 +28,6 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
 
     @Override public String defaultTitleKey() { return "block.minecraft.chiseled_bookshelf"; }
 
-    /** 바닐라는 BaseContainerBlockEntity 가 아니다 — container 만 주고받는다(이름·잠금 없음). */
-    @Override
-    protected void applyImplicitComponents(ComponentInput in) { copyContainerInto(in.get("minecraft:container"), items); }
-
-    @Override
-    protected void collectImplicitComponents(java.util.Map<String, Object> out) { out.put("minecraft:container", containerOf(items)); }
-
     public int lastInteractedSlot() { return lastInteractedSlot; }
 
     public static boolean isBook(ItemStack s) { return B.holdsTag(s, "minecraft:bookshelf_books"); }
@@ -110,4 +103,8 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         lock = lk;
         tag.putInt("last_interacted_slot", lastInteractedSlot);
     }
+
+    /** 바닐라 1.20.1 의 이 블록 엔티티는 이름을 갖지 않는다. */
+    @Override
+    public void setPlacedName(String json) { }
 }

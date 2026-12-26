@@ -186,7 +186,9 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     }
 
     private boolean allayConsidersItemEqual(ItemStack a, ItemStack b) {
-        return a.itemId() == b.itemId() && java.util.Objects.equals(a.patch().entries().get("minecraft:potion_contents"), b.patch().entries().get("minecraft:potion_contents"));
+        if (a.itemId() != b.itemId()) return false;
+        Object pa = a.tag().get("Potion"), pb = b.tag().get("Potion");   // hasNonMatchingPotion: 든 것에 Potion 이 없으면 보지 않는다
+        return pa == null || pb != null && org.domi.furnace.server.net.io.nbt.NbtTags.equal(pa, pb);
     }
 
     @Override

@@ -158,7 +158,8 @@ public class Wolf extends TamableAnimal implements NeutralMob {
         if (isTame()) {
             if (isFood(held) && health() < attributeValueF(Attribute.MAX_HEALTH)) {
                 usePlayerItem(p, hand, held);
-                float nutrition = ItemTools.component(held, "minecraft:food") instanceof java.util.Map<?, ?> f && f.get("nutrition") instanceof Number n ? n.floatValue() : 1.0F;
+                var food = org.domi.furnace.server.item.ItemProps.of(held).food();
+                    float nutrition = food == null ? 1.0F : food.nutrition();
                 heal(2.0F * nutrition, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
                 return true;
             }

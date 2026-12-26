@@ -69,7 +69,7 @@ final class EnchantmentBehaviorsImpl implements EnchantmentBehaviors, Enchantmen
 
     /** 스택의 마법부여 중 효과가 걸린 것마다. */
     private void each(ItemStack s, String where, BiConsumer<EnchantmentBehavior, Integer> call, boolean tick) {
-        if (s == null || s.isEmpty() || s.patch().isEmpty()) return;
+        if (s == null || s.isEmpty() || !s.tag().present()) return;
         for (var en : EnchantTools.levels(s, org.domi.furnace.server.item.EnchantTools.ENCHANTMENTS).entrySet()) {
             List<Reg> list = regs.get(en.getKey());
             if (list == null) continue;
@@ -90,7 +90,7 @@ final class EnchantmentBehaviorsImpl implements EnchantmentBehaviors, Enchantmen
 
     @Override
     public void attack(org.domi.furnace.server.entity.Player attacker, org.domi.furnace.server.entity.Targetable target, ItemStack weapon) {
-        if (weapon == null || weapon.isEmpty() || weapon.patch().isEmpty()) return;
+        if (weapon == null || weapon.isEmpty() || !weapon.tag().present()) return;
         org.domi.furnace.api.entity.Entity t = target instanceof org.domi.furnace.server.entity.Player tp ? host.player(tp)
                 : target instanceof org.domi.furnace.server.entity.Entity e ? EntityHandle.of(host, e) : null;
         if (t == null) return;

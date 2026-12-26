@@ -301,6 +301,9 @@ public final class Snbt {
 
     // ------------------------------------------------------------------ 쓰기(바닐라 SnbtPrinter 가 아닌 Tag.toString 꼴)
 
+    /** Tag.getAsString: 글자는 그대로, 그 밖은 SNBT. */
+    public static String asString(Object v) { return v instanceof String s ? s : write(v); }
+
     /** 바닐라 Tag.toString(StringTagVisitor) 과 같은 한 줄 SNBT. */
     public static String write(Object v) {
         StringBuilder b = new StringBuilder();

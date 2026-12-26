@@ -161,25 +161,6 @@ public class CommandBlockEntity extends BlockEntity {
         autoBeforeLoad = now;
     }
 
-    /** 사용자 지정 이름 컴포넌트. */
-    @Override
-    protected void applyImplicitComponents(ComponentInput in) {
-        Text n = null;
-        if (in.get("minecraft:custom_name") instanceof String s) {
-            try {
-                n = FlatText.parse(s);
-            } catch (RuntimeException e) {
-                n = null;
-            }
-        }
-        logic.setCustomName(n);
-    }
-
-    @Override
-    protected void collectImplicitComponents(Map<String, Object> out) {
-        out.put("minecraft:custom_name", logic.customName() == null ? null : FlatText.stable(logic.customName()));
-    }
-
     /**
      * 서버 수신 set_command_block/minecart 공통 검사(바닐라 handleSetCommandBlock): 서버에서 꺼져 있으면 "advMode.notEnabled",
      * 크리에이티브 + 권한 2 가 아니면 "advMode.notAllowed", 통과면 null.
@@ -224,4 +205,8 @@ public class CommandBlockEntity extends BlockEntity {
 
     /** openCommandBlock 이 보내는 태그와 같다(saveCustomOnly). */
     public NbtCompound screenTag() { return sanitizeSentNbt(saveCustomOnly()); }   // Paper: ClientboundBlockEntityDataPacket.create 가 sanitizeSentNbt
+
+    /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
+    @Override
+    public void setPlacedName(String json) { logic.setCustomName(FlatText.parse(json)); }
 }

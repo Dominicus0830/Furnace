@@ -5,6 +5,7 @@
 //   번호를 기억해 두고(pendingRaidId) 틱마다 다시 찾는다. 바닐라는 차원 전체 습격이 처음부터 메모리에 있다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.api.event.entity.EntityTargetEvent.TargetReason;
 import java.util.EnumSet;
 import java.util.List;
@@ -110,7 +111,7 @@ public abstract class Raider extends Monster {
 
     /** ItemStack.matches: 수량·아이템·구성 요소가 같다. */
     static boolean matches(ItemStack a, ItemStack b) {
-        return a.count() == b.count() && a.sameItemSameComponents(b);
+        return a.count() == b.count() && a.sameItemSameTags(b);
     }
 
     /**
@@ -159,26 +160,22 @@ public abstract class Raider extends Monster {
         super.finalizeSpawn(r, difficulty);
     }
 
-    /**
-     * Raid.getLeaderBannerInstance: 불길한 깃발(흰 깃발 + 무늬 8겹, 추가 툴팁 숨김, 이름 block.minecraft.ominous_banner 금색).
-     * 바닐라 1.21.1(coi.a, 바이트코드 대조): 구성 요소는 banner_patterns·hide_additional_tooltip·item_name 셋뿐이고,
-     * 이름은 번역 키에 금색(GOLD) 스타일을 입힌 것이다. 희귀도 구성 요소는 없다(깃발은 기본 common).
-     */
+    /** Raid.getLeaderBannerInstance: 불길한 깃발(흰 깃발 + 무늬 8겹, 추가 툴팁 숨김, 금색 이름). */
     public static ItemStack leaderBanner() {
         ItemStack s = stackOf("minecraft:white_banner");
         if (s.isEmpty()) return s;
-        String[][] layers = {{"rhombus", "cyan"}, {"stripe_bottom", "light_gray"}, {"stripe_center", "gray"}, {"border", "light_gray"},
-            {"stripe_middle", "black"}, {"half_horizontal", "light_gray"}, {"circle", "light_gray"}, {"border", "black"}};
-        List<Object> list = new java.util.ArrayList<>();
-        for (String[] l : layers) {
-            Map<String, Object> m = new java.util.LinkedHashMap<>();
-            m.put("pattern", "minecraft:" + l[0]);
-            m.put("color", l[1]);
-            list.add(m);
+        Object[][] layers = {{"mr", 9}, {"bs", 8}, {"cs", 7}, {"bo", 8}, {"ms", 15}, {"hh", 8}, {"mc", 8}, {"bo", 15}};
+        NbtList list = new NbtList(org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
+        for (Object[] l : layers) {
+            NbtCompound c = new NbtCompound();
+            c.putString("Pattern", (String) l[0]);
+            c.putInt("Color", (Integer) l[1]);
+            list.add(c);
         }
-        s = ItemTools.with(s, "minecraft:banner_patterns", list);
-        s = ItemTools.with(s, "minecraft:hide_additional_tooltip", Map.of());
-        return ItemTools.with(s, "minecraft:item_name", "{\"translate\":\"block.minecraft.ominous_banner\",\"color\":\"gold\"}");
+        NbtCompound data = new NbtCompound();
+        data.putList("Patterns", list);
+        s = ItemTools.withBlockEntityTag(s, "minecraft:banner", data).edit(t -> t.putInt("HideFlags", t.getInt("HideFlags") | 32));
+        return ItemTools.withCustomName(s, "{\"color\":\"gold\",\"translate\":\"block.minecraft.ominous_banner\"}");
     }
 
     /** PatrollingMonster.canBeLeader(약탈수·마녀는 거짓으로 덮어쓴다). */

@@ -161,8 +161,7 @@ public final class PluginMenus implements PluginMenuPort {
                     default: break;
                 }
             } else if (m instanceof org.domi.furnace.server.menu.MerchantMenu merchant && what.equals("payment")) {
-                @SuppressWarnings("unchecked") var cost = (java.util.function.Predicate<ItemStack>) a;
-                merchant.moveFromInventoryToPaymentSlot((Integer) b, s -> cost.test(PortKinds.itemOut(s)));
+                merchant.moveFromInventoryToPaymentSlot((Integer) b, ApiConvert.item((ItemStack) a));
                 return null;
             } else if (m instanceof org.domi.furnace.server.menu.EnchantmentMenu table && what.equals("enchantments")) {
                 int[] at = (int[]) b;

@@ -20,7 +20,7 @@ class BlockAttrsTest {
         assertTrue(attrs.isAir(reg.defaultStateId("minecraft:air")));
         assertTrue(attrs.isAir(reg.defaultStateId("minecraft:cave_air")));
         assertFalse(attrs.isAir(reg.defaultStateId("minecraft:stone")));
-        assertTrue(attrs.isReplaceable(reg.defaultStateId("minecraft:short_grass")));
+        assertTrue(attrs.isReplaceable(reg.defaultStateId("minecraft:grass")));
         assertFalse(attrs.isReplaceable(reg.defaultStateId("minecraft:stone")));
         assertTrue(attrs.isLiquid(reg.defaultStateId("minecraft:water")));
     }

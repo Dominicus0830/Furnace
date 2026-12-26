@@ -18,7 +18,7 @@ public final class CustomItemLookup {
         Collection<ResourceId> keys();
     }
 
-    private static final String CUSTOM_DATA = "minecraft:custom_data", VALUES = "PublicBukkitValues",
+    private static final String VALUES = "PublicBukkitValues",
             KEY = org.domi.furnace.api.item.ItemBehaviors.CUSTOM_ITEM_KEY;
 
     private static volatile Handler handler;
@@ -39,19 +39,19 @@ public final class CustomItemLookup {
         return h == null ? null : h.lookup(key);
     }
 
-    /** 스택의 사용자 아이템 키(custom_data.PublicBukkitValues 의 furnace:custom_item), 없으면 null. API 스택으로 바꾸지 않고 서버 값에서 바로 읽는다. */
+    /** 스택의 사용자 아이템 키(태그 PublicBukkitValues 의 furnace:custom_item), 없으면 null. API 스택으로 바꾸지 않고 서버 값에서 바로 읽는다. */
     public static String keyOf(ItemStack s) {
-        return s.patch().isEmpty() ? null : keyIn(s.patch().entries().get(CUSTOM_DATA));
+        return keyIn(s.tag().nbt());
     }
 
-    private static String keyIn(Object customData) {
-        return customData instanceof NbtCompound root && root.tags().get(VALUES) instanceof NbtCompound v && v.tags().get(KEY) instanceof String k ? k : null;
+    private static String keyIn(NbtCompound root) {
+        return root != null && root.tags().get(VALUES) instanceof NbtCompound v && v.tags().get(KEY) instanceof String k ? k : null;
     }
 
-    /** custom_data 값(없으면 null)에 키를 단 사본. 이미 그 키면 그대로. */
-    public static Object withKey(Object customData, String key) {
-        if (key.equals(keyIn(customData))) return customData;
-        NbtCompound root = customData instanceof NbtCompound c ? c.copy() : new NbtCompound();
+    /** 아이템 태그(없으면 null)에 키를 단 사본. 이미 그 키면 그대로. */
+    public static NbtCompound withKey(NbtCompound tag, String key) {
+        if (key.equals(keyIn(tag))) return tag;
+        NbtCompound root = tag == null ? new NbtCompound() : tag.copy();
         NbtCompound values = root.tags().get(VALUES) instanceof NbtCompound v ? v.copy() : new NbtCompound();
         values.put(KEY, key);
         root.put(VALUES, values);

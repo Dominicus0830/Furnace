@@ -45,7 +45,7 @@ class DatapackHeightsTest {
     private void put(String path, String json) throws Exception {
         Path pack = tmp.resolve("datapacks/tall");
         Files.createDirectories(pack);
-        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":48}}");
+        Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"t\",\"pack_format\":15}}");
         Path p = pack.resolve("data/" + path + ".json");
         Files.createDirectories(p.getParent());
         Files.writeString(p, json);

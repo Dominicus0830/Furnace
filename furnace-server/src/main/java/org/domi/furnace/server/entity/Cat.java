@@ -221,7 +221,8 @@ public class Cat extends TamableAnimal {
                         }
                     }
                 } else if (isFood(held) && health() < (float) attributeValue(Attribute.MAX_HEALTH)) {
-                    float nutrition = ItemTools.component(held, "minecraft:food") instanceof java.util.Map<?, ?> f && f.get("nutrition") instanceof Number n ? n.floatValue() : 1.0F;
+                    var food = org.domi.furnace.server.item.ItemProps.of(held).food();
+                    float nutrition = food == null ? 1.0F : food.nutrition();
                     usePlayerItem(p, hand, held);
                     heal(nutrition, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason.EATING);
                     return true;

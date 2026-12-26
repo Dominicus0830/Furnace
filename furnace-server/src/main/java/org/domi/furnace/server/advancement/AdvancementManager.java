@@ -147,14 +147,10 @@ public final class AdvancementManager {
         return m;
     }
 
-    /** 표시 아이콘(바닐라 DisplayInfo.icon) — 구성 요소 패치를 적용한 서버 스택. */
+    /** 표시 아이콘(바닐라 DisplayInfo.icon) — 태그까지 든 서버 스택. */
     public static org.domi.furnace.server.entity.ItemStack iconStack(DisplayInfo d, org.domi.furnace.server.loot.NetworkComponents items) {
         org.domi.furnace.server.loot.LootStack icon = new org.domi.furnace.server.loot.LootStack(d.iconItem, d.iconCount);
-        for (var c : d.iconComponents.entrySet()) {
-            String key = c.getKey().startsWith("!") ? c.getKey() : org.domi.furnace.server.data.ResourceId.parse(c.getKey()).toString();
-            if (key.startsWith("!")) icon.remove(org.domi.furnace.server.data.ResourceId.parse(key.substring(1)).toString());
-            else icon.patch().put(key, c.getValue());
-        }
+        if (d.iconTag != null) icon.setTag(d.iconTag.copy());
         return items.toItemStack(icon);
     }
 

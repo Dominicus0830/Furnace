@@ -124,7 +124,7 @@ public class BlockPlacementTest {
     void replaceableClickedBlock_isReplacedInPlace() {
         TestLevel level = new TestLevel();
         Pos grass = new Pos(1, -60, 1);
-        level.setBlock(grass, B.defaultState("minecraft:short_grass"), 3);
+        level.setBlock(grass, B.defaultState("minecraft:grass"), 3);
         Actor a = new Actor();
         a.x = 3.5; a.z = 3.5;
         a.hands[0] = new ItemStack(item("minecraft:stone"), 1);

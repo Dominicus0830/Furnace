@@ -2,7 +2,6 @@
 // (PlayerHeadItem·WrittenBookItem 의 getName, CompassItem·PotionItem·TippedArrowItem·ShieldItem 의 getDescriptionId).
 package org.domi.furnace.server.item;
 
-import java.util.Map;
 import org.domi.furnace.api.text.HoverEvent;
 import org.domi.furnace.api.text.NamedTextColor;
 import org.domi.furnace.api.text.Text;
@@ -11,6 +10,7 @@ import org.domi.furnace.api.text.TextDecoration;
 import org.domi.furnace.server.VanillaPort;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.entity.ItemStack;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @VanillaPort({
         "net.minecraft.world.item.ItemStack",
@@ -25,95 +25,99 @@ import org.domi.furnace.server.entity.ItemStack;
 public final class ItemNames {
     private ItemNames() {}
 
-    /** ItemStack.getHoverName: custom_name, 없으면 item_name, 없으면 Item.getName(stack). */
+    /** ItemStack.getHoverName: 붙인 이름(읽을 수 있을 때), 없으면 Item.getName(stack). */
     public static Text hoverName(ItemStack s) {
-        Object custom = ItemTools.component(s, "minecraft:custom_name");
-        if (custom instanceof String str) return FlatText.parse(str);
-        Object name = ItemTools.component(s, "minecraft:item_name");
-        if (name instanceof String str) return FlatText.parse(str);
+        String custom = ItemTools.customName(s);
+        if (custom != null) {
+            try {
+                Text t = FlatText.parse(custom);
+                if (t != null) return t;
+            } catch (RuntimeException e) {
+                // 읽을 수 없는 이름은 없는 것으로 본다(바닐라는 이때 display.Name 을 지운다)
+            }
+        }
         return name(s);
+    }
+
+    /** 이름이 붙은 것으로 보이는가: 바닐라는 못 읽는 이름을 처음 읽을 때 지우므로 그런 이름은 없는 것과 같다. */
+    static boolean showsCustomName(ItemStack s) {
+        String custom = ItemTools.customName(s);
+        if (custom == null) return false;
+        try {
+            return FlatText.parse(custom) != null;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** ItemStack.getDisplayName: [이름] — 이름이 붙었으면 기울임, 희귀도 색, show_item 호버. */
     public static Text displayName(ItemStack s) {
         Text inner = Text.empty().append(hoverName(s));
-        if (ItemTools.component(s, "minecraft:custom_name") != null) inner = inner.decorate(TextDecoration.ITALIC);
+        if (showsCustomName(s)) inner = inner.decorate(TextDecoration.ITALIC);
         Text out = Text.translatable("chat.square_brackets", inner);
         if (!s.isEmpty()) {
-            String comps = s.patch().isEmpty() ? null : Snbt.write(s.patch().toNbt());
-            out = out.color(rarityColor(s)).hoverEvent(new HoverEvent.ShowItem(ItemTools.itemName(s), s.count(), comps));
+            out = out.color(rarityColor(s))
+                    .hoverEvent(new HoverEvent.ShowItem(ItemTools.itemName(s), s.count(), s.tag().present() ? s.tag().toString() : null));
         }
         return out;
     }
 
-    /** Item.getName(stack): 이름 있는 플레이어 머리는 "block.minecraft.player_head.named"(이름), 제목 있는 다 쓴 책은 제목 글자, 그 밖은 번역 키. */
+    /** Item.getName(stack): 주인 있는 플레이어 머리는 "block.minecraft.player_head.named"(이름), 제목 있는 다 쓴 책은 제목 글자, 그 밖은 번역 키. */
     public static Text name(ItemStack s) {
         String item = ItemTools.itemName(s);
         switch (item) {
             case "minecraft:player_head" -> {
-                Object p = ItemTools.component(s, "minecraft:profile");
-                Object n = p instanceof Map<?, ?> m ? m.get("name") : p;
-                if (n instanceof String name) return Text.translatable(baseDescriptionId(item) + ".named", Text.text(name));
+                Object owner = s.tag().get("SkullOwner");
+                Object n = owner instanceof NbtCompound c ? c.tags().get("Name") : owner;
+                if (n instanceof String name) return Text.translatable(baseDescriptionId(item) + ".named", name);
             }
             case "minecraft:written_book" -> {
-                if (ItemTools.component(s, "minecraft:written_book_content") instanceof Map<?, ?> book) {
-                    Object t = book.get("title");
-                    Object raw = t instanceof Map<?, ?> f ? f.get("raw") : t;   // Filterable: 글자 하나 또는 {raw, filtered}
-                    if (raw instanceof String title && !title.isBlank()) return Text.text(title);
-                }
+                String title = s.tag().getString("title");
+                if (!title.isEmpty()) return Text.text(title);
             }
             default -> {}
         }
         return Text.translatable(descriptionId(s));
     }
 
-    /** Item.getDescriptionId(stack): 자석 나침반·물약·물약 화살·바탕색 방패는 스택에 따라 다르고 그 밖은 아이템 기본 키. */
+    /** Item.getDescriptionId(stack): 자석석 나침반·물약·물약 화살·바탕색 방패는 스택에 따라 다르고 그 밖은 아이템 기본 키. */
     public static String descriptionId(ItemStack s) {
         String item = ItemTools.itemName(s);
         String base = baseDescriptionId(item);
-        switch (item) {
-            case "minecraft:compass" -> {
-                if (ItemTools.component(s, "minecraft:lodestone_tracker") != null) return "item.minecraft.lodestone_compass";
-            }
-            case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> {
-                return base + ".effect." + potionName(ItemTools.component(s, "minecraft:potion_contents"));
-            }
+        return switch (item) {
+            case "minecraft:compass" -> isLodestoneCompass(s) ? "item.minecraft.lodestone_compass" : base;
+            case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" ->
+                    base + ".effect." + PotionItems.shortName(PotionItems.potion(s));
             case "minecraft:shield" -> {
-                if (ItemTools.component(s, "minecraft:base_color") instanceof String color) return base + "." + color;
+                NbtCompound be = ItemTools.blockEntityTag(s);
+                yield be == null ? base : base + "." + dyeName(be.getInt("Base"));
             }
-            default -> {}
-        }
-        return base;
+            default -> base;
+        };
+    }
+
+    /** CompassItem.isLodestoneCompass. */
+    public static boolean isLodestoneCompass(ItemStack s) { return s.tag().contains("LodestoneDimension") || s.tag().contains("LodestonePos"); }
+
+    /** DyeColor.byId(id).getName(): 범위 밖은 하양. */
+    public static String dyeName(int id) {
+        String[] c = org.domi.furnace.server.block.entity.SignText.COLORS;
+        return id < 0 || id >= c.length ? c[0] : c[id];
     }
 
     private static String baseDescriptionId(String item) {
         return org.domi.furnace.server.recipe.RecipeManager.descriptionId(ResourceId.parse(item));
     }
 
-    /**
-     * Potion.getName 의 이름: 물약에 기본 이름이 있으면 그것, 없으면 레지스트리 경로. 1.21.1 물약 46가지의 기본 이름은 경로에서 long_·strong_ 을 뗀
-     * 것이다(Potions 등록 대조). 물약이 없으면 empty.
-     */
-    private static String potionName(Object contents) {
-        Object id = contents instanceof Map<?, ?> m ? m.get("potion") : contents;
-        if (!(id instanceof String s) || s.isEmpty()) return "empty";
-        String path = s.indexOf(':') < 0 ? s : s.substring(s.indexOf(':') + 1);
-        if (path.startsWith("long_")) return path.substring(5);
-        if (path.startsWith("strong_")) return path.substring(7);
-        return path;
-    }
-
-    /** ItemStack.getRarity: 인챈트가 있으면 common·uncommon → rare, rare → epic. 이름은 rarity 컴포넌트 값(common·uncommon·rare·epic). */
+    /** ItemStack.getRarity: 인챈트가 있으면 common·uncommon → rare, rare → epic. */
     public static String rarity(ItemStack s) {
-        String r = ItemTools.component(s, "minecraft:rarity") instanceof String str ? str : "common";
-        if (!EnchantTools.levels(s, EnchantTools.ENCHANTMENTS).isEmpty()) {
-            r = switch (r) {
-                case "common", "uncommon" -> "rare";
-                case "rare" -> "epic";
-                default -> r;
-            };
-        }
-        return r;
+        String r = ItemProps.of(s).rarity();
+        if (!ItemTools.isEnchanted(s)) return r;
+        return switch (r) {
+            case "common", "uncommon" -> "rare";
+            case "rare" -> "epic";
+            default -> r;
+        };
     }
 
     /** Rarity 의 글 색. */

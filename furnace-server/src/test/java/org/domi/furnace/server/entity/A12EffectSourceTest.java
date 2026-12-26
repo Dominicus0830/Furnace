@@ -33,7 +33,7 @@ class A12EffectSourceTest {
     @Test
     void sourceOfAddedEffectReachesEffectsChangedTrigger(@TempDir Path dir) throws Exception {
         org.junit.jupiter.api.Assumptions.assumeTrue(TestRecipes.manager() != null);
-        Path adv = dir.resolve("pack/data/test/advancement");
+        Path adv = dir.resolve("pack/data/test/advancements");
         Files.createDirectories(adv);
         Files.writeString(adv.resolve("friend.json"), "{\"criteria\":{\"c\":{\"trigger\":\"minecraft:effects_changed\","
                 + "\"conditions\":{\"source\":{\"type\":\"minecraft:axolotl\"}}}},\"requirements\":[[\"c\"]],\"rewards\":{\"experience\":5}}");

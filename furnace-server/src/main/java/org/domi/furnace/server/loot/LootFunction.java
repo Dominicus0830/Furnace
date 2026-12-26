@@ -255,30 +255,11 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                     return s;
                 };
             }
-            case "minecraft:copy_components" -> {
-                String source = LootJson.req(o, "source").getAsString();
-                if (!source.equals("block_entity")) throw new LootParseException("unknown copy source: " + source);
-                List<String> include = o.has("include") ? LootJson.list(o, "include", x -> LootJson.id(x.getAsString())) : null;
-                List<String> exclude = o.has("exclude") ? LootJson.list(o, "exclude", x -> LootJson.id(x.getAsString())) : null;
-                yield (s, c) -> {
-                    Map<String, Object> be = c.param(LootParams.BLOCK_ENTITY);
-                    if (be != null) {
-                        for (var x : be.entrySet()) {
-                            if (exclude != null && exclude.contains(x.getKey())) continue;
-                            if (include != null && !include.contains(x.getKey())) continue;
-                            s.set(x.getKey(), LootStack.deepCopy(x.getValue()));
-                        }
-                    }
-                    return s;
-                };
-            }
             case "minecraft:copy_name" -> {
                 String source = LootJson.req(o, "source").getAsString();
                 yield (s, c) -> {
-                    if (source.equals("block_entity") && c.param(LootParams.BLOCK_ENTITY) instanceof Map<?, ?> be
-                            && be.get("minecraft:custom_name") != null) {
-                        s.set("minecraft:custom_name", be.get("minecraft:custom_name"));
-                    }
+                    if (source.equals("block_entity") && c.param(LootParams.BLOCK_ENTITY) instanceof org.domi.furnace.server.net.io.nbt.NbtCompound be
+                            && be.tags().get("CustomName") instanceof String name) s.set("minecraft:custom_name", name);
                     return s;
                 };
             }

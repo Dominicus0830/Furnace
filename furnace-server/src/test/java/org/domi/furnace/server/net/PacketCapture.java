@@ -25,7 +25,7 @@ class PacketCapture {
         s.setSoTimeout(1000);
         var raw = new RawConn(s);
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(out))) {
-            raw.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            raw.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
             raw.write(0x00, b -> { Types.writeString(b, "Capture"); Types.writeUuid(b, new UUID(0, 0)); });
             String phase = "login";
             long end = Long.MAX_VALUE;
