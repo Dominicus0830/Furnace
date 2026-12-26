@@ -15,8 +15,8 @@ import java.util.function.Consumer;
  * announceSleepStatus: false 면 자는 사람 수("x/y 명 자는 중")·"밤을 건너뛰는 중" 액션바를 보내지 않는다. 기본 true(바닐라).
  * motdFormat: server.properties 의 motd 를 어떻게 읽을지. plain(기본, 바닐라 — 글자 그대로, § 코드는 클라이언트가 해석) | legacy(& 색 코드·&#RRGGBB) | markup(MiniMessage 식 태그: <gradient:red:blue>…</gradient>).
  *   잘못된 마크업은 경고 후 글자 그대로 보낸다.
- * gravityBlockPortalDupe: true(바닐라)면 엔드 포털로 넘어간 중력 블록(모래·자갈·모루 …)의 옛 엔티티가 그 틱에 마저 돌아 제자리에도 블록을 놓는다(복제).
- *   false 면 넘어간 뒤 옛 엔티티는 더 돌지 않아 복제되지 않는다. 기본 true.
+ * gravityBlockPortalDupe: true 면 바닐라처럼 엔드 포털로 넘어간 중력 블록(모래·자갈·모루 …)의 옛 엔티티가 그 틱에 마저 돌아 제자리에도 블록을 놓는다(복제).
+ *   false 면 넘어간 뒤 옛 엔티티는 더 돌지 않아 복제되지 않는다. 기본 false(Paper 1.20.1).
  * sendNamespacedCommands: true(기본, Paper 와 같다)면 바닐라 명령의 "minecraft:이름" 별칭을 접속자에게 보내 자동완성에 보인다.
  *   false 면 클라이언트 명령 트리와 명령 이름 자동완성에서 빼지만(Paper spigot.yml commands.send-namespaced) 서버에서는 여전히 실행된다.
  * commandRegionDrain: true(기본)면 명령 큐가 도는 동안 region 에 보낸 급한 작업을 다음 틱을 기다리지 않고 곧바로 돌린다(예산: 전역 틱당 명령 블록 예산 20ms 와 공유,
@@ -56,7 +56,7 @@ public record OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSys
     }
 
     public static final String DEFAULT_BRAND = "Furnace";
-    public static final OperatorOptions DEFAULT = new OperatorOptions(true, false, DEFAULT_BRAND, true, false, 5, "plain", true, true, true,
+    public static final OperatorOptions DEFAULT = new OperatorOptions(true, false, DEFAULT_BRAND, true, false, 5, "plain", false, true, true,
             TICK_WHEN_EMPTY_AUTO);
 
     private static volatile OperatorOptions current = DEFAULT;

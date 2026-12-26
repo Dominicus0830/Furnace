@@ -191,7 +191,7 @@ class HatchSpawnAndPiglinAngerTest {
         Pos barrel = new Pos(1, -60, 0);
         int state = B.defaultState("minecraft:barrel");
         level.setBlock(barrel, state, 2);
-        B.behavior(state).useWithoutItem(state, level, barrel, new PlayerActor(p), null);
+        B.behavior(state).use(state, level, barrel, new PlayerActor(p), 0, null);
         assertTrue(angryAt(near, p), "통을 열면 보고 있던 피글린이 화낸다");
     }
 

@@ -55,7 +55,7 @@ class BukkitEntityMinecartFishMembersTest {
 
     @Test
     void furnaceMinecart() {
-        with(EntityType.FURNACE_MINECART, (org.bukkit.entity.minecart.PoweredMinecart m) -> {
+        with(EntityType.MINECART_FURNACE, (org.bukkit.entity.minecart.PoweredMinecart m) -> {
             assertEquals(0, m.getFuel());
             m.setFuel(120);
             assertEquals(120, m.getFuel());
@@ -69,7 +69,7 @@ class BukkitEntityMinecartFishMembersTest {
 
     @Test
     void tntMinecart() {
-        with(EntityType.TNT_MINECART, (org.bukkit.entity.minecart.ExplosiveMinecart m) -> {
+        with(EntityType.MINECART_TNT, (org.bukkit.entity.minecart.ExplosiveMinecart m) -> {
             assertFalse(m.isIgnited());
             assertEquals(-1, m.getFuseTicks());
             m.ignite();
@@ -86,7 +86,7 @@ class BukkitEntityMinecartFishMembersTest {
 
     @Test
     void hopperMinecart() {
-        with(EntityType.HOPPER_MINECART, (org.bukkit.entity.minecart.HopperMinecart m) -> {
+        with(EntityType.MINECART_HOPPER, (org.bukkit.entity.minecart.HopperMinecart m) -> {
             assertTrue(m.isEnabled());
             m.setEnabled(false);
             assertFalse(m.isEnabled());

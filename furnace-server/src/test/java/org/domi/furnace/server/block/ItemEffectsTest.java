@@ -36,6 +36,9 @@ class ItemEffectsTest {
 
     static ItemStack item(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), n); }
 
+    @org.junit.jupiter.api.BeforeEach
+    void vanillaTags() { ItemContext.installTags(ItemContext.gameplayTags()); }
+
     @Test
     void goatHornInstruments() {
         var d = ItemEffects.instrumentOf(item("goat_horn", 1));
@@ -96,7 +99,7 @@ class ItemEffectsTest {
         assertEquals(1, out.count());
         assertEquals("제목", out.tag().nbt().getString("title"));
         assertEquals("Steve", out.tag().nbt().getString("author"));
-        assertEquals("['{\"text\":\"hi\"}', '{\"text\":\"둘째\"}']", TagItems.at(out, "pages"));
+        assertEquals("['{\"text\":\"hi\"}','{\"text\":\"둘째\"}']", TagItems.at(out, "pages"));
     }
 
     @Test
@@ -137,13 +140,13 @@ class ItemEffectsTest {
         var dyed = TagItems.with(item("leather_helmet", 1), "{display:{color:255}}");
         a.hands[0] = dyed;
         var r = CauldronInteraction.WATER.get(dyed).interact(st, level, POS, a, 0, dyed);
-        assertEquals(ItemInteractionResult.sidedSuccess(false), r);
+        assertEquals(InteractionResult.sidedSuccess(false), r);
         assertNull(TagItems.at(a.hands[0], "display.color"));
         assertEquals(List.of("minecraft:clean_armor"), a.stats);
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 색 없는 가죽 모자는 넘긴다
         var plain = item("leather_helmet", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        assertEquals(InteractionResult.PASS,
                 CauldronInteraction.WATER.get(plain).interact(level.getBlockState(POS), level, POS, a, 0, plain));
         // 깃발: 무늬 두 겹 → 한 겹, 3개 중 1개만 건넨다
         st = waterCauldron(level, 3);
@@ -159,7 +162,7 @@ class ItemEffectsTest {
         assertEquals(2, B.prop("level").intValue(level.getBlockState(POS)));
         // 패턴 없는 깃발은 넘긴다
         var bare = item("white_banner", 1);
-        assertEquals(ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        assertEquals(InteractionResult.PASS,
                 CauldronInteraction.WATER.get(bare).interact(level.getBlockState(POS), level, POS, a, 0, bare));
         // 셜커 상자: 빨간 상자 → 무색 상자
         st = waterCauldron(level, 2);

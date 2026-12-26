@@ -25,7 +25,7 @@ public interface Container {
     boolean stillValid(MenuPlayer player);
 
     /** 바닐라 getMaxStackSize — 컨테이너가 허용하는 칸당 최대 개수. */
-    default int maxStackSize() { return 99; }
+    default int maxStackSize() { return 64; }
 
     /**
      * 바닐라가 칸에 든 ItemStack 의 count 만 그 자리에서 바꿀 때(moveItemStackTo 등)에 해당한다 — setItem 의 부작용

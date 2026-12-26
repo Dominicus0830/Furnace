@@ -309,27 +309,15 @@ public final class NmsEntityFields {
         throw new UnsupportedNmsCall("AbstractHorse#inventory", "the inventory follows the server horse and cannot be replaced");
     }
 
-    /** Paper {@code AbstractArrow.pickupItemStack}: 줍는 아이템(서버가 저장한 값 그대로 — 읽을 때마다 새 스택 객체). */
-    public static net.minecraft.world.item.ItemStack pickupItemStack(net.minecraft.world.entity.projectile.AbstractArrow self) {
-        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM);
+    /** Paper {@code ThrownTrident.tridentItem}: 던진 삼지창(서버가 저장한 값 그대로 — 읽을 때마다 새 스택 객체). */
+    public static net.minecraft.world.item.ItemStack tridentItem(net.minecraft.world.entity.projectile.ThrownTrident self) {
+        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("ThrownTrident#tridentItem", EntityField.TRIDENT_ITEM);
         return net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
     }
 
-    /** {@code pickupItemStack} 쓰기: 서버 화살의 줍는 아이템으로 기억한다(null 은 NullPointerException — 바닐라 필드는 널 아님). */
-    public static void pickupItemStack(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.item.ItemStack value) {
-        self.furnaceSetField("AbstractArrow#pickupItemStack", EntityField.PICKUP_ITEM, java.util.Objects.requireNonNull(value, "pickupItemStack").furnaceValue());
-    }
-
-    /** Paper {@code AbstractArrow.firedFromWeapon}: 쏜 무기(없으면 null — 서버 값, 읽을 때마다 새 스택 객체). 화살 생성자·쏘기 몸통이 쓴다. */
-    public static net.minecraft.world.item.ItemStack firedFromWeapon(net.minecraft.world.entity.projectile.AbstractArrow self) {
-        var v = (org.domi.furnace.api.item.ItemStack) self.furnaceField("AbstractArrow#firedFromWeapon", EntityField.FIRED_FROM_WEAPON);
-        return v.isEmpty() ? null : net.minecraft.world.item.ItemStack.fromFurnace(v, v.amount());
-    }
-
-    /** {@code firedFromWeapon} 쓰기: 서버 화살의 무기로 기억한다(null·빈 스택은 무기 없음 — 서버 계산에서 둘은 같다). */
-    public static void firedFromWeapon(net.minecraft.world.entity.projectile.AbstractArrow self, net.minecraft.world.item.ItemStack value) {
-        self.furnaceSetField("AbstractArrow#firedFromWeapon", EntityField.FIRED_FROM_WEAPON,
-                value == null ? org.domi.furnace.api.item.ItemStack.EMPTY : value.furnaceValue());
+    /** {@code tridentItem} 쓰기: 서버 삼지창의 아이템으로 기억한다(null 은 NullPointerException — 바닐라 필드는 널 아님). */
+    public static void tridentItem(net.minecraft.world.entity.projectile.ThrownTrident self, net.minecraft.world.item.ItemStack value) {
+        self.furnaceSetField("ThrownTrident#tridentItem", EntityField.TRIDENT_ITEM, java.util.Objects.requireNonNull(value, "tridentItem").furnaceValue());
     }
 
     /** Paper {@code Bee.hivePos}: 벌집 자리(없으면 null — 서버 값). */

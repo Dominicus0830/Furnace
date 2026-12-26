@@ -196,7 +196,7 @@ class BukkitEffectsTest {
         assertEquals(List.of("Alice", "Bob"), who(particles));
 
         particles.clear();
-        a.spawnParticle(Particle.DUST, here(0), 1, new Particle.DustOptions(Color.RED, 1F));
+        a.spawnParticle(Particle.REDSTONE, here(0), 1, new Particle.DustOptions(Color.RED, 1F));
         w.spawnParticle(Particle.HEART, List.of(b), null, at.x(), at.y(), at.z(), 1, 0, 0, 0, 0, null);
         sync();
         assertEquals(List.of("Alice", "Bob"), who(particles));
@@ -216,7 +216,7 @@ class BukkitEffectsTest {
         w.spawnParticle(Particle.FLAME, here(600), 1, 0, 0, 0, 0, null, true);   // force 라도 512칸 밖은 보내지 않는다
         sync();
         assertEquals(List.of(), who(particles));
-        assertThrows(IllegalArgumentException.class, () -> w.spawnParticle(Particle.DUST, here(0), 1));
+        assertThrows(IllegalArgumentException.class, () -> w.spawnParticle(Particle.REDSTONE, here(0), 1));
         assertThrows(IllegalArgumentException.class, () -> a.spawnParticle(Particle.FLAME, here(0), 1, Color.RED));
     }
 

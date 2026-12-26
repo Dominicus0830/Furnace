@@ -25,13 +25,17 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
-        if (isDouble(AGE.intValue(state))) return super.updateShape(state, dir, neighborState, level, pos, neighborPos);
         return canSurvive(state, level, pos) ? state : B.defaultState("air");
     }
 
+    /** 아래 반쪽: 경작지·빛, 나이 3 이상이면 위에 윗 반쪽이 있어야 한다. 윗 반쪽은 두 칸 식물 규칙. */
     @Override
     public boolean canSurvive(int state, BlockLevel level, Pos pos) {
-        return isLower(state) && !sufficientLight(level, pos) ? false : super.canSurvive(state, level, pos);
+        if (!isLower(state)) return super.canSurvive(state, level, pos);
+        if (!mayPlaceOn(level.getBlockState(pos.below()), level, pos.below()) || !sufficientLight(level, pos)) return false;
+        if (AGE.intValue(state) < DOUBLE_PLANT_AGE_INTERSECTION) return true;
+        int above = level.getBlockState(pos.above());
+        return B.is(above, block) && isUpper(above);
     }
 
     @Override
@@ -76,7 +80,7 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
         return B.isAir(s) || B.is(s, B.id("pitcher_crop"));
     }
 
-    private static boolean sufficientLight(BlockLevel level, Pos pos) { return level.getRawBrightness(pos, 0) >= 8; }
+    private static boolean sufficientLight(BlockLevel level, Pos pos) { return level.getRawBrightness(pos, 0) >= 8 || level instanceof org.domi.furnace.server.block.ChunkLevel cl && cl.canSeeSky(pos); }
 
     private static boolean isLowerHalfOf(int state, int block) { return B.is(state, block) && lower(state); }
 

@@ -3,47 +3,49 @@ package io.papermc.paper.configuration;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
 import io.papermc.paper.configuration.type.BooleanOrDefault;
-import io.papermc.paper.configuration.type.DespawnRange;
+import io.papermc.paper.configuration.type.DoubleOrDefault;
 import io.papermc.paper.configuration.type.Duration;
 import io.papermc.paper.configuration.type.DurationOrDisabled;
+import io.papermc.paper.configuration.type.IntOr;
 import io.papermc.paper.configuration.type.fallback.ArrowDespawnRate;
 import io.papermc.paper.configuration.type.fallback.AutosavePeriod;
-import io.papermc.paper.configuration.type.number.DoubleOr;
-import io.papermc.paper.configuration.type.number.IntOr;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalDouble;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.Util;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import org.domi.furnace.compat.nms.NmsShell;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.spigotmc.SpigotWorldConfig;
 
 /**
- * Paper 월드별 설정({@code Level#paperConfig()}). Furnace 는 Paper 설정 파일(paper-world 설정)을 읽지 않으므로 모든 값이 Paper 1.21.1 기본값이다
+ * Paper 월드별 설정({@code Level#paperConfig()}). Furnace 는 Paper 설정 파일(paper-world 설정)을 읽지 않으므로 모든 값이 Paper 1.20.1 기본값이다
  * (기본값·구역 구조는 Paper jar 의 필드 초기화 그대로 — 바닐라 대조 2026-12-05). 예외: Furnace 에는 Paper 엑스레이 막기가 없어
  * {@code anticheat.antiXray.enabled} 는 늘 거짓(기본값도 거짓)이다.
  * <p>Paper 는 구역(entities·chunks 등) 필드를 설정 읽기(configurate)가 채우지만 여기서는 선언과 함께 만든다 — 결과(기본값 객체)는 같다.
- * Paper 생성자 {@code (SpigotWorldConfig, ResourceLocation)}·{@link Entities.TrackingRangeY} 의 {@code get(Entity, int)}(Spigot 활성 범위 종류가 필요)는
+ * {@link Entities.TrackingRangeY} 의 {@code get(Entity, int)}(Spigot 활성 범위 종류가 필요)는
  * 두지 않았다(껍데기 합치기가 "아직 없음" 몸통을 붙인다).
  */
 public class WorldConfiguration extends ConfigurationPart {
 
-    static final int CURRENT_VERSION = 31;
+    private static final Logger LOGGER = LoggerFactory.getLogger(WorldConfiguration.class);
+    static final int CURRENT_VERSION = 30;
 
+    private final transient SpigotWorldConfig spigotConfig;
+    private final transient ResourceLocation worldKey;
     public int version = CURRENT_VERSION;
     public Anticheat anticheat = new Anticheat();
     public Entities entities = new Entities();
@@ -61,16 +63,18 @@ public class WorldConfiguration extends ConfigurationPart {
     public FishingTimeRange fishingTimeRange = new FishingTimeRange();
     public TickRates tickRates = new TickRates();
     public FeatureSeeds featureSeeds = new FeatureSeeds();
-    public CommandBlocks commandBlocks = new CommandBlocks();
     public Misc misc = new Misc();
 
-    WorldConfiguration() {}
+    WorldConfiguration(SpigotWorldConfig spigotConfig, ResourceLocation worldKey) {
+        this.spigotConfig = spigotConfig;
+        this.worldKey = worldKey;
+    }
 
     /** Paper: 기본값 묶음(월드 기본 설정 파일)인가. Furnace 의 월드별 값은 늘 그 월드의 것이다. */
     public boolean isDefault() { return false; }
 
     /** 서버의 월드 하나에 붙는 값(Furnace — 서버마다 같은 기본값). */
-    public static WorldConfiguration furnaceDefaults() { return new WorldConfiguration(); }
+    public static WorldConfiguration furnaceDefaults(SpigotWorldConfig spigotConfig, ResourceLocation worldKey) { return new WorldConfiguration(spigotConfig, worldKey); }
 
     /** 바닐라 {@code NaturalSpawner.SPAWNING_CATEGORIES}: MISC 를 뺀 몹 분류(같은 식). */
     private static MobCategory[] spawningCategories() {
@@ -104,12 +108,10 @@ public class WorldConfiguration extends ConfigurationPart {
             public int updateRadius = 2;
             public boolean lavaObscures = false;
             public boolean usePermission = false;
-            public List<Block> hiddenBlocks = List.of(Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE, Blocks.RAW_COPPER_BLOCK, Blocks.GOLD_ORE,
-                    Blocks.DEEPSLATE_GOLD_ORE, Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.RAW_IRON_BLOCK, Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE,
-                    Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE, Blocks.MOSSY_COBBLESTONE, Blocks.OBSIDIAN, Blocks.CHEST, Blocks.DIAMOND_ORE,
-                    Blocks.DEEPSLATE_DIAMOND_ORE, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE, Blocks.CLAY, Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE,
-                    Blocks.ENDER_CHEST);
-            public List<Block> replacementBlocks = List.of(Blocks.STONE, Blocks.OAK_PLANKS, Blocks.DEEPSLATE);
+            public List<String> hiddenBlocks = List.of("copper_ore", "deepslate_copper_ore", "gold_ore", "deepslate_gold_ore", "iron_ore", "deepslate_iron_ore",
+                    "coal_ore", "deepslate_coal_ore", "lapis_ore", "deepslate_lapis_ore", "mossy_cobblestone", "obsidian", "chest", "diamond_ore",
+                    "deepslate_diamond_ore", "redstone_ore", "deepslate_redstone_ore", "clay", "emerald_ore", "deepslate_emerald_ore", "ender_chest");
+            public List<String> replacementBlocks = List.of("stone", "oak_planks", "deepslate");
 
             public AntiXray() {}
         }
@@ -128,6 +130,7 @@ public class WorldConfiguration extends ConfigurationPart {
         public Entities() {}
 
         public class MobEffects extends ConfigurationPart {
+            public boolean undeadImmuneToCertainEffects = true;
             public boolean spidersImmuneToPoisonEffect = true;
             public ImmuneToWitherEffect immuneToWitherEffect = new ImmuneToWitherEffect();
 
@@ -172,31 +175,20 @@ public class WorldConfiguration extends ConfigurationPart {
             public boolean scanForLegacyEnderDragon = true;
             public Reference2IntMap<MobCategory> spawnLimits = Util.make(new Reference2IntOpenHashMap<>(spawningCategories().length),
                     map -> Arrays.stream(spawningCategories()).forEach(category -> map.put(category, -1)));
-            public Map<MobCategory, DespawnRangePair> despawnRanges = Arrays.stream(MobCategory.values())
-                    .collect(Collectors.toMap(Function.identity(), category -> DespawnRangePair.createDefault()));
-            public DespawnRange.Shape despawnRangeShape = DespawnRange.Shape.ELLIPSOID;
-            public Reference2IntMap<MobCategory> ticksPerSpawn = Util.make(new Reference2IntOpenHashMap<>(spawningCategories().length),
-                    map -> Arrays.stream(spawningCategories()).forEach(category -> map.put(category, -1)));
+            public Map<MobCategory, DespawnRange> despawnRanges = Arrays.stream(MobCategory.values())
+                    .collect(Collectors.toMap(Function.identity(), category -> new DespawnRange(category.getNoDespawnDistance(), category.getDespawnDistance())));
             public WaterAnimalSpawnHeight wateranimalSpawnHeight = new WaterAnimalSpawnHeight();
             public SlimeSpawnHeight slimeSpawnHeight = new SlimeSpawnHeight();
             public WanderingTrader wanderingTrader = new WanderingTrader();
             public boolean allChunksAreSlimeChunks = false;
-            public DoubleOr.Default skeletonHorseThunderSpawnChance = DoubleOr.Default.USE_DEFAULT;
+            public DoubleOrDefault skeletonHorseThunderSpawnChance = DoubleOrDefault.USE_DEFAULT;
             public boolean ironGolemsCanSpawnInAir = false;
             public boolean countAllMobsForSpawning = false;
-            public IntOr.Default monsterSpawnMaxLightLevel = IntOr.Default.USE_DEFAULT;
+            public int monsterSpawnMaxLightLevel = -1;
             public DuplicateUUID duplicateUuid = new DuplicateUUID();
             public AltItemDespawnRate altItemDespawnRate = new AltItemDespawnRate();
 
-            public Spawning() {
-                // Paper 생성자 끝: 분류마다 사라짐 거리를 바닐라 거리로 미리 계산한다.
-                for (Map.Entry<MobCategory, DespawnRangePair> e : despawnRanges.entrySet()) {
-                    MobCategory category = e.getKey();
-                    DespawnRangePair range = e.getValue();
-                    range.hard().preComputed(category.getDespawnDistance(), category.getSerializedName());
-                    range.soft().preComputed(category.getNoDespawnDistance(), category.getSerializedName());
-                }
-            }
+            public Spawning() {}
 
             public class WaterAnimalSpawnHeight extends ConfigurationPart {
                 public IntOr.Default maximum = IntOr.Default.USE_DEFAULT;
@@ -253,16 +245,10 @@ public class WorldConfiguration extends ConfigurationPart {
                 public AltItemDespawnRate() {}
             }
 
-            public record DespawnRangePair(DespawnRange hard, DespawnRange soft) {
-                public static DespawnRangePair createDefault() {
-                    return new DespawnRangePair(new DespawnRange(IntOr.Default.USE_DEFAULT), new DespawnRange(IntOr.Default.USE_DEFAULT));
-                }
-            }
+            public record DespawnRange(int soft, int hard) {}
         }
 
         public class Behavior extends ConfigurationPart {
-            private static final List<EntityType<?>> ZOMBIE_LIKE = List.of(EntityType.ZOMBIE, EntityType.HUSK, EntityType.ZOMBIE_VILLAGER, EntityType.ZOMBIFIED_PIGLIN);
-
             public boolean disableChestCatDetection = false;
             public boolean spawnerNerfedMobsShouldJump = false;
             public int experienceMergeMaxValue = -1;
@@ -271,13 +257,7 @@ public class WorldConfiguration extends ConfigurationPart {
             public boolean piglinsGuardChests = true;
             public double babyZombieMovementModifier = 0.5;
             public boolean allowSpiderWorldBorderClimbing = true;
-            /** Paper: 좀비류는 {@code Zombie.DOOR_BREAKING_PREDICATE}(어려움), 변명자는 {@code Vindicator.DOOR_BREAKING_PREDICATE}(보통·어려움) 로 거른 난이도. */
-            public Map<EntityType<?>, List<Difficulty>> doorBreakingDifficulty = Util.make(new IdentityHashMap<>(), map -> {
-                for (EntityType<?> type : ZOMBIE_LIKE) {
-                    map.put(type, Arrays.stream(Difficulty.values()).filter(d -> d == Difficulty.HARD).toList());
-                }
-                map.put(EntityType.VINDICATOR, Arrays.stream(Difficulty.values()).filter(d -> d == Difficulty.NORMAL || d == Difficulty.HARD).toList());
-            });
+            public DoorBreakingDifficulty doorBreakingDifficulty = new DoorBreakingDifficulty();
             public boolean disableCreeperLingeringEffect = false;
             public boolean enderDragonsDeathAlwaysPlacesDragonEgg = false;
             public boolean phantomsDoNotSpawnOnCreativePlayers = true;
@@ -286,14 +266,35 @@ public class WorldConfiguration extends ConfigurationPart {
             public int phantomsSpawnAttemptMinSeconds = 60;
             public int phantomsSpawnAttemptMaxSeconds = 119;
             public boolean parrotsAreUnaffectedByPlayerMovement = false;
-            public DoubleOr.Default zombieVillagerInfectionChance = DoubleOr.Default.USE_DEFAULT;
+            public double zombieVillagerInfectionChance = -1.0;
             public MobsCanAlwaysPickUpLoot mobsCanAlwaysPickUpLoot = new MobsCanAlwaysPickUpLoot();
             public boolean disablePlayerCrits = false;
             public boolean nerfPigmenFromNetherPortals = false;
-            public boolean onlyMergeItemsHorizontally = false;
             public PillagerPatrols pillagerPatrols = new PillagerPatrols();
 
             public Behavior() {}
+
+            /** 문을 부술 수 있는 난이도. Paper 는 좀비류를 {@code Zombie.DOOR_BREAKING_PREDICATE}(어려움), 변명자를 {@code Vindicator.DOOR_BREAKING_PREDICATE}(보통·어려움)로 거른다. */
+            public class DoorBreakingDifficulty extends ConfigurationPart {
+                public List<Difficulty> zombie = List.of(Difficulty.HARD);
+                public List<Difficulty> husk = List.of(Difficulty.HARD);
+                public List<Difficulty> zombieVillager = List.of(Difficulty.HARD);
+                public List<Difficulty> zombified_piglin = List.of(Difficulty.HARD);
+                public List<Difficulty> vindicator = List.of(Difficulty.NORMAL, Difficulty.HARD);
+
+                public DoorBreakingDifficulty() {}
+
+                public List<Difficulty> get(EntityType<?> type) { return getOrDefault(type, null); }
+
+                public List<Difficulty> getOrDefault(EntityType<?> type, List<Difficulty> fallback) {
+                    if (type == EntityType.ZOMBIE) return zombie;
+                    if (type == EntityType.HUSK) return husk;
+                    if (type == EntityType.ZOMBIE_VILLAGER) return zombieVillager;
+                    if (type == EntityType.ZOMBIFIED_PIGLIN) return zombified_piglin;
+                    if (type == EntityType.VINDICATOR) return vindicator;
+                    return fallback;
+                }
+            }
 
             public class MobsCanAlwaysPickUpLoot extends ConfigurationPart {
                 public boolean zombies = false;
@@ -347,7 +348,6 @@ public class WorldConfiguration extends ConfigurationPart {
         public int maxRefills = -1;
         public Duration refreshMin = Duration.of("12h");
         public Duration refreshMax = Duration.of("2d");
-        public boolean retainUnlootedShulkerBoxLootTableOnNonPlayerBreak = true;
 
         public Lootables() {}
     }
@@ -381,8 +381,6 @@ public class WorldConfiguration extends ConfigurationPart {
         public boolean disableExplosionKnockback = false;
         public boolean generateFlatBedrock = false;
         public FrostedIce frostedIce = new FrostedIce();
-        public DoubleOr.Disabled voidDamageAmount = new DoubleOr.Disabled(OptionalDouble.of(4.0));
-        public double voidDamageMinBuildHeightOffset = -64.0;
         public TreasureMaps treasureMaps = new TreasureMaps();
         public int fireTickDelay = 30;
         public int waterOverLavaFlowSpeed = 5;
@@ -391,9 +389,6 @@ public class WorldConfiguration extends ConfigurationPart {
         public boolean portalSearchVanillaDimensionScaling = true;
         public boolean disableTeleportationSuffocationCheck = false;
         public IntOr.Disabled netherCeilingVoidDamageHeight = IntOr.Disabled.DISABLED;
-        public int maxFluidTicks = 65536;
-        public int maxBlockTicks = 65536;
-        public boolean locateStructuresOutsideWorldBorder = false;
 
         public Environment() {}
 
@@ -421,6 +416,8 @@ public class WorldConfiguration extends ConfigurationPart {
     }
 
     public class Spawn extends ConfigurationPart {
+        public short keepSpawnLoadedRange = 10;
+        public boolean keepSpawnLoaded = true;
         public boolean allowUsingSignsInsideSpawnProtection = false;
 
         public Spawn() {}
@@ -440,13 +437,13 @@ public class WorldConfiguration extends ConfigurationPart {
         public boolean splitOverstackedLoot = true;
         public IntOr.Disabled fallingBlockHeightNerf = IntOr.Disabled.DISABLED;
         public IntOr.Disabled tntEntityHeightNerf = IntOr.Disabled.DISABLED;
+        public boolean fixCuringZombieVillagerDiscountExploit = true;
 
         public Fixes() {}
     }
 
     public class UnsupportedSettings extends ConfigurationPart {
         public boolean fixInvulnerableEndCrystalExploit = true;
-        public boolean disableWorldTickingWhenEmpty = false;
 
         public UnsupportedSettings() {}
     }
@@ -500,8 +497,6 @@ public class WorldConfiguration extends ConfigurationPart {
         public int grassSpread = 1;
         public int containerUpdate = 1;
         public int mobSpawner = 1;
-        public int wetFarmland = 1;
-        public int dryFarmland = 1;
         public Table<EntityType<?>, String, Integer> sensor = Util.make(HashBasedTable.create(), table -> table.put(EntityType.VILLAGER, "secondarypoisensor", 40));
         public Table<EntityType<?>, String, Integer> behavior = Util.make(HashBasedTable.create(), table -> table.put(EntityType.VILLAGER, "validatenearbypoi", -1));
 
@@ -518,21 +513,13 @@ public class WorldConfiguration extends ConfigurationPart {
         }
     }
 
-    public class CommandBlocks extends ConfigurationPart {
-        public int permissionsLevel = 2;
-        public boolean forceFollowPermLevel = true;
-
-        public CommandBlocks() {}
-    }
-
     public class Misc extends ConfigurationPart {
         public int lightQueueSize = 20;
         public boolean updatePathfindingOnBlockUpdate = true;
         public boolean showSignClickCommandFailureMsgsToPlayer = false;
         public RedstoneImplementation redstoneImplementation = RedstoneImplementation.VANILLA;
-        public AlternateCurrentUpdateOrder alternateCurrentUpdateOrder = AlternateCurrentUpdateOrder.HORIZONTAL_FIRST_OUTWARD;
         public boolean disableEndCredits = false;
-        public DoubleOr.Default maxLeashDistance = DoubleOr.Default.USE_DEFAULT;
+        public float maxLeashDistance = 10.0F;
         public boolean disableSprintInterruptionOnAttack = false;
         public int shieldBlockingDelay = 5;
         public boolean disableRelativeProjectileVelocity = false;
@@ -541,10 +528,6 @@ public class WorldConfiguration extends ConfigurationPart {
 
         public enum RedstoneImplementation {
             VANILLA, EIGENCRAFT, ALTERNATE_CURRENT
-        }
-
-        public enum AlternateCurrentUpdateOrder {
-            HORIZONTAL_FIRST_OUTWARD, HORIZONTAL_FIRST_INWARD, VERTICAL_FIRST_OUTWARD, VERTICAL_FIRST_INWARD
         }
     }
 

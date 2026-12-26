@@ -126,17 +126,30 @@ public interface Holder<T> {
          */
         public static <T> Reference<T> furnaceIntrusive(T value) { return new Reference<>(null, value); }
 
+        /** 호환 모듈 전용 — 레지스트리가 등록할 때 {@link #bindKey} 를 부르는 길. */
+        public final void furnaceBind(ResourceKey<T> key) { bindKey(key); }
+
         /** 바닐라 bindKey: 다른 이름에 이미 묶였으면 던진다. */
         void bindKey(ResourceKey<T> key) {
             if (this.key != null && key != this.key) throw new IllegalStateException("Can't change holder key: existing=" + this.key + ", new=" + key);
             this.key = key;
         }
 
-        /** 바닐라 bindTags. 서버 레지스트리의 손잡이는 태그의 주인이 서버라 받지 않는다(레지스트리 bindTags 와 같은 까닭). */
+        /**
+         * 바닐라 bindTags. 서버 레지스트리의 손잡이는 태그의 주인이 서버라 받지 않는다(레지스트리 bindTags 와 같은 까닭). 바이옴만 예외다 —
+         * 플러그인(Terra)이 모두 비운 뒤 다시 묶으므로, 그때까지 받은 태그로 보인다.
+         */
         void bindTags(java.util.Collection<TagKey<T>> tags) {
-            if (owner == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Holder$Reference#bindTags", "tags of a server registry come from the server data packs");
-            this.tags = java.util.Collections.unmodifiableSet(new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(tags));
+            if (owner == null && (key == null || !key.isFor(net.minecraft.core.registries.Registries.BIOME))) {
+                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Holder$Reference#bindTags", "tags of a server registry come from the server data packs");
+            }
+            Set<TagKey<T>> bound = java.util.Collections.unmodifiableSet(new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(tags));
+            // 서버 태그와 같으면 서버의 지금 태그를 계속 본다 — 데이터 팩을 다시 읽은 뒤에도 옛 태그로 굳지 않는다
+            this.tags = owner == null && bound.equals(org.domi.furnace.compat.nms.NmsTags.tagsOf(key).collect(java.util.stream.Collectors.toSet())) ? null : bound;
         }
+
+        /** 호환 모듈 전용 — 서버 레지스트리의 손잡이가 다시 서버의 지금 태그를 보게 한다. */
+        public void furnaceServerTags() { if (owner == null) tags = null; }
 
         @Override
         public boolean canSerializeIn(HolderOwner<T> owner) { return this.owner == null || this.owner.canSerializeIn(owner); }

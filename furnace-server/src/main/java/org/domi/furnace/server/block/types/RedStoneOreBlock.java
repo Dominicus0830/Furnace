@@ -8,7 +8,7 @@ import org.domi.furnace.server.block.BlockBehavior;
 import org.domi.furnace.server.block.BlockItems;
 import org.domi.furnace.server.block.BlockLevel;
 import org.domi.furnace.server.block.Hit;
-import org.domi.furnace.server.block.ItemInteractionResult;
+import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
@@ -38,11 +38,11 @@ public class RedStoneOreBlock extends BlockBehavior {
     }
 
     @Override
-    public ItemInteractionResult useItemOn(ItemStack stack, int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         interact(state, level, pos, player == null ? null : player.handle());
+        ItemStack stack = player.itemInHand(hand);
         boolean blockItem = !stack.isEmpty() && BlockItems.entry(stack.itemId()) != null;
-        return blockItem && new PlaceContext(level, player, hand, stack, hit).canPlace()
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SUCCESS;
+        return blockItem && new PlaceContext(level, player, hand, stack, hit).canPlace() ? InteractionResult.PASS : InteractionResult.SUCCESS;
     }
 
     /** who: 켠 엔티티·플레이어(행위자 본체) — CraftBukkit 은 켜기 전에 EntityChangeBlockEvent 를 묻고, 막으면 켜지 않는다. */

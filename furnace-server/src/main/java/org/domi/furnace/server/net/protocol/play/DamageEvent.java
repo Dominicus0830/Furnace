@@ -1,4 +1,4 @@
-// S→C 피해 이벤트(0x1A) — 맞은 엔티티·damage_type 순번·원인/직접 엔티티(id+1, 0=없음)·선택적 위치. 클라가 피격 모션·소리를 낸다.
+// S→C 피해 이벤트(0x18) — 맞은 엔티티·damage_type 순번·원인/직접 엔티티(id+1, 0=없음)·선택적 위치. 클라가 피격 모션·소리를 낸다.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

@@ -106,9 +106,9 @@ public class ChestBlock extends AbstractChestBlock {
         super.onRemove(state, level, pos, newState, moved);
     }
 
-    /** useWithoutItem: (짝까지) 막히지 않았으면 화면을 열고 통계. 결과는 언제나 CONSUME. */
+    /** use: (짝까지) 막히지 않았으면 화면을 열고 통계. 결과는 언제나 CONSUME. */
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (!menuBlocked(state, level, pos)) {
             player.openContainer(pos);
             player.awardStat(openChestStat());
@@ -165,7 +165,7 @@ public class ChestBlock extends AbstractChestBlock {
         for (ItemStack[] items : parts) {
             size += items.length;
             for (ItemStack s : items) {
-                if (s != null && !s.isEmpty()) f += (float) s.count() / (float) Math.min(99, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(s));
+                if (s != null && !s.isEmpty()) f += (float) s.count() / (float) Math.min(64, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(s));
             }
         }
         f /= (float) size;

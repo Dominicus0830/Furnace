@@ -68,7 +68,7 @@ public class PlayerActor implements BlockActor {
 
     @Override public boolean isOnCooldown(int itemId) { return player.isOnCooldown(itemId); }
     @Override public void addCooldown(int itemId, int ticks) { player.addCooldown(itemId, ticks); }
-    @Override public double[] knownMovement() { return player.knownMovement(); }
+    @Override public double[] deltaMovement() { return player.motion().velocity(); }
     /** open_book 은 손의 책이 바뀌었으면(쪽이 풀렸으면) 칸 갱신이 간 뒤에 보낸다 — {@link #flushOpenBook}. */
     private int pendingOpenBook = -1;
 

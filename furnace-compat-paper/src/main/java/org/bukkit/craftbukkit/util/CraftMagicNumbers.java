@@ -78,16 +78,18 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public Material toLegacy(Material material) { return org.domi.furnace.compat.paper.LegacyMaterials.toLegacy(material); }
 
-    /** Paper CraftLegacy.fromLegacy(Material): 현대 상수면 그대로, 옛 상수면 대응하는 현대 상수(데이터 0 근사 — LegacyMaterials 설명). */
+    /** Paper CraftLegacy.fromLegacy(Material): 현대 상수면 그대로, 옛 상수면 대응하는 현대 상수(데이터 0). */
     @Override
     public Material fromLegacy(Material material) { return org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(material); }
 
-    /** Paper CraftLegacy.fromLegacy(MaterialData): 아이템 형이 옛 상수면 현대 상수로(데이터 값은 안 본다 — 근사). */
+    /** Paper CraftLegacy.fromLegacy(MaterialData): 아이템 형이 옛 상수면 데이터 값까지 보고 현대 상수로. */
     @Override
     public Material fromLegacy(org.bukkit.material.MaterialData material) { return fromLegacy(material, false); }
 
     @Override
-    public Material fromLegacy(org.bukkit.material.MaterialData material, boolean itemPriority) { return fromLegacy(material.getItemType()); }
+    public Material fromLegacy(org.bukkit.material.MaterialData material, boolean itemPriority) {
+        return org.domi.furnace.compat.paper.LegacyMaterials.fromLegacy(material, itemPriority);
+    }
 
     /** Paper: CraftBlockData.fromData(CraftMagicNumbers.getBlock(material, data)) — 옛 데이터 값은 지원하지 않아 0 이 아니면 한 번 알리고 기본 상태. */
     @Override
@@ -259,7 +261,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public boolean isCollidable(Material material) {
         com.google.common.base.Preconditions.checkArgument(material.isBlock(), material + " is not a block");
-        return getBlock(material).hasCollision;
+        return org.domi.furnace.compat.nms.NmsBlockFields.hasCollision(getBlock(material));
     }
 
     @Override
@@ -304,10 +306,10 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
-    public String getItemTranslationKey(Material material) { return material.getItemTranslationKey(); }
+    public String getItemTranslationKey(Material material) { return org.domi.furnace.compat.paper.ItemTranslationKeys.item(material); }
 
     @Override
-    public String getBlockTranslationKey(Material material) { return material.getBlockTranslationKey(); }
+    public String getBlockTranslationKey(Material material) { return org.domi.furnace.compat.paper.ItemTranslationKeys.block(material); }
 
     @Override
     public boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial) {

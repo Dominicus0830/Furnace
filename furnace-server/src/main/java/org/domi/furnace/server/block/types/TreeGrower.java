@@ -1,4 +1,4 @@
-// 바닐라 TreeGrower(1.21.1): 묘목 종류별 나무 feature 고르기와 growTree(2×2 큰 나무 먼저, 실패하면 되돌림).
+// 바닐라 AbstractTreeGrower·AbstractMegaTreeGrower 와 묘목별 TreeGrower(1.20.1): 나무 feature 고르기와 growTree(2×2 큰 나무 먼저, 실패하면 되돌림).
 // 미구현(Noop) feature 를 고르면 묘목을 건드리지 않고 실패한다 — 다른 나무로 바꿔 키우지 않는다(AGENTS.md 규칙 3).
 package org.domi.furnace.server.block.types;
 
@@ -14,18 +14,18 @@ import org.domi.furnace.server.block.RandomSource;
 @VanillaPort("net.minecraft.world.level.block.grower.TreeGrower")
 public final class TreeGrower {
 
-    /** 이름, 보조 확률, 큰 나무, 보조 큰 나무, 나무, 보조 나무, 꽃 근처 나무, 꽃 근처 보조 나무(없으면 null). */
-    public record Spec(String name, float secondaryChance, String megaTree, String secondaryMegaTree,
+    /** 이름, 큰 나무, 보조 큰 나무, 나무, 보조 나무, 꽃 근처 나무, 꽃 근처 보조 나무(없으면 null). */
+    public record Spec(String name, String megaTree, String secondaryMegaTree,
                        String tree, String secondaryTree, String flowers, String secondaryFlowers) {}
 
     private static Spec simple(String name, String mega, String tree, String flowers) {
-        return new Spec(name, 0.0F, mega, null, tree, null, flowers, null);
+        return new Spec(name, mega, null, tree, null, flowers, null);
     }
 
     static final Map<String, Spec> GROWERS = Map.of(
-            "oak", new Spec("oak", 0.1F, null, null, "minecraft:oak", "minecraft:fancy_oak", "minecraft:oak_bees_005", "minecraft:fancy_oak_bees_005"),
-            "spruce", new Spec("spruce", 0.5F, "minecraft:mega_spruce", "minecraft:mega_pine", "minecraft:spruce", null, null, null),
-            "mangrove", new Spec("mangrove", 0.85F, null, null, "minecraft:mangrove", "minecraft:tall_mangrove", null, null),
+            "oak", new Spec("oak", null, null, "minecraft:oak", "minecraft:fancy_oak", "minecraft:oak_bees_005", "minecraft:fancy_oak_bees_005"),
+            "spruce", new Spec("spruce", "minecraft:mega_spruce", "minecraft:mega_pine", "minecraft:spruce", null, null, null),
+            "mangrove", new Spec("mangrove", null, null, "minecraft:mangrove", "minecraft:tall_mangrove", null, null),
             "azalea", simple("azalea", null, "minecraft:azalea_tree", null),
             "birch", simple("birch", null, "minecraft:birch", "minecraft:birch_bees_005"),
             "jungle", simple("jungle", "minecraft:mega_jungle_tree", "minecraft:jungle_tree_no_vine", null),
@@ -41,18 +41,20 @@ public final class TreeGrower {
         return s;
     }
 
-    /** getConfiguredFeature(random, flowers): 보조 확률 난수는 항상 한 번 뽑는다. */
+    /** getConfiguredFeature(random, flowers): 참나무(1/10)와 맹그로브(0.85)만 난수를 뽑는다. */
     static String configuredFeature(Spec s, RandomSource random, boolean flowers) {
-        if (random.nextFloat() < s.secondaryChance()) {
-            if (flowers && s.secondaryFlowers() != null) return s.secondaryFlowers();
-            if (s.secondaryTree() != null) return s.secondaryTree();
-        }
+        boolean secondary = switch (s.name()) {
+            case "oak" -> random.nextInt(10) == 0;
+            case "mangrove" -> random.nextFloat() < 0.85F;
+            default -> false;
+        };
+        if (secondary) return flowers && s.secondaryFlowers() != null ? s.secondaryFlowers() : s.secondaryTree();
         return flowers && s.flowers() != null ? s.flowers() : s.tree();
     }
 
-    /** getConfiguredMegaFeature(random): 보조 큰 나무가 있을 때만 난수를 뽑는다. */
+    /** getConfiguredMegaFeature(random): 가문비만 난수(nextBoolean)를 뽑는다. */
     static String configuredMegaFeature(Spec s, RandomSource random) {
-        return s.secondaryMegaTree() != null && random.nextFloat() < s.secondaryChance() ? s.secondaryMegaTree() : s.megaTree();
+        return s.secondaryMegaTree() != null && !random.nextBoolean() ? s.secondaryMegaTree() : s.megaTree();
     }
 
     /** Paper TreeGrower.setTreeType: 나무 feature → Bukkit TreeType 이름(표에 없으면 TREE). */
@@ -81,26 +83,24 @@ public final class TreeGrower {
 
     /** fireEvent 가 참이면(자연 성장) 놓기 직전에 플러그인 StructureGrowEvent 를 부른다(Paper: 이미 캡처 중인 뼛가루 경로는 따로). */
     public static boolean growTree(Spec s, BlockLevel level, Pos pos, int state, RandomSource random, boolean fireEvent) {
-        String megaId = configuredMegaFeature(s, random);
-        if (megaId != null) {
-            LevelFeature mega = level.configuredFeature(megaId);
-            if (mega != null) {
-                for (int dx = 0; dx >= -1; dx--) {
-                    for (int dz = 0; dz >= -1; dz--) {
-                        if (isTwoByTwoSapling(state, level, pos, dx, dz)) {
-                            if (!mega.supported()) return false;   // 미구현: 묘목 4개를 그대로 둔다
-                            int air = B.defaultState("minecraft:air");
-                            level.setBlock(pos.offset(dx, 0, dz), air, 4);
-                            level.setBlock(pos.offset(dx + 1, 0, dz), air, 4);
-                            level.setBlock(pos.offset(dx, 0, dz + 1), air, 4);
-                            level.setBlock(pos.offset(dx + 1, 0, dz + 1), air, 4);
-                            if (level.placeFeature(mega, pos.offset(dx, 0, dz), random, gate(level, pos, megaId, fireEvent))) return true;
-                            level.setBlock(pos.offset(dx, 0, dz), state, 4);
-                            level.setBlock(pos.offset(dx + 1, 0, dz), state, 4);
-                            level.setBlock(pos.offset(dx, 0, dz + 1), state, 4);
-                            level.setBlock(pos.offset(dx + 1, 0, dz + 1), state, 4);
-                            return false;
-                        }
+        if (s.megaTree() != null) {
+            for (int dx = 0; dx >= -1; dx--) {
+                for (int dz = 0; dz >= -1; dz--) {
+                    if (isTwoByTwoSapling(state, level, pos, dx, dz)) {   // 2×2 를 찾은 뒤에야 큰 나무를 고른다(난수도 이때)
+                        String megaId = configuredMegaFeature(s, random);
+                        LevelFeature mega = level.configuredFeature(megaId);
+                        if (mega == null || !mega.supported()) return false;   // 미구현: 묘목 4개를 그대로 둔다
+                        int air = B.defaultState("minecraft:air");
+                        level.setBlock(pos.offset(dx, 0, dz), air, 4);
+                        level.setBlock(pos.offset(dx + 1, 0, dz), air, 4);
+                        level.setBlock(pos.offset(dx, 0, dz + 1), air, 4);
+                        level.setBlock(pos.offset(dx + 1, 0, dz + 1), air, 4);
+                        if (level.placeFeature(mega, pos.offset(dx, 0, dz), random, gate(level, pos, megaId, fireEvent))) return true;
+                        level.setBlock(pos.offset(dx, 0, dz), state, 4);
+                        level.setBlock(pos.offset(dx + 1, 0, dz), state, 4);
+                        level.setBlock(pos.offset(dx, 0, dz + 1), state, 4);
+                        level.setBlock(pos.offset(dx + 1, 0, dz + 1), state, 4);
+                        return false;
                     }
                 }
             }

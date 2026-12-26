@@ -87,7 +87,7 @@ public class Ocelot extends Animal {
         map.add(Attribute.MAX_HEALTH, 10.0).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.ATTACK_DAMAGE, 3.0);
     }
 
-    @Override public String getAmbientSound() { return random.nextInt(4) == 0 ? "entity.ocelot.purreow" : "entity.ocelot.ambient"; }
+    @Override public String getAmbientSound() { return "entity.ocelot.ambient"; }
 
     @Override public int getAmbientSoundInterval() { return 900; }
 
@@ -162,5 +162,17 @@ public class Ocelot extends Animal {
         }
 
         @Override protected boolean canScare() { return super.canScare() && !ocelot.isTrusting(); }
+    }
+
+    @Override public boolean isSteppingCarefully() { return isCrouching() || super.isSteppingCarefully(); }
+
+    /** Ocelot.checkSpawnObstruction: 겹침·액체가 없고 바다 높이 이상이며 발밑이 잔디 블록이나 잎이다. */
+    @Override
+    public boolean checkSpawnObstruction(ChunkLevel level) {
+        if (!super.checkSpawnObstruction(level)) return false;
+        org.domi.furnace.server.block.Pos p = blockPosition();
+        if (p.y() < level.seaLevel()) return false;
+        int below = level.getBlockState(p.below());
+        return org.domi.furnace.server.block.B.is(below, "grass_block") || org.domi.furnace.server.block.B.isTag(below, "minecraft:leaves");
     }
 }

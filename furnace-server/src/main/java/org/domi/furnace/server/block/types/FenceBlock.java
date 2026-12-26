@@ -33,8 +33,8 @@ public class FenceBlock extends CrossCollisionBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        // FenceBlock.useWithoutItem: LeadItem.bindPlayerMobs — 끌던 몹을 이 울타리에 묶는다(묶은 게 있으면 SUCCESS)
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        // FenceBlock.use: LeadItem.bindPlayerMobs — 끌던 몹을 이 울타리에 묶는다(묶은 게 있으면 SUCCESS)
         if (level instanceof org.domi.furnace.server.block.ChunkLevel cl && player.handle() instanceof org.domi.furnace.server.entity.Player p
                 && org.domi.furnace.server.entity.LeashFenceKnotEntity.bindPlayerMobs(p, cl, pos, 0)) {
             cl.gameEvent("minecraft:block_attach", pos, player, -1);

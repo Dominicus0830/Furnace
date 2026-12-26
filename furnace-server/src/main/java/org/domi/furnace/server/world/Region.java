@@ -1976,7 +1976,10 @@ public final class Region {
             tickHookStart = System.nanoTime();
             tickHook = gameEvents.regionTickStart(this, !frozen);
         }
-        for (Player sp : players.values()) sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
+        for (Player sp : players.values()) {
+            sp.sendTrackedVelocity();
+            sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
+        }
         if (level != null) {   // 바닐라 ServerLevel.tick: 블록·유체 예약 틱 → 청크 틱(무작위 틱) → 청크 변경 방송 → 블록 이벤트 → 엔티티
             level.pollLight();   // 빛 작업 모드: 끝난 빛 묶음을 이 틱이 보기 전에 건다(끄면 할 일 없음)
             TickZoneSet zones = world.tickZones();   // 플러그인 틱 구역 — 없으면 EMPTY 라 아래는 예전 길 그대로
@@ -2856,24 +2859,14 @@ public final class Region {
     }
 
     /**
-     * 생물이 아닌 엔티티(보트·수레·액자·그림·수정 …)를 때린다(Player.attack — PlayerMelee). skipAttackInteraction 이면 그쪽이 처리하고,
-     * 튕길 수 있는 투사체는 시선 방향으로 튕기고 끝난다. 그 밖에는 생물과 같은 쿨다운·힘/나약함·마법 부여·소리·밀치기를 탄다.
+     * 생물이 아닌 엔티티(보트·수레·액자·그림·수정 …)를 때린다(Player.attack — PlayerMelee). skipAttackInteraction 이면 그쪽이 처리한다.
+     * 그 밖에는 생물과 같은 쿨다운·힘/나약함·마법 부여·소리·밀치기를 탄다.
      */
     public void attackEntity(Player p, org.domi.furnace.server.entity.Entity target) {
         world.assertOwns(this);
         if (!players.containsKey(p.entityId()) || target.isRemoved()) return;
         boolean willAttack = target.isAttackable() && !target.skipAttackInteraction(p);
         if (!world.levelServices().gameEvents().prePlayerAttack(p, target, willAttack) || !willAttack) return;   // Paper PrePlayerAttackEntityEvent
-        // Player.attack: redirectable_projectile 는 시선 방향으로 튕기고(AIM_DEFLECT, 주인은 플레이어) 피해·소모 없이 끝난다
-        if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable()) {
-            // Paper: 튕기기 전에 피해 이벤트(마법 부여 추가 피해 × 공격 세기, BASE 하나) — 취소면 아무 일 없이 끝난다
-            if (org.domi.furnace.server.entity.PlayerMelee.deflectDamageCancelled(p, fb)) return;
-        }
-        if (target instanceof org.domi.furnace.server.entity.Projectile fb && fb.isRedirectable() && fb.deflectAim(p, p, true)) {
-            // Paper Player.attack 은 공격 쿨다운을 초기화하지 않는다(휘두르기 패킷이 한다)
-            level().playSound(null, p.x(), p.y(), p.z(), "entity.player.attack.nodamage", "players", 1.0F, 1.0F);
-            return;
-        }
         meleeAttack(p, new org.domi.furnace.server.entity.PlayerMelee.Raw(target));
     }
 
@@ -3601,7 +3594,7 @@ public final class Region {
                 if (level.difficulty() != 0) p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.WITHER, 40),
                         org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.WITHER_ROSE);
             } else if (beh instanceof org.domi.furnace.server.block.types.CampfireBlock cf) {
-                cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals());
+                cf.entityInsidePlayer(s, new org.domi.furnace.server.block.Pos(bx, by, bz), p.vitals(), p.equipment(org.domi.furnace.server.entity.EquipmentSlot.FEET));
             } else if (beh instanceof org.domi.furnace.server.block.types.BaseFireBlock fb) {
                 org.domi.furnace.server.entity.PlayerFire.fireInside(p, fb.fireDamage(), new org.domi.furnace.server.block.Pos(bx, by, bz));
             } else if (insideCauldronOrSnow(p, beh, s, bx, by, bz)) {
@@ -3667,15 +3660,14 @@ public final class Region {
 
     // ------------------------------------------------------------------ 포털·차원 이동(플레이어)
 
-    /** canChangeDimensions(탄 것도 태운 것도 없이 살아 있다) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
+    /** canChangeDimensions(탄 것도 태운 것도 없이 깨어 살아 있다) + 관전자 제외: 관전자는 noPhysics 라 Entity.move 가 checkInsideBlocks 를 건너뛰어 포털 칸에 들 수 없다. */
     public static boolean canTriggerPortals(Player p) {
-        return p.vehicle() == null && p.passengers().isEmpty() && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
+        return p.vehicle() == null && p.passengers().isEmpty() && !p.isSleeping() && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
     }
 
-    /** Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 차원문·엔드 관문. */
+    /** Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 차원문(엔드 관문은 블록 엔티티가 틱에서 보낸다). */
     private void checkInsidePortals(Player p) {
-        if (p.vehicle() != null || p.vitals().isDeadOrDying() || p.gameMode() == GameMode.SPECTATOR) return;
-        boolean carrying = !p.passengers().isEmpty();   // 태운 채로는 관문만 든다
+        if (!canTriggerPortals(p)) return;
         var box = p.boundingBox();
         int x0 = (int) Math.floor(box.minX() + 1.0E-7), x1 = (int) Math.floor(box.maxX() - 1.0E-7);
         int y0 = (int) Math.floor(box.minY() + 1.0E-7), y1 = (int) Math.floor(box.maxY() - 1.0E-7);
@@ -3687,13 +3679,10 @@ public final class Region {
             int s = level.getBlockState(pos);
             var b = org.domi.furnace.server.block.B.behavior(s);
             if (heard && org.domi.furnace.server.block.InsideBlocks.isPortal(b) && !level.gameEvents().entityInsideBlock(p, pos)) continue;   // Paper EntityInsideBlockEvent
-            if (carrying && !(b instanceof org.domi.furnace.server.block.types.EndGatewayBlock)) continue;
             if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
                 if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
                 p.endPortalEntry = pos;
-            } else if (b instanceof org.domi.furnace.server.block.types.EndGatewayBlock gw) {
-                gw.entityInsidePlayer(level, pos, p);
             }
         }
     }
@@ -3729,7 +3718,7 @@ public final class Region {
         final int cause = org.domi.furnace.server.plugin.GameEvents.PORTAL_END;
         if (!canTriggerPortals(p) || !(org.domi.furnace.server.block.B.behavior(level.getBlockState(pos)) instanceof org.domi.furnace.server.block.types.EndPortalBlock portal)) return false;
         var events = world.levelServices().gameEvents();
-        if (!events.entityPortalEnter(p, pos, cause) || p.isSleeping()) return false;
+        if (!events.entityPortalEnter(p, pos, cause) ) return false;
         if (org.domi.furnace.server.block.types.EndPortalBlock.isEnd(level)) {
             leaveEnd(p);
             return true;
@@ -3753,12 +3742,6 @@ public final class Region {
         if (pp == null) return false;
         int timeBefore = pp.getPortalTime();
         if (pp.processPlayerPortalTeleportation(level, p.vitals().invulnerableAbility(), p.vehicle() == null)) {
-            if (pp.portal().withinLevel()) {
-                p.portalCooldown = Player.DIMENSION_CHANGING_DELAY;
-                if (!world.levelServices().gameEvents().playerPortal(p, world.dimension(), org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY)) return false;   // 플러그인 PlayerPortalEvent 취소
-                sendWithinLevel(p, pp);
-                return true;
-            }
             var travel = world.travelService();
             boolean[] cancelled = {false};
             var plan = pp.prepareTravel(level, org.domi.furnace.server.entity.Traveler.of(p), p, cancelled);
@@ -3782,10 +3765,9 @@ public final class Region {
 
     /**
      * 플레이어가 차원을 옮기는 포털에서 기다리는 동안(80틱) 지금 자리로 만든 계획의 목적 청크를 올려
-     * 둔다 — 넘어갈 때 목적 청크가 이미 있어 바로 도착한다(바닐라는 넘어가는 틱에 서버를 멈추고 청크를 만든다). 같은 레벨 포털·엔드 출구는 하지 않는다.
+     * 둔다 — 넘어갈 때 목적 청크가 이미 있어 바로 도착한다(바닐라는 넘어가는 틱에 서버를 멈추고 청크를 만든다). 엔드 출구는 하지 않는다.
      */
     private void prewarmPortal(Player p, org.domi.furnace.server.entity.PortalProcessor pp) {
-        if (pp.portal().withinLevel()) return;
         if (pp.getPortalTime() > pp.portal().getPlayerTransitionTime(level, p.vitals().invulnerableAbility())) return;   // 바로 넘어간다
         var travel = world.travelService();
         try {
@@ -3797,28 +3779,34 @@ public final class Region {
     }
 
     /**
-     * 같은 레벨 안으로 보내는 포털(엔드 관문): 바닐라 ServerPlayer.changeDimension 의 같은 차원 쪽(connection.teleport(위치, 목적 회전)
-     * → resetPosition → 도착 칸 포털 티켓). 출구 청크를 비동기로 올리는 동안은 이 region 에서 떼어 두고(다시 들어가지 못하게),
-     * 정해지면 떠난 자리 region 에 되돌린 뒤 보정 텔레포트한다. 목적지가 없으면 제자리로만 되돌린다.
+     * 엔드 관문이 플레이어를 보낸다(관문 region 스레드): 출구 청크를 비동기로 올리는 동안 관문에 든 본인은 이 region 에서 떼어 두고(떨어지거나 다시 들지 않게)
+     * 정해지면 떠난 자리 region 에 되돌린 뒤 보낸다. 진주 주인(inGateway 거짓)은 하던 대로 두었다가 자기 region 에서 보낸다.
      */
-    void sendWithinLevel(Player p, org.domi.furnace.server.entity.PortalProcessor pp) {
-        var entry = pp.getEntryPosition();
-        var traveler = org.domi.furnace.server.entity.Traveler.of(p);
-        var src = level;
-        stowRiders(p);   // 같은 레벨 이동은 connection.teleport 라 승객을 태운 채다
-        detachForDimensionChange(p);
+    void sendThroughGateway(Player p, org.domi.furnace.server.block.Pos gateway, long since, boolean inGateway) {
         World w = world;
-        pp.portal().travelWithinLevel(src, entry, traveler, (target, t) -> w.runAt(p.x(), p.z(), r -> {
-            r.adopt(p);
-            if (t != null) {
-                // Paper ServerPlayer.changeDimension: PlayerTeleportEndGatewayEvent — 취소하거나 도착 위치를 비우면 옮기지 않는다(정해진 목적지를 바꿀 수도 있다)
-                var dest = w.levelServices().gameEvents().playerTeleportEndGateway(p,
-                        new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(w.dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot()), entry);
-                if (dest == null) return;
-                p.correctTo(dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch());   // Paper connection.teleport(Location) = internalTeleport — PlayerTeleportEvent 를 또 부르지 않는다
-                if (t.ticketPos() != null) w.placePortalTicket(t.ticketPos().x(), t.ticketPos().z());
+        if (inGateway) detachForDimensionChange(p);
+        org.domi.furnace.server.block.types.EndGatewayBlock.findArrival(level, gateway, (target, at) -> {
+            if (inGateway) {
+                w.runAt(p.x(), p.z(), r -> {
+                    r.adopt(p);
+                    if (at != null) leaveThroughGateway(w, p, at, gateway, since);
+                });
+            } else if (at != null) {
+                p.runOnOwner(() -> leaveThroughGateway(w, p, at, gateway, since));
             }
-        }));
+        });
+    }
+
+    /** PlayerTeleportEndGatewayEvent(취소하면 관문의 쿨다운만 100 으로) → 재사용 대기 → connection.teleport(이벤트의 자리 — PlayerTeleportEvent 를 또 부르지 않는다). */
+    private static void leaveThroughGateway(World w, Player p, org.domi.furnace.server.block.Pos at, org.domi.furnace.server.block.Pos gateway, long since) {
+        var dest = w.levelServices().gameEvents().playerTeleportEndGateway(p, new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(w.dimension(),
+                at.x() + 0.5, at.y(), at.z() + 0.5, p.yaw(), p.pitch()), gateway);
+        if (dest == null) {
+            w.runAt(gateway.x(), gateway.z(), r -> org.domi.furnace.server.block.entity.EndGatewayBlockEntity.refused(r.level(), gateway, since));
+            return;
+        }
+        p.portalCooldown = Player.DIMENSION_CHANGING_DELAY;
+        p.correctTo(dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch());
     }
 
     /**
@@ -4843,6 +4831,7 @@ public final class Region {
         if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(playerPairing(world, b));
         startTracking(a, b.entityId(), new double[]{b.x(), b.y(), b.z(), b.yaw(), b.pitch(), b.generation(), headRotp(b.yaw()),
                 org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())});
+        if (shown != null && shown.ownerRegion == this) shown.motion().velocityShown();
     }
 
     private static boolean within(Player a, EntityView b, double range) {

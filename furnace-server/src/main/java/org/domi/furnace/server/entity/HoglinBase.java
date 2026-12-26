@@ -39,7 +39,7 @@ public interface HoglinBase {
             float angle = (float) (r.nextInt(21) - 10);
             double d3 = d2 * (r.nextFloat() * 0.5F + 0.2F);
             double len = Math.sqrt(dx * dx + dz * dz);
-            double nx = len < 1.0E-5F ? 0.0 : dx / len * d3, nz = len < 1.0E-5F ? 0.0 : dz / len * d3;
+            double nx = len < 1.0E-4 ? 0.0 : dx / len * d3, nz = len < 1.0E-4 ? 0.0 : dz / len * d3;
             float cos = Mth.cos(angle), sin = Mth.sin(angle);
             double rx = nx * cos + nz * sin, rz = nz * cos - nx * sin;
             double d4 = d2 * r.nextFloat() * 0.5;

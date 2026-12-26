@@ -81,20 +81,6 @@ public final class PlayerMelee {
 
     private static final org.domi.furnace.server.entity.damage.DamageContext.Extras SWEEP = org.domi.furnace.server.entity.damage.DamageContext.Extras.flags(org.domi.furnace.server.entity.damage.DamageContext.SWEEP);
 
-    /**
-     * Paper Player.attack 의 튕길 수 있는 투사체 갈래: 마법 부여 추가 피해 × 공격 세기(0.5)로 생물 아닌 엔티티 피해 이벤트를 불러 취소면 true.
-     */
-    public static boolean deflectDamageCancelled(Player p, Entity target) {
-        ItemStack weapon = p.inventory().get(p.inventory().heldWindowSlot());
-        float f = (float) PlayerAttributes.value(p, org.domi.furnace.server.attribute.Attribute.ATTACK_DAMAGE);
-        float g = enchantDamageBonus(weapon, new Raw(target));
-        g *= p.attackStrengthScale(0.5F);
-        ChunkLevel level = target.level();
-        if (level == null || !Float.isNaN(level.gameEvents().nonLivingDamage(target, "player_attack", g, p, p, false))) return false;
-        target.lastDamageCancelled = true;
-        return true;
-    }
-
     /** Player.attack(target). 주 손 무기는 p.inventory() 의 들고 있는 칸. */
     public static Result attack(World w, Player p, Targetable target) {
         ChunkLevel level = w.level();

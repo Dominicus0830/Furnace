@@ -127,6 +127,7 @@ M	net/minecraft/advancements/AdvancementProgress	revokeProgress	(Ljava/lang/Stri
 M	net/minecraft/advancements/AdvancementProgress	serializeToNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)V	1	-
 M	net/minecraft/advancements/AdvancementProgress	update	(Ljava/util/Map;[[Ljava/lang/String;)V	1	(Ljava/util/Map<Ljava/lang/String;Lnet/minecraft/advancements/Criterion;>;[[Ljava/lang/String;)V
 C	net/minecraft/advancements/AdvancementRewards	33	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	net/minecraft/advancements/AdvancementRewards
 C	net/minecraft/advancements/Criterion	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/advancements/Criterion
 C	net/minecraft/advancements/CriterionProgress	33	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -3504,6 +3505,7 @@ C	net/minecraft/world/entity/projectile/AbstractArrow	1057	net/minecraft/world/e
 F	net/minecraft/world/entity/projectile/AbstractArrow	baseDamage	D	4	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGround	Z	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	inGroundTime	I	4	-
+F	net/minecraft/world/entity/projectile/AbstractArrow	knockback	I	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	lastState	Lnet/minecraft/world/level/block/state/BlockState;	2	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	life	I	1	-
 F	net/minecraft/world/entity/projectile/AbstractArrow	pickup	Lnet/minecraft/world/entity/projectile/AbstractArrow$Pickup;	1	-
@@ -3622,6 +3624,7 @@ M	net/minecraft/world/entity/projectile/ThrownPotion	<init>	(Lnet/minecraft/worl
 C	net/minecraft/world/entity/projectile/ThrownTrident	33	net/minecraft/world/entity/projectile/AbstractArrow	-	-	-	paper-server-1.20.1
 F	net/minecraft/world/entity/projectile/ThrownTrident	clientSideReturnTridentTickCount	I	1	-
 F	net/minecraft/world/entity/projectile/ThrownTrident	dealtDamage	Z	1	-
+F	net/minecraft/world/entity/projectile/ThrownTrident	tridentItem	Lnet/minecraft/world/item/ItemStack;	1	-
 M	net/minecraft/world/entity/projectile/ThrownTrident	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/ThrownTrident;>;Lnet/minecraft/world/level/Level;)V
 C	net/minecraft/world/entity/projectile/WitherSkull	33	net/minecraft/world/entity/projectile/AbstractHurtingProjectile	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/entity/projectile/WitherSkull	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/projectile/WitherSkull;>;Lnet/minecraft/world/level/Level;)V
@@ -4233,12 +4236,17 @@ M	net/minecraft/world/level/BaseSpawner	serverTick	(Lnet/minecraft/server/level/
 M	net/minecraft/world/level/BaseSpawner	setEntityId	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V
 M	net/minecraft/world/level/BaseSpawner	setNextSpawnData	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/SpawnData;)V	1	-
 C	net/minecraft/world/level/BlockAndTintGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.20.1
+C	net/minecraft/world/level/BlockCollisions	33	com/google/common/collect/AbstractIterator	-	<T:Ljava/lang/Object;>Lcom/google/common/collect/AbstractIterator<TT;>;	-	paper-server-1.20.1
+Q	net/minecraft/world/level/BlockCollisions
+M	net/minecraft/world/level/BlockCollisions	<init>	(Lnet/minecraft/world/level/CollisionGetter;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;ZLjava/util/function/BiFunction;)V	1	(Lnet/minecraft/world/level/CollisionGetter;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;ZLjava/util/function/BiFunction<Lnet/minecraft/core/BlockPos$MutableBlockPos;Lnet/minecraft/world/phys/shapes/VoxelShape;TT;>;)V
+M	net/minecraft/world/level/BlockCollisions	computeNext	()Ljava/lang/Object;	4	()TT;
 C	net/minecraft/world/level/BlockGetter	1537	java/lang/Object	net/minecraft/world/level/LevelHeightAccessor	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/ChunkPos	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/CollisionGetter	1537	java/lang/Object	net/minecraft/world/level/BlockGetter	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/CommonLevelAccessor	1537	java/lang/Object	net/minecraft/world/level/EntityGetter,net/minecraft/world/level/LevelReader,net/minecraft/world/level/LevelSimulatedRW	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/DataPackConfig	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/DataPackConfig
+M	net/minecraft/world/level/DataPackConfig	<init>	(Ljava/util/List;Ljava/util/List;)V	1	(Ljava/util/List<Ljava/lang/String;>;Ljava/util/List<Ljava/lang/String;>;)V
 C	net/minecraft/world/level/EmptyBlockGetter	16433	java/lang/Enum	net/minecraft/world/level/BlockGetter	Ljava/lang/Enum<Lnet/minecraft/world/level/EmptyBlockGetter;>;Lnet/minecraft/world/level/BlockGetter;	-	paper-server-1.20.1
 E	net/minecraft/world/level/EmptyBlockGetter	1
 F	net/minecraft/world/level/EmptyBlockGetter	INSTANCE	Lnet/minecraft/world/level/EmptyBlockGetter;	16409	-
@@ -4343,6 +4351,7 @@ R	net/minecraft/world/level/WorldDataConfiguration	dataPacks	Lnet/minecraft/worl
 R	net/minecraft/world/level/WorldDataConfiguration	enabledFeatures	Lnet/minecraft/world/flag/FeatureFlagSet;	-
 F	net/minecraft/world/level/WorldDataConfiguration	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/WorldDataConfiguration;>;
 F	net/minecraft/world/level/WorldDataConfiguration	DEFAULT	Lnet/minecraft/world/level/WorldDataConfiguration;	25	-
+M	net/minecraft/world/level/WorldDataConfiguration	<init>	(Lnet/minecraft/world/level/DataPackConfig;Lnet/minecraft/world/flag/FeatureFlagSet;)V	1	-
 C	net/minecraft/world/level/WorldGenLevel	1537	java/lang/Object	net/minecraft/world/level/ServerLevelAccessor	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/biome/Biome	49	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/biome/Biome$Precipitation	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/level/biome/Biome$Precipitation;>;	16409	paper-server-1.20.1
@@ -6164,6 +6173,8 @@ C	net/minecraft/world/level/storage/loot/LootParams	33	java/lang/Object	-	-	-	pa
 C	net/minecraft/world/level/storage/loot/LootPool	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/storage/loot/LootPool
 C	net/minecraft/world/level/storage/loot/LootTable	33	java/lang/Object	-	-	-	paper-server-1.20.1
+F	net/minecraft/world/level/storage/loot/LootTable	functions	[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	16	-
+F	net/minecraft/world/level/storage/loot/LootTable	pools	[Lnet/minecraft/world/level/storage/loot/LootPool;	16	-
 C	net/minecraft/world/level/storage/loot/functions/LootItemFunction	1537	java/lang/Object	net/minecraft/world/level/storage/loot/LootContextUser,java/util/function/BiFunction	Ljava/lang/Object;Lnet/minecraft/world/level/storage/loot/LootContextUser;Ljava/util/function/BiFunction<Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/storage/loot/LootContext;Lnet/minecraft/world/item/ItemStack;>;	-	paper-server-1.20.1
 Q	net/minecraft/world/level/storage/loot/functions/LootItemFunction
 C	net/minecraft/world/level/storage/loot/functions/LootItemFunctions	33	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -6518,9 +6529,6 @@ H	net/minecraft/world/item/Equipable	getEquipmentSlot	()Lnet/minecraft/world/ent
 H	net/minecraft/world/item/SignApplicator	tryApplyToSign	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/SignBlockEntity;ZLnet/minecraft/world/entity/player/Player;)Z	1025	-
 H	net/minecraft/world/level/BlockAndTintGetter	getLightEngine	()Lnet/minecraft/world/level/lighting/LevelLightEngine;	1025	-
 H	net/minecraft/world/level/BlockAndTintGetter	getShade	(Lnet/minecraft/core/Direction;Z)F	1025	-
-H	net/minecraft/world/level/CollisionGetter	getChunkForCollisions	(II)Lnet/minecraft/world/level/BlockGetter;	1025	-
-H	net/minecraft/world/level/CollisionGetter	getEntityCollisions	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;	1025	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List<Lnet/minecraft/world/phys/shapes/VoxelShape;>;
-H	net/minecraft/world/level/CollisionGetter	getWorldBorder	()Lnet/minecraft/world/level/border/WorldBorder;	1025	-
 H	net/minecraft/world/level/EntityGetter	getEntities	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;	1025	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate<-Lnet/minecraft/world/entity/Entity;>;)Ljava/util/List<Lnet/minecraft/world/entity/Entity;>;
 H	net/minecraft/world/level/EntityGetter	getEntities	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;Ljava/util/List;)V	1025	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate<-Lnet/minecraft/world/entity/Entity;>;Ljava/util/List<Lnet/minecraft/world/entity/Entity;>;)V
 H	net/minecraft/world/level/EntityGetter	getEntities	(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;	1025	<T:Lnet/minecraft/world/entity/Entity;>(Lnet/minecraft/world/level/entity/EntityTypeTest<Lnet/minecraft/world/entity/Entity;TT;>;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate<-TT;>;)Ljava/util/List<TT;>;

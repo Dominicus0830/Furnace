@@ -17,7 +17,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
     /** Paper lootableData: 다시 채우기 기록(Paper.LootableData). */
     private final org.domi.furnace.server.loot.LootableData lootableData = new org.domi.furnace.server.loot.LootableData();
     /** Paper maxStack: 한 칸에 들어가는 최대 개수(플러그인이 바꾼다, 저장하지 않는다). */
-    private int maxStack = 99;
+    private int maxStack = 64;
 
     protected AbstractMinecartContainer(EntityType type, ChunkLevel level, int id, int size) {
         super(type, level, id);
@@ -58,7 +58,7 @@ public abstract class AbstractMinecartContainer extends AbstractMinecart impleme
         super.destroy(source, attacker);
         if (level.gameRule("doEntityDrops")) {   // chestVehicleDestroyed: 규칙이 꺼져 있으면 피글린 분노도 없다
             dropContents();
-            if (attacker instanceof Player p) PiglinAi.angerNearbyPiglins(level, p, true);
+            if (directHit == null && attacker instanceof Player p) PiglinAi.angerNearbyPiglins(level, p, true);
         }
     }
 

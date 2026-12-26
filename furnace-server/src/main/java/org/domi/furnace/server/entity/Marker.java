@@ -19,6 +19,9 @@ public class Marker extends Entity {
     }
 
     @Override public void tick() {}
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+    @Override protected boolean canAddPassenger(Rider r) { return false; }
+    @Override protected boolean couldAcceptPassenger() { return false; }
 
     @Override public boolean broadcastToPlayer(Player p) { return false; }
 

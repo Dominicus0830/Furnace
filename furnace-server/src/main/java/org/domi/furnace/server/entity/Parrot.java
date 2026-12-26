@@ -16,7 +16,7 @@ import org.domi.furnace.server.entity.ai.goal.*;
 import org.domi.furnace.server.entity.ai.navigation.FlyingPathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathNavigation;
 import org.domi.furnace.server.entity.ai.navigation.PathType;
-import org.domi.furnace.server.entity.ai.util.DefaultRandomPos;
+import org.domi.furnace.server.entity.ai.util.LandRandomPos;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
@@ -287,7 +287,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     public float getVoicePitch() { return getPitch(random); }
 
     @Override
-    public String getAmbientSound() { return getAmbient(level, random); }
+    public String getAmbientSound() { return getAmbient(level, level.random()); }
 
     /** Parrot.getAmbient(level, random): 난이도가 평화가 아니면 1/1000 로 흉내 소리. */
     static String getAmbient(org.domi.furnace.server.block.ChunkLevel level, org.domi.furnace.server.block.RandomSource random) {
@@ -309,7 +309,7 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
         @Override
         protected double[] getPosition() {
             double[] v = null;
-            if (mob.isInWater()) v = DefaultRandomPos.getPos(mob, 15, 15);
+            if (mob.isInWater()) v = LandRandomPos.getPos(mob, 15, 15);
             if (mob.random().nextFloat() >= probability) v = treePos();
             return v == null ? super.getPosition() : v;
         }
@@ -342,4 +342,9 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     /** getStandingEyeHeight(1.20.1). */
     @Override
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.6F; }
+
+    @Override public boolean isPushable() { return true; }
+
+    /** Parrot.doPush: 플레이어는 밀지 않는다. */
+    @Override protected void doPush(Player p) {}
 }

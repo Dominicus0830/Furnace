@@ -1,4 +1,4 @@
-#furnace-ports 1 1.21.1 area=4
+#furnace-ports 1 1.20.1 area=4
 # 이식 줄 — 아이템·인벤토리 영역. 형식: src/shimspec/ports-<판>/README.md
 class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu
   static calculateIncreasedRepairCost(I)I -> calculateIncreasedRepairCost check=pure
@@ -43,8 +43,6 @@ class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
   getFutureTraderXp()I -> getFutureTraderXp check=menu
 class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=menu
   isLit()Z -> isLit check=menu
-  getBurnProgress()F -> getBurnProgress check=menu
-  getLitProgress()F -> getLitProgress check=menu
 # 창 묶음 2(2026-12-05): 짝 카드 바로 씀·서버 이름만 다른 것 — 원시형·String 인자
 class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
   setData(II)V -> setData check=menu
@@ -55,7 +53,6 @@ class net.minecraft.world.inventory.AnvilMenu = menu.AnvilMenu kind=menu
   getCost()I -> cost check=menu
   setItemName(Ljava/lang/String;)Z -> setItemName check=menu
 class net.minecraft.world.inventory.CraftingMenu = menu.CraftingMenu kind=menu
-  beginPlacingRecipe()V -> beginPlacingRecipe check=menu
 class net.minecraft.world.inventory.LoomMenu = menu.LoomMenu kind=menu
   getSelectedBannerPatternIndex()I -> selectedBannerPatternIndex check=menu
 class net.minecraft.world.inventory.StonecutterMenu = menu.StonecutterMenu kind=menu
@@ -68,7 +65,6 @@ class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContain
 class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=menu
   canSmelt(Lnet/minecraft/world/item/ItemStack;)Z -> canSmelt check=menu
 class net.minecraft.world.item.enchantment.EnchantmentHelper = item.EnchantTools kind=value
-  static hasAnyEnchantments(Lnet/minecraft/world/item/ItemStack;)Z -> hasAny check=pure
 # 창 묶음 4(2026-12-05, 777 의 플레이어 인자): 창 메서드가 플레이어를 받는다 — 서버 메서드에는 그 플레이어 연결의 MenuPlayer 가 넘어간다
 class net.minecraft.world.inventory.AbstractContainerMenu = menu.AbstractContainerMenu kind=menu
   removed(Lnet/minecraft/world/entity/player/Player;)V -> removed check=menu
@@ -109,7 +105,6 @@ class net.minecraft.world.item.ItemStack = item.ItemTools kind=item
   isDamageableItem()Z -> isDamageable check=pure
   isDamaged()Z -> isDamaged check=pure
   isStackable()Z -> isStackable check=pure
-  isEnchanted()Z -> isEnchanted check=pure
   getDestroySpeed(Lnet/minecraft/world/level/block/state/BlockState;)F -> destroySpeed check=pure
 # 서버가 연 창의 컨테이너 거울(2026-12-05, kinds/container.md): 손 거울 NmsMenus.OwnedContainer 가 이 스텁을 부른다(연결 줄 없음 — NMS Container 는 인터페이스)
 class net.minecraft.world.Container = menu.Container kind=container

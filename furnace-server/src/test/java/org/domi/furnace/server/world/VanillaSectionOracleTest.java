@@ -131,8 +131,8 @@ class VanillaSectionOracleTest {
             if (c[2] < 0) negativeFluid++;
         }
         assertEquals(289, nonEmptyDiff, "놓은 섹션과 읽은 섹션의 nonEmpty 가 다른 수");
-        assertEquals(103, tickingDiff, "놓은 섹션과 읽은 섹션의 무작위 틱 판정이 다른 수");
-        assertEquals(90, negativeFluid, "읽은 뒤 바꾼 섹션의 tickingFluid 음수 수");
+        assertEquals(137, tickingDiff, "놓은 섹션과 읽은 섹션의 무작위 틱 판정이 다른 수");
+        assertEquals(85, negativeFluid, "읽은 뒤 바꾼 섹션의 tickingFluid 음수 수");
     }
 
     /**

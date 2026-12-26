@@ -6,27 +6,34 @@ public class PaperSchoolableFish extends org.bukkit.craftbukkit.entity.CraftFish
 
     public PaperSchoolableFish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    private static final Class<org.domi.furnace.api.entity.MobState> S = org.domi.furnace.api.entity.MobState.class;
+
+    /** Paper: null 이면 IllegalArgumentException. */
     @Override
     public void startFollowing(io.papermc.paper.entity.SchoolableFish leader) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("SchoolableFish#startFollowing", "fish schools are not reachable from plugins yet");
+        com.google.common.base.Preconditions.checkArgument(leader != null, "leader cannot be null");
+        var to = ((org.bukkit.craftbukkit.entity.CraftEntity) leader).furnaceHandle();
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), S, s -> s.startFollowingFish(to), "SchoolableFish#startFollowing");
     }
 
     @Override
     public void stopFollowing() {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("SchoolableFish#stopFollowing", "fish schools are not reachable from plugins yet");
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), S, org.domi.furnace.api.entity.MobState::stopFollowingFish, "SchoolableFish#stopFollowing");
     }
 
     @Override
     public int getSchoolSize() {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("SchoolableFish#getSchoolSize", "fish schools are not reachable from plugins yet");
+        return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), S, org.domi.furnace.api.entity.MobState::fishSchoolSize, 1, "SchoolableFish#getSchoolSize");
     }
 
     @Override
     public io.papermc.paper.entity.SchoolableFish getSchoolLeader() {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("SchoolableFish#getSchoolLeader", "fish schools are not reachable from plugins yet");
+        java.util.UUID id = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), S, org.domi.furnace.api.entity.MobState::fishSchoolLeader, null, "SchoolableFish#getSchoolLeader");
+        return id != null && org.bukkit.Bukkit.getEntity(id) instanceof io.papermc.paper.entity.SchoolableFish fish ? fish : null;
     }
 
-    /** 바닐라 AbstractSchoolingFish#getMaxSchoolSize: 연어 5, 나머지 8. */
     @Override
-    public int getMaxSchoolSize() { return this instanceof org.bukkit.entity.Salmon ? 5 : 8; }
+    public int getMaxSchoolSize() {
+        return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), S, org.domi.furnace.api.entity.MobState::fishMaxSchoolSize, 8, "SchoolableFish#getMaxSchoolSize");
+    }
 }

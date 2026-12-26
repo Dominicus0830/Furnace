@@ -86,6 +86,7 @@ public class DimensionTestLevel extends ChunkLevel {
                 e.setOldPosAndRot();
                 e.tickCount++;
                 e.tick();
+                e.postTick();
             }
         }
     }

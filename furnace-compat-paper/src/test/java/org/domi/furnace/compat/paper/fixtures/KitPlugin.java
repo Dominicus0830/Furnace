@@ -41,7 +41,7 @@ public final class KitPlugin extends JavaPlugin implements Listener {
             ItemMeta meta = sword.getItemMeta();
             meta.setDisplayName("§6Kit Sword");
             meta.setLore(new ArrayList<>(List.of("§7first", "§7second")));
-            meta.addEnchant(Enchantment.SHARPNESS, 3, true);
+            meta.addEnchant(Enchantment.DAMAGE_ALL, 3, true);
             meta.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(this, "kit"), PersistentDataType.STRING, "starter");
             sword.setItemMeta(meta);
             leftovers = inv.addItem(sword, new ItemStack(Material.BREAD, 5)).size();

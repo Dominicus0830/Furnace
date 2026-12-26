@@ -1,4 +1,4 @@
-// S→C 엔티티 줍기 동작(take_item_entity 0x6F): 주운 엔티티 id, 주운 엔티티 id, 개수. 클라이언트가 날아가는 모습과 소리를 낸다.
+// S→C 엔티티 줍기 동작(take_item_entity 0x67): 주운 엔티티 id, 주운 엔티티 id, 개수. 클라이언트가 날아가는 모습과 소리를 낸다.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

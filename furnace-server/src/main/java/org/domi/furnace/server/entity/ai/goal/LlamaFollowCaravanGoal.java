@@ -87,7 +87,7 @@ public class LlamaFollowCaravanGoal extends Goal {
             double dist = Math.sqrt(llama.distSqr(head));
             double dx = head.x() - llama.x(), dy = head.y() - llama.y(), dz = head.z() - llama.z();
             double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            double s = len < 1.0E-5F ? 0.0 : Math.max(dist - 2.0, 0.0) / len;
+            double s = len < 1.0E-4 ? 0.0 : Math.max(dist - 2.0, 0.0) / len;
             llama.getNavigation().moveTo(llama.x() + dx * s, llama.y() + dy * s, llama.z() + dz * s, speedModifier);
         }
     }

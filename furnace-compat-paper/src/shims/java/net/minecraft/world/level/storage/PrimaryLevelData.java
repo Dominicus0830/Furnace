@@ -381,7 +381,7 @@ class PrimaryLevelData {
         if (live == null) scratchInitialized = initialized;
     }
 
-    private boolean mainWorld() { return live.equals(org.bukkit.Bukkit.getWorlds().get(0)); }
+    private boolean mainWorld() { return live == org.bukkit.craftbukkit.CraftServer.INSTANCE.furnaceMainWorld(); }
 
     /** 바닐라 getScheduledEvents: /schedule 로 건 함수. */
     @Override

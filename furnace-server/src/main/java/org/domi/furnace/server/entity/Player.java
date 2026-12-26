@@ -950,6 +950,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void markDisconnected() {
         this.disconnected = true;
+        chat().chain().close();
         bumpRoster();
         org.domi.furnace.server.entity.view.EntityViewRules.playerGone(this);   // 이 접속으로 건 보이기·변장 규칙
         apiTasks.retire();   // 플러그인 EntityScheduler: 접속 종료 = 엔티티가 사라짐
@@ -1287,7 +1288,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     }
 
     /**
-     * 로그인·구성 단계: 플레이어 객체는 있지만 클라이언트가 아직 플레이 패킷을 읽지 못한다. 이때 플러그인이 보낸 것은 월드에 들어갈 때까지 모은다.
+     * 로그인 단계: 플레이어 객체는 있지만 클라이언트가 아직 플레이 패킷을 읽지 못한다. 이때 플러그인이 보낸 것은 월드에 들어갈 때까지 모은다.
      */
     private volatile boolean entering;
 
@@ -1369,6 +1370,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void kickForced(Packet packet) {
         if (packet instanceof org.domi.furnace.server.net.protocol.play.Disconnect d) {
             kickReason = d.reason();
+            chat().chain().close();   // Paper onDisconnect: 내보내기로 정해지면 줄에 남은 채팅·명령은 버린다
             org.domi.furnace.api.text.Text r = localize(d.reason());
             if (r != d.reason()) packet = new org.domi.furnace.server.net.protocol.play.Disconnect(r);
         }
@@ -1777,7 +1779,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!peekHurtMarked()) return;
         if (!velocityEventAllows()) return;
         clearHurtMarked();
-        sendCurrentVelocity();
+        sendCurrentVelocity();   // broadcastAndSend: 본인과 보는 사람 모두
+        double[] v = motion.velocity();
+        vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
+    }
+
+    /** ServerEntity.sendChanges 가운데 플레이어의 속도: 보는 사람에게만(주인 스레드, 몹 틱 앞). */
+    public void sendTrackedVelocity() {
+        var pkt = motion.takeTrackedVelocity();
+        if (pkt != null) vitals.broadcastToTrackers(pkt);
     }
 
     /** 주인 region 이 아직 없으면(접속 중·시험) 바로, 있으면 {@link #runOnOwner}. */
@@ -1824,7 +1834,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         runOnOwnerOrNow(() -> {
             double[] v = motion.velocity();
             double[] n = LivingEntity.knockedBack(gameEvents(), this, attacker, cause, str, v, motion.knockedBack(str, nx, nz));
-            if (n != null) motion.setVelocity(n[0], n[1], n[2]);
+            if (n == null) return;
+            motion.setVelocity(n[0], n[1], n[2]);
+            motion.setHasImpulse(true);
         });
     }
 
@@ -1848,7 +1860,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             int i = 3 - k, ws = 5 + i;
             ItemStack stack = inventory.get(ws);
             if (stack.isEmpty() || fire && org.domi.furnace.server.item.ItemTools.isFireResistant(stack)) continue;
-            if (!Enchants.isArmorItem(stack) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
+            if (!org.domi.furnace.server.loot.Enchantment.Category.isArmor(org.domi.furnace.server.item.ItemTools.itemName(stack)) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
             // ItemStack.hurtAndBreak: 내구성 인챈트 확률·PlayerItemDamageEvent·PlayerItemBreakEvent
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
@@ -3598,21 +3610,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!wakeThen(go)) go.run();
     }
 
-    /**
-     * 엔더 진주 순간이동(Paper ServerPlayer.changeDimension, TeleportCause ENDER_PEARL): PlayerTeleportEvent 가 정한 도착 위치, 취소하거나 도착을 비우면 null.
-     * 처리기가 다른 월드로 바꾸면 그 월드로 보낸다(그 월드가 없으면 null).
-     */
-    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget pearlTeleport(double x, double y, double z) {
-        var t = vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "ENDER_PEARL", 0);
-        if (t == null) return null;
-        if (!t.dimension().equals(dimension())) {
-            var target = currentLevel instanceof org.domi.furnace.server.world.RegionLevel rl ? rl.world().otherWorld(t.dimension()) : null;
-            if (target == null || target.isUnloaded()) return null;
-            return worldTeleportAfterEvent(target, t.x(), t.y(), t.z(), t.yaw(), t.pitch(), org.domi.furnace.api.entity.Entity.TP_RETAIN_OPEN_INVENTORY, ok -> { }) ? t : null;
-        }
-        if (t.x() == x && t.y() == y && t.z() == z && t.yaw() == yaw() && t.pitch() == pitch()) teleportTo0(x, y, z);
-        else correctTo(t.x(), t.y(), t.z(), t.yaw(), t.pitch());
-        return t;
+    /** 엔더 진주 순간이동의 PlayerTeleportEvent(ENDER_PEARL): 정해진 도착 위치(좌표와 회전만 쓴다 — 월드는 못 바꾼다), 취소하거나 도착을 비우면 null. */
+    public org.domi.furnace.server.plugin.GameEvents.TeleportTarget askPearlTeleport(double x, double y, double z) {
+        return vitals().env().gameEvents().playerTeleportTarget(this, dimension(), x, y, z, yaw(), pitch(), "ENDER_PEARL", 0);
     }
 
     private void teleportTo0(double x, double y, double z) {

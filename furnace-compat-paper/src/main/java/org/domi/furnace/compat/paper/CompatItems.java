@@ -10,7 +10,7 @@ public final class CompatItems {
 
     /** 평범한 ItemStack 의 새 칸(ItemStack 생성자용). */
     public static ItemSlot plainSlot(Material type, int amount) {
-        if (type == null) throw new IllegalArgumentException("Material is null");
+        if (type == null) throw new IllegalArgumentException("Material cannot be null");
         return new PlainSlot(new org.domi.furnace.api.item.ItemStack(type.getKey().toString(), Math.max(0, amount)), amount);
     }
 
@@ -47,7 +47,7 @@ public final class CompatItems {
 
     /** 서버로 보낼 값 — 평범한 ItemStack 만 들 수 있는 음수 내구도를 뺀다(바닐라 setDamageValue 는 0 아래로 내려가지 않는다). */
     public static org.domi.furnace.api.item.ItemStack serverValue(org.domi.furnace.api.item.ItemStack s) {
-        return s.damage() < 0 ? s.editTag(tag -> tag.remove("Damage")) : s;
+        return ItemTags.damage(s.tag()) < 0 ? s.editTag(tag -> tag.remove("Damage")) : s;
     }
 
     /** Furnace 종류 키 → Material. */

@@ -195,12 +195,6 @@ public interface PluginFormat {
     default java.util.Set<String> bootstrapPlugins(java.util.List<BootstrapEntry> entries, java.nio.file.Path pluginsDir) { return java.util.Set.of(); }
 
     /**
-     * 레지스트리·태그를 읽는 동안 끼어들 걸이(Paper 의 LifecycleEvents.TAGS·RegistryEvents 자리). 없으면 null(기본). 서버는 데이터를 읽을 때마다
-     * 이 값을 다시 묻고, 부트스트랩이 끝난 뒤에만 부른다.
-     */
-    default org.domi.furnace.api.registry.RegistryEditor registryEditor() { return null; }
-
-    /**
      * 이 형식 플러그인의 클래스로더. 그 형식의 플러그인이 자기 로더를 정해진 타입으로 보는 경우(Paper 의 {@code ConfiguredPluginClassLoader})에
      * 어댑터가 {@link PluginJarLoader} 를 상속해 준다. null(기본)이면 서버가 기본 로더를 만든다.
      *

@@ -1,4 +1,4 @@
-// S→C 플레이어 사망(0x3C) — 사망 화면과 그 메시지(showDeathMessages 가 꺼지면 빈 문자열).
+// S→C 플레이어 사망(0x38) — 사망 화면과 그 메시지(showDeathMessages 가 꺼지면 빈 문자열).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

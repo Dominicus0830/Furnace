@@ -94,8 +94,8 @@ class ItemSerializationTest {
         ItemMeta m = s.getItemMeta();
         m.setDisplayName("§6Excalibur");
         m.setLore(List.of("§7first", "second"));
-        m.addEnchant(Enchantment.SHARPNESS, 5, true);
-        m.addEnchant(Enchantment.UNBREAKING, 3, true);
+        m.addEnchant(Enchantment.DAMAGE_ALL, 5, true);
+        m.addEnchant(Enchantment.DURABILITY, 3, true);
         m.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_UNBREAKABLE);
         m.setUnbreakable(true);
         m.setCustomModelData(12);
@@ -112,8 +112,8 @@ class ItemSerializationTest {
         ItemMeta m = s.getItemMeta();
         assertEquals("§6Excalibur", m.getDisplayName());
         assertEquals(List.of("§7first", "second"), m.getLore());
-        assertEquals(5, m.getEnchantLevel(Enchantment.SHARPNESS));
-        assertEquals(3, m.getEnchantLevel(Enchantment.UNBREAKING));
+        assertEquals(5, m.getEnchantLevel(Enchantment.DAMAGE_ALL));
+        assertEquals(3, m.getEnchantLevel(Enchantment.DURABILITY));
         assertTrue(m.hasItemFlag(ItemFlag.HIDE_ENCHANTS));
         assertTrue(m.hasItemFlag(ItemFlag.HIDE_UNBREAKABLE));
         assertTrue(m.isUnbreakable());
@@ -330,7 +330,7 @@ class ItemSerializationTest {
         meta.put("display-name", "{\"extra\":[{\"italic\":false,\"color\":\"red\",\"text\":\"Hot\"}],\"text\":\"\"}");
         meta.put("lore", new ArrayList<>(List.of("{\"extra\":[{\"italic\":false,\"text\":\"a\"}],\"text\":\"\"}", "plain legacy")));
         meta.put("enchants", new LinkedHashMap<>(Map.of("minecraft:fire_aspect", 2)));
-        meta.put("ItemFlags", new ArrayList<>(List.of("HIDE_ATTRIBUTES", "HIDE_REMOVED_LONG_AGO")));
+        meta.put("ItemFlags", new ArrayList<>(List.of("HIDE_ENCHANTS", "HIDE_REMOVED_LONG_AGO")));
         meta.put("PublicBukkitValues", "{\"foo:bar\":\"baz\",\"foo:n\":7}");
         meta.put("Damage", 9);
         Map<String, Object> m = new LinkedHashMap<>();
@@ -345,7 +345,7 @@ class ItemSerializationTest {
         assertEquals("§cHot", im.getDisplayName());
         assertEquals(List.of("a", "plain legacy"), im.getLore());
         assertEquals(2, im.getEnchantLevel(Enchantment.FIRE_ASPECT));
-        assertTrue(im.hasItemFlag(ItemFlag.HIDE_ATTRIBUTES), "알 수 없는 옛 이름은 무시, 아는 것은 적용");
+        assertTrue(im.hasItemFlag(ItemFlag.HIDE_ENCHANTS), "알 수 없는 옛 이름은 무시, 아는 것은 적용");
         assertEquals("baz", im.getPersistentDataContainer().get(new NamespacedKey("foo", "bar"), PersistentDataType.STRING));
         assertEquals(7, im.getPersistentDataContainer().get(new NamespacedKey("foo", "n"), PersistentDataType.INTEGER));
         assertEquals(9, ((Damageable) im).getDamage());
@@ -366,7 +366,7 @@ class ItemSerializationTest {
         m.put("enchantments", new LinkedHashMap<>(Map.of("minecraft:efficiency", 4)));
         ItemStack s = ItemStack.deserialize(m);
         assertEquals(5, s.getDurability());
-        assertEquals(4, s.getEnchantmentLevel(Enchantment.EFFICIENCY));
+        assertEquals(4, s.getEnchantmentLevel(Enchantment.DIG_SPEED));
 
         assertThrows(IllegalArgumentException.class, () -> ItemStack.deserialize(Map.of("v", 3955, "type", "NOT_A_THING")));
 
