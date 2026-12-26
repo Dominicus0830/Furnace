@@ -115,9 +115,9 @@ class ChiseledBookShelfTest {
         var inv = HopperBlockEntity.getContainerAt(level, POS);
         assertNotNull(inv);
         assertEquals(6, inv.size());
-        // 책만, 빈 칸에 한 권만
+        // 책만, 빈 칸에(1.20.1 은 넣으려는 수를 보지 않는다)
         assertTrue(inv.canPlaceItem(0, item("book", 1)));
-        assertFalse(inv.canPlaceItem(0, item("book", 2)));
+        assertTrue(inv.canPlaceItem(0, item("book", 2)));
         assertFalse(inv.canPlaceItem(0, item("stone", 1)));
         ItemStack rest = HopperBlockEntity.addItem(null, inv, item("book", 1), Dir.UP);
         assertTrue(rest.isEmpty());
@@ -198,7 +198,7 @@ class ChiseledBookShelfTest {
         assertTrue(org.domi.furnace.server.block.types.ShulkerBoxBlock.canOpen(up, level, POS, be));
         // 열리는 중이면 막혀도 참
         level.setBlock(POS.above(), B.defaultState("minecraft:stone"), 3);
-        be.triggerEvent(1, 1);
+        be.triggerEvent(level, 1, 1);
         assertTrue(org.domi.furnace.server.block.types.ShulkerBoxBlock.canOpen(up, level, POS, be));
     }
 }
