@@ -74,6 +74,7 @@ class LaunchProjectileTest {
                 List<String> during = new ArrayList<>();
                 RecorderPlugin.ACTIONS.put("ProjectileLaunchEvent", e -> {
                     var spawn = (EntitySpawnEvent) e;
+                    during.add(spawn.getEntity().isValid() + " " + spawn.getEntity().isDead());
                     spawn.setCancelled(true);
                 });
                 Arrow cancelled = player.launchProjectile(Arrow.class);
@@ -83,7 +84,7 @@ class LaunchProjectileTest {
                 assertEquals(AbstractArrow.PickupStatus.ALLOWED, cancelled.getPickupStatus());
                 cancelled.setVelocity(new Vector(0.0, 1.0, 0.0));
                 assertEquals(new Vector(0.0, 1.0, 0.0), cancelled.getVelocity());
-                assertEquals(List.of("false false false"), during);
+                assertEquals(List.of("false false"), during);
                 assertNotNull(cancelled);
                 assertFalse(cancelled.isValid(), "취소되면 월드에 들어가지 않는다");
                 return null;

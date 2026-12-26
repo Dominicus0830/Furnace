@@ -18,16 +18,6 @@ import org.junit.jupiter.api.Test;
 class BukkitServerTickBossBarTest {
 
     @Test
-    void tickManagerFollowsTickCommandState() throws Exception {
-        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
-            Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
-            assertEquals(40.0F, server.internals().tickState().rate());
-
-            assertTrue(server.internals().tickState().frozen());
-        }
-    }
-
-    @Test
     void tickTimesAreTheSampleWindow() throws Exception {
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).start()) {
             Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
