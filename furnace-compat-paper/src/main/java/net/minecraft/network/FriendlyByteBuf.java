@@ -457,20 +457,20 @@ public class FriendlyByteBuf extends ByteBuf {
 
 
     @Override public int capacity() { return source.capacity(); }
-    @Override public FriendlyByteBuf capacity(int p0) { source.capacity(p0); return this; }
+    @Override public ByteBuf capacity(int p0) { source.capacity(p0); return this; }
     @Override public int maxCapacity() { return source.maxCapacity(); }
     @Override public io.netty.buffer.ByteBufAllocator alloc() { return source.alloc(); }
     @Override public java.nio.ByteOrder order() { return source.order(); }
-    @Override public io.netty.buffer.ByteBuf order(java.nio.ByteOrder p0) { return source.order(p0); }
-    @Override public io.netty.buffer.ByteBuf unwrap() { return source.unwrap(); }
+    @Override public ByteBuf order(java.nio.ByteOrder p0) { return source.order(p0); }
+    @Override public ByteBuf unwrap() { return source.unwrap(); }
     @Override public boolean isDirect() { return source.isDirect(); }
     @Override public boolean isReadOnly() { return source.isReadOnly(); }
-    @Override public io.netty.buffer.ByteBuf asReadOnly() { return source.asReadOnly(); }
+    @Override public ByteBuf asReadOnly() { return source.asReadOnly(); }
     @Override public int readerIndex() { return source.readerIndex(); }
-    @Override public FriendlyByteBuf readerIndex(int p0) { source.readerIndex(p0); return this; }
+    @Override public ByteBuf readerIndex(int p0) { source.readerIndex(p0); return this; }
     @Override public int writerIndex() { return source.writerIndex(); }
-    @Override public FriendlyByteBuf writerIndex(int p0) { source.writerIndex(p0); return this; }
-    @Override public FriendlyByteBuf setIndex(int p0, int p1) { source.setIndex(p0, p1); return this; }
+    @Override public ByteBuf writerIndex(int p0) { source.writerIndex(p0); return this; }
+    @Override public ByteBuf setIndex(int p0, int p1) { source.setIndex(p0, p1); return this; }
     @Override public int readableBytes() { return source.readableBytes(); }
     @Override public int writableBytes() { return source.writableBytes(); }
     @Override public int maxWritableBytes() { return source.maxWritableBytes(); }
@@ -478,14 +478,14 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public boolean isReadable(int p0) { return source.isReadable(p0); }
     @Override public boolean isWritable() { return source.isWritable(); }
     @Override public boolean isWritable(int p0) { return source.isWritable(p0); }
-    @Override public FriendlyByteBuf clear() { source.clear(); return this; }
-    @Override public FriendlyByteBuf markReaderIndex() { source.markReaderIndex(); return this; }
-    @Override public FriendlyByteBuf resetReaderIndex() { source.resetReaderIndex(); return this; }
-    @Override public FriendlyByteBuf markWriterIndex() { source.markWriterIndex(); return this; }
-    @Override public FriendlyByteBuf resetWriterIndex() { source.resetWriterIndex(); return this; }
-    @Override public FriendlyByteBuf discardReadBytes() { source.discardReadBytes(); return this; }
-    @Override public FriendlyByteBuf discardSomeReadBytes() { source.discardSomeReadBytes(); return this; }
-    @Override public FriendlyByteBuf ensureWritable(int p0) { source.ensureWritable(p0); return this; }
+    @Override public ByteBuf clear() { source.clear(); return this; }
+    @Override public ByteBuf markReaderIndex() { source.markReaderIndex(); return this; }
+    @Override public ByteBuf resetReaderIndex() { source.resetReaderIndex(); return this; }
+    @Override public ByteBuf markWriterIndex() { source.markWriterIndex(); return this; }
+    @Override public ByteBuf resetWriterIndex() { source.resetWriterIndex(); return this; }
+    @Override public ByteBuf discardReadBytes() { source.discardReadBytes(); return this; }
+    @Override public ByteBuf discardSomeReadBytes() { source.discardSomeReadBytes(); return this; }
+    @Override public ByteBuf ensureWritable(int p0) { source.ensureWritable(p0); return this; }
     @Override public int ensureWritable(int p0, boolean p1) { return source.ensureWritable(p0, p1); }
     @Override public boolean getBoolean(int p0) { return source.getBoolean(p0); }
     @Override public byte getByte(int p0) { return source.getByte(p0); }
@@ -507,39 +507,39 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public char getChar(int p0) { return source.getChar(p0); }
     @Override public float getFloat(int p0) { return source.getFloat(p0); }
     @Override public double getDouble(int p0) { return source.getDouble(p0); }
-    @Override public FriendlyByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1) { source.getBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1, int p2) { source.getBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1, int p2, int p3) { source.getBytes(p0, p1, p2, p3); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, byte[] p1) { source.getBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, byte[] p1, int p2, int p3) { source.getBytes(p0, p1, p2, p3); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, java.nio.ByteBuffer p1) { source.getBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf getBytes(int p0, java.io.OutputStream p1, int p2) throws java.io.IOException { source.getBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1) { source.getBytes(p0, p1); return this; }
+    @Override public ByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1, int p2) { source.getBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf getBytes(int p0, io.netty.buffer.ByteBuf p1, int p2, int p3) { source.getBytes(p0, p1, p2, p3); return this; }
+    @Override public ByteBuf getBytes(int p0, byte[] p1) { source.getBytes(p0, p1); return this; }
+    @Override public ByteBuf getBytes(int p0, byte[] p1, int p2, int p3) { source.getBytes(p0, p1, p2, p3); return this; }
+    @Override public ByteBuf getBytes(int p0, java.nio.ByteBuffer p1) { source.getBytes(p0, p1); return this; }
+    @Override public ByteBuf getBytes(int p0, java.io.OutputStream p1, int p2) throws java.io.IOException { source.getBytes(p0, p1, p2); return this; }
     @Override public int getBytes(int p0, java.nio.channels.GatheringByteChannel p1, int p2) throws java.io.IOException { return source.getBytes(p0, p1, p2); }
     @Override public int getBytes(int p0, java.nio.channels.FileChannel p1, long p2, int p3) throws java.io.IOException { return source.getBytes(p0, p1, p2, p3); }
     @Override public java.lang.CharSequence getCharSequence(int p0, int p1, java.nio.charset.Charset p2) { return source.getCharSequence(p0, p1, p2); }
-    @Override public FriendlyByteBuf setBoolean(int p0, boolean p1) { source.setBoolean(p0, p1); return this; }
-    @Override public FriendlyByteBuf setByte(int p0, int p1) { source.setByte(p0, p1); return this; }
-    @Override public FriendlyByteBuf setShort(int p0, int p1) { source.setShort(p0, p1); return this; }
-    @Override public FriendlyByteBuf setShortLE(int p0, int p1) { source.setShortLE(p0, p1); return this; }
-    @Override public FriendlyByteBuf setMedium(int p0, int p1) { source.setMedium(p0, p1); return this; }
-    @Override public FriendlyByteBuf setMediumLE(int p0, int p1) { source.setMediumLE(p0, p1); return this; }
-    @Override public FriendlyByteBuf setInt(int p0, int p1) { source.setInt(p0, p1); return this; }
-    @Override public FriendlyByteBuf setIntLE(int p0, int p1) { source.setIntLE(p0, p1); return this; }
-    @Override public FriendlyByteBuf setLong(int p0, long p1) { source.setLong(p0, p1); return this; }
-    @Override public FriendlyByteBuf setLongLE(int p0, long p1) { source.setLongLE(p0, p1); return this; }
-    @Override public FriendlyByteBuf setChar(int p0, int p1) { source.setChar(p0, p1); return this; }
-    @Override public FriendlyByteBuf setFloat(int p0, float p1) { source.setFloat(p0, p1); return this; }
-    @Override public FriendlyByteBuf setDouble(int p0, double p1) { source.setDouble(p0, p1); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1) { source.setBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1, int p2) { source.setBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1, int p2, int p3) { source.setBytes(p0, p1, p2, p3); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, byte[] p1) { source.setBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, byte[] p1, int p2, int p3) { source.setBytes(p0, p1, p2, p3); return this; }
-    @Override public FriendlyByteBuf setBytes(int p0, java.nio.ByteBuffer p1) { source.setBytes(p0, p1); return this; }
+    @Override public ByteBuf setBoolean(int p0, boolean p1) { source.setBoolean(p0, p1); return this; }
+    @Override public ByteBuf setByte(int p0, int p1) { source.setByte(p0, p1); return this; }
+    @Override public ByteBuf setShort(int p0, int p1) { source.setShort(p0, p1); return this; }
+    @Override public ByteBuf setShortLE(int p0, int p1) { source.setShortLE(p0, p1); return this; }
+    @Override public ByteBuf setMedium(int p0, int p1) { source.setMedium(p0, p1); return this; }
+    @Override public ByteBuf setMediumLE(int p0, int p1) { source.setMediumLE(p0, p1); return this; }
+    @Override public ByteBuf setInt(int p0, int p1) { source.setInt(p0, p1); return this; }
+    @Override public ByteBuf setIntLE(int p0, int p1) { source.setIntLE(p0, p1); return this; }
+    @Override public ByteBuf setLong(int p0, long p1) { source.setLong(p0, p1); return this; }
+    @Override public ByteBuf setLongLE(int p0, long p1) { source.setLongLE(p0, p1); return this; }
+    @Override public ByteBuf setChar(int p0, int p1) { source.setChar(p0, p1); return this; }
+    @Override public ByteBuf setFloat(int p0, float p1) { source.setFloat(p0, p1); return this; }
+    @Override public ByteBuf setDouble(int p0, double p1) { source.setDouble(p0, p1); return this; }
+    @Override public ByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1) { source.setBytes(p0, p1); return this; }
+    @Override public ByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1, int p2) { source.setBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf setBytes(int p0, io.netty.buffer.ByteBuf p1, int p2, int p3) { source.setBytes(p0, p1, p2, p3); return this; }
+    @Override public ByteBuf setBytes(int p0, byte[] p1) { source.setBytes(p0, p1); return this; }
+    @Override public ByteBuf setBytes(int p0, byte[] p1, int p2, int p3) { source.setBytes(p0, p1, p2, p3); return this; }
+    @Override public ByteBuf setBytes(int p0, java.nio.ByteBuffer p1) { source.setBytes(p0, p1); return this; }
     @Override public int setBytes(int p0, java.io.InputStream p1, int p2) throws java.io.IOException { return source.setBytes(p0, p1, p2); }
     @Override public int setBytes(int p0, java.nio.channels.ScatteringByteChannel p1, int p2) throws java.io.IOException { return source.setBytes(p0, p1, p2); }
     @Override public int setBytes(int p0, java.nio.channels.FileChannel p1, long p2, int p3) throws java.io.IOException { return source.setBytes(p0, p1, p2, p3); }
-    @Override public FriendlyByteBuf setZero(int p0, int p1) { source.setZero(p0, p1); return this; }
+    @Override public ByteBuf setZero(int p0, int p1) { source.setZero(p0, p1); return this; }
     @Override public int setCharSequence(int p0, java.lang.CharSequence p1, java.nio.charset.Charset p2) { return source.setCharSequence(p0, p1, p2); }
     @Override public boolean readBoolean() { return source.readBoolean(); }
     @Override public byte readByte() { return source.readByte(); }
@@ -561,43 +561,43 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public char readChar() { return source.readChar(); }
     @Override public float readFloat() { return source.readFloat(); }
     @Override public double readDouble() { return source.readDouble(); }
-    @Override public io.netty.buffer.ByteBuf readBytes(int p0) { return source.readBytes(p0); }
-    @Override public io.netty.buffer.ByteBuf readSlice(int p0) { return source.readSlice(p0); }
-    @Override public io.netty.buffer.ByteBuf readRetainedSlice(int p0) { return source.readRetainedSlice(p0); }
-    @Override public FriendlyByteBuf readBytes(io.netty.buffer.ByteBuf p0) { source.readBytes(p0); return this; }
-    @Override public FriendlyByteBuf readBytes(io.netty.buffer.ByteBuf p0, int p1) { source.readBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf readBytes(io.netty.buffer.ByteBuf p0, int p1, int p2) { source.readBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf readBytes(byte[] p0) { source.readBytes(p0); return this; }
-    @Override public FriendlyByteBuf readBytes(byte[] p0, int p1, int p2) { source.readBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf readBytes(java.nio.ByteBuffer p0) { source.readBytes(p0); return this; }
-    @Override public FriendlyByteBuf readBytes(java.io.OutputStream p0, int p1) throws java.io.IOException { source.readBytes(p0, p1); return this; }
+    @Override public ByteBuf readBytes(int p0) { return source.readBytes(p0); }
+    @Override public ByteBuf readSlice(int p0) { return source.readSlice(p0); }
+    @Override public ByteBuf readRetainedSlice(int p0) { return source.readRetainedSlice(p0); }
+    @Override public ByteBuf readBytes(io.netty.buffer.ByteBuf p0) { source.readBytes(p0); return this; }
+    @Override public ByteBuf readBytes(io.netty.buffer.ByteBuf p0, int p1) { source.readBytes(p0, p1); return this; }
+    @Override public ByteBuf readBytes(io.netty.buffer.ByteBuf p0, int p1, int p2) { source.readBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf readBytes(byte[] p0) { source.readBytes(p0); return this; }
+    @Override public ByteBuf readBytes(byte[] p0, int p1, int p2) { source.readBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf readBytes(java.nio.ByteBuffer p0) { source.readBytes(p0); return this; }
+    @Override public ByteBuf readBytes(java.io.OutputStream p0, int p1) throws java.io.IOException { source.readBytes(p0, p1); return this; }
     @Override public int readBytes(java.nio.channels.GatheringByteChannel p0, int p1) throws java.io.IOException { return source.readBytes(p0, p1); }
     @Override public java.lang.CharSequence readCharSequence(int p0, java.nio.charset.Charset p1) { return source.readCharSequence(p0, p1); }
     @Override public int readBytes(java.nio.channels.FileChannel p0, long p1, int p2) throws java.io.IOException { return source.readBytes(p0, p1, p2); }
-    @Override public FriendlyByteBuf skipBytes(int p0) { source.skipBytes(p0); return this; }
-    @Override public FriendlyByteBuf writeBoolean(boolean p0) { source.writeBoolean(p0); return this; }
-    @Override public FriendlyByteBuf writeByte(int p0) { source.writeByte(p0); return this; }
-    @Override public FriendlyByteBuf writeShort(int p0) { source.writeShort(p0); return this; }
-    @Override public FriendlyByteBuf writeShortLE(int p0) { source.writeShortLE(p0); return this; }
-    @Override public FriendlyByteBuf writeMedium(int p0) { source.writeMedium(p0); return this; }
-    @Override public FriendlyByteBuf writeMediumLE(int p0) { source.writeMediumLE(p0); return this; }
-    @Override public FriendlyByteBuf writeInt(int p0) { source.writeInt(p0); return this; }
-    @Override public FriendlyByteBuf writeIntLE(int p0) { source.writeIntLE(p0); return this; }
-    @Override public FriendlyByteBuf writeLong(long p0) { source.writeLong(p0); return this; }
-    @Override public FriendlyByteBuf writeLongLE(long p0) { source.writeLongLE(p0); return this; }
-    @Override public FriendlyByteBuf writeChar(int p0) { source.writeChar(p0); return this; }
-    @Override public FriendlyByteBuf writeFloat(float p0) { source.writeFloat(p0); return this; }
-    @Override public FriendlyByteBuf writeDouble(double p0) { source.writeDouble(p0); return this; }
-    @Override public FriendlyByteBuf writeBytes(io.netty.buffer.ByteBuf p0) { source.writeBytes(p0); return this; }
-    @Override public FriendlyByteBuf writeBytes(io.netty.buffer.ByteBuf p0, int p1) { source.writeBytes(p0, p1); return this; }
-    @Override public FriendlyByteBuf writeBytes(io.netty.buffer.ByteBuf p0, int p1, int p2) { source.writeBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf writeBytes(byte[] p0) { source.writeBytes(p0); return this; }
-    @Override public FriendlyByteBuf writeBytes(byte[] p0, int p1, int p2) { source.writeBytes(p0, p1, p2); return this; }
-    @Override public FriendlyByteBuf writeBytes(java.nio.ByteBuffer p0) { source.writeBytes(p0); return this; }
+    @Override public ByteBuf skipBytes(int p0) { source.skipBytes(p0); return this; }
+    @Override public ByteBuf writeBoolean(boolean p0) { source.writeBoolean(p0); return this; }
+    @Override public ByteBuf writeByte(int p0) { source.writeByte(p0); return this; }
+    @Override public ByteBuf writeShort(int p0) { source.writeShort(p0); return this; }
+    @Override public ByteBuf writeShortLE(int p0) { source.writeShortLE(p0); return this; }
+    @Override public ByteBuf writeMedium(int p0) { source.writeMedium(p0); return this; }
+    @Override public ByteBuf writeMediumLE(int p0) { source.writeMediumLE(p0); return this; }
+    @Override public ByteBuf writeInt(int p0) { source.writeInt(p0); return this; }
+    @Override public ByteBuf writeIntLE(int p0) { source.writeIntLE(p0); return this; }
+    @Override public ByteBuf writeLong(long p0) { source.writeLong(p0); return this; }
+    @Override public ByteBuf writeLongLE(long p0) { source.writeLongLE(p0); return this; }
+    @Override public ByteBuf writeChar(int p0) { source.writeChar(p0); return this; }
+    @Override public ByteBuf writeFloat(float p0) { source.writeFloat(p0); return this; }
+    @Override public ByteBuf writeDouble(double p0) { source.writeDouble(p0); return this; }
+    @Override public ByteBuf writeBytes(io.netty.buffer.ByteBuf p0) { source.writeBytes(p0); return this; }
+    @Override public ByteBuf writeBytes(io.netty.buffer.ByteBuf p0, int p1) { source.writeBytes(p0, p1); return this; }
+    @Override public ByteBuf writeBytes(io.netty.buffer.ByteBuf p0, int p1, int p2) { source.writeBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf writeBytes(byte[] p0) { source.writeBytes(p0); return this; }
+    @Override public ByteBuf writeBytes(byte[] p0, int p1, int p2) { source.writeBytes(p0, p1, p2); return this; }
+    @Override public ByteBuf writeBytes(java.nio.ByteBuffer p0) { source.writeBytes(p0); return this; }
     @Override public int writeBytes(java.io.InputStream p0, int p1) throws java.io.IOException { return source.writeBytes(p0, p1); }
     @Override public int writeBytes(java.nio.channels.ScatteringByteChannel p0, int p1) throws java.io.IOException { return source.writeBytes(p0, p1); }
     @Override public int writeBytes(java.nio.channels.FileChannel p0, long p1, int p2) throws java.io.IOException { return source.writeBytes(p0, p1, p2); }
-    @Override public FriendlyByteBuf writeZero(int p0) { source.writeZero(p0); return this; }
+    @Override public ByteBuf writeZero(int p0) { source.writeZero(p0); return this; }
     @Override public int writeCharSequence(java.lang.CharSequence p0, java.nio.charset.Charset p1) { return source.writeCharSequence(p0, p1); }
     @Override public int indexOf(int p0, int p1, byte p2) { return source.indexOf(p0, p1, p2); }
     @Override public int bytesBefore(byte p0) { return source.bytesBefore(p0); }
@@ -607,14 +607,14 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public int forEachByte(int p0, int p1, io.netty.util.ByteProcessor p2) { return source.forEachByte(p0, p1, p2); }
     @Override public int forEachByteDesc(io.netty.util.ByteProcessor p0) { return source.forEachByteDesc(p0); }
     @Override public int forEachByteDesc(int p0, int p1, io.netty.util.ByteProcessor p2) { return source.forEachByteDesc(p0, p1, p2); }
-    @Override public io.netty.buffer.ByteBuf copy() { return source.copy(); }
-    @Override public io.netty.buffer.ByteBuf copy(int p0, int p1) { return source.copy(p0, p1); }
-    @Override public io.netty.buffer.ByteBuf slice() { return source.slice(); }
-    @Override public io.netty.buffer.ByteBuf retainedSlice() { return source.retainedSlice(); }
-    @Override public io.netty.buffer.ByteBuf slice(int p0, int p1) { return source.slice(p0, p1); }
-    @Override public io.netty.buffer.ByteBuf retainedSlice(int p0, int p1) { return source.retainedSlice(p0, p1); }
-    @Override public io.netty.buffer.ByteBuf duplicate() { return source.duplicate(); }
-    @Override public io.netty.buffer.ByteBuf retainedDuplicate() { return source.retainedDuplicate(); }
+    @Override public ByteBuf copy() { return source.copy(); }
+    @Override public ByteBuf copy(int p0, int p1) { return source.copy(p0, p1); }
+    @Override public ByteBuf slice() { return source.slice(); }
+    @Override public ByteBuf retainedSlice() { return source.retainedSlice(); }
+    @Override public ByteBuf slice(int p0, int p1) { return source.slice(p0, p1); }
+    @Override public ByteBuf retainedSlice(int p0, int p1) { return source.retainedSlice(p0, p1); }
+    @Override public ByteBuf duplicate() { return source.duplicate(); }
+    @Override public ByteBuf retainedDuplicate() { return source.retainedDuplicate(); }
     @Override public int nioBufferCount() { return source.nioBufferCount(); }
     @Override public java.nio.ByteBuffer nioBuffer() { return source.nioBuffer(); }
     @Override public java.nio.ByteBuffer nioBuffer(int p0, int p1) { return source.nioBuffer(p0, p1); }
@@ -632,9 +632,9 @@ public class FriendlyByteBuf extends ByteBuf {
     @Override public boolean equals(java.lang.Object p0) { return source.equals(p0); }
     @Override public int compareTo(io.netty.buffer.ByteBuf p0) { return source.compareTo(p0); }
     @Override public java.lang.String toString() { return source.toString(); }
-    @Override public FriendlyByteBuf retain(int p0) { source.retain(p0); return this; }
-    @Override public FriendlyByteBuf retain() { source.retain(); return this; }
-    @Override public FriendlyByteBuf touch() { source.touch(); return this; }
-    @Override public FriendlyByteBuf touch(java.lang.Object p0) { source.touch(p0); return this; }
+    @Override public ByteBuf retain(int p0) { source.retain(p0); return this; }
+    @Override public ByteBuf retain() { source.retain(); return this; }
+    @Override public ByteBuf touch() { source.touch(); return this; }
+    @Override public ByteBuf touch(java.lang.Object p0) { source.touch(p0); return this; }
 
 }

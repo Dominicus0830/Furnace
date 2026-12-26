@@ -137,6 +137,13 @@ public final class ItemTag {
             for (int i = 0; i < ids.length; i++) if (enchantment.equals(ids[i])) return levels[i];
             return 0;
         }
+
+        /** 그 이름의 항목을 모두 더한 레벨. */
+        public int levelSum(String enchantment) {
+            int sum = 0;
+            for (int i = 0; i < ids.length; i++) if (enchantment.equals(ids[i])) sum += levels[i];
+            return sum;
+        }
     }
 
     // ------------------------------------------------------------------ 패킷 바이트

@@ -107,7 +107,7 @@ class CustomItemsApiTest {
         return ItemArgument.item().listSuggestions(null, new SuggestionsBuilder(s, 0)).join().getList().stream().map(Suggestion::getText).toList();
     }
 
-    private static CustomItemSpec spec() { return CustomItemSpec.of("stick").name(Text.text("시험")).model(1001).maxStackSize(16); }
+    private static CustomItemSpec spec() { return CustomItemSpec.of("stick").name(Text.text("시험")).model(1001); }
 
     @Test
     void registeredTypeCarriesItsLookAndCanBeFetchedByKey() {
@@ -118,7 +118,9 @@ class CustomItemsApiTest {
         assertEquals("minecraft:stick", s.type());
         assertEquals(3, s.amount());
         assertEquals(1001, s.get(org.domi.furnace.api.item.ItemComponents.CUSTOM_MODEL_DATA));
-        assertEquals(16, s.get(org.domi.furnace.api.item.ItemComponents.MAX_STACK_SIZE));
+        Text name = s.get(org.domi.furnace.api.item.ItemComponents.CUSTOM_NAME);
+        assertEquals("시험", name.plainText());
+        assertEquals(org.domi.furnace.api.text.TriState.FALSE, name.style().decoration(org.domi.furnace.api.text.TextDecoration.ITALIC));
         assertSame(t, api.typeOf(s).orElseThrow());
         assertTrue(t.is(s));
         assertFalse(t.is(org.domi.furnace.api.item.ItemStack.of("stick")));
@@ -131,7 +133,8 @@ class CustomItemsApiTest {
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "minecraft:thing", spec()));
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "Bad Name", spec()));
         assertThrows(IllegalArgumentException.class, () -> api.register(a, "nobase", CustomItemSpec.of("no_such_item")));
-        assertThrows(IllegalArgumentException.class, () -> api.register(a, "sword", CustomItemSpec.of("diamond_sword").maxStackSize(5)), "내구도와 겹치기");
+        assertThrows(IllegalArgumentException.class, () -> api.register(a, "sword", CustomItemSpec.of("diamond_sword").with(org.domi.furnace.api.item.ItemComponents.MAX_STACK_SIZE, 5)),
+                "최대 개수는 아이템 종류에 매여 있다");
         assertFalse(api.unregister(b, "test:testitem"), "남의 것은 못 지운다");
         assertTrue(api.unregister(a, "test:testitem"));
         assertTrue(api.typeOf(s).isEmpty());
@@ -163,18 +166,18 @@ class CustomItemsApiTest {
     }
 
     @Test
-    void giveArgumentFindsTheKeyAndKeepsItUnderExtraComponents() throws Exception {
+    void giveArgumentFindsTheKeyAndKeepsItUnderAnExtraTag() throws Exception {
         assertThrows(CommandSyntaxException.class, () -> parse("test:testitem"));
-        var t = host.customItems().register(a, "test:testitem", spec().maxStackSize(64));
+        var t = host.customItems().register(a, "test:testitem", spec());
         var items = core.world().itemRegistry();
         ItemStack given = parse("test:testitem").createItemStack(5, true);
         assertEquals(t.stack(5), ApiConvert.item(given, items), "API 로 꺼낸 것과 같아 한 칸에 겹친다");
         ItemStack api = ApiConvert.item(t.stack(5), items);
         assertEquals(api, given);
 
-        ItemStack extra = parse("test:testitem[custom_data={mine:1},max_stack_size=2]").createItemStack(1, true);
-        assertEquals("test:testitem", CustomItemLookup.keyOf(extra), "custom_data 를 바꿔도 키는 남는다");
-        assertEquals(2, ItemArgument.maxStackSize(extra));
+        ItemStack extra = parse("test:testitem{mine:1}").createItemStack(1, true);
+        assertEquals("test:testitem", CustomItemLookup.keyOf(extra), "태그를 적어도 키는 남는다");
+        assertEquals(1, extra.tag().getInt("mine"));
         assertEquals("minecraft:stick", ItemTools.itemName(extra));
         assertThrows(CommandSyntaxException.class, () -> parse("test:nope"));
 
@@ -186,10 +189,7 @@ class CustomItemsApiTest {
     @Test
     void suggestionsFollowVanillaAndIncludeCustomKeys() {
         assertEquals(List.of("minecraft:diamond_sword"), suggest("diamond_sw"));
-        assertEquals(List.of("["), suggest("stick"));
-        assertEquals(List.of("minecraft:max_damage=", "minecraft:max_stack_size="), suggest("stick[max").stream().filter(x -> !x.equals("!")).toList());
-        assertEquals(List.of("="), suggest("stick[max_damage"));
-        assertEquals(List.of(",", "]"), suggest("stick[max_damage=3"));
+        assertEquals(List.of("{"), suggest("stick"));
         assertEquals(List.of(), suggest("test:te"));
         host.customItems().register(a, "test:testitem", spec());
         assertEquals(List.of("test:testitem"), suggest("test:te"));

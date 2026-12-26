@@ -156,7 +156,7 @@ public final class NmsReflect {
             return;
         }
         var i = (net.minecraft.server.MinecraftServer.ServerResourcePackInfo) o.get();
-        internals.setServerResourcePack(i.id(), i.url(), i.hash(), i.isRequired(),
+        internals.setServerResourcePack(i.url().isEmpty() ? null : java.util.UUID.nameUUIDFromBytes(i.url().getBytes(java.nio.charset.StandardCharsets.UTF_8)), i.url(), i.hash(), i.isRequired(),
                 i.prompt() == null ? null : org.bukkit.craftbukkit.util.CraftChatMessage.toJSON(i.prompt()));
     }
 

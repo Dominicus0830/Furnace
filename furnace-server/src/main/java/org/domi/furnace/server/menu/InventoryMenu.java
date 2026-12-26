@@ -45,7 +45,7 @@ public class InventoryMenu extends AbstractContainerMenu implements RecipeBookMe
     /** 격자가 바뀌었다 — 레시피를 다시 찾아 결과 칸을 채운다(InventoryMenu.slotsChanged → slotChangedCraftingGrid). */
     @Override
     public void slotsChanged(Container container) {
-        CraftingLogic.slotChangedCraftingGrid(this, owner, craftSlots, resultSlots, null);
+        CraftingLogic.slotChangedCraftingGrid(this, owner, craftSlots, resultSlots);
     }
 
     /** 플레이어 인벤토리 컨테이너(Inventory) — 다른 메뉴가 같은 객체로 플레이어 칸을 만든다(findSlot·transferState 가 컨테이너로 짝을 찾는다). */

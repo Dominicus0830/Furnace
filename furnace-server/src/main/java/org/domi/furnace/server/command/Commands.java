@@ -87,6 +87,24 @@ public final class Commands {
         performCommand(dispatcher.parse(cmd, source), cmd);
     }
 
+    /**
+     * 바닐라 1.20.1 performPrefixedCommand 의 결과 수(<b>전역 스레드 전용</b>, 앞 '/' 없이): 명령의 결과, 갈라진 실행(/execute as …)은 성공한 갈래 수,
+     * 읽기·실행 실패는 0. 다른 명령이 실행 중일 때 부르면 큐에 들어가므로 0.
+     */
+    public int performForResult(CommandSource source, String command) {
+        int[] last = {0}, successes = {0};
+        CommandSource tracked = source.withCallback((success, result) -> {
+            last[0] = success ? result : 0;
+            if (success) successes[0]++;
+            return ResultCallback.DONE;
+        }, ResultCallback::chain);
+        ParseResults<CommandSource> parse = dispatcher.parse(command, tracked);
+        perform(parse, command, tracked);
+        boolean forked = false;
+        for (var c = parse.getContext().build(command); c != null; c = c.getChild()) forked |= c.isForked();
+        return forked ? successes[0] : last[0];
+    }
+
     /** 바닐라 performCommand: 파싱 결과를 검사해 실패면 메시지, 아니면 실행 큐에 넣는다. */
     public void performCommand(ParseResults<CommandSource> parse, String command) {
         if (!globalOwner().isOwnerThread()) {

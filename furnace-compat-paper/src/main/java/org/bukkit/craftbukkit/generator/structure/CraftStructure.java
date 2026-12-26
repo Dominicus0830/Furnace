@@ -11,7 +11,7 @@ import org.bukkit.generator.structure.StructureType;
  */
 public class CraftStructure extends Structure implements org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.level.levelgen.structure.Structure> {
 
-    public static Structure minecraftToBukkit(net.minecraft.world.level.levelgen.structure.Structure minecraft) {
+    public static Structure minecraftToBukkit(net.minecraft.world.level.levelgen.structure.Structure minecraft, net.minecraft.core.RegistryAccess registry) {
         return (Structure) org.domi.furnace.compat.nms.CraftConvert.minecraftToBukkit(minecraft, net.minecraft.core.registries.Registries.STRUCTURE, Structure.class, true,
                 "CraftStructure#minecraftToBukkit");
     }

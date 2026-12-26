@@ -117,7 +117,7 @@ public record NmsGameEventRegistry(ServerLevel level, int chunkX, int sectionY, 
         }
     }
 
-    private static net.minecraft.core.Registry<GameEvent> events() {
+    static net.minecraft.core.Registry<GameEvent> events() {
         return net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.GAME_EVENT);
     }
 

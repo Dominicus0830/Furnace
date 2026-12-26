@@ -75,7 +75,7 @@ public class CartographyMenu extends AbstractContainerMenu {
     @Override
     public void slotsChanged(Container c) {
         ItemStack map = container.get(0), aux = container.get(1), result = resultContainer.get(0);
-        if (result.isEmpty() || (!map.isEmpty() || !aux.isEmpty())) {
+        if (result.isEmpty() || !map.isEmpty() && !aux.isEmpty()) {
             if (!map.isEmpty() && !aux.isEmpty()) setupResultSlot(map, aux, result);
         } else {
             resultContainer.removeNoUpdate(0);

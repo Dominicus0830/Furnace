@@ -25,9 +25,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import net.minecraft.network.Connection;
-import net.minecraft.network.PacketDecoder;
-import net.minecraft.network.PacketEncoder;
-import net.minecraft.network.VarInt;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket;
@@ -108,9 +105,7 @@ public final class LoginStageProbe {
 
         private Packet<?> see(Connection c, String way, Packet<?> p) {
             if (p == null) return null;
-            var pipe = c.compatVirtual().pipeline();
-            var info = way.equals("S>C") ? ((PacketEncoder<?>) pipe.get("encoder")).protocolInfoForCompat() : ((PacketDecoder<?>) pipe.get("decoder")).protocolInfoForCompat();
-            seen.add(info.id() + " " + way + " " + p.getClass().getSimpleName());
+            seen.add(stage(p) + " " + way + " " + p.getClass().getSimpleName());
             return hook.apply(c, p);
         }
     }
@@ -127,19 +122,19 @@ public final class LoginStageProbe {
             socket.setSoTimeout(10_000);
             in = new DataInputStream(socket.getInputStream());
             send(0, b -> {
-                VarInt.write(b, 767);
+                writeVarInt(b, 763);
                 utf(b, "localhost");
                 b.writeShort(25565);
-                VarInt.write(b, intent);
+                writeVarInt(b, intent);
             });
         }
 
         void send(int id, Consumer<ByteBuf> body) throws IOException {
             ByteBuf b = Unpooled.buffer(), f = Unpooled.buffer();
-            if (compressed) VarInt.write(b, 0);
-            VarInt.write(b, id);
+            if (compressed) writeVarInt(b, 0);
+            writeVarInt(b, id);
             body.accept(b);
-            VarInt.write(f, b.readableBytes());
+            writeVarInt(f, b.readableBytes());
             f.writeBytes(b);
             socket.getOutputStream().write(ByteBufUtil.getBytes(f));
         }
@@ -147,7 +142,7 @@ public final class LoginStageProbe {
         void hello(String name) throws IOException {
             send(0, b -> {
                 utf(b, name);
-                b.writeLong(0).writeLong(0);
+                b.writeBoolean(false);   // 1.20.1: 선택 UUID
             });
         }
 
@@ -171,7 +166,7 @@ public final class LoginStageProbe {
             }
             if (compressed) {
                 ByteBuf b = Unpooled.wrappedBuffer(f);
-                int size = VarInt.read(b);
+                int size = readVarInt(b);
                 f = ByteBufUtil.getBytes(b);
                 if (size > 0) f = new java.util.zip.InflaterInputStream(new java.io.ByteArrayInputStream(f)).readAllBytes();
             }
@@ -188,26 +183,44 @@ public final class LoginStageProbe {
             return null;
         }
 
-        /** 로그인 확인 → 설정 단계 → 첫 play 패킷(login)까지. */
-        void enter() throws IOException {
-            send(3, b -> { });
-            send(7, b -> VarInt.write(b, 0));
-            for (byte[] f; ; ) {
-                f = next();
-                if (f == null) throw new IOException("closed while configuring");
-                if (f[0] == 3) break;
-            }
-            send(3, b -> { });
-            next();
-        }
+        /** 1.20.1 은 로그인 성공 뒤 곧바로 play 다 — 첫 play 패킷(login). */
+        void enter() throws IOException { next(); }
 
         @Override
         public void close() throws IOException { socket.close(); }
     }
 
+    private static void writeVarInt(ByteBuf b, int v) {
+        while ((v & ~0x7F) != 0) {
+            b.writeByte((v & 0x7F) | 0x80);
+            v >>>= 7;
+        }
+        b.writeByte(v);
+    }
+
+    private static int readVarInt(ByteBuf b) {
+        int v = 0;
+        for (int i = 0; ; i += 7) {
+            byte x = b.readByte();
+            v |= (x & 0x7F) << i;
+            if (x >= 0) return v;
+        }
+    }
+
+    /** 패킷 클래스가 속한 접속 단계(1.20.1 ConnectionProtocol 이름). */
+    private static String stage(Packet<?> p) {
+        String pkg = p.getClass().getPackageName();
+        return switch (pkg.substring(pkg.lastIndexOf('.') + 1)) {
+            case "handshake" -> "HANDSHAKING";
+            case "status" -> "STATUS";
+            case "login" -> "LOGIN";
+            default -> "PLAY";
+        };
+    }
+
     private static void utf(ByteBuf b, String s) {
         byte[] u = s.getBytes(StandardCharsets.UTF_8);
-        VarInt.write(b, u.length);
+        writeVarInt(b, u.length);
         b.writeBytes(u);
     }
 
@@ -230,18 +243,12 @@ public final class LoginStageProbe {
 
     /** 실패 글 목록. 비었으면 통과. */
     public static List<String> run() throws Exception {
-        var jar = org.domi.furnace.compat.paper.fixtures.Jars.bukkit(java.nio.file.Files.createTempDirectory("login-stage").resolve("order.jar"), "plugin.yml", """
-                name: Order
-                version: '1'
-                main: org.domi.furnace.compat.paper.fixtures.OrderPlugin
-                api-version: '1.20'
-                """, org.domi.furnace.compat.paper.fixtures.OrderPlugin.class);
-        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).pluginJar(jar).start()) {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).plugin(CompatTestPlugin.class).start()) {
             org.bukkit.Bukkit.setServer(org.bukkit.craftbukkit.CraftServer.INSTANCE);
             server.tick(1);
             // 시험 서버의 문은 압축을 쓰지 않는다 — 같은 월드에 압축을 쓰는 문을 하나 더 연다(운영 서버 기본값)
             var core = server.internals();
-            var login = new org.domi.furnace.server.net.ServerLoginContext(false, false, false, true, false, false, false, 20, "Furnace test",
+            var login = new org.domi.furnace.server.net.ServerLoginContext(false, false, true, false, false, false, 20, "Furnace test",
                     null, null, core.lists(), null, null).core(core);
             var world = (org.domi.furnace.server.world.World) field(server, "world");
             var network = new org.domi.furnace.server.net.NetworkServer(0, 256, login, (org.domi.furnace.server.sched.FurnaceSchedulerImpl) field(server, "scheduler"),
@@ -299,15 +306,6 @@ public final class LoginStageProbe {
             Connection.compatCoverHandlersOf(null);
         }
         scenario("netty handler", () -> { nettyHandler(port); return null; });
-        // packetevents 처럼 PlayerLoginEvent 에서 접속의 채널을 찾는다 — 열릴 때 끼어든 플러그인이 없는 접속과 있는 접속
-        scenario("login event", () -> { loginEvent(server, port, "Plain"); return null; });
-        var key = net.kyori.adventure.key.Key.key("test", "login_event");
-        ChannelInitializeListenerHolder.addListener(key, ch -> ch.pipeline().addBefore("packet_handler", "early", new ChannelDuplexHandler()));
-        try {
-            scenario("login event of an intercepted connection", () -> { loginEvent(server, port, "Hooked"); return null; });
-        } finally {
-            ChannelInitializeListenerHolder.removeListener(key);
-        }
     }
 
     private static void reset(Library lib) {
@@ -348,11 +346,7 @@ public final class LoginStageProbe {
         }
         List<String> seen = lib.seen.stream().distinct().filter(s -> !s.startsWith("PLAY")).toList();
         same(List.of("HANDSHAKING C>S ClientIntentionPacket", "LOGIN C>S ServerboundHelloPacket", "LOGIN S>C ClientboundLoginCompressionPacket",
-                "LOGIN S>C ClientboundGameProfilePacket", "LOGIN C>S ServerboundLoginAcknowledgedPacket"), seen.subList(0, Math.min(5, seen.size())), "login stage");
-        same(java.util.Set.of("CONFIGURATION S>C ClientboundCustomPayloadPacket", "CONFIGURATION S>C ClientboundUpdateEnabledFeaturesPacket",
-                "CONFIGURATION S>C ClientboundSelectKnownPacks", "CONFIGURATION C>S ServerboundSelectKnownPacks", "CONFIGURATION S>C ClientboundRegistryDataPacket",
-                "CONFIGURATION S>C ClientboundUpdateTagsPacket", "CONFIGURATION S>C ClientboundFinishConfigurationPacket",
-                "CONFIGURATION C>S ServerboundFinishConfigurationPacket"), java.util.Set.copyOf(seen.subList(Math.min(5, seen.size()), seen.size())), "configuration stage");
+                "LOGIN S>C ClientboundGameProfilePacket"), seen, "login stage");
     }
 
     private static void login(int port, Library lib) throws Exception {
@@ -416,24 +410,25 @@ public final class LoginStageProbe {
         }
     }
 
-    /** 설정 단계: 서버 이름표는 바닐라처럼 값(BrandPayload)으로 보이고 바꿀 수 있다. */
+    /** 서버 이름표(minecraft:brand, 1.20.1 은 play 단계 플러그인 메시지)는 리스너에게 보이고 바꿀 수 있다. */
     private static void brand(int port, Library lib) throws Exception {
         reset(lib);
         List<String> was = new CopyOnWriteArrayList<>();
-        // BrandPayload 는 전체 껍데기에만 있다
-        var make = Class.forName("net.minecraft.network.protocol.common.custom.BrandPayload").getConstructor(String.class);
-        var changed = (net.minecraft.network.protocol.common.custom.CustomPacketPayload) make.newInstance("changed brand");
+        var brand = new net.minecraft.resources.ResourceLocation("minecraft:brand");
         lib.hook = (c, p) -> {
-            if (!(p instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket m) || m.payload().getClass() != make.getDeclaringClass()) return p;
-            was.add(String.valueOf(m.payload()));
-            return new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(changed);
+            if (!(p instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket m) || !m.getIdentifier().equals(brand)) return p;
+            was.add(m.getIdentifier().toString());
+            var data = new net.minecraft.network.FriendlyByteBuf(Unpooled.buffer());
+            data.writeUtf("changed brand");
+            return new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(brand, data);
         };
         try (Client c = new Client(port, 2)) {
             c.hello("Brand");
             c.success();
-            c.enter();
-            same(1, was.size(), "brand payloads seen while configuring");
-            same(true, c.got.stream().anyMatch(f -> has(f, "changed brand")), "brand changed by a listener");
+            boolean changed = false;
+            for (int i = 0; i < 64 && !changed; i++) changed = has(c.next(), "changed brand");
+            same(1, was.size(), "brand payloads seen");
+            same(true, changed, "brand changed by a listener");
         }
     }
 
@@ -493,75 +488,5 @@ public final class LoginStageProbe {
             ChannelInitializeListenerHolder.removeListener(key);
         }
         same(List.of("ClientIntentionPacket", "ServerboundStatusRequestPacket", "ClientboundStatusResponsePacket"), List.copyOf(seen), "a plain netty handler");
-    }
-
-    /** 로그인 이벤트 때의 플레이어: 게임 연결은 아직 없고 {@code transferCookieConnection} 이 로그인 처리기이며, 거기서 찾은 채널이 게임 중에도 같다. */
-    private static void loginEvent(FurnaceTestServer server, int port, String name) throws Exception {
-        var listener = new org.bukkit.event.Listener() {};
-        var joining = new java.util.concurrent.atomic.AtomicReference<net.minecraft.server.level.ServerPlayer>();
-        var link = new java.util.concurrent.atomic.AtomicReference<Connection>();
-        List<String> sent = new CopyOnWriteArrayList<>();
-        org.bukkit.Bukkit.getPluginManager().registerEvent(org.bukkit.event.player.PlayerLoginEvent.class, listener, org.bukkit.event.EventPriority.NORMAL, (l, e) -> {
-            var player = ((org.bukkit.craftbukkit.entity.CraftPlayer) ((org.bukkit.event.player.PlayerLoginEvent) e).getPlayer()).getHandle();
-            same(true, player.connection == null, name + ": no game connection yet");
-            if (player.transferCookieConnection == null || player.transferCookieConnection.getClass() != net.minecraft.server.network.ServerLoginPacketListenerImpl.class) {
-                FAILURES.add(name + ": the login listener was " + player.transferCookieConnection);
-                return;
-            }
-            var login = (net.minecraft.server.network.ServerLoginPacketListenerImpl) player.transferCookieConnection;
-            same(net.minecraft.network.ConnectionProtocol.LOGIN, login.getProtocol(), name + ": protocol");
-            same(false, login.isTransferred(), name + ": transferred");
-            same(player.getGameProfile(), login.authenticatedProfile, name + ": profile");
-            same(true, login.connection.isConnected() && login.connection.channel.isActive(), name + ": connected");
-            same(true, login.connection.getPacketListener() == login, name + ": packet listener");
-            if (player.getBukkitEntity().getName().endsWith("Out")) {
-                login.kickPlayer(Component.literal("kicked at login"), org.bukkit.event.player.PlayerKickEvent.Cause.PLUGIN);
-                return;
-            }
-            joining.set(player);
-            link.set(login.connection);
-            login.connection.channel.pipeline().addBefore("packet_handler", "from_login", new ChannelDuplexHandler() {
-                @Override
-                public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
-                    sent.add(msg.getClass().getSimpleName());
-                    super.write(ctx, msg, promise);
-                }
-            });
-        }, org.bukkit.Bukkit.getPluginManager().getPlugin("Order"));
-        try {
-            whileTicking(server, () -> {
-                try (Client c = new Client(port, 2)) {
-                    c.hello(name);
-                    same(true, has(c.success(), name), name + ": login success");
-                    c.enter();
-                    var player = joining.get();
-                    same(true, player != null && player.connection != null && player.connection.connection == link.get(), name + ": the same connection in the game");
-                    same(true, player != null && player.transferCookieConnection == player.connection, name + ": the game listener takes over");
-                    same(true, sent.contains("ClientboundGameProfilePacket") && sent.contains("ClientboundLoginPacket"), name + ": a handler added at login sees " + sent);
-                }
-                return null;
-            });
-            whileTicking(server, () -> {
-                try (Client c = new Client(port, 2)) {
-                    c.hello(name + "Out");
-                    same(true, has(c.next(), "kicked at login"), name + ": disconnect text at login");
-                    same(true, c.next() == null, name + ": closed");
-                }
-                return null;
-            });
-        } finally {
-            org.bukkit.event.HandlerList.unregisterAll(listener);
-        }
-    }
-
-    /** 전역 스레드가 도는 동안 클라이언트 쪽을 다른 스레드에서 한다. */
-    private static void whileTicking(FurnaceTestServer server, Callable<Void> client) throws Exception {
-        var done = new java.util.concurrent.FutureTask<>(client);
-        Thread.ofPlatform().daemon().start(done);
-        for (int i = 0; i < 600 && !done.isDone(); i++) {
-            server.tick(1);
-            Thread.sleep(10);
-        }
-        done.get(10, java.util.concurrent.TimeUnit.SECONDS);
     }
 }

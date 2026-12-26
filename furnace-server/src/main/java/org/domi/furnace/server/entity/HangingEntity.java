@@ -1,4 +1,4 @@
-// 바닐라 HangingEntity(BlockAttachedEntity + HangingEntity): 블록 면에 걸리는 엔티티(액자·그림). 칸 위치와 방향으로 얇은 상자를 만들고,
+// 바닐라 HangingEntity: 블록 면에 걸리는 엔티티(액자·그림·끈 매듭). 칸 위치와 방향으로 얇은 상자를 만들고,
 // 100틱마다 붙은 면이 아직 단단한지 확인한다. 움직이거나 밀리면 떨어진다.
 package org.domi.furnace.server.entity;
 
@@ -13,13 +13,13 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.decoration.HangingEntity")
 public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
-    /** BlockAttachedEntity.thunderHit: 번개에 맞아도 아무 일 없다. */
+    /** HangingEntity.thunderHit: 번개에 맞아도 아무 일 없다. */
     @Override
     public void thunderHit(org.domi.furnace.server.block.ChunkLevel level, LightningBolt bolt) {}
 
     protected Pos blockPos;
 
-    /** 바닐라 BlockAttachedEntity.pos(걸린 블록 칸). */
+    /** 바닐라 HangingEntity.pos(걸린 블록 칸). */
     public Pos attachedPos() { return blockPos; }
     protected int direction = Dir.SOUTH;
     private int checkInterval;
@@ -198,12 +198,8 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
 
     @Override
     public boolean skipAttackInteraction(Player attacker) {
-        if (attacker.gameMode() == org.domi.furnace.server.world.GameMode.SPECTATOR) return true;
-        hurtBy(Damage.playerAttack(attacker), 0.0F, attacker);
-        return true;
+        return !attacker.mayInteract(level, blockPos) || hurtBy(Damage.playerAttack(attacker), 0.0F, attacker);
     }
-
-    @Override public boolean isIgnoringBlockTriggers() { return true; }
 
     /** 플레이어 우클릭(Entity.interact). */
     public boolean interact(Player p, int hand) { return false; }
@@ -218,9 +214,10 @@ public abstract class HangingEntity extends Entity implements ProjectileSolid {
         }
     }
 
+    /** spawnAtLocation: 붙은 면 앞에 떨군다. 천장 액자(아래를 봄)는 0.6 아래(ItemFrame.spawnAtLocation). */
     protected void spawnItem(ItemStack stack) {
         if (stack.isEmpty()) return;
-        var ie = new ItemEntity(level, level.nextEntityId(), x() + Dir.DX[direction] * 0.15F, y() + 0.0, z() + Dir.DZ[direction] * 0.15F, stack);
+        var ie = new ItemEntity(level, level.nextEntityId(), x() + Dir.DX[direction] * 0.15F, y() + (direction == Dir.DOWN ? -0.6F : 0.0F), z() + Dir.DZ[direction] * 0.15F, stack);
         ie.setDefaultPickUpDelay();
         level.addFreshEntity(ie);
     }

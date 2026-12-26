@@ -61,7 +61,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
         var pos = position();
         if (!(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock eb)) return null;
         var be = eb.newBlockEntity(new net.minecraft.core.BlockPos(pos.x(), pos.y(), pos.z()), state);
-        if (be != null) be.loadWithComponents(getSnapshotNBT(), null);
+        if (be != null) be.load(getSnapshotNBT());
         return be;
     }
 
@@ -267,7 +267,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     protected boolean updateInto(net.minecraft.world.level.LevelAccessor level, boolean force, boolean applyPhysics) {
         if (!super.updateInto(level, force, applyPhysics)) return false;
         var be = level.getBlockEntity(getPosition());
-        if (be != null) be.loadWithComponents(getSnapshotNBT(), level.registryAccess());
+        if (be != null) be.load(getSnapshotNBT());
         return true;
     }
 

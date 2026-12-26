@@ -40,11 +40,11 @@ public final class CombatRules {
         int sum = 0;
         for (ItemStack s : armor) {
             if (s == null || s.isEmpty()) continue;
-            sum += ItemTools.enchantmentLevel(s, "minecraft:protection");
-            if (fire) sum += 2 * ItemTools.enchantmentLevel(s, "minecraft:fire_protection");
-            if (explosion) sum += 2 * ItemTools.enchantmentLevel(s, "minecraft:blast_protection");
-            if (projectile) sum += 2 * ItemTools.enchantmentLevel(s, "minecraft:projectile_protection");
-            if (fall) sum += 3 * ItemTools.enchantmentLevel(s, "minecraft:feather_falling");
+            sum += ItemTools.enchantmentLevelSum(s, "minecraft:protection");
+            if (fire) sum += 2 * ItemTools.enchantmentLevelSum(s, "minecraft:fire_protection");
+            if (explosion) sum += 2 * ItemTools.enchantmentLevelSum(s, "minecraft:blast_protection");
+            if (projectile) sum += 2 * ItemTools.enchantmentLevelSum(s, "minecraft:projectile_protection");
+            if (fall) sum += 3 * ItemTools.enchantmentLevelSum(s, "minecraft:feather_falling");
         }
         return sum;
     }

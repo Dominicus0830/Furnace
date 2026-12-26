@@ -7,6 +7,8 @@ package net.minecraft.world.level.saveddata;
  */
 public abstract class SavedData {
 
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(SavedData.class);
+
     private boolean dirty;
 
     public SavedData() {}
@@ -17,8 +19,19 @@ public abstract class SavedData {
 
     public boolean isDirty() { return dirty; }
 
-    /** 바닐라 SavedData.Factory: 새로 만들기·읽기·자료 고침 종류(DimensionDataStorage#computeIfAbsent 가 받는다). */
-    public record Factory<T extends SavedData>(java.util.function.Supplier<T> constructor,
-                                               java.util.function.BiFunction<net.minecraft.nbt.CompoundTag, net.minecraft.core.HolderLookup.Provider, T> deserializer,
-                                               net.minecraft.util.datafix.DataFixTypes type) {}
+    public abstract net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag nbt);
+
+    /** 바닐라 save(File): 바뀐 것만 "data" 묶음과 데이터 판을 적어 쓴다(못 쓰면 로그만). */
+    public void save(java.io.File file) {
+        if (!isDirty()) return;
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("data", save(new net.minecraft.nbt.CompoundTag()));
+        tag.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        try {
+            net.minecraft.nbt.NbtIo.writeCompressed(tag, file);
+        } catch (java.io.IOException e) {
+            LOGGER.error("Could not save data {}", this, e);
+        }
+        setDirty(false);
+    }
 }

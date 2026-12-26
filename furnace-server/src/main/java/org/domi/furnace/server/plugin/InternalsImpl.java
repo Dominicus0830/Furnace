@@ -882,20 +882,19 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
-    public void performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
+    public int performCommand(String line, org.domi.furnace.api.command.CommandSourceView where, int permission, boolean silent) {
         String cmd = stripSlash(line);
         java.util.Objects.requireNonNull(where, "where");
         var core = host.core();
-        Runnable run = () -> core.commands().performPrefixedCommand(commandSource(where, permission, silent), cmd);
         if (org.domi.furnace.server.sched.GlobalThread.isGlobalThread()) {
-            run.run();
-            return;
+            return core.commands().performForResult(commandSource(where, permission, silent), cmd);
         }
         try {
-            core.scheduler().global().execute(run);
+            core.scheduler().global().execute(() -> core.commands().performPrefixedCommand(commandSource(where, permission, silent), cmd));
         } catch (java.util.concurrent.RejectedExecutionException ignored) {
             // 종료 중: 명령을 버린다(서버 Commands 와 같다)
         }
+        return 0;
     }
 
     @Override

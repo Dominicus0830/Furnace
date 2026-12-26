@@ -126,7 +126,7 @@ public final class ShimMenuInnerProbe {
                 try {
                     AbstractContainerMenu menu = FieldRedirects.get$Player$containerMenu(sp);
                     Object merchantView = call(menu, "getBukkitView");
-                    if (!(merchantView instanceof org.bukkit.inventory.view.MerchantView)) out.add("merchant view: " + merchantView);
+                    if (!(((org.bukkit.inventory.InventoryView) merchantView).getTopInventory() instanceof org.bukkit.inventory.MerchantInventory)) out.add("merchant view: " + merchantView);
                     Object offers = call(menu, "getOffers");
                     if (offers != call(menu, "getOffers")) out.add("getOffers gave another list object");
                     if (((List<?>) offers).size() != 1) out.add("offers: " + ((List<?>) offers).size());
@@ -135,8 +135,8 @@ public final class ShimMenuInnerProbe {
                     call(menu, "getOffers");
                     if (merchant.getRecipe(0).getSpecialPrice() != 2) out.add("edited offer did not reach the merchant: " + merchant.getRecipe(0).getSpecialPrice());
                     p.getInventory().setItem(0, new org.bukkit.inventory.ItemStack(Material.EMERALD, 10));
-                    var cost = offer.getClass().getMethod("getItemCostA").invoke(offer);
-                    var move = menu.getClass().getDeclaredMethod("moveFromInventoryToPaymentSlot", int.class, Class.forName("net.minecraft.world.item.trading.ItemCost"));
+                    var cost = offer.getClass().getMethod("getCostA").invoke(offer);
+                    var move = menu.getClass().getDeclaredMethod("moveFromInventoryToPaymentSlot", int.class, net.minecraft.world.item.ItemStack.class);
                     move.setAccessible(true);
                     move.invoke(menu, 0, cost);
                     if (menu.getSlot(0).getItem().getCount() != 10 || p.getInventory().getItem(0) != null) {
@@ -146,50 +146,6 @@ public final class ShimMenuInnerProbe {
                 } catch (Exception e) {
                     throw new IllegalStateException(e);
                 }
-            });
-            p.closeInventory();
-            server.tick(2);
-            server.onRegion(spot, () -> {
-                try {
-                    var made = (AbstractContainerMenu) Class.forName("net.minecraft.world.inventory.CrafterMenu")
-                            .getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class).newInstance(91, sp.getInventory());
-                    on(made, "setSlotState", 3, false);
-                    if (!(boolean) on(made, "isSlotDisabled", 3) || (boolean) on(made, "isSlotDisabled", 4) || (boolean) call(made, "isPowered")) out.add("plugin crafter state");
-                    Object box = call(made, "getContainer");
-                    if (box != made.getSlot(0).container) out.add("plugin crafter container: " + box);
-                } catch (Throwable e) {
-                    out.add("plugin crafter: " + trace(e));
-                }
-                at.getBlock().setType(Material.CRAFTER);
-                return null;
-            });
-            server.tick(2);
-            t.sendPacket(0x38, b -> {
-                Types.writeVarInt(b, 0);
-                b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));
-                Types.writeVarInt(b, 1);
-                b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
-                b.writeBoolean(false);
-                Types.writeVarInt(b, 2);
-            });
-            server.tick(3);
-            server.onRegion(spot, () -> {
-                try {
-                    AbstractContainerMenu menu = FieldRedirects.get$Player$containerMenu(sp);
-                    on(menu, "setSlotState", 2, false);
-                    if (!(boolean) on(menu, "isSlotDisabled", 2) || (boolean) call(menu, "isPowered")) out.add("server crafter state");
-                    if (call(menu, "getContainer") != menu.getSlot(0).container) out.add("server crafter container");
-                    menu.getSlot(0).set(new ItemStack(Items.OAK_LOG, 1));
-                    var pos = new net.minecraft.core.BlockPos(spot.x(), spot.y(), spot.z());
-                    Object entity = on(sp.level(), "getBlockEntity", pos);
-                    AbstractContainerMenu second = (AbstractContainerMenu) on(entity, "createMenu", 93, sp.getInventory(), sp);
-                    if (second.getSlot(45).getItem().getItem() != Items.OAK_PLANKS) out.add("block crafter preview: " + second.getSlot(45).getItem());
-                    on(second, "setSlotState", 5, false);
-                    if (!(boolean) on(menu, "isSlotDisabled", 5)) out.add("locked slot did not reach the block");
-                } catch (Throwable e) {
-                    out.add("server crafter: " + trace(e));
-                }
-                return null;
             });
             p.closeInventory();
             server.tick(2);
@@ -204,7 +160,7 @@ public final class ShimMenuInnerProbe {
                 Types.writeVarInt(b, 1);
                 b.writeFloat(0.5F); b.writeFloat(1.0F); b.writeFloat(0.5F);
                 b.writeBoolean(false);
-                Types.writeVarInt(b, 3);
+                Types.writeVarInt(b, 2);
             });
             server.tick(3);
             server.onRegion(spot, () -> {
