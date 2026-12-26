@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.entity;
 
 /** TRIDENT 의 감싸개(Paper CraftTrident 이름·상위). */
-public class CraftTrident extends org.bukkit.craftbukkit.entity.CraftAbstractArrow implements org.bukkit.entity.Trident {
+public class CraftTrident extends org.bukkit.craftbukkit.entity.CraftArrow implements org.bukkit.entity.Trident {
 
     public CraftTrident(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
