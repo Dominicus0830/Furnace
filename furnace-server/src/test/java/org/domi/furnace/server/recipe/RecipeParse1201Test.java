@@ -36,6 +36,23 @@ class RecipeParse1201Test {
         rejected("{\"type\":\"smelting\",\"ingredient\":{\"item\":\"minecraft:stone\"},\"result\":\"minecraft:stick\",\"cookingtime\":\"10\"}");
     }
 
+    /** 화로·모닥불의 quickCheck: 맞는 레시피가 여럿이면 지난 것을 그대로 쓴다. */
+    @Test
+    void cookingPrefersLastRecipe() throws Exception {
+        var rm = TestRecipes.manager();
+        var iron = new org.domi.furnace.server.entity.ItemStack(ctx.itemId(ResourceId.parse("minecraft:iron_ore")), 1);
+        var first = rm.findCooking("minecraft:smelting", iron);
+        var other = ResourceId.parse("test:other");
+        rm.change(java.util.Map.of(other, first.recipe()), java.util.List.of());
+        try {
+            assertEquals(first.id(), rm.findCooking("minecraft:smelting", iron, null).id());
+            assertEquals(other, rm.findCooking("minecraft:smelting", iron, other).id());
+            assertEquals("minecraft:blasting", rm.findCooking("minecraft:blasting", iron, other).recipe().type(), "종류가 다르면 지난 것을 쓰지 않는다");
+        } finally {
+            rm.change(java.util.Map.of(), java.util.List.of(other));
+        }
+    }
+
     @Test
     void blankPatternIsRejected() {
         rejected("{\"type\":\"crafting_shaped\",\"key\":{},\"pattern\":[\"  \"]," + RESULT + "}");
