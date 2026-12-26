@@ -62,7 +62,7 @@ class PlayerDataVanillaFormatTest {
         NbtCompound first = (NbtCompound) inv.get(0);
         assertEquals((byte) 0, first.getByte("Slot"));
         assertEquals("minecraft:stone", first.getString("id"));
-        assertEquals(64, first.getInt("count"));
+        assertEquals(64, first.getByte("Count"));
         assertEquals((byte) 20, ((NbtCompound) inv.get(1)).getByte("Slot"));
         assertEquals((byte) 103, ((NbtCompound) inv.get(2)).getByte("Slot"));
         assertEquals((byte) -106, ((NbtCompound) inv.get(3)).getByte("Slot"));
@@ -71,7 +71,7 @@ class PlayerDataVanillaFormatTest {
         assertEquals(stone, back.slots()[36].itemId());
         assertEquals(64, back.slots()[36].count());
         assertEquals(TagItems.tag("{CustomModelData:9}"), back.slots()[20].tag());
-        assertEquals(9, ((NbtCompound) ((NbtCompound) inv.get(1)).tags().get("components")).getInt("minecraft:custom_model_data"), "바닐라 components 형식");
+        assertEquals(9, ((NbtCompound) inv.get(1)).getCompound("tag").getInt("CustomModelData"), "바닐라 tag 형식");
         assertEquals(helmet, back.slots()[5].itemId());
         assertEquals(shield, back.slots()[45].itemId());
         assertEquals(stick, back.slots()[2].itemId());

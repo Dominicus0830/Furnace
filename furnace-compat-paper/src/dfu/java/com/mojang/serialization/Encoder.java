@@ -1,6 +1,6 @@
 package com.mojang.serialization;
 
-/** DataFixerUpper 8.0.16 대역(컴파일·시험 전용): 진짜와 같은 서술자. */
+/** DataFixerUpper 6.0.8 대역(컴파일·시험 전용): 진짜와 같은 서술자. */
 public interface Encoder<A> {
     <T> DataResult<T> encode(A input, DynamicOps<T> ops, T prefix);
 

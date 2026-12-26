@@ -17,13 +17,13 @@ public final class NmsProfileRepository implements GameProfileRepository {
     private NmsProfileRepository() {}
 
     @Override
-    public void findProfilesByNames(String[] names, ProfileLookupCallback callback) {
+    public void findProfilesByNames(String[] names, com.mojang.authlib.Agent agent, ProfileLookupCallback callback) {
         java.util.LinkedHashSet<String> wanted = new java.util.LinkedHashSet<>();
         for (String n : names) if (n != null && !n.isEmpty()) wanted.add(n);
         for (String name : wanted) {
             ProfileData p = CompatInternals.get().lookupProfileByName(name);
             if (p != null) callback.onProfileLookupSucceeded(NmsSessionService.profile(p));
-            else callback.onProfileLookupFailed(name, new ProfileNotFoundException("Server did not find the requested profile"));
+            else callback.onProfileLookupFailed(new com.mojang.authlib.GameProfile(null, name), new ProfileNotFoundException("Server did not find the requested profile"));
         }
     }
 }

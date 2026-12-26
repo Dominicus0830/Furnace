@@ -65,19 +65,7 @@ class JukeboxBlockEntity {
     @Override
     public ItemStack removeItem(int slot, int amount) { return slot != 0 ? ItemStack.EMPTY : NmsBlockContainer.removeItem(this, slot, Integer.MAX_VALUE); }
 
-    public ItemStack getTheItem() { return getItem(0); }
-
-    public void setTheItem(ItemStack stack) { setItem(0, stack); }
-
-    public ItemStack splitTheItem(int amount) { return removeItem(0, amount); }
-
-    /** 바닐라 canPlaceItem: jukebox_playable 컴포넌트가 있고 칸이 비었다. */
+    /** 바닐라: 음반이고 칸이 비었다. */
     @Override
-    public boolean canPlaceItem(int slot, ItemStack stack) { 
-        if (stack.isEmpty() || !getItem(slot).isEmpty()) return false;
-        var v = stack.furnaceValue();
-        if (v.removedComponents().contains("minecraft:jukebox_playable")) return false;
-        // 1.21.1 바닐라에서 기본으로 그 구성 요소를 가진 아이템은 음반(music_disc_*)뿐이고, 그 밖의 아이템은 스택에 직접 달았을 때만
-        return v.components().containsKey("minecraft:jukebox_playable") || v.type().startsWith("minecraft:music_disc_");
-    }
+    public boolean canPlaceItem(int slot, ItemStack stack) { return stack.is(net.minecraft.tags.ItemTags.MUSIC_DISCS) && getItem(slot).isEmpty(); }
 }

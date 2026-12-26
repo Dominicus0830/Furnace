@@ -52,13 +52,13 @@ public final class NmsServicesKeySet implements ServicesKeySet {
             Signature s = signature();
             byte[] sig;
             try {
-                sig = Base64.getDecoder().decode(property.signature());
+                sig = Base64.getDecoder().decode(property.getSignature());
             } catch (IllegalArgumentException e) {
                 LOGGER.error("Malformed signature encoding on property {}", property, e);
                 return false;
             }
             try {
-                s.update(property.value().getBytes());
+                s.update(property.getValue().getBytes());
                 return s.verify(sig);
             } catch (java.security.SignatureException e) {
                 LOGGER.error("Failed to verify signature on property {}", property, e);

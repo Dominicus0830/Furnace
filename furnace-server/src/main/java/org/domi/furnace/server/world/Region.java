@@ -3672,10 +3672,9 @@ public final class Region {
         return p.vehicle() == null && p.passengers().isEmpty() && !p.vitals().isDeadOrDying() && p.gameMode() != GameMode.SPECTATOR;
     }
 
-    /** Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 차원문·엔드 관문. */
+    /** Entity.checkInsideBlocks 중 포털 칸: 몸통(1e-7 안쪽)이 걸친 지옥문·엔드 차원문(엔드 관문은 블록 엔티티가 틱에서 보낸다). */
     private void checkInsidePortals(Player p) {
-        if (p.vehicle() != null || p.vitals().isDeadOrDying() || p.gameMode() == GameMode.SPECTATOR) return;
-        boolean carrying = !p.passengers().isEmpty();   // 태운 채로는 관문만 든다
+        if (!canTriggerPortals(p)) return;
         var box = p.boundingBox();
         int x0 = (int) Math.floor(box.minX() + 1.0E-7), x1 = (int) Math.floor(box.maxX() - 1.0E-7);
         int y0 = (int) Math.floor(box.minY() + 1.0E-7), y1 = (int) Math.floor(box.maxY() - 1.0E-7);
@@ -3687,13 +3686,10 @@ public final class Region {
             int s = level.getBlockState(pos);
             var b = org.domi.furnace.server.block.B.behavior(s);
             if (heard && org.domi.furnace.server.block.InsideBlocks.isPortal(b) && !level.gameEvents().entityInsideBlock(p, pos)) continue;   // Paper EntityInsideBlockEvent
-            if (carrying && !(b instanceof org.domi.furnace.server.block.types.EndGatewayBlock)) continue;
             if (b instanceof org.domi.furnace.server.block.types.NetherPortalBlock np) {
                 if (level.gameEvents().entityPortalEnter(p, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) p.setAsInsidePortal(np, pos);
             } else if (b instanceof org.domi.furnace.server.block.types.EndPortalBlock && org.domi.furnace.server.block.types.EndPortalBlock.insideShape(box, pos)) {
                 p.endPortalEntry = pos;
-            } else if (b instanceof org.domi.furnace.server.block.types.EndGatewayBlock gw) {
-                gw.entityInsidePlayer(level, pos, p);
             }
         }
     }
@@ -3753,12 +3749,6 @@ public final class Region {
         if (pp == null) return false;
         int timeBefore = pp.getPortalTime();
         if (pp.processPlayerPortalTeleportation(level, p.vitals().invulnerableAbility(), p.vehicle() == null)) {
-            if (pp.portal().withinLevel()) {
-                p.portalCooldown = Player.DIMENSION_CHANGING_DELAY;
-                if (!world.levelServices().gameEvents().playerPortal(p, world.dimension(), org.domi.furnace.server.plugin.GameEvents.PORTAL_GATEWAY)) return false;   // 플러그인 PlayerPortalEvent 취소
-                sendWithinLevel(p, pp);
-                return true;
-            }
             var travel = world.travelService();
             boolean[] cancelled = {false};
             var plan = pp.prepareTravel(level, org.domi.furnace.server.entity.Traveler.of(p), p, cancelled);
@@ -3782,10 +3772,9 @@ public final class Region {
 
     /**
      * 플레이어가 차원을 옮기는 포털에서 기다리는 동안(80틱) 지금 자리로 만든 계획의 목적 청크를 올려
-     * 둔다 — 넘어갈 때 목적 청크가 이미 있어 바로 도착한다(바닐라는 넘어가는 틱에 서버를 멈추고 청크를 만든다). 같은 레벨 포털·엔드 출구는 하지 않는다.
+     * 둔다 — 넘어갈 때 목적 청크가 이미 있어 바로 도착한다(바닐라는 넘어가는 틱에 서버를 멈추고 청크를 만든다). 엔드 출구는 하지 않는다.
      */
     private void prewarmPortal(Player p, org.domi.furnace.server.entity.PortalProcessor pp) {
-        if (pp.portal().withinLevel()) return;
         if (pp.getPortalTime() > pp.portal().getPlayerTransitionTime(level, p.vitals().invulnerableAbility())) return;   // 바로 넘어간다
         var travel = world.travelService();
         try {
@@ -3797,28 +3786,34 @@ public final class Region {
     }
 
     /**
-     * 같은 레벨 안으로 보내는 포털(엔드 관문): 바닐라 ServerPlayer.changeDimension 의 같은 차원 쪽(connection.teleport(위치, 목적 회전)
-     * → resetPosition → 도착 칸 포털 티켓). 출구 청크를 비동기로 올리는 동안은 이 region 에서 떼어 두고(다시 들어가지 못하게),
-     * 정해지면 떠난 자리 region 에 되돌린 뒤 보정 텔레포트한다. 목적지가 없으면 제자리로만 되돌린다.
+     * 엔드 관문이 플레이어를 보낸다(관문 region 스레드): 출구 청크를 비동기로 올리는 동안 관문에 든 본인은 이 region 에서 떼어 두고(떨어지거나 다시 들지 않게)
+     * 정해지면 떠난 자리 region 에 되돌린 뒤 보낸다. 진주 주인(inGateway 거짓)은 하던 대로 두었다가 자기 region 에서 보낸다.
      */
-    void sendWithinLevel(Player p, org.domi.furnace.server.entity.PortalProcessor pp) {
-        var entry = pp.getEntryPosition();
-        var traveler = org.domi.furnace.server.entity.Traveler.of(p);
-        var src = level;
-        stowRiders(p);   // 같은 레벨 이동은 connection.teleport 라 승객을 태운 채다
-        detachForDimensionChange(p);
+    void sendThroughGateway(Player p, org.domi.furnace.server.block.Pos gateway, long since, boolean inGateway) {
         World w = world;
-        pp.portal().travelWithinLevel(src, entry, traveler, (target, t) -> w.runAt(p.x(), p.z(), r -> {
-            r.adopt(p);
-            if (t != null) {
-                // Paper ServerPlayer.changeDimension: PlayerTeleportEndGatewayEvent — 취소하거나 도착 위치를 비우면 옮기지 않는다(정해진 목적지를 바꿀 수도 있다)
-                var dest = w.levelServices().gameEvents().playerTeleportEndGateway(p,
-                        new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(w.dimension(), t.x(), t.y(), t.z(), t.yRot(), t.xRot()), entry);
-                if (dest == null) return;
-                p.correctTo(dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch());   // Paper connection.teleport(Location) = internalTeleport — PlayerTeleportEvent 를 또 부르지 않는다
-                if (t.ticketPos() != null) w.placePortalTicket(t.ticketPos().x(), t.ticketPos().z());
+        if (inGateway) detachForDimensionChange(p);
+        org.domi.furnace.server.block.types.EndGatewayBlock.findArrival(level, gateway, (target, at) -> {
+            if (inGateway) {
+                w.runAt(p.x(), p.z(), r -> {
+                    r.adopt(p);
+                    if (at != null) leaveThroughGateway(w, p, at, gateway, since);
+                });
+            } else if (at != null) {
+                p.runOnOwner(() -> leaveThroughGateway(w, p, at, gateway, since));
             }
-        }));
+        });
+    }
+
+    /** PlayerTeleportEndGatewayEvent(취소하면 관문의 쿨다운만 100 으로) → 재사용 대기 → connection.teleport(이벤트의 자리 — PlayerTeleportEvent 를 또 부르지 않는다). */
+    private static void leaveThroughGateway(World w, Player p, org.domi.furnace.server.block.Pos at, org.domi.furnace.server.block.Pos gateway, long since) {
+        var dest = w.levelServices().gameEvents().playerTeleportEndGateway(p, new org.domi.furnace.server.plugin.GameEvents.TeleportTarget(w.dimension(),
+                at.x() + 0.5, at.y(), at.z() + 0.5, p.yaw(), p.pitch()), gateway);
+        if (dest == null) {
+            w.runAt(gateway.x(), gateway.z(), r -> org.domi.furnace.server.block.entity.EndGatewayBlockEntity.refused(r.level(), gateway, since));
+            return;
+        }
+        p.portalCooldown = Player.DIMENSION_CHANGING_DELAY;
+        p.correctTo(dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch());
     }
 
     /**

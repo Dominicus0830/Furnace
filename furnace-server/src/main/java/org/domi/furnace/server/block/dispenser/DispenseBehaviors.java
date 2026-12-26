@@ -107,14 +107,7 @@ public final class DispenseBehaviors {
     static ItemStack hurtAndBreak(BlockLevel level, ItemStack stack, int amount) {
         if (!ItemTools.isDamageable(stack)) return stack;
         if (amount > 0) {
-            int unbreaking = ItemTools.enchantmentLevel(stack, "minecraft:unbreaking");
-            if (unbreaking > 0) {
-                boolean armor = org.domi.furnace.server.item.ItemContext.isInTag("minecraft:item", "minecraft:enchantable/armor", stack.itemId());
-                float chance = armor ? (2.0F + 2.0F * (unbreaking - 1)) / (10.0F + 5.0F * (unbreaking - 1)) : (float) unbreaking / (2.0F + (unbreaking - 1));
-                int removed = 0;
-                for (int j = 0; j < amount; j++) if (level.random().nextFloat() < chance) removed++;
-                amount -= removed;
-            }
+            amount -= org.domi.furnace.server.item.EnchantTools.unbreakingSaves(stack, amount, level.random());
         }
         if (amount == 0) return stack;
         int max = ItemTools.maxDamage(stack);

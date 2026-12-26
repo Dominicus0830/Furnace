@@ -165,7 +165,7 @@ public class ChestBlock extends AbstractChestBlock {
         for (ItemStack[] items : parts) {
             size += items.length;
             for (ItemStack s : items) {
-                if (s != null && !s.isEmpty()) f += (float) s.count() / (float) Math.min(99, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(s));
+                if (s != null && !s.isEmpty()) f += (float) s.count() / (float) Math.min(64, org.domi.furnace.server.item.ItemStackCodecs.maxStackSize(s));
             }
         }
         f /= (float) size;

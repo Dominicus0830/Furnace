@@ -2,11 +2,8 @@ package org.domi.furnace.compat.nms;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import net.minecraft.core.component.DataComponentPredicate;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import org.domi.furnace.api.entity.CustomMerchant;
@@ -119,9 +116,8 @@ public final class NmsLinkedOffers {
     static List<MerchantRecipe> recipes(List<MerchantOffer> offers) {
         List<MerchantRecipe> out = new ArrayList<>(offers.size());
         for (MerchantOffer o : offers) {
-            Optional<ItemCost> b = o.getItemCostB();
-            out.add(new MerchantRecipe(o.getItemCostA().itemStack().furnaceValue(),
-                    b.isPresent() ? b.get().itemStack().furnaceValue() : org.domi.furnace.api.item.ItemStack.EMPTY,
+            out.add(new MerchantRecipe(o.getBaseCostA().furnaceValue(),
+                    o.getCostB().furnaceValue(),
                     o.getResult().furnaceValue(), o.getUses(), o.getMaxUses(), o.getXp(), o.getPriceMultiplier(), o.shouldRewardExp(),
                     o.getDemand(), o.getSpecialPriceDiff(), o.ignoreDiscounts));
         }
@@ -130,17 +126,12 @@ public final class NmsLinkedOffers {
 
     static MerchantOffer offer(MerchantRecipe r) {
         ItemStack a = ItemStack.fromFurnace(r.ingredient1(), r.ingredient1().amount());
-        Optional<ItemCost> b = r.ingredient2().isEmpty() ? Optional.empty()
-                : Optional.of(cost(ItemStack.fromFurnace(r.ingredient2(), r.ingredient2().amount())));
+        ItemStack b = r.ingredient2().isEmpty() ? ItemStack.EMPTY : ItemStack.fromFurnace(r.ingredient2(), r.ingredient2().amount());
         ItemStack result = ItemStack.fromFurnace(r.result(), r.result().amount());
-        MerchantOffer o = new MerchantOffer(cost(a), b, result, r.uses(), r.maxUses(), r.xp(), r.priceMultiplier(), r.demand());
+        MerchantOffer o = new MerchantOffer(a, b, result, r.uses(), r.maxUses(), r.xp(), r.priceMultiplier(), r.demand());
         o.specialPriceDiff = r.specialPrice();
         o.rewardExp = r.rewardExp();
         o.ignoreDiscounts = r.ignoreDiscounts();
         return o;
-    }
-
-    private static ItemCost cost(ItemStack s) {
-        return new ItemCost(s.getItemHolder(), s.getCount(), DataComponentPredicate.allOf(s.getComponents()), s);
     }
 }

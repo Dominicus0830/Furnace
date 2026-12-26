@@ -17,8 +17,8 @@ import org.domi.furnace.compat.paper.Compat;
 public class CraftAdvancement implements Advancement {
 
     private final String key;
-    /** 플러그인이 감싼 손잡이({@code AdvancementHolder#toBukkit}). 서버 목록에서 만든 것은 null — 부를 때 지금 목록에서 찾는다. */
-    private final net.minecraft.advancements.AdvancementHolder handle;
+    /** 플러그인이 감싼 손잡이({@code Advancement.bukkit}). 서버 목록에서 만든 것은 null — 부를 때 지금 목록에서 찾는다. */
+    private final net.minecraft.advancements.Advancement handle;
 
     public CraftAdvancement(String key) {
         this.key = key;
@@ -26,15 +26,15 @@ public class CraftAdvancement implements Advancement {
     }
 
     /** Paper 생성자. */
-    public CraftAdvancement(net.minecraft.advancements.AdvancementHolder handle) {
-        this.key = handle.id().toString();
+    public CraftAdvancement(net.minecraft.advancements.Advancement handle) {
+        this.key = handle.getId().toString();
         this.handle = handle;
     }
 
-    /** Paper getHandle: 이 과제의 NMS 손잡이(서버 목록의 것 — {@code MinecraftServer#getAdvancements} 의 {@code get} 과 같은 객체). */
-    public net.minecraft.advancements.AdvancementHolder getHandle() {
+    /** Paper getHandle: 이 과제의 NMS 손잡이(서버 목록의 것 — {@code MinecraftServer#getAdvancements} 의 {@code getAdvancement} 과 같은 객체). */
+    public net.minecraft.advancements.Advancement getHandle() {
         if (handle != null) return handle;
-        var now = org.domi.furnace.compat.nms.NmsServerResources.advancements(net.minecraft.server.MinecraftServer.getServer()).get(new net.minecraft.resources.ResourceLocation(key));
+        var now = org.domi.furnace.compat.nms.NmsServerResources.advancements(net.minecraft.server.MinecraftServer.getServer()).getAdvancement(new net.minecraft.resources.ResourceLocation(key));
         return Objects.requireNonNull(now, () -> "Advancement not loaded: " + key);
     }
 

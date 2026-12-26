@@ -5,7 +5,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.RemoteChatSession;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,17 +14,14 @@ import org.domi.furnace.api.packet.ClientboundPacket;
 import org.domi.furnace.compat.nms.NmsPacket;
 
 /**
- * 탭 목록 갱신 shim(Mojang 이름, T-181). 바닐라 1.21.1 과 같은 모양: 동작 집합(actions)과 항목 목록(entries), 항목의 프로필은 authlib GameProfile.
+ * 탭 목록 갱신 shim(Mojang 이름, T-181). 바닐라와 같은 모양: 동작 집합(actions)과 항목 목록(entries), 항목의 프로필은 authlib GameProfile.
  * <p>안쪽 클래스 순서가 바닐라 jar 와 같아야 한다: {@code getClasses()} 가 {@code [Entry, Action]} — ProtocolLib 은 항목 클래스를
  * {@code getClasses()[0]}, 동작 enum 을 {@code getClasses()[1]} 로 찾는다. javac 는 InnerClasses 를 <b>상수 풀에서 처음 참조된 순서</b>로 적고
  * 참조되지 않은 멤버만 선언의 거꾸로 붙인다. 이 파일에서는 첫 생성자의 {@code Entry::new} 가 {@code Action} 보다 먼저 참조돼 {@code [Entry, Action]} 이 된다
  * — 선언 순서만으로 정해지지 않으니 참조 순서를 바꾸는 수정 뒤에는 시험 PlayerInfoShimTest 로 확인한다(PR #390 검토 R3).
  */
+@org.domi.furnace.compat.nms.BridgedBody
 class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
-
-    /** 본문 코덱: 서버 코덱 다리(칸 읽기·쓰기 몸통이 손 shim 이라 Paper 몸통이 돌 수 없다). */
-    public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, ClientboundPlayerInfoUpdatePacket> STREAM_CODEC =
-            org.domi.furnace.compat.nms.NmsPacketCodecs.bridge("game/clientbound/player_info_update");
 
     private final EnumSet<Action> actions;
     private final List<Entry> entries;
@@ -53,26 +50,27 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
         this.entries = List.of(entry);
     }
 
-    /** Paper 비공개 생성자: 본문을 동작 비트와 항목 목록으로 읽는다. */
-    private ClientboundPlayerInfoUpdatePacket(RegistryFriendlyByteBuf buf) {
+    /** 바닐라: 본문을 동작 비트와 항목 목록으로 읽는다. */
+    public ClientboundPlayerInfoUpdatePacket(FriendlyByteBuf buf) {
         int bits = buf.readUnsignedByte();   // 바닐라 writeEnumSet: 여섯 비트라 한 바이트
         this.actions = EnumSet.noneOf(Action.class);
         for (Action action : Action.values()) if ((bits & 1 << action.ordinal()) != 0) this.actions.add(action);
         this.entries = buf.readList(in -> {
             EntryBuilder builder = new EntryBuilder(in.readUUID());
-            for (Action action : this.actions) action.reader.read(builder, (RegistryFriendlyByteBuf) in);
+            for (Action action : this.actions) action.reader.read(builder, in);
             return builder.build();
         });
     }
 
-    /** Paper 비공개 {@code write}: 서버 코덱(STREAM_CODEC)과 같은 바이트다(PlayerInfoWireTest). */
-    private void write(RegistryFriendlyByteBuf buf) {
+    /** 바닐라: 서버 코덱과 같은 바이트다(PlayerInfoWireTest). */
+    @Override
+    public void write(FriendlyByteBuf buf) {
         int bits = 0;
         for (Action action : this.actions) bits |= 1 << action.ordinal();
         buf.writeByte(bits);
         buf.writeCollection(this.entries, (out, entry) -> {
             out.writeUUID(entry.profileId());
-            for (Action action : this.actions) action.writer.write((RegistryFriendlyByteBuf) out, entry);
+            for (Action action : this.actions) action.writer.write(out, entry);
         });
     }
 
@@ -122,16 +120,16 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
         }
 
         // 칸 하나의 바이트는 서버 코덱이 낸 것 그대로다(PlayerInfoBridge) — 여기서 선 위 형식을 다시 적지 않는다
-        private static Entry read(EntryBuilder builder, RegistryFriendlyByteBuf buf, String action) {
+        private static Entry read(EntryBuilder builder, FriendlyByteBuf buf, String action) {
             return org.domi.furnace.compat.nms.PlayerInfoBridge.readField(buf, Action.valueOf(action), builder.profileId);
         }
 
-        private static void write(RegistryFriendlyByteBuf buf, Entry entry, String action) {
+        private static void write(FriendlyByteBuf buf, Entry entry, String action) {
             org.domi.furnace.compat.nms.PlayerInfoBridge.writeField(buf, Action.valueOf(action), entry);
         }
 
         /** Paper: 공개 키가 만료된 세션은 없는 것으로 쓴다. */
-        private static void writeChat(RegistryFriendlyByteBuf buf, Entry entry) {
+        private static void writeChat(FriendlyByteBuf buf, Entry entry) {
             RemoteChatSession.Data session = entry.chatSession();
             if (session != null && session.profilePublicKey().hasExpired()) {
                 entry = new Entry(entry.profileId(), entry.profile(), entry.listed(), entry.latency(), entry.gameMode(), entry.displayName(), null);
@@ -140,11 +138,11 @@ class ClientboundPlayerInfoUpdatePacket implements NmsPacket {
         }
 
         public interface Reader {
-            void read(EntryBuilder builder, RegistryFriendlyByteBuf buf);
+            void read(EntryBuilder builder, FriendlyByteBuf buf);
         }
 
         public interface Writer {
-            void write(RegistryFriendlyByteBuf buf, Entry entry);
+            void write(FriendlyByteBuf buf, Entry entry);
         }
     }
 

@@ -410,7 +410,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
             return;
         }
         java.util.List<String[]> properties = new java.util.ArrayList<>();
-        for (var p : profile.getProperties().values()) properties.add(new String[] {p.name(), p.value(), p.signature()});
+        for (var p : profile.getProperties().values()) properties.add(new String[] {p.getName(), p.getValue(), p.getSignature()});
         wire.server().verify(profile.getId(), profile.getName(), properties, address);
     }
 

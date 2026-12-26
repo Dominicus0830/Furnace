@@ -11,7 +11,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.domi.furnace.compat.nms.NbtWire;
 import org.domi.furnace.compat.nms.NmsBlockEntityTypes;
@@ -76,7 +75,7 @@ public class ClientboundLevelChunkPacketData {
      * 바닐라: 바이트에서 읽기. 하이트맵 NBT 가 없으면(태그 0) 빈 compound 로 받는다 — 패킷 라이브러리가 빈 자료를 0 버퍼로 만들 때
      * (ProtocolLib ChunkData.fromValues)와 같은 결과다(Paper 에서는 ProtocolLib 이 readNbt 를 가로채 빈 compound 를 준다).
      */
-    public ClientboundLevelChunkPacketData(RegistryFriendlyByteBuf buf, int x, int z) {
+    public ClientboundLevelChunkPacketData(FriendlyByteBuf buf, int x, int z) {
         var h = NbtWire.read(buf);
         this.heightmaps = h == null ? new CompoundTag() : CompoundTag.fromFurnace(h);
         int size = buf.readVarInt();
@@ -116,7 +115,7 @@ public class ClientboundLevelChunkPacketData {
     }
 
     /** 바닐라: 바이트로 쓰기. */
-    public void write(RegistryFriendlyByteBuf buf) {
+    public void write(FriendlyByteBuf buf) {
         NbtWire.write(buf, heightmaps == null ? null : heightmaps.furnace());
         buf.writeVarInt(buffer.length);
         buf.writeBytes(buffer);

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). 정수 제안(IntegerSuggestion)은 글로 담는다. */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). 정수 제안(IntegerSuggestion)은 글로 담는다. */
 public class SuggestionsBuilder {
     private final String input;
     private final String inputLowerCase;

@@ -3,8 +3,8 @@ package com.mojang.brigadier;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 /**
- * Brigadier 1.3.10 대역(컴파일·시험 전용 — jar 에 넣지 않는다). 이 shim 이 부르는 멤버만, 진짜와 같은 서술자·동작(따옴표·이스케이프·오류 문구)으로 손으로 썼다.
- * 진짜와 맞는지는 {@code -PbrigadierJar=<진짜 brigadier-1.3.10.jar>} 로 시험을 진짜 위에서 돌려 본다.
+ * Brigadier 1.1.8 대역(컴파일·시험 전용 — jar 에 넣지 않는다). 이 shim 이 부르는 멤버만, 진짜와 같은 서술자·동작(따옴표·이스케이프·오류 문구)으로 손으로 썼다.
+ * 진짜와 맞는지는 {@code -PbrigadierJar=<진짜 brigadier-1.1.8.jar>} 로 시험을 진짜 위에서 돌려 본다.
  */
 public class StringReader implements ImmutableStringReader {
     private static final char SYNTAX_ESCAPE = '\\';

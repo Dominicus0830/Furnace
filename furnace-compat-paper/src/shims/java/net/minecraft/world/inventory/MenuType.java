@@ -18,7 +18,6 @@ class MenuType {
     public static final MenuType<ChestMenu> GENERIC_9x5 = typed("minecraft:generic_9x5");
     public static final MenuType<ChestMenu> GENERIC_9x6 = typed("minecraft:generic_9x6");
     public static final MenuType<DispenserMenu> GENERIC_3x3 = typed("minecraft:generic_3x3");
-    public static final MenuType<CrafterMenu> CRAFTER_3x3 = typed("minecraft:crafter_3x3");
     public static final MenuType<AnvilMenu> ANVIL = typed("minecraft:anvil");
     public static final MenuType<BeaconMenu> BEACON = typed("minecraft:beacon");
     public static final MenuType<BlastFurnaceMenu> BLAST_FURNACE = typed("minecraft:blast_furnace");

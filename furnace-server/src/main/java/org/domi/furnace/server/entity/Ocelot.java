@@ -87,7 +87,7 @@ public class Ocelot extends Animal {
         map.add(Attribute.MAX_HEALTH, 10.0).add(Attribute.MOVEMENT_SPEED, 0.3F).add(Attribute.ATTACK_DAMAGE, 3.0);
     }
 
-    @Override public String getAmbientSound() { return random.nextInt(4) == 0 ? "entity.ocelot.purreow" : "entity.ocelot.ambient"; }
+    @Override public String getAmbientSound() { return "entity.ocelot.ambient"; }
 
     @Override public int getAmbientSoundInterval() { return 900; }
 

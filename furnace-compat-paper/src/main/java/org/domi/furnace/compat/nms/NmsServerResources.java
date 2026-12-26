@@ -33,8 +33,8 @@ public final class NmsServerResources {
         synchronized (NmsServerResources.class) {
             c = current;
             if (c != null && c.view() == view) return c.resources();
-            var advancements = new NmsAdvancementManager();
-            var managers = new ReloadableServerResources(NmsCommands.commands(), self.reloadableRegistries(), new NmsRecipeManager(),
+            var advancements = new NmsAdvancementManager(self.getLootData());
+            var managers = new ReloadableServerResources(NmsCommands.commands(), self.getLootData(), new NmsRecipeManager(),
                     advancements, NmsFunctions.library(self));
             current = c = new Current(view, new MinecraftServer.ReloadableResources(new NmsResourceManager(view), managers), advancements);
             return c.resources();

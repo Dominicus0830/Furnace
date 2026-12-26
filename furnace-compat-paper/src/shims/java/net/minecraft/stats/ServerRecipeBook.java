@@ -11,7 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.RecipeBookType;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.domi.furnace.api.entity.Player;
 import org.domi.furnace.compat.paper.Compat;
 
@@ -34,9 +34,9 @@ class ServerRecipeBook {
 
     private Player handle() { return owner == null ? null : Compat.furnace().player(owner); }
 
-    private static List<String> keys(Collection<RecipeHolder<?>> recipes) {
+    private static List<String> keys(Collection<Recipe<?>> recipes) {
         List<String> out = new ArrayList<>(recipes.size());
-        for (RecipeHolder<?> holder : recipes) out.add(holder.id().toString());
+        for (Recipe<?> holder : recipes) out.add(holder.getId().toString());
         return out;
     }
 
@@ -53,17 +53,17 @@ class ServerRecipeBook {
         }
     }
 
-    public int addRecipes(Collection<RecipeHolder<?>> recipes, ServerPlayer player) {
+    public int addRecipes(Collection<Recipe<?>> recipes, ServerPlayer player) {
         Player p = player.furnaceDetached() ? null : Compat.furnace().player(player.getUUID());
         return p == null ? 0 : await(p.discoverRecipes(keys(recipes)));
     }
 
-    public int removeRecipes(Collection<RecipeHolder<?>> recipes, ServerPlayer player) {
+    public int removeRecipes(Collection<Recipe<?>> recipes, ServerPlayer player) {
         Player p = player.furnaceDetached() ? null : Compat.furnace().player(player.getUUID());
         return p == null ? 0 : await(p.undiscoverRecipes(keys(recipes)));
     }
 
-    public boolean contains(RecipeHolder<?> recipe) { return contains(recipe.id()); }
+    public boolean contains(Recipe<?> recipe) { return contains(recipe.getId()); }
 
     public boolean contains(ResourceLocation id) {
         Player p = handle();
@@ -132,7 +132,7 @@ class ServerRecipeBook {
 
     public boolean isFiltering(RecipeBookType type) { Player p = handle(); return p != null && p.recipeBookFiltering(index(type)); }
 
-    public boolean isFiltering(RecipeBookMenu<?, ?> menu) { return isFiltering(menu.getRecipeBookType()); }
+    public boolean isFiltering(RecipeBookMenu<?> menu) { return isFiltering(menu.getRecipeBookType()); }
 
     public void setBookSetting(RecipeBookType type, boolean open, boolean filtering) {
         Player p = handle();
@@ -156,11 +156,11 @@ class ServerRecipeBook {
         for (RecipeBookType type : RecipeBookType.values()) setBookSetting(type, settings.isOpen(type), settings.isFiltering(type));
     }
 
-    public boolean willHighlight(RecipeHolder<?> recipe) { Player p = handle(); return p != null && p.recipeWillHighlight(recipe.id().toString()); }
+    public boolean willHighlight(Recipe<?> recipe) { Player p = handle(); return p != null && p.recipeWillHighlight(recipe.getId().toString()); }
 
-    public void addHighlight(RecipeHolder<?> recipe) { Player p = handle(); if (p != null) p.addRecipeHighlight(recipe.id().toString()); }
+    public void addHighlight(Recipe<?> recipe) { Player p = handle(); if (p != null) p.addRecipeHighlight(recipe.getId().toString()); }
 
-    public void removeHighlight(RecipeHolder<?> recipe) { Player p = handle(); if (p != null) p.removeRecipeHighlight(recipe.id().toString()); }
+    public void removeHighlight(Recipe<?> recipe) { Player p = handle(); if (p != null) p.removeRecipeHighlight(recipe.getId().toString()); }
 
     public CompoundTag toNbt() {
         Player p = handle();

@@ -97,7 +97,7 @@ public final class NmsAdvancementManager extends ServerAdvancementManager {
         public void remove(Set<ResourceLocation> ids) {
             for (ResourceLocation id : ids) {
                 if (get(id) == null) LOGGER.warn("Told to remove advancement {} but I don't know what that is", id);
-                else org.domi.furnace.compat.paper.Compat.furnace().advancements().unload(id.toString());
+                else org.domi.furnace.compat.paper.Compat.furnace().advancements().deleteFile(id.toString());
             }
         }
 

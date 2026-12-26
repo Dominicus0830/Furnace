@@ -11,10 +11,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.bukkit.craftbukkit.CraftSound;
 import org.bukkit.craftbukkit.CraftWorld;
-import org.bukkit.craftbukkit.damage.CraftDamageSource;
 import org.bukkit.craftbukkit.entity.CraftLivingEntity;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
-import org.bukkit.craftbukkit.inventory.CraftItemType;
 import org.bukkit.event.entity.EntityDeathEvent;
 
 /**
@@ -28,7 +26,7 @@ public final class NmsDeathEvents {
 
     /** 전체 껍데기에만 있는 Paper 몸통(얇은 껍데기에는 선언이 없어 이름으로 찾는다). 하위 종류의 재정의도 그대로 불린다. */
     private static final class Shell {
-        static final MethodHandle EXP_REWARD = find("getExpReward", int.class, Entity.class);
+        static final MethodHandle EXP_REWARD = find("getExpReward", int.class);
         static final MethodHandle DEATH_SOUND = find("getDeathSound", SoundEvent.class);
         static final MethodHandle SOUND_SOURCE = find("getSoundSource", SoundSource.class);
         static final MethodHandle SILENT = find("isSilent", boolean.class);
@@ -44,10 +42,9 @@ public final class NmsDeathEvents {
         }
     }
 
-    public static EntityDeathEvent call(LivingEntity victim, DamageSource source, List<Entity.DefaultDrop> drops, Runnable lootCheck) {
+    public static EntityDeathEvent call(LivingEntity victim, List<org.bukkit.inventory.ItemStack> drops, Runnable lootCheck) {
         var entity = (CraftLivingEntity) victim.getBukkitEntity();
-        var event = new EntityDeathEvent(entity, new CraftDamageSource(source),
-                new io.papermc.paper.util.TransformingRandomAccessList<>(drops, Entity.DefaultDrop::stack, NmsDeathEvents::drop), expReward(victim, source.getEntity()));
+        var event = new EntityDeathEvent(entity, drops, expReward(victim));
         describe(victim, event);
         CraftWorld world = (CraftWorld) entity.getWorld();
         org.bukkit.Bukkit.getServer().getPluginManager().callEvent(event);
@@ -55,23 +52,17 @@ public final class NmsDeathEvents {
         playSound(victim, event);
         victim.expToDrop = event.getDroppedExp();
         lootCheck.run();
-        for (Entity.DefaultDrop drop : drops) {
-            if (drop == null) continue;
-            org.bukkit.inventory.ItemStack stack = drop.stack();
+        for (org.bukkit.inventory.ItemStack stack : event.getDrops()) {
             if (stack == null || stack.getType() == org.bukkit.Material.AIR || stack.getAmount() == 0) continue;
-            drop.runConsumer(s -> world.dropItem(entity.getLocation(), s));
-            if (stack instanceof CraftItemStack) stack.setAmount(0);
+            world.dropItem(entity.getLocation(), stack);
+            if (stack instanceof CraftItemStack) stack.setAmount(0);   // Paper: 떨어뜨린 NMS 스택은 비운다
         }
         return event;
     }
 
-    private static Entity.DefaultDrop drop(org.bukkit.inventory.ItemStack stack) {
-        return stack == null ? null : new Entity.DefaultDrop(CraftItemType.bukkitToMinecraft(stack.getType()), stack, null);
-    }
-
-    private static int expReward(LivingEntity victim, Entity killer) {
+    private static int expReward(LivingEntity victim) {
         try {
-            return (int) Shell.EXP_REWARD.invoke(victim, killer);
+            return (int) Shell.EXP_REWARD.invoke(victim);
         } catch (Throwable t) {
             throw rethrow(t);
         }
