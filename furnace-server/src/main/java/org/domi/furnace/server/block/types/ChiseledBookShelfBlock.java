@@ -51,6 +51,7 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
         if (!player.instabuild()) player.setItemInHand(hand, stack.withCount(stack.count() - 1));
         be.setItem(slot, one, level);
         level.playSound(null, pos, sound, "blocks", 1.0F, 1.0F);
+        level.gameEvent("minecraft:block_change", pos, player, -1);
     }
 
     /** removeBook: 칸을 비워 인벤토리에(못 넣으면 떨군다), 소리, block_change. */
@@ -59,7 +60,7 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
         String sound = enchanted(s) ? "minecraft:block.chiseled_bookshelf.pickup.enchanted" : "minecraft:block.chiseled_bookshelf.pickup";
         level.playSound(null, pos, sound, "blocks", 1.0F, 1.0F);
         if (!player.addToInventory(s)) player.drop(s);
-        level.gameEvent("minecraft:block_change", pos, player, level.getBlockState(pos));
+        level.gameEvent("minecraft:block_change", pos, player, -1);
     }
 
     /** getHitSlot: 앞면을 맞혔으면 그 칸 번호(0..5), 아니면 -1. */

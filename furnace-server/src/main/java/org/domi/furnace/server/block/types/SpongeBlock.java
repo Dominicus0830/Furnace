@@ -36,7 +36,7 @@ public class SpongeBlock extends BlockBehavior {
     protected void tryAbsorbWater(BlockLevel level, Pos pos) {
         if (absorb(level, pos)) {
             level.setBlock(pos, B.defaultState(WET_SPONGE), 2);
-            level.playSound(null, pos, "minecraft:block.sponge.absorb", "blocks", 1.0F, 1.0F);
+            level.levelEvent(null, 2001, pos, B.defaultState("water"));
         }
     }
 

@@ -37,12 +37,12 @@ public class BeehiveBlock extends BaseEntityBlock {
     @Override
     public int getAnalogOutputSignal(int state, BlockLevel level, Pos pos) { return HONEY_LEVEL.intValue(state); }
 
-    /** playerDestroy: #prevents_bee_spawns_when_mining(실크 터치) 인챈트가 없으면 안의 벌을 비상으로 내보내고 근처 벌이 부순 사람을 노린다. */
+    /** playerDestroy: 실크 터치가 없으면 안의 벌을 비상으로 내보내고 근처 벌이 부순 사람을 노린다. */
     @Override
     public void playerDestroy(BlockLevel level, BlockActor player, Pos pos, int state, Object blockEntity, ItemStack tool, boolean includeDrops, boolean includeExp) {
         super.playerDestroy(level, player, pos, state, blockEntity, tool, includeDrops, includeExp);
         if (blockEntity instanceof BeehiveBlockEntity hive) {
-            if (!org.domi.furnace.server.item.ItemTools.hasEnchantmentTag(tool, "minecraft:prevents_bee_spawns_when_mining")) {
+            if (org.domi.furnace.server.item.ItemTools.enchantmentLevel(tool, "minecraft:silk_touch") == 0) {
                 hive.emptyAllLivingFromHive(level, player != null && player.handle() instanceof Player p ? p : null, state, BeeReleaseStatus.EMERGENCY);
                 level.updateNeighbourForOutputSignal(pos, block());
                 angerNearbyBees(level, pos);

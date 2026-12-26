@@ -62,12 +62,12 @@ public class PointedDripstoneBlock extends BlockBehavior {
     /** 위를 향한 tip(합쳐진 tip_merge 는 아님). */
     public static boolean isStalagmiteTip(int state) { return tipDir(state) == Dir.UP && TIP.equals(thickness(state)); }
 
-    /** onProjectileHit: mayInteract·mayBreak 이고 속도 0.6 넘는 삼지창이면 부순다(destroyBlock(pos, true) — 부순 엔티티 없음). */
+    /** onProjectileHit: mayInteract 이고 속도 0.6 넘는 삼지창이면 부순다(destroyBlock(pos, true) — 부순 엔티티 없음). */
     @Override
     public void onProjectileHit(BlockLevel level, int state, org.domi.furnace.server.entity.Projectile.Hit hit,
                                 org.domi.furnace.server.entity.Projectile projectile) {
         Pos pos = hit.blockPos();
-        if (projectile.mayInteract(level, pos) && projectile.mayBreak(level) && projectile instanceof org.domi.furnace.server.entity.ThrownTrident
+        if (projectile.mayInteract(level, pos) && projectile instanceof org.domi.furnace.server.entity.ThrownTrident
                 && Math.sqrt(projectile.vx() * projectile.vx() + projectile.vy() * projectile.vy() + projectile.vz() * projectile.vz()) > 0.6) {
             // CraftBukkit(+Paper 새 상태): EntityChangeBlockEvent 를 막으면 부수지 않는다
             if (!org.domi.furnace.server.block.B.entityChange(level, projectile, pos, org.domi.furnace.server.block.B.fluidLeftover(state))) return;

@@ -31,7 +31,7 @@ public class InfestedBlock extends BlockBehavior {
     public void spawnAfterBreak(int state, org.domi.furnace.server.block.BlockLevel level, org.domi.furnace.server.block.Pos pos,
                                 org.domi.furnace.server.entity.ItemStack tool, boolean dropExperience) {
         super.spawnAfterBreak(state, level, pos, tool, dropExperience);
-        if (level.gameRule("doTileDrops") && !org.domi.furnace.server.item.ItemTools.hasEnchantmentTag(tool, "minecraft:prevents_infested_spawns")) {
+        if (level.gameRule("doTileDrops") && org.domi.furnace.server.item.ItemTools.enchantmentLevel(tool, "minecraft:silk_touch") == 0) {
             level.spawnSilverfishAt(pos);   // 칸 가운데에 좀벌레를 만들고 spawnAnim(엔티티 이벤트 20) — 레벨 난수는 쓰지 않는다
         }
     }

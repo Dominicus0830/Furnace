@@ -50,20 +50,21 @@ public class CampfireBlock extends BaseEntityBlock {
         return InteractionResult.PASS;
     }
 
-    private static final org.domi.furnace.server.entity.Entity.Damage CAMPFIRE =
-            org.domi.furnace.server.entity.Entity.Damage.of(org.domi.furnace.server.entity.damage.DamageType.IN_FIRE);
 
-    /** entityInside: 켜져 있으면 생물에게 campfire 피해(fire_damage, Paper 는 directBlock). 플레이어는 Region 이 이동할 때 {@link #entityInsidePlayer} 로. */
+    /** entityInside: 켜져 있으면 생물에게 in_fire 피해(fire_damage, Paper 는 directBlock). 플레이어는 Region 이 이동할 때 {@link #entityInsidePlayer} 로. */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, org.domi.furnace.server.entity.Entity entity) {
-        if (LIT.is(state) && entity instanceof org.domi.furnace.server.entity.LivingEntity) {
-            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> entity.hurt(CAMPFIRE, (float) fireDamage));
+        if (LIT.is(state) && entity instanceof org.domi.furnace.server.entity.LivingEntity le && !hasFrostWalker(le.getItemBySlot(org.domi.furnace.server.entity.EquipmentSlot.FEET))) {
+            org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> entity.hurt(org.domi.furnace.server.entity.Entity.Damage.IN_FIRE, (float) fireDamage));
         }
     }
 
-    /** entityInside 의 플레이어 쪽(플레이어는 Entity 가 아니다): 켜져 있으면 campfire 피해 fire_damage. */
-    public void entityInsidePlayer(int state, Pos pos, org.domi.furnace.server.entity.PlayerVitals vitals) {
-        if (LIT.is(state)) {
+    /** EnchantmentHelper.hasFrostWalker: 차가운 걸음 부츠면 밟아서 타지 않는다(모닥불·마그마 블록). */
+    static boolean hasFrostWalker(ItemStack boots) { return org.domi.furnace.server.item.ItemTools.enchantmentLevel(boots, "minecraft:frost_walker") > 0; }
+
+    /** entityInside 의 플레이어 쪽(플레이어는 Entity 가 아니다): 켜져 있으면 in_fire 피해 fire_damage. */
+    public void entityInsidePlayer(int state, Pos pos, org.domi.furnace.server.entity.PlayerVitals vitals, ItemStack boots) {
+        if (LIT.is(state) && !hasFrostWalker(boots)) {
             org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.block(pos), () -> vitals.hurt(org.domi.furnace.server.entity.damage.DamageType.IN_FIRE, (float) fireDamage));
         }
     }

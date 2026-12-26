@@ -142,7 +142,7 @@ public class CommandBlock extends BaseEntityBlock {
                 be.logic().setTrackOutput(level.gameRule("sendCommandFeedback"));
                 be.setAutomatic(automatic, level);
             }
-            be.setPowered(level.hasNeighborSignal(pos));
+            if (be.mode() == CommandBlockEntity.Mode.SEQUENCE) be.setPowered(level.hasNeighborSignal(pos));
         }
     }
 

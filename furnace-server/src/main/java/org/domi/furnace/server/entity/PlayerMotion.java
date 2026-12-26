@@ -564,8 +564,7 @@ public final class PlayerMotion implements MotionBody {
             int st = level.getBlockState(pos);
             var beh = B.behavior(st);
             if (beh instanceof WebBlock) {
-                if (p.vitals().hasEffect(MobEffect.WEAVING)) makeStuckInBlock(WebBlock.WEAVING_XZ, WebBlock.WEAVING_Y, WebBlock.WEAVING_XZ);
-                else makeStuckInBlock(WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
+                makeStuckInBlock(WebBlock.STUCK_XZ, WebBlock.STUCK_Y, WebBlock.STUCK_XZ);
             } else if (beh instanceof SweetBerryBushBlock) {
                 makeStuckInBlock(SweetBerryBushBlock.STUCK_XZ, SweetBerryBushBlock.STUCK_Y, SweetBerryBushBlock.STUCK_XZ);
             } else if (beh instanceof PowderSnowBlock) {

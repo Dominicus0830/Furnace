@@ -49,7 +49,6 @@ public class ChiseledBookShelfBlockEntity extends ContainerBlockEntity {
         int s = blockState;
         for (int i = 0; i < SLOT_OCCUPIED.length; i++) s = SLOT_OCCUPIED[i].with(s, !items[i].isEmpty());
         level.setBlock(pos, s, 3);
-        level.gameEvent("minecraft:block_change", pos, null, s);
     }
 
     public int count() {
