@@ -234,8 +234,8 @@ final class PlayerEntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityShootBowEvent.class, org.bukkit.event.entity.EntityShootBowEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity shooter && Compat.entity(f.projectile()) instanceof org.bukkit.entity.Entity proj
                         ? new org.bukkit.event.entity.EntityShootBowEvent(shooter, CompatItems.copyOf(f.bow()), CompatItems.copyOf(f.consumable()), proj,
-                                hand(f.isMainHand()), f.force(), true) : null,
-                (f, b) -> {});
+                                hand(f.isMainHand()), f.force(), f.consumeItem()) : null,
+                (f, b) -> f.setConsumeItem(b.shouldConsumeItem()));
         // Bukkit PlayerBedLeaveEvent: 침대에서 일어남(취소 없음). 스폰 지점 설정 플래그는 1.15 부터 쓰이지 않는다(CraftBukkit 도 true 로 부른다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerBedLeaveEvent.class, org.bukkit.event.player.PlayerBedLeaveEvent.class,
                 f -> new org.bukkit.event.player.PlayerBedLeaveEvent(p(f.player()), Compat.block(f.world(), f.bed()), true), (f, b) -> {});
