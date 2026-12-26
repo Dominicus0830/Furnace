@@ -395,19 +395,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 lastHurtByPlayer = wolf.getOwner();
             }
         }
-        if (fresh && !DamageType.byKey(source.type()).noKnockback()) {
-            // 직접 원인이 투사체면 -calculateHorizontalHurtKnockbackDirection, 아니면 getSourcePosition − 자기 위치, 원인 없음은 (0, 0)
-            double dx = 0.0, dz = 0.0;
-            if (pendingDirect instanceof Projectile pr) {
-                double[] d = pr.hurtKnockbackDirection(this);
-                dx = -d[0];
-                dz = -d[1];
-            } else if (pendingPos != null || pendingDirect != null || attacker != null) {
-                dx = hideFar((pendingPos != null ? pendingPos[0] : pendingDirect != null ? pendingDirect.x() : attacker.x()) - x());
-                dz = hideFar((pendingPos != null ? pendingPos[2] : pendingDirect != null ? pendingDirect.z() : attacker.z()) - z());
-            }
+        // 1.20.1: 원인 엔티티가 있고 폭발이 아닐 때만 원인 자리 쪽에서 0.4 민다(투사체도 쏜 이의 자리). 불·낙하처럼 원인이 없는 피해는 밀지 않는다.
+        if (fresh && attacker != null && !DamageType.byKey(source.type()).isInTag("minecraft:is_explosion")) {
             Rider by = knockbackAttacker(attacker, pendingDirect);
-            knockback(0.4F, dx, dz, by, by == null ? "DAMAGE" : "ENTITY_ATTACK");
+            knockback(0.4F, hideFar(attacker.x() - x()), hideFar(attacker.z() - z()), by, by == null ? "DAMAGE" : "ENTITY_ATTACK");
         }
         // die 가 죽인 피해(damageSource)로 읽는다. Paper 는 막은 피해를 마지막 피해(getLastDamageSource)로 남기지 않으므로 막았으면 끝에서 되돌린다.
         Targetable prevDamageAttacker = lastDamageAttacker;
