@@ -10,7 +10,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.phys.AABB;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 
@@ -151,19 +151,81 @@ public final class NmsEntityCommonFields {
 
     // ---- AreaEffectCloud
 
-    @SuppressWarnings("unchecked")
-    private static com.mojang.serialization.Codec<PotionContents> contentsCodec() {
-        var type = NmsDataComponentTypes.registry().get(new net.minecraft.resources.ResourceLocation("minecraft:potion_contents"));
-        return (com.mojang.serialization.Codec<PotionContents>) type.codec();
+    /** 물약 구름의 내용(서버 저장 모양): potion, custom_effects, custom_color. */
+    private static org.domi.furnace.api.nbt.NbtCompound cloud(AreaEffectCloud self) {
+        return org.domi.furnace.api.nbt.NbtCompound.parse((String) named(self, "AreaEffectCloud#potionContents"));
     }
 
-    /** {@code potionContents}: 물약 내용(사본). 쓰기는 내용만 바꾼다 — 입자 색은 바닐라처럼 updateColor 가 맞춘다. */
-    public static PotionContents potionContents(AreaEffectCloud self) {
-        return NmsComponentCodecs.decode(contentsCodec(), "minecraft:potion_contents", (String) named(self, "AreaEffectCloud#potionContents"));
+    private static void cloud(AreaEffectCloud self, org.domi.furnace.api.nbt.NbtCompound tag) { set(self, "AreaEffectCloud#potionContents", tag.toString()); }
+
+    /** {@code potion}: 기본 물약(없으면 바닐라처럼 minecraft:empty). */
+    public static Potion cloudPotion(AreaEffectCloud self) {
+        var tag = cloud(self);
+        return Potion.byName(tag.contains("potion") ? tag.getString("potion") : "minecraft:empty");
     }
 
-    public static void potionContents(AreaEffectCloud self, PotionContents v) {
-        set(self, "AreaEffectCloud#potionContents", NmsComponentCodecs.encode(contentsCodec(), "minecraft:potion_contents", v));
+    public static void cloudPotion(AreaEffectCloud self, Potion v) {
+        var name = net.minecraft.core.RegistryAccess.SERVER.registryOrThrow(net.minecraft.core.registries.Registries.POTION).getKey(v);
+        if (name == null) throw new IllegalArgumentException("a potion without a registry name");
+        var tag = cloud(self);
+        if (name.equals(new net.minecraft.resources.ResourceLocation("empty"))) tag.remove("potion");
+        else tag.putString("potion", name.toString());
+        cloud(self, tag);
+    }
+
+    /** {@code effects}: 플러그인이 더한 효과. 읽을 때마다 서버 값을 보고, 더하고 빼면 서버에 닿는다. */
+    public static java.util.List<net.minecraft.world.effect.MobEffectInstance> cloudEffects(AreaEffectCloud self) {
+        return new java.util.AbstractList<>() {
+            private java.util.List<net.minecraft.world.effect.MobEffectInstance> now() {
+                var out = new java.util.ArrayList<net.minecraft.world.effect.MobEffectInstance>();
+                var list = cloud(self).getList("custom_effects");
+                for (int i = 0; i < list.size(); i++) {
+                    var e = net.minecraft.world.effect.MobEffectInstance.load((net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(list.getCompound(i)));
+                    if (e != null) out.add(e);
+                }
+                return out;
+            }
+
+            private void put(java.util.List<net.minecraft.world.effect.MobEffectInstance> all) {
+                var list = new org.domi.furnace.api.nbt.NbtList();
+                for (var e : all) list.add(net.minecraft.nbt.NbtBridge.toFurnace(e.save(new net.minecraft.nbt.CompoundTag())));
+                var tag = cloud(self);
+                if (list.isEmpty()) tag.remove("custom_effects");
+                else tag.putList("custom_effects", list);
+                cloud(self, tag);
+            }
+
+            @Override
+            public net.minecraft.world.effect.MobEffectInstance get(int i) { return now().get(i); }
+
+            @Override
+            public int size() { return now().size(); }
+
+            @Override
+            public void add(int i, net.minecraft.world.effect.MobEffectInstance e) {
+                var all = now();
+                all.add(i, e);
+                put(all);
+            }
+
+            @Override
+            public net.minecraft.world.effect.MobEffectInstance remove(int i) {
+                var all = now();
+                var old = all.remove(i);
+                put(all);
+                return old;
+            }
+        };
+    }
+
+    /** {@code fixedColor}: 색을 직접 정했는가(정했으면 효과가 바뀌어도 색이 그대로다). */
+    public static boolean cloudFixedColor(AreaEffectCloud self) { return cloud(self).contains("custom_color"); }
+
+    public static void cloudFixedColor(AreaEffectCloud self, boolean v) {
+        var tag = cloud(self);
+        if (v) tag.putInt("custom_color", self.getColor());
+        else tag.remove("custom_color");
+        cloud(self, tag);
     }
 
     // ---- 종류별
@@ -190,12 +252,12 @@ public final class NmsEntityCommonFields {
      * Paper {@code ItemFrame.cachedMapId}: 든 아이템의 지도 번호(지도가 아니면 null). 서버는 아이템에서 바로 알아 따로 기억하지 않는다 — 아이템과 다른 번호를
      * 쓰면 UnsupportedNmsCall.
      */
-    public static net.minecraft.world.level.saveddata.maps.MapId cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self) {
-        String id = self.getEntityData().get(net.minecraft.world.entity.decoration.ItemFrame.DATA_ITEM).furnaceValue().components().get("minecraft:map_id");
-        return id == null ? null : new net.minecraft.world.level.saveddata.maps.MapId(Integer.parseInt(id));
+    public static Integer cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self) {
+        var tag = self.getItem().getTag();
+        return tag != null && tag.contains("map", 99) ? tag.getInt("map") : null;
     }
 
-    public static void cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self, net.minecraft.world.level.saveddata.maps.MapId v) {
+    public static void cachedMapId(net.minecraft.world.entity.decoration.ItemFrame self, Integer v) {
         if (!java.util.Objects.equals(cachedMapId(self), v)) throw new UnsupportedNmsCall("ItemFrame#cachedMapId", "the map id follows the framed item - set the item instead");
     }
 }

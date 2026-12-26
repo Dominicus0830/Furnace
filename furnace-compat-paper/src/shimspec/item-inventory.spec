@@ -122,3 +122,13 @@ class net.minecraft.world.item.ItemStack
   tag:Lnet/minecraft/nbt/CompoundTag; => NmsItemFields.stackTag port write
 # 갑옷 재질(ArmorItem.material)
 ref net.minecraft.world.item.ArmorMaterial
+
+# 1.20.1: 마법 부여·명령 아이템 인자·진동의 값 클래스(Paper 몸통 그대로)
+ref net.minecraft.world.item.enchantment.EnchantmentCategory
+ref net.minecraft.world.entity.MobType
+ref net.minecraft.commands.arguments.item.ItemInput
+ref net.minecraft.commands.arguments.item.ItemParser
+ref net.minecraft.commands.arguments.item.ItemParser$ItemResult
+ref net.minecraft.world.level.gameevent.BlockPositionSource
+ref net.minecraft.data.worldgen.BootstapContext
+ref net.minecraft.world.level.chunk.ChunkStatus$ChunkType

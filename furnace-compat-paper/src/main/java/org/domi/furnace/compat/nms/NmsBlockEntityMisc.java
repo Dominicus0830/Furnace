@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -16,7 +15,6 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
-import net.minecraft.world.level.block.entity.PotDecorations;
 import org.domi.furnace.api.nbt.NbtList;
 
 /**
@@ -29,13 +27,14 @@ public final class NmsBlockEntityMisc {
 
     // ------------------------------------------------------------------ 장식 단지
 
-    private static final String SHERDS = "DecoratedPotBlockEntity#sherds", WOBBLE_AT = "DecoratedPotBlockEntity#lastWobbleTime", WOBBLE = "DecoratedPotBlockEntity#lastWobbleStyle";
+    private static final String SHERDS = "DecoratedPotBlockEntity#sherds";
 
     /** 장식 넷(뒤·왼·오른·앞, 벽돌은 장식 없음). */
-    public static PotDecorations decorations(BlockEntity be) {
-        return NmsBlockEntityState.same(be, SHERDS, sherds(be), ids -> PotDecorations.load(
-                (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(new org.domi.furnace.api.nbt.NbtCompound().putList("sherds", names(ids)))));
+    public static DecoratedPotBlockEntity.Decorations decorations(BlockEntity be) {
+        return NmsBlockEntityState.same(be, SHERDS, sherds(be), ids -> new DecoratedPotBlockEntity.Decorations(item(ids.get(0)), item(ids.get(1)), item(ids.get(2)), item(ids.get(3))));
     }
+
+    private static Item item(String id) { return BuiltInRegistries.ITEM.get(new ResourceLocation(id)); }
 
     private static NbtList names(List<String> ids) {
         NbtList l = new NbtList();
@@ -53,41 +52,29 @@ public final class NmsBlockEntityMisc {
         });
     }
 
-    public static void decorations(BlockEntity be, PotDecorations v) {
+    public static void decorations(BlockEntity be, DecoratedPotBlockEntity.Decorations v) {
         List<String> ids = new ArrayList<>(4);
-        for (Item i : v.ordered()) ids.add(NmsBlockEntityState.itemId(i));
+        for (Item i : List.of(v.back(), v.left(), v.right(), v.front())) ids.add(NmsBlockEntityState.itemId(i));
         NmsBlockEntityState.write(be, SHERDS, ids, n -> n.putList("sherds", names(ids)));
         NmsBlockEntityState.remember(be, SHERDS, sherds(be), v);
     }
 
-    public static long wobbleStart(BlockEntity be) { return (Long) NmsBlockEntityState.unsaved(be, WOBBLE_AT, 0L); }
-
-    public static void wobbleStart(BlockEntity be, long v) { NmsBlockEntityState.setUnsaved(be, WOBBLE_AT, v); }
-
-    /** 마지막 흔들림(아직 없으면 null). 서버는 번호로 든다(-1 은 없음, 0·1 은 바닐라 상수 순서). */
-    public static DecoratedPotBlockEntity.WobbleStyle wobbleStyle(BlockEntity be) {
-        int i = (Integer) NmsBlockEntityState.unsaved(be, WOBBLE, -1);
-        return i < 0 ? null : DecoratedPotBlockEntity.WobbleStyle.values()[i];
-    }
-
-    public static void wobbleStyle(BlockEntity be, DecoratedPotBlockEntity.WobbleStyle v) { NmsBlockEntityState.setUnsaved(be, WOBBLE, v == null ? -1 : v.ordinal()); }
-
     // ------------------------------------------------------------------ 신호기 효과
 
-    public static Holder<MobEffect> primary(BlockEntity be) { return effect(NmsBlockEntityState.name(be, "BeaconBlockEntity#primaryPower", "primary_effect")); }
+    public static MobEffect primary(BlockEntity be) { return effect(NmsBlockEntityState.name(be, "BeaconBlockEntity#primaryPower", "primary_effect")); }
 
-    public static void primary(BlockEntity be, Holder<MobEffect> v) { NmsBlockEntityState.name(be, "BeaconBlockEntity#primaryPower", "primary_effect", effectId(v)); }
+    public static void primary(BlockEntity be, MobEffect v) { NmsBlockEntityState.name(be, "BeaconBlockEntity#primaryPower", "primary_effect", effectId(v)); }
 
-    public static Holder<MobEffect> secondary(BlockEntity be) { return effect(NmsBlockEntityState.name(be, "BeaconBlockEntity#secondaryPower", "secondary_effect")); }
+    public static MobEffect secondary(BlockEntity be) { return effect(NmsBlockEntityState.name(be, "BeaconBlockEntity#secondaryPower", "secondary_effect")); }
 
-    public static void secondary(BlockEntity be, Holder<MobEffect> v) { NmsBlockEntityState.name(be, "BeaconBlockEntity#secondaryPower", "secondary_effect", effectId(v)); }
+    public static void secondary(BlockEntity be, MobEffect v) { NmsBlockEntityState.name(be, "BeaconBlockEntity#secondaryPower", "secondary_effect", effectId(v)); }
 
-    private static Holder<MobEffect> effect(ResourceLocation id) {
-        return id == null ? null : BuiltInRegistries.MOB_EFFECT.furnaceHolder(id).orElseThrow(() -> new IllegalStateException("unknown beacon effect " + id));
+    private static MobEffect effect(ResourceLocation id) {
+        return id == null ? null : NmsMobEffects.effect(id.toString());
     }
 
-    private static ResourceLocation effectId(Holder<MobEffect> v) {
-        return v == null ? null : v.unwrapKey().orElseThrow(() -> new IllegalArgumentException("a beacon effect without a registry name")).location();
+    private static ResourceLocation effectId(MobEffect v) {
+        return v == null ? null : new ResourceLocation(NmsMobEffects.name(v));
     }
 
     // ------------------------------------------------------------------ 도관
