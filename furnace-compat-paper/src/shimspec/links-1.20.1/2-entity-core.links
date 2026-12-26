@@ -1,10 +1,9 @@
-#furnace-links 1 1.21.1 area=2
+#furnace-links 1 1.20.1 area=2
 # 손 줄(T-263 S2, 2026-11-27): 반응 있는 칸(바닐라 onSyncedDataUpdated 가 읽는 칸)에 쓰는 엔티티 데이터 setter.
 # adoptLinks 의 모양 증명은 이 칸을 뺀다 — 반응을 따로 확인해 넣었다(proof=review). 근거·줄마다 확인 내용:
 # docs/feature-parity/context-notes/2026-11-27-t263-reacting-slots.md
 class net.minecraft.world.entity.Display
   setHeight(F)V -> @idiom(entity-data-set, #7b918f43ae) write via=G1 proof=review                       # 반응: 클라이언트 그리기 범위만
-  setTransformationInterpolationDuration(I)V -> @idiom(entity-data-set, #97c9080e65) write via=G1 proof=review   # 반응: 클라이언트 보간만
   setWidth(F)V -> @idiom(entity-data-set, #78ce96e305) write via=G1 proof=review                        # 반응: 클라이언트 그리기 범위만
 class net.minecraft.world.entity.Display$BlockDisplay
   setBlockState(Lnet/minecraft/world/level/block/state/BlockState;)V -> @idiom(entity-data-set, #013850c715) write via=G1 proof=review   # 반응: 클라이언트 그리기 상태만
