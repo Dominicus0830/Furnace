@@ -1,19 +1,28 @@
 package org.bukkit.craftbukkit.scoreboard;
 
+import com.google.common.collect.ImmutableMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.RenderType;
 import org.domi.furnace.api.internal.ScoreboardInternals;
 import org.domi.furnace.compat.CompatInternals;
 
 /**
- * Paper CraftCriteria 와 같은 동작: 이름마다 객체 하나(같은 이름이면 같은 객체 — Bukkit {@code Criteria.TRIGGER} 를 {@code ==} 로 견준다), 모르는 이름은
+ * Paper CraftCriteria 와 같은 동작: 서버가 켜질 때부터 있는 기준은 이름마다 객체 하나, 나머지는 부를 때마다 새 객체(같음은 이름으로). 모르는 이름은
  * dummy 기준으로 동작하되 이름은 받은 그대로.
  */
 public final class CraftCriteria implements Criteria {
 
-    private static final Map<String, CraftCriteria> CACHE = new ConcurrentHashMap<>();
+    /** 처음부터 있는 기준(이름 → 기준). 플러그인이 리플렉션으로 읽어 기준 목록으로 쓴다(SkBee). */
+    static final Map<String, CraftCriteria> DEFAULTS;
+    static final CraftCriteria DUMMY;
+
+    static {
+        ImmutableMap.Builder<String, CraftCriteria> defaults = ImmutableMap.builder();
+        for (ScoreboardInternals.Criteria c : bridge().defaultCriteria()) defaults.put(c.name(), new CraftCriteria(c.name(), c));
+        DEFAULTS = defaults.build();
+        DUMMY = DEFAULTS.get("dummy");
+    }
 
     final ScoreboardInternals.Criteria criteria;
     final String bukkitName;
@@ -25,25 +34,15 @@ public final class CraftCriteria implements Criteria {
 
     private static ScoreboardInternals bridge() { return CompatInternals.get().scoreboards(); }
 
-    static CraftCriteria getFromNMS(ScoreboardInternals.Objective objective) { return getFromNMS(objective.criteria()); }
-
-    private static CraftCriteria getFromNMS(String name) {
-        return CACHE.computeIfAbsent(name, n -> {
-            ScoreboardInternals.Criteria c = bridge().criteria(n);
-            return new CraftCriteria(n, c != null ? c : dummy());
-        });
-    }
+    static CraftCriteria getFromNMS(ScoreboardInternals.Objective objective) { return getFromBukkit(objective.criteria()); }
 
     /** Paper getFromBukkit: 아는 기준이면 그 기준, 아니면 dummy 로 동작하는 그 이름. */
     public static CraftCriteria getFromBukkit(String name) {
-        CraftCriteria known = CACHE.get(name);
+        CraftCriteria known = DEFAULTS.get(name);
         if (known != null) return known;
         ScoreboardInternals.Criteria c = bridge().criteria(name);
-        if (c != null) return getFromNMS(c.name());
-        return new CraftCriteria(name, dummy());   // Paper 도 모르는 이름은 매번 새 객체(같음은 이름으로)
+        return c != null ? new CraftCriteria(c.name(), c) : new CraftCriteria(name, DUMMY.criteria);
     }
-
-    private static ScoreboardInternals.Criteria dummy() { return bridge().criteria("dummy"); }
 
     static String render(RenderType type) { return type == RenderType.HEARTS ? "hearts" : "integer"; }
 

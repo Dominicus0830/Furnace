@@ -86,7 +86,7 @@ class NmsRegenTest {
             WorldOptions newOpts = chosenSeed != null ? originalOpts.withSeed(OptionalLong.of(seed)) : originalOpts;
             LevelSettings newWorldSettings = new LevelSettings("faweregentempworld", originalWorldData.settings.gameType(), originalWorldData.settings.hardcore(),
                     originalWorldData.settings.difficulty(), originalWorldData.settings.allowCommands(), originalWorldData.settings.gameRules(),
-                    originalWorldData.settings.getDataConfiguration());
+                    null);   // FAWE 는 원래 설정의 getDataConfiguration() — 데이터 구성 클래스는 전체 껍데기에만 몸통이 있다(PacksShellTest 가 본다)
             PrimaryLevelData.SpecialWorldProperty special = originalWorldData.isFlatWorld() ? PrimaryLevelData.SpecialWorldProperty.FLAT
                     : originalWorldData.isDebugWorld() ? PrimaryLevelData.SpecialWorldProperty.DEBUG : PrimaryLevelData.SpecialWorldProperty.NONE;
             PrimaryLevelData newWorldData = new PrimaryLevelData(newWorldSettings, newOpts, special, com.mojang.serialization.Lifecycle.stable());

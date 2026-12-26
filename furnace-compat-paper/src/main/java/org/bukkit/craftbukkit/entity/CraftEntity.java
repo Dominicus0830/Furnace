@@ -1020,17 +1020,63 @@ public class CraftEntity implements Entity {
         return sb.toString();
     }
 
-    @Override
-    public boolean isOp() { return false; }
+    /** 플레이어가 아닌 모든 엔티티가 함께 쓰는 권한 묶음(Paper 와 같은 이름의 정적 필드 — LuckPerms 가 {@link #getPermissibleBase()} 로 꺼낸다). */
+    private static volatile org.bukkit.permissions.PermissibleBase perm;
+
+    private static org.bukkit.permissions.PermissibleBase getPermissibleBase() {
+        if (perm != null) return perm;
+        synchronized (CraftEntity.class) {   // 여러 region 스레드가 함께 처음 부를 수 있다
+            if (perm == null) {
+                perm = new org.bukkit.permissions.PermissibleBase(new org.bukkit.permissions.ServerOperator() {
+                    @Override
+                    public boolean isOp() { return false; }
+
+                    @Override
+                    public void setOp(boolean value) {}
+                });
+            }
+        }
+        return perm;
+    }
 
     @Override
-    public void setOp(boolean value) { throw new UnsupportedOperationException("an entity cannot be an operator"); }
+    public boolean isPermissionSet(String name) { return getPermissibleBase().isPermissionSet(name); }
 
     @Override
-    public boolean isPermissionSet(String name) { return false; }
+    public boolean isPermissionSet(org.bukkit.permissions.Permission perm) { return getPermissibleBase().isPermissionSet(perm); }
 
     @Override
-    public boolean hasPermission(String name) { return false; }
+    public boolean hasPermission(String name) { return getPermissibleBase().hasPermission(name); }
+
+    @Override
+    public boolean hasPermission(org.bukkit.permissions.Permission perm) { return getPermissibleBase().hasPermission(perm); }
+
+    @Override
+    public org.bukkit.permissions.PermissionAttachment addAttachment(org.bukkit.plugin.Plugin plugin, String name, boolean value) { return getPermissibleBase().addAttachment(plugin, name, value); }
+
+    @Override
+    public org.bukkit.permissions.PermissionAttachment addAttachment(org.bukkit.plugin.Plugin plugin) { return getPermissibleBase().addAttachment(plugin); }
+
+    @Override
+    public org.bukkit.permissions.PermissionAttachment addAttachment(org.bukkit.plugin.Plugin plugin, String name, boolean value, int ticks) { return getPermissibleBase().addAttachment(plugin, name, value, ticks); }
+
+    @Override
+    public org.bukkit.permissions.PermissionAttachment addAttachment(org.bukkit.plugin.Plugin plugin, int ticks) { return getPermissibleBase().addAttachment(plugin, ticks); }
+
+    @Override
+    public void removeAttachment(org.bukkit.permissions.PermissionAttachment attachment) { getPermissibleBase().removeAttachment(attachment); }
+
+    @Override
+    public void recalculatePermissions() { getPermissibleBase().recalculatePermissions(); }
+
+    @Override
+    public java.util.Set<org.bukkit.permissions.PermissionAttachmentInfo> getEffectivePermissions() { return getPermissibleBase().getEffectivePermissions(); }
+
+    @Override
+    public boolean isOp() { return getPermissibleBase().isOp(); }
+
+    @Override
+    public void setOp(boolean value) { getPermissibleBase().setOp(value); }
 
     @Override
     public boolean equals(Object o) { return o instanceof CraftEntity e && e.handle.uniqueId().equals(handle.uniqueId()); }
