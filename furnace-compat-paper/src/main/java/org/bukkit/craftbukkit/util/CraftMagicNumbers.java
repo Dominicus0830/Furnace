@@ -304,10 +304,10 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
-    public String getItemTranslationKey(Material material) { return material.getItemTranslationKey(); }
+    public String getItemTranslationKey(Material material) { return org.domi.furnace.compat.paper.ItemTranslationKeys.item(material); }
 
     @Override
-    public String getBlockTranslationKey(Material material) { return material.getBlockTranslationKey(); }
+    public String getBlockTranslationKey(Material material) { return org.domi.furnace.compat.paper.ItemTranslationKeys.block(material); }
 
     @Override
     public boolean isValidRepairItemStack(org.bukkit.inventory.ItemStack itemToBeRepaired, org.bukkit.inventory.ItemStack repairMaterial) {
