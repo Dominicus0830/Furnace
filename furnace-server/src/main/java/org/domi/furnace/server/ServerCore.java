@@ -1978,8 +1978,8 @@ public final class ServerCore {
             return b != null && dp != null && dp.loot() != null && dp.loot().registries().tag("minecraft:worldgen/biome", tag).contains(b);
         }
         public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
-                String damageType, Player attacker, Player lastPlayer, long seed) {
-            return ServerCore.this.entityDrops(lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+                org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+            return ServerCore.this.entityDrops(lootTable, self, x, y, z, source, lastPlayer, seed);
         }
 
         public java.util.List<ItemStack> blockDrops(String lootTable, int state, double x, double y, double z, ItemStack tool, Object entity,
@@ -2311,8 +2311,8 @@ public final class ServerCore {
             return ServerCore.this.blockDrops(lw, lootTable, state, x, y, z, tool, entity, explosionRadius, blockEntity);
         }
         @Override public java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
-                String damageType, Player attacker, Player lastPlayer, long seed) {
-            return ServerCore.this.entityDrops(lw, lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+                org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+            return ServerCore.this.entityDrops(lw, lootTable, self, x, y, z, source, lastPlayer, seed);
         }
         @Override public java.util.List<ItemStack> fishingLoot(org.domi.furnace.server.loot.LootEntity hook, double x, double y, double z, ItemStack tool,
                                                                float luck) {
@@ -2443,29 +2443,23 @@ public final class ServerCore {
     }
 
     /** 바닐라 LivingEntity.dropFromLootTable: 엔티티 표 평가(시드 0 이면 random_sequence/월드 난수). */
-    java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z, String damageType,
-            Player attacker, Player lastPlayer, long seed) {
-        return entityDrops(lootWorld, lootTable, self, x, y, z, damageType, attacker, lastPlayer, seed);
+    java.util.List<ItemStack> entityDrops(String lootTable, org.domi.furnace.server.loot.LootEntity self, double x, double y, double z,
+            org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
+        return entityDrops(lootWorld, lootTable, self, x, y, z, source, lastPlayer, seed);
     }
 
     java.util.List<ItemStack> entityDrops(org.domi.furnace.server.loot.LootWorld lootWorld, String lootTable, org.domi.furnace.server.loot.LootEntity self,
-            double x, double y, double z, String damageType, Player attacker, Player lastPlayer, long seed) {
+            double x, double y, double z, org.domi.furnace.server.loot.LootDamageSource source, Player lastPlayer, long seed) {
         var dp = dataPacks;
         if (dp == null || dp.loot() == null || lootTable == null) return java.util.List.of();
         var loot = dp.loot();
         var table = loot.table(lootTable);
-        var attackerEntity = attacker == null ? null : lootEntity(attacker);
         var params = new org.domi.furnace.server.loot.LootParams()
                 .with(org.domi.furnace.server.loot.LootParams.THIS_ENTITY, self)
                 .with(org.domi.furnace.server.loot.LootParams.ORIGIN, new double[]{x, y, z})
-                .with(org.domi.furnace.server.loot.LootParams.DAMAGE_SOURCE, new org.domi.furnace.server.loot.LootDamageSource() {
-                    public String type() { return damageType; }
-                    public boolean is(String tag) { return damageType != null && org.domi.furnace.server.entity.damage.DamageType.keyHasTag(damageType, tag); }   // damage_type 태그(is_fire·is_explosion …)
-                    public org.domi.furnace.server.loot.LootEntity entity() { return attackerEntity; }
-                    public org.domi.furnace.server.loot.LootEntity directEntity() { return attackerEntity; }
-                })
-                .with(org.domi.furnace.server.loot.LootParams.ATTACKING_ENTITY, attackerEntity)
-                .with(org.domi.furnace.server.loot.LootParams.DIRECT_ATTACKING_ENTITY, attackerEntity);
+                .with(org.domi.furnace.server.loot.LootParams.DAMAGE_SOURCE, source)
+                .with(org.domi.furnace.server.loot.LootParams.ATTACKING_ENTITY, source.entity())
+                .with(org.domi.furnace.server.loot.LootParams.DIRECT_ATTACKING_ENTITY, source.directEntity());
         if (lastPlayer != null) {   // 바닐라 LivingEntity.dropFromLootTable: killedByPlayer 면 withLuck(lastHurtByPlayer.getLuck())
             var lastEntity = lootEntity(lastPlayer);
             params.with(org.domi.furnace.server.loot.LootParams.LAST_DAMAGE_PLAYER, lastEntity).luck(lastEntity.luck());
