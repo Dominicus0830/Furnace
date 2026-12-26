@@ -106,7 +106,9 @@ public class WitherBoss extends Monster implements RangedAttackMob {
 
     public void setCanTravelThroughPortals(boolean v) { canPortal = v; }
 
-    @Override public boolean canUsePortal(boolean allowPassengers) { return canPortal; }
+    @Override public boolean canUsePortal(boolean allowPassengers) { return super.canUsePortal(allowPassengers) && canPortal; }
+
+    public boolean canTravelThroughPortals() { return canPortal; }
 
     public int getInvulnerableTicks() { return (Integer) entityData.get(DATA_ID_INV); }
 

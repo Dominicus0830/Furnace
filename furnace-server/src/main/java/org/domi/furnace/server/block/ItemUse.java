@@ -335,7 +335,7 @@ public final class ItemUse {
             t.startAt(owner);
             t.setItem(stack);
         }
-        proj.shootFromRotation(player.xRot(), player.yRot(), zOffset, power, 1.0F, player.knownMovement(), player.onGround());
+        proj.shootFromRotation(player.xRot(), player.yRot(), zOffset, power, 1.0F, player.deltaMovement(), player.onGround());
         boolean consume = true;
         if (player.handle() instanceof org.domi.furnace.server.entity.Player pl) {   // Paper PlayerLaunchProjectileEvent: 쏜 직후 월드에 넣기 전
             var launch = cl.gameEvents().playerLaunchProjectile(pl, stack, proj);

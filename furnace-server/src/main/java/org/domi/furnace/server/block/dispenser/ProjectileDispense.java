@@ -86,8 +86,7 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
     /** ArrowItem/TippedArrowItem: 줍기 허용 화살(줍는 아이템은 1개, 물부리 화살이면 효과). */
     static Projectile arrow(ChunkLevel level, double x, double y, double z, ItemStack stack, int dir) {
         Arrow a = new Arrow(level, level.nextEntityId(), x, y, z);
-        if (org.domi.furnace.server.item.ItemTools.itemName(stack).equals("minecraft:tipped_arrow")) a.setPotionFromItem(stack);
-        a.initFromItem(null, stack.withCount(1), null);
+        a.setEffectsFromItem(stack);
         a.pickup = AbstractArrow.Pickup.ALLOWED;
         return a;
     }
@@ -95,7 +94,6 @@ final class ProjectileDispense extends DefaultDispenseItemBehavior {
     static Projectile spectralArrow(ChunkLevel level, double x, double y, double z, ItemStack stack, int dir) {
         SpectralArrow a = new SpectralArrow(level, level.nextEntityId());
         a.setPos(x, y, z);
-        a.initFromItem(null, stack.withCount(1), null);
         a.pickup = AbstractArrow.Pickup.ALLOWED;
         return a;
     }

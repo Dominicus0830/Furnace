@@ -120,9 +120,10 @@ class MobRemainderTest {
         // 속도(증폭 1 → 비중 2) + 힘(증폭 0 → 비중 1): 채널마다 (2a + b) / 3 (정수 나눗셈)
         int a = MobEffect.SPEED.color(), b = MobEffect.STRENGTH.color();
         int r = (2 * (a >> 16 & 255) + (b >> 16 & 255)) / 3, g = (2 * (a >> 8 & 255) + (b >> 8 & 255)) / 3, bl = (2 * (a & 255) + (b & 255)) / 3;
-        int got = Creeper.effectsColor(java.util.List.of(new MobEffectInstance(MobEffect.SPEED, 100, 1), new MobEffectInstance(MobEffect.STRENGTH, 100, 0)));
-        assertEquals(0xFF000000 | r << 16 | g << 8 | bl, got);
-        assertEquals(-13083194, Creeper.effectsColor(java.util.List.of(new MobEffectInstance(MobEffect.SPEED, 100, 0, false, false))), "보이는 효과가 없으면 기본색");
+        int got = org.domi.furnace.server.item.PotionItems.color(java.util.List.of(new MobEffectInstance(MobEffect.SPEED, 100, 1), new MobEffectInstance(MobEffect.STRENGTH, 100, 0)));
+        assertEquals(r << 16 | g << 8 | bl, got);
+        assertEquals(0, org.domi.furnace.server.item.PotionItems.color(java.util.List.of(new MobEffectInstance(MobEffect.SPEED, 100, 0, false, false))), "효과는 있는데 보이는 것이 없으면 0");
+        assertEquals(3694022, org.domi.furnace.server.item.PotionItems.color(java.util.List.of()), "효과가 없으면 물빛");
     }
 
     @Test

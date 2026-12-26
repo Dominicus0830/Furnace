@@ -48,7 +48,7 @@ public class Illusioner extends SpellcasterIllager implements RangedAttackMob {
     @Override
     public void performRangedAttack(Targetable target, float power) {
         int hand = getWeaponHoldingHand("minecraft:bow");
-        AbstractArrow arrow = RangedWeapons.mobBowArrow(this, hand, power);
+        AbstractArrow arrow = RangedWeapons.mobBowArrow(this, power);
         double dx = target.x() - x();
         double dy = target.y() + target.bbHeight() * (1.0 / 3.0) - arrow.y();
         double dz = target.z() - z();

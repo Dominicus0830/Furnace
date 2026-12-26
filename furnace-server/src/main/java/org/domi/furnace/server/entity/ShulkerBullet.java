@@ -30,8 +30,8 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
     public ShulkerBullet(ChunkLevel level, int id, Targetable owner, Targetable target, int axis) {
         this(level, id);
         setOwner(owner);
-        AABB b = owner.boundingBox();
-        moveTo((b.minX() + b.maxX()) / 2.0, (b.minY() + b.maxY()) / 2.0, (b.minZ() + b.maxZ()) / 2.0, yRot(), xRot());
+        Pos at = owner.blockPosition();
+        moveTo(at.x() + 0.5, at.y() + 0.5, at.z() + 0.5, yRot(), xRot());
         finalTarget = target;
         targetId = NeutralMob.uuidOf(target);
         currentMoveDirection = Dir.UP;
@@ -164,7 +164,7 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
             setDeltaMovement(vx() + (targetDeltaX - vx()) * 0.2, vy() + (targetDeltaY - vy()) * 0.2, vz() + (targetDeltaZ - vz()) * 0.2);
         }
         Hit hit = findHit(x(), y(), z(), x() + vx(), y() + vy(), z() + vz());
-        if (hit != null) hitTargetOrDeflectSelf(hit);
+        if (hit != null) preOnHit(hit);
         if (isRemoved()) return;
         checkInsideBlocks();
         double nx = x() + vx(), ny = y() + vy(), nz = z() + vz();
@@ -202,6 +202,7 @@ public class ShulkerBullet extends Projectile implements ProjectileSolid {
         if (EntityTarget.unwrap(target) instanceof Entity le) ok = le.hurtByVia(dmg, 4.0F, owner, this);
         else ok = org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 4.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
         if (ok) {
+            if (owner instanceof LivingEntity || owner instanceof Player) enchantDamageEffects(owner, target);
             MobEffectInstance lev = new MobEffectInstance(MobEffect.LEVITATION, 200);
             if (target instanceof LivingEntity le) le.addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
             else if (target instanceof Player p) p.vitals().addEffect(lev, org.domi.furnace.api.event.entity.EntityPotionEffectEvent.Cause.ATTACK);
