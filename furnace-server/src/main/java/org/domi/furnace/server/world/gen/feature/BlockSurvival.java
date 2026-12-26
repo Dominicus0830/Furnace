@@ -93,7 +93,7 @@ public final class BlockSurvival implements BlockPredicate.Survival {
             case "minecraft:dandelion", "minecraft:poppy", "minecraft:blue_orchid", "minecraft:allium",
                  "minecraft:azure_bluet", "minecraft:red_tulip", "minecraft:orange_tulip", "minecraft:white_tulip",
                  "minecraft:pink_tulip", "minecraft:oxeye_daisy", "minecraft:cornflower", "minecraft:lily_of_the_valley",
-                 "minecraft:short_grass", "minecraft:fern", "minecraft:tall_grass", "minecraft:large_fern",
+                 "minecraft:grass", "minecraft:fern", "minecraft:tall_grass", "minecraft:large_fern",
                  "minecraft:lilac", "minecraft:rose_bush", "minecraft:peony", "minecraft:sunflower",
                  "minecraft:sweet_berry_bush", "minecraft:pink_petals" -> Kind.BUSH;
             case "minecraft:dead_bush" -> Kind.DEAD_BUSH;

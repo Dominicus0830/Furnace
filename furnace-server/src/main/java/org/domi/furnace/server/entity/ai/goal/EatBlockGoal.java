@@ -25,7 +25,7 @@ public class EatBlockGoal extends Goal {
     public boolean canUse() {
         if (mob.random().nextInt(mob.isBaby() ? 50 : 1000) != 0) return false;
         Pos pos = mob.blockPosition();
-        return B.is(mob.level().getBlockState(pos), "minecraft:short_grass") || B.is(mob.level().getBlockState(pos.below()), "minecraft:grass_block");
+        return B.is(mob.level().getBlockState(pos), "minecraft:grass") || B.is(mob.level().getBlockState(pos.below()), "minecraft:grass_block");
     }
 
     @Override
@@ -51,7 +51,7 @@ public class EatBlockGoal extends Goal {
         Pos pos = mob.blockPosition();
         int here = level.getBlockState(pos);
         // CraftBukkit(+Paper 새 상태): mobGriefing 거짓이어도 EntityChangeBlockEvent 를 미리 취소한 채로 내고, 처리기가 풀면 먹는다
-        if (B.is(here, "minecraft:short_grass")) {
+        if (B.is(here, "minecraft:grass")) {
             if (B.entityChange(level, mob, pos, B.fluidLeftover(here), !level.gameRule("mobGriefing"))) level.destroyBlock(pos, false, null, 512);
             ate.run();
         } else {

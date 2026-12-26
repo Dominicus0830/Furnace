@@ -355,7 +355,7 @@ public final class TreeFeature implements ConfiguredFeature {
 
     // vanilla TreeFeature.validTreePos == isAir || is(#minecraft:replaceable_by_trees).
     // 태그 구성원(data/minecraft/tags/block/replaceable_by_trees.json, 1.21.1 —
-    // worldgen-oracle/OracleMain 바인딩과 동일 목록): leaves(전종)·water·short_grass·fern·
+    // worldgen-oracle/OracleMain 바인딩과 동일 목록): leaves(전종)·water·grass·fern·
     // dead_bush·seagrass·tall_seagrass·vine·glow_lichen·sunflower/lilac/rose_bush/peony/
     // tall_grass/large_fern·pitcher_plant·warped_roots·nether_sprouts·crimson_roots·hanging_roots.
     // leaves는 의도적으로 제외 — isLeaves(state)를 추가하면 (51532,5,7) 169→364, (1234,-49,-20)

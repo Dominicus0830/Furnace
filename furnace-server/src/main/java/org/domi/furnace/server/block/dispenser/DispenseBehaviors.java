@@ -156,7 +156,6 @@ public final class DispenseBehaviors {
             for (String piece : new String[] {"helmet", "chestplate", "leggings", "boots"}) register(m + "_" + piece, armor);
         }
         register("turtle_helmet", armor);
-        register("wolf_armor", armor);
         for (String m : new String[] {"leather", "iron", "golden", "diamond"}) register(m + "_horse_armor", armor);
         register("elytra", armor);
         register("shield", armor);

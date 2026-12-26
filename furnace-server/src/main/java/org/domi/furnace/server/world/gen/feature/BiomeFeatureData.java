@@ -1128,7 +1128,7 @@ public final class BiomeFeatureData {
 
         private Set<Integer> buildReplaceableByTreesStates() {
             return unionBlockStates(
-                "minecraft:short_grass",
+                "minecraft:grass",
                 "minecraft:fern",
                 "minecraft:dead_bush",
                 "minecraft:vine",
