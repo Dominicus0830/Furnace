@@ -142,6 +142,21 @@ class A11HazardTest {
         p.syncAttributes();
         assertNull(p.attributes().get(Attribute.MOVEMENT_SPEED).getModifier(LivingEntity.POWDER_SNOW_SPEED_MODIFIER), "얼음이 다 풀리면 수정자를 뗀다");
 
+        // ServerPlayer.die: setTicksFrozen(0). 죽은 뒤에도 자세 크기는 그대로이고(DYING 은 클라이언트만) 허기 셈은 0 으로 돌아간다
+        for (int i = 0; i < 50; i++) p.vitals().tick(IN_SNOW);
+        p.vitals().hurt(org.domi.furnace.server.entity.damage.DamageType.byKey("generic_kill"), 1000.0F);
+        assertTrue(p.vitals().isDeadOrDying());
+        assertEquals(0, p.vitals().ticksFrozen());
+        assertEquals(1.62F, p.eyeHeight());
+        assertEquals(1.8F, p.bbHeight());
+        assertEquals(0.6F, p.bbWidth());
+        p.setFallFlying(true);
+        assertEquals(0.4F, p.eyeHeight(), "활강하다 죽으면 그 눈높이에서 떨군다");
+        p.vitals().tick(DRY);
+        var after = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        p.vitals().save(after);
+        assertEquals(0, after.getIntOr0("foodTickTimer"));
+
         var q = survivalPlayer();
         q.inventory().set(8, Mob.stackOf("minecraft:leather_boots"));
         for (int i = 0; i < 20; i++) q.vitals().tick(IN_SNOW);

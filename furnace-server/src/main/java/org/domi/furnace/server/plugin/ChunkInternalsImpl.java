@@ -6249,7 +6249,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
         }
         var calc = q.calculator() == null ? null : explosionCalculator(q.calculator());
-        if (q.sendPackets()) {
+        if (q.sendPackets() && q.smallParticle() != null) {   // 1.20.1 explode 는 입자·소리를 받지 않는다(null) — 서버 기본
             var blocks = lv.world().blockRegistry();
             var items = lv.world().itemRegistry();
             var small = ApiEffects.particleOf(q.smallParticle(), blocks, items);
@@ -6260,8 +6260,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
             }
             e.withCalculator(calc, small, large, snd.name(), snd.direct(), snd.fixedRange());
         } else {
-            if (calc != null) e.withCalculator(calc, 22, 21, "minecraft:entity.generic.explode");   // 입자·소리는 패킷에만 쓰인다
-            e.levelExplodeOnly();
+            if (calc != null) e.withCalculator(calc);
+            if (!q.sendPackets()) e.levelExplodeOnly();
         }
         e.explode();
         e.finalizeExplosion(false);

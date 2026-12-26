@@ -3737,6 +3737,7 @@ F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	maxStack	I	2	-
 F	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	transaction	Ljava/util/List;	1	Ljava/util/List<Lorg/bukkit/entity/HumanEntity;>;
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	4	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	clearContent	()V	1	-
+M	net/minecraft/world/entity/vehicle/AbstractMinecartContainer	getLootableData	()Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	1	-
 C	net/minecraft/world/entity/vehicle/Boat	33	net/minecraft/world/entity/Entity	net/minecraft/world/entity/VariantHolder	-	-	paper-server-1.20.1
 F	net/minecraft/world/entity/vehicle/Boat	bubbleAngle	F	2	-
 F	net/minecraft/world/entity/vehicle/Boat	bubbleAngleO	F	2	-
@@ -3774,6 +3775,7 @@ F	net/minecraft/world/entity/vehicle/ChestBoat	maxStack	I	2	-
 F	net/minecraft/world/entity/vehicle/ChestBoat	transaction	Ljava/util/List;	1	Ljava/util/List<Lorg/bukkit/entity/HumanEntity;>;
 M	net/minecraft/world/entity/vehicle/ChestBoat	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<+Lnet/minecraft/world/entity/vehicle/Boat;>;Lnet/minecraft/world/level/Level;)V
 M	net/minecraft/world/entity/vehicle/ChestBoat	clearContent	()V	1	-
+M	net/minecraft/world/entity/vehicle/ChestBoat	getLootableData	()Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	1	-
 C	net/minecraft/world/entity/vehicle/ContainerEntity	1537	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/MenuProvider	-	-	paper-server-1.20.1
 C	net/minecraft/world/entity/vehicle/Minecart	33	net/minecraft/world/entity/vehicle/AbstractMinecart	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/entity/vehicle/Minecart	<init>	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V	1	(Lnet/minecraft/world/entity/EntityType<*>;Lnet/minecraft/world/level/Level;)V
@@ -6170,6 +6172,10 @@ Q	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$
 M	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$Palette	blocks	()Ljava/util/List;	1	-
 C	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$StructureEntityInfo	33	java/lang/Object	-	-	9	paper-server-1.20.1
 Q	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate$StructureEntityInfo
+C	net/minecraft/world/level/lighting/ChunkSkyLightSources	33	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/level/lighting/ChunkSkyLightSources
+M	net/minecraft/world/level/lighting/ChunkSkyLightSources	<init>	(Lnet/minecraft/world/level/LevelHeightAccessor;)V	1	-
+M	net/minecraft/world/level/lighting/ChunkSkyLightSources	fillFrom	(Lnet/minecraft/world/level/chunk/ChunkAccess;)V	1	-
 C	net/minecraft/world/level/lighting/DataLayerStorageMap	1057	java/lang/Object	-	<M:Lnet/minecraft/world/level/lighting/DataLayerStorageMap<TM;>;>Ljava/lang/Object;	-	paper-server-1.20.1
 Q	net/minecraft/world/level/lighting/DataLayerStorageMap
 C	net/minecraft/world/level/lighting/LayerLightEventListener	1537	java/lang/Object	net/minecraft/world/level/lighting/LightEventListener	-	-	paper-server-1.20.1
@@ -6256,6 +6262,7 @@ C	net/minecraft/world/level/storage/PlayerDataStorage	33	java/lang/Object	-	-	-	
 C	net/minecraft/world/level/storage/PrimaryLevelData	33	java/lang/Object	net/minecraft/world/level/storage/ServerLevelData,net/minecraft/world/level/storage/WorldData	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/storage/ServerLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/WritableLevelData	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/storage/WorldData	1537	java/lang/Object	-	-	-	paper-server-1.20.1
+M	net/minecraft/world/level/storage/WorldData	createTag	(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1025	-
 C	net/minecraft/world/level/storage/WritableLevelData	1537	java/lang/Object	net/minecraft/world/level/storage/LevelData	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/storage/loot/LootContext	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/storage/loot/LootContext
@@ -6675,6 +6682,7 @@ H	net/minecraft/world/level/block/entity/Hopper	getLevelY	()D	1025	-
 H	net/minecraft/world/level/block/entity/Hopper	getLevelZ	()D	1025	-
 H	net/minecraft/world/level/block/entity/LidBlockEntity	getOpenNess	(F)F	1025	-
 H	net/minecraft/world/level/chunk/LightChunk	findBlockLightSources	(Ljava/util/function/BiConsumer;)V	1025	(Ljava/util/function/BiConsumer<Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;>;)V
+H	net/minecraft/world/level/chunk/LightChunk	getSkyLightSources	()Lnet/minecraft/world/level/lighting/ChunkSkyLightSources;	1025	-
 H	net/minecraft/world/level/chunk/LightChunkGetter	getChunkForLighting	(II)Lnet/minecraft/world/level/chunk/LightChunk;	1025	-
 H	net/minecraft/world/level/chunk/LightChunkGetter	getLevel	()Lnet/minecraft/world/level/BlockGetter;	1025	-
 H	net/minecraft/world/level/chunk/StructureAccess	addReferenceForStructure	(Lnet/minecraft/world/level/levelgen/structure/Structure;J)V	1025	-

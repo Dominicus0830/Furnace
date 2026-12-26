@@ -102,9 +102,7 @@ public final class ShimPluginChestProbe {
                     loom.getSlot(1).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RED_DYE, 1));
                     check(out, "server loom listener", true, calls.get() >= 2);
                     var patterns = (java.util.List<?>) declared(menu, "getSelectablePatterns");
-                    // 시험 서버에는 무늬 태그 자료가 없으면 빈 목록이다 — 있으면 무늬를 골라 결과까지 본다
-                    check(out, "server loom patterns for no item", patterns, declared(menu, "getSelectablePatterns",
-                            new Class<?>[] {net.minecraft.world.item.ItemStack.class}, net.minecraft.world.item.ItemStack.EMPTY));
+                    // 시험 서버에는 데이터 팩(무늬 태그)이 없어 창의 목록이 빈다 — 있으면 무늬를 골라 결과까지 본다(목록 견주기는 ShimEnchantmentTableProbe)
                     if (!patterns.isEmpty()) {
                         declared(menu, "setupResultSlot", new Class<?>[] {net.minecraft.core.Holder.class}, patterns.get(0));
                         check(out, "server loom result", false, loom.getSlot(3).getItem().isEmpty());
@@ -113,8 +111,7 @@ public final class ShimPluginChestProbe {
                     check(out, "server beacon effect", null, menu.getClass().getMethod("getPrimaryEffect").invoke(menu));
                     menu.getClass().getMethod("updateEffects", java.util.Optional.class, java.util.Optional.class).invoke(menu, java.util.Optional.empty(), java.util.Optional.empty());
                 } else if (block == Material.ENCHANTING_TABLE) {
-                    menu.getClass().getMethod("setEnchantmentSeed", int.class).invoke(menu, 1234);
-                    check(out, "server enchant seed", 1234, menu.getClass().getMethod("getEnchantmentSeed").invoke(menu));
+                    check(out, "server enchant seed", viewer.getEnchantmentSeed(), menu.getClass().getMethod("getEnchantmentSeed").invoke(menu));
                 } else if (block == Material.CRAFTING_TABLE || block == Material.FURNACE) {
                     var window = (net.minecraft.world.inventory.AbstractContainerMenu) menu;
                     var apple = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 3);
@@ -136,8 +133,8 @@ public final class ShimPluginChestProbe {
                     declared(menu, "setupResultSlot", new Class<?>[] {empty.getClass(), empty.getClass(), empty.getClass()}, empty, empty, empty);
                 } else if (block == Material.SMITHING_TABLE) {
                     var dirt = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 1);
-                    check(out, "server smithing no slot for dirt", java.util.OptionalInt.empty(),
-                            declared(menu, "findSlotToQuickMoveTo", new Class<?>[] {dirt.getClass()}, dirt));
+                    check(out, "server smithing slot for dirt is the first one", 0, declared(menu, "getSlotToQuickMoveTo", new Class<?>[] {dirt.getClass()}, dirt));
+                    check(out, "server smithing takes no dirt", false, declared(menu, "canMoveIntoInputSlots", new Class<?>[] {dirt.getClass()}, dirt));
                 } else {
                     declared(menu, "setupResultSlot");
                     var none = net.minecraft.world.item.ItemStack.EMPTY;

@@ -48,7 +48,6 @@ class FallingBlockLandingTest {
         sand.tracker = new EntityTracker(sand, 160);
         sand.tracker.updatePlayer(viewer, new EntityTracker.Viewers() {
             @Override public int viewDistance(Player p) { return 10; }
-            @Override public boolean chunkTracked(Player p, int cx, int cz) { return true; }
         });
         ByteBuf expected = Unpooled.buffer();
         Types.writeVarInt(expected, BlockUpdate.ID);

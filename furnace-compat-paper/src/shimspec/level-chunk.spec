@@ -134,6 +134,7 @@ ref net.minecraft.world.level.storage.LevelStorageSource$LevelDirectory
 class net.minecraft.world.level.storage.PrimaryLevelData
 class net.minecraft.world.level.storage.ServerLevelData
 class net.minecraft.world.level.storage.WorldData
+  createTag                                                # 바닐라가 추상 — 추상 선언(LevelStorageAccess#saveDataTag 가 부른다)
 class net.minecraft.world.level.storage.WritableLevelData
 class net.minecraft.world.level.LightLayer
   SKY

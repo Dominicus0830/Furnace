@@ -270,7 +270,7 @@ public record EntityType(String name, int id, float width, float height, float e
     public static final EntityType FIREWORK_ROCKET = of("minecraft:firework_rocket", 0.25F, 0.25F, 0.25F * 0.85F, 4, 10, true, false);
 
     /** END_CRYSTAL: sized(2.0F, 2.0F). */
-    public static final EntityType END_CRYSTAL = of("minecraft:end_crystal", 2.0F, 2.0F, 2.0F * 0.85F, 16, Integer.MAX_VALUE, false, true);
+    public static final EntityType END_CRYSTAL = of("minecraft:end_crystal", 2.0F, 2.0F, 2.0F * 0.85F, 16, Integer.MAX_VALUE, false, false);
 
     /** MARKER: sized(0.0F, 0.0F). */
     public static final EntityType MARKER = of("minecraft:marker", 0.0F, 0.0F, 0.0F * 0.85F, 0, 3, true, false);

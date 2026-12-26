@@ -59,7 +59,6 @@ class EntityTrackerPacketsTest {
         tracker.updatePlayer(viewer, new EntityTracker.Viewers() {
             @Override public int viewDistance(Player p) { return 10; }
 
-            @Override public boolean chunkTracked(Player p, int chunkX, int chunkZ) { return true; }
         });
         assertTrue(tracker.isSeenBy(viewer));
         sentIds();

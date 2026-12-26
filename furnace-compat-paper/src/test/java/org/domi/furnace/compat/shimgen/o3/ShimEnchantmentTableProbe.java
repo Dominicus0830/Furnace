@@ -155,15 +155,15 @@ public final class ShimEnchantmentTableProbe {
         return b.toString();
     }
 
-    // 1.20.1 Paper 에는 setEnchantmentSeed 가 없다: 서버 창 보기는 서버에 잇는 손 메서드로, 플러그인이 만든 창은 씨앗 칸에 바로 쓴다.
+    /** 창의 네 번째 숫자 칸이 씨앗이다(1.20.1 에는 따로 쓰는 메서드가 없다). */
     private static void setSeed(Object menu, int seed) throws Exception {
-        if ((boolean) ShimBlockComponentsProbe.call(menu, "furnaceServerView")) {
-            menu.getClass().getMethod("furnaceView$setEnchantmentSeed", int.class).invoke(menu, seed);
-            return;
+        if (((AbstractContainerMenu) menu).furnaceServerView()) {
+            menu.getClass().getMethod("setData", int.class, int.class).invoke(menu, 3, seed);
+        } else {
+            var f = menu.getClass().getDeclaredField("enchantmentSeed");
+            f.setAccessible(true);
+            ((net.minecraft.world.inventory.DataSlot) f.get(menu)).set(seed);
         }
-        var field = menu.getClass().getDeclaredField("enchantmentSeed");
-        field.setAccessible(true);
-        ShimBlockComponentsProbe.call(field.get(menu), "set", seed);
     }
 
     private static String list(Object menu, ItemStack stack, int slot, int cost) throws Exception {
@@ -173,8 +173,8 @@ public final class ShimEnchantmentTableProbe {
         var keyOf = Class.forName("net.minecraft.core.Registry").getMethod("getKey", Object.class);
         StringBuilder b = new StringBuilder();
         for (Object e : (List<?>) m.invoke(menu, stack, slot, cost)) {
-            Object enchantment = e.getClass().getField("enchantment").get(e);
-            b.append(b.isEmpty() ? "" : ",").append(keyOf.invoke(registry, enchantment))
+            var enchantment = (net.minecraft.world.item.enchantment.Enchantment) e.getClass().getField("enchantment").get(e);
+            b.append(b.isEmpty() ? "" : ",").append(net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT.getKey(enchantment))
                     .append(':').append(e.getClass().getField("level").get(e));
         }
         return b.toString();

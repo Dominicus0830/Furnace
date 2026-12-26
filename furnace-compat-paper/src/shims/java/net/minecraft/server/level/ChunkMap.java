@@ -243,6 +243,13 @@ class ChunkMap {
                 .thenApply(java.util.Optional::ofNullable);
     }
 
+    /** Paper: 저장된 그 청크의 NBT(없으면 null)를 부른 스레드에서 기다려 읽는다. 아무 스레드. */
+    public net.minecraft.nbt.CompoundTag readSync(ChunkPos pos) throws java.io.IOException {
+        return io.papermc.paper.chunk.system.io.RegionFileIOThread.loadData(level, pos.x, pos.z,
+                io.papermc.paper.chunk.system.io.RegionFileIOThread.RegionFileType.CHUNK_DATA,
+                io.papermc.paper.chunk.system.io.RegionFileIOThread.getIOBlockingPriorityForCurrentThread());
+    }
+
     /** Paper: 저장된 그 청크의 NBT 를 바꾼다(null 이면 지운다) — 서버의 IO 차례에 넣고 기다리지 않는다. 아무 스레드. */
     public void write(ChunkPos pos, net.minecraft.nbt.CompoundTag tag) {
         io.papermc.paper.chunk.system.io.RegionFileIOThread.scheduleSave(level, pos.x, pos.z, tag,

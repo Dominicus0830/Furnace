@@ -20,7 +20,7 @@ public final class NmsEntityContainer extends SimpleContainer {
     public NmsEntityContainer(Mob owner, int size) {
         super(size);
         this.owner = owner;
-        this.link = new NmsContainerSync(owner::furnaceContainerCall, this::linked, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$SimpleContainer$items(this));
+        this.link = new NmsContainerSync(owner::furnaceContainerCall, this::linked, () -> (net.minecraft.core.NonNullList<ItemStack>) super.getContents());
     }
 
     private boolean linked() { return owner != null && owner.furnaceHandleOrNull() != null; }

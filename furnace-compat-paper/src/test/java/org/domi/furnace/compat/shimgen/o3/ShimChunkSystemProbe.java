@@ -197,10 +197,8 @@ public final class ShimChunkSystemProbe {
         static net.minecraft.world.level.chunk.ChunkAccess read(ServerLevel level, net.minecraft.world.level.ChunkPos pos, CompoundTag tag) {
             try {
                 for (var m : Class.forName("net.minecraft.world.level.chunk.storage.ChunkSerializer").getMethods()) {
-                    if (!m.getName().equals("read") || m.getParameterCount() != 5) continue;
-                    Object storage = m.getParameterTypes()[2].getConstructor(String.class, net.minecraft.resources.ResourceKey.class, String.class)
-                            .newInstance("probe", level.dimension(), "chunk");
-                    return (net.minecraft.world.level.chunk.ChunkAccess) m.invoke(null, level, level.getPoiManager(), storage, pos, tag);
+                    if (!m.getName().equals("read") || m.getParameterCount() != 4) continue;
+                    return (net.minecraft.world.level.chunk.ChunkAccess) m.invoke(null, level, level.getPoiManager(), pos, tag);
                 }
                 throw new IllegalStateException("no ChunkSerializer.read");
             } catch (ReflectiveOperationException e) {

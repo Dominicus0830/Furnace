@@ -12,8 +12,12 @@ class SmithingMenu {
         return (org.bukkit.craftbukkit.inventory.CraftInventoryView) furnaceServerBukkitView(org.bukkit.craftbukkit.inventory.CraftInventoryView.class);
     }
 
-    public java.util.OptionalInt furnaceView$findSlotToQuickMoveTo(net.minecraft.world.item.ItemStack stack) {
-        int slot = org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.SmithingMenu$furnaceFirstFree(this, stack);
-        return slot < 0 ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(slot);
+    /** Paper 처럼 받는 칸이 없으면 0. */
+    public int furnaceView$getSlotToQuickMoveTo(net.minecraft.world.item.ItemStack stack) {
+        return Math.max(org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.SmithingMenu$furnaceFirstAccepting(this, stack), 0);
+    }
+
+    public boolean furnaceView$canMoveIntoInputSlots(net.minecraft.world.item.ItemStack stack) {
+        return org.domi.furnace.compat.nms.port.gen.ItemInventoryPorts.SmithingMenu$furnaceFirstAccepting(this, stack) >= 0;
     }
 }

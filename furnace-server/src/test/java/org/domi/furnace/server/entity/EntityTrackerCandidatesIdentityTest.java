@@ -77,8 +77,7 @@ class EntityTrackerCandidatesIdentityTest {
     /** 장면 하나를 돌려 걸음마다 "플레이어별 새 패킷 해시 + 엔티티별 보는 사람 목록" 줄을 돌려준다. */
     static List<String> run(Scene s, Mode mode) {
         SplittableRandom r = new SplittableRandom(s.seed);
-        int[] epoch = {0};
-        Sim sim = new Sim(mode, epoch);
+        Sim sim = new Sim(mode);
         // 플레이어
         List<Player> players = new ArrayList<>();   // 접속 중(조작 대상)
         List<Player> recorded = new ArrayList<>();   // 기록 대상(끊긴 뒤에도 마지막 패킷까지)
@@ -156,8 +155,7 @@ class EntityTrackerCandidatesIdentityTest {
                 }
             } else if (op < 89) {   // region 합치기 → 나누기
                 sim.mergeAndSplit(r.nextInt(40) - 20);
-            } else if (op < 92) {   // 청크 받음 여부가 바뀜
-                epoch[0]++;
+            } else if (op < 92) {
                 // 처리기 켜고 끄기(그 장면만): 켠 동안 판정 밖 길로 바뀐 seenBy 가 역색인에 남는지 — 끈 뒤 자동 길이 후보 길을 쓴다
                 if (s.listener) sim.trackListener = !sim.trackListener;
             } else if (op < 93) {   // 차원 이동(패킷 없이 잊음) — 같은 자리로 돌아온다
@@ -220,16 +218,14 @@ class EntityTrackerCandidatesIdentityTest {
     /** region 둘(레벨 둘)을 흉내 낸다: 플레이어 소속, 넘김, 합치기·나누기. */
     static final class Sim {
         final Mode mode;
-        final int[] epoch;
         final Level[] levels = new Level[2];
         final Map<Player, Integer> membership = new IdentityHashMap<>();
         /** 켜져 있으면 PlayerTrackEntityEvent 처리기가 있는 서버(자동 길은 전체 훑기로 간다). */
         boolean trackListener;
         final List<Player> order = new ArrayList<>();   // 소속 목록 순서(넣은 순)
 
-        Sim(Mode mode, int[] epoch) {
+        Sim(Mode mode) {
             this.mode = mode;
-            this.epoch = epoch;
             levels[0] = new Level(this, 0);
             levels[1] = new Level(this, 1);
         }
@@ -347,7 +343,7 @@ class EntityTrackerCandidatesIdentityTest {
         }
     }
 
-    /** 시험 레벨: 소속 플레이어만 추적, 청크 받음 여부는 (플레이어, 청크, epoch) 의 결정적 함수, 스폰 이벤트가 가끔 엔티티를 옮긴다. */
+    /** 시험 레벨: 소속 플레이어만 추적, 스폰 이벤트가 가끔 엔티티를 옮긴다. */
     static final class Level extends BlockPlacementTest.TestLevel {
         final Sim sim;
         int index;
@@ -398,12 +394,6 @@ class EntityTrackerCandidatesIdentityTest {
 
         @Override
         protected Iterable<Player> trackingPlayers() { return sim.playersOf(sim.levels[0] == this ? 0 : 1); }
-
-        @Override
-        protected boolean chunkTrackedBy(Player p, int cx, int cz) {
-            long h = (long) p.entityId() * 0x9E3779B97F4A7C15L ^ (long) cx * 0xC2B2AE3D27D4EB4FL ^ (long) cz * 0x165667B19E3779F9L ^ sim.epoch[0];
-            return (h >>> 61) != 0;   // 약 1/8 은 아직 안 받은 청크
-        }
 
         @Override
         protected LevelServices services() { return svc; }

@@ -1559,16 +1559,22 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     private boolean isCrouchPose() { return sneaking || forcedCrouch; }
 
-    /** 바닐라 getEyeHeight(Player.POSES 의 눈높이, float): 죽는 중(DYING) 1.62, 겉날개·수영·회전 공격 0.4, 잠 0.2, 웅크림 1.27, 서기 1.62. */
-    public float eyeHeight() { return vitals.isDeadOrDying() ? 1.62F : sleepingPos != null && !fallFlying ? 0.2F : isLowPose() ? 0.4F : isCrouchPose() ? 1.27F : 1.62F; }
+    /** 바닐라 getEyeHeight(자세별 눈높이, float): 겉날개·수영·회전 공격 0.4, 잠 0.2, 웅크림 1.27, 서기 1.62. */
+    public float eyeHeight() { return sleepingPos != null && !fallFlying ? 0.2F : isLowPose() ? 0.4F : isCrouchPose() ? 1.27F : 1.62F; }
 
     /** 키 0.6·눈 0.4 인 자세(겉날개·수영·기어가기·회전 공격). */
     private boolean isLowPose() { return fallFlying || isSwimPose() || autoSpinAttackTicks > 0; }
 
-    @Override public float bbWidth() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : 0.6F; }
+    @Override public float bbWidth() { return sleepingPos != null && !fallFlying ? 0.2F : 0.6F; }
 
-    /** 자세 크기(Player.POSES): 죽는 중(DYING, 바닐라 die 가 자세를 바꿈)과 잠은 0.2×0.2 고정, 겉날개·수영 0.6×0.6, 웅크림 0.6×1.5, 서기 0.6×1.8. */
-    @Override public float bbHeight() { return vitals.isDeadOrDying() || sleepingPos != null && !fallFlying ? 0.2F : isLowPose() ? 0.6F : isCrouchPose() ? 1.5F : 1.8F; }
+    /** Player.aiStep 의 줍는 상자: 몸통을 (1, 0.5, 1) 넓힌 것. 탈것에 타고 있으면 탈것 상자까지 합쳐 옆으로만 1 넓힌다. */
+    public AABB pickupBox() {
+        var ride = vehicle();
+        return ride != null && !ride.isRemoved() ? boundingBox().minmax(ride.boundingBox()).inflate(1.0, 0.0, 1.0) : boundingBox().inflate(1.0, 0.5, 1.0);
+    }
+
+    /** 자세 크기(Player.POSES): 잠은 0.2×0.2 고정(ServerPlayer.die 는 super.die 를 부르지 않아 서버에서는 죽어도 DYING 이 되지 않는다), 겉날개·수영 0.6×0.6, 웅크림 0.6×1.5, 서기 0.6×1.8. */
+    @Override public float bbHeight() { return sleepingPos != null && !fallFlying ? 0.2F : isLowPose() ? 0.6F : isCrouchPose() ? 1.5F : 1.8F; }
 
     @Override
     public AABB boundingBox() {
@@ -3506,6 +3512,19 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public boolean removedFromLevel() { return removedFromLevel; }
 
     public boolean chunkUntracked() { return chunkUntracked; }
+
+    /** 레벨에 새로 들어갔다(접속·부활·차원·region 이동): 다음 틱에 둘레 엔티티의 보임을 정한다. */
+    private volatile boolean retrack;
+
+    /** ChunkMap.addEntity(플레이어): 움직이지 않아도 모든 추적 엔티티가 이 플레이어를 다시 본다. */
+    public void retrackEntities() { retrack = true; }
+
+    /** region 틱: 다시 정하라는 표시가 있었으면 지우고 참. */
+    public boolean takeRetrack() {
+        if (!retrack) return false;
+        retrack = false;
+        return true;
+    }
 
     /** PlayerRoster 전용. */
     public void levelRemoval(boolean removed, boolean untracked) {

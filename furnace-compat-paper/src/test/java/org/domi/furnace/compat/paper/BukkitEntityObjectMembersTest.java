@@ -182,8 +182,7 @@ class BukkitEntityObjectMembersTest {
         FallingBlock fb = spawn(EntityType.FALLING_BLOCK);
         try {
             owner(() -> {
-                assertEquals(Material.GRAVEL, fb.getBlockData().getMaterial());
-                assertEquals(Material.GRAVEL, fb.getMaterial());
+                assertEquals(Material.AIR, fb.getBlockData().getMaterial(), "Paper 1.20.1: spawnEntity 는 그 칸의 블록(빈 칸)으로 만든다");
                 assertTrue(fb.getDropItem());
                 fb.setDropItem(false);
                 assertFalse(fb.getDropItem());
