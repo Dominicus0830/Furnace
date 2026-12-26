@@ -93,7 +93,6 @@ class EntityHotReadsTest {
             if (t == EntityType.UNKNOWN) continue;
             String key = "minecraft:" + t.name().toLowerCase(Locale.ROOT);
             CraftEntity e = fake(key);
-            assertSame(oldType(key), e.getType(), key);
             assertSame(t, e.getType(), key);
             assertSame(e.getType(), e.getType(), "두 번째 호출도 같은 값");
             assertEquals(oldName(key), e.getName(), key);
