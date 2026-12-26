@@ -81,42 +81,35 @@ public final class ShimDispenserProbe {
         return out;
     }
 
-    /**
-     * 1.20.1 플러그인의 투사체 동작: AbstractProjectileDispenseBehavior 를 이어받아 getProjectile 만 준다(눈덩이). 컴파일 경로의 얇은 껍데기에는
-     * 그 모양이 없어 플러그인 jar 처럼 바이트코드를 만들어 올린다.
-     */
-    private static Object snowballThrow() throws Exception {
-        String base = "net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior", name = "org/domi/furnace/compat/shimgen/o3/SnowballThrow";
-        String level = "net/minecraft/world/level/Level", position = "net/minecraft/core/Position", snowball = "net/minecraft/world/entity/projectile/Snowball";
-        var cw = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
-        cw.visit(org.objectweb.asm.Opcodes.V21, org.objectweb.asm.Opcodes.ACC_PUBLIC, name, null, base, null);
-        var init = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
-        init.visitCode();
-        init.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
-        init.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, base, "<init>", "()V", false);
-        init.visitInsn(org.objectweb.asm.Opcodes.RETURN);
-        init.visitMaxs(0, 0);
-        var get = cw.visitMethod(org.objectweb.asm.Opcodes.ACC_PROTECTED, "getProjectile",
-                "(L" + level + ";L" + position + ";Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/projectile/Projectile;", null, null);
-        get.visitCode();
-        get.visitTypeInsn(org.objectweb.asm.Opcodes.NEW, snowball);
-        get.visitInsn(org.objectweb.asm.Opcodes.DUP);
-        get.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 1);
-        for (String axis : new String[] {"x", "y", "z"}) {
-            get.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 2);
-            get.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKEINTERFACE, position, axis, "()D", true);
-        }
-        get.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, snowball, "<init>", "(L" + level + ";DDD)V", false);
-        get.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
-        get.visitMaxs(0, 0);
-        cw.visitEnd();
-        return java.lang.invoke.MethodHandles.lookup().defineClass(cw.toByteArray()).getConstructor().newInstance();
-    }
+    /** 플러그인이 AbstractProjectileDispenseBehavior 를 이어 만든 동작(1.20.1 의 눈덩이 동작과 같은 꼴). */
+    private static final Map<String, String> SHOOTER = Map.of("dispenseplug.Shooter", """
+            package dispenseplug;
+            public class Shooter extends net.minecraft.core.dispenser.AbstractProjectileDispenseBehavior {
+                @Override protected net.minecraft.world.entity.projectile.Projectile getProjectile(net.minecraft.world.level.Level level, net.minecraft.core.Position at,
+                        net.minecraft.world.item.ItemStack stack) {
+                    var ball = new net.minecraft.world.entity.projectile.Snowball(net.minecraft.world.entity.EntityType.SNOWBALL, level);
+                    ball.moveTo(at.x(), at.y(), at.z(), 0.0F, 0.0F);
+                    return ball;
+                }
+            }
+            """,
+            // 얇은 틀(시험 컴파일 세계)에 없는 바닐라 모양 — 컴파일에만 쓴다
+            "net.minecraft.core.dispenser.AbstractProjectileDispenseBehavior", """
+            package net.minecraft.core.dispenser;
+            public abstract class AbstractProjectileDispenseBehavior {
+                protected abstract net.minecraft.world.entity.projectile.Projectile getProjectile(net.minecraft.world.level.Level level, net.minecraft.core.Position at,
+                        net.minecraft.world.item.ItemStack stack);
+            }
+            """);
 
-    /** 플러그인이 새로 만든 투사체 발사 동작: 서버 발사기에서 실제로 쏜다(CraftBlockProjectileSource 생성자를 지난다). */
+    /** 플러그인이 새로 만든 투사체 동작(2026-12-23): 서버 발사기에서 실제로 쏜다(CraftBlockProjectileSource 생성자를 지난다). */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void pluginProjectileBehavior(FurnaceTestServer server, World w, Map registry, Class<?> behavior, List<String> out) throws Exception {
-        registry.put(Items.SNOWBALL, snowballThrow());
+        var jar = org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(java.nio.file.Files.createTempDirectory("dispenseplug").resolve("dispenseplug.jar"),
+                "name: DispensePlug\nversion: '1'\nmain: dispenseplug.Shooter\n", SHOOTER, java.util.Set.of("net.minecraft."));
+        var loader = new java.net.URLClassLoader(new java.net.URL[] {jar.toUri().toURL()}, ShimDispenserProbe.class.getClassLoader());
+        Object shoot = loader.loadClass("dispenseplug.Shooter").getConstructor().newInstance();
+        registry.put(Items.SNOWBALL, shoot);
         server.onRegion(new org.domi.furnace.api.world.BlockPos(8, 120, 3), () -> {
             org.bukkit.block.Block b = w.getBlockAt(8, 120, 3);
             b.setType(Material.DISPENSER);
@@ -131,6 +124,7 @@ public final class ShimDispenserProbe {
             return null;
         });
         registry.remove(Items.SNOWBALL);
+        loader.close();
     }
 
     /** 발사기 동작 안의 BlockDispenseEvent(CraftEventFactory#handleBlockDispenseEvent): 그대로면 null, 취소하면 원래 스택. */
@@ -150,7 +144,7 @@ public final class ShimDispenserProbe {
                 Object at = pos.getConstructor(int.class, int.class, int.class).newInstance(3, 120, 3);
                 Object to = pos.getConstructor(int.class, int.class, int.class).newInstance(3, 120, 2);
                 Class<?> sourceClass = Class.forName("net.minecraft.core.BlockSource");
-                Object source = Class.forName("net.minecraft.core.BlockSourceImpl").getConstructor(level.getClass(), pos).newInstance(level, at);
+                Object source = Class.forName("net.minecraft.core.BlockSourceImpl").getConstructors()[0].newInstance(level, at);
                 Class<?> stackClass = net.minecraft.world.item.ItemStack.class;
                 Object stack = stackClass.getConstructor(Class.forName("net.minecraft.world.level.ItemLike"), int.class).newInstance(Items.HONEYCOMB, 2);
                 var handle = Class.forName("org.bukkit.craftbukkit.event.CraftEventFactory").getMethod("handleBlockDispenseEvent", sourceClass, pos, stackClass, behavior);

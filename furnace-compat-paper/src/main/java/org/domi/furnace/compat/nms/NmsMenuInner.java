@@ -27,11 +27,11 @@ public final class NmsMenuInner {
 
     /** 바닐라 목록처럼 못 고치는 목록. */
     public static List<Object> loomPatterns(AbstractContainerMenu menu) {
-        return holders("minecraft:banner_pattern", (List<?>) inner(menu, "loomPatterns", null, null));
+        return bannerPatterns((List<?>) inner(menu, "loomPatterns", null, null));
     }
 
     public static List<Object> loomPatternsFor(AbstractContainerMenu menu, ItemStack stack) {
-        return holders("minecraft:banner_pattern", (List<?>) inner(menu, "loomPatternsFor", stack.furnaceValue(), null));
+        return bannerPatterns((List<?>) inner(menu, "loomPatternsFor", stack.furnaceValue(), null));
     }
 
     /** {@code holder}: NMS {@code Holder<BannerPattern>}. 서버 배너 값은 무늬를 이름으로만 들어 레지스트리에 없는 것은 거절한다. */
@@ -46,8 +46,7 @@ public final class NmsMenuInner {
         List<Object> out = new ArrayList<>(found.size());
         try {
             var type = Class.forName("net.minecraft.world.item.enchantment.EnchantmentInstance", true, NmsMenuInner.class.getClassLoader());
-            var valueType = Class.forName("net.minecraft.world.item.enchantment.Enchantment", true, NmsMenuInner.class.getClassLoader());
-            var make = type.getConstructor(valueType, int.class);   // 1.20.1 EnchantmentInstance 는 값을 바로 든다
+            var make = type.getConstructor(net.minecraft.world.item.enchantment.Enchantment.class, int.class);
             for (Object entry : found) {
                 Object[] pair = (Object[]) entry;
                 out.add(make.newInstance(NmsEnchantments.find((String) pair[0]), pair[1]));
@@ -148,27 +147,18 @@ public final class NmsMenuInner {
         inner(menu, "payment", test, slot);
     }
 
-    private static List<Object> holders(String registry, List<?> names) {
+    /** 배너 무늬는 1.20.1 에서 내장 레지스트리다. 얇은 틀에는 그 필드가 없어 이름으로 읽는다. */
+    private static List<Object> bannerPatterns(List<?> names) {
         List<Object> out = new ArrayList<>(names.size());
-        for (Object name : names) out.add(holder(registry, (String) name));
-        return List.copyOf(out);
-    }
-
-    private static Object holder(String registry, String name) {
-        var id = new net.minecraft.resources.ResourceLocation(name);
-        Optional<?> found;
-        if (registry.equals("minecraft:banner_pattern")) {   // 1.20.1 현수막 무늬는 게임에 박힌 레지스트리(BuiltInRegistries.BANNER_PATTERN)
-            var key = net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation(registry));
-            Object values = ((Optional<?>) net.minecraft.core.RegistryAccess.SERVER.registry((net.minecraft.resources.ResourceKey) key)).orElse(null);
-            if (values == null) throw new IllegalStateException("no registry " + registry);
-            found = (Optional<?>) NmsMenuCalls.call(values, "getHolder", net.minecraft.resources.ResourceKey.class,
-                    net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) key, id));
-        } else {
-            // 마법 부여는 데이터 팩 레지스트리 표가 아니라 자기 손 레지스트리를 쓴다
-            Object values = registry.equals("minecraft:enchantment") ? NmsEnchantments.registry()
-                    : NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
-            found = (Optional<?>) NmsMenuCalls.call(values, "furnaceHolder", net.minecraft.resources.ResourceLocation.class, id);
+        try {
+            var registry = (net.minecraft.core.Registry<?>) net.minecraft.core.registries.BuiltInRegistries.class.getField("BANNER_PATTERN").get(null);
+            for (Object name : names) {
+                out.add(registry.furnaceHolder(new net.minecraft.resources.ResourceLocation((String) name))
+                        .orElseThrow(() -> new IllegalStateException(name + " is not in minecraft:banner_pattern")));
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
-        return found.orElseThrow(() -> new IllegalStateException(name + " is not in " + registry));
+        return List.copyOf(out);
     }
 }

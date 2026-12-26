@@ -29,7 +29,7 @@ import org.domi.furnace.api.internal.ChunkInternals;
 public final class NmsDispenserRegistry extends AbstractMap<Item, Object> {
 
     private static final String BEHAVIOR = "net.minecraft.core.dispenser.DispenseItemBehavior";
-    private static final String SOURCE = "net.minecraft.core.BlockSource", SOURCE_IMPL = "net.minecraft.core.BlockSourceImpl";   // 1.20.1
+    private static final String SOURCE = "net.minecraft.core.BlockSource", SOURCE_IMPL = "net.minecraft.core.BlockSourceImpl";
 
     private final ConcurrentHashMap<Item, Object> plugin = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Item, Object> wrapped = new ConcurrentHashMap<>();
@@ -84,9 +84,8 @@ public final class NmsDispenserRegistry extends AbstractMap<Item, Object> {
         return Proxy.newProxyInstance(behaviorType().getClassLoader(), new Class<?>[] {behaviorType()}, h);
     }
 
-    private static Object accessor(Object record, String name) throws ReflectiveOperationException {
-        Method m = record.getClass().getMethod(name);
-        return m.invoke(record);
+    private static Object accessor(Object source, String name) throws ReflectiveOperationException {
+        return Class.forName(SOURCE, false, Item.class.getClassLoader()).getMethod(name).invoke(source);   // 플러그인이 구현한 BlockSource 도 된다
     }
 
     private static ItemStack dispenseOnServer(Object source, ItemStack stack) throws ReflectiveOperationException {
@@ -104,7 +103,7 @@ public final class NmsDispenserRegistry extends AbstractMap<Item, Object> {
             ServerLevel level = ((org.bukkit.craftbukkit.CraftWorld) org.domi.furnace.compat.paper.Compat.world(world)).getHandle();
             BlockPos pos = new BlockPos(apiPos.x(), apiPos.y(), apiPos.z());
             Class<?> src = Class.forName(SOURCE, false, Item.class.getClassLoader());
-            Constructor<?> c = Class.forName(SOURCE_IMPL, false, Item.class.getClassLoader()).getConstructor(ServerLevel.class, BlockPos.class);
+            Constructor<?> c = Class.forName(SOURCE_IMPL, false, Item.class.getClassLoader()).getConstructors()[0];
             Object source = c.newInstance(level, pos);
             Method dispense = behaviorType().getMethod("dispense", src, ItemStack.class);
             ItemStack in = ItemStack.fromFurnace(stack, stack.amount());

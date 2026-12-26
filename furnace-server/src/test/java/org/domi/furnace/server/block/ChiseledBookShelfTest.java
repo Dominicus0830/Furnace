@@ -108,6 +108,21 @@ class ChiseledBookShelfTest {
         assertEquals(2, back.lastInteractedSlot());
     }
 
+    /** Paper 1.20.1 setItem: 빈 스택을 넣으면 칸이 비고 블록 모양도 따라간다(바닐라는 무시한다). 책이 아닌 것은 무시한다. */
+    @Test
+    void settingAnEmptyStackClearsTheSlot() {
+        Lvl level = new Lvl();
+        level.setBlock(POS, northState(), 3);
+        var be = (ChiseledBookShelfBlockEntity) level.getBlockEntity(POS);
+        be.setItem(2, item("book", 1), level);
+        be.setItem(2, item("stone", 1), level);
+        assertEquals("minecraft:book", ItemTools.itemName(be.getItem(2)));
+        assertTrue(B.prop("slot_2_occupied").is(level.getBlockState(POS)));
+        be.setItem(2, ItemStack.EMPTY, level);
+        assertTrue(be.getItem(2).isEmpty());
+        assertFalse(B.prop("slot_2_occupied").is(level.getBlockState(POS)));
+    }
+
     @Test
     void hopperRulesForBookshelf() {
         Lvl level = new Lvl();
