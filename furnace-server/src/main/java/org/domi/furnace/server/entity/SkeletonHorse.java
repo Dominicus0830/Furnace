@@ -180,4 +180,6 @@ public class SkeletonHorse extends AbstractHorse {
     public double getPassengersRidingOffset() { return super.getPassengersRidingOffset() - 0.1875; }
 
     @Override public MobType getMobType() { return MobType.UNDEAD; }
+
+    @Override protected float getWaterSlowDown() { return 0.96F; }
 }

@@ -222,7 +222,7 @@ public abstract class DragonPhase {
                     float f = (float) (Math.acos(f1) * (double) (180.0F / (float) Math.PI));
                     f += 0.5F;
                     if (fireballCharge >= 5 && f >= 0.0F && f < 10.0F) {
-                        Vec3 view = dragon.viewVector(dragon.xRot(), dragon.yRot());
+                        Vec3 view = dragon.viewVector(dragon.xRot(), dragon.getViewYRot(1.0F));
                         EnderDragonPart head = dragon.head;
                         double d6 = head.x() - view.x();
                         double d7 = head.y(0.5) + 0.5;

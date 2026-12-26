@@ -501,8 +501,6 @@ public class Dolphin extends WaterAnimal {
             return following != null && moving(following) || flag;
         }
 
-        @Override public boolean requiresUpdateEveryTick() { return true; }
-
         @Override public boolean canContinueToUse() { return following != null && following.isPassenger() && moving(following); }
 
         @Override
@@ -555,4 +553,7 @@ public class Dolphin extends WaterAnimal {
     /** getStandingEyeHeight(1.20.1). */
     @Override
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 0.3F; }
+
+    /** Dolphin.canRide: 무엇이든 탈 수 있다. */
+    @Override public boolean canRide(Rider vehicle) { return true; }
 }

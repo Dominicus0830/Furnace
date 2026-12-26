@@ -222,4 +222,7 @@ public class Hoglin extends Animal implements Enemy, HoglinBase {
 
     @Override
     public double getPassengersRidingOffset() { return bbHeight() - (isBaby() ? 0.2 : 0.15); }
+
+    /** Hoglin.getExperienceReward: 동물 값(1~3)이 아니라 xpReward 그대로. */
+    @Override protected int getExperienceReward() { return xpReward; }
 }

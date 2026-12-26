@@ -14,10 +14,10 @@ public abstract class Behavior<E extends Mob> implements BehaviorControl<E> {
     private Status status = Status.STOPPED;
     // 바닐라는 endTimestamp = gameTime + 지속시간 으로 끈다. Furnace 는 region 틱과 전역 gameTime 이 따로 가서
     // (기억 TTL 은 브레인 틱마다 줄고 gameTime 은 전역 스레드가 올림) 둘이 어긋나면 SonicBoom 처럼 기억과 지속시간이
-    // 1틱 차이로 맞물린 행동이 두 번 발동한다. 그래서 시작 뒤 지난 브레인 틱 수로 잰다.
-    // 바닐라와 같은 값은 엔티티가 매 틱 브레인을 돌 때뿐이다. 엔티티가 틱을 건너뛰는 동안(NoAI 토글, lazy 청크,
-    // region 이동 공백) gameTime 만 흐르면 바닐라는 재개 즉시 시간 초과로 멈추지만 여기서는 남은 틱만큼 계속한다(의도한 차이).
-    private long duration, elapsed;
+    // 1틱 차이로 맞물린 행동이 두 번 발동한다. 그래서 엔티티 나이(tickCount)로 잰다.
+    // 풀을 뜯거나 울부짖느라 브레인이 멈춘 틱도 나이는 가므로 바닐라처럼 시간이 흐른다. 엔티티 틱 자체를 건너뛰는 동안(lazy 청크,
+    // region 이동 공백)만 바닐라는 재개 즉시 시간 초과로 멈추고 여기서는 남은 틱만큼 계속한다(의도한 차이).
+    private long endTick;
     private final int minDuration, maxDuration;
 
     public Behavior(Map<MemoryModuleType<?>, MemoryStatus> entryCondition) { this(entryCondition, DEFAULT_DURATION); }
@@ -37,8 +37,7 @@ public abstract class Behavior<E extends Mob> implements BehaviorControl<E> {
         if (hasRequiredMemories(entity) && checkExtraStartConditions(level, entity)) {
             status = Status.RUNNING;
             int i = minDuration + level.random().nextInt(maxDuration + 1 - minDuration);
-            duration = i;
-            elapsed = -1;
+            endTick = (long) entity.tickCount + i;
             start(level, entity, gameTime);
             return true;
         }
@@ -49,8 +48,7 @@ public abstract class Behavior<E extends Mob> implements BehaviorControl<E> {
 
     @Override
     public final void tickOrStop(ChunkLevel level, E entity, long gameTime) {
-        elapsed++;
-        if (!timedOut(gameTime) && canStillUse(level, entity, gameTime)) tick(level, entity, gameTime);
+        if (!timedOut(entity) && canStillUse(level, entity, gameTime)) tick(level, entity, gameTime);
         else doStop(level, entity, gameTime);
     }
 
@@ -66,8 +64,8 @@ public abstract class Behavior<E extends Mob> implements BehaviorControl<E> {
 
     protected boolean canStillUse(ChunkLevel level, E entity, long gameTime) { return false; }
 
-    /** 바닐라 gameTime > endTimestamp 와 같은 뜻: 시작 틱부터 지속시간을 넘긴 브레인 틱. */
-    protected boolean timedOut(long gameTime) { return elapsed > duration; }
+    /** 바닐라 gameTime > endTimestamp 와 같은 뜻: 시작한 뒤 지속시간을 넘겼다. */
+    protected boolean timedOut(E entity) { return entity.tickCount > endTick; }
 
     protected boolean checkExtraStartConditions(ChunkLevel level, E entity) { return true; }
 

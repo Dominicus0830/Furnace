@@ -740,8 +740,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     protected boolean hasTarget() { return target != null; }
 
-    /** canAttackType: 이 몹이 그 종류를 때릴 수 있는가(기본 모두, 가스트 같은 것만 제외). */
-    public boolean canAttackType(Targetable t) { return true; }
+    /** Mob.canAttackType: 가스트만 빼고 모두. */
+    public boolean canAttackType(Targetable t) { return !(t instanceof Ghast); }
 
     public boolean isAggressive() { return ((Byte) entityData.get(DATA_MOB_FLAGS) & 4) != 0; }
 
@@ -1141,5 +1141,12 @@ public abstract class Mob extends LivingEntity implements Leashable {
         entityData.set(DATA_MOB_FLAGS, b);
         setNoAi(tag.getBoolean("NoAI"));
         if (tag.tags().containsKey("Bukkit.Aware")) aware = tag.getBoolean("Bukkit.Aware");
+    }
+
+    /** Mob.jumpInLiquid: 뜨지 않는 길찾기면 0.3 만큼 밀어 올린다. */
+    @Override
+    protected void jumpInLiquid(boolean lava) {
+        if (getNavigation().canFloat()) super.jumpInLiquid(lava);
+        else setDeltaMovement(vx(), vy() + 0.3, vz());
     }
 }

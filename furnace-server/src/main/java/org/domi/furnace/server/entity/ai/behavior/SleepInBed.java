@@ -57,7 +57,7 @@ public class SleepInBed extends Behavior<Mob> {
         }
     }
 
-    @Override protected boolean timedOut(long time) { return false; }
+    @Override protected boolean timedOut(Mob entity) { return false; }
 
     @Override
     protected void stop(ChunkLevel level, Mob mob, long time) {
