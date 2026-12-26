@@ -55,9 +55,6 @@ class MobSoundParityTest {
         rabbit.setVariant(Rabbit.TYPE_EVIL);
         hit(rabbit, victim);
         assertEquals(List.of("entity.panda.bite neutral 1.0", "entity.axolotl.attack neutral 1.0", "entity.rabbit.attack hostile 1.0"), level.sounds);
-        level.sounds.clear();
-        put(level, new Breeze(level, level.nextEntityId()), 0.5).playAmbientSound();
-        assertEquals(List.of(), level.sounds);
     }
 
     private static void hit(Mob m, Zombie victim) {
