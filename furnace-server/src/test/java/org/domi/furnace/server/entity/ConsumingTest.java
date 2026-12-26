@@ -58,6 +58,24 @@ class ConsumingTest {
         assertEquals("minecraft:glass_bottle", org.domi.furnace.server.item.ItemTools.itemName(player.inventory().get(player.inventory().heldWindowSlot())));
     }
 
+    /** 바닐라 PotionItem: 마신 고통의 물약은 indirectMagic(플레이어, 플레이어) — 때린 쪽이 자기라서 pvp 가 꺼진 월드에서는 안 맞는다. */
+    @Test
+    void drunkHarmingIsCausedByTheDrinker() {
+        for (int i = 0; i < 61; i++) v.tick(PlayerVitals.Surroundings.NONE);   // 접속 직후 무적(60틱)이 지나게
+        for (boolean pvp : new boolean[] {false, true}) {
+            env.pvp = pvp;
+            v.setHealth(20.0F);
+            ItemStack s = potion("minecraft:harming", 1);
+            hold(s);
+            Consuming.finishPotion(player, null, player.inventory(), player.inventory().heldWindowSlot(), s);
+            assertEquals(pvp ? 14.0F : 20.0F, v.health(), 1.0E-4F);
+            if (pvp) {
+                assertEquals("minecraft:indirect_magic", v.lastDamage().source().type().key());
+                assertSame(player, v.lastDamage().source().causing());
+            }
+        }
+    }
+
     private static ItemStack potion(String id, int n) {
         return PotionItems.withPotion(TestRecipes.item("potion", n), id);
     }

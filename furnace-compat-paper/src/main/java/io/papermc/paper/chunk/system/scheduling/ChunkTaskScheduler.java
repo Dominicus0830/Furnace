@@ -18,15 +18,10 @@ import org.domi.furnace.compat.nms.NmsChunkLoads;
  */
 public final class ChunkTaskScheduler {
 
-    public static final TicketType<Long> CHUNK_LOAD = TicketType.create("chunk_system:chunk_load", Long::compareTo);
     private static final AtomicLong CHUNK_LOAD_IDS = new AtomicLong();
-    public static final TicketType<Long> NON_FULL_CHUNK_LOAD = TicketType.create("chunk_system:non_full_load", Long::compareTo);
     private static final AtomicLong NON_FULL_CHUNK_LOAD_IDS = new AtomicLong();
-    public static final TicketType<Long> ENTITY_LOAD = TicketType.create("chunk_system:entity_load", Long::compareTo);
     private static final AtomicLong ENTITY_LOAD_IDS = new AtomicLong();
-    public static final TicketType<Long> POI_LOAD = TicketType.create("chunk_system:poi_load", Long::compareTo);
     private static final AtomicLong POI_LOAD_IDS = new AtomicLong();
-    public static final TicketType<Long> CHUNK_RELIGHT = TicketType.create("starlight:chunk_relight", Long::compareTo);
     private static final AtomicLong CHUNK_RELIGHT_IDS = new AtomicLong();
 
     public final ServerLevel world;
@@ -39,19 +34,6 @@ public final class ChunkTaskScheduler {
 
     /** 호환 모듈 전용 — {@link ServerLevel} 이 하나 만들어 쥔다. */
     public static ChunkTaskScheduler furnaceFor(ServerLevel world) { return new ChunkTaskScheduler(world); }
-
-    public static Long getNextChunkLoadId() { return CHUNK_LOAD_IDS.getAndIncrement(); }
-
-    public static Long getNextNonFullLoadId() { return NON_FULL_CHUNK_LOAD_IDS.getAndIncrement(); }
-
-    public static Long getNextEntityLoadId() { return ENTITY_LOAD_IDS.getAndIncrement(); }
-
-    public static Long getNextPoiLoadId() { return POI_LOAD_IDS.getAndIncrement(); }
-
-    public static Long getNextChunkRelightId() { return CHUNK_RELIGHT_IDS.getAndIncrement(); }
-
-    /** Paper: 그 단계까지 불러오는 티켓의 수준. */
-    public static int getTicketLevel(ChunkStatus status) { return ChunkLevel.byStatus(status); }
 
     private static void check(PrioritisedExecutor.Priority priority) {
         if (!PrioritisedExecutor.Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority " + priority);

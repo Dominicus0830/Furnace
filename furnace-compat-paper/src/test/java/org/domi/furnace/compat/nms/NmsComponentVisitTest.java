@@ -88,15 +88,11 @@ class NmsComponentVisitTest {
     }
 
     @Test
-    void containsAndCollapse() {
+    void containsSiblings() {
         MutableComponent root = Component.literal("a").append("b");
         assertTrue(root.contains(root));
         assertTrue(root.contains(Component.literal("b")));
         assertFalse(root.contains(Component.literal("z")));
-        assertEquals("a", Component.literal("a").tryCollapseToString());
-        assertNull(root.tryCollapseToString());
-        assertNull(Component.literal("a").withStyle(ChatFormatting.BOLD).tryCollapseToString());
-        assertNull(Component.translatable("x").tryCollapseToString());
     }
 
     @Test
@@ -117,8 +113,6 @@ class NmsComponentVisitTest {
         StringBuilder raw = new StringBuilder();
         FormattedCharSequence.forward("§ab", net.minecraft.network.chat.Style.EMPTY).accept((p, st, cp) -> { raw.appendCodePoint(cp); return true; });
         assertEquals("§ab", raw.toString());
-        assertEquals(null, Component.translatable("k").tryCollapseToString());
-        assertEquals("x", Component.literal("x").tryCollapseToString());
     }
 
     @Test

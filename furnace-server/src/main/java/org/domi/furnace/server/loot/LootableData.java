@@ -1,6 +1,6 @@
 // Paper PaperLootableInventoryData: 전리품 용기(상자류 블록 엔티티·상자 수레·상자 배)의 다시 채우기 기록.
 // 마지막으로 채운 때·다음 채울 때(벽시계 밀리초)·다시 채운 횟수·털어 간 플레이어. 저장은 루트 "Paper.LootableData".
-// 판정 순서·난수(java.util.Random 하나, 씨앗 없음)·NBT 읽기(있는 칸만 덮어씀)까지 Paper 1.21.1 과 같다.
+// 판정 순서·난수(java.util.Random 하나, 씨앗 없음)·NBT 읽기(있는 칸만 덮어씀)까지 Paper 1.20.1 과 같다.
 package org.domi.furnace.server.loot;
 
 import java.util.HashMap;

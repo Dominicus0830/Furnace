@@ -142,13 +142,4 @@ class PlayerLookingAtStatsTest {
         assertEquals(5, LootEntities.of(p).typeSpecific("stat:minecraft:mined|minecraft:stone"));
         assertEquals(0, LootEntities.of(p).typeSpecific("stat:minecraft:mined|minecraft:dirt"));
     }
-
-    @Test
-    void creativeFlyingCountsForIsFlying() {
-        var level = new DimensionTestLevel("minecraft:the_end");
-        var p = player(level, 0.5, 100, 0.5, 0, 0);
-        assertFalse(LootEntities.of(p).isFlying());
-        p.setFallFlying(true);
-        assertTrue(LootEntities.of(p).isFlying());
-    }
 }

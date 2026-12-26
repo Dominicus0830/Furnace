@@ -118,7 +118,7 @@ class NmsChunkLoadsTest {
         LevelChunk c = proto.getWrapped();
         assertEquals(cx, c.getPos().x);
         assertEquals(cz, c.getPos().z);
-        assertSame(ChunkStatus.FULL, proto.getPersistedStatus());
+        assertSame(ChunkStatus.FULL, proto.getStatus());
         assertEquals(FullChunkStatus.FULL, c.getFullStatus());
         assertFalse(c.loaded);
         BlockPos diamond = new BlockPos((cx << 4) + 4, 70, (cz << 4) + 9);
@@ -149,7 +149,7 @@ class NmsChunkLoadsTest {
     void emptyStageOfAMissingChunkGeneratesNothing() throws Exception {
         int cx = 300, cz = 300;
         ChunkAccess c = load(cx, cz, true, ChunkStatus.EMPTY, true);
-        assertSame(ChunkStatus.EMPTY, c.getPersistedStatus());
+        assertSame(ChunkStatus.EMPTY, c.getStatus());
         assertFalse(c instanceof ImposterProtoChunk);
         assertFalse(c.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE));
         assertEquals(24, c.getSections().length);
@@ -163,7 +163,7 @@ class NmsChunkLoadsTest {
         assertFalse(level.getChunkSource().hasChunk(cx, cz));
         // 바닐라 getChunkFuture 도 같은 규칙
         ChunkAccess f = level.getChunkSource().getChunkFuture(cx, cz, ChunkStatus.EMPTY, true).get(60, TimeUnit.SECONDS).left().orElse(null);
-        assertSame(ChunkStatus.EMPTY, f.getPersistedStatus());
+        assertSame(ChunkStatus.EMPTY, f.getStatus());
         assertFalse(level.getChunkSource().hasChunk(cx, cz));
     }
 

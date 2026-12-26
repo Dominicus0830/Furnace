@@ -99,21 +99,28 @@ public final class VanillaPacketProbe {
      * 한 번만 나도 시험 JVM 을 끈다). 남은 바이트보다 긴 길이는 어차피 끝까지 못 읽으므로 자리를 잡기 전에 거절한다. 길이가 아닌 큰 수는 그대로 둔다.
      */
     private static final class Frame extends io.netty.buffer.UnpooledHeapByteBuf {
+        private static final int SMALL = 1 << 16;   // 이만큼은 자리를 잡아도 괜찮다 — 정수 배열의 값도 여기서 읽히므로 작은 수는 거르지 않는다
         private int highBits;   // 잇달아 읽은 이어짐 비트(VarInt) 수
 
         Frame(byte[] bytes) { super(io.netty.buffer.UnpooledByteBufAllocator.DEFAULT, bytes, bytes.length); }
 
         @Override public int readInt() {
             int v = super.readInt();
-            if (v > readableBytes() && calledBy(f -> f.getClassName().startsWith("net.minecraft.nbt.") && f.getClassName().contains("Tag"))) throw new io.netty.handler.codec.DecoderException("length " + v);
+            if (v > SMALL && v > readableBytes() && tagLength()) throw new io.netty.handler.codec.DecoderException("length " + v);
             return v;
         }
 
         @Override public byte readByte() {
             byte b = super.readByte();
             highBits = b < 0 ? highBits + 1 : 0;
-            if (highBits >= 3 && calledBy(f -> COUNT_READERS.contains(f.getMethodName()))) throw new io.netty.handler.codec.DecoderException("count");
+            if (highBits >= 3 && calledBy(f -> f.getMethodName().equals("readVarInt")) && calledBy(f -> COUNT_READERS.contains(f.getMethodName()))) throw new io.netty.handler.codec.DecoderException("count");
             return b;
+        }
+
+        /** 목록·배열 태그가 길이를 읽는 중인가(정수·실수 태그의 값은 길이가 아니다). */
+        private static boolean tagLength() {
+            return StackWalker.getInstance().walk(st -> st.skip(2).limit(9).map(StackWalker.StackFrame::getClassName)
+                    .filter(c -> c.startsWith("net.minecraft.nbt.") && c.contains("Tag")).findFirst()).filter(c -> c.contains("ListTag") || c.contains("ArrayTag")).isPresent();
         }
 
         /** 부른 쪽 가까이(버퍼·스트림 감싸개를 지나)에 그 자리가 있나. */
@@ -291,8 +298,15 @@ public final class VanillaPacketProbe {
 
     private static void add(Map<String, List<byte[]>> out, boolean cb, String name, byte[] frame) {
         byte[] c = canon(cb, frame);
-        if (c == null || !java.util.Arrays.equals(c, frame)) throw new IllegalStateException("vanilla does not write this " + name + " frame back: " + ByteBufUtil.hexDump(frame));
+        // 아이템 태그는 HashMap 이라 같은 통에 든 이름 둘은 읽고 쓸 때마다 앞뒤가 바뀐다 — 그 조각도 바닐라가 쓴 그대로다
+        if (c == null || !java.util.Arrays.equals(sorted(c), sorted(frame))) throw new IllegalStateException("vanilla does not write this " + name + " frame back: " + ByteBufUtil.hexDump(frame) + " but " + (c == null ? "cannot read it" : ByteBufUtil.hexDump(c)));
         out.computeIfAbsent(name, k -> new ArrayList<>()).add(frame);
+    }
+
+    private static byte[] sorted(byte[] b) {
+        byte[] c = b.clone();
+        java.util.Arrays.sort(c);
+        return c;
     }
 
     /** 접속 패킷에 실리는 레지스트리(바닐라 데이터 생성 값). */

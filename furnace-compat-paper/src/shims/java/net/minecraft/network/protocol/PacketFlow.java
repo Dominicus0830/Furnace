@@ -9,5 +9,4 @@ enum PacketFlow {
 
     public PacketFlow getOpposite() { return this == CLIENTBOUND ? SERVERBOUND : CLIENTBOUND; }
 
-    public String id() { return id; }
 }

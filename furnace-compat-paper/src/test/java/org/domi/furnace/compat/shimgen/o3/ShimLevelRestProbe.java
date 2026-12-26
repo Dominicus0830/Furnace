@@ -369,7 +369,7 @@ public final class ShimLevelRestProbe {
 
     private static void fromProtoChunk(ServerLevel level) throws Exception {
         ProtoChunk from = new ProtoChunk(LOOSE, UpgradeData.EMPTY, LevelHeightAccessor.create(-64, 384), level.registryAccess().registryOrThrow(Registries.BIOME), null);
-        call(from, ProtoChunk.class, "setPersistedStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
+        call(from, ProtoChunk.class, "setStatus", new Class<?>[] {ChunkStatus.class}, ChunkStatus.FEATURES);
         BlockPos chest = new BlockPos(34, 90, 34), waiting = new BlockPos(35, 90, 34);
         for (BlockPos p : List.of(chest, waiting)) ShimPluginChunkProbe.go(from, "setBlockState", p, Blocks.CHEST.defaultBlockState(), false);
         var be = ((EntityBlock) Blocks.CHEST).newBlockEntity(chest, Blocks.CHEST.defaultBlockState());

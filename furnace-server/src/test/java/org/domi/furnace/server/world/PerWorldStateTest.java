@@ -245,8 +245,8 @@ class PerWorldStateTest {
         assertFalse(core.levelData().toNbt(0L).contains(LevelData.DIMENSION_STATE));
         int x = core.world().defaultSpawn().x();
         run("execute in minecraft:the_nether run setworldspawn 77 70 77");
-        assertEquals(x, core.world().defaultSpawn().x(), "바닐라: 네더에서는 실패");
-        assertEquals(x, nether.defaultSpawn().x());
+        assertEquals(x, core.world().defaultSpawn().x(), "오버월드 스폰은 그대로");
+        assertEquals(77, nether.defaultSpawn().x(), "1.20.1 Paper: 네더에서 치면 네더의 스폰만 바뀐다");
         restart();
         assertTrue(nether.gameRules().getBoolean("keepInventory"));
         assertSame(core.clock(), nether.clock());
