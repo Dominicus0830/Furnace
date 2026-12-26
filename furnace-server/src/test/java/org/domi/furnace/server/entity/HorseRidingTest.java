@@ -155,7 +155,11 @@ class HorseRidingTest {
             ref.nextInt(7);   // Horse.finalizeSpawn: 색
             ref.nextInt(5);   // 무늬
             float max = 15.0F + ref.nextInt(8) + ref.nextInt(9);
-            Horse h = horse(level);
+            Horse h = new Horse(level, level.nextEntityId()) {
+                @Override public void heal(float amount, org.domi.furnace.api.event.entity.EntityRegainHealthEvent.RegainReason reason, boolean fast) {}   // 틱마다 1/900 로 낫기(setHealth 가 최대 체력으로 자른다)는 여기서 볼 것이 아니다
+            };
+            h.moveTo(0.5, -60, 0.5, 0, 0);
+            h.setOnGround(true);
             h.finalizeSpawn(level.random(), level.getCurrentDifficultyAt(h.blockPosition()), null);
             assertEquals(max, h.maxHealth(), "시드 " + seed);
             assertTrue(level.addFreshEntity(h));
