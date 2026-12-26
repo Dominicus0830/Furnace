@@ -439,7 +439,7 @@ class ServerLevel {
     /** Paper: 이 월드의 엔티티 찾기(N2b-6 — 청크별 엔티티 묶음만). */
     public final io.papermc.paper.chunk.system.entity.EntityLookup getEntityLookup() {
         var l = entityLookup;
-        if (l == null) entityLookup = l = new io.papermc.paper.chunk.system.entity.EntityLookup(this);
+        if (l == null) entityLookup = l = new io.papermc.paper.chunk.system.entity.EntityLookup(this, null);
         return l;
     }
 

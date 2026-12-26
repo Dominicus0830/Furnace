@@ -31,8 +31,9 @@ public final class LevelStorage implements AutoCloseable {
         this.lock = lock;
     }
 
-    /** 월드 폴더를 만들고 잠근다. 이미 잠겨 있으면 DirectoryLock.LockException. */
+    /** 월드 폴더를 만들고 잠근다. 이미 잠겨 있으면 DirectoryLock.LockException, 허락하지 않은 심볼릭 링크가 있으면 ForbiddenSymlinksException. */
     public static LevelStorage open(Path dir) throws IOException {
+        SymlinkCheck.requireValid(dir);
         return new LevelStorage(dir, DirectoryLock.create(dir));
     }
 

@@ -22,7 +22,7 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * 메서드 표({@code driven-player-1.21.1.tsv})가 실행 때 보이는 껍데기의 재정의 가능한 메서드를 빠뜨리지 않는가. 서명표 캐시가 있어야 해서
+ * 메서드 표({@code driven-player-<판>.tsv})가 실행 때 보이는 껍데기의 재정의 가능한 메서드를 빠뜨리지 않는가. 서명표 캐시가 있어야 해서
  * {@code fullShellsTest} 가 돈다.
  */
 @Tag("full-shells")
@@ -33,7 +33,7 @@ class DrivenPlayerShellMethodsTest {
 
     /** 껍데기에서만 재정의할 수 있는 것: Paper 는 {@code final}(앞 셋)이거나 그 서술자가 없다 — Paper 로 컴파일한 플러그인은 재정의하지 않는다. */
     private static final Set<String> SHELL_ONLY = Set.of("getBoundingBox()Lnet/minecraft/world/phys/AABB;", "getMaxHealth()F",
-            "getDimensions(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;",
+            "getEyeHeight(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F",
             "getBukkitEntity()Lorg/bukkit/craftbukkit/entity/CraftLivingEntity;");
 
     @Test

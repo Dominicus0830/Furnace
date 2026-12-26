@@ -14,6 +14,7 @@ import org.bukkit.profile.PlayerProfile;
 import org.bukkit.profile.PlayerTextures;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.entity.ProfileData;
+import org.domi.furnace.compat.CompatInternals;
 import org.domi.furnace.compat.paper.Compat;
 import org.domi.furnace.compat.paper.ProfileValue;
 
@@ -90,7 +91,10 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
     @Override
     public boolean isComplete() { return uniqueId != null && name != null && !textures.isEmpty(); }
 
-    /** 이름으로 UUID 를, UUID 로 스킨 같은 속성을 서버가 아는 값(사용자 캐시)과 세션 서버에서 채운 새 프로필. */
+    /**
+     * 이름으로 UUID 를(사용자 캐시, 온라인이면 Mojang), UUID 로 스킨 같은 속성을 세션 서버에서 채운 새 프로필. 스킨은 Paper 처럼 오프라인 모드 서버에서도 묻는다
+     * (정품 UUID 를 넣어 스킨을 받아 오는 플러그인이 많다). 이름과 스킨이 이미 다 있으면 묻지 않는다.
+     */
     @Override
     @SuppressWarnings({"rawtypes", "unchecked"})   // 두 인터페이스의 돌려주는 형이 달라 Paper 처럼 형 인자를 뺀다
     public CompletableFuture update() {
@@ -98,30 +102,22 @@ public final class CraftPlayerProfile implements PlayerProfile, SharedPlayerProf
     }
 
     private CraftPlayerProfile updated() {
-        Furnace server = Compat.furnace();
-        textures.rebuildPropertyIfDirty();
         ProfileValue result = buildValue();
-        // 모르는 UUID 는 이름으로 찾는다
-        boolean lookups = server.profileLookups();   // 온라인 모드이거나 BungeeCord·Velocity 포워딩(Paper usesAuthentication)
         if (uniqueId == null) {
-            ProfileData found = lookups ? server.fetchProfileByName(name).join().orElse(null) : server.profileByName(name).orElse(null);
-            if (found != null) result = new ProfileValue(found.id(), found.name(), toProps(found));
+            ProfileData found = CompatInternals.get().profileCacheGet(name).orElse(null);
+            Furnace server = Compat.furnace();
+            if (found == null && server.profileLookups()) found = server.fetchProfileByName(name).join().orElse(null);
+            if (found != null) result = value(found);
         }
-        // 속성(텍스처)은 세션 서버에서 받는다(조회가 꺼진 서버는 묻지 않는다)
-        if (lookups && result.id() != null) {
-            try {
-                ProfileData fetched = server.fetchProfile(result.id()).join().orElse(null);
-                if (fetched != null) result = new ProfileValue(fetched.id(), fetched.name(), toProps(fetched));
-            } catch (RuntimeException ignored) {
-                // 못 받으면 있는 값 그대로
-            }
+        if (result.id() != null) {
+            ProfileData filled = CompatInternals.get().sessionFillProfile(new ProfileData(result.id(), result.name() == null ? "" : result.name(),
+                    result.properties().stream().map(p -> new org.domi.furnace.api.entity.ProfileProperty(p.getName(), p.getValue(), p.getSignature())).toList()), true);
+            if (filled != null) result = value(filled);
         }
         return new CraftPlayerProfile(result);
     }
 
-    private static List<ProfileProperty> toProps(ProfileData d) {
-        return ProfileValue.fromApi(d.properties());
-    }
+    private static ProfileValue value(ProfileData d) { return new ProfileValue(d.id(), d.name(), ProfileValue.fromApi(d.properties())); }
 
     /** 머리에 저장할 값(텍스처를 고쳤으면 속성을 먼저 새로 만든다). 값 복사본이다. */
     @Override

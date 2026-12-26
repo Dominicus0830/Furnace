@@ -163,7 +163,7 @@ class Raids {
         }
         double scale = 1.0 / n;
         Raid raid = getOrCreateRaid(player.serverLevel(), n > 0 ? BlockPos.containing(x * scale, y * scale, z * scale) : pos);
-        if (!raid.isStarted() || raid.isInProgress() && raid.getRaidOmenLevel() < raid.getMaxRaidOmenLevel()) {
+        if (!raid.isStarted() || raid.isInProgress() && raid.getBadOmenLevel() < raid.getMaxBadOmenLevel()) {
             if (!org.bukkit.craftbukkit.event.CraftEventFactory.callRaidTriggerEvent(raid, player)) {
                 player.removeEffect(net.minecraft.world.effect.MobEffects.BAD_OMEN);
                 return null;

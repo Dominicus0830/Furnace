@@ -130,7 +130,7 @@ public final class NmsMenuInner {
     public static Object offers(AbstractContainerMenu menu) {
         var view = (org.bukkit.inventory.InventoryView) menu.furnaceServerBukkitView(org.bukkit.inventory.InventoryView.class);
         if (view.getTopInventory() instanceof org.bukkit.inventory.MerchantInventory top) {
-            if (top.getMerchant() instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom custom) return custom.furnaceOffers().view();
+            if (top.getMerchant() instanceof org.bukkit.craftbukkit.inventory.CraftMerchantCustom custom) return custom.getMerchant().getOffers();
             if (top.getMerchant() instanceof org.bukkit.craftbukkit.entity.CraftAbstractVillager villager) {
                 return NmsMenuCalls.call(villager.getHandle(), "getOffers");
             }

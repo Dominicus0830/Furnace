@@ -90,6 +90,9 @@ class net.minecraft.world.inventory.CraftingMenu
 # Paper 에서는 추상 메서드다(구현은 상인 클래스가 가진다)
 class net.minecraft.world.item.trading.Merchant
   getCraftMerchant()Lorg/bukkit/craftbukkit/inventory/CraftMerchant;
+  getOffers
+  getTradingPlayer
+  setTradingPlayer
 # 레드스톤 가루 우클릭·쇠뇌 장전 소리가 읽는 Paper 필드(12-23)
 class net.minecraft.world.level.block.RedStoneWireBlock
   crossState:Lnet/minecraft/world/level/block/state/BlockState; => org.domi.furnace.compat.nms.NmsRedstoneCross.crossState pure

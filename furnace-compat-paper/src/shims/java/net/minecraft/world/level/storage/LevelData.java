@@ -1,6 +1,5 @@
 package net.minecraft.world.level.storage;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 
@@ -10,7 +9,11 @@ import net.minecraft.world.level.GameRules;
  */
 interface LevelData {
 
-    BlockPos getSpawnPos();
+    int getXSpawn();
+
+    int getYSpawn();
+
+    int getZSpawn();
 
     float getSpawnAngle();
 

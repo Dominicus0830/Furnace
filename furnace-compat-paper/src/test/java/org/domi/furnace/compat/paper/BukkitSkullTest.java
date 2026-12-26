@@ -386,9 +386,8 @@ class BukkitSkullTest {
         assertFalse(s.setOwner(null));
         assertFalse(s.setOwner("x".repeat(17)));
         assertTrue(s.setOwner("Herobrine"));
-        // 바닐라 GameProfileCache.get 은 이름을 소문자로 바꿔 오프라인 프로필을 만든다(서버 사용자 캐시와 같은 값)
-        assertEquals("herobrine", s.getOwner());
-        assertEquals(UUID.nameUUIDFromBytes("OfflinePlayer:herobrine".getBytes(StandardCharsets.UTF_8)), s.getOwningPlayer().getUniqueId());
+        assertEquals("Herobrine", s.getOwner());
+        assertEquals(UUID.nameUUIDFromBytes("OfflinePlayer:Herobrine".getBytes(StandardCharsets.UTF_8)), s.getOwningPlayer().getUniqueId());
 
         assertThrows(NullPointerException.class, () -> s.setOwningPlayer(null));
         assertEquals("profile", assertThrows(NullPointerException.class, () -> s.setPlayerProfile(null)).getMessage());
@@ -480,8 +479,8 @@ class BukkitSkullTest {
     void facadeFindsProfilesWithoutBlocking() throws Exception {
         var f = Compat.furnace();
         var found = f.profileByName("Dinnerbone").orElseThrow();
-        assertEquals("dinnerbone", found.name(), "바닐라 사용자 캐시는 모르는 이름을 소문자로 만든다");
-        assertEquals(UUID.nameUUIDFromBytes("OfflinePlayer:dinnerbone".getBytes(StandardCharsets.UTF_8)), found.id());
+        assertEquals("Dinnerbone", found.name(), "모르는 이름은 받은 그대로 오프라인 프로필이 된다(Paper)");
+        assertEquals(UUID.nameUUIDFromBytes("OfflinePlayer:Dinnerbone".getBytes(StandardCharsets.UTF_8)), found.id());
         assertEquals(found, f.profileById(found.id()).orElseThrow(), "처음 찾은 오프라인 프로필은 캐시에 들어간다");
         assertTrue(f.profileById(UUID.randomUUID()).isEmpty());
         assertFalse(f.profileLookups(), "시험 서버는 온라인 모드도 프록시 포워딩도 아니다 — 프로필 API 의 기본값은 Mojang 에 묻지 않는다");

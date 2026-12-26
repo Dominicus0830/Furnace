@@ -85,25 +85,47 @@ class JsonSerializerTest {
         UUID id = UUID.fromString("01234567-89ab-cdef-fedc-ba9876543210");
         assertEquals(HoverEvent.showText(Text.text("tip")), JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_text\",\"contents\":\"tip\"}}").hoverEvent());
         assertEquals(HoverEvent.showText(Text.text("tip")), JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_text\",\"value\":\"tip\"}}").hoverEvent(), "옛 value");
-        assertEquals("tip", ((HoverEvent.ShowText) JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_text\",\"value\":\"{\\\"text\\\":\\\"tip\\\"}\"}}").hoverEvent()).text().plainText(), "JSON 문자열 value");
+        assertEquals("{\"text\":\"tip\"}", ((HoverEvent.ShowText) JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_text\",\"value\":\"{\\\"text\\\":\\\"tip\\\"}\"}}").hoverEvent()).text().plainText(), "글자 value 는 JSON 처럼 보여도 글자다");
         assertEquals(new HoverEvent.ShowItem("minecraft:stone", 2, null),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"minecraft:stone\",\"count\":2}}}").hoverEvent());
         assertEquals(new HoverEvent.ShowItem("minecraft:stone", 1, null),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":\"minecraft:stone\"}}").hoverEvent());
         assertEquals(new HoverEvent.ShowItem("minecraft:stone", 3, null),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"value\":\"{id:\\\"minecraft:stone\\\",Count:3b}\"}}").hoverEvent(), "옛 SNBT value");
-        assertEquals(new HoverEvent.ShowItem("minecraft:bow", 1, "{display:{Name:'{\"text\":\"a,b\"}'},Enchantments:[{id:\"power\",lvl:5s}]}"),
+        assertEquals(new HoverEvent.ShowItem("minecraft:bow", 1, "{Enchantments:[{id:\"power\",lvl:5s}],display:{Name:'{\"text\":\"a,b\"}'}}"),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"value\":\"{tag:{display:{Name:'{\\\"text\\\":\\\"a,b\\\"}'},Enchantments:[{id:\\\"power\\\",lvl:5s}]},id:'minecraft:bow',Count:1b}\"}}").hoverEvent(), "옛 형식의 아이템 데이터도 넘어간다");
         assertEquals(new HoverEvent.ShowItem("a:b", 1, "{Damage:5}"),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"a:b\",\"tag\":\"{Damage:5}\"}}}").hoverEvent());
         assertEquals(new HoverEvent.ShowEntity("minecraft:pig", id, Text.text("Pig")),
                 JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"minecraft:pig\",\"id\":\"" + id + "\",\"name\":\"Pig\"}}}").hoverEvent());
-        int[] u = {0x01234567, 0x89abcdef, 0xfedcba98, 0x76543210};
-        assertEquals(new HoverEvent.ShowEntity("minecraft:pig", id, null),
-                JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"minecraft:pig\",\"id\":[" + u[0] + "," + u[1] + "," + u[2] + "," + u[3] + "]}}}").hoverEvent());
+        assertThrows(IllegalArgumentException.class, () -> JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_entity\",\"contents\":{\"type\":\"pig\",\"id\":[1,2,3,4]}}}"), "1.20.1 은 글자 UUID 만 받는다");
         HoverEvent legacy = JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"show_entity\",\"value\":\"{id:\\\"" + id + "\\\",type:\\\"minecraft:pig\\\",name:'{\\\"text\\\":\\\"Oink\\\"}'}\"}}").hoverEvent();
         assertEquals(new HoverEvent.ShowEntity("minecraft:pig", id, Text.text("Oink")), legacy);
         assertNull(JSON.deserialize("{\"text\":\"x\",\"hoverEvent\":{\"action\":\"unknown\",\"contents\":\"a\"}}").hoverEvent());
+    }
+
+    /** 정답은 바닐라 1.20.1 Component.Serializer 로 읽고 다시 쓴 글자. */
+    @Test
+    void readsLikeVanilla1201() {
+        String[][] same = {
+                {"{\"text\":1.50}", "{\"text\":\"1.50\"}"},
+                {"{\"text\":\"a\",\"bold\":1}", "{\"bold\":false,\"text\":\"a\"}"},
+                {"{\"text\":\"a\",\"color\":\"#ff5555\"}", "{\"color\":\"#FF5555\",\"text\":\"a\"}"},
+                {"{\"text\":\"a\",\"color\":\"RED\"}", "{\"text\":\"a\"}"},
+                {"{\"text\":\"a\",\"font\":\"x\"}", "{\"font\":\"minecraft:x\",\"text\":\"a\"}"},
+                {"{\"text\":\"a\",\"clickEvent\":{\"action\":\"open_file\",\"value\":\"x\"}}", "{\"text\":\"a\"}"},
+                {"{\"text\":\"a\",\"click_event\":{\"action\":\"run_command\",\"value\":\"x\"}}", "{\"text\":\"a\"}"},
+                {"{\"text\":\"a\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":\"stone\"}}", "{\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"minecraft:stone\"}},\"text\":\"a\"}"},
+                {"{\"text\":\"a\",\"hoverEvent\":{\"action\":\"show_item\",\"value\":\"{id:stone}\"}}", "{\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"minecraft:air\",\"count\":0}},\"text\":\"a\"}"},
+                {"{\"translate\":\"a\",\"with\":[{\"text\":\"p\"},\"\",[\"z\"],7]}", "{\"translate\":\"a\",\"with\":[{\"text\":\"p\"},\"\",\"z\",\"7\"]}"},
+                {"{\"keybind\":\"a\",\"score\":{\"name\":1,\"objective\":true}}", "{\"score\":{\"name\":\"1\",\"objective\":\"true\"}}"},
+        };
+        for (String[] c : same) assertEquals(c[1], JSON.deserialize(c[0]).toJson(), c[0]);
+        for (String bad : new String[]{"{\"text\":null}", "{\"text\":[1]}", "{\"text\":\"a\",\"extra\":{}}", "{\"text\":\"a\",\"color\":null}", "{\"text\":\"a\",\"font\":\"UP\"}",
+                "{\"text\":\"a\",\"insertion\":null}", "{\"text\":\"a\",\"clickEvent\":\"x\"}", "{\"translate\":\"a\",\"with\":{}}", "{\"score\":{\"name\":\"a\"}}", "[\"a\",null]",
+                "{\"text\":\"a\",\"hoverEvent\":{\"action\":\"show_item\",\"contents\":{\"id\":\"stone\",\"count\":\"2\"}}}"}) {
+            assertThrows(IllegalArgumentException.class, () -> JSON.deserialize(bad), bad);
+        }
     }
 
     @Test

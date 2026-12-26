@@ -35,9 +35,8 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
     @Override
     public void load(NbtCompound tag) {
         super.load(tag);
-        brewTime = tag.getIntOr0("BrewTime");
-        if (brewTime > 0) ingredientItem = items[3].itemId();
-        fuel = tag.getIntOr0("Fuel");
+        brewTime = tag.getShort("BrewTime");   // 재료는 기억하지 않는다 — 다시 불러온 양조대는 처음부터 다시 끓인다
+        fuel = tag.getByte("Fuel");
     }
 
     @Override
@@ -68,11 +67,9 @@ public class BrewingStandBlockEntity extends ContainerBlockEntity {
         if (!level.gameEvents().brew(level.dimension(), pos, items, results, fuel)) return;
         System.arraycopy(results, 0, items, 0, 3);
         ItemStack rest = ing.withCount(ing.count() - 1);
-        ItemStack remainder = CraftRemainders.of(ing);
-        if (remainder != null && !remainder.isEmpty()) {
-            if (rest.isEmpty()) rest = remainder;
-            else level.dropItemStack(pos.x(), pos.y(), pos.z(), remainder);   // Containers.dropItemStack(level, 칸 모서리 좌표, 남는 아이템)
-        }
+        // 바닐라는 하나 줄인 스택에 남는 아이템을 묻는다 — 마지막 한 개였으면 공기라서 유리병이 남지 않는다
+        ItemStack remainder = CraftRemainders.of(rest);
+        if (!remainder.isEmpty()) level.dropItemStack(pos.x(), pos.y(), pos.z(), remainder);   // Containers.dropItemStack(level, 칸 모서리 좌표, 남는 아이템)
         items[3] = rest;
         level.levelEvent(null, 1035, pos, 0);
     }

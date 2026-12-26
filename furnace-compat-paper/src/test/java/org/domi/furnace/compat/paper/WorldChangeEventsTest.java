@@ -303,7 +303,7 @@ class WorldChangeEventsTest {
             RecorderPlugin.reset();
 
             // 떨어진 아이템: ItemSpawnEvent, getEntity() 는 Item
-            server.execute("summon minecraft:item " + at.x() + " " + at.y() + " " + at.z() + " {Item:{id:\"minecraft:stone\",count:3}}");
+            server.execute("summon minecraft:item " + at.x() + " " + at.y() + " " + at.z() + " {Item:{id:\"minecraft:stone\",Count:3b}}");
             var items = seen(org.bukkit.event.entity.ItemSpawnEvent.class);
             assertEquals(1, items.size(), RecorderPlugin.SEEN.toString());
             var item = items.get(0).getEntity();

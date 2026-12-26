@@ -35,6 +35,7 @@ public final class ShimPaperHelperProbe {
             check(out, "detached chest state type", org.bukkit.Material.CHEST, chest.getType());
             check(out, "detached chest state class", "CraftChest", chest.getClass().getSimpleName());
             var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putString("id", "minecraft:chest");   // id 가 없으면 Paper 처럼 새 블록 엔티티로 본다
             tag.putString("Lock", "key");
             var locked = (org.bukkit.block.Chest) org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(Blocks.CHEST.defaultBlockState(), tag);
             check(out, "block entity NBT loaded", "key", locked.getLock());

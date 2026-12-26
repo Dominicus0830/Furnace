@@ -92,7 +92,7 @@ class CraftBridgeTest {
                     if (f[1].equals("getHandle") && f[2].startsWith("()")) handleDesc.put(f[0], f[2]);
                 }
             }
-            assertTrue(roles.getOrDefault("a", 0) > 1000 && roles.getOrDefault("d", 0) > 1000 && bRows.size() > 100 && cRows.size() > 50, "역할 수 " + roles);
+            assertTrue(roles.getOrDefault("a", 0) > 1000 && roles.getOrDefault("d", 0) > 1000 && bRows.size() > 100 && cRows.size() == 2, "역할 수 " + roles);
             for (List<String[]> rows : List.of(bRows, cRows)) {
                 for (String[] f : rows) {
                     Set<String> marks = marks(cl, f[0], f[1] + f[2]);

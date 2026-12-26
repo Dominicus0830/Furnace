@@ -14,7 +14,7 @@ import org.domi.furnace.test.FurnaceTestServer;
 
 /**
  * 상수마다 몸통이 있는 열거형(2026-12-22) — 전체 껍데기 쪽. {@link EnumBodiesShellTest} 가 전체 껍데기 로더에 올려 부른다. 전에는 상수가 열거형 자신의 객체라 상수별
- * 메서드가 던졌다. 기대값은 바닐라 1.21.1 바이트코드의 상수 몸통이다.
+ * 메서드가 던졌다. 기대값은 바닐라 1.20.1 바이트코드의 상수 몸통이다.
  */
 public final class ShimEnumBodiesProbe {
     private ShimEnumBodiesProbe() {}
@@ -65,10 +65,16 @@ public final class ShimEnumBodiesProbe {
     }
 
     static void names(List<String> out) throws Exception {
-        String strategy = "net.minecraft.world.level.storage.loot.functions.CopyCustomDataFunction$MergeStrategy";
+        String strategy = "net.minecraft.world.level.storage.loot.functions.CopyNbtFunction$MergeStrategy";
         List<String> names = new ArrayList<>();
-        for (Object o : Class.forName(strategy).getEnumConstants()) names.add((String) call(o, "getSerializedName"));
+        for (Object o : Class.forName(strategy).getEnumConstants()) names.add((String) nameOf(o));
         check(out, "merge strategies", List.of("replace", "append", "merge"), names);
+    }
+
+    private static Object nameOf(Object strategy) throws Exception {
+        var f = strategy.getClass().getSuperclass().getDeclaredField("name");   // 상수마다 몸통 클래스가 따로 있어 상위(열거형)의 필드다
+        f.setAccessible(true);
+        return f.get(strategy);
     }
 
     static void biome(List<String> out) throws Exception {
@@ -96,17 +102,15 @@ public final class ShimEnumBodiesProbe {
         return f.get(null);
     }
 
-    /** 바닐라가 부트스트랩에서 채우는 표: 퇴비 확률과 머리 종류. */
+    /** 바닐라가 부트스트랩에서 채우는 표: 퇴비 확률. */
     @SuppressWarnings("unchecked")
     static void tables(List<String> out) throws Exception {
         var compost = (it.unimi.dsi.fastutil.objects.Object2FloatMap<Object>) field("net.minecraft.world.level.block.ComposterBlock", "COMPOSTABLES");
         check(out, "compost entries", 101, compost.size());
         check(out, "wheat", 0.65F, compost.getFloat(net.minecraft.world.item.Items.WHEAT));
         check(out, "stone", -1F, compost.getFloat(net.minecraft.world.item.Items.STONE));
-        var skulls = (java.util.Map<String, Object>) field("net.minecraft.world.level.block.SkullBlock$Type", "TYPES");
-        check(out, "skull by name", constant("net.minecraft.world.level.block.SkullBlock$Types", "PIGLIN"), skulls.get("piglin"));
-        check(out, "skull types", 7, skulls.size());
-        check(out, "varint length", 3, call(Class.forName("net.minecraft.network.VarInt"), "getByteSize", 20000));
+        check(out, "skull types", 7, Class.forName("net.minecraft.world.level.block.SkullBlock$Types").getEnumConstants().length);
+        check(out, "varint length", 3, call(net.minecraft.network.FriendlyByteBuf.class, "getVarIntSize", 20000));
     }
 
     /** 서버 상태와 무관한 자기 표를 가진 클래스: 넣은 것이 그대로 남는다. */
@@ -115,12 +119,6 @@ public final class ShimEnumBodiesProbe {
         check(out, "no tests", 0, ((java.util.Collection<?>) call(registry, "getAllTestFunctions")).size());
         check(out, "no test class", false, call(registry, "isTestClass", "nothing"));
         check(out, "grass without a colour map", 0, call(Class.forName("net.minecraft.world.level.GrassColor"), "get", 0.5, 1.0));
-        var armor = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET, 1);
-        armor.setCount(3);
-        var head = net.minecraft.world.entity.EquipmentSlot.HEAD;
-        check(out, "armor slot takes one", 1, ((net.minecraft.world.item.ItemStack) call(head, "limit", armor)).getCount());
-        check(out, "and leaves the rest", 2, armor.getCount());
-        check(out, "hand keeps the stack", armor, call(net.minecraft.world.entity.EquipmentSlot.MAINHAND, "limit", armor));
     }
 
     static void support(List<String> out, ServerLevel level) throws Exception {
