@@ -24,8 +24,6 @@ public interface LootWorld {
     /** 점수판 값(대상·목표·점수가 없으면 null). target = this/attacker/direct_attacker/attacking_player 또는 "fixed:<이름>". */
     default Integer score(LootContext ctx, String target, String objective) { return null; }
 
-    default Number storageNumber(String storage, String path) { return null; }
-
     /** exploration_map — 가까운 구조물 블록 좌표 {x, z}(없으면 null). */
     default int[] findNearestMapStructure(String structureTag, double[] origin, int radius, boolean skipExisting) { return null; }
 
@@ -57,7 +55,7 @@ public interface LootWorld {
     /** 그 칸 블록 엔티티의 saveWithFullMetadata(없으면 null). */
     default org.domi.furnace.server.net.io.nbt.NbtCompound blockEntityNbtAt(int x, int y, int z) { return null; }
 
-    /** 명령 저장소(command_storage)의 compound(없으면 null) — copy_custom_data 의 storage 원본. */
+    /** 명령 저장소(command_storage)의 compound(없으면 null) — copy_nbt 의 storage 원본. */
     default org.domi.furnace.server.net.io.nbt.NbtCompound storageNbt(String storage) { return null; }
 
     /**
