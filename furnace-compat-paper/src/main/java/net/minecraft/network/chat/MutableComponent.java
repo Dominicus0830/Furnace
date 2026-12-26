@@ -108,7 +108,7 @@ public class MutableComponent implements Component {
 
     private static ComponentContents toContents(Content c) {
         return switch (c) {
-            case Content.Literal l -> new LiteralContents(l.text());
+            case Content.Literal l -> l.text().isEmpty() ? ComponentContents.EMPTY : new LiteralContents(l.text());
             case Content.Translatable t -> {
                 Object[] a = new Object[t.args().size()];
                 for (int i = 0; i < a.length; i++) a[i] = t.args().get(i) instanceof Text x ? fromFurnace(x) : t.args().get(i);
@@ -120,13 +120,15 @@ public class MutableComponent implements Component {
         };
     }
 
-    /** 점수·선택자·NBT 는 바닐라도 해석 전에는 방문할 글자가 없다(getContents 를 거치지 않는다). */
+    private String selectorPattern() { return contents instanceof Content.Selector s ? s.pattern() : null; }
+
+    /** 점수·NBT 는 바닐라도 해석 전에는 방문할 글자가 없고, 선택자는 패턴 글자를 방문한다(둘 다 getContents 를 거치지 않는다). */
     private boolean visitable() { return contents instanceof Content.Literal || contents instanceof Content.Translatable || contents instanceof Content.Keybind; }
 
     @Override
     public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> consumer, Style parent) {
         Style s = style.applyTo(parent);
-        Optional<T> r = visitable() ? getContents().visit(consumer, s) : Optional.empty();
+        Optional<T> r = visitable() ? getContents().visit(consumer, s) : selectorPattern() != null ? consumer.accept(s, selectorPattern()) : Optional.empty();
         if (r.isPresent()) return r;
         for (Component sibling : siblings) {
             r = sibling.visit(consumer, s);
@@ -137,7 +139,7 @@ public class MutableComponent implements Component {
 
     @Override
     public <T> Optional<T> visit(FormattedText.ContentConsumer<T> consumer) {
-        Optional<T> r = visitable() ? getContents().visit(consumer) : Optional.empty();
+        Optional<T> r = visitable() ? getContents().visit(consumer) : selectorPattern() != null ? consumer.accept(selectorPattern()) : Optional.empty();
         if (r.isPresent()) return r;
         for (Component sibling : siblings) {
             r = sibling.visit(consumer);

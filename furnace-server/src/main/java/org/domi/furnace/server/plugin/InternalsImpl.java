@@ -179,7 +179,7 @@ public final class InternalsImpl implements Internals {
     public java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) {
         Player online = host.core().playerByName(name);   // 로그인 때 캐시에 넣은 그 프로필(속성 포함)
         if (online != null) return java.util.Optional.of(PluginHost.profileData(org.domi.furnace.server.ServerCore.profileOf(online)));
-        return host.core().profileCache().get(name, true).map(PluginHost::profileData);
+        return host.core().profileCache().get(name).map(PluginHost::profileData);
     }
 
     @Override
@@ -206,8 +206,8 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
-    public org.domi.furnace.api.entity.ProfileData sessionFetchProfile(java.util.UUID id, boolean signed) {
-        return host.core().sessionService().fetchProfile(id, signed).join().map(PluginHost::profileData).orElse(null);
+    public org.domi.furnace.api.entity.ProfileData sessionFillProfile(org.domi.furnace.api.entity.ProfileData known, boolean signed) {
+        return host.core().profileEvents().fill(ProfileEvents.profile(known), p -> host.core().sessionService().fetchProfile(p.id(), signed)).join().map(PluginHost::profileData).orElse(null);
     }
 
     @Override

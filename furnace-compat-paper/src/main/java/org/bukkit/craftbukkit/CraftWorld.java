@@ -1135,18 +1135,11 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         handle.setGameRule((org.domi.furnace.api.world.GameRule<Integer>) rule, v);
     }
 
-    private volatile boolean keepSpawnInMemory = true;
+    @Override
+    public boolean getKeepSpawnInMemory() { return handle.keepsSpawnInMemory(); }
 
     @Override
-    public boolean getKeepSpawnInMemory() { return keepSpawnInMemory; }
-
-    @Override
-    public void setKeepSpawnInMemory(boolean keepLoaded) {
-        if (keepSpawnInMemory == keepLoaded) return;
-        keepSpawnInMemory = keepLoaded;
-        if (keepLoaded) handle.enableSpawnChunks();
-        else handle.disableSpawnChunks();
-    }
+    public void setKeepSpawnInMemory(boolean keepLoaded) { handle.keepSpawnInMemory(keepLoaded); }
 
     // ---- 나무 생성(T-141 E5) — Paper 1.21.1 CraftWorld·CraftRegionAccessor#generateTree
 

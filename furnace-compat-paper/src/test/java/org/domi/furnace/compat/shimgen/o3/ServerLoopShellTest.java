@@ -20,9 +20,8 @@ class ServerLoopShellTest {
             isRunning=true
             hasStopped=false
             isStopped=false
-            getTickTimesNanos.length=100
-            getAverageTickTimeNanos=true
-            getCurrentSmoothedTickTime=true
+            getAverageTickTime=true
+            getFrameTimer=true
             getRunningThread=true
             isShutdown=false
             getNextTickTime=true

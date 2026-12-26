@@ -50,9 +50,6 @@ T smoker CraftSmoker CraftFurnace org.bukkit.block.Smoker
 T mob_spawner CraftCreatureSpawner CraftBlockEntityState org.bukkit.block.CreatureSpawner
 T structure_block CraftStructureBlock CraftBlockEntityState org.bukkit.block.Structure
 T brushable_block CraftBrushableBlock CraftBlockEntityState org.bukkit.block.BrushableBlock
-T crafter CraftCrafter CraftLootable org.bukkit.block.Crafter
-T trial_spawner CraftTrialSpawner CraftBlockEntityState org.bukkit.block.TrialSpawner
-T vault CraftVault CraftBlockEntityState org.bukkit.block.Vault
 I org.bukkit.block.TileState org.bukkit.block.BlockState
 I org.bukkit.block.Lockable
 I org.bukkit.block.Lidded

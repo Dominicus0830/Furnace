@@ -116,17 +116,17 @@ class FillParityTest {
         System.out.println("[fill-parity] classes=" + classes + " enumConstants=" + enumConsts + " statics=" + statics + " instances=" + instances + " getters=" + getters
                 + " refGetters=" + refGetters + " recordChecks=" + recordChecks + " referenceUnusable=" + referenceUnusable + " noVanillaClass=" + noVanilla
                 + " valueBodies=" + valueBodies + "(identity " + valueIdentity + ", static refs " + valueRefStatic + ", not comparable " + valueNotComparable + ", hand shim init needs a server " + valueNeedsServer + ")" + " failures=" + failures.size());
-        // 대조 수가 줄어도 초록이 되지 않게 종류별 하한(2026-11-23 측정의 절반 안팎)과 바닐라 클래스 없음 상한
+        // 대조 수가 줄어도 초록이 되지 않게 종류별 하한(1.20.1 에서 2026-12-26 에 잰 값의 절반 안팎 — 레코드가 1.21.1 의 743개에서 303개로 줄어 게터 수도 적다)과 바닐라 클래스 없음 상한
         assertTrue(classes > 900, "filled classes: " + classes);
         assertTrue(enumConsts > 250, "enum constants compared: " + enumConsts);
         assertTrue(instances > 800, "instances compared: " + instances);
-        assertTrue(getters > 800, "getters compared: " + getters);
-        assertTrue(refGetters > 100, "reference getters compared by identity: " + refGetters);
-        assertTrue(recordChecks > 250, "record checks: " + recordChecks);
+        assertTrue(getters > 430, "getters compared: " + getters);
+        assertTrue(refGetters > 35, "reference getters compared by identity: " + refGetters);
+        assertTrue(recordChecks > 110, "record checks: " + recordChecks);
         assertTrue(noVanilla < 20, "classes without a vanilla counterpart: " + noVanilla);
         // 짧은 값 몸통(T-263 G0, 2026-11-27 측정 1,395·동일성 37 의 절반 안팎)
-        // 하한은 실제 수(2026-11-27: 1,395 · 같음 확인 37)의 약 95% — 대조가 조용히 줄면 잡는다
-        assertTrue(valueBodies >= 1320, "value bodies compared: " + valueBodies);
+        // 하한은 실제 수(1.20.1, 2026-12-26: 1,225)의 약 95% — 대조가 조용히 줄면 잡는다
+        assertTrue(valueBodies >= 1160, "value bodies compared: " + valueBodies);
         assertTrue(valueIdentity >= 35, "value bodies compared by identity (argument or this): " + valueIdentity);
         assertEquals(List.of(), failures.stream().limit(30).toList(), "filled members must match the vanilla values");
     }

@@ -784,10 +784,10 @@ public interface World extends RegionAccessor, Keyed, org.bukkit.metadata.Metada
     /** 값을 바꾼다(WorldGameRuleChangeEvent 를 부르고, 취소되면 false). 범위 검사는 하지 않는다(Paper 와 같다). */
     <T> boolean setGameRule(GameRule<T> rule, T newValue);
 
-    /** 이 월드의 스폰 둘레 청크를 늘 올려 두는가. */
+    /** 스폰 청크를 올려 두는가. */
     boolean getKeepSpawnInMemory();
 
-    /** true 면 스폰 둘레 청크를 올려 두고, false 면 놓아준다(볼 사람이 없으면 내려간다). */
+    /** true 면 스폰 청크를 올려 두고, false 면 놓아 준다. */
     void setKeepSpawnInMemory(boolean keepLoaded);
 
     // ---- 나무 생성(T-141 E5, Paper CraftWorld·CraftRegionAccessor#generateTree). 소유 region 스레드 전용.

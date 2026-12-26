@@ -222,7 +222,7 @@ public interface Internals {
 
     /**
      * <b>호환 어댑터 전용</b>: Paper {@code GameProfileCache#get(String)} — 캐시(만료 확인), 없으면 서버 조회기, 그래도 없으면 오프라인 모드에서
-     * 받은 이름 그대로의 오프라인 프로필을 만들어 넣는다(Paper 는 원래 이름, 바닐라는 소문자). Mojang 에 묻지는 않는다.
+     * 받은 이름 그대로의 오프라인 프로필을 만들어 넣는다. Mojang 에 묻지는 않는다.
      */
     default java.util.Optional<org.domi.furnace.api.entity.ProfileData> profileCacheGet(String name) { throw new UnsupportedOperationException("profileCacheGet"); }
 
@@ -242,8 +242,13 @@ public interface Internals {
         throw new UnsupportedOperationException("sessionJoin");
     }
 
-    /** <b>호환 어댑터 전용</b>: authlib {@code fetchProfile(id, requireSecure)} — 세션 서버의 프로필(블로킹, 캐시에 넣지 않는다). 없거나 실패면 null. 불안정. */
-    default org.domi.furnace.api.entity.ProfileData sessionFetchProfile(java.util.UUID id, boolean signed) { throw new UnsupportedOperationException("sessionFetchProfile"); }
+    /**
+     * <b>호환 어댑터 전용</b>: Paper {@code MinecraftSessionService#fillProfileProperties} — 이름과 스킨이 다 있으면 그대로, 아니면 서버 모드와 상관없이 세션 서버에
+     * UUID 로 묻는다(블로킹, 앞뒤로 프로필 채우기 이벤트, 캐시에 넣지 않는다). 이름을 모르면 빈 글자로 넘긴다. 없거나 실패면 null. 불안정.
+     */
+    default org.domi.furnace.api.entity.ProfileData sessionFillProfile(org.domi.furnace.api.entity.ProfileData known, boolean signed) {
+        throw new UnsupportedOperationException("sessionFillProfile");
+    }
 
     /** <b>호환 어댑터 전용</b>: authlib {@code GameProfileRepository} 의 이름 조회 하나(서비스 서버, 블로킹, 캐시 없음). 없거나 실패면 null. 불안정. */
     default org.domi.furnace.api.entity.ProfileData lookupProfileByName(String name) { throw new UnsupportedOperationException("lookupProfileByName"); }

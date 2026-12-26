@@ -11,7 +11,7 @@ import org.domi.furnace.compat.CompatTestPlugin;
 import org.domi.furnace.test.FurnaceTestServer;
 
 /**
- * 서버 틱 반복 상태 정답기의 shim 쪽(껍데기 로더 안): Paper {@code MinecraftServer} 몸통(getTickCount·isRunning·getTickTimesNanos 등)이
+ * 서버 틱 반복 상태 정답기의 shim 쪽(껍데기 로더 안): Paper {@code MinecraftServer} 몸통(getTickCount·isRunning·getAverageTickTime 등)이
  * 리다이렉트한 필드로 서버 값을 내는지 "이름=값" 줄로 낸다. 껍데기 메서드는 컴파일 틀에 없어 MethodHandles 로 부른다.
  */
 public final class ShimServerLoopProbe {
@@ -45,17 +45,12 @@ public final class ShimServerLoopProbe {
         out.append("isRunning=").append(call("isRunning", boolean.class, none)).append('\n');
         out.append("hasStopped=").append(call("hasStopped", boolean.class, none)).append('\n');
         out.append("isStopped=").append(call("isStopped", boolean.class, none)).append('\n');
-        long[] times = (long[]) call("getTickTimesNanos", long[].class, none);
-        out.append("getTickTimesNanos.length=").append(times.length).append('\n');
-        long sum = 0;
-        for (long n : f.tickControl().tickTimesNanos()) sum += n;
-        long avg = (long) call("getAverageTickTimeNanos", long.class, none);
-        out.append("getAverageTickTimeNanos=").append(avg == sum / Math.min(100, Math.max(f.currentTick(), 1))).append('\n');
-        float smoothed = (float) call("getCurrentSmoothedTickTime", float.class, none);
-        out.append("getCurrentSmoothedTickTime=").append(smoothed == (float) f.tickControl().averageTickNanos() / 1_000_000.0F).append('\n');
+        float average = (float) call("getAverageTickTime", float.class, none);
+        out.append("getAverageTickTime=").append(average == (float) f.tickControl().averageTickNanos() / 1_000_000.0F).append('\n');
+        out.append("getFrameTimer=").append(call("getFrameTimer", net.minecraft.util.FrameTimer.class, none) != null).append('\n');
         out.append("getRunningThread=").append(call("getRunningThread", Thread.class, none) == Internals.get().serverThread()).append('\n');
         out.append("isShutdown=").append(call("isShutdown", boolean.class, none)).append('\n');
-        out.append("getNextTickTime=").append((long) call("getNextTickTime", long.class, none) == Internals.get().nextTickNanos()).append('\n');
+        out.append("getNextTickTime=").append((long) call("getNextTickTime", long.class, none) == Internals.get().nextTickNanos() / 1_000_000L).append('\n');
         return out.toString();
     }
 

@@ -55,7 +55,7 @@ class BeaconEffectsTest {
         assertEquals("minecraft:regeneration", be.secondaryPower);
         in.putInt("Primary", 7);   // 신호기 효과가 아닌 번호
         be.load(in);
-        assertNull(be.primaryPower);
+        assertEquals("minecraft:instant_damage", be.primaryPower, "CraftBukkit 은 그대로 둔다");
         assertEquals(10, be.saveCustomOnly().getInt("Secondary"));
     }
 
