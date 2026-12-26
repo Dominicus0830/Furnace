@@ -139,17 +139,4 @@ public final class EnchantTools {
     public static ItemStack book(String enchantment, int level) {
         return addToBook(new ItemStack(ItemContext.id("minecraft:item", "minecraft:enchanted_book"), 1), enchantment, level);
     }
-
-    /**
-     * 데이터 팩의 enchantment_provider 를 찾아 걸고, 없으면(1.20.1 데이터 팩에는 이 폴더가 없다) 그대로 돌려준다. 난수는 넘긴 random 만 쓴다.
-     */
-    public static ItemStack enchantFromProvider(ItemStack s, org.domi.furnace.server.loot.LootData data, String providerId, float special,
-                                                org.domi.furnace.server.block.RandomSource r) {
-        if (data == null) return s;
-        org.domi.furnace.server.loot.EnchantmentProvider p = data.enchantmentProvider(providerId);
-        if (p == null) return s;
-        var lootStack = new org.domi.furnace.server.loot.LootStack(ItemTools.itemName(s), s.count());
-        var random = new org.domi.furnace.server.loot.LegacyNoiseRandom(r);
-        return update(s, levels -> p.enchant(lootStack, levels, random, special, data.registries()));
-    }
 }

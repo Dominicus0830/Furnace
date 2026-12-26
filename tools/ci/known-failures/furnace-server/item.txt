@@ -1,5 +1,0 @@
-org.domi.furnace.server.entity.EntityInventoryMenuTest#horseArmorAddsArmorAttribute
-org.domi.furnace.server.entity.MobSpawnEnchantTest#chanceRollUsesTheSameRandomStreamBeforeTheProvider
-org.domi.furnace.server.entity.MobSpawnEnchantTest#withDataPackEnchantsDeterministicallyFromGivenRandom
-org.domi.furnace.server.entity.PlayerEnchantAttributeTest#frostWalkerFreezesFiveByFiveDiskOfWaterSourcesUnderFeetOnly
-org.domi.furnace.server.plugin.PluginBlockMenuE2ETest#detachedKindsOpenWithoutABlock

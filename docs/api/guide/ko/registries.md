@@ -1,9 +1,9 @@
 +++
 title = "레지스트리와 데이터 팩"
-description = "플러그인 데이터 팩, 바이옴·차원 타입·늑대 변종·그림·마법부여 등록, 태그에 더하기, 게임 레지스트리 읽기, 마법부여 끄기, 데이터 팩 켜고 끄기, 함수 훅, 플러그인끼리 쓰는 레지스트리."
+description = "플러그인 데이터 팩, 바이옴·차원 타입·갑옷 장식 등록, 태그에 더하기, 게임 레지스트리 읽기, 마법부여 끄기, 데이터 팩 켜고 끄기, 함수 훅, 플러그인끼리 쓰는 레지스트리."
 +++
 
-새 바이옴이나 마법부여처럼 **클라이언트가 접속할 때 받는 항목**은 서버가 레지스트리를 고정(freeze)하기 전에 등록해야 합니다. 그래서 이런 등록은 [부트스트랩](api:plugin-basics#부트스트랩)에서 합니다. 등록한 항목은 클라이언트에 그대로 전달되므로 클라이언트 모드 없이도 표시됩니다. 다만 텍스처가 필요한 항목은 리소스 팩이 있어야 합니다.
+새 바이옴이나 갑옷 장식처럼 **클라이언트가 접속할 때 받는 항목**은 서버가 레지스트리를 고정(freeze)하기 전에 등록해야 합니다. 그래서 이런 등록은 [부트스트랩](api:plugin-basics#부트스트랩)에서 합니다. 등록한 항목은 클라이언트에 그대로 전달되므로 클라이언트 모드 없이도 표시됩니다. 다만 텍스처가 필요한 항목은 리소스 팩이 있어야 합니다.
 
 ## 플러그인 데이터 팩
 
@@ -83,42 +83,31 @@ public final class CavesBootstrap implements PluginBootstrap {
 - 바이옴은 `world.setBiome(pos, "caves:glow_cave")` 로 지정한 위치에 적용하고, 차원 타입은 `WorldCreator.dimensionType("caves:deep")` 로 [추가 월드](api:worlds#월드-만들기와-내리기)에 지정합니다.
 - 청크에는 바이옴이 이름으로 저장되므로, 플러그인을 뺐다가 다시 넣어도 월드는 정상적으로 열립니다. 플러그인이 없는 동안에는 해당 위치가 평원으로 표시됩니다.
 
-## 늑대·그림·마법부여·태그
+## 갑옷 장식·채팅 유형·태그
 
 같은 `GAME_REGISTRIES` 훅에서 데이터 기반 항목도 추가할 수 있습니다.
 
 ```java
-import java.util.List;
 import org.domi.furnace.api.plugin.bootstrap.BootstrapContext;
 import org.domi.furnace.api.plugin.bootstrap.PluginBootstrap;
 import org.domi.furnace.api.plugin.lifecycle.LifecycleEvents;
-import org.domi.furnace.api.registry.EnchantmentDefinition;
-import org.domi.furnace.api.registry.PaintingVariant;
-import org.domi.furnace.api.registry.WolfVariant;
-import org.domi.furnace.api.text.Text;
 
 public final class ContentBootstrap implements PluginBootstrap {
 
     @Override
     public void bootstrap(BootstrapContext context) {
         context.lifecycle().register(LifecycleEvents.GAME_REGISTRIES, reg -> {
-            reg.wolfVariant("moon", new WolfVariant("myplugin:entity/wolf/moon", "myplugin:entity/wolf/moon_tame",
-                    "myplugin:entity/wolf/moon_angry", List.of("#minecraft:is_mountain")));
-            reg.paintingVariant("sunset", new PaintingVariant(4, 2, "myplugin:sunset"));
-            reg.enchantment("zap", EnchantmentDefinition.builder(Text.text("Zap"))
-                    .supportedItems("#minecraft:enchantable/sword").weight(5).maxLevel(3)
-                    .minCost(5, 8).maxCost(55, 8).anvilCost(2).slots("mainhand").build());
-            reg.addToTag("minecraft:enchantment", "minecraft:in_enchanting_table", "myplugin:zap");
-            reg.addToTag("minecraft:painting_variant", "minecraft:placeable", "myplugin:sunset");
+            reg.json("minecraft:trim_material", "moon",
+                    "{\"asset_name\":\"moon\",\"description\":\"Moon\",\"ingredient\":\"minecraft:quartz\",\"item_model_index\":0.15}");
+            reg.addToTag("minecraft:item", "minecraft:music_discs", "minecraft:stick");
         });
     }
 }
 ```
 
-- 마법부여는 정의한 값(가중치·비용·지원 아이템·배타 집합·모루 비용·장비 슬롯)에 따라 마법 부여대·전리품·거래·모루에 나타납니다. 실제 효과는 플러그인 이벤트로 직접 구현해야 합니다.
-- 전용 타입이 없는 레지스트리(현수막 무늬·갑옷 장식·음반)는 `reg.json(레지스트리, 키, JSON)` 으로 데이터 팩 형식 그대로 등록합니다.
+- `reg.json(레지스트리, 키, JSON)` 은 갑옷 장식 재료·무늬(`trim_material`·`trim_pattern`)와 채팅 유형(`chat_type`)을 데이터 팩 형식 그대로 등록합니다.
+- 1.20.1 의 마법부여·그림·현수막 무늬는 게임에 박혀 있어 더할 수 없습니다. 마법부여의 정보는 `server().gameRegistries().enchantment(키)` 로 읽습니다.
 - `addToTag` 는 태그 파일의 `replace: false` 와 같이 기존 목록에 항목을 추가하며, `/reload` 때마다 다시 적용됩니다.
-- 월드 `datapacks/` 에 넣은 늑대 변종·그림·마법부여·현수막 무늬·갑옷 장식·음반도 바닐라 항목처럼 클라이언트에 표시됩니다.
 
 ## 실행 중에 읽기
 
