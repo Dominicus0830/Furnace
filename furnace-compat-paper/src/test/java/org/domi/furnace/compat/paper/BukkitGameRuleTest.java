@@ -60,7 +60,7 @@ class BukkitGameRuleTest {
 
     @Test
     void constantsAreTheVanillaTable() {
-        assertEquals(51, GameRule.values().length);
+        assertEquals(45, GameRule.values().length);
         assertEquals(GameRules.RULES.keySet(), Arrays.stream(GameRule.values()).map(GameRule::getName).collect(Collectors.toSet()));
         for (GameRule<?> r : GameRule.values())
             assertEquals(GameRules.RULES.get(r.getName()).isBoolean(), r.getType() == Boolean.class, r.getName());
@@ -100,9 +100,10 @@ class BukkitGameRuleTest {
             assertEquals("true", e.getValue());
             assertSame(world, e.getWorld());
 
-            // 처리기가 바꾼 값이 쓰인다 — 범위 검사 없음(spawnChunkRadius 명령 범위는 0..32)
+            // 처리기가 바꾼 값이 쓰인다 — 범위 검사 없음(randomTickSpeed 명령에는 없는 값도 그대로)
             RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setValue("40"));
-            assertEquals(40, rules.getInt("spawnChunkRadius"));
+            assertTrue(world.setGameRule(GameRule.RANDOM_TICK_SPEED, 1));
+            assertEquals(40, rules.getInt("randomTickSpeed"));
 
             RecorderPlugin.ACTIONS.put("WorldGameRuleChangeEvent", ev -> ((WorldGameRuleChangeEvent) ev).setCancelled(true));
             assertFalse(world.setGameRule(GameRule.KEEP_INVENTORY, false));
@@ -130,20 +131,6 @@ class BukkitGameRuleTest {
             assertTrue(world.setGameRuleValue("doFireTick", "TRUE"));
             assertTrue(rules.getBoolean("doFireTick"));
             assertSame(GameRule.DO_FIRE_TICK, events().get(events().size() - 1).getGameRule());
-        }
-    }
-
-    @Test
-    void keepSpawnInMemoryIsSpawnChunkRadius() {
-        try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // Paper 주 스레드에서 도는 플러그인 코드처럼(동기 이벤트를 부른다)
-            assertTrue(world.getKeepSpawnInMemory());
-            world.setKeepSpawnInMemory(false);
-            assertEquals(0, rules.getInt("spawnChunkRadius"));
-            assertFalse(world.getKeepSpawnInMemory());
-            rules.set("spawnChunkRadius", 7);
-            world.setKeepSpawnInMemory(true);
-            assertEquals(2, rules.getInt("spawnChunkRadius"), "켜면 기본값으로");
-            assertTrue(world.getKeepSpawnInMemory());
         }
     }
 
