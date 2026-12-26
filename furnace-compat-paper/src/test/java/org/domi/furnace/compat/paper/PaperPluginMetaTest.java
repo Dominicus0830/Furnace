@@ -16,7 +16,7 @@ class PaperPluginMetaTest {
     void descriptionFileIsPluginMeta() throws Exception {
         PluginMeta m = new PluginDescriptionFile(Map.of("name", "Meta", "version", "1.2", "main", "a.b.Main", "prefix", "MT",
                 "depend", List.of("Vault"), "softdepend", List.of("Soft"), "loadbefore", List.of("Late"), "provides", List.of("Alias"),
-                "load", "STARTUP", "api-version", "1.21"));
+                "load", "STARTUP", "api-version", "1.20"));
         assertEquals("Meta", m.getName());
         assertEquals("Meta v1.2", m.getDisplayName());
         assertEquals("a.b.Main", m.getMainClass());
@@ -26,6 +26,6 @@ class PaperPluginMetaTest {
         assertEquals(List.of("Late"), m.getLoadBeforePlugins());
         assertEquals(List.of("Alias"), m.getProvidedPlugins());
         assertEquals(PluginLoadOrder.STARTUP, m.getLoadOrder());
-        assertEquals("1.21", m.getAPIVersion());
+        assertEquals("1.20", m.getAPIVersion());
     }
 }

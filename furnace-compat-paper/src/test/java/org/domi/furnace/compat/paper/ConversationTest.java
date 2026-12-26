@@ -33,7 +33,7 @@ class ConversationTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = Jars.bukkit(tmp.resolve("conv.jar"), "plugin.yml", "name: Conv\nversion: 1\nmain: " + StartupProbe.class.getName() + "\napi-version: '1.21'\n",
+        Path jar = Jars.bukkit(tmp.resolve("conv.jar"), "plugin.yml", "name: Conv\nversion: 1\nmain: " + StartupProbe.class.getName() + "\napi-version: '1.20'\n",
                 StartupProbe.class);
         return FurnaceTestServer.builder().failFast(true).pluginJar(jar).start();
     }

@@ -43,7 +43,7 @@ public final class SceneEvents extends CompatScene {
     @Override
     public void play(Size size, SceneHash.Recorder rec, Probe probe) throws Exception {
         Path tmp = Files.createTempDirectory("compat-scene-events");
-        Path jar = Jars.bukkit(tmp.resolve("recorder.jar"), "name: Recorder\nversion: '1'\nmain: org.domi.furnace.compat.paper.fixtures.RecorderPlugin\napi-version: '1.21'\n",
+        Path jar = Jars.bukkit(tmp.resolve("recorder.jar"), "name: Recorder\nversion: '1'\nmain: org.domi.furnace.compat.paper.fixtures.RecorderPlugin\napi-version: '1.20'\n",
                 Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
         RecorderPlugin.reset();
         FurnaceTestServer s = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();

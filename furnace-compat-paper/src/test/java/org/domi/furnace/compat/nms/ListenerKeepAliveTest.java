@@ -19,7 +19,7 @@ class ListenerKeepAliveTest {
     Path tmp;
 
     private FurnaceTestServer start() throws Exception {
-        Path jar = org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve("ka.jar"), "name: Ka\nversion: '1'\nmain: ka.P\napi-version: '1.21'\n",
+        Path jar = org.domi.furnace.compat.paper.fixtures.JarCompiler.jar(tmp.resolve("ka.jar"), "name: Ka\nversion: '1'\nmain: ka.P\napi-version: '1.20'\n",
                 java.util.Map.of("ka.P", "package ka; public final class P extends org.bukkit.plugin.java.JavaPlugin {}"), java.util.Set.of());
         return FurnaceTestServer.builder().failFast(false).pluginJar(jar).start();
     }

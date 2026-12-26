@@ -22,7 +22,7 @@ class WorldBorderEventTest {
             name: BorderEvt
             version: '1'
             main: bt.BorderEvt
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

@@ -98,8 +98,9 @@ class BukkitSkullTest {
         assertFalse(Bukkit.createProfile(id).isComplete());
         assertNull(Bukkit.createProfile("Alex").getId());
         assertNull(Bukkit.createProfile(id).getName());
-        assertEquals("Name cannot be longer than 16 characters", assertThrows(IllegalArgumentException.class, () -> Bukkit.createProfile(id, "x".repeat(17))).getMessage());
-        assertDoesNotThrow(() -> Bukkit.createProfile((UUID) null, null), "Paper 프로필은 둘 다 비어 있어도 된다");
+        assertEquals("x".repeat(17), Bukkit.createProfile(id, "x".repeat(17)).getName(), "1.20.1 에는 이름 길이 한도가 없다");
+        assertEquals("Name and ID cannot both be blank", assertThrows(IllegalArgumentException.class, () -> Bukkit.createProfile((UUID) null, null)).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> Bukkit.createProfile("Alex").setName(" "));
 
         ProfileProperty a = new ProfileProperty("textures", "v1", "sig");
         p.setProperty(a);
@@ -110,15 +111,14 @@ class BukkitSkullTest {
         assertEquals("v2", p.getProperties().iterator().next().getValue());
         assertTrue(p.removeProperty("textures"));
         assertFalse(p.removeProperty("textures"));
-        for (int i = 0; i < 16; i++) p.setProperty(new ProfileProperty("p" + i, "v"));
-        assertEquals("Cannot add more than 16 properties to a profile",
-                assertThrows(IllegalArgumentException.class, () -> p.setProperty(new ProfileProperty("p16", "v"))).getMessage());
+        for (int i = 0; i < 17; i++) p.setProperty(new ProfileProperty("p" + i, "v"));
+        assertEquals(17, p.getProperties().size(), "1.20.1 에는 속성 수 한도가 없다");
         p.getProperties().remove(p.getProperties().iterator().next());
-        assertEquals(15, p.getProperties().size(), "집합 보기에서 지우면 프로필에서 지워진다");
+        assertEquals(16, p.getProperties().size(), "집합 보기에서 지우면 프로필에서 지워진다");
         p.clearProperties();
         assertTrue(p.getProperties().isEmpty());
 
-        assertThrows(IllegalArgumentException.class, () -> new ProfileProperty("n".repeat(65), "v"));
+        assertDoesNotThrow(() -> new ProfileProperty("n".repeat(65), "v".repeat(40000)));
         assertThrows(NullPointerException.class, () -> new ProfileProperty("n", null));
         assertFalse(new ProfileProperty("n", "v").isSigned());
         assertEquals(new ProfileProperty("n", "v", "s"), new ProfileProperty("n", "v", "s"));
@@ -134,7 +134,8 @@ class BukkitSkullTest {
         assertEquals(p, c);
         assertEquals(p.hashCode(), c.hashCode());
         c.setProperty(new ProfileProperty("textures", "other"));
-        assertNotEquals(p, c);
+        assertEquals(p, c, "authlib 4 의 같음은 UUID 와 이름만 본다");
+        assertNotEquals(p, Bukkit.createProfile(id, "Alex"));
         assertEquals("v", p.getProperties().iterator().next().getValue(), "복사본을 고쳐도 원본은 그대로");
         assertEquals("CraftPlayerProfile [uniqueId=" + id + ", name=Steve, properties={textures=[{name=textures, value=v, signature=s}]}]", p.toString());
     }
@@ -148,7 +149,8 @@ class BukkitSkullTest {
         assertNull(p.getUniqueId());
         assertFalse(p.isComplete());
         assertEquals(p, p.clone());
-        assertFalse(p instanceof PlayerProfile, "Spigot 형 프로필은 Paper 형이 아니다(Paper 와 같다)");
+        PlayerProfile cast = assertInstanceOf(PlayerProfile.class, p);
+        assertEquals("Do not cast to com.destroystokyo.paper.profile.PlayerProfile", assertThrows(UnsupportedOperationException.class, cast::getProperties).getMessage());
     }
 
     @Test
@@ -215,7 +217,7 @@ class BukkitSkullTest {
         PlayerTextures t = Bukkit.createProfile("Steve").getTextures();
         assertEquals("Expected host 'textures.minecraft.net' but got 'example.com'",
                 assertThrows(IllegalArgumentException.class, () -> t.setSkin(URI.create("https://example.com/texture/a").toURL())).getMessage());
-        assertEquals("Expected path starting with '/texture/' but got '/skin/a'",
+        assertEquals("Expected path starting with '/texture/' but got '/skin/a",
                 assertThrows(IllegalArgumentException.class, () -> t.setCape(URI.create("https://textures.minecraft.net/skin/a").toURL())).getMessage());
         assertDoesNotThrow(() -> t.setSkin(null));
 
@@ -247,7 +249,7 @@ class BukkitSkullTest {
         assertEquals("Alex", p.getName());
         assertFalse(p.hasTextures());
         assertTrue(p.complete(false, false));
-        assertFalse(Bukkit.createProfile((UUID) null, null).complete(false, false), "이름도 UUID 도 없으면 못 채운다");
+        assertFalse(Bukkit.createProfile(UUID.randomUUID()).complete(false, false), "이름을 모르는 UUID 는 못 채운다");
     }
 
     @Test
@@ -291,12 +293,12 @@ class BukkitSkullTest {
             assertEquals(id, s.getOwningPlayer().getUniqueId());
             assertTrue(s.update());
 
-            NbtCompound saved = w.blockEntityNbtNow(pos).orElseThrow().getCompound("profile");
-            assertEquals("Notch", saved.getString("name"));
-            assertArrayEquals(new int[] {0x069a79f4, 0x44e94726, 0xa5befca9 | 0, 0x0e38aaf5}, saved.getIntArray("id"));
-            assertEquals(1, saved.getList("properties").size());
-            assertEquals("textures", saved.getList("properties").getCompound(0).getString("name"));
-            assertEquals("c2ln", saved.getList("properties").getCompound(0).getString("signature"));
+            NbtCompound saved = w.blockEntityNbtNow(pos).orElseThrow().getCompound("SkullOwner");
+            assertEquals("Notch", saved.getString("Name"));
+            assertArrayEquals(new int[] {0x069a79f4, 0x44e94726, 0xa5befca9 | 0, 0x0e38aaf5}, saved.getIntArray("Id"));
+            NbtCompound texture = saved.getCompound("Properties").getList("textures").getCompound(0);
+            assertEquals("dGV4", texture.getString("Value"));
+            assertEquals("c2ln", texture.getString("Signature"));
 
             Skull again = (Skull) Compat.block(dim, pos).getState();
             assertEquals(profile, again.getPlayerProfile());
@@ -316,14 +318,14 @@ class BukkitSkullTest {
             Skull s = placeHead("minecraft:player_head", Map.of("rotation", "0"));
             s.setPlayerProfile(Bukkit.createProfile(UUID.randomUUID(), "Steve"));
             assertTrue(s.update());
-            assertTrue(w.blockEntityNbtNow(pos).orElseThrow().contains("profile"));
+            assertTrue(w.blockEntityNbtNow(pos).orElseThrow().contains("SkullOwner"));
 
             Skull again = (Skull) Compat.block(dim, pos).getState();
             assertTrue(again.hasOwner());
             again.setOwnerProfile(null);
             assertFalse(again.hasOwner());
             assertTrue(again.update());
-            assertFalse(w.blockEntityNbtNow(pos).orElseThrow().contains("profile"), "Paper applyTo 는 플레이어 머리의 소유자를 지운다(바닐라 load 는 지우지 못한다)");
+            assertFalse(w.blockEntityNbtNow(pos).orElseThrow().contains("SkullOwner"), "Paper applyTo 는 플레이어 머리의 소유자를 지운다(바닐라 load 는 지우지 못한다)");
             assertFalse(((Skull) Compat.block(dim, pos).getState()).hasOwner());
             return null;
         });
@@ -337,13 +339,13 @@ class BukkitSkullTest {
             assertTrue(s.update());
             return null;
         });
-        // /data merge 는 profile 이 없는 일부 NBT 로 병합한다 — 비우기 훅(beforeSnapshotLoad)이 이 길에 끼어들면 안 된다
+        // /data merge 는 SkullOwner 가 없는 일부 NBT 로 병합한다 — 비우기 훅(beforeSnapshotLoad)이 이 길에 끼어들면 안 된다
         var out = server.execute("data merge block " + pos.x() + " " + pos.y() + " " + pos.z() + " {note_block_sound:\"minecraft:entity.player.hurt\"}");
         assertTrue(out.success(), out.messages().toString());
         server.onRegion(pos, () -> {
             NbtCompound now = server.api().world(dim).blockEntityNbtNow(pos).orElseThrow();
             assertEquals("minecraft:entity.player.hurt", now.getString("note_block_sound"), "병합이 실렸다");
-            assertEquals("Steve", now.getCompound("profile").getString("name"), "profile 은 그대로");
+            assertEquals("Steve", now.getCompound("SkullOwner").getString("Name"), "SkullOwner 는 그대로");
             return null;
         });
     }
@@ -356,21 +358,21 @@ class BukkitSkullTest {
             s.setPlayerProfile(Bukkit.createProfile(UUID.randomUUID(), "Steve"));
             assertTrue(s.hasOwner(), "상태 안에서는 정해진다");
             assertTrue(s.update());
-            assertFalse(w.blockEntityNbtNow(pos).orElseThrow().contains("profile"), "Paper applyTo: 플레이어 머리만 소유자를 적용한다");
+            assertFalse(w.blockEntityNbtNow(pos).orElseThrow().contains("SkullOwner"), "Paper applyTo: 플레이어 머리만 소유자를 적용한다");
             assertEquals(SkullType.ZOMBIE, s.getSkullType());
             return null;
         });
     }
 
     @Test
-    void ownerProfileNeedsANameOrUuidAndTextures() throws Exception {
+    void ownerProfileNeedsANameOrTextures() throws Exception {
         Skull s = (Skull) Material.PLAYER_HEAD.createBlockData().createBlockState();
         String message = "The skull profile is missing a name or textures!";
         assertEquals(message, assertThrows(IllegalArgumentException.class, () -> s.setOwnerProfile(Bukkit.createPlayerProfile(UUID.randomUUID()))).getMessage());
         org.bukkit.profile.PlayerProfile textureOnly = Bukkit.createPlayerProfile(UUID.randomUUID());
         textureOnly.getTextures().setSkin(URI.create(SKIN).toURL());
         textureOnly.setTextures(textureOnly.getTextures());
-        assertDoesNotThrow(() -> s.setOwnerProfile(textureOnly), "UUID 와 텍스처가 있으면 이름이 없어도 된다");
+        assertDoesNotThrow(() -> s.setOwnerProfile(textureOnly), "텍스처가 있으면 이름이 없어도 된다");
         // Paper 프로필(setPlayerProfile)은 검사하지 않는다
         assertDoesNotThrow(() -> s.setPlayerProfile(Bukkit.createProfile(UUID.randomUUID())));
         // 이름이 있으면 그것만으로 된다
@@ -392,17 +394,12 @@ class BukkitSkullTest {
         assertEquals("profile", assertThrows(NullPointerException.class, () -> s.setPlayerProfile(null)).getMessage());
         UUID id = UUID.randomUUID();
         s.setOwningPlayer(Bukkit.getOfflinePlayer(id));
-        assertEquals("", s.getOwner(), "이름을 모르는 플레이어는 빈 이름");
+        assertNull(s.getOwner(), "이름을 모르는 플레이어");
         assertEquals(id, s.getOwningPlayer().getUniqueId());
 
         // UUID 없이 이름만 있는 프로필: 이름으로 오프라인 플레이어를 찾는다
         s.setPlayerProfile(Bukkit.createProfile("Notch"));
         assertEquals("Notch", s.getOwningPlayer().getName());
-        // 이름도 UUID 도 없는 프로필은 Paper setPlayerProfile 이 그대로 받는다(소유자 플레이어는 없다)
-        s.setPlayerProfile(Bukkit.createProfile((UUID) null, null));
-        assertTrue(s.hasOwner());
-        assertNull(s.getOwningPlayer());
-        assertNull(s.getOwner());
 
         // Bukkit 쪽 프로필로 정하면 텍스처만 있어도 된다
         org.bukkit.profile.PlayerProfile bp = Bukkit.createPlayerProfile("Notch");

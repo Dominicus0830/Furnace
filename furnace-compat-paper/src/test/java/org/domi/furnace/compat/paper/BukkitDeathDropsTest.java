@@ -30,7 +30,7 @@ class BukkitDeathDropsTest {
             name: DeathUser
             version: '1'
             main: du.DeathUser
-            api-version: '1.21'
+            api-version: '1.20'
             """;
 
     private static final String PLUGIN = """

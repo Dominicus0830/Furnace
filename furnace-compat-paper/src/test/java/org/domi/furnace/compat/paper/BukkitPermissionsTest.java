@@ -43,7 +43,7 @@ class BukkitPermissionsTest {
             name: PermProbe
             version: '1'
             main: pp.PermProbe
-            api-version: '1.21'
+            api-version: '1.20'
             permissions:
               pp.parent:
                 default: false
@@ -291,11 +291,11 @@ class BukkitPermissionsTest {
     void unsafeValuesAndOfflinePlayers() throws Exception {
         try (FurnaceTestServer server = start()) {
             var unsafe = Bukkit.getUnsafe();
-            assertEquals(3955, unsafe.getDataVersion(), "1.21.1 SharedConstants.WORLD_VERSION");
-            assertEquals(767, unsafe.getProtocolVersion());
-            assertTrue(unsafe.isSupportedApiVersion("1.21"));
+            assertEquals(3465, unsafe.getDataVersion(), "1.20.1 SharedConstants.WORLD_VERSION");
+            assertEquals(763, unsafe.getProtocolVersion());
+            assertTrue(unsafe.isSupportedApiVersion("1.20"));
             assertTrue(unsafe.isSupportedApiVersion("1.13"));
-            assertFalse(unsafe.isSupportedApiVersion("1.22"));
+            assertFalse(unsafe.isSupportedApiVersion("1.21"));
             assertFalse(unsafe.isSupportedApiVersion(null));
             assertEquals(Bukkit.getWorlds().get(0).getName(), unsafe.getMainLevelName(), "오버월드 이름");
 

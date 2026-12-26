@@ -127,7 +127,7 @@ class PaperRegistryEventsTest {
                 name: Ev
                 version: '1'
                 main: ev.Main
-                api-version: '1.21'
+                api-version: '1.20'
                 bootstrapper: ev.Boot
                 """, Map.of("ev.Boot", BOOT.replace("test:ping", "test:" + ping), "ev.Main", MAIN), Set.of(), List.of());
     }

@@ -56,7 +56,7 @@ public final class ShimChunkHoldersProbe {
         OUT.clear();
         FurnaceTestServer server = null;
         try {
-            Path jar = JarCompiler.jar(Files.createTempDirectory("holders").resolve("holders.jar"), "name: Holders\nversion: '1'\nmain: holders.Main\napi-version: '1.21'\n", Map.of(
+            Path jar = JarCompiler.jar(Files.createTempDirectory("holders").resolve("holders.jar"), "name: Holders\nversion: '1'\nmain: holders.Main\napi-version: '1.20'\n", Map.of(
                     "holders.Main", "package holders; public final class Main extends org.bukkit.plugin.java.JavaPlugin {}",
                     "holders.Calls", "package holders; public final class Calls { public static Object call(java.lang.reflect.Method m, Object self, Object[] args) throws Exception { return m.invoke(self, args); } }"), Set.of());
             server = FurnaceTestServer.builder().failFast(false).exposeCompatToNative(true).pluginJar(jar).start();

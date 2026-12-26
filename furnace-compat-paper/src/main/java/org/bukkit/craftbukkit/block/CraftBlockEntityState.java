@@ -8,8 +8,8 @@ import org.bukkit.craftbukkit.inventory.CraftInventory;
 /**
  * Paper CraftBlockEntityState: 블록 엔티티가 있는 블록의 상태. 만들 때 블록 엔티티 NBT 사본(스냅숏)을 떠 두고, 하위 클래스(표지판 등)는
  * 그 사본을 읽고 고친다. {@link #update} 가 블록을 쓴 뒤 같은 종류의 블록 엔티티가 그 칸에 있으면 사본을 통째로 싣는다(Paper applyTo·setChanged).
- * 놓이지 않은 상태와 블록 엔티티가 없는 칸은 id 만 든 사본(나머지는 바닐라 기본값으로 읽힌다)에서 시작한다 — Paper 는 새 블록 엔티티의
- * 전체 NBT 를 주므로 {@link #getSnapshotNBT} 에 기본값 칸이 빠지는 것만 다르다.
+ * 놓이지 않은 상태와 블록 엔티티가 없는 칸은 Paper 처럼 갓 만든 블록 엔티티의
+ * 전체 NBT 에서 시작한다.
  */
 public abstract class CraftBlockEntityState extends CraftBlockState implements org.bukkit.block.TileState {
 
@@ -17,30 +17,37 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
 
     protected CraftBlockEntityState(String dimension, BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);
-        NbtCompound n = dimension == null || FRESH.get()[0] ? null : Compat.furnace().world(dimension).blockEntityNbtNow(pos).orElse(null);
+        NbtCompound given = GIVEN.get()[0];
+        NbtCompound n = dimension == null || given != null ? null : Compat.furnace().world(dimension).blockEntityNbtNow(pos).orElse(null);
         if (n == null) {
-            n = new NbtCompound();
             String id = Compat.furnace().gameRegistries().blockEntityType(((org.domi.furnace.compat.paper.CompatBlockData) data).furnace().type());
-            if (id != null) n.putString("id", id);   // Paper createTileEntity 자리: update 때 새로 생긴 같은 종류 블록 엔티티에 실린다
+            // Paper createTileEntity·loadStatic 자리: update 때 새로 생긴 같은 종류 블록 엔티티에 실린다
+            n = id == null ? new NbtCompound() : fullNbt(id, data, pos, given == null || given.isEmpty() ? null : given);
         }
         this.snapshot = n;
     }
 
-    /** {@link #furnaceFresh} 안에서 만드는 중인가(생성자 인자 대신 — 생성된 하위 클래스들의 생성자 모양을 바꾸지 않으려고). */
-    private static final ThreadLocal<boolean[]> FRESH = ThreadLocal.withInitial(() -> new boolean[1]);
+    /** {@link #furnaceWith} 안에서 만드는 상태가 시작할 NBT(생성자 인자 대신 — 생성된 하위 클래스들의 생성자 모양을 바꾸지 않으려고). */
+    private static final ThreadLocal<NbtCompound[]> GIVEN = ThreadLocal.withInitial(() -> new NbtCompound[1]);
 
     /**
-     * 호환 모듈 전용(T-211): 월드의 블록 엔티티를 읽지 않고 새 블록 엔티티(id 만 든 사본)로 시작하는 상태를 만든다 — Paper BlockStateListPopulator 가
+     * 호환 모듈 전용(T-211): 월드의 블록 엔티티를 읽지 않고 새 블록 엔티티로 시작하는 상태를 만든다 — Paper BlockStateListPopulator 가
      * {@code newBlockEntity} 로 만든 빈 블록 엔티티의 상태 자리. 이 스레드에서 make 가 만드는 상태에만 적용된다.
      */
-    public static <T> T furnaceFresh(java.util.function.Supplier<T> make) {
-        boolean[] f = FRESH.get();
-        boolean was = f[0];
-        f[0] = true;
+    public static <T> T furnaceFresh(java.util.function.Supplier<T> make) { return furnaceWith(null, make); }
+
+    /**
+     * 호환 모듈 전용: 월드를 읽지 않고 블록 엔티티 NBT tag 로 시작하는 상태를 만든다(Paper CraftBlockStates.getBlockState(…, tag) 의 BlockEntity.loadStatic).
+     * 하위 클래스는 생성자에서 사본을 읽으므로 만든 뒤에 싣지 않고 여기서 넘긴다. id 가 없는 tag 는 Paper 처럼 새 블록 엔티티로 본다.
+     */
+    public static <T> T furnaceWith(NbtCompound tag, java.util.function.Supplier<T> make) {
+        NbtCompound[] g = GIVEN.get();
+        NbtCompound was = g[0];
+        g[0] = tag != null && tag.get("id") instanceof String ? tag : new NbtCompound();
         try {
             return make.get();
         } finally {
-            f[0] = was;
+            g[0] = was;
         }
     }
 
@@ -61,9 +68,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     /** 사본: 월드를 다시 읽지 않고 이 스냅숏의 NBT 를 그대로 옮긴다. */
     @Override
     protected CraftBlockState copyTo(String dim, org.domi.furnace.api.world.BlockPos p) {
-        CraftBlockEntityState c = (CraftBlockEntityState) furnaceFresh(() -> super.copyTo(dim, p));
-        c.furnaceLoadNbt(furnaceSnapshotCopy());
-        return c;
+        return furnaceWith(furnaceSnapshotCopy(), () -> super.copyTo(dim, p));
     }
 
     /** 블록 엔티티 NBT 사본(바꾸면 update 때 싣는다). */
@@ -72,22 +77,28 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     /** 호환 계층 도우미용: 사본 NBT 를 그대로 돌려준다(손대면 update 때 블록 엔티티에 실린다). */
     public final NbtCompound furnaceSnapshotNbt() { return snapshot; }
 
-    /**
-     * 호환 모듈 전용: 블록 엔티티 NBT 를 사본에 싣는다(Paper CraftBlockStates.getBlockState(…, tag) 의 loadWithComponents — 명령 블록 상태 인자).
-     * 종류(id)는 이 상태의 것을 그대로 둔다.
-     */
-    public final void furnaceLoadNbt(NbtCompound tag) {
-        String id = snapshot.contains("id") ? snapshot.getString("id") : null;
-        snapshot.merge(tag);
-        if (id != null) snapshot.putString("id", id);
-    }
-
     /** 하위 클래스가 미뤄 둔 값(표지판 글 등)을 사본에 적는다(Paper applyTo 의 앞부분). */
     protected void applyToSnapshot() {}
 
-    /** Paper getSnapshotNBT: 지금 사본(미뤄 둔 값까지 적은 것)의 복사본. */
+    /** Paper getSnapshotNBT: 지금 사본(미뤄 둔 값까지 적은 것)을 바닐라 saveWithFullMetadata 꼴로 — 기본값 칸과 id·x·y·z 가 다 있고 블록 엔티티가 모르는 칸은 없다. */
     public net.minecraft.nbt.CompoundTag getSnapshotNBT() {
-        return (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(furnaceSnapshotCopy());
+        NbtCompound tag = furnaceSnapshotCopy();
+        return (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtBridge.fromFurnace(
+                tag.get("id") instanceof String id ? fullNbt(id, getBlockData(), position(), tag) : tag);
+    }
+
+    /** 놓이지 않은 id 종류 블록 엔티티가 tag 를 읽고(null 이면 갓 만든 그대로) 다시 적은 NBT. Paper 가 늘 적는 자기 칸은 서버가 기본값이면 빼므로 여기서 채운다. */
+    private static NbtCompound fullNbt(String id, org.bukkit.block.data.BlockData data, BlockPos pos, NbtCompound tag) {
+        int state = Compat.furnace().blockTypes().stateId(((org.domi.furnace.compat.paper.CompatBlockData) data).furnace());
+        NbtCompound full = org.domi.furnace.compat.nms.NmsChunks.bridge().blockEntityFullNbt(id, state, pos.x(), pos.y(), pos.z(), tag);
+        if (id.equals("minecraft:furnace") || id.equals("minecraft:blast_furnace") || id.equals("minecraft:smoker")) {
+            if (!full.contains("Paper.CookSpeedMultiplier")) full.putDouble("Paper.CookSpeedMultiplier", 1.0);
+        } else if (id.equals("minecraft:beacon")) {
+            if (!full.contains("Paper.Range")) full.putDouble("Paper.Range", -1.0);
+        } else if (id.equals("minecraft:campfire")) {
+            if (!full.contains("Paper.StopCooking")) full.putByteArray("Paper.StopCooking", new byte[4]);
+        }
+        return full;
     }
 
     /** 지금 사본(미뤄 둔 값까지 적은 것)의 복사본 — 서버 NBT 형. */
@@ -233,7 +244,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     private static final java.util.Set<String> ITEMS_CONTAINERS = java.util.Set.of(
             "minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel", "minecraft:shulker_box", "minecraft:hopper",
             "minecraft:dispenser", "minecraft:dropper", "minecraft:furnace", "minecraft:blast_furnace", "minecraft:smoker",
-            "minecraft:brewing_stand", "minecraft:crafter", "minecraft:chiseled_bookshelf");
+            "minecraft:brewing_stand", "minecraft:chiseled_bookshelf");
 
     private org.bukkit.inventory.Inventory snapshotInventory;
 
@@ -251,9 +262,6 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
         }
         return snapshotInventory;
     }
-
-    /** Paper loadData: 블록 엔티티 NBT 를 사본에 싣는다. */
-    public void loadData(net.minecraft.nbt.CompoundTag tag) { furnaceLoadNbt(tag.furnace()); }
 
     @Override
     protected boolean updateInto(net.minecraft.world.level.LevelAccessor level, boolean force, boolean applyPhysics) {
