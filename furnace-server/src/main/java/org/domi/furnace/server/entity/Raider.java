@@ -384,7 +384,7 @@ public abstract class Raider extends Monster {
         @Override
         public boolean canUse() {
             boolean cooling = mob.level().gameTime() < cooldownUntil;
-            return mob.isPatrolling() && mob.getTarget() == null && !mob.hasControllingPassenger() && mob.hasPatrolTarget() && !cooling;
+            return mob.isPatrolling() && mob.getTarget() == null && !mob.isVehicle() && mob.hasPatrolTarget() && !cooling;
         }
 
         @Override
@@ -501,7 +501,7 @@ public abstract class Raider extends Monster {
 
         @Override
         public boolean canUse() {
-            return mob.getTarget() == null && !mob.hasControllingPassenger() && mob.hasActiveRaid() && !mob.getCurrentRaid().isOver()
+            return mob.getTarget() == null && !mob.isVehicle() && mob.hasActiveRaid() && !mob.getCurrentRaid().isOver()
                     && !mob.level().isVillage(mob.blockPosition());
         }
 

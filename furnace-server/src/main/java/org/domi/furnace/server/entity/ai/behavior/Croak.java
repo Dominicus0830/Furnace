@@ -1,4 +1,4 @@
-// 바닐라 Croak(개구리 울음): 서 있고 걷는 목표가 없으면 물 밖에서 울음 자세로 60틱 동안 서 있는다.
+// 바닐라 Croak(개구리 울음): 서 있고 걷는 목표가 없으면 물·용암 밖에서 울음 자세로 60틱 동안 서 있는다.
 package org.domi.furnace.server.entity.ai.behavior;
 
 import java.util.Map;
@@ -22,7 +22,7 @@ public class Croak extends Behavior<Frog> {
 
     @Override
     protected void start(ChunkLevel level, Frog frog, long gameTime) {
-        if (!frog.isInWaterOrBubble()) {
+        if (!frog.isInWaterOrBubble() && !frog.isInLava()) {
             frog.setPose(Entity.POSE_CROAKING);
             croakCounter = 0;
         }

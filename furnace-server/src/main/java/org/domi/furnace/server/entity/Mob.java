@@ -429,8 +429,8 @@ public abstract class Mob extends LivingEntity implements Leashable {
         } else if (isArmorItem(cand)) {
             if (ItemTools.enchantmentLevel(existing, "minecraft:binding_curse") > 0) return false;
             if (!isArmorItem(cur)) return true;
-            double d = armorValue(candidate, "minecraft:generic.armor") - armorValue(existing, "minecraft:generic.armor");
-            if (d == 0.0) d = armorValue(candidate, "minecraft:generic.armor_toughness") - armorValue(existing, "minecraft:generic.armor_toughness");
+            double d = itemValue(candidate, "minecraft:generic.armor") - itemValue(existing, "minecraft:generic.armor");
+            if (d == 0.0) d = itemValue(candidate, "minecraft:generic.armor_toughness") - itemValue(existing, "minecraft:generic.armor_toughness");
             return d != 0.0 ? d > 0.0 : canReplaceEqualItem(candidate, existing);
         } else if (isDiggerItem(cand)) {
             if (org.domi.furnace.server.block.BlockItems.entry(existing.itemId()) != null) return true;
@@ -439,35 +439,22 @@ public abstract class Mob extends LivingEntity implements Leashable {
         return false;
     }
 
+    /** SwordItem.getDamage·DiggerItem.getAttackDamage: 아이템 종류의 공격력(인챈트·속성은 보지 않는다). */
     private boolean betterAttack(ItemStack candidate, ItemStack existing) {
-        double a = approximateAttackDamageWith(candidate), b = approximateAttackDamageWith(existing);
+        double a = itemValue(candidate, "minecraft:generic.attack_damage"), b = itemValue(existing, "minecraft:generic.attack_damage");
         return a != b ? a > b : canReplaceEqualItem(candidate, existing);
     }
 
-    /** ItemAttributeModifiers.compute(공격력 기본값, MAINHAND): 바닐라는 어떤 속성의 수정자인지 가리지 않고 주 손 수정자를 모두 더한다(공격 속도도 들어간다). */
-    private double approximateAttackDamageWith(ItemStack stack) {
-        double base = attributes().baseValue(Attribute.ATTACK_DAMAGE), d = base;
-        for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(stack)) {
-            if (!ItemTools.slotGroupMatches(e.slot(), EquipmentSlot.MAINHAND.slotName())) continue;
-            d += switch (e.operation()) {
-                case "add_multiplied_base" -> e.amount() * base;
-                case "add_multiplied_total" -> e.amount() * d;
-                default -> e.amount();
-            };
-        }
-        return d;
-    }
-
-    /** instanceof ArmorItem: 갑옷 넷과 말 갑옷·늑대 갑옷(겉날개·머리는 아니다). */
+    /** instanceof ArmorItem: 갑옷 넷(말 갑옷·겉날개·머리는 아니다). */
     private static boolean isArmorItem(String n) {
-        return n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots") || n.endsWith("_horse_armor") || n.equals("minecraft:wolf_armor");
+        return n.endsWith("_helmet") || n.endsWith("_chestplate") || n.endsWith("_leggings") || n.endsWith("_boots");
     }
 
     /** instanceof DiggerItem. */
     private static boolean isDiggerItem(String n) { return n.endsWith("_axe") || n.endsWith("_pickaxe") || n.endsWith("_shovel") || n.endsWith("_hoe"); }
 
-    /** ArmorItem.getDefense·getToughness: 스택의 컴포넌트가 아니라 아이템 종류의 값. */
-    private static double armorValue(ItemStack stack, String attribute) {
+    /** ArmorItem.getDefense·getToughness 등: 스택의 속성이 아니라 아이템 종류의 값. */
+    private static double itemValue(ItemStack stack, String attribute) {
         for (ItemTools.AttributeEntry e : ItemTools.attributeEntries(new ItemStack(stack.itemId(), 1))) if (e.type().equals(attribute)) return e.amount();
         return 0.0;
     }

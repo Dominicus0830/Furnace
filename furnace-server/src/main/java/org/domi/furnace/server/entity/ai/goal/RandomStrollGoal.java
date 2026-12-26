@@ -30,7 +30,7 @@ public class RandomStrollGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (mob.isPassenger()) return false;
+        if (mob.isVehicle()) return false;
         if (!forceTrigger) {
             if (checkNoActionTime && mob.getNoActionTime() >= 100) return false;
             if (mob.random().nextInt(reducedTickDelay(interval)) != 0) return false;
@@ -47,7 +47,7 @@ public class RandomStrollGoal extends Goal {
     protected double[] getPosition() { return LandRandomPos.getPos(mob, 10, 7); }
 
     @Override
-    public boolean canContinueToUse() { return !mob.getNavigation().isDone() && !mob.isPassenger(); }
+    public boolean canContinueToUse() { return !mob.getNavigation().isDone() && !mob.isVehicle(); }
 
     @Override
     public void start() { mob.getNavigation().moveTo(wantedX, wantedY, wantedZ, speedModifier); }
