@@ -1,5 +1,7 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -27,9 +29,8 @@ public class PrePlayerAttackEntityEvent extends PlayerEvent implements Cancellab
 
     private boolean cancelled;
 
-    @ApiStatus.Internal
-    public PrePlayerAttackEntityEvent(final Player player, final Entity attacked, final boolean willAttack) {
-        super(player);
+    public PrePlayerAttackEntityEvent(@NotNull Player who, @NotNull Entity attacked, boolean willAttack) {
+        super(who);
         this.attacked = attacked;
         this.willAttack = willAttack;
         this.cancelled = !willAttack;

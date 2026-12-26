@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.player;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -14,30 +16,25 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class PlayerElytraBoostEvent extends PlayerEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final ItemStack itemStack;
     private final Firework firework;
     private boolean consume = true;
-    private final EquipmentSlot hand;
 
-    private boolean cancelled;
 
-    @ApiStatus.Internal
-    public PlayerElytraBoostEvent(final Player player, final ItemStack itemStack, final Firework firework, final EquipmentSlot hand) {
-        super(player);
-        this.itemStack = itemStack;
-        this.firework = firework;
-        this.hand = hand;
-    }
+    private boolean cancelled = false;
+
+
 
     /**
      * Get the firework itemstack used
      *
      * @return ItemStack of firework
      */
+    @NotNull
     public ItemStack getItemStack() {
-        return this.itemStack;
+        return itemStack;
     }
 
     /**
@@ -45,17 +42,18 @@ public class PlayerElytraBoostEvent extends PlayerEvent implements Cancellable {
      *
      * @return Firework entity
      */
+    @NotNull
     public Firework getFirework() {
-        return this.firework;
+        return firework;
     }
 
     /**
      * Get whether to consume the firework or not
      *
-     * @return {@code true} to consume
+     * @return True to consume
      */
     public boolean shouldConsume() {
-        return this.consume;
+        return consume;
     }
 
     /**
@@ -67,31 +65,34 @@ public class PlayerElytraBoostEvent extends PlayerEvent implements Cancellable {
         this.consume = consume;
     }
 
-    /**
-     * Gets the hand holding the firework used for boosting this player.
-     *
-     * @return interaction hand
-     */
-    public EquipmentSlot getHand() {
-        return this.hand;
-    }
+
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
+    }
+
+    private static final HandlerList handlers = new HandlerList();
+
+    public PlayerElytraBoostEvent(@NotNull Player player, @NotNull ItemStack itemStack, @NotNull Firework firework) {
+        super(player);
+        this.itemStack = itemStack;
+        this.firework = firework;
     }
 }

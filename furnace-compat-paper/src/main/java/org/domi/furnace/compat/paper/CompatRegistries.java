@@ -45,7 +45,6 @@ public final class CompatRegistries {
         Registry<?> r;
         if (type == Art.class) r = Registry.ART;
         else if (type == Attribute.class) r = Registry.ATTRIBUTE;
-        else if (type == org.bukkit.block.banner.PatternType.class) r = Registry.BANNER_PATTERN;
         else if (type == Biome.class) r = Registry.BIOME;
         else if (type == Enchantment.class) r = Registry.ENCHANTMENT;
         else if (type == EntityType.class) r = Registry.ENTITY_TYPE;
@@ -56,10 +55,8 @@ public final class CompatRegistries {
         else if (type == Sound.class) r = Registry.SOUNDS;
         else if (type == org.bukkit.inventory.meta.trim.TrimMaterial.class) r = Registry.TRIM_MATERIAL;
         else if (type == org.bukkit.inventory.meta.trim.TrimPattern.class) r = Registry.TRIM_PATTERN;
-        else if (type == org.bukkit.entity.Cat.Type.class) r = Registry.CAT_VARIANT;
         else if (type == org.bukkit.entity.Villager.Profession.class) r = Registry.VILLAGER_PROFESSION;
         else if (type == org.bukkit.entity.Villager.Type.class) r = Registry.VILLAGER_TYPE;
-        else if (type == org.bukkit.entity.Wolf.Variant.class) r = Registry.WOLF_VARIANT;
         else if (type == org.bukkit.GameEvent.class) r = Registry.GAME_EVENT;
         else if (type == org.bukkit.generator.structure.Structure.class) r = Registry.STRUCTURE;
         else if (type == org.bukkit.generator.structure.StructureType.class) r = Registry.STRUCTURE_TYPE;

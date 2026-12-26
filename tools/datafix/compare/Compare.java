@@ -50,7 +50,7 @@ public class Compare {
                         collect(root, items);
                         if (d[2].equals("ENTITY_CHUNK")) for (Object e : root.getList("Entities").items()) {
                             NbtCompound ent = (NbtCompound) e;
-                            if (ent.getString("id").equals("minecraft:zombie") && ent.contains("attributes")) attributes = ent.getList("attributes").copy();
+                            if (ent.getString("id").equals("minecraft:zombie") && ent.contains(attributesKey())) attributes = ent.getList(attributesKey()).copy();
                         }
                     }
                     store.closeAll();
@@ -58,6 +58,7 @@ public class Compare {
             }
         }
         for (String[] s : new String[][] {{"scoreboard", "SCOREBOARD"}, {"raids", "RAIDS"}, {"command_storage_furnace", "COMMAND_STORAGE"}, {"chunks", "FORCED_CHUNKS"}}) {
+            if (!Files.exists(world.resolve("data").resolve(s[0] + ".dat"))) continue;
             NbtCompound root = gzip(world.resolve("data").resolve(s[0] + ".dat"));
             compare(Kind.valueOf(s[1]), s[1], root, s[0]);
         }
@@ -69,7 +70,7 @@ public class Compare {
         player.putInt("DataVersion", FROM);
         NbtList inv = new NbtList(NbtIo.TAG_COMPOUND), ender = new NbtList(NbtIo.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) { NbtCompound it = items.get(i).copy(); it.putByte("Slot", (byte) (i % 36)); (i % 2 == 0 ? inv : ender).add(it); }
-        for (String id : new String[] {"minecraft:birch_boat", "minecraft:oak_chest_boat"}) {
+        if (FROM >= COMPONENTS) for (String id : new String[] {"minecraft:birch_boat", "minecraft:oak_chest_boat"}) {
             NbtCompound ed = new NbtCompound(); ed.putString("id", id.contains("chest") ? "minecraft:chest_boat" : "minecraft:boat"); ed.putByte("NoGravity", (byte) 1);
             NbtCompound comps = new NbtCompound(); comps.putCompound("minecraft:entity_data", ed);
             NbtCompound it = new NbtCompound(); it.putString("id", id); it.putInt("count", 1); it.putCompound("components", comps); it.putByte("Slot", (byte) 20);
@@ -77,7 +78,7 @@ public class Compare {
         }
         player.putList("Inventory", inv);
         player.putList("EnderItems", ender);
-        if (attributes != null) player.putList("attributes", attributes);
+        if (attributes != null) player.putList(attributesKey(), attributes);
         compare(Kind.PLAYER, "PLAYER", player, "synthetic with " + items.size() + " items");
         json(Kind.STATS, "STATS", "{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":3},\"minecraft:used\":{\"minecraft:boat\":1,\"minecraft:oak_boat\":2},\"minecraft:killed\":{\"minecraft:boat\":1}}}");
         json(Kind.ADVANCEMENTS, "ADVANCEMENTS", "{\"minecraft:recipes/transportation/oak_boat\":{\"criteria\":{\"in_water\":\"2025-01-01 00:00:00 +0000\"},\"done\":true},\"minecraft:adventure/adventuring_time\":{\"criteria\":{\"minecraft:plains\":\"2025-01-01 00:00:00 +0000\"},\"done\":false}}");
@@ -86,9 +87,14 @@ public class Compare {
         System.out.println("items sampled: " + items.size());
     }
 
+    /** 아이템 컴포넌트가 나온 판(1.20.5). 그 앞은 {Count, tag}·Attributes 꼴이다. */
+    static final int COMPONENTS = 3837;
+
+    static String attributesKey() { return FROM >= COMPONENTS ? "attributes" : "Attributes"; }
+
     static void collect(Object o, List<NbtCompound> out) {
         if (o instanceof NbtCompound c) {
-            if (c.tags().get("id") instanceof String && c.tags().get("count") instanceof Integer) out.add(c);
+            if (c.tags().get("id") instanceof String && (c.tags().get("count") instanceof Integer || c.tags().get("Count") instanceof Byte)) out.add(c);
             for (Object v : c.tags().values()) collect(v, out);
         } else if (o instanceof NbtList l) for (Object v : l.items()) collect(v, out);
     }

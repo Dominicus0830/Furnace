@@ -11,22 +11,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.IntFunction;
-import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.EndTag;
 import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtBridge;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.codec.StreamDecoder;
-import net.minecraft.network.codec.StreamEncoder;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.domi.furnace.compat.nms.NbtWire;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -35,9 +30,9 @@ import org.joml.Vector3f;
  * 프로토콜의 값 형식(가변 길이 정수·문자열·UUID·블록 위치 등)을 읽고 쓰는 도우미를 더한다.
  * <p>
  * 위임 메서드(아래 "위임" 구간)는 netty 4.1.115 {@code ByteBuf} 의 추상 메서드를 기계적으로 만든 것이다
- * ({@code tools/compat/gen-friendly-bytebuf.py}). 바닐라 1.21.1 처럼 쓰기·위치 옮기기 등은 반환형이 {@code FriendlyByteBuf}(공변)이고, 새 버퍼를 주는 것
+ * ({@code tools/compat/gen-friendly-bytebuf.py}). 바닐라 1.20.1 처럼 쓰기·위치 옮기기 등은 반환형이 {@code FriendlyByteBuf}(공변)이고, 새 버퍼를 주는 것
  * (copy·slice·duplicate·readBytes(int) 등)과 order·unwrap·asReadOnly 만 {@code ByteBuf} 다. 도우미는 프로토콜 형식(가변 정수·UTF-8 문자열)을 새로 쓴 것이다.
- * 컴포넌트·아이템처럼 레지스트리나 서버 타입이 필요한 값은 패킷 바이트 변환(ProtocolLib 다리 3단계)과 함께 더한다.
+ * 나머지 도우미(codec·EnumSet·Either·GameProfile 등)는 Paper 몸통을 껍데기가 채운다.
  * 묶음·선택 값·번호·NBT·키·벡터 도우미는 Axiom·VeinMiner 같은 플러그인 메시지 코덱이 쓰는 것을 바닐라 바이트코드대로 옮겼다(1번 묶음).
  */
 public class FriendlyByteBuf extends ByteBuf {
@@ -59,7 +54,12 @@ public class FriendlyByteBuf extends ByteBuf {
         return MAX_VARINT_BYTES;
     }
 
-    public static int getVarLongSize(long value) { return VarLong.getByteSize(value); }
+    private static final int MAX_VARLONG_BYTES = 10;
+
+    public static int getVarLongSize(long value) {
+        for (int i = 1; i < MAX_VARLONG_BYTES; i++) if ((value & -1L << i * 7) == 0L) return i;
+        return MAX_VARLONG_BYTES;
+    }
 
     public int readVarInt() {
         int result = 0;
@@ -80,60 +80,74 @@ public class FriendlyByteBuf extends ByteBuf {
         return this;
     }
 
-    public long readVarLong() { return VarLong.read(this); }
+    public long readVarLong() {
+        long result = 0;
+        int i = 0;
+        byte b;
+        do {
+            b = readByte();
+            result |= (long) (b & 127) << i++ * 7;
+            if (i > MAX_VARLONG_BYTES) throw new RuntimeException("VarLong too big");
+        } while ((b & 128) == 128);
+        return result;
+    }
 
     public FriendlyByteBuf writeVarLong(long value) {
-        VarLong.write(this, value);
+        while ((value & -128L) != 0L) {
+            writeByte((int) (value & 127L) | 128);
+            value >>>= 7;
+        }
+        writeByte((int) value);
         return this;
     }
 
     public String readUtf() { return readUtf(MAX_STRING); }
 
-    public String readUtf(int maxLength) { return Utf8String.read(source, maxLength); }
+    public String readUtf(int maxLength) {
+        int maxBytes = maxLength * 3;
+        int n = readVarInt();
+        if (n > maxBytes) throw new DecoderException("The received encoded string buffer length is longer than maximum allowed (" + n + " > " + maxBytes + ")");
+        if (n < 0) throw new DecoderException("The received encoded string buffer length is less than zero! Weird string!");
+        String out = toString(readerIndex(), n, java.nio.charset.StandardCharsets.UTF_8);
+        readerIndex(readerIndex() + n);
+        if (out.length() > maxLength) throw new DecoderException("The received string length is longer than maximum allowed (" + out.length() + " > " + maxLength + ")");
+        return out;
+    }
 
     public FriendlyByteBuf writeUtf(String value) { return writeUtf(value, MAX_STRING); }
 
     public FriendlyByteBuf writeUtf(String value, int maxLength) {
-        Utf8String.write(source, value, maxLength);
+        if (value.length() > maxLength) throw new EncoderException("String too big (was " + value.length() + " characters, max " + maxLength + ")");
+        byte[] bytes = value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        int maxBytes = maxLength * 3;
+        if (bytes.length > maxBytes) throw new EncoderException("String too big (was " + bytes.length + " bytes encoded, max " + maxBytes + ")");
+        writeVarInt(bytes.length);
+        writeBytes(bytes);
         return this;
     }
 
-    public UUID readUUID() { return readUUID(this); }
-
-    public static UUID readUUID(ByteBuf buf) { return new UUID(buf.readLong(), buf.readLong()); }
+    public UUID readUUID() { return new UUID(readLong(), readLong()); }
 
     public FriendlyByteBuf writeUUID(UUID value) {
-        writeUUID(this, value);
+        writeLong(value.getMostSignificantBits());
+        writeLong(value.getLeastSignificantBits());
         return this;
     }
 
-    public static void writeUUID(ByteBuf buf, UUID value) {
-        buf.writeLong(value.getMostSignificantBits());
-        buf.writeLong(value.getLeastSignificantBits());
-    }
+    public byte[] readByteArray() { return readByteArray(readableBytes()); }
 
-    public byte[] readByteArray() { return readByteArray(this); }
-
-    public static byte[] readByteArray(ByteBuf buf) { return readByteArray(buf, buf.readableBytes()); }
-
-    public byte[] readByteArray(int maxLength) { return readByteArray(this, maxLength); }
-
-    public static byte[] readByteArray(ByteBuf buf, int maxLength) {
-        int n = VarInt.read(buf);
-        if (n > maxLength) throw new io.netty.handler.codec.DecoderException("ByteArray with size " + n + " is bigger than allowed " + maxLength);
+    public byte[] readByteArray(int maxLength) {
+        int n = readVarInt();
+        if (n > maxLength) throw new DecoderException("ByteArray with size " + n + " is bigger than allowed " + maxLength);
         byte[] out = new byte[n];
-        buf.readBytes(out);
+        readBytes(out);
         return out;
     }
 
     public FriendlyByteBuf writeByteArray(byte[] value) {
-        writeByteArray(this, value);
+        writeVarInt(value.length);
+        writeBytes(value);
         return this;
-    }
-
-    public static void writeByteArray(ByteBuf buf, byte[] value) {
-        VarInt.write(buf, value.length);
-        buf.writeBytes(value);
     }
 
     public int[] readVarIntArray() {
@@ -177,16 +191,12 @@ public class FriendlyByteBuf extends ByteBuf {
         return this;
     }
 
-    public BlockPos readBlockPos() { return readBlockPos(this); }
-
-    public static BlockPos readBlockPos(ByteBuf buf) { return BlockPos.of(buf.readLong()); }
+    public BlockPos readBlockPos() { return BlockPos.of(readLong()); }
 
     public FriendlyByteBuf writeBlockPos(BlockPos pos) {
-        writeBlockPos(this, pos);
+        writeLong(pos.asLong());
         return this;
     }
-
-    public static void writeBlockPos(ByteBuf buf, BlockPos pos) { buf.writeLong(pos.asLong()); }
 
     public net.minecraft.world.level.ChunkPos readChunkPos() { return new net.minecraft.world.level.ChunkPos(readLong()); }
 
@@ -200,14 +210,6 @@ public class FriendlyByteBuf extends ByteBuf {
     public FriendlyByteBuf writeSectionPos(net.minecraft.core.SectionPos pos) {
         writeLong(pos.asLong());
         return this;
-    }
-
-    public net.minecraft.world.phys.Vec3 readVec3() { return new net.minecraft.world.phys.Vec3(readDouble(), readDouble(), readDouble()); }
-
-    public void writeVec3(net.minecraft.world.phys.Vec3 vec) {
-        writeDouble(vec.x());
-        writeDouble(vec.y());
-        writeDouble(vec.z());
     }
 
     public java.util.Date readDate() { return new java.util.Date(readLong()); }
@@ -240,7 +242,7 @@ public class FriendlyByteBuf extends ByteBuf {
         writeBytes(java.util.Arrays.copyOf(bytes, net.minecraft.util.Mth.positiveCeilDiv(size, 8)));
     }
 
-    public ResourceLocation readResourceLocation() { return ResourceLocation.parse(readUtf(MAX_STRING)); }
+    public ResourceLocation readResourceLocation() { return new ResourceLocation(readUtf(MAX_STRING)); }
 
     public FriendlyByteBuf writeResourceLocation(ResourceLocation id) {
         writeUtf(id.toString());
@@ -251,7 +253,7 @@ public class FriendlyByteBuf extends ByteBuf {
 
     public FriendlyByteBuf writeEnum(Enum<?> value) { return writeVarInt(value.ordinal()); }
 
-    // ---------------------------------------------------------------- 묶음·선택 값·번호·NBT·키·벡터 (바닐라 1.21.1 과 같은 바이트·예외)
+    // ---------------------------------------------------------------- 묶음·선택 값·번호·NBT·키·벡터 (바닐라 1.20.1 과 같은 바이트·예외)
 
     public static <T> IntFunction<T> limitValue(IntFunction<T> function, int limit) {
         return i -> {
@@ -260,100 +262,136 @@ public class FriendlyByteBuf extends ByteBuf {
         };
     }
 
-    public <T, C extends Collection<T>> C readCollection(IntFunction<C> collectionFactory, StreamDecoder<? super FriendlyByteBuf, T> decoder) {
+    public <T, C extends Collection<T>> C readCollection(IntFunction<C> collectionFactory, FriendlyByteBuf.Reader<T> decoder) {
         int n = readVarInt();
         C out = collectionFactory.apply(n);
-        for (int i = 0; i < n; i++) out.add(decoder.decode(this));
+        for (int i = 0; i < n; i++) out.add(decoder.apply(this));
         return out;
     }
 
-    public <T> void writeCollection(Collection<T> collection, StreamEncoder<? super FriendlyByteBuf, T> encoder) {
+    public <T> void writeCollection(Collection<T> collection, FriendlyByteBuf.Writer<T> encoder) {
         writeVarInt(collection.size());
-        for (T v : collection) encoder.encode(this, v);
+        for (T v : collection) encoder.accept(this, v);
     }
 
-    public <T> List<T> readList(StreamDecoder<? super FriendlyByteBuf, T> decoder) {
+    public <T> List<T> readList(FriendlyByteBuf.Reader<T> decoder) {
         return readCollection(ArrayList::new, decoder);
     }
 
-    public <K, V, M extends Map<K, V>> M readMap(IntFunction<M> mapFactory, StreamDecoder<? super FriendlyByteBuf, K> keyDecoder, StreamDecoder<? super FriendlyByteBuf, V> valueDecoder) {
+    public <K, V, M extends Map<K, V>> M readMap(IntFunction<M> mapFactory, FriendlyByteBuf.Reader<K> keyDecoder, FriendlyByteBuf.Reader<V> valueDecoder) {
         int n = readVarInt();
         M out = mapFactory.apply(n);
         for (int i = 0; i < n; i++) {
-            K k = keyDecoder.decode(this);
-            V v = valueDecoder.decode(this);
+            K k = keyDecoder.apply(this);
+            V v = valueDecoder.apply(this);
             out.put(k, v);
         }
         return out;
     }
 
     /** 바닐라는 Maps.newHashMapWithExpectedSize(guava 32.1.2: n<3 이면 n+1, 아니면 ceil(n/0.75)) — HashMap.newHashMap 과 표 크기가 같다. */
-    public <K, V> Map<K, V> readMap(StreamDecoder<? super FriendlyByteBuf, K> keyDecoder, StreamDecoder<? super FriendlyByteBuf, V> valueDecoder) {
+    public <K, V> Map<K, V> readMap(FriendlyByteBuf.Reader<K> keyDecoder, FriendlyByteBuf.Reader<V> valueDecoder) {
         return readMap(HashMap::newHashMap, keyDecoder, valueDecoder);
     }
 
-    public <K, V> void writeMap(Map<K, V> map, StreamEncoder<? super FriendlyByteBuf, K> keyEncoder, StreamEncoder<? super FriendlyByteBuf, V> valueEncoder) {
+    public <K, V> void writeMap(Map<K, V> map, FriendlyByteBuf.Writer<K> keyEncoder, FriendlyByteBuf.Writer<V> valueEncoder) {
         writeVarInt(map.size());
         map.forEach((k, v) -> {
-            keyEncoder.encode(this, k);
-            valueEncoder.encode(this, v);
+            keyEncoder.accept(this, k);
+            valueEncoder.accept(this, v);
         });
     }
 
-    public <T> T readNullable(StreamDecoder<? super FriendlyByteBuf, T> decoder) { return readNullable(this, decoder); }
+    public <T> T readNullable(FriendlyByteBuf.Reader<T> reader) { return readBoolean() ? reader.apply(this) : null; }
 
-    public static <T, B extends ByteBuf> T readNullable(B buf, StreamDecoder<? super B, T> decoder) {
-        return buf.readBoolean() ? decoder.decode(buf) : null;
+    public <T> void writeNullable(T value, FriendlyByteBuf.Writer<T> writer) {
+        writeBoolean(value != null);
+        if (value != null) writer.accept(this, value);
     }
 
-    public <T> void writeNullable(T value, StreamEncoder<? super FriendlyByteBuf, T> encoder) { writeNullable(this, value, encoder); }
+    public <T> java.util.Optional<T> readOptional(FriendlyByteBuf.Reader<T> reader) {
+        return readBoolean() ? java.util.Optional.of(reader.apply(this)) : java.util.Optional.empty();
+    }
 
-    public static <T, B extends ByteBuf> void writeNullable(B buf, T value, StreamEncoder<? super B, T> encoder) {
-        if (value != null) {
-            buf.writeBoolean(true);
-            encoder.encode(buf, value);
-        } else {
-            buf.writeBoolean(false);
+    public <T> void writeOptional(java.util.Optional<T> value, FriendlyByteBuf.Writer<T> writer) {
+        writeBoolean(value.isPresent());
+        if (value.isPresent()) writer.accept(this, value.get());
+    }
+
+    /** 바닐라: 값의 번호를 쓴다(표에 없으면 IllegalArgumentException). */
+    public <T> void writeId(net.minecraft.core.IdMap<T> registry, T value) {
+        int id = registry.getId(value);
+        if (id == -1) throw new IllegalArgumentException("Can't find id for '" + value + "' in map " + registry);
+        writeVarInt(id);
+    }
+
+    public <T> T readById(net.minecraft.core.IdMap<T> registry) { return registry.byId(readVarInt()); }
+
+    /** 바닐라 1.20.1 패킷 NBT: 없으면 0 한 바이트, 있으면 빈 이름이 붙은 묶음. */
+    public FriendlyByteBuf writeNbt(CompoundTag tag) {
+        if (tag == null) {
+            writeByte(0);
+            return this;
         }
-    }
-
-    public <T> T readById(IntFunction<T> idLookup) { return idLookup.apply(readVarInt()); }
-
-    public <T> FriendlyByteBuf writeById(ToIntFunction<T> idGetter, T value) { return writeVarInt(idGetter.applyAsInt(value)); }
-
-    /** 바닐라 네트워크 NBT(타입 바이트 + 이름 없는 값). null 은 END(0). 읽기 깊이 상한 512 는 같고, 바이트 한도(quota)는 세지 않는다(NbtAccounter 참고). */
-    public FriendlyByteBuf writeNbt(Tag tag) {
-        writeNbt(source, tag);
-        return this;
-    }
-
-    public static void writeNbt(ByteBuf buf, Tag tag) {
         try {
-            NbtWire.writeAny(buf, tag == null || tag instanceof EndTag ? null : NbtBridge.toFurnace(tag));
+            NbtIo.write(tag, new io.netty.buffer.ByteBufOutputStream(this));
         } catch (Exception e) {
             throw new EncoderException(e);
         }
+        return this;
     }
 
-    public CompoundTag readNbt() { return readNbt(source); }
+    public CompoundTag readNbt() { return readNbt(new NbtAccounter(DEFAULT_NBT_QUOTA)); }
 
-    public static CompoundTag readNbt(ByteBuf buf) {
-        Tag tag = readNbt(buf, NbtAccounter.create(DEFAULT_NBT_QUOTA));
-        if (tag != null && !(tag instanceof CompoundTag)) throw new DecoderException("Not a compound tag: " + tag);
-        return (CompoundTag) tag;
-    }
-
-    /** END 면 null. 바닐라처럼 IOException 은 EncoderException 으로 싼다. */
-    public static Tag readNbt(ByteBuf buf, NbtAccounter accounter) {
+    /** 0 이면 null. 바닐라처럼 IOException 은 EncoderException 으로 싼다. */
+    public CompoundTag readNbt(NbtAccounter accounter) {
+        int at = readerIndex();
+        if (readByte() == 0) return null;
+        readerIndex(at);
         try {
-            Object v = NbtWire.readAny(buf);
-            return v == null ? null : NbtBridge.fromFurnace(v);
+            return NbtIo.read(new io.netty.buffer.ByteBufInputStream(this), accounter);
         } catch (IOException e) {
             throw new EncoderException(e);
         }
     }
 
-    public Tag readNbt(NbtAccounter accounter) { return readNbt(source, accounter); }
+    // ---------------------------------------------------------------- 글·아이템
+
+    /** 바닐라 MAX_COMPONENT_STRING_LENGTH. */
+    public static final int MAX_COMPONENT_STRING_LENGTH = 262144;
+
+    /** Paper: 채널이 정한 번역 언어(보낼 때만 쓴다). */
+    public java.util.Locale adventure$locale;
+
+    public Component readComponent() {
+        Component c = Component.Serializer.fromJson(readUtf(MAX_COMPONENT_STRING_LENGTH));
+        if (c == null) throw new DecoderException("Received unexpected null component");
+        return c;
+    }
+
+    public FriendlyByteBuf writeComponent(Component text) { return writeUtf(Component.Serializer.toJson(text), MAX_COMPONENT_STRING_LENGTH); }
+
+    /** 아이템 하나(번호·개수·NBT). 바이트는 서버의 같은 코덱이 만든다. */
+    public FriendlyByteBuf writeItem(net.minecraft.world.item.ItemStack stack) {
+        writeBytes(org.domi.furnace.compat.nms.NmsChunks.bridge().itemStackWireBytes(stack.furnaceValue()));
+        return this;
+    }
+
+    public net.minecraft.world.item.ItemStack readItem() {
+        var w = org.domi.furnace.compat.nms.NmsChunks.bridge().readItemStackWire(nioBuffer(readerIndex(), readableBytes()));
+        skipBytes(w.length());
+        return w.stack().isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : net.minecraft.world.item.ItemStack.fromFurnace(w.stack(), w.stack().amount());
+    }
+
+    public net.minecraft.core.GlobalPos readGlobalPos() {
+        ResourceKey<net.minecraft.world.level.Level> dimension = readResourceKey(net.minecraft.core.registries.Registries.DIMENSION);
+        return net.minecraft.core.GlobalPos.of(dimension, readBlockPos());
+    }
+
+    public void writeGlobalPos(net.minecraft.core.GlobalPos pos) {
+        writeResourceKey(pos.dimension());
+        writeBlockPos(pos.pos());
+    }
 
     public <T> ResourceKey<T> readResourceKey(ResourceKey<? extends Registry<T>> registryKey) {
         return ResourceKey.create(registryKey, readResourceLocation());
@@ -382,29 +420,33 @@ public class FriendlyByteBuf extends ByteBuf {
         writeBoolean(hit.isInside());
     }
 
-    public Vector3f readVector3f() { return readVector3f(this); }
+    public Vector3f readVector3f() { return new Vector3f(readFloat(), readFloat(), readFloat()); }
 
-    public static Vector3f readVector3f(ByteBuf buf) { return new Vector3f(buf.readFloat(), buf.readFloat(), buf.readFloat()); }
-
-    public void writeVector3f(Vector3f v) { writeVector3f(this, v); }
-
-    public static void writeVector3f(ByteBuf buf, Vector3f v) {
-        buf.writeFloat(v.x());
-        buf.writeFloat(v.y());
-        buf.writeFloat(v.z());
+    public void writeVector3f(Vector3f v) {
+        writeFloat(v.x());
+        writeFloat(v.y());
+        writeFloat(v.z());
     }
 
-    public Quaternionf readQuaternion() { return readQuaternion(this); }
+    public Quaternionf readQuaternion() { return new Quaternionf(readFloat(), readFloat(), readFloat(), readFloat()); }
 
-    public static Quaternionf readQuaternion(ByteBuf buf) { return new Quaternionf(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()); }
+    public void writeQuaternion(Quaternionf q) {
+        writeFloat(q.x);
+        writeFloat(q.y);
+        writeFloat(q.z);
+        writeFloat(q.w);
+    }
 
-    public void writeQuaternion(Quaternionf q) { writeQuaternion(this, q); }
+    /** 바닐라: 값 하나를 읽는 함수. */
+    @FunctionalInterface
+    public interface Reader<T> extends java.util.function.Function<FriendlyByteBuf, T> {
+        default Reader<java.util.Optional<T>> asOptional() { return buf -> buf.readOptional(this); }
+    }
 
-    public static void writeQuaternion(ByteBuf buf, Quaternionf q) {
-        buf.writeFloat(q.x);
-        buf.writeFloat(q.y);
-        buf.writeFloat(q.z);
-        buf.writeFloat(q.w);
+    /** 바닐라: 값 하나를 쓰는 함수. */
+    @FunctionalInterface
+    public interface Writer<T> extends java.util.function.BiConsumer<FriendlyByteBuf, T> {
+        default Writer<java.util.Optional<T>> asOptional() { return (buf, value) -> buf.writeOptional(value, this); }
     }
 
     // ---------------------------------------------------------------- 위임 (tools/compat/gen-friendly-bytebuf.py)

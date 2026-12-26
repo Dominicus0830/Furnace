@@ -60,7 +60,7 @@ public final class ShimLootProbe {
         var keys = new TreeSet<String>(((java.util.Collection<ResourceLocation>) (java.util.Collection) holder.getKeys((ResourceKey) key("loot_table"))).stream().map(ResourceLocation::toString).toList());
         for (String id : keys) {
             @SuppressWarnings({"unchecked", "rawtypes"})
-            Object table = holder.getLootTable((ResourceKey) ResourceKey.create((ResourceKey) key("loot_table"), ResourceLocation.parse(id)));
+            Object table = holder.getLootTable((ResourceKey) ResourceKey.create((ResourceKey) key("loot_table"), new ResourceLocation(id)));
             Object set = table.getClass().getMethod("getParamSet").invoke(table);
             sb.append(id).append(' ').append(setName(set)).append('\n');
         }
@@ -72,7 +72,7 @@ public final class ShimLootProbe {
     public static String decoded(String registry, String id, String codecOwner, String codecField) throws Exception {
         var holder = MinecraftServer.getServer().reloadableRegistries();
         net.minecraft.core.HolderGetter.Provider lookup = holder.lookup();
-        var h = (java.util.Optional<?>) lookup.get((ResourceKey) key(registry), ResourceKey.create((ResourceKey) key(registry), ResourceLocation.parse(id)));
+        var h = (java.util.Optional<?>) lookup.get((ResourceKey) key(registry), ResourceKey.create((ResourceKey) key(registry), new ResourceLocation(id)));
         if (h.isEmpty()) return registry + " " + id + " -";
         Object value = ((net.minecraft.core.Holder<?>) h.get()).value();
         var codec = (com.mojang.serialization.Codec<Object>) Class.forName(codecOwner).getField(codecField).get(null);
@@ -81,7 +81,7 @@ public final class ShimLootProbe {
         return registry + " " + id + " " + codec.encodeStart(ops, value).getOrThrow(IllegalStateException::new);
     }
 
-    private static ResourceKey<?> key(String name) { return ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace(name)); }
+    private static ResourceKey<?> key(String name) { return ResourceKey.createRegistryKey(new ResourceLocation(name)); }
 
     private static String setName(Object set) {
         for (String n : SETS) {

@@ -190,7 +190,7 @@ public final class PipelineTap implements ConnectionInternals.Tap {
         /** 바닐라 {@code Packet#type()}(손 인터페이스에는 없다) — 처리기가 종류를 물으면 답한다. 종류도 모르는 자리는 furnace:opaque. */
         public net.minecraft.network.protocol.PacketType<Opaque> type() {
             var id = item.packet() == null ? "furnace:opaque" : item.packet().type().name();
-            return new net.minecraft.network.protocol.PacketType<>(net.minecraft.network.protocol.PacketFlow.CLIENTBOUND, net.minecraft.resources.ResourceLocation.parse(id));
+            return new net.minecraft.network.protocol.PacketType<>(net.minecraft.network.protocol.PacketFlow.CLIENTBOUND, new net.minecraft.resources.ResourceLocation(id));
         }
     }
 

@@ -40,8 +40,8 @@ class EndPortalTravelTest {
         assertEquals(pig.uuid(), arrived.uuid());
         assertEquals(100.5, arrived.x(), 1e-9);
         assertEquals(0.5, arrived.z(), 1e-9);
-        assertEquals(90.0F, arrived.yRot(), 1e-6, "서쪽을 본다");
-        assertTrue(arrived.isOnPortalCooldown());
+        assertEquals(10.0F, arrived.yRot(), 1e-6, "엔티티는 보던 쪽 그대로(서쪽을 보는 것은 플레이어만)");
+        assertFalse(arrived.isOnPortalCooldown(), "엔드 차원문은 재사용 대기가 없다");
         for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
             assertTrue(B.is(end.getBlockState(new Pos(100 + dx, 48, dz)), "minecraft:obsidian"));
             for (int dy = 49; dy <= 51; dy++) assertTrue(B.isAir(end.getBlockState(new Pos(100 + dx, dy, dz))));
@@ -74,7 +74,7 @@ class EndPortalTravelTest {
         over.addFreshEntity(pig);
         over.tickEntities(5);
         assertFalse(pig.isRemoved(), "엔드가 없으면 남는다(바닐라 getLevel == null)");
-        assertTrue(pig.isOnPortalCooldown(), "시간은 찼으니 대기는 걸린다");
+        assertFalse(pig.isOnPortalCooldown());
     }
 
     @Test

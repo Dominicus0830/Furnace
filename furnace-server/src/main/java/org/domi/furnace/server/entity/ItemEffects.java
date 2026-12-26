@@ -63,7 +63,6 @@ public final class ItemEffects {
                 break;
             }
         }
-        p.vitals().resetCurrentImpulseContext();
         p.addCooldown(ItemContext.id("minecraft:item", "chorus_fruit"), 20);
     }
 

@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import com.google.common.base.Preconditions;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Warden;
@@ -37,8 +39,9 @@ public class WardenAngerChangeEvent extends EntityEvent implements Cancellable {
      *
      * @return triggering entity
      */
+    @NotNull
     public Entity getTarget() {
-        return this.target;
+        return target;
     }
 
     /**
@@ -47,8 +50,8 @@ public class WardenAngerChangeEvent extends EntityEvent implements Cancellable {
      * @return old anger level
      * @see Warden#getAnger(Entity)
      */
-    public @Range(from = 0, to = 150) int getOldAnger() {
-        return this.oldAnger;
+    public int getOldAnger() {
+        return oldAnger;
     }
 
     /**
@@ -57,8 +60,8 @@ public class WardenAngerChangeEvent extends EntityEvent implements Cancellable {
      * @return new anger level
      * @see Warden#getAnger(Entity)
      */
-    public @Range(from = 0, to = 150) int getNewAnger() {
-        return this.newAnger;
+    public int getNewAnger() {
+        return newAnger;
     }
 
     /**
@@ -67,27 +70,30 @@ public class WardenAngerChangeEvent extends EntityEvent implements Cancellable {
      * The anger of a warden is capped at 150.
      *
      * @param newAnger the new anger level, max 150
-     * @throws IllegalArgumentException if newAnger is greater than 150
      * @see Warden#setAnger(Entity, int)
+     * @throws IllegalArgumentException if newAnger is greater than 150
      */
-    public void setNewAnger(final @Range(from = 0, to = 150) int newAnger) {
-        Preconditions.checkArgument(newAnger <= 150, "newAnger must not be greater than 150");
+    public void setNewAnger(int newAnger) {
+        if (newAnger > 150)
+            throw new IllegalArgumentException("newAnger must not be greater than 150");
+
         this.newAnger = newAnger;
     }
 
+    @NotNull
     @Override
     public Warden getEntity() {
-        return (Warden) super.getEntity();
+        return (Warden) entity;
     }
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     @Override

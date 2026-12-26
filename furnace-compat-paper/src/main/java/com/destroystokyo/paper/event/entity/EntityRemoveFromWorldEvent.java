@@ -1,5 +1,8 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.bukkit.event.Event;
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.HandlerList;
@@ -12,29 +15,27 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class EntityRemoveFromWorldEvent extends EntityEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final World world;
 
-    @ApiStatus.Internal
-    public EntityRemoveFromWorldEvent(final Entity entity, final World world) {
-        super(entity);
-        this.world = world;
-    }
 
-    /**
-     * @return The world that the entity is being removed from
-     */
-    public World getWorld() {
-        return this.world;
-    }
 
-    @Override
+
+
+
+
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    public EntityRemoveFromWorldEvent(@NotNull Entity entity) {
+        super(entity);
+    }
+
+    private static final HandlerList handlers = new HandlerList();
 }

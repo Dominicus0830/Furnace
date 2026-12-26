@@ -665,7 +665,7 @@ public final class VanillaBlockProbe {
                     s.append(" danger");
                     java.lang.reflect.Method danger = type.getMethod("isBlockDangerous", BlockState.class);
                     for (String b : blocks) {
-                        Object st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(b)).defaultBlockState();
+                        Object st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new ResourceLocation(b)).defaultBlockState();
                         s.append(' ').append(cell(() -> danger.invoke(t, st)));
                     }
                     s.append(' ').append(type.getMethod("getDescriptionId").invoke(t)).append(' ').append(type.getMethod("toShortString").invoke(t));
@@ -762,7 +762,7 @@ public final class VanillaBlockProbe {
     }
 
     static Block block(String key) {
-        Block b = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(key));
+        Block b = BuiltInRegistries.BLOCK.get(new ResourceLocation(key));
         if (b == null || !BuiltInRegistries.BLOCK.getKey(b).toString().equals(key)) throw new IllegalArgumentException("no block " + key);
         return b;
     }

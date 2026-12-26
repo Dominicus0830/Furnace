@@ -2,8 +2,10 @@ package io.papermc.paper.event.entity;
 
 import org.bukkit.entity.Entity;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Fired when an entity is pushed by another entity's attack. The acceleration vector can be
@@ -12,14 +14,38 @@ import org.jetbrains.annotations.ApiStatus;
  * Note: Some entities might trigger this multiple times on the same entity
  * as multiple acceleration calculations are done.
  */
-public class EntityPushedByEntityAttackEvent extends EntityKnockbackEvent implements Cancellable {
+public class EntityPushedByEntityAttackEvent extends EntityEvent implements Cancellable {
 
-    private final Entity pushedBy;
+    private static final HandlerList handlers = new HandlerList();
 
-    @ApiStatus.Internal
-    public EntityPushedByEntityAttackEvent(final Entity entity, final EntityKnockbackEvent.Cause cause, final Entity pushedBy, final Vector knockback) {
-        super(entity, cause, knockback);
+    private final @NotNull Entity pushedBy;
+    private final @NotNull Vector acceleration;
+    private boolean cancelled = false;
+
+    public EntityPushedByEntityAttackEvent(@NotNull Entity entity, @NotNull Entity pushedBy, @NotNull Vector acceleration) {
+        super(entity);
         this.pushedBy = pushedBy;
+        this.acceleration = acceleration;
+    }
+
+    @NotNull
+    public HandlerList getHandlers() {
+        return handlers;
+    }
+
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
+    @Override
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    @Override
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
     /**
@@ -27,39 +53,18 @@ public class EntityPushedByEntityAttackEvent extends EntityKnockbackEvent implem
      *
      * @return the pushing entity
      */
+    @NotNull
     public Entity getPushedBy() {
-        return this.pushedBy;
+        return pushedBy;
     }
 
     /**
      * Gets the acceleration that will be applied to the affected entity.
      *
      * @return the acceleration vector
-     * @deprecated use {@link #getKnockback()}
      */
-    @Deprecated(since = "1.20.6", forRemoval = true)
+    @NotNull
     public Vector getAcceleration() {
-        return this.knockback; // TODO Clone in 1.21 to not instantly break what was technically already modifiable (call super.getKnockback())
-    }
-
-    /**
-     * Sets the relative acceleration that will be applied to the affected entity.
-     *
-     * @param acceleration the new acceleration vector
-     * @deprecated use {@link #setKnockback(Vector)}
-     */
-    @Deprecated(since = "1.20.6", forRemoval = true)
-    public void setAcceleration(final Vector acceleration) {
-        super.setKnockback(acceleration);
-    }
-
-    @Override
-    public boolean isCancelled() {
-        return super.isCancelled();
-    }
-
-    @Override
-    public void setCancelled(final boolean cancel) {
-        super.setCancelled(cancel);
+        return acceleration;
     }
 }

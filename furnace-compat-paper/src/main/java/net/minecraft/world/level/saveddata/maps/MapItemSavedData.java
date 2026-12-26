@@ -176,7 +176,7 @@ public class MapItemSavedData extends net.minecraft.world.level.saveddata.SavedD
     }
 
     private static ResourceKey<Level> dimensionOf(String name) {
-        return ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(name));
+        return ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, new ResourceLocation(name));
     }
 
     /** 번호마다 보기 하나(같은 번호는 늘 같은 객체 — 플러그인이 객체를 열쇠로 기억해도 되고, 옛 객체 쓰기가 새 지도로 가지 않는다). */

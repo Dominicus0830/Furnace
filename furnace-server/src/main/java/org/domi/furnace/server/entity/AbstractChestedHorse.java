@@ -1,4 +1,4 @@
-// 바닐라 AbstractChestedHorse(당나귀·노새): 상자를 달 수 있고(저장 'Items'), 달면 인벤토리가 5열(칸 16)로 늘어난다. 체력만 무작위(15~30), 속도 0.175.
+// 바닐라 AbstractChestedHorse(당나귀·노새): 상자를 달 수 있고(저장 'Items'), 달면 인벤토리가 5열(칸 17)로 늘어난다. 체력만 무작위(15~30), 속도 0.175.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.server.attribute.Attribute;
@@ -82,11 +82,11 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
         tag.putBoolean("ChestedHorse", hasChest());
         if (hasChest()) {
             NbtList items = new NbtList((byte) 10);
-            for (int i = 1; i < inventory.length; i++) {
+            for (int i = 2; i < inventory.length; i++) {
                 ItemStack s = inventory[i];
                 if (!s.isEmpty()) {
                     NbtCompound c = ItemStackNbt.write(s);
-                    c.putByte("Slot", (byte) (i - 1));
+                    c.putByte("Slot", (byte) i);
                     items.add(c);
                 }
             }
@@ -103,7 +103,7 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
             for (int i = 0; i < l.size(); i++) {
                 if (l.get(i) instanceof NbtCompound c) {
                     int slot = c.getByte("Slot") & 255;
-                    if (slot < inventory.length - 1) inventory[slot + 1] = ItemStackNbt.read(c);
+                    if (slot >= 2 && slot < inventory.length) inventory[slot] = ItemStackNbt.read(c);
                 }
             }
         }
@@ -135,10 +135,6 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
     @Override
     protected void followMother() { super.followMother(); }
 
-    /** AbstractChestedHorse.playGallopSound: 질주 소리에 10분의 1 확률로 숨소리(크기 ×0.6). */
     @Override
-    protected void playGallopSound(org.domi.furnace.server.block.BlockSounds.SoundType type) {
-        super.playGallopSound(type);
-        if (random.nextInt(10) == 0) playSound("minecraft:entity.horse.breathe", type.volume() * 0.6F, type.pitch());
-    }
+    public double getPassengersRidingOffset() { return super.getPassengersRidingOffset() - 0.25; }
 }

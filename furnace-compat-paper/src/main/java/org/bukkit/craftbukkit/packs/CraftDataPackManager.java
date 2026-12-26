@@ -7,9 +7,7 @@ import java.util.Objects;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.block.BlockType;
 import org.bukkit.entity.EntityType;
-import org.bukkit.inventory.ItemType;
 import org.bukkit.packs.DataPack;
 import org.bukkit.packs.DataPackManager;
 import org.domi.furnace.compat.paper.Compat;
@@ -57,20 +55,6 @@ public class CraftDataPackManager implements DataPackManager {
     }
 
     @Override
-    public boolean isEnabledByFeature(ItemType itemType, World world) {
-        Preconditions.checkArgument(itemType != null, "itemType cannot be null");
-        Preconditions.checkArgument(world != null, "world cannot be null");
-        return enabled(itemType.getKey(), world);
-    }
-
-    @Override
-    public boolean isEnabledByFeature(BlockType blockType, World world) {
-        Preconditions.checkArgument(blockType != null, "blockType cannot be null");
-        Preconditions.checkArgument(world != null, "world cannot be null");
-        return enabled(blockType.getKey(), world);
-    }
-
-    @Override
     public boolean isEnabledByFeature(EntityType entityType, World world) {
         Preconditions.checkArgument(entityType != null, "entityType cannot be null");
         Preconditions.checkArgument(world != null, "world cannot be null");
@@ -78,7 +62,7 @@ public class CraftDataPackManager implements DataPackManager {
         return enabled(entityType.getKey(), world);
     }
 
-    /** 바닐라 1.21.1 에서 기능 플래그가 필요한 아이템·블록·몹은 bundle 플래그의 주머니(bundle) 하나뿐이다. */
+    /** 바닐라 1.20.1 에서 기능 플래그가 필요한 아이템·블록·몹은 bundle 플래그의 주머니(bundle) 하나뿐이다. */
     private static boolean enabled(NamespacedKey key, World world) {
         if (!key.equals(NamespacedKey.minecraft("bundle"))) return true;
         List<String> flags = NmsChunks.bridge().enabledFeatureFlags();

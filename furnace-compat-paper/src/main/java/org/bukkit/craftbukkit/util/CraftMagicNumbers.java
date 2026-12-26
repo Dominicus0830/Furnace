@@ -30,19 +30,11 @@ public final class CraftMagicNumbers implements UnsafeValues {
     /** Paper: api-version 이 없는 플러그인이 옛 플러그인. */
     public static boolean isLegacy(org.bukkit.plugin.PluginDescriptionFile pdf) { return pdf.getAPIVersion() == null; }
 
-    @Override
-    public org.bukkit.damage.DamageSource.Builder createDamageSourceBuilder(org.bukkit.damage.DamageType damageType) {
-        return new org.bukkit.craftbukkit.damage.CraftDamageSourceBuilder(damageType);
-    }
-
-    @Override
-    public org.bukkit.damage.DamageEffect getDamageEffect(String key) { return org.bukkit.craftbukkit.damage.CraftDamageEffect.getById(key); }
-
     // ---- Material ↔ NMS
 
     public static Block getBlock(Material material) {
         if (material == null || !material.isBlock()) return null;
-        return NmsBlocks.registry().getOptional(net.minecraft.resources.ResourceLocation.parse(material.getKey().toString())).orElse(null);
+        return NmsBlocks.registry().getOptional(new net.minecraft.resources.ResourceLocation(material.getKey().toString())).orElse(null);
     }
 
     public static Item getItem(Material material) {
@@ -135,7 +127,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     private net.minecraft.nbt.CompoundTag deserializeNbtFromBytes(byte[] data) {
         try {
-            return net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(data), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            return net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(data));
         } catch (java.io.IOException e) {
             throw new RuntimeException(e);
         }
@@ -329,16 +321,6 @@ public final class CraftMagicNumbers implements UnsafeValues {
     }
 
     @Override
-    public java.util.List<net.kyori.adventure.text.Component> computeTooltipLines(org.bukkit.inventory.ItemStack itemStack,
-            io.papermc.paper.inventory.tooltip.TooltipContext tooltipContext, org.bukkit.entity.Player player) {
-        com.google.common.base.Preconditions.checkArgument(tooltipContext != null, "tooltipContext cannot be null");
-        var lines = org.domi.furnace.compat.nms.NmsChunks.bridge().tooltipLines(itemStack == null ? null : itemStack.asFurnace(),
-                tooltipContext.isAdvanced(), tooltipContext.isCreative(),
-                player == null ? null : ((org.bukkit.craftbukkit.entity.CraftPlayer) player).furnaceHandle());
-        return lines.stream().map(org.domi.furnace.compat.paper.AdventureBridge::component).toList();
-    }
-
-    @Override
     public net.kyori.adventure.text.serializer.gson.GsonComponentSerializer gsonComponentSerializer() {
         return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
     }
@@ -384,37 +366,6 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return rgb < 0 ? null : org.bukkit.Color.fromRGB(rgb);
     }
 
-    /** Paper: 레지스트리 물약을 찾아(없으면 NoSuchElementException) 그 효과·강화·연장 값을 돌려준다. */
-    @Override
-    public org.bukkit.potion.PotionType.InternalPotionData getInternalPotionData(org.bukkit.NamespacedKey key) {
-        var type = org.bukkit.potion.PotionType.byKey(key);
-        if (type == null) throw new java.util.NoSuchElementException("No value present");
-        return new org.bukkit.potion.PotionType.InternalPotionData() {
-            @Override public org.bukkit.potion.PotionEffectType getEffectType() { return type.getEffectType(); }
-            @Override public java.util.List<org.bukkit.potion.PotionEffect> getPotionEffects() { return type.getPotionEffects(); }
-            @Override public boolean isInstant() { return type.isInstant(); }
-            @Override public boolean isUpgradeable() { return type.isUpgradeable(); }
-            @Override public boolean isExtendable() { return type.isExtendable(); }
-            @Override public int getMaxLevel() { return type.getMaxLevel(); }
-        };
-    }
-
-    /** Paper: 엔티티 종류·유체 태그만. 태그가 없으면 null, 있으면 지금 내용을 읽는 이름 붙은 태그(데이터 팩 리로드 뒤 새 내용). */
-    @Override
-    public <A extends org.bukkit.Keyed, M> io.papermc.paper.registry.tag.Tag<A> getTag(io.papermc.paper.registry.tag.TagKey<A> tagKey) {
-        var registryKey = tagKey.registryKey();
-        if (registryKey != io.papermc.paper.registry.RegistryKey.ENTITY_TYPE && registryKey != io.papermc.paper.registry.RegistryKey.FLUID) {
-            throw new UnsupportedOperationException(registryKey + " doesn't have tags");
-        }
-        String registry = registryKey.key().asString();
-        String tag = tagKey.key().asString();
-        var values = org.domi.furnace.compat.paper.CompatTags.registries().tag(registry, tag);
-        if (values.isEmpty()) return null;
-        return new io.papermc.paper.registry.set.NamedRegistryKeySetImpl<>(tagKey, () ->
-                org.domi.furnace.compat.paper.CompatTags.registries().tag(registry, tag).orElse(java.util.List.of()).stream()
-                        .map(id -> io.papermc.paper.registry.TypedKey.create(registryKey, net.kyori.adventure.key.Key.key(id))).toList());
-    }
-
     @Override
     public String getTimingsServerName() { return "Unknown Server"; }
 
@@ -429,10 +380,4 @@ public final class CraftMagicNumbers implements UnsafeValues {
 
     @Override
     public byte[] processClass(PluginDescriptionFile pdf, String path, byte[] clazz) { return clazz; }
-
-    @Override
-    public io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager<org.bukkit.plugin.Plugin> createPluginLifecycleEventManager(
-            org.bukkit.plugin.java.JavaPlugin plugin, java.util.function.BooleanSupplier registrationCheck) {
-        return new org.domi.furnace.compat.lifecycle.PluginLifecycleManager<>(plugin, registrationCheck);
-    }
 }

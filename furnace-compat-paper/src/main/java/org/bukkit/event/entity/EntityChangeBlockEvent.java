@@ -1,5 +1,7 @@
 package org.bukkit.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
@@ -40,5 +42,13 @@ public class EntityChangeBlockEvent extends EntityEvent implements Cancellable {
 
     public Material getTo() { return to.getMaterial(); }
 
-    public BlockData getBlockData() { return to.clone(); }
+    /**
+     * Gets the data for the block that would be changed into
+     *
+     * @return the data for the block that would be changed into
+     */
+    @NotNull
+    public BlockData getBlockData() {
+        return to;
+    }
 }

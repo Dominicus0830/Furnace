@@ -40,13 +40,7 @@ public class PolarBear extends Animal implements NeutralMob {
         super.registerGoals();
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new PolarBearMeleeAttackGoal());
-        goalSelector.addGoal(1, new PanicGoal(this, 2.0) {
-            @Override
-            protected boolean shouldPanic() {
-                String t = getLastDamageType();
-                return t != null && org.domi.furnace.server.entity.damage.DamageType.byKey(t).isInTag(isBaby() ? "minecraft:panic_causes" : "minecraft:panic_environmental_causes");
-            }
-        });
+        goalSelector.addGoal(1, new PolarBearPanicGoal());
         goalSelector.addGoal(4, new FollowParentGoal(this, 1.25));
         goalSelector.addGoal(5, new RandomStrollGoal(this, 1.0));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, 6.0F));
@@ -94,7 +88,7 @@ public class PolarBear extends Animal implements NeutralMob {
 
     protected void playWarningSound() {
         if (warningSoundTicks <= 0) {
-            playSound("entity.polar_bear.warning", 1.0F, 1.0F);
+            playSound("entity.polar_bear.warning", 1.0F, getVoicePitch());
             warningSoundTicks = 40;
         }
     }
@@ -119,6 +113,20 @@ public class PolarBear extends Animal implements NeutralMob {
     public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
         if (data == null) data = new GroupData(1.0F);
         return super.finalizeSpawn(r, difficulty, data);
+    }
+
+    @Override
+    public boolean doHurtTarget(Targetable t) {
+        boolean hurt = t.hurtByMob(mobAttack(), (int) attributeValue(Attribute.ATTACK_DAMAGE), this);
+        if (hurt) enchantDamageEffects(t);
+        return hurt;
+    }
+
+    /** PolarBearPanicGoal: 맞은 새끼이거나 불붙었을 때만. */
+    private final class PolarBearPanicGoal extends PanicGoal {
+        PolarBearPanicGoal() { super(PolarBear.this, 2.0); }
+
+        @Override protected boolean shouldPanic() { return mob.getLastHurtByMob() != null && PolarBear.this.isBaby() || mob.isOnFire(); }
     }
 
     private final class PolarBearHurtByTargetGoal extends HurtByTargetGoal {
@@ -160,29 +168,28 @@ public class PolarBear extends Animal implements NeutralMob {
         PolarBearMeleeAttackGoal() { super(PolarBear.this, 1.25, true); }
 
         @Override
-        protected void checkAndPerformAttack(Targetable target) {
-            if (canPerformAttack(target)) {
+        protected void checkAndPerformAttack(Targetable target, double distSqr) {
+            double reach = getAttackReachSqr(target);
+            if (distSqr <= reach && isTimeToAttack()) {
                 resetAttackCooldown();
                 mob.doHurtTarget(target);
                 setStanding(false);
-            } else {
-                double dx = mob.x() - target.x(), dy = mob.y() - target.y(), dz = mob.z() - target.z();
-                double w = target.bbWidth() + 3.0F;
-                if (dx * dx + dy * dy + dz * dz < w * w) {
-                    if (isTimeToAttack()) {
-                        setStanding(false);
-                        resetAttackCooldown();
-                    }
-                    if (getTicksUntilNextAttack() <= 10) {
-                        setStanding(true);
-                        playWarningSound();
-                    }
-                } else {
-                    resetAttackCooldown();
+            } else if (distSqr <= reach * 2.0) {
+                if (isTimeToAttack()) {
                     setStanding(false);
+                    resetAttackCooldown();
                 }
+                if (getTicksUntilNextAttack() <= 10) {
+                    setStanding(true);
+                    playWarningSound();
+                }
+            } else {
+                resetAttackCooldown();
+                setStanding(false);
             }
         }
+
+        @Override protected double getAttackReachSqr(Targetable t) { return 4.0F + t.bbWidth(); }
 
         @Override
         public void stop() {

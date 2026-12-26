@@ -1,95 +1,169 @@
 package org.bukkit.persistence;
 
 import org.jetbrains.annotations.NotNull;
+
 /**
- * 영속 데이터 값의 종류. P 는 저장되는 기본 종류, C 는 플러그인이 다루는 종류다.
- * 기본 종류는 BYTE·SHORT·INTEGER·LONG·FLOAT·DOUBLE·STRING·BYTE_ARRAY·INTEGER_ARRAY·LONG_ARRAY·BOOLEAN·TAG_CONTAINER,
- * TAG_CONTAINER_ARRAY(옛 종류, NBT 로는 compound 의 목록), 목록 종류({@link #LIST}).
+ * This class represents an enum with a generic content type. It defines the
+ * types a custom tag can have.
+ * <p>
+ * This interface can be used to create your own custom
+ * {@link PersistentDataType} with different complex types. This may be useful
+ * for the likes of a UUIDTagType:
+ * <pre>
+ * {@code
+ * public class UUIDTagType implements PersistentDataType<byte[], UUID> {
+ *
+ *         {@literal @Override}
+ *         public Class<byte[]> getPrimitiveType() {
+ *             return byte[].class;
+ *         }
+ *
+ *         {@literal @Override}
+ *         public Class<UUID> getComplexType() {
+ *             return UUID.class;
+ *         }
+ *
+ *         {@literal @Override}
+ *         public byte[] toPrimitive(UUID complex, PersistentDataAdapterContext context) {
+ *             ByteBuffer bb = ByteBuffer.wrap(new byte[16]);
+ *             bb.putLong(complex.getMostSignificantBits());
+ *             bb.putLong(complex.getLeastSignificantBits());
+ *             return bb.array();
+ *         }
+ *
+ *         {@literal @Override}
+ *         public UUID fromPrimitive(byte[] primitive, PersistentDataAdapterContext context) {
+ *             ByteBuffer bb = ByteBuffer.wrap(primitive);
+ *             long firstLong = bb.getLong();
+ *             long secondLong = bb.getLong();
+ *             return new UUID(firstLong, secondLong);
+ *         }
+ *     }}</pre>
+ *
+ * @param <T> the primary object type that is stored in the given tag
+ * @param <Z> the retrieved object type when applying this tag type
  */
-public interface PersistentDataType<P, C> {
+public interface PersistentDataType<T, Z> {
 
-    Class<P> getPrimitiveType();
+    /*
+        The primitive one value types.
+     */
+    PersistentDataType<Byte, Byte> BYTE = new PrimitivePersistentDataType<>(Byte.class);
+    PersistentDataType<Short, Short> SHORT = new PrimitivePersistentDataType<>(Short.class);
+    PersistentDataType<Integer, Integer> INTEGER = new PrimitivePersistentDataType<>(Integer.class);
+    PersistentDataType<Long, Long> LONG = new PrimitivePersistentDataType<>(Long.class);
+    PersistentDataType<Float, Float> FLOAT = new PrimitivePersistentDataType<>(Float.class);
+    PersistentDataType<Double, Double> DOUBLE = new PrimitivePersistentDataType<>(Double.class);
 
-    Class<C> getComplexType();
+    /*
+        Boolean.
+     */
+    /**
+     * A convenience implementation to convert between Byte and Boolean as there is
+     * no native implementation for booleans. <br>
+     * Any byte value not equal to 0 is considered to be true.
+     */
+    PersistentDataType<Byte, Boolean> BOOLEAN = new BooleanPersistentDataType();
 
-    P toPrimitive(C complex, PersistentDataAdapterContext context);
+    /*
+        String.
+     */
+    PersistentDataType<String, String> STRING = new PrimitivePersistentDataType<>(String.class);
 
-    C fromPrimitive(P primitive, PersistentDataAdapterContext context);
+    /*
+        Primitive Arrays.
+     */
+    PersistentDataType<byte[], byte[]> BYTE_ARRAY = new PrimitivePersistentDataType<>(byte[].class);
+    PersistentDataType<int[], int[]> INTEGER_ARRAY = new PrimitivePersistentDataType<>(int[].class);
+    PersistentDataType<long[], long[]> LONG_ARRAY = new PrimitivePersistentDataType<>(long[].class);
 
-    PersistentDataType<Byte, Byte> BYTE = new Primitive<>(Byte.class);
-    PersistentDataType<Short, Short> SHORT = new Primitive<>(Short.class);
-    PersistentDataType<Integer, Integer> INTEGER = new Primitive<>(Integer.class);
-    PersistentDataType<Long, Long> LONG = new Primitive<>(Long.class);
-    PersistentDataType<Float, Float> FLOAT = new Primitive<>(Float.class);
-    PersistentDataType<Double, Double> DOUBLE = new Primitive<>(Double.class);
-    PersistentDataType<String, String> STRING = new Primitive<>(String.class);
-    PersistentDataType<byte[], byte[]> BYTE_ARRAY = new Primitive<>(byte[].class);
-    PersistentDataType<int[], int[]> INTEGER_ARRAY = new Primitive<>(int[].class);
-    PersistentDataType<long[], long[]> LONG_ARRAY = new Primitive<>(long[].class);
-    /** byte 0/1 로 저장한다. */
-    PersistentDataType<Byte, Boolean> BOOLEAN = new Mapped<>(Byte.class, Boolean.class,
-            (b, ctx) -> b != 0, (v, ctx) -> (byte) (v ? 1 : 0));
-    PersistentDataType<PersistentDataContainer, PersistentDataContainer> TAG_CONTAINER =
-            new Primitive<>(PersistentDataContainer.class);
-    /** 중첩 컨테이너의 배열(NBT 로는 compound 목록). Paper 에서도 쓰지 않기를 권하는 종류다. */
-    @Deprecated
-    PersistentDataType<PersistentDataContainer[], PersistentDataContainer[]> TAG_CONTAINER_ARRAY =
-            new Primitive<>(PersistentDataContainer[].class);
-    /** 목록 종류를 만드는 입구: {@code LIST.strings()}, {@code LIST.listTypeFrom(종류)}. */
-    ListPersistentDataTypeProvider LIST = new ListPersistentDataTypeProvider();
+    /*
+        Complex Arrays.
+     */
+    PersistentDataType<PersistentDataContainer[], PersistentDataContainer[]> TAG_CONTAINER_ARRAY = new PrimitivePersistentDataType<>(PersistentDataContainer[].class);
 
-    /** 기본 종류 그대로 쓰는 종류. */
-    final class Primitive<T> implements PersistentDataType<T, T> {
-        private final Class<T> type;
+    /*
+        Nested PersistentDataContainer.
+     */
+    PersistentDataType<PersistentDataContainer, PersistentDataContainer> TAG_CONTAINER = new PrimitivePersistentDataType<>(PersistentDataContainer.class);
 
-        Primitive(Class<T> type) { this.type = type; }
+    /**
+     * Returns the primitive data type of this tag.
+     *
+     * @return the class
+     */
+    @NotNull
+    Class<T> getPrimitiveType();
 
-        @Override
-        public Class<T> getPrimitiveType() { return type; }
+    /**
+     * Returns the complex object type the primitive value resembles.
+     *
+     * @return the class type
+     */
+    @NotNull
+    Class<Z> getComplexType();
 
-        @Override
-        public Class<T> getComplexType() { return type; }
+    /**
+     * Returns the primitive data that resembles the complex object passed to
+     * this method.
+     *
+     * @param complex the complex object instance
+     * @param context the context this operation is running in
+     * @return the primitive value
+     */
+    @NotNull
+    T toPrimitive(@NotNull Z complex, @NotNull PersistentDataAdapterContext context);
 
-        @Override
-        public T toPrimitive(T complex, PersistentDataAdapterContext context) { return complex; }
+    /**
+     * Creates a complex object based of the passed primitive value
+     *
+     * @param primitive the primitive value
+     * @param context the context this operation is running in
+     * @return the complex object instance
+     */
+    @NotNull
+    Z fromPrimitive(@NotNull T primitive, @NotNull PersistentDataAdapterContext context);
 
-        @Override
-        public T fromPrimitive(T primitive, PersistentDataAdapterContext context) { return primitive; }
+    /**
+     * A default implementation that simply exists to pass on the retrieved or
+     * inserted value to the next layer.
+     * <p>
+     * This implementation does not add any kind of logic, but is used to
+     * provide default implementations for the primitive types.
+     *
+     * @param <T> the generic type of the primitive objects
+     */
+    class PrimitivePersistentDataType<T> implements PersistentDataType<T, T> {
 
-        @Override
-        public String toString() { return "PersistentDataType." + type.getSimpleName(); }
-    }
+        private final Class<T> primitiveType;
 
-    /** 기본 종류를 다른 자바 종류로 바꿔 쓰는 종류(BOOLEAN). */
-    final class Mapped<P, C> implements PersistentDataType<P, C> {
-        interface Fn<A, B> { B apply(A a, PersistentDataAdapterContext ctx); }
-
-        private final Class<P> primitive;
-        private final Class<C> complex;
-        private final Fn<P, C> from;
-        private final Fn<C, P> to;
-
-        Mapped(Class<P> primitive, Class<C> complex, Fn<P, C> from, Fn<C, P> to) {
-            this.primitive = primitive;
-            this.complex = complex;
-            this.from = from;
-            this.to = to;
+        PrimitivePersistentDataType(@NotNull Class<T> primitiveType) {
+            this.primitiveType = primitiveType;
         }
 
+        @NotNull
         @Override
-        public Class<P> getPrimitiveType() { return primitive; }
+        public Class<T> getPrimitiveType() {
+            return primitiveType;
+        }
 
+        @NotNull
         @Override
-        public Class<C> getComplexType() { return complex; }
+        public Class<T> getComplexType() {
+            return primitiveType;
+        }
 
+        @NotNull
         @Override
-        public P toPrimitive(C value, PersistentDataAdapterContext context) { return to.apply(value, context); }
+        public T toPrimitive(@NotNull T complex, @NotNull PersistentDataAdapterContext context) {
+            return complex;
+        }
 
+        @NotNull
         @Override
-        public C fromPrimitive(P value, PersistentDataAdapterContext context) { return from.apply(value, context); }
-
-        @Override
-        public String toString() { return "PersistentDataType." + complex.getSimpleName(); }
+        public T fromPrimitive(@NotNull T primitive, @NotNull PersistentDataAdapterContext context) {
+            return primitive;
+        }
     }
 
     /**
@@ -121,48 +195,6 @@ public interface PersistentDataType<P, C> {
         @Override
         public Boolean fromPrimitive(@NotNull Byte primitive, @NotNull PersistentDataAdapterContext context) {
             return primitive != 0;
-        }
-    }
-
-    /**
-     * A default implementation that simply exists to pass on the retrieved or
-     * inserted value to the next layer.
-     * <p>
-     * This implementation does not add any kind of logic, but is used to
-     * provide default implementations for the primitive types.
-     *
-     * @param <P> the generic type of the primitive objects
-     */
-    class PrimitivePersistentDataType<P> implements PersistentDataType<P, P> {
-
-        private final Class<P> primitiveType;
-
-        PrimitivePersistentDataType(@NotNull Class<P> primitiveType) {
-            this.primitiveType = primitiveType;
-        }
-
-        @NotNull
-        @Override
-        public Class<P> getPrimitiveType() {
-            return primitiveType;
-        }
-
-        @NotNull
-        @Override
-        public Class<P> getComplexType() {
-            return primitiveType;
-        }
-
-        @NotNull
-        @Override
-        public P toPrimitive(@NotNull P complex, @NotNull PersistentDataAdapterContext context) {
-            return complex;
-        }
-
-        @NotNull
-        @Override
-        public P fromPrimitive(@NotNull P primitive, @NotNull PersistentDataAdapterContext context) {
-            return primitive;
         }
     }
 }

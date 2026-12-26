@@ -27,8 +27,6 @@ public interface PotionBrewer {
      * Resets potion mixes to their default, removing all custom ones.
      */
     void resetPotionMixes();
-    // Paper end
-
     /**
      * Creates a {@link PotionEffect} from the given {@link PotionEffectType},
      * applying duration modifiers and checks.
@@ -37,16 +35,9 @@ public interface PotionBrewer {
      * @param duration The duration in ticks
      * @param amplifier The amplifier of the effect
      * @return The resulting potion effect
-     * @deprecated use {@link PotionEffectType#createEffect(int, int)} instead.
      */
-    @Deprecated(forRemoval = true, since = "1.20.5") // Paper
     @NotNull
-    // Paper start - make default
-    default PotionEffect createEffect(@NotNull PotionEffectType potion, int duration, int amplifier) {
-        return potion.createEffect(duration, amplifier);
-    }
-    // Paper end
-
+    public PotionEffect createEffect(@NotNull PotionEffectType potion, int duration, int amplifier);
     /**
      * Returns a collection of {@link PotionEffect} that would be applied from
      * a potion with the given data value.
@@ -55,12 +46,9 @@ public interface PotionBrewer {
      * @return The list of effects
      * @deprecated Non-Functional
      */
-    @Deprecated(forRemoval = true, since = "1.20.5") // Paper
+    @Deprecated
     @NotNull
-    // Paper start - make default
-    default Collection<PotionEffect> getEffectsFromDamage(final int damage) {
-        return new java.util.ArrayList<>();
-    }
+    public Collection<PotionEffect> getEffectsFromDamage(int damage);
     // Paper end
 
     /**

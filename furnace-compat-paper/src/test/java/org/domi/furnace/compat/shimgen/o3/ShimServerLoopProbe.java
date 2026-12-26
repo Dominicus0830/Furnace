@@ -72,7 +72,7 @@ public final class ShimServerLoopProbe {
     /** Paper getCommandStorage 가 서버 명령 저장소를 보는가: NMS 로 넣은 값을 /data 가 고치고, 그 결과를 NMS 로 다시 읽는다. */
     public static String storage() throws Throwable {
         var cs = (net.minecraft.world.level.storage.CommandStorage) call("getCommandStorage", net.minecraft.world.level.storage.CommandStorage.class, new Class<?>[0]);
-        var id = net.minecraft.resources.ResourceLocation.parse("furnace:probe");
+        var id = new net.minecraft.resources.ResourceLocation("furnace:probe");
         var tag = new net.minecraft.nbt.CompoundTag();
         tag.putInt("x", 5);
         cs.set(id, tag);

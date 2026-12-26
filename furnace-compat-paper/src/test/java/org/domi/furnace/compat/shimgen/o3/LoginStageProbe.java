@@ -424,9 +424,9 @@ public final class LoginStageProbe {
         var make = Class.forName("net.minecraft.network.protocol.common.custom.BrandPayload").getConstructor(String.class);
         var changed = (net.minecraft.network.protocol.common.custom.CustomPacketPayload) make.newInstance("changed brand");
         lib.hook = (c, p) -> {
-            if (!(p instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket m) || m.payload().getClass() != make.getDeclaringClass()) return p;
+            if (!(p instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket m) || m.payload().getClass() != make.getDeclaringClass()) return p;
             was.add(String.valueOf(m.payload()));
-            return new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(changed);
+            return new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(changed);
         };
         try (Client c = new Client(port, 2)) {
             c.hello("Brand");

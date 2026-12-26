@@ -1,5 +1,7 @@
 package io.papermc.paper.event.block;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.block.Beacon;
 import org.bukkit.block.Block;
 import org.bukkit.event.HandlerList;
@@ -12,7 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class BeaconActivatedEvent extends BlockEvent {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     @ApiStatus.Internal
     public BeaconActivatedEvent(final Block block) {
@@ -24,16 +26,21 @@ public class BeaconActivatedEvent extends BlockEvent {
      *
      * @return the beacon that was activated.
      */
+    @NotNull
     public Beacon getBeacon() {
-        return (Beacon) this.block.getState();
+        return (Beacon) block.getState();
     }
 
+    @NotNull
     @Override
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

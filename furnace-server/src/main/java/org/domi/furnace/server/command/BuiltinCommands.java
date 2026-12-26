@@ -33,7 +33,6 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.FillBiomeCommand.register(d);
         org.domi.furnace.server.command.builtin.ForceLoadCommand.register(d);
         org.domi.furnace.server.command.builtin.FunctionCommands.registerFunction(d);
-        org.domi.furnace.server.command.builtin.FunctionCommands.registerExecuteBranch(d);
         org.domi.furnace.server.command.builtin.PlayerStateCommands.registerGameMode(d);
         org.domi.furnace.server.command.builtin.WorldCommands.registerGameRule(d);
         org.domi.furnace.server.command.builtin.ItemCommands.registerGive(d);
@@ -48,7 +47,6 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.ParticleCommand.register(d);
         org.domi.furnace.server.command.builtin.PlaceCommand.register(d);
         org.domi.furnace.server.command.builtin.SoundCommands.registerPlaySound(d);
-        org.domi.furnace.server.command.builtin.RandomCommand.register(d);
         org.domi.furnace.server.command.builtin.DataPackCommands.registerReload(d);
         org.domi.furnace.server.command.builtin.RecipeCommands.register(d);
         org.domi.furnace.server.command.builtin.FunctionCommands.registerReturn(d);
@@ -69,7 +67,6 @@ final class BuiltinCommands {
         org.domi.furnace.server.command.builtin.TeamCommand.register(d);
         org.domi.furnace.server.command.builtin.TeamMsgCommand.register(d);
         org.domi.furnace.server.command.builtin.TeleportCommand.register(d);
-        org.domi.furnace.server.command.builtin.TickCommand.register(d);
         org.domi.furnace.server.command.builtin.WorldCommands.registerTime(d);
         org.domi.furnace.server.command.builtin.TextCommands.registerTitle(d);
         org.domi.furnace.server.command.builtin.TriggerCommand.register(d);
@@ -91,6 +88,9 @@ final class BuiltinCommands {
         ServerCommands.registerSetIdleTimeout(d);
         ServerCommands.registerStop(d);
         PlayerListCommands.registerWhitelist(d);
+        if (Boolean.getBoolean(org.domi.furnace.server.command.builtin.TickTestCommand.PROPERTY)) {
+            org.domi.furnace.server.command.builtin.TickTestCommand.register(d);
+        }
         allowGrantedPermissions(d);
         registerNamespacedAliases(d);
     }

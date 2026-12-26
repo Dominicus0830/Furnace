@@ -1,5 +1,7 @@
 package com.destroystokyo.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import org.bukkit.Location;
 import org.bukkit.entity.Turtle;
 import org.bukkit.event.Cancellable;
@@ -12,12 +14,12 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class TurtleLayEggEvent extends EntityEvent implements Cancellable {
 
-    private static final HandlerList HANDLER_LIST = new HandlerList();
+
 
     private final Location location;
     private int eggCount;
 
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     @ApiStatus.Internal
     public TurtleLayEggEvent(final Turtle turtle, final Location location, final int eggCount) {
@@ -31,9 +33,9 @@ public class TurtleLayEggEvent extends EntityEvent implements Cancellable {
      *
      * @return The turtle
      */
-    @Override
+    @NotNull
     public Turtle getEntity() {
-        return (Turtle) super.getEntity();
+        return (Turtle) entity;
     }
 
     /**
@@ -41,8 +43,9 @@ public class TurtleLayEggEvent extends EntityEvent implements Cancellable {
      *
      * @return Location of eggs
      */
+    @NotNull
     public Location getLocation() {
-        return this.location.clone();
+        return location;
     }
 
     /**
@@ -51,7 +54,7 @@ public class TurtleLayEggEvent extends EntityEvent implements Cancellable {
      * @return Number of eggs
      */
     public int getEggCount() {
-        return this.eggCount;
+        return eggCount;
     }
 
     /**
@@ -59,9 +62,9 @@ public class TurtleLayEggEvent extends EntityEvent implements Cancellable {
      *
      * @param eggCount Number of eggs
      */
-    public void setEggCount(final int eggCount) {
+    public void setEggCount(int eggCount) {
         if (eggCount < 1) {
-            this.cancelled = true;
+            cancelled = true;
             return;
         }
         this.eggCount = Math.min(eggCount, 4);
@@ -69,20 +72,23 @@ public class TurtleLayEggEvent extends EntityEvent implements Cancellable {
 
     @Override
     public boolean isCancelled() {
-        return this.cancelled;
+        return cancelled;
     }
 
     @Override
-    public void setCancelled(final boolean cancel) {
-        this.cancelled = cancel;
+    public void setCancelled(boolean cancel) {
+        cancelled = cancel;
     }
 
-    @Override
+    @NotNull
     public HandlerList getHandlers() {
-        return HANDLER_LIST;
+        return handlers;
     }
 
+    @NotNull
     public static HandlerList getHandlerList() {
-        return HANDLER_LIST;
+        return handlers;
     }
+
+    private static final HandlerList handlers = new HandlerList();
 }

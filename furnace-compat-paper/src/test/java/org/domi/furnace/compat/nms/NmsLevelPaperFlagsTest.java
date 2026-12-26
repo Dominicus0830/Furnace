@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup;
+import io.papermc.paper.chunk.system.entity.EntityLookup;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

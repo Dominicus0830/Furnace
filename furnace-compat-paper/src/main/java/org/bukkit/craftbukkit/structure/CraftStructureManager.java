@@ -114,7 +114,7 @@ public class CraftStructureManager implements StructureManager {
     public Structure loadStructure(InputStream inputStream) throws IOException {
         Preconditions.checkArgument(inputStream != null, "inputStream cannot be null");
         // 바닐라 readStructure(InputStream): 크기 한도 없는 gzip NBT → readStructure(tag)
-        var tag = net.minecraft.nbt.NbtIo.readCompressed(inputStream, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        var tag = net.minecraft.nbt.NbtIo.readCompressed(inputStream);
         return new CraftStructure(st().readTemplate(tag.furnace()));
     }
 

@@ -479,22 +479,22 @@ public final class LevelData {
     private static Map<String, String> defaultGameRules() {
         Map<String, String> m = new LinkedHashMap<>();
         String[] kv = {
-                "globalSoundEvents", "true", "tntExplosionDropDecay", "false", "enderPearlsVanishOnDeath", "true",
+                "globalSoundEvents", "true", "tntExplosionDropDecay", "false",
                 "doFireTick", "true", "maxCommandChainLength", "65536", "doVinesSpread", "true",
                 "disableElytraMovementCheck", "false", "lavaSourceConversion", "false", "commandBlockOutput", "true",
-                "forgiveDeadPlayers", "true", "playersNetherPortalCreativeDelay", "1", "doMobSpawning", "true",
+                "forgiveDeadPlayers", "true", "doMobSpawning", "true",
                 "maxEntityCramming", "24", "universalAnger", "false", "playersSleepingPercentage", "100",
                 "snowAccumulationHeight", "1", "blockExplosionDropDecay", "true", "doImmediateRespawn", "false",
                 "naturalRegeneration", "true", "doMobLoot", "true", "fallDamage", "true", "doEntityDrops", "true",
-                "randomTickSpeed", "3", "playersNetherPortalDefaultDelay", "80", "spawnRadius", "10",
+                "randomTickSpeed", "3", "spawnRadius", "10",
                 "freezeDamage", "true", "sendCommandFeedback", "true", "doWardenSpawning", "true", "fireDamage", "true",
-                "reducedDebugInfo", "false", "waterSourceConversion", "true", "projectilesCanBreakBlocks", "true",
-                "announceAdvancements", "true", "drowningDamage", "true", "spawnChunkRadius", "2",
+                "reducedDebugInfo", "false", "waterSourceConversion", "true",
+                "announceAdvancements", "true", "drowningDamage", "true",
                 "disableRaids", "false", "doWeatherCycle", "true", "mobExplosionDropDecay", "true",
                 "doDaylightCycle", "true", "showDeathMessages", "true", "doTileDrops", "true", "doInsomnia", "true",
                 "keepInventory", "false", "doLimitedCrafting", "false", "mobGriefing", "true",
                 "commandModificationBlockLimit", "32768", "doTraderSpawning", "true", "logAdminCommands", "true",
-                "spectatorsGenerateChunks", "true", "doPatrolSpawning", "true", "maxCommandForkCount", "65536"};
+                "spectatorsGenerateChunks", "true", "doPatrolSpawning", "true"};
         for (int i = 0; i < kv.length; i += 2) m.put(kv[i], kv[i + 1]);
         return java.util.Collections.unmodifiableMap(m);
     }

@@ -1,5 +1,8 @@
 package org.bukkit.permissions;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -34,15 +37,29 @@ public class PermissionAttachment {
     /** 복사본. */
     public Map<String, Boolean> getPermissions() { return new LinkedHashMap<>(permissions); }
 
-    public void setPermission(String name, boolean value) {
-        permissions.put(name.toLowerCase(Locale.ROOT), value);
+    /**
+     * Sets a permission to the given value, by its fully qualified name
+     *
+     * @param name Name of the permission
+     * @param value New value of the permission
+     */
+    public void setPermission(@NotNull String name, boolean value) {
+        permissions.put(name.toLowerCase(java.util.Locale.ENGLISH), value);
         permissible.recalculatePermissions();
     }
 
     public void setPermission(Permission perm, boolean value) { setPermission(perm.getName(), value); }
 
-    public void unsetPermission(String name) {
-        permissions.remove(name.toLowerCase(Locale.ROOT));
+    /**
+     * Removes the specified permission from this attachment.
+     * <p>
+     * If the permission does not exist in this attachment, nothing will
+     * happen.
+     *
+     * @param name Name of the permission to remove
+     */
+    public void unsetPermission(@NotNull String name) {
+        permissions.remove(name.toLowerCase(java.util.Locale.ENGLISH));
         permissible.recalculatePermissions();
     }
 

@@ -1,6 +1,5 @@
 package org.domi.furnace.server.entity.motion;
 
-import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.effect.MobEffect;
 import org.domi.furnace.server.entity.ai.control.Mth;
 
@@ -13,18 +12,18 @@ public final class Travel {
 
     /** LivingEntity.travel(input) 의 isControlledByLocalInstance 뒤 본문: 물 → 용암 → 땅·공중. */
     public static void travel(MotionBody b, float inX, float inY, float inZ) {
-        double gravity = b.attributeValue(Attribute.GRAVITY);
+        double gravity = 0.08;
         boolean falling = b.vy() <= 0.0;
-        if (falling && b.hasEffect(MobEffect.SLOW_FALLING)) gravity = Math.min(gravity, 0.01);
+        if (falling && b.hasEffect(MobEffect.SLOW_FALLING)) gravity = 0.01;
         if (b.isInWater() && b.isAffectedByFluids() && !b.canStandOnFluidHere()) {
             double d1 = b.y();
             float f = b.isSprinting() ? 0.9F : b.getWaterSlowDown();
             float f1 = 0.02F;
-            float f2 = (float) b.attributeValue(Attribute.WATER_MOVEMENT_EFFICIENCY);
+            float f2 = Math.min(b.depthStrider(), 3.0F);
             if (!b.onGround()) f2 *= 0.5F;
             if (f2 > 0.0F) {
-                f += (0.54600006F - f) * f2;
-                f1 += (b.speed() - f1) * f2;
+                f += (0.54600006F - f) * f2 / 3.0F;
+                f1 += (b.speed() - f1) * f2 / 3.0F;
             }
             if (b.hasEffect(MobEffect.DOLPHINS_GRACE)) f = 0.96F;
             moveRelative(b, f1, inX, inY, inZ);
@@ -69,7 +68,7 @@ public final class Travel {
                 y -= gravity;
             }
             if (b.shouldDiscardFriction()) b.setDeltaMovement(mx, y, mz);
-            else b.setDeltaMovement(mx * friction, y * (b.isFlyingAnimal() ? friction : 0.98F), mz * friction);
+            else b.setDeltaMovement(mx * friction, y * 0.98F, mz * friction);
         }
     }
 

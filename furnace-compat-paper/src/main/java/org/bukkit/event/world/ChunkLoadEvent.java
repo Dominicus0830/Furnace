@@ -2,25 +2,41 @@ package org.bukkit.event.world;
 
 import org.bukkit.Chunk;
 import org.bukkit.event.HandlerList;
+import org.bukkit.generator.BlockPopulator;
+import org.jetbrains.annotations.NotNull;
 
+/**
+ * Called when a chunk is loaded
+ */
 public class ChunkLoadEvent extends ChunkEvent {
-
+    private static final HandlerList handlers = new HandlerList();
     private final boolean newChunk;
 
-    public ChunkLoadEvent(Chunk chunk) { this(chunk, false); }
-
-    public ChunkLoadEvent(Chunk chunk, boolean newChunk) {
+    public ChunkLoadEvent(@NotNull final Chunk chunk, final boolean newChunk) {
         super(chunk);
         this.newChunk = newChunk;
     }
 
-    /** 이번에 생성기가 처음 만든 청크인가(저장된 청크를 읽은 것이면 거짓) — 서버 ChunkLoadEvent 의 newChunk 를 그대로 잇는다(A15-04). */
-    public boolean isNewChunk() { return newChunk; }
+    /**
+     * Gets if this chunk was newly created or not.
+     * <p>
+     * <b>Note:</b> Do not use this to generated blocks in a newly generated chunk.
+     * Use a {@link BlockPopulator} instead.
+     *
+     * @return true if the chunk is new, otherwise false
+     */
+    public boolean isNewChunk() {
+        return newChunk;
+    }
 
-    private static final HandlerList handlers = new HandlerList();
-
+    @NotNull
     @Override
-    public HandlerList getHandlers() { return handlers; }
+    public HandlerList getHandlers() {
+        return handlers;
+    }
 
-    public static HandlerList getHandlerList() { return handlers; }
+    @NotNull
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
 }

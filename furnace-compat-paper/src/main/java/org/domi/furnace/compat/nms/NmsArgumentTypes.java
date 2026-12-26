@@ -55,7 +55,7 @@ public final class NmsArgumentTypes {
             try {
                 Class<?> argument = Class.forName(e.argumentClass(), false, loader);
                 Object info = info(e.how(), loader);
-                Registry.register(registry, ResourceLocation.parse(e.id()), info);
+                Registry.register(registry, new ResourceLocation(e.id()), info);
                 ArgumentTypeInfos.furnaceRegister(argument, info);
                 last = info;
             } catch (ClassNotFoundException | NoClassDefFoundError missing) {

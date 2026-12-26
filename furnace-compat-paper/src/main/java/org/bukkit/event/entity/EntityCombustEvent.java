@@ -12,19 +12,16 @@ import org.jetbrains.annotations.NotNull;
  */
 public class EntityCombustEvent extends EntityEvent implements Cancellable {
     private static final HandlerList handlers = new HandlerList();
-    private float duration;
+    private int duration;
     private boolean cancel;
 
-    @Deprecated
     public EntityCombustEvent(@NotNull final Entity combustee, final int duration) {
-        this(combustee, (float) duration);
-    }
-
-    public EntityCombustEvent(@NotNull final Entity combustee, final float duration) {
         super(combustee);
         this.duration = duration;
         this.cancel = false;
     }
+
+
 
     @Override
     public boolean isCancelled() {
@@ -40,21 +37,11 @@ public class EntityCombustEvent extends EntityEvent implements Cancellable {
      * @return the amount of time (in seconds) the combustee should be alight
      *     for
      */
-    public float getDuration() {
+    public int getDuration() {
         return duration;
     }
 
-    /**
-     * The number of seconds the combustee should be alight for.
-     * <p>
-     * This value will only ever increase the combustion time, not decrease
-     * existing combustion times.
-     *
-     * @param duration the time in seconds to be alight for.
-     */
-    public void setDuration(float duration) {
-        this.duration = duration;
-    }
+
 
     /**
      * The number of seconds the combustee should be alight for.

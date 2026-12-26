@@ -187,13 +187,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return createExplosion(loc.getX(), loc.getY(), loc.getZ(), power, setFire, breakBlocks, source);
     }
 
-    /** Paper: 블록을 안 부수면 NONE, 아니면 MOB(원인이 null 이어도). */
-    @Override
-    public boolean createExplosion(org.bukkit.entity.Entity source, org.bukkit.Location loc, float power, boolean setFire, boolean breakBlocks, boolean excludeSourceFromDamage) {
-        return handle.createExplosionNow(source == null ? null : ((org.bukkit.craftbukkit.entity.CraftEntity) source).furnaceHandle(), loc.getX(), loc.getY(), loc.getZ(), power, setFire,
-                breakBlocks ? org.domi.furnace.api.world.ExplosionInteraction.MOB : org.domi.furnace.api.world.ExplosionInteraction.NONE, excludeSourceFromDamage);
-    }
-
     @Override
     public boolean isHardcore() { return handle.isHardcore(); }
 
@@ -319,7 +312,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
                 : org.bukkit.entity.Trident.class.isAssignableFrom(clazz) ? "minecraft:trident" : "minecraft:arrow";
         var e = handle.spawnArrowNow(key, Compat.location(location), direction.getX(), direction.getY(), direction.getZ(), speed, spread);
         org.bukkit.entity.AbstractArrow out = (org.bukkit.entity.AbstractArrow) Compat.entity(e);
-        if (org.bukkit.entity.TippedArrow.class.isAssignableFrom(clazz)) ((org.bukkit.entity.Arrow) out).setBasePotionType(org.bukkit.potion.PotionType.WATER);   // Paper: 팁 화살은 물병 기본 효과
+        if (org.bukkit.entity.TippedArrow.class.isAssignableFrom(clazz)) ((org.bukkit.entity.Arrow) out).setBasePotionData(new org.bukkit.potion.PotionData(org.bukkit.potion.PotionType.WATER));   // Paper: 팁 화살은 물병 기본 효과
         return clazz.cast(out);
     }
 
@@ -378,39 +371,25 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz) { return spawn(location, clazz, (java.util.function.Consumer<? super T>) null); }
-
-    @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function) {
-        return spawn0(location, clazz, function, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, true);
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz) {
+        return spawn0(location, clazz, null, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, true);
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, org.bukkit.util.Consumer<T> function,
             org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason) {
-        return spawn0(location, clazz, function, reason, true);
+        return spawn0(location, clazz, function == null ? null : function::accept, reason, true);
     }
 
     @Override
-    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, boolean randomizeData, java.util.function.Consumer<? super T> function) {
-        return spawn0(location, clazz, function, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData);
-    }
-
-    @Override
-    public <T extends org.bukkit.entity.LivingEntity> T spawn(org.bukkit.Location location, Class<T> clazz,
-            org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason reason, boolean randomizeData, java.util.function.Consumer<? super T> function) {
-        return spawn0(location, clazz, function, reason, randomizeData);
+    public <T extends org.bukkit.entity.Entity> T spawn(org.bukkit.Location location, Class<T> clazz, boolean randomizeData, org.bukkit.util.Consumer<T> function) {
+        return spawn0(location, clazz, function == null ? null : function::accept, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData);
     }
 
     // ---- RegionAccessor 의 읽기(2026-12-23, Paper CraftRegionAccessor 본문과 같은 규칙)
 
     @Override
     public org.bukkit.block.BlockState getBlockState(int x, int y, int z) { return getBlockAt(x, y, z).getState(); }
-
-    @Override
-    public io.papermc.paper.block.fluid.FluidData getFluidData(int x, int y, int z) {
-        return io.papermc.paper.block.fluid.PaperFluidData.createData(getHandle().getFluidState(new net.minecraft.core.BlockPos(x, y, z)));
-    }
 
     @Override
     public io.papermc.paper.world.MoonPhase getMoonPhase() { return io.papermc.paper.world.MoonPhase.getPhase(getFullTime() / 24000L); }
@@ -431,8 +410,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public boolean hasCollisionsIn(org.bukkit.util.BoundingBox box) {
         var at = new net.minecraft.world.phys.AABB(box.getMinX(), box.getMinY(), box.getMinZ(), box.getMaxX(), box.getMaxY(), box.getMaxZ());
-        return ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.getCollisions(getHandle(), null, at, null, null,
-                ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_FLAG_CHECK_ONLY, null, null);
+        return io.papermc.paper.util.CollisionUtil.getCollisions(getHandle(), null, at, null, null,
+                io.papermc.paper.util.CollisionUtil.COLLISION_FLAG_CHECK_ONLY, null, null);
     }
 
     private <T extends org.bukkit.entity.Entity> T spawn0(org.bukkit.Location location, Class<T> clazz, java.util.function.Consumer<? super T> function,
@@ -449,13 +428,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return clazz.cast(Compat.entity(e));
     }
 
-    /** Paper CraftRegionAccessor#createEntity(location, clazz): 만들기만 한다. 월드에는 {@link #addEntity} 로 넣는다. */
-    @Override
-    public <T extends org.bukkit.entity.Entity> T createEntity(org.bukkit.Location location, Class<T> clazz) throws IllegalArgumentException {
-        @SuppressWarnings("unchecked") T out = (T) makeEntity(location, clazz).getBukkitEntity();
-        return out;
-    }
-
     /** 만드는 일은 {@link #spawn} 과 같은 서버 길(종류별 생성자)이 하고, 그 엔티티의 NBT 로 월드 밖 엔티티를 만든다. location 칸을 가진 region 스레드에서만 된다. */
     @Override
     public net.minecraft.world.entity.Entity makeEntity(org.bukkit.Location location, Class<? extends org.bukkit.entity.Entity> clazz) throws IllegalArgumentException {
@@ -467,19 +439,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
                 .orElseThrow(() -> new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName()));
         if (target.prepare() != null) target.prepare().accept(made.getBukkitEntity());
         return made;
-    }
-
-    /** Paper CraftRegionAccessor#addEntity(entity): 스폰 이유 CUSTOM 으로 승객과 함께 넣는다. */
-    @Override
-    public <T extends org.bukkit.entity.Entity> T addEntity(T entity) {
-        com.google.common.base.Preconditions.checkArgument(!entity.isInWorld(), "Entity has already been added to a world");
-        net.minecraft.world.entity.Entity nms = ((org.bukkit.craftbukkit.entity.CraftEntity) entity).getHandle();
-        if (nms.level() != getHandle()) {
-            nms = nms.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(getHandle(), nms, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
-        }
-        getHandle().tryAddFreshEntityWithPassengers(nms, org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);
-        @SuppressWarnings("unchecked") T out = (T) nms.getBukkitEntity();
-        return out;
     }
 
     // ---- 메타데이터(월드 UID 로)
@@ -543,19 +502,13 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public org.bukkit.util.RayTraceResult rayTraceEntities(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
-            java.util.function.Predicate<? super org.bukkit.entity.Entity> filter) {
+            java.util.function.Predicate<org.bukkit.entity.Entity> filter) {
         return rayTraceEntities(start, direction, maxDistance, 0.0D, filter);
     }
 
     @Override
     public org.bukkit.util.RayTraceResult rayTraceEntities(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance, double raySize,
-            java.util.function.Predicate<? super org.bukkit.entity.Entity> filter) {
-        return rayTraceEntities((io.papermc.paper.math.Position) start, direction, maxDistance, raySize, filter);
-    }
-
-    @Override
-    public org.bukkit.util.RayTraceResult rayTraceEntities(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance, double raySize,
-            java.util.function.Predicate<? super org.bukkit.entity.Entity> filter) {
+            java.util.function.Predicate<org.bukkit.entity.Entity> filter) {
         checkRay(start, direction);
         if (maxDistance < 0.0D) return null;
         org.bukkit.util.Vector startPos = start.toVector();
@@ -595,12 +548,11 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public org.bukkit.util.RayTraceResult rayTraceBlocks(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
             org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks) {
-        return rayTraceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks, null);
+        return traceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks);
     }
 
-    @Override
-    public org.bukkit.util.RayTraceResult rayTraceBlocks(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance,
-            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, java.util.function.Predicate<? super Block> canCollide) {
+    private org.bukkit.util.RayTraceResult traceBlocks(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
+            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks) {
         checkRay(start, direction);
         check(fluidCollisionMode != null, "FluidCollisionMode cannot be null");
         if (maxDistance < 0.0D) return null;
@@ -610,8 +562,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case SOURCE_ONLY -> org.domi.furnace.api.world.FluidPick.SOURCE_ONLY;
             case NEVER -> org.domi.furnace.api.world.FluidPick.NONE;
         };
-        java.util.function.Predicate<BlockPos> pass = canCollide == null ? null : p -> canCollide.test(getBlockAt(p.x(), p.y(), p.z()));
-        var hit = handle.rayTraceBlocksNow(start.x(), start.y(), start.z(), start.x() + dir.getX(), start.y() + dir.getY(), start.z() + dir.getZ(), fluid, ignorePassableBlocks, pass);
+        var hit = handle.rayTraceBlocksNow(start.getX(), start.getY(), start.getZ(), start.getX() + dir.getX(), start.getY() + dir.getY(), start.getZ() + dir.getZ(), fluid, ignorePassableBlocks, null);
         if (hit.isEmpty()) return null;
         var h = hit.get();
         return new org.bukkit.util.RayTraceResult(new org.bukkit.util.Vector(h.x(), h.y(), h.z()), getBlockAt(h.pos().x(), h.pos().y(), h.pos().z()),
@@ -620,15 +571,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public org.bukkit.util.RayTraceResult rayTrace(org.bukkit.Location start, org.bukkit.util.Vector direction, double maxDistance,
-            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, java.util.function.Predicate<? super org.bukkit.entity.Entity> filter) {
-        return rayTrace(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks, raySize, filter, null);
-    }
-
-    @Override
-    public org.bukkit.util.RayTraceResult rayTrace(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction, double maxDistance,
-            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, java.util.function.Predicate<? super org.bukkit.entity.Entity> filter,
-            java.util.function.Predicate<? super Block> canCollide) {
-        org.bukkit.util.RayTraceResult blockHit = rayTraceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks, canCollide);
+            org.bukkit.FluidCollisionMode fluidCollisionMode, boolean ignorePassableBlocks, double raySize, java.util.function.Predicate<org.bukkit.entity.Entity> filter) {
+        org.bukkit.util.RayTraceResult blockHit = rayTraceBlocks(start, direction, maxDistance, fluidCollisionMode, ignorePassableBlocks);
         org.bukkit.util.Vector startVec = null;
         double blockHitDistance = maxDistance;
         // 블록을 맞았으면 엔티티 탐색 거리를 거기까지로 줄인다
@@ -644,10 +588,10 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     /** Paper CraftWorld 의 시작점·방향 검사(문구까지 같다). */
-    private void checkRay(io.papermc.paper.math.Position start, org.bukkit.util.Vector direction) {
+    private void checkRay(org.bukkit.Location start, org.bukkit.util.Vector direction) {
         check(start != null, "Location start cannot be null");
-        check(!(start instanceof org.bukkit.Location location) || this.equals(location.getWorld()), "Location start cannot be in a different world");
-        check(start.isFinite(), "Location start is not finite");
+        check(this.equals(start.getWorld()), "Location start cannot be in a different world");
+        check(Double.isFinite(start.getX()) && Double.isFinite(start.getY()) && Double.isFinite(start.getZ()), "Location start is not finite");
         check(direction != null, "Vector direction cannot be null");
         direction.checkFinite();
         check(direction.lengthSquared() > 0, "Direction's magnitude (" + direction.lengthSquared() + ") need to be greater than 0");
@@ -786,44 +730,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return awaitFor(handle.structureStarts(x, z), 60);
     }
 
-    private java.util.List<org.bukkit.generator.structure.GeneratedStructure> generatedStructures(int x, int z, java.util.function.Predicate<org.domi.furnace.api.world.StructureStartInfo> keep) {
-        java.util.List<org.bukkit.generator.structure.GeneratedStructure> out = new java.util.ArrayList<>();
-        for (var info : structureStartsAt(x, z)) {
-            if (keep.test(info)) out.add(new org.bukkit.craftbukkit.generator.structure.CraftGeneratedStructure(handle.dimension(), info));
-        }
-        return out;
-    }
-
-    @Override
-    public java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(int x, int z) { return generatedStructures(x, z, i -> true); }
-
-    @Override
-    public java.util.Collection<org.bukkit.generator.structure.GeneratedStructure> getStructures(int x, int z, org.bukkit.generator.structure.Structure structure) {
-        com.google.common.base.Preconditions.checkArgument(structure != null, "Structure cannot be null");
-        String key = structure.getKey().toString();
-        return generatedStructures(x, z, i -> i.structure().equals(key));
-    }
-
-    @Override
-    public boolean hasStructureAt(io.papermc.paper.math.Position position, org.bukkit.generator.structure.Structure structure) {
-        int bx = position.blockX(), by = position.blockY(), bz = position.blockZ();
-        String key = structure.getKey().toString();
-        for (var info : structureStartsAt(bx >> 4, bz >> 4)) {
-            if (!info.structure().equals(key)) continue;   // 바닐라 structureHasPieceAt: 조각 하나라도 칸을 담으면(전체 상자는 보지 않는다)
-            for (var piece : info.pieces()) if (piece.contains(bx, by, bz)) return true;
-        }
-        return false;
-    }
-
     @Override
     public org.bukkit.boss.DragonBattle getEnderDragonBattle() {
         return handle.hasDragonFight() ? new org.bukkit.craftbukkit.boss.CraftDragonBattle(handle.dimension()) : null;
-    }
-
-    @Override
-    public org.bukkit.Raid getRaid(int id) {
-        for (var info : awaitRaids(whole().allRaids())) if (info.id() == id) return new CraftRaid(info);
-        return null;
     }
 
     @Override
@@ -902,24 +811,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public void setPVP(boolean pvp) { handle.setPvp(pvp); }
-
-    @Override
-    public boolean isVoidDamageEnabled() { return handle.isVoidDamageEnabled(); }
-
-    @Override
-    public void setVoidDamageEnabled(boolean enabled) { handle.setVoidDamageEnabled(enabled); }
-
-    @Override
-    public float getVoidDamageAmount() { return handle.voidDamageAmount(); }
-
-    @Override
-    public void setVoidDamageAmount(float amount) { handle.setVoidDamageAmount(amount); }
-
-    @Override
-    public double getVoidDamageMinBuildHeightOffset() { return handle.voidDamageMinBuildHeightOffset(); }
-
-    @Override
-    public void setVoidDamageMinBuildHeightOffset(double minBuildHeightOffset) { handle.setVoidDamageMinBuildHeightOffset(minBuildHeightOffset); }
 
     @Override
     public boolean getAllowAnimals() { return handle.allowsAnimalSpawns(); }
@@ -1114,16 +1005,22 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     }
 
     @Override
-    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<? super org.bukkit.entity.Item> function) {
-        return drop(loc, item, false, function);
+    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item) { return drop(loc, item, false, null); }
+
+    @Override
+    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, org.bukkit.util.Consumer<org.bukkit.entity.Item> function) {
+        return drop(loc, item, false, function == null ? null : function::accept);
     }
 
     @Override
-    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<? super org.bukkit.entity.Item> function) {
-        return drop(loc, item, true, function);
+    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item) { return drop(loc, item, true, null); }
+
+    @Override
+    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, org.bukkit.util.Consumer<org.bukkit.entity.Item> function) {
+        return drop(loc, item, true, function == null ? null : function::accept);
     }
 
-    private org.bukkit.entity.Item drop(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, boolean naturally, java.util.function.Consumer<? super org.bukkit.entity.Item> function) {
+    private org.bukkit.entity.Item drop(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, boolean naturally, java.util.function.Consumer<org.bukkit.entity.Item> function) {
         if (loc == null) throw new IllegalArgumentException("Location cannot be null");
         if (item == null) throw new IllegalArgumentException("ItemStack cannot be null");
         org.bukkit.entity.Item[] out = new org.bukkit.entity.Item[1];
@@ -1239,13 +1136,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         handle.setGameRule((org.domi.furnace.api.world.GameRule<Integer>) rule, v);
     }
 
+    private volatile boolean keepSpawnInMemory = true;
+
     @Override
-    public boolean getKeepSpawnInMemory() { return getGameRuleValue(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS) > 0; }
+    public boolean getKeepSpawnInMemory() { return keepSpawnInMemory; }
 
     @Override
     public void setKeepSpawnInMemory(boolean keepLoaded) {
-        if (keepLoaded) setGameRule(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS, getGameRuleDefault(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS));
-        else setGameRule(org.bukkit.GameRule.SPAWN_CHUNK_RADIUS, 0);
+        keepSpawnInMemory = keepLoaded;
+        if (keepLoaded) handle.enableSpawnChunks();
     }
 
     // ---- 나무 생성(T-141 E5) — Paper 1.21.1 CraftWorld·CraftRegionAccessor#generateTree
@@ -1271,7 +1170,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case ACACIA -> "minecraft:acacia";
             case DARK_OAK -> "minecraft:dark_oak";
             case MEGA_REDWOOD -> "minecraft:mega_spruce";
-            case MEGA_PINE -> "minecraft:mega_pine";
             case TALL_BIRCH -> "minecraft:super_birch_bees_0002";
             case CHORUS_PLANT -> null;
             case CRIMSON_FUNGUS -> "minecraft:crimson_fungus_planted";
@@ -1280,7 +1178,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             case MANGROVE -> "minecraft:mangrove";
             case TALL_MANGROVE -> "minecraft:tall_mangrove";
             case CHERRY -> "minecraft:cherry";
-            case TREE, CUSTOM -> "minecraft:oak";
+            case TREE -> "minecraft:oak";
         };
     }
 
@@ -1294,7 +1192,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean generateTree(org.bukkit.Location location, java.util.Random random, org.bukkit.TreeType type,
-            java.util.function.Consumer<? super org.bukkit.block.BlockState> stateConsumer) {
+            org.bukkit.util.Consumer<org.bukkit.block.BlockState> stateConsumer) {
         return generateTree(location, random, type, stateConsumer == null ? null : (java.util.function.Predicate<org.bukkit.block.BlockState>) state -> {
             stateConsumer.accept(state);
             return true;
@@ -1343,32 +1241,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     // ---- 소리·입자(H4 묶음 C) — Paper CraftWorld 와 같이 null 인자는 조용히 넘어간다
 
-    @Override
-    public void playSound(org.bukkit.Location location, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
-        if (sound == null) return;
-        playSound(location, CompatEffects.key(sound), category, volume, pitch, seed);
-    }
-
-    @Override
-    public void playSound(org.bukkit.Location location, String sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
-        if (location == null || sound == null || category == null) return;
-        handle.playSound(CompatEffects.sound(sound, category, volume, pitch), location.getX(), location.getY(), location.getZ(), seed);
-    }
-
-    @Override
-    public void playSound(org.bukkit.entity.Entity entity, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
-        if (sound == null) return;
-        playSound(entity, CompatEffects.key(sound), category, volume, pitch, seed);
-    }
-
-    @Override
-    public void playSound(org.bukkit.entity.Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch, long seed) {
-        if (!(entity instanceof org.bukkit.craftbukkit.entity.CraftEntity ce) || sound == null || category == null) return;
-        org.domi.furnace.api.entity.Entity fe = ce.furnaceHandle();
-        if (!fe.location().world().equals(handle.dimension())) return;   // Paper: 다른 월드의 엔티티면 아무 일도 없다
-        handle.playSound(CompatEffects.sound(sound, category, volume, pitch), fe, seed);
-    }
-
     // ---- 레벨 이벤트(Paper CraftWorld#playEffect) — 같은 월드에서 (int) 거리² ≤ radius² 인 플레이어에게 level_event
 
     @Override
@@ -1412,7 +1284,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         String key = handle.biomeNow(new BlockPos(x, y, z))
                 .orElseThrow(() -> new UnsupportedFeature("World#getBiome(unloaded chunk)", "Furnace does not load a chunk synchronously to read a biome - call it on a loaded chunk"));
         NamespacedKey k = NamespacedKey.fromString(key);
-        org.bukkit.block.Biome b = k == null ? null : org.bukkit.block.Biome.byKey(k);
+        org.bukkit.block.Biome b = k == null ? null : org.bukkit.Registry.BIOME.get(k);
         return b != null ? b : org.bukkit.block.Biome.CUSTOM;   // CraftBlock.biomeBaseToBiome: 레지스트리에 없는 바이옴은 CUSTOM
     }
 
@@ -1428,7 +1300,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     private static org.bukkit.block.Biome bukkitBiome(String key) {
         NamespacedKey k = NamespacedKey.fromString(key);
-        org.bukkit.block.Biome b = k == null ? null : org.bukkit.block.Biome.byKey(k);
+        org.bukkit.block.Biome b = k == null ? null : org.bukkit.Registry.BIOME.get(k);
         return b != null ? b : org.bukkit.block.Biome.CUSTOM;
     }
 
@@ -1517,26 +1389,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     // ---- 바이옴·구조물 찾기(Paper CraftWorld#locateNearest*)
 
     @Override
-    public org.bukkit.util.BiomeSearchResult locateNearestBiome(org.bukkit.Location origin, int radius, org.bukkit.block.Biome... biomes) {
-        return locateNearestBiome(origin, radius, 32, 64, biomes);
-    }
-
-    @Override
-    public org.bukkit.util.BiomeSearchResult locateNearestBiome(org.bukkit.Location origin, int radius, int horizontalInterval, int verticalInterval,
-                                                                org.bukkit.block.Biome... biomes) {
-        java.util.Set<String> keys = new java.util.HashSet<>();
-        for (org.bukkit.block.Biome biome : biomes) {
-            if (biome == null || biome == org.bukkit.block.Biome.CUSTOM) throw new IllegalArgumentException("Cannot convert '" + biome + "' to a minecraft biome");
-            keys.add(biome.getKey().toString());
-        }
-        var found = handle.locateBiomeNow((int) Math.floor(origin.getX()), (int) Math.floor(origin.getY()), (int) Math.floor(origin.getZ()), radius,
-                horizontalInterval, verticalInterval, keys);
-        if (found.isEmpty()) return null;
-        var f = found.get();
-        return new org.bukkit.craftbukkit.util.CraftBiomeSearchResult(bukkitBiome(f.biome()), new org.bukkit.Location(this, f.x(), f.y(), f.z()));
-    }
-
-    @Override
     public org.bukkit.util.StructureSearchResult locateNearestStructure(org.bukkit.Location origin, org.bukkit.generator.structure.Structure structure, int radius,
                                                                         boolean findUnexplored) {
         return locateNearestStructure(origin, java.util.List.of(structure), radius, findUnexplored);
@@ -1559,7 +1411,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         var found = handle.locateStructureNow((int) Math.floor(origin.getX()), (int) Math.floor(origin.getY()), (int) Math.floor(origin.getZ()), radius, findUnexplored, keys);
         if (found.isEmpty()) return null;
         var f = found.get();
-        return new org.bukkit.craftbukkit.util.CraftStructureSearchResult(org.bukkit.Registry.STRUCTURE.getOrThrow(org.bukkit.NamespacedKey.fromString(f.structure())),
+        return new org.bukkit.craftbukkit.util.CraftStructureSearchResult(org.bukkit.Registry.STRUCTURE.get(org.bukkit.NamespacedKey.fromString(f.structure())),
                 new org.bukkit.Location(this, f.x(), f.y(), f.z()));
     }
 
@@ -1607,5 +1459,69 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             result = locateNearestStructure(origin, org.bukkit.generator.structure.Structure.BASTION_REMNANT, radius, findUnexplored);
         }
         return result == null ? null : result.getLocation();
+    }
+    @Override
+    public void playSound(org.bukkit.Location location, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (sound == null) return;
+        playSound(location, org.domi.furnace.compat.paper.CompatEffects.key(sound), category, volume, pitch);
+    }
+
+    @Override
+    public void playSound(org.bukkit.entity.Entity entity, org.bukkit.Sound sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (sound == null) return;
+        playSound(entity, org.domi.furnace.compat.paper.CompatEffects.key(sound), category, volume, pitch);
+    }
+
+    @Override
+    public void playSound(org.bukkit.Location location, String sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (location == null || sound == null || category == null) return;
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), location.getX(), location.getY(), location.getZ(), java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    @Override
+    public void playSound(org.bukkit.entity.Entity entity, String sound, org.bukkit.SoundCategory category, float volume, float pitch) {
+        if (!(entity instanceof org.bukkit.craftbukkit.entity.CraftEntity ce) || sound == null || category == null) return;
+        org.domi.furnace.api.entity.Entity fe = ce.furnaceHandle();
+        if (!fe.location().world().equals(handle.dimension())) return;   // Paper: 다른 월드의 엔티티면 아무 일도 없다
+        handle.playSound(org.domi.furnace.compat.paper.CompatEffects.sound(sound, category, volume, pitch), fe, java.util.concurrent.ThreadLocalRandom.current().nextLong());
+    }
+
+    // ---- 1.20.1: 차원 성질·높이·바이옴 찾기
+
+    @Override public boolean doesBedWork() { return isBedWorks(); }
+    @Override public boolean doesRespawnAnchorWork() { return isRespawnAnchorWorks(); }
+    @Override public boolean hasBedrockCeiling() { return hasCeiling(); }
+    @Override public boolean hasSkylight() { return hasSkyLight(); }
+    @Override public boolean isUltrawarm() { return isUltraWarm(); }
+
+    @Override
+    public boolean createExplosion(org.bukkit.entity.Entity source, org.bukkit.Location loc, float power, boolean setFire, boolean breakBlocks) {
+        return createExplosion(loc, power, setFire, breakBlocks, source);
+    }
+
+    @Override
+    @SuppressWarnings("removal")
+    public int getHighestBlockYAt(int x, int z, com.destroystokyo.paper.HeightmapType heightmap) {
+        return getHighestBlockYAt(x, z, switch (heightmap) {
+            case ANY -> org.bukkit.HeightMap.WORLD_SURFACE;
+            case SOLID -> org.bukkit.HeightMap.OCEAN_FLOOR;
+            case SOLID_OR_LIQUID -> org.bukkit.HeightMap.MOTION_BLOCKING;
+            case SOLID_OR_LIQUID_NO_LEAVES -> org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES;
+            case LIGHT_BLOCKING -> throw new UnsupportedOperationException();
+        });
+    }
+
+    @Override
+    public org.bukkit.Location locateNearestBiome(org.bukkit.Location origin, org.bukkit.block.Biome biome, int radius) {
+        return locateNearestBiome(origin, biome, radius, 8);
+    }
+
+    @Override
+    public org.bukkit.Location locateNearestBiome(org.bukkit.Location origin, org.bukkit.block.Biome biome, int radius, int step) {
+        com.google.common.base.Preconditions.checkArgument(origin != null, "origin cannot be null");
+        if (biome == null || biome == org.bukkit.block.Biome.CUSTOM) throw new IllegalArgumentException("Cannot convert '" + biome + "' to a minecraft biome");
+        var found = handle.locateBiomeNow((int) Math.floor(origin.getX()), (int) Math.floor(origin.getY()), (int) Math.floor(origin.getZ()), radius,
+                step, 64, java.util.Set.of(biome.getKey().toString()));
+        return found.map(f -> new org.bukkit.Location(this, f.x(), f.y(), f.z())).orElse(null);
     }
 }

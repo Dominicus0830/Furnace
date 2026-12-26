@@ -1,8 +1,0 @@
-// Paper API 1.21.1 Skull (gen-part9): 값은 CompatBlockData 의 바닐라 속성에서 읽고 쓴다.
-package org.bukkit.block.data.type;
-
-import org.bukkit.block.data.Powerable;
-import org.bukkit.block.data.Rotatable;
-
-public interface Skull extends Powerable, Rotatable {
-}

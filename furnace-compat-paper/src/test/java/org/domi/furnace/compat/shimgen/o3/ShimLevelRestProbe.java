@@ -32,7 +32,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.PositionSource;
@@ -271,7 +271,7 @@ public final class ShimLevelRestProbe {
         check("one queue", true, queue == data(level).getScheduledEvents());
         check("no calls", 0, queue.getEventsIds().size());
         Class<?> type = Class.forName("net.minecraft.world.level.timers.FunctionCallback");
-        var id = net.minecraft.resources.ResourceLocation.parse("test:later");
+        var id = new net.minecraft.resources.ResourceLocation("test:later");
         Object callback = type.getConstructor(net.minecraft.resources.ResourceLocation.class).newInstance(id);
         @SuppressWarnings("unchecked")
         var typed = (net.minecraft.world.level.timers.TimerCallback<net.minecraft.server.MinecraftServer>) callback;

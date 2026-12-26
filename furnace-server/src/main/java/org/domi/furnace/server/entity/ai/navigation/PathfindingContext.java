@@ -1,11 +1,10 @@
-// 바닐라 PathfindingContext: 길찾기가 월드를 읽는 창 — 칸 상태와 칸 종류(캐시 없이 바로 계산), 몹이 선 칸.
+// 길찾기가 월드를 읽는 창 — 칸 상태와 칸 종류(캐시 없이 바로 계산), 몹이 선 칸.
 package org.domi.furnace.server.entity.ai.navigation;
 
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.entity.Mob;
 
-@org.domi.furnace.server.VanillaPort("net.minecraft.world.level.pathfinder.PathfindingContext")
 public final class PathfindingContext {
     private final ChunkLevel level;
     private final Pos mobPosition;

@@ -21,8 +21,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
  * (byte, optional_component, item_stack …). 두 방향 모두 값마다 바꾸고, 바꾸지 못하는 종류가 하나라도 있으면 패킷 전체를
  * {@link UnsupportedNmsCall} 로 거절한다(일부 칸만 버리면 클라이언트가 보는 엔티티 모양이 Paper 와 달라진다).
  *
- * <p>바닐라 1.21.1 의 값 종류 31개를 모두 바꾼다. vector3·quaternion 은 JOML 값(서버 라이브러리 묶음)과 Furnace 불변 레코드 사이를 성분 그대로 옮기고,
- * particle·particles 는 {@link NmsParticles} 를 지난다(진동 입자만 아직 UnsupportedNmsCall).
+ * <p>바닐라 1.20.1 의 값 종류 28개를 모두 바꾼다. vector3·quaternion 은 JOML 값(서버 라이브러리 묶음)과 Furnace 불변 레코드 사이를 성분 그대로 옮기고,
+ * particle 은 {@link NmsParticles} 를 지난다(진동 입자만 아직 UnsupportedNmsCall).
  */
 final class EntityDataBridge {
 
@@ -89,13 +89,10 @@ final class EntityDataBridge {
             case "compound_tag" -> ((net.minecraft.nbt.CompoundTag) v).furnace();
             case "pose" -> org.domi.furnace.api.entity.Pose.byId(((net.minecraft.world.entity.Pose) v).id());
             case "sniffer_state" -> ((net.minecraft.world.entity.animal.sniffer.Sniffer.State) v).name().toLowerCase(Locale.ROOT);
-            case "armadillo_state" -> ((net.minecraft.world.entity.animal.armadillo.Armadillo.ArmadilloState) v).name().toLowerCase(Locale.ROOT);
             case "particle" -> NmsParticles.toApi((net.minecraft.core.particles.ParticleOptions) v, at);
-            case "particles" -> ((List<?>) v).stream().map(o -> NmsParticles.toApi((net.minecraft.core.particles.ParticleOptions) o, at)).toList();
             case "villager_data" -> villagerData((net.minecraft.world.entity.npc.VillagerData) v);
-            case "cat_variant" -> NmsVariants.name(NmsVariants.cats(), cast(v), at);
-            case "frog_variant" -> NmsVariants.name(NmsVariants.frogs(), cast(v), at);
-            case "wolf_variant" -> NmsVariants.name(NmsVariants.wolves(), cast(v), at);
+            case "cat_variant" -> NmsVariants.name(NmsVariants.cats(), net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.wrapAsHolder((net.minecraft.world.entity.animal.CatVariant) v), at);
+            case "frog_variant" -> NmsVariants.name(NmsVariants.frogs(), net.minecraft.core.registries.BuiltInRegistries.FROG_VARIANT.wrapAsHolder((net.minecraft.world.entity.animal.FrogVariant) v), at);
             case "painting_variant" -> NmsVariants.name(NmsVariants.paintings(), cast(v), at);
             case "optional_global_pos" -> ((Optional<?>) v).map(g -> ((net.minecraft.core.GlobalPos) g).furnace());
             case "vector3" -> { org.joml.Vector3f f = (org.joml.Vector3f) v; yield new org.domi.furnace.api.math.Vector3f(f.x, f.y, f.z); }
@@ -143,13 +140,10 @@ final class EntityDataBridge {
             case "compound_tag" -> net.minecraft.nbt.CompoundTag.fromFurnace((org.domi.furnace.api.nbt.NbtCompound) v);
             case "pose" -> net.minecraft.world.entity.Pose.byId(((org.domi.furnace.api.entity.Pose) v).id());
             case "sniffer_state" -> net.minecraft.world.entity.animal.sniffer.Sniffer.State.valueOf(((String) v).toUpperCase(Locale.ROOT));
-            case "armadillo_state" -> net.minecraft.world.entity.animal.armadillo.Armadillo.ArmadilloState.valueOf(((String) v).toUpperCase(Locale.ROOT));
             case "particle" -> NmsParticles.fromApi((org.domi.furnace.api.particle.Particle) v, at);
-            case "particles" -> ((List<?>) v).stream().map(o -> NmsParticles.fromApi((org.domi.furnace.api.particle.Particle) o, at)).toList();
             case "villager_data" -> villagerData((org.domi.furnace.api.entity.data.VillagerData) v);
-            case "cat_variant" -> NmsVariants.holder(NmsVariants.cats(), (String) v, at);
-            case "frog_variant" -> NmsVariants.holder(NmsVariants.frogs(), (String) v, at);
-            case "wolf_variant" -> NmsVariants.holder(NmsVariants.wolves(), (String) v, at);
+            case "cat_variant" -> NmsVariants.holder(NmsVariants.cats(), (String) v, at).value();
+            case "frog_variant" -> NmsVariants.holder(NmsVariants.frogs(), (String) v, at).value();
             case "painting_variant" -> NmsVariants.holder(NmsVariants.paintings(), (String) v, at);
             case "optional_global_pos" -> ((Optional<?>) v).map(g -> net.minecraft.core.GlobalPos.fromFurnace((org.domi.furnace.api.world.GlobalPos) g));
             case "vector3" -> { org.domi.furnace.api.math.Vector3f f = (org.domi.furnace.api.math.Vector3f) v; yield new org.joml.Vector3f(f.x(), f.y(), f.z()); }
@@ -170,14 +164,12 @@ final class EntityDataBridge {
 
     private static net.minecraft.world.entity.npc.VillagerData villagerData(org.domi.furnace.api.entity.data.VillagerData d) {
         return new net.minecraft.world.entity.npc.VillagerData(
-                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.get(net.minecraft.resources.ResourceLocation.parse(d.type())),
-                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.get(net.minecraft.resources.ResourceLocation.parse(d.profession())), d.level());
+                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.get(new net.minecraft.resources.ResourceLocation(d.type())),
+                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.get(new net.minecraft.resources.ResourceLocation(d.profession())), d.level());
     }
 
     @SuppressWarnings("unchecked")
     private static <T> net.minecraft.core.Holder<T> cast(Object v) { return (net.minecraft.core.Holder<T>) v; }
-
-    /** 입자 목록은 빈 것만 바꾼다(빈 목록은 두 쪽 모두 같은 값). 입자가 든 목록은 입자 shim 이 생길 때까지 UnsupportedNmsCall(설계 D4). */
 
     /** 이름(소문자 상수 이름) → shim 직렬화 상수(없으면 null). */
     static EntityDataSerializer<?> serializer(String name) { return BY_NAME.get(name); }
@@ -188,8 +180,8 @@ final class EntityDataBridge {
     /** 두 방향 모두 되는 값 종류 이름. */
     private static final java.util.Set<String> BRIDGED = java.util.Set.of("byte", "int", "long", "float", "string", "boolean", "optional_uuid", "optional_unsigned_int", "component", "optional_component",
                 "item_stack", "rotations", "block_pos", "optional_block_pos", "direction", "block_state", "optional_block_state", "compound_tag", "pose",
-                "sniffer_state", "armadillo_state", "villager_data", "cat_variant", "frog_variant", "wolf_variant", "painting_variant",
-                "vector3", "quaternion", "optional_global_pos", "particle", "particles");
+                "sniffer_state", "villager_data", "cat_variant", "frog_variant", "painting_variant",
+                "vector3", "quaternion", "optional_global_pos", "particle");
 
     /** 시험용: 두 방향 모두 되는 값 종류 이름. */
     static List<String> bridgedTypes() { return List.copyOf(new java.util.TreeSet<>(BRIDGED)); }

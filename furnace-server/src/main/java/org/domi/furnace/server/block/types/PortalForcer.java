@@ -116,8 +116,8 @@ public final class PortalForcer {
         if (bestD == -1.0) {
             int lo = Math.max(minY - -1, 70), hi = maxY - 9;
             if (hi < lo) return null;
-            Pos p = new Pos(pos.x() - sx, Math.clamp(pos.y(), lo, hi), pos.z() - sz);
-            best = level.clampToBorder(p);
+            best = new Pos(pos.x(), Math.clamp(pos.y(), lo, hi), pos.z());
+            if (!level.withinBorder(best)) return null;
             int cw = Dir.clockWise(dir);
             for (int i = -1; i < 2; i++) {
                 for (int j = 0; j < 2; j++) {

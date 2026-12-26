@@ -23,12 +23,11 @@ public interface Creeper extends Monster {
     /** 바로 터뜨린다(ExplosionPrimeEvent). */
     void explode();
 
-    /** 그 엔티티가 점화한 것으로 남기고 점화한다. */
-    void ignite(Entity entity);
+
 
     void ignite();
 
-    Entity getIgniter();
+
 
     void setIgnited(boolean ignited);
 

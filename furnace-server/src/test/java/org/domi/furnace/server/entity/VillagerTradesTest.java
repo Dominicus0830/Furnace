@@ -122,18 +122,20 @@ class VillagerTradesTest {
 
     @Test
     void pickingListingsConsumesRandomInVanillaOrder() {
-        // 레벨 1 농부 후보 5개(난수를 안 쓰는 것뿐): 5개 중 하나, 남은 4개 중 하나 — nextInt(5), nextInt(4) 만 호출한다
+        // 레벨 1 농부 후보 5개(난수를 안 쓰는 것뿐): 서로 다른 번호 둘이 모일 때까지 nextInt(5) 만 호출한다
         var level = new BlockPlacementTest.TestLevel();
         var v = villager(level, "farmer", 1);
         var rec = new Recording(42);
         v.updateTrades(rec);
-        assertEquals(List.of("i5", "i4"), rec.calls);
         assertEquals(2, v.offers().size());
         // 같은 시드면 같은 결과, 직접 풀어 본 순서와도 같다
         var ref = new LegacyRandomSource(42);
-        var pool = new ArrayList<>(List.of(VillagerTrades.TRADES.get("farmer")[0]));
+        var picked = new java.util.TreeSet<Integer>();   // 0~4 는 HashSet 이 도는 순서와 같다
+        int draws = 0;
+        for (; picked.size() < 2; draws++) picked.add(ref.nextInt(5));
+        assertEquals(java.util.Collections.nCopies(draws, "i5"), rec.calls);
         var expect = new org.domi.furnace.server.trade.MerchantOffers();
-        for (int i = 0; i < 2; i++) expect.add(pool.remove(ref.nextInt(pool.size())).getOffer(new TradeContext("plains", null), ref));
+        for (int i : picked) expect.add(VillagerTrades.TRADES.get("farmer")[0][i].getOffer(new TradeContext("plains", null), ref));
         assertEquals(sig(expect), sig(v.offers()));
     }
 
@@ -256,9 +258,9 @@ class VillagerTradesTest {
     @Test
     void enchantedBookTradesUseValidTradeableEnchantments() throws Exception {
         LootData data = VanillaChestLootTest.vanillaLoot();
-        var regs = data.registries();
-        var tradeable = regs.tag("minecraft:enchantment", "minecraft:tradeable");
-        assertFalse(tradeable.isEmpty());
+        // 1.20.1 은 태그가 아니라 Enchantment.isTradeable: 영혼 가속·신속한 잠행만 빠진다
+        var tradeable = org.domi.furnace.server.loot.Enchantment.VANILLA.values().stream().filter(e -> e.tradeable()).map(e -> e.id()).toList();
+        assertEquals(37, tradeable.size());
         var ctx = new TradeContext("plains", data);
         ItemListing book = VillagerTrades.TRADES.get("librarian")[0][1];   // enchantBookForEmeralds(1)
         for (long seed = 1; seed <= 300; seed++) {
@@ -270,9 +272,10 @@ class VillagerTradesTest {
             String id = levels.keySet().iterator().next();
             int lvl = levels.get(id);
             assertTrue(tradeable.contains(id), id);
-            assertTrue(lvl >= 1 && lvl <= regs.enchantment(id).maxLevel(), id + lvl);
-            // 호출 순서: 태그에서 하나, 수준, 비용
-            assertEquals(List.of("i" + tradeable.size(), "i" + regs.enchantment(id).maxLevel(), "i" + (5 + lvl * 10)), rec.calls);
+            int max = org.domi.furnace.server.loot.Enchantment.VANILLA.get(id).maxLevel();
+            assertTrue(lvl >= 1 && lvl <= max, id + lvl);
+            // 호출 순서: 하나 고르기, 수준(최대가 1 이면 안 뽑는다), 비용
+            assertEquals(max == 1 ? List.of("i37", "i15") : List.of("i37", "i" + max, "i" + (5 + lvl * 10)), rec.calls);
             int base = 2 + 3 * lvl;
             assertTrue(o.baseCostA().count() >= base && o.baseCostA().count() <= 64);
             assertEquals("minecraft:book", o.costB().orElseThrow().item());

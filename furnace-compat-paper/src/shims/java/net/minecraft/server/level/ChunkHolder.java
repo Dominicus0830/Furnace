@@ -1,6 +1,6 @@
 package net.minecraft.server.level;
 
-import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder;
+import io.papermc.paper.chunk.system.scheduling.NewChunkHolder;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.world.level.ChunkPos;

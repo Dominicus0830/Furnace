@@ -29,8 +29,6 @@ ref net.minecraft.world.level.levelgen.placement.SurfaceRelativeThresholdFilter
   of
 ref net.minecraft.world.level.levelgen.placement.CarvingMaskPlacement
   forStep
-ref net.minecraft.world.level.levelgen.placement.FixedPlacement
-  of
 ref net.minecraft.world.level.levelgen.placement.HeightRangePlacement
   of
 ref net.minecraft.world.level.levelgen.VerticalAnchor
@@ -92,7 +90,6 @@ ref net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate
   solid(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;
   insideWorld
   alwaysTrue
-  unobstructed(Lnet/minecraft/core/Vec3i;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicate;
 ref net.minecraft.world.level.levelgen.carver.CarverConfiguration
 ref net.minecraft.world.level.levelgen.carver.CarverDebugSettings
   DEFAULT

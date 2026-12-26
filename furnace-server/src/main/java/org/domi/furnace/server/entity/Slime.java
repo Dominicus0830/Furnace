@@ -29,7 +29,7 @@ public class Slime extends Mob implements Enemy {
     protected Slime(EntityType type, ChunkLevel level, int id) {
         super(type, level, id);
         this.moveControl = new SlimeMoveControl(this);
-        applySize();
+        refreshDimensions();
     }
 
     @Override
@@ -59,16 +59,22 @@ public class Slime extends Mob implements Enemy {
     @Override
     protected boolean shouldDespawnInPeaceful() { return getSize() > 0; }
 
-    private void applySize() {
-        int size = getSize();
-        setDimensions(0.52F * size, 0.52F * size, 0.325F * size);
+    @Override
+    public EntityDimensions getDimensions(int pose) { return super.getDimensions(pose).scale(0.255F * (float) getSize()); }
+
+    /** 크기가 바뀌어도 자리는 밀지 않는다. */
+    @Override
+    protected void refreshDimensions() {
+        double px = x(), py = y(), pz = z();
+        super.refreshDimensions();
+        setPos(px, py, pz);
     }
 
     /** Slime.setSize(size, updateHealth). */
     public void setSize(int size, boolean updateHealth) {
         int s = Math.clamp(size, 1, 127);
         entityData.set(DATA_SIZE, s);   // 훅: 크기·방향·물보라
-        applySize();   // 바닐라 setSize 의 refreshDimensions(값이 같아 훅이 안 불려도 잰다)
+        refreshDimensions();   // 바닐라 setSize 의 refreshDimensions(값이 같아 훅이 안 불려도 잰다)
         attributes().get(Attribute.MAX_HEALTH).setBaseValue((double) s * s);
         attributes().get(Attribute.MOVEMENT_SPEED).setBaseValue(0.2F + 0.1F * s);
         attributes().get(Attribute.ATTACK_DAMAGE).setBaseValue(s);
@@ -86,7 +92,7 @@ public class Slime extends Mob implements Enemy {
     @Override
     protected void onSyncedDataUpdated(int index) {
         if (index == DATA_SIZE) {
-            applySize();
+            refreshDimensions();
             setYRot(yHeadRot);
             yBodyRot = yHeadRot;
             if (isInWater() && random.nextInt(20) == 0) doWaterSplashEffect();
@@ -112,12 +118,14 @@ public class Slime extends Mob implements Enemy {
         wasOnGround = tag.getBoolean("wasOnGround");
     }
 
-    @Override public String soundSource() { return "hostile"; }
-
     @Override
     public void tick() {
         super.tick();
         if (onGround() && !wasOnGround) {
+            for (int i = 0; i < getSize() * 8; i++) {   // 튀는 입자는 클라이언트가 그리지만 난수는 서버도 같은 만큼 쓴다
+                random.nextFloat();
+                random.nextFloat();
+            }
             playSound(getSquishSound(), getSoundVolume(), ((random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F) / 0.8F);
         }
         wasOnGround = onGround();
@@ -129,8 +137,7 @@ public class Slime extends Mob implements Enemy {
     public void remove(RemovalReason reason, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause cause) {
         int size = getSize();
         if (level != null && size > 1 && isDeadOrDying()) {
-            float w = bbWidth();
-            float half = w / 2.0F;
+            float half = size / 4.0F;
             int newSize = size / 2;
             int count = level.gameEvents().slimeSplit(this, 2 + random.nextInt(3));   // Paper SlimeSplitEvent
             var children = new java.util.ArrayList<Slime>(count);
@@ -170,10 +177,12 @@ public class Slime extends Mob implements Enemy {
     }
 
     protected void dealDamage(Targetable t) {
-        if (isAlive() && isWithinMeleeAttackRange(t) && hasLineOfSight(t)) {
-            if (t.hurtByMob(new Entity.Damage("mob_attack", false, false, false), getAttackDamage(), this)) {
-                playSound("entity.slime.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
-            }
+        if (!isAlive()) return;
+        int i = getSize();
+        double dx = t.x() - x(), dy = t.y() - y(), dz = t.z() - z();
+        if (dx * dx + dy * dy + dz * dz < 0.6 * i * (0.6 * i) && hasLineOfSight(t) && t.hurtByMob(mobAttack(), getAttackDamage(), this)) {
+            playSound("entity.slime.attack", 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+            enchantDamageEffects(t);
         }
     }
 
@@ -194,8 +203,6 @@ public class Slime extends Mob implements Enemy {
     @Override protected float getSoundVolume() { return 0.4F * getSize(); }
 
     @Override public int getMaxHeadXRot() { return 0; }
-
-    @Override public int getMaxHeadYRot() { return 0; }
 
     protected boolean doPlayJumpSound() { return getSize() > 0; }
 
@@ -385,4 +392,8 @@ public class Slime extends Mob implements Enemy {
             if (slime.getMoveControl() instanceof SlimeMoveControl c) c.setWantedMovement(1.0);
         }
     }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return 0.625F * d.height(); }
 }

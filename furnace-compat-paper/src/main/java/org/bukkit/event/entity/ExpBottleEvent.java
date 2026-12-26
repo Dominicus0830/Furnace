@@ -16,15 +16,12 @@ public class ExpBottleEvent extends ProjectileHitEvent {
     private int exp;
     private boolean showEffect = true;
 
-    @Deprecated
     public ExpBottleEvent(@NotNull final ThrownExpBottle bottle, final int exp) {
-        this(bottle, null, null, null, exp);
-    }
-
-    public ExpBottleEvent(@NotNull final ThrownExpBottle bottle, @Nullable Entity hitEntity, @Nullable Block hitBlock, @Nullable BlockFace hitFace, final int exp) {
-        super(bottle, hitEntity, hitBlock, hitFace);
+        super(bottle);
         this.exp = exp;
     }
+
+
 
     @NotNull
     @Override

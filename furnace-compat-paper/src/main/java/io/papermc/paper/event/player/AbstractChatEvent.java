@@ -1,5 +1,9 @@
 package io.papermc.paper.event.player;
 
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import static java.util.Objects.requireNonNull;
+
 import io.papermc.paper.chat.ChatRenderer;
 import java.util.Objects;
 import java.util.Set;
@@ -17,7 +21,7 @@ public abstract class AbstractChatEvent extends PlayerEvent implements Cancellab
     private final SignedMessage signedMessage;
     private ChatRenderer renderer;
     private Component message;
-    private boolean cancelled;
+    private boolean cancelled = false;
 
     AbstractChatEvent(boolean async, Player player, Set<Audience> viewers, ChatRenderer renderer, Component message, Component originalMessage,
                       SignedMessage signedMessage) {
@@ -47,5 +51,7 @@ public abstract class AbstractChatEvent extends PlayerEvent implements Cancellab
     public final boolean isCancelled() { return this.cancelled; }
 
     @Override
-    public final void setCancelled(boolean cancel) { this.cancelled = cancel; }
+    public final void setCancelled(final boolean cancelled) {
+        this.cancelled = cancelled;
+    }
 }

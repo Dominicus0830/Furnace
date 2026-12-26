@@ -1,4 +1,4 @@
-// 바닐라 NumberProvider — 상수·균등·이항·점수·저장소·인챈트 레벨. getInt 기본은 Math.round(getFloat).
+// 바닐라 NumberProvider — 상수·균등·이항·점수. getInt 기본은 Math.round(getFloat).
 package org.domi.furnace.server.loot;
 
 import com.google.gson.JsonElement;
@@ -48,27 +48,6 @@ public interface NumberProvider {
         }
     }
 
-    /** 명령 저장소 값 — 경로를 못 찾으면 0. */
-    record Storage(String storage, String path) implements NumberProvider {
-        public float getFloat(LootContext ctx) {
-            Number n = ctx.world().storageNumber(storage, path);
-            return n == null ? 0.0f : n.floatValue();
-        }
-
-        public int getInt(LootContext ctx) {
-            Number n = ctx.world().storageNumber(storage, path);
-            return n == null ? 0 : n.intValue();
-        }
-    }
-
-    record EnchantmentLevel(LevelBasedValue amount) implements NumberProvider {
-        public float getFloat(LootContext ctx) {
-            Integer level = ctx.param(LootParams.ENCHANTMENT_LEVEL);
-            if (level == null) throw new IllegalStateException("missing enchantment_level parameter");
-            return amount.calculate(level);
-        }
-    }
-
     static NumberProvider parse(JsonElement e) {
         if (e.isJsonPrimitive()) return new Constant(e.getAsFloat());
         if (!e.isJsonObject()) throw new LootParseException("not a number provider: " + e);
@@ -88,8 +67,6 @@ public interface NumberProvider {
                         : t.getAsJsonObject().get("target").getAsString();
                 yield new Score(target, LootJson.req(o, "score").getAsString(), o.has("scale") ? o.get("scale").getAsFloat() : 1.0f);
             }
-            case "minecraft:storage" -> new Storage(LootJson.req(o, "storage").getAsString(), LootJson.req(o, "path").getAsString());
-            case "minecraft:enchantment_level" -> new EnchantmentLevel(LevelBasedValue.parse(LootJson.req(o, "amount")));
             default -> throw new LootParseException("unknown number provider: " + o.get("type"));
         };
     }

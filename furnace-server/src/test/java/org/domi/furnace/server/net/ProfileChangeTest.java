@@ -218,7 +218,7 @@ class ProfileChangeTest {
             var maxHealthAttr = org.domi.furnace.server.attribute.Attribute.MAX_HEALTH;
             java.util.concurrent.CompletableFuture<Void> buffed = new java.util.concurrent.CompletableFuture<>();
             alexP.runOnOwner(() -> {
-                alexP.attributes().get(maxHealthAttr).addOrReplaceModifier(new org.domi.furnace.server.attribute.AttributeModifier("furnace:profile_test", 4.0, 0));
+                alexP.attributes().get(maxHealthAttr).addOrReplaceModifier(new org.domi.furnace.server.attribute.AttributeModifier(UUID.nameUUIDFromBytes(new byte[] {1}), "profile_test", 4.0, 0));
                 buffed.complete(null);
             });
             buffed.get(5, java.util.concurrent.TimeUnit.SECONDS);

@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Represents a raid event.
  */
-public interface Raid extends org.bukkit.persistence.PersistentDataHolder { // Paper
+public interface Raid {
 
     /**
      * Get whether this raid started.
@@ -131,20 +131,4 @@ public interface Raid extends org.bukkit.persistence.PersistentDataHolder { // P
          */
         STOPPED;
     }
-
-    // Paper start
-    /**
-     * Gets the id of this raid.
-     *
-     * @return the raid id
-     */
-    int getId();
-
-    /**
-     * Get the boss bar to be displayed for this raid.
-     *
-     * @return the boss bar
-     */
-    org.bukkit.boss.@NotNull BossBar getBossBar();
-    // Paper end
 }

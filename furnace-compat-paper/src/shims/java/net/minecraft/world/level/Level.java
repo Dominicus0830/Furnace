@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -25,9 +25,9 @@ import org.domi.furnace.compat.nms.UnsupportedNmsCall;
  */
 class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel,
         ca.spottedleaf.moonrise.patches.collisions.world.CollisionLevel {
-    public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
-    public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
-    public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_end"));
+    public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("overworld"));
+    public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_nether"));
+    public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_end"));
 
     private final CraftWorld world;
 
@@ -212,7 +212,7 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     @Override
     public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() {
         java.util.List<ResourceLocation> names = new java.util.ArrayList<>();
-        for (String n : NmsChunks.bridge().enabledFeatureFlags()) names.add(ResourceLocation.parse(n));
+        for (String n : NmsChunks.bridge().enabledFeatureFlags()) names.add(new ResourceLocation(n));
         return net.minecraft.world.flag.FeatureFlags.REGISTRY.fromNames(names);
     }
 
@@ -295,12 +295,12 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
             case "minecraft:overworld" -> net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
             case "minecraft:the_nether" -> net.minecraft.world.level.dimension.LevelStem.NETHER;
             case "minecraft:the_end" -> net.minecraft.world.level.dimension.LevelStem.END;
-            default -> (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.parse(type));
+            default -> (ResourceKey) ResourceKey.create(Registries.LEVEL_STEM, new ResourceLocation(type));
         };
     }
 
     /** 이 월드의 차원 키(minecraft:overworld 등). */
-    public ResourceKey<Level> dimension() { return ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(furnace().dimension())); }
+    public ResourceKey<Level> dimension() { return ResourceKey.create(Registries.DIMENSION, new ResourceLocation(furnace().dimension())); }
 
     /**
      * 바닐라 Level#getEntity(int): 그 네트워크 id 의 이 월드 엔티티(플레이어 포함), 없으면 null — ProtocolLib 의 getEntityFromID 가 쓴다.
@@ -340,12 +340,12 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
     public int getRawBrightness(BlockPos pos, int ambientDarkness) { return getLightEngine().getRawBrightness(pos, ambientDarkness); }
 
     /** 로드된 청크의 보기. 로드돼 있지 않으면 IllegalStateException(Paper 는 동기로 불러온다). */
-    private volatile ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup furnaceEntityLookup;
+    private volatile io.papermc.paper.chunk.system.entity.EntityLookup furnaceEntityLookup;
 
     /** Paper(Moonrise): 이 월드의 엔티티 찾기(N2b-6 — 청크별 엔티티 묶음만). FAWE 가 이 메서드가 Level 에 있는지로 Paper 엔티티 길을 고른다. */
-    public final ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup moonrise$getEntityLookup() {
+    public final io.papermc.paper.chunk.system.entity.EntityLookup moonrise$getEntityLookup() {
         var l = furnaceEntityLookup;
-        if (l == null) furnaceEntityLookup = l = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
+        if (l == null) furnaceEntityLookup = l = new io.papermc.paper.chunk.system.entity.EntityLookup((net.minecraft.server.level.ServerLevel) this);
         return l;
     }
 
@@ -355,11 +355,11 @@ class Level implements ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkS
 
     /** Moonrise CollisionLevel: 가장 높은 구역 번호(포함 — 바닐라 getMaxSection 보다 1 작다). */
     @Override
-    public int moonrise$getMaxSection() { return ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(this); }
+    public int moonrise$getMaxSection() { return io.papermc.paper.util.WorldUtil.getMaxSection(this); }
 
     /** Moonrise ChunkSystemLevel: 엔티티 찾기를 바꾼다(Paper 는 월드 로드 때 한 번 정한다). */
     @Override
-    public void moonrise$setEntityLookup(ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup entityLookup) {
+    public void moonrise$setEntityLookup(io.papermc.paper.chunk.system.entity.EntityLookup entityLookup) {
         this.furnaceEntityLookup = java.util.Objects.requireNonNull(entityLookup, "entityLookup");
     }
 

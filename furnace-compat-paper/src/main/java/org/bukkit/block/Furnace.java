@@ -1,35 +1,138 @@
 package org.bukkit.block;
 
+import java.util.Map;
+import org.bukkit.inventory.CookingRecipe;
 import org.bukkit.inventory.FurnaceInventory;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * Paper 1.21.1 Furnace(화로·용광로·훈연기 블록 상태). 아직 없는 것: getRecipesUsed·setRecipeUsedCount·setRecipesUsed(CookingRecipe 형이 없다).
+ * Represents a captured state of a furnace.
  */
 public interface Furnace extends Container {
 
-    short getBurnTime();
+    /**
+     * Get burn time.
+     *
+     * @return Burn time
+     */
+    public short getBurnTime();
 
-    void setBurnTime(short burnTime);
+    /**
+     * Set burn time.
+     *
+     * A burn time greater than 0 will cause this block to be lit, whilst a time
+     * less than 0 will extinguish it.
+     *
+     * @param burnTime Burn time
+     */
+    public void setBurnTime(short burnTime);
 
-    short getCookTime();
+    /**
+     * Get cook time.
+     *
+     * This is the amount of time the item has been cooking for.
+     *
+     * @return Cook time
+     */
+    public short getCookTime();
 
-    void setCookTime(short cookTime);
+    /**
+     * Set cook time.
+     *
+     * This is the amount of time the item has been cooking for.
+     *
+     * @param cookTime Cook time
+     */
+    public void setCookTime(short cookTime);
 
-    int getCookTimeTotal();
+    /**
+     * Get cook time total.
+     *
+     * This is the amount of time the item is required to cook for.
+     *
+     * @return Cook time total
+     */
+    public int getCookTimeTotal();
 
-    void setCookTimeTotal(int cookTimeTotal);
+    /**
+     * Set cook time.
+     *
+     * This is the amount of time the item is required to cook for.
+     *
+     * @param cookTimeTotal Cook time total
+     */
+    public void setCookTimeTotal(int cookTimeTotal);
 
-    double getCookSpeedMultiplier();
+    /**
+     * Get the recipes used in this furnace.
+     *
+     * <b>Note:</b> These recipes used are reset when the result item is
+     * manually taken from the furnace.
+     *
+     * @return An immutable map with the recipes used and the times used
+     */
+    @NotNull
+    public Map<CookingRecipe<?>, Integer> getRecipesUsed();
 
-    void setCookSpeedMultiplier(double multiplier);
+    // Paper start
+    /**
+     * Gets the cook speed multiplier that this {@link Furnace} will cook
+     * compared to vanilla.
+     *
+     * @return the multiplier, a value between 0 and 200
+     */
+    public double getCookSpeedMultiplier();
 
-    int getRecipeUsedCount(org.bukkit.NamespacedKey furnaceRecipe);
+    /**
+     * Sets the speed multiplier that this {@link Furnace} will cook
+     * compared to vanilla.
+     *
+     * @param multiplier the multiplier to set, a value between 0 and 200
+     * @throws IllegalArgumentException if value is less than 0
+     * @throws IllegalArgumentException if value is more than 200
+     */
+    public void setCookSpeedMultiplier(double multiplier);
 
-    boolean hasRecipeUsedCount(org.bukkit.NamespacedKey furnaceRecipe);
+    /**
+     * Gets the number of times a recipe has been used since the
+     * last player removed items from the result slot. This is used
+     * to calculate experience rewards when withdrawing items from furnaces.
+     *
+     * @param furnaceRecipe the recipe to query the count for
+     * @return the count or 0 if none found
+     */
+    int getRecipeUsedCount(@NotNull org.bukkit.NamespacedKey furnaceRecipe);
 
+    /**
+     * Checks if the recipe has a used count present on this furnace.
+     *
+     * @param furnaceRecipe the recipe to check if a count exists for
+     * @return true if there is a positive count, else false
+     */
+    boolean hasRecipeUsedCount(@NotNull org.bukkit.NamespacedKey furnaceRecipe);
+
+    /**
+     * Sets the number of times a recipe has been used. This is used
+     * to calculate experience rewards when withdrawing items from furnaces.
+     *
+     * @param furnaceRecipe the recipe to set the count for
+     * @param count the count, a non-positive number will remove the recipe
+     */
+    void setRecipeUsedCount(@NotNull org.bukkit.inventory.CookingRecipe<?> furnaceRecipe, int count);
+
+    /**
+     * Sets all recipes used by this furnace.
+     *
+     * @param recipesUsed the recipes used
+     */
+    void setRecipesUsed(@NotNull Map<CookingRecipe<?>, Integer> recipesUsed);
+    // Paper end
+
+    @NotNull
     @Override
-    FurnaceInventory getInventory();
+    public FurnaceInventory getInventory();
 
+    @NotNull
     @Override
-    FurnaceInventory getSnapshotInventory();
+    public FurnaceInventory getSnapshotInventory();
 }

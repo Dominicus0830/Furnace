@@ -36,7 +36,7 @@ public final class NmsPoiTypes {
             }
             for (int i = 0; i < rows.size(); i++) {
                 var r = rows.get(i);
-                byIndex.add(registry.add(ResourceLocation.parse(r.name()), new PoiType(states.get(i), r.maxTickets(), r.validRange())));
+                byIndex.add(registry.add(new ResourceLocation(r.name()), new PoiType(states.get(i), r.maxTickets(), r.validRange())));
             }
         }
     }

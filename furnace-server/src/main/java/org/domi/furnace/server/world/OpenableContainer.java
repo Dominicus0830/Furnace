@@ -40,6 +40,6 @@ public abstract class OpenableContainer implements Container {
     /** Container.stillValidBlockEntity: 그 블록엔티티가 살아 있고 블록 상호작용 거리 + 4 안. */
     @Override public boolean stillValid(MenuPlayer player) {
         var p = opener().pos();
-        return !opener().isRemoved() && player.canReachBlock(new int[] {p.x(), p.y(), p.z()}, 4.0);
+        return !opener().isRemoved() && player.canReachBlock(new int[] {p.x(), p.y(), p.z()});
     }
 }

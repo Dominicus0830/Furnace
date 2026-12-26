@@ -5,6 +5,7 @@ package org.domi.furnace.api.entity.attribute;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface AttributeInstance {
 
@@ -25,9 +26,9 @@ public interface AttributeInstance {
     /** 달려 있는 수정자 전부(단 순서). 장비, 상태 효과, 달리기가 단 것도 들어 있다(Bukkit 과 같다). */
     List<AttributeModifier> modifiers();
 
-    Optional<AttributeModifier> modifier(String id);
+    Optional<AttributeModifier> modifier(UUID id);
 
-    default boolean hasModifier(String id) { return modifier(id).isPresent(); }
+    default boolean hasModifier(UUID id) { return modifier(id).isPresent(); }
 
     /**
      * 수정자를 단다. 엔티티와 함께 **저장**된다(바닐라 addPermanentModifier, Bukkit addModifier).
@@ -36,7 +37,7 @@ public interface AttributeInstance {
     void addModifier(AttributeModifier modifier);
 
     /** 그 id 의 수정자가 있고 엔티티와 함께 저장되는가({@link #addTransientModifier} 로 달았거나 없으면 거짓). */
-    boolean isPermanent(String id);
+    boolean isPermanent(UUID id);
 
     /** {@link #addModifier} 와 같지만 저장하지 않는다(Paper addTransientModifier). 서버를 다시 켜면 사라진다. */
     void addTransientModifier(AttributeModifier modifier);
@@ -45,7 +46,7 @@ public interface AttributeInstance {
     void setModifier(AttributeModifier modifier);
 
     /** id 의 수정자를 뗀다. 있었으면 true. */
-    boolean removeModifier(String id);
+    boolean removeModifier(UUID id);
 
     /** 이 속성의 모든 수정자를 뗀다. 장비와 효과가 단 것은 다음 동기에 다시 붙는다. */
     default void clearModifiers() { for (AttributeModifier m : modifiers()) removeModifier(m.id()); }

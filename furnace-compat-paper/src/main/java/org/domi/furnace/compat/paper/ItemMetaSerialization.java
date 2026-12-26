@@ -117,8 +117,6 @@ public final class ItemMetaSerialization {
         if (comps.containsKey(FIRE_RESISTANT)) out.put("fire-resistant", true);
         if (comps.containsKey(MAX_STACK_SIZE)) out.put("max-stack-size", w.get(ItemComponents.MAX_STACK_SIZE));
         if (comps.containsKey(RARITY)) out.put("rarity", w.get(ItemComponents.RARITY).name());
-        if (comps.containsKey("minecraft:food")) out.put("food", ComponentCodecs.foodFrom(comps.get("minecraft:food")));
-        if (comps.containsKey("minecraft:tool")) out.put("tool", ComponentCodecs.toolFrom(comps.get("minecraft:tool")));
         if (comps.containsKey(DAMAGE)) out.put("Damage", w.get(ItemComponents.DAMAGE));
         if (comps.containsKey(MAX_DAMAGE)) out.put("max-damage", w.get(ItemComponents.MAX_DAMAGE));
 
@@ -219,10 +217,6 @@ public final class ItemMetaSerialization {
         if (maxStack != null) w = w.withComponent(MAX_STACK_SIZE, Snbt.write(maxStack));
         String rarity = get(map, "rarity", String.class);
         if (rarity != null) w = w.withComponent(RARITY, Snbt.write(Rarity.valueOf(rarity).id()));
-        org.bukkit.inventory.meta.components.FoodComponent food = get(map, "food", org.bukkit.craftbukkit.inventory.components.CraftFoodComponent.class);
-        if (food != null) w = w.withComponent("minecraft:food", ComponentCodecs.foodTo(food));
-        org.bukkit.inventory.meta.components.ToolComponent tool = get(map, "tool", org.bukkit.craftbukkit.inventory.components.CraftToolComponent.class);
-        if (tool != null) w = w.withComponent("minecraft:tool", ComponentCodecs.toolTo(tool));
         Integer damage = get(map, "Damage", Integer.class);
         if (damage != null) w = w.withComponent(DAMAGE, Snbt.write(damage));
         Integer maxDamage = get(map, "max-damage", Integer.class);

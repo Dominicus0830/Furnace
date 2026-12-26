@@ -75,10 +75,10 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
     @Override
     public int getPortalTransitionTime(ChunkLevel level, Entity entity) { return 0; }
 
-    /** 플레이어: max(1, 무적이면 playersNetherPortalCreativeDelay, 아니면 playersNetherPortalDefaultDelay). */
+    /** Player.getPortalWaitTime: 무적이면 1, 아니면 80. */
     @Override
     public int getPlayerTransitionTime(ChunkLevel level, boolean invulnerable) {
-        return Math.max(1, level.gameRuleInt(invulnerable ? "playersNetherPortalCreativeDelay" : "playersNetherPortalDefaultDelay"));
+        return invulnerable ? 1 : 80;
     }
 
     /**
@@ -115,22 +115,24 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
             rel = new double[] {0.5, 0.0, 0.0};
         }
         int createAxis = isPortal(entry) ? axis(entry) : Dir.AXIS_X;
-        // Paper: 이벤트의 도착 자리는 보더 안으로 자른 칸(회전 0)
-        return plan(level, t, new PortalTravel.Exit(key, exit.x(), exit.y(), exit.z(), 0.0F, 0.0F, PortalForcer.searchRadius(toNether), true,
-                PortalForcer.defaultCreationRadius()), exit, srcAxis, rel, createAxis);
+        // Paper: 이벤트의 도착 자리는 보더 안으로 자른 칸(플레이어는 자기 회전, 엔티티는 0). 새로 만드는 것은 플레이어뿐이다(ServerPlayer.getExitPortal)
+        boolean player = t.isPlayer();
+        return plan(level, t, new PortalTravel.Exit(key, exit.x(), exit.y(), exit.z(), player ? t.yRot() : 0.0F, player ? t.xRot() : 0.0F,
+                PortalForcer.searchRadius(toNether), player, player ? PortalForcer.defaultCreationRadius() : 0), exit, srcAxis, rel, createAxis);
     }
 
     /** 도착 자리 at(찾기·만들기의 가운데 칸 exit)로 가는 계획. 이벤트가 값을 바꾸면 새 월드의 보더로 다시 잘라 만든다(Paper getPortalDestination). */
     private PortalTravel plan(ChunkLevel level, Traveler t, PortalTravel.Exit at, Pos exit, int srcAxis, double[] rel, int createAxis) {
         int search = at.searchRadius() + 21;   // 찾은 지옥문의 사각형(최대 21)까지
-        return new PortalTravel(at.dimension(), exit.x(), exit.z(), search, at.canCreate() ? PortalForcer.createRadius(at.creationRadius()) : 0, target -> {
+        boolean create = t.isPlayer() && at.canCreate();
+        return new PortalTravel(at.dimension(), exit.x(), exit.z(), search, create ? PortalForcer.createRadius(at.creationRadius()) : 0, target -> {
             Pos found = PortalForcer.findClosestPortalPosition(target, exit, at.searchRadius());
             BlockUtil.FoundRectangle rect;
             if (found != null) {
                 int st = target.getBlockState(found);
                 rect = BlockUtil.getLargestRectangleAround(found, axis(st), 21, Dir.AXIS_Y, 21, p -> target.getBlockState(p) == st);
-            } else if (!at.canCreate()) {
-                return null;   // Paper: 새로 만들지 말라고 했다
+            } else if (!create) {
+                return null;
             } else {
                 rect = PortalForcer.createPortal(target, exit, createAxis, t.entity(), at.creationRadius());
                 if (rect == null) {
@@ -142,7 +144,7 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
         }, at, to -> plan(level, t, to, level.clampToBorderOf(to.dimension(), to.x(), to.y(), to.z()), srcAxis, rel, createAxis));
     }
 
-    /** createDimensionTransition: 출구 사각형 안의 같은 상대 위치, 축이 다르면 90도 돌리고 속도도 돌린다, 충돌 없는 자리로 민다. */
+    /** PortalShape.createPortalInfo: 출구 사각형 안의 같은 상대 위치, 축이 다르면 90도 돌리고 속도도 돌린다, 충돌 없는 자리로 민다. */
     private DimensionTransition transition(ChunkLevel target, BlockUtil.FoundRectangle rect, int srcAxis, double[] rel, Traveler t, Pos found) {
         Pos min = rect.minCorner();
         int exitState = target.getBlockState(min);
@@ -157,8 +159,7 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
         boolean xAxis = exitAxis == Dir.AXIS_X;
         double px = min.x() + (xAxis ? d2 : d4), py = min.y() + d3, pz = min.z() + (xAxis ? d4 : d2);
         double[] p = PortalShape.findCollisionFreePosition(target, t.collision(), px, py, pz, t.width(), t.height());
-        // 찾았으면 PLAY_PORTAL_SOUND.then(placePortalTicket(found)), 만들었으면 .then(PLACE_PORTAL_TICKET) — 도착 칸
-        Pos ticket = found != null ? found : new Pos(Entity.floor(p[0]), Entity.floor(p[1]), Entity.floor(p[2]));
-        return new DimensionTransition(target, p[0], p[1], p[2], vx, t.vy(), vz, t.yRot() + rot, t.xRot(), true, ticket, false, found == null);
+        // 포털 티켓은 찾은 지옥문에만 둔다(PortalForcer.findPortalAround)
+        return new DimensionTransition(target, p[0], p[1], p[2], vx, t.vy(), vz, t.yRot() + rot, t.xRot(), true, found, false);
     }
 }

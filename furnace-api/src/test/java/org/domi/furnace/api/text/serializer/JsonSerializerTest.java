@@ -57,7 +57,7 @@ class JsonSerializerTest {
         Text tr = JSON.deserialize("{\"translate\":\"k\",\"fallback\":\"f %s\",\"with\":[1,2.5,true,\"s\",{\"text\":\"t\",\"bold\":true}]}");
         Content.Translatable c = (Content.Translatable) tr.content();
         assertEquals("f %s", c.fallback());
-        assertEquals(List.of(1, 2.5, true, "s"), c.args().subList(0, 4));
+        assertEquals(List.of("1", "2.5", "true", "s"), c.args().subList(0, 4), "1.20.1 은 숫자·불리언 인자를 글자로 읽는다");
         assertEquals(Text.text("t").decorate(TextDecoration.BOLD), c.args().get(4));
         assertThrows(IllegalArgumentException.class, () -> JSON.deserialize("{\"nbt\":\"p\"}"));
         assertThrows(IllegalArgumentException.class, () -> JSON.deserialize("{\"foo\":1}"));

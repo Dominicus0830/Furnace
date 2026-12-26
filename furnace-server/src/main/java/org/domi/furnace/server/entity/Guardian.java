@@ -261,7 +261,7 @@ public class Guardian extends Monster {
                     if (guardian.level().difficulty() == 3) dmg += 2.0F;
                     if (elder) dmg += 2.0F;
                     t.hurtByMob(new Damage("indirect_magic", false, false, false), dmg, guardian);
-                    guardian.doHurtTarget(t);
+                    t.hurtByMob(guardian.mobAttack(), (float) guardian.attributeValue(Attribute.ATTACK_DAMAGE), guardian);
                     guardian.setTarget(null);
                 }
             }
@@ -274,4 +274,12 @@ public class Guardian extends Monster {
     /** getMovementEmission = EVENTS: 게임 이벤트만 내고 걸음·헤엄 소리는 이동으로 내지 않는다. */
     @Override
     protected MovementEmission getMovementEmission() { return MovementEmission.EVENTS; }
+
+    @Override public boolean canBreatheUnderwater() { return true; }
+
+    /** getStandingEyeHeight(1.20.1). */
+    @Override
+    protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.5F; }
+
+    @Override public MobType getMobType() { return MobType.WATER; }
 }

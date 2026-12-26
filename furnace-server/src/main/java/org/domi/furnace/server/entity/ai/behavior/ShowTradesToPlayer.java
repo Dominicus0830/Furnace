@@ -88,7 +88,7 @@ public class ShowTradesToPlayer extends Behavior<Villager> {
     private void displayFirstItem(Villager v) { displayAsHeldItem(v, displayItems.get(0)); }
 
     private void updateDisplayItems(Villager v) {
-        for (MerchantOffer o : v.offers()) if (!o.isOutOfStock() && playerItemStackMatchesCostOfOffer(o)) displayItems.add(o.assemble());
+        for (MerchantOffer o : v.offers()) if (!o.isOutOfStock() && playerItemStackMatchesCostOfOffer(o)) displayItems.add(o.result());
     }
 
     private boolean playerItemStackMatchesCostOfOffer(MerchantOffer o) { return isSameItem(playerItemStack, o.costA()) || isSameItem(playerItemStack, o.costBStack()); }

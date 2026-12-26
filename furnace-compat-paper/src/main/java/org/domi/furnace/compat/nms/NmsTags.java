@@ -32,7 +32,7 @@ public final class NmsTags {
         ResourceKey<? extends Registry<T>> regKey = (ResourceKey) entry.registryKey();
         GameRegistries g = registries();
         return g.tags(reg).stream().filter(t -> g.isTagged(reg, t, id))
-                .map(t -> TagKey.create(regKey, net.minecraft.resources.ResourceLocation.parse(t)));
+                .map(t -> TagKey.create(regKey, new net.minecraft.resources.ResourceLocation(t)));
     }
 
     public static boolean exists(ResourceKey<? extends Registry<?>> registry, TagKey<?> tag) {
@@ -44,6 +44,6 @@ public final class NmsTags {
     }
 
     public static <T> Stream<TagKey<T>> names(ResourceKey<? extends Registry<T>> registry) {
-        return registries().tags(registry.location().toString()).stream().map(t -> TagKey.create(registry, net.minecraft.resources.ResourceLocation.parse(t)));
+        return registries().tags(registry.location().toString()).stream().map(t -> TagKey.create(registry, new net.minecraft.resources.ResourceLocation(t)));
     }
 }

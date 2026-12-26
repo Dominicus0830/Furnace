@@ -21,9 +21,6 @@ public class FurnaceExtractEvent extends BlockExpEvent {
     public FurnaceExtractEvent(@NotNull Player player, @NotNull Block block, @NotNull Material itemType, int itemAmount, int exp) {
         super(block, exp);
         this.player = player;
-        if (itemType != null && itemType.isLegacy()) {
-            itemType = Bukkit.getUnsafe().fromLegacy(new MaterialData(itemType), true);
-        }
         this.itemType = itemType;
         this.itemAmount = itemAmount;
     }

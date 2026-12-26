@@ -1,100 +1,233 @@
 package org.bukkit.event.inventory;
 
+import org.bukkit.inventory.InventoryHolder;
+import org.jetbrains.annotations.NotNull;
+
 /**
- * 인벤토리 종류(Paper 1.21.1 과 같은 상수·기본 크기·기본 제목). 호환 계층이 만드는 인벤토리는 플레이어 인벤토리, createInventory 의
- * CHEST·DISPENSER·DROPPER·HOPPER(·ENDER_CHEST·BARREL·SHULKER_BOX 모양 상자), 이벤트 시점 창 내용이다.
+ * Represents the different kinds of inventories available in Bukkit.
+ * <br>
+ * Only InventoryTypes marked {@link #isCreatable()} can be created.
+ * <br>
+ * The current list of inventories that cannot be created via
+ * {@link org.bukkit.Bukkit#createInventory} are:<br>
+ * <blockquote>
+ *     {@link InventoryType#CREATIVE}, {@link InventoryType#CRAFTING} and
+ *     {@link InventoryType#MERCHANT}
+ * </blockquote>
+ *
+ * See {@link org.bukkit.Bukkit#createInventory} for more information.
+ *
+ * @see org.bukkit.Bukkit#createInventory(InventoryHolder, InventoryType)
  */
 public enum InventoryType {
+
+    /**
+     * A chest inventory, with 0, 9, 18, 27, 36, 45, or 54 slots of type
+     * CONTAINER.
+     */
     CHEST(27, "Chest"),
+    /**
+     * A dispenser inventory, with 9 slots of type CONTAINER.
+     */
     DISPENSER(9, "Dispenser"),
+    /**
+     * A dropper inventory, with 9 slots of type CONTAINER.
+     */
     DROPPER(9, "Dropper"),
+    /**
+     * A furnace inventory, with a RESULT slot, a CRAFTING slot, and a FUEL
+     * slot.
+     */
     FURNACE(3, "Furnace"),
+    /**
+     * A workbench inventory, with 9 CRAFTING slots and a RESULT slot.
+     */
     WORKBENCH(10, "Crafting"),
+    /**
+     * A player's crafting inventory, with 4 CRAFTING slots and a RESULT slot.
+     * Also implies that the 4 ARMOR slots are accessible.
+     */
     CRAFTING(5, "Crafting", false),
+    /**
+     * An enchantment table inventory, with two CRAFTING slots and three
+     * enchanting buttons.
+     */
     ENCHANTING(2, "Enchanting"),
+    /**
+     * A brewing stand inventory, with one FUEL slot and four CRAFTING slots.
+     */
     BREWING(5, "Brewing"),
+    /**
+     * A player's inventory, with 9 QUICKBAR slots, 27 CONTAINER slots, 4 ARMOR
+     * slots and 1 offhand slot. The ARMOR and offhand slots may not be visible
+     * to the player, though.
+     */
     PLAYER(41, "Player"),
+    /**
+     * The creative mode inventory, with only 9 QUICKBAR slots and nothing
+     * else. (The actual creative interface with the items is client-side and
+     * cannot be altered by the server.)
+     */
     CREATIVE(9, "Creative", false),
+    /**
+     * The merchant inventory, with 2 CRAFTING slots, and 1 RESULT slot.
+     */
     MERCHANT(3, "Villager", false),
+    /**
+     * The ender chest inventory, with 27 slots.
+     */
     ENDER_CHEST(27, "Ender Chest"),
+    /**
+     * An anvil inventory, with 2 CRAFTING slots and 1 RESULT slot
+     */
     ANVIL(3, "Repairing"),
+    /**
+     * A smithing inventory, with 3 CRAFTING slots and 1 RESULT slot.
+     */
     SMITHING(4, "Upgrade Gear"),
+    /**
+     * A beacon inventory, with 1 CRAFTING slot
+     */
     BEACON(1, "container.beacon"),
+    /**
+     * A hopper inventory, with 5 slots of type CONTAINER.
+     */
     HOPPER(5, "Item Hopper"),
+    /**
+     * A shulker box inventory, with 27 slots of type CONTAINER.
+     */
     SHULKER_BOX(27, "Shulker Box"),
+    /**
+     * A barrel box inventory, with 27 slots of type CONTAINER.
+     */
     BARREL(27, "Barrel"),
+    /**
+     * A blast furnace inventory, with a RESULT slot, a CRAFTING slot, and a
+     * FUEL slot.
+     */
     BLAST_FURNACE(3, "Blast Furnace"),
+    /**
+     * A lectern inventory, with 1 BOOK slot.
+     */
     LECTERN(1, "Lectern"),
+    /**
+     * A smoker inventory, with a RESULT slot, a CRAFTING slot, and a FUEL slot.
+     */
     SMOKER(3, "Smoker"),
+    /**
+     * Loom inventory, with 3 CRAFTING slots, and 1 RESULT slot.
+     */
     LOOM(4, "Loom"),
+    /**
+     * Cartography inventory with 2 CRAFTING slots, and 1 RESULT slot.
+     */
     CARTOGRAPHY(3, "Cartography Table"),
+    /**
+     * Grindstone inventory with 2 CRAFTING slots, and 1 RESULT slot.
+     */
     GRINDSTONE(3, "Repair & Disenchant"),
+    /**
+     * Stonecutter inventory with 1 CRAFTING slot, and 1 RESULT slot.
+     */
     STONECUTTER(2, "Stonecutter"),
+    /**
+     * Pseudo composter inventory with 0 or 1 slots of undefined type.
+     */
     COMPOSTER(1, "Composter", false),
+    /**
+     * Pseudo chiseled bookshelf inventory, with 6 slots of undefined type.
+     */
     CHISELED_BOOKSHELF(6, "Chiseled Bookshelf", false),
+    /**
+     * Pseudo jukebox inventory with 1 slot of undefined type.
+     */
     JUKEBOX(1, "Jukebox", false),
-    DECORATED_POT(1, "Decorated Pot", false),
-    CRAFTER(9, "Crafter"),
-    @Deprecated(since = "1.20.1", forRemoval = true)
-    SMITHING_NEW(4, "Upgrade Gear");
+    /**
+     * The new smithing inventory, with 3 CRAFTING slots and 1 RESULT slot.
+     *
+     * @deprecated use {@link #SMITHING}
+     */
+    @Deprecated(forRemoval = true) // Paper
+    SMITHING_NEW(4, "Upgrade Gear"),
+    ;
 
     private final int size;
     private final String title;
-    private final boolean creatable;
+    private final boolean isCreatable;
 
-    InventoryType(int size, String title) { this(size, title, true); }
+    // Paper start
+    private final net.kyori.adventure.text.Component defaultTitleComponent;
 
-    InventoryType(int size, String title, boolean creatable) {
-        this.size = size;
-        this.title = title;
-        this.creatable = creatable;
+    /**
+     * Gets the inventory's default title.
+     *
+     * @return the inventory's default title
+     */
+    public net.kyori.adventure.text.@NotNull Component defaultTitle() {
+        return defaultTitleComponent;
+    }
+    // Paper end
+    private InventoryType(int defaultSize, /*@NotNull*/ String defaultTitle) {
+        this(defaultSize, defaultTitle, true);
     }
 
-    public int getDefaultSize() { return size; }
+    private InventoryType(int defaultSize, /*@NotNull*/ String defaultTitle, boolean isCreatable) {
+        size = defaultSize;
+        title = defaultTitle;
+        this.isCreatable = isCreatable;
+        this.defaultTitleComponent = net.kyori.adventure.text.Component.text(defaultTitle); // Paper - Adventure
+    }
 
-    @Deprecated
-    public String getDefaultTitle() { return title; }
+    public int getDefaultSize() {
+        return size;
+    }
 
-    /** Paper: 기본 제목(Component.text(제목)). */
-    public net.kyori.adventure.text.Component defaultTitle() { return net.kyori.adventure.text.Component.text(title); }
+    @NotNull
+    @Deprecated // Paper
+    public String getDefaultTitle() {
+        return title;
+    }
 
-    /** Bukkit.createInventory 로 만들 수 있는 종류인가(Paper 의 표 — Furnace 가 실제로 만들 수 있는 것은 그 일부다). */
-    public boolean isCreatable() { return creatable; }
-
-    /** 창 안 칸의 쓰임. */
-    /** Paper: 이 형을 여는 창 종류(없으면 null). enum.name() 문자열 switch 라 합성 클래스가 없다. */
-    public org.bukkit.inventory.MenuType getMenuType() {
-        return switch (name()) {
-            case "CHEST" -> org.bukkit.inventory.MenuType.GENERIC_9X3;
-            case "DISPENSER" -> org.bukkit.inventory.MenuType.GENERIC_3X3;
-            case "DROPPER" -> org.bukkit.inventory.MenuType.GENERIC_3X3;
-            case "FURNACE" -> org.bukkit.inventory.MenuType.FURNACE;
-            case "WORKBENCH" -> org.bukkit.inventory.MenuType.CRAFTING;
-            case "ENCHANTING" -> org.bukkit.inventory.MenuType.ENCHANTMENT;
-            case "BREWING" -> org.bukkit.inventory.MenuType.BREWING_STAND;
-            case "PLAYER" -> org.bukkit.inventory.MenuType.GENERIC_9X4;
-            case "MERCHANT" -> org.bukkit.inventory.MenuType.MERCHANT;
-            case "ENDER_CHEST" -> org.bukkit.inventory.MenuType.GENERIC_9X3;
-            case "ANVIL" -> org.bukkit.inventory.MenuType.ANVIL;
-            case "SMITHING" -> org.bukkit.inventory.MenuType.SMITHING;
-            case "BEACON" -> org.bukkit.inventory.MenuType.BEACON;
-            case "HOPPER" -> org.bukkit.inventory.MenuType.HOPPER;
-            case "SHULKER_BOX" -> org.bukkit.inventory.MenuType.SHULKER_BOX;
-            case "BARREL" -> org.bukkit.inventory.MenuType.GENERIC_9X3;
-            case "BLAST_FURNACE" -> org.bukkit.inventory.MenuType.BLAST_FURNACE;
-            case "LECTERN" -> org.bukkit.inventory.MenuType.LECTERN;
-            case "SMOKER" -> org.bukkit.inventory.MenuType.SMOKER;
-            case "LOOM" -> org.bukkit.inventory.MenuType.LOOM;
-            case "CARTOGRAPHY" -> org.bukkit.inventory.MenuType.CARTOGRAPHY_TABLE;
-            case "GRINDSTONE" -> org.bukkit.inventory.MenuType.GRINDSTONE;
-            case "STONECUTTER" -> org.bukkit.inventory.MenuType.STONECUTTER;
-            case "CRAFTER" -> org.bukkit.inventory.MenuType.CRAFTER_3X3;
-            case "SMITHING_NEW" -> org.bukkit.inventory.MenuType.SMITHING;
-            default -> null;
-        };
+    /**
+     * Denotes that this InventoryType can be created via the normal
+     * {@link org.bukkit.Bukkit#createInventory} methods.
+     *
+     * @return if this InventoryType can be created and shown to a player
+     */
+    public boolean isCreatable() {
+        return isCreatable;
     }
 
     public enum SlotType {
-        RESULT, CRAFTING, ARMOR, CONTAINER, QUICKBAR, OUTSIDE, FUEL
+        /**
+         * A result slot in a furnace or crafting inventory.
+         */
+        RESULT,
+        /**
+         * A slot in the crafting matrix, or an 'input' slot.
+         */
+        CRAFTING,
+        /**
+         * An armour slot in the player's inventory.
+         */
+        ARMOR,
+        /**
+         * A regular slot in the container or the player's inventory; anything
+         * not covered by the other enum values.
+         */
+        CONTAINER,
+        /**
+         * A slot in the bottom row or quickbar.
+         */
+        QUICKBAR,
+        /**
+         * A pseudo-slot representing the area outside the inventory window.
+         */
+        OUTSIDE,
+        /**
+         * The fuel slot in a furnace inventory, or the ingredient slot in a
+         * brewing stand inventory.
+         */
+        FUEL;
     }
 }

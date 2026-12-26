@@ -66,9 +66,9 @@ class ExplorationMapLootTest {
         assertNotNull(map);
         assertEquals("minecraft:filled_map", map.item());
         assertEquals(1, map.count());
-        assertNotNull(map.get("minecraft:map_id"), "지도 id 가 있어야 한다");
-        assertNotNull(map.get("minecraft:map_decorations"), "목표 표식(+) 이 있어야 한다");
-        assertNull(map.get("minecraft:item_name"), "이름은 전리품 표의 set_name 이 붙인다");
+        assertTrue(map.tag().contains("map"), "지도 id 가 있어야 한다");
+        assertEquals(1, map.tag().getList("Decorations", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND).size(), "목표 표식(+) 이 있어야 한다");
+        assertFalse(map.tag().contains("display"), "이름은 전리품 표의 set_name 이 붙인다");
     }
 
     /** 상자를 여는 길(unpackLoot)은 상자가 있는 월드의 생성기로 지도를 만든다 — 추가 월드 상자가 주 월드 구조물을 가리키지 않게. */

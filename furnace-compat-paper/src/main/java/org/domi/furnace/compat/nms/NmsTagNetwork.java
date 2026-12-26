@@ -30,8 +30,8 @@ public final class NmsTagNetwork {
         for (var reg : Furnace.server().gameRegistries().networkTags().entrySet()) {
             if (reg.getValue().isEmpty()) continue;   // 바닐라 filter(size() > 0)
             Map<ResourceLocation, IntList> tags = new LinkedHashMap<>();
-            for (var t : reg.getValue().entrySet()) tags.put(ResourceLocation.parse(t.getKey()), new IntArrayList(t.getValue()));
-            out.put(ResourceKey.createRegistryKey(ResourceLocation.parse(reg.getKey())), payload(tags));
+            for (var t : reg.getValue().entrySet()) tags.put(new ResourceLocation(t.getKey()), new IntArrayList(t.getValue()));
+            out.put(ResourceKey.createRegistryKey(new ResourceLocation(reg.getKey())), payload(tags));
         }
         return out;
     }

@@ -1,5 +1,7 @@
 package io.papermc.paper.event.entity;
 
+import org.jetbrains.annotations.NotNull;
+
 import io.papermc.paper.event.block.CompostItemEvent;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
@@ -12,13 +14,12 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public class EntityCompostItemEvent extends CompostItemEvent implements Cancellable {
 
-    private final Entity entity;
+
     private boolean cancelled;
 
-    @ApiStatus.Internal
-    public EntityCompostItemEvent(final Entity entity, final Block composter, final ItemStack item, final boolean willRaiseLevel) {
+    public EntityCompostItemEvent(@NotNull Entity who, @NotNull Block composter, @NotNull ItemStack item, boolean willRaiseLevel) {
         super(composter, item, willRaiseLevel);
-        this.entity = entity;
+        this.who = who;
     }
 
     /**
@@ -26,8 +27,9 @@ public class EntityCompostItemEvent extends CompostItemEvent implements Cancella
      *
      * @return the entity that composted an item.
      */
+    @NotNull
     public Entity getEntity() {
-        return this.entity;
+        return this.who;
     }
 
     @Override
@@ -40,4 +42,6 @@ public class EntityCompostItemEvent extends CompostItemEvent implements Cancella
         this.cancelled = cancel;
     }
 
+
+    private final Entity who;
 }

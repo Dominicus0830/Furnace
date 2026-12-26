@@ -40,7 +40,7 @@ class CatDolphinFoxGoalsTest {
         var cat = new Cat(level, level.nextEntityId());
         cat.moveTo(x, y, z, 0, 0);
         level.addFreshEntity(cat);
-        cat.setTame(true, false);
+        cat.setTame(true);
         return cat;
     }
 
@@ -69,7 +69,7 @@ class CatDolphinFoxGoalsTest {
             @Override public void playSound(String sound, float volume, float pitch) { if (sound.equals("entity.cat.purr")) sounds.add(volume + "/" + pitch); }
         };
         cat.moveTo(0.5, -60, 0.5, 0, 0);
-        cat.setTame(true, false);
+        cat.setTame(true);
         cat.setNoAi(true);
         cat.setLying(true);
         for (int i = 0; i < 10; i++) { cat.tickCount++; cat.tick(); }

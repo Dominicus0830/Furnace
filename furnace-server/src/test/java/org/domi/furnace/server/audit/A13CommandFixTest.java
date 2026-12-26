@@ -101,27 +101,6 @@ class A13CommandFixTest {
         assertTrue(out.stream().anyMatch(s -> s.contains("isn't applicable here")), out.toString());
     }
 
-    // ---- A13-07: particle item 컴포넌트(DataComponentPatch 코덱)
-    @Test
-    void particleItemWithComponentsAccepted() throws Exception {
-        run("particle item{item:{id:\"stick\",components:{\"minecraft:custom_model_data\":1}}} 0 70 0");
-        assertTrue(out.stream().noneMatch(s -> s.contains("parse particle")), out.toString());
-    }
-
-    @Test
-    void particleItemRemovalComponentAccepted() throws Exception {
-        run("particle item{item:{id:\"apple\",components:{\"!minecraft:food\":{}}}} 0 70 0");
-        assertTrue(out.stream().noneMatch(s -> s.contains("parse particle")), out.toString());
-    }
-
-    @Test
-    void particleItemBadComponentsRejected() throws Exception {
-        for (String comps : new String[]{"{\"minecraft:bogus\":1}", "{\"minecraft:custom_model_data\":\"abc\"}", "{\"minecraft:max_stack_size\":500}", "\"x\""}) {
-            run("particle item{item:{id:\"stick\",components:" + comps + "}} 0 70 0");
-            assertTrue(out.stream().anyMatch(s -> s.contains("parse particle")), comps + " " + out);
-        }
-    }
-
     /** A13-02: 재생 중인 주크박스도 clone move 로 음반이 떨어지지 않는다. */
     @Test
     void cloneMovePlayingJukebox() throws Exception {

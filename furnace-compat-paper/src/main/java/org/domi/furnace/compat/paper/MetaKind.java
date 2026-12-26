@@ -148,25 +148,13 @@ public enum MetaKind {
         boolean appliesTo(String itemType) { return itemType.equals("minecraft:axolotl_bucket"); }
     },
 
-    /** 불길한 병: 세기(Paper OMINOUS_BOTTLE). */
-    OMINOUS_BOTTLE("OMINOUS_BOTTLE", Set.of("minecraft:ominous_bottle_amplifier")) {
-        @Override
-        boolean appliesTo(String itemType) { return itemType.equals("minecraft:ominous_bottle"); }
-    },
-
     /** 염소 뿔: 소리(Paper MUSIC_INSTRUMENT). */
     MUSIC_INSTRUMENT("MUSIC_INSTRUMENT", Set.of("minecraft:instrument")) {
         @Override
         boolean appliesTo(String itemType) { return itemType.equals("minecraft:goat_horn"); }
     },
 
-    /** 방패: 무늬 겹과 바탕 색(Paper SHIELD). */
-    SHIELD("SHIELD", Set.of("minecraft:banner_patterns", "minecraft:base_color")) {
-        @Override
-        boolean appliesTo(String itemType) { return itemType.equals("minecraft:shield"); }
-    },
-
-    /** 블록 정보를 담는 아이템(Paper TILE_ENTITY — 방패 제외). 블록 컴포넌트는 저장 때 "unhandled" 에 담긴다. */
+    /** 블록 정보를 담는 아이템(Paper TILE_ENTITY — 방패 포함). 블록 컴포넌트는 저장 때 "unhandled" 에 담긴다. */
     BLOCK_STATE("TILE_ENTITY", Set.of()) {
         @Override
         boolean appliesTo(String itemType) {
@@ -191,7 +179,7 @@ public enum MetaKind {
             "calibrated_sculk_sensor", "campfire", "soul_campfire", "chest", "trapped_chest", "ender_chest", "chiseled_bookshelf", "command_block",
             "chain_command_block", "repeating_command_block", "comparator", "crafter", "daylight_detector", "decorated_pot", "dispenser",
             "dropper", "enchanting_table", "furnace", "hopper", "jigsaw", "jukebox", "lectern", "sculk_catalyst", "sculk_sensor",
-            "sculk_shrieker", "smoker", "spawner", "structure_block", "suspicious_gravel", "suspicious_sand", "trial_spawner", "vault");
+            "sculk_shrieker", "shield", "smoker", "spawner", "structure_block", "suspicious_gravel", "suspicious_sand", "trial_spawner", "vault");
 
     private static final Set<String> METAL_ARMOR = armorNames();
 

@@ -27,7 +27,7 @@ class AnvilMenu {
     }
 
     /** Paper Bukkit 보기(짝 모루는 늘 같은 객체). */
-    private org.bukkit.craftbukkit.inventory.view.CraftAnvilView furnaceView;
+    private org.bukkit.craftbukkit.inventory.CraftInventoryView furnaceView;
 
     private org.domi.furnace.api.entity.Player furnaceOwner() { return furnacePortPlayer(); }
 
@@ -68,12 +68,12 @@ class AnvilMenu {
 
     /** Paper: 이 모루의 Bukkit 보기. 짝 모루는 늘 같은 객체(칸·이름·비용을 서버 모루에서 바로 읽고 쓴다), 서버가 연 모루의 보기는 지금 열린 창일 때 그 창. */
     @Override
-    public synchronized org.bukkit.craftbukkit.inventory.view.CraftAnvilView getBukkitView() {
+    public synchronized org.bukkit.craftbukkit.inventory.CraftInventoryView getBukkitView() {
         if (furnacePaired()) {
             if (furnaceView == null) furnaceView = org.domi.furnace.compat.nms.NmsPluginMenus.anvilView(this, furnaceToken());
             return furnaceView;
         }
-        if (super.getBukkitView() instanceof org.bukkit.craftbukkit.inventory.view.CraftAnvilView v) return v;
+        if (super.getBukkitView() instanceof org.bukkit.craftbukkit.inventory.CraftInventoryView v) return v;
         throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("AnvilMenu#getBukkitView", "the open window of the player is not an anvil");
     }
 

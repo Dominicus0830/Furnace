@@ -190,7 +190,7 @@ class PlayerRaidEventHooksTest {
         final GameEvents events = new GameEvents() {
             @Override
             public boolean raidTrigger(Raid raid, Player who) {
-                log.add("trigger " + raid.raidOmenLevel());
+                log.add("trigger " + raid.badOmenLevel());
                 return allow;
             }
 
@@ -248,17 +248,17 @@ class PlayerRaidEventHooksTest {
         var level = new RaidLvl();
         var p = level.player = player(level.events);
         var pos = new Pos(8, -60, 8);
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.RAID_OMEN, 600, 1));
+        p.vitals().addEffect(new MobEffectInstance(MobEffect.BAD_OMEN, 600, 1));
         level.allow = false;
         assertNull(level.raids().createOrExtendRaid(p, pos));
         assertTrue(level.raids().all().isEmpty());
-        assertNull(p.vitals().getEffect(MobEffect.RAID_OMEN), "Paper 는 막힌 습격 징조를 지운다");
+        assertNull(p.vitals().getEffect(MobEffect.BAD_OMEN), "Paper 는 막힌 나쁜 징조를 지운다");
 
-        p.vitals().addEffect(new MobEffectInstance(MobEffect.RAID_OMEN, 600, 1));
+        p.vitals().addEffect(new MobEffectInstance(MobEffect.BAD_OMEN, 600, 1));
         level.allow = true;
         var raid = level.raids().createOrExtendRaid(p, pos);
         assertSame(raid, level.raids().get(raid.id()));
-        assertEquals(2, raid.raidOmenLevel());
+        assertEquals(2, raid.badOmenLevel());
         assertEquals(List.of("trigger 0", "trigger 0"), level.log, "단계를 더하기 전에 묻는다");
     }
 

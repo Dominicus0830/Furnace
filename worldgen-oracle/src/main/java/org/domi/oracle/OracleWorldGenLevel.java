@@ -36,7 +36,7 @@ import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -132,7 +132,6 @@ final class OracleWorldGenLevel implements WorldGenLevel {
         return biomeSource.getNoiseBiome(qx, qy, qz, randomState.sampler());
     }
     @Override public ServerLevel getLevel() { return null; }
-    @Override public ServerLevel getMinecraftWorld() { return null; }
     @Override public long nextSubTickCount() { return 0L; }
     @Override public LevelTickAccess<Block> getBlockTicks() { return blockTicks; }
     @Override public LevelTickAccess<Fluid> getFluidTicks() { return fluidTicks; }
@@ -143,18 +142,8 @@ final class OracleWorldGenLevel implements WorldGenLevel {
         return chunk == null ? Blocks.AIR.defaultBlockState() : chunk.getBlockState(pos);
     }
 
-    @Override public BlockState getBlockStateIfLoaded(BlockPos pos) {
-        ProtoChunk chunk = getChunkAt(chunkX(pos), chunkZ(pos));
-        return chunk == null ? null : chunk.getBlockState(pos);
-    }
-
     @Override public FluidState getFluidState(BlockPos pos) {
         return getBlockState(pos).getFluidState();
-    }
-
-    @Override public FluidState getFluidIfLoaded(BlockPos pos) {
-        BlockState state = getBlockStateIfLoaded(pos);
-        return state == null ? null : state.getFluidState();
     }
 
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags, int maxUpdateDepth) {
@@ -198,10 +187,6 @@ final class OracleWorldGenLevel implements WorldGenLevel {
         return chunk;
     }
 
-    @Override public ChunkAccess getChunkIfLoadedImmediately(int x, int z) {
-        return getChunkAt(x, z);
-    }
-
     @Override public boolean hasChunk(int chunkX, int chunkZ) {
         return getChunkAt(chunkX, chunkZ) != null;
     }
@@ -217,17 +202,6 @@ final class OracleWorldGenLevel implements WorldGenLevel {
     @Override public BlockEntity getBlockEntity(BlockPos pos) {
         ProtoChunk chunk = getChunkAt(chunkX(pos), chunkZ(pos));
         BlockEntity be = chunk == null ? null : chunk.getBlockEntity(pos);
-        // NoBukkitEvent 미러: Paper의 setLootTable이 CraftBlockStates(CraftChest) 생성을 시도해
-        // 헤드리스에선 "The blockState must be placed" IllegalStateException으로 죽는다.
-        // vanilla 의미론은 필드 저장뿐이고 fixture는 블록만 기록하므로 setLootTable을 no-op으로 차단.
-        // RNG parity: createChest의 random.nextLong()은 setLootTable 호출 전에 인자 평가로 이미 소비됨.
-        if (be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
-            return new net.minecraft.world.level.block.entity.ChestBlockEntity(pos, chest.getBlockState()) {
-                @Override public void setLootTable(ResourceKey<net.minecraft.world.level.storage.loot.LootTable> lootTable, long seed) {
-                    // no-op — Paper Bukkit hook 우회
-                }
-            };
-        }
         return be;
     }
 
@@ -264,7 +238,9 @@ final class OracleWorldGenLevel implements WorldGenLevel {
     @Override public List<? extends Player> players() { return Collections.emptyList(); }
     @Override public LevelData getLevelData() {
         return new LevelData() {
-            @Override public BlockPos getSpawnPos() { return BlockPos.ZERO; }
+            @Override public int getXSpawn() { return 0; }
+            @Override public int getYSpawn() { return 0; }
+            @Override public int getZSpawn() { return 0; }
             @Override public float getSpawnAngle() { return 0.0F; }
             @Override public long getGameTime() { return 0L; }
             @Override public long getDayTime() { return 0L; }
@@ -288,7 +264,7 @@ final class OracleWorldGenLevel implements WorldGenLevel {
     @Override public net.minecraft.util.RandomSource getRandom() {
         if (regionRandom == null) {
             regionRandom = randomState.getOrCreateRandomFactory(
-                    net.minecraft.resources.ResourceLocation.withDefaultNamespace("worldgen_region_random"))
+                    new net.minecraft.resources.ResourceLocation("worldgen_region_random"))
                 .at(new ChunkPos(originX, originZ).getWorldPosition());
         }
         return regionRandom;
@@ -296,7 +272,7 @@ final class OracleWorldGenLevel implements WorldGenLevel {
     @Override public void playSound(Player source, BlockPos pos, SoundEvent sound, SoundSource category, float volume, float pitch) {}
     @Override public void addParticle(ParticleOptions parameters, double x, double y, double z, double velocityX, double velocityY, double velocityZ) {}
     @Override public void levelEvent(Player player, int eventId, BlockPos pos, int data) {}
-    @Override public void gameEvent(Holder<GameEvent> event, Vec3 emitterPos, GameEvent.Context emitter) {}
+    @Override public void gameEvent(GameEvent event, Vec3 emitterPos, GameEvent.Context emitter) {}
 
     @Override public ChunkAccess getChunk(BlockPos pos) {
         return getChunk(chunkX(pos), chunkZ(pos));
