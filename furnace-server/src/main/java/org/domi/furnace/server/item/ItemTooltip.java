@@ -74,7 +74,7 @@ public final class ItemTooltip {
             out.add(Text.text("#" + tag.getInt("map")).color(NamedTextColor.GRAY));
         }
         if ((hide & HIDE_ADDITIONAL) == 0) ItemHoverText.append(s, ctx, out, flag);
-        if (tag.present()) {
+        if (tag.hasTag()) {
             if ((hide & HIDE_UPGRADES) == 0 && player != null) trim(s, out);
             if ((hide & HIDE_ENCHANTMENTS) == 0) enchantments(tag.enchantments(), out);
             NbtCompound display = tag.element("display");
@@ -88,7 +88,7 @@ public final class ItemTooltip {
             }
         }
         if ((hide & HIDE_MODIFIERS) == 0) attributes(s, player, out);
-        if (tag.present()) {
+        if (tag.hasTag()) {
             if ((hide & HIDE_UNBREAKABLE) == 0 && tag.unbreakable()) out.add(Text.translatable("item.unbreakable").color(NamedTextColor.BLUE));
             if ((hide & HIDE_CAN_DESTROY) == 0) adventure(tag, "CanDestroy", "item.canBreak", out);
             if ((hide & HIDE_CAN_PLACE) == 0) adventure(tag, "CanPlaceOn", "item.canPlace", out);
@@ -98,7 +98,7 @@ public final class ItemTooltip {
                 out.add(Text.translatable("item.durability", ItemTools.maxDamage(s) - ItemTools.damage(s), ItemTools.maxDamage(s)));
             }
             out.add(Text.text(item).color(NamedTextColor.DARK_GRAY));
-            if (tag.present()) out.add(Text.translatable("item.nbt_tags", tag.size()).color(NamedTextColor.DARK_GRAY));
+            if (tag.hasTag()) out.add(Text.translatable("item.nbt_tags", tag.size()).color(NamedTextColor.DARK_GRAY));
         }
         return out;
     }

@@ -40,6 +40,9 @@ public final class ItemTag {
 
     public boolean present() { return nbt != null; }
 
+    /** ItemStack.hasTag: 빈 태그 {} 는 있어도 없는 것으로 친다. */
+    public boolean hasTag() { return nbt != null && !nbt.isEmpty(); }
+
     /** 굳은 태그(없으면 null). 읽기만 한다. 다른 저장 나무에 넣을 때는 {@link #copy()} 를 쓴다. */
     public NbtCompound nbt() { return nbt; }
 
