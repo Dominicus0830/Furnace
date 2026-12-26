@@ -35,9 +35,12 @@ public final class FunctionRun {
 
     FunctionRun(int limit) { this.limit = limit; }
 
-    /** /return: 값은 마지막 것이 남고, 지금 줄이 끝나면 그 깊이를 끊는다. */
-    void returnValue(int value) {
-        returned = OptionalInt.of(value);
+    /**
+     * /return: 지금 줄이 끝나면 그 깊이를 끊는다. 값은 바깥 함수(깊이 0) 줄의 것만 남는다 — 함수 안에서 부른 함수의 /return 은
+     * 바닐라에서 그 /function 의 버려진 결과 받개로 간다.
+     */
+    void returnValue(int value, int depth) {
+        if (depth == 0) returned = OptionalInt.of(value);
         aborted = true;
     }
 

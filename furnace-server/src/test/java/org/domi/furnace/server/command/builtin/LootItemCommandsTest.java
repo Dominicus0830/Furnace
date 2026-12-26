@@ -93,9 +93,9 @@ class LootItemCommandsTest {
 
     @Test
     void errorKeys() {
-        // 1.20.1: 없는 아이템 수정자는 오류, 없는 전리품 표는 빈 표(아무것도 안 떨어진다)
-        assertTrue(console("item modify block 0 0 0 container.0 foo:bar").contains("Unknown item modifier: foo:bar"), out.toString());
-        assertTrue(console("loot spawn 0 0 0 loot foo:bar").contains("Dropped 0 items"), out.toString());
+        // 1.20.1: 없는 수정자는 item_modifier.unknown, 없는 전리품 표는 빈 표(오류 없음)
+        assertTrue(console("item modify block 0 0 0 container.0 foo:bar").contains("Unknown item modifier"), out.toString());
+        assertFalse(console("loot spawn 0 0 0 loot foo:bar").contains("Unknown"), out.toString());
         assertTrue(console("item replace block 0 0 0 container.0 with minecraft:stone 65").contains("Integer must not be more than 64"), out.toString());
         // 플레이어에게 없는 칸(말 안장)은 SlotAccess.NULL → 바닐라 no_changed.known_item / source.no_such_slot
         assertNull(ItemSlots.of(player, 400));

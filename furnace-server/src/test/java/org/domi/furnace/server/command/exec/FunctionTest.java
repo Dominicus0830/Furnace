@@ -1,5 +1,5 @@
-// 함수 시스템(S5): 데이터 팩 함수 로드·태그 합산, /function · /return(값·fail·run), execute if|unless function,
-// 함수 안 줄 순서(앞 줄의 region 작업이 끝난 뒤 다음 줄), #minecraft:load·#minecraft:tick, /reload 뒤 라이브러리 교체, 체인 예산.
+// 함수 시스템(1.20.1): 데이터 팩 함수 로드·태그 합산, /function · /return, 함수 안 줄 순서(앞 줄의 region 작업이 끝난 뒤 다음 줄),
+// #minecraft:load·#minecraft:tick, /reload 뒤 라이브러리 교체, 체인 한도. 매크로·return run/fail·if function 은 1.20.1 에 없다.
 package org.domi.furnace.server.command.exec;
 
 import org.domi.furnace.api.GameVersion;
@@ -56,25 +56,23 @@ class FunctionTest {
         fn("ret7", "scoreboard players set #a o 1", "return 7", "scoreboard players set #a o 2");
         fn("storeret", "execute store success score #x o run return 5");
         fn("fail", "return fail");
-        fn("retrun", "return run execute if entity @e[type=zombie]");
+        fn("inner", "return 9", "scoreboard players set #never o 1");
+        fn("outer", "function t:inner", "scoreboard players add #outer o 1");
         fn("three", "return 3");
         fn("noreturn", "scoreboard players add #nr o 1");
         fn("ret1", "return 1");
         fn("marker", "scoreboard players set #marker o 1");
         fn("four", "scoreboard players add #c o 1", "scoreboard players add #c o 1", "scoreboard players add #c o 1", "scoreboard players add #c o 1");
-        fn("comments", "# 주석", "", "scoreboard players \\", "  add #cont o 4");
-        fn("bad", "scoreboard players set");
+        fn("comments", "# 주석", "", "  scoreboard players add #cont o 4  ");
+        fn("bad", "nosuchcommand 1");
+        fn("incomplete", "scoreboard players set");
         fn("slash", "/say hi");
         fn("useplugin", "plugincmd");
         fn("macro", "$scoreboard players set #m o $(v)");
-        fn("callsmacro", "function t:macro {v:1}");
         fn("hangfn", "hang");
-        tag("t", "withmacro", "t:macro", "t:ret1");
         fn("onload", "scoreboard players add #load o 1");
         fn("ontick", "scoreboard players add #tick o 1", "execute if score #load o matches 1.. run scoreboard players add #after o 1");
-        tag("t", "mixed", "t:three", "t:fail");
-        tag("t", "failonly", "t:fail", "t:noreturn");
-        tag("t", "first", "t:ret1", "t:marker");
+        tag("t", "mixed", "t:three", "t:noreturn");
         tag("t", "empty");
         tag("t", "broken", "t:bad");
         tag("minecraft", "load", "t:onload");
@@ -135,11 +133,14 @@ class FunctionTest {
         var lib = core.functions().library();
         assertTrue(lib.function(ResourceId.parse("t:ret7")).isPresent());
         assertTrue(lib.function(ResourceId.parse("t:bad")).isEmpty(), "파싱 실패 함수는 빠진다");
+        assertTrue(lib.function(ResourceId.parse("t:incomplete")).isPresent(), "덜 쓴 명령 줄은 실리고 실행 때 실패한다(1.20.1)");
         assertTrue(lib.function(ResourceId.parse("t:slash")).isEmpty(), "'/' 로 시작하는 줄은 로드 실패");
-        assertEquals(List.of("t:three", "t:fail"), lib.tag(ResourceId.parse("t:mixed")).stream().map(f -> f.id().toString()).toList());
+        assertEquals(List.of("t:three", "t:noreturn"), lib.tag(ResourceId.parse("t:mixed")).stream().map(f -> f.id().toString()).toList());
         assertTrue(lib.tag(ResourceId.parse("t:broken")).isEmpty(), "빠진 함수를 필수로 참조한 태그는 실리지 않는다");
         assertEquals(3, lib.function(ResourceId.parse("t:ret7")).orElseThrow().entries().size());
-        assertEquals(1, lib.function(ResourceId.parse("t:comments")).orElseThrow().entries().size(), "주석·빈 줄 무시, \\ 이어 붙이기");
+        assertEquals(1, lib.function(ResourceId.parse("t:comments")).orElseThrow().entries().size(), "주석·빈 줄 무시");
+        assertTrue(lib.function(ResourceId.parse("t:fail")).isEmpty(), "1.20.1 의 return 은 정수만");
+        assertTrue(lib.function(ResourceId.parse("t:macro")).isEmpty(), "1.20.1 에는 매크로 줄이 없다");
         CommandResult r = run("function t:bad");
         assertEquals(new CommandResult(false, 0, 1), r, "인자 해석 오류는 handleError 뒤 소스 콜백 onFailure(바닐라 hp.b)");
         assertTrue(messages.stream().anyMatch(m -> m.contains("Unknown function t:bad")), messages.toString());
@@ -162,11 +163,19 @@ class FunctionTest {
     @Test
     void returnValueStopsFunctionAndReportsResult() {
         CommandResult r = run("function t:ret7");
-        assertEquals(new CommandResult(true, 7, 1), r);
-        assertEquals(List.of("Running function t:ret7", "Function t:ret7 returned 7"), messages);
+        assertEquals(new CommandResult(true, 7, 3), r, "함수 안 명령 둘도 같은 결과 받개를 부른다(바닐라 withSuppressedOutput)");
+        assertEquals(List.of("Function 't:ret7' returned 7"), messages);
         assertEquals(1, score("#a"), "return 뒤 줄은 실행되지 않는다");
         run("execute store result score #r o run function t:ret7");
         assertEquals(7, score("#r"), "store 가 함수 반환값을 받는다");
+    }
+
+    @Test
+    void returnInNestedFunctionEndsOnlyThatFunction() {
+        CommandResult r = run("function t:outer");
+        assertNull(score("#never"), "안쪽 return 뒤 줄은 버린다");
+        assertEquals(1, score("#outer"), "바깥 함수는 이어 돈다");
+        assertEquals(4, r.result(), "안쪽 return 값은 바깥 결과가 아니다 — 실행한 항목 수(호출 줄·호출·return·마지막 줄)");
     }
 
     @Test
@@ -177,60 +186,22 @@ class FunctionTest {
     }
 
     @Test
-    void returnFailAndReturnRunWithoutSourcesFail() {
-        run("scoreboard players set #h o 5");
-        run("execute store success score #h o run function t:fail");
-        assertEquals(0, score("#h"), "return fail → success 0");
-        run("scoreboard players set #z o 5");
-        run("execute store success score #z o run function t:retrun");
-        assertEquals(0, score("#z"), "return run 의 명령이 실패하면 함수도 실패");
-        CommandResult r = run("function t:fail");
-        assertEquals(new CommandResult(false, 0, 1), r);
-    }
-
-    @Test
-    void topLevelReturnClearsTheContext() {
+    void topLevelReturnGivesItsValue() {
         CommandResult r = run("return 4");
-        assertEquals(new CommandResult(true, 4, 1), r, "최상위 return 은 소스 콜백에 값을 보낸다(프레임 콜백은 빈 콜백)");
+        assertEquals(new CommandResult(true, 4, 1), r, "함수 밖 return 은 값만 낸다");
     }
 
     // ---------------------------------------------------------------- 태그 합산
 
     @Test
-    void tagResultsAreSummedIgnoringSuccess() {
+    void tagResultsAreSummed() {
         run("execute store result score #sum o run function #t:mixed");
-        assertEquals(3, score("#sum"), "return 3 + return fail(0) = 3");
-        run("scoreboard players set #fo o 0");
-        run("execute store success score #fo o run function #t:failonly");
-        assertEquals(1, score("#fo"), "return fail 만 있어도 결과가 왔으면 onSuccess(0) — OR 가 아니다");
+        assertEquals(4, score("#sum"), "return 3 + 실행한 항목 1");
         CommandResult r = run("function #t:empty");
-        assertEquals(new CommandResult(false, 0, 1), r);
-        assertTrue(messages.stream().anyMatch(m -> m.contains("Can't find any functions for name t:empty")), messages.toString());
+        assertEquals(new CommandResult(true, 0, 1), r, "빈 태그: 실행한 것 0");
     }
 
-    // ---------------------------------------------------------------- execute if function
-
-    @Test
-    void executeIfFunctionUsesReturnValue() {
-        run("execute if function t:noreturn run scoreboard players set #if1 o 1");
-        assertNull(score("#if1"), "return 없는 함수는 0 → if 탈락");
-        assertEquals(1, score("#nr"), "함수 자체는 실행된다");
-        run("execute unless function t:noreturn run scoreboard players set #if2 o 1");
-        assertEquals(1, score("#if2"));
-        run("execute if function t:ret1 run scoreboard players set #if3 o 1");
-        assertEquals(1, score("#if3"));
-        run("execute if function #t:first run scoreboard players set #if4 o 1");
-        assertEquals(1, score("#if4"));
-        assertNull(score("#marker"), "태그 안 첫 return 이 나머지 함수를 버린다");
-        run("execute if function #t:empty run scoreboard players set #if5 o 1");
-        run("execute unless function #t:empty run scoreboard players set #if6 o 1");
-        assertNull(score("#if5"));
-        assertNull(score("#if6"), "빈 함수 목록이면 다음 단계를 큐에 넣지 않는다(unless 도)");
-        CommandResult r = run("execute as @e[type=cow] if function t:ret1");
-        assertEquals(CommandResult.NONE, r, "실행 노드 없는 if function 은 파싱 오류");
-    }
-
-    // ---------------------------------------------------------------- 예산
+    // ---------------------------------------------------------------- 한도
 
     @Test
     void chainLimitStopsFunction() {
@@ -240,7 +211,7 @@ class FunctionTest {
         } finally {
             core.gameRules().set("maxCommandChainLength", 65536);
         }
-        assertEquals(2, score("#c"), "함수 호출 1 + 줄 2 = 3 에서 멈춘다");
+        assertEquals(3, score("#c"), "함수 안 항목 3 개에서 멈춘다");
     }
 
     // ---------------------------------------------------------------- #load · #tick · reload
@@ -266,27 +237,16 @@ class FunctionTest {
     }
 
     @Test
-    void macroFunctionsLoadAndTagsThatRequireThemStay() {
-        // S7: 매크로 함수·그것을 부르는 함수·그것을 필수 참조하는 태그가 모두 실린다(S5 의 연쇄 탈락이 사라진다)
-        var lib = core.functions().library();
-        assertTrue(lib.function(ResourceId.parse("t:macro")).isPresent());
-        assertTrue(lib.function(ResourceId.parse("t:callsmacro")).isPresent());
-        assertEquals(List.of("t:macro", "t:ret1"), lib.tag(ResourceId.parse("t:withmacro")).stream().map(f -> f.id().toString()).toList());
-        run("function t:callsmacro");
-        assertEquals(1, score("#m"));
-    }
-
-    @Test
     void frozenTicksSkipFunctionsAndStepRunsThem() throws Exception {
-        run("tick freeze");
+        core.setTickFrozen(true);
         onGlobal(core::scheduledTick);
         assertNull(score("#tick"), "freeze 중에는 함수 틱 없음");
         assertNull(score("#load"));
-        run("tick step 1");
+        assertTrue(core.stepTicks(1));
         onGlobal(core::scheduledTick);
         assertEquals(1, score("#load"));
         assertEquals(1, score("#tick"), "step 중에는 함수 틱이 돈다");
-        run("tick unfreeze");
+        core.setTickFrozen(false);
     }
 
     @Test

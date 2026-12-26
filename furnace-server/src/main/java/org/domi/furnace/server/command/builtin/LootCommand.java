@@ -352,7 +352,7 @@ public final class LootCommand {
         return p == null ? null : ServerCore.playerLootEntity(p);
     }
 
-    /** 바닐라 getLootData().getLootTable: 없는 표는 빈 표(오류가 아니다). */
+    /** 바닐라 LootDataManager.getLootTable: 없는 표는 빈 표. */
     static LootTable resolveTable(CommandSource source, ResourceId id) {
         var dp = source.getServer().dataPacks();
         return dp == null || dp.loot() == null ? LootTable.EMPTY : dp.loot().table(id.toString());

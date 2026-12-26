@@ -27,11 +27,11 @@ import org.domi.furnace.server.command.arguments.ItemArgument;
 import org.domi.furnace.server.command.arguments.ResourceLocationArgument;
 import org.domi.furnace.server.data.ResourceId;
 import org.domi.furnace.server.command.arguments.SlotArgument;
-import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.Arguments;
 import org.domi.furnace.server.command.brigadier.CommandContext;
 import org.domi.furnace.server.command.brigadier.CommandDispatcher;
 import org.domi.furnace.server.command.brigadier.CommandSyntaxException;
+import org.domi.furnace.server.command.brigadier.DynamicCommandExceptionType;
 import org.domi.furnace.server.command.brigadier.SuggestionProvider;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
@@ -45,7 +45,7 @@ import org.domi.furnace.server.VanillaPort;
 public final class ItemSlotCommands {
     private ItemSlotCommands() {}
 
-    private static final DynamicCommandExceptionType ERROR_UNKNOWN_MODIFIER =
+    private static final DynamicCommandExceptionType ERROR_UNKNOWN_ITEM_MODIFIER =
             new DynamicCommandExceptionType(id -> Text.translatable("item_modifier.unknown", id));
 
     private static final SuggestionProvider<CommandSource> SUGGEST_MODIFIER = (c, b) -> {
@@ -297,7 +297,7 @@ public final class ItemSlotCommands {
     static LootFunction resolveModifier(CommandSource source, ResourceId id) throws CommandSyntaxException {
         var dp = source.getServer().dataPacks();
         LootFunction m = dp == null || dp.loot() == null ? null : dp.loot().modifier(id.toString());
-        if (m == null) throw ERROR_UNKNOWN_MODIFIER.create(id.toString());
+        if (m == null) throw ERROR_UNKNOWN_ITEM_MODIFIER.create(id.toString());
         return m;
     }
 

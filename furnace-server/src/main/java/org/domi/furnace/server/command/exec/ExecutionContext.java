@@ -118,7 +118,7 @@ public final class ExecutionContext {
 
     /** /return. 함수 밖이면 아무 일도 없다(결과 값은 명령의 반환값으로 흐른다). */
     public void returnFromFunction(int value) {
-        if (functionRun != null) functionRun.returnValue(value);
+        if (functionRun != null) functionRun.returnValue(value, currentFrameDepth);
     }
 
     /** 명령 실행 한 번의 결과(함수 줄의 반환값을 모은다 — 추적기용). */
