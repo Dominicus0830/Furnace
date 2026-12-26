@@ -1001,6 +1001,22 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return out;
     }
 
+    @Override
+    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item) { return drop(loc, item, false, null); }
+
+    @Override
+    public org.bukkit.entity.Item dropItem(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<org.bukkit.entity.Item> function) {
+        return drop(loc, item, false, function);
+    }
+
+    @Override
+    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item) { return drop(loc, item, true, null); }
+
+    @Override
+    public org.bukkit.entity.Item dropItemNaturally(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, java.util.function.Consumer<org.bukkit.entity.Item> function) {
+        return drop(loc, item, true, function);
+    }
+
     private org.bukkit.entity.Item drop(org.bukkit.Location loc, org.bukkit.inventory.ItemStack item, boolean naturally, java.util.function.Consumer<org.bukkit.entity.Item> function) {
         if (loc == null) throw new IllegalArgumentException("Location cannot be null");
         if (item == null) throw new IllegalArgumentException("ItemStack cannot be null");
@@ -1477,7 +1493,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean createExplosion(org.bukkit.entity.Entity source, org.bukkit.Location loc, float power, boolean setFire, boolean breakBlocks) {
-        return createExplosion(source, loc, power, setFire, breakBlocks, false);
+        return createExplosion(loc, power, setFire, breakBlocks, source);
     }
 
     @Override

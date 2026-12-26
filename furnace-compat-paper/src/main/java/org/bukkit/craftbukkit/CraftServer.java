@@ -83,6 +83,10 @@ public final class CraftServer implements Server {
 
     private CraftServer() {}
 
+    static {
+        io.papermc.paper.brigadier.PaperBrigadierProviderImpl.install();
+    }
+
     /** NMS 서버 shim(Paper·CraftBukkit 의 {@code getServer()} 처럼 DedicatedServer). 늘 같은 객체다. */
     public DedicatedServer getServer() { return DedicatedServer.INSTANCE; }
 
@@ -1410,8 +1414,6 @@ public final class CraftServer implements Server {
         return ((org.bukkit.craftbukkit.entity.CraftEntity) entity).furnaceHandle().isOwnedByCurrentThread();
     }
 
-    private final CraftServerLinks serverLinks = new CraftServerLinks();
-
     @Override
     public org.bukkit.advancement.Advancement getAdvancement(org.bukkit.NamespacedKey key) {
         com.google.common.base.Preconditions.checkArgument(key != null, "NamespacedKey key cannot be null");
@@ -1476,7 +1478,7 @@ public final class CraftServer implements Server {
     /** MapItem.create(NORMAL 배율, 위치·무제한 추적) → 바이옴 미리보기 → "+" 표식. */
     private static org.bukkit.inventory.ItemStack explorerMap(org.bukkit.World world, org.bukkit.Location at, org.bukkit.map.MapCursor.Type icon) {
         var stack = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle().createExplorerMapNow(at.getBlockX(), at.getBlockZ(),
-                org.bukkit.map.MapView.Scale.NORMAL.getValue(), icon.getKey().getKey());
+                org.bukkit.map.MapView.Scale.NORMAL.getValue(), org.bukkit.craftbukkit.map.CraftMapCursor.NAMES.get(icon.getValue()));
         return org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
     }
 
@@ -1551,19 +1553,30 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.inventory.ItemStack craftItem(org.bukkit.inventory.ItemStack[] craftingMatrix, World world, org.bukkit.entity.Player player) {
-        return craftItemResult(craftingMatrix, world, player).getResult();
+        com.google.common.base.Preconditions.checkArgument(world != null, "world cannot be null");
+        com.google.common.base.Preconditions.checkArgument(player != null, "player cannot be null");
+        org.bukkit.craftbukkit.entity.CraftPlayer cp = (org.bukkit.craftbukkit.entity.CraftPlayer) player;
+        List<org.domi.furnace.api.item.ItemStack> grid = matrix(craftingMatrix, world);
+        var found = recipes().findCrafting(grid);
+        org.domi.furnace.api.item.ItemStack assembled = found.map(m -> m.result()).orElse(org.domi.furnace.api.item.ItemStack.EMPTY);
+        // Paper callPreCraftEvent: 맞은 레시피가 없어도 부르고, 처리기가 결과 칸에 둔 값이 결과가 된다
+        org.bukkit.inventory.Recipe recipe = found.map(m -> org.domi.furnace.compat.paper.CompatRecipes.toBukkit(m.key(), m.recipe())).orElse(null);
+        var view = org.domi.furnace.compat.paper.CompatInventories.craftingView(cp, grid, recipe, assembled);
+        var inventory = (org.bukkit.craftbukkit.inventory.CraftInventoryCrafting) view.getTopInventory();
+        getPluginManager().callEvent(new org.bukkit.event.inventory.PrepareItemCraftEvent(inventory, view,
+                found.isPresent() && "minecraft:repair_item".equals(found.get().key())));
+        org.bukkit.inventory.ItemStack result = org.domi.furnace.compat.paper.CompatItems.copyOf(inventory.readSlot(0));
+        consumeMatrix(craftingMatrix, found, player);
+        return result;
     }
 
-    private static boolean emptyStack(org.bukkit.inventory.ItemStack s) { return s == null || s.getType().isAir() || s.getAmount() <= 0; }
-
     /**
-     * Paper createItemCraftResult: 칸마다 하나씩 쓰고(removeItem 1), 남는 아이템(getRemainingItemsFor, 맞춘 입력의 칸 순서 그대로 칸 번호에 쓴다)을
-     * 빈 칸이면 그 자리에, 같은 아이템이면 겹쳐서, 아니면 넘침으로 둔다. 맞는 레시피가 없으면 바닐라 getRemainingItemsFor 가 입력 칸 자신을 돌려주므로
+     * CraftBukkit craftItem: 칸마다 하나씩 쓰고 남는 아이템(getRemainingItemsFor, 맞춘 입력의 칸 순서 그대로 칸 번호에 쓴다)을 빈 칸이면 그 자리에,
+     * 같은 아이템이면 겹쳐서, 아니면 플레이어가 떨어뜨린다. 결과 격자는 넘긴 배열에 쓴다. 맞는 레시피가 없으면 바닐라 getRemainingItemsFor 가 입력 칸 자신을 돌려주므로
      * 같은 스택 객체가 남는 아이템이 된다(그 동작도 그대로).
      */
-    private static org.bukkit.inventory.ItemCraftResult createItemCraftResult(org.bukkit.inventory.ItemStack result, org.bukkit.inventory.ItemStack[] craftingMatrix,
-            java.util.Optional<org.domi.furnace.api.recipe.RecipeRegistry.CraftMatch> found) {
-        var out = new org.bukkit.craftbukkit.inventory.CraftItemCraftResult(result);
+    private static void consumeMatrix(org.bukkit.inventory.ItemStack[] craftingMatrix,
+            java.util.Optional<org.domi.furnace.api.recipe.RecipeRegistry.CraftMatch> found, org.bukkit.entity.Player player) {
         org.bukkit.inventory.ItemStack[] slots = new org.bukkit.inventory.ItemStack[9];
         for (int i = 0; i < 9; i++) slots[i] = emptyStack(craftingMatrix[i]) ? new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR) : craftingMatrix[i].clone();
         List<org.bukkit.inventory.ItemStack> remaining = new ArrayList<>();
@@ -1590,11 +1603,12 @@ public final class CraftServer implements Server {
             else if (item.isSimilar(rest)) {
                 rest.setAmount(rest.getAmount() + item.getAmount());
                 slots[i] = rest;
-            } else out.getOverflowItems().add(rest.clone());
+            } else player.getWorld().dropItemNaturally(player.getLocation(), rest.clone());
         }
-        for (int i = 0; i < 9; i++) out.setResultMatrix(i, emptyStack(slots[i]) ? null : slots[i].clone());
-        return out;
+        for (int i = 0; i < 9; i++) craftingMatrix[i] = emptyStack(slots[i]) ? new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR) : slots[i].clone();
     }
+
+    private static boolean emptyStack(org.bukkit.inventory.ItemStack s) { return s == null || s.getType().isAir() || s.getAmount() <= 0; }
 
     @Override
     public java.util.Iterator<org.bukkit.inventory.Recipe> recipeIterator() { return new org.bukkit.craftbukkit.inventory.RecipeIterator(); }

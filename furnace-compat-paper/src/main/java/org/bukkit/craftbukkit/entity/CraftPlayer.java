@@ -1496,12 +1496,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundHurtAnimationPacket(target.getEntityId(), yaw + 90.0F));
     }
 
-    @Override
-    public void sendEntityEffect(org.bukkit.EntityEffect effect, org.bukkit.entity.Entity target) {
-        if (!handle.isOnline() || !effect.getApplicable().isInstance(target)) return;
-        handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundEntityEventPacket(target.getEntityId(), effect.getData()));
-    }
-
     /** Paper: 고개만 돌리는 패킷(그 방향의 먼 곳을 눈으로 보게 한다). */
     @Override
     public void setRotation(float yaw, float pitch) { handle.setRotation(yaw, pitch); }

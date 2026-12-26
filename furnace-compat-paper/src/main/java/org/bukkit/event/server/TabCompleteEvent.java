@@ -19,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
  * advised to ensure the client does not have permission for the relevant
  * commands, or use {@link PlayerCommandSendEvent}.
  * @apiNote Only called for bukkit API commands {@link org.bukkit.command.Command} and
- * {@link org.bukkit.command.CommandExecutor} and not for brigadier commands ({@link io.papermc.paper.command.brigadier.Commands}).
+ * {@link org.bukkit.command.CommandExecutor} and not for brigadier commands.
  */
 public class TabCompleteEvent extends Event implements Cancellable {
 

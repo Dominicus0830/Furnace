@@ -7609,7 +7609,7 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
     }
 
     /** 화로 연료인가(바닐라 AbstractFurnaceBlockEntity.isFuel). 아이템이 아니면 거짓. */
-    public boolean isFuel() { return item && org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().fuelBurnTime(getKey().toString()) > 0; }
+    public boolean isFuel() { return isItem() && org.domi.furnace.compat.paper.Compat.furnace().gameRegistries().fuelBurnTime(getKey().toString()) > 0; }
 
     /**
      * Check if the material is a block and occludes light in the lighting engine.

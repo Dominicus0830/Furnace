@@ -101,36 +101,16 @@ public class CraftAreaEffectCloud extends org.bukkit.craftbukkit.entity.CraftEnt
     @Override public void clearCustomEffects() { EntityStates.write(furnaceHandle(), S, s -> s.setCustomEffects(List.of()), "AreaEffectCloud#clearCustomEffects"); }
 
     @Override
-    public PotionType getBasePotionType() {
-        String key = EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::basePotion, null, "AreaEffectCloud#getBasePotionType");
-        return key == null ? null : PotionType.byKey(org.bukkit.NamespacedKey.fromString(key));
-    }
-
-    @Override
-    public void setBasePotionType(PotionType type) {
-        String key = type == null ? null : type.getKey().toString();
-        EntityStates.write(furnaceHandle(), S, s -> s.setBasePotion(key), "AreaEffectCloud#setBasePotionType");
-    }
-
-    @Override
-    @Deprecated
     public PotionData getBasePotionData() {
-        PotionType t = getBasePotionType();
-        if (t == null) return new PotionData(PotionType.WATER);
-        String name = t.name();
-        if (name.startsWith("LONG_")) return new PotionData(PotionType.valueOf(name.substring(5)), true, false);
-        if (name.startsWith("STRONG_")) return new PotionData(PotionType.valueOf(name.substring(7)), false, true);
-        return new PotionData(t);
+        String key = EntityStates.read(furnaceHandle(), S, AreaEffectCloudState::basePotion, null, "AreaEffectCloud#getBasePotionData");
+        return key == null ? new PotionData(PotionType.WATER) : org.bukkit.craftbukkit.potion.CraftPotionUtil.toBukkit(key);
     }
 
     @Override
-    @Deprecated
     public void setBasePotionData(PotionData data) {
         if (data == null) throw new IllegalArgumentException("PotionData cannot be null");
-        String name = data.getType().name();
-        if (data.isUpgraded()) name = "STRONG_" + name;
-        else if (data.isExtended()) name = "LONG_" + name;
-        setBasePotionType(PotionType.valueOf(name));
+        String key = org.bukkit.craftbukkit.potion.CraftPotionUtil.fromBukkit(data);
+        EntityStates.write(furnaceHandle(), S, s -> s.setBasePotion(key), "AreaEffectCloud#setBasePotionData");
     }
 
     @Override
