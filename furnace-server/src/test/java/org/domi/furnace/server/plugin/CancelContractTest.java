@@ -83,7 +83,7 @@ class CancelContractTest {
         TABLE.put("CreeperIgniteEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "creeperPowerAndIgniteCancelKeepState"));
         TABLE.put("EnderDragonChangePhaseEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "dragonChangePhaseCancelKeepsPhaseAndPluginCanPickAnother"));
         TABLE.put("PigZombieAngerEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "pigZombieAngerCancelClearsTargetAndSetsTime"));
-        TABLE.put("ProjectileHitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "projectileHitCancelLetsSnowballFlyOn"));
+        TABLE.put("ProjectileHitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "projectileHitCancelOnABlockStillConsumesTheSnowball"));
         // --- 인벤토리
         TABLE.put("InventoryClickEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "inventoryClickCancelResendsWholeMenu"));
         TABLE.put("TradeSelectEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "tradeSelectCancelKeepsSelectionAndResendsWindow"));
