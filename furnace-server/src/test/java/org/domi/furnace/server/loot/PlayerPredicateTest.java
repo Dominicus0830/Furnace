@@ -29,7 +29,7 @@ class PlayerPredicateTest {
         };
     }
 
-    private static final String PARROT = "{\"type_specific\":{\"type\":\"minecraft:player\",\"looking_at\":{\"type\":\"minecraft:parrot\"}}}";
+    private static final String PARROT = "{\"type_specific\":{\"type\":\"player\",\"looking_at\":{\"type\":\"minecraft:parrot\"}}}";
 
     @Test
     void lookingAtMatchesTheEntityTheLineEndsOn() {
@@ -40,14 +40,14 @@ class PlayerPredicateTest {
 
     @Test
     void lookingAtSubPredicateIsMeasuredFromThePlayer() {
-        String near = "{\"type_specific\":{\"type\":\"minecraft:player\",\"looking_at\":{\"distance\":{\"horizontal\":{\"max\":5}}}}}";
+        String near = "{\"type_specific\":{\"type\":\"player\",\"looking_at\":{\"distance\":{\"horizontal\":{\"max\":5}}}}}";
         assertTrue(entity(near, player(Map.of("level", 0, "looking_at", at(3, "minecraft:cow")))));
         assertFalse(entity(near, player(Map.of("level", 0, "looking_at", at(9, "minecraft:cow")))), "원점은 플레이어 위치");
     }
 
     @Test
     void statsCompareTheCounterToTheBounds() {
-        String json = "{\"type_specific\":{\"type\":\"minecraft:player\",\"stats\":["
+        String json = "{\"type_specific\":{\"type\":\"player\",\"stats\":["
                 + "{\"type\":\"minecraft:custom\",\"stat\":\"minecraft:jump\",\"value\":{\"min\":2,\"max\":5}},"
                 + "{\"type\":\"minecraft:mined\",\"stat\":\"minecraft:stone\",\"value\":1}]}}";
         String jump = "stat:minecraft:custom|minecraft:jump", stone = "stat:minecraft:mined|minecraft:stone";
@@ -59,7 +59,7 @@ class PlayerPredicateTest {
 
     @Test
     void statValueDefaultsToAny() {
-        String json = "{\"type_specific\":{\"type\":\"minecraft:player\",\"stats\":[{\"type\":\"minecraft:custom\",\"stat\":\"jump\"}]}}";
+        String json = "{\"type_specific\":{\"type\":\"player\",\"stats\":[{\"type\":\"minecraft:custom\",\"stat\":\"jump\"}]}}";
         assertTrue(entity(json, player(Map.of("level", 0, "stat:minecraft:custom|minecraft:jump", 0))));
     }
 
@@ -69,7 +69,7 @@ class PlayerPredicateTest {
                 "{\"type\":\"minecraft:nothing\",\"stat\":\"minecraft:jump\"}",
                 "{\"type\":\"minecraft:custom\",\"stat\":\"minecraft:no_such_stat\"}",
                 "{\"type\":\"minecraft:mined\",\"stat\":\"minecraft:no_such_block\"}"}) {
-            String json = "{\"type_specific\":{\"type\":\"minecraft:player\",\"stats\":[" + s + "]}}";
+            String json = "{\"type_specific\":{\"type\":\"player\",\"stats\":[" + s + "]}}";
             assertThrows(LootParseException.class, () -> EntityPredicate.parse(JsonParser.parseString(json), ItemFunctionsTest.regs), s);
         }
     }
@@ -92,11 +92,10 @@ class PlayerPredicateTest {
     }
 
     @Test
-    void unknownTypeSpecificTypeIsRejectedAndAllNineteenAreKnown() {
-        assertThrows(LootParseException.class, () -> EntityPredicate.parse(JsonParser.parseString("{\"type_specific\":{\"type\":\"minecraft:plaeyr\"}}"), ItemFunctionsTest.regs));
-        for (String t : new String[] {"lightning", "fishing_hook", "player", "slime", "raider", "axolotl", "boat", "fox", "mooshroom", "rabbit", "horse",
-                "llama", "villager", "parrot", "tropical_fish", "painting", "cat", "frog", "wolf"}) {
-            EntityPredicate.parse(JsonParser.parseString("{\"type_specific\":{\"type\":\"minecraft:" + t + "\"}}"), ItemFunctionsTest.regs);
+    void unknownTypeSpecificTypeIsRejected() {
+        assertThrows(LootParseException.class, () -> EntityPredicate.parse(JsonParser.parseString("{\"type_specific\":{\"type\":\"minecraft:player\"}}"), ItemFunctionsTest.regs));
+        for (String t : new String[] {"any", "lightning", "fishing_hook", "player", "slime"}) {
+            EntityPredicate.parse(JsonParser.parseString("{\"type_specific\":{\"type\":\"" + t + "\"}}"), ItemFunctionsTest.regs);
         }
     }
 
@@ -112,16 +111,5 @@ class PlayerPredicateTest {
         } finally {
             EntityPredicate.lookingAtUsed = before;
         }
-    }
-
-    @Test
-    void isFlyingFlagFollowsTheEntity() {
-        LootEntity flying = new LootEntity() {
-            public String type() { return "minecraft:player"; }
-            public boolean isFlying() { return true; }
-        };
-        assertTrue(entity("{\"flags\":{\"is_flying\":true}}", flying));
-        assertFalse(entity("{\"flags\":{\"is_flying\":false}}", flying));
-        assertFalse(entity("{\"flags\":{\"is_flying\":true}}", at(0, "minecraft:player")));
     }
 }

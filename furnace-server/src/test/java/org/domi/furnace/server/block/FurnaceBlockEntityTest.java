@@ -187,7 +187,7 @@ class FurnaceBlockEntityTest {
         java.nio.file.Files.createDirectories(dir);
         java.nio.file.Files.writeString(dir.resolve("iron_ingot_from_campfire_cooking_raw_iron.json"),
                 "{\"type\":\"minecraft:campfire_cooking\",\"category\":\"food\",\"cookingtime\":600,\"experience\":0.7,"
-                + "\"ingredient\":{\"item\":\"minecraft:raw_iron\"},\"result\":{\"id\":\"minecraft:iron_ingot\"}}");
+                + "\"ingredient\":{\"item\":\"minecraft:raw_iron\"},\"result\":\"minecraft:iron_ingot\"}");
         RecipeManager rm = org.domi.furnace.server.recipe.SyntheticRecipes.manager(tmp);
         java.util.List<String> asked = new java.util.ArrayList<>();
         var level = levelWith(rm, new org.domi.furnace.server.plugin.GameEvents() {

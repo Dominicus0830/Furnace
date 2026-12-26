@@ -43,7 +43,6 @@ public final class TestRecipes {
             manager = RecipeManager.load(rm, new RecipeContext() {
                 public Integer itemId(ResourceId item) { return regs.id("minecraft:item", item); }
                 public int[] itemTag(ResourceId tag) { return tags.ids("minecraft:item", tag.toString()); }
-                public int serializerId(String type) { return RecipeManager.serializerIndex(type); }
             });
         }
         return manager;

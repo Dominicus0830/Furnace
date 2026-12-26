@@ -550,8 +550,8 @@ public final class PlayerAdvancements {
     public void triggerItem(String trigger, org.domi.furnace.server.loot.LootStack item) { trigger(trigger, item); }
 
     /**
-     * levitation·nether_travel·fall_from_height·ride_entity_in_lava·fall_after_explosion.
-     * @param now 지금 플레이어 위치, cause 는 fall_after_explosion 의 폭발 원인(없으면 null)
+     * levitation·nether_travel·fall_from_height·ride_entity_in_lava.
+     * @param now 지금 플레이어 위치, cause 는 원인 문맥이 있는 사건용(1.20.1 에는 없어 null)
      */
     public void triggerMoved(String trigger, double[] start, double[] now, int duration, org.domi.furnace.server.loot.LootEntity cause) {
         if (!hasListeners(trigger)) return;
@@ -688,9 +688,6 @@ public final class PlayerAdvancements {
             }
             if (st.fallDistance() > 0.0F && fallStart == null) {
                 fallStart = st.pos().clone();
-                if (st.impulsePos() != null && st.impulsePos()[1] <= st.pos()[1]) {
-                    triggerMoved("minecraft:fall_after_explosion", st.impulsePos(), st.pos(), 0, st.impulseCause());
-                }
             }
             if (st.vehicleLava() == 1) {
                 if (lavaStart == null) lavaStart = st.pos().clone();

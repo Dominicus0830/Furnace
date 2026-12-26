@@ -234,8 +234,6 @@ class PluginRecipeApiTest {
                 new Recipe.Shaped(List.of("GGGG"), Map.of('G', RecipeChoice.item("gravel")), new ItemStack("minecraft:bone", 1))));
         assertThrows(IllegalArgumentException.class, () -> reg.register(plugin, "myplugin:toomany",
                 new Recipe.Shapeless(java.util.Collections.nCopies(10, RecipeChoice.item("gravel")), new ItemStack("minecraft:bone", 1))));
-        assertThrows(IllegalArgumentException.class, () -> reg.register(plugin, "myplugin:bigstack",
-                new Recipe.Stonecutting(RecipeChoice.item("gravel"), new ItemStack("minecraft:bone", 100))));
         assertThrows(IllegalArgumentException.class, () -> reg.register(plugin, "myplugin:wrongcat",
                 new Recipe.Shapeless("", RecipeCategory.FOOD, List.of(RecipeChoice.item("gravel")), new ItemStack("minecraft:bone", 1))));
         assertThrows(IllegalArgumentException.class, () -> reg.register(plugin, "myplugin:special", new Recipe.Special("minecraft:crafting_special_armordye")));

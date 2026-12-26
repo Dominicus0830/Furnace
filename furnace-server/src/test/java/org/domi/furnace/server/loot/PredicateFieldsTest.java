@@ -1,4 +1,4 @@
-// EntityPredicate.type_specific(lightning·player·raider·변종)와 LocationPredicate(structures·light·smokey·block.nbt·fluid·can_see_sky) 시험.
+// EntityPredicate.type_specific(lightning·player·변종)와 LocationPredicate(structure·light·smokey·block.nbt·fluid) 시험.
 package org.domi.furnace.server.loot;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,34 +37,20 @@ class PredicateFieldsTest {
     }
 
     @Test
-    void raiderDefaultsToNoRaidAndNotCaptain() {
-        LootEntity captain = typed("minecraft:pillager", Map.of("is_captain", true, "has_raid", false));
-        LootEntity grunt = typed("minecraft:pillager", Map.of("is_captain", false, "has_raid", false));
-        LootEntity inRaid = typed("minecraft:pillager", Map.of("is_captain", false, "has_raid", true));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:raider\",\"is_captain\":true}}", captain));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:raider\",\"is_captain\":true}}", grunt));
-        // 바닐라 RaiderPredicate: 안 쓴 필드는 false 와 같아야 한다
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:raider\"}}", grunt));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:raider\"}}", captain));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:raider\",\"has_raid\":true}}", inRaid));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:raider\",\"has_raid\":true}}", grunt));
-    }
-
-    @Test
     void lightningChecksFireCountAndStruckEntities() {
         LootEntity victim = typed("minecraft:cow", Map.of());
         LootEntity bolt = typed("minecraft:lightning_bolt", Map.of("blocks_set_on_fire", 3, "entity_struck", List.of(victim)));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:lightning\",\"blocks_set_on_fire\":{\"min\":2,\"max\":4}}}", bolt));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:lightning\",\"blocks_set_on_fire\":{\"min\":4}}}", bolt));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:lightning\",\"entity_struck\":{\"type\":\"minecraft:cow\"}}}", bolt));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:lightning\",\"entity_struck\":{\"type\":\"minecraft:pig\"}}}", bolt));
+        assertTrue(entity("{\"type_specific\":{\"type\":\"lightning\",\"blocks_set_on_fire\":{\"min\":2,\"max\":4}}}", bolt));
+        assertFalse(entity("{\"type_specific\":{\"type\":\"lightning\",\"blocks_set_on_fire\":{\"min\":4}}}", bolt));
+        assertTrue(entity("{\"type_specific\":{\"type\":\"lightning\",\"entity_struck\":{\"type\":\"minecraft:cow\"}}}", bolt));
+        assertFalse(entity("{\"type_specific\":{\"type\":\"lightning\",\"entity_struck\":{\"type\":\"minecraft:pig\"}}}", bolt));
         // entity_struck 안의 distance 는 바깥 조건의 원점(0,0,0)에서 잰다 — 번개 위치가 아니다
         LootEntity farBolt = new LootEntity() {
             public String type() { return "minecraft:lightning_bolt"; }
             public double[] position() { return new double[] {50, 0, 0}; }
             public Object typeSpecific(String key) { return key.equals("blocks_set_on_fire") ? (Object) 0 : key.equals("entity_struck") ? List.of(victimAt(1, 0, 0)) : null; }
         };
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:lightning\",\"entity_struck\":{\"distance\":{\"horizontal\":{\"max\":3}}}}}", farBolt));
+        assertTrue(entity("{\"type_specific\":{\"type\":\"lightning\",\"entity_struck\":{\"distance\":{\"horizontal\":{\"max\":3}}}}}", farBolt));
     }
 
     static LootEntity victimAt(double x, double y, double z) {
@@ -79,11 +65,14 @@ class PredicateFieldsTest {
         Map<String, Object> m = Map.of("level", 12, "gamemode", "survival", "recipe:minecraft:stick", true,
                 "recipe:minecraft:bread", false, "advancement:minecraft:story/root", true, "advancement:minecraft:story/root|crit", false);
         LootEntity p = typed("minecraft:player", m);
-        String t = "{\"type_specific\":{\"type\":\"minecraft:player\",";
+        String t = "{\"type_specific\":{\"type\":\"player\",";
         assertTrue(entity(t + "\"level\":{\"min\":10}}}", p));
         assertFalse(entity(t + "\"level\":{\"min\":13}}}", p));
-        assertTrue(entity(t + "\"gamemode\":[\"survival\",\"creative\"]}}", p));
-        assertFalse(entity(t + "\"gamemode\":[\"adventure\"]}}", p));
+        assertTrue(entity(t + "\"gamemode\":\"survival\"}}", p));
+        assertFalse(entity(t + "\"gamemode\":\"adventure\"}}", p));
+        // 바닐라 GameType.byName(s, null): 모르는 이름이면 조건이 없다
+        assertTrue(entity(t + "\"gamemode\":\"hardcore\"}}", p));
+        assertThrows(LootParseException.class, () -> entity(t + "\"gamemode\":[\"survival\"]}}", p));
         assertTrue(entity(t + "\"recipes\":{\"minecraft:stick\":true,\"minecraft:bread\":false}}}", p));
         assertFalse(entity(t + "\"recipes\":{\"minecraft:bread\":true}}}", p));
         assertTrue(entity(t + "\"advancements\":{\"minecraft:story/root\":true}}}", p));
@@ -91,8 +80,6 @@ class PredicateFieldsTest {
         assertFalse(entity(t + "\"advancements\":{\"minecraft:story/root\":{\"crit\":true}}}}", p));
         // 모르는 발전 과제(null)는 거짓
         assertFalse(entity(t + "\"advancements\":{\"minecraft:nope\":true}}}", p));
-        // 바닐라 GameTypePredicate: 빈 목록은 늘 거짓
-        assertFalse(entity(t + "\"gamemode\":[]}}", p));
         // 아직 못 하는 필드는 거짓
         assertFalse(entity(t + "\"looking_at\":{\"type\":\"minecraft:cow\"}}}", p));
     }
@@ -100,16 +87,15 @@ class PredicateFieldsTest {
     @Test
     void enumVariantsCompareByNameAndRegistryVariantsById() {
         LootEntity axolotl = typed("minecraft:axolotl", Map.of("variant", "gold"));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:axolotl\",\"variant\":\"gold\"}}", axolotl));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:axolotl\",\"variant\":\"blue\"}}", axolotl));
+        assertTrue(entity("{\"type_specific\":{\"type\":\"axolotl\",\"variant\":\"gold\"}}", axolotl));
+        assertFalse(entity("{\"type_specific\":{\"type\":\"axolotl\",\"variant\":\"blue\"}}", axolotl));
         LootEntity cat = typed("minecraft:cat", Map.of("variant", "minecraft:tabby"));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:cat\",\"variant\":\"tabby\"}}", cat));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:cat\",\"variant\":[\"minecraft:black\",\"minecraft:tabby\"]}}", cat));
-        assertFalse(entity("{\"type_specific\":{\"type\":\"minecraft:cat\",\"variant\":\"minecraft:black\"}}", cat));
-        LootEntity wolf = typed("minecraft:wolf", Map.of("variant", "minecraft:pale"));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:wolf\",\"variant\":\"minecraft:pale\"}}", wolf));
+        assertTrue(entity("{\"type_specific\":{\"type\":\"cat\",\"variant\":\"tabby\"}}", cat));
+        assertFalse(entity("{\"type_specific\":{\"type\":\"cat\",\"variant\":\"minecraft:black\"}}", cat));
         LootEntity fish = typed("minecraft:tropical_fish", Map.of("variant", "kob"));
-        assertTrue(entity("{\"type_specific\":{\"type\":\"minecraft:tropical_fish\",\"variant\":\"kob\"}}", fish));
+        assertTrue(entity("{\"type_specific\":{\"type\":\"tropical_fish\",\"variant\":\"kob\"}}", fish));
+        assertThrows(LootParseException.class, () -> entity("{\"type_specific\":{\"type\":\"cat\"}}", cat), "Missing variant field");
+        assertThrows(LootParseException.class, () -> entity("{\"type_specific\":{\"type\":\"cat\",\"variant\":\"nope\"}}", cat));
     }
 
     // ------------------------------------------------------------------ 위치
@@ -138,34 +124,25 @@ class PredicateFieldsTest {
     @Test
     void locationReadsWorldFields() {
         LootWorld w = loaded();
-        assertTrue(location("{\"structures\":\"minecraft:village_plains\"}", w));
-        assertTrue(location("{\"structures\":[\"minecraft:mansion\",\"minecraft:village_plains\"]}", w));
-        assertFalse(location("{\"structures\":\"minecraft:mansion\"}", w));
+        assertTrue(location("{\"structure\":\"minecraft:village_plains\"}", w));
+        assertFalse(location("{\"structure\":\"minecraft:mansion\"}", w));
         assertTrue(location("{\"smokey\":true}", w));
         assertFalse(location("{\"smokey\":false}", w));
         assertTrue(location("{\"light\":{\"light\":{\"min\":8,\"max\":10}}}", w));
         assertFalse(location("{\"light\":{\"light\":{\"min\":10}}}", w));
-        assertTrue(location("{\"can_see_sky\":false}", w));
-        assertFalse(location("{\"can_see_sky\":true}", w));
-        assertTrue(location("{\"fluid\":{\"fluids\":\"minecraft:water\",\"state\":{\"level\":\"3\"}}}", w));
-        assertFalse(location("{\"fluid\":{\"fluids\":\"minecraft:lava\"}}", w));
+        assertTrue(location("{\"fluid\":{\"fluid\":\"minecraft:water\",\"state\":{\"level\":\"3\"}}}", w));
+        assertFalse(location("{\"fluid\":{\"fluid\":\"minecraft:lava\"}}", w));
         assertFalse(location("{\"fluid\":{\"state\":{\"level\":\"4\"}}}", w));
-        assertTrue(location("{\"block\":{\"blocks\":\"minecraft:chest\",\"nbt\":\"{CustomName:'\\\"Loot\\\"'}\"}}", w));
+        assertTrue(location("{\"block\":{\"blocks\":[\"minecraft:chest\"],\"nbt\":\"{CustomName:'\\\"Loot\\\"'}\"}}", w));
         assertFalse(location("{\"block\":{\"nbt\":\"{CustomName:'\\\"Other\\\"'}\"}}", w));
     }
 
     @Test
     void locationFieldsAreFalseWhenWorldCannotBeReadOnThisThread() {
         LootWorld unknown = ItemFunctionsTest.WORLD;   // 모든 읽기가 null — 이 스레드가 칸을 갖지 않는 경우
-        for (String j : new String[] {"{\"structures\":\"minecraft:mansion\"}", "{\"smokey\":false}", "{\"light\":{\"light\":{\"min\":0}}}",
-                "{\"can_see_sky\":false}", "{\"fluid\":{\"fluids\":\"minecraft:water\"}}", "{\"block\":{\"nbt\":\"{}\"}}"}) {
+        for (String j : new String[] {"{\"structure\":\"minecraft:mansion\"}", "{\"smokey\":false}", "{\"light\":{\"light\":{\"min\":0}}}",
+                "{\"fluid\":{\"fluid\":\"minecraft:water\"}}", "{\"block\":{\"nbt\":\"{}\"}}"}) {
             assertFalse(location(j, unknown), j);
         }
-    }
-
-    @Test
-    void structureTagIsExpanded() {
-        assertTrue(location("{\"structures\":\"#minecraft:village\"}", loaded()));
-        assertThrows(LootParseException.class, () -> location("{\"structures\":\"#minecraft:no_such_tag\"}", loaded()));
     }
 }

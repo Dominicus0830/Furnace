@@ -14,7 +14,7 @@ public final class LootRegistries {
 
     private final Map<String, List<String>> names = new HashMap<>();
     private final Map<String, Map<String, List<String>>> tags = new HashMap<>();
-    private final Map<String, Enchantment> enchantments = new LinkedHashMap<>();
+    private final Map<String, Enchantment> enchantments = Enchantment.VANILLA;
     private final TagRegistries all;
 
     /** @param tagIds TagRegistries.loadAll 결과(레지스트리 → 태그 → 숫자 id) */
@@ -71,7 +71,6 @@ public final class LootRegistries {
         return rid != null && all.id(registry, rid) != null;
     }
 
-    void putEnchantment(String id, Enchantment e) { enchantments.put(id, e); }
 
     public Enchantment enchantment(String id) { return enchantments.get(id); }
 

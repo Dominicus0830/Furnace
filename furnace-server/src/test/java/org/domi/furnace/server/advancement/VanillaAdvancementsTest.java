@@ -1,4 +1,4 @@
-// 바닐라 1.21.1 과 같은지: 발전 과제 1,399개 로드·매니저 순서(바닐라 서버에서 뽑은 순서의 SHA-256)·뿌리 순서·배치 x,
+// 바닐라 1.20.1 과 같은지: 발전 과제 1,271개 로드·매니저 순서(바닐라 서버에서 뽑은 순서의 SHA-256)·뿌리 순서·배치 x,
 // 그리고 새 플레이어 첫 틱의 레시피 ADD → update_advancements 바이트(바닐라 캡처, 진행 맵 순서·시각은 바닐라도 매번 달라 제외).
 package org.domi.furnace.server.advancement;
 
@@ -29,9 +29,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class VanillaAdvancementsTest {
 
-    static final String VANILLA_ORDER_SHA256 = "9e67cbb2c8f1ef0b1172a07f19e139f84c5d261ee8f72607c5cdcef5872eab55";
+    static final String VANILLA_ORDER_SHA256 = "d2d819efbd6ea601f8004e373b15658ccdc85dd8efde247594da7888b16f2b1c";
     static final String VANILLA_FIRST_PACKET_PREFIX =
-            "01022c6d696e6563726166743a726563697065732f6465636f726174696f6e732f6372616674696e675f7461626c6501166d696e6563726166743a726563697065732f726f6f740001020e6861735f7468655f72656369706511756e6c6f636b5f72696768745f6177617900166d696e6563726166743a726563697065732f726f6f74000001010a696d706f737369626c650000";
+            "01022c6d696e6563726166743a726563697065732f6465636f726174696f6e732f6372616674696e675f7461626c6501166d696e6563726166743a726563697065732f726f6f74000211756e6c6f636b5f72696768745f617761790e6861735f7468655f726563697065010211756e6c6f636b5f72696768745f617761790e6861735f7468655f72656369706500166d696e6563726166743a726563697065732f726f6f740000010a696d706f737369626c6501010a696d706f737369626c650000";
 
     static AdvancementManager vanilla(LootRegistries[] regsOut) throws Exception { return vanilla(regsOut, null); }
 
@@ -55,8 +55,8 @@ public class VanillaAdvancementsTest {
     @Test
     void loadsLikeVanilla() throws Exception {
         AdvancementManager m = vanilla(null);
-        assertEquals(1399, m.all().size());
-        assertEquals(1399, m.treeSize());
+        assertEquals(1271, m.all().size());
+        assertEquals(1271, m.treeSize());
         String order = String.join("\n", m.all().stream().map(a -> a.id().toString()).toList());
         assertEquals(VANILLA_ORDER_SHA256, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(order.getBytes())));
         assertEquals(List.of("minecraft:nether/root", "minecraft:adventure/root", "minecraft:end/root", "minecraft:husbandry/root",

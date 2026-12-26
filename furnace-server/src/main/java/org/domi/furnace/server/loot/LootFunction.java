@@ -45,7 +45,6 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
         }
         JsonObject o = e.getAsJsonObject();
         String type = LootJson.id(o, "function");
-        if (type.equals("minecraft:sequence")) return compose(list(o, "functions", regs));
         List<LootCondition> conditions = LootCondition.list(o, "conditions", regs);
         LootFunction run = body(type, o, regs);
         if (conditions.isEmpty()) return run;
@@ -58,7 +57,11 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
             case "minecraft:set_count" -> {
                 NumberProvider count = NumberProvider.parse(LootJson.req(o, "count"));
                 boolean add = LootJson.bool(o, "add", false);
-                yield (s, c) -> { s.setCount((add ? s.count() : 0) + count.getInt(c)); return s; };
+                yield (s, c) -> {
+                    int n = (add ? s.count() : 0) + count.getInt(c);
+                    s.setCount(Mth.clamp(n, 0, s.maxStackSize()));
+                    return s;
+                };
             }
             case "minecraft:explosion_decay" -> (s, c) -> {
                 Float radius = c.param(LootParams.EXPLOSION_RADIUS);
@@ -70,15 +73,13 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                 }
                 return s;
             };
-            case "minecraft:enchanted_count_increase" -> {
-                String ench = LootCondition.enchantment(o, regs);
+            case "minecraft:looting_enchant" -> {
                 NumberProvider count = NumberProvider.parse(LootJson.req(o, "count"));
                 int limit = LootJson.integer(o, "limit", 0);
                 yield (s, c) -> {
                     LootEntity attacker = c.param(LootParams.ATTACKING_ENTITY);
-                    Enchantment en = c.registries().enchantment(ench);
-                    if (attacker != null && en != null) {
-                        int level = Enchantments.entityLevel(en, attacker);
+                    if (attacker != null) {
+                        int level = Enchantments.entityLevel(c.registries().enchantment("minecraft:looting"), attacker);
                         if (level == 0) return s;
                         float f = (float) level * count.getFloat(c);
                         s.grow(Math.round(f));
@@ -93,14 +94,23 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
             }
             case "minecraft:apply_bonus" -> applyBonus(o, regs);
             case "minecraft:enchant_randomly" -> {
-                HolderSet options = o.has("options") ? HolderSet.parse("minecraft:enchantment", o.get("options"), regs) : null;
-                boolean onlyCompatible = LootJson.bool(o, "only_compatible", true);
+                List<Enchantment> listed = new ArrayList<>();
+                if (o.has("enchantments")) {
+                    for (JsonElement x : o.getAsJsonArray("enchantments")) {
+                        Enchantment en = regs.enchantment(LootJson.id(x.getAsString()));
+                        if (en == null) throw new LootParseException("Unknown enchantment '" + x.getAsString() + "'");
+                        listed.add(en);
+                    }
+                }
                 yield (s, c) -> {
                     boolean book = s.is("minecraft:book");
-                    boolean filter = !book && onlyCompatible;
                     List<Enchantment> list = new ArrayList<>();
-                    for (Enchantment en : Enchantments.resolve(options, c.registries())) {
-                        if (!filter || en.isSupportedItem(s, c.registries())) list.add(en);
+                    if (listed.isEmpty()) {
+                        for (Enchantment en : c.registries().enchantments().values()) {
+                            if (en.discoverable() && !EnchantmentToggles.isDisabled(en.id()) && (book || en.isSupportedItem(s, c.registries()))) list.add(en);
+                        }
+                    } else {
+                        for (Enchantment en : listed) if (!EnchantmentToggles.isDisabled(en.id())) list.add(en);
                     }
                     if (list.isEmpty()) {
                         LOG.warn("Couldn't find a compatible enchantment for {}", s);
@@ -115,11 +125,8 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
             }
             case "minecraft:enchant_with_levels" -> {
                 NumberProvider levels = NumberProvider.parse(LootJson.req(o, "levels"));
-                HolderSet options = o.has("options") ? HolderSet.parse("minecraft:enchantment", o.get("options"), regs) : null;
-                yield (s, c) -> {
-                    int lv = levels.getInt(c);
-                    return Enchantments.enchantItem(c.random(), s, lv, Enchantments.resolve(options, c.registries()), c.registries());
-                };
+                boolean treasure = LootJson.bool(o, "treasure", false);
+                yield (s, c) -> Enchantments.enchantItem(c.random(), s, levels.getInt(c), treasure, c.registries());
             }
             case "minecraft:set_damage" -> {
                 NumberProvider damage = NumberProvider.parse(LootJson.req(o, "damage"));
@@ -151,7 +158,7 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                 if (o.has("enchantments")) {
                     for (var x : o.getAsJsonObject("enchantments").entrySet()) {
                         String id = LootJson.id(x.getKey());
-                        if (!regs.exists("minecraft:enchantment", id)) throw new LootParseException("Unknown registry key in minecraft:enchantment: " + id);
+                        if (regs.enchantment(id) == null) throw new LootParseException("Unknown enchantment '" + id + "'");
                         map.put(id, NumberProvider.parse(x.getValue()));
                     }
                 }
@@ -166,23 +173,12 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                     String comp = s.is("minecraft:enchanted_book") ? Enchantments.STORED : Enchantments.ENCHANTMENTS;
                     Map<String, Integer> levels = new LinkedHashMap<>(Enchantments.levels(s, comp));
                     for (var x : map.entrySet()) {
-                        int lvl = add ? Mth.clamp(levels.getOrDefault(x.getKey(), 0) + x.getValue().getInt(c), 0, 255)
-                                : Mth.clamp(x.getValue().getInt(c), 0, 255);
+                        int lvl = add ? Math.max(levels.getOrDefault(x.getKey(), 0) + x.getValue().getInt(c), 0)
+                                : Math.max(x.getValue().getInt(c), 0);
                         if (lvl <= 0) levels.remove(x.getKey());
                         else levels.put(x.getKey(), lvl);
                     }
                     Enchantments.setLevels(s, comp, levels);
-                    return s;
-                };
-            }
-            case "minecraft:set_components" -> {
-                JsonObject comps = LootJson.req(o, "components").getAsJsonObject();
-                yield (s, c) -> {
-                    for (var x : comps.entrySet()) {
-                        String key = x.getKey();
-                        if (key.startsWith("!")) s.remove(LootJson.id(key.substring(1)));
-                        else s.set(LootJson.id(key), Components.fromJson(x.getValue()));
-                    }
                     return s;
                 };
             }
@@ -197,8 +193,7 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                 };
             }
             case "minecraft:set_name" -> {
-                String target = o.has("target") ? o.get("target").getAsString() : "custom_name";
-                String comp = target.equals("item_name") ? "minecraft:item_name" : "minecraft:custom_name";
+                String comp = "minecraft:custom_name";
                 String name = o.has("name") ? o.get("name").toString() : null;
                 yield (s, c) -> { if (name != null) s.set(comp, name); return s; };
             }
@@ -224,10 +219,6 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                     return s;
                 };
             }
-            case "minecraft:set_ominous_bottle_amplifier" -> {
-                NumberProvider amp = NumberProvider.parse(LootJson.req(o, "amplifier"));
-                yield (s, c) -> { s.set("minecraft:ominous_bottle_amplifier", Mth.clamp(amp.getInt(c), 0, 4)); return s; };
-            }
             case "minecraft:set_instrument" -> {
                 String tag = LootJson.req(o, "options").getAsString();
                 if (!tag.startsWith("#")) throw new LootParseException("Not a tag id: " + tag);
@@ -251,23 +242,6 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                             if (v != null) bs.put(p, v);
                         }
                         s.set("minecraft:block_state", bs);
-                    }
-                    return s;
-                };
-            }
-            case "minecraft:copy_components" -> {
-                String source = LootJson.req(o, "source").getAsString();
-                if (!source.equals("block_entity")) throw new LootParseException("unknown copy source: " + source);
-                List<String> include = o.has("include") ? LootJson.list(o, "include", x -> LootJson.id(x.getAsString())) : null;
-                List<String> exclude = o.has("exclude") ? LootJson.list(o, "exclude", x -> LootJson.id(x.getAsString())) : null;
-                yield (s, c) -> {
-                    Map<String, Object> be = c.param(LootParams.BLOCK_ENTITY);
-                    if (be != null) {
-                        for (var x : be.entrySet()) {
-                            if (exclude != null && exclude.contains(x.getKey())) continue;
-                            if (include != null && !include.contains(x.getKey())) continue;
-                            s.set(x.getKey(), LootStack.deepCopy(x.getValue()));
-                        }
                     }
                     return s;
                 };
@@ -300,37 +274,9 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                     return s;
                 };
             }
-            case "minecraft:filtered" -> {
-                ItemPredicate filter = ItemPredicate.parse(LootJson.req(o, "item_filter"), regs);
-                LootFunction modifier = parse(LootJson.req(o, "modifier"), regs);
-                yield (s, c) -> filter.test(s, c.registries()) ? modifier.apply(s, c) : s;
-            }
             case "minecraft:reference" -> {
                 String name = LootJson.id(o, "name");
                 yield (s, c) -> c.data().applyModifier(name, s, c);
-            }
-            case "minecraft:set_item" -> {
-                String item = LootJson.id(o, "item");
-                if (!regs.exists("minecraft:item", item)) throw new LootParseException("Unknown item " + item);
-                yield (s, c) -> s.transmute(item);
-            }
-            case "minecraft:toggle_tooltips" -> {
-                Map<String, Boolean> toggles = new LinkedHashMap<>();
-                for (var x : LootJson.req(o, "toggles").getAsJsonObject().entrySet()) toggles.put(LootJson.id(x.getKey()), x.getValue().getAsBoolean());
-                yield (s, c) -> {
-                    for (var t : toggles.entrySet()) {
-                        if (s.get(t.getKey()) instanceof Map<?, ?> m) {
-                            Map<String, Object> v = LootStack.deepCopy((Map<String, Object>) m);
-                            if (t.getValue()) v.remove("show_in_tooltip"); else v.put("show_in_tooltip", false);
-                            s.set(t.getKey(), v);
-                        }
-                    }
-                    return s;
-                };
-            }
-            case "minecraft:set_custom_model_data" -> {
-                NumberProvider value = NumberProvider.parse(LootJson.req(o, "value"));
-                yield (s, c) -> { s.set("minecraft:custom_model_data", value.getInt(c)); return s; };
             }
             default -> {
                 LootFunction f = ItemFunctions.parse(type, o, regs);

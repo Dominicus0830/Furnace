@@ -23,7 +23,7 @@ public record UpdateAdvancements(boolean reset, List<byte[]> added, Set<Resource
     public void write(ByteBuf buf) {
         buf.writeBoolean(reset);
         Types.writeVarInt(buf, added.size());
-        for (byte[] a : added) buf.writeBytes(a);   // AdvancementManager 가 미리 만든 바닐라 AdvancementHolder 바이트
+        for (byte[] a : added) buf.writeBytes(a);   // AdvancementManager 가 미리 만든 id + 발전 과제 바이트
         Types.writeVarInt(buf, removed.size());
         for (ResourceId id : removed) Types.writeString(buf, id.toString());
         Types.writeVarInt(buf, progress.size());

@@ -1,4 +1,4 @@
-// 레시피 매니저(바닐라 RecipeManager) — 데이터 팩 recipe/ 를 읽는다. 순서는 바닐라와 같다:
+// 레시피 매니저(바닐라 RecipeManager) — 데이터 팩 recipes/ 를 읽는다. 순서는 바닐라와 같다:
 // 파일 id 순(TreeMap)으로 HashMap 에 넣은 뒤 그 HashMap 순서 그대로(ResourceId.hashCode = 바닐라 ResourceLocation.hashCode).
 // update_recipes 본문은 읽을 때 한 번 만들어 둔다(1,290개 ≈ 108KB 를 접속마다 다시 만들지 않는다).
 package org.domi.furnace.server.recipe;
@@ -27,24 +27,6 @@ import org.slf4j.LoggerFactory;
 public final class RecipeManager {
 
     private static final Logger log = LoggerFactory.getLogger("Furnace");
-
-    /** 바닐라 RECIPE_SERIALIZER 레지스트리 순서. */
-    static final List<String> SERIALIZERS = List.of(
-        "minecraft:crafting_shaped", "minecraft:crafting_shapeless", "minecraft:crafting_special_armordye",
-        "minecraft:crafting_special_bookcloning", "minecraft:crafting_special_mapcloning", "minecraft:crafting_special_mapextending",
-        "minecraft:crafting_special_firework_rocket", "minecraft:crafting_special_firework_star",
-        "minecraft:crafting_special_firework_star_fade", "minecraft:crafting_special_tippedarrow",
-        "minecraft:crafting_special_bannerduplicate", "minecraft:crafting_special_shielddecoration",
-        "minecraft:crafting_special_shulkerboxcoloring", "minecraft:crafting_special_suspiciousstew",
-        "minecraft:crafting_special_repairitem", "minecraft:smelting", "minecraft:blasting", "minecraft:smoking",
-        "minecraft:campfire_cooking", "minecraft:stonecutting", "minecraft:smithing_transform", "minecraft:smithing_trim",
-        "minecraft:crafting_decorated_pot");
-
-    public static int serializerIndex(String type) {
-        int i = SERIALIZERS.indexOf(type);
-        if (i < 0) throw new IllegalArgumentException("Unknown recipe serializer " + type);
-        return i;
-    }
 
     /** 직렬화기 → 레시피 타입(바닐라 RecipeType). */
     static String recipeType(String serializer) {
@@ -94,8 +76,9 @@ public final class RecipeManager {
             Types.writeVarInt(buf, byName.size());
             for (var group : byType.values()) {
                 for (var e : group) {
+                    // 바닐라 1.20.1 toNetwork: 직렬화기 이름, 레시피 id, 본문
+                    Types.writeString(buf, e.getValue().type());
                     Types.writeString(buf, e.getKey().toString());
-                    Types.writeVarInt(buf, ctx.serializerId(e.getValue().type()));
                     e.getValue().encode(buf, ctx);
                 }
             }
@@ -305,6 +288,6 @@ public final class RecipeManager {
         return new ArrayList<>(input.items());
     }
 
-    /** update_recipes 본문(레시피 수 + 각 id·직렬화기·내용). */
+    /** update_recipes 본문(레시피 수 + 각 직렬화기·id·내용). */
     public byte[] networkBody() { return state.networkBody; }
 }

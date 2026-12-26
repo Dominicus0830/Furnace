@@ -2,6 +2,7 @@
 package org.domi.furnace.server.advancement;
 
 import com.google.gson.JsonElement;
+import org.domi.furnace.server.net.io.nbt.NbtCompound;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort("net.minecraft.advancements.DisplayInfo")
@@ -20,8 +21,8 @@ public final class DisplayInfo {
     }
 
     final String iconItem;
-    final int iconCount;
-    final java.util.Map<String, Object> iconComponents;
+    /** 아이콘 아이템의 NBT(없으면 null). */
+    final NbtCompound iconTag;
     final JsonElement title;
     final JsonElement description;
     final String background;
@@ -32,11 +33,10 @@ public final class DisplayInfo {
     float x;
     float y;
 
-    DisplayInfo(String iconItem, int iconCount, java.util.Map<String, Object> iconComponents, JsonElement title, JsonElement description,
+    DisplayInfo(String iconItem, NbtCompound iconTag, JsonElement title, JsonElement description,
                 String background, Frame frame, boolean showToast, boolean announceChat, boolean hidden) {
         this.iconItem = iconItem;
-        this.iconCount = iconCount;
-        this.iconComponents = iconComponents;
+        this.iconTag = iconTag;
         this.title = title;
         this.description = description;
         this.background = background;
