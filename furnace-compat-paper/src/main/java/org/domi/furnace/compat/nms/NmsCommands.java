@@ -31,6 +31,9 @@ public final class NmsCommands {
             if (h != null && h.server() == server) return h.commands();
             // 같은 Brigadier 디스패처 객체를 NMS 출처 형식으로 본다(NMS CommandSourceStack 은 Paper CommandSourceStack 을 구현 — 지운 뒤 같은 클래스)
             Commands c = Commands.furnaceOf((com.mojang.brigadier.CommandDispatcher) BrigadierCommands.nms(server).getDispatcher());
+            for (var node : c.getDispatcher().getRoot().getChildren()) {
+                if (server.commands().rootKind(node.getName()) == org.domi.furnace.api.command.CommandRegistry.RootKind.VANILLA) c.vanillaCommandNodes.add(node);
+            }
             holder = new Holder(server, c);
             return c;
         }

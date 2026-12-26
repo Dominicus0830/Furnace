@@ -15,7 +15,13 @@ class Commands {
     /** 바닐라 필드: 이 관리자의 디스패처(서버 트리 거울). */
     private final CommandDispatcher<CommandSourceStack> dispatcher;
 
+    /** Paper 필드: 바닐라 명령의 뿌리 노드(플러그인 명령은 없다). */
+    public final java.util.List<com.mojang.brigadier.tree.CommandNode<CommandSourceStack>> vanillaCommandNodes = new java.util.ArrayList<>();
+
     private Commands(CommandDispatcher<CommandSourceStack> dispatcher) { this.dispatcher = dispatcher; }
+
+    /** CraftBukkit 생성자: 빈 디스패처. */
+    public Commands() { this(new CommandDispatcher<>()); }
 
     /** 바닐라 CommandSelection: 어느 서버의 명령까지 등록하나. */
     public static enum CommandSelection {
@@ -34,6 +40,7 @@ class Commands {
     public Commands(CommandSelection environment, CommandBuildContext commandRegistryAccess) {
         this.dispatcher = org.domi.furnace.compat.nms.NmsCommandRegistry.build(environment != CommandSelection.INTEGRATED,
                 environment.includeDedicated, environment.includeIntegrated, commandRegistryAccess);
+        this.vanillaCommandNodes.addAll(this.dispatcher.getRoot().getChildren());
     }
 
     /**

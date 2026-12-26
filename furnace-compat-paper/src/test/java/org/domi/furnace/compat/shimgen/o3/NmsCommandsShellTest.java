@@ -53,7 +53,7 @@ class NmsCommandsShellTest {
     @Test
     void paperBodiesSeeTheMirrorDispatcher() throws Exception {
         withProbe(p -> {
-            assertEquals("functions=true;stack=true", p.getMethod("dispatcherIdentity").invoke(null));
+            assertEquals("functions=true;vanilla=true;nodes=true;blank=0", p.getMethod("dispatcherIdentity").invoke(null));
             assertEquals("literal=abc;say=say:0:true", p.getMethod("shapes").invoke(null));
             assertEquals(1, p.getMethod("executeSay").invoke(null));
         });
@@ -80,7 +80,7 @@ class NmsCommandsShellTest {
             p.getMethod("join", String.class).invoke(null, "Ana");
             assertEquals("profile=[Ana];profiles=[Ana];profileErr=Unknown selector type '@x' at position 1: @<--[HERE];dimension=world;message=hi Ana and a@b"
                     + ";anchor=EYES;anchorErr=Invalid entity anchor position nose at position 0: <--[HERE];time=72000,30;timeErr=Invalid unit at position 2: 5x<--[HERE]"
-                    + ";timeMin=The tick count must not be less than 100, found 1 at position 2: 1t<--[HERE];style=true,false", p.getMethod("arguments").invoke(null));
+                    + ";timeMin=Tick count must not be less than 100, found 1 at position 2: 1t<--[HERE]", p.getMethod("arguments").invoke(null));
         });
     }
 
@@ -88,7 +88,7 @@ class NmsCommandsShellTest {
     void paperPrivateCommandBodiesRun() throws Exception {
         withProbe(p -> {
             p.getMethod("join", String.class).invoke(null, "Ana");
-            assertEquals("filled=true;unknown=true;null='';found=1;found=2", p.getMethod("internals").invoke(null));
+            assertEquals("filled=true;null=UnsupportedOperationException;found=1;found=2", p.getMethod("internals").invoke(null));
         });
     }
 }

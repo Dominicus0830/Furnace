@@ -35,8 +35,8 @@ class CraftChatMessageFillTest {
         // 1.20.1 은 길이·빈 글 처리가 JSON 문자열을 내는 형태에만 있다
         assertNull(CraftChatMessage.fromJSONOrStringOrNullToJSON(""));
         assertEquals("", read(CraftChatMessage.fromJSONOrStringToJSON("")));
-        // 따옴표 없는 한 낱말도 관대 JSON 으로 읽혀 글이 되므로, 길이 검사를 켜야 잘린다(Paper 와 같다)
-        assertEquals("abcdef", read(CraftChatMessage.fromJSONOrStringToJSON("abcdef", false, false, 3, false)));
+        // 1.20.1 의 fromJson 은 엄격해서 따옴표 없는 낱말은 JSON 이 아니다 — 문자열 경로에서 자른다
+        assertEquals("abc", read(CraftChatMessage.fromJSONOrStringToJSON("abcdef", false, false, 3, false)));
         assertEquals("abc", read(CraftChatMessage.fromJSONOrStringToJSON("abcdef", false, false, 3, true)));
         assertEquals("abc", read(CraftChatMessage.fromJSONOrStringToJSON("abc def", false, false, 3, false)), "JSON 이 아니면 문자열 경로에서 자른다");
         assertEquals("abc", read(CraftChatMessage.fromJSONOrStringToJSON("{\"text\":\"abcdef\"}", false, false, 3, true)), "JSON 글도 내용 길이를 넘으면 자른 글(서식 제거)");

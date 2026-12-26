@@ -3429,8 +3429,8 @@ public final class Region {
      */
     private void playerWaterSplash(Player p) {
         if (p.isSpectator() || p.vehicle() instanceof org.domi.furnace.server.entity.Boat) return;
-        double[] m = p.knownMovement();
-        float f = Math.min(1.0F, (float) Math.sqrt(m[0] * m[0] * 0.2F + m[1] * m[1] + m[2] * m[2] * 0.2F) * 0.2F);
+        var m = p.motion();   // 지난 틱 끝의 서버 deltaMovement
+        float f = Math.min(1.0F, (float) Math.sqrt(m.vx() * m.vx() * 0.2F + m.vy() * m.vy() + m.vz() * m.vz() * 0.2F) * 0.2F);
         java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
         level.playSound(new org.domi.furnace.server.block.PlayerActor(p), p.x(), p.y(), p.z(),
                 f < 0.25F ? "minecraft:entity.player.splash" : "minecraft:entity.player.splash.high_speed", "players", f,

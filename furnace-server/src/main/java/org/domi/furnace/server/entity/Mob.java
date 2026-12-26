@@ -998,6 +998,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
         if (isLeashed()) unleash(UnleashReason.UNKNOWN, false, false);
     }
 
+    @Override
+    protected void dropLeashForDimensionChange() { dropLeash(true, true); }
+
     /** setLeashedTo(holder, broadcast)(b): 이으면 타고 있던 탈것에서 내린다. */
     public void setLeashedTo(Rider holder, boolean broadcast) {
         leashHolder = holder;
