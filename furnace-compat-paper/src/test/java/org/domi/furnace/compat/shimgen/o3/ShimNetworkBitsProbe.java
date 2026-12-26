@@ -128,7 +128,7 @@ public final class ShimNetworkBitsProbe {
         var was = net.minecraft.locale.Language.getInstance();
         check(out, "stone", "Stone", was.getOrDefault("block.minecraft.stone"));
         check(out, "unknown key", "no.such.key", was.getOrDefault("no.such.key"));
-        check(out, "number format", "Rejected %s files", was.getOrDefault("gui.fileDropFailure.detail"));
+        check(out, "number format", "Selected suggestion %s out of %s: %s", was.getOrDefault("narration.suggestion"));
         check(out, "has", true, was.has("block.minecraft.stone"));
         StringBuilder seen = new StringBuilder();
         was.getVisualOrder(Component.literal("a\u00a7cb")).accept((i, style, c) -> {

@@ -302,7 +302,7 @@ final class ShellMerge {
                 continue;
             }
             if (!isCtor && (methodInherited(own, key, (m.access() & Opcodes.ACC_ABSTRACT) == 0) || methodInherited(own, key) && handSubtypesImplement(n, key) && !(n.startsWith("net/minecraft/") && copiedSubtypeNeeds(n, key)))
-                    && !ServerVirtuals.staysShell(n, key)) {
+                    && !ServerVirtuals.staysShell(n, key) && !packetBody(n, key, m.access())) {
                 skip("method already resolves through a supertype", what);
                 continue;
             }
@@ -750,6 +750,15 @@ final class ShellMerge {
     }
 
     /** 상위 클래스 사슬의 private 아닌 메서드, 상위 인터페이스의 private·static 아닌 메서드에서 찾아지나. 모르는 상위가 있으면 찾아지는 것으로 본다. */
+    /**
+     * 패킷 클래스가 스스로 갖는 메서드(본문 쓰기, 건너뛰어도 되는지) — 손 Packet 인터페이스의 default 로 풀리더라도 Paper 의 몸통을 더한다.
+     * default 는 서버 코덱 다리로 가고, 다리가 없는 종류는 다시 이 클래스의 쓰기로 돌아와 끝없이 돈다.
+     */
+    private static boolean packetBody(String owner, String key, int access) {
+        return owner.startsWith("net/minecraft/network/protocol/") && (access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE)) == 0
+                && (key.equals("write(Lnet/minecraft/network/FriendlyByteBuf;)V") || key.equals("isSkippable()Z"));
+    }
+
     private boolean methodInherited(Decl own, String key) { return methodInherited(own, key, false); }
 
     /** needBody: 추상 선언만 찾아지면 "없음"으로 본다(Paper 는 이 클래스에 몸통이 있는데 넣지 않으면 부를 때 AbstractMethodError 다, 2026-12-22). */
