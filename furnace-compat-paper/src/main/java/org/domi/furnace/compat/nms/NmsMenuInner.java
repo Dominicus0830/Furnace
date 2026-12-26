@@ -155,11 +155,20 @@ public final class NmsMenuInner {
     }
 
     private static Object holder(String registry, String name) {
-        // 마법 부여는 데이터 팩 레지스트리 표가 아니라 자기 손 레지스트리를 쓴다
-        Object values = registry.equals("minecraft:enchantment") ? NmsEnchantments.registry()
-                : NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
-        Optional<?> found = (Optional<?>) NmsMenuCalls.call(values, "furnaceHolder", net.minecraft.resources.ResourceLocation.class,
-                new net.minecraft.resources.ResourceLocation(name));
+        var id = new net.minecraft.resources.ResourceLocation(name);
+        Optional<?> found;
+        if (registry.equals("minecraft:banner_pattern")) {   // 1.20.1 현수막 무늬는 게임에 박힌 레지스트리(BuiltInRegistries.BANNER_PATTERN)
+            var key = net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation(registry));
+            Object values = ((Optional<?>) net.minecraft.core.RegistryAccess.SERVER.registry((net.minecraft.resources.ResourceKey) key)).orElse(null);
+            if (values == null) throw new IllegalStateException("no registry " + registry);
+            found = (Optional<?>) NmsMenuCalls.call(values, "getHolder", net.minecraft.resources.ResourceKey.class,
+                    net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) key, id));
+        } else {
+            // 마법 부여는 데이터 팩 레지스트리 표가 아니라 자기 손 레지스트리를 쓴다
+            Object values = registry.equals("minecraft:enchantment") ? NmsEnchantments.registry()
+                    : NmsDataDrivenRegistries.registry(registry).orElseThrow(() -> new IllegalStateException("no registry " + registry));
+            found = (Optional<?>) NmsMenuCalls.call(values, "furnaceHolder", net.minecraft.resources.ResourceLocation.class, id);
+        }
         return found.orElseThrow(() -> new IllegalStateException(name + " is not in " + registry));
     }
 }

@@ -126,6 +126,7 @@ C	net/minecraft/advancements/CriterionProgress	33	java/lang/Object	-	-	-	paper-s
 Q	net/minecraft/advancements/CriterionProgress
 M	net/minecraft/advancements/CriterionProgress	<init>	()V	1	-
 M	net/minecraft/advancements/CriterionProgress	fromJson	(Ljava/lang/String;)Lnet/minecraft/advancements/CriterionProgress;	9	-
+M	net/minecraft/advancements/CriterionProgress	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/advancements/CriterionProgress;	9	-
 M	net/minecraft/advancements/CriterionProgress	getObtained	()Ljava/util/Date;	1	-
 M	net/minecraft/advancements/CriterionProgress	isDone	()Z	1	-
 M	net/minecraft/advancements/CriterionProgress	serializeToNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)V	1	-
@@ -1173,6 +1174,7 @@ F	net/minecraft/world/entity/Entity	isInsidePortal	Z	1	-
 F	net/minecraft/world/entity/Entity	lastCrystalSoundPlayTick	I	2	-
 F	net/minecraft/world/entity/Entity	lastDamageCancelled	Z	1	-
 F	net/minecraft/world/entity/Entity	lastLavaContact	Lnet/minecraft/core/BlockPos;	1	-
+F	net/minecraft/world/entity/Entity	lootableData	Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData;	1	-
 F	net/minecraft/world/entity/Entity	mainSupportingBlockPos	Ljava/util/Optional;	1	Ljava/util/Optional<Lnet/minecraft/core/BlockPos;>;
 F	net/minecraft/world/entity/Entity	maxAirTicks	I	1	-
 F	net/minecraft/world/entity/Entity	moveDist	F	1	-
@@ -4142,6 +4144,8 @@ M	net/minecraft/world/item/crafting/StonecutterRecipe	<init>	(Lnet/minecraft/res
 C	net/minecraft/world/item/enchantment/EnchantmentCategory	17441	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/world/item/enchantment/EnchantmentCategory;>;	-	paper-server-1.20.1
 Q	net/minecraft/world/item/enchantment/EnchantmentCategory
 E	net/minecraft/world/item/enchantment/EnchantmentCategory	14
+C	net/minecraft/world/item/enchantment/Enchantments	33	java/lang/Object	-	-	-	paper-server-1.20.1
+M	net/minecraft/world/item/enchantment/Enchantments	register	(Ljava/lang/String;Lnet/minecraft/world/item/enchantment/Enchantment;)Lnet/minecraft/world/item/enchantment/Enchantment;	10	-
 C	net/minecraft/world/item/trading/Merchant	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/item/trading/Merchant	getCraftMerchant	()Lorg/bukkit/craftbukkit/inventory/CraftMerchant;	1025	-
 C	net/minecraft/world/item/trading/MerchantOffer	33	java/lang/Object	-	-	-	paper-server-1.20.1

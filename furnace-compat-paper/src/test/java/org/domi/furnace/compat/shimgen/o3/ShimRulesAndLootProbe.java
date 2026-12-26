@@ -72,7 +72,7 @@ public final class ShimRulesAndLootProbe {
         check(out, "copy does not touch the world", 3, live.getInt(GameRules.RULE_RANDOMTICKING));
 
         CompoundTag tag = (CompoundTag) call(copy, "createTag");
-        check(out, "saved rules", 51, tag.getAllKeys().size());
+        check(out, "saved rules", 45, tag.getAllKeys().size());
         check(out, "saved value", "7", tag.getString("randomTickSpeed"));
         Object saved = Class.forName("com.mojang.serialization.Dynamic").getConstructor(DynamicOps.class, Object.class).newInstance(ops("net.minecraft.nbt.NbtOps"), tag);
         GameRules read = GameRules.class.getConstructor(Class.forName("com.mojang.serialization.DynamicLike")).newInstance(saved);
