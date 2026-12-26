@@ -108,8 +108,7 @@ public final class NmsGapRanking {
         scored.sort(Comparator.<Scored>comparingDouble(x -> -x.score()).thenComparing(x -> x.row().miss().key()));
 
         long analyzed = r.jars().stream().filter(j -> j.symbols() > 0).count();
-        long skipped = r.jars().stream().filter(NmsShimAudit.JarLine::skipped).count();
-        long noNms = r.jars().stream().filter(j -> !j.skipped() && j.symbols() == 0).count();
+        long noNms = r.jars().stream().filter(j -> j.symbols() == 0).count();
         long symbols = r.jars().stream().mapToLong(NmsShimAudit.JarLine::symbols).sum();
         long present = r.jars().stream().mapToLong(NmsShimAudit.JarLine::present).sum();
         double wSym = 0, wPresent = 0;
@@ -121,8 +120,8 @@ public final class NmsGapRanking {
 
         StringBuilder b = new StringBuilder();
         b.append("# 호환 구멍 순위 (").append(when).append(", NmsGapRanking 자동 생성)\n\n");
-        b.append("표본 jar ").append(r.jars().size()).append("개 중 Mojang 이름으로 NMS 를 직접 부르는 것 ").append(analyzed).append("개, NMS 를 안 부르는 것 ")
-                .append(noNms).append("개, Spigot 이름이라 건너뜀(이름 대응표가 있는 PC 에서 다시) ").append(skipped).append("개. 설계 `broad-support-version-scaling-2026-11-20.md` 4.4·5.4, T-234.\n\n");
+        b.append("표본 jar ").append(r.jars().size()).append("개 중 NMS 를 직접 부르는 것 ").append(analyzed).append("개, NMS 를 안 부르는 것 ")
+                .append(noNms).append("개. 설계 `broad-support-version-scaling-2026-11-20.md` 4.4·5.4, T-234.\n\n");
         b.append("## 지표 — 부르는 심볼 중 지원 비율 (목표 95% 이상)\n\n");
         b.append("| 기준 | 지원 | 전체 | 비율 |\n|---|--:|--:|--:|\n");
         b.append(String.format(Locale.ROOT, "| 심볼 단순 합 | %d | %d | %.1f%% |\n", present, symbols, symbols == 0 ? 0.0 : 100.0 * present / symbols));

@@ -187,7 +187,7 @@ public final class FurnacePropertiesFile {
                 opt("plugins.compat.nms.enabled", true, "cfg.help.plugins.compat.nms.enabled"),
                 opt("plugins.compat.nms.strict", false, "cfg.help.plugins.compat.nms.strict"),
                 opt("plugins.compat.nms.missing-class-log", "summary", "cfg.help.plugins.compat.nms.missing-class-log"),
-                opt("plugins.compat.nms.version-package", "plain", "cfg.help.plugins.compat.nms.version-package"),
+                opt("plugins.compat.nms.version-package", "versioned", "cfg.help.plugins.compat.nms.version-package"),
                 opt("plugins.compat.nms.spigot-mappings", org.domi.furnace.server.plugin.PluginSettings.SPIGOT_MAPPINGS_DEFAULT, "cfg.help.plugins.compat.nms.spigot-mappings"),
                 opt("plugins.compat.nms.spigot-mappings.files", "", "cfg.help.plugins.compat.nms.spigot-mappings.files"),
                 opt("plugins.chunk-tickets.max-per-plugin", org.domi.furnace.api.world.ChunkTickets.MAX_CHUNKS_PER_OWNER, "cfg.help.plugins.chunk-tickets.max-per-plugin"),

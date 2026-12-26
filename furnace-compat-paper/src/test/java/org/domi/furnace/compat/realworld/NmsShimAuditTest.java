@@ -109,14 +109,6 @@ class NmsShimAuditTest {
     }
 
     @Test
-    void spigotNamedJarIsSkipped() throws IOException {
-        Path plugin = jar("spigot.jar", false, java.util.Map.of("audit/Plug.class", pluginClass()));
-        NmsShimAudit.Result r = NmsShimAudit.audit(List.of(plugin));
-        assertTrue(r.jars().get(0).skipped());
-        assertTrue(r.rows().isEmpty());
-    }
-
-    @Test
     void paperJarComparisonFindsSignatureAndMissingMembers() throws IOException {
         Path plugin = jar("plug.jar", true, java.util.Map.of("audit/Plug.class", pluginClass()));
         // 가짜 Paper: BlockPos 가 above() 는 같게, above(String) 은 다르게(shim 엔 이름만 있음), fooPaperOnly() 는 shim 에 없음 선언. 클래스 하나는 shim 에 없다.

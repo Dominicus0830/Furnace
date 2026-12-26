@@ -516,6 +516,8 @@ M	net/minecraft/server/ServerScoreboard	setDisplayObjective	(ILnet/minecraft/wor
 C	net/minecraft/server/ServerScoreboard$Method	16433	java/lang/Enum	-	Ljava/lang/Enum<Lnet/minecraft/server/ServerScoreboard$Method;>;	16409	paper-server-1.20.1
 Q	net/minecraft/server/ServerScoreboard$Method
 E	net/minecraft/server/ServerScoreboard$Method	2
+F	net/minecraft/server/ServerScoreboard$Method	CHANGE	Lnet/minecraft/server/ServerScoreboard$Method;	16409	-
+F	net/minecraft/server/ServerScoreboard$Method	REMOVE	Lnet/minecraft/server/ServerScoreboard$Method;	16409	-
 C	net/minecraft/server/Services	65585	java/lang/Record	-	-	-	paper-server-1.20.1
 Q	net/minecraft/server/Services
 R	net/minecraft/server/Services	sessionService	Lcom/mojang/authlib/minecraft/MinecraftSessionService;	-
@@ -6139,6 +6141,8 @@ C	net/minecraft/world/level/saveddata/SavedData	1057	java/lang/Object	-	-	-	pape
 C	net/minecraft/world/level/saveddata/maps/MapBanner	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/saveddata/maps/MapBanner
 M	net/minecraft/world/level/saveddata/maps/MapBanner	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/level/saveddata/maps/MapBanner	getColor	()Lnet/minecraft/world/item/DyeColor;	1	-
+M	net/minecraft/world/level/saveddata/maps/MapBanner	getName	()Lnet/minecraft/network/chat/Component;	1	-
 M	net/minecraft/world/level/saveddata/maps/MapBanner	getPos	()Lnet/minecraft/core/BlockPos;	1	-
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/storage/CommandStorage	33	java/lang/Object	-	-	-	paper-server-1.20.1

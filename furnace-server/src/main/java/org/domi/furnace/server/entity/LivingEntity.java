@@ -1122,7 +1122,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         lastHurtMobTimestamp = tickCount;
     }
 
-    /** 처리 중인 피해의 단계 값(Paper DamageModifier 8칸, DamagePreview 칸 순서) — hurtBy 가 actuallyHurt 동안만 둔다. */
+    /** 처리 중인 피해의 단계 값(Paper DamageModifier 일곱 칸, DamagePreview 칸 순서) — hurtBy 가 actuallyHurt 동안만 둔다. */
     private double[] pendingModifiers;
 
     /** 처리 중인 피해의 단계 값(actuallyHurt 를 덮어쓴 하위 클래스용). hurtBy 밖이면 null. */

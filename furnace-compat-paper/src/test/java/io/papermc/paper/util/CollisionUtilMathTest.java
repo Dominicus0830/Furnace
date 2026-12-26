@@ -1,4 +1,4 @@
-package ca.spottedleaf.moonrise.patches.collisions;
+package io.papermc.paper.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,7 +9,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
-/** moonrise CollisionUtil 상자 수학(2026-12-16) — 껍데기 없이 도는 부분. 블록 모양·레벨 읽기는 CollisionUtilShellTest. */
+/** Paper CollisionUtil 상자 수학(2026-12-16) — 껍데기 없이 도는 부분. 블록 모양·레벨 읽기는 CollisionUtilShellTest. */
 class CollisionUtilMathTest {
 
     static final AABB WALL = new AABB(2, 0, 0, 3, 1, 1);
@@ -34,7 +34,7 @@ class CollisionUtilMathTest {
     @Test
     void performAabbCollisionsGoesYThenLargerHorizontalAxisLast() {
         List<AABB> floorAndWall = List.of(new AABB(-5, -1, -5, 5, 0, 5), WALL);
-        Vec3 v = CollisionUtil.performAABBCollisions(new Vec3(3.0, -2.0, 0.5), new AABB(0, 0.5, 0, 1, 1.5, 1), floorAndWall);
+        Vec3 v = CollisionUtil.performCollisions(new Vec3(3.0, -2.0, 0.5), new AABB(0, 0.5, 0, 1, 1.5, 1), floorAndWall);
         assertEquals(-0.5, v.y);
         assertEquals(0.5, v.z);   // |x| > |z| 라 x 먼저: x 는 벽에, z 는 벽 옆을 지나 그대로
         assertEquals(1.0, v.x);

@@ -36,6 +36,8 @@ ref net.minecraft.world.scores.Scoreboard
   resetPlayerScore
   setDisplayObjective
 ref net.minecraft.server.ServerScoreboard$Method
+  CHANGE
+  REMOVE
 ref net.minecraft.server.ServerScoreboard
   <init>
   addPlayerToTeam
