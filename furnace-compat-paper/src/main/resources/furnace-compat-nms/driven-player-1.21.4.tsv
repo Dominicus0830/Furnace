@@ -868,7 +868,6 @@ ServerPlayer	setSpawnExtraParticlesOnFall(Z)V	todo
 ServerPlayer	shouldFilterMessageTo(Lnet/minecraft/server/level/ServerPlayer;)Z	todo
 ServerPlayer	showEndCredits()V	todo
 ServerPlayer	spawnIn(Lnet/minecraft/server/level/ServerLevel;)V	todo
-ServerPlayer	spawnIn(Lnet/minecraft/world/level/Level;)V	todo
 ServerPlayer	startRiding(Lnet/minecraft/world/entity/Entity;Z)Z	todo
 ServerPlayer	startSleepInBed(Lnet/minecraft/core/BlockPos;Z)Lcom/mojang/datafixers/util/Either;	inner
 ServerPlayer	startSleeping(Lnet/minecraft/core/BlockPos;)V	todo

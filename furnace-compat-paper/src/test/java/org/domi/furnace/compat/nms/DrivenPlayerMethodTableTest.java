@@ -18,7 +18,7 @@ class DrivenPlayerMethodTableTest {
     static final String TABLE = "/furnace-compat-nms/driven-player-1.21.4.tsv";
 
     /** 아직 잇지 않은 바깥 입구 수(1.21.3 에서 새로 생기거나 서명이 바뀐 메서드를 넣고 다시 센 값). 이으면 이 수도 줄인다. */
-    private static final int TODO = 456;
+    private static final int TODO = 455;
 
     private static final Set<String> STATUSES = Set.of("inner", "todo", "linked", "unused", "uncalled");
     private static final List<String> OWNERS = List.of("ServerPlayer", "Player", "LivingEntity", "Entity");
@@ -37,7 +37,7 @@ class DrivenPlayerMethodTableTest {
     @Test
     void everyOverridableMethodHasOneRow() throws IOException {
         List<Row> rows = rows();
-        assertEquals(892, rows.size());
+        assertEquals(891, rows.size());
         var seen = new HashSet<String>();
         for (Row r : rows) {
             assertTrue(OWNERS.contains(r.owner()), r.toString());
