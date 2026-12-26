@@ -179,6 +179,8 @@ public final class AdvancementManager {
                 buf.writeFloat(d.x);
                 buf.writeFloat(d.y);
             }
+            org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.criteria().size());   // 조건은 이름만 실린다
+            for (String name : a.criteria().keySet()) org.domi.furnace.server.net.io.Types.writeString(buf, name);
             org.domi.furnace.server.net.io.Types.writeVarInt(buf, a.requirements().size());
             for (List<String> g : a.requirements()) {
                 org.domi.furnace.server.net.io.Types.writeVarInt(buf, g.size());
