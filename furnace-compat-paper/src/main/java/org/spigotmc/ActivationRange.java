@@ -64,7 +64,7 @@ public class ActivationRange {
     public static boolean checkIfActive(Entity entity) {
         return entity instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity
                 || org.domi.furnace.compat.nms.NmsEntityFields.entityDefaultActivationState(entity)
-                || entity.tickCount < 10 * 20 || !entity.isAlive()
+                || (Integer) org.domi.furnace.compat.nms.NmsEntityFields.named(entity, "Entity#tickCount") < 10 * 20 || !entity.isAlive()
                 || org.domi.furnace.compat.nms.NmsEntityFields.entityTemporarilyActive(entity)
                 || org.domi.furnace.compat.nms.NmsEntityFields.entityActivatedTick(entity) >= MinecraftServer.currentTick;
     }
