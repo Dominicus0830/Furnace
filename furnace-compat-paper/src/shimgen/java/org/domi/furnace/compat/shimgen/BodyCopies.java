@@ -418,6 +418,10 @@ final class BodyCopies {
             "alternate/current/wire/WireConnectionManager", "alternate/current/wire/WireConnection",
             "alternate/current/wire/SimpleQueue",
             "alternate/current/wire/SimpleQueue$SimpleIterator", "alternate/current/wire/PriorityQueue", "alternate/current/wire/Node", "alternate/current/wire/LevelHelper",
+            // 플레이어 둘레 구역 지도와 그 묶음 통(모음 자료 구조 — 몹 스폰이 읽는다), 틱 난수(시드 하나의 계산)
+            "com/destroystokyo/paper/util/misc/AreaMap", "com/destroystokyo/paper/util/misc/PlayerAreaMap", "com/destroystokyo/paper/util/misc/PooledLinkedHashSets",
+            "com/destroystokyo/paper/util/misc/PooledLinkedHashSets$PooledObjectLinkedOpenHashSet",
+            "com/destroystokyo/paper/util/misc/PooledLinkedHashSets$RawSetObjectLinkedOpenHashSet", "io/papermc/paper/util/math/ThreadUnsafeRandom",
             // 주민·꿀벌이 쓰는 관심 지점 찾기(PoiManager·SectionStorage 를 읽는 정적 계산)
             "io/papermc/paper/util/PoiAccess",
             // 청크 빛 한 칸(배열 두 벌과 상태 숫자, 스레드마다 빌려 쓰는 배열 통)

@@ -59,10 +59,10 @@ public final class CraftChatMessage {
         if (message.indexOf('§') < 0 && message.indexOf('.') < 0 && (keepNewlines || message.indexOf('\n') < 0)) {
             return List.of(Text.empty().append(Text.text(message)));   // 서식도 주소도 없다
         }
-        return new LegacyReader(message, plain).read(keepNewlines ? PIECE_KEEP_NEWLINES : PIECE);
+        return new StringMessage(message, plain).read(keepNewlines ? PIECE_KEEP_NEWLINES : PIECE);
     }
 
-    private static final class LegacyReader {
+    private static final class StringMessage {
         private final String message;
         private final boolean plain;
         private final List<Text> lines = new ArrayList<>();
@@ -70,7 +70,7 @@ public final class CraftChatMessage {
         private Style style = Style.empty();
         private int at;
 
-        LegacyReader(String message, boolean plain) {
+        StringMessage(String message, boolean plain) {
             this.message = message;
             this.plain = plain;
         }

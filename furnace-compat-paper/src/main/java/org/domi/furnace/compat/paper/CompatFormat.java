@@ -22,7 +22,6 @@ import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.plugin.PluginContext;
 import org.domi.furnace.api.plugin.PluginDescription;
 import org.domi.furnace.api.plugin.PluginFormat;
-import org.bukkit.craftbukkit.util.ApiVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

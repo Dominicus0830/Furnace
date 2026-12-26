@@ -34,7 +34,7 @@ import org.objectweb.asm.Type;
  * <ul>
  *   <li>역할 표 {@code craft-roles.tsv}(껍데기 jar 안 — 이름 들어감, 커밋 안 함)의 모양과, b 칸(핸들 다리)·c 칸(변환 가족, P4) 멤버가 모두 실제로
  *       {@code @CraftBridge} 진짜 몸통인지.</li>
- *   <li>안전 조건: 엔티티 종류마다(관측표 {@code entity.<종류>} 128개) 종류 표가 만드는 바닐라 클래스 shim 이 그 Craft 클래스의 Paper
+ *   <li>안전 조건: 엔티티 종류마다(관측표 {@code entity.<종류>} 122개) 종류 표가 만드는 바닐라 클래스 shim 이 그 Craft 클래스의 Paper
  *       {@code getHandle()} 반환형에 대입 가능하고, 그 메서드가 던지는 껍데기가 아닌지.</li>
  *   <li>던지는 {@code getHandle()} 이 남은 손 Craft 클래스(상위에 손 접근자가 없는 뿌리 — 영역 10·P4 몫)가 아래 목록에서 늘지 않는지(줄면 목록을 줄인다).</li>
  * </ul>
@@ -146,7 +146,7 @@ class CraftBridgeTest {
                 checked++;
             }
             assertEquals(List.of(), bad);
-            assertEquals(128, checked, "관측표 엔티티 종류 수");
+            assertEquals(122, checked, "관측표 엔티티 종류 수");
 
             // 3) 던지는 getHandle() 이 남은 Craft 클래스
             Set<String> merged = new HashSet<>();

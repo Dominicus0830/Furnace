@@ -137,7 +137,7 @@ public final class ShimSpawningProbe {
         }
         LevelChunk mine = level.getChunk(here.x, here.z);
         check("player's chunk ticks entities", true, ShimBlockComponentsProbe.call(entities, "contains", mine));
-        check("finished after generation", true, LevelChunk.class.getField("isPostProcessingDone").get(mine));
+        check("finished after generation", true, org.domi.furnace.compat.nms.gen.FieldRedirects.get$LevelChunk$isPostProcessingDone(mine));
     }
 
     private static void nearbyPlayers(ServerLevel level, ChunkPos here) throws Exception {

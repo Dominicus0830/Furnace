@@ -10,6 +10,15 @@ public class CraftVillager extends org.bukkit.craftbukkit.entity.CraftAbstractVi
 
     public CraftVillager(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    public static Profession nmsToBukkitProfession(net.minecraft.world.entity.npc.VillagerProfession nms) {
+        return Profession.valueOf(net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(nms).getPath().toUpperCase(java.util.Locale.ROOT));
+    }
+
+    public static net.minecraft.world.entity.npc.VillagerProfession bukkitToNmsProfession(Profession bukkit) {
+        return (net.minecraft.world.entity.npc.VillagerProfession) net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION
+                .get(org.bukkit.craftbukkit.util.CraftNamespacedKey.toMinecraft(bukkit.getKey()));
+    }
+
     @Override
     public Profession getProfession() {
         return org.bukkit.Registry.VILLAGER_PROFESSION.get(key(EntityStates.read(furnaceHandle(), M, MobState::villagerProfession, "minecraft:none", "Villager#getProfession")));

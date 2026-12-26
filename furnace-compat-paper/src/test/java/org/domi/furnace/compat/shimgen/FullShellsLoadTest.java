@@ -31,6 +31,17 @@ import org.junit.jupiter.api.Test;
 @Tag("full-shells")
 class FullShellsLoadTest {
 
+    /**
+     * Paper 에서도 정적 초기화가 아이템 레지스트리를 도는 껍데기(1.20.1 저장 변환표의 블록 아이템 판). Paper 는 부트스트랩 뒤에만 이 클래스를 읽고,
+     * Furnace 는 서버가 준비된 뒤에만 읽을 수 있다. 여기에는 서버가 없으므로 "서버가 아직 준비되지 않음"으로 막힌 것만 받아 준다.
+     */
+    private static final java.util.Set<String> NEEDS_REGISTRIES = java.util.Set.of(
+            "ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry", "ca.spottedleaf.dataconverter.minecraft.versions.V704");
+
+    private static boolean waitsForRegistries(String name, Throwable root) {
+        return NEEDS_REGISTRIES.contains(name) && String.valueOf(root.getMessage()).contains("the server is not ready yet");
+    }
+
     @Test
     void everyShellLoadsAndInitializes() throws Exception {
         Path jar = Path.of(System.getProperty("furnace.fullShells.jar"));
@@ -70,6 +81,7 @@ class FullShellsLoadTest {
         int mergedInitNeedsServer = 0;
         int mergedNotWinning = 0;
         int initTrapped = 0;
+        int initNeedsRegistries = 0;
         int staticValueFailures = -1;
         long t0, loadNanos, initNanos;
         ClassLoader context = Thread.currentThread().getContextClassLoader();
@@ -102,6 +114,7 @@ class FullShellsLoadTest {
                     else if (!linkage && hasInitTrap(c, cl, new java.util.HashSet<>())) initTrapped++;   // NMS 밖 껍데기의 의도된 초기화 덫(값 없는 필드)
                     // 원인이 손 shim(껍데기 jar 밖) 상위의 정적 초기화면 따로 센다
                     else if (!linkage && fromHandSuper(c, jar, cl, merged)) initBlockedByHandSuper++;
+                    else if (!linkage && waitsForRegistries(c.getName(), root)) initNeedsRegistries++;
                     else initErrors.computeIfAbsent(t.getClass().getSimpleName() + "/" + root.getClass().getSimpleName(), k -> new ArrayList<>())
                             .add(c.getName() + " - " + root.getMessage());
                 }
@@ -126,6 +139,7 @@ class FullShellsLoadTest {
         sb.append("merged hand shims (T-261): ").append(merged.size()).append(", own static init needs a running server: ").append(mergedInitNeedsServer)
                 .append(", not served from the shells jar: ").append(mergedNotWinning).append('\n');
         sb.append("intended init traps (non-NMS shells with fields that have no value): ").append(initTrapped).append('\n');
+        sb.append("shells whose Paper static init walks the registries (needs a running server): ").append(initNeedsRegistries).append('\n');
         sb.append("copied static value slices that threw here (no server; field left empty): ").append(staticValueFailures).append('\n');
         // 표준 출력(CI 로그)에는 숫자만 — 클래스 이름은 보고서 파일에만 둔다
         System.out.println("[full-shells] " + sb.substring(head0).replace('\n', ';') + " load errors=" + loadErrors.size() + " init errors=" + initErrors.size());

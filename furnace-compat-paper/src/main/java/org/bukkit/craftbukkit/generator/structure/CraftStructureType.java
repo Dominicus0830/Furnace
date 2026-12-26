@@ -4,7 +4,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.generator.structure.StructureType;
 
 /** Paper CraftStructureType: 구조물 종류 하나(바닐라 1.21.1 structure_type 레지스트리, 데이터 팩이 더하지 못한다). 키마다 한 객체. */
-public class CraftStructureType extends StructureType implements org.bukkit.craftbukkit.util.Handleable<net.minecraft.world.level.levelgen.structure.StructureType<?>> {
+public class CraftStructureType extends StructureType {
 
     public static StructureType minecraftToBukkit(net.minecraft.world.level.levelgen.structure.StructureType<?> minecraft) {
         return org.bukkit.Registry.STRUCTURE_TYPE.get(NamespacedKey.fromString(minecraft.furnaceKey()));
@@ -23,7 +23,6 @@ public class CraftStructureType extends StructureType implements org.bukkit.craf
         this.structureType = structureType;
     }
 
-    @Override
     public net.minecraft.world.level.levelgen.structure.StructureType<?> getHandle() {
         return structureType != null ? structureType : net.minecraft.world.level.levelgen.structure.FurnaceStructureType.of(key.toString());
     }
