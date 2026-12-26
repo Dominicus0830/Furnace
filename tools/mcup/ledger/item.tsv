@@ -288,8 +288,6 @@ b70baa5ba6b0	cca35e0b9fa2	옮김	사람	menu.ServerPlaceRecipe
 7fdced297cf2	d8afa6221916	옮김	이름	menu.SmithingMenu#<init>
 968c345f2a9e	29e10decf737	옮김	이름	menu.SmithingMenu#canMoveIntoInputSlots
 2c8680d49264	fd2ba7f1b55f	옮김	이름	menu.SmithingMenu#createResult
-9d50c62d4a72	6726c6af451e	옮김	사람	menu.SmithingMenu#firstFreeAccepting
-a957742e6523	03c601cda62d	옮김	사람	menu.SmithingMenu#firstFreeAccepting
 2215b39d662b	23329d4e3ef3	옮김	이름	menu.SmithingMenu#getSlotToQuickMoveTo
 933d3ff5ab96	7c9705414edc	옮김	이름	menu.SmithingMenu#mayPickup
 fe2ca9a03316	e8c1123961c5	옮김	사람	menu.SmithingMenu#mayPlaceInput
