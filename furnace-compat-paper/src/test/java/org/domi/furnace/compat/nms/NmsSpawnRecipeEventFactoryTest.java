@@ -26,7 +26,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
-import org.bukkit.event.player.PlayerRecipeBookSettingsChangeEvent;
 import org.bukkit.event.player.PlayerRecipeDiscoverEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -103,22 +102,14 @@ class NmsSpawnRecipeEventFactoryTest {
         assertEquals(List.of(event), seen);
         assertEquals(EquipmentSlot.OFF_HAND, event.getHand());
         assertEquals(Material.SHEARS, event.getItem().getType());
-        assertEquals(Material.WHITE_WOOL, event.getDrops().get(0).getType());
-        assertEquals(2, event.getDrops().get(0).getAmount());
     }
 
     @Test
-    void recipeBookSettingsAndDiscover() {
-        listen(PlayerRecipeBookSettingsChangeEvent.getHandlerList());
+    void recipeDiscover() {
         listen(PlayerRecipeDiscoverEvent.getHandlerList());
-        CraftEventFactory.callRecipeBookSettingsEvent(player, net.minecraft.world.inventory.RecipeBookType.SMOKER, true, false);
-        var settings = (PlayerRecipeBookSettingsChangeEvent) seen.get(0);
-        assertEquals(PlayerRecipeBookSettingsChangeEvent.RecipeBookType.SMOKER, settings.getRecipeBookType());
-        assertTrue(settings.isOpen());
-        assertFalse(settings.isFiltering());
 
         assertTrue(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, new ResourceLocation("stick")));
-        assertEquals("minecraft:stick", ((PlayerRecipeDiscoverEvent) seen.get(1)).getRecipe().toString());
+        assertEquals("minecraft:stick", ((PlayerRecipeDiscoverEvent) seen.get(0)).getRecipe().toString());
         cancel = true;
         assertFalse(CraftEventFactory.handlePlayerRecipeListUpdateEvent(player, new ResourceLocation("stick")), "막으면 false");
     }

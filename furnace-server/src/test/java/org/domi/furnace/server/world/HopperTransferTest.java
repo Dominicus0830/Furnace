@@ -19,7 +19,9 @@ import org.junit.jupiter.api.Test;
 class HopperTransferTest {
 
     @BeforeAll
-    static void install() { ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"))); }
+    static void install() {
+        ItemContext.install(new TagRegistries(RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt")));
+    }
 
     /** 음반 판정은 태그 music_discs 를 본다. */
     @org.junit.jupiter.api.BeforeEach
@@ -109,6 +111,14 @@ class HopperTransferTest {
         for (int t = 0; t < 10; t++) h.tick(l);
         assertTrue(under.items[0] == null || under.items[0].isEmpty());
         assertTrue(other[0].items[0].count() > 0);
+    }
+
+    @Test
+    void suctionBoxesAreTheSuckShape() {
+        // INSIDE(2..14, 11..16) ∪ ABOVE(0..16, 16..32): 바닐라 toAabbs 가 내는 다섯 상자
+        double volume = 0;
+        for (var b : HopperBlockEntity.SUCK_BOXES) volume += (b.maxX() - b.minX()) * (b.maxY() - b.minY()) * (b.maxZ() - b.minZ()) * 4096;
+        assertEquals(12 * 5 * 12 + 16 * 16 * 16, volume, 1e-9);
     }
 
     @Test

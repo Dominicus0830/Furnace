@@ -110,7 +110,6 @@ public final class FurnacePropertiesFile {
                     "cfg.help.collisions.skip-unpushable"));
             l.add(opt(EntityHandleSettings.PLAYER_CRAMMING, h.allowPlayerCrammingDamage(),
                     "cfg.help.collisions.allow-player-cramming-damage"));
-            l.add(opt(EntityHandleSettings.WINDOW_HEAL, h.invulnerableWindowHeal(), "cfg.help.damage.invulnerable-window-heal"));
             s.add(new Section(Lang.t("cfg.section.entity-handles"), l));
         }
         {   // 전리품 상자 다시 채우기 — 키 이름은 Paper paper-world-defaults.yml lootables.* 와 같다

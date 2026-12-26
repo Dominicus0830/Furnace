@@ -131,7 +131,7 @@ class NmsEntityCreateTest {
             n.setUUID(id);
             NmsEntityCommonFields.spawnReason(n, SpawnReason.CUSTOM);   // 플러그인 바이트코드의 필드 쓰기는 이 접근자로 이어진다
             n.furnaceSetGenerationField(false);
-            assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
+            assertTrue(level.getEntityLookup().addNewEntity(n));
             return n;
         });
         assertTrue(spawnEvents.isEmpty(), "addNewEntity 는 이벤트가 없다: " + spawnEvents);
@@ -150,8 +150,8 @@ class NmsEntityCreateTest {
         Entity dup = EntityType.byString("minecraft:pig").orElseThrow().create(level);
         dup.setUUID(id);
         dup.absMoveTo(x, y, z, 0, 0);
-        assertFalse(on(() -> level.moonrise$getEntityLookup().addNewEntity(dup)));
-        assertFalse(on(() -> level.moonrise$getEntityLookup().addNewEntity(e)), "이미 월드에 있다");
+        assertFalse(on(() -> level.getEntityLookup().addNewEntity(dup)));
+        assertFalse(on(() -> level.getEntityLookup().addNewEntity(e)), "이미 월드에 있다");
         on(() -> { bukkit.remove(); return null; });
     }
 
@@ -210,7 +210,7 @@ class NmsEntityCreateTest {
             n.load(tag);
             n.absMoveTo(at.x() + 3.5, at.y(), at.z() + 11.5, 0.0F, 0.0F);
             n.setUUID(quietId);
-            assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
+            assertTrue(level.getEntityLookup().addNewEntity(n));
             return n;
         }).get(20, java.util.concurrent.TimeUnit.SECONDS);
         assertEquals(1, spawnEvents.size(), "addNewEntity 는 이벤트가 없다");

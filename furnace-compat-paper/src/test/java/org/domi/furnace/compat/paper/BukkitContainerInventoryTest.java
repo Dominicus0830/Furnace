@@ -184,8 +184,6 @@ class BukkitContainerInventoryTest {
                 org.bukkit.block.BrewingStand b = (org.bukkit.block.BrewingStand) Compat.block(dim, pos).getState();
                 assertEquals(0, b.getBrewingTime());
                 assertEquals(0, b.getFuelLevel());
-                assertEquals(400, b.getRecipeBrewTime());
-                assertThrows(IllegalArgumentException.class, () -> b.setRecipeBrewTime(0));
                 b.setBrewingTime(123);
                 b.setFuelLevel(7);
                 assertEquals(0, w.blockEntityNbtNow(pos).orElseThrow().getShort("BrewTime"), "update 전에는 월드 그대로");

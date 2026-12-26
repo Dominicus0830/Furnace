@@ -7,7 +7,7 @@ import org.domi.furnace.server.VanillaPort;
 public enum DisplaySlot {
     LIST(0, "list"),
     SIDEBAR(1, "sidebar"),
-    BELOW_NAME(2, "below_name"),
+    BELOW_NAME(2, "belowName"),
     TEAM_BLACK(3, "sidebar.team.black"),
     TEAM_DARK_BLUE(4, "sidebar.team.dark_blue"),
     TEAM_DARK_GREEN(5, "sidebar.team.dark_green"),

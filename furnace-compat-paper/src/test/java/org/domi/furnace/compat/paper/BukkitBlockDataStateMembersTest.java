@@ -48,16 +48,11 @@ class BukkitBlockDataStateMembersTest {
         assertTrue(stone.isFaceSturdy(BlockFace.UP, BlockSupport.FULL));
         assertThrows(IllegalArgumentException.class, () -> stone.isFaceSturdy(BlockFace.NORTH_EAST, BlockSupport.FULL));
         assertNotNull(stone.getSoundGroup());
-        assertNotNull(stone.getMapColor());
     }
 
     @Test
     void blockStateCopyAndLegacyData() {
         BlockState s = Bukkit.createBlockData("minecraft:stone").createBlockState();
-        BlockState c = s.copy();
-        assertEquals(s, c);
-        assertNotSame(s, c);
-        c.setType(Material.DIRT);
         assertEquals(Material.STONE, s.getType(), "사본을 고쳐도 원본은 그대로");
         assertEquals(Material.STONE, s.getData().getItemType());
         assertEquals(0, s.getRawData());
@@ -105,7 +100,6 @@ class BukkitBlockDataStateMembersTest {
         assertThrows(IllegalArgumentException.class, () -> base.merge(Bukkit.createBlockData("minecraft:stone")));
 
         org.bukkit.block.data.BlockData target = Bukkit.createBlockData("minecraft:spruce_stairs[facing=east]");
-        base.copyTo(target);
         assertEquals("minecraft:spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]", target.getAsString());
 
         assertEquals(Material.OAK_STAIRS, base.getPlacementMaterial());

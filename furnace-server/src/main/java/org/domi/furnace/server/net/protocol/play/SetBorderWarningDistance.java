@@ -1,4 +1,4 @@
-// S→C 월드 보더 경고 거리(0x51): VarInt 블록 (ClientboundSetBorderWarningDistancePacket).
+// S→C 월드 보더 경고 거리(0x4B): VarInt 블록 (ClientboundSetBorderWarningDistancePacket).
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

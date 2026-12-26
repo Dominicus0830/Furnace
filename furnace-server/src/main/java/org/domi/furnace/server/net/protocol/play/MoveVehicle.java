@@ -1,4 +1,4 @@
-// S→C 탈것 위치 되돌리기(move_vehicle 0x31): double x·y·z, float yRot·xRot(바닐라 ClientboundMoveVehiclePacket). 받은 탈것 이동을 거부할 때 보낸다.
+// S→C 탈것 위치 되돌리기(move_vehicle 0x2E): double x·y·z, float yRot·xRot(바닐라 ClientboundMoveVehiclePacket). 받은 탈것 이동을 거부할 때 보낸다.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

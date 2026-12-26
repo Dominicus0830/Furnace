@@ -129,12 +129,12 @@ class BeeTest {
         be.storeBee(occupant(12, true));
         be.storeBee(BeehiveBlockEntity.Occupant.create(77));
         NbtCompound tag = be.saveWithFullMetadata();
-        NbtList list = tag.getList("bees");
+        NbtList list = tag.getList("Bees");
         assertEquals(2, list.size());
         NbtCompound first = (NbtCompound) list.get(0);
-        assertEquals(12, first.getIntOr0("ticks_in_hive"));
-        assertEquals(2400, first.getIntOr0("min_ticks_in_hive"));
-        assertEquals("minecraft:bee", first.getCompound("entity_data").getString("id"));
+        assertEquals(12, first.getIntOr0("TicksInHive"));
+        assertEquals(2400, first.getIntOr0("MinOccupationTicks"));
+        assertEquals("minecraft:bee", first.getCompound("EntityData").getString("id"));
         var back = new BeehiveBlockEntity(HIVE, hive(0));
         back.load(tag);
         assertEquals(2, back.getOccupantCount());

@@ -288,16 +288,16 @@ class PluginApiStage2Test {
         var nest = new BlockPos(13, -59, 7);
         assertTrue(await(w.setBlock(nest, BlockData.of("bee_nest"))));
         var bee = new org.domi.furnace.api.nbt.NbtCompound().putString("id", "minecraft:bee");
-        var occupant = new org.domi.furnace.api.nbt.NbtCompound().putCompound("entity_data", bee).putInt("ticks_in_hive", 0).putInt("min_ticks_in_hive", 600);
-        var nbt = new org.domi.furnace.api.nbt.NbtCompound().putList("bees", org.domi.furnace.api.nbt.NbtList.of(occupant)).putInt("Bukkit.MaxEntities", 4);
+        var occupant = new org.domi.furnace.api.nbt.NbtCompound().putCompound("EntityData", bee).putInt("TicksInHive", 0).putInt("MinOccupationTicks", 600);
+        var nbt = new org.domi.furnace.api.nbt.NbtCompound().putList("Bees", org.domi.furnace.api.nbt.NbtList.of(occupant)).putInt("Bukkit.MaxEntities", 4);
         assertTrue(this.<Boolean>at(C00, r -> w.setBlockEntityNbtNow(nest, nbt)));
         var saved = this.<java.util.Optional<org.domi.furnace.api.nbt.NbtCompound>>at(C00, r -> w.blockEntityNbtNow(nest)).orElseThrow();
         assertEquals(4, saved.getInt("Bukkit.MaxEntities"));   // Paper: 한도를 저장한다
-        assertEquals(1, saved.getList("bees").size());
+        assertEquals(1, saved.getList("Bees").size());
         var ids = this.<java.util.Optional<List<java.util.UUID>>>at(C00, r -> w.beehiveReleaseNow(nest)).orElseThrow();
         assertEquals(1, ids.size());
         var after = this.<java.util.Optional<org.domi.furnace.api.nbt.NbtCompound>>at(C00, r -> w.blockEntityNbtNow(nest)).orElseThrow();
-        assertEquals(0, after.getList("bees").size());
+        assertEquals(0, after.getList("Bees").size());
         assertTrue(await(w.setBlock(nest, BlockData.of("air"))));
     }
 

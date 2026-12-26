@@ -7,7 +7,6 @@ org.domi.furnace.server.entity.ConsumingTest#ominousBottleGivesBadOmenWithCompon
 org.domi.furnace.server.entity.ConsumingTest#ominousBottleWithoutComponentIsAmplifierZeroAndCreativeKeepsIt
 org.domi.furnace.server.entity.DamageStagesTest#playerStagesReportVanillaBreakdown
 org.domi.furnace.server.entity.DatapackTagsDriveGameplayTest#reloadingWithoutThePackRestoresTheOriginalTags
-org.domi.furnace.server.entity.DimensionArrivalTest#tntThatCameThroughAPortalSparesNetherPortals
 org.domi.furnace.server.entity.ElytraFlightTest#poseAndFlagBroadcast
 org.domi.furnace.server.entity.EntityActivationTest#alwaysActiveKinds
 org.domi.furnace.server.entity.EntityCollisionSceneGoldenTest#collisionSceneMatchesGolden

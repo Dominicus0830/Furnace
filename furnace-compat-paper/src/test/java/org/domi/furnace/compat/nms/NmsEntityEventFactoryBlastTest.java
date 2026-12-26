@@ -2,14 +2,11 @@ package org.domi.furnace.compat.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Explosion;
 import org.bukkit.Bukkit;
-import org.bukkit.ExplosionResult;
-import org.bukkit.craftbukkit.CraftExplosionResult;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
@@ -40,19 +37,9 @@ class NmsEntityEventFactoryBlastTest {
     void stop() { server.close(); }
 
     @Test
-    void explosionResultMapsEveryBlockInteraction() {
-        assertEquals(ExplosionResult.KEEP, CraftExplosionResult.toBukkit(Explosion.BlockInteraction.KEEP));
-        assertEquals(ExplosionResult.DESTROY, CraftExplosionResult.toBukkit(Explosion.BlockInteraction.DESTROY));
-        assertEquals(ExplosionResult.DESTROY_WITH_DECAY, CraftExplosionResult.toBukkit(Explosion.BlockInteraction.DESTROY_WITH_DECAY));
-        assertEquals(ExplosionResult.TRIGGER_BLOCK, CraftExplosionResult.toBukkit(Explosion.BlockInteraction.TRIGGER_BLOCK));
-        assertThrows(IllegalArgumentException.class, () -> CraftExplosionResult.toBukkit(null));
-    }
-
-    @Test
-    void entityExplodeEventCarriesYieldAndResult() {
+    void entityExplodeEventCarriesYield() {
         var event = CraftEventFactory.callEntityExplodeEvent(player, new java.util.ArrayList<>(), 0.5f, Explosion.BlockInteraction.DESTROY);
         assertEquals(0.5f, event.getYield());
-        assertEquals(ExplosionResult.DESTROY, event.getExplosionResult());
         assertSame(player.getBukkitEntity(), event.getEntity());
         assertEquals(List.of(), event.blockList());
     }

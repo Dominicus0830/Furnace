@@ -950,6 +950,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public void markDisconnected() {
         this.disconnected = true;
+        chat().chain().close();
         bumpRoster();
         org.domi.furnace.server.entity.view.EntityViewRules.playerGone(this);   // 이 접속으로 건 보이기·변장 규칙
         apiTasks.retire();   // 플러그인 EntityScheduler: 접속 종료 = 엔티티가 사라짐
@@ -1369,6 +1370,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public void kickForced(Packet packet) {
         if (packet instanceof org.domi.furnace.server.net.protocol.play.Disconnect d) {
             kickReason = d.reason();
+            chat().chain().close();   // Paper onDisconnect: 내보내기로 정해지면 줄에 남은 채팅·명령은 버린다
             org.domi.furnace.api.text.Text r = localize(d.reason());
             if (r != d.reason()) packet = new org.domi.furnace.server.net.protocol.play.Disconnect(r);
         }
@@ -1621,7 +1623,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public Vec3 viewVector() { return Entity.rotationVector(pitch(), yaw()); }
 
     /** 바닐라 LivingEntity.maxUpStep: 걸어 오를 수 있는 높이. */
-    public static final float MAX_UP_STEP = 0.6F;
+    public static final float MAX_UP_STEP = 1.0F;
 
     public boolean isInvisible() { return vitals.persistentInvisibility() || vitals.hasEffect(org.domi.furnace.server.effect.MobEffect.INVISIBILITY); }
 
@@ -1777,7 +1779,15 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (!peekHurtMarked()) return;
         if (!velocityEventAllows()) return;
         clearHurtMarked();
-        sendCurrentVelocity();
+        sendCurrentVelocity();   // broadcastAndSend: 본인과 보는 사람 모두
+        double[] v = motion.velocity();
+        vitals.broadcastToTrackers(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(entityId, v[0], v[1], v[2]));
+    }
+
+    /** ServerEntity.sendChanges 가운데 플레이어의 속도: 보는 사람에게만(주인 스레드, 몹 틱 앞). */
+    public void sendTrackedVelocity() {
+        var pkt = motion.takeTrackedVelocity();
+        if (pkt != null) vitals.broadcastToTrackers(pkt);
     }
 
     /** 주인 region 이 아직 없으면(접속 중·시험) 바로, 있으면 {@link #runOnOwner}. */
@@ -1824,7 +1834,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         runOnOwnerOrNow(() -> {
             double[] v = motion.velocity();
             double[] n = LivingEntity.knockedBack(gameEvents(), this, attacker, cause, str, v, motion.knockedBack(str, nx, nz));
-            if (n != null) motion.setVelocity(n[0], n[1], n[2]);
+            if (n == null) return;
+            motion.setVelocity(n[0], n[1], n[2]);
+            motion.setHasImpulse(true);
         });
     }
 
@@ -1848,7 +1860,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             int i = 3 - k, ws = 5 + i;
             ItemStack stack = inventory.get(ws);
             if (stack.isEmpty() || fire && org.domi.furnace.server.item.ItemTools.isFireResistant(stack)) continue;
-            if (!Enchants.isArmorItem(stack) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
+            if (!org.domi.furnace.server.loot.Enchantment.Category.isArmor(org.domi.furnace.server.item.ItemTools.itemName(stack)) || !org.domi.furnace.server.item.ItemTools.isDamageable(stack)) continue;
             // ItemStack.hurtAndBreak: 내구성 인챈트 확률·PlayerItemDamageEvent·PlayerItemBreakEvent
             boolean[] broke = {false};
             ItemStack result = EnchantEffects.hurtStack(currentLevel, this, stack, n, broke, org.domi.furnace.api.event.entity.ItemDamageCause.ARMOR_HIT, attacker);
@@ -2561,20 +2573,6 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             }
         }
         return v;
-    }
-
-    /**
-     * 리스폰(바닐라 ServerPlayer.restoreFrom 이 assignBaseValues 만 한다): 기본값은 두고 /attribute·플러그인이 단 수정자를 뗀다.
-     * 장비·효과·달리기·위치 효과 수정자(managedModifiers)는 동기가 맞춘다. 소유 스레드 전용.
-     */
-    public void clearUserModifiersForRespawn() {
-        var map = attributes();
-        for (var inst : map.all()) {
-            var managed = managedModifiers.get(inst.attribute());
-            for (java.util.UUID id : java.util.List.copyOf(inst.modifiers().keySet())) {
-                if (managed == null || !managed.contains(id)) inst.removeModifier(id);
-            }
-        }
     }
 
     /** 위치에 따라 붙는 수정자: 영혼 가속(locationEffects) + 가루눈 얼음(이동 속도, PlayerVitals 의 tryAddFrost). */

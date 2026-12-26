@@ -333,7 +333,6 @@ class BukkitEffectsTest {
         for (org.bukkit.Material m : org.bukkit.Material.values()) assertEquals(m.name().startsWith("LEGACY_"), m.isLegacy(), m.name());   // LEGACY_ 상수만 옛 것
         assertEquals("LEGACY_", org.bukkit.Material.LEGACY_PREFIX);
         assertTrue(org.bukkit.Material.MUSIC_DISC_CAT.isRecord());
-        assertTrue(org.bukkit.Material.MUSIC_DISC_CREATOR_MUSIC_BOX.isRecord());
         assertFalse(org.bukkit.Material.JUKEBOX.isRecord());
         assertFalse(org.bukkit.Material.DISC_FRAGMENT_5.isRecord());
     }

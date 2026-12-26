@@ -194,4 +194,34 @@ class PlayerKnockbackShadowTest {
         assertEquals(Math.min(0.4, stand / 2.0 + 0.4F), v[1], 1e-12);
         assertEquals(-0.4F, v[2], 1e-12, "원인(+z) 반대(-z)로 0.4");
     }
+
+    /** 플레이어의 속도는 튕겼을 때와 겉날개로 나는 동안에만 보는 사람에게 간다(ServerEntity.sendChanges — trackDeltas 가 거짓). */
+    @Test
+    void viewersGetTheVelocityOfPushedAndGlidingPlayers() {
+        var ch = new ConcurrentEmbeddedChannel();
+        var p = player(-50, false, ch);
+        var sent = ((PlayerVitalsTest.TestEnv) p.vitals().env()).trackerPackets;
+        motionPackets(ch);
+        p.motion().setVelocity(0.1, 0.0, 0.0);
+        for (int i = 0; i < 4; i++) p.sendTrackedVelocity();
+        assertEquals(java.util.List.of(), sent, "그냥 움직이는 플레이어는 보내지 않는다");
+        p.motion().push(0.5, 0.0, 0.0);
+        p.sendTrackedVelocity();
+        p.sendTrackedVelocity();
+        assertEquals(java.util.List.of(new org.domi.furnace.server.net.protocol.play.SetEntityMotion(p.entityId(), 0.6, 0.0, 0.0)), sent, "튕기면 한 번");
+        assertFalse(p.motion().hasImpulse());
+        sent.clear();
+        p.setFallFlying(true);
+        for (int i = 0; i < 4; i++) {
+            p.motion().setVelocity(1.0 + i, 0.0, 0.0);
+            p.sendTrackedVelocity();
+        }
+        assertEquals(2, sent.size(), "나는 동안은 두 틱마다");
+        assertEquals(0, motionPackets(ch), "본인에게는 가지 않는다");
+        sent.clear();
+        p.markHurt();
+        p.sendPendingKnockback();
+        assertEquals(1, sent.size(), "맞으면 본인과 보는 사람 모두에게");
+        assertEquals(1, motionPackets(ch));
+    }
 }

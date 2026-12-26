@@ -129,7 +129,7 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         time++;
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
-        if (portalDupe()) handlePortalEntry();   // 차원문은 틱 뒤에 처리한다(postTick) — 복제를 켜면 바닐라처럼 틱 가운데서 떠난다
+        if (portalDupe()) tickEndPortal();   // 바닐라: 엔드 차원문은 움직이는 도중 바로 떠난다. 끄면 틱이 끝난 뒤(postTick)
         if (!isRemoved() || forceTickAfterTeleportToDuplicate) {
             Pos pos = blockPosition();
             boolean concrete = behavior instanceof ConcretePowderBlock;

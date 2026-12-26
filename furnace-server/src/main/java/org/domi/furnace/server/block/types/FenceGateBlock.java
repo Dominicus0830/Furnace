@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
@@ -54,7 +53,7 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
     private static boolean isWall(int state) { return B.isTag(state, "minecraft:walls"); }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (OPEN.is(state)) {
             state = OPEN.with(state, false);
             level.setBlock(pos, state, 10);
@@ -68,16 +67,6 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
         level.playSound(player, pos, open ? openSound : closeSound, "blocks", 1.0F, B.openPitch(level));
         level.gameEvent(open ? "minecraft:block_open" : "minecraft:block_close", pos, player, -1);
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks() && !POWERED.is(state)) {
-            state = OPEN.cycle(state);
-            level.setBlock(pos, state, 10);
-            level.playSound(null, pos, OPEN.is(state) ? openSound : closeSound, "blocks", 1.0F, B.openPitch(level));
-            level.gameEvent(OPEN.is(state) ? "minecraft:block_open" : "minecraft:block_close", pos, null, -1);
-        }
     }
 
     @Override

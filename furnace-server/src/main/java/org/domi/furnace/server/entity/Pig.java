@@ -151,4 +151,22 @@ public class Pig extends Animal {
     /** Pig.playStepSound: pig.step 크기 0.15(블록 소리를 쓰지 않는다). */
     @Override
     protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.pig.step", 0.15F, 1.0F); }
+
+    /** Pig.getDismountLocationForPassenger: 보는 방향 둘레 여덟 칸에서 바닥이 맞고 몸이 끼지 않는 곳, 없으면 몸통 꼭대기. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(Rider r) {
+        int[][] offsets = AbstractMinecart.offsetsForDirection(org.domi.furnace.server.block.Dir.fromYRot(yRot()));
+        org.domi.furnace.server.block.Pos pos = blockPosition();
+        for (float[] body : DismountHelper.dismountBounds(r)) {
+            double hw = body[0] / 2.0F;
+            for (int[] off : offsets) {
+                org.domi.furnace.server.block.Pos m = new org.domi.furnace.server.block.Pos(pos.x() + off[0], pos.y(), pos.z() + off[1]);
+                double h = DismountHelper.blockFloorHeight(level, m);
+                if (!DismountHelper.isBlockFloorValid(h)) continue;
+                Vec3 at = new Vec3(m.x() + 0.5, m.y() + h, m.z() + 0.5);
+                if (DismountHelper.canDismountTo(level, r, new AABB(at.x() - hw, at.y(), at.z() - hw, at.x() + hw, at.y() + body[1], at.z() + hw))) return at;
+            }
+        }
+        return super.getDismountLocationForPassenger(r);
+    }
 }

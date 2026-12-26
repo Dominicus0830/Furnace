@@ -13,9 +13,6 @@ public class LargeFireball extends Fireball implements ProjectileSolid {
         isIncendiary = level != null && level.gameRule("mobGriefing");   // Paper: 만들 때의 mobGriefing
     }
 
-    /** redirectable_projectile 태그(fireball): 플레이어가 때릴 수 있다. */
-    @Override public boolean isPickable() { return true; }
-
     public void setExplosionPower(int p) { explosionPower = p; }
 
     public int explosionPower() { return explosionPower; }
@@ -36,6 +33,7 @@ public class LargeFireball extends Fireball implements ProjectileSolid {
         Damage dmg = new Damage("fireball", true, false, false);
         if (EntityTarget.unwrap(target) instanceof Entity le) le.hurtByVia(dmg, 6.0F, owner, this);
         else org.domi.furnace.server.entity.damage.DamageContext.run(org.domi.furnace.server.entity.damage.DamageContext.Extras.direct(this), () -> target.hurtByMob(dmg, 6.0F, owner instanceof Mob m ? m : null));   // 플레이어 등: 이벤트 직접 엔티티는 이 투사체(Paper)
+        enchantDamageEffects(owner, target);   // 피해가 안 들어가도 부른다(바닐라 그대로)
     }
 
     @Override

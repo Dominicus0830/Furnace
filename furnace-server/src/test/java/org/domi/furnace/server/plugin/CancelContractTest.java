@@ -83,7 +83,7 @@ class CancelContractTest {
         TABLE.put("CreeperIgniteEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "creeperPowerAndIgniteCancelKeepState"));
         TABLE.put("EnderDragonChangePhaseEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "dragonChangePhaseCancelKeepsPhaseAndPluginCanPickAnother"));
         TABLE.put("PigZombieAngerEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "pigZombieAngerCancelClearsTargetAndSetsTime"));
-        TABLE.put("ProjectileHitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "projectileHitCancelLetsSnowballFlyOn"));
+        TABLE.put("ProjectileHitEvent", new Entry(Kind.SERVER_DRIVEN, STAGE3 + "projectileHitCancelOnABlockStillConsumesTheSnowball"));
         // --- 인벤토리
         TABLE.put("InventoryClickEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "inventoryClickCancelResendsWholeMenu"));
         TABLE.put("TradeSelectEvent", new Entry(Kind.CLIENT_PREDICTED, E2E + "tradeSelectCancelKeepsSelectionAndResendsWindow"));
@@ -162,7 +162,7 @@ class CancelContractTest {
         TABLE.put("ItemDespawnEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks"));
         TABLE.put("ItemMergeEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#despawnEventCancelResetsAgeAndMergeEventCancelKeepsBothStacks"));
         TABLE.put("EntityTransformEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ItemEntityEventsTest#transformEventCancelKeepsTheOldMobAndReasonFollowsTheCause"));
-        TABLE.put("EntityShootBowEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ShootBowEventTest#shootBowEventCanCancelTheArrowButTheAmmoStaysSpent"));
+        TABLE.put("EntityShootBowEvent", new Entry(Kind.SERVER_DRIVEN, "entity.ShootBowEventTest#cancelledShootBowEventKeepsTheAmmo"));
         TABLE.put("TargetHitEvent", new Entry(Kind.SERVER_DRIVEN, "entity.TargetHitEventTest#eventSeesPowerAndCancelOrChangeIsApplied"));
         TABLE.put("BellRingEvent", new Entry(Kind.SERVER_DRIVEN, "block.BellRingEventTest#cancelledRingMakesNoSoundAndReportsFalse"));
         TABLE.put("BellRevealRaiderEvent", new Entry(Kind.SERVER_DRIVEN, "block.BellRingEventTest#cancelledRingMakesNoSoundAndReportsFalse"));

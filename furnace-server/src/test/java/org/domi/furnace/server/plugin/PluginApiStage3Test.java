@@ -339,7 +339,7 @@ class PluginApiStage3Test {
     }
 
     @Test
-    void projectileHitCancelLetsSnowballFlyOn() throws Exception {
+    void projectileHitCancelOnABlockStillConsumesTheSnowball() throws Exception {
         List<String> log = new CopyOnWriteArrayList<>();
         on(ProjectileHitEvent.class, e -> {
             log.add(e.entity().type() + ":" + (e.hitBlock() == null ? "-" : e.hitBlock().type() + "/" + e.hitFace()));
@@ -356,7 +356,7 @@ class PluginApiStage3Test {
         });
         assertFalse(log.isEmpty());
         assertEquals("minecraft:snowball:minecraft:stone/up", log.get(0));
-        assertTrue(alive, "취소하면 눈덩이가 사라지지 않는다");
+        assertFalse(alive, "Paper 1.20.1 preOnHit: 블록에 맞은 것을 취소해도 onHit 은 돈다(블록 반응만 건너뛴다)");
 
         host.eventsImpl().unregisterAll(plugin);
         boolean gone = at(r -> {
@@ -619,7 +619,7 @@ class PluginApiStage3Test {
             }
             return new Object[] {rest, dmg};
         });
-        assertArrayEquals(new int[] {0, 0, 10}, (int[]) out[0], "쓴 경험치는 이벤트가 알려 준 값 그대로, 취소면 그대로 돌려준다");
+        assertArrayEquals(new int[] {0, 8, 10}, (int[]) out[0], "쓴 경험치는 이벤트가 바꾼 고침의 절반, 취소면 그대로 돌려준다");
         assertArrayEquals(new int[] {80, 96, 100}, (int[]) out[1], "20 고침 · 바꾼 4만 고침 · 취소면 그대로");
         assertEquals(3, log.size());
         assertTrue(log.get(0).endsWith("MAIN_HAND 20/10"), log.get(0));

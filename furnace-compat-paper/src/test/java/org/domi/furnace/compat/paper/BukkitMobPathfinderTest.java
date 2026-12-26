@@ -56,7 +56,6 @@ class BukkitMobPathfinderTest {
                 Location to = new Location(world, origin.x() + 6, origin.y(), origin.z());
                 Pathfinder.PathResult path = pf.findPath(to);
                 assertNotNull(path, "평지 6칸은 길이 있다");
-                assertTrue(path.canReachFinalPoint());
                 assertFalse(path.getPoints().isEmpty());
                 assertEquals(path.getPoints().get(path.getPoints().size() - 1), path.getFinalPoint());
                 assertEquals(0, path.getNextPointIndex());

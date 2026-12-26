@@ -1,4 +1,4 @@
-// 효과 사라짐(clientbound remove_mob_effect 0x43): 엔티티, 효과 번호.
+// 효과 사라짐(clientbound remove_mob_effect 0x3F): 엔티티, 효과 번호.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

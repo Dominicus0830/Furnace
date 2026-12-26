@@ -1,4 +1,4 @@
-// S→C 빛 갱신(0x2A, 1.21.1): VarInt x, VarInt z, BitSet 하늘·블록·빈하늘·빈블록, 하늘 배열[], 블록 배열[](각 VarInt 2048 + 바이트)
+// S→C 빛 갱신(0x27): VarInt x, VarInt z, BitSet 하늘·블록·빈하늘·빈블록, 하늘 배열[], 블록 배열[](각 VarInt 2048 + 바이트)
 // 바닐라 ClientboundLightUpdatePacket(+LightUpdatePacketData): 바뀐 빛 섹션만 담는다. 값이 모두 0 인 섹션은 빈 마스크(전체 청크 직렬화와 같은 규칙).
 package org.domi.furnace.server.net.protocol.play;
 

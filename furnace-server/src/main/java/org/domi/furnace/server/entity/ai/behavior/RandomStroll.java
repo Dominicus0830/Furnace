@@ -61,7 +61,7 @@ public final class RandomStroll {
     }
 
     private static double[] getTargetFlyPos(PathfinderMob mob, int xz, int y) {
-        double[] view = org.domi.furnace.server.block.Clip.viewVector(mob.xRot(), mob.yRot());
-        return FlyingRandomPos.getAirAndWaterPos(mob, xz, y, -2, view[0], view[2], (float) (Math.PI / 2));
+        var view = mob.getViewVector(0.0F);
+        return FlyingRandomPos.getAirAndWaterPos(mob, xz, y, -2, view.x(), view.z(), (float) (Math.PI / 2));
     }
 }

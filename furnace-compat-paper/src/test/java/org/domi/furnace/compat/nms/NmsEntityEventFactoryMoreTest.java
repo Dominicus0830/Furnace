@@ -48,27 +48,6 @@ class NmsEntityEventFactoryMoreTest {
     void stop() { server.close(); }
 
     @Test
-    void knockbackRunsBukkitEventThenPaperEventAndCarriesCancel() {
-        List<String> order = new ArrayList<>();
-        var rl = new RegisteredListener(new org.bukkit.event.Listener() {}, (l, e) -> {
-            order.add(e.getClass().getSimpleName());
-            if (e instanceof org.bukkit.event.entity.EntityKnockbackEvent k) k.setCancelled(true);
-        }, EventPriority.NORMAL, NmsBlockPlaceTest.fakePlugin(), false);
-        org.bukkit.event.entity.EntityKnockbackEvent.getHandlerList().register(rl);
-        io.papermc.paper.event.entity.EntityKnockbackEvent.getHandlerList().register(rl);
-        try {
-            var result = CraftEventFactory.callEntityKnockbackEvent(craft, null, null, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, 0.5,
-                    new net.minecraft.world.phys.Vec3(0.25, 0.5, 0));
-            assertEquals(List.of("EntityKnockbackEvent", "EntityKnockbackEvent"), order);
-            assertTrue(result.isCancelled());
-            assertEquals(0.25, result.getKnockback().getX(), 1e-9);
-        } finally {
-            org.bukkit.event.entity.EntityKnockbackEvent.getHandlerList().unregister(rl);
-            io.papermc.paper.event.entity.EntityKnockbackEvent.getHandlerList().unregister(rl);
-        }
-    }
-
-    @Test
     void smallEventsReachListeners() {
         var cooldown = CraftEventFactory.callPlayerXpCooldownEvent(player, 7, org.bukkit.event.player.PlayerExpCooldownChangeEvent.ChangeReason.PICKUP_ORB);
         assertEquals(7, cooldown.getNewCooldown());

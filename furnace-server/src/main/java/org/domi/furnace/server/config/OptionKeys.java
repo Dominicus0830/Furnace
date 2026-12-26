@@ -181,7 +181,6 @@ public final class OptionKeys {
         out.add(new Option(EntityHandleSettings.ITEM_MERGE_INTO_TICKING, "ON/OFF", "true"));
         out.add(new Option(EntityHandleSettings.SKIP_UNPUSHABLE, "ON/OFF", "true"));
         out.add(new Option(EntityHandleSettings.PLAYER_CRAMMING, "ON/OFF", "false"));
-        out.add(new Option(EntityHandleSettings.WINDOW_HEAL, "ON/OFF", "false"));
         for (String[] k : LootableSettings.KEYS) out.add(new Option(LootableSettings.PREFIX + k[0], k[1], k[2]));   // Paper lootables.*
         for (String s : STATES) {
             out.add(new Option("connection." + s + ".packets-per-second", "number", "200"));

@@ -716,7 +716,7 @@ class NmsBlockEntityWriteTest {
         assertFalse(chest.isRemoved());
         assertNull(on(p, () -> level.getBlockEntity(p)), "떨어진 것은 setLevel 해도 월드에 들어가지 않는다");
 
-        var pkt = ClientboundBlockEntityDataPacket.create(chest, (be, ra) -> be.saveWithoutMetadata(ra));
+        var pkt = ClientboundBlockEntityDataPacket.create(chest, be -> be.saveWithoutMetadata());
         assertEquals(p, pkt.getPos());
         assertTrue(hasDiamonds(pkt.getTag()));
     }

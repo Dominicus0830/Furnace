@@ -74,7 +74,6 @@ class EntityHotReadsTest {
     }
 
     // 옛 구현(커밋 전 CraftEntity)
-    static EntityType oldType(String key) { return EntityType.fromKey(key); }
 
     static String oldName(String type) {
         String path = type.substring(type.indexOf(':') + 1);

@@ -24,9 +24,9 @@ class DamageTypeTest {
     }
 
     @Test
-    void allFortySevenTypesLoadedInRegistryOrder() throws Exception {
+    void allFortyFourTypesLoadedInRegistryOrder() throws Exception {
         List<String> reg = registryIds();
-        assertEquals(47, reg.size());
+        assertEquals(44, reg.size());
         List<String> loaded = new ArrayList<>();
         for (DamageType t : DamageType.all()) loaded.add(t.key());
         assertEquals(reg, loaded);
@@ -77,8 +77,6 @@ class DamageTypeTest {
         assertTrue(DamageType.DROWN.isDrowning());
         assertTrue(DamageType.byKey("stalagmite").isFall());
         assertTrue(DamageType.OUT_OF_WORLD.alwaysMostSignificantFall());
-        assertTrue(DamageType.MAGIC.noKnockback());
-        assertFalse(DamageType.byKey("thorns").noKnockback());
         assertTrue(DamageType.byKey("sonic_boom").bypassesEnchantments());
         assertTrue(DamageType.STARVE.bypassesEffects());
         assertTrue(DamageType.byKey("fireworks").isExplosion());

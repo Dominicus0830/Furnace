@@ -116,7 +116,7 @@ class PlayerMeleeTest {
         assertEquals(0.0F, PlayerMelee.enchantDamageBonus(smite2, p), 1e-6);
         p.inventory().set(p.inventory().heldWindowSlot(), EnchantTools.update(item("minecraft:iron_sword"), m -> m.put("minecraft:knockback", 2)));
         assertEquals(2, Enchants.level("minecraft:knockback", p));
-        p.inventory().set(p.inventory().heldWindowSlot(), EnchantTools.update(item("minecraft:iron_sword"), m -> m.put("minecraft:sweeping_edge", 3)));
+        p.inventory().set(p.inventory().heldWindowSlot(), EnchantTools.update(item("minecraft:iron_sword"), m -> m.put("minecraft:sweeping", 3)));
         assertEquals(0.75F, Enchants.sweepingDamageRatio(p), 1e-6);
         assertEquals(2, PlayerMelee.weaponDurabilityCost(item("minecraft:iron_pickaxe")));
         assertEquals(0, PlayerMelee.weaponDurabilityCost(item("minecraft:stick")));

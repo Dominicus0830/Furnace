@@ -77,7 +77,7 @@ class AnvilChunkCodecTest {
         assertTrue(restored.items[0].tag().nbt() == null);
         assertEquals(9, restored.items[26].itemId());
         assertEquals(3, restored.items[26].count());
-        assertEquals(TagItems.tag("{CustomModelData:4}"), restored.items[26].tag());
+        assertEquals(4, restored.items[26].tag().nbt().getInt("CustomModelData"));
     }
 
     /**

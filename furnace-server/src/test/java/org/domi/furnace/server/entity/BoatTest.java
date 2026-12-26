@@ -120,7 +120,7 @@ class BoatTest {
         assertTrue(z2.startRiding(b));
         b.positionRider(z);
         b.positionRider(z2);
-        double seat = -60 + 0.5625F / 3.0F - 0.7;   // 몸 높이 1/3 − 좀비 탈것점 0.7
+        double seat = -60 - 0.1 - 0.45;   // 배의 자리 -0.1, 좀비의 앉는 높이 -0.45
         assertEquals(0.5 + 0.2, z.z(), 1e-6, "앞자리");
         assertEquals(0.5 - 0.6, z2.z(), 1e-6, "뒷자리");
         assertEquals(seat, z.y(), 1e-6);

@@ -97,4 +97,11 @@ public final class Mth {
     }
 
     public static float lerp(float t, float a, float b) { return a + t * (b - a); }
+
+    /** Vec3.directionFromRotation: 시선 방향(calculateViewVector)과 식이 달라 끝자리가 다르다. */
+    public static double[] directionFromRotation(float pitch, float yaw) {
+        float f = cos(-yaw * (float) (Math.PI / 180.0) - (float) Math.PI), f1 = sin(-yaw * (float) (Math.PI / 180.0) - (float) Math.PI);
+        float f2 = -cos(-pitch * (float) (Math.PI / 180.0)), f3 = sin(-pitch * (float) (Math.PI / 180.0));
+        return new double[] {f1 * f2, f3, f * f2};
+    }
 }

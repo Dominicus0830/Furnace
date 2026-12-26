@@ -37,7 +37,8 @@ class MobEffectParticlesTest {
     void ambientNeedsAllEffects() {
         var ambient = of(MobEffect.POISON, 0, true, true);
         assertTrue(MobEffectInstance.allAmbient(List.of(ambient)));
-        assertFalse(MobEffectInstance.allAmbient(List.of(ambient, of(MobEffect.SPEED, 0, false, false))));
+        assertTrue(MobEffectInstance.allAmbient(List.of(ambient, of(MobEffect.SPEED, 0, false, false))), "안 보이는 효과는 세지 않는다");
+        assertFalse(MobEffectInstance.allAmbient(List.of(ambient, of(MobEffect.SPEED, 0, false, true))));
         assertTrue(MobEffectInstance.allAmbient(List.of()), "비어 있으면 true(바닐라 areAllEffectsAmbient)");
     }
 }

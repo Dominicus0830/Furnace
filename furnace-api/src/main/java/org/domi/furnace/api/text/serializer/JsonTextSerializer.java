@@ -23,11 +23,6 @@ public final class JsonTextSerializer {
 
     private static final JsonTextSerializer INSTANCE = new JsonTextSerializer();
 
-    private static final Pattern SNBT_ID = Pattern.compile("(?:^|[{,])\\s*\"?id\"?\\s*:\\s*[\"']([^\"']+)[\"']");
-    private static final Pattern SNBT_COUNT = Pattern.compile("\"?[Cc]ount\"?\\s*:\\s*(\\d+)");
-    private static final Pattern SNBT_TYPE = Pattern.compile("\"?type\"?\\s*:\\s*[\"']([^\"']+)[\"']");
-    private static final Pattern SNBT_UUID = Pattern.compile("\"?id\"?\\s*:\\s*[\"']([0-9a-fA-F-]{36})[\"']");
-    private static final Pattern SNBT_NAME = Pattern.compile("\"?name\"?\\s*:\\s*'((?:[^'\\\\]|\\\\.)*)'");
 
     private JsonTextSerializer() {}
 
@@ -185,41 +180,36 @@ public final class JsonTextSerializer {
                     return new HoverEvent.ShowItem(str(c.get("id")), count, tag == null ? null : tag instanceof String ts ? ts : snbt(tag));
                 }
                 if (contents instanceof String s) {
-                    Matcher idm = SNBT_ID.matcher(s);
-                    if (idm.find()) {
-                        Matcher cm = SNBT_COUNT.matcher(s);
-                        return new HoverEvent.ShowItem(idm.group(1), cm.find() ? Integer.parseInt(cm.group(1)) : 1, null);
+                    Map<String, String> c = snbtFields(s);
+                    if (c.containsKey("id")) {
+                        Matcher cm = SNBT_INT.matcher(c.getOrDefault("Count", "1"));
+                        return new HoverEvent.ShowItem(unquote(c.get("id")), cm.find() ? Integer.parseInt(cm.group()) : 1, c.get("tag"));
                     }
                     if (!s.isEmpty() && !s.startsWith("{")) return new HoverEvent.ShowItem(s, 1, null);
                 }
                 return null;
             }
             case "show_entity" -> {
-                String type, uuid;
                 Text name = null;
-                Object idObj;
                 if (contents instanceof Map<?, ?> cm) {
                     Map<String, Object> c = (Map<String, Object>) cm;
-                    type = c.get("type") instanceof String t ? t : null;
-                    idObj = c.get("id");
+                    String type = c.get("type") instanceof String t ? t : null;
                     if (c.get("name") != null) name = toText(c.get("name"));
-                    UUID id = uuid(idObj);
+                    UUID id = uuid(c.get("id"));
                     return type == null || id == null ? null : new HoverEvent.ShowEntity(type, id, name);
                 }
                 if (contents instanceof String s) {
-                    Matcher tm = SNBT_TYPE.matcher(s), im = SNBT_UUID.matcher(s);
-                    if (!tm.find() || !im.find()) return null;
-                    type = tm.group(1);
-                    uuid = im.group(1);
-                    Matcher nm = SNBT_NAME.matcher(s);
-                    if (nm.find()) {
+                    Map<String, String> c = snbtFields(s);
+                    UUID id = c.containsKey("id") ? uuid(unquote(c.get("id"))) : null;
+                    if (!c.containsKey("type") || id == null) return null;
+                    if (c.containsKey("name")) {
                         try {
-                            name = toText(MiniJson.parse(nm.group(1).replace("\\'", "'").replace("\\\\", "\\")));
+                            name = toText(MiniJson.parse(unquote(c.get("name"))));
                         } catch (IllegalArgumentException ignored) {
                             name = null;
                         }
                     }
-                    return new HoverEvent.ShowEntity(type, UUID.fromString(uuid), name);
+                    return new HoverEvent.ShowEntity(unquote(c.get("type")), id, name);
                 }
                 return null;
             }
@@ -227,6 +217,50 @@ public final class JsonTextSerializer {
                 return null;
             }
         }
+    }
+
+    private static final Pattern SNBT_INT = Pattern.compile("-?\\d+");
+
+    /** SNBT 묶음 글자의 맨 바깥 칸들(값은 적힌 글자 그대로). 묶음이 아니면 빈 지도. */
+    private static Map<String, String> snbtFields(String s) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        String t = s.trim();
+        if (!t.startsWith("{") || !t.endsWith("}")) return out;
+        int depth = 0, start = 1, colon = -1;
+        char quoted = 0;
+        for (int i = 1; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (quoted != 0) {
+                if (c == '\\') i++;
+                else if (c == quoted) quoted = 0;
+            } else if (c == '"' || c == '\'') {
+                quoted = c;
+            } else if (c == ':' && depth == 0 && colon < 0) {
+                colon = i;
+            } else if ((c == ',' || i == t.length() - 1) && depth == 0) {
+                if (colon > 0) out.put(unquote(t.substring(start, colon)), t.substring(colon + 1, i).trim());
+                start = i + 1;
+                colon = -1;
+            } else if (c == '{' || c == '[') {
+                depth++;
+            } else if (c == '}' || c == ']') {
+                depth--;
+            }
+        }
+        return out;
+    }
+
+    /** SNBT 글자 값: 따옴표를 벗기고 역슬래시를 푼다. */
+    private static String unquote(String s) {
+        String t = s.trim();
+        if (t.length() < 2 || t.charAt(0) != '"' && t.charAt(0) != '\'' || t.charAt(t.length() - 1) != t.charAt(0)) return t;
+        StringBuilder sb = new StringBuilder(t.length());
+        for (int i = 1; i < t.length() - 1; i++) {
+            char c = t.charAt(i);
+            if (c == '\\' && i + 1 < t.length() - 1) c = t.charAt(++i);
+            sb.append(c);
+        }
+        return sb.toString();
     }
 
     private static boolean looksLikeJson(String s) {

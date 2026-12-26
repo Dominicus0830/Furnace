@@ -2,7 +2,7 @@
 package org.domi.furnace.api.scoreboard;
 
 public enum DisplaySlot {
-    LIST("list"), SIDEBAR("sidebar"), BELOW_NAME("below_name");
+    LIST("list"), SIDEBAR("sidebar"), BELOW_NAME("belowName");
 
     private final String key;
 

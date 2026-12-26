@@ -1,4 +1,4 @@
-// S→C 경험치(0x5C): float 진행도, VarInt 레벨, VarInt 총 경험치.
+// S→C 경험치(0x56): float 진행도, VarInt 레벨, VarInt 총 경험치.
 package org.domi.furnace.server.net.protocol.play;
 
 import io.netty.buffer.ByteBuf;

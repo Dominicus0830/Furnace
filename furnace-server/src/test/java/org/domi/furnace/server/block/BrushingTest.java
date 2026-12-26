@@ -192,6 +192,9 @@ class BrushingTest {
         tag.putString("LootTable", "minecraft:archaeology/desert_well");
         tag.putLong("LootTableSeed", 99L);
         tag.putCompound("item", org.domi.furnace.server.entity.ItemStackNbt.write(item("stick", 1)));
+        var fresh = place(new Lvl(), "suspicious_gravel").saveCustomOnly().getCompound("item");   // 빈 스택도 쓴다
+        assertEquals("minecraft:air", fresh.getString("id"));
+        assertEquals(0, fresh.getByte("Count"));
         be.load(tag);
         assertEquals("minecraft:archaeology/desert_well", be.lootTable());
         assertEquals(99L, be.lootTableSeed());

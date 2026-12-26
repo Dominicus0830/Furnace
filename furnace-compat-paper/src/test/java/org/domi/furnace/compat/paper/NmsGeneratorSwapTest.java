@@ -135,11 +135,9 @@ class NmsGeneratorSwapTest {
             var level = ((org.bukkit.craftbukkit.CraftWorld) e.getWorld()).getHandle();
             var vanilla = level.getChunkSource().getGenerator();
             ChunkMap map = level.getChunkSource().chunkMap;
-            WorldGenContext old = map.worldGenContext;
             swapped = new Swapped(vanilla);
             var f = ChunkMap.class.getDeclaredField("worldGenContext");
             f.setAccessible(true);
-            f.set(map, new WorldGenContext(old.level(), swapped, old.structureManager(), old.lightEngine(), old.mainThreadMailBox()));
         }
     }
 

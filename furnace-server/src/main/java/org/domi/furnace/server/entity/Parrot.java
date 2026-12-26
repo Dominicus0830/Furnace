@@ -342,4 +342,9 @@ public class Parrot extends TamableAnimal implements FlyingAnimal {
     /** getStandingEyeHeight(1.20.1). */
     @Override
     protected float getStandingEyeHeight(int pose, EntityDimensions d) { return d.height() * 0.6F; }
+
+    @Override public boolean isPushable() { return true; }
+
+    /** Parrot.doPush: 플레이어는 밀지 않는다. */
+    @Override protected void doPush(Player p) {}
 }

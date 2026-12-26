@@ -37,10 +37,10 @@ public class DaylightDetectorBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
-        if (!player.mayBuild()) return super.useWithoutItem(state, level, pos, player, hit);
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
+        if (!player.mayBuild()) return super.use(state, level, pos, player, hand, hit);
         int s = INVERTED.cycle(state);
-        level.setBlock(pos, s, 2);
+        level.setBlock(pos, s, 4);
         level.gameEvent("minecraft:block_change", pos, player, s);
         updateSignalStrength(s, level, pos);
         return InteractionResult.CONSUME;

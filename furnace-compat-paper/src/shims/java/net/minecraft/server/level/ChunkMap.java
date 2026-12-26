@@ -195,6 +195,20 @@ class ChunkMap {
     /** 바닐라 randomState: 이 월드 생성기의 난수 상태. */
     protected net.minecraft.world.level.levelgen.RandomState randomState() { return level.getChunkSource().randomState(); }
 
+    /**
+     * Paper: 몹 하나를 틱 거리 안에 둔 플레이어마다 그 종류의 몹 수를 하나 올린다. Paper 는 거리 표(playerMobDistanceMap — 틱 거리의 정사각형)로 찾고
+     * 여기서는 같은 정사각형을 그 자리에서 견준다.
+     */
+    public void updatePlayerMobTypeMap(net.minecraft.world.entity.Entity entity) {
+        if (!level.paperConfig().entities.spawning.perPlayerMobSpawns) return;
+        int index = entity.getType().getCategory().ordinal();
+        ChunkPos at = entity.chunkPosition();
+        for (ServerPlayer p : level.players()) {
+            ChunkPos c = p.chunkPosition();
+            if (Math.max(Math.abs(c.x - at.x), Math.abs(c.z - at.z)) <= p.getBukkitEntity().getSimulationDistance()) p.mobCounts[index]++;
+        }
+    }
+
     /** Paper: 이 플레이어 둘레의 그 종류 몹 수(쉬는 수를 더한 것). 이번 틱에 아직 안 셌으면 먼저 센다. */
     public int getMobCountNear(ServerPlayer player, net.minecraft.world.entity.MobCategory category) {
         level.getChunkSource().getLastSpawnState();

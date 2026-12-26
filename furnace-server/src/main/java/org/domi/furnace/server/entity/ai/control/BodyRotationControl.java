@@ -16,7 +16,7 @@ public class BodyRotationControl {
 
     public void clientTick() {
         if (isMoving()) {
-            mob.setYBodyRot(mob.yRot());
+            mob.yBodyRotField(mob.yRot());
             rotateHeadIfNecessary();
             lastStableYHeadRot = mob.yHeadRot();
             headStableTime = 0;
@@ -32,15 +32,15 @@ public class BodyRotationControl {
         }
     }
 
-    private void rotateBodyIfNecessary() { mob.setYBodyRot(Mth.rotateIfNecessary(mob.yBodyRot(), mob.yHeadRot(), mob.getMaxHeadYRot())); }
+    private void rotateBodyIfNecessary() { mob.yBodyRotField(Mth.rotateIfNecessary(mob.yBodyRot(), mob.yHeadRot(), mob.getMaxHeadYRot())); }
 
-    private void rotateHeadIfNecessary() { mob.setYHeadRot(Mth.rotateIfNecessary(mob.yHeadRot(), mob.yBodyRot(), mob.getMaxHeadYRot())); }
+    private void rotateHeadIfNecessary() { mob.yHeadRotField(Mth.rotateIfNecessary(mob.yHeadRot(), mob.yBodyRot(), mob.getMaxHeadYRot())); }
 
     private void rotateHeadTowardsFront() {
         int t = headStableTime - DELAY_UNTIL_STARTING_TO_FACE_FORWARD;
         float f = Math.clamp(t / 10.0F, 0.0F, 1.0F);
         float max = mob.getMaxHeadYRot() * (1.0F - f);
-        mob.setYBodyRot(Mth.rotateIfNecessary(mob.yBodyRot(), mob.yHeadRot(), max));
+        mob.yBodyRotField(Mth.rotateIfNecessary(mob.yBodyRot(), mob.yHeadRot(), max));
     }
 
     private boolean notCarryingMobPassengers() { return true; }

@@ -21,7 +21,6 @@ import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -33,7 +32,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.PrimaryLevelData;
@@ -101,8 +99,7 @@ class NmsEffectProfileAttributeTest {
         assertEquals(255, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, 9999).getAmplifier());
         assertEquals(0, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, -5).getAmplifier());
         assertTrue(new MobEffectInstance(MobEffects.GLOWING, MobEffectInstance.INFINITE_DURATION).isInfiniteDuration());
-        assertTrue(e.is(MobEffects.MOVEMENT_SPEED));
-        assertFalse(e.is(MobEffects.MOVEMENT_SLOWDOWN));
+        assertSame(MobEffects.MOVEMENT_SPEED, e.getEffect());
     }
 
     @Test
@@ -154,33 +151,24 @@ class NmsEffectProfileAttributeTest {
 
     @Test
     void saveAndLoadRoundTrip() {
-        var e = new MobEffectInstance(MobEffects.REGENERATION, 600, 2, true, false, true, new MobEffectInstance(MobEffects.REGENERATION, 900, 0));
-        var tag = (CompoundTag) e.save();
-        assertEquals("minecraft:regeneration", tag.getString("id"));
-        assertEquals(2, tag.getByte("amplifier"));
-        assertEquals(600, tag.getInt("duration"));
-        assertTrue(tag.getBoolean("ambient"));
-        assertFalse(tag.getBoolean("show_particles"));
-        assertTrue(tag.getBoolean("show_icon"));
-        assertTrue(tag.contains("hidden_effect"));
+        var e = new MobEffectInstance(MobEffects.REGENERATION, 600, 2, true, false, true, new MobEffectInstance(MobEffects.REGENERATION, 900, 0), java.util.Optional.empty());
+        var tag = e.save(new CompoundTag());
+        assertEquals(10, tag.getInt("Id"), "1.20.1: 효과는 번호로 저장한다(재생 = 10)");
+        assertEquals(2, tag.getByte("Amplifier"));
+        assertEquals(600, tag.getInt("Duration"));
+        assertTrue(tag.getBoolean("Ambient"));
+        assertFalse(tag.getBoolean("ShowParticles"));
+        assertTrue(tag.getBoolean("ShowIcon"));
+        assertTrue(tag.contains("HiddenEffect"));
         assertEquals(e, MobEffectInstance.load(tag));
-        assertEquals(new MobEffectInstance(MobEffects.REGENERATION, 900, 0), MobEffectInstance.load(tag.getCompound("hidden_effect").copy().merge(idOnly())));
+        assertEquals(new MobEffectInstance(MobEffects.REGENERATION, 900, 0), MobEffectInstance.load(tag.getCompound("HiddenEffect")));
         var bad = new CompoundTag();
-        bad.putString("id", "minecraft:no_such_effect");
+        bad.putInt("Id", 9999);
         assertNull(MobEffectInstance.load(bad));
         assertNull(MobEffectInstance.load(new CompoundTag()));
-        // 기본값 칸은 적지 않는다(show_icon 만 늘 적는다)
-        var plain = (CompoundTag) new MobEffectInstance(MobEffects.GLOWING, 0).save();
-        assertEquals(java.util.Set.of("id", "show_icon"), plain.getAllKeys());
+        var plain = new MobEffectInstance(MobEffects.GLOWING, 0).save(new CompoundTag());
+        assertEquals(java.util.Set.of("Id", "Amplifier", "Duration", "Ambient", "ShowParticles", "ShowIcon"), plain.getAllKeys());
     }
-
-    private static CompoundTag idOnly() {
-        var t = new CompoundTag();
-        t.putString("id", "minecraft:regeneration");
-        return t;
-    }
-
-    // ------------------------------------------------------------------ 엔티티·플레이어 효과
 
     @Test
     void playerEffectsReadAndWriteFromTheOwnerThread() {
@@ -268,51 +256,6 @@ class NmsEffectProfileAttributeTest {
 
     // ------------------------------------------------------------------ ResolvableProfile
 
-    @Test
-    void resolvableProfileRecordRules() {
-        UUID id = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
-        var props = new PropertyMap();
-        props.put("textures", new Property("textures", "abc", "sig"));
-        var full = new ResolvableProfile(Optional.of("Alex"), Optional.of(id), props);
-        assertEquals("Alex", full.gameProfile().getName());
-        assertEquals(id, full.gameProfile().getId());
-        assertEquals(1, full.gameProfile().getProperties().values().size());
-        assertTrue(full.isResolved());
-        assertSame(full, full.resolve().join(), "이미 풀렸으면 자기 자신");
-        var nameOnly = new ResolvableProfile(Optional.of("Steve"), Optional.empty(), new PropertyMap());
-        assertFalse(nameOnly.isResolved());
-        assertEquals(Util.NIL_UUID, nameOnly.gameProfile().getId());
-        var idOnly = new ResolvableProfile(Optional.empty(), Optional.of(id), new PropertyMap());
-        assertFalse(idOnly.isResolved());
-        assertEquals("", idOnly.gameProfile().getName());
-        var neither = new ResolvableProfile(Optional.empty(), Optional.empty(), new PropertyMap());
-        assertTrue(neither.isResolved(), "이름도 UUID 도 없으면 풀 것이 없다");
-        var skin = new ResolvableProfile(Optional.of("S"), Optional.empty(), props);
-        assertTrue(skin.isResolved(), "속성이 있으면 풀린 것");
-        var viaProfile = new ResolvableProfile(new GameProfile(id, "Alex"));
-        assertEquals(Optional.of("Alex"), viaProfile.name());
-        assertEquals(Optional.of(id), viaProfile.id());
-        assertTrue(viaProfile.isResolved());
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void profileComponentRoundTrip() {
-        var type = (DataComponents.Type<String, ResolvableProfile>) DataComponents.PROFILE;
-        assertEquals("minecraft:profile", type.furnaceKey());
-        UUID id = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
-        var props = new PropertyMap();
-        props.put("textures", new Property("textures", "abc", "sig"));
-        var original = new ResolvableProfile(Optional.of("Alex"), Optional.of(id), props);
-        ResolvableProfile back = type.fromSnbt(type.toSnbt(original));
-        assertEquals(original.name(), back.name());
-        assertEquals(original.id(), back.id());
-        assertEquals(1, back.properties().values().size());
-        var named = type.fromSnbt("\"Notch\"");
-        assertEquals(Optional.of("Notch"), named.name());
-        assertTrue(named.id().isEmpty());
-    }
-
     // ------------------------------------------------------------------ AttributeMap
 
     @Test
@@ -326,20 +269,20 @@ class NmsEffectProfileAttributeTest {
         assertNull(map.getInstance(Attributes.FLYING_SPEED));
         var e = assertThrows(IllegalArgumentException.class, () -> map.getValue(Attributes.FLYING_SPEED));
         assertEquals("Can't find attribute minecraft:generic.flying_speed", e.getMessage());
-        ResourceLocation id = new ResourceLocation("test:boost");
-        var mod = new AttributeModifier(id, 4.0, AttributeModifier.Operation.ADD_VALUE);
+        java.util.UUID id = java.util.UUID.fromString("11111111-2222-3333-4444-555555555555");
+        var mod = new AttributeModifier(id, "test:boost", 4.0, AttributeModifier.Operation.ADDITION);
         owner(() -> {
             map.addTransientAttributeModifiers(ImmutableMultimap.of(Attributes.MAX_HEALTH, mod));
             assertTrue(map.hasModifier(Attributes.MAX_HEALTH, id));
             assertEquals(4.0, map.getModifierValue(Attributes.MAX_HEALTH, id));
             assertEquals(24.0, map.getValue(Attributes.MAX_HEALTH));
             // 같은 id 는 바꿔 단다(오류 없음)
-            map.addTransientAttributeModifiers(ImmutableMultimap.of(Attributes.MAX_HEALTH, new AttributeModifier(id, 6.0, AttributeModifier.Operation.ADD_VALUE)));
+            map.addTransientAttributeModifiers(ImmutableMultimap.of(Attributes.MAX_HEALTH, new AttributeModifier(id, "test:boost", 6.0, AttributeModifier.Operation.ADDITION)));
             assertEquals(26.0, map.getValue(Attributes.MAX_HEALTH));
             // 엔티티에 없는 속성은 건너뛴다
             map.addTransientAttributeModifiers(ImmutableMultimap.of(Attributes.FLYING_SPEED, mod));
-            var missing = assertThrows(IllegalArgumentException.class, () -> map.getModifierValue(Attributes.MAX_HEALTH, new ResourceLocation("test:none")));
-            assertEquals("Can't find modifier test:none on attribute minecraft:generic.max_health", missing.getMessage());
+            var missing = assertThrows(IllegalArgumentException.class, () -> map.getModifierValue(Attributes.MAX_HEALTH, new java.util.UUID(0, 1)));
+            assertEquals("Can't find modifier 00000000-0000-0000-0000-000000000001 on attribute minecraft:generic.max_health", missing.getMessage());
             map.removeAttributeModifiers(ImmutableMultimap.of(Attributes.MAX_HEALTH, mod));
             assertFalse(map.hasModifier(Attributes.MAX_HEALTH, id));
             assertEquals(20.0, map.getValue(Attributes.MAX_HEALTH));
@@ -347,7 +290,7 @@ class NmsEffectProfileAttributeTest {
         });
         var synced = new ArrayList<>(map.getSyncableAttributes());
         assertFalse(synced.isEmpty());
-        assertTrue(synced.stream().noneMatch(i -> i.getAttribute().is(new ResourceLocation("minecraft:generic.attack_damage"))), "공격력은 동기하지 않는다");
+        assertTrue(synced.stream().noneMatch(i -> net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getKey(i.getAttribute()).equals(new ResourceLocation("minecraft:generic.attack_damage"))), "공격력은 동기하지 않는다");
     }
 
     // ------------------------------------------------------------------ Util
@@ -526,8 +469,7 @@ class NmsEffectProfileAttributeTest {
     @Test
     void serverImplementsTheVanillaInterfaces() {
         MinecraftServer ms = MinecraftServer.getServer();
-        assertTrue(ms instanceof net.minecraft.server.ServerInfo && ms instanceof net.minecraft.commands.CommandSource
-                && ms instanceof net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter
+        assertTrue(ms instanceof net.minecraft.commands.CommandSource
                 && ms instanceof net.minecraft.util.profiling.metrics.ProfilerMeasured && ms instanceof net.minecraft.util.thread.ProcessorHandle<?>);
         assertTrue(ms.acceptsSuccess() && ms.acceptsFailure() && ms.shouldInformAdmins());
         assertFalse(ms.alwaysAccepts());
@@ -551,7 +493,7 @@ class NmsEffectProfileAttributeTest {
         int qx = at.x() >> 2, qy = at.y() >> 2, qz = at.z() >> 2;
         owner(() -> {
             chunk.setBiome(qx, qy, qz, desert);
-            assertEquals("minecraft:desert", chunk.getNoiseBiome(qx, qy, qz).getRegisteredName());
+            assertEquals("minecraft:desert", chunk.getNoiseBiome(qx, qy, qz).unwrapKey().orElseThrow().location().toString());
             return null;
         });
         assertEquals(org.bukkit.block.Biome.DESERT, owner(() -> bukkit.getWorld().getBiome(at.x(), at.y(), at.z())));
@@ -560,6 +502,6 @@ class NmsEffectProfileAttributeTest {
             chunk.setBiome(qx, qy, qz, plains);
             return null;
         });
-        assertEquals("minecraft:plains", owner(() -> chunk.getNoiseBiome(qx, qy, qz).getRegisteredName()));
+        assertEquals("minecraft:plains", owner(() -> chunk.getNoiseBiome(qx, qy, qz).unwrapKey().orElseThrow().location().toString()));
     }
 }

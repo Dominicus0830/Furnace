@@ -45,7 +45,6 @@ class NmsTagsTest {
         assertFalse(BlockTags.LOGS.isFor(Registries.ITEM));
         assertTrue(BlockTags.LOGS.cast(Registries.ITEM).isEmpty());
         assertEquals(new ResourceLocation("mineable/pickaxe"), BlockTags.MINEABLE_WITH_PICKAXE.location());
-        assertEquals(new ResourceLocation("enchantable/sword"), ItemTags.SWORD_ENCHANTABLE.location());
         assertEquals(new ResourceLocation("dripstone_replaceable_blocks"), BlockTags.DRIPSTONE_REPLACEABLE.location(), "규칙 밖 이름(R1)");
         assertEquals(new ResourceLocation("noteblock_top_instruments"), ItemTags.NOTE_BLOCK_TOP_INSTRUMENTS.location());
     }
@@ -82,7 +81,7 @@ class NmsTagsTest {
         assertEquals(want.size(), logs.size());
         assertTrue(logs.contains(Blocks.OAK_LOG.builtInRegistryHolder()));
         assertFalse(logs.contains(Blocks.STONE.builtInRegistryHolder()));
-        assertSame(logs.get(0), reg.getHolder(new ResourceLocation(want.get(0))).orElseThrow());
+        assertSame(logs.get(0), reg.getHolder(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, new ResourceLocation(want.get(0)))).orElseThrow());
         assertTrue(logs.toString().startsWith("NamedSet(TagKey[minecraft:block / minecraft:logs])[[Reference{ResourceKey[minecraft:block / "), logs.toString());
 
         TagKey<Block> none = TagKey.create(Registries.BLOCK, new ResourceLocation("no_such_tag"));
@@ -104,8 +103,6 @@ class NmsTagsTest {
         assertTrue(direct.contains(Blocks.STONE.builtInRegistryHolder()));
         assertTrue(direct.unwrapKey().isEmpty());
         assertEquals("DirectSet[[Reference{ResourceKey[minecraft:block / minecraft:stone]=Block{minecraft:stone}}]]", direct.toString());
-        assertEquals(0, HolderSet.empty().size());
-        assertSame(HolderSet.empty(), HolderSet.empty(), "바닐라: 상수 하나");
         assertEquals(direct, HolderSet.direct(Blocks.STONE.builtInRegistryHolder()), "바닐라 jq$a: 내용 목록으로 비교(R2)");
         assertEquals(direct.hashCode(), HolderSet.direct(Blocks.STONE.builtInRegistryHolder()).hashCode());
         assertFalse(direct.equals(HolderSet.direct(Blocks.DIRT.builtInRegistryHolder())));

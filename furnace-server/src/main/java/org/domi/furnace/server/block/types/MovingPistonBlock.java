@@ -39,7 +39,7 @@ public class MovingPistonBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult useWithoutItem(int state, BlockLevel level, Pos pos, BlockActor player, Hit hit) {
+    public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (level.getBlockEntity(pos) == null) {
             level.removeBlock(pos, false);
             return InteractionResult.CONSUME;

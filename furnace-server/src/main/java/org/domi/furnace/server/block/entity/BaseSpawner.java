@@ -2,7 +2,7 @@
 // serverTick 의 난수 순서(레벨 난수): [다음 데이터가 없으면 후보 nextInt(합)] → 시도마다 x: nextDouble−nextDouble, y: nextInt(3), z: nextDouble−nextDouble
 // (Pos 가 있으면 그 축은 건너뜀) → 몹 스폰 규칙 난수 → yRot nextFloat → finalizeSpawn 난수 → … → delay: nextInt(max−min)·후보 nextInt(합).
 // 스폰 데이터 저장 꼴: {entity:{…}, custom_spawn_rules?:{block_light_limit, sky_light_limit}}, 후보: [{data:…, weight:n}].
-// 엔티티는 loadEntityRecursive 로 Passengers 까지 불러 태우고(모두 같은 자리로).
+// 엔티티는 loadEntityRecursive 로 Passengers 까지 불러 태운다(모두 같은 자리로).
 // TODO(입자): clientTick 의 연기·불꽃 입자는 클라이언트 몫.
 package org.domi.furnace.server.block.entity;
 
