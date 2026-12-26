@@ -1056,17 +1056,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public void setResourcePack(String url, byte[] hash, String prompt, boolean force) {
         if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
-        pushPack(packPush(packId(url), url, packHash(hash), force, legacyPrompt(prompt)), true);
-    }
-
-    public void setResourcePack(java.util.UUID uuid, String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
-        if (uuid == null) throw new IllegalArgumentException("Resource pack UUID cannot be null");
-        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
-        String h = packHash(hash);
-        lastPackHash = h;
-        if (!handle.isOnline()) return;
-        handle.sendPacket(packPop(null));
-        handle.sendPacket(packPush(uuid, url, h, force, prompt == null ? null : local(AdventureBridge.text(prompt))));
+        sendPack(url, packHash(hash), force, legacyPrompt(prompt));
     }
 
     /** 마지막으로 받은 응답 상태(어느 팩이든, 없으면 null). */
@@ -1076,12 +1066,11 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return s == null ? null : org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.valueOf(s.name());
     }
 
-    /** Paper handlePushResourcePack. */
-    private void pushPack(org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket push, boolean replace) {
+    /** 1.20.1 은 팩이 하나라 번호 없이 보낸다. 번호는 서버가 응답 기다림을 가르는 데만 쓴다. */
+    private void sendPack(String url, String hash, boolean required, org.domi.furnace.api.text.Text prompt) {
         if (!handle.isOnline()) return;
-        if (replace) handle.sendPacket(packPop(null));
-        lastPackHash = push.hash();
-        handle.sendPacket(push);
+        lastPackHash = hash;
+        handle.connection().sendResourcePack(new org.domi.furnace.api.net.ResourcePack(java.util.UUID.randomUUID(), url, hash, required, prompt));
     }
 
     /** 20바이트 해시 → 소문자 16진수(없으면 빈 글). */
@@ -1095,13 +1084,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         return org.bukkit.craftbukkit.util.CraftChatMessage.fromStringOrOptional(prompt, true).map(net.minecraft.network.chat.Component::furnace).orElse(null);
     }
 
-    private static org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket packPush(java.util.UUID id, String url, String hash, boolean required, org.domi.furnace.api.text.Text prompt) {
-        return new org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPushPacket(id, url, hash, required, java.util.Optional.ofNullable(prompt));
-    }
-
-    private static org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPopPacket packPop(java.util.UUID id) {
-        return new org.domi.furnace.api.packet.clientbound.ClientboundResourcePackPopPacket(java.util.Optional.ofNullable(id));
-    }
 
     /** Paper: 표시 이름·이름·UUID·권한 검사·언어 포인터. */
     @Override
@@ -2076,13 +2058,15 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     private volatile String lastPackHash;
 
-    private static java.util.UUID packId(String url) { return java.util.UUID.nameUUIDFromBytes(url.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
 
     @Override
     public String getResourcePackHash() { return lastPackHash; }
 
     @Override
-    public void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) { setResourcePack(packId(url), url, hash, prompt, force); }
+    public void setResourcePack(String url, byte[] hash, net.kyori.adventure.text.Component prompt, boolean force) {
+        if (url == null) throw new IllegalArgumentException("Resource pack URL cannot be null");
+        sendPack(url, packHash(hash), force, prompt == null ? null : local(AdventureBridge.text(prompt)));
+    }
 
     @Override
     public void setResourcePack(String url, String hash) { setResourcePack(url, hash, false); }
@@ -2094,7 +2078,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public void setResourcePack(String url, String hash, boolean required, net.kyori.adventure.text.Component prompt) {
         com.google.common.base.Preconditions.checkArgument(url != null, "url cannot be null");
         com.google.common.base.Preconditions.checkArgument(hash != null, "hash cannot be null");
-        pushPack(packPush(packId(url), url, hash, required, prompt == null ? null : local(AdventureBridge.text(prompt))), true);
+        sendPack(url, hash, required, prompt == null ? null : local(AdventureBridge.text(prompt)));
     }
 
     @Override

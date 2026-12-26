@@ -51,11 +51,17 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
 
     /** 바닐라 triggerEvent(1, n): 여는 수를 맞추고 0 이면 닫히는 중, 1 이면 열리는 중으로(클라이언트로도 보낸다). */
     @Override
-    public boolean triggerEvent(int type, int data) {
-        if (type != 1) return super.triggerEvent(type, data);
+    public boolean triggerEvent(BlockLevel level, int type, int data) {
+        if (type != 1) return super.triggerEvent(level, type, data);
         openCount = data;
-        if (data == 0) animationStatus = AnimationStatus.CLOSING;
-        if (data == 1) animationStatus = AnimationStatus.OPENING;
+        if (data == 0) {
+            animationStatus = AnimationStatus.CLOSING;
+            doNeighborUpdates(level, level.getBlockState(pos));
+        }
+        if (data == 1) {
+            animationStatus = AnimationStatus.OPENING;
+            doNeighborUpdates(level, level.getBlockState(pos));
+        }
         return true;
     }
 
@@ -68,7 +74,6 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
             case CLOSED -> progress = 0.0F;
             case OPENING -> {
                 progress += 0.1F;
-                if (progressOld == 0.0F) doNeighborUpdates(level, state);
                 if (progress >= 1.0F) {
                     animationStatus = AnimationStatus.OPENED;
                     progress = 1.0F;
@@ -79,7 +84,6 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
             case OPENED -> progress = 1.0F;
             case CLOSING -> {
                 progress -= 0.1F;
-                if (progressOld == 1.0F) doNeighborUpdates(level, state);
                 if (progress <= 0.0F) {
                     animationStatus = AnimationStatus.CLOSED;
                     progress = 0.0F;
@@ -105,7 +109,6 @@ public class ShulkerBoxBlockEntity extends ContainerBlockEntity {
     private static final org.domi.furnace.server.block.Prop FACING = B.prop("facing");
 
     private void doNeighborUpdates(BlockLevel level, int state) {
-        B.updateNeighbourShapes(state, level, pos, 3);
-        level.updateNeighborsAt(pos, B.block(state));
+        B.updateNeighbourShapes(state, level, pos, 3);   // 1.20.1 은 이웃 블록 갱신을 따로 하지 않는다
     }
 }
