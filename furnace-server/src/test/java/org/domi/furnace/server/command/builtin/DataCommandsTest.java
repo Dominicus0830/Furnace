@@ -251,8 +251,8 @@ class DataCommandsTest {
             var c00 = new org.domi.furnace.server.world.ChunkPos(0, 0);
             core.world().submitAtChunk(c00, r -> r.chunkAtBlocking(c00)).get(30, java.util.concurrent.TimeUnit.SECONDS);
             var src = CommandSource.console(core).withSilent();
-            core.commands().performPrefixedCommandAsync(src, "setblock 1 -60 1 chest{Items:[{Slot:3b,id:\"minecraft:diamond\",count:5}]}").join();
-            core.commands().performPrefixedCommandAsync(src, "fill 2 -60 1 3 -60 1 barrel{Items:[{Slot:0b,id:\"minecraft:stone\",count:1}]}").join();
+            core.commands().performPrefixedCommandAsync(src, "setblock 1 -60 1 chest{Items:[{Slot:3b,id:\"minecraft:diamond\",Count:5b}]}").join();
+            core.commands().performPrefixedCommandAsync(src, "fill 2 -60 1 3 -60 1 barrel{Items:[{Slot:0b,id:\"minecraft:stone\",Count:1b}]}").join();
             Object[] out = core.world().submitAtChunk(c00, r -> {
                 var level = r.level();
                 var chest = (org.domi.furnace.server.block.entity.ContainerBlockEntity) level.getBlockEntity(new org.domi.furnace.server.block.Pos(1, -60, 1));

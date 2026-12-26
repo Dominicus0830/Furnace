@@ -83,16 +83,16 @@ class PotionMobEventHooksTest {
         assertEquals(List.of(2002), level.shown);
     }
 
-    /** ThrownPotion.splash 의 레벨 이벤트: 색은 PotionContents.getColor, 번호는 기본 물약에 즉시 효과가 있을 때만 2007. */
+    /** ThrownPotion.splash 의 레벨 이벤트: 색은 PotionUtils.getColor(기본 물약이 없으면 덧붙인 효과를 보지 않는다), 번호는 기본 물약에 즉시 효과가 있을 때만 2007. */
     @Test
     void splashShowsTheColourOfTheContents() {
         record Case(String contents, int type, int color) {}
         for (var c : List.of(
-                new Case("{Potion:'minecraft:poison'}", 2002, 0xFF000000 | MobEffect.POISON.color()),
-                new Case("{Potion:'minecraft:healing'}", 2007, 0xFF000000 | MobEffect.INSTANT_HEALTH.color()),
+                new Case("{Potion:'minecraft:poison'}", 2002, MobEffect.POISON.color()),
+                new Case("{Potion:'minecraft:healing'}", 2007, MobEffect.INSTANT_HEALTH.color()),
                 new Case("{Potion:'minecraft:poison',CustomPotionColor:" + 0x112233 + "}", 2002, 0x112233),
-                new Case("{CustomPotionEffects:[{Id:1,Duration:100,ShowParticles:0b}]}", 2002, -13083194),
-                new Case("{CustomPotionEffects:[{Id:6,Duration:1}]}", 2002, 0xFF000000 | MobEffect.INSTANT_HEALTH.color()))) {
+                new Case("{CustomPotionEffects:[{Id:1,Duration:100,ShowParticles:0b}]}", 2002, 16253176),
+                new Case("{CustomPotionEffects:[{Id:6,Duration:1}]}", 2002, 16253176))) {
             var level = new Lvl();
             var cow = put(level, new Cow(level, level.nextEntityId()), 0.5, 0.5);
             var p = potion(level, "splash_potion", "water", 0.5, 0.5);

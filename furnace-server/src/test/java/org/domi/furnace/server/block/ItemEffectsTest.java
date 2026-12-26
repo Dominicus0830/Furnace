@@ -36,6 +36,9 @@ class ItemEffectsTest {
 
     static ItemStack item(String name, int n) { return new ItemStack(ItemContext.id("minecraft:item", "minecraft:" + name), n); }
 
+    @org.junit.jupiter.api.BeforeEach
+    void vanillaTags() { ItemContext.installTags(ItemContext.gameplayTags()); }
+
     @Test
     void goatHornInstruments() {
         var d = ItemEffects.instrumentOf(item("goat_horn", 1));

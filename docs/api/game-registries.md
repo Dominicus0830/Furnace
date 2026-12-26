@@ -28,9 +28,8 @@
 - **차이**: 바닐라는 항목 하나라도 읽지 못하면 월드를 열지 않는다. Furnace 는 그 항목만 빼고 오류 로그를 남긴다
   (필수 필드·크기 범위만 검사한다).
 
-데이터 팩 늑대 변종의 `biomes` 와 그림의 `width`·`height`·`minecraft:placeable` 태그는 자연 스폰·그림 놓기에 그대로 쓰인다.
-데이터 팩 마법부여는 정의(가중치·비용·지원 아이템·배타 집합·모루 비용·칸)대로 마법 부여대·전리품·거래·모루에 나오지만,
-**`effects` 는 아직 계산하지 않는다**(바닐라 마법부여의 효과는 서버에 직접 구현돼 있다). 커스텀 효과는 플러그인 이벤트로 만든다.
+1.20.1 에서 데이터 팩으로 더하거나 바꿀 수 있는 것은 갑옷 장식 재료·무늬(`trim_material`·`trim_pattern`)와 채팅 유형(`chat_type`)이다.
+마법부여·그림·현수막 무늬는 게임에 박혀 있어 목록을 바꿀 수 없다(태그는 바꿀 수 있다). 늑대 변종·음반 레지스트리는 1.20.1 에 없다.
 
 ## 2. 부트스트랩 훅으로 항목 더하기
 
@@ -39,26 +38,17 @@ public final class MyBoot implements PluginBootstrap {
     @Override
     public void bootstrap(BootstrapContext ctx) {
         ctx.lifecycle().register(LifecycleEvents.GAME_REGISTRIES, reg -> {
-            reg.wolfVariant("myplugin:moon", new WolfVariant("myplugin:entity/wolf/moon", "myplugin:entity/wolf/moon_tame",
-                    "myplugin:entity/wolf/moon_angry", List.of("#minecraft:is_mountain")));
-            reg.paintingVariant("myplugin:sunset", new PaintingVariant(4, 2, "myplugin:sunset"));
-            reg.enchantment("myplugin:zap", EnchantmentDefinition.builder(Text.text("Zap"))
-                    .supportedItems("#minecraft:enchantable/sword").weight(5).maxLevel(3)
-                    .minCost(5, 8).maxCost(55, 8).anvilCost(2).slots("mainhand").build());
-            reg.addToTag("minecraft:enchantment", "minecraft:in_enchanting_table", "myplugin:zap");
-            reg.addToTag("minecraft:painting_variant", "minecraft:placeable", "myplugin:sunset");
-            // 타입이 없는 레지스트리나 effects 가 있는 마법부여는 데이터 팩 JSON 그대로
-            reg.json("minecraft:banner_pattern", "myplugin:stripe", "{\"asset_id\":\"myplugin:stripe\",\"translation_key\":\"block.myplugin.stripe\"}");
+            reg.json("minecraft:trim_material", "myplugin:moon",
+                    "{\"asset_name\":\"moon\",\"description\":\"Moon\",\"ingredient\":\"minecraft:quartz\",\"item_model_index\":0.15}");
+            reg.addToTag("minecraft:item", "minecraft:music_discs", "minecraft:stick");
         });
     }
 }
 ```
 
 - 등록기는 W2 바이옴·차원 타입과 같은 `GameRegistrar` 다. 키의 namespace 는 자기 플러그인 namespace 여야 한다(없으면 붙는다). 같은 id 의 데이터 팩 파일이 있으면 데이터 팩이 이긴다.
-- 타입 있는 정의(`WolfVariant`·`PaintingVariant`·`EnchantmentDefinition`)는 버전 중립이다. 서버가 그 버전의 데이터 꼴로 바꾼다.
-  `json(...)` 은 데이터 팩 형식이라 마인크래프트 버전에 묶인다.
-- 텍스처(`wildTexture`·`assetId` 등)는 클라이언트 리소스 팩에 있어야 보인다.
-- 늑대 자연 스폰은 레지스트리 순서로 바이옴이 맞는 첫 변종이다. 바닐라 변종과 바이옴이 겹치면 id 순서로 갈린다.
+- `json(...)` 은 데이터 팩 형식이라 마인크래프트 버전에 묶인다. 그 밖의 레지스트리를 주면 `IllegalArgumentException` 이다.
+- 텍스처(`asset_name` 등)는 클라이언트 리소스 팩에 있어야 보인다.
 - `addToTag` 는 리로드마다 다시 붙는다(태그 파일의 `replace: false` 와 같다).
 - 정리: 레지스트리 항목은 서버가 도는 동안 고정이라(핫 리로드도 태그 더하기만 다시 받는다) 플러그인이 꺼져도 다음 시작까지 남는다(이미 접속한 클라이언트의 번호가 바뀌면
   안 되므로). `addToTag` 몫은 다음 `/reload` 부터 빠진다.
@@ -77,7 +67,7 @@ enchantments.disabled=minecraft:mending,minecraft:frost_walker
 ```
 
 꺼진 마법부여는 게임이 **새로 고르는 곳**에서 빠진다: 마법 부여대, 전리품의 `enchant_randomly`·`enchant_with_levels`
-(낚시·상자), 마법 부여 제공자(몹·습격자 장비, `single` 포함), 주민 거래(마법이 부여된 책·장비). 이미 붙은 아이템, `/enchant`,
+(낚시·상자), 몹 장비, 주민 거래(마법이 부여된 책·장비). 이미 붙은 아이템, `/enchant`,
 모루 합치기, 전리품의 `set_enchantments`(명시한 것)는 그대로다. 레지스트리에서는 빼지 않아 다시 켜면 곧바로 원래대로다.
 플러그인이 끈 것은 그 플러그인이 꺼지면 풀린다. 아무것도 끄지 않았으면 난수 소비까지 바닐라와 같다.
 
