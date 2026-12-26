@@ -66,20 +66,30 @@ public final class ShimNearbyPlayersProbe {
         return OUT;
     }
 
+    private static Object nearest(ServerLevel level, double x, double y, double z, double range, Predicate<Entity> which) throws Exception {
+        return go(level, Class.forName("net.minecraft.world.level.EntityGetter"), "getNearestPlayer",
+                new Class<?>[] {double.class, double.class, double.class, double.class, Predicate.class}, x, y, z, range, which);
+    }
+
+    private static List<?> nearby(ServerLevel level, double x, double y, double z, double range, Predicate<Entity> which) throws Exception {
+        return (List<?>) go(level, net.minecraft.world.level.Level.class, "getNearbyPlayers",
+                new Class<?>[] {Entity.class, double.class, double.class, double.class, double.class, Predicate.class}, null, x, y, z, range, which);
+    }
+
     private static void players(ServerLevel level, CraftPlayer pa, CraftPlayer pb) throws Exception {
         Location at = pa.getLocation();
         double x = at.getX(), y = at.getY(), z = at.getZ();
         var a = pa.getHandle();
         var b = pb.getHandle();
         Predicate<Entity> notA = e -> e != a;
-        check("nearest", a, level.getNearestPlayer(x + 1, y, z, 5, (Predicate<Entity>) null));
-        check("nearest of the others", b, level.getNearestPlayer(x, y, z, 11, notA));
-        check("range end is outside", null, level.getNearestPlayer(x, y, z, 10, notA));
-        check("no range", b, level.getNearestPlayer(x, y, z, -1, notA));
-        check("nearby", List.of(a), level.getNearbyPlayers(null, x, y, z, 5, null));
+        check("nearest", a, nearest(level, x + 1, y, z, 5, e -> true));
+        check("nearest of the others", b, nearest(level, x, y, z, 11, notA));
+        check("range end is outside", null, nearest(level, x, y, z, 10, notA));
+        check("no range", b, nearest(level, x, y, z, -1, notA));
+        check("nearby", List.of(a), nearby(level, x, y, z, 5, null));
         // 짧은 거리는 끝값을 넣고, 표보다 먼 거리는 넣지 않는다(Paper)
-        check("nearby end is inside", 2, level.getNearbyPlayers(null, x, y, z, 10, null).size());
-        check("nearby far end is outside", 0, level.getNearbyPlayers(null, x, y - 700, z, 700, notA.negate()).size());
+        check("nearby end is inside", 2, nearby(level, x, y, z, 10, null).size());
+        check("nearby far end is outside", 0, nearby(level, x, y - 700, z, 700, notA.negate()).size());
         check("from the chunk", b, level.getChunkIfLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4).findNearestPlayer(x, y, z, 64, notA));
 
         // 몹이 부르는 기본 메서드(EntityGetter)와 표적 조건
