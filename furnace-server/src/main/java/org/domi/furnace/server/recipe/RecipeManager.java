@@ -281,9 +281,9 @@ public final class RecipeManager {
         return (block ? "block." : "item.") + item.namespace() + "." + item.path().replace('/', '.');
     }
 
-    /** 바닐라 getRemainingItemsFor(CRAFTING, input): 일치하는 레시피의 남는 아이템, 없으면 입력 그대로. */
-    public List<org.domi.furnace.server.entity.ItemStack> remainingItems(CraftingInput input) {
-        CraftingEntry e = findCrafting(input, null);
+    /** 바닐라 getRemainingItemsFor(CRAFTING, input): 일치하는 레시피(last 가 아직 맞으면 그것)의 남는 아이템, 없으면 입력 그대로. */
+    public List<org.domi.furnace.server.entity.ItemStack> remainingItems(CraftingInput input, CraftingEntry last) {
+        CraftingEntry e = findCrafting(input, last);
         if (e != null) return e.recipe().remainingItems(input, ctx);
         return new ArrayList<>(input.items());
     }
