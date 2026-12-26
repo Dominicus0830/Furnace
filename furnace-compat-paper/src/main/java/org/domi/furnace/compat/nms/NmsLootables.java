@@ -1,6 +1,7 @@
 package org.domi.furnace.compat.nms;
 
 import com.destroystokyo.paper.loottable.NmsLinkedLootableData;
+import com.destroystokyo.paper.loottable.PaperLootableInventory;
 import com.destroystokyo.paper.loottable.PaperLootableInventoryData;
 import java.util.Collections;
 import java.util.Map;
@@ -22,7 +23,8 @@ public final class NmsLootables {
     public static PaperLootableInventoryData blockEntity(BlockEntity self) {
         return BLOCKS.computeIfAbsent(self, be -> {
             java.lang.ref.WeakReference<BlockEntity> ref = new java.lang.ref.WeakReference<>(be);
-            return new NmsLinkedLootableData(() -> ref.get() != null && ref.get().furnaceViewChunk() != null, (what, op) -> {
+            return new NmsLinkedLootableData(container(ref),
+                    () -> ref.get() != null && ref.get().furnaceViewChunk() != null, (what, op) -> {
                 BlockEntity b = ref.get();
                 if (b == null || b.furnaceViewChunk() == null) throw new UnsupportedNmsCall(what, "the container is not in a world");
                 return b.furnaceViewChunk().furnaceBlockEntityLootable(b, what, op);
@@ -34,11 +36,55 @@ public final class NmsLootables {
     public static PaperLootableInventoryData entity(Entity self) {
         return (PaperLootableInventoryData) self.furnaceLootableView(e -> {
             java.lang.ref.WeakReference<Entity> ref = new java.lang.ref.WeakReference<>(e);
-            return new NmsLinkedLootableData(() -> ref.get() != null && !ref.get().furnaceCommandBlockDetached(), (what, op) -> {
+            return new NmsLinkedLootableData(container(ref),
+                    () -> ref.get() != null && !ref.get().furnaceCommandBlockDetached(), (what, op) -> {
                 Entity x = ref.get();
                 if (x == null || x.furnaceCommandBlockDetached()) throw new UnsupportedNmsCall(what, "the container is not in a world");
                 return x.furnaceLootableEdit(what, op);
             });
         });
+    }
+
+    /**
+     * 1.20.1 의 기록 객체가 들고 있는 용기({@code PaperLootableInventory}) — 표·씨앗·월드를 서버 용기에서 읽는다. 용기를 곧바로 붙잡으면 블록 쪽 약한
+     * 맵의 열쇠가 풀리지 않아 약한 참조를 거친다. (Paper 의 용기 클래스는 껍데기에서 초기화가 막혀 쓰지 않는다.)
+     */
+    private static PaperLootableInventory container(java.lang.ref.WeakReference<?> ref) {
+        return (PaperLootableInventory) java.lang.reflect.Proxy.newProxyInstance(PaperLootableInventory.class.getClassLoader(),
+                new Class<?>[] {PaperLootableInventory.class}, (proxy, method, args) -> {
+                    Object target = ref.get();
+                    String name = method.getName();
+                    if (method.getDeclaringClass() == Object.class) {
+                        return switch (name) {
+                            case "equals" -> proxy == args[0];
+                            case "hashCode" -> System.identityHashCode(proxy);
+                            default -> "lootable of " + target;
+                        };
+                    }
+                    if (target == null) throw new UnsupportedNmsCall("PaperLootableInventory#" + name, "the container is gone");
+                    Entity entity = target instanceof Entity e ? e : null;
+                    BlockEntity block = entity == null ? (BlockEntity) target : null;
+                    switch (name) {
+                        case "getNMSWorld":
+                            return entity != null ? entity.level() : block.getLevel();
+                        case "getLootTable": {
+                            var table = entity != null ? NmsEntityItems.lootTable(entity) : NmsBlockLoot.table(block);
+                            return table == null ? null : org.bukkit.Bukkit.getLootTable(org.bukkit.NamespacedKey.fromString(table.toString()));
+                        }
+                        case "getSeed":
+                            return entity != null ? NmsMenuCalls.call(entity, "getLootTableSeed") : NmsBlockLoot.seed(block);
+                        case "setSeed":
+                            if (entity != null) NmsMenuCalls.call(entity, "setLootTableSeed", long.class, args[0]);
+                            else NmsBlockLoot.seed(block, (Long) args[0]);
+                            return null;
+                        case "clearLootTable":
+                            if (entity != null) NmsEntityItems.lootTable(entity, null);
+                            else NmsBlockLoot.table(block, null);
+                            return null;
+                        default:
+                            if (method.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, args);
+                            throw new UnsupportedNmsCall("PaperLootableInventory#" + name, "not reachable from the refill record");
+                    }
+                });
     }
 }

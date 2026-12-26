@@ -90,6 +90,7 @@ ref net.minecraft.advancements.CriterionProgress
   getObtained()Ljava/util/Date;
   serializeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V
   fromJson
+  fromNetwork
 # PlayerAdvancements.reload 의 인자 형식(과제 표는 서버 것이라 손 몸통은 인자를 쓰지 않는다). 2026-12-20: 서버 과제 표를 비추는 하위 클래스(NmsAdvancementManager)가 덮는 것
 # 발전 과제 비공개 메서드(2026-12-23): 진행 묶음 코덱과 보임 판정 몸통
 ref net.minecraft.server.advancements.AdvancementVisibilityEvaluator

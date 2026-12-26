@@ -88,10 +88,9 @@ public final class ShimRegistryRootsProbe {
         Class<?> type = Class.forName("net.minecraft.core.MappedRegistry");
         Object stable = com.mojang.serialization.Lifecycle.stable();
         Registry<String> reg = (Registry<String>) type.getConstructor(ResourceKey.class, com.mojang.serialization.Lifecycle.class).newInstance(key, stable);
-        Object info = Class.forName("net.minecraft.core.RegistrationInfo").getField("BUILT_IN").get(null);
         ResourceKey<String> one = ResourceKey.create(key, new ResourceLocation("probe:one"));
-        Holder.Reference<String> h = (Holder.Reference<String>) call(reg, "register", one, "first", info);
-        call(reg, "register", ResourceKey.create(key, new ResourceLocation("probe:two")), "second", info);
+        Holder.Reference<String> h = (Holder.Reference<String>) call(reg, "register", one, "first", stable);
+        call(reg, "register", ResourceKey.create(key, new ResourceLocation("probe:two")), "second", stable);
         check(out, "id", 1, reg.getId("second"));
         TagKey<String> tag = TagKey.create(key, new ResourceLocation("probe:odd"));
         HolderSet.Named<String> set = reg.getOrCreateTag(tag);
@@ -107,7 +106,7 @@ public final class ShimRegistryRootsProbe {
         check(out, "value", "first", h.value());
         check(out, "bound", true, h.isBound());
         try {
-            call(reg, "register", ResourceKey.create(key, new ResourceLocation("probe:late")), "late", info);
+            call(reg, "register", ResourceKey.create(key, new ResourceLocation("probe:late")), "late", stable);
             out.add("a frozen registry must refuse new values");
         } catch (IllegalStateException expected) {
             // 바닐라: Registry is already frozen
@@ -193,15 +192,16 @@ public final class ShimRegistryRootsProbe {
         check(out, "result", Material.DIAMOND_SWORD, result == null ? null : result.getType());
         check(out, "enchantment removed", Map.of(), result == null ? null : result.getEnchantments());
         view.setCursor(new org.bukkit.inventory.ItemStack(Material.APPLE, 2));
-        check(out, "cursor", 2, menu.getCarried().getCount());
+        // 1.20.1 InventoryView#setCursor 는 플레이어가 지금 연 창의 커서다(CraftHumanEntity#setItemOnCursor) — 열지 않은 이 창은 그대로
+        check(out, "cursor", 2, p.getItemOnCursor().getAmount());
+        check(out, "unopened window keeps its cursor", 0, menu.getCarried().getCount());
         check(out, "cursor read", Material.APPLE, view.getCursor().getType());
     }
 
     static void tooltip(List<String> out, CraftPlayer p) throws Exception {
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        Object context = Class.forName("net.minecraft.world.item.Item$TooltipContext").getMethod("of", net.minecraft.world.level.Level.class).invoke(null, p.getHandle().level());
         Object flag = Class.forName("net.minecraft.world.item.TooltipFlag").getField("NORMAL").get(null);
-        List<?> lines = (List<?>) call(sword, "getTooltipLines", context, p.getHandle(), flag);
+        List<?> lines = (List<?>) call(sword, "getTooltipLines", p.getHandle(), flag);
         // 바닐라 다이아몬드 검: 이름, 빈 줄, "When in Main Hand:", 공격력, 공격 속도
         check(out, "tooltip lines", 5, lines.size());
     }
