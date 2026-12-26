@@ -1,4 +1,4 @@
-// 바닐라 AttributeCommand: /attribute <대상> <속성> get|base get|base set|modifier add|remove|value get.
+// 바닐라 AttributeCommand: /attribute <대상> <속성> get|base get|base set|base reset|modifier add|remove|value get.
 // 대상은 LivingEntity(플레이어 포함)여야 하고, 속성 값은 그 엔티티를 가진 region 스레드에서 읽고 쓴다(EntityOps.onOwner).
 // 차이: 비동기로 끝나면 반환값이 1 이다(바닐라는 값×scale 의 정수; context-notes 의 "반환값 차이").
 package org.domi.furnace.server.command.builtin;
@@ -57,6 +57,7 @@ public final class AttributeCommand {
                                         .then(argument("scale", dbl).executes(c -> getValue(c, c.getArgument("scale", Double.class)))))
                                 .then(literal("base")
                                         .then(literal("set").then(argument("value", dbl).executes(AttributeCommand::setBase)))
+                                        .then(literal("reset").executes(AttributeCommand::resetBase))
                                         .then(literal("get")
                                                 .executes(c -> getBase(c, 1.0))
                                                 .then(argument("scale", dbl).executes(c -> getBase(c, c.getArgument("scale", Double.class))))))
@@ -172,6 +173,11 @@ public final class AttributeCommand {
         return run(c, r -> opSetBase(c.getSource(), r, a, value));
     }
 
+    private static int resetBase(CommandContext<CommandSource> c) throws CommandSyntaxException {
+        Attribute a = attribute(c);
+        return run(c, r -> opResetBase(c.getSource(), r, a));
+    }
+
     private static int addModifier(CommandContext<CommandSource> c, int op) throws CommandSyntaxException {
         Attribute a = attribute(c);
         String id = modId(c);
@@ -211,6 +217,14 @@ public final class AttributeCommand {
     static int opSetBase(CommandSource s, Rider r, Attribute a, double value) throws CommandSyntaxException {
         instance(r, a).setBaseValue(value);
         s.sendSuccess(() -> Text.translatable("commands.attribute.base_value.set.success", attrName(a), name(r), value), true);
+        return 1;
+    }
+
+    static int opResetBase(CommandSource s, Rider r, Attribute a) throws CommandSyntaxException {
+        AttributeMap map = mapOf(r);
+        if (!map.resetBaseValue(a)) throw ERROR_NO_SUCH_ATTRIBUTE.create(name(r), attrName(a));
+        double v = map.baseValue(a);
+        s.sendSuccess(() -> Text.translatable("commands.attribute.base_value.reset.success", attrName(a), name(r), v), false);
         return 1;
     }
 

@@ -23,6 +23,8 @@ d684c141a84f	41095b99daaa	옮김	사람	command.arguments.ResourceKeyArgument#ge
 5357fd0320bd	ce64cddb7d3b	옮김	사람	command.arguments.ResourceLocationArgument
 0c11cc2c2930	a69b73162f3a	옮김	사람	command.builtin.AdvancementCommands
 1a1560613a04	57acb5acaf61	옮김	사람	command.builtin.AdvancementCommands
+22ed4aa4831b	66c330beeb63	옮김	사람	command.builtin.AttributeCommand#opResetBase
+701da86ef7b1	c053d26b48b1	옮김	사람	command.builtin.AttributeCommand#opResetBase
 eff967a9aef0	d62d3dc3c6a0	옮김	사람	command.builtin.AttributeCommand#suggestModifiers
 2722b40905bf	7d91536087fc	옮김	사람	command.builtin.BlockCommands#place
 2fa5d19ac041	436481f72b5a	옮김	사람	command.builtin.ItemCommands
