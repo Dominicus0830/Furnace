@@ -2,8 +2,8 @@ package org.bukkit.craftbukkit.entity;
 
 import org.domi.furnace.compat.paper.EntityStates;
 
-/** Paper 1.21.1 CraftMinecartContainer 와 같은 자리의 중간 계층(T-264). */
-public abstract class CraftMinecartContainer extends org.bukkit.craftbukkit.entity.CraftMinecart implements com.destroystokyo.paper.loottable.PaperLootableEntityInventory {
+/** Paper 1.20.1 CraftMinecartContainer 와 같은 자리의 중간 계층(T-264). */
+public abstract class CraftMinecartContainer extends org.bukkit.craftbukkit.entity.CraftMinecart implements org.bukkit.loot.Lootable {
 
     protected CraftMinecartContainer(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
@@ -19,6 +19,4 @@ public abstract class CraftMinecartContainer extends org.bukkit.craftbukkit.enti
     public long getSeed() { return EntityStates.read(furnaceHandle(), VS, org.domi.furnace.api.entity.VehicleState::lootSeed, 0L, "CraftMinecartContainer#getSeed"); }
 
     private static final Class<org.domi.furnace.api.entity.VehicleState> VS = org.domi.furnace.api.entity.VehicleState.class;
-
-    public org.bukkit.entity.Entity getEntity() { return this; }
 }

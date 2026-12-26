@@ -19,6 +19,9 @@ ref net.minecraft.world.ticks.SerializableTickContainer
 ref net.minecraft.world.ticks.ProtoChunkTicks
   <init>
   scheduledTicks
+ref net.minecraft.world.level.lighting.ChunkSkyLightSources
+  <init>
+  fillFrom
 ref ca.spottedleaf.starlight.common.light.SWMRNibbleArray
   <init>([B)V
   <init>([BZ)V

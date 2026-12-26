@@ -33,7 +33,7 @@ class BlockBehaviour {
         private final boolean liquid;
         { liquid = false; }
         /** Paper 필드 거울(값 없음 — 읽기는 NmsBlockFields.stateOffsetFunction, 블록 속성의 어긋남 함수). */
-        private final BlockBehaviour.OffsetFunction offsetFunction;
+        private final java.util.Optional<BlockBehaviour.OffsetFunction> offsetFunction;
         { offsetFunction = null; }
         private boolean isRandomlyTicking;
         private byte randomlyTicking;   // 0 = 아직 모름, 1 = 아니오, 2 = 예(경합해도 결과가 같다)
@@ -51,9 +51,31 @@ class BlockBehaviour {
         private final boolean spawnParticlesOnBreak;
         { spawnParticlesOnBreak = false; }
         protected boolean shapeExceedsCube;
-        private boolean isConditionallyFullOpaque;
-        private int opacityIfCached;
-        private boolean emptyCollisionShape;
+        protected int opacityIfCached;
+        protected final boolean conditionallyFullOpaque;
+        { conditionallyFullOpaque = false; }
+        private final int lightEmission;
+        { lightEmission = 0; }
+        private final boolean useShapeForLightOcclusion;
+        { useShapeForLightOcclusion = false; }
+        private final boolean isAir;
+        { isAir = false; }
+        private boolean legacySolid;
+        private final net.minecraft.world.level.material.PushReaction pushReaction;
+        { pushReaction = null; }
+        private final net.minecraft.world.level.material.MapColor mapColor;
+        { mapColor = null; }
+        private final boolean requiresCorrectToolForDrops;
+        { requiresCorrectToolForDrops = false; }
+        private final boolean canOcclude;
+        { canOcclude = false; }
+        private final BlockBehaviour.StatePredicate isRedstoneConductor;
+        { isRedstoneConductor = null; }
+        private final BlockBehaviour.StatePredicate hasPostProcess;
+        { hasPostProcess = null; }
+        private final boolean replaceable;
+        { replaceable = false; }
+        private long blockCollisionBehavior;
 
         /** Paper: createCraftBlockData 가 처음 부를 때 채우는 BlockData 캐시(진짜 필드 — Paper 몸통이 그대로 읽고 쓴다). */
         private org.bukkit.craftbukkit.block.data.CraftBlockData cachedCraftBlockData;

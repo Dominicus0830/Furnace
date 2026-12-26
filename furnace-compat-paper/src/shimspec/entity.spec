@@ -369,6 +369,8 @@ class net.minecraft.world.entity.item.ItemEntity  owner=org.domi.furnace.compat.
 import org.domi.furnace.compat.nms.NmsEntityOps
 class net.minecraft.world.entity.vehicle.AbstractMinecartContainer  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   clearContent -> NmsEntityOps.clearContent write
+  # 1.20.1 Paper 는 lootableData 필드가 Entity 에 있고 getLootableData 가 그것을 준다 — 서버 용기에 묶은 보기로
+  getLootableData()Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; -> org.domi.furnace.compat.nms.NmsLootables.entity read=any
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   lootTableSeed:J => server read=owner write
   # 칸 목록(전리품 표를 풀지 않는 날것)·표·한 칸 최대 개수·보는 사람(2026-12-22)
@@ -378,6 +380,8 @@ class net.minecraft.world.entity.vehicle.AbstractMinecartContainer  owner=org.do
   transaction => org.domi.furnace.compat.nms.NmsEntityItems.viewers read=owner write
 class net.minecraft.world.entity.vehicle.ChestBoat  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   clearContent -> NmsEntityOps.clearContent write
+  # 1.20.1 Paper 는 lootableData 필드가 Entity 에 있고 getLootableData 가 그것을 준다 — 서버 용기에 묶은 보기로
+  getLootableData()Lcom/destroystokyo/paper/loottable/PaperLootableInventoryData; -> org.domi.furnace.compat.nms.NmsLootables.entity read=any
   # 서버 같은 이름 원시형 필드(=> server, 몸통 복사 잇기 12-05)
   lootTableSeed:J => server read=owner write
   # 칸 목록(전리품 표를 풀지 않는 날것)·표·한 칸 최대 개수·보는 사람(2026-12-22)

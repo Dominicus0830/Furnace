@@ -2972,8 +2972,8 @@ final class ChunkInternalsImpl implements ChunkInternals {
                 b.setCommand((String) v);
                 b.setSuccessCount(count);
             }
-            case "customName" -> {
-                if (!op.write()) return b.customName();
+            case "name" -> {
+                if (!op.write()) return b.name();
                 b.setCustomName((org.domi.furnace.api.text.Text) v);
             }
             case "lastOutput" -> {
@@ -4578,6 +4578,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
 
     @Override
     public boolean removePotionMix(String key) { return org.domi.furnace.server.item.PotionBrewing.removeCustomMix(key); }
+
+    @Override
+    public int[] recordItem(String item) {
+        var d = org.domi.furnace.server.item.RecordItems.of(item);
+        return d == null ? null : new int[] {d.analogOutput(), d.lengthInTicks()};
+    }
 
     @Override
     public void resetPotionMixes() { org.domi.furnace.server.item.PotionBrewing.resetCustomMixes(); }

@@ -218,8 +218,8 @@ public final class ShimMobValuesProbe {
             var price = new ItemStack(Items.EMERALD, 3);
             var offers = new net.minecraft.world.item.trading.MerchantOffers();
             offers.add(new net.minecraft.world.item.trading.MerchantOffer(price, ItemStack.EMPTY, new ItemStack(Items.BREAD, 6), 0, 16, 2, 0.05F, 0));
-            call(z, "setTradeOffers", offers);
-            var kept = (net.minecraft.world.item.trading.MerchantOffers) get(z, "ZombieVillager$tradeOffers");
+            call(z, "setTradeOffers", offers.createTag());
+            var kept = new net.minecraft.world.item.trading.MerchantOffers((CompoundTag) get(z, "ZombieVillager$tradeOffers"));   // 1.20.1 은 저장 꼴로 든다
             check(out, "kept offers", 1, kept.size());
             check(out, "kept result", 6, kept.get(0).getResult().getCount());
             var gossip = new CompoundTag();

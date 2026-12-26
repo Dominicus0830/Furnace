@@ -65,6 +65,12 @@ public final class NmsLevelStorages {
         }
     }
 
+    /** Paper {@code ChunkStorage#flushWorker}: 지금까지 넣은 지역 파일 읽기·쓰기가 끝날 때까지 기다린다(모든 월드). */
+    @org.domi.furnace.compat.nms.link.LinkTarget(check = "api", mutates = true)
+    public static void flushWorker(Object self) {
+        io.papermc.paper.chunk.system.io.RegionFileIOThread.flush();
+    }
+
     /** server.properties sync-chunk-writes. 서버 없는 시험이면 거짓. */
     public static boolean sync() {
         try {
@@ -144,12 +150,23 @@ public final class NmsLevelStorages {
             if (existingOnly && !Files.exists(path) && !NmsChunks.bridge().hasStored(world, kind, chunkX, chunkZ)) return null;
             return files.computeIfAbsent(ChunkPos.asLong(chunkX >> 5, chunkZ >> 5), k -> {
                 RegionFile f = (RegionFile) NmsBoundBehaviors.allocate(RegionFile.class);
+                // 생성자 없이 만든 보기라 Paper 몸통이 그냥 읽는 공개 칸 둘을 묶기 전에 채운다(파일 경로, 파일마다의 자물쇠)
+                fill(f, "regionFile", path);
+                fill(f, "fileLock", new java.util.concurrent.locks.ReentrantLock(true));
                 NmsBoundCalls.bind(f, new FileView(world, kind, path));
-                // 생성자 없이 만든 보기라 Paper 몸통이 그냥 읽는 공개 칸 둘을 채운다(파일 경로, 파일마다의 자물쇠)
-                NmsBoundFields.setNamed(f, RegionFile.class, "regionFile", "RegionFile#regionFile", path);
-                NmsBoundFields.setNamed(f, RegionFile.class, "fileLock", "RegionFile#fileLock", new java.util.concurrent.locks.ReentrantLock(true));
                 return f;
             });
+        }
+    }
+
+    /** 생성자를 거치지 않은 {@link RegionFile} 의 final 칸 채우기. */
+    private static void fill(RegionFile file, String field, Object value) {
+        try {
+            var f = RegionFile.class.getField(field);
+            f.setAccessible(true);
+            f.set(file, value);
+        } catch (ReflectiveOperationException e) {
+            throw new UnsupportedNmsCall("RegionFile#" + field, "the full shell RegionFile is not loaded");
         }
     }
 

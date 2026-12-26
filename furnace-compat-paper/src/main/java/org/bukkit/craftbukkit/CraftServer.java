@@ -1486,7 +1486,7 @@ public final class CraftServer implements Server {
     /** MapItem.create(NORMAL 배율, 위치·무제한 추적) → 바이옴 미리보기 → "+" 표식. */
     private static org.bukkit.inventory.ItemStack explorerMap(org.bukkit.World world, org.bukkit.Location at, org.bukkit.map.MapCursor.Type icon) {
         var stack = ((org.bukkit.craftbukkit.CraftWorld) world).furnaceHandle().createExplorerMapNow(at.getBlockX(), at.getBlockZ(),
-                org.bukkit.map.MapView.Scale.NORMAL.getValue(), org.bukkit.craftbukkit.map.CraftMapCursor.NAMES.get(icon.getValue()));
+                org.bukkit.map.MapView.Scale.NORMAL.getValue(), org.domi.furnace.compat.paper.MapCursors.NAMES.get(icon.getValue()));
         return org.domi.furnace.compat.paper.CompatItems.copyOf(stack);
     }
 

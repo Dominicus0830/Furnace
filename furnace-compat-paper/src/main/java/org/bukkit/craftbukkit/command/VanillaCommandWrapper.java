@@ -11,7 +11,7 @@ import org.bukkit.command.defaults.BukkitCommand;
  * Paper {@code VanillaCommandWrapper}: 바닐라 명령 노드를 Bukkit 명령으로 비춘 것. 권한 이름 규칙({@link #getPermission})은 Paper 와 같고(NMS 몸통이 부른다),
  * 실행·자동완성도 Paper 처럼 서버 명령 관리자({@code MinecraftServer#getCommands} — 서버 명령 트리)로 한다.
  */
-public class VanillaCommandWrapper extends BukkitCommand {
+public final class VanillaCommandWrapper extends BukkitCommand {
 
     public final CommandNode<CommandSourceStack> vanillaCommand;
 

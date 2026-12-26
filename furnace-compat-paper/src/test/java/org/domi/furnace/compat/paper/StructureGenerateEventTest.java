@@ -3,6 +3,7 @@ package org.domi.furnace.compat.paper;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Path;
+import org.domi.furnace.compat.paper.fixtures.JarCompiler;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,7 +22,6 @@ import org.bukkit.event.world.AsyncStructureSpawnEvent;
 import org.bukkit.generator.structure.Structure;
 import org.domi.furnace.api.world.BlockPos;
 import org.domi.furnace.compat.paper.fixtures.Jars;
-import org.domi.furnace.compat.paper.fixtures.RecorderPlugin;
 import org.domi.furnace.test.FurnaceTestServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -43,12 +43,9 @@ class StructureGenerateEventTest {
 
     @Test
     void cancelledStructureIsNotPlaced() throws Exception {
-        Path jar = Jars.bukkit(tmp.resolve("recorder.jar"), """
-                name: Recorder
-                version: '1'
-                main: org.domi.furnace.compat.paper.fixtures.RecorderPlugin
-                api-version: '1.20'
-                """, Map.of("config.yml", "a: 1\n"), RecorderPlugin.class);
+        // 아무 일도 안 하는 플러그인(리스너 주인). 모든 이벤트를 적는 RecorderPlugin 은 지형 생성 이벤트를 쌓느라 청크가 제때 안 올라온다
+        Path jar = JarCompiler.jar(tmp.resolve("idle.jar"), "name: Recorder\nversion: '1'\nmain: sg.P\napi-version: '1.20'\n",
+                java.util.Map.of("sg.P", "package sg;\npublic final class P extends org.bukkit.plugin.java.JavaPlugin {}\n"));
         try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).multiWorld(true).pluginJar(jar).start()) {
             Refuser refuser = new Refuser();
             Bukkit.getPluginManager().registerEvents(refuser, Bukkit.getPluginManager().getPlugin("Recorder"));

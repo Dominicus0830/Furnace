@@ -174,4 +174,18 @@ public final class PaperAdventure {
         if (source == null) return null;
         return asVanilla(source);
     }
+
+    /** Paper: 그 언어로 번역한 글의 JSON(언어가 null 이면 미국 영어). */
+    public static String asJsonString(final Component component, final java.util.Locale locale) {
+        return net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(translated(component, locale));
+    }
+
+    public static String asJsonString(final net.minecraft.network.chat.Component component, final java.util.Locale locale) {
+        if (component instanceof AdventureComponent wrapped) return asJsonString(wrapped.adventure, locale);
+        return net.minecraft.network.chat.Component.Serializer.toJson(component);
+    }
+
+    private static Component translated(final Component component, final java.util.Locale locale) {
+        return net.kyori.adventure.translation.GlobalTranslator.render(component, locale != null ? locale : java.util.Locale.US);
+    }
 }

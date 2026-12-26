@@ -8,7 +8,7 @@ import org.domi.furnace.api.internal.BlockStateInternals;
  * ({@code initCache}) 정해 두는 값을 서버 블록 표로 다시 계산한다. 모두 고정 표에서 나오므로 어느 스레드에서 읽어도 된다(pure).
  * <ul>
  *   <li>생성자 값(isSuffocating·isViewBlocking·emissiveRendering·instrument·spawnParticlesOnBreak): 바닐라처럼 블록 속성 묶음({@link NmsBlockBehaviourProperties})의 같은 이름 필드.</li>
- *   <li>initCache 값(shapeExceedsCube·isConditionallyFullOpaque·opacityIfCached·emptyCollisionShape): Paper 식 그대로, 캐시(BlockStateBase.Cache)가 있는 상태(동적 모양이 아닌 블록)는
+ *   <li>initCache 값(shapeExceedsCube·conditionallyFullOpaque·opacityIfCached·blockCollisionBehavior): Paper 식 그대로, 캐시(BlockStateBase.Cache)가 있는 상태(동적 모양이 아닌 블록)는
  *       서버가 바닐라에서 뽑은 빈 세계 캐시 값(충돌 모양·빛 가림)으로, 없는 상태는 Paper 의 기본값으로.</li>
  * </ul>
  */
@@ -62,8 +62,44 @@ public final class NmsBlockStateFields {
         return self.getLightBlock(null, null);
     }
 
-    /** Paper(moonrise) initCache: 캐시가 있으면 캐시 충돌 모양이 비었는가, 없으면 거짓. */
-    public static boolean emptyCollisionShape(BlockBehaviour.BlockStateBase self) {
-        return cached(self) && self.getCollisionShape(null, null).isEmpty();
+    // 생성자가 옮겨 담는 값: 바닐라 접근자가 그 필드를 그대로 돌려주므로 접근자의 값이 곧 필드 값이다.
+
+    public static int lightEmission(BlockBehaviour.BlockStateBase self) { return self.getLightEmission(); }
+
+    public static boolean useShapeForLightOcclusion(BlockBehaviour.BlockStateBase self) { return self.useShapeForLightOcclusion(); }
+
+    public static boolean isAir(BlockBehaviour.BlockStateBase self) { return self.isAir(); }
+
+    public static boolean legacySolid(BlockBehaviour.BlockStateBase self) { return self.isSolid(); }
+
+    public static net.minecraft.world.level.material.PushReaction pushReaction(BlockBehaviour.BlockStateBase self) { return self.getPistonPushReaction(); }
+
+    public static net.minecraft.world.level.material.MapColor mapColor(BlockBehaviour.BlockStateBase self) { return self.getMapColor(null, null); }
+
+    public static boolean requiresCorrectToolForDrops(BlockBehaviour.BlockStateBase self) { return self.requiresCorrectToolForDrops(); }
+
+    public static boolean canOcclude(BlockBehaviour.BlockStateBase self) { return self.canOcclude(); }
+
+    public static boolean replaceable(BlockBehaviour.BlockStateBase self) { return self.canBeReplaced(); }
+
+    public static BlockBehaviour.StatePredicate isRedstoneConductor(BlockBehaviour.BlockStateBase self) { return (BlockBehaviour.StatePredicate) prop(self, "isRedstoneConductor"); }
+
+    public static BlockBehaviour.StatePredicate hasPostProcess(BlockBehaviour.BlockStateBase self) { return (BlockBehaviour.StatePredicate) prop(self, "hasPostProcess"); }
+
+    /** Paper CollisionUtil 의 충돌 갈래: 없음 0, 꽉 찬 상자 1, 모름 2, 특별 취급 3. */
+    private static final long COLLISION_EMPTY = 0L, COLLISION_FULL = 1L, COLLISION_UNKNOWN = 2L, COLLISION_SPECIAL = 3L;
+
+    /**
+     * Paper initCache: 상자를 벗어나는 블록과 움직이는 피스톤은 특별 취급, 나머지는 월드·문맥 없이 물은 충돌 모양으로 가른다. 물·용암은 그 물음이
+     * 문맥을 읽다 실패해 모름이다.
+     */
+    public static long blockCollisionBehavior(BlockBehaviour.BlockStateBase self) {
+        if (shapeExceedsCube(self) || self.getBlock() == net.minecraft.world.level.block.Blocks.MOVING_PISTON) return COLLISION_SPECIAL;
+        if (self.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) return COLLISION_UNKNOWN;
+        double[] b = self.getCollisionShape(null, null).furnaceBoxes();
+        if (b.length == 0) return COLLISION_EMPTY;
+        return java.util.Arrays.equals(b, FULL_BOX) ? COLLISION_FULL : COLLISION_UNKNOWN;
     }
+
+    private static final double[] FULL_BOX = {0.0, 0.0, 0.0, 1.0, 1.0, 1.0};
 }

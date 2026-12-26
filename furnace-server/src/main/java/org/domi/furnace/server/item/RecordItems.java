@@ -37,8 +37,11 @@ public final class RecordItems {
 
     private static void disc(String name, int analogOutput, int seconds) { DISCS.put("minecraft:music_disc_" + name, new Disc(analogOutput, seconds * 20)); }
 
+    /** 이름으로(음반이 아니면 null). */
+    public static Disc of(String item) { return DISCS.get(item); }
+
     /** 이 아이템이 음반이면 그 값, 아니면 null. */
     public static Disc of(ItemStack stack) {
-        return stack == null || stack.isEmpty() ? null : DISCS.get(ItemContext.name("minecraft:item", stack.itemId()));
+        return stack == null || stack.isEmpty() ? null : of(ItemContext.name("minecraft:item", stack.itemId()));
     }
 }

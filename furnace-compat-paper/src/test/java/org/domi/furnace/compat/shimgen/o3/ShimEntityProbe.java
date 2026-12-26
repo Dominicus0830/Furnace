@@ -197,7 +197,10 @@ public final class ShimEntityProbe {
     static Object[] itemsById(SynchedEntityData d) throws Exception {
         Field f = SynchedEntityData.class.getDeclaredField("itemsById");
         f.setAccessible(true);
-        return (Object[]) f.get(d);
+        var map = (it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>) f.get(d);   // 1.20.1 은 번호 → 칸 표
+        Object[] out = new Object[map.size()];
+        for (int i = 0; i < out.length; i++) out[i] = map.get(i);
+        return out;
     }
 
     static Object field(Object o, String name) throws Exception {

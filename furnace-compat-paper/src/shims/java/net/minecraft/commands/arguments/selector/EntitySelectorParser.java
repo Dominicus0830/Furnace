@@ -40,7 +40,7 @@ class EntitySelectorParser {
     private Double deltaZ;
     private WrappedMinMaxBounds rotX;
     private WrappedMinMaxBounds rotY;
-    private final List<Predicate<Entity>> predicates;
+    private Predicate<Entity> predicate;
     private BiConsumer<Vec3, List<? extends Entity>> order;
     private boolean currentEntity;
     private String playerName;
@@ -72,7 +72,7 @@ class EntitySelectorParser {
         this.level = MinMaxBounds.Ints.ANY;
         this.rotX = WrappedMinMaxBounds.ANY;
         this.rotY = WrappedMinMaxBounds.ANY;
-        this.predicates = new ArrayList<>();
+        this.predicate = entity -> true;
         this.order = EntitySelector.ORDER_ARBITRARY;
         this.suggestions = (builder, consumer) -> builder.buildFuture(); // 바닐라 SUGGEST_NOTHING 과 같은 일
         this.reader = reader;
@@ -84,7 +84,7 @@ class EntitySelectorParser {
     }
 
     /**
-     * Paper parse(Z): @ 로 시작하면 허락(allowSelectors 만 본다)·빠진 종류·모르는 종류(@a·@e·@n·@p·@r·@s 밖)를 바닐라 오류 상수로 — MessageArgument 가 이 두
+     * Paper parse(Z): @ 로 시작하면 허락(allowSelectors 만 본다)·빠진 종류·모르는 종류(@a·@e·@p·@r·@s 밖)를 바닐라 오류 상수로 — MessageArgument 가 이 두
      * 종류 오류를 같은 상수인지로 골라 건너뛴다. 권한 넘기기면 선택자를 쓴 것으로 치지 않는다(실행 때 선택자 권한 검사 없음).
      */
     public EntitySelector parse(boolean overridePermissions) throws CommandSyntaxException {
@@ -95,7 +95,7 @@ class EntitySelectorParser {
             if (!this.reader.canRead()) throw org.domi.furnace.compat.nms.NmsSelectors.parserError("ERROR_MISSING_SELECTOR_TYPE").createWithContext(this.reader);
             int at = this.reader.getCursor();
             char c = this.reader.read();
-            if ("aenprs".indexOf(c) < 0) {
+            if ("aeprs".indexOf(c) < 0) {
                 this.reader.setCursor(at);
                 throw org.domi.furnace.compat.nms.NmsSelectors.unknownSelectorType().createWithContext(this.reader, "@" + c);
             }

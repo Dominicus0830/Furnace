@@ -213,6 +213,29 @@ class PlayEventThreadTest {
         return p;
     }
 
+    /** ChunkMap.addEntity(플레이어): 접속하거나 되살아나면 움직이지 않아도 둘레의 엔티티가 보인다. 죽고 20틱 뒤에는 보지 않는다. */
+    @Test
+    void entitiesAreTrackedAgainAfterRespawnWithoutMoving() throws Exception {
+        try (TestClient c = TestClient.join(port, "Alex")) {
+            Player p = online(c);
+            var pig = new java.util.concurrent.CompletableFuture<org.domi.furnace.server.entity.Entity>();
+            var spawn = core.world().defaultSpawn();
+            core.world().runAt(p.x(), p.z(), r -> {
+                var e = org.domi.furnace.server.entity.Entities.create(r.level(), "minecraft:pig");
+                ((org.domi.furnace.server.entity.Mob) e).setNoAi(true);
+                e.setPos(spawn.playerX() + 2, spawn.playerY(), spawn.playerZ() + 2);
+                r.level().addFreshEntity(e);
+                pig.complete(e);
+            });
+            var e = pig.get(10, TimeUnit.SECONDS);
+            until(() -> e.tracker.viewersAnyThread().contains(p), "놓은 엔티티가 보인다");
+            core.world().runAt(p.x(), p.z(), r -> p.vitals().kill());
+            until(() -> p.chunkUntracked() && e.tracker.viewersAnyThread().isEmpty(), "죽고 20틱 뒤 추적에서 빠진다");
+            respawn(c);
+            until(() -> p.vitals().health() > 0 && e.tracker.viewersAnyThread().contains(p), "되살아나면 다시 보인다");
+        }
+    }
+
     /** 리스폰 처리기는 region 틱 스레드에서 돌아 블록을 바로 읽고, 바꾼 자리로 되살아난다. 막힌 동안에도 다른 접속의 응답은 온다. */
     @Test
     void respawnEventRunsOnARegionAndDoesNotStallOtherConnections() throws Exception {

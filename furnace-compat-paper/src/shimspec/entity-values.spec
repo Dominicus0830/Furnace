@@ -81,5 +81,8 @@ class net.minecraft.world.entity.player.Abilities
   getFlyingSpeed -> @hand read=any
   getWalkingSpeed -> @hand read=any
 # 물약(구름·물약 양조가 쥐는 레지스트리 값)
+ref net.minecraft.world.item.alchemy.PotionUtils
+  getPotion(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/alchemy/Potion;
+  setPotion
 ref net.minecraft.world.item.alchemy.Potion
   byName

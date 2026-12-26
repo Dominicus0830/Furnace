@@ -10,7 +10,7 @@ import org.bukkit.NamespacedKey;
  * Paper CraftGameEvent: 등록표의 게임 이벤트 하나. {@link org.bukkit.GameEvent} 의 상수도 이 형이고, NMS 값({@link #getHandle()})은 처음 물을 때 서버 등록표에서 찾는다
  * (상수는 서버가 켜지기 전에도 읽힌다).
  */
-public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.craftbukkit.util.Handleable<GameEvent> {
+public class CraftGameEvent extends org.bukkit.GameEvent {
 
     /** NMS 값은 반경만 든 레코드라 반경이 같으면 equals 가 같다 — 객체로 가린다(바닐라 등록표와 같다). */
     private static final Map<GameEvent, org.bukkit.GameEvent> BY_HANDLE = Collections.synchronizedMap(new IdentityHashMap<>());
@@ -58,7 +58,6 @@ public class CraftGameEvent extends org.bukkit.GameEvent implements org.bukkit.c
         return ((CraftGameEvent) bukkit).getHandle();
     }
 
-    @Override
     public GameEvent getHandle() {
         GameEvent h = handle;
         if (h == null) handle = h = org.domi.furnace.compat.nms.NmsGameEventRegistry.event(key.toString());

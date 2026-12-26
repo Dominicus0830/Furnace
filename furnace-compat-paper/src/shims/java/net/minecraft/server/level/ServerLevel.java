@@ -26,6 +26,16 @@ class ServerLevel {
     public io.papermc.paper.chunk.system.scheduling.ChunkTaskScheduler furnaceChunkScheduler() { return chunkTaskScheduler; }
 
     /**
+     * Paper: 네모 안의 청크를 그 단계까지 모두 불러온 뒤 onLoad 를 한 번 부른다(못 만든 청크는 목록에서 빠진다). 그때까지 청크마다 티켓으로 붙잡고, 끝나면 1틱 티켓을 남긴다.
+     * Paper 는 청크마다 주 스레드에서 세지만 Furnace 는 청크의 주인 스레드마다 끝나므로 목록을 잠가 모은다. onLoad 는 마지막 청크가 끝난 스레드에서 부른다.
+     */
+    public final void loadChunksAsync(int minChunkX, int maxChunkX, int minChunkZ, int maxChunkZ, net.minecraft.world.level.chunk.ChunkStatus chunkStatus,
+                                      ca.spottedleaf.concurrentutil.executor.standard.PrioritisedExecutor.Priority priority,
+                                      java.util.function.Consumer<java.util.List<net.minecraft.world.level.chunk.ChunkAccess>> onLoad) {
+        org.domi.furnace.compat.nms.NmsChunkLoads.loadAll(this, minChunkX, maxChunkX, minChunkZ, maxChunkZ, chunkStatus, priority, onLoad);
+    }
+
+    /**
      * Paper 의 BlockPhysicsEvent 구독자 표지. Paper 는 틱마다 구독자가 있는지로 정하지만(없으면 이벤트를 만들지 않는 최적화)
      * 구독자가 없을 때 이벤트를 불러도 관측 결과는 같으므로(취소할 쪽이 없다) 늘 참이다.
      */
@@ -578,5 +588,25 @@ class ServerLevel {
             for (var part : dragon.getSubEntities()) if (part.getId() == id) return part;
         }
         return null;
+    }
+
+    /** Paper: 그 자리 둘레의 플레이어 가운데 조건에 맞는 가장 가까운 사람. */
+    public final ServerPlayer getNearestPlayer(net.minecraft.world.entity.ai.targeting.TargetingConditions condition, net.minecraft.world.entity.LivingEntity source,
+                                               double centerX, double centerY, double centerZ) {
+        return org.domi.furnace.compat.nms.NmsNearbyPlayers.nearest(this, net.minecraft.util.Mth.floor(centerX) >> 4, net.minecraft.util.Mth.floor(centerZ) >> 4,
+                centerX, centerY, centerZ, Double.MAX_VALUE, p -> condition.test(source, (ServerPlayer) p));
+    }
+
+    /** Paper: 상자 안에서 조건에 맞는 플레이어들. */
+    public List<net.minecraft.world.entity.player.Player> getNearbyPlayers(net.minecraft.world.entity.ai.targeting.TargetingConditions targetPredicate,
+                                                                           net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.phys.AABB box) {
+        int x = net.minecraft.util.Mth.floor((box.maxX + box.minX) * 0.5) >> 4, z = net.minecraft.util.Mth.floor((box.maxZ + box.minZ) * 0.5) >> 4;
+        List<net.minecraft.world.entity.player.Player> out = new java.util.ArrayList<>();
+        for (ServerPlayer p : org.domi.furnace.compat.nms.NmsNearbyPlayers.around(this, x, z)) {
+            double px = p.getX(), py = p.getY(), pz = p.getZ();
+            boolean inside = px >= box.minX && px < box.maxX && py >= box.minY && py < box.maxY && pz >= box.minZ && pz < box.maxZ;
+            if (inside && targetPredicate.test(entity, p)) out.add(p);
+        }
+        return out;
     }
 }

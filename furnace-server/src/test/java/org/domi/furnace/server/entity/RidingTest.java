@@ -188,7 +188,6 @@ class RidingTest {
         var tracker = new EntityTracker(c, 160);
         EntityTracker.Viewers v = new EntityTracker.Viewers() {
             @Override public int viewDistance(Player p) { return 10; }
-            @Override public boolean chunkTracked(Player p, int cx, int cz) { return true; }
         };
         tracker.updatePlayer(viewer, v);
         assertArrayEquals(new int[] {z.id()}, passengersPacket(drain(ch), c.id()), "보기 시작할 때 승객 목록");

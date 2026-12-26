@@ -75,6 +75,9 @@ class ChunkStatus {
 
     public ChunkStatus getParent() { return parent; }
 
+    /** Paper: 저장된 청크를 불러올 때 이 단계에서 할 일이 없는가(1.20.1 에서 할 일이 있는 단계는 넷이다). */
+    public final boolean isEmptyLoadStatus() { return this != STRUCTURE_STARTS && this != INITIALIZE_LIGHT && this != LIGHT && this != FULL; }
+
     /** 바닐라: 레지스트리에서 찾고 없으면 기본값(empty). */
     public static ChunkStatus byName(String name) {
         ResourceLocation loc = ResourceLocation.tryParse(name);

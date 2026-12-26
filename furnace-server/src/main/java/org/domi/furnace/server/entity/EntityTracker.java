@@ -20,11 +20,9 @@ import org.domi.furnace.server.net.protocol.play.TeleportEntity;
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.ai.behavior.EntityTracker")
 public final class EntityTracker {
 
-    /** 보는 플레이어 쪽에서 필요한 것: 시야 거리(청크)·그 청크가 보내졌는지. */
+    /** 보는 플레이어 쪽에서 필요한 것: 시야 거리(청크). 1.20.1 은 그 청크를 받았는지는 보지 않는다. */
     public interface Viewers {
         int viewDistance(Player p);
-
-        boolean chunkTracked(Player p, int chunkX, int chunkZ);
 
         /** p 가 e 를 새로 보기 시작했다(seenBy 에 들어감) — 레벨이 플레이어별 "보는 엔티티" 색인을 고친다(T-017). */
         default void startedSeeing(Player p, Entity e) {}
@@ -127,7 +125,7 @@ public final class EntityTracker {
         double dx = p.x() - entity.x(), dz = p.z() - entity.z();
         double r = Math.min(range, v.viewDistance(p) * 16);
         // chunkUntracked: 죽고 20틱 뒤 ChunkMap 에서 빠진 플레이어는 리스폰까지 아무것도 보지 않는다
-        return !p.chunkUntracked() && dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p) && v.chunkTracked(p, entity.chunkX(), entity.chunkZ())
+        return !p.chunkUntracked() && dx * dx + dz * dz <= r * r && entity.broadcastToPlayer(p)
                 && org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, entity.uuid());   // 플러그인 숨기기(규칙이 없으면 바로 참)
     }
 
