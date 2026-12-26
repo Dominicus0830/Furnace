@@ -1,6 +1,7 @@
 // 표지판 시험: 저장 왕복·앞뒤 판정·편집 화면 열기와 글 바꾸기·염료/발광/밀랍·클릭 명령·편집 허락 해제·패킷 바이트.
 package org.domi.furnace.server.block;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.api.GameVersion;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -282,7 +283,7 @@ class SignBlockEntityTest {
         assertEquals(packed, b.readLong());
         assertFalse(b.readBoolean());
         assertEquals(0, b.readableBytes());
-        assertEquals(0x34, new OpenSignEditor(0, 0, 0, true).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_OPEN_SIGN_EDITOR, new OpenSignEditor(0, 0, 0, true).id());
 
         ByteBuf d = Unpooled.buffer();
         NbtCompound t = new NbtCompound();
@@ -293,7 +294,7 @@ class SignBlockEntityTest {
         // pos 0(8바이트) · VarInt 7 · 이름 없는 compound{ byte "is_waxed" 1 } · END
         byte[] expect = {0, 0, 0, 0, 0, 0, 0, 0, 7, 10, 1, 0, 8, 'i', 's', '_', 'w', 'a', 'x', 'e', 'd', 1, 0};
         assertArrayEquals(expect, out);
-        assertEquals(0x07, new BlockEntityDataPacket(0, 0, 0, 7, t).id());
+        assertEquals(PacketIds.PLAY_CLIENTBOUND_BLOCK_ENTITY_DATA, new BlockEntityDataPacket(0, 0, 0, 7, t).id());
     }
 
     @Test

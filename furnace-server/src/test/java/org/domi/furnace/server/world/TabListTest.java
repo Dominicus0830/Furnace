@@ -135,7 +135,7 @@ class TabListTest {
         for (int t = 0; t < 8; t++) { tick(A); all.addAll(ids()); }
         assertTrue(all.contains(PlayerInfoUpdate.ID), "멀리 있어도 탭엔 올라가야 한다: " + all);
         assertFalse(all.contains(PlayerInfoRemove.ID), "접속 중이면 유지: " + all);
-        assertFalse(all.contains(org.domi.furnace.server.net.protocol.play.SpawnEntity.ID), "엔티티는 스폰되면 안 된다: " + all);
+        assertFalse(all.contains(org.domi.furnace.server.net.protocol.play.AddPlayer.ID), "엔티티는 스폰되면 안 된다: " + all);
         tgt.markDisconnected();
         tick(far);
         all.clear();

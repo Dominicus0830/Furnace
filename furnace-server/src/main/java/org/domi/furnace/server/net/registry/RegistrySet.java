@@ -1,5 +1,5 @@
-// configuration 단계에서 보낼 동기화 레지스트리별 엔트리 id 목록을 리소스에서 로드/조회.
-// 데이터 팩·플러그인이 더한(또는 덮어쓴) 항목은 네트워크 NBT 데이터를 함께 들고 있다(클라가 아는 팩에 없으니 보내야 한다).
+// 클라이언트에 보낼 동기화 레지스트리별 엔트리 id 목록을 리소스에서 로드/조회. 보낼 때의 모양은 RegistryCodec.
+// 데이터 팩·플러그인이 더한(또는 덮어쓴) 항목은 네트워크 NBT 데이터를 함께 들고 있다.
 package org.domi.furnace.server.net.registry;
 
 import org.domi.furnace.api.GameVersion;
@@ -21,12 +21,14 @@ public final class RegistrySet {
 
     // 삽입 순서 유지 — 레지스트리 순서/엔트리 순서가 곧 클라가 받는 인덱스가 된다.
     private final Map<String, List<String>> registries;
-    // 데이터 팩·플러그인 항목의 전송 데이터(hasData=true 로 보낼 NBT). 바닐라 core 항목은 클라가 알려진 팩에서 채우므로 여기 없다.
+    // 데이터 팩·플러그인 항목의 전송 데이터(hasData=true 로 보낼 NBT). 바닐라 항목은 core 가 준다.
     private final Map<String, Map<String, NbtCompound>> data;
     // 늦은 꼬리: 시작 뒤(첫 접속 전) 플러그인이 끝에 붙인 항목. 같은 뿌리에서 나온 세트가 모두 같은 꼬리를 본다.
     private final LateTail tail;
-    // 바닐라 core 항목의 내용(없으면 null) — minecraft:core 를 모른다고 답한 클라에게만 보낸다. 처음 쓸 때 만든다.
+    // 바닐라 항목의 내용(없으면 null). 처음 쓸 때 만든다.
     private final CoreData core;
+    // 게임 시작 패킷에 싣는 전체 NBT. 첫 접속 때 한 번 만들고 그대로 쓴다.
+    private volatile NbtCompound codec;
 
     /** 바닐라 core 항목의 전송 데이터. 모르는 항목(바닐라 데이터를 읽지 못한 환경)은 null. */
     @FunctionalInterface
@@ -48,10 +50,21 @@ public final class RegistrySet {
     /** 바닐라 core 항목의 내용을 단 세트(나머지는 그대로). */
     public RegistrySet withCore(CoreData coreData) { return new RegistrySet(registries, data, tail, coreData); }
 
-    /** 바닐라 core 항목까지 포함한 전송 데이터(클라가 minecraft:core 를 모를 때). 구할 수 없으면 null. */
+    /** 바닐라 core 항목까지 포함한 전송 데이터. 구할 수 없으면 null. */
     public NbtCompound fullData(String registry, String entry) {
         NbtCompound d = data(registry, entry);
         return d != null || core == null ? d : core.data(registry, entry);
+    }
+
+    /** 게임 시작 패킷의 레지스트리 NBT. 첫 접속이 부르면 늦은 꼬리를 닫는다(그 뒤에는 내용이 바뀌지 않는다). */
+    public NbtCompound networkCodec() {
+        NbtCompound c = codec;
+        if (c != null) return c;
+        synchronized (tail) {
+            tail.close();
+            if (codec == null) codec = RegistryCodec.encode(this);
+            return codec;
+        }
     }
 
     /** 늦게 붙일 수 있는 레지스트리(Paper 에서 플러그인이 얼림을 풀고 넣는 바이옴 — Terra 등). */

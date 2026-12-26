@@ -25,7 +25,7 @@ public final class PacketLayoutLock {
     /**
      * 패킷 하나의 모양.
      *
-     * @param form       정의 방식: composite · codec · unit · expr · multi · none
+     * @param form       정의 방식: composite · codec · unit · expr · multi · write · none
      * @param customKind 손으로 남는 이유의 종류(branch·expr·multi·no-static-init…), 없으면 null
      * @param tokens     와이어 순서. customKind 가 있으면 분기 전까지의 일부일 수 있다
      */

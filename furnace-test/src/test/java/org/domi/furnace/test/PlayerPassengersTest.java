@@ -1,6 +1,7 @@
 // 플레이어 위에 태우기(바닐라 passenger.startRiding(player, true)): 자리·set_passengers·이동·region 넘기기·텔레포트 거절·죽음·퇴장·이벤트. 실제 연결로 본다.
 package org.domi.furnace.test;
 
+import org.domi.furnace.server.net.protocol.PacketIds;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
@@ -140,7 +141,7 @@ class PlayerPassengersTest {
         assertEquals(base.uuid(), mid.player().vehicle().orElseThrow().uniqueId());
 
         // 가운데가 웅크리면(player_input) 내리고, 그 위 사람은 그대로 탄 채다
-        mid.sendPacket(0x26, b -> { b.writeFloat(0); b.writeFloat(0); b.writeByte(2); });
+        mid.sendPacket(PacketIds.PLAY_SERVERBOUND_PLAYER_INPUT, b -> { b.writeFloat(0); b.writeFloat(0); b.writeByte(2); });
         server.tick(2);
         mid.sync();
         assertNull(m.vehicle());

@@ -18,6 +18,7 @@ import org.domi.furnace.server.entity.EntityIdAllocator;
 import org.domi.furnace.server.net.NetworkServer;
 import org.domi.furnace.server.net.ServerLoginContext;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.domi.furnace.server.players.GameProfile;
 import org.domi.furnace.server.sched.FurnaceSchedulerImpl;
 import org.junit.jupiter.api.Test;
@@ -42,28 +43,23 @@ class PlayerCommandsTest {
                 s.setSoTimeout(15000);
                 OutputStream out = s.getOutputStream();
                 InputStream in = s.getInputStream();
-                write(out, 0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
-                write(out, 0x00, b -> { Types.writeString(b, "Tester"); Types.writeUuid(b, new UUID(0, 0)); });
-                assertEquals(0x02, Types.readVarInt(read(in)), "Login Success");
-                write(out, 0x03, null);                                     // Login Acknowledged
-                write(out, 0x07, b -> Types.writeVarInt(b, 0));              // Known Packs
-                int id;
-                do { id = Types.readVarInt(read(in)); } while (id != 0x03); // Finish Configuration
-                write(out, 0x03, null);                                     // Ack Finish
+                write(out, PacketIds.HANDSHAKE_SERVERBOUND_INTENTION, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+                write(out, PacketIds.LOGIN_SERVERBOUND_HELLO, b -> { Types.writeString(b, "Tester"); b.writeBoolean(true); Types.writeUuid(b, new UUID(0, 0)); });
+                assertEquals(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE, Types.readVarInt(read(in)), "Login Success");
                 boolean sawEvent = false, sawTree = false;
                 while (!(sawEvent && sawTree)) {
                     ByteBuf f = read(in);
                     int pid = Types.readVarInt(f);
-                    if (pid == 0x1F) { f.readInt(); assertEquals(28, f.readByte(), "OP 4 → 이벤트 28"); sawEvent = true; }
-                    if (pid == 0x11) sawTree = true;
+                    if (pid == PacketIds.PLAY_CLIENTBOUND_ENTITY_EVENT) { f.readInt(); assertEquals(28, f.readByte(), "OP 4 → 이벤트 28"); sawEvent = true; }
+                    if (pid == PacketIds.PLAY_CLIENTBOUND_COMMANDS) sawTree = true;
                 }
-                write(out, 0x04, b -> Types.writeString(b, "list"));
+                write(out, PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> org.domi.furnace.server.net.TestClient.writeCommand(b, "list"));
                 assertTrue(awaitSystemChat(in).contains("commands.list.players"));
-                write(out, 0x04, b -> Types.writeString(b, "nope"));
+                write(out, PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> org.domi.furnace.server.net.TestClient.writeCommand(b, "nope"));
                 assertTrue(awaitSystemChat(in).contains("command.unknown.command"));
-                write(out, 0x0B, b -> { Types.writeVarInt(b, 42); Types.writeString(b, "/whitelist add "); });
+                write(out, PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION, b -> { Types.writeVarInt(b, 42); Types.writeString(b, "/whitelist add "); });
                 ByteBuf resp;
-                do { resp = read(in); } while (Types.readVarInt(resp) != 0x10);
+                do { resp = read(in); } while (Types.readVarInt(resp) != PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS);
                 assertEquals(42, Types.readVarInt(resp), "자동완성 transaction id");
             }
         } finally {
@@ -72,11 +68,11 @@ class PlayerCommandsTest {
         }
     }
 
-    /** 다음 시스템 채팅(0x6C)의 NBT 내용을 대충 문자열로(번역 키 확인용). 접속 알림(joined)은 건너뛴다. */
+    /** 다음 시스템 채팅의 JSON 내용을 대충 문자열로(번역 키 확인용). 접속 알림(joined)은 건너뛴다. */
     private static String awaitSystemChat(InputStream in) throws Exception {
         while (true) {
             ByteBuf f = read(in);
-            if (Types.readVarInt(f) == 0x6C) {
+            if (Types.readVarInt(f) == PacketIds.PLAY_CLIENTBOUND_SYSTEM_CHAT) {
                 byte[] rest = new byte[f.readableBytes()];
                 f.readBytes(rest);
                 String s = new String(rest, java.nio.charset.StandardCharsets.ISO_8859_1);

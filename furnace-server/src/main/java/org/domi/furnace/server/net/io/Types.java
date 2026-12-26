@@ -81,6 +81,9 @@ public final class Types {
         buf.writeBytes(bytes);
     }
 
+    /** 바닐라 writeComponent: 글을 JSON 문자열로. */
+    public static void writeText(ByteBuf buf, org.domi.furnace.api.text.Text text) { writeString(buf, text.toJson()); }
+
     public static UUID readUuid(ByteBuf buf) {
         return new UUID(buf.readLong(), buf.readLong());
     }

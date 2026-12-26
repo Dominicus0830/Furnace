@@ -682,12 +682,10 @@ public final class ProtocolTable implements ProtocolCodec {
         codec(Serverbound.USE_ITEM, (id, b) -> {
             Hand h = hand(Types.readVarInt(b));
             int seq = Types.readVarInt(b);
-            return new ServerboundUseItemPacket(h, seq, b.readFloat(), b.readFloat());
+            return new ServerboundUseItemPacket(h, seq);
         }, (p, o) -> {
             Types.writeVarInt(o, p.hand().ordinal());
             Types.writeVarInt(o, p.sequence());
-            o.writeFloat(p.yaw());
-            o.writeFloat(p.pitch());
             return id(Serverbound.USE_ITEM);
         });
         codec(Serverbound.USE_ITEM_ON, (id, b) -> {

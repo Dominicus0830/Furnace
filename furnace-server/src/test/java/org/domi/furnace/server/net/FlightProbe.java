@@ -6,6 +6,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.domi.furnace.server.net.io.Types;
+import org.domi.furnace.server.net.protocol.PacketIds;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +25,6 @@ class FlightProbe {
         List<Long> latencies = Collections.synchronizedList(new ArrayList<>());
         double[] pos = new double[3];
         AtomicInteger teleport = new AtomicInteger(-1);
-        AtomicInteger batches = new AtomicInteger();
         AtomicInteger chunksIn = new AtomicInteger(), resyncs = new AtomicInteger();
         Object lock = new Object();
         Thread reader = new Thread(() -> {
@@ -33,7 +33,7 @@ class FlightProbe {
                     ByteBuf f = c.read();
                     int id = Types.readVarInt(f);
                     switch (id) {
-                        case 0x27 -> {
+                        case PacketIds.PLAY_CLIENTBOUND_LEVEL_CHUNK_WITH_LIGHT -> {
                             int x = f.readInt(), z = f.readInt();
                             long k = key(x, z);
                             have.add(k);
@@ -41,17 +41,16 @@ class FlightProbe {
                             Long t = wanted.remove(k);
                             if (t != null) latencies.add(System.nanoTime() - t);
                         }
-                        case 0x21 -> { long k = f.readLong(); have.remove(key((int) k, (int) (k >> 32))); have.remove(k); }
-                        case 0x0C -> { batches.incrementAndGet(); c.write(0x08, b -> b.writeFloat(64f)); }
-                        case 0x26 -> { long v = f.readLong(); c.write(0x18, b -> b.writeLong(v)); }
-                        case 0x40 -> {
+                        case PacketIds.PLAY_CLIENTBOUND_FORGET_LEVEL_CHUNK -> { int x = f.readInt(), z = f.readInt(); have.remove(key(x, z)); }
+                        case PacketIds.PLAY_CLIENTBOUND_KEEP_ALIVE -> { long v = f.readLong(); c.write(PacketIds.PLAY_SERVERBOUND_KEEP_ALIVE, b -> b.writeLong(v)); }
+                        case PacketIds.PLAY_CLIENTBOUND_PLAYER_POSITION -> {
                             synchronized (lock) {
                                 pos[0] = f.readDouble(); pos[1] = f.readDouble(); pos[2] = f.readDouble();
                             }
                             f.readFloat(); f.readFloat(); f.readByte();
                             teleport.set(Types.readVarInt(f));
                             resyncs.incrementAndGet();
-                            if (resyncs.get() > 1) { int tid = teleport.get(); c.write(0x00, b -> Types.writeVarInt(b, tid)); }
+                            if (resyncs.get() > 1) { int tid = teleport.get(); c.write(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, tid)); }
                         }
                         default -> { }
                     }
@@ -61,7 +60,7 @@ class FlightProbe {
         reader.setDaemon(true);
         reader.start();
         while (teleport.get() < 0) Thread.sleep(10);
-        c.write(0x00, b -> Types.writeVarInt(b, teleport.get()));
+        c.write(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, teleport.get()));
         Thread.sleep(8000); // 처음 시야를 받게 둔다
         double x, y, z;
         synchronized (lock) { x = pos[0]; y = 160; z = pos[2]; }
@@ -73,7 +72,7 @@ class FlightProbe {
             x += diag ? speed / Math.sqrt(2) : speed;
             if (diag) z += speed / Math.sqrt(2);
             final double fx = x, fy = y, fz = z;
-            c.write(0x1A, b -> { b.writeDouble(fx); b.writeDouble(fy); b.writeDouble(fz); b.writeBoolean(false); });
+            c.write(PacketIds.PLAY_SERVERBOUND_MOVE_PLAYER_POS, b -> { b.writeDouble(fx); b.writeDouble(fy); b.writeDouble(fz); b.writeBoolean(false); });
             int cx = (int) Math.floor(x) >> 4, cz = (int) Math.floor(z) >> 4;
             if (cx != lastCx || cz != lastCz) {
                 long now = System.nanoTime();
@@ -100,8 +99,8 @@ class FlightProbe {
         List<Long> l;
         synchronized (latencies) { l = new ArrayList<>(latencies); }
         Collections.sort(l);
-        System.out.printf("PROBE speed=%.2f b/t diag=%s vd=%d: avg missing(view)=%.1f/%d avg missing(r3)=%.1f max(r3)=%d batches=%d%n",
-                speed, diag, vd, missSum / (double) samples, (2 * vd + 1) * (2 * vd + 1), nearMissSum / (double) samples, maxNear, batches.get());
+        System.out.printf("PROBE speed=%.2f b/t diag=%s vd=%d: avg missing(view)=%.1f/%d avg missing(r3)=%.1f max(r3)=%d%n",
+                speed, diag, vd, missSum / (double) samples, (2 * vd + 1) * (2 * vd + 1), nearMissSum / (double) samples, maxNear);
         if (!l.isEmpty()) System.out.printf("PROBE latency ms: p50=%d p90=%d p99=%d max=%d n=%d, never-arrived=%d%n",
                 l.get(l.size() / 2) / 1_000_000, l.get(l.size() * 9 / 10) / 1_000_000, l.get(l.size() * 99 / 100) / 1_000_000,
                 l.get(l.size() - 1) / 1_000_000, l.size(), wanted.size());

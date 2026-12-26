@@ -151,7 +151,7 @@ class CustomItemsApiTest {
         Player p = player(inv);
         at(r -> {
             r.adopt(p);
-            r.handleUseItem(p, 0, 1, 0f, 0f);
+            r.handleUseItem(p, 0, 1);
             return null;
         });
         assertEquals(List.of(t.key()), seen);

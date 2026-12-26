@@ -85,7 +85,7 @@
 | `bungeecord` | ON/OFF | false | true|false | BungeeCord 레거시 IP 포워딩. velocity-secret 과 함께 쓸 수 없다 | online-mode 조합 경고 |
 | `proxy-required-message` | 글 | (빈 값) | 아무 글 | 프록시를 거치지 않은 접속에 보이는 안내문. 비우면 Paper·Spigot 문구 | |
 | `hide-hashed-seed` | ON/OFF | false | true\|false | 클라이언트에 보내는 hashed seed 를 섞는다. 바닐라와 달리 바이옴 경계 색이 조금 다를 수 있다 | |
-| `chat.strict-order` | ON/OFF | true | true|false | true(바닐라): 순서가 어긋난 채팅이면 서명 체인을 끊는다. false: 그 메시지만 버린다 |  |
+| `chat.strict-order` | ON/OFF | true | true|false | true(바닐라): 순서가 어긋난 채팅이면 접속을 끊는다. false: 그 메시지만 버린다 |  |
 | `chat.unsigned-as-system` | ON/OFF | false | true|false | 채팅을 서명 없는 시스템 메시지로 보낸다(채팅 신고 불가) | true 면 경고 |
 | `server-brand` | 글자 | Furnace | - | F3 서버 브랜드와 level.dat ServerBrands |  |
 | `announce-sleep-status` | ON/OFF | true | true|false | 자는 사람 수·밤 건너뛰기 액션바 |  |

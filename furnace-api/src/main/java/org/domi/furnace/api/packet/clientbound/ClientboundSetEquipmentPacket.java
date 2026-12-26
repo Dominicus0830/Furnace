@@ -13,7 +13,7 @@ import org.domi.furnace.api.packet.PacketTypes;
 public record ClientboundSetEquipmentPacket(int entityId, List<Entry> slots) implements ClientboundPacket, FieldBacked {
 
     /** 바닐라 EquipmentSlot 상수 이름. */
-    public enum Slot { MAINHAND, OFFHAND, FEET, LEGS, CHEST, HEAD, BODY }
+    public enum Slot { MAINHAND, OFFHAND, FEET, LEGS, CHEST, HEAD }
 
     public record Entry(Slot slot, ItemStack item) {}
 

@@ -73,7 +73,7 @@ public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
                 Types.writeVarInt(buf, 1);
                 Types.writeUuid(buf, uuid);
                 buf.writeBoolean(listName != null);
-                if (listName != null) buf.writeBytes(listName.networkNbt());
+                if (listName != null) Types.writeText(buf, listName);
             }
         };
     }
@@ -107,7 +107,7 @@ public record PlayerInfoUpdate(List<Entry> entries) implements Packet {
             buf.writeBoolean(true);             // update_listed
             Types.writeVarInt(buf, e.latencyMs());
             buf.writeBoolean(e.listName() != null);   // update_display_name: 탭 표시 이름(없으면 기본 이름)
-            if (e.listName() != null) buf.writeBytes(e.listName().networkNbt());
+            if (e.listName() != null) Types.writeText(buf, e.listName());
         }
     }
 }
