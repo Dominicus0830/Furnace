@@ -10,7 +10,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
@@ -76,6 +75,39 @@ public class OracleMain {
 
     private static final OracleRngTrace ORACLE_RNG_TRACE = new OracleRngTrace();
 
+    /** 서버 jar 의 {@code data/minecraft/tags/<kind>} 전부를 레지스트리에 묶는다. 안쪽 태그(#)는 펼치고 순서는 파일 그대로다. */
+    private static <T> void bindTags(Registry<T> registry, String kind) throws java.io.IOException {
+        java.net.URL one = OracleMain.class.getResource("/data/minecraft/tags/" + kind + "/" + (kind.equals("blocks") ? "dirt" : "water") + ".json");
+        if (one == null) throw new IllegalStateException("서버 jar 에 " + kind + " 태그가 없다");
+        java.util.Map<String, java.util.List<String>> raw = new java.util.TreeMap<>();
+        java.net.JarURLConnection connection = (java.net.JarURLConnection) one.openConnection();
+        try (java.nio.file.FileSystem jar = java.nio.file.FileSystems.newFileSystem(Path.of(java.net.URI.create(connection.getJarFileURL().toString())))) {
+            Path root = jar.getPath("/data/minecraft/tags/" + kind);
+            try (java.util.stream.Stream<Path> files = Files.walk(root)) {
+                for (Path file : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".json"))::iterator) {
+                    java.util.List<String> values = new java.util.ArrayList<>();
+                    for (com.google.gson.JsonElement e : com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("values"))
+                        values.add(e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString());
+                    raw.put("minecraft:" + root.relativize(file).toString().replaceFirst("\\.json$", ""), values);
+                }
+            }
+        }
+        java.util.Map<net.minecraft.tags.TagKey<T>, java.util.List<Holder<T>>> tags = new java.util.LinkedHashMap<>();
+        for (String name : raw.keySet()) {
+            java.util.Set<Holder<T>> holders = new java.util.LinkedHashSet<>();
+            expandTag(raw, name, id -> holders.add(registry.getHolder(net.minecraft.resources.ResourceKey.create(registry.key(), net.minecraft.resources.ResourceLocation.tryParse(id))).orElseThrow()));
+            tags.put(net.minecraft.tags.TagKey.create(registry.key(), net.minecraft.resources.ResourceLocation.tryParse(name)), java.util.List.copyOf(holders));
+        }
+        registry.bindTags(tags);
+    }
+
+    private static void expandTag(java.util.Map<String, java.util.List<String>> raw, String name, java.util.function.Consumer<String> out) {
+        for (String value : raw.get(name)) {
+            if (value.startsWith("#")) expandTag(raw, value.substring(1), out);
+            else out.accept(value);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
             System.err.println("Usage: OracleMain <seed> <cx:cz|rng:N> [...]");
@@ -94,104 +126,10 @@ public class OracleMain {
         // Build vanilla registry lookup (includes all worldgen registries)
         HolderLookup.Provider registries = VanillaRegistries.createLookup();
 
-        // Bind block tags to BuiltInRegistries.BLOCK so carver state.is(tagKey) works.
-        // VanillaRegistries.createLookup() runs datagen-mode; its RegistryLookup throws
-        // UnsupportedOperationException on listTagIds(). Hardcode the tags we need instead.
-        {
-            java.util.Map<net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block>,
-                         java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.block.Block>>> tagMap = new java.util.LinkedHashMap<>();
-
-            java.util.function.BiConsumer<String, String[]> addTag = (tagPath, blockNames) -> {
-                net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> tagKey =
-                    net.minecraft.tags.TagKey.create(Registries.BLOCK,
-                        net.minecraft.resources.ResourceLocation.parse(tagPath));
-                java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.block.Block>> holders = new java.util.ArrayList<>();
-                for (String name : blockNames) {
-                    net.minecraft.resources.ResourceKey<net.minecraft.world.level.block.Block> key =
-                        net.minecraft.resources.ResourceKey.create(Registries.BLOCK,
-                            net.minecraft.resources.ResourceLocation.parse(name));
-                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getHolder(key).ifPresent(holders::add);
-                }
-                tagMap.put(tagKey, holders);
-            };
-
-            addTag.accept("minecraft:base_stone_overworld", new String[]{
-                "minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite","minecraft:tuff","minecraft:deepslate"});
-            addTag.accept("minecraft:stone_ore_replaceables", new String[]{
-                "minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite"});
-            addTag.accept("minecraft:deepslate_ore_replaceables", new String[]{
-                "minecraft:deepslate","minecraft:tuff"});
-            addTag.accept("minecraft:dirt", new String[]{
-                "minecraft:dirt","minecraft:grass_block","minecraft:podzol","minecraft:coarse_dirt","minecraft:mycelium",
-                "minecraft:rooted_dirt","minecraft:moss_block","minecraft:pale_moss_block","minecraft:mud","minecraft:muddy_mangrove_roots"});
-            addTag.accept("minecraft:sand", new String[]{
-                "minecraft:sand","minecraft:red_sand","minecraft:suspicious_sand"});
-            addTag.accept("minecraft:terracotta", new String[]{
-                "minecraft:terracotta","minecraft:white_terracotta","minecraft:orange_terracotta","minecraft:magenta_terracotta",
-                "minecraft:light_blue_terracotta","minecraft:yellow_terracotta","minecraft:lime_terracotta","minecraft:pink_terracotta",
-                "minecraft:gray_terracotta","minecraft:light_gray_terracotta","minecraft:cyan_terracotta","minecraft:purple_terracotta",
-                "minecraft:blue_terracotta","minecraft:brown_terracotta","minecraft:green_terracotta","minecraft:red_terracotta","minecraft:black_terracotta"});
-            addTag.accept("minecraft:iron_ores", new String[]{"minecraft:iron_ore","minecraft:deepslate_iron_ore"});
-            addTag.accept("minecraft:copper_ores", new String[]{"minecraft:copper_ore","minecraft:deepslate_copper_ore"});
-            addTag.accept("minecraft:snow", new String[]{"minecraft:snow","minecraft:snow_block","minecraft:powder_snow"});
-            addTag.accept("minecraft:overworld_carver_replaceables", new String[]{
-                "minecraft:stone","minecraft:granite","minecraft:diorite","minecraft:andesite","minecraft:tuff","minecraft:deepslate",
-                "minecraft:dirt","minecraft:grass_block","minecraft:podzol","minecraft:coarse_dirt","minecraft:mycelium",
-                "minecraft:rooted_dirt","minecraft:moss_block","minecraft:pale_moss_block","minecraft:mud","minecraft:muddy_mangrove_roots",
-                "minecraft:sand","minecraft:red_sand","minecraft:suspicious_sand",
-                "minecraft:terracotta","minecraft:white_terracotta","minecraft:orange_terracotta","minecraft:magenta_terracotta",
-                "minecraft:light_blue_terracotta","minecraft:yellow_terracotta","minecraft:lime_terracotta","minecraft:pink_terracotta",
-                "minecraft:gray_terracotta","minecraft:light_gray_terracotta","minecraft:cyan_terracotta","minecraft:purple_terracotta",
-                "minecraft:blue_terracotta","minecraft:brown_terracotta","minecraft:green_terracotta","minecraft:red_terracotta","minecraft:black_terracotta",
-                "minecraft:iron_ore","minecraft:deepslate_iron_ore",
-                "minecraft:copper_ore","minecraft:deepslate_copper_ore",
-                "minecraft:snow","minecraft:snow_block","minecraft:powder_snow",
-                "minecraft:water","minecraft:gravel","minecraft:suspicious_gravel",
-                "minecraft:sandstone","minecraft:red_sandstone","minecraft:calcite","minecraft:packed_ice","minecraft:raw_iron_block","minecraft:raw_copper_block"});
-
-            // data/minecraft/tags/block/leaves.json (1.21.1)
-            String[] leavesBlocks = {
-                "minecraft:jungle_leaves","minecraft:oak_leaves","minecraft:spruce_leaves","minecraft:dark_oak_leaves",
-                "minecraft:acacia_leaves","minecraft:birch_leaves","minecraft:azalea_leaves","minecraft:flowering_azalea_leaves",
-                "minecraft:mangrove_leaves","minecraft:cherry_leaves"};
-            addTag.accept("minecraft:leaves", leavesBlocks);
-            // data/minecraft/tags/block/replaceable_by_trees.json (1.21.1) — #minecraft:leaves 확장 포함
-            java.util.List<String> replaceableByTrees = new java.util.ArrayList<>(java.util.List.of(leavesBlocks));
-            replaceableByTrees.addAll(java.util.List.of(
-                "minecraft:short_grass","minecraft:fern","minecraft:dead_bush","minecraft:vine","minecraft:glow_lichen",
-                "minecraft:sunflower","minecraft:lilac","minecraft:rose_bush","minecraft:peony","minecraft:tall_grass",
-                "minecraft:large_fern","minecraft:hanging_roots","minecraft:pitcher_plant","minecraft:water",
-                "minecraft:seagrass","minecraft:tall_seagrass","minecraft:warped_roots","minecraft:nether_sprouts","minecraft:crimson_roots"));
-            addTag.accept("minecraft:replaceable_by_trees", replaceableByTrees.toArray(new String[0]));
-
-            ((net.minecraft.core.MappedRegistry<net.minecraft.world.level.block.Block>)
-                (Object) net.minecraft.core.registries.BuiltInRegistries.BLOCK).bindTags(tagMap);
-        }
-
-        // Fluid tags — data/minecraft/tags/fluid/{water,lava}.json (1.21.1).
-        // 미바인딩 시 FluidTags.WATER가 빈 태그 → TallSeagrassBlock.canSurvive 등 fluid 태그 검사가
-        // 전부 false → fixture가 바닐라와 달라짐 (tall_seagrass 전멸 버그의 원인).
-        {
-            java.util.Map<net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid>,
-                         java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.material.Fluid>>> fluidTagMap = new java.util.LinkedHashMap<>();
-            java.util.function.BiConsumer<String, String[]> addFluidTag = (tagPath, fluidNames) -> {
-                net.minecraft.tags.TagKey<net.minecraft.world.level.material.Fluid> tagKey =
-                    net.minecraft.tags.TagKey.create(Registries.FLUID,
-                        net.minecraft.resources.ResourceLocation.parse(tagPath));
-                java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.material.Fluid>> holders = new java.util.ArrayList<>();
-                for (String name : fluidNames) {
-                    net.minecraft.resources.ResourceKey<net.minecraft.world.level.material.Fluid> key =
-                        net.minecraft.resources.ResourceKey.create(Registries.FLUID,
-                            net.minecraft.resources.ResourceLocation.parse(name));
-                    net.minecraft.core.registries.BuiltInRegistries.FLUID.getHolder(key).ifPresent(holders::add);
-                }
-                fluidTagMap.put(tagKey, holders);
-            };
-            addFluidTag.accept("minecraft:water", new String[]{"minecraft:water","minecraft:flowing_water"});
-            addFluidTag.accept("minecraft:lava", new String[]{"minecraft:lava","minecraft:flowing_lava"});
-            ((net.minecraft.core.MappedRegistry<net.minecraft.world.level.material.Fluid>)
-                (Object) net.minecraft.core.registries.BuiltInRegistries.FLUID).bindTags(fluidTagMap);
-        }
+        // VanillaRegistries.createLookup() 는 데이터 생성용이라 태그가 비어 있다. 비면 카버의 바꿀 블록, TallSeagrassBlock.canSurvive 의 물 검사
+        // 같은 것이 전부 거짓이 되어 바닐라와 다른 값이 나온다 — 서버 jar 의 태그 파일을 모두 묶는다(1.20.1 은 폴더 이름이 blocks·fluids 다).
+        bindTags(net.minecraft.core.registries.BuiltInRegistries.BLOCK, "blocks");
+        bindTags(net.minecraft.core.registries.BuiltInRegistries.FLUID, "fluids");
 
         // Get OVERWORLD NoiseGeneratorSettings and clone with aquifer + oreVeins disabled
         HolderLookup<NoiseGeneratorSettings> noiseSettingsReg = registries.lookupOrThrow(Registries.NOISE_SETTINGS);
@@ -244,7 +182,7 @@ public class OracleMain {
         HolderLookup.RegistryLookup<Biome> biomeLookup = registries.lookupOrThrow(Registries.BIOME);
         MappedRegistry<Biome> biomeRegistry = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
         sortedElements(biomeLookup).forEach(ref ->
-            biomeRegistry.register(ref.key(), ref.value(), RegistrationInfo.BUILT_IN)
+            biomeRegistry.register(ref.key(), ref.value(), Lifecycle.stable())
         );
         Registry<Biome> frozenBiomeRegistry = biomeRegistry.freeze();
 
@@ -256,7 +194,7 @@ public class OracleMain {
         MappedRegistry<ConfiguredWorldCarver<?>> carverRegistry =
             new MappedRegistry<>(Registries.CONFIGURED_CARVER, Lifecycle.stable());
         sortedElements(carverLookup).forEach(ref ->
-            carverRegistry.register(ref.key(), ref.value(), RegistrationInfo.BUILT_IN)
+            carverRegistry.register(ref.key(), ref.value(), Lifecycle.stable())
         );
         Registry<ConfiguredWorldCarver<?>> frozenCarverRegistry = carverRegistry.freeze();
 
@@ -268,7 +206,7 @@ public class OracleMain {
             com.google.gson.JsonElement json = codec.encodeStart(
                 net.minecraft.resources.RegistryOps.create(
                     com.mojang.serialization.JsonOps.INSTANCE, registries),
-                overworldSettings.surfaceRule()).getOrThrow();
+                overworldSettings.surfaceRule()).getOrThrow(false, System.err::println);
             System.out.println(new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(json));
             return;
         }
@@ -384,7 +322,7 @@ public class OracleMain {
         Registry<ConfiguredWorldCarver<?>> frozenCarverRegistry
     ) {
         java.util.List<Registry<?>> copied = new java.util.ArrayList<>();
-        registries.listRegistries().forEach(key -> {
+        worldgenRegistryKeys(registries).forEach(key -> {
             if (key.equals(Registries.BIOME)) {
                 copied.add(frozenBiomeRegistry);
             } else if (key.equals(Registries.CONFIGURED_CARVER)) {
@@ -396,6 +334,21 @@ public class OracleMain {
         return new RegistryAccess.ImmutableRegistryAccess(copied);
     }
 
+    /** 1.20.1 의 HolderLookup.Provider 는 든 레지스트리의 목록을 주지 않는다 — Registries 의 상수로 하나씩 묻는다. */
+    private static java.util.List<ResourceKey<? extends Registry<?>>> worldgenRegistryKeys(HolderLookup.Provider registries) {
+        java.util.List<ResourceKey<? extends Registry<?>>> keys = new java.util.ArrayList<>();
+        try {
+            for (java.lang.reflect.Field f : Registries.class.getFields()) {
+                if (f.getType() != ResourceKey.class) continue;
+                @SuppressWarnings({"rawtypes", "unchecked"}) ResourceKey<? extends Registry<?>> key = (ResourceKey) f.get(null);
+                if (registries.lookup((ResourceKey) key).isPresent()) keys.add(key);
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+        return keys;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static Registry<?> copyRegistry(HolderLookup.Provider registries, ResourceKey key) {
         HolderLookup.RegistryLookup lookup = registries.lookupOrThrow(key);
@@ -403,7 +356,7 @@ public class OracleMain {
         java.util.List<Holder.Reference> refs = new java.util.ArrayList<>();
         lookup.listElements().forEach(refObj -> refs.add((Holder.Reference) refObj));
         refs.sort(java.util.Comparator.comparing(ref -> ref.key().location().toString()));
-        refs.forEach(ref -> registry.register(ref.key(), ref.value(), RegistrationInfo.BUILT_IN));
+        refs.forEach(ref -> registry.register(ref.key(), ref.value(), Lifecycle.stable()));
         return registry.freeze();
     }
 
@@ -815,7 +768,7 @@ public class OracleMain {
 
         // Run fillFromNoise — passes null for StructureManager since the noise chunk is
         // already cached and createNoiseChunk (which uses StructureManager) won't be called.
-        generator.fillFromNoise(Blender.empty(), randomState, null, chunk).join();
+        generator.fillFromNoise(Runnable::run, Blender.empty(), randomState, null, chunk).join();
 
         // Collect categories
         int totalBlocks = FixtureFormat.HEIGHT * 16 * 16;
@@ -881,7 +834,7 @@ public class OracleMain {
         );
 
         // 1. Noise fill
-        generator.fillFromNoise(Blender.empty(), randomState, null, chunk).join();
+        generator.fillFromNoise(Runnable::run, Blender.empty(), randomState, null, chunk).join();
 
         // 2. Surface rules — adapt biomeSource to BiomeManager.NoiseBiomeSource via lambda
         BiomeManager biomeManager = new BiomeManager(
@@ -941,7 +894,7 @@ public class OracleMain {
             NoiseChunk.forChunk(ca, randomState, emptyBeardifier, settings, fluidPicker, Blender.empty())
         );
 
-        generator.fillFromNoise(Blender.empty(), randomState, null, chunk).join();
+        generator.fillFromNoise(Runnable::run, Blender.empty(), randomState, null, chunk).join();
 
         BiomeManager biomeManager = new BiomeManager(
             (x, y, z) -> biomeSource.getNoiseBiome(x, y, z, randomState.sampler()),
@@ -1001,7 +954,7 @@ public class OracleMain {
         );
 
         // 1. Fill terrain
-        generator.fillFromNoise(Blender.empty(), randomState, null, chunk).join();
+        generator.fillFromNoise(Runnable::run, Blender.empty(), randomState, null, chunk).join();
 
         // 2. Surface rules
         BiomeManager biomeManager = new BiomeManager(
@@ -1027,19 +980,19 @@ public class OracleMain {
         net.minecraft.world.level.levelgen.carver.CarvingContext carvingCtx =
             new net.minecraft.world.level.levelgen.carver.CarvingContext(
                 generator, registryAccess, heightAccessor,
-                noiseChunk, randomState, settings.surfaceRule(), null);
+                noiseChunk, randomState, settings.surfaceRule());
 
         // 5. Hard-code 3 overworld configured carvers
         var carverReg = registryAccess.lookupOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_CARVER);
         var caveCarver = carverReg.getOrThrow(net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.CONFIGURED_CARVER,
-            net.minecraft.resources.ResourceLocation.parse("minecraft:cave")));
+            net.minecraft.resources.ResourceLocation.tryParse("minecraft:cave")));
         var caveExtraCarver = carverReg.getOrThrow(net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.CONFIGURED_CARVER,
-            net.minecraft.resources.ResourceLocation.parse("minecraft:cave_extra_underground")));
+            net.minecraft.resources.ResourceLocation.tryParse("minecraft:cave_extra_underground")));
         var canyonCarver = carverReg.getOrThrow(net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.CONFIGURED_CARVER,
-            net.minecraft.resources.ResourceLocation.parse("minecraft:canyon")));
+            net.minecraft.resources.ResourceLocation.tryParse("minecraft:canyon")));
 
         java.util.List<net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver<?>> carvers =
             java.util.List.of(caveCarver.value(), caveExtraCarver.value(), canyonCarver.value());
@@ -1653,7 +1606,7 @@ public class OracleMain {
             registries.lookupOrThrow(Registries.STRUCTURE_SET);
         net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.StructureSet> desertPyramidsSet =
             structureSetLookup.get(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE_SET,
-                net.minecraft.resources.ResourceLocation.parse("minecraft:desert_pyramids"))).orElseThrow();
+                net.minecraft.resources.ResourceLocation.tryParse("minecraft:desert_pyramids"))).orElseThrow();
 
         // (S3) datagen-mode 트랩: structure.biomes()의 #has_structure/desert_pyramid 태그(HolderSet.Named)가
         // 바인딩되지 않아 isValidBiome이 전부 false → 어떤 청크에서도 start가 안 생겼다(F-신규, S2c 픽스처 (a)는
@@ -1692,10 +1645,10 @@ public class OracleMain {
         java.lang.reflect.Constructor<net.minecraft.world.level.chunk.ChunkGeneratorStructureState> stateCtor =
             net.minecraft.world.level.chunk.ChunkGeneratorStructureState.class.getDeclaredConstructor(
                 RandomState.class, net.minecraft.world.level.biome.BiomeSource.class, long.class, long.class,
-                java.util.List.class, org.spigotmc.SpigotWorldConfig.class);
+                java.util.List.class);
         stateCtor.setAccessible(true);
         net.minecraft.world.level.chunk.ChunkGeneratorStructureState structureState = stateCtor.newInstance(
-            randomState, biomeSource, seed, seed, java.util.List.of(desertPyramidsSet), null);
+            randomState, biomeSource, seed, seed, java.util.List.of(desertPyramidsSet));
 
         // fixture 출력 디렉터리(outDir)가 아니라 시스템 임시 폴더에 스크래치 락파일을 둔다 —
         // StructureTemplateManager 생성자가 요구하는 LevelStorageAccess용, 실제 청크 저장 안 함.
@@ -1703,8 +1656,7 @@ public class OracleMain {
         net.minecraft.world.level.storage.LevelStorageSource storageSource =
             net.minecraft.world.level.storage.LevelStorageSource.createDefault(scratchSaves);
         net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess levelStorageAccess =
-            storageSource.createAccess("oracle_featurestruct",
-                net.minecraft.world.level.dimension.LevelStem.OVERWORLD);
+            storageSource.createAccess("oracle_featurestruct");
 
         com.mojang.datafixers.DataFixer dataFixer = net.minecraft.util.datafix.DataFixers.getDataFixer();
         net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templateManager =
@@ -1716,7 +1668,7 @@ public class OracleMain {
             (chunkPos, visitor) -> java.util.concurrent.CompletableFuture.completedFuture(null);
         net.minecraft.world.level.levelgen.structure.StructureCheck structureCheck =
             new net.minecraft.world.level.levelgen.structure.StructureCheck(
-                scanStub, registryAccess, templateManager, net.minecraft.world.level.dimension.LevelStem.OVERWORLD,
+                scanStub, registryAccess, templateManager, net.minecraft.world.level.Level.OVERWORLD,
                 generator, randomState, level, biomeSource, seed, dataFixer);
 
         net.minecraft.world.level.levelgen.WorldOptions worldOptions =
@@ -1921,8 +1873,8 @@ public class OracleMain {
             NoiseChunk.forChunk(ca, randomState, emptyBeardifier, settings, fluidPicker, Blender.empty())
         );
 
-        generator.createBiomes(randomState, Blender.empty(), null, chunk).join();
-        generator.fillFromNoise(Blender.empty(), randomState, null, chunk).join();
+        generator.createBiomes(Runnable::run, randomState, Blender.empty(), null, chunk).join();
+        generator.fillFromNoise(Runnable::run, Blender.empty(), randomState, null, chunk).join();
 
         BiomeManager biomeManager = new BiomeManager(
             (x, y, z) -> biomeSource.getNoiseBiome(x, y, z, randomState.sampler()),
@@ -1937,15 +1889,15 @@ public class OracleMain {
         net.minecraft.world.level.levelgen.carver.CarvingContext carvingCtx =
             new net.minecraft.world.level.levelgen.carver.CarvingContext(
                 generator, registryAccess, heightAccessor,
-                noiseChunk, randomState, settings.surfaceRule(), null);
+                noiseChunk, randomState, settings.surfaceRule());
 
         var carverReg = registryAccess.lookupOrThrow(Registries.CONFIGURED_CARVER);
         var caveCarver = carverReg.getOrThrow(ResourceKey.create(
-            Registries.CONFIGURED_CARVER, net.minecraft.resources.ResourceLocation.parse("minecraft:cave")));
+            Registries.CONFIGURED_CARVER, net.minecraft.resources.ResourceLocation.tryParse("minecraft:cave")));
         var caveExtraCarver = carverReg.getOrThrow(ResourceKey.create(
-            Registries.CONFIGURED_CARVER, net.minecraft.resources.ResourceLocation.parse("minecraft:cave_extra_underground")));
+            Registries.CONFIGURED_CARVER, net.minecraft.resources.ResourceLocation.tryParse("minecraft:cave_extra_underground")));
         var canyonCarver = carverReg.getOrThrow(ResourceKey.create(
-            Registries.CONFIGURED_CARVER, net.minecraft.resources.ResourceLocation.parse("minecraft:canyon")));
+            Registries.CONFIGURED_CARVER, net.minecraft.resources.ResourceLocation.tryParse("minecraft:canyon")));
         java.util.List<ConfiguredWorldCarver<?>> carvers =
             java.util.List.of(caveCarver.value(), caveExtraCarver.value(), canyonCarver.value());
 
@@ -1978,14 +1930,14 @@ public class OracleMain {
 
         // round11: 실서버는 carve 완료 시 chunk.setStatus(CARVERS)로 진행 상태를 올린다.
         // ProtoChunk.setBlockState는 getPersistedStatus().heightmapsAfter()에 포함된 타입만 라이브
-        // 갱신하는데, EMPTY 상태(기본값, 이전까지 이 오라클이 한 번도 setPersistedStatus를 호출하지
+        // 갱신하는데, EMPTY 상태(기본값, 이전까지 이 오라클이 한 번도 setStatus를 호출하지
         // 않았음)의 heightmapsAfter는 WORLDGEN_HEIGHTMAPS(OCEAN_FLOOR_WG·WORLD_SURFACE_WG)뿐이라
         // OCEAN_FLOOR(라이브 타입, birch_tall 등 HeightmapPlacement가 실제 참조)는 decorate 중 setBlock으로
         // 전혀 갱신되지 않고 carve 직후 최초 프라임 값에 그대로 고정됐었다(브리프11 (b) 판별로 실측 확인:
         // ORACLE_LEAF_WRITE 추적 시 여러 candidate가 같은 컬럼에 leaf/log를 써도 oceanFloorAfter가 87로
         // 불변). CARVERS/FEATURES 모두 FINAL_HEIGHTMAPS(OCEAN_FLOOR 포함)를 쓰므로 여기서 상태를 올려야
         // 실서버와 동일하게 decorate 중 OCEAN_FLOOR가 매 setBlock마다 라이브 갱신된다.
-        chunk.setPersistedStatus(net.minecraft.world.level.chunk.status.ChunkStatus.CARVERS);
+        chunk.setStatus(net.minecraft.world.level.chunk.ChunkStatus.CARVERS);
 
         return chunk;
     }
