@@ -96,8 +96,6 @@ public final class NmsRecipesUsed extends Object2IntOpenHashMap<ResourceLocation
     /** 바닐라 clone 처럼 따로 노는 사본. */
     @Override public Object2IntOpenHashMap<ResourceLocation> clone() { return now(); }
 
-    @Override public void ensureCapacity(int capacity) {}
-
     @Override public boolean trim() { return true; }
 
     @Override public boolean trim(int n) { return true; }
