@@ -4838,6 +4838,7 @@ C	net/minecraft/world/level/block/WitherWallSkullBlock	33	net/minecraft/world/le
 C	net/minecraft/world/level/block/WoolCarpetBlock	33	net/minecraft/world/level/block/CarpetBlock	-	-	-	paper-server-1.20.1
 F	net/minecraft/world/level/block/WoolCarpetBlock	color	Lnet/minecraft/world/item/DyeColor;	18	-
 C	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	1057	net/minecraft/world/level/block/entity/BaseContainerBlockEntity	net/minecraft/world/WorldlyContainer,net/minecraft/world/inventory/RecipeHolder,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.20.1
+F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cachedBurnDurations	Ljava/util/Map;	10	Ljava/util/Map<Lnet/minecraft/world/item/Item;Ljava/lang/Integer;>;
 F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookSpeedMultiplier	D	1	-
 F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookingProgress	I	1	-
 F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	cookingTotalTime	I	1	-
@@ -4851,6 +4852,7 @@ F	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	recipesUsed	
 M	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
 C	net/minecraft/world/level/block/entity/BannerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	net/minecraft/world/Nameable	-	-	paper-server-1.20.1
 F	net/minecraft/world/level/block/entity/BannerBlockEntity	baseColor	Lnet/minecraft/world/item/DyeColor;	1	-
+F	net/minecraft/world/level/block/entity/BannerBlockEntity	itemPatterns	Lnet/minecraft/nbt/ListTag;	1	-
 F	net/minecraft/world/level/block/entity/BannerBlockEntity	name	Lnet/minecraft/network/chat/Component;	2	-
 F	net/minecraft/world/level/block/entity/BannerBlockEntity	patterns	Ljava/util/List;	2	-
 M	net/minecraft/world/level/block/entity/BannerBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
@@ -5089,6 +5091,7 @@ F	net/minecraft/world/level/block/entity/SkullBlockEntity	mainThreadExecutor	Lja
 F	net/minecraft/world/level/block/entity/SkullBlockEntity	noteBlockSound	Lnet/minecraft/resources/ResourceLocation;	1	-
 F	net/minecraft/world/level/block/entity/SkullBlockEntity	owner	Lcom/mojang/authlib/GameProfile;	1	-
 M	net/minecraft/world/level/block/entity/SkullBlockEntity	load	(Lnet/minecraft/nbt/CompoundTag;)V	1	-
+M	net/minecraft/world/level/block/entity/SkullBlockEntity	updateGameprofile	(Lcom/mojang/authlib/GameProfile;Ljava/util/function/Consumer;)V	9	(Lcom/mojang/authlib/GameProfile;Ljava/util/function/Consumer<Lcom/mojang/authlib/GameProfile;>;)V
 C	net/minecraft/world/level/block/entity/SmokerBlockEntity	33	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/block/entity/SpawnerBlockEntity	33	net/minecraft/world/level/block/entity/BlockEntity	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/level/block/entity/SpawnerBlockEntity	getSpawner	()Lnet/minecraft/world/level/BaseSpawner;	1	-

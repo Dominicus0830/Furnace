@@ -30,7 +30,7 @@ public final class NmsHeadsAndBanners {
 
     public static void owner(BlockEntity be, GameProfile v) {
         Object tag = v == null ? null : value(v).toNbt();
-        setSavedText(be, OWNER, "SkullOwner", tag);
+        setSaved(be, OWNER, "SkullOwner", tag);
         NmsBlockEntityState.remember(be, OWNER, savedText(be, OWNER, "SkullOwner"), v);
     }
 
@@ -73,7 +73,7 @@ public final class NmsHeadsAndBanners {
     }
 
     public static void itemPatterns(BlockEntity be, ListTag v) {
-        setSavedText(be, PATTERNS, "Patterns", v == null ? null : NbtBridge.toFurnace(v));
+        setSaved(be, PATTERNS, "Patterns", v == null ? null : NbtBridge.toFurnace(v));
         NmsBlockEntityState.remember(be, PATTERNS, savedText(be, PATTERNS, "Patterns"), v);
     }
 
@@ -95,12 +95,20 @@ public final class NmsHeadsAndBanners {
 
     // ------------------------------------------------------------------ 저장 꼴 SNBT 한 칸
 
+    /** 1.20.1 저장 꼴의 한 칸(SkullOwner 는 묶음, Patterns 는 목록)을 SNBT 로. 월드에서는 서버가 API 묶음·자바 목록을 그대로 준다. */
     private static String savedText(BlockEntity be, String key, String tag) {
-        return (String) NmsBlockEntityState.read(be, key, n -> n.contains(tag) ? Snbt.write(n.get(tag)) : null);
+        Object v = NmsBlockEntityState.read(be, key, n -> n.contains(tag) ? n.get(tag) : null);
+        if (v instanceof List<?> l) {
+            org.domi.furnace.api.nbt.NbtList out = new org.domi.furnace.api.nbt.NbtList();
+            for (Object o : l) out.add(o);
+            v = out;
+        }
+        return v == null ? null : Snbt.write(v);
     }
 
-    private static void setSavedText(BlockEntity be, String key, String tag, Object value) {
-        NmsBlockEntityState.write(be, key, value == null ? null : Snbt.write(value), n -> {
+    private static void setSaved(BlockEntity be, String key, String tag, Object value) {
+        Object server = value instanceof org.domi.furnace.api.nbt.NbtList l ? l.values() : value;
+        NmsBlockEntityState.write(be, key, server, n -> {
             if (value == null) n.remove(tag);
             else n.put(tag, value);
         });
