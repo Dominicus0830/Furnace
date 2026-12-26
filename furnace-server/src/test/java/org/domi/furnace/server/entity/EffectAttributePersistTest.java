@@ -30,13 +30,13 @@ class EffectAttributePersistTest {
         assertTrue(cow.addEffect(new MobEffectInstance(MobEffect.SPEED, 200, 1)));
         var inst = cow.attributes().get(Attribute.MOVEMENT_SPEED);
         assertEquals(1, inst.modifiers().size());
-        String id = inst.modifiers().keySet().iterator().next();
+        var id = inst.modifiers().keySet().iterator().next();
         assertFalse(inst.isTransient(id), "바닐라 addPermanentModifier");
         NbtList saved = cow.attributes().save();
         boolean found = false;
         for (int k = 0; k < saved.size(); k++) {
             var t = (NbtCompound) saved.get(k);
-            if (Attribute.MOVEMENT_SPEED.name().equals(t.tags().get("id")) && t.tags().get("modifiers") instanceof NbtList mods && mods.size() == 1) found = true;
+            if (Attribute.MOVEMENT_SPEED.name().equals(t.tags().get("Name")) && t.tags().get("Modifiers") instanceof NbtList mods && mods.size() == 1) found = true;
         }
         assertTrue(found, "속성 NBT 에 효과 수정자가 들어 있다");
     }

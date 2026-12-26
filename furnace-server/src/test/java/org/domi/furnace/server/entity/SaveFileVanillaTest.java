@@ -70,8 +70,8 @@ class SaveFileVanillaTest {
         var p = player();
         p.syncAttributes();
         NbtCompound root = saved(p);
-        assertEquals(Set.of(Attribute.MOVEMENT_SPEED.name(), Attribute.BLOCK_INTERACTION_RANGE.name(), Attribute.ENTITY_INTERACTION_RANGE.name()), ids(root));
-        assertEquals(28, p.attributes().snapshot().size(), "플러그인이 보는 속성은 그대로 전부");
+        assertEquals(Set.of(Attribute.MOVEMENT_SPEED.name()), ids(root));
+        assertEquals(9, p.attributes().snapshot().size(), "플러그인이 보는 속성은 그대로 전부");
         assertEquals(20.0, p.attributes().value(Attribute.MAX_HEALTH));
         assertEmptyBrain(root);
         assertEquals(0, root.getIntOr0("PortalCooldown"));

@@ -71,7 +71,7 @@ class ZombieReinforcementsTest {
         double d2 = Math.pow(c.x() - z.x(), 2) + Math.pow(c.y() - z.y(), 2) + Math.pow(c.z() - z.z(), 2);
         assertTrue(d2 >= 49.0, "7칸 이상 떨어져 난다: " + d2);
         assertEquals(1.0 - 0.05, z.attributeValue(Attribute.SPAWN_REINFORCEMENTS), 1.0E-9, "부른 쪽 -0.05");
-        var callee = ((Zombie) c).attributes().get(Attribute.SPAWN_REINFORCEMENTS).getModifier("minecraft:reinforcement_callee_charge");
+        var callee = ((Zombie) c).attributes().get(Attribute.SPAWN_REINFORCEMENTS).modifiers().values().stream().filter(m -> m.name().equals("Zombie reinforcement callee charge")).findFirst().orElse(null);
         assertNotNull(callee, "불려온 쪽은 영구 보정을 받는다");
         assertEquals(-0.05, callee.amount(), 1.0E-6);
     }
