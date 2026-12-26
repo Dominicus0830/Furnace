@@ -58,6 +58,51 @@ class GolemTest {
         assertEquals(100.0F, golem.maxHealth(), 1.0E-6F);
     }
 
+    /** BlockPattern.find 는 모든 방향을 본다: 뒤집은 눈 골렘. 골렘은 모양의 맨 아래(여기서는 맨 위) 칸에 생긴다. */
+    @Test
+    void upsideDownSnowGolem() {
+        var level = new BlockPlacementTest.TestLevel();
+        int snow = B.defaultState(B.id("minecraft:snow_block"));
+        level.setBlock(new Pos(3, -59, 3), snow, 3);
+        level.setBlock(new Pos(3, -58, 3), snow, 3);
+        level.setBlock(new Pos(3, -60, 3), B.defaultState(B.id("minecraft:carved_pumpkin")), 3);
+        var golem = level.entities().tickSnapshot().stream().filter(e -> e instanceof SnowGolem).findFirst().orElseThrow();
+        assertEquals(-58 + 0.05, golem.y(), 1.0E-6);
+        for (int y = -60; y <= -58; y++) assertTrue(B.isAir(level.getBlockState(new Pos(3, y, 3))), "y=" + y);
+    }
+
+    /** 땅에 눕혀 쌓은 철 골렘도 만들어진다. */
+    @Test
+    void flatIronGolem() {
+        var level = new BlockPlacementTest.TestLevel();
+        int iron = B.defaultState(B.id("minecraft:iron_block"));
+        Pos[] body = {new Pos(3, -60, 2), new Pos(3, -60, 3), new Pos(2, -60, 3), new Pos(4, -60, 3)};
+        for (Pos p : body) level.setBlock(p, iron, 3);
+        level.setBlock(new Pos(3, -60, 4), B.defaultState(B.id("minecraft:carved_pumpkin")), 3);
+        assertEquals(1, count(level, IronGolem.class));
+        for (Pos p : body) assertTrue(B.isAir(level.getBlockState(p)), p.toString());
+    }
+
+    /** 위더: 눕힌 틀도 맞는다. 바로 선 틀의 yaw 는 바닐라처럼 앞 방향 축으로 정한다(줄이 x 축이면 앞은 z 축이라 90). */
+    @Test
+    void witherInAnyOrientation() {
+        int soul = B.defaultState(B.id("minecraft:soul_sand")), skull = B.defaultState(B.id("minecraft:wither_skeleton_skull"));
+        for (boolean flat : new boolean[] {false, true}) {
+            var level = new BlockPlacementTest.TestLevel();
+            java.util.function.IntFunction<Pos> row = r -> flat ? new Pos(10, -60, 3 + r) : new Pos(10, -58 - r, 3);
+            level.setBlock(row.apply(2), soul, 3);
+            for (int dx = -1; dx <= 1; dx++) {
+                level.setBlock(row.apply(1).offset(dx, 0, 0), soul, 3);
+                level.setBlock(row.apply(0).offset(dx, 0, 0), skull, 3);
+            }
+            org.domi.furnace.server.block.types.WitherSkullBlock.checkSpawn(level, row.apply(0));
+            var wither = level.entities().tickSnapshot().stream().filter(e -> e instanceof WitherBoss).findFirst().orElseThrow();
+            assertEquals(row.apply(2).y() + 0.55, wither.y(), 1.0E-6, "flat=" + flat);
+            assertEquals(90.0F, wither.yRot(), 1.0E-6F, "flat=" + flat);
+            assertTrue(B.isAir(level.getBlockState(row.apply(2))), "flat=" + flat);
+        }
+    }
+
     /** 소환이 취소되면(EntitySpawnEvent) 쌓은 블록이 그대로 남는다(Paper 는 엔티티를 먼저 넣고 나서 블록을 지운다). */
     @Test
     void blocksStayWhenTheSpawnIsCancelled() {
