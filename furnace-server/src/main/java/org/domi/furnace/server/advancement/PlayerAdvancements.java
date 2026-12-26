@@ -204,7 +204,7 @@ public final class PlayerAdvancements {
                 tmp.put(c.getKey(), new AdvancementProgress.CriterionProgress(t));
             }
         }
-        return new AdvancementProgress(new HashMap<>(tmp));   // 바닐라: Collectors.toMap 다음 복사 생성자
+        return new AdvancementProgress(tmp);
     }
 
     private JsonObject toJson() {
@@ -277,7 +277,7 @@ public final class PlayerAdvancements {
     }
 
     private void startProgress(Advancement a, AdvancementProgress p) {
-        p.update(a.requirements());
+        p.update(a.criteria().keySet(), a.requirements());
         progress.put(a.id(), p);
     }
 
