@@ -111,8 +111,6 @@ public class BlockBehavior {
     /** Fallable.falling(entity): 떨어지는 엔티티가 만들어질 때 손볼 것(모루 피해 설정). 엔티티는 FallingBlockEntity. */
     public void falling(Object fallingBlockEntity) {}
 
-    /** Block.onExplosionHit: 블록을 터뜨리는 폭발(윈드 차지)이 맞았을 때. */
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {}
 
     /** Block.wasExploded: 폭발에 부서진 뒤(TNT 는 점화). */
     public void wasExploded(BlockLevel level, Pos pos, Explosion explosion) {}

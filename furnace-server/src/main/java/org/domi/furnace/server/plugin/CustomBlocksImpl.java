@@ -826,7 +826,6 @@ final class CustomBlocksImpl implements CustomBlocks, CustomBlockHooks.Handler {
 
         @Override public void destroy(BlockLevel level, Pos pos, int state) {}
 
-        @Override public void onExplosionHit(int state, BlockLevel level, Pos pos, org.domi.furnace.server.block.Explosion explosion) {}
 
         @Override public void wasExploded(BlockLevel level, Pos pos, org.domi.furnace.server.block.Explosion explosion) {}
 

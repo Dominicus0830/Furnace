@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
@@ -43,11 +42,6 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock {
         if (!type.canOpenByHand()) return InteractionResult.PASS;
         toggle(state, level, pos, player);
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks() && type.canOpenByWindCharge() && !POWERED.is(state)) toggle(state, level, pos, null);
     }
 
     private void toggle(int state, BlockLevel level, Pos pos, BlockActor player) {

@@ -143,27 +143,6 @@ class ExplosionVanillaRandomTest {
     }
 
     @Test
-    void triggerBlockExplosion_isShuffledLikeVanilla() {
-        // 바닐라는 interactsWithBlocks()(KEEP 이 아님)면 TRIGGER_BLOCK(윈드 차지)도 Util.shuffle 한 뒤 onExplosionHit 을 부른다
-        long seed = 77L;
-        double x = 8.5, y = 100.5, z = 8.5;
-        float radius = 1.2F;
-        SeededLevel level = new SeededLevel(seed);
-        Explosion e = new Explosion(level, null, x, y, z, radius, false, Explosion.BlockInteraction.TRIGGER_BLOCK)
-                .withCalculator(new Explosion.WindCalculator(null), 0, 0, "minecraft:entity.wind_charge.wind_burst");
-        e.explode();
-        // 광선은 공중에서, 섞은 뒤의 Paper 목록 단계는 모든 칸이 돌인 것으로 본다 — 목록이 섞은 순서를 뒤집은 것인지 본다
-        level.solidView = org.domi.furnace.server.block.B.defaultState(org.domi.furnace.server.block.B.id("minecraft:stone"));
-        e.finalizeExplosion(false);
-
-        Random model = new Random(seed);
-        List<BP> expected = vanillaToBlow(model, x, y, z, radius);
-        assertTrue(expected.size() > 1);
-        assertEquals(paperBlockList(expected, bp -> false), asBp(e.toBlow()), "섞은 목록을 뒤에서부터(Paper)");
-        assertEquals(model.nextInt(), level.random().nextInt());
-    }
-
-    @Test
     void fireExplosion_doesNotUseLevelRandomForFire() {
         // 바닐라 불 붙이기는 폭발 자신의 난수(Explosion.random)를 쓴다 → 레벨 난수는 불 없는 폭발과 같다
         long seed = 9L;

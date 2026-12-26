@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockBehavior;
@@ -40,11 +39,6 @@ public class DoorBlock extends BlockBehavior {
         }
         return B.behavior(neighborState) instanceof DoorBlock && lower(neighborState) != lower
                 ? HALF.with(neighborState, HALF.valueName(state)) : B.defaultState("air");
-    }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks() && type.canOpenByWindCharge() && !POWERED.is(state)) setOpen(null, level, state, pos, !isOpen(state));
     }
 
     @Override

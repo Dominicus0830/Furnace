@@ -2,7 +2,6 @@
 package org.domi.furnace.server.block.types;
 
 import org.domi.furnace.server.VanillaPort;
-import org.domi.furnace.server.block.Explosion;
 import org.domi.furnace.server.block.B;
 import org.domi.furnace.server.block.BlockActor;
 import org.domi.furnace.server.block.BlockLevel;
@@ -23,11 +22,6 @@ public class LeverBlock extends FaceAttachedHorizontalDirectionalBlock {
     public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         pull(state, level, pos, player);
         return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public void onExplosionHit(int state, BlockLevel level, Pos pos, Explosion explosion) {
-        if (explosion.canTriggerBlocks()) pull(state, level, pos, null);
     }
 
     /** pull: 켜짐을 뒤집고 이웃 알림, 소리, 게임 이벤트. */

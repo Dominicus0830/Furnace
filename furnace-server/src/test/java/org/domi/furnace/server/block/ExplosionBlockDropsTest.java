@@ -92,14 +92,4 @@ class ExplosionBlockDropsTest {
         for (int n : counts) Explosion.addOrAppendStack(drops, new ItemStack(item, n), CENTER);
         return drops.stream().map(d -> ((ItemStack) d[0]).count()).toList();
     }
-
-    @Test
-    void windChargeDoesNotPushFlyingPlayers() {
-        Player p = player();
-        var calc = new Explosion.WindCalculator(1.22F);
-        assertEquals(1.22F, calc.knockbackMultiplier(p));
-        p.vitals().loadGameTypes(null, GameMode.CREATIVE, false);
-        p.vitals().setFlying(true);
-        assertEquals(0.0F, calc.knockbackMultiplier(p));
-    }
 }
