@@ -76,6 +76,24 @@ class PlaceRecipeTest {
         assertTrue(table.getSlot(1).getItem().isEmpty());
     }
 
+    /** 1.20.1: 격자를 비우는 칸마다, 재료를 처음 놓는 칸마다 결과 칸을 다시 보낸다. 같은 칸에 개수만 늘릴 때는 보내지 않는다. */
+    @Test
+    void sendsResultSlotForEveryGridChange() {
+        inv.set(PlayerInventory.windowSlot(9), it("oak_planks", 12));
+        List<String> results = new ArrayList<>();
+        table.setSynchronizer(new MenuSynchronizer() {
+            @Override public void sendInitialData(AbstractContainerMenu m, List<ItemStack> items, ItemStack carried, int[] data) { }
+            @Override public void sendSlotChange(AbstractContainerMenu m, int slot, ItemStack s) { if (slot == 0) results.add(name(s)); }
+            @Override public void sendCarriedChange(AbstractContainerMenu m, ItemStack s) { }
+            @Override public void sendDataChange(AbstractContainerMenu m, int id, int v) { }
+        });
+        place(table, "minecraft:crafting_table", true);
+        assertEquals(9 + 4, results.size(), results.toString());
+        assertEquals(java.util.Collections.nCopies(9, "empty"), results.subList(0, 9));
+        assertEquals("minecraft:crafting_tablex1", results.get(12));
+        assertEquals(3, table.getSlot(5).getItem().count());
+    }
+
     @Test
     void clickingAgainAddsOneMoreSet() {
         inv.set(PlayerInventory.windowSlot(9), it("oak_planks", 12));

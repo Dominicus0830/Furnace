@@ -250,6 +250,7 @@ class VillagerParityTest {
         var level = new BlockPlacementTest.TestLevel();
         var v = villager(level, "farmer");
         assertEquals("entity.minecraft.villager.farmer", ((org.domi.furnace.api.text.Content.Translatable) v.tradeTitle().content()).key());
+        assertEquals(v.uuid().toString(), v.tradeTitle().insertion(), "getDisplayName: 눌러 넣기·엔티티 보기까지");
         v.setCustomName(Text.text("Bob"));
         assertEquals("Bob", v.tradeTitle().plainText());
         assertEquals(0, villager(level, "none").getUnhappyCounter());
