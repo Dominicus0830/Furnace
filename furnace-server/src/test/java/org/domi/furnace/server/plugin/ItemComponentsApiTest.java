@@ -58,9 +58,9 @@ class ItemComponentsApiTest {
 
     @Test
     void numbersEnforceVanillaRanges() {
-        ItemStack s = sword().with(ItemComponents.DAMAGE, 7).with(ItemComponents.CUSTOM_MODEL_DATA, 12).with(ItemComponents.REPAIR_COST, 3);
+        ItemStack s = sword().with(ItemComponents.DAMAGE, 7).with(ItemComponents.CUSTOM_MODEL_DATA, org.domi.furnace.api.item.CustomModelData.of(12)).with(ItemComponents.REPAIR_COST, 3);
         assertEquals(7, s.get(ItemComponents.DAMAGE));
-        assertEquals(12, s.get(ItemComponents.CUSTOM_MODEL_DATA));
+        assertEquals(org.domi.furnace.api.item.CustomModelData.of(12), s.get(ItemComponents.CUSTOM_MODEL_DATA));
         assertEquals(3, s.get(ItemComponents.REPAIR_COST));
         assertThrows(IllegalArgumentException.class, () -> sword().with(ItemComponents.DAMAGE, -1));
         assertThrows(IllegalArgumentException.class, () -> sword().with(ItemComponents.MAX_STACK_SIZE, 100));

@@ -166,7 +166,9 @@ class ServerboundBridgeTest {
                     new net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket(5, "/give @p "),
                     new net.minecraft.network.protocol.common.ServerboundKeepAlivePacket(987654321L),
                     new net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket(4),
-                    new net.minecraft.network.protocol.game.ServerboundPickItemPacket(7),
+                    new net.minecraft.network.protocol.game.ServerboundPickItemFromBlockPacket(new net.minecraft.core.BlockPos(1, -2, 3), true),
+                    new net.minecraft.network.protocol.game.ServerboundPickItemFromEntityPacket(7, false),
+                    new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket(),
                     new net.minecraft.network.protocol.common.ServerboundResourcePackPacket(java.util.UUID.randomUUID(),
                             net.minecraft.network.protocol.common.ServerboundResourcePackPacket.Action.DECLINED));
             Map<String, String> failures = new TreeMap<>();

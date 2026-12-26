@@ -264,12 +264,12 @@ public final class ShimHeldPartsProbe {
             check(out, "villager type", net.minecraft.world.entity.npc.VillagerType.DESERT, call(call(made, "getVillagerData"), "getType"));
             // 생성자가 월드 밖에서 켠 문 열기(Paper 생성자)는 넣은 뒤에도 남는다
             var nav = (net.minecraft.world.entity.ai.navigation.GroundPathNavigation) ((net.minecraft.world.entity.Mob) made).getNavigation();
-            check(out, "opens doors before adding", true, nav.canOpenDoors());
+            check(out, "opens doors before adding", true, ShimDragonWitherProbe.call(ShimDragonWitherProbe.get(nav, "PathNavigation$nodeEvaluator"), "canOpenDoors"));
             check(out, "floats before adding", true, nav.canFloat());
             nav.setCanFloat(false);
             check(out, "villager added", true, level.addFreshEntity((Entity) made));
             nav = (net.minecraft.world.entity.ai.navigation.GroundPathNavigation) ((net.minecraft.world.entity.Mob) made).getNavigation();
-            check(out, "opens doors after adding", true, nav.canOpenDoors());
+            check(out, "opens doors after adding", true, ShimDragonWitherProbe.call(ShimDragonWitherProbe.get(nav, "PathNavigation$nodeEvaluator"), "canOpenDoors"));
             check(out, "float setting carried over", false, nav.canFloat());
             ((Entity) made).discard();
             farmer.discard();

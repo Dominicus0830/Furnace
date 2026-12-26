@@ -61,8 +61,8 @@ class ContainerPacketsTest {
 
     @Test
     void containerSetContent_componentPatch_writtenLikeVanilla() {
-        // custom_model_data(종류 id 14) = 7 하나를 더한 패치
-        ItemStack stack = new ItemStack(7, 1, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:custom_model_data", 7)));
+        // repair_cost(종류 id 17) = 7 하나를 더한 패치
+        ItemStack stack = new ItemStack(7, 1, org.domi.furnace.server.item.ComponentPatch.of(java.util.Map.of("minecraft:repair_cost", 7)));
         ContainerSetContent p = new ContainerSetContent(1, 0, new ItemStack[]{stack}, ItemStack.EMPTY);
         ByteBuf buf = Unpooled.buffer();
         p.write(buf);
@@ -73,7 +73,7 @@ class ContainerPacketsTest {
         assertEquals(7, Types.readVarInt(buf));   // itemId
         assertEquals(1, Types.readVarInt(buf));   // 더한 수
         assertEquals(0, Types.readVarInt(buf));   // 지운 수
-        assertEquals(14, Types.readVarInt(buf));  // custom_model_data
+        assertEquals(17, Types.readVarInt(buf));  // repair_cost
         assertEquals(7, Types.readVarInt(buf));   // 값
         buf.release();
     }

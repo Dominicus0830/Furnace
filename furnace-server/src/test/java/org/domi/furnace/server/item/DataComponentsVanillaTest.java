@@ -120,7 +120,9 @@ class DataComponentsVanillaTest {
                 net("minecraft:can_place_on", m("predicates", List.of(m("state", m("facing", "north", "age", m("min", "1", "max", "3"), "lit", m("min", "0")))))));
         assertEquals("01" + "00" + "03" + hex("a:b") + "4004000000000000" + "01" + "00" + "01",
                 net("minecraft:attribute_modifiers", List.of(m("type", "armor", "id", "a:b", "amount", 2.5, "operation", "add_multiplied_base"))));
-        assertEquals("fdffffff0f", net("minecraft:custom_model_data", -3));
+        assertEquals("013fc00000" + "0101" + "01" + hex("a") + "01fffffffd",
+                net("minecraft:custom_model_data", m("floats", List.of(1.5f), "flags", List.of(true), "strings", List.of("a"), "colors", List.of(-3))));
+        assertEquals("{colors:[I;-33024]}", snbt("minecraft:custom_model_data", m("colors", List.of(List.of(1.0f, 0.5f, 0.0f)))), "실수 셋은 불투명 색으로");
         assertEquals("0a00", net("minecraft:intangible_projectile", m()));
         assertEquals("", net("minecraft:hide_tooltip", m("a", 1)));
         assertThrows(CodecException.class, () -> DataComponents.require("minecraft:hide_tooltip").normalize(true));

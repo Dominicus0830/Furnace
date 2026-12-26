@@ -19,7 +19,7 @@ import net.minecraft.server.ServerAdvancementManager;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.PackRepository;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -94,15 +94,10 @@ public final class ServerResourcesProbe {
             }
             check(out, "pack root escape", "refused", bad);
         }
-        MetadataSectionSerializer<String> format = new MetadataSectionSerializer<>() {
-            @Override
-            public String getMetadataSectionName() { return "pack"; }
-
-            @Override
-            public String fromJson(com.google.gson.JsonObject json) { return json.get("pack_format").getAsString(); }
-        };
+        Class<?> meta = Class.forName("net.minecraft.server.packs.metadata.pack.PackMetadataSection");
+        var type = (MetadataSectionType<?>) meta.getField("TYPE").get(null);
         try (PackResources paper = repo.getPack("paper").open()) {
-            check(out, "pack metadata", "41", paper.getMetadataSection(format));
+            check(out, "pack metadata", org.domi.furnace.api.GameVersion.PACK_FORMAT_DATA, meta.getMethod("packFormat").invoke(paper.getMetadataSection(type)));
         }
     }
 

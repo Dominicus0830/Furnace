@@ -104,6 +104,7 @@ ref net.minecraft.world.level.validation.PathAllowList
 class net.minecraft.world.level.storage.PlayerDataStorage
 # 디스크 저장소(2026-12-22, 설계 docs/compat/level-region-storage-2026-12-22.md): 플러그인이 만든 것은 Paper 그대로, 서버 월드의 것은 서버 저장에 묶는다(NmsLevelStorages)
 ref net.minecraft.world.level.chunk.storage.RegionFileStorage
+  getRegionFile(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/world/level/chunk/storage/RegionFile;
   getRegionFile(Lnet/minecraft/world/level/ChunkPos;Z)Lnet/minecraft/world/level/chunk/storage/RegionFile; -> @bound
   moonrise$getRegionFileIfExists(II)Lnet/minecraft/world/level/chunk/storage/RegionFile; -> @bound
   flush()V -> @bound

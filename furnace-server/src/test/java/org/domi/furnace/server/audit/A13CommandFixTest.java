@@ -104,7 +104,7 @@ class A13CommandFixTest {
     // ---- A13-07: particle item 컴포넌트(DataComponentPatch 코덱)
     @Test
     void particleItemWithComponentsAccepted() throws Exception {
-        run("particle item{item:{id:\"stick\",components:{\"minecraft:custom_model_data\":1}}} 0 70 0");
+        run("particle item{item:{id:\"stick\",components:{\"minecraft:repair_cost\":1}}} 0 70 0");
         assertTrue(out.stream().noneMatch(s -> s.contains("parse particle")), out.toString());
     }
 
@@ -116,7 +116,7 @@ class A13CommandFixTest {
 
     @Test
     void particleItemBadComponentsRejected() throws Exception {
-        for (String comps : new String[]{"{\"minecraft:bogus\":1}", "{\"minecraft:custom_model_data\":\"abc\"}", "{\"minecraft:max_stack_size\":500}", "\"x\""}) {
+        for (String comps : new String[]{"{\"minecraft:bogus\":1}", "{\"minecraft:repair_cost\":\"abc\"}", "{\"minecraft:max_stack_size\":500}", "\"x\""}) {
             run("particle item{item:{id:\"stick\",components:" + comps + "}} 0 70 0");
             assertTrue(out.stream().anyMatch(s -> s.contains("parse particle")), comps + " " + out);
         }

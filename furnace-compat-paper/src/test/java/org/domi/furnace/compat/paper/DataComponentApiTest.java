@@ -112,7 +112,7 @@ class DataComponentApiTest {
         AttributeModifier modifier = new AttributeModifier(org.bukkit.NamespacedKey.minecraft("test"), 2.5, AttributeModifier.Operation.ADD_SCALAR,
                 EquipmentSlotGroup.HAND);
         roundTrip(seen, DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes().addModifier(Attribute.ARMOR, modifier).build());
-        roundTrip(seen, DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData(7));
+        roundTrip(seen, DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData().addFloat(7).addFlag(true).addString("a").addColor(org.bukkit.Color.RED).build());
         roundTrip(seen, DataComponentTypes.ENCHANTABLE, Enchantable.enchantable(12));
         roundTrip(seen, DataComponentTypes.MAP_ID, MapId.mapId(4));
         roundTrip(seen, DataComponentTypes.OMINOUS_BOTTLE_AMPLIFIER, OminousBottleAmplifier.amplifier(2));
@@ -130,7 +130,7 @@ class DataComponentApiTest {
         roundTrip(seen, DataComponentTypes.DAMAGE_RESISTANT, DamageResistant.damageResistant(TagKey.create(RegistryKey.DAMAGE_TYPE, Key.key("minecraft:is_fire"))));
         roundTrip(seen, DataComponentTypes.TOOL, Tool.tool().damagePerBlock(2).defaultMiningSpeed(3).addRule(Tool.rule(
                 RegistrySet.keySet(RegistryKey.BLOCK, TypedKey.create(RegistryKey.BLOCK, Key.key("minecraft:stone"))), 4f, TriState.TRUE)).build());
-        roundTrip(seen, DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.HEAD).model(Key.key("my:hat")).dispensable(false)
+        roundTrip(seen, DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.HEAD).assetId(Key.key("my:hat")).dispensable(false)
                 .allowedEntities(RegistrySet.keySet(RegistryKey.ENTITY_TYPE, TypedKey.create(RegistryKey.ENTITY_TYPE, Key.key("minecraft:player")))).build());
         roundTrip(seen, DataComponentTypes.REPAIRABLE, Repairable.repairable(RegistrySet.keySet(RegistryKey.ITEM,
                 TypedKey.create(RegistryKey.ITEM, Key.key("minecraft:iron_ingot")))));

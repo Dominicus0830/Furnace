@@ -154,12 +154,12 @@ class BlockEntityLootTest {
 
     @Test
     void unreadComponentsAreKeptSavedAndCollected() {
-        ItemStack item = ItemTools.with(new ItemStack(id("minecraft:barrel"), 1), "minecraft:custom_model_data", 3);
+        ItemStack item = ItemTools.with(new ItemStack(id("minecraft:barrel"), 1), "minecraft:repair_cost", 3);
         var be = new org.domi.furnace.server.block.entity.BarrelBlockEntity(POS, -1);
         be.applyComponentsFromItemStack(item);
-        assertEquals(Map.of("minecraft:custom_model_data", 3), be.components());
+        assertEquals(Map.of("minecraft:repair_cost", 3), be.components());
         var back = BlockEntities.loadStatic(POS, -1, be.saveWithFullMetadata());
         assertEquals(be.components(), back.components());
-        assertEquals(3, back.collectComponents().get("minecraft:custom_model_data"));
+        assertEquals(3, back.collectComponents().get("minecraft:repair_cost"));
     }
 }

@@ -84,7 +84,7 @@ public final class PacksProbe {
             check(out, "remove again", false, repo.removePack("file/mine"));
             check(out, "add", true, repo.addPack("file/mine"));
             check(out, "added last", "file/mine", last(repo.getSelectedIds()));
-            repo.setSelected(List.of("vanilla", "file/old"));
+            repo.setSelected(List.of("vanilla", "file/old"), false);
             List<String> sel = new ArrayList<>(repo.getSelectedIds());
             check(out, "setSelected keeps required paper", true, sel.contains("paper") && sel.contains("file/old") && !sel.contains("file/mine"));
             check(out, "selected packs match ids", sel, repo.getSelectedPacks().stream().map(Pack::getId).toList());

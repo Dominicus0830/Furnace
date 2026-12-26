@@ -82,18 +82,18 @@ class NmsLevelSurfaceTest {
         FeatureFlagSet set = level.enabledFeatures();
         assertEquals(FeatureFlags.DEFAULT_FLAGS, set, "데이터 팩 기본 = vanilla 하나");
         assertTrue(set.contains(FeatureFlags.VANILLA));
-        assertFalse(set.contains(FeatureFlags.WINTER_DROP));
+        assertFalse(set.contains(FeatureFlags.TRADE_REBALANCE));
         assertFalse(FeatureFlags.isExperimental(set));
         // 바닐라 FeatureFlagSet 연산
         FeatureFlagSet all = FeatureFlags.REGISTRY.allFlags();
         assertTrue(set.isSubsetOf(all));
         assertFalse(all.isSubsetOf(set));
-        assertEquals(all, set.join(FeatureFlagSet.of(FeatureFlags.WINTER_DROP, FeatureFlags.TRADE_REBALANCE,
+        assertEquals(all, set.join(FeatureFlagSet.of(FeatureFlags.TRADE_REBALANCE,
                 FeatureFlags.REDSTONE_EXPERIMENTS, FeatureFlags.MINECART_IMPROVEMENTS)));
-        assertEquals(FeatureFlagSet.of(FeatureFlags.WINTER_DROP, FeatureFlags.TRADE_REBALANCE,
+        assertEquals(FeatureFlagSet.of(FeatureFlags.TRADE_REBALANCE,
                 FeatureFlags.REDSTONE_EXPERIMENTS, FeatureFlags.MINECART_IMPROVEMENTS), all.subtract(set));
         assertTrue(set.subtract(set).isEmpty());
-        assertEquals("minecraft:winter_drop", FeatureFlags.printMissingFlags(set, FeatureFlagSet.of(FeatureFlags.WINTER_DROP)));
+        assertEquals("minecraft:trade_rebalance", FeatureFlags.printMissingFlags(set, FeatureFlagSet.of(FeatureFlags.TRADE_REBALANCE)));
         assertEquals(java.util.Set.of(ResourceLocation.parse("minecraft:vanilla")), FeatureFlags.REGISTRY.toNames(set));
         assertTrue(FeatureFlagSet.of().isSubsetOf(set), "빈 집합은 어디에나 들어간다");
         // fastutil HashCommon.mix(long) 식: h = x * φ; h ^= h >>> 32; h ^ h >>> 16
