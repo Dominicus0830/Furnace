@@ -5,4 +5,13 @@ package org.bukkit.craftbukkit.block;
 public class CraftSculkShrieker extends org.bukkit.craftbukkit.block.CraftBlockEntityState implements org.bukkit.block.SculkShrieker {
 
     public CraftSculkShrieker(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
+
+    @Override
+    public int getWarningLevel() { return snapshotNbt().getInt("warning_level"); }
+
+    @Override
+    public void setWarningLevel(int level) { snapshotNbt().putInt("warning_level", level); }
+
+    @Override
+    public void tryShriek(org.bukkit.entity.Player player) { throw new org.domi.furnace.compat.paper.UnsupportedFeature("SculkShrieker#tryShriek", "the server has no call that makes a shrieker shriek"); }
 }

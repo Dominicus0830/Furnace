@@ -32,6 +32,7 @@ ref net.minecraft.server.network.TextFilter
 
 # RCON 발신자(CraftRemoteConsoleCommandSender 생성자·getListener 가 받는 형식)
 ref net.minecraft.server.rcon.RconConsoleSource
+  socketAddress
   sendSystemMessage
 
 # CraftRecipe.getCategory 가 이름으로 옮기는 레시피 책 갈래
@@ -55,6 +56,8 @@ ref net.minecraft.world.item.trading.MerchantOffer
   maxUses
   rewardExp
   specialPriceDiff
+  getBaseCostA
+  getCostB
   demand
   priceMultiplier
   xp
@@ -92,6 +95,7 @@ ref net.minecraft.advancements.critereon.WrappedMinMaxBounds
 ref net.minecraft.world.LockCode
   <init>(Ljava/lang/String;)V
   NO_LOCK
+  key
 ref net.minecraft.advancements.FrameType
   getName
   TASK

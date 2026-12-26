@@ -43,10 +43,10 @@ final class PlayerEntityEventMappings {
                 f -> new org.bukkit.event.entity.PlayerLeashEntityEvent(Compat.entity(f.entity()), Compat.entity(f.holder()), p(f.player()),
                         hand(f.hand() == org.domi.furnace.api.entity.Hand.MAIN_HAND)), (f, b) -> {});
         // Bukkit EntityMountEvent·Paper EntityDismountEvent: 타는 쪽과 탈것
-        EventBridge.reg(org.domi.furnace.api.event.entity.EntityMountEvent.class, org.bukkit.event.entity.EntityMountEvent.class,
-                f -> new org.bukkit.event.entity.EntityMountEvent(Compat.entity(f.entity()), Compat.entity(f.mount())), (f, b) -> {});
-        EventBridge.reg(org.domi.furnace.api.event.entity.EntityDismountEvent.class, org.bukkit.event.entity.EntityDismountEvent.class,
-                f -> new org.bukkit.event.entity.EntityDismountEvent(Compat.entity(f.entity()), Compat.entity(f.dismounted()), f.isCancellable()), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityMountEvent.class, org.spigotmc.event.entity.EntityMountEvent.class,
+                f -> new org.spigotmc.event.entity.EntityMountEvent(Compat.entity(f.entity()), Compat.entity(f.mount())), (f, b) -> {});
+        EventBridge.reg(org.domi.furnace.api.event.entity.EntityDismountEvent.class, org.spigotmc.event.entity.EntityDismountEvent.class,
+                f -> new org.spigotmc.event.entity.EntityDismountEvent(Compat.entity(f.entity()), Compat.entity(f.dismounted()), f.isCancellable()), (f, b) -> {});
         // Bukkit VehicleEnterEvent·VehicleExitEvent: 같은 사건에 엔티티 이벤트와 탈것 이벤트가 따로 불린다(Paper 도 둘 다 부른다)
         EventBridge.reg(org.domi.furnace.api.event.vehicle.VehicleEnterEvent.class, org.bukkit.event.vehicle.VehicleEnterEvent.class,
                 f -> Compat.entity(f.vehicle()) instanceof org.bukkit.entity.Vehicle v
@@ -112,7 +112,7 @@ final class PlayerEntityEventMappings {
                 f -> new io.papermc.paper.event.player.PlayerStopUsingItemEvent(p(f.player()), CompatItems.copyOf(f.item()), f.ticksHeldFor()), (f, b) -> {});
         // Bukkit PlayerRiptideEvent: 급류 삼지창 돌진 직전(취소 없음)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerRiptideEvent.class, org.bukkit.event.player.PlayerRiptideEvent.class,
-                f -> new org.bukkit.event.player.PlayerRiptideEvent(p(f.player()), CompatItems.copyOf(f.item()), new org.bukkit.util.Vector(f.velocityX(), f.velocityY(), f.velocityZ())), (f, b) -> {});
+                f -> new org.bukkit.event.player.PlayerRiptideEvent(p(f.player()), CompatItems.copyOf(f.item())), (f, b) -> {});
         // Bukkit FireworkExplodeEvent: 불꽃 로켓이 터지기 직전(취소하면 안 터진다)
         EventBridge.reg(org.domi.furnace.api.event.entity.FireworkExplodeEvent.class, org.bukkit.event.entity.FireworkExplodeEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Firework fw ? new org.bukkit.event.entity.FireworkExplodeEvent(fw) : null, (f, b) -> {});
@@ -141,10 +141,6 @@ final class PlayerEntityEventMappings {
                         ? new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(p(f.player()), l, CompatItems.copyOf(f.book()),
                                 io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.valueOf(f.direction().name()), f.oldPage(), f.newPage()) : null,
                 (f, b) -> f.setNewPage(b.getNewPage()));
-        // Paper PlayerInsertLecternBookEvent: 독서대에 책 놓기 직전. 책을 바꾸면 그 책이 놓인다
-        EventBridge.reg(org.domi.furnace.api.event.player.PlayerInsertLecternBookEvent.class, io.papermc.paper.event.player.PlayerInsertLecternBookEvent.class,
-                f -> new io.papermc.paper.event.player.PlayerInsertLecternBookEvent(p(f.player()), Compat.block(f.world(), f.lectern()), CompatItems.copyOf(f.book())),
-                (f, b) -> f.setBook(CompatItems.toFurnace(b.getBook())));
         // Paper PlayerTradeEvent·PlayerPurchaseEvent: 거래 결과를 가져가기 직전. 취소·경험치·사용 횟수 처리(setTrade 는 새 거래로 처리, 받은 거래 객체를 고치면 상인의 그 거래가 바뀐다)
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerTradeEvent.class, io.papermc.paper.event.player.PlayerTradeEvent.class,
                 f -> Compat.entity(f.villager()) instanceof org.bukkit.entity.AbstractVillager v

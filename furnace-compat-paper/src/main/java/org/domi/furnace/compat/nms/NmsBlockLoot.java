@@ -1,6 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -15,24 +14,21 @@ public final class NmsBlockLoot {
 
     private static final String C = "ContainerBlockEntity#", B = "BrushableBlockEntity#";
 
-    public static ResourceKey<?> table(BlockEntity be) { return get(be, C + "lootTable"); }
+    public static ResourceLocation table(BlockEntity be) { return get(be, C + "lootTable"); }
 
-    public static void table(BlockEntity be, ResourceKey<?> v) { set(be, C + "lootTable", v); }
+    public static void table(BlockEntity be, ResourceLocation v) { set(be, C + "lootTable", v); }
 
     public static long seed(BlockEntity be) { return seed(be, C + "lootSeed"); }
 
     public static void seed(BlockEntity be, long v) { setSeed(be, C + "lootSeed", v); }
 
-    public static ResourceKey<?> brushable(BlockEntity be) { return get(be, B + "lootTable"); }
+    public static ResourceLocation brushable(BlockEntity be) { return get(be, B + "lootTable"); }
 
-    public static void brushable(BlockEntity be, ResourceKey<?> v) { set(be, B + "lootTable", v); }
+    public static void brushable(BlockEntity be, ResourceLocation v) { set(be, B + "lootTable", v); }
 
-    private static ResourceKey<?> get(BlockEntity be, String key) {
-        ResourceLocation id = NmsBlockEntityState.name(be, key, "LootTable");
-        return id == null ? null : NmsBlockFields.lootTable(id.toString());
-    }
+    private static ResourceLocation get(BlockEntity be, String key) { return NmsBlockEntityState.name(be, key, "LootTable"); }
 
-    private static void set(BlockEntity be, String key, ResourceKey<?> v) { NmsBlockEntityState.name(be, key, "LootTable", v == null ? null : v.location()); }
+    private static void set(BlockEntity be, String key, ResourceLocation v) { NmsBlockEntityState.name(be, key, "LootTable", v); }
 
     private static long seed(BlockEntity be, String key) { return (Long) NmsBlockEntityState.read(be, key, n -> n.getLong("LootTableSeed")); }
 

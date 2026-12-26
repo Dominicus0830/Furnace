@@ -51,5 +51,6 @@ public final class Registries {
     public static final ResourceKey<Registry<net.minecraft.core.particles.ParticleType<?>>> PARTICLE_TYPE = ResourceKey.createRegistryKey(new ResourceLocation("particle_type"));
     public static final ResourceKey<Registry<Object>> COMMAND_ARGUMENT_TYPE = ResourceKey.createRegistryKey(new ResourceLocation("command_argument_type"));
     public static final ResourceKey<Registry<net.minecraft.world.level.chunk.ChunkStatus>> CHUNK_STATUS = ResourceKey.createRegistryKey(new ResourceLocation("chunk_status"));
+    public static final ResourceKey<Registry<net.minecraft.world.item.crafting.RecipeType<?>>> RECIPE_TYPE = ResourceKey.createRegistryKey(new ResourceLocation("recipe_type"));
     public static final ResourceKey<Registry<Object>> LEVEL_STEM = ResourceKey.createRegistryKey(new ResourceLocation("dimension"));
 }

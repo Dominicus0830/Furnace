@@ -24,8 +24,6 @@ public class CraftEnderDragonPart extends org.bukkit.craftbukkit.entity.CraftCom
 
     @Override public void setHealth(double health) { getParent().setHealth(health); }
 
-    @Override public void heal(double amount, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason reason) { getParent().heal(amount, reason); }
-
     @Override public double getAbsorptionAmount() { return getParent().getAbsorptionAmount(); }
 
     @Override public void setAbsorptionAmount(double amount) { getParent().setAbsorptionAmount(amount); }

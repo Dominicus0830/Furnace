@@ -7,7 +7,7 @@ import org.domi.furnace.api.internal.BlockStateInternals;
  * 필드 리다이렉트 대상(block-core2.spec 의 {@code =>} 줄, 2026-12-20): 블록 상태 shim 의 Paper 인스턴스 필드 중 Paper 가 상태를 만들 때(생성자)나 서버 시작 때
  * ({@code initCache}) 정해 두는 값을 서버 블록 표로 다시 계산한다. 모두 고정 표에서 나오므로 어느 스레드에서 읽어도 된다(pure).
  * <ul>
- *   <li>생성자 값(isSuffocating·isViewBlocking·emissiveRendering·instrument·spawnTerrainParticles): 바닐라처럼 블록 속성 묶음({@link NmsBlockBehaviourProperties})의 같은 이름 필드.</li>
+ *   <li>생성자 값(isSuffocating·isViewBlocking·emissiveRendering·instrument·spawnParticlesOnBreak): 바닐라처럼 블록 속성 묶음({@link NmsBlockBehaviourProperties})의 같은 이름 필드.</li>
  *   <li>initCache 값(shapeExceedsCube·isConditionallyFullOpaque·opacityIfCached·emptyCollisionShape): Paper 식 그대로, 캐시(BlockStateBase.Cache)가 있는 상태(동적 모양이 아닌 블록)는
  *       서버가 바닐라에서 뽑은 빈 세계 캐시 값(충돌 모양·빛 가림)으로, 없는 상태는 Paper 의 기본값으로.</li>
  * </ul>
@@ -34,8 +34,8 @@ public final class NmsBlockStateFields {
         return (net.minecraft.world.level.block.state.properties.NoteBlockInstrument) prop(self, "instrument");
     }
 
-    /** Paper: 블록 속성 spawnTerrainParticles. */
-    public static boolean spawnTerrainParticles(BlockBehaviour.BlockStateBase self) { return (Boolean) prop(self, "spawnTerrainParticles"); }
+    /** Paper: 블록 속성 spawnParticlesOnBreak. */
+    public static boolean spawnParticlesOnBreak(BlockBehaviour.BlockStateBase self) { return (Boolean) prop(self, "spawnParticlesOnBreak"); }
 
     /** 캐시(BlockStateBase.Cache)가 있는 상태인가 — Paper initCache: 블록이 hasDynamicShape 이 아니면 만든다. */
     private static boolean cached(BlockBehaviour.BlockStateBase self) {

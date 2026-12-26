@@ -10,12 +10,12 @@ package org.domi.furnace.compat.paper;
 import com.destroystokyo.paper.profile.CraftPlayerProfile;
 import org.domi.furnace.api.inventory.Inventory;
 import org.domi.furnace.api.item.ItemStack;
-import org.domi.furnace.api.nbt.Snbt;
+import org.domi.furnace.api.nbt.NbtCompound;
 
 public final class SkullProfileFill {
 
-    /** 머리 아이템의 소유자 프로필 컴포넌트(머리 메타도 이 이름을 쓴다). */
-    public static final String PROFILE = "minecraft:profile";
+    /** 머리 아이템 태그의 주인 이름. */
+    private static final String SKULL_OWNER = "SkullOwner";
 
     private static final System.Logger LOG = System.getLogger("FurnaceCompat");
 
@@ -30,7 +30,6 @@ public final class SkullProfileFill {
             ProfileValue original = incomplete(written);
             if (original == null) return;
             CraftPlayerProfile lookup = lookupProfile(original);
-            ProfileValue normalized = lookup.buildValue();   // 조회에 쓴 꼴(UUID 0 → null) — 못 찾았을 때 "아무것도 안 바뀜" 을 이것과 비교한다
             lookup.update().whenComplete((filled, error) -> {
                 try {
                     if (error != null || filled == null) {
@@ -38,7 +37,7 @@ public final class SkullProfileFill {
                         return;
                     }
                     ProfileValue found = ((CraftPlayerProfile) filled).buildValue();
-                    if (found.equals(normalized)) return;   // 못 찾음(404·429·네트워크) — 칸을 다시 쓰지 않는다
+                    if (found.equals(original)) return;   // 못 찾음(404·429·네트워크) — 칸을 다시 쓰지 않는다
                     handle.update(index, cur -> replaceIfStillTheSame(cur, original, found)).whenComplete((changed, e) -> {
                         if (e == null) return;
                         // 칸이 사라짐·접속 끊김·범위 밖은 채울 곳이 없는 것이라 조용히, 그 밖의 예외는 버그일 수 있어 드러낸다
@@ -55,38 +54,31 @@ public final class SkullProfileFill {
         }
     }
 
-    private static final java.util.UUID NIL_UUID = new java.util.UUID(0L, 0L);
-
-    /** 조회에 쓸 프로필 — 이름만 있는 머리는 UUID 0 으로 저장돼 있지만 조회에서는 "UUID 를 모른다"(null)로 본다(Paper CraftPlayerProfile 의 빈 UUID). */
     private static CraftPlayerProfile lookupProfile(ProfileValue value) {
-        java.util.UUID id = NIL_UUID.equals(value.id()) ? null : value.id();
-        CraftPlayerProfile profile = new CraftPlayerProfile(id, value.name());
+        CraftPlayerProfile profile = new CraftPlayerProfile(value.id(), value.name());
         for (var p : value.properties()) profile.setProperty(p);
         return profile;
     }
 
-    /** 머리 종류 아이템이 프로필을 들고 있는데 텍스처가 없으면 그 프로필, 아니면 null. */
+    /** 이름이 적힌 주인이 있는데 UUID 나 스킨이 없으면 그 프로필, 아니면 null(바닐라 SkullBlockEntity.updateGameprofile 의 조건 — 이름이 없으면 묻지 않는다). */
     static ProfileValue incomplete(ItemStack stack) {
         if (stack == null || stack.isEmpty() || MetaKind.of(stack.type()) != MetaKind.SKULL) return null;
         ProfileValue p = profile(stack);
-        if (p == null || !lookupProfile(p).getTextures().isEmpty()) return null;
-        return p;
+        if (p == null || p.name() == null || p.name().isEmpty()) return null;
+        boolean complete = p.id() != null && p.properties().stream().anyMatch(q -> q.getName().equals("textures"));
+        return complete ? null : p;
     }
 
     /** 칸의 지금 값이 여전히 original 프로필을 든 머리일 때만 채운 프로필로 바꾼 스택, 아니면 null(그대로 둔다). */
     static ItemStack replaceIfStillTheSame(ItemStack current, ProfileValue original, ProfileValue found) {
         if (current == null || current.isEmpty() || MetaKind.of(current.type()) != MetaKind.SKULL) return null;
         if (!original.equals(profile(current))) return null;
-        return current.withComponent(PROFILE, Snbt.write(found.toNbt()));
+        return current.editTag(t -> t.putCompound(SKULL_OWNER, found.toNbt()));
     }
 
+    /** 묶음으로 적힌 주인. 이름 글자만 적힌 것은 서버가 칸 쓰기에서 채운다(바닐라 PlayerHeadItem). */
     private static ProfileValue profile(ItemStack stack) {
-        String raw = stack.components().get(PROFILE);
-        if (raw == null) return null;
-        try {
-            return ProfileValue.fromNbt(Snbt.parse(raw));
-        } catch (RuntimeException e) {   // 읽을 수 없는 프로필(다른 형식)은 건드리지 않는다
-            return null;
-        }
+        if (!stack.tag().present()) return null;
+        return stack.tag().nbt().get(SKULL_OWNER) instanceof NbtCompound owner ? ProfileValue.fromNbt(owner) : null;
     }
 }

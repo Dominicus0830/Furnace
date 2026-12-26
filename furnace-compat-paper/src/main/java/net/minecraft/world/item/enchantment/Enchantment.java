@@ -78,7 +78,7 @@ public abstract class Enchantment {
         return name;
     }
 
-    public boolean canEnchant(ItemStack stack) { return category.canEnchant(stack.getItem()); }
+    public boolean canEnchant(ItemStack stack) { return org.domi.furnace.compat.nms.NmsEnchantments.canEnchant(category, stack.getItem()); }
 
     public void doPostAttack(LivingEntity user, net.minecraft.world.entity.Entity target, int level) {}
 

@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.block;
 public class CraftDropper extends org.bukkit.craftbukkit.block.CraftLootable implements org.bukkit.block.Dropper {
 
     public CraftDropper(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
+
+    @Override
+    public void drop() { throw new org.domi.furnace.compat.paper.UnsupportedFeature("Dropper#drop", "the server has no call that fires a dropper"); }
 }

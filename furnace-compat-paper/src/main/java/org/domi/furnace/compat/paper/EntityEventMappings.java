@@ -24,7 +24,7 @@ final class EntityEventMappings {
 
     static PortalType portalType(Cause c) {
         if (c == Cause.NETHER_PORTAL) return PortalType.NETHER;
-        return c == Cause.END_PORTAL ? PortalType.ENDER : c == Cause.END_GATEWAY ? PortalType.END_GATEWAY : PortalType.CUSTOM;
+        return c == Cause.END_PORTAL ? PortalType.ENDER : PortalType.CUSTOM;
     }
 
     static void register() {
@@ -117,9 +117,9 @@ final class EntityEventMappings {
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPathfindEvent.class, com.destroystokyo.paper.event.entity.EntityPathfindEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new com.destroystokyo.paper.event.entity.EntityPathfindEvent(e, Compat.location(f.target()), f.targetEntity() == null ? null : Compat.entity(f.targetEntity())) : null, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityAddToWorldEvent.class, com.destroystokyo.paper.event.entity.EntityAddToWorldEvent.class,
-                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(e, Compat.world(f.world())) : null, (f, b) -> {});
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new com.destroystokyo.paper.event.entity.EntityAddToWorldEvent(e) : null, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityRemoveFromWorldEvent.class, com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent.class,
-                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent(e, Compat.world(f.world())) : null, (f, b) -> {});
+                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Entity e ? new com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent(e) : null, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.entity.ExperienceOrbMergeEvent.class, com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.ExperienceOrb to && Compat.entity(f.source()) instanceof org.bukkit.entity.ExperienceOrb from
                         ? new com.destroystokyo.paper.event.entity.ExperienceOrbMergeEvent(to, from) : null, (f, b) -> {});
@@ -213,36 +213,28 @@ final class EntityEventMappings {
                     var to = loc(b.getTo());
                     if (!java.util.Objects.equals(to, f.to())) f.to(to);
                     f.searchRadius(b.getSearchRadius());
-                    f.canCreatePortal(b.getCanCreatePortal());
-                    f.creationRadius(b.getCreationRadius());
                 }, (f, b) -> {
                     if (f.to() != null && !f.to().equals(loc(b.getTo()))) b.setTo(Compat.location(f.to()));
                     b.setSearchRadius(f.searchRadius());
-                    b.setCanCreatePortal(f.canCreatePortal());
-                    b.setCreationRadius(f.creationRadius());
                 });
         // Paper Entity.callPortalEvent
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPortalEvent.class, org.bukkit.event.entity.EntityPortalEvent.class,
                 f -> {
                     var e = f.to() == null ? null : Compat.entity(f.entity());
                     return e == null ? null : new org.bukkit.event.entity.EntityPortalEvent(e, Compat.location(f.from()), Compat.location(f.to()),
-                            f.searchRadius(), f.canCreatePortal(), f.creationRadius(), portalType(f.cause()));
+                            f.searchRadius(), portalType(f.cause()));
                 }, (f, b) -> {
                     var to = loc(b.getTo());
                     if (!java.util.Objects.equals(to, f.to())) f.to(to);
                     f.searchRadius(b.getSearchRadius());
-                    f.canCreatePortal(b.getCanCreatePortal());
-                    f.creationRadius(b.getCreationRadius());
                 }, (f, b) -> {
                     if (!java.util.Objects.equals(f.to(), loc(b.getTo()))) b.setTo(loc(f.to()));
                     b.setSearchRadius(f.searchRadius());
-                    b.setCanCreatePortal(f.canCreatePortal());
-                    b.setCreationRadius(f.creationRadius());
                 });
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPortalEnterEvent.class, org.bukkit.event.entity.EntityPortalEnterEvent.class,
                 f -> {
                     var e = Compat.entity(f.entity());
-                    return e == null ? null : new org.bukkit.event.entity.EntityPortalEnterEvent(e, Compat.location(f.location()), portalType(f.cause()));
+                    return e == null ? null : new org.bukkit.event.entity.EntityPortalEnterEvent(e, Compat.location(f.location()));
                 }, (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.entity.EntityPortalReadyEvent.class, io.papermc.paper.event.entity.EntityPortalReadyEvent.class,
                 f -> {
@@ -297,9 +289,6 @@ final class EntityEventMappings {
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Warden e ? new io.papermc.paper.event.entity.WardenAngerChangeEvent(e, Compat.entity(f.target()), f.oldAnger(), f.newAnger()) : null, (f, b) -> f.newAnger(b.getNewAnger()), (f, b) -> b.setNewAnger(f.newAnger()));
         EventBridge.reg(org.domi.furnace.api.event.entity.PufferFishStateChangeEvent.class, io.papermc.paper.event.entity.PufferFishStateChangeEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.PufferFish e ? new io.papermc.paper.event.entity.PufferFishStateChangeEvent(e, f.newPuffState()) : null, (f, b) -> {});
-        EventBridge.reg(org.domi.furnace.api.event.entity.ShulkerDuplicateEvent.class, io.papermc.paper.event.entity.ShulkerDuplicateEvent.class,
-                f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Shulker e && Compat.entity(f.parent()) instanceof org.bukkit.entity.Shulker x ? new io.papermc.paper.event.entity.ShulkerDuplicateEvent(e, x) : null,
-                (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.entity.TameableDeathMessageEvent.class, io.papermc.paper.event.entity.TameableDeathMessageEvent.class,
                 f -> Compat.entity(f.entity()) instanceof org.bukkit.entity.Tameable e ? new io.papermc.paper.event.entity.TameableDeathMessageEvent(e, AdventureBridge.component(f.deathMessage())) : null, (f, b) -> { if (!java.util.Objects.equals(b.deathMessage(), AdventureBridge.component(f.deathMessage()))) f.deathMessage(AdventureBridge.text(b.deathMessage())); }, (f, b) -> b.deathMessage(AdventureBridge.component(f.deathMessage())));
         EventBridge.reg(org.domi.furnace.api.event.entity.ElderGuardianAppearanceEvent.class, io.papermc.paper.event.entity.ElderGuardianAppearanceEvent.class,
@@ -334,9 +323,6 @@ final class EntityEventMappings {
                     if (Compat.entity(f.entity()) instanceof org.bukkit.entity.LivingEntity e) b.setEntity(e);
                     b.setPersistent(f.persistent());
                 });
-        EventBridge.reg(org.domi.furnace.api.event.player.PlayerShieldDisableEvent.class, io.papermc.paper.event.player.PlayerShieldDisableEvent.class,
-                f -> new io.papermc.paper.event.player.PlayerShieldDisableEvent(p(f.player()), f.damager() == null ? null : Compat.entity(f.damager()), f.cooldown()),
-                (f, b) -> f.cooldown(b.getCooldown()), (f, b) -> b.setCooldown(f.cooldown()));
         // Paper ServerPlayer.updateOptions: 새 값 묶음. 바뀌었는가는 이벤트가 지금 값(getClientOption)과 견준다
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerClientOptionsChangeEvent.class, com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent.class,
                 f -> {

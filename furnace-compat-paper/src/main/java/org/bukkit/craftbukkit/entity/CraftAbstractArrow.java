@@ -67,34 +67,6 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
     }
 
     @Override
-    public void setItemStack(org.bukkit.inventory.ItemStack item) {
-        if (item == null) throw new IllegalArgumentException("ItemStack cannot be null");
-        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.CompatItems.toFurnace(item);
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowPickupItem(f), "AbstractArrow#setItemStack");
-    }
-
-    @Override
-    public org.bukkit.inventory.ItemStack getItem() {
-        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowPickupItem, org.domi.furnace.api.item.ItemStack.EMPTY, "AbstractArrow#getItem");
-        return org.domi.furnace.compat.paper.CompatItems.copyOf(f);
-    }
-
-    @Override public void setItem(org.bukkit.inventory.ItemStack item) { setItemStack(item); }
-
-    @Override
-    public org.bukkit.inventory.ItemStack getWeapon() {
-        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowWeapon, null, "AbstractArrow#getWeapon");
-        return f == null ? null : org.domi.furnace.compat.paper.CompatItems.copyOf(f);
-    }
-
-    @Override
-    public void setWeapon(org.bukkit.inventory.ItemStack item) {
-        if (item == null) throw new IllegalArgumentException("ItemStack cannot be null");
-        org.domi.furnace.api.item.ItemStack f = org.domi.furnace.compat.paper.CompatItems.toFurnace(item);
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowWeapon(f), "AbstractArrow#setWeapon");
-    }
-
-    @Override
     public org.bukkit.Sound getHitSound() {
         String key = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::arrowHitSound, "entity.arrow.hit", "AbstractArrow#getHitSound");
         return org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.minecraft(key));
@@ -110,9 +82,14 @@ public class CraftAbstractArrow extends org.bukkit.craftbukkit.entity.AbstractPr
 
     @Override public void setLifetimeTicks(int ticks) { org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowLife(ticks), "AbstractArrow#setLifetimeTicks"); }
 
+
     @Override
-    public void setShooter(org.bukkit.projectiles.ProjectileSource source, boolean resetPickup) {
-        java.util.UUID id = source instanceof org.bukkit.entity.Entity e ? e.getUniqueId() : null;
-        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), P, s -> s.setArrowOwner(id, resetPickup), "AbstractArrow#setShooter");
+    public boolean hasNoPhysics() {
+        throw new org.domi.furnace.compat.paper.UnsupportedFeature("AbstractArrow#hasNoPhysics", "the server does not expose the noclip flag of an arrow yet");
+    }
+
+    @Override
+    public void setNoPhysics(boolean noPhysics) {
+        org.domi.furnace.compat.paper.EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.EntityState.class, s -> s.setNoPhysics(noPhysics), "AbstractArrow#setNoPhysics");
     }
 }

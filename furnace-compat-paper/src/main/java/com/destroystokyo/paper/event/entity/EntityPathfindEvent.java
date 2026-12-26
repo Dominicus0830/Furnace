@@ -20,7 +20,7 @@ public class EntityPathfindEvent extends EntityEvent implements Cancellable {
 
     public EntityPathfindEvent(Entity entity, Location location, Entity targetEntity) {
         super(entity);
-        this.location = location;
+        this.loc = location;
         this.targetEntity = targetEntity;
     }
 
@@ -31,7 +31,7 @@ public class EntityPathfindEvent extends EntityEvent implements Cancellable {
     public Entity getTargetEntity() { return targetEntity; }
 
     /** 가려는 자리. */
-    public Location getLoc() { return location; }
+    public Location getLoc() { return loc; }
 
     @Override
     public boolean isCancelled() { return cancelled; }

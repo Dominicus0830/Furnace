@@ -37,7 +37,7 @@ public class EntityLookup implements net.minecraft.world.level.entity.LevelEntit
 
     /** 그 청크가 로드돼 있으면 그 청크의 엔티티 묶음, 아니면 null(Paper: 엔티티 묶음이 없으면 null). */
     public ChunkEntitySlices getChunk(int chunkX, int chunkZ) {
-        return level.getChunkSource().hasChunk(chunkX, chunkZ) ? new ChunkEntitySlices(level, chunkX, chunkZ) : null;
+        return level.getChunkSource().hasChunk(chunkX, chunkZ) ? ChunkEntitySlices.furnaceOf(level, chunkX, chunkZ) : null;
     }
 
     /**

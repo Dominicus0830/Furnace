@@ -35,6 +35,6 @@ public final class PlainSlot implements ItemSlot {
     public void setAmount(int n) {
         stamp++;
         amount = n;
-        stack = new ItemStack(stack.type(), Math.max(0, n), stack.components(), stack.removedComponents());
+        stack = new ItemStack(stack.type(), Math.max(0, n), stack.tag());
     }
 }

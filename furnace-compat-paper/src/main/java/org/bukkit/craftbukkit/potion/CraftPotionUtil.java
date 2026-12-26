@@ -1,8 +1,10 @@
 package org.bukkit.craftbukkit.potion;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.BiMap;
+import com.google.common.collect.ImmutableBiMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import org.bukkit.potion.PotionData;
@@ -13,14 +15,25 @@ import org.bukkit.potion.PotionType;
 /** CraftBukkit 1.20.1 CraftPotionUtil: PotionData(종류·강화·연장) ↔ 바닐라 potion 키, 키의 효과, NMS 효과 변환. */
 public class CraftPotionUtil {
 
-    private static final Map<PotionType, String> NAMES = Map.ofEntries(
-            Map.entry(PotionType.UNCRAFTABLE, "empty"), Map.entry(PotionType.WATER, "water"), Map.entry(PotionType.MUNDANE, "mundane"),
-            Map.entry(PotionType.THICK, "thick"), Map.entry(PotionType.AWKWARD, "awkward"), Map.entry(PotionType.NIGHT_VISION, "night_vision"),
-            Map.entry(PotionType.INVISIBILITY, "invisibility"), Map.entry(PotionType.JUMP, "leaping"), Map.entry(PotionType.FIRE_RESISTANCE, "fire_resistance"),
-            Map.entry(PotionType.SPEED, "swiftness"), Map.entry(PotionType.SLOWNESS, "slowness"), Map.entry(PotionType.WATER_BREATHING, "water_breathing"),
-            Map.entry(PotionType.INSTANT_HEAL, "healing"), Map.entry(PotionType.INSTANT_DAMAGE, "harming"), Map.entry(PotionType.POISON, "poison"),
-            Map.entry(PotionType.REGEN, "regeneration"), Map.entry(PotionType.STRENGTH, "strength"), Map.entry(PotionType.WEAKNESS, "weakness"),
-            Map.entry(PotionType.LUCK, "luck"), Map.entry(PotionType.TURTLE_MASTER, "turtle_master"), Map.entry(PotionType.SLOW_FALLING, "slow_falling"));
+    private static final BiMap<PotionType, String> REGULAR = ImmutableBiMap.<PotionType, String>builder()
+            .put(PotionType.UNCRAFTABLE, "empty").put(PotionType.WATER, "water").put(PotionType.MUNDANE, "mundane").put(PotionType.THICK, "thick")
+            .put(PotionType.AWKWARD, "awkward").put(PotionType.NIGHT_VISION, "night_vision").put(PotionType.INVISIBILITY, "invisibility")
+            .put(PotionType.JUMP, "leaping").put(PotionType.FIRE_RESISTANCE, "fire_resistance").put(PotionType.SPEED, "swiftness")
+            .put(PotionType.SLOWNESS, "slowness").put(PotionType.WATER_BREATHING, "water_breathing").put(PotionType.INSTANT_HEAL, "healing")
+            .put(PotionType.INSTANT_DAMAGE, "harming").put(PotionType.POISON, "poison").put(PotionType.REGEN, "regeneration")
+            .put(PotionType.STRENGTH, "strength").put(PotionType.WEAKNESS, "weakness").put(PotionType.LUCK, "luck")
+            .put(PotionType.TURTLE_MASTER, "turtle_master").put(PotionType.SLOW_FALLING, "slow_falling").build();
+    private static final BiMap<PotionType, String> STRONG = prefixed("strong_", PotionType.JUMP, PotionType.SPEED, PotionType.INSTANT_HEAL,
+            PotionType.INSTANT_DAMAGE, PotionType.POISON, PotionType.REGEN, PotionType.STRENGTH, PotionType.SLOWNESS, PotionType.TURTLE_MASTER);
+    private static final BiMap<PotionType, String> LONG = prefixed("long_", PotionType.NIGHT_VISION, PotionType.INVISIBILITY, PotionType.JUMP,
+            PotionType.FIRE_RESISTANCE, PotionType.SPEED, PotionType.SLOWNESS, PotionType.WATER_BREATHING, PotionType.POISON, PotionType.REGEN,
+            PotionType.STRENGTH, PotionType.WEAKNESS, PotionType.TURTLE_MASTER, PotionType.SLOW_FALLING);
+
+    private static BiMap<PotionType, String> prefixed(String prefix, PotionType... types) {
+        var out = ImmutableBiMap.<PotionType, String>builder();
+        for (PotionType type : types) out.put(type, prefix + REGULAR.get(type));
+        return out.build();
+    }
 
     /** 키(이름) → 그 물약의 효과(바닐라 1.20.1 Potions). 없는 키는 효과가 없다. */
     private static final Map<String, List<PotionEffect>> EFFECTS = Map.ofEntries(
@@ -72,43 +85,31 @@ public class CraftPotionUtil {
     public static List<PotionEffect> effects(String key) { return EFFECTS.getOrDefault(key.substring(key.indexOf(':') + 1), List.of()); }
 
     public static String fromBukkit(PotionData data) {
-        if (data == null) return null;
-        String name = NAMES.get(data.getType());
-        if (data.isUpgraded()) name = "strong_" + name;
-        else if (data.isExtended()) name = "long_" + name;
+        String name = (data.isUpgraded() ? STRONG : data.isExtended() ? LONG : REGULAR).get(data.getType());
+        Preconditions.checkNotNull(name, "Unknown potion type from data " + data);
         return "minecraft:" + name;
     }
 
-    /** potion 키 → PotionData. 모르는 키(데이터 팩·플러그인 물약)면 UNCRAFTABLE. */
+    /** potion 키 → PotionData. 없거나 모르는 키(데이터 팩·플러그인 물약)면 UNCRAFTABLE. */
     public static PotionData toBukkit(String key) {
-        if (key == null) return null;
-        String name = key.substring(key.indexOf(':') + 1);
-        boolean upgraded = name.startsWith("strong_"), extended = name.startsWith("long_");
-        if (upgraded) name = name.substring(7);
-        else if (extended) name = name.substring(5);
-        for (var entry : NAMES.entrySet()) {
-            if (entry.getValue().equals(name)) return new PotionData(entry.getKey(), extended, upgraded);
-        }
-        return new PotionData(PotionType.UNCRAFTABLE);
+        String name = key == null ? "" : key.startsWith("minecraft:") ? key.substring(10) : key;
+        PotionType type = LONG.inverse().get(name);
+        if (type != null) return new PotionData(type, true, false);
+        type = STRONG.inverse().get(name);
+        if (type != null) return new PotionData(type, false, true);
+        return new PotionData(REGULAR.inverse().getOrDefault(name, PotionType.UNCRAFTABLE), false, false);
     }
 
+    /** 아이콘 표시는 Paper 처럼 옮기지 않는다(입자 표시를 따라간다). */
     public static MobEffectInstance fromBukkit(PotionEffect effect) {
-        Holder<MobEffect> type = CraftPotionEffectType.bukkitToMinecraftHolder(effect.getType());
-        return new MobEffectInstance(type, effect.getDuration(), effect.getAmplifier(), effect.isAmbient(), effect.hasParticles(), effect.hasIcon());
+        return new MobEffectInstance(CraftPotionEffectType.bukkitToMinecraft(effect.getType()), effect.getDuration(), effect.getAmplifier(),
+                effect.isAmbient(), effect.hasParticles());
     }
 
     public static PotionEffect toBukkit(MobEffectInstance effect) {
-        PotionEffectType type = CraftPotionEffectType.minecraftHolderToBukkit(effect.getEffect());
-        int amp = effect.getAmplifier();
-        int duration = effect.getDuration();
-        boolean ambient = effect.isAmbient();
-        boolean particles = effect.isVisible();
-        return new PotionEffect(type, duration, amp, ambient, particles, effect.showIcon(),
-                effect.hiddenEffect == null ? null : toBukkit(effect.hiddenEffect));
+        return new PotionEffect(CraftPotionEffectType.minecraftToBukkit(effect.getEffect()), effect.getDuration(), effect.getAmplifier(),
+                effect.isAmbient(), effect.isVisible());
     }
 
-    public static boolean equals(Holder<MobEffect> mobEffect, PotionEffectType type) {
-        PotionEffectType typeV = CraftPotionEffectType.minecraftHolderToBukkit(mobEffect);
-        return typeV.equals(type);
-    }
+    public static boolean equals(MobEffect mobEffect, PotionEffectType type) { return CraftPotionEffectType.minecraftToBukkit(mobEffect).equals(type); }
 }

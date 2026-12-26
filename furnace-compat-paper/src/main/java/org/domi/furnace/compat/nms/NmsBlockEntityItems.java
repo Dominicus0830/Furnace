@@ -77,9 +77,33 @@ public final class NmsBlockEntityItems {
 
     private static Cell jukeboxCell(BlockEntity be) { return new Field(be, "JukeboxBlockEntity#item", "RecordItem"); }
 
-    public static ItemStack jukebox(BlockEntity be) { return read(jukeboxCell(be)); }
+    /** 주크박스의 {@code items}: 음반 한 칸짜리 목록(칸의 보기 — 객체마다 한 번 만든다). */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.core.NonNullList<ItemStack> jukebox(BlockEntity be) {
+        return (net.minecraft.core.NonNullList<ItemStack>) be.furnaceOwn("view:jukebox", () -> new One(jukeboxCell(be)));
+    }
 
-    public static void jukebox(BlockEntity be, ItemStack v) { write(jukeboxCell(be), v); }
+    private static final class One extends net.minecraft.core.NonNullList<ItemStack> {
+        One(Cell cell) {
+            super(new java.util.AbstractList<>() {
+                @Override public ItemStack get(int index) { return read(cell(index)); }
+
+                @Override
+                public ItemStack set(int index, ItemStack v) {
+                    ItemStack old = get(index);
+                    write(cell(index), v);
+                    return old;
+                }
+
+                @Override public int size() { return 1; }
+
+                private Cell cell(int index) {
+                    java.util.Objects.checkIndex(index, 1);
+                    return cell;
+                }
+            }, ItemStack.EMPTY);
+        }
+    }
 
     private static Cell lecternCell(BlockEntity be) { return new Field(be, "LecternBlockEntity#book", "Book"); }
 
