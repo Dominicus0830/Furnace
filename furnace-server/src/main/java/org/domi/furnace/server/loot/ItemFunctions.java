@@ -217,10 +217,23 @@ final class ItemFunctions {
         ItemTools.element(s.getOrCreateTag(), "display").putString("Name", json);
     }
 
+    /** set_name·set_lore 의 "entity"(바닐라 resolutionContext): 있으면 그 문맥 엔티티. */
+    private static LootParams.Key<LootEntity> resolutionEntity(JsonObject o) {
+        return o.has("entity") ? LootCondition.entityTarget(string(o, "entity")) : null;
+    }
+
+    /** 바닐라 SetNameFunction.createResolver: 대상 엔티티가 있으면 글 안의 선택자·점수·NBT 를 그 엔티티의 눈으로 푼다. */
+    private static String resolve(String json, LootParams.Key<LootEntity> key, LootContext c) {
+        LootEntity en = key == null ? null : c.param(key);
+        if (en == null || en.source() == null) return json;
+        return c.world().resolveText(en.source(), JsonTextSerializer.json().deserialize(json)).toJson();
+    }
+
     private static LootFunction setName(JsonObject o) {
         String name = o.has("name") ? component(o.get("name")) : null;
+        LootParams.Key<LootEntity> entity = resolutionEntity(o);
         return (s, c) -> {
-            if (name != null) setHoverName(s, name);
+            if (name != null) setHoverName(s, resolve(name, entity, c));
             return s;
         };
     }
@@ -229,6 +242,7 @@ final class ItemFunctions {
         boolean replace = LootJson.bool(o, "replace", false);
         List<String> lore = new ArrayList<>();
         for (JsonElement x : LootJson.req(o, "lore").getAsJsonArray()) lore.add(component(x));
+        LootParams.Key<LootEntity> entity = resolutionEntity(o);
         return (s, c) -> {
             // 바닐라 getLoreTag: 덧붙일 줄이 없으면 없는 태그를 만들지 않는다
             NbtCompound tag = s.tag();
@@ -244,7 +258,7 @@ final class ItemFunctions {
                 NbtList old = display.getList("Lore", NbtIo.TAG_STRING);
                 for (int i = 0; i < old.size(); i++) lines.add(old.get(i));
             }
-            lines.addAll(lore);
+            for (String line : lore) lines.add(resolve(line, entity, c));
             NbtList out = new NbtList(lines.isEmpty() ? NbtIo.TAG_END : NbtIo.TAG_STRING);
             lines.forEach(out::add);
             display.putList("Lore", out);
@@ -429,7 +443,7 @@ final class ItemFunctions {
 
     private static LootFunction setContents(JsonObject o, LootRegistries regs) {
         String type = blockEntityType(o, regs);
-        List<LootEntry> entries = LootJson.list(o, "entries", e -> LootEntry.parse(e, regs));
+        List<LootEntry> entries = LootJson.reqList(o, "entries", e -> LootEntry.parse(e, regs));
         return (s, c) -> {
             if (s.isEmpty()) return s;
             List<LootStack> items = new ArrayList<>();
