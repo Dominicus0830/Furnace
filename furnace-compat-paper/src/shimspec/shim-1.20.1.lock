@@ -237,6 +237,12 @@ C	net/minecraft/core/BlockSourceImpl	33	java/lang/Object	net/minecraft/core/Bloc
 Q	net/minecraft/core/BlockSourceImpl
 M	net/minecraft/core/BlockSourceImpl	<init>	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	1	-
 C	net/minecraft/core/Position	1537	java/lang/Object	-	-	-	paper-server-1.20.1
+C	net/minecraft/core/PositionImpl	33	java/lang/Object	net/minecraft/core/Position	-	-	paper-server-1.20.1
+Q	net/minecraft/core/PositionImpl
+M	net/minecraft/core/PositionImpl	<init>	(DDD)V	1	-
+M	net/minecraft/core/PositionImpl	x	()D	1	-
+M	net/minecraft/core/PositionImpl	y	()D	1	-
+M	net/minecraft/core/PositionImpl	z	()D	1	-
 C	net/minecraft/core/RegistrySynchronization	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/core/RegistrySynchronization
 C	net/minecraft/core/UUIDUtil	49	java/lang/Object	-	-	-	paper-server-1.20.1
@@ -2600,6 +2606,7 @@ Q	net/minecraft/world/entity/ai/sensing/SensorType
 M	net/minecraft/world/entity/ai/sensing/SensorType	create	()Lnet/minecraft/world/entity/ai/sensing/Sensor;	1	()TU;
 C	net/minecraft/world/entity/ai/targeting/TargetingConditions	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/entity/ai/targeting/TargetingConditions
+M	net/minecraft/world/entity/ai/targeting/TargetingConditions	test	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)Z	1	-
 C	net/minecraft/world/entity/ai/village/poi/PoiManager	33	net/minecraft/world/level/chunk/storage/SectionStorage	-	Lnet/minecraft/world/level/chunk/storage/SectionStorage<Lnet/minecraft/world/entity/ai/village/poi/PoiSection;>;	-	paper-server-1.20.1
 F	net/minecraft/world/entity/ai/village/poi/PoiManager	world	Lnet/minecraft/server/level/ServerLevel;	17	-
 M	net/minecraft/world/entity/ai/village/poi/PoiManager	add	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;)V	1	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder<Lnet/minecraft/world/entity/ai/village/poi/PoiType;>;)V

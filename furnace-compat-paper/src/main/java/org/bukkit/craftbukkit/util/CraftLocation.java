@@ -1,6 +1,7 @@
 package org.bukkit.craftbukkit.util;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.PositionImpl;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
@@ -39,8 +40,24 @@ public final class CraftLocation {
         return new Location(world, blockPosition.getX(), blockPosition.getY(), blockPosition.getZ(), yaw, pitch);
     }
 
+    public static Location toBukkit(PositionImpl position) {
+        return toBukkit(position, (World) null);
+    }
+
+    public static Location toBukkit(PositionImpl position, World world) {
+        return toBukkit(position, world, 0.0F, 0.0F);
+    }
+
+    public static Location toBukkit(PositionImpl position, World world, float yaw, float pitch) {
+        return new Location(world, position.x(), position.y(), position.z(), yaw, pitch);
+    }
+
     public static BlockPos toBlockPosition(Location location) {
         return new BlockPos(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+    }
+
+    public static PositionImpl toPosition(Location location) {
+        return new PositionImpl(location.getX(), location.getY(), location.getZ());
     }
 
     public static Vec3 toVec3D(Location location) {

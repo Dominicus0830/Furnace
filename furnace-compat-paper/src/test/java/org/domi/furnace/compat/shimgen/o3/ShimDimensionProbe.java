@@ -279,5 +279,17 @@ public final class ShimDimensionProbe {
         boolean moved = on(() -> cow.teleportTo(nether, 120.5, 80.0, 0.5, java.util.Set.of(), 10.0F, 0.0F));
         check(out, "teleportTo another level", true, moved);
         check(out, "teleported cow arrives", true, await(() -> there(nether, 120.5, cow)));
+        // changeDimension: 닿을 자리는 Paper 몸통(findDimensionEntryPoint)이 정한다. 엔드는 돌 발판, 지옥은 포털이 있어야 한다(플레이어가 아니면 만들지 않는다)
+        List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+        listen(org.bukkit.event.entity.EntityPortalEvent.class, e -> asked.add(e.getEntityType() + " " + e.getTo().getWorld().getEnvironment() + " " + e.getSearchRadius()));
+        ServerLevel end = ((CraftWorld) Bukkit.createWorld(new org.bukkit.WorldCreator("far").environment(org.bukkit.World.Environment.THE_END)
+                .type(org.bukkit.WorldType.FLAT))).getHandle();
+        var pig = spawn(EntityType.PIG, 2.5, 4.5);
+        check(out, "changeDimension to the end", pig, on(() -> pig.changeDimension(end)));
+        check(out, "pig arrives on the end platform", true, await(() -> there(end, 100.5, pig)));
+        var goat = spawn(EntityType.GOAT, 3.5, 4.5);
+        check(out, "no portal in the nether", null, on(() -> goat.changeDimension(nether)));
+        check(out, "goat stays", true, on(() -> goat.level() == level && !goat.isRemoved()));
+        check(out, "portal events", List.of("PIG THE_END 0", "GOAT NETHER 16"), List.copyOf(asked));
     }
 }
