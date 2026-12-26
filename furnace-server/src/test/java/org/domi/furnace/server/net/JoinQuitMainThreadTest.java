@@ -149,7 +149,7 @@ class JoinQuitMainThreadTest {
             e.player().sendMessage(Text.text("hello"));
         });
         try (TestClient c = TestClient.open(port)) {
-            c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+            c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
             c.write(0x00, b -> { Types.writeString(b, "Alex"); Types.writeUuid(b, new java.util.UUID(0, 0)); });
             c.await(0x02);
             c.write(0x03, null);

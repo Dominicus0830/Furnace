@@ -91,7 +91,7 @@ class ConnectionStateApiTest {
 
     /** 핸드셰이크 → 로그인 시작 → 로그인 확인 → Known Packs 응답까지(구성 이벤트가 불리는 지점). */
     private void toConfigure(TestClient c, String name) throws Exception {
-        c.write(0x00, b -> { Types.writeVarInt(b, 767); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
+        c.write(0x00, b -> { Types.writeVarInt(b, org.domi.furnace.api.GameVersion.PROTOCOL); Types.writeString(b, "localhost"); b.writeShort(25565); Types.writeVarInt(b, 2); });
         c.write(0x00, b -> { Types.writeString(b, name); Types.writeUuid(b, new UUID(0, 0)); });
         c.await(0x02);
         c.write(0x03, null);
@@ -471,7 +471,7 @@ class ConnectionStateApiTest {
     private static ByteBuf handshakeFrame() {
         ByteBuf body = io.netty.buffer.Unpooled.buffer();
         Types.writeVarInt(body, 0x00);
-        Types.writeVarInt(body, 767);
+        Types.writeVarInt(body, org.domi.furnace.api.GameVersion.PROTOCOL);
         Types.writeString(body, "localhost");
         body.writeShort(25565);
         Types.writeVarInt(body, 1);

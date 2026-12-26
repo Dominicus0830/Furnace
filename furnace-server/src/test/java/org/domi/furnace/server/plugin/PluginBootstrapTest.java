@@ -77,8 +77,8 @@ class PluginBootstrapTest {
 
     private static Map<String, String> corePack() {
         Map<String, String> m = new LinkedHashMap<>();
-        m.put("datapack/pack.mcmeta", "{\"pack\": {\"pack_format\": 48, \"description\": \"core pack\"}}");
-        m.put("datapack/data/core/tags/item/shiny.json", "{\"values\": [\"minecraft:diamond\", \"minecraft:emerald\"]}");
+        m.put("datapack/pack.mcmeta", "{\"pack\": {\"pack_format\":15, \"description\": \"core pack\"}}");
+        m.put("datapack/data/core/tags/items/shiny.json", "{\"values\": [\"minecraft:diamond\", \"minecraft:emerald\"]}");
         return m;
     }
 
