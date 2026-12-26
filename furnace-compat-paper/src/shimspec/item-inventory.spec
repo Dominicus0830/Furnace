@@ -129,6 +129,7 @@ ref net.minecraft.world.item.enchantment.EnchantmentCategory
 ref net.minecraft.world.entity.MobType
 ref net.minecraft.commands.arguments.item.ItemInput
   <init>
+  createItemStack
   serialize
 ref net.minecraft.commands.arguments.item.ItemParser
   parseForItem

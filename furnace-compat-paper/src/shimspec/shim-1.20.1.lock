@@ -57,8 +57,20 @@ M	com/destroystokyo/paper/util/maplist/ReferenceList	iterator	()Ljava/util/Itera
 M	com/destroystokyo/paper/util/maplist/ReferenceList	size	()I	1	-
 C	com/mojang/math/Transformation	49	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	com/mojang/math/Transformation
+C	io/papermc/paper/chunk/system/poi/PoiChunk	49	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	io/papermc/paper/chunk/system/poi/PoiChunk
+F	io/papermc/paper/chunk/system/poi/PoiChunk	maxSection	I	17	-
+F	io/papermc/paper/chunk/system/poi/PoiChunk	minSection	I	17	-
+M	io/papermc/paper/chunk/system/poi/PoiChunk	<init>	(Lnet/minecraft/server/level/ServerLevel;IIII[Lnet/minecraft/world/entity/ai/village/poi/PoiSection;)V	1	-
+M	io/papermc/paper/chunk/system/poi/PoiChunk	getSection	(I)Lnet/minecraft/world/entity/ai/village/poi/PoiSection;	1	-
+M	io/papermc/paper/chunk/system/poi/PoiChunk	parse	(Lnet/minecraft/server/level/ServerLevel;IILnet/minecraft/nbt/CompoundTag;)Lio/papermc/paper/chunk/system/poi/PoiChunk;	9	-
+M	io/papermc/paper/chunk/system/poi/PoiChunk	save	()Lnet/minecraft/nbt/CompoundTag;	1	-
 C	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	1057	java/lang/Object	net/minecraft/world/item/crafting/Recipe	<C::Lnet/minecraft/world/Container;>Ljava/lang/Object;Lnet/minecraft/world/item/crafting/Recipe<TC;>;	-	paper-server-1.20.1
 Q	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe
+C	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	49	java/lang/Object	-	<E:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.20.1
+Q	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet
+M	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	<init>	()V	1	-
+M	io/papermc/paper/util/maplist/IteratorSafeOrderedReferenceSet	add	(Ljava/lang/Object;)Z	1	(TE;)Z
 C	net/minecraft/CrashReportCategory	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/CrashReportCategory
 M	net/minecraft/CrashReportCategory	<init>	(Ljava/lang/String;)V	1	-
@@ -200,6 +212,7 @@ C	net/minecraft/commands/arguments/blocks/BlockStateParser	33	java/lang/Object	-
 C	net/minecraft/commands/arguments/item/ItemInput	33	java/lang/Object	java/util/function/Predicate	Ljava/lang/Object;Ljava/util/function/Predicate<Lnet/minecraft/world/item/ItemStack;>;	-	paper-server-1.20.1
 Q	net/minecraft/commands/arguments/item/ItemInput
 M	net/minecraft/commands/arguments/item/ItemInput	<init>	(Lnet/minecraft/core/Holder;Lnet/minecraft/nbt/CompoundTag;)V	1	(Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;Lnet/minecraft/nbt/CompoundTag;)V
+M	net/minecraft/commands/arguments/item/ItemInput	createItemStack	(IZ)Lnet/minecraft/world/item/ItemStack;	1	-
 M	net/minecraft/commands/arguments/item/ItemInput	serialize	()Ljava/lang/String;	1	-
 C	net/minecraft/commands/arguments/item/ItemParser	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/commands/arguments/item/ItemParser
@@ -1022,6 +1035,7 @@ C	net/minecraft/world/MenuProvider	1537	java/lang/Object	net/minecraft/world/inv
 C	net/minecraft/world/Nameable	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/SimpleContainer	33	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/StackedContentsCompatible	-	-	paper-server-1.20.1
 Q	net/minecraft/world/SimpleContainer
+F	net/minecraft/world/SimpleContainer	items	Lnet/minecraft/core/NonNullList;	17	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 F	net/minecraft/world/SimpleContainer	items	Lnet/minecraft/core/NonNullList;	17	Lnet/minecraft/core/NonNullList<Lnet/minecraft/world/item/ItemStack;>;
 M	net/minecraft/world/SimpleContainer	<init>	(I)V	1	-
 M	net/minecraft/world/SimpleContainer	addItem	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	1	-
@@ -5362,14 +5376,9 @@ Q	net/minecraft/world/level/chunk/storage/ChunkScanAccess
 C	net/minecraft/world/level/chunk/storage/ChunkSerializer	33	java/lang/Object	-	-	-	paper-server-1.20.1
 M	net/minecraft/world/level/chunk/storage/ChunkSerializer	write	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;)Lnet/minecraft/nbt/CompoundTag;	9	-
 C	net/minecraft/world/level/chunk/storage/ChunkStorage	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.20.1
-C	net/minecraft/world/level/chunk/storage/IOWorker	33	java/lang/Object	net/minecraft/world/level/chunk/storage/ChunkScanAccess,java/lang/AutoCloseable	-	-	paper-server-1.20.1
-Q	net/minecraft/world/level/chunk/storage/IOWorker
-F	net/minecraft/world/level/chunk/storage/IOWorker	storage	Lnet/minecraft/world/level/chunk/storage/RegionFileStorage;	18	-
-M	net/minecraft/world/level/chunk/storage/IOWorker	<init>	(Ljava/nio/file/Path;ZLjava/lang/String;)V	4	-
-M	net/minecraft/world/level/chunk/storage/IOWorker	close	()V	1	-
-M	net/minecraft/world/level/chunk/storage/IOWorker	scanChunk	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/StreamTagVisitor;)Ljava/util/concurrent/CompletableFuture;	1	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/StreamTagVisitor;)Ljava/util/concurrent/CompletableFuture<Ljava/lang/Void;>;
 C	net/minecraft/world/level/chunk/storage/RegionFile	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/chunk/storage/RegionFile
+F	net/minecraft/world/level/chunk/storage/RegionFile	fileLock	Ljava/util/concurrent/locks/ReentrantLock;	17	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	clear	(Lnet/minecraft/world/level/ChunkPos;)V	1	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	close	()V	1	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	doesChunkExist	(Lnet/minecraft/world/level/ChunkPos;)Z	33	-
@@ -5377,10 +5386,12 @@ M	net/minecraft/world/level/chunk/storage/RegionFile	flush	()V	1	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	getChunkDataInputStream	(Lnet/minecraft/world/level/ChunkPos;)Ljava/io/DataInputStream;	33	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	getChunkDataOutputStream	(Lnet/minecraft/world/level/ChunkPos;)Ljava/io/DataOutputStream;	1	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	getOversizedData	(II)Lnet/minecraft/nbt/CompoundTag;	32	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	getStatusIfCached	(II)Lnet/minecraft/world/level/chunk/ChunkStatus;	1	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	hasChunk	(Lnet/minecraft/world/level/ChunkPos;)Z	1	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	isOversized	(II)Z	32	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	recalculateHeader	()Z	0	-
 M	net/minecraft/world/level/chunk/storage/RegionFile	setOversized	(IIZ)V	32	-
+M	net/minecraft/world/level/chunk/storage/RegionFile	setStatus	(IILnet/minecraft/world/level/chunk/ChunkStatus;)V	1	-
 C	net/minecraft/world/level/chunk/storage/RegionFileStorage	33	java/lang/Object	java/lang/AutoCloseable	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/storage/RegionFileVersion	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/storage/SectionStorage	33	net/minecraft/world/level/chunk/storage/RegionFileStorage	java/lang/AutoCloseable	<R:Ljava/lang/Object;>Lnet/minecraft/world/level/chunk/storage/RegionFileStorage;Ljava/lang/AutoCloseable;	-	paper-server-1.20.1
@@ -5492,6 +5503,8 @@ M	net/minecraft/world/level/gameevent/PositionSource	getPosition	(Lnet/minecraft
 M	net/minecraft/world/level/gameevent/PositionSource	getType	()Lnet/minecraft/world/level/gameevent/PositionSourceType;	1025	()Lnet/minecraft/world/level/gameevent/PositionSourceType<*>;
 C	net/minecraft/world/level/gameevent/PositionSourceType	1537	java/lang/Object	-	<T::Lnet/minecraft/world/level/gameevent/PositionSource;>Ljava/lang/Object;	-	paper-server-1.20.1
 Q	net/minecraft/world/level/gameevent/PositionSourceType
+M	net/minecraft/world/level/gameevent/PositionSourceType	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/level/gameevent/PositionSource;	9	-
+M	net/minecraft/world/level/gameevent/PositionSourceType	toNetwork	(Lnet/minecraft/world/level/gameevent/PositionSource;Lnet/minecraft/network/FriendlyByteBuf;)V	9	<T::Lnet/minecraft/world/level/gameevent/PositionSource;>(TT;Lnet/minecraft/network/FriendlyByteBuf;)V
 C	net/minecraft/world/level/gameevent/vibrations/VibrationInfo	65585	java/lang/Record	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/gameevent/vibrations/VibrationInfo
 R	net/minecraft/world/level/gameevent/vibrations/VibrationInfo	gameEvent	Lnet/minecraft/world/level/gameevent/GameEvent;	-

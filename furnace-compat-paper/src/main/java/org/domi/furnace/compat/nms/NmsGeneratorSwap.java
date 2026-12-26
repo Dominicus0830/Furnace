@@ -7,7 +7,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.thread.ProcessorHandle;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -22,9 +21,9 @@ import org.domi.furnace.api.world.World;
 import org.domi.furnace.compat.nms.link.LinkTarget;
 
 /**
- * 생성기 바꿔 끼우기 다리(2026-12-16, Terra). Paper 에서 플러그인은 WorldInitEvent 때 {@code ChunkMap.worldGenContext} 를 리플렉션으로 바꿔 자기
+ * 생성기 바꿔 끼우기 다리(2026-12-16, Terra). Paper 에서 플러그인은 WorldInitEvent 때 {@code ChunkMap.generator} 를 바꿔 자기
  * NMS {@code ChunkGenerator} 하위 클래스를 끼운다. 그 생성기는 원래 생성기 객체({@code getChunkSource().getGenerator()} 로 미리 받은 것)의 메서드를
- * 단계마다 부른다. 이 클래스는 (1) WorldInitEvent 뒤에 바뀐 생성 문맥을 알아보고 서버 생성기 덮어쓰기({@link GeneratorInternals})를 끼우고,
+ * 단계마다 부른다. 이 클래스는 (1) WorldInitEvent 뒤에 바뀐 생성기를 알아보고 서버 생성기 덮어쓰기({@link GeneratorInternals})를 끼우고,
  * (2) 서버가 단계를 돌릴 때 플러그인 생성기를 부르며, (3) 그 안에서 원래 생성기의 메서드가 불리면 서버의 그 단계를 돌린다.
  *
  * <p>가정(설계 docs/feature-parity/compat-nms-generator-swap-design-2026-12-16.md 6장): 바뀐 생성기에 생성 구역 레벨({@code WorldGenRegion})·
@@ -42,20 +41,6 @@ public final class NmsGeneratorSwap {
 
         Stage(String method) { this.method = method; }
     }
-
-    /** 생성 문맥의 주 스레드 우편함 자리 — Furnace 서버가 청크 생성을 맡으므로 일을 받지 않는다. */
-    public static final ProcessorHandle<Object> MAIN_THREAD_MAILBOX = new ProcessorHandle<>() {
-        @Override
-        public String name() { return "main"; }
-
-        @Override
-        public void tell(Object message) {
-            throw new UnsupportedNmsCall("WorldGenContext#mainThreadMailBox", "Furnace's server runs chunk generation, so the generation context's main thread mailbox takes no tasks");
-        }
-
-        @Override
-        public String toString() { return "main"; }
-    };
 
     private record Bound(Stage stage, Object chunk, Runnable step) {}
 
@@ -143,7 +128,7 @@ public final class NmsGeneratorSwap {
         if (!(world instanceof org.bukkit.craftbukkit.CraftWorld cw)) return;
         ServerLevel level = cw.getHandle();
         ChunkMap map = level.getChunkSource().chunkMap;
-        ChunkGenerator now = map.worldGenContext.generator();
+        ChunkGenerator now = map.generator;
         if (now == map.furnaceNativeGenerator()) {
             World fw = cw.furnaceHandle();
             if (generators().installed(fw) instanceof Swap) generators().install(fw, null);   // 처리기가 원래대로 돌려놓았다
@@ -154,7 +139,7 @@ public final class NmsGeneratorSwap {
         try {
             // 바닐라 생성기 객체를 그대로 끼운 것: 그 단계 몸통은 생성 구역 레벨을 받아야 도는데 서버는 그것을 만들지 않는다 — 청크마다 던지느니 끼우지 않는다
             if (now.getClass().getName().startsWith("net.minecraft.")) {
-                throw new UnsupportedNmsCall("WorldGenContext#generator", "a vanilla generator built by a plugin needs a WorldGenRegion, which the server does not create");
+                throw new UnsupportedNmsCall("ChunkMap#generator", "a vanilla generator built by a plugin needs a WorldGenRegion, which the server does not create");
             }
             generators().install(fw, new Swap(fw, level, now));
         } catch (RuntimeException e) {   // 노이즈 생성기가 아닌 월드(평지·디버그) 등 — 월드 드러내기는 이어 간다

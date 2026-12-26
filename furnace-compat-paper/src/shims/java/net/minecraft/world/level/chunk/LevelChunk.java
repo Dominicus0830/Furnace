@@ -189,30 +189,6 @@ class LevelChunk {
 
     // ------------------------------------------------------------------ 블록 엔티티(N2b-6 읽기, T-198 쓰기)
 
-    /** Moonrise: 이 청크와 그 자리의 짝. 청크마다 하나라 목록에서 같은 것인지 볼 수 있다. */
-    private volatile net.minecraft.server.level.ServerChunkCache.ChunkAndHolder chunkAndHolder;
-    private volatile boolean postProcessingDone;
-
-    public final net.minecraft.server.level.ServerChunkCache.ChunkAndHolder moonrise$getChunkAndHolder() {
-        var held = chunkAndHolder;
-        if (held == null && !furnaceLoose() && furnaceFixedView == null && level instanceof net.minecraft.server.level.ServerLevel server) {
-            synchronized (this) {
-                held = chunkAndHolder;
-                if (held == null) {
-                    chunkAndHolder = held = new net.minecraft.server.level.ServerChunkCache.ChunkAndHolder(this, server.getChunkSource().chunkMap.getVisibleChunkIfPresent(getPos().toLong()));
-                }
-            }
-        }
-        return held;
-    }
-
-    public final void moonrise$setChunkAndHolder(net.minecraft.server.level.ServerChunkCache.ChunkAndHolder holder) { chunkAndHolder = holder; }
-
-    /** Moonrise: 생성 뒤 마무리(미룬 모양 맞추기)가 끝났는가. 서버의 청크는 틱 단계에 오르기 전에 서버가 끝낸다. */
-    public final boolean moonrise$isPostProcessingDone() {
-        return postProcessingDone || !furnaceLoose() && furnaceFixedView == null && getFullStatus().isOrAfter(net.minecraft.server.level.FullChunkStatus.BLOCK_TICKING);
-    }
-
     /** 바닐라 LevelChunk.EntityCreationType: IMMEDIATE 는 없으면 만들고, QUEUED·CHECK 는 있는 것만(1.21.1 서버에서 둘은 같다). */
     public enum EntityCreationType {
         IMMEDIATE, QUEUED, CHECK

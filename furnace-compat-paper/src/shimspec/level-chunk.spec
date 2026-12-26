@@ -98,6 +98,9 @@ ref net.minecraft.world.level.validation.PathAllowList
 class net.minecraft.world.level.storage.PlayerDataStorage
 # 디스크 저장소(2026-12-22, 설계 docs/compat/level-region-storage-2026-12-22.md): 플러그인이 만든 것은 Paper 그대로, 서버 월드의 것은 서버 저장에 묶는다(NmsLevelStorages)
 ref net.minecraft.world.level.chunk.storage.RegionFile
+  fileLock
+  getStatusIfCached(II)Lnet/minecraft/world/level/chunk/ChunkStatus; -> @bound
+  setStatus(IILnet/minecraft/world/level/chunk/ChunkStatus;)V -> @bound
   hasChunk(Lnet/minecraft/world/level/ChunkPos;)Z -> @bound
   doesChunkExist(Lnet/minecraft/world/level/ChunkPos;)Z -> @bound
   getChunkDataInputStream(Lnet/minecraft/world/level/ChunkPos;)Ljava/io/DataInputStream; -> @bound
@@ -110,11 +113,6 @@ ref net.minecraft.world.level.chunk.storage.RegionFile
   getOversizedData(II)Lnet/minecraft/nbt/CompoundTag; -> @bound
   recalculateHeader()Z -> @bound
 ref net.minecraft.nbt.StreamTagVisitor
-ref net.minecraft.world.level.chunk.storage.IOWorker
-  <init>
-  storage
-  close
-  scanChunk
 ref net.minecraft.world.level.levelgen.structure.LegacyStructureDataHandler
 # 저장 데이터 Factory 의 자료 고침 종류(DimensionDataStorage)
 ref net.minecraft.util.datafix.DataFixTypes

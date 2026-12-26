@@ -19,7 +19,6 @@ import org.domi.furnace.compat.nms.NmsPaperBody;
 public final class StructureStart {
 
     public static final String INVALID_START_ID = "INVALID";
-    private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
     public static final StructureStart INVALID_START = new StructureStart(null, new ChunkPos(0, 0), 0, null, null);
 
     private final Structure structure;
@@ -31,10 +30,6 @@ public final class StructureStart {
     private volatile int[] pieces;
     /** Paper 칸: 조각 묶음. 서버가 든 시작이면 {@link #furnacePieces} 가 처음 물을 때 채운다. */
     private volatile PiecesContainer pieceContainer;
-    /** Paper 칸: 플러그인 영속 데이터. 청크가 든 시작점이면 서버 값의 살아 있는 보기다. */
-    public org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer persistentDataContainer;
-    /** Paper 칸: 이 시작을 만든 까닭(Paper 몸통이 놓기 이벤트에 싣는다). */
-    public org.bukkit.event.world.AsyncStructureGenerateEvent.Cause generationEventCause = org.bukkit.event.world.AsyncStructureGenerateEvent.Cause.WORLD_GENERATION;
 
     /** 호환 모듈 전용: 서버가 만든 시작(handle 이 null 이면 유효하지 않은 시작). */
     public StructureStart(Structure structure, ChunkPos chunkPos, int references, org.domi.furnace.api.world.World world,
@@ -44,9 +39,6 @@ public final class StructureStart {
         this.references = references;
         this.world = world;
         this.handle = handle;
-        this.persistentDataContainer = handle instanceof Stored
-                ? org.domi.furnace.compat.paper.PdcViews.craftDirty(new org.domi.furnace.compat.paper.StructurePdc(world.dimension(), chunkPos.x, chunkPos.z, handle.structureId()))
-                : new org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer(DATA_TYPE_REGISTRY);
     }
 
     /** 조각 묶음 — 유효하지 않은 시작이면 null. */

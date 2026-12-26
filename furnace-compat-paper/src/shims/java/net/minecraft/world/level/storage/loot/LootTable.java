@@ -57,7 +57,7 @@ class LootTable {
         this.randomSequence = randomSequence;
         this.pools = pools;
         this.functions = functions;
-        this.compositeFunction = LootItemFunctions.compose(functions);
+        this.compositeFunction = LootItemFunctions.compose(functions.toArray(new LootItemFunction[0]));
         this.furnaceId = null;
     }
 
@@ -140,7 +140,7 @@ class LootTable {
     }
 
     /** 내용을 든 표의 굴리기 자리(바닐라: 씨앗이 0 이면 표의 난수열, 그것도 없으면 월드 난수). */
-    private LootContext context(LootParams params, long seed) { return new LootContext.Builder(params).withOptionalRandomSeed(seed).create(randomSequence); }
+    private LootContext context(LootParams params, long seed) { return new LootContext.Builder(params).withOptionalRandomSeed(seed).create(randomSequence.orElse(null)); }
 
     public LootContextParamSet getParamSet() { return paramSet; }
 
@@ -238,7 +238,7 @@ class LootTable {
         var direct = (net.minecraft.world.entity.Entity) values.get(LootContextParams.DIRECT_ATTACKING_ENTITY);
         var state = (net.minecraft.world.level.block.state.BlockState) values.get(LootContextParams.BLOCK_STATE);
         var damage = (net.minecraft.world.damagesource.DamageSource) values.get(LootContextParams.DAMAGE_SOURCE);
-        String damageType = damage == null ? null : damage.typeHolder().getRegisteredName();
+        String damageType = damage == null ? null : damage.typeHolder().unwrapKey().map(k -> k.location().toString()).orElse(null);
         org.domi.furnace.api.entity.Entity damageEntity = damage == null ? null : apiEntity(damage.getEntity());
         org.domi.furnace.api.entity.Entity damageDirect = damage == null ? null : apiEntity(damage.getDirectEntity());
         var blockEntity = (net.minecraft.world.level.block.entity.BlockEntity) values.get(LootContextParams.BLOCK_ENTITY);

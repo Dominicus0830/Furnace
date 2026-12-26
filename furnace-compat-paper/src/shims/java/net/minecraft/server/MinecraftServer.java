@@ -413,7 +413,7 @@ class MinecraftServer {
     public boolean isRecordingMetrics() { return org.domi.furnace.compat.CompatInternals.get().recordingMetrics(); }
 
     /** Moonrise: 틱 사이에 청크 일을 조금 돌본다. 이 서버의 청크 일은 제 스레드들이 쉬지 않고 하므로 여기서 할 것이 없다. */
-    public final void moonrise$executeMidTickTasks() {}
+    public final void executeMidTickTasks() {}
 
     /** 그 차원 키의 월드(없으면 null). */
     public net.minecraft.server.level.ServerLevel getLevel(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {

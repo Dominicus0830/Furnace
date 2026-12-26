@@ -36,14 +36,14 @@ public final class NmsPoiChunks {
         PoiManager poi = level.getPoiManager();
         List<PoiRecord> records = List.of();
         try {
-            CompoundTag saved = poi.moonrise$read(x, z);
+            CompoundTag saved = poi.read(new ChunkPos(x, z));
             if (saved != null) records = records(PoiChunk.parse(level, x, z, saved));
         } catch (java.io.IOException | RuntimeException e) {
             NmsChunkLoads.failed(level, x, z, e);
         }
         return build(level, x, z, records, (chunk, y, before) -> {
             try {
-                poi.moonrise$write(x, z, chunk.save());
+                poi.write(new ChunkPos(x, z), chunk.save());
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException(e);
             }
