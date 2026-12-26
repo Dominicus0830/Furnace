@@ -1,10 +1,11 @@
 package io.papermc.paper.chunk.system.entity;
 
+import io.papermc.paper.world.ChunkEntitySlices;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 
 /**
- * Paper(Moonrise) 월드 엔티티 찾기 자리(N2b-6 — 플러그인이 쓰는 것만): {@code Level#moonrise$getEntityLookup()}. 청크별 엔티티 묶음
+ * Paper 월드 엔티티 찾기 자리(N2b-6 — 플러그인이 쓰는 것만): {@code ServerLevel#getEntityLookup()}. 청크별 엔티티 묶음
  * ({@link #getChunk}), 엔티티 넣기({@link #addNewEntity}), 상자 안 찾기.
  */
 public class EntityLookup implements net.minecraft.world.level.entity.LevelEntityGetter<Entity> {
@@ -36,7 +37,7 @@ public class EntityLookup implements net.minecraft.world.level.entity.LevelEntit
 
     /** 그 청크가 로드돼 있으면 그 청크의 엔티티 묶음, 아니면 null(Paper: 엔티티 묶음이 없으면 null). */
     public ChunkEntitySlices getChunk(int chunkX, int chunkZ) {
-        return level.getChunkSource().hasChunk(chunkX, chunkZ) ? new ChunkEntitySlices(level, chunkX, chunkZ) : null;
+        return level.getChunkSource().hasChunk(chunkX, chunkZ) ? ChunkEntitySlices.furnaceOf(level, chunkX, chunkZ) : null;
     }
 
     /**

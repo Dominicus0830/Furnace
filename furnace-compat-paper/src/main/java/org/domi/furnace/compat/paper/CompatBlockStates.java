@@ -54,9 +54,6 @@ public final class CompatBlockStates {
             case "minecraft:mob_spawner" -> new org.bukkit.craftbukkit.block.CraftCreatureSpawner(dimension, pos, data);
             case "minecraft:structure_block" -> new org.bukkit.craftbukkit.block.CraftStructureBlock(dimension, pos, data);
             case "minecraft:brushable_block" -> new org.bukkit.craftbukkit.block.CraftBrushableBlock(dimension, pos, data);
-            case "minecraft:crafter" -> new org.bukkit.craftbukkit.block.CraftCrafter(dimension, pos, data);
-            case "minecraft:trial_spawner" -> new org.bukkit.craftbukkit.block.CraftTrialSpawner(dimension, pos, data);
-            case "minecraft:vault" -> new org.bukkit.craftbukkit.block.CraftVault(dimension, pos, data);
             default -> new org.bukkit.craftbukkit.block.CraftBlockState(dimension, pos, data);
         };
     }

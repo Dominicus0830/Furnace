@@ -51,7 +51,7 @@ public final class CompatEffects {
         Class<?> type = particle.getDataType();
         if (type != Void.class && data == null) throw new IllegalArgumentException("missing required data " + type);
         if (data != null && !type.isInstance(data)) throw new IllegalArgumentException("data (" + data.getClass() + ") should be " + type);
-        String key = particle.getKey().toString();
+        String key = particleKey(particle);
         // CraftParticle 처럼 입자 종류의 data 형으로 고른다(data 의 실제 형이 아니다 — DUST 에 DustTransition 을 주면 처음 색의 보통 먼지)
         if (type == Void.class) return ParticleEffect.of(key);
         if (type == Particle.DustTransition.class) {
@@ -83,5 +83,13 @@ public final class CompatEffects {
         }
         // 엔티티로 가는 진동은 엔티티 네트워크 번호·눈높이가 필요한데 Furnace API 가 아직 내주지 않는다
         throw new UnsupportedFeature("Vibration.Destination.EntityDestination", "there is no vibration particle towards an entity yet - use BlockDestination");
+    }
+
+    /** 1.20.1 Bukkit 입자 이름의 바닐라 키. 1.20.5 새 이름이 대부분 1.20.1 레지스트리 이름과 같아 그 표를 쓴다. */
+    public static String particleKey(Particle particle) {
+        String name = particle.name();
+        if (particle == Particle.SPELL_MOB_AMBIENT) return "minecraft:ambient_entity_effect";
+        if (name.startsWith("LEGACY_")) name = name.substring("LEGACY_".length());
+        return "minecraft:" + org.domi.furnace.compat.nms.ApiRenames.particle(name).toLowerCase(java.util.Locale.ROOT);
     }
 }

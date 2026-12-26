@@ -630,7 +630,7 @@ class LibraryResolverTest {
             if (g.id().equals("guava") || g.id().equals("snakeyaml") || g.id().equals("joml")) assertTrue(g.bundled(), g.id());
             else assertFalse(g.bundled(), g.id() + " 는 필요할 때 받는다");
         }
-        assertEquals(java.util.Set.of("com.google.guava:guava:32.1.2-jre", "com.google.guava:failureaccess:1.0.1", "org.yaml:snakeyaml:2.2", "org.joml:joml:1.10.5"), bundledCoords,
+        assertEquals(java.util.Set.of("com.google.guava:guava:31.1-jre", "com.google.guava:failureaccess:1.0.1", "org.yaml:snakeyaml:2.0", "org.joml:joml:1.10.5"), bundledCoords,
                 "서버 jar 에 싣는 것은 Guava·failureaccess·SnakeYAML·JOML 뿐(Adventure 는 받는다, 2026-11-12·JOML 2026-11-24)");
     }
 
@@ -665,10 +665,9 @@ class LibraryResolverTest {
         assertNotNull(r.ensurePinned(new ServerLibraries.Artifact("org.test:ok:1.0", pin, ServerLibraries.Repo.CENTRAL)));
     }
 
-    /** Configurate 는 net.kyori:option 이 있어야 돌아가고, 그것은 adventure 묶음에 있다. */
+    /** Paper 1.20.1 의 Configurate 4.1.2 는 net.kyori:option 없이 돌아간다(4.2 부터 쓴다). */
     @Test
-    void configurateBringsOption() {
-        assertTrue(ServerLibraries.DEFAULT.closure(List.of("configurate")).stream().flatMap(g -> g.artifacts().stream())
-                .anyMatch(a -> a.coordinate().startsWith("net.kyori:option:1.1")));
+    void configurateNeedsNoOtherGroup() {
+        assertEquals(List.of("configurate"), ServerLibraries.DEFAULT.closure(List.of("configurate")).stream().map(ServerLibraries.Group::id).toList());
     }
 }

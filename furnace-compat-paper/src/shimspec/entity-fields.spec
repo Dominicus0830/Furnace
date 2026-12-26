@@ -486,7 +486,7 @@ class net.minecraft.world.entity.monster.Zombie  owner=org.domi.furnace.compat.n
   conversionTime:I => server read=owner write
   shouldBurnInDay:Z => server read=owner write
   # Paper 생성자가 만드는 값 그대로(서버 setBaby 도 0.5 배수 더하기)
-  babyModifier:Lnet/minecraft/world/entity/ai/attributes/AttributeModifier; => client = new net.minecraft.world.entity.ai.attributes.AttributeModifier(SPEED_MODIFIER_BABY_ID, 0.5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE)
+  babyModifier:Lnet/minecraft/world/entity/ai/attributes/AttributeModifier; => client = new net.minecraft.world.entity.ai.attributes.AttributeModifier(java.util.UUID.fromString("B9766B59-9566-4402-BC1F-2EE2A276D836"), "Baby speed boost", 0.5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE)
   canBreakDoors => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieCanBreakDoors read=owner write
   breakDoorGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.zombieBreakDoorGoal read=owner
 class net.minecraft.world.entity.monster.ZombieVillager  owner=org.domi.furnace.compat.nms.NmsEntityOwner
@@ -674,6 +674,7 @@ class net.minecraft.world.entity.npc.AbstractVillager  owner=org.domi.furnace.co
   offers => org.domi.furnace.compat.nms.NmsEntityFields.offers read=owner write
 # 몹 칸 보기의 상위(껍데기 SimpleContainer 의 Paper 몸통을 쓰고 공개 메서드만 서버 칸에 묶는다)
 ref net.minecraft.world.SimpleContainer
+  items
   <init>(I)V
   items:Lnet/minecraft/core/NonNullList; => bound port   # 접속한 플레이어의 엔더 상자(NmsPlayerEnderChest)는 서버 칸을 비춘 목록, 그 밖은 제 칸(2026-12-22)
   getItem
@@ -691,6 +692,8 @@ ref net.minecraft.world.SimpleContainer
 # 거래 목록 보기(AbstractVillager.offers, 2026-12-18): 손 코드가 껍데기의 Paper 거래 값 클래스를 쓴다
 ref net.minecraft.world.item.trading.MerchantOffers
   <init>()V
+  <init>(Lnet/minecraft/nbt/CompoundTag;)V
+  createTag
 # 스포너 수레의 스포너(getSpawner — 수레마다 같은 보기 NmsLinkedSpawner, 서버 수레 BaseSpawner 에 묶임, 2026-12-19)
 class net.minecraft.world.entity.vehicle.MinecartSpawner  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   getSpawner -> @hand read=owner

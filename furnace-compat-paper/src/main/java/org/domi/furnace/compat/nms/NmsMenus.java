@@ -118,7 +118,7 @@ public final class NmsMenus {
         }
 
         @Override
-        public int getMaxStackSize() { return 99; }
+        public int getMaxStackSize() { return 64; }
 
         @Override
         public void setMaxStackSize(int size) { throw bukkitSide("setMaxStackSize"); }

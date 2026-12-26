@@ -28,7 +28,7 @@ public class Dynamic<T> extends DynamicLike<T> {
     public DataResult<String> asString() { return ops.getStringValue(value); }
 
     @Override
-    public DataResult<Boolean> asBoolean() { return ops.getBooleanValue(value); }
+    DataResult<Boolean> bool() { return ops.getBooleanValue(value); }
 
     @Override
     public DataResult<Stream<Dynamic<T>>> asStreamOpt() { return ops.getStream(value).map(s -> s.map(e -> new Dynamic<>(ops, e))); }

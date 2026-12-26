@@ -169,6 +169,10 @@ class net.minecraft.world.entity.Entity  owner=org.domi.furnace.compat.nms.NmsEn
   onGroundNoBlocks:Z => server read=owner write
   pistonDeltasGameTime:J => server read=owner write
   portalCooldown:I => server read=owner write
+  # 머무는 포털의 상태(서버 PortalProcessor 하나)
+  isInsidePortal:Z => org.domi.furnace.compat.nms.NmsPortalFields.inside read=owner write
+  portalTime:I => org.domi.furnace.compat.nms.NmsPortalFields.time read=owner write
+  portalEntrancePos:Lnet/minecraft/core/BlockPos; => org.domi.furnace.compat.nms.NmsPortalFields.entrance read=owner write
   tickCount:I => server read=owner write
   # 순간이동하면 속도를 지우는 Paper 규칙의 스위치(12-22)
   preserveMotion => org.domi.furnace.compat.nms.NmsEntityServerFields.entityPreserveMotion read=owner write

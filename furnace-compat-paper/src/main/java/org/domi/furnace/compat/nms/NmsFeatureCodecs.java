@@ -40,7 +40,7 @@ final class NmsFeatureCodecs {
         if (codec == null) throw new IllegalArgumentException("the feature type " + feature + " has no Paper codec on this server");
         JsonObject map = new JsonObject();
         map.add("config", configured.has("config") ? configured.get("config") : new JsonObject());
-        ConfiguredFeature<?, ?> cf = codec.codec().parse(ops(), map).getOrThrow(IllegalArgumentException::new);
+        ConfiguredFeature<?, ?> cf = NmsDfuResults.orThrow(codec.codec().parse(ops(), map), IllegalArgumentException::new);
         return cf.config();
     }
 
@@ -78,7 +78,7 @@ final class NmsFeatureCodecs {
             throw new IllegalStateException("the Paper codec " + owner + "." + field + " is not loaded", e);
         }
         if (codec == null) throw new IllegalStateException("the Paper codec " + owner + "." + field + " is not loaded");
-        return codec.parse(ops(), json).getOrThrow(IllegalArgumentException::new);
+        return NmsDfuResults.orThrow(codec.parse(ops(), json), IllegalArgumentException::new);
     }
 
     /** 배치된 지형지물을 Paper 코덱(PlacedFeature.DIRECT_CODEC)으로 JSON 글로. 쓸 수 없으면(레지스트리 밖 종류 등) null. */

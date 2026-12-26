@@ -110,8 +110,7 @@ public final class NmsDataDrivenRegistries {
                         var json = com.google.gson.JsonParser.parseString(e.getValue());   // 밀도 함수는 숫자 하나일 수 있다
                         String other = json.isJsonObject() ? otherSet(json.getAsJsonObject()) : null;
                         if (other != null && later.containsKey(other)) continue;
-                        Object value = codec == null ? NmsJukeboxSongs.read(json.getAsJsonObject())   // 글 코덱이 막혀 있는 동안
-                                : codec.parse(ops, json).getOrThrow(m -> new IllegalStateException("Failed to read " + name + " " + e.getKey() + ": " + m));
+                        Object value = NmsDfuResults.orThrow(codec.parse(ops, json), m -> new IllegalStateException("Failed to read " + name + " " + e.getKey() + ": " + m));
                         if (named) r.bind(new ResourceLocation(e.getKey()), value);
                         else r.add(new ResourceLocation(e.getKey()), value);
                         it.remove();

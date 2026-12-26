@@ -43,10 +43,10 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
                 net.minecraft.network.chat.Component.furnace(info.getTitle()),
                 net.minecraft.network.chat.Component.furnace(info.getDescription()),
                 info.getIcon().furnaceValue(),
-                Advancements.Frame.valueOf(info.getType().name()),
+                Advancements.Frame.valueOf(info.getFrame().name()),
                 info.shouldShowToast(), info.shouldAnnounceChat(), info.isHidden(),
                 info.getX(), info.getY(),
-                info.getBackground().map(Object::toString).orElse(null),
+                info.getBackground() == null ? null : info.getBackground().toString(),
                 decorateName(info));
     }
 
@@ -68,7 +68,7 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
     private static Text decorateName(net.minecraft.advancements.DisplayInfo info) {
         Text title = net.minecraft.network.chat.Component.furnace(info.getTitle());
         Text description = net.minecraft.network.chat.Component.furnace(info.getDescription());
-        org.domi.furnace.api.text.TextColor color = info.getType() == net.minecraft.advancements.FrameType.CHALLENGE ? NamedTextColor.DARK_PURPLE : NamedTextColor.GREEN;
+        org.domi.furnace.api.text.TextColor color = info.getFrame() == net.minecraft.advancements.FrameType.CHALLENGE ? NamedTextColor.DARK_PURPLE : NamedTextColor.GREEN;
         Text hover = title.color(color).append("\n").append(description);
         return Text.translatable("chat.square_brackets", title.hoverText(hover)).color(color);
     }

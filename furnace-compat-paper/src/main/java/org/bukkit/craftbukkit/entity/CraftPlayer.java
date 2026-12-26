@@ -1069,43 +1069,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         handle.sendPacket(packPush(uuid, url, h, force, prompt == null ? null : local(AdventureBridge.text(prompt))));
     }
 
-    /**
-     * Adventure 요청: replace 면 먼저 모두 빼고, 팩마다 push(안내 문구는 마지막 팩에만)를 번들 하나로 보낸다. 콜백이 있으면 팩마다 응답을 받을 때마다
-     * (끝 상태까지) 전역 스레드에서 부른다.
-     */
-    @Override
-    public void sendResourcePacks(net.kyori.adventure.resource.ResourcePackRequest request) {
-        if (!handle.isOnline()) return;
-        java.util.List<org.domi.furnace.api.packet.ClientboundPacket> packs = new java.util.ArrayList<>(request.packs().size());
-        if (request.replace()) clearResourcePacks();
-        org.domi.furnace.api.text.Text prompt = request.prompt() == null ? null : local(AdventureBridge.text(request.prompt()));
-        var callback = request.callback();
-        for (var it = request.packs().iterator(); it.hasNext(); ) {
-            net.kyori.adventure.resource.ResourcePackInfo pack = it.next();
-            packs.add(packPush(pack.id(), pack.uri().toASCIIString(), pack.hash(), request.required(), it.hasNext() ? null : prompt));
-            if (callback != net.kyori.adventure.resource.ResourcePackCallback.noOp()) {
-                java.util.UUID id = pack.id();
-                handle.connection().onResourcePackStatus(id, status -> Compat.furnace().scheduler().global().execute(() ->
-                        callback.packEventReceived(id, net.kyori.adventure.resource.ResourcePackStatus.valueOf(status.name()), this)));
-            }
-        }
-        handle.sendPacketBundle(packs.toArray(org.domi.furnace.api.packet.ClientboundPacket[]::new));
-    }
-
-    @Override
-    public void removeResourcePacks(java.util.UUID id, java.util.UUID... others) {
-        if (!handle.isOnline()) return;
-        org.domi.furnace.api.packet.ClientboundPacket[] pops = new org.domi.furnace.api.packet.ClientboundPacket[others.length + 1];
-        pops[0] = packPop(id);
-        for (int i = 0; i < others.length; i++) pops[i + 1] = packPop(others[i]);
-        handle.sendPacketBundle(pops);
-    }
-
-    @Override
-    public void clearResourcePacks() {
-        if (handle.isOnline()) handle.sendPacket(packPop(null));
-    }
-
     /** 마지막으로 받은 응답 상태(어느 팩이든, 없으면 null). */
     @Override
     public org.bukkit.event.player.PlayerResourcePackStatusEvent.Status getResourcePackStatus() {

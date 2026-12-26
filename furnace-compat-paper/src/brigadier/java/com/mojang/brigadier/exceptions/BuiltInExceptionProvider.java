@@ -1,6 +1,6 @@
 package com.mojang.brigadier.exceptions;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용): 진짜와 같은 멤버 전부(바닐라 BrigadierExceptions 가 모두 구현한다). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용): 진짜와 같은 멤버 전부(바닐라 BrigadierExceptions 가 모두 구현한다). */
 public interface BuiltInExceptionProvider {
     Dynamic2CommandExceptionType doubleTooLow();
 

@@ -21,7 +21,6 @@ public class DamageSources {
 
     private final Registry<DamageType> damageTypes;
     private final DamageSource inFire;
-    private final DamageSource campfire;
     private final DamageSource lightningBolt;
     private final DamageSource onFire;
     private final DamageSource lava;
@@ -52,7 +51,6 @@ public class DamageSources {
         this.melting = source(DamageTypes.ON_FIRE).melting();
         this.poison = source(DamageTypes.MAGIC).poison();
         this.inFire = source(DamageTypes.IN_FIRE);
-        this.campfire = source(DamageTypes.CAMPFIRE);
         this.lightningBolt = source(DamageTypes.LIGHTNING_BOLT);
         this.onFire = source(DamageTypes.ON_FIRE);
         this.lava = source(DamageTypes.LAVA);
@@ -91,7 +89,6 @@ public class DamageSources {
 
     public DamageSource inFire() { return inFire; }
 
-    public DamageSource campfire() { return campfire; }
 
     public DamageSource lightningBolt() { return lightningBolt; }
 
@@ -152,10 +149,6 @@ public class DamageSources {
     public DamageSource trident(Entity source, Entity attacker) { return source(DamageTypes.TRIDENT, source, attacker); }
 
     public DamageSource mobProjectile(Entity source, LivingEntity attacker) { return source(DamageTypes.MOB_PROJECTILE, source, attacker); }
-
-    public DamageSource spit(Entity source, LivingEntity attacker) { return source(DamageTypes.SPIT, source, attacker); }
-
-    public DamageSource windCharge(Entity source, LivingEntity attacker) { return source(DamageTypes.WIND_CHARGE, source, attacker); }
 
     public DamageSource fireworks(FireworkRocketEntity source, Entity attacker) { return source(DamageTypes.FIREWORKS, source, attacker); }
 

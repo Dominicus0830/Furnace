@@ -46,7 +46,6 @@ public final class NmsContainerLinks {
                     case CARTOGRAPHY -> MenuType.CARTOGRAPHY_TABLE;
                     case GRINDSTONE -> MenuType.GRINDSTONE;
                     case STONECUTTER -> MenuType.STONECUTTER;
-                    case CRAFTER -> MenuType.CRAFTER_3x3;
                     default -> MenuType.GENERIC_9x3;   // CRAFTING·CREATIVE·COMPOSTER·CHISELED_BOOKSHELF·JUKEBOX·DECORATED_POT 는 Paper 도 종류가 없다
                 };
             }

@@ -3,7 +3,7 @@ package com.mojang.brigadier.suggestion;
 import com.mojang.brigadier.Message;
 import com.mojang.brigadier.context.StringRange;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). */
 public class Suggestion implements Comparable<Suggestion> {
     private final StringRange range;
     private final String text;

@@ -3,7 +3,7 @@ package com.mojang.brigadier.builder;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 
-/** Brigadier 1.3.10 대역(컴파일·시험 전용). */
+/** Brigadier 1.1.8 대역(컴파일·시험 전용). */
 public class LiteralArgumentBuilder<S> extends ArgumentBuilder<S, LiteralArgumentBuilder<S>> {
     private final String literal;
 

@@ -7,7 +7,7 @@ package org.domi.furnace.api.internal;
 public interface WireInternals {
 
     /** 접속 단계. 패킷 번호의 뜻이 단계마다 다르다. */
-    enum Stage { HANDSHAKE, STATUS, LOGIN, CONFIGURATION, PLAY }
+    enum Stage { HANDSHAKE, STATUS, LOGIN, PLAY }
 
     /** 지금 단계 — 다음에 받을 패킷과 지금 쓰는 패킷의 단계다. */
     Stage stage();

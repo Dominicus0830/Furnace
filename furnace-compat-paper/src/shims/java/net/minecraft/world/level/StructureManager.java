@@ -45,9 +45,8 @@ class StructureManager {
 
     /** 바닐라 checkStructurePresence: 그 청크에 그 구조물의 시작점이 있는가(서버 레벨의 관리자는 서버가 아는 시작점·생성기로 답한다). */
     public net.minecraft.world.level.levelgen.structure.StructureCheckResult checkStructurePresence(ChunkPos chunkPos,
-            net.minecraft.world.level.levelgen.structure.Structure structure, net.minecraft.world.level.levelgen.structure.placement.StructurePlacement placement,
-            boolean skipReferencedStructures) {
-        return org.domi.furnace.compat.nms.NmsStructureCheck.server(structureCheck).checkStart(chunkPos, structure, placement, skipReferencedStructures);
+            net.minecraft.world.level.levelgen.structure.Structure structure, boolean skipReferencedStructures) {
+        return org.domi.furnace.compat.nms.NmsStructureCheck.server(structureCheck).checkStart(chunkPos, structure, skipReferencedStructures);
     }
 
     /** 이 관리자를 가진 월드(호환 모듈 전용). */

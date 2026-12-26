@@ -11,8 +11,6 @@ public final class NmsBlockFields {
 
     private NmsBlockFields() {}
 
-    private static final net.minecraft.resources.ResourceKey<net.minecraft.core.Registry<Object>> LOOT_TABLE =
-            net.minecraft.resources.ResourceKey.createRegistryKey(new net.minecraft.resources.ResourceLocation("loot_table"));
 
     private static int stateId(BlockBehaviour self) { return ((Block) self).defaultBlockState().furnaceStateId(); }
 
@@ -49,21 +47,17 @@ public final class NmsBlockFields {
         return (net.minecraft.world.flag.FeatureFlagSet) NmsBlockBehaviourProperties.field(properties(self), "requiredFeatures");
     }
 
-    /** 바닐라 BlockStateBase.offsetFunction = 블록 속성의 offsetFunction(없으면 null — 속성 묶음과 같은 객체). */
-    public static BlockBehaviour.OffsetFunction stateOffsetFunction(BlockBehaviour.BlockStateBase self) {
-        return (BlockBehaviour.OffsetFunction) NmsBlockBehaviourProperties.field(properties(self.getBlock()), "offsetFunction");
+    /** 바닐라 BlockStateBase.offsetFunction = 블록 속성의 offsetFunction(없으면 빈 값 — 속성 묶음과 같은 객체). */
+    @SuppressWarnings("unchecked")
+    public static java.util.Optional<BlockBehaviour.OffsetFunction> stateOffsetFunction(BlockBehaviour.BlockStateBase self) {
+        return (java.util.Optional<BlockBehaviour.OffsetFunction>) NmsBlockBehaviourProperties.field(properties(self.getBlock()), "offsetFunction");
     }
 
-    /** 바닐라 BlockBehaviour.drops: 드롭 표 열쇠(서버가 바닐라에서 뽑은 위치 — noLootTable 은 minecraft:empty = BuiltInLootTables.EMPTY). */
-    public static net.minecraft.resources.ResourceKey<?> drops(BlockBehaviour self) {
+    /** 바닐라 BlockBehaviour.drops: 드롭 표 이름(서버가 바닐라에서 뽑은 위치 — noLootTable 은 minecraft:empty = BuiltInLootTables.EMPTY). */
+    public static net.minecraft.resources.ResourceLocation drops(BlockBehaviour self) {
         String id = NmsBlockStates.bridge().blockLootTable(stateId(self));
         if (id == null) throw new IllegalStateException("no loot table for " + self);
-        return lootTable(id);
-    }
-
-    /** 전리품 표 열쇠. Registries.LOOT_TABLE 은 껍데기 멤버라 손 코드가 이름으로 못 부른다 — 열쇠는 내부 표로 같은 객체가 된다. */
-    static net.minecraft.resources.ResourceKey<?> lootTable(String id) {
-        return net.minecraft.resources.ResourceKey.create(LOOT_TABLE, new net.minecraft.resources.ResourceLocation(id));
+        return new net.minecraft.resources.ResourceLocation(id);
     }
 
     /** 바닐라 FlowerPotBlock.potted: 화분에 든 블록(빈 화분은 공기) — 블록 정의 인자 potted. */
@@ -173,8 +167,8 @@ public final class NmsBlockFields {
     }
 
     /** 정의 인자 falling_dust_color({@code #AARRGGBB}). */
-    public static net.minecraft.util.ColorRGBA dustColor(Block self) {
-        return new net.minecraft.util.ColorRGBA(Integer.parseUnsignedInt(param(self, "falling_dust_color").substring(1), 16));
+    public static int dustColor(Block self) {
+        return Integer.parseUnsignedInt(param(self, "falling_dust_color").substring(1), 16);
     }
 
     public static net.minecraft.world.level.block.CandleBlock candleBlock(Block self) { return (net.minecraft.world.level.block.CandleBlock) blockParam(self, "candle"); }
@@ -187,13 +181,13 @@ public final class NmsBlockFields {
 
     public static Block hostBlock(Block self) { return blockParam(self, "host"); }
 
-    public static Block concrete(Block self) { return blockParam(self, "concrete"); }
+    public static net.minecraft.world.level.block.state.BlockState concrete(Block self) { return blockParam(self, "concrete").defaultBlockState(); }
 
     public static Block deadBlock(Block self) { return blockParam(self, "dead"); }
 
-    public static Block hook(Block self) { return blockParam(self, "hook"); }
+    public static net.minecraft.world.level.block.TripWireHookBlock hook(Block self) { return (net.minecraft.world.level.block.TripWireHookBlock) blockParam(self, "hook"); }
 
-    public static Block plant(Block self) { return blockParam(self, "plant"); }
+    public static net.minecraft.world.level.block.ChorusPlantBlock plant(Block self) { return (net.minecraft.world.level.block.ChorusPlantBlock) blockParam(self, "plant"); }
 
     public static Block turnsInto(Block self) { return blockParam(self, "turns_into"); }
 
@@ -238,14 +232,13 @@ public final class NmsBlockFields {
     /** 균류·거대 버섯의 지형지물 열쇠(정의 인자 feature, worldgen/configured_feature 레지스트리). */
     public static net.minecraft.resources.ResourceKey<?> feature(Block self) { return key("worldgen/configured_feature", param(self, "feature")); }
 
-    /** 줄기·붙은 줄기의 열매·붙은 줄기·줄기(block 레지스트리)·씨앗(item 레지스트리) 열쇠. */
-    public static net.minecraft.resources.ResourceKey<?> fruit(Block self) { return key("block", param(self, "fruit")); }
+    /** 줄기·붙은 줄기의 열매 블록과 씨앗 아이템. */
+    public static net.minecraft.world.level.block.StemGrownBlock fruit(Block self) { return (net.minecraft.world.level.block.StemGrownBlock) blockParam(self, "fruit"); }
 
-    public static net.minecraft.resources.ResourceKey<?> attachedStem(Block self) { return key("block", param(self, "attached_stem")); }
-
-    public static net.minecraft.resources.ResourceKey<?> stem(Block self) { return key("block", param(self, "stem")); }
-
-    public static net.minecraft.resources.ResourceKey<?> seed(Block self) { return key("item", param(self, "seed")); }
+    public static java.util.function.Supplier<net.minecraft.world.item.Item> seed(Block self) {
+        String id = param(self, "seed");
+        return () -> net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(id));
+    }
 
     /** 레일 isStraight: 바닐라 생성자 상수(RailBlock 만 거짓 — 전동·감지·활성 레일은 참, Paper 바이트코드로 확인). */
     public static boolean railStraight(Block self) { return !self.furnaceKey().toString().equals("minecraft:rail"); }
@@ -363,7 +356,7 @@ public final class NmsBlockFields {
     /** 바닐라 WeatheringCopper* 블록의 weatherState: 정의 인자 weathering_state. */
     public static net.minecraft.world.level.block.WeatheringCopper.WeatherState weatherState(Block self) {
         String n = param(self, "weathering_state");
-        for (var w : net.minecraft.world.level.block.WeatheringCopper.WeatherState.values()) if (w.getSerializedName().equals(n)) return w;
+        for (var w : net.minecraft.world.level.block.WeatheringCopper.WeatherState.values()) if (w.name().toLowerCase(java.util.Locale.ROOT).equals(n)) return w;
         throw new IllegalStateException("unknown weathering state " + n);
     }
 
@@ -378,7 +371,7 @@ public final class NmsBlockFields {
             n = id.startsWith("wither_skeleton_") ? "wither_skeleton" : id.startsWith("player_") ? "player" : id.startsWith("piglin_") ? "piglin" : null;
             if (n == null) throw new IllegalStateException("block " + self + " has no skull kind");
         }
-        for (var t : net.minecraft.world.level.block.SkullBlock.Types.values()) if (t.getSerializedName().equals(n)) return t;
+        for (var t : net.minecraft.world.level.block.SkullBlock.Types.values()) if (t.name().toLowerCase(java.util.Locale.ROOT).equals(n)) return t;
         throw new IllegalStateException("unknown skull kind " + n);
     }
 
@@ -459,52 +452,58 @@ public final class NmsBlockFields {
     /** 바닐라 PistonBaseBlock.isSticky: 정의 인자 sticky. */
     public static boolean pistonSticky(Block self) { return Boolean.parseBoolean(param(self, "sticky")); }
 
-    /** 바닐라 SaplingBlock.treeGrower: 정의 인자 tree 의 이름 — 정적 상수(TreeGrower.OAK …)와 같은 객체. */
-    public static net.minecraft.world.level.block.grower.TreeGrower treeGrower(Block self) {
-        String n = param(self, "tree");
-        try {   // 나무 이름과 상수 이름이 같다(oak → OAK) — Paper 처럼 == 로 견줄 수 있는 같은 객체
-            return (net.minecraft.world.level.block.grower.TreeGrower) Class.forName("net.minecraft.world.level.block.grower.TreeGrower", true,
-                    NmsBlockFields.class.getClassLoader()).getField(n.toUpperCase(java.util.Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("unknown tree " + n + " of " + self, e);
-        }
+    /** 묘목마다 하나(바닐라는 묘목 블록을 만들 때 하나씩 만든다). */
+    private static final java.util.Map<String, net.minecraft.world.level.block.grower.AbstractTreeGrower> GROWERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 바닐라 SaplingBlock.treeGrower: 정의 인자 tree 의 이름으로 고른 하위 클래스(oak → OakTreeGrower). */
+    public static net.minecraft.world.level.block.grower.AbstractTreeGrower treeGrower(Block self) {
+        return GROWERS.computeIfAbsent(param(self, "tree"), n -> {
+            StringBuilder type = new StringBuilder("net.minecraft.world.level.block.grower.");
+            for (String word : n.split("_")) type.append(Character.toUpperCase(word.charAt(0))).append(word, 1, word.length());
+            try {
+                Class<?> c = Class.forName(type.append("TreeGrower").toString(), true, NmsBlockFields.class.getClassLoader());
+                // 맹그로브만 큰 나무가 될 확률을 받는다(바닐라 Blocks 의 값)
+                return (net.minecraft.world.level.block.grower.AbstractTreeGrower) (n.equals("mangrove")
+                        ? c.getConstructor(float.class).newInstance(0.85F) : c.getConstructor().newInstance());
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("unknown tree " + n + " of " + self, e);
+            }
+        });
     }
 
     /** 바닐라 AbstractCauldronBlock.interactions: 물·가루눈은 정의 인자 interactions, 빈 가마솥·용암은 생성자 상수. */
-    public static net.minecraft.core.cauldron.CauldronInteraction.InteractionMap cauldronInteractions(Block self) {
-        return switch (self.furnaceKey().toString()) {
-            case "minecraft:cauldron" -> NmsCauldrons.constant("EMPTY");
-            case "minecraft:lava_cauldron" -> NmsCauldrons.constant("LAVA");
-            default -> {
-                String n = param(self, "interactions");
-                var map = NmsCauldrons.named(n);
-                if (map == null) throw new IllegalStateException("unknown cauldron table " + n + " of " + self);
-                yield map;
-            }
-        };
+    public static java.util.Map<net.minecraft.world.item.Item, net.minecraft.core.cauldron.CauldronInteraction> cauldronInteractions(Block self) {
+        return NmsCauldrons.constant(switch (self.furnaceKey().toString()) {
+            case "minecraft:cauldron" -> "EMPTY";
+            case "minecraft:lava_cauldron" -> "LAVA";
+            default -> param(self, "interactions").toUpperCase(java.util.Locale.ROOT);
+        });
     }
 
-    /** 바닐라 LayeredCauldronBlock.precipitationType: 정의 인자 precipitation(rain·snow). */
-    public static net.minecraft.world.level.biome.Biome.Precipitation precipitation(Block self) {
+    /** 바닐라 LayeredCauldronBlock.fillPredicate: 정의 인자 precipitation(rain·snow)의 상수(RAIN·SNOW). */
+    @SuppressWarnings("unchecked")
+    public static java.util.function.Predicate<net.minecraft.world.level.biome.Biome.Precipitation> precipitation(Block self) {
         String n = param(self, "precipitation");
-        for (var p : net.minecraft.world.level.biome.Biome.Precipitation.values()) if (p.name().toLowerCase(java.util.Locale.ROOT).equals(n)) return p;
-        throw new IllegalStateException("unknown precipitation " + n + " of " + self);
+        try {
+            return (java.util.function.Predicate<net.minecraft.world.level.biome.Biome.Precipitation>) Class.forName(
+                    "net.minecraft.world.level.block.LayeredCauldronBlock", true, NmsBlockFields.class.getClassLoader())
+                    .getField(n.toUpperCase(java.util.Locale.ROOT)).get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("unknown precipitation " + n + " of " + self, e);
+        }
     }
 
-    /** 바닐라 FlowerBlock.suspiciousStewEffects: 정의 인자 suspicious_stew_effects 의 효과·길이(길이 없으면 코덱 기본 160틱), 차례 그대로. */
-    public static net.minecraft.world.item.component.SuspiciousStewEffects stewEffects(Block self) {
-        var bridge = NmsBlockStates.bridge();
-        java.util.List<net.minecraft.world.item.component.SuspiciousStewEffects.Entry> out = new java.util.ArrayList<>();
-        for (int i = 0; ; i++) {
-            String id = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/id");
-            if (id == null) break;
-            String d = bridge.blockParam(stateId(self), "suspicious_stew_effects/" + i + "/duration");
-            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(new net.minecraft.resources.ResourceLocation(id))
-                    .orElseThrow(() -> new IllegalStateException("unknown effect " + id + " of " + self));
-            out.add(new net.minecraft.world.item.component.SuspiciousStewEffects.Entry(effect, d == null ? 160 : Integer.parseInt(d)));
-        }
-        if (out.isEmpty()) throw new IllegalStateException("flower " + self + " has no suspicious stew effects");
-        return new net.minecraft.world.item.component.SuspiciousStewEffects(out);
+    /** 바닐라 FlowerBlock.suspiciousStewEffect: 정의 인자 suspicious_stew_effects 의 효과(1.20.1 의 꽃은 효과가 하나). */
+    public static net.minecraft.world.effect.MobEffect stewEffect(Block self) {
+        String id = param(self, "suspicious_stew_effects/0/id");
+        return net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getOptional(new net.minecraft.resources.ResourceLocation(id))
+                .orElseThrow(() -> new IllegalStateException("unknown stew effect " + id + " of " + self));
+    }
+
+    /** 바닐라 FlowerBlock.effectDuration: 정의 인자의 길이(틱). 바닐라 생성자처럼 즉시 효과는 적힌 값 그대로다. */
+    public static int stewDuration(Block self) {
+        String ticks = NmsBlockStates.bridge().blockParam(stateId(self), "suspicious_stew_effects/0/duration");
+        return ticks == null ? 160 : Integer.parseInt(ticks);
     }
 
     /** 바닐라 BlockStateBase.isRandomlyTicking 캐시: 블록 동작의 isRandomlyTicking(state) 값(서버 블록 동작 표). */

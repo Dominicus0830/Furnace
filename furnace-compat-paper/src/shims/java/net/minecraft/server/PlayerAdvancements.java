@@ -262,7 +262,7 @@ class PlayerAdvancements {
                 var display = advancement.getDisplay();
                 net.kyori.adventure.text.Component message = display != null && display.shouldAnnounceChat()
                         ? io.papermc.paper.adventure.PaperAdventure.asAdventure(net.minecraft.network.chat.Component.translatable(
-                                "chat.type.advancement." + display.getFrame().getName(), player.getDisplayName(), advancement.getChatComponent())) : null;
+                                "chat.type.advancement." + display.getFrame().getName(), net.minecraft.network.chat.Component.fromFurnace(player.getBukkitEntity().furnaceHandle().displayName()), advancement.getChatComponent())) : null;
                 var done = new org.bukkit.event.player.PlayerAdvancementDoneEvent(player.getBukkitEntity(), furnaceBukkit(advancement), message);
                 org.bukkit.Bukkit.getPluginManager().callEvent(done);
                 org.domi.furnace.compat.nms.NmsAdvancements.grant(advancement.getRewards(), player);

@@ -23,7 +23,7 @@ public interface PaperBucketable extends Bucketable {
     @Override
     default org.bukkit.Sound getPickupSound() {
         String key = org.domi.furnace.compat.paper.EntityStates.read(handle(this), org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.MobState::bucketPickupSound, "minecraft:item.bucket.fill_fish", "Bucketable#getPickupSound");
-        org.bukkit.Sound sound = org.bukkit.Sound.byKey(org.bukkit.NamespacedKey.fromString(key));
+        org.bukkit.Sound sound = org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(key));
         if (sound == null) throw new IllegalArgumentException();
         return sound;
     }

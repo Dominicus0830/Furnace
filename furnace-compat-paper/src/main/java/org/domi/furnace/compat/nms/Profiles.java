@@ -41,10 +41,10 @@ public final class Profiles {
     /** authlib 이 없을 때 쓰는 까닭 글(서버 언어로). */
     public static String missing() { return org.domi.furnace.compat.i18n.CompatLang.t("nms.authlib-missing"); }
 
-    /** 프로필(authlib 이 없으면 null). 이름은 바닐라처럼 null 이면 빈 글. */
+    /** 프로필(authlib 이 없으면 null). UUID 와 이름은 한쪽만 있어도 된다. */
     public static GameProfile of(UUID id, String name, List<ProfileProperty> properties) {
         if (!available()) return null;
-        GameProfile p = new GameProfile(id, name == null ? "" : name);
+        GameProfile p = new GameProfile(id, name);
         for (ProfileProperty q : properties) p.getProperties().put(q.name(), new Property(q.name(), q.value(), q.signature()));
         return p;
     }
@@ -61,7 +61,7 @@ public final class Profiles {
         List<ProfileProperty> out = new ArrayList<>();
         for (Object o : p.getProperties().values()) {
             Property q = (Property) o;
-            out.add(new ProfileProperty(q.name(), q.value(), q.signature()));
+            out.add(new ProfileProperty(q.getName(), q.getValue(), q.getSignature()));
         }
         return out;
     }

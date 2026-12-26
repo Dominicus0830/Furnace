@@ -61,9 +61,6 @@ class LegacyRandomSource {
         }
 
         @Override
-        public RandomSource fromSeed(long seed) { return new LegacyRandomSource(seed); }
-
-        @Override
         public void parityConfigString(StringBuilder sb) { sb.append("LegacyPositionalRandomFactory{").append(this.base).append("}"); }
     }
 

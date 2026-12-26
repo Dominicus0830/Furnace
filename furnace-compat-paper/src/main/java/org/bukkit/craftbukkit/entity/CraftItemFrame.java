@@ -51,10 +51,10 @@ public class CraftItemFrame extends org.bukkit.craftbukkit.entity.CraftHanging i
     }
 
     @Override
-    public boolean isVisible() { return !isInvisible(); }
+    public boolean isVisible() { return !EntityStates.read(furnaceHandle(), org.domi.furnace.api.entity.EntityState.class, org.domi.furnace.api.entity.EntityState::isInvisible, false, "ItemFrame#isVisible"); }
 
     @Override
-    public void setVisible(boolean visible) { setInvisible(!visible); }
+    public void setVisible(boolean visible) { EntityStates.write(furnaceHandle(), org.domi.furnace.api.entity.EntityState.class, s -> s.setInvisible(!visible), "ItemFrame#setVisible"); }
 
     @Override
     public boolean isFixed() { return EntityStates.read(furnaceHandle(), O, ObjectState::frameFixed, false, "ItemFrame#isFixed"); }

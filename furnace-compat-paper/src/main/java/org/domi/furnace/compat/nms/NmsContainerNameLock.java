@@ -62,7 +62,7 @@ public final class NmsContainerNameLock {
     }
 
     private static void setLock(BlockEntity be, LockCode code, String key, String tag) {
-        String v = code == null || code.key().isEmpty() ? null : code.key();
+        String v = code == null || code.key.isEmpty() ? null : code.key;
         if (inWorld(be)) {
             NmsBlockEntityFields.setNamed(be, key, v);
             return;
@@ -74,11 +74,11 @@ public final class NmsContainerNameLock {
 
     private static Component nameOf(BlockEntity be, String key, String tag) {
         String json = inWorld(be) ? (String) NmsBlockEntityFields.named(be, key) : be.furnaceDetachedSave().getString(tag);
-        return json == null || json.isEmpty() ? null : Component.Serializer.fromJson(json, null);
+        return json == null || json.isEmpty() ? null : Component.Serializer.fromJson(json);
     }
 
     private static void setName(BlockEntity be, Component name, String key, String tag) {
-        String json = name == null ? null : Component.Serializer.toJson(name, null);
+        String json = name == null ? null : Component.Serializer.toJson(name);
         if (inWorld(be)) {
             NmsBlockEntityFields.setNamed(be, key, json);
             return;

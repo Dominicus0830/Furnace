@@ -371,15 +371,11 @@ class LivingEntity {
         furnaceVirtualCall("tickEffects");
     }
 
-    /**
-     * 체력·흡수를 쓰는 자리가 늘 최대로 자르므로 넘친 값은 속성이 바뀐 뒤에만 있다 — 넘쳤는지만 봐도 결과가 같다.
-     */
-    private void refreshDirtyAttributes() {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "LivingEntity#refreshDirtyAttributes");
-        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
-        float absorption = (float) getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_ABSORPTION);   // getMaxAbsorption
-        if (getBukkitEntity().getAbsorptionAmount() > absorption) getBukkitEntity().setAbsorptionAmount(absorption);
-    }
+    /** 바닐라: 흡수 체력. */
+    public float getAbsorptionAmount() { return (float) getBukkitEntity().getAbsorptionAmount(); }
+
+    /** 바닐라: 음수나 숫자가 아니면 0. */
+    public void setAbsorptionAmount(float amount) { getBukkitEntity().setAbsorptionAmount(amount < 0.0F || Float.isNaN(amount) ? 0.0 : amount); }
 
     /** 바닐라 forceAddEffect(효과, 준 엔티티): 견주지 않고 갈아 끼운다. 접속한 플레이어는 UnsupportedNmsCall. */
     public void forceAddEffect(net.minecraft.world.effect.MobEffectInstance effect, Entity source) {
