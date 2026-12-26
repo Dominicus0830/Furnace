@@ -11,7 +11,8 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.KeybindContents;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.ComponentContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.FormattedCharSequence;
 import org.junit.jupiter.api.Test;
@@ -30,8 +31,8 @@ class NmsComponentVisitTest {
 
     @Test
     void contentsAreVanillaObjects() {
-        assertInstanceOf(PlainTextContents.LiteralContents.class, Component.literal("hi").getContents());
-        assertSame(PlainTextContents.EMPTY, Component.empty().getContents());
+        assertInstanceOf(LiteralContents.class, Component.literal("hi").getContents());
+        assertSame(ComponentContents.EMPTY, Component.empty().getContents());
         MutableComponent t = Component.translatableWithFallback("no.such.key", "fb %s", "a");
         TranslatableContents tc = assertInstanceOf(TranslatableContents.class, t.getContents());
         assertEquals("no.such.key", tc.getKey());
@@ -48,7 +49,6 @@ class NmsComponentVisitTest {
         assertEquals("k", c.getString());
         TranslatableContents tc = (TranslatableContents) c.getContents();
         assertEquals(2, tc.getArgs().length);
-        assertSame(PlainTextContents.EMPTY, MutableComponent.create(PlainTextContents.create("")).getContents());
     }
 
     @Test

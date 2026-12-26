@@ -97,12 +97,12 @@ class NmsOrebfuscatorPathTest {
         assertFalse(cache.isChunkLoaded(5000, 5000));
         var f = cache.getChunkFuture(cx, cz, ChunkStatus.FULL, false);
         assertTrue(f.isDone(), "로드된 청크는 끝난 미래");
-        var c = f.get().orElse(null);
+        var c = f.get().left().orElse(null);
         assertEquals(cx, c.getPos().x);
         assertEquals(cz, c.getPos().z);
         var far = cache.getChunkFuture(5000, 5000, ChunkStatus.FULL, false);
         for (int i = 0; i < 40 && !far.isDone(); i++) server.tick(1);
-        assertFalse(far.get(1, TimeUnit.SECONDS).isSuccess(), "만들지 않으면 실패 결과");
+        assertTrue(far.get(1, TimeUnit.SECONDS).left().isEmpty(), "만들지 않으면 실패 결과");
     }
 
     @Test

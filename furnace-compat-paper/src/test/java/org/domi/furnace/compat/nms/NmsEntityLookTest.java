@@ -433,13 +433,11 @@ class NmsEntityLookTest {
             var zombie = world.spawnEntity(loc, org.bukkit.entity.EntityType.ZOMBIE);
             var item = world.dropItem(loc, new org.bukkit.inventory.ItemStack(org.bukkit.Material.STONE));
             var snowball = (org.bukkit.entity.Projectile) world.spawnEntity(loc.clone().add(0, 3, 0), org.bukkit.entity.EntityType.SNOWBALL);
-            var crystal = world.spawnEntity(loc.clone().add(2, 0, 0), org.bukkit.entity.EntityType.END_CRYSTAL);
-            var wind = (org.bukkit.entity.Projectile) world.spawnEntity(loc.clone().add(0, 3, 0), org.bukkit.entity.EntityType.WIND_CHARGE);
+            var crystal = world.spawnEntity(loc.clone().add(2, 0, 0), org.bukkit.entity.EntityType.ENDER_CRYSTAL);
             assertTrue(snowball.canHitEntity(zombie));
             assertFalse(snowball.canHitEntity(item), "아이템은 맞출 수 없다");
             assertTrue(snowball.canHitEntity(crystal));
-            assertFalse(wind.canHitEntity(crystal), "바람 돌격은 엔드 수정 제외");
-            for (var e : List.of(zombie, item, snowball, crystal, wind)) e.remove();
+            for (var e : List.of(zombie, item, snowball, crystal)) e.remove();
             return null;
         });
     }

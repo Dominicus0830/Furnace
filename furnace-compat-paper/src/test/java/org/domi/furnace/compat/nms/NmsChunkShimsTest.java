@@ -398,7 +398,7 @@ class NmsChunkShimsTest {
     @Test
     void chunkStatusAndHeightmapTypesMatchVanilla() {
         List<String> names = new ArrayList<>();
-        for (ChunkStatus s : ChunkStatus.getStatusList()) names.add(s.getName());
+        for (ChunkStatus s : ChunkStatus.getStatusList()) names.add(s.toString());
         assertEquals(List.of("minecraft:empty", "minecraft:structure_starts", "minecraft:structure_references", "minecraft:biomes", "minecraft:noise",
                 "minecraft:surface", "minecraft:carvers", "minecraft:features", "minecraft:initialize_light", "minecraft:light", "minecraft:spawn",
                 "minecraft:full"), names);

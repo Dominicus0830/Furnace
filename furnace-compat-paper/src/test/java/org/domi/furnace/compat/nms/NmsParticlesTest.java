@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -60,10 +59,6 @@ class NmsParticlesTest {
         assertEquals(new org.joml.Vector3f((float) (0x39 / 255.0), (float) (0xD6 / 255.0), (float) (0xE0 / 255.0)), DustColorTransitionOptions.SCULK_PARTICLE_COLOR);
         assertEquals(4.0f, new DustParticleOptions(new org.joml.Vector3f(), 9f).getScale(), "크기는 0.01~4 로 죈다");
         assertEquals(0.01f, new DustParticleOptions(new org.joml.Vector3f(), 0f).getScale());
-        var c = ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0.5f, 1f, 0f);
-        assertEquals(1.0f, c.getAlpha());
-        assertEquals(127 / 255f, c.getRed(), "floor(0.5 * 255) = 127");
-        assertEquals(0xFF7FFF00, c.furnaceColor());
         assertThrows(IllegalArgumentException.class, () -> new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStack.EMPTY));
     }
 
