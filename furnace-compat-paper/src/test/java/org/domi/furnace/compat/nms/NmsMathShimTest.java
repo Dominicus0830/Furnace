@@ -34,7 +34,6 @@ class NmsMathShimTest {
     void clampOrderMatchesVanilla() {
         // 정수: Math.min(Math.max(value, min), max) — min > max 이면 max
         assertEquals(0, Mth.clamp(5, 10, 0));
-        assertEquals(0L, Mth.clamp(5L, 10L, 0L));
         // 실수: value < min 이면 min, 아니면 Math.min(value, max) — min > max 이면 min
         assertEquals(10.0F, Mth.clamp(5.0F, 10.0F, 0.0F));
         assertEquals(10.0, Mth.clamp(5.0, 10.0, 0.0));

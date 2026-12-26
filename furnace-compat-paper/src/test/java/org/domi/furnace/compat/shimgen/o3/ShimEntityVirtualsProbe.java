@@ -145,7 +145,7 @@ public final class ShimEntityVirtualsProbe {
         int laying = before.getInt("EggLayTime");
         on(() -> { ((LivingEntity) hen).aiStep(); return null; });
         check(out, "aiStep runs the chicken's own override once", laying - 1, on(() -> additional(LivingEntity.class, hen)).getInt("EggLayTime"));
-        on(() -> { hen.setDeltaMovement(0, 0, 0); ((LivingEntity) hen).jumpFromGround(); return null; });
+        on(() -> { hen.setDeltaMovement(0, 0, 0); call(LivingEntity.class, hen, "jumpFromGround", new Class<?>[0]); return null; });
         double up = on(() -> hen.getDeltaMovement().y);
         check(out, "jumpFromGround sets the upward speed " + up, true, up > 0.4 && up < 0.45);
         on(() -> { hen.baseTick(); return null; });

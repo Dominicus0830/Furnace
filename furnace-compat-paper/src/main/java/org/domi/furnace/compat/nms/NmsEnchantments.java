@@ -46,11 +46,14 @@ public final class NmsEnchantments {
         try {
             Class.forName(CONSTANTS, true, NmsEnchantments.class.getClassLoader());
         } catch (ClassNotFoundException e) {
-            for (String id : want) reg.add(new ResourceLocation(id), new Named());
-            return;
+            throw new IllegalStateException(e);
         }
         List<String> have = new ArrayList<>();
         reg.holders().forEach(h -> have.add(h.key().location().toString()));
+        if (have.isEmpty()) {   // 얇은 호환 모듈의 Enchantments 는 상수가 없는 틀이다
+            for (String id : want) reg.add(new ResourceLocation(id), new Named());
+            return;
+        }
         if (!have.equals(want)) throw new IllegalStateException("minecraft:enchantment differs from the server list: " + have + " vs " + want);
     }
 
