@@ -7,9 +7,6 @@ class ComponentUtils {
 
     private ComponentUtils() {}
 
-    /**
-     * 바닐라 fromMessage: Brigadier 메시지를 글로. 바닐라는 메시지가 이미 글이면 그대로 주지만 이 shim 의 {@link Component} 는 Brigadier
-     * {@code Message} 를 잇지 않으므로(Brigadier 없이도 글을 쓸 수 있게) 늘 글자 그대로의 글로 만든다 — 바닐라가 글이 아닌 메시지에 하는 일과 같다.
-     */
-    public static Component fromMessage(com.mojang.brigadier.Message message) { return Component.literal(message.getString()); }
+    /** 바닐라 fromMessage: Brigadier 메시지를 글로. 이미 글이면 그대로, 아니면 글자 그대로의 글로. */
+    public static Component fromMessage(com.mojang.brigadier.Message message) { return message instanceof Component c ? c : Component.literal(message.getString()); }
 }

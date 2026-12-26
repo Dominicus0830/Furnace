@@ -68,8 +68,8 @@ public final class PacketShimGenerator {
     private final Set<String> usedExtras = new LinkedHashSet<>();
     /** 맨 위 클래스 '$' 없는 전체 이름 → 그 파일의 내용 조각들. */
     private final Map<String, Unit> units = new TreeMap<>();
-    /** 지우지 않는 라이브러리 형식의 이름 접두(호환 계층 컴파일 경로에 있고 실행 때 서버가 준다). authlib 은 GameProfile 하나다. */
-    public static final List<String> KEPT_LIBRARY_PREFIXES = List.of("it.unimi.dsi.fastutil.", "com.mojang.authlib.");
+    /** 지우지 않는 라이브러리 형식의 이름 접두(호환 계층 컴파일 경로에 있고 실행 때 서버가 준다). authlib 은 GameProfile, brigadier 는 명령 제안 하나다. */
+    public static final List<String> KEPT_LIBRARY_PREFIXES = List.of("it.unimi.dsi.fastutil.", "com.mojang.authlib.", "com.mojang.brigadier.");
 
     /** 덧붙임에서 필드 나열 생성자 끝에 넣을 문장의 표지. */
     private static final String CTOR_TAIL = "//@ctor ";
