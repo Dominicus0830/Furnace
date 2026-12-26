@@ -68,7 +68,7 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
     private static Text decorateName(net.minecraft.advancements.DisplayInfo info) {
         Text title = net.minecraft.network.chat.Component.furnace(info.getTitle());
         Text description = net.minecraft.network.chat.Component.furnace(info.getDescription());
-        org.domi.furnace.api.text.TextColor color = info.getType() == net.minecraft.advancements.AdvancementType.CHALLENGE ? NamedTextColor.DARK_PURPLE : NamedTextColor.GREEN;
+        org.domi.furnace.api.text.TextColor color = info.getType() == net.minecraft.advancements.FrameType.CHALLENGE ? NamedTextColor.DARK_PURPLE : NamedTextColor.GREEN;
         Text hover = title.color(color).append("\n").append(description);
         return Text.translatable("chat.square_brackets", title.hoverText(hover)).color(color);
     }
@@ -103,7 +103,7 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
     @Override
     public Component displayName() { return AdventureBridge.component(handle().name()); }
 
-    public static Frame asPaperFrame(net.minecraft.advancements.AdvancementType type) {
+    public static Frame asPaperFrame(net.minecraft.advancements.FrameType type) {
         return switch (type) {
             case TASK -> Frame.TASK;
             case CHALLENGE -> Frame.CHALLENGE;

@@ -148,18 +148,6 @@ public class YamlConfiguration extends FileConfiguration {
         return options;
     }
 
-    @Override
-    List<String> getHeaderLines() { return furnaceRoot().getHeader(); }
-
-    @Override
-    void setHeaderLines(List<String> lines) { furnaceRoot().setHeader(lines); }
-
-    @Override
-    List<String> getFooterLines() { return furnaceRoot().getFooter(); }
-
-    @Override
-    void setFooterLines(List<String> lines) { furnaceRoot().setFooter(lines); }
-
     public static YamlConfiguration loadConfiguration(File file) {
         if (file == null) throw new IllegalArgumentException("File is null");
         YamlConfiguration config = new YamlConfiguration();

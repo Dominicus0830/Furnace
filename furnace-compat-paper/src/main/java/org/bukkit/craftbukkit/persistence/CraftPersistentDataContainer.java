@@ -13,7 +13,7 @@ import org.bukkit.persistence.PersistentDataType;
  * 따로 쥔다. 몸을 받는 생성자·{@link #furnaceBody} 는
  * Furnace 전용이라 패키지 전용이고 호환 계층은 PdcViews 로 만든다. 플러그인은 Paper 처럼 형식 표를 받는 생성자로 메모리 묶음을 만든다.
  */
-public class CraftPersistentDataContainer extends io.papermc.paper.persistence.PaperPersistentDataContainerView implements PersistentDataContainer {
+public class CraftPersistentDataContainer implements PersistentDataContainer {
 
     private final PersistentDataContainer body;
     private final CraftPersistentDataTypeRegistry registry;
@@ -66,9 +66,6 @@ public class CraftPersistentDataContainer extends io.papermc.paper.persistence.P
 
     @Override
     public boolean isEmpty() { return body.isEmpty(); }
-
-    @Override
-    public void copyTo(PersistentDataContainer other, boolean replace) { body.copyTo(unwrap(other), replace); }
 
     @Override
     public PersistentDataAdapterContext getAdapterContext() { return adapterContext; }

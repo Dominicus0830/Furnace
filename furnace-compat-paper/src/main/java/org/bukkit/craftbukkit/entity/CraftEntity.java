@@ -122,7 +122,14 @@ public class CraftEntity implements Entity {
     }
 
     @Override
-    public java.util.Set<org.bukkit.entity.Player> getTrackedPlayers() { return getTrackedBy(); }
+    public java.util.Set<org.bukkit.entity.Player> getTrackedPlayers() {
+        java.util.Set<org.bukkit.entity.Player> out = new java.util.LinkedHashSet<>();
+        for (java.util.UUID id : CompatInternals.get().trackingPlayers(furnaceHandle())) {
+            org.bukkit.entity.Player p = org.bukkit.Bukkit.getPlayer(id);
+            if (p != null) out.add(p);
+        }
+        return java.util.Collections.unmodifiableSet(out);
+    }
 
     @Override
     public String getScoreboardEntryName() { return this instanceof org.bukkit.entity.Player p ? p.getName() : getUniqueId().toString(); }
@@ -541,7 +548,7 @@ public class CraftEntity implements Entity {
         org.bukkit.entity.EntityType t = kind;
         if (t != null) return t;
         String key = handle.type();
-        t = org.bukkit.entity.EntityType.fromKey(key);
+        t = org.bukkit.Registry.ENTITY_TYPE.get(org.bukkit.NamespacedKey.fromString(key));
         if (t == null) throw new UnsupportedFeature("Entity#getType(" + key + ")", "kind is not in the Bukkit EntityType enum (an entity added by a plugin)");
         return kind = t;
     }
@@ -970,11 +977,11 @@ public class CraftEntity implements Entity {
 
     @Override
     public void remove() {
-        // 아직 월드에 없는 엔티티: Paper CraftEntity#remove 와 같다 — discard(생성 중이면 원인 없음, 아니면 PLUGIN → 지우기 직전 EntityRemoveEvent)
+        // 아직 월드에 없는 엔티티: Paper CraftEntity#remove 와 같다 — discard
         if (handle instanceof org.domi.furnace.compat.nms.DetachedEntityHandle d && d.stillDetached()) {
             var nms = getHandle();
             org.domi.furnace.compat.nms.NmsEntityFields.pluginRemoved(nms, true);
-            nms.discard(nms.furnaceGenerationField() ? null : org.bukkit.event.entity.EntityRemoveEvent.Cause.PLUGIN);
+            nms.discard();
             return;
         }
         // 소유 스레드면 곧바로 지운다(Paper 처럼 바로 뒤의 isValid 가 false), 아니면 소유 스레드로 예약. 플레이어는 상태 손잡이가 없어 핸들 경로

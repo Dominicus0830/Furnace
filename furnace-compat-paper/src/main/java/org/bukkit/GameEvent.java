@@ -1,5 +1,5 @@
 // 이 파일은 tools/compat/gen-bukkit-tag.py 가 만든다 — 손으로 고치지 않는다.
-// Bukkit GameEvent(1.21.1): 게임 이벤트 레지스트리 항목마다 상수 하나(이름 = 키 대문자).
+// Bukkit GameEvent(1.20.1): 게임 이벤트 레지스트리 항목마다 상수 하나(이름 = 키 대문자).
 package org.bukkit;
 
 import com.google.common.base.Preconditions;
@@ -57,7 +57,9 @@ public abstract class GameEvent implements Keyed {
 
     public static final GameEvent ENTITY_PLACE = register("entity_place", 16, 14);
 
+    public static final GameEvent ENTITY_ROAR = register("entity_roar", 16, 4);
 
+    public static final GameEvent ENTITY_SHAKE = register("entity_shake", 16, 4);
 
     public static final GameEvent EQUIP = register("equip", 16, 5);
 
@@ -105,38 +107,6 @@ public abstract class GameEvent implements Keyed {
 
     public static final GameEvent TELEPORT = register("teleport", 16, 14);
 
-
-
-    public static final GameEvent RESONATE_1 = register("resonate_1", 16, 1);
-
-    public static final GameEvent RESONATE_2 = register("resonate_2", 16, 2);
-
-    public static final GameEvent RESONATE_3 = register("resonate_3", 16, 3);
-
-    public static final GameEvent RESONATE_4 = register("resonate_4", 16, 4);
-
-    public static final GameEvent RESONATE_5 = register("resonate_5", 16, 5);
-
-    public static final GameEvent RESONATE_6 = register("resonate_6", 16, 6);
-
-    public static final GameEvent RESONATE_7 = register("resonate_7", 16, 7);
-
-    public static final GameEvent RESONATE_8 = register("resonate_8", 16, 8);
-
-    public static final GameEvent RESONATE_9 = register("resonate_9", 16, 9);
-
-    public static final GameEvent RESONATE_10 = register("resonate_10", 16, 10);
-
-    public static final GameEvent RESONATE_11 = register("resonate_11", 16, 11);
-
-    public static final GameEvent RESONATE_12 = register("resonate_12", 16, 12);
-
-    public static final GameEvent RESONATE_13 = register("resonate_13", 16, 13);
-
-    public static final GameEvent RESONATE_14 = register("resonate_14", 16, 14);
-
-    public static final GameEvent RESONATE_15 = register("resonate_15", 16, 15);
-
     /** 옛 이름 — BLOCK_ACTIVATE 과 같다. */
     @Deprecated
     public static final GameEvent BLOCK_PRESS = BLOCK_ACTIVATE;
@@ -156,14 +126,6 @@ public abstract class GameEvent implements Keyed {
     /** 옛 이름 — BLOCK_ACTIVATE 과 같다. */
     @Deprecated
     public static final GameEvent DISPENSE_FAIL = BLOCK_ACTIVATE;
-
-    /** 옛 이름 — BLOCK_ACTIVATE 과 같다. */
-    @Deprecated
-    public static final GameEvent PISTON_EXTEND = BLOCK_ACTIVATE;
-
-    /** 옛 이름 — BLOCK_DEACTIVATE 과 같다. */
-    @Deprecated
-    public static final GameEvent PISTON_CONTRACT = BLOCK_DEACTIVATE;
 
     /** 옛 이름 — DRINK 과 같다. */
     @Deprecated
@@ -185,25 +147,21 @@ public abstract class GameEvent implements Keyed {
     @Deprecated
     public static final GameEvent ENTITY_KILLED = ENTITY_DIE;
 
-    /** 옛 이름 — ENTITY_ACTION 과 같다. */
-    @Deprecated
-    public static final GameEvent ENTITY_ROAR = ENTITY_ACTION;
-
-    /** 옛 이름 — ENTITY_ACTION 과 같다. */
-    @Deprecated
-    public static final GameEvent ENTITY_SHAKE = ENTITY_ACTION;
-
-    /** 옛 이름 — ENTITY_ACTION 과 같다. */
-    @Deprecated
-    public static final GameEvent RAVAGER_ROAR = ENTITY_ACTION;
-
-    /** 옛 이름 — ENTITY_ACTION 과 같다. */
-    @Deprecated
-    public static final GameEvent WOLF_SHAKING = ENTITY_ACTION;
-
     /** 옛 이름 — ENTITY_INTERACT 과 같다. */
     @Deprecated
     public static final GameEvent MOB_INTERACT = ENTITY_INTERACT;
+
+    /** 옛 이름 — BLOCK_DEACTIVATE 과 같다. */
+    @Deprecated
+    public static final GameEvent PISTON_CONTRACT = BLOCK_DEACTIVATE;
+
+    /** 옛 이름 — BLOCK_ACTIVATE 과 같다. */
+    @Deprecated
+    public static final GameEvent PISTON_EXTEND = BLOCK_ACTIVATE;
+
+    /** 옛 이름 — ENTITY_ROAR 과 같다. */
+    @Deprecated
+    public static final GameEvent RAVAGER_ROAR = ENTITY_ROAR;
 
     /** 옛 이름 — BLOCK_CHANGE 과 같다. */
     @Deprecated
@@ -216,6 +174,10 @@ public abstract class GameEvent implements Keyed {
     /** 옛 이름 — CONTAINER_OPEN 과 같다. */
     @Deprecated
     public static final GameEvent SHULKER_OPEN = CONTAINER_OPEN;
+
+    /** 옛 이름 — ENTITY_SHAKE 과 같다. */
+    @Deprecated
+    public static final GameEvent WOLF_SHAKING = ENTITY_SHAKE;
 
     private static GameEvent register(String path, int range, int vibrationLevel) {
         GameEvent e = org.bukkit.craftbukkit.CraftGameEvent.furnaceOf(NamespacedKey.minecraft(path), range, vibrationLevel);

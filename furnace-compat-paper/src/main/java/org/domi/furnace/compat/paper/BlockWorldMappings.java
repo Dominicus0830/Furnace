@@ -260,23 +260,6 @@ final class BlockWorldMappings {
                     return e == null ? null : new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(Compat.block(f.world(), f.pos()), f.progress(), e);
                 },
                 (f, b) -> {});
-        EventBridge.reg(org.domi.furnace.api.event.block.BlockDispenseLootEvent.class, org.bukkit.event.block.BlockDispenseLootEvent.class,
-                f -> {
-                    var loot = new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
-                    for (var s : f.loot()) loot.add(CompatItems.copyOf(s));
-                    return new org.bukkit.event.block.BlockDispenseLootEvent(f.player() == null ? null : (org.bukkit.entity.Player) Compat.entity(f.player()), Compat.block(f.world(), f.pos()), loot);
-                },
-                (f, b) -> {
-                    var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();
-                    for (var s : b.getDispensedLoot()) out.add(CompatItems.toFurnace(s));
-                    if (!out.equals(f.loot())) f.setLoot(out);
-                });
-        EventBridge.reg(org.domi.furnace.api.event.block.VaultDisplayItemEvent.class, org.bukkit.event.block.VaultDisplayItemEvent.class,
-                f -> new org.bukkit.event.block.VaultDisplayItemEvent(Compat.block(f.world(), f.pos()), CompatItems.copyOf(f.item())),
-                (f, b) -> {
-                    var item = CompatItems.toFurnace(b.getDisplayItem());
-                    if (!item.equals(f.item())) f.setItem(item);
-                });
         EventBridge.reg(org.domi.furnace.api.event.block.BlockShearEntityEvent.class, org.bukkit.event.block.BlockShearEntityEvent.class,
                 f -> {
                     var e = Compat.entity(f.entity());
