@@ -83,8 +83,8 @@ class NmsGeneratorSwapTest {
         }
 
         @Override
-        public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess chunk) {
-            return vanilla.fillFromNoise(blender, randomState, structureManager, chunk).thenApply(c -> {
+        public CompletableFuture<ChunkAccess> fillFromNoise(java.util.concurrent.Executor executor, Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess chunk) {
+            return vanilla.fillFromNoise(executor, blender, randomState, structureManager, chunk).thenApply(c -> {
                 assertSame(structureManager.level.getMinecraftWorld(), structureManager.level, "Terra 가 리플렉션으로 읽는 level 칸");
                 ((NmsStageChunk) c).setBlockState(new BlockPos(1, 100, 2), Blocks.GOLD_BLOCK.defaultBlockState(), false);
                 return c;
