@@ -84,7 +84,6 @@ class EntityDataBridgeTest {
         e.add(new Entry(i++, Value.of(EntityDataType.OPTIONAL_UNSIGNED_INT, OptionalInt.empty())));
         e.add(new Entry(i++, Value.of(EntityDataType.POSE, Pose.SLEEPING)));
         e.add(new Entry(i++, Value.of(EntityDataType.SNIFFER_STATE, "feeling_happy")));
-        e.add(new Entry(i++, Value.of(EntityDataType.ARMADILLO_STATE, "unrolling")));
         e.add(new Entry(i++, Value.of(EntityDataType.CAT_VARIANT, "minecraft:all_black")));
         e.add(new Entry(i++, Value.of(EntityDataType.FROG_VARIANT, "minecraft:cold")));
         e.add(new Entry(i++, Value.of(EntityDataType.PAINTING_VARIANT, "minecraft:kebab")));

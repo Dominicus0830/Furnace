@@ -402,7 +402,6 @@ class NmsFaweSurfaceTest {
         var signOut = (net.minecraft.nbt.CompoundTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY,
                 new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, sign), 1631, 3465).getValue();
         assertTrue(signOut.contains("front_text"), "block_entity 는 블록 엔티티 픽서로: " + signOut);
-        assertFalse(signOut.contains("Text1"));
         // 엔티티(2230): id 가 바뀐다
         var pig = new net.minecraft.nbt.CompoundTag();
         pig.putString("id", "minecraft:zombie_pigman");

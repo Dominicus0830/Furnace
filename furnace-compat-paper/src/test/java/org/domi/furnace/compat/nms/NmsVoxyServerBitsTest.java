@@ -111,10 +111,10 @@ class NmsVoxyServerBitsTest {
         assertEquals(1, ax.engineMode.getId());
         assertEquals(64, ax.maxBlockHeight);
         assertEquals(2, ax.updateRadius);
-        assertEquals(23, ax.hiddenBlocks.size());
-        assertTrue(ax.hiddenBlocks.contains(Blocks.DIAMOND_ORE) && ax.hiddenBlocks.contains(Blocks.ENDER_CHEST));
-        assertEquals(List.of(Blocks.STONE, Blocks.OAK_PLANKS, Blocks.DEEPSLATE), ax.replacementBlocks);
-        assertEquals(31, c.version, "Paper 1.21.1 의 CURRENT_VERSION");
+        assertEquals(21, ax.hiddenBlocks.size());
+        assertTrue(ax.hiddenBlocks.contains("diamond_ore") && ax.hiddenBlocks.contains("ender_chest"));
+        assertEquals(List.of("stone", "oak_planks", "deepslate"), ax.replacementBlocks);
+        assertEquals(30, c.version, "Paper 1.20.1 의 CURRENT_VERSION");
         assertSame(EngineMode.OBFUSCATE_LAYER, EngineMode.valueOf(3));
     }
 }
