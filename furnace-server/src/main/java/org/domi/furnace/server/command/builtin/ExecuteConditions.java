@@ -75,8 +75,6 @@ final class ExecuteConditions {
     private static final DynamicCommandExceptionType ERROR_UNKNOWN_PREDICATE =
             new DynamicCommandExceptionType(id -> Text.translatable("predicate.unknown", id));
     private static final DynamicCommandExceptionType ERROR_FAIL_COUNT = new DynamicCommandExceptionType(n -> Text.translatable("commands.execute.conditional.fail_count", n));
-    private static final DynamicCommandExceptionType ERROR_UNKNOWN_PREDICATE =
-            new DynamicCommandExceptionType(id -> Text.translatable("predicate.unknown", id));
     private static final Dynamic2CommandExceptionType ERROR_AREA_TOO_LARGE =
             new Dynamic2CommandExceptionType((max, given) -> Text.translatable("commands.execute.blocks.toobig", max, given));
     private static final Dynamic2CommandExceptionType ERROR_UNKNOWN_RESOURCE =

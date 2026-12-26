@@ -88,6 +88,9 @@ final class BuiltinCommands {
         ServerCommands.registerSetIdleTimeout(d);
         ServerCommands.registerStop(d);
         PlayerListCommands.registerWhitelist(d);
+        if (Boolean.getBoolean(org.domi.furnace.server.command.builtin.TickTestCommand.PROPERTY)) {
+            org.domi.furnace.server.command.builtin.TickTestCommand.register(d);
+        }
         allowGrantedPermissions(d);
         registerNamespacedAliases(d);
     }
