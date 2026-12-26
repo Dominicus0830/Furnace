@@ -6141,6 +6141,8 @@ C	net/minecraft/world/level/saveddata/SavedData	1057	java/lang/Object	-	-	-	pape
 C	net/minecraft/world/level/saveddata/maps/MapBanner	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/saveddata/maps/MapBanner
 M	net/minecraft/world/level/saveddata/maps/MapBanner	<init>	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/DyeColor;Lnet/minecraft/network/chat/Component;)V	1	-
+M	net/minecraft/world/level/saveddata/maps/MapBanner	getColor	()Lnet/minecraft/world/item/DyeColor;	1	-
+M	net/minecraft/world/level/saveddata/maps/MapBanner	getName	()Lnet/minecraft/network/chat/Component;	1	-
 M	net/minecraft/world/level/saveddata/maps/MapBanner	getPos	()Lnet/minecraft/core/BlockPos;	1	-
 C	net/minecraft/world/level/saveddata/maps/MapDecoration	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/storage/CommandStorage	33	java/lang/Object	-	-	-	paper-server-1.20.1

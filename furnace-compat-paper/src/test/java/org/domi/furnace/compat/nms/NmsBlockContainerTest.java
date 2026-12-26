@@ -149,25 +149,6 @@ class NmsBlockContainerTest {
     }
 
     @Test
-    void decoratedPotHasOneSlot() {
-        BlockPos pos = new BlockPos(at.x(), at.y(), at.z());
-        server.onRegion(at, () -> {
-            level.setBlock(pos, Blocks.DECORATED_POT.defaultBlockState(), 3);
-            Container c = (Container) level.getBlockEntity(pos);
-            assertEquals(1, c.getContainerSize());
-            assertTrue(c.isEmpty());
-            assertTrue(c.getItem(1).isEmpty());   // 바닐라: 다른 번호는 빈 스택
-            c.setItem(0, new ItemStack(Items.BRICK, 3));
-            c.setItem(1, new ItemStack(Items.STONE));   // 무시
-            assertEquals(3, c.getItem(0).getCount());
-            assertEquals(1, c.removeItem(0, 1).getCount());
-            assertEquals(2, c.removeItemNoUpdate(0).getCount());
-            assertTrue(c.isEmpty());
-            return null;
-        });
-    }
-
-    @Test
     void unopenedLootTableIsUnpackedBeforeTheFirstRead() {
         BlockPos pos = new BlockPos(at.x(), at.y(), at.z());
         server.onRegion(at, () -> {

@@ -96,8 +96,8 @@ class NmsEffectProfileAttributeTest {
         var hidden = new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 2, false, false);
         assertFalse(hidden.isVisible());
         assertFalse(hidden.showIcon(), "5인자 생성자는 아이콘을 입자 표시와 같게");
-        assertEquals(255, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, 9999).getAmplifier());
-        assertEquals(0, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, -5).getAmplifier());
+        assertEquals(9999, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, 9999).getAmplifier(), "1.20.1 은 자르지 않는다");
+        assertEquals(-5, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1, -5).getAmplifier());
         assertTrue(new MobEffectInstance(MobEffects.GLOWING, MobEffectInstance.INFINITE_DURATION).isInfiniteDuration());
         assertSame(MobEffects.MOVEMENT_SPEED, e.getEffect());
     }
@@ -325,7 +325,7 @@ class NmsEffectProfileAttributeTest {
     void utilShuffleCallsTheRandomInVanillaOrder() {
         // size 4: i=4,3,2 → nextInt(4), nextInt(3), nextInt(2); 각 단계에서 (i-1) 번과 j 번을 맞바꾼다
         var rnd = new Scripted(0, 0, 1);
-        List<String> list = new ArrayList<>(List.of("a", "b", "c", "d"));
+        var list = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(List.of("a", "b", "c", "d"));
         Util.shuffle(list, rnd);
         assertEquals(List.of(4, 3, 2), rnd.bounds);
         // (4,j=0): [d,b,c,a] → (3,j=0): [c,b,d,a] → (2,j=1): 그대로

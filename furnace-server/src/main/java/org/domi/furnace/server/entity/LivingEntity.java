@@ -1122,7 +1122,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         lastHurtMobTimestamp = tickCount;
     }
 
-    /** 처리 중인 피해의 단계 값(Paper DamageModifier 8칸, DamagePreview 칸 순서) — hurtBy 가 actuallyHurt 동안만 둔다. */
+    /** 처리 중인 피해의 단계 값(Paper DamageModifier 일곱 칸, DamagePreview 칸 순서) — hurtBy 가 actuallyHurt 동안만 둔다. */
     private double[] pendingModifiers;
 
     /** 처리 중인 피해의 단계 값(actuallyHurt 를 덮어쓴 하위 클래스용). hurtBy 밖이면 null. */
@@ -1970,7 +1970,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public void updateItemSlot(EquipmentSlot slot, ItemStack stack) {}
 
     /**
-     * LivingEntity.onEquipItem(slot, old, new): 둘 다 비었거나 같은 아이템·컴포넌트이거나 첫 틱이면 없음. 관전자가 아니면,
+     * LivingEntity.onEquipItem(slot, old, new): 둘 다 비었거나 같은 아이템·태그이거나 첫 틱이면 없음. 관전자가 아니면,
      * 새 것이 이 칸에 입는 장착 아이템일 때만 — 조용하지 않으면 장착 소리(엔티티 난수는 안 쓴다), doesEmitEquipEvent 면 equip.
      */
     public void onEquipItem(EquipmentSlot slot, ItemStack oldItem, ItemStack newItem) {

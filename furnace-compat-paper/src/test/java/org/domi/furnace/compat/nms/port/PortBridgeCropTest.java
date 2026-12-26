@@ -109,22 +109,6 @@ class PortBridgeCropTest {
     }
 
     @Test
-    void bonemealTargetMatchesTheServerOnEveryAge() {
-        BlockPos p = new BlockPos(baseX + 2, Y, baseZ + 6);
-        for (int age = 0; age <= 7; age++) {
-            plant(p, age);
-            final int fAge = age;
-            boolean viaPort = on(p, () -> BlockPorts.CropBlock$isValidBonemealTarget(Blocks.WHEAT, level, p, level.getBlockState(p)));
-            boolean direct = on(p, () -> {
-                int s = level.getBlockState(p).furnaceStateId();
-                return crop(s).isValidBonemealTarget(serverLevel(p), new Pos(p.getX(), p.getY(), p.getZ()), s);
-            });
-            assertEquals(direct, viaPort, "age " + fAge);
-            assertEquals(fAge < 7, viaPort, "age " + fAge);
-        }
-    }
-
-    @Test
     void performBonemealGrowsInTheWorld() {
         BlockPos p = new BlockPos(baseX + 6, Y, baseZ + 6);
         plant(p, 0);
@@ -139,8 +123,8 @@ class PortBridgeCropTest {
         BlockPos p = new BlockPos(baseX + 10, Y, baseZ + 10);
         plant(p, 3);
         BlockState s = named("minecraft:wheat", "age", "3");
-        assertTrue(BlockPorts.CropBlock$isValidBonemealTarget(Blocks.WHEAT, level, p, s));
-        assertEquals(false, BlockPorts.CropBlock$isValidBonemealTarget(Blocks.WHEAT, level, p, named("minecraft:wheat", "age", "7")));
+        assertTrue(BlockPorts.CropBlock$canSurvive(Blocks.WHEAT, s, level, p));
+        assertEquals(false, BlockPorts.CropBlock$canSurvive(Blocks.WHEAT, s, level, p.above(2)), "밭이 아닌 칸");
     }
 
     /** 전역 스레드(틱 스레드)가 다른 region 의 칸을 부르면 교착을 피해 ThreadOwnershipException — NmsOwner 와 같은 규칙. */
@@ -151,7 +135,7 @@ class PortBridgeCropTest {
         BlockState s = named("minecraft:wheat", "age", "1");
         RuntimeException e = server.onGlobal(() -> {
             try {
-                BlockPorts.CropBlock$isValidBonemealTarget(Blocks.WHEAT, level, p, s);
+                BlockPorts.CropBlock$canSurvive(Blocks.WHEAT, s, level, p);
                 return null;
             } catch (RuntimeException x) {
                 return x;
@@ -167,7 +151,7 @@ class PortBridgeCropTest {
         BlockState s = named("minecraft:wheat", "age", "1");
         RuntimeException e = server.onGlobal(() -> {
             try {
-                BlockPorts.CropBlock$isValidBonemealTarget(Blocks.WHEAT, level, far, s);
+                BlockPorts.CropBlock$canSurvive(Blocks.WHEAT, s, level, far);
                 return null;
             } catch (RuntimeException x) {
                 return x;
@@ -182,15 +166,15 @@ class PortBridgeCropTest {
         BlockPos p = new BlockPos(baseX + 12, Y, baseZ + 2);
         plant(p, 1);
         UnsupportedNmsCall e = assertThrows(UnsupportedNmsCall.class,
-                () -> on(p, () -> BlockPorts.CropBlock$isValidBonemealTarget(Blocks.STONE, level, p, level.getBlockState(p))));
-        assertTrue(e.getMessage().contains("CropBlock#isValidBonemealTarget") && e.getMessage().contains("minecraft:stone"), e.getMessage());
+                () -> on(p, () -> BlockPorts.CropBlock$canSurvive(Blocks.STONE, level.getBlockState(p), level, p)));
+        assertTrue(e.getMessage().contains("CropBlock#canSurvive") && e.getMessage().contains("minecraft:stone"), e.getMessage());
     }
 
     @Test
     void notAWorldLevelIsALoudError() {
         BlockPos p = new BlockPos(baseX + 12, Y, baseZ + 4);
-        assertThrows(UnsupportedNmsCall.class, () -> BlockPorts.CropBlock$isValidBonemealTarget(Blocks.WHEAT, new Object(), p, named("minecraft:wheat")));
-        assertThrows(NullPointerException.class, () -> BlockPorts.CropBlock$isValidBonemealTarget(Blocks.WHEAT, level, null, named("minecraft:wheat")));
+        assertThrows(UnsupportedNmsCall.class, () -> BlockPorts.CropBlock$canSurvive(Blocks.WHEAT, named("minecraft:wheat"), new Object(), p));
+        assertThrows(NullPointerException.class, () -> BlockPorts.CropBlock$canSurvive(Blocks.WHEAT, named("minecraft:wheat"), level, null));
     }
 
     @Test

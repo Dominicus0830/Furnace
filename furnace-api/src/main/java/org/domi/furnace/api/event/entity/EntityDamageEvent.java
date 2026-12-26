@@ -15,7 +15,7 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
     private Entity directEntity;
     private Entity causingEntity;
     private DamagePreview preview;
-    /** 생물 피해의 단계 값 8칸(DamagePreview 칸 순서), 아니면 null. BASE 칸이 damage 다. 서버가 준 배열을 그대로 고친다. */
+    /** 생물 피해의 단계 값 일곱 칸(DamagePreview 칸 순서), 아니면 null. BASE 칸이 damage 다. 서버가 준 배열을 그대로 고친다. */
     private double[] modifiers;
     private String damagerWorld;
     private org.domi.furnace.api.world.Location damageLocation;
@@ -67,7 +67,7 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
     }
 
     /**
-     * 서버 전용: 생물 피해의 단계 식과 처음 단계 값 8칸({@link DamagePreview#initial})을 붙인다. 이벤트는 이 배열을 그대로 고치고(복사하지 않는다),
+     * 서버 전용: 생물 피해의 단계 식과 처음 단계 값 일곱 칸({@link DamagePreview#initial})을 붙인다. 이벤트는 이 배열을 그대로 고치고(복사하지 않는다),
      * 서버는 이벤트가 끝난 뒤 같은 배열을 읽는다. damage 는 BASE 칸이 된다.
      */
     public EntityDamageEvent withPreview(DamagePreview preview, double[] modifiers) {
@@ -109,10 +109,10 @@ public final class EntityDamageEvent extends EntityEvent implements Cancellable,
         modifiers[slot] = value;
     }
 
-    /** 단계 값 8칸 복사본(생물 피해가 아니면 null). */
+    /** 단계 값 일곱 칸 복사본(생물 피해가 아니면 null). */
     public double[] modifiers() { return modifiers == null ? null : modifiers.clone(); }
 
-    /** 호환 계층 전용: 단계 값 8칸을 그대로 덮어쓴다(Bukkit 이벤트가 이미 Paper 규칙으로 옮긴 값). 생물 피해가 아니면 BASE 만 쓴다. */
+    /** 호환 계층 전용: 단계 값 일곱 칸을 그대로 덮어쓴다(Bukkit 이벤트가 이미 Paper 규칙으로 옮긴 값). 생물 피해가 아니면 BASE 만 쓴다. */
     public void setModifiers(double[] values) {
         if (values.length != DamagePreview.COUNT) throw new IllegalArgumentException("need " + DamagePreview.COUNT + " modifier values: " + values.length);
         if (modifiers == null) {

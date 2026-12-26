@@ -60,7 +60,7 @@ public class CampfireBlock extends BaseEntityBlock {
     }
 
     /** EnchantmentHelper.hasFrostWalker: 차가운 걸음 부츠면 밟아서 타지 않는다(모닥불·마그마 블록). */
-    static boolean hasFrostWalker(ItemStack boots) { return org.domi.furnace.server.item.ItemTools.enchantmentLevel(boots, "minecraft:frost_walker") > 0; }
+    public static boolean hasFrostWalker(ItemStack boots) { return org.domi.furnace.server.item.ItemTools.enchantmentLevel(boots, "minecraft:frost_walker") > 0; }
 
     /** entityInside 의 플레이어 쪽(플레이어는 Entity 가 아니다): 켜져 있으면 in_fire 피해 fire_damage. */
     public void entityInsidePlayer(int state, Pos pos, org.domi.furnace.server.entity.PlayerVitals vitals, ItemStack boots) {

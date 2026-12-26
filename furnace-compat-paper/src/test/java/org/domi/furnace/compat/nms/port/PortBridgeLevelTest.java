@@ -274,10 +274,10 @@ class PortBridgeLevelTest {
         var be = (net.minecraft.world.level.block.entity.ChestBlockEntity) on(p, () -> level.getBlockEntity(p));
         var server = (org.domi.furnace.server.block.entity.ContainerBlockEntity) serverLevel(p).getBlockEntity(pos(p));
         assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$name(be)), "no custom name");
-        assertEquals("", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$lockKey(be).key()), "no lock");
+        assertEquals("", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$lockKey(be).key), "no lock");
         run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$lockKey(be, new net.minecraft.world.LockCode("secret")));
         assertEquals("secret", on(p, () -> server.lock), "server lock follows the field write");
-        assertEquals("secret", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$lockKey(be).key()));
+        assertEquals("secret", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$lockKey(be).key));
         run(p, () -> server.customName = "{\"text\":\"Vault\"}");
         assertEquals("Vault", on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BaseContainerBlockEntity$name(be).getString()));
         run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BaseContainerBlockEntity$name(be, net.minecraft.network.chat.Component.literal("Other")));
@@ -308,8 +308,6 @@ class PortBridgeLevelTest {
         assertEquals("Lamp", on(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$BeaconBlockEntity$name(beacon).getString()));
         run(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$BeaconBlockEntity$lockKey(beacon, new net.minecraft.world.LockCode("key")));
         assertEquals("key", on(q, () -> sBeacon.lock), "server beacon lock follows the field write");
-        run(r, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$SkullBlockEntity$customName(skull, net.minecraft.network.chat.Component.literal("Head")));
-        assertEquals("Head", on(r, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$SkullBlockEntity$customName(skull).getString()));
     }
 
     @Test
@@ -317,18 +315,13 @@ class PortBridgeLevelTest {
         BlockPos p = new BlockPos(baseX + 34, Y, baseZ + 8);
         BlockPos q = new BlockPos(baseX + 36, Y, baseZ + 8);
         run(p, () -> level.setBlock(p, Blocks.HOPPER.defaultBlockState(), 2 | 16));
-        run(q, () -> level.setBlock(q, Blocks.CRAFTER.defaultBlockState(), 2 | 16));
         var hopper = (net.minecraft.world.level.block.entity.HopperBlockEntity) on(p, () -> level.getBlockEntity(p));
-        var crafter = (net.minecraft.world.level.block.entity.CrafterBlockEntity) on(q, () -> level.getBlockEntity(q));
         var sHopper = (org.domi.furnace.server.block.entity.HopperBlockEntity) serverLevel(p).getBlockEntity(pos(p));
         assertEquals(-1, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$HopperBlockEntity$cooldownTime(hopper)));
         run(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$HopperBlockEntity$cooldownTime(hopper, 5));
         assertEquals(5, on(p, () -> sHopper.cooldownTime), "server hopper follows the field write");
         run(p, () -> sHopper.cooldownTime = 3);
         assertEquals(3, on(p, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$HopperBlockEntity$cooldownTime(hopper)));
-        assertEquals(0, on(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$CrafterBlockEntity$craftingTicksRemaining(crafter)));
-        run(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.set$CrafterBlockEntity$craftingTicksRemaining(crafter, 6));
-        assertEquals(6, on(q, () -> org.domi.furnace.compat.nms.gen.FieldRedirects.get$CrafterBlockEntity$craftingTicksRemaining(crafter)));
         var d = new net.minecraft.world.level.block.entity.HopperBlockEntity(new BlockPos(baseX + 38, Y, baseZ + 8), Blocks.HOPPER.defaultBlockState());
         assertEquals(-1, org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown(d));
         org.domi.furnace.compat.nms.NmsBlockEntityInts.hopperCooldown(d, 7);
@@ -377,22 +370,14 @@ class PortBridgeLevelTest {
     }
 
     @Test
-    void sculkRangeAndCrafterDataFollowTheServerBlockEntity() {
+    void sculkRangeFollowsTheServerBlockEntity() {
         BlockPos p = new BlockPos(baseX + 52, Y, baseZ + 8);
         BlockPos q = new BlockPos(baseX + 54, Y, baseZ + 8);
         run(p, () -> level.setBlock(p, Blocks.SCULK_SENSOR.defaultBlockState(), 2 | 16));
-        run(q, () -> level.setBlock(q, Blocks.CRAFTER.defaultBlockState(), 2 | 16));
         var sensor = (net.minecraft.world.level.block.entity.SculkSensorBlockEntity) on(p, () -> level.getBlockEntity(p));
-        var crafter = (net.minecraft.world.level.block.entity.CrafterBlockEntity) on(q, () -> level.getBlockEntity(q));
         assertEquals(null, on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride(sensor)));
         run(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride(sensor, 3));
         assertEquals(Integer.valueOf(3), on(p, () -> org.domi.furnace.compat.nms.NmsBlockEntityValues.sculkRangeOverride(sensor)));
-        var data = org.domi.furnace.compat.nms.NmsBlockEntityValues.crafterData(crafter);
-        assertEquals(10, data.getCount());
-        run(q, () -> { data.set(4, 1); data.set(9, 1); });
-        assertEquals(1, (int) on(q, () -> data.get(4)));
-        assertEquals(1, (int) on(q, () -> data.get(9)));
-        assertEquals(0, (int) on(q, () -> data.get(0)));
     }
 
     @Test
@@ -402,7 +387,7 @@ class PortBridgeLevelTest {
         org.domi.furnace.compat.nms.NmsContainerNameLock.name(d, net.minecraft.network.chat.Component.literal("Box"));
         org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey(d, new net.minecraft.world.LockCode("k"));
         assertEquals("Box", org.domi.furnace.compat.nms.NmsContainerNameLock.name(d).getString());
-        assertEquals("k", org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey(d).key());
+        assertEquals("k", org.domi.furnace.compat.nms.NmsContainerNameLock.lockKey(d).key);
         assertEquals("k", d.furnaceDetachedSave().getString("Lock"));
     }
 

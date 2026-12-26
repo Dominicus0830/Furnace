@@ -126,9 +126,9 @@ public final class MapItems {
     /**
      * Inventory.tick(지도 부분) + ServerPlayer.doTick 의 갱신 패킷 보내기. 칸 순서는 바닐라 Inventory: 핫바·주(0..35), 갑옷(36..39), 왼손(40).
      * 지도를 든 칸마다 표식 갱신(tickCarriedBy), 잠기지 않았고 선택한 칸(또는 왼손)이면 색 갱신, 그다음 칸마다 갱신 패킷.
-     * terrain 은 지도를 실제로 칠할 때만 만든다.
+     * terrain 은 지도를 실제로 칠할 때만 만든다. compasses 는 같은 훑기에서 만난 나침반(칸, 스택) — 칸을 두 번 훑지 않으려고 여기서 부른다(없으면 null).
      */
-    public static void tick(Player p, Supplier<MapRenderer.Terrain> terrain, String dimension, long dayTime) {
+    public static void tick(Player p, Supplier<MapRenderer.Terrain> terrain, String dimension, long dayTime, java.util.function.ObjIntConsumer<ItemStack> compasses) {
         PlayerInventory inv = p.inventory();
         ItemStack[] stacks = null;   // 지도가 있을 때만 만든다(대부분의 틱은 지도가 없다)
         for (int i = 0; i < 41; i++) {
@@ -136,6 +136,8 @@ public final class MapItems {
             if (isFilledMap(s)) {
                 if (stacks == null) stacks = new ItemStack[41];
                 stacks[i] = s;
+            } else if (compasses != null && org.domi.furnace.server.item.LodestoneCompasses.isCompass(s)) {
+                compasses.accept(s, PlayerInventory.windowSlot(i));
             }
         }
         if (stacks == null) return;

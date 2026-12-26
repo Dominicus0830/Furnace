@@ -27,7 +27,7 @@ public final class NmsBlockStateCache {
         try {
             var l = MethodHandles.lookup();
             var block = net.minecraft.world.level.block.state.BlockBehaviour.class;
-            SKYLIGHT = MethodHandles.privateLookupIn(block, l).findVirtual(block, "propagatesSkylightDown",
+            SKYLIGHT = l.findVirtual(net.minecraft.world.level.block.Block.class, "propagatesSkylightDown",
                     MethodType.methodType(boolean.class, BlockState.class, BlockGetter.class, BlockPos.class));
             OCCLUSION = MethodHandles.privateLookupIn(block, l).findVirtual(block, "getOcclusionShape",
                     MethodType.methodType(VoxelShape.class, BlockState.class, BlockGetter.class, BlockPos.class));

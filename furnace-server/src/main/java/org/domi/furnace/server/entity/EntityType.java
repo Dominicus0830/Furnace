@@ -385,7 +385,7 @@ public record EntityType(String name, int id, float width, float height, float e
     /** ARROW: sized(0.5, 0.5).eyeHeight(0.13).clientTrackingRange(4).updateInterval(20). */
     public static final EntityType ARROW = of("minecraft:arrow", 0.5F, 0.5F, 0.13F, 4, 20, true, false);
 
-    /** SKELETON/STRAY/BOGGED: sized(0.6, 1.99).eyeHeight(1.74).clientTrackingRange(8). */
+    /** SKELETON/STRAY: sized(0.6, 1.99).eyeHeight(1.74).clientTrackingRange(8). */
     public static final EntityType SKELETON = of("minecraft:skeleton", 0.6F, 1.99F, 1.74F, 8, 3, true, false);
     public static final EntityType STRAY = of("minecraft:stray", 0.6F, 1.99F, 1.74F, 8, 3, true, false);
     /** WITHER_SKELETON: fireImmune, sized(0.7, 2.4).eyeHeight(2.1).clientTrackingRange(8). */

@@ -131,7 +131,9 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     /**
      * 비동기로 옮긴다(Folia·Paper 의 teleportAsync). 대상 월드·region 이 다르면 소유 스레드로 넘어가 실행된다.
      */
-    CompletableFuture<Boolean> teleportAsync(Location location);
+    default CompletableFuture<Boolean> teleportAsync(Location location) {
+        return teleportAsync(location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN);
+    }
 
     /**
      * Bukkit 의 teleport(Paper 와 같은 결과 규칙). 엔티티를 가진 region 스레드(플레이어는 어느 스레드나)에서는 곧바로 옮기고 진짜 결과를
@@ -146,7 +148,7 @@ public interface Entity extends Metadatable, CommandSender, PersistentDataHolder
     /** Paper 의 원인 인자 텔레포트. 플레이어의 PlayerTeleportEvent#getCause 가 이 원인이다(원인 없는 teleport 는 PLUGIN). */
     default CompletableFuture<Boolean> teleportAsync(Location location, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause) {
         if (this instanceof org.bukkit.craftbukkit.entity.CraftEntity c) return c.teleportAsyncWithCause(location, cause);
-        return teleportAsync(location);
+        return CompletableFuture.completedFuture(teleport(location, cause));
     }
 
     /** Paper: 플래그를 준 텔레포트(원인 PLUGIN). */

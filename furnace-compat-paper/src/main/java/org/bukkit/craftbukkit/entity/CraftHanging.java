@@ -5,7 +5,7 @@ import org.domi.furnace.api.entity.ObjectState;
 import org.domi.furnace.compat.paper.EntityStates;
 
 /** Paper CraftHanging: 걸린 방향(Direction 서수)을 서버 걸이 엔티티에서 읽고 쓴다. */
-public class CraftHanging extends org.bukkit.craftbukkit.entity.CraftBlockAttachedEntity implements org.bukkit.entity.Hanging {
+public class CraftHanging extends org.bukkit.craftbukkit.entity.CraftEntity implements org.bukkit.entity.Hanging {
 
     static final Class<ObjectState> O = ObjectState.class;
     /** Direction 서수 순서(DOWN UP NORTH SOUTH WEST EAST). */

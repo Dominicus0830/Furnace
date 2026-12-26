@@ -52,7 +52,7 @@ public interface GameEvents {
     default boolean wantsEntityDamage() { return false; }
 
     /**
-     * 생물 피해 이벤트. m 은 서버가 Paper 식으로 채운 처음 단계 값 8칸(DamagePreview 칸 순서) — 처리기가 정한 최종 값을 그 배열에 적는다.
+     * 생물 피해 이벤트. m 은 서버가 Paper 식으로 채운 처음 단계 값 일곱 칸(DamagePreview 칸 순서) — 처리기가 정한 최종 값을 그 배열에 적는다.
      * 취소면 false. 기본은 단계 없는 entityDamage 를 불러 바뀐 원본 피해를 Paper setDamage(double) 처럼 단계에 옮긴다(시험용 구현이 그쪽만 덮어써도 된다).
      */
     default boolean entityDamage(LivingEntity e, String cause, org.domi.furnace.server.entity.Rider causing,

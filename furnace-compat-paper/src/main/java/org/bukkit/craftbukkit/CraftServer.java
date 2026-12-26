@@ -1304,10 +1304,10 @@ public final class CraftServer implements Server {
         return org.domi.furnace.compat.paper.CompatSelectors.select(sender, selector);
     }
 
-    private final io.papermc.paper.potion.PaperPotionBrewer potionBrewer = new io.papermc.paper.potion.PaperPotionBrewer();
+    private final org.bukkit.craftbukkit.potion.CraftPotionBrewer potionBrewer = new org.bukkit.craftbukkit.potion.CraftPotionBrewer();
 
     @Override
-    public io.papermc.paper.potion.PaperPotionBrewer getPotionBrewer() { return potionBrewer; }
+    public org.bukkit.craftbukkit.potion.CraftPotionBrewer getPotionBrewer() { return potionBrewer; }
 
     private com.destroystokyo.paper.entity.ai.MobGoals mobGoals = new com.destroystokyo.paper.entity.ai.PaperMobGoals();
 

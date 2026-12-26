@@ -14,7 +14,7 @@ public class CraftInventoryCrafting extends CraftInventory implements org.bukkit
     }
 
     /** Paper: 플러그인이 만든 NMS 창의 격자와 결과 칸(칸 0 이 결과). */
-    public CraftInventoryCrafting(net.minecraft.world.inventory.CraftingContainer matrix, net.minecraft.world.Container result) {
+    public CraftInventoryCrafting(net.minecraft.world.Container matrix, net.minecraft.world.Container result) {
         this(new org.domi.furnace.compat.nms.NmsContainerInventory(result, matrix),
                 matrix.getContainerSize() >= 9 ? org.bukkit.event.inventory.InventoryType.WORKBENCH : org.bukkit.event.inventory.InventoryType.CRAFTING,
                 org.domi.furnace.compat.nms.NmsContainerInventory.currentRecipe(matrix));
