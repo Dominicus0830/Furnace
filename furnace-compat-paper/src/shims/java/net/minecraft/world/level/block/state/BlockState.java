@@ -44,4 +44,10 @@ class BlockState {
 
     @Override
     protected BlockState asState() { return this; }
+
+    /** 바닐라 getCloneItemStack(level, pos, includeData): 블록이 정한 가운데 클릭 아이템. */
+    public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos, boolean includeData) {
+        return getBlock().furnaceCloneItemStack(level, pos, this, includeData);
+    }
+
 }

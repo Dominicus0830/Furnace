@@ -2969,6 +2969,7 @@ M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minec
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;	1	-
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	getMaxDistanceToWaypoint	()F	1	-
+M	net/minecraft/world/entity/ai/navigation/PathNavigation	getNodeEvaluator	()Lnet/minecraft/world/level/pathfinder/NodeEvaluator;	1	-
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	getPath	()Lnet/minecraft/world/level/pathfinder/Path;	1	-
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	getTargetPos	()Lnet/minecraft/core/BlockPos;	1	-
 M	net/minecraft/world/entity/ai/navigation/PathNavigation	isDone	()Z	1	-
@@ -6972,6 +6973,11 @@ Q	net/minecraft/world/level/pathfinder/Node
 M	net/minecraft/world/level/pathfinder/Node	<init>	(III)V	1	-
 C	net/minecraft/world/level/pathfinder/NodeEvaluator	1057	java/lang/Object	-	-	-	paper-server-1.21.4
 Q	net/minecraft/world/level/pathfinder/NodeEvaluator
+M	net/minecraft/world/level/pathfinder/NodeEvaluator	canOpenDoors	()Z	1	-
+M	net/minecraft/world/level/pathfinder/NodeEvaluator	canPassDoors	()Z	1	-
+M	net/minecraft/world/level/pathfinder/NodeEvaluator	setCanFloat	(Z)V	1	-
+M	net/minecraft/world/level/pathfinder/NodeEvaluator	setCanOpenDoors	(Z)V	1	-
+M	net/minecraft/world/level/pathfinder/NodeEvaluator	setCanPassDoors	(Z)V	1	-
 C	net/minecraft/world/level/pathfinder/Path	33	java/lang/Object	-	-	-	paper-server-1.21.4
 Q	net/minecraft/world/level/pathfinder/Path
 M	net/minecraft/world/level/pathfinder/Path	<init>	(Ljava/util/List;Lnet/minecraft/core/BlockPos;Z)V	1	(Ljava/util/List<Lnet/minecraft/world/level/pathfinder/Node;>;Lnet/minecraft/core/BlockPos;Z)V

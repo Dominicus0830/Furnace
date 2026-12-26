@@ -39,7 +39,7 @@ class NmsIngredientTest {
         assertTrue(wheat.test(new ItemStack(Items.CARROT)));
         assertFalse(wheat.test(new ItemStack(Items.APPLE)));
         assertFalse(wheat.test(ItemStack.EMPTY));
-        assertEquals(2, wheat.items().size());
+        assertEquals(2, wheat.items().count());
     }
 
     @Test
@@ -61,7 +61,7 @@ class NmsIngredientTest {
         Ingredient planks = planks();
         assertTrue(planks.test(new ItemStack(Items.OAK_PLANKS)));
         assertFalse(planks.test(new ItemStack(Items.STONE)));
-        assertTrue(planks.items().size() > 5);
+        assertTrue(planks.items().count() > 5);
     }
 
     @Test

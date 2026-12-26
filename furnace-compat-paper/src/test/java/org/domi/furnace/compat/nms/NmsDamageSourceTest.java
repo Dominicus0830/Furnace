@@ -183,15 +183,19 @@ class NmsDamageSourceTest {
         DamageSource plain = new DamageSource(types.getOrThrow(DamageTypes.GENERIC));
         assertSame(plain, plain.sweep());   // 자기를 고친다
         assertTrue(plain.isSweep());
-        assertSame(plain, plain.critical());
-        assertTrue(plain.isCritical());
+        DamageSource marked = plain.critical();   // 1.21.4: 복사본에 싣는다
+        assertFalse(plain.isCritical());
+        assertTrue(marked.isCritical());
+        assertTrue(marked.isSweep());
         assertSame(plain, plain.directBlock((org.bukkit.block.Block) null));   // null 이면 그대로
 
         DamageSource withDamager = plain.customEventDamager(player);   // 복사본에 싣는다
         assertSame(player, withDamager.getCustomEventDamager());
         assertNull(plain.getCustomEventDamager());
         assertTrue(withDamager.isSweep());   // 복사는 sweep 을 옮기고
-        assertFalse(withDamager.isCritical());   // critical 은 옮기지 않는다(Paper cloneInstance)
+        assertTrue(marked.customEventDamager(player).isCritical());   // 1.21.4 copy 는 critical 도 옮긴다
+        assertSame(player, withDamager.eventEntityDamager());
+        assertEquals(org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK, withDamager.knownCause());
 
         DamageSource attack = ds.playerAttack(player);
         assertSame(player, attack.getCustomEventDamager());   // 없으면 직접 엔티티

@@ -241,7 +241,7 @@ class NmsEntitySettersTest {
                 var k = boat ? c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class, java.util.function.Supplier.class)
                         : c.getConstructor(EntityType.class, net.minecraft.world.level.Level.class);
                 assertTrue(Modifier.isPublic(k.getModifiers()), c.getName());
-                // 149개 전부 실제로 만들어 본다: 종류가 그대로 실리는지
+                // 148개 전부 실제로 만들어 본다: 종류가 그대로 실리는지
                 var type = (EntityType<?>) EntityType.class.getField(
                         line.split(" ")[1].substring("minecraft:".length()).toUpperCase(java.util.Locale.ROOT)).get(null);
                 java.util.function.Supplier<?> drop = () -> net.minecraft.world.item.Items.STICK;

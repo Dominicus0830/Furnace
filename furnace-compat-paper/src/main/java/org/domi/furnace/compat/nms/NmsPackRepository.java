@@ -35,6 +35,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import org.domi.furnace.api.datapack.DataPacks;
 import org.domi.furnace.api.internal.Internals;
 import org.domi.furnace.compat.CompatInternals;
+import org.domi.furnace.compat.nms.link.LinkTarget;
 import org.domi.furnace.compat.paper.Compat;
 
 /**
@@ -230,6 +231,15 @@ public final class NmsPackRepository extends PackRepository {
     }
 
     // ---- 바닐라 PackRepository ----
+
+    /**
+     * 플러그인이 {@code new} 로 만든 저장소의 reload(연결 줄). 1.21.4 Paper 는 여기서 PaperDatapackRegistrar 로 datapack discovery 이벤트를 부르는데
+     * 그 길은 Furnace 에 없어 던진다(서버를 비추는 저장소는 아래 {@link #reload()} 가 덮는다).
+     */
+    @LinkTarget(check = "api", mutates = true)
+    public static void reloadPluginMade(PackRepository self, boolean pendingReload) {
+        throw NmsShell.unsupported("net.minecraft.server.packs.repository.PackRepository#reload(Z)V");
+    }
 
     /** 바닐라 reload: 다시 찾고 켜진 목록은 이름으로 다시 맞춘다. */
     @Override

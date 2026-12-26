@@ -42,7 +42,7 @@ public final class PacksProbe {
             Path vanilla = tmp.resolve("vanilla");
             Files.createDirectories(vanilla.resolve("data/minecraft/tags/item"));
             Files.writeString(vanilla.resolve("data/minecraft/tags/item/x.json"), "{\"values\":[]}");
-            pack(tmp, "mine", "\"pack\":{\"description\":\"내 팩\",\"pack_format\":57}");
+            pack(tmp, "mine", "\"pack\":{\"description\":\"내 팩\",\"pack_format\":61}");
             pack(tmp, "old", "\"pack\":{\"description\":\"옛 팩\",\"pack_format\":10}");
             packs = DataPackManager.start(vanilla, tmp, org.domi.furnace.server.world.storage.LevelData.create("world", 1L, true, false,
                     org.domi.furnace.server.world.GameMode.SURVIVAL, false, org.domi.furnace.server.world.Difficulty.EASY, List.of("vanilla"), List.of()),

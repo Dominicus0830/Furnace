@@ -181,7 +181,7 @@ public final class ShimSmallPartsProbe {
             check(out, key + " type has a codec", true, s.type().codec() != null);
             for (int i = 0; i < 3; i++) {
                 ChunkPos pos = new ChunkPos(17 * i - 9, 23 - 31 * i);
-                var start = s.generate(level.registryAccess(), generator, generator.getBiomeSource(), level.getChunkSource().randomState(),
+                var start = s.generate(null, level.dimension(), level.registryAccess(), generator, generator.getBiomeSource(), level.getChunkSource().randomState(),
                         level.getStructureManager(), level.getSeed(), pos, 0, level, any);
                 Object context = newContext.newInstance(level.registryAccess(), generator, generator.getBiomeSource(), level.getChunkSource().randomState(),
                         level.getStructureManager(), level.getSeed(), pos, level, any);

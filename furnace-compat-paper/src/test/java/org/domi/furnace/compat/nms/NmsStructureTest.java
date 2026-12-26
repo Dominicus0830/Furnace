@@ -93,7 +93,7 @@ class NmsStructureTest {
 
     StructureStart generate(String id, ChunkPos at, net.minecraft.world.level.LevelHeightAccessor height) {
         ServerChunkCache chunks = level.getChunkSource();
-        return structure(id).generate(level.registryAccess(), chunks.getGenerator(), chunks.getGenerator().getBiomeSource(), chunks.randomState(),
+        return structure(id).generate(null, level.dimension(), level.registryAccess(), chunks.getGenerator(), chunks.getGenerator().getBiomeSource(), chunks.randomState(),
                 level.getStructureManager(), level.getSeed(), at, 0, height, biome -> true);
     }
 
@@ -150,7 +150,7 @@ class NmsStructureTest {
 
         StructureStart refused = sync(() -> {
             ServerChunkCache chunks = level.getChunkSource();
-            return structure("minecraft:igloo").generate(level.registryAccess(), chunks.getGenerator(), chunks.getGenerator().getBiomeSource(),
+            return structure("minecraft:igloo").generate(null, level.dimension(), level.registryAccess(), chunks.getGenerator(), chunks.getGenerator().getBiomeSource(),
                     chunks.randomState(), level.getStructureManager(), level.getSeed(), new ChunkPos(3, 3), 0, level, biome -> false);
         });
         assertSame(StructureStart.INVALID_START, refused, "바이옴이 거절하면 유효하지 않은 시작");
@@ -208,10 +208,10 @@ class NmsStructureTest {
     void foreignInputsFailHonestly() {
         ServerChunkCache chunks = level.getChunkSource();
         Structure igloo = structure("minecraft:igloo");
-        var seed = assertThrows(UnsupportedNmsCall.class, () -> igloo.generate(level.registryAccess(), chunks.getGenerator(),
+        var seed = assertThrows(UnsupportedNmsCall.class, () -> igloo.generate(null, level.dimension(), level.registryAccess(), chunks.getGenerator(),
                 chunks.getGenerator().getBiomeSource(), chunks.randomState(), level.getStructureManager(), SEED + 1, new ChunkPos(3, 3), 0, level, b -> true));
         assertTrue(seed.getMessage().contains("seed"), seed.getMessage());
-        assertThrows(UnsupportedNmsCall.class, () -> igloo.generate(RegistryAccess.SERVER, null, chunks.getGenerator().getBiomeSource(), chunks.randomState(),
+        assertThrows(UnsupportedNmsCall.class, () -> igloo.generate(null, level.dimension(), RegistryAccess.SERVER, null, chunks.getGenerator().getBiomeSource(), chunks.randomState(),
                 level.getStructureManager(), SEED, new ChunkPos(3, 3), 0, level, b -> true));
 
         // 서버 레벨을 모르는 레벨(DummyGeneratorAccess — Paper 도 getLevel 에서 던진다)

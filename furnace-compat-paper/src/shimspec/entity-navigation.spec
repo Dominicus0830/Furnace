@@ -39,6 +39,13 @@ ref net.minecraft.world.entity.ai.navigation.PathNavigation
   shouldRecomputePath
   getMaxDistanceToWaypoint
   isStuck()Z
+  getNodeEvaluator
+ref net.minecraft.world.level.pathfinder.NodeEvaluator
+  setCanOpenDoors
+  setCanPassDoors
+  setCanFloat
+  canOpenDoors()Z
+  canPassDoors()Z
 ref net.minecraft.world.entity.ai.navigation.GroundPathNavigation
   avoidSun:Z => bound port write
   <init>

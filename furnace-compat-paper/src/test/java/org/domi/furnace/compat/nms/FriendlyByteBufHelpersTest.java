@@ -197,7 +197,7 @@ class FriendlyByteBufHelpersTest {
         DiscardedPayload p = codec.decode(in);
         assertEquals(id, p.id());
         assertEquals(id, p.type().id());
-        assertArrayEquals(new byte[] {7, 8, 9}, bytes(p.data()));
+        assertArrayEquals(new byte[] {7, 8, 9}, p.data());
         FriendlyByteBuf out = buf();
         codec.encode(out, p);
         assertArrayEquals(new byte[] {7, 8, 9}, bytes(out));
@@ -211,19 +211,18 @@ class FriendlyByteBufHelpersTest {
     /** 플러그인이 connection.send 로 보내는 플러그인 메시지 → Furnace 패킷(채널·바이트), 그리고 반대. */
     @Test
     void customPayloadPacketConvertsBothWays() {
-        ByteBuf data = Unpooled.wrappedBuffer(new byte[] {1, 2, 3});
+        byte[] data = {1, 2, 3};
         var shim = new ClientboundCustomPayloadPacket(new DiscardedPayload(ResourceLocation.parse("veinminer:sync"), data));
         var api = (org.domi.furnace.api.packet.clientbound.ClientboundCustomPayloadPacket) PacketDelivery.convert(shim);
         assertEquals("veinminer:sync", api.channel());
         assertArrayEquals(new byte[] {1, 2, 3}, api.data());
-        assertEquals(0, data.readableBytes(), "바닐라 인코더처럼 본문 버퍼를 끝까지 읽는다");
 
         assertTrue(PacketDelivery.reversible(PacketTypes.Clientbound.CUSTOM_PAYLOAD));
         assertTrue(PacketDelivery.losslessRoundTrip(PacketTypes.Clientbound.CUSTOM_PAYLOAD));
         var back = (ClientboundCustomPayloadPacket) PacketDelivery.fromFurnace(api);
         DiscardedPayload d = (DiscardedPayload) back.payload();
         assertEquals(ResourceLocation.parse("veinminer:sync"), d.id());
-        assertArrayEquals(new byte[] {1, 2, 3}, bytes(d.data()));
+        assertArrayEquals(new byte[] {1, 2, 3}, d.data());
         assertEquals(api, PacketDelivery.convert(back));
 
         record Mine(ResourceLocation id) implements CustomPacketPayload {
