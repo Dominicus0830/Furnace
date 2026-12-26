@@ -907,6 +907,16 @@ public final class NmsEntityFields {
 
     public static void entityActivatedTick(net.minecraft.world.entity.Entity self, long value) { setNamed(self, "Entity#activatedTick", value); }
 
+    /** Paper: 비활성이지만 이번 틱만 잠깐 도는 중인가. */
+    public static boolean entityTemporarilyActive(net.minecraft.world.entity.Entity self) { return (Boolean) named(self, "Entity#isTemporarilyActive"); }
+
+    public static void entityTemporarilyActive(net.minecraft.world.entity.Entity self, boolean value) { setNamed(self, "Entity#isTemporarilyActive", value); }
+
+    /** Spigot {@code defaultActivationState}: 거리와 상관없이 늘 활성인 종류인가. */
+    public static boolean entityDefaultActivationState(net.minecraft.world.entity.Entity self) {
+        return org.spigotmc.ActivationRange.initializeEntityActivationState(self, self.level().spigotConfig);
+    }
+
     public static boolean livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self) { return (Boolean) named(self, "LivingEntity#discardFriction"); }
 
     public static void livingEntityDiscardFriction(net.minecraft.world.entity.LivingEntity self, boolean value) { setNamed(self, "LivingEntity#discardFriction", value); }
