@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 /**
  * furnace.properties 키는 Spigot spigot.yml {@code world-settings.default.entity-activation-range.*} 와 같은 이름에 {@code enabled} 하나를 더했다
  * (Paper 서버의 spigot.yml 을 가져오면 값이 그대로 옮겨진다 — {@link PaperConfigImport}). 범위가 0 이하인 종류는 늘 활성(Paper 와 같다).
- * 기본값은 Paper 1.21.1 의 SpigotWorldConfig 와 같다. villagers 는 Paper 가 더한 키로, 없으면 32 다 — Paper 의 "animals 를 바꾸면 villagers 도 따른다"
+ * 기본값은 Paper 1.20.1 의 SpigotWorldConfig 와 같다. villagers 는 Paper 가 더한 키로, 없으면 32 다 — Paper 의 "animals 를 바꾸면 villagers 도 따른다"
  * (hasAnimalsConfig)는 루트 경로를 읽어 늘 거짓이라 실제로는 죽은 규칙이고, Furnace 도 따르지 않는다. 순수 Spigot(주민 종류가 없어 주민이 animals 범위)의
  * spigot.yml 을 가져올 때는 {@link PaperConfigImport} 가 villagers 를 animals 값으로 적는다.
  */
@@ -26,9 +26,9 @@ public record EntityActivationSettings(boolean enabled,
 
     public static final String PREFIX = "entity-activation-range.";
 
-    /** 기본: 켜짐, 값은 Paper 1.21.1 기본. */
+    /** 기본: 켜짐, 값은 Paper 1.20.1 기본. */
     public static final EntityActivationSettings DEFAULT = new EntityActivationSettings(true,
-            32, 32, 64, 16, 16, 32, 32,
+            32, 32, 48, 16, 16, 32, 32,
             true, false,
             4, 60 * 20, 5 * 20,
             8, 20 * 20, 5 * 20,
@@ -56,7 +56,7 @@ public record EntityActivationSettings(boolean enabled,
     public static final String[][] INT_KEYS = {
             {"animals", "32", "cfg.help.activation.animals"},
             {"monsters", "32", "cfg.help.activation.monsters"},
-            {"raiders", "64", "cfg.help.activation.raiders"},
+            {"raiders", "48", "cfg.help.activation.raiders"},
             {"misc", "16", "cfg.help.activation.misc"},
             {"water", "16", "cfg.help.activation.water"},
             {"villagers", "32", "cfg.help.activation.villagers"},

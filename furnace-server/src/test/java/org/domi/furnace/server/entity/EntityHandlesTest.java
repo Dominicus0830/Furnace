@@ -48,18 +48,18 @@ class EntityHandlesTest {
     void trackingRangeByKindFollowsPaper() {
         var level = new BlockPlacementTest.TestLevel();
         var p = EntityHandleSettings.DEFAULT;
-        // 동물·물 동물·주민 = animals 96, 적대·습격·나는 적대 = monsters 96
-        for (String t : new String[]{"minecraft:cow", "minecraft:cod", "minecraft:villager"}) assertEquals(96, range(level, t, p), t);
-        for (String t : new String[]{"minecraft:zombie", "minecraft:pillager", "minecraft:ghast"}) assertEquals(96, range(level, t, p), t);
+        // 동물·물 동물·주민 = animals 48, 적대·습격·나는 적대 = monsters 48, 아이템·구슬·그림 = misc 32
+        for (String t : new String[]{"minecraft:cow", "minecraft:cod", "minecraft:villager"}) assertEquals(48, range(level, t, p), t);
+        for (String t : new String[]{"minecraft:zombie", "minecraft:pillager", "minecraft:ghast"}) assertEquals(48, range(level, t, p), t);
         // 엔더 드래곤은 적대 몹(Enemy)이라 Paper 의 "서버 시야" 예외에 닿기 전에 monsters 로 끝난다
-        assertEquals(96, range(level, "minecraft:ender_dragon", p));
-        assertEquals(96, range(level, "minecraft:item", p));
-        assertEquals(96, range(level, "minecraft:experience_orb", p));
-        assertEquals(96, range(level, "minecraft:painting", p));
+        assertEquals(48, range(level, "minecraft:ender_dragon", p));
+        assertEquals(32, range(level, "minecraft:item", p));
+        assertEquals(32, range(level, "minecraft:experience_orb", p));
+        assertEquals(32, range(level, "minecraft:painting", p));
         assertEquals(128, range(level, "minecraft:block_display", p));
         assertEquals(64, range(level, "minecraft:arrow", p));
         assertEquals(64, range(level, "minecraft:armor_stand", p));
-        assertEquals(128, p.playerRange());
+        assertEquals(48, p.playerRange());
     }
 
     @Test
@@ -100,14 +100,14 @@ class EntityHandlesTest {
 
     @Test
     void trackerUsesTheRangeAtTheBoundary() {
-        // 좀비: Paper 96, 바닐라 128 블록(시야 32 청크라 시야 제한은 닿지 않는다)
-        assertTrue(seen(EntityHandleSettings.DEFAULT, "minecraft:zombie", 96.5));
-        assertFalse(seen(EntityHandleSettings.DEFAULT, "minecraft:zombie", 97.5));
+        // 좀비: Paper 48, 바닐라 128 블록(시야 32 청크라 시야 제한은 닿지 않는다)
+        assertTrue(seen(EntityHandleSettings.DEFAULT, "minecraft:zombie", 48.5));
+        assertFalse(seen(EntityHandleSettings.DEFAULT, "minecraft:zombie", 49.5));
         assertTrue(seen(EntityHandleSettings.VANILLA, "minecraft:zombie", 128.5));
         assertFalse(seen(EntityHandleSettings.VANILLA, "minecraft:zombie", 129.5));
-        // 물고기: 바닐라 64 → Paper 는 animals 96 이라 더 멀리 보인다
-        assertFalse(seen(EntityHandleSettings.VANILLA, "minecraft:cod", 80.5));
-        assertTrue(seen(EntityHandleSettings.DEFAULT, "minecraft:cod", 80.5));
+        // 물고기: 바닐라 64 → Paper 는 animals 48 이라 덜 멀리 보인다
+        assertTrue(seen(EntityHandleSettings.VANILLA, "minecraft:cod", 56.5));
+        assertFalse(seen(EntityHandleSettings.DEFAULT, "minecraft:cod", 56.5));
     }
 
     // ------------------------------------------------------------------ 밀기 상한
@@ -213,7 +213,7 @@ class EntityHandlesTest {
     @Test
     void itemMergeRadius() {
         assertEquals(2, itemsAfterMerge(EntityHandleSettings.VANILLA), "바닐라: 2칸 떨어진 아이템은 합치지 않는다");
-        assertEquals(2, itemsAfterMerge(EntityHandleSettings.DEFAULT), "Paper 기본 0.5 = 바닐라");
+        assertEquals(1, itemsAfterMerge(EntityHandleSettings.DEFAULT), "Paper 1.20.1 기본 2.5: 합친다");
         assertEquals(1, itemsAfterMerge(with(2.5, -1, 8)), "Spigot 2.5: 합친다");
     }
 
@@ -248,12 +248,11 @@ class EntityHandlesTest {
     }
 
     @Test
-    void expMergeOffByDefault() {
-        for (EntityHandleSettings s : new EntityHandleSettings[]{EntityHandleSettings.VANILLA, EntityHandleSettings.DEFAULT}) {
-            List<ExperienceOrb> l = orbs(s, 3, 5, 7);
-            for (ExperienceOrb o : l) assertFalse(o.isRemoved());
-            assertEquals(7, l.get(2).value());
-        }
+    void expMergeOffInVanillaOnInPaper() {
+        List<ExperienceOrb> v = orbs(EntityHandleSettings.VANILLA, 3, 5, 7);
+        for (ExperienceOrb o : v) assertFalse(o.isRemoved());
+        assertEquals(7, v.get(2).value());
+        assertEquals(15, orbs(EntityHandleSettings.DEFAULT, 3, 5, 7).get(2).value(), "Paper 1.20.1 기본 3칸: 새 구슬이 흡수한다");
     }
 
     @Test
