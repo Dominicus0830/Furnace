@@ -673,13 +673,13 @@ public final class VillagerTrades {
      */
     static ItemListing enchantBookForEmeralds(int xp) {
         return (ctx, r) -> {
-            List<Enchantment> tradeable = Enchantment.VANILLA.values().stream()
+            List<Enchantment> tradeable = Enchantment.all().values().stream()
                     .filter(e -> e.tradeable() && !org.domi.furnace.server.loot.EnchantmentToggles.isDisabled(e.id())).toList();
             int cost;
             ItemStack book;
             if (!tradeable.isEmpty()) {
                 Enchantment e = tradeable.get(r.nextInt(tradeable.size()));
-                int level = e.maxLevel() <= 1 ? 1 : r.nextInt(e.maxLevel()) + 1;
+                int level = e.maxLevel() <= e.minLevel() ? e.minLevel() : r.nextInt(e.maxLevel() - e.minLevel() + 1) + e.minLevel();
                 book = EnchantTools.update(stack("minecraft:enchanted_book", 1), levels -> levels.put(e.id(), level));
                 cost = 2 + r.nextInt(5 + level * 10) + 3 * level;
                 if (e.treasure()) cost *= 2;

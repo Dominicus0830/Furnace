@@ -39,7 +39,16 @@ public final class EnchantTools {
         return out;
     }
 
-    private static boolean known(String enchantment) { return !ItemContext.installed() || ItemContext.id("minecraft:enchantment", enchantment) != null; }
+    private static boolean known(String enchantment) {
+        return !ItemContext.installed() || ItemContext.id("minecraft:enchantment", enchantment) != null || custom(enchantment) != null;
+    }
+
+    /** 플러그인이 넣은 마법 부여. 바닐라 것이거나 없으면 null. */
+    private static org.domi.furnace.api.internal.CustomEnchantment custom(String enchantment) {
+        if (org.domi.furnace.api.internal.CustomEnchantments.all().isEmpty()) return null;
+        var e = org.domi.furnace.server.loot.Enchantment.byId(enchantment);
+        return e == null ? null : e.custom();
+    }
 
     /** getEnchantments(stack). */
     public static Map<String, Integer> forCrafting(ItemStack s) { return levels(s, keyFor(s)); }
@@ -67,7 +76,11 @@ public final class EnchantTools {
         return ItemStackCodecs.maxStackSize(s) == 1 && ItemTools.maxDamage(s) > 0;
     }
 
-    public static boolean isCurse(String enchantment) { return enchantment.equals("minecraft:binding_curse") || enchantment.equals("minecraft:vanishing_curse"); }
+    public static boolean isCurse(String enchantment) {
+        if (enchantment.equals("minecraft:binding_curse") || enchantment.equals("minecraft:vanishing_curse")) return true;
+        var custom = custom(enchantment);
+        return custom != null && custom.curse();
+    }
 
     /** Enchantment.getMaxLevel 이 1 인 인챈트. */
     private static final java.util.Set<String> SINGLE_LEVEL = java.util.Set.of("minecraft:aqua_affinity", "minecraft:silk_touch", "minecraft:flame",
@@ -75,6 +88,8 @@ public final class EnchantTools {
 
     /** Enchantment.getFullname(level): 저주는 빨강, 그 밖은 회색. 레벨이 하나뿐인 인챈트의 1 레벨은 숫자를 붙이지 않는다. */
     public static org.domi.furnace.api.text.Text fullName(String enchantment, int level) {
+        var custom = custom(enchantment);
+        if (custom != null) return custom.fullName(level);
         var t = org.domi.furnace.api.text.Text.translatable("enchantment." + enchantment.replace(':', '.').replace('/', '.'))
                 .color(isCurse(enchantment) ? org.domi.furnace.api.text.NamedTextColor.RED : org.domi.furnace.api.text.NamedTextColor.GRAY);
         if (level == 1 && SINGLE_LEVEL.contains(enchantment)) return t;

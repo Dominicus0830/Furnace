@@ -1,4 +1,4 @@
-// 바닐라 1.20.1 인챈트(내장 레지스트리 — 데이터 팩으로 바뀌지 않는다). 목록 순서 = 레지스트리 순서.
+// 바닐라 1.20.1 인챈트(내장 레지스트리 — 데이터 팩으로 바뀌지 않는다). 목록 순서 = 레지스트리 순서. 플러그인이 넣은 것은 그 뒤에 붙는다(all).
 package org.domi.furnace.server.loot;
 
 import java.util.Collections;
@@ -6,13 +6,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntUnaryOperator;
+import org.domi.furnace.api.internal.CustomEnchantment;
+import org.domi.furnace.api.internal.CustomEnchantments;
 import org.domi.furnace.server.VanillaPort;
 
 @VanillaPort({"net.minecraft.world.item.enchantment.Enchantment", "net.minecraft.world.item.enchantment.Enchantments",
         "net.minecraft.world.item.enchantment.EnchantmentCategory"})
 public record Enchantment(String id, Rarity rarity, int maxLevel, Category category, List<String> slots,
                           boolean treasure, boolean curse, boolean tradeable, boolean discoverable,
-                          IntUnaryOperator minCostByLevel, IntUnaryOperator maxCostByLevel) {
+                          IntUnaryOperator minCostByLevel, IntUnaryOperator maxCostByLevel, CustomEnchantment custom) {
 
     public enum Rarity {
         COMMON(10, 1), UNCOMMON(5, 2), RARE(2, 4), VERY_RARE(1, 8);
@@ -68,6 +70,9 @@ public record Enchantment(String id, Rarity rarity, int maxLevel, Category categ
         }
     }
 
+    /** 바닐라 것은 모두 1. */
+    public int minLevel() { return custom == null ? 1 : custom.minLevel(); }
+
     public int weight() { return rarity.weight; }
 
     /** 모루 비용(바닐라 AnvilMenu 의 희귀도별 값). */
@@ -79,6 +84,7 @@ public record Enchantment(String id, Rarity rarity, int maxLevel, Category categ
 
     /** 바닐라 Enchantment.canEnchant(stack) — 하위 클래스의 덧붙임 포함(모루·enchant_randomly 가 쓴다). */
     public boolean isSupportedItem(LootStack s, LootRegistries regs) {
+        if (custom != null) return custom.canEnchant(s.item());
         return switch (id) {
             case "minecraft:binding_curse" -> !s.is("minecraft:shield") && category.canEnchant(s);
             case "minecraft:sharpness", "minecraft:smite", "minecraft:bane_of_arthropods" -> s.item().endsWith("_axe") || category.canEnchant(s);
@@ -92,11 +98,14 @@ public record Enchantment(String id, Rarity rarity, int maxLevel, Category categ
     public boolean supports(String item, LootRegistries regs) { return isSupportedItem(new LootStack(item, 1), regs); }
 
     /** 마법 부여대 선택의 기준 — 하위 클래스 덧붙임 없이 분류만 본다. */
-    public boolean isPrimaryItem(LootStack s, LootRegistries regs) { return category.canEnchant(s); }
+    public boolean isPrimaryItem(LootStack s, LootRegistries regs) { return custom == null ? category.canEnchant(s) : custom.isPrimaryItem(s.item()); }
 
     /** 바닐라 Enchantment.isCompatibleWith(양쪽 checkCompatibility). */
     public static boolean areCompatible(Enchantment a, Enchantment b, LootRegistries regs) {
-        return !a.id.equals(b.id) && compatible(a.id, b.id) && compatible(b.id, a.id);
+        if (a.id.equals(b.id)) return false;
+        if (a.custom != null) return a.custom.compatibleWith(b.id);
+        if (b.custom != null) return b.custom.compatibleWith(a.id);
+        return compatible(a.id, b.id) && compatible(b.id, a.id);
     }
 
     private static boolean isDamage(String id) {
@@ -134,6 +143,43 @@ public record Enchantment(String id, Rarity rarity, int maxLevel, Category categ
             if (m) return true;
         }
         return false;
+    }
+
+    /** 플러그인 목록에서 만든 사본(목록이 바뀔 때만 다시 만든다). */
+    private record Merged(List<CustomEnchantment> from, Map<String, Enchantment> all) {}
+
+    private static volatile Merged merged;
+
+    /**
+     * 지금의 마법 부여 전부(레지스트리 순서). 플러그인이 넣은 것이 없으면 {@link #VANILLA} 그대로라 뽑기 순서·난수가 바닐라와 같다.
+     */
+    public static Map<String, Enchantment> all() {
+        List<CustomEnchantment> custom = CustomEnchantments.all();
+        if (custom.isEmpty()) return VANILLA;
+        Merged m = merged;
+        if (m == null || m.from() != custom) {
+            Map<String, Enchantment> all = new LinkedHashMap<>(VANILLA);
+            for (CustomEnchantment c : custom) {
+                Rarity[] rarities = Rarity.values();
+                all.putIfAbsent(c.id(), new Enchantment(c.id(), rarities[Math.max(0, Math.min(c.rarity(), rarities.length - 1))], c.maxLevel(),
+                        null, List.of(), c.treasure(), c.curse(), c.tradeable(), c.discoverable(), c::minCost, c::maxCost, c));
+            }
+            merged = m = new Merged(custom, Collections.unmodifiableMap(all));
+        }
+        return m.all();
+    }
+
+    /** 그 id 의 마법 부여. 없으면 null. */
+    public static Enchantment byId(String id) { return all().get(id); }
+
+    /** 레지스트리 번호(클라이언트에 보내는 값): 바닐라 뒤로 등록 순서. 없으면 -1. */
+    public static int numericId(String id) {
+        int i = 0;
+        for (String k : all().keySet()) {
+            if (k.equals(id)) return i;
+            i++;
+        }
+        return -1;
     }
 
     /** 레지스트리 순서의 바닐라 인챈트. */
@@ -190,13 +236,13 @@ public record Enchantment(String id, Rarity rarity, int maxLevel, Category categ
 
     private static void add(Map<String, Enchantment> m, String name, Rarity r, int max, Category c, List<String> slots,
                             IntUnaryOperator min, IntUnaryOperator maxCost) {
-        m.put("minecraft:" + name, new Enchantment("minecraft:" + name, r, max, c, slots, false, false, true, true, min, maxCost));
+        m.put("minecraft:" + name, new Enchantment("minecraft:" + name, r, max, c, slots, false, false, true, true, min, maxCost, null));
     }
 
     private static void treasure(Map<String, Enchantment> m, String name, Rarity r, int max, Category c, List<String> slots,
                                  boolean curse, boolean tradeable, IntUnaryOperator min, IntUnaryOperator maxCost) {
         // 영혼 속도·신속한 잠행은 거래 불가이자 발견 불가
-        m.put("minecraft:" + name, new Enchantment("minecraft:" + name, r, max, c, slots, true, curse, tradeable, tradeable, min, maxCost));
+        m.put("minecraft:" + name, new Enchantment("minecraft:" + name, r, max, c, slots, true, curse, tradeable, tradeable, min, maxCost, null));
     }
 
     private static void protection(Map<String, Enchantment> m, String name, Rarity r, Category c, List<String> slots, int min, int per) {
