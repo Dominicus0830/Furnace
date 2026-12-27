@@ -12,6 +12,11 @@ public final class CraftVoxelShape implements org.bukkit.util.VoxelShape {
 
     private CraftVoxelShape(double[] boxes) { this.boxes = boxes; }
 
+    /** Paper CraftVoxelShape(NMS 모양). */
+    public CraftVoxelShape(net.minecraft.world.phys.shapes.VoxelShape shape) {
+        boxes = org.domi.furnace.compat.nms.NmsShapes.boxes(shape);
+    }
+
     public static CraftVoxelShape of(double[] boxes) { return new CraftVoxelShape(boxes.clone()); }
 
     @Override

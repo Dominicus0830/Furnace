@@ -19,6 +19,10 @@ public class CraftDataPack implements DataPack {
         this.handle = handle;
     }
 
+    public net.minecraft.server.packs.repository.Pack getHandle() {
+        return org.domi.furnace.compat.nms.NmsPackRepository.packRepository(net.minecraft.server.dedicated.DedicatedServer.INSTANCE).getPack(handle.id());
+    }
+
     public String getRawId() { return this.handle.id(); }
 
     @Override
