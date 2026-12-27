@@ -243,10 +243,43 @@ public final class CraftServer implements Server {
         return new org.bukkit.craftbukkit.util.CraftIconCache(out.toByteArray());
     }
 
+    /** Paper 처럼 아이콘이 없어도 빈 CraftIconCache(null 아님). */
     @Override
-    public org.bukkit.util.CachedServerIcon getServerIcon() {
-        byte[] png = CompatInternals.get().serverIconPng();
-        return png == null ? null : new org.bukkit.craftbukkit.util.CraftIconCache(png);
+    public org.bukkit.craftbukkit.util.CraftIconCache getServerIcon() {
+        return new org.bukkit.craftbukkit.util.CraftIconCache(CompatInternals.get().serverIconPng());
+    }
+
+    // ---- CraftServer 의 Bukkit API 밖 메서드(Paper 와 같은 이름·반환형)
+
+    public org.bukkit.craftbukkit.metadata.EntityMetadataStore getEntityMetadata() { return Compat.entityMetadata(); }
+
+    public org.bukkit.craftbukkit.metadata.PlayerMetadataStore getPlayerMetadata() { return Compat.playerMetadata(); }
+
+    public org.bukkit.craftbukkit.metadata.WorldMetadataStore getWorldMetadata() { return Compat.worldMetadata(); }
+
+    /** bukkit.yml 이 없어 settings.spawn-radius 는 없는 값(-1: server.properties 를 따른다). */
+    public int getBukkitSpawnRadius() { return -1; }
+
+    /** bukkit.yml settings.warn-on-overload 의 기본값. */
+    public boolean getWarnOnOverload() { return true; }
+
+    /** commands.yml command-block-overrides("*" 은 전부). */
+    public boolean getCommandBlockOverride(String command) {
+        var overrides = commandsConfiguration().getStringList("command-block-overrides");
+        return overrides.contains("*") || overrides.contains(command);
+    }
+
+    /** bukkit.yml 자리(Furnace 는 만들지 않는다 — Paper 의 기본 경로). */
+    public java.io.File getConfigFile() { return new java.io.File("bukkit.yml"); }
+
+    public void disablePlugins() { getPluginManager().disablePlugins(); }
+
+    public void enablePlugin(org.bukkit.plugin.Plugin plugin) { getPluginManager().enablePlugin(plugin); }
+
+    public void enablePlugins(org.bukkit.plugin.PluginLoadOrder type) {
+        for (org.bukkit.plugin.Plugin p : getPluginManager().getPlugins()) {
+            if (!p.isEnabled() && p.getDescription().getLoad() == type) enablePlugin(p);
+        }
     }
 
     @Override
@@ -462,7 +495,7 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public Collection<? extends Player> getOnlinePlayers() { return onlineView; }
+    public java.util.List<Player> getOnlinePlayers() { return onlineView; }
 
     @Override
     public int getMaxPlayers() { return f().maxPlayers(); }
