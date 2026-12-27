@@ -55,6 +55,8 @@ class ChunkFieldCensusTest {
         e("antiXray", Kind.FURNACE_CACHE), e("inflightSerializedBody", Kind.FURNACE_CACHE), e("cachedMotionBlockingHeightmap", Kind.FURNACE_CACHE),
         e("cachedWorldSurfaceHeightmap", Kind.FURNACE_CACHE), e("cachedSnapshot", Kind.FURNACE_CACHE),
         e("sharedSections", Kind.FURNACE_CACHE), e("randomTickMask", Kind.FURNACE_CACHE),
+        // 무작위 틱 덩어리 비트: 구역의 블록에서 파생 — replaceBlocks 의 countsUnknown 이 모름으로 되돌린다(ChunkColumnImportSectionTest)
+        e("tickCells", Kind.FURNACE_CACHE), e("tickCellsKnown", Kind.FURNACE_CACHE),
         // 공개 스냅샷(N2b-3): 재사용 판정이 modCount·섹션 정체성·섹션 판 번호라 들여오기는 touch()·섹션 판 올림을 빠뜨리면 안 된다
         e("readView", Kind.FURNACE_CACHE),
         e("viewHolder", Kind.UNRELATED), e("viewTouched", Kind.UNRELATED), e("viewRequested", Kind.UNRELATED),
