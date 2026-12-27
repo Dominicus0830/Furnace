@@ -44,7 +44,7 @@ class BukkitViewDistanceReviewTest {
         return n;
     }
 
-    /** Paper 1.21.1 공식(auto-config-send-distance 켬, 플레이어 값 없음)으로 계산한 기대값 — 시뮬레이션 > 시야 설정. */
+    /** Paper 1.20.1 공식(auto-config-send-distance 켬, 플레이어 값 없음)으로 계산한 기대값 — 시뮬레이션 > 시야 설정. */
     @Test
     void simAboveView_valuesVsPaper() throws Exception {
         try (FurnaceTestServer server = start(6, 10)) {
@@ -53,8 +53,8 @@ class BukkitViewDistanceReviewTest {
             Player p = Bukkit.getPlayer("Dana");
             World w = Bukkit.getWorlds().get(0);
             int vd = 6, sim = 10;
-            int tick = Math.min(sim, vd + 1), load = Math.max(tick + 1, vd + 1);
-            String paper = "W.view=" + (load - 1) + " W.sim=" + tick + " W.send=" + (load - 1) + " P.view=" + (load - 2) + " P.sim=" + tick + " P.send=" + Math.min(load - 1, 32 + 1);
+            int tick = sim, load = Math.max(tick + 1, vd + 1);
+            String paper = "W.view=" + (load - 1) + " W.sim=" + tick + " W.send=" + (load - 1) + " P.view=" + (load - 1) + " P.sim=" + tick + " P.send=" + Math.min(load - 1, 32 + 1);
             String furnace = "W.view=" + w.getViewDistance() + " W.sim=" + w.getSimulationDistance() + " W.send=" + w.getSendViewDistance()
                     + " P.view=" + p.getViewDistance() + " P.sim=" + p.getSimulationDistance() + " P.send=" + p.getSendViewDistance();
             System.out.println("[R391-simAbove] paper   " + paper);
@@ -77,14 +77,14 @@ class BukkitViewDistanceReviewTest {
             int cx = h.chunkPos().x(), cz = h.chunkPos().z();
             tp.clearReceived();
 
-            p.setViewDistance(4);   // Paper: send 5
+            p.setViewDistance(4);   // Paper: tick 6 → load 7 → send 6
             var radius = tp.awaitPacket(PacketTypes.Clientbound.SET_CHUNK_CACHE_RADIUS, x -> true);
             System.out.println("[R391-lower] radius " + radius);
             server.tick(3);
             int forgets = tp.received(PacketTypes.Clientbound.FORGET_LEVEL_CHUNK).size();
-            System.out.println("[R391-lower] subscribed=" + h.loadedChunks().size() + " forgets=" + forgets + " circle5=" + circle(5) + " circle8=" + circle(8));
-            assertEquals(circle(5), h.loadedChunks().size());
-            assertEquals(circle(8) - circle(5), forgets, "원 밖이 된 청크를 모두 forget");
+            System.out.println("[R391-lower] subscribed=" + h.loadedChunks().size() + " forgets=" + forgets + " circle6=" + circle(6) + " circle8=" + circle(8));
+            assertEquals(circle(6), h.loadedChunks().size());
+            assertEquals(circle(8) - circle(6), forgets, "원 밖이 된 청크를 모두 forget");
             // 서버 정사각(8) 안의 청크는 그대로 붙잡는다(플레이어 티켓)
             server.tick(200);
             World w = Bukkit.getWorlds().get(0);
@@ -92,7 +92,7 @@ class BukkitViewDistanceReviewTest {
             assertTrue(w.isChunkLoaded(cx + 8, cz + 8), "정사각 모서리");
             tp.clearReceived();
 
-            p.setViewDistance(-2);
+            p.setViewDistance(-1);
             var r2 = tp.awaitPacket(PacketTypes.Clientbound.SET_CHUNK_CACHE_RADIUS, x -> true);
             System.out.println("[R391-release] radius " + r2);
             for (int i = 0; i < 600 && (h.loadedChunks().size() < circle(8) || !h.pendingChunks().isEmpty()); i++) server.tick(1);
@@ -100,12 +100,12 @@ class BukkitViewDistanceReviewTest {
             int sent = tp.received(PacketTypes.Clientbound.LEVEL_CHUNK_WITH_LIGHT).size();
             System.out.println("[R391-release] subscribed=" + h.loadedChunks().size() + " chunksSent=" + sent);
             assertEquals(circle(8), h.loadedChunks().size());
-            assertEquals(circle(8) - circle(5), sent, "풀면 원 차이만큼 다시 보낸다");
+            assertEquals(circle(8) - circle(6), sent, "풀면 원 차이만큼 다시 보낸다");
             assertEquals(0, tp.received(PacketTypes.Clientbound.FORGET_LEVEL_CHUNK).size());
         }
     }
 
-    /** 반복 get→set(Paper 그대로면 값이 줄어든다): 서버 시야 8, 시뮬레이션 6. */
+    /** 반복 get→set 은 값을 바꾸지 않는다: 서버 시야 8, 시뮬레이션 6. */
     @Test
     void getSetRoundTrip() throws Exception {
         try (FurnaceTestServer server = start(8, 6)) {
@@ -115,6 +115,7 @@ class BukkitViewDistanceReviewTest {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < 4; i++) {
                 int v = p.getViewDistance();
+                assertEquals(8, v);
                 p.setViewDistance(v);
                 sb.append(v).append("->send ").append(p.getSendViewDistance()).append("; ");
             }
@@ -134,17 +135,17 @@ class BukkitViewDistanceReviewTest {
             var tp = server.join("Dana");
             server.tick(2);
             Player p = Bukkit.getPlayer("Dana");
-            p.setViewDistance(4);   // tick 5, load 6, send 5
-            assertEquals(5, p.getSendViewDistance());
+            p.setViewDistance(4);   // tick 6, load 7, send 6
+            assertEquals(6, p.getSendViewDistance());
             tp.clearReceived();
-            server.api().setSimulationDistance(3);   // tick min(3,5)=3, load max(4,5)=5 → send 4
+            server.api().setSimulationDistance(3);   // tick 3, load max(4,5)=5 → send 4
             assertEquals(4, p.getSendViewDistance(), "서버 시뮬레이션 변경 뒤 다시 풀기");
             assertEquals(4, lastRadius(tp));
             tp.clearReceived();
             server.api().setViewDistance(12);        // 플레이어 load 5 그대로 → send 4
             assertEquals(4, p.getSendViewDistance());
             assertEquals(4, lastRadius(tp), "플러그인 값이 있는 플레이어에게는 서버 값이 아니라 풀린 값");
-            p.setViewDistance(-2);
+            p.setViewDistance(-1);
             p.setSimulationDistance(2);              // tick 만: load max(3, 13) = 13 → send 12
             assertEquals(12, p.getSendViewDistance());
             tp.clearReceived();
@@ -180,7 +181,7 @@ class BukkitViewDistanceReviewTest {
             String o = order(tp);
             System.out.println("[R391-login] order=" + o + " send=" + p.getSendViewDistance() + " connected=" + tp.isConnected());
             assertFalse(o.startsWith("RADIUS"), "login 전에 플레이 패킷이 가면 클라이언트는 level 이 없어 끊긴다: " + o);
-            assertTrue(o.endsWith("RADIUS(5)"), "마지막으로 알린 반경이 실제 보내는 거리여야: " + o);
+            assertTrue(o.endsWith("RADIUS(6)"), "마지막으로 알린 반경이 실제 보내는 거리여야: " + o);
         }
     }
 
@@ -195,7 +196,7 @@ class BukkitViewDistanceReviewTest {
             String o = order(tp);
             System.out.println("[R391-join] order=" + o + " send=" + p.getSendViewDistance());
             assertFalse(o.startsWith("RADIUS"), o);
-            assertTrue(o.endsWith("RADIUS(5)"), o);
+            assertTrue(o.endsWith("RADIUS(6)"), o);
         }
     }
 }

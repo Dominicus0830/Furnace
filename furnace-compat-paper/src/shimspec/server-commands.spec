@@ -99,6 +99,7 @@ class net.minecraft.server.level.ServerLevel
   chunkTickMutablePosition:Lnet/minecraft/core/BlockPos$MutableBlockPos; => org.domi.furnace.compat.nms.NmsLevelFields.chunkTickPosition port   # tickChunk 가 쓰는 임시 자리
   randomTickRandom:Lio/papermc/paper/util/math/ThreadUnsafeRandom; => org.domi.furnace.compat.nms.NmsLevelFields.randomTickRandom port
   sleepStatus:Lnet/minecraft/server/players/SleepStatus; => org.domi.furnace.compat.nms.NmsServerFields.levelSleepStatus pure
+  entityTickList:Lnet/minecraft/world/level/entity/EntityTickList; => org.domi.furnace.compat.nms.NmsEntityTickList.of pure
   dragonFight:Lnet/minecraft/world/level/dimension/end/EndDragonFight; => org.domi.furnace.compat.nms.NmsDragonFight.of port write   # 레벨마다 하나, 서버 전투에 묶인 보기(12-22)
 ref alternate.current.wire.WireHandler
   <init>

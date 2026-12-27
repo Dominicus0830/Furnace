@@ -117,7 +117,7 @@ public final class NmsChunkTasks {
             try {
                 r.run();
             } catch (Throwable t) {   // 한 플러그인의 일이 다른 일과 틱을 막지 않는다
-                NmsChunkLoads.failed(level, x, z, t);
+                org.slf4j.LoggerFactory.getLogger("FurnaceCompat").error(org.domi.furnace.compat.i18n.CompatLang.t("compat.chunk-task.failed", level.getWorld().getName()), t);
             }
             return true;
         }

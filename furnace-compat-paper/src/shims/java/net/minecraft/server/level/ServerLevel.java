@@ -681,8 +681,13 @@ class ServerLevel {
     /** Paper: 지금 틱하고 있는 엔티티({@link #tickNonPassenger}). 서버 자신의 틱은 여러 스레드가 함께 돌아 여기에 적지 않는다. */
     static final java.util.concurrent.atomic.AtomicReference<Entity> currentlyTickingEntity = new java.util.concurrent.atomic.AtomicReference<>();
 
-    /** 바닐라: 이 레벨에서 틱을 받는 엔티티. 서버가 불러온 엔티티의 보기다. */
-    final net.minecraft.world.level.entity.EntityTickList entityTickList = new org.domi.furnace.compat.nms.NmsEntityTickList(this);
+    private volatile org.domi.furnace.compat.nms.NmsEntityTickList furnaceEntityTickList;
+
+    /** 호환 모듈 전용: 바닐라 entityTickList 필드가 주는, 틱을 받는 엔티티의 보기(처음 부를 때 만든다). */
+    public synchronized net.minecraft.world.level.entity.EntityTickList furnaceEntityTickList() {
+        if (furnaceEntityTickList == null) furnaceEntityTickList = new org.domi.furnace.compat.nms.NmsEntityTickList(this);
+        return furnaceEntityTickList;
+    }
 
     /** 바닐라: 이 레벨의 틱을 도는 중인가 — 부른 스레드가 이 월드의 틱을 돌고 있으면 참. */
     public boolean isHandlingTick() { return org.domi.furnace.compat.nms.NmsLevels.bridge().tickingHere(getWorld().furnaceHandle()); }

@@ -1,18 +1,24 @@
 package io.papermc.paper.chunk.system;
 
-import io.papermc.paper.configuration.GlobalConfiguration;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 
 /**
  * Paper 의 플레이어 청크 불러오기를 레벨마다 하나씩 보는 것(2026-12-27). 플레이어 둘레의 청크를 올리고 보내는 일은 서버가 스스로 매 틱 하므로 Paper 가 틱마다
- * 부르는 {@link #tick}·{@link #updatePlayer} 는 할 일이 없다. 거리와 "보냈는가"는 서버 값으로 답하고, 거리 계산은 Paper 식 그대로다.
+ * 부르는 {@link #tick}·{@link #updatePlayer} 는 할 일이 없다. 거리와 "보냈는가"는 서버 값으로 답한다.
  *
  * <p>불러오기에서 플레이어를 빼거나 넣는 일({@code addPlayer}·{@code removePlayer})과 그 속 상태({@code PlayerChunkLoaderData})는 서버에 대응하는 것이 없다.
  */
 public class RegionizedPlayerChunkLoader {
+
+    public static final net.minecraft.server.level.TicketType<Long> REGION_PLAYER_TICKET = net.minecraft.server.level.TicketType.create("region_player_ticket", Long::compareTo);
+    public static final int MIN_VIEW_DISTANCE = 2;
+    public static final int MAX_VIEW_DISTANCE = 32;
+    public static final int TICK_TICKET_LEVEL = 31;
+    /** 33 + ChunkStatus.getDistance(FULL) = 33, 33 + getDistance(EMPTY) = 44(바닐라 단계별 거리 표의 값). */
+    public static final int GENERATED_TICKET_LEVEL = 33;
+    public static final int LOADED_TICKET_LEVEL = 44;
 
     private final ServerLevel world;
 
@@ -27,47 +33,27 @@ public class RegionizedPlayerChunkLoader {
         public ViewDistances setSendViewDistance(int distance) { return new ViewDistances(tickViewDistance, loadViewDistance, distance); }
     }
 
-    // ------------------------------------------------------------------ 거리(Paper PlayerChunkLoaderData 의 식)
+    // ------------------------------------------------------------------ 거리(실제로 쓰이는 값 — Bukkit 의 같은 이름 메서드와 같다)
 
-    private static int tickDistance(int player, int level) { return player < 0 ? level : player; }
+    public static int getAPITickViewDistance(Player player) { return player.getSimulationDistance(); }
 
-    private static int loadDistance(int tick, int player, int level) { return Math.max(tick + 1, player < 0 ? level : player); }
+    public static int getAPITickViewDistance(ServerPlayer player) { return player.getBukkitEntity().getSimulationDistance(); }
 
-    private static int sendDistance(int load, int client, int player, int level) {
-        int wanted;
-        if (player >= 0) wanted = player;
-        else if (GlobalConfiguration.get().chunkLoadingAdvanced.autoConfigSendDistance && client >= 0) wanted = client + 1;
-        else wanted = level < 0 ? load - 1 : level;
-        return Math.min(load - 1, wanted);
-    }
+    public static int getAPIViewDistance(Player player) { return player.getViewDistance(); }
 
-    /** 그 플레이어에게 실제로 쓰이는 {틱, 불러오기, 보내기} 거리. */
-    private static int[] distances(ServerPlayer player) {
-        ViewDistances mine = player.getViewDistances(), level = ((ServerLevel) player.level()).getViewDistances();
-        int tick = tickDistance(mine.tickViewDistance(), level.tickViewDistance());
-        int load = loadDistance(tick, mine.loadViewDistance(), level.loadViewDistance());
-        return new int[] {tick, load, sendDistance(load, Math.max(0, player.getBukkitEntity().getClientViewDistance()), mine.sendViewDistance(), level.sendViewDistance())};
-    }
+    public static int getAPIViewDistance(ServerPlayer player) { return player.getBukkitEntity().getViewDistance(); }
 
-    public static int getAPITickViewDistance(Player player) { return getAPITickViewDistance(((CraftPlayer) player).getHandle()); }
+    public static int getLoadViewDistance(ServerPlayer player) { return getAPIViewDistance(player); }
 
-    public static int getAPITickViewDistance(ServerPlayer player) { return distances(player)[0]; }
+    public static int getAPISendViewDistance(Player player) { return player.getSendViewDistance(); }
 
-    public static int getAPIViewDistance(Player player) { return getAPIViewDistance(((CraftPlayer) player).getHandle()); }
+    public static int getAPISendViewDistance(ServerPlayer player) { return player.getBukkitEntity().getSendViewDistance(); }
 
-    public static int getAPIViewDistance(ServerPlayer player) { return distances(player)[1] - 1; }
+    public int getAPITickDistance() { return world.getWorld().getSimulationDistance(); }
 
-    public static int getLoadViewDistance(ServerPlayer player) { return distances(player)[1] - 1; }
+    public int getAPIViewDistance() { return world.getWorld().getViewDistance(); }
 
-    public static int getAPISendViewDistance(Player player) { return getAPISendViewDistance(((CraftPlayer) player).getHandle()); }
-
-    public static int getAPISendViewDistance(ServerPlayer player) { return distances(player)[2]; }
-
-    public int getAPITickDistance() { return world.getViewDistances().tickViewDistance(); }
-
-    public int getAPIViewDistance() { return loadDistance(getAPITickDistance(), -1, world.getViewDistances().loadViewDistance()) - 1; }
-
-    public int getAPISendViewDistance() { return sendDistance(getAPIViewDistance() + 1, -1, -1, world.getViewDistances().sendViewDistance()); }
+    public int getAPISendViewDistance() { return world.getWorld().getSendViewDistance(); }
 
     // ------------------------------------------------------------------ 보낸 청크
 

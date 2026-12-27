@@ -776,7 +776,7 @@ class ServerPlayer {
     /** Paper: 2~33(보는 거리 + 1) 또는 -1(월드 값). */
     public void setLoadViewDistance(int distance) {
         if (distance != -1 && (distance < 2 || distance > 33)) throw new IllegalArgumentException("Load view distance must be a number between 2 and 33 or -1, got: " + distance);
-        getBukkitEntity().furnaceHandle().setViewDistance(distance - 1);
+        getBukkitEntity().furnaceHandle().setViewDistance(distance < 0 ? -1 : distance - 1);
     }
 
     /** Paper: 2~33 또는 -1(불러오기 거리와 클라이언트 설정을 따른다). */

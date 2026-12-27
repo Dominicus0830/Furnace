@@ -15,6 +15,9 @@ public final class NmsEntityTickList extends EntityTickList {
 
     public NmsEntityTickList(ServerLevel level) { this.level = level; }
 
+    /** {@code ServerLevel.entityTickList}: 레벨마다 하나. */
+    public static EntityTickList of(ServerLevel level) { return level.furnaceEntityTickList(); }
+
     @Override
     public boolean contains(Entity entity) { return entity != null && !entity.isRemoved() && level.getEntity(entity.getUUID()) == entity; }
 

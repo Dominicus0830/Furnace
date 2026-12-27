@@ -1,8 +1,8 @@
 package ca.spottedleaf.concurrentutil.executor.standard;
 
 /**
- * Paper(concurrentutil) PrioritisedExecutor 의 모양(NMS shim 5e — voxy 가 디스크 읽기에 우선순위를 준다). Furnace 는 우선순위 실행기를 내주지 않아
- * 우선순위 열거만 있다(Paper jar 를 javap 로 대조한 값·판정).
+ * Paper(concurrentutil) PrioritisedExecutor: 우선순위가 있는 일을 받아 돌리는 것. 우선순위 값과 판정은 Paper 와 같다.
+ * 청크 작업({@code NmsChunkTasks})과 디스크 읽기({@code RegionFileIOThread})가 쓴다.
  */
 public interface PrioritisedExecutor extends ca.spottedleaf.concurrentutil.executor.BaseExecutor {
 

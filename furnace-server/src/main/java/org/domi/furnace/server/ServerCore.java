@@ -2247,7 +2247,7 @@ public final class ServerCore {
     public PlayerDistances playerDistances(Player p) {
         int worldTick = simulationDistance(), worldLoad = viewDistance() + 1;
         int pTick = p.apiTickDistance(), pLoad = p.apiLoadDistance(), pSend = p.apiSendDistance();
-        int tick = Math.min(pTick < 0 ? worldTick : pTick, pLoad < 0 ? worldLoad : pLoad);
+        int tick = pTick < 0 ? worldTick : pTick;
         int load = Math.max(tick + 1, pLoad < 0 ? worldLoad : pLoad);
         int client = p.clientViewDistance();
         int send = Math.min(load - 1, pSend < 0 ? (client < 0 ? load - 1 : client) : pSend);

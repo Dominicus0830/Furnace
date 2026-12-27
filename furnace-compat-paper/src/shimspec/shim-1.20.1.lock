@@ -649,6 +649,7 @@ M	net/minecraft/server/level/ServerEntity	sendPairingData	(Lnet/minecraft/server
 C	net/minecraft/server/level/ServerLevel	33	net/minecraft/world/level/Level	net/minecraft/world/level/WorldGenLevel	-	-	paper-server-1.20.1
 F	net/minecraft/server/level/ServerLevel	chunkTickMutablePosition	Lnet/minecraft/core/BlockPos$MutableBlockPos;	18	-
 F	net/minecraft/server/level/ServerLevel	dragonFight	Lnet/minecraft/world/level/dimension/end/EndDragonFight;	2	-
+F	net/minecraft/server/level/ServerLevel	entityTickList	Lnet/minecraft/world/level/entity/EntityTickList;	16	-
 F	net/minecraft/server/level/ServerLevel	randomTickRandom	Lio/papermc/paper/util/math/ThreadUnsafeRandom;	18	-
 F	net/minecraft/server/level/ServerLevel	sleepStatus	Lnet/minecraft/server/players/SleepStatus;	18	-
 F	net/minecraft/server/level/ServerLevel	structureCheck	Lnet/minecraft/world/level/levelgen/structure/StructureCheck;	18	-
@@ -3958,19 +3959,6 @@ F	net/minecraft/world/inventory/RecipeBookType	CRAFTING	Lnet/minecraft/world/inv
 F	net/minecraft/world/inventory/RecipeBookType	FURNACE	Lnet/minecraft/world/inventory/RecipeBookType;	16409	-
 F	net/minecraft/world/inventory/RecipeBookType	SMOKER	Lnet/minecraft/world/inventory/RecipeBookType;	16409	-
 C	net/minecraft/world/inventory/RecipeHolder	1537	java/lang/Object	-	-	-	paper-server-1.20.1
-C	net/minecraft/world/inventory/ResultContainer	33	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/RecipeHolder	-	-	paper-server-1.20.1
-Q	net/minecraft/world/inventory/ResultContainer
-M	net/minecraft/world/inventory/ResultContainer	<init>	()V	1	-
-M	net/minecraft/world/inventory/ResultContainer	clearContent	()V	1	-
-M	net/minecraft/world/inventory/ResultContainer	getContainerSize	()I	1	-
-M	net/minecraft/world/inventory/ResultContainer	getContents	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/world/item/ItemStack;>;
-M	net/minecraft/world/inventory/ResultContainer	getItem	(I)Lnet/minecraft/world/item/ItemStack;	1	-
-M	net/minecraft/world/inventory/ResultContainer	getRecipeUsed	()Lnet/minecraft/world/item/crafting/Recipe;	1	()Lnet/minecraft/world/item/crafting/Recipe<*>;
-M	net/minecraft/world/inventory/ResultContainer	isEmpty	()Z	1	-
-M	net/minecraft/world/inventory/ResultContainer	removeItem	(II)Lnet/minecraft/world/item/ItemStack;	1	-
-M	net/minecraft/world/inventory/ResultContainer	removeItemNoUpdate	(I)Lnet/minecraft/world/item/ItemStack;	1	-
-M	net/minecraft/world/inventory/ResultContainer	setItem	(ILnet/minecraft/world/item/ItemStack;)V	1	-
-M	net/minecraft/world/inventory/ResultContainer	setRecipeUsed	(Lnet/minecraft/world/item/crafting/Recipe;)V	1	(Lnet/minecraft/world/item/crafting/Recipe<*>;)V
 C	net/minecraft/world/inventory/ShulkerBoxMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/inventory/Slot	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/inventory/SmithingMenu	33	net/minecraft/world/inventory/ItemCombinerMenu	-	-	-	paper-server-1.20.1

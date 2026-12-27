@@ -13,8 +13,10 @@ import org.domi.furnace.compat.nms.NmsStorage;
  */
 public final class RegionFileIOThread extends ca.spottedleaf.concurrentutil.executor.standard.PrioritisedQueueExecutorThread {
 
-    /** 서버의 IO 차례를 대신 나타내는 자리 하나. 켜지 않는다 — 일은 서버 IO 차례가 한다. */
-    private static final RegionFileIOThread[] threads = {new RegionFileIOThread(0)};
+    /** 서버의 IO 차례를 대신 나타내는 자리 하나(처음 물을 때 만든다). 켜지 않는다 — 일은 서버 IO 차례가 한다. */
+    private static final class Lane { static final RegionFileIOThread ONLY = new RegionFileIOThread(0); }
+
+    static RegionFileIOThread selectThread(ServerLevel world, int chunkX, int chunkZ, RegionFileType type) { return Lane.ONLY; }
 
     /** 여기로 넣은 읽기·쓰기 수와 끝난 수. */
     private static final java.util.concurrent.atomic.AtomicLong SCHEDULED = new java.util.concurrent.atomic.AtomicLong();
@@ -146,13 +148,33 @@ public final class RegionFileIOThread extends ca.spottedleaf.concurrentutil.exec
     public static Cancellable loadDataAsync(ServerLevel world, int chunkX, int chunkZ, RegionFileType type, BiConsumer<CompoundTag, Throwable> onComplete,
                                            boolean intendingToBlock, PrioritisedExecutor.Priority priority) {
         if (!PrioritisedExecutor.Priority.isValidPriority(priority)) throw new IllegalArgumentException("Invalid priority: " + priority);
-        java.util.concurrent.atomic.AtomicBoolean claimed = new java.util.concurrent.atomic.AtomicBoolean();
+        CancellableRead handle = new CancellableRead(onComplete);
         var read = NmsStorage.read(world, type.ordinal(), chunkX, chunkZ, "RegionFileIOThread#loadDataAsync");
         track(new Place(world, chunkX, chunkZ, type), new Pending(false, null, priority), read);
         read.whenComplete((tag, err) -> {
-            if (claimed.compareAndSet(false, true)) onComplete.accept(err == null ? tag : null, err == null ? null : NmsStorage.unwrap(err));
+            var callback = handle.take();
+            if (callback != null) callback.accept(err == null ? tag : null, err == null ? null : NmsStorage.unwrap(err));
         });
-        return () -> claimed.compareAndSet(false, true);
+        return handle;
+    }
+
+    /** 걸어 둔 읽기 하나. Paper {@code loadChunkData} 가 이 클래스의 배열에 담는다. */
+    static final class CancellableRead implements Cancellable {
+
+        private BiConsumer<CompoundTag, Throwable> callback;
+
+        CancellableRead(BiConsumer<CompoundTag, Throwable> callback) { this.callback = callback; }
+
+        /** 콜백을 한 번만 꺼낸다(이미 부르거나 취소했으면 null). */
+        synchronized BiConsumer<CompoundTag, Throwable> take() {
+            BiConsumer<CompoundTag, Throwable> now = callback;
+            callback = null;
+            return now;
+        }
+
+        /** 콜백이 아직 안 불렸으면 부르지 않게 하고 참. */
+        @Override
+        public boolean cancel() { return take() != null; }
     }
 
     /**

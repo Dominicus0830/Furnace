@@ -26,16 +26,6 @@ public final class ChunkTaskScheduler {
     private static final AtomicLong POI_LOAD_IDS = new AtomicLong();
     private static final AtomicLong CHUNK_RELIGHT_IDS = new AtomicLong();
 
-    /** 단계마다, 그 단계까지 만들 때 건드릴 수 있는 둘레 칸 수(Paper 와 같은 계산). */
-    private static final int[] ACCESS_RADIUS_TABLE = new int[ChunkStatus.getStatusList().size()];
-    private static final int maxAccessRadius;
-
-    static {
-        int max = 0;
-        for (ChunkStatus s : ChunkStatus.getStatusList()) max = Math.max(max, ACCESS_RADIUS_TABLE[s.getIndex()] = getAccessRadius0(s));
-        maxAccessRadius = max;
-    }
-
     /** 지금 청크를 기다리는 곳의 기록(플러그인이 적은 것 — 서버는 기다리는 스레드를 따로 감시한다). */
     private static final java.util.ArrayDeque<ChunkInfo> WAITING_CHUNKS = new java.util.ArrayDeque<>();
 
@@ -67,23 +57,36 @@ public final class ChunkTaskScheduler {
         public String toString() { return "[( " + chunkX + "," + chunkZ + ") in '" + world.getWorld().getName() + "']"; }
     }
 
-    private static int getAccessRadius0(ChunkStatus genStatus) {
-        if (genStatus == ChunkStatus.EMPTY) return 0;
-        int radius = Math.max(genStatus.loadRange, genStatus.getRange());
-        int max = radius;
-        for (int i = 1; i <= radius; i++) {
-            ChunkStatus need = net.minecraft.server.level.ChunkLevel.generationStatus(net.minecraft.server.level.ChunkLevel.byStatus(genStatus) + i);
-            max = Math.max(max, i + ACCESS_RADIUS_TABLE[need.getIndex()]);
+    /** 단계마다, 그 단계까지 만들 때 건드릴 수 있는 둘레 칸 수(Paper 와 같은 계산). 처음 물을 때 센다. */
+    private static final class AccessRadius {
+
+        static final int[] TABLE = new int[ChunkStatus.getStatusList().size()];
+        static final int MAX;
+
+        static {
+            int max = 0;
+            for (ChunkStatus s : ChunkStatus.getStatusList()) max = Math.max(max, TABLE[s.getIndex()] = of(s));
+            MAX = max;
         }
-        return max;
+
+        private static int of(ChunkStatus genStatus) {
+            if (genStatus == ChunkStatus.EMPTY) return 0;
+            int radius = Math.max(genStatus.loadRange, genStatus.getRange());
+            int max = radius;
+            for (int i = 1; i <= radius; i++) {
+                ChunkStatus need = ChunkLevel.generationStatus(ChunkLevel.byStatus(genStatus) + i);
+                max = Math.max(max, i + TABLE[need.getIndex()]);
+            }
+            return max;
+        }
     }
 
     /** Paper: 이미 준비돼 있으면 아무 일도 하지 않는다(켜진 서버에서는 늘 그렇다). */
     public static void init(io.papermc.paper.configuration.GlobalConfiguration.ChunkSystem config) {}
 
-    public static int getMaxAccessRadius() { return maxAccessRadius; }
+    public static int getMaxAccessRadius() { return AccessRadius.MAX; }
 
-    public static int getAccessRadius(ChunkStatus genStatus) { return ACCESS_RADIUS_TABLE[genStatus.getIndex()]; }
+    public static int getAccessRadius(ChunkStatus genStatus) { return AccessRadius.TABLE[genStatus.getIndex()]; }
 
     public static int getAccessRadius(FullChunkStatus status) { return status.ordinal() - 1 + getAccessRadius(ChunkStatus.FULL); }
 
@@ -105,7 +108,7 @@ public final class ChunkTaskScheduler {
      */
     public boolean beginChunkLoadForNonFullSync(int chunkX, int chunkZ, ChunkStatus toStatus, PrioritisedExecutor.Priority priority) {
         check(priority);
-        int minLevel = net.minecraft.server.level.ChunkLevel.byStatus(toStatus);
+        int minLevel = ChunkLevel.byStatus(toStatus);
         if (chunkHolderManager.getChunkHolder(chunkX, chunkZ) != null) return true;
         var tickets = chunkHolderManager.getTicketsCopy().get(net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ));
         return tickets != null && !tickets.isEmpty() && tickets.first().getTicketLevel() <= minLevel;
