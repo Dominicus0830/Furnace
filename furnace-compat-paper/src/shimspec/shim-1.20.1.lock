@@ -5297,6 +5297,7 @@ F	net/minecraft/world/level/block/piston/PistonMovingBlockEntity	progressO	F	2	-
 C	net/minecraft/world/level/block/state/BlockBehaviour	1057	java/lang/Object	net/minecraft/world/flag/FeatureElement	-	-	paper-server-1.20.1
 F	net/minecraft/world/level/block/state/BlockBehaviour	drops	Lnet/minecraft/resources/ResourceLocation;	4	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	dynamicShape	Z	20	-
+F	net/minecraft/world/level/block/state/BlockBehaviour	explosionResistance	F	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	hasCollision	Z	17	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	isRandomlyTicking	Z	20	-
 F	net/minecraft/world/level/block/state/BlockBehaviour	jumpFactor	F	20	-
