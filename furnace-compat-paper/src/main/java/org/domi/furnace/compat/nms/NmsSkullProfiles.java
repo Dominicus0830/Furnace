@@ -61,8 +61,8 @@ public final class NmsSkullProfiles {
         if (server == null) return null;
         try {
             return server.getProfileCache();
-        } catch (UnsupportedNmsCall e) {
-            return null;
+        } catch (UnsupportedNmsCall noShells) {
+            return null;   // 전체 껍데기 없이 뜬 서버(시험): 캐시 클래스의 몸통이 없다. 머리 클래스 초기화까지 막지 않는다
         }
     }
 

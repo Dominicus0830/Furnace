@@ -14,7 +14,7 @@ public final class NmsMenuFactories {
     private NmsMenuFactories() {}
 
     private static final Map<String, String> CLASSES = Map.ofEntries(
-            Map.entry("minecraft:generic_3x3", "DispenserMenu"), Map.entry("minecraft:crafter_3x3", "CrafterMenu"),
+            Map.entry("minecraft:generic_3x3", "DispenserMenu"),
             Map.entry("minecraft:anvil", "AnvilMenu"), Map.entry("minecraft:blast_furnace", "BlastFurnaceMenu"),
             Map.entry("minecraft:brewing_stand", "BrewingStandMenu"), Map.entry("minecraft:crafting", "CraftingMenu"),
             Map.entry("minecraft:enchantment", "EnchantmentMenu"), Map.entry("minecraft:furnace", "FurnaceMenu"),

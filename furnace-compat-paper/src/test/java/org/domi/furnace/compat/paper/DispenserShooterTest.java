@@ -35,7 +35,7 @@ class DispenserShooterTest {
                 return null;
             };
             server.onRegion(at, place);
-            server.tick(10);
+            server.tickUntil(() -> server.onRegion(at, () -> !world.getEntitiesByClass(Arrow.class).isEmpty()), "dispenser shot an arrow");
             server.onRegion(at, () -> {
                 var block = world.getBlockAt(at.x(), at.y(), at.z());
                 Arrow arrow = world.getEntitiesByClass(Arrow.class).iterator().next();

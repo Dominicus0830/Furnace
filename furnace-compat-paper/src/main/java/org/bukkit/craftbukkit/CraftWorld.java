@@ -1525,7 +1525,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return found.map(f -> new org.bukkit.Location(this, f.x(), f.y(), f.z())).orElse(null);
     }
 
-    private final org.bukkit.World.Spigot spigot = new org.bukkit.World.Spigot() {
+    /** 이름 있는 클래스로 둔다 — 이름 없는 클래스의 번호($1)가 Paper 의 다른 클래스와 겹치지 않게. */
+    private final class FurnaceSpigot extends org.bukkit.World.Spigot {
         @Override
         public org.bukkit.entity.LightningStrike strikeLightning(org.bukkit.Location loc, boolean isSilent) { return silent(CraftWorld.this.strikeLightning(loc), isSilent); }
 
@@ -1536,7 +1537,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             if (isSilent && strike != null) strike.setSilent(true);
             return strike;
         }
-    };
+    }
+
+    private final org.bukkit.World.Spigot spigot = new FurnaceSpigot();
 
     @Override
     public org.bukkit.World.Spigot spigot() { return spigot; }
