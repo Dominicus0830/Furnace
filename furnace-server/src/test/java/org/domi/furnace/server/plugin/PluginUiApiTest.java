@@ -327,7 +327,9 @@ class PluginUiApiTest {
         for (var type : org.domi.furnace.api.menu.MenuType.values()) {
             handle.openMenu(Menu.of(type, Text.text("t")));
             var m = p.containerMenu();
-            assertEquals(type.size() + 36, m.slots.size(), type.name());
+            // 플레이어 모양은 41칸 중 36칸만 보이고, 독서대 창에는 플레이어 칸이 없다.
+            int shown = switch (type) { case PLAYER -> 36 + 36; case LECTERN -> 1; default -> type.size() + 36; };
+            assertEquals(shown, m.slots.size(), type.name());
             assertEquals(type.key(), m.menuType());
             handle.closeMenu();
         }
