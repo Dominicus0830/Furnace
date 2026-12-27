@@ -20,10 +20,27 @@ class ThreadedLevelLightEngine {
 
     private final ServerLevel level;
 
+    /** Paper: 이 차원에 하늘빛이 있는가. */
+    public final boolean hasSkyLight;
+
     ThreadedLevelLightEngine(ServerLevel level) {
         super(level);
         this.level = level;
+        this.hasSkyLight = org.domi.furnace.compat.nms.NmsLight.hasSkyLight(level);
     }
+
+    /**
+     * 바닐라 생성자: 그 청크 지도의 월드를 보는 빛 엔진. Paper 의 것도 스스로 계산하는 층을 갖지 않고 그 월드의 청크에 있는 빛을 읽고 고친다 —
+     * 여기서는 서버 빛을 본다. 실행기는 쓰지 않는다(Paper 도 그렇다).
+     */
+    public ThreadedLevelLightEngine(net.minecraft.world.level.chunk.LightChunkGetter chunkProvider, ChunkMap chunkMap, boolean hasSkyLight,
+            net.minecraft.util.thread.ProcessorMailbox<Runnable> processor,
+            net.minecraft.util.thread.ProcessorHandle<ChunkTaskPriorityQueueSorter.Message<Runnable>> executor) {
+        this(chunkMap.level);
+    }
+
+    /** Paper: 그 자리의 청크(불러오지 않는다, 없으면 null). */
+    protected final net.minecraft.world.level.chunk.ChunkAccess getChunk(int chunkX, int chunkZ) { return level.getChunkSource().getChunkNow(chunkX, chunkZ); }
 
     /** 바닐라 close 는 빛 일꾼 실행기를 닫는다 — Furnace 는 요청마다 콜백 스레드를 따로 쓰므로 닫을 것이 없다. */
     public void close() {}

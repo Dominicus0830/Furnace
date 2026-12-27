@@ -507,7 +507,7 @@ final class ShellMerge {
     private boolean linkBody(ClassVisitor cv, String owner, int acc, SigTable.Member m) {
         if (!g.links.has(owner, m.name() + m.desc())) return false;
         MethodVisitor mv = cv.visitMethod(acc, m.name(), m.desc(), m.signature(), null);
-        if (g.links.emit(mv, owner, acc, m.name(), m.desc())) {
+        if (g.links.emit(mv, owner, acc, m.name(), m.desc(), cv)) {
             count("linked (T-263)");
             return true;
         }

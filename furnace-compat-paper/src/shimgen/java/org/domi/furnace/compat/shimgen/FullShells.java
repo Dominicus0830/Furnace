@@ -624,7 +624,7 @@ public final class FullShells {
             liveMembers++;
             return;
         }
-        if (!curTrap && links.emit(mv, owner, acc, m.name(), m.desc())) {
+        if (!curTrap && links.emit(mv, owner, acc, m.name(), m.desc(), cw)) {
             liveMembers++;
             return;
         }

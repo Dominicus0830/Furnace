@@ -102,7 +102,7 @@ final class BodyCopies {
     /** 손 조각의 ShimCtor 생성자가 컴파일 틀 전용이다(감싸개 아님) — {@code NmsFrameCtorOnly}. */
     private static final String FRAME_CTOR_ONLY = "Lorg/domi/furnace/compat/nms/NmsFrameCtorOnly;";
     /** 손 메서드의 몸통을 같은 클래스의 다른 이름 Paper 메서드 몸통으로 바꾸는 표지({@code NmsPaperBody}). */
-    private static final String PAPER_BODY = "Lorg/domi/furnace/compat/nms/NmsPaperBody;";
+    static final String PAPER_BODY = "Lorg/domi/furnace/compat/nms/NmsPaperBody;";
     private static final String FIELD_CHAIN = "Lorg/domi/furnace/compat/nms/NmsFieldChain;";
 
     record Key(String owner, String name, String desc) {
@@ -2677,7 +2677,7 @@ final class BodyCopies {
     /** {@code @NmsPaperBody} 를 단 손 메서드마다 그 이름의 Paper 메서드 쌍둥이를 더한다(몸통은 표지가 가리키는 메서드의 것). 없는 이름을 가리키면 던진다. */
     private void paperBodyTwins(String n, ClassNode paperClass) {
         byte[] b = out.get(n);
-        if (b == null || g.shells.contains(n)) return;
+        if (b == null || g.shells.contains(n) && !g.links.levelTwinOwners.contains(n)) return;
         ClassNode hand = new ClassNode();
         new ClassReader(b).accept(hand, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         for (MethodNode h : hand.methods) {

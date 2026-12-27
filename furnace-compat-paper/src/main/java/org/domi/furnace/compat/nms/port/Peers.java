@@ -241,6 +241,9 @@ public final class Peers {
         throw new UnsupportedNmsCall(what, "only a world's own ServerLevel can be passed here for now, not " + typeOf(level));
     }
 
+    /** 껍데기의 레벨 가드: 월드 자신의 레벨이 아닌 레벨(생성 중인 구역·플러그인이 상속한 레벨)인가 — 그러면 껍데기가 Paper 몸통을 돈다. */
+    public static boolean otherLevel(Object level) { return level != null && level.getClass() != ServerLevel.class; }
+
     /** random(V4, 설계 4.4): 플러그인 난수를 콜백으로 — 서버가 부를 때마다 이 NMS 난수 객체의 같은 메서드를 부른다. */
     public static PortRandom random(Object r, String what) {
         if (r instanceof RandomSource s) return new NmsRandom(s);
