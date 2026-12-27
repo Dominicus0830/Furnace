@@ -2107,6 +2107,17 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 onLoop(ctx, () -> ConnectionHandler.this.openContainer(x, y, z));
             }
 
+            public void retitleOpenContainer(Text title) {
+                queueMenuTask(ctx, p, () -> {
+                    try (var menuHeld = p.menuLock().hold()) {
+                        var menu = p.containerMenu();
+                        if (menu == null || menu == p.inventoryMenu()) return;
+                        menus.out(new OpenScreen(menu.containerId, menuTypeId(menu), p.localize(title)));
+                        menu.sendAllDataToRemote();
+                    }
+                });
+            }
+
             public void openStorageAt(int x, int y, int z) {
                 queueMenuTask(ctx, p, () -> ConnectionHandler.this.openContainer(x, y, z, null, true));
             }

@@ -604,6 +604,7 @@ class InventoryAdapterTest {
             assertEquals(50, anvil.getMaximumRepairCost());
             anvil.setRepairCostAmount(2);
             assertEquals(2, anvil.getRepairCostAmount());
+            player.getOpenInventory().setTitle("바꾼 제목");
             player.closeInventory();
         });
     }

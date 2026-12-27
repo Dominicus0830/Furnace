@@ -1175,6 +1175,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         java.util.Objects.requireNonNull(title, "title");
         MenuSession s = liveSession();
         if (s != null) s.setViewerTitle(title);
+        else if (p.inventoryHost() != null) p.inventoryHost().retitleOpenContainer(title);
     }
 
     @Override
