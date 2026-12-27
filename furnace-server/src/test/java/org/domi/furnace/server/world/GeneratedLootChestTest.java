@@ -50,7 +50,7 @@ class GeneratedLootChestTest {
 
         ChestBlockEntity chest = col.chestAt(3, 40, 5);
         assertNotNull(chest);
-        assertEquals("\"Box\"", chest.customName);
+        assertEquals("{\"text\":\"Box\"}", chest.customName);
         assertEquals("key", chest.lock);
         assertEquals("Dana", chest.saveCustomOnly().getCompound("PublicBukkitValues").getString("demo:owner"));
     }
