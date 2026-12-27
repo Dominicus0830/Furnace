@@ -1,18 +1,30 @@
 package org.domi.furnace.compat.paper;
 
+import java.util.List;
+import java.util.Map;
 import org.bukkit.entity.SpawnCategory;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.domi.furnace.compat.CompatInternals;
+import org.spigotmc.SpigotConfig;
 
 /**
  * {@code Server#spigot()}: {@code getBukkitConfig()} 가 bukkit.yml 과 같은 키에 Furnace 의 실제 값을 담아 준다(처음 부를 때 한 번 만든다 —
  * Paper 처럼 같은 객체). Furnace 에 대응하는 값이 없는 키({@code chunk-gc.period-in-ticks}, {@code settings.connection-throttle}·{@code update-folder}·
  * {@code use-map-color-cache})는 지어내지 않고 빼서 {@code get…(경로, 기본값)} 이 기본값을 준다.
+ * {@code getSpigotConfig()}·{@code getPaperConfig()} 도 같은 방식으로, 서버가 쓰는 값만 원래 파일의 키 이름으로 담는다(부를 때마다 지금 값).
  */
 public final class ServerSpigot extends org.bukkit.Server.Spigot {
 
     private final org.bukkit.Server server;
     private volatile YamlConfiguration bukkit;
+    private final YamlConfiguration paper = new YamlConfiguration();
+
+    private static final List<String> PAPER_GLOBAL = List.of("unsupported-settings.allow-piston-duplication",
+            "item-validation.resolve-selectors-in-books", "block-updates.disable-noteblock-updates", "block-updates.disable-tripwire-updates",
+            "block-updates.disable-chorus-plant-updates", "block-updates.disable-mushroom-block-updates");
+    private static final List<String> PAPER_WORLD = List.of("fixes.fix-curing-zombie-villager-discount-exploit",
+            "entities.behavior.phantoms-do-not-spawn-on-creative-players", "entities.behavior.phantoms-only-attack-insomniacs",
+            "entities.behavior.player-insomnia-start-ticks");
 
     public ServerSpigot(org.bukkit.Server server) { this.server = server; }
 
@@ -26,6 +38,50 @@ public final class ServerSpigot extends org.bukkit.Server.Spigot {
             }
         }
         return c;
+    }
+
+    @Override
+    public synchronized YamlConfiguration getSpigotConfig() {
+        YamlConfiguration c = SpigotConfig.config;
+        Map<String, String> v = values();
+        c.set("settings.moved-too-quickly-multiplier", SpigotConfig.movedTooQuicklyMultiplier);
+        c.set("settings.moved-wrongly-threshold", SpigotConfig.movedWronglyThreshold);
+        number(c, "settings.attribute.maxHealth.max", v.get("attribute.max-health.max"));
+        number(c, "settings.attribute.movementSpeed.max", v.get("attribute.movement-speed.max"));
+        number(c, "settings.attribute.attackDamage.max", v.get("attribute.attack-damage.max"));
+        c.set("messages.whitelist", SpigotConfig.whitelistMessage);
+        c.set("messages.server-full", SpigotConfig.serverFullMessage);
+        c.set("messages.unknown-command", SpigotConfig.unknownCommandMessage);
+        c.set("messages.outdated-client", SpigotConfig.outdatedClientMessage);
+        c.set("messages.outdated-server", SpigotConfig.outdatedServerMessage);
+        c.set("world-settings.default.view-distance", server.getViewDistance());
+        c.set("world-settings.default.simulation-distance", server.getSimulationDistance());
+        return c;
+    }
+
+    @Override
+    public synchronized YamlConfiguration getPaperConfig() {
+        YamlConfiguration c = paper;
+        Map<String, String> v = values();
+        for (String key : PAPER_GLOBAL) flag(c, key, v.get(key));
+        for (String key : PAPER_WORLD) {
+            String value = v.get(key);
+            if (value == null) continue;
+            String path = "__________WORLDS__________.__defaults__." + key;
+            if (key.endsWith("-ticks")) c.set(path, Integer.parseInt(value));
+            else c.set(path, Boolean.parseBoolean(value));
+        }
+        return c;
+    }
+
+    private static Map<String, String> values() { return CompatInternals.get().paperSettings(); }
+
+    private static void flag(YamlConfiguration c, String key, String value) {
+        if (value != null) c.set(key, Boolean.parseBoolean(value));
+    }
+
+    private static void number(YamlConfiguration c, String key, String value) {
+        if (value != null) c.set(key, Double.parseDouble(value));
     }
 
     private YamlConfiguration build() {

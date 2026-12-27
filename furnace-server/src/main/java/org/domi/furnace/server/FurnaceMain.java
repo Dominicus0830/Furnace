@@ -145,6 +145,7 @@ public final class FurnaceMain {
             log.warn(Lang.t("config.write-failed", e.toString()));
         }
         org.domi.furnace.server.config.OperatorOptions.install(org.domi.furnace.server.config.OperatorOptions.load(Path.of("furnace.properties")));
+        org.domi.furnace.server.config.PaperSettings.install(org.domi.furnace.server.config.PaperSettings.load(Path.of("furnace.properties")));
         org.domi.furnace.server.config.ConfigDump.capture(Path.of("furnace.properties"));   // /furnace config 가 보여 줄 '시작 때 적용된 값'
         if (org.domi.furnace.server.config.OptionKeys.strictBool(
                 org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties")), org.domi.furnace.server.config.JvmCheck.KEY, true)) {
@@ -557,7 +558,9 @@ public final class FurnaceMain {
             dimensions.register(w);
             log.info(Lang.t("world.pack-dimension", type.levelKey(), name));
         }
-        dimensions.levelEnabled(k -> !k.equals(org.domi.furnace.server.world.DimensionType.NETHER.levelKey()) || props.allowNether);
+        boolean allowEnd = org.domi.furnace.server.config.PaperSettings.current().allowEnd();   // bukkit.yml settings.allow-end
+        dimensions.levelEnabled(k -> k.equals(org.domi.furnace.server.world.DimensionType.NETHER.levelKey()) ? props.allowNether
+                : allowEnd || !k.equals(org.domi.furnace.server.world.DimensionType.END.levelKey()));
         // 생성기 플러그인을 기다리는 차원은 붙인 뒤에 틱을 켠다(강제 로드 청크가 바닐라 생성기로 만들어지지 않게)
         dimensions.holdForStartup(true);   // 게임 틱은 플러그인을 다 켠 뒤부터(아래 ServerLoadEvent 뒤에 놓는다)
         java.util.List<java.util.concurrent.CompletableFuture<?>> startLoads = new java.util.ArrayList<>();   // 플러그인을 켜기 전에 다 올릴 청크

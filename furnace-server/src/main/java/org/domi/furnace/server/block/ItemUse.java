@@ -175,7 +175,10 @@ public final class ItemUse {
      */
     public static java.util.concurrent.CompletableFuture<ItemStack> resolveBookStack(ItemStack stack,
             java.util.function.Function<Text, java.util.concurrent.CompletableFuture<Text>> resolver) {
-        if (!needsResolve(stack)) return java.util.concurrent.CompletableFuture.completedFuture(stack);
+        // Paper item-validation.resolve-selectors-in-books: 끄면 풀지도, 풀었다고 표시하지도 않는다
+        if (!org.domi.furnace.server.config.PaperSettings.current().resolveBookSelectors() || !needsResolve(stack)) {
+            return java.util.concurrent.CompletableFuture.completedFuture(stack);
+        }
         ItemStack marked = stack.edit(t -> t.putBoolean("resolved", true));
         if (!validWrittenBook(stack.tag())) return java.util.concurrent.CompletableFuture.completedFuture(marked);
         var pages = stack.tag().getList("pages", org.domi.furnace.server.net.io.nbt.NbtIo.TAG_STRING);
