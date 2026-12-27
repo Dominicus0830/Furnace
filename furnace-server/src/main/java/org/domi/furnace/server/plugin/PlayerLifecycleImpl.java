@@ -23,6 +23,9 @@ final class PlayerLifecycleImpl implements PlayerLifecycle {
     }
 
     @Override
+    public void forgetVisibility(Player viewer, java.util.UUID target) { host.entityViewsImpl().forget(viewer, target); }
+
+    @Override
     public LoginRefusal loginRefusal(java.util.UUID uniqueId, String name, java.net.SocketAddress address) {
         var core = host.core();
         var lists = core.lists();

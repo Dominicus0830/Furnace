@@ -67,12 +67,12 @@ public class CraftAdvancement implements Advancement {
     @Override
     public io.papermc.paper.advancement.AdvancementDisplay getDisplay() {
         var d = info().display();
-        return d == null ? null : new io.papermc.paper.advancement.PaperAdvancementDisplay(d);
+        return d == null ? null : new io.papermc.paper.advancement.PaperAdvancementDisplay(d, () -> getHandle().getDisplay());
     }
 
     @SuppressWarnings("removal")
     public org.bukkit.advancement.AdvancementDisplay getDisplay0() {
-        var d = info().display();
+        var d = getHandle().getDisplay();
         return d == null ? null : new CraftAdvancementDisplay(d);
     }
 

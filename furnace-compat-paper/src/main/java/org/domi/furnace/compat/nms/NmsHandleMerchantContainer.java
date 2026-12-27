@@ -4,19 +4,21 @@ import java.util.List;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MerchantContainer;
 import net.minecraft.world.item.ItemStack;
-import org.bukkit.craftbukkit.inventory.CraftInventory;
+import org.bukkit.craftbukkit.inventory.CraftInventoryMerchant;
 
 /**
  * 거래 창 Bukkit 인벤토리의 세 칸(지불 둘·결과)을 {@code MerchantContainer} 로 보인다(Paper {@code CraftInventoryMerchant#getInventory}). 결과 칸은 서버 거래
- * 창이 지불 칸이 바뀔 때 다시 셈한다. NMS 거래 하나({@code getActiveOffer})는 서버 거래 창에 짝 객체가 없어 거절한다.
+ * 창이 지불 칸이 바뀔 때 다시 셈한다. 지금 맞는 거래({@code getActiveOffer})는 서버 거래 창이 고른 번호의 NMS 거래다.
  */
-public final class NmsHandleMerchantContainer extends MerchantContainer {
+public final class NmsHandleMerchantContainer extends MerchantContainer implements NmsBoundView {
 
     private final NmsHandleContainer slots;
+    private final CraftInventoryMerchant trades;
 
-    public NmsHandleMerchantContainer(CraftInventory inventory) {
+    public NmsHandleMerchantContainer(CraftInventoryMerchant inventory) {
         super((net.minecraft.world.item.trading.Merchant) null);
         this.slots = new NmsHandleContainer(inventory);
+        this.trades = inventory;
     }
 
     @Override public int getContainerSize() { return slots.getContainerSize(); }
@@ -56,11 +58,37 @@ public final class NmsHandleMerchantContainer extends MerchantContainer {
     /** 서버 거래 창이 셈한다. */
     public void updateSellItem() {}
 
-    public net.minecraft.world.item.trading.MerchantOffer getActiveOffer() { throw none("getActiveOffer"); }
+    public net.minecraft.world.item.trading.MerchantOffer getActiveOffer() {
+        int i = trades.furnaceActiveIndex();
+        if (i < 0) return null;
+        var offers = merchant().getOffers();
+        return i < offers.size() ? offers.get(i) : null;
+    }
 
-    public int getFutureXp() { throw none("getFutureXp"); }
+    private net.minecraft.world.item.trading.Merchant merchant() {
+        var m = trades.getMerchant();
+        if (m instanceof org.bukkit.craftbukkit.inventory.CraftMerchant c) return c.getMerchant();
+        return (net.minecraft.world.item.trading.Merchant) ((org.bukkit.craftbukkit.entity.CraftEntity) m).getHandle();
+    }
+
+    public int getFutureXp() {
+        var offer = getActiveOffer();
+        return offer == null || offer.getUses() >= offer.getMaxUses() ? 0 : offer.getXp();   // 바닐라: 다 팔린 거래면 0
+    }
+
+    // 묶인 필드(selectionHint)
+
+    @Override public boolean furnaceBound() { return trades != null; }
+
+    @Override
+    public Object furnaceBoundField(String key) {
+        if (key.equals("MerchantContainer#selectionHint")) return trades.getSelectedRecipeIndex();
+        throw none(key);
+    }
+
+    @Override public void furnaceSetBoundField(String key, Object value) { throw none(key); }
 
     private static UnsupportedNmsCall none(String name) {
-        return new UnsupportedNmsCall("MerchantContainer#" + name, "the trade is worked out by the server trade window - use MerchantInventory#getSelectedRecipe");
+        return new UnsupportedNmsCall(name, "the player picks the trade of a server trade window");
     }
 }

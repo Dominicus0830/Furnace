@@ -73,4 +73,7 @@ public interface PlayerLifecycle {
 
     /** 로그인 단계의 플레이어 객체인가({@code PlayerAdmitEvent} 가 준 것, 월드에 들어가기 시작하면 거짓). */
     boolean isEntering(Player player);
+
+    /** Paper CraftPlayer#onEntityRemove: viewer 에게 이 엔티티를 숨기거나 보여 준 기록을 모두 잊는다(숨김·보임 이벤트 없음, 기본 숨김은 그대로). */
+    void forgetVisibility(Player viewer, java.util.UUID target);
 }

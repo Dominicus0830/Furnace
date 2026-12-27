@@ -17,10 +17,24 @@ import org.domi.furnace.compat.nms.NmsChunks;
 /** Paper CraftDataPackManager — packs() 위의 보기. 월드별 목록은 Furnace 에 월드별 팩 설정이 없어 서버 선택 목록을 쓴다. */
 public class CraftDataPackManager implements DataPackManager {
 
-    /** 만드는 곳은 CraftServer(반사)뿐이다(Paper 의 PackRepository 인자 생성자는 호환 껍데기에 PackRepository 가 없어 두지 않는다). */
-    CraftDataPackManager() {}
+    /** 플러그인이 건넨 저장소(Paper 생성자). 서버 저장소면 null. */
+    private final net.minecraft.server.packs.repository.PackRepository own;
+
+    /** 만드는 곳은 CraftServer(반사)뿐이다. */
+    CraftDataPackManager() { this.own = null; }
+
+    /** Paper 생성자: 그 저장소를 감싼다. */
+    public CraftDataPackManager(net.minecraft.server.packs.repository.PackRepository resourcePackRepository) {
+        this.own = org.domi.furnace.compat.nms.NmsPackRepository.isServer(resourcePackRepository) ? null : java.util.Objects.requireNonNull(resourcePackRepository, "resourcePackRepository");
+    }
+
+    /** 그 이름들 가운데 이 저장소에 있는 팩(Paper: 없는 이름은 거른다). */
+    private Collection<DataPack> named(java.util.stream.Stream<String> ids) {
+        return ids.map(own::getPack).filter(Objects::nonNull).<DataPack>map(CraftDataPack::new).toList();
+    }
 
     public net.minecraft.server.packs.repository.PackRepository getHandle() {
+        if (own != null) return own;
         return org.domi.furnace.compat.nms.NmsPackRepository.packRepository(net.minecraft.server.dedicated.DedicatedServer.INSTANCE);
     }
 
@@ -28,6 +42,10 @@ public class CraftDataPackManager implements DataPackManager {
 
     @Override
     public Collection<DataPack> getDataPacks() {
+        if (own != null) {
+            own.reload();
+            return own.getAvailablePacks().stream().<DataPack>map(CraftDataPack::new).toList();
+        }
         packs().refresh();
         return packs().available().stream().<DataPack>map(CraftDataPack::new).toList();
     }
@@ -35,18 +53,24 @@ public class CraftDataPackManager implements DataPackManager {
     @Override
     public DataPack getDataPack(NamespacedKey namespacedKey) {
         Preconditions.checkArgument(namespacedKey != null, "namespacedKey cannot be null");
+        if (own != null) {
+            var pack = own.getPack(namespacedKey.getKey());
+            return pack == null ? null : new CraftDataPack(pack);
+        }
         return packs().find(namespacedKey.getKey()).<DataPack>map(CraftDataPack::new).orElse(null);
     }
 
     @Override
     public Collection<DataPack> getEnabledDataPacks(World world) {
         Preconditions.checkArgument(world != null, "world cannot be null");
+        if (own != null) return named(packs().enabled().stream().map(DataPacks.Pack::id));   // Paper: 월드 설정의 이름을 이 저장소에서 찾는다
         return packs().enabled().stream().<DataPack>map(CraftDataPack::new).toList();
     }
 
     @Override
     public Collection<DataPack> getDisabledDataPacks(World world) {
         Preconditions.checkArgument(world != null, "world cannot be null");
+        if (own != null) return named(packs().available().stream().filter(p -> !p.enabled()).map(DataPacks.Pack::id));
         return packs().available().stream().filter(p -> !p.enabled()).<DataPack>map(CraftDataPack::new).filter(Objects::nonNull).toList();
     }
 

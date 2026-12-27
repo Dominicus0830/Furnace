@@ -611,6 +611,16 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override public void setSleepingIgnored(boolean isSleeping) { handle.setSleepingIgnored(isSleeping); }
 
     @Override public double getHealthScale() { return handle.healthScale(); }
+    /** Paper: 진짜 체력 값만 바꾼다(NaN 은 무시, 0 이어도 죽음 처리는 없다) — 서버 체력이 하나라 NMS setHealth 와 같은 일이다. */
+    public void setRealHealth(double health) {
+        if (!Double.isNaN(health)) getHandle().setHealth((float) health);
+    }
+
+    /** Paper: 사라진 엔티티의 숨김·보임 기록을 잊는다. */
+    public void onEntityRemove(net.minecraft.world.entity.Entity entity) {
+        org.domi.furnace.compat.CompatInternals.get().lifecycle().forgetVisibility(handle, entity.getUUID());
+    }
+
     /** Paper: 화면에 보일 체력(배율을 켰으면 배율로). */
     public float getScaledHealth() { return (float) (isHealthScaled() ? getHealth() * getHealthScale() / getMaxHealth() : getHealth()); }
 
