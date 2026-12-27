@@ -1,0 +1,12 @@
+{"name": "orebfuscator", "plugins": ["protocollib", "orebfuscator"], "setup": ["op Tester", "gamemode creative Tester"], "steps": [
+  {"chat": "/ofc status", "wait": 4000},
+  {"console": "fill 2 -60 -2 6 -56 2 stone"},
+  {"console": "setblock 4 -58 0 diamond_ore"},
+  {"console": "setblock 2 -58 0 gold_ore", "wait": 2000},
+  {"quit": "Tester", "wait": 2000},
+  {"join": "Tester", "wait": 3000},
+  {"console": "tp Tester 0.5 -60 0.5", "wait": 4000},
+  {"console": "setblock 2 -58 0 air", "wait": 3000},
+  {"dig": [2, -58, 1], "wait": 3000},
+  {"chat": "/ofc clear-cache", "wait": 3000}
+]}

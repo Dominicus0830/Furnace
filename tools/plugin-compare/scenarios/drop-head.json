@@ -1,0 +1,11 @@
+{"name": "drop-head", "plugins": ["drop-head"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 3.5 -60 0.5"},
+  {"console": "give Tester netherite_sword"},
+  {"hold": 0, "wait": 1000},
+  {"console": "kill Victim", "wait": 3000},
+  {"console": "kill @e[type=item]"},
+  {"console": "effect give Victim weakness 1 0"},
+  {"console": "tp Victim 2.5 -60 0.5", "wait": 2000},
+  {"console": "damage Victim 100 minecraft:player_attack by Tester", "wait": 3500}
+]}

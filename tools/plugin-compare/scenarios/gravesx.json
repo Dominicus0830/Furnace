@@ -1,0 +1,15 @@
+{"name": "gravesx", "plugins": ["gravesx"], "steps": [
+  {"console": "give Tester diamond 5"},
+  {"console": "give Tester iron_sword"},
+  {"console": "tp Tester 5.5 -60 5.5", "wait": 2000},
+  {"console": "kill Tester", "wait": 5000},
+  {"chat": "/graves", "wait": 3000},
+  {"close": true},
+  {"console": "tp Tester 5.5 -60 6.5", "wait": 2000},
+  {"useBlock": [5, -60, 5], "wait": 3000},
+  {"close": true},
+  {"sneak": true},
+  {"useBlock": [5, -60, 5], "wait": 3000},
+  {"sneak": false},
+  {"close": true}
+]}

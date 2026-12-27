@@ -1,0 +1,8 @@
+{"name": "zmenu", "plugins": ["zmenu"], "steps": [
+  {"chat": "/zm", "wait": 3000},
+  {"chat": "/zm list", "wait": 3000},
+  {"chat": "/zm open example", "wait": 3000},
+  {"close": true},
+  {"chat": "/zm version", "wait": 3000},
+  {"chat": "/zm reload", "wait": 5000}
+]}

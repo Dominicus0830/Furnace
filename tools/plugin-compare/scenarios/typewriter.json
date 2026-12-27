@@ -1,0 +1,6 @@
+{"name": "typewriter", "plugins": ["protocollib", "typewriter"], "steps": [
+  {"chat": "/typewriter", "wait": 5000},
+  {"chat": "/tw facts", "wait": 4000},
+  {"chat": "/tw reload", "wait": 5000},
+  {"join": "Guest", "wait": 3000}
+]}

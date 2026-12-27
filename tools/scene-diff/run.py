@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """장면 대조: 같은 각본을 바닐라와 Furnace 에서 틱 단위로 돌려 저장본(블록·엔티티·플레이어·데이터)과 클라이언트가 받은 패킷을 견준다.
 
-  python3 run.py run     --work DIR --furnace-jar <jar> [--scenes a,b] [--mc 1.21.1] [--vanilla-runs 2] [--furnace-runs 1]
-  python3 run.py compare --work DIR [--mc 1.21.1] [--scenes a,b]          # 저장해 둔 관측만 다시 견준다
+  python3 run.py run     --work DIR [--furnace-jar <jar>] [--scenes a,b] [--vanilla-runs 2] [--furnace-runs 1]
+  python3 run.py compare --work DIR [--scenes a,b]          # 저장해 둔 관측만 다시 견준다
   python3 run.py fourway --old DIR1 --new DIR2 [--mc-old 1.21.1] [--mc-new 1.21.4]
 
 설명은 README.md. 표준 라이브러리만 쓴다(JDK 21, node 와 tools/bot-test 의 의존성이 필요하다).
+--furnace-jar 를 빼면 바닐라 쪽만 미리 잰다(--furnace-runs 0).
 """
 import argparse
 import hashlib
@@ -32,6 +33,16 @@ SCENES = HERE / 'scenes'
 PLAYER = 'Scene'
 START_TIME = 200     # 두 서버의 게임 시각을 여기에 맞춘 뒤 장면을 시작한다
 MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
+MC = re.search(r'^mc\.version=(.+)$', (HERE.parents[1] / 'gradle' / 'minecraft.properties').read_text(), re.M).group(1).strip()
+# 1.20.1 에는 바닐라 /tick 이 없어 바닐라 쪽은 Fabric + Carpet 의 `tick freeze`·`tick step N` 으로 돌린다. Carpet 은 규칙을 안 켜면 동작이 바닐라와 같다.
+TICK_MOD = {
+    'fabric.jar': ('https://meta.fabricmc.net/v2/versions/loader/1.20.1/0.20.1/2.0.1/server/jar',
+                   'ee1449a256a6f2f206b18832a08e79d6381bc1617d078a5911ddee79c13c1601'),
+    'carpet.jar': ('https://cdn.modrinth.com/data/TQTTVgYE/versions/K0Wj117C/fabric-carpet-1.20-1.4.112%2Bv230608.jar',
+                   None),
+}
+CARPET_SHA1 = '29faa4d1c22509b67a6d66b2a8c9d3b5aa483b65'
+BAD_COMMAND = re.compile(r'<--\[HERE\]')
 ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]|§.')
 PREFIX = re.compile(r'^(?:\[[^\]]*\]\s*)*(?:\[[^\]]*(?:INFO|WARN|ERROR)\]|(?:INFO|WARN|ERROR))?\s*:?\s*')
 RULES = ('doDaylightCycle false', 'doWeatherCycle false', 'doMobSpawning false', 'doTraderSpawning false',
@@ -78,6 +89,24 @@ def vanilla_jar(mc, given=None):
     return cache
 
 
+def tick_mod(mc):
+    """Fabric 실행 jar 와 Carpet 을 받아 둔다. 반환 (fabric.jar, carpet.jar)."""
+    cache = Path.home() / '.cache' / 'furnace-scene-diff' / mc
+    cache.mkdir(parents=True, exist_ok=True)
+    for name, (url, sha256) in TICK_MOD.items():
+        path = cache / name
+        ok = lambda p: (hashlib.sha256(p.read_bytes()).hexdigest() == sha256) if sha256 else sha1(p) == CARPET_SHA1
+        if path.is_file() and ok(path):
+            continue
+        log(f'{name} 내려받기')
+        request = urllib.request.Request(url, headers={'User-Agent': 'scene-diff/1.0'})
+        with urllib.request.urlopen(request, timeout=300) as r:
+            path.write_bytes(r.read())
+        if not ok(path):
+            raise RuntimeError(f'내려받은 {name} 의 해시가 다르다')
+    return cache / 'fabric.jar', cache / 'carpet.jar'
+
+
 # ------------------------------------------------------------------ 프로세스
 
 class Lines:
@@ -116,7 +145,7 @@ class Server:
         shutil.rmtree(rundir, ignore_errors=True)
         rundir.mkdir(parents=True)
         # 내려받는 것·처음 만드는 표는 실행끼리 나눠 쓴다
-        for name in ('cache', 'libraries', 'versions'):
+        for name in ('cache', 'libraries', 'versions', '.fabric'):
             (shared / name).mkdir(parents=True, exist_ok=True)
             (rundir / name).symlink_to((shared / name).resolve())
         (rundir / 'eula.txt').write_text('eula=true\n')
@@ -129,14 +158,17 @@ class Server:
         if side == 'furnace':
             # 바닐라와 일부러 다르게 둔 Paper 식 기본값(활성 범위·밀기 상한 등)을 끈다 — ConfigPresets 의 vanilla
             (rundir / 'furnace.properties').write_text('config.preset=vanilla\n')
+        else:
+            (rundir / 'mods').mkdir()
+            shutil.copy2(tick_mod(MC)[1], rundir / 'mods' / 'carpet.jar')
 
     def start(self, timeout=600):
         java = ['java', '-Xmx2G', '-Duser.language=en', '-Duser.country=US', '-Dfile.encoding=UTF-8',
                 '-Dterminal.ansi=false', '-Dterminal.jline=false']
         if self.side == 'furnace':
-            java += [f'-Dfurnace.vanillaJar={self.vanilla}', '-jar', str(self.jar), '--nogui']
+            java += [f'-Dfurnace.vanillaJar={self.vanilla}', '-Dfurnace.tickCommand=true', '-jar', str(self.jar), '--nogui']
         else:
-            java += ['-jar', str(self.vanilla), 'nogui']
+            java += [f'-Dfabric.installer.server.gameJar={self.vanilla}', '-jar', str(tick_mod(MC)[0]), 'nogui']
         self.proc = subprocess.Popen(java, cwd=self.dir, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.lines = Lines(self.proc.stdout, self.dir / 'console.log')
         self.wait(r'Done \([0-9.]+s\)', timeout)
@@ -313,15 +345,20 @@ def run_scene(scene, server, args):
         server.start()
         prepare(server, bot_box, scene, args)
         bot = bot_box[0]
+        def run_command(command):
+            reply = server.command(command)
+            # 판에 없는 명령·문법은 두 쪽이 똑같이 아무것도 안 해 '같음'으로 보인다
+            if server.side == 'vanilla' and any(BAD_COMMAND.search(line) for line in reply):
+                raise ValueError(f'바닐라가 알아듣지 못한 장면 명령: {command} → {reply}')
         for command in scene.get('setup', []):
-            server.command(command)
+            run_command(command)
         server.step(1)
         time.sleep(0.5)
         if bot and not scene.get('compare_join'):
             bot.call('take')       # 여기부터의 패킷만 견준다(compare_join 이면 접속 때 받은 것부터)
         for index, item in enumerate(scene['steps']):
             if 'cmd' in item:
-                server.command(item['cmd'])
+                run_command(item['cmd'])
             elif 'ask' in item:
                 asks.append((index, ' | '.join(server.command(item['ask'], quiet=0.5, timeout=20))))
             elif 'step' in item:
@@ -401,6 +438,7 @@ def evaluate(work, mc, scene):
 
 
 def report(work, mc, scenes, errors):
+    vanilla_only = all(not load_runs(work, mc, s['name'], 'furnace') for s in scenes)
     lines = [f'# 장면 대조 — 바닐라 {mc} 대 Furnace', '',
              '| 장면 | 결과 | 다른 열쇠 | 견준 열쇠 | 바닐라가 스스로 달라 뺀 열쇠 |', '|---|---|---|---|---|']
     details, failed, ignored = [], False, Counter()
@@ -410,6 +448,10 @@ def report(work, mc, scenes, errors):
             failed = True
             lines.append(f'| {name} | 실행 실패 | - | - | - |')
             details += ['', f'## {name}', '', f'실행 실패: {errors[name]}']
+            continue
+        if vanilla_only:
+            points = sum(len(run) for run in load_runs(work, mc, name, 'vanilla'))
+            lines.append(f'| {name} | 바닐라만 잼(점검 {points}번) | - | - | - |')
             continue
         try:
             found, compared, masked, flaky, skipped = evaluate(work, mc, scene)
@@ -513,10 +555,10 @@ def main(argv=None):
     for name in ('run', 'compare'):
         p = sub.add_parser(name)
         p.add_argument('--work', required=True)
-        p.add_argument('--mc', default='1.21.1')
+        p.add_argument('--mc', default=MC)
         p.add_argument('--scenes', default='all')
         if name == 'run':
-            p.add_argument('--furnace-jar', required=True)
+            p.add_argument('--furnace-jar')
             p.add_argument('--vanilla-jar')
             p.add_argument('--vanilla-runs', type=int, default=2)
             p.add_argument('--furnace-runs', type=int, default=1)
@@ -525,12 +567,14 @@ def main(argv=None):
     p = sub.add_parser('fourway')
     p.add_argument('--old', required=True)
     p.add_argument('--new', required=True)
-    p.add_argument('--mc-old', default='1.21.1')
-    p.add_argument('--mc-new', default='1.21.1')
+    p.add_argument('--mc-old', default=MC)
+    p.add_argument('--mc-new', default=MC)
     p.add_argument('--scenes', default='all')
     args = parser.parse_args(argv)
     if args.cmd == 'run' and args.vanilla_runs < 2:
         parser.error('--vanilla-runs 는 2 이상이어야 한다')
+    if args.cmd == 'run' and not args.furnace_jar:
+        args.furnace_runs = 0
     if args.cmd != 'fourway':
         args.work = str(Path(args.work).resolve())
     return {'run': cmd_run, 'compare': cmd_compare, 'fourway': cmd_fourway}[args.cmd](args)

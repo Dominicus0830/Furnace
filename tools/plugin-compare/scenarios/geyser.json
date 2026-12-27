@@ -1,0 +1,15 @@
+{
+  "name": "geyser",
+  "plugins": ["geyser"],
+  "files": { "plugins/Geyser-Spigot/config.yml": "bedrock:\n  address: 0.0.0.0\n  port: 19199\nremote:\n  auth-type: offline\njava:\n  auth-type: offline\nvalidate-bedrock-login: false\n" },
+  "steps": [
+    {"chat": "/geyser help", "wait": 2500},
+    {"chat": "/geyser version", "wait": 5000},
+    {"chat": "/geyser list", "wait": 2500},
+    {"console": "geyser list", "wait": 2500},
+    {"chat": "/geyser offhand", "wait": 2500},
+    {"console": "geyser reload", "wait": 12000},
+    {"restart": true, "wait": 3000},
+    {"chat": "/geyser list", "wait": 2500}
+  ]
+}

@@ -1,0 +1,15 @@
+{"name": "playerdoll", "plugins": ["playerdoll"], "steps": [
+  {"chat": "/doll create bot1", "wait": 6000},
+  {"chat": "/doll spawn bot1", "wait": 6000},
+  {"chat": "/list", "wait": 2500},
+  {"chat": "/doll list", "wait": 3000},
+  {"close": true},
+  {"chat": "/doll info bot1", "wait": 3000},
+  {"chat": "/doll despawn bot1", "wait": 5000},
+  {"chat": "/list", "wait": 2500},
+  {"chat": "/doll spawn bot1", "wait": 6000},
+  {"restart": true, "wait": 2000},
+  {"chat": "/doll list", "wait": 3000},
+  {"close": true},
+  {"chat": "/doll remove bot1", "wait": 5000}
+]}

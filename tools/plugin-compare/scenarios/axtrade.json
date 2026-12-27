@@ -1,0 +1,12 @@
+{"name": "axtrade", "plugins": ["axtrade"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"console": "give Tester diamond 3"},
+  {"console": "give Victim emerald 4"},
+  {"chat": "/trade Victim", "wait": 2500},
+  {"chat": "/trade accept Tester", "wait": 3500, "bot": "Victim"},
+  {"click": {"slot": 54, "mode": 1}, "wait": 2000},
+  {"click": 0, "wait": 2000},
+  {"close": true},
+  {"chat": "/trade toggle", "wait": 2500}
+]}

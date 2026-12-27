@@ -27,10 +27,10 @@
    "close": true
   },
   {
-   "console": "summon item 3 -59 3 {Item:{id:\"minecraft:stone\",count:40}}"
+   "console": "summon item 3 -59 3 {Item:{id:\"minecraft:stone\",Count:40b}}"
   },
   {
-   "console": "summon item 3.3 -59 3 {Item:{id:\"minecraft:stone\",count:40}}",
+   "console": "summon item 3.3 -59 3 {Item:{id:\"minecraft:stone\",Count:40b}}",
    "wait": 3000
   },
   {

@@ -492,7 +492,9 @@ public final class NmsClassTransformer implements ClassTransformer {
         /** 이름 힌트 없는 클래스에도 다는 Lookup 리다이렉트(이름 + 서술자). */
         static final Set<String> LOOKUP_REDIRECT_FINDS = Set.of(
                 "findGetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;",
-                "findSetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;");
+                "findSetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;",
+                "findStaticGetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;",
+                "findStaticSetter(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;");
         static final Set<String> LOOKUP_REDIRECT_HANDLES = Set.of(
                 "unreflectGetter(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;",
                 "unreflectSetter(Ljava/lang/reflect/Field;)Ljava/lang/invoke/MethodHandle;",
@@ -694,8 +696,8 @@ public final class NmsClassTransformer implements ClassTransformer {
                             return;
                         }
                         if (redirect && LOOKUP_REDIRECT_FINDS.contains(mname + desc)) {
-                            // NMS 이름 힌트가 없는 클래스(범용 리플렉션 도우미): 리다이렉트만
-                            bridge(REFLECT, mname.equals("findGetter") ? "redirectFindGetter" : "redirectFindSetter",
+                            // NMS 이름 힌트가 없는 클래스(범용 리플렉션 도우미): 리다이렉트와 Spigot 이름 되돌리기만
+                            bridge(REFLECT, mname.equals("findGetter") ? "redirectFindGetter" : mname.equals("findSetter") ? "redirectFindSetter" : mname,
                                     "(" + lk + desc.substring(1, desc.indexOf(')')) + S + desc.substring(desc.indexOf(')')));
                             return;
                         }

@@ -1,0 +1,19 @@
+{"name": "maintenance", "plugins": ["maintenance"], "steps": [
+  {"chat": "/maintenance status"},
+  {"ping": true},
+  {"chat": "/maintenance on", "wait": 2500},
+  {"ping": true},
+  {"chat": "/maintenance status"},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/maintenance add Guest", "wait": 3000},
+  {"join": "Guest", "wait": 3000},
+  {"quit": "Guest", "wait": 2000},
+  {"chat": "/maintenance whitelist"},
+  {"chat": "/maintenance off", "wait": 2500},
+  {"ping": true},
+  {"chat": "/maintenance on", "wait": 2500},
+  {"restart": true, "wait": 2000},
+  {"chat": "/maintenance status"},
+  {"ping": true},
+  {"chat": "/maintenance off"}
+]}

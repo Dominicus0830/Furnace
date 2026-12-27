@@ -192,11 +192,10 @@ public final class NmsServerFields {
         return net.minecraft.world.entity.player.ChatVisiblity.valueOf(self.getBukkitEntity().furnaceHandle().chatVisibility());
     }
 
-    /** {@code ServerPlayer.locale}: 클라이언트 언어(소문자). 설정 패킷을 받기 전과 월드에 없는 플레이어는 Paper 처럼 null. */
+    /** {@code ServerPlayer.locale}: 클라이언트가 보낸 언어 글자. 설정 패킷을 받기 전과 월드에 없는 플레이어는 Paper 처럼 null. */
     public static String playerLanguage(ServerPlayer self) {
         if (self.furnaceDetached()) return null;
-        var locale = self.getBukkitEntity().furnaceHandle().locale();
-        return locale == null ? null : locale.toString().toLowerCase(java.util.Locale.ROOT);
+        return self.getBukkitEntity().furnaceHandle().clientLanguage();
     }
 
     /** {@code ServerPlayer.latency}: 평활한 지연(밀리초) — 탭 목록 지연과 같은 값. 월드에 없는 플레이어는 제 칸(NPC 플러그인이 탭 항목을 만들 때 쓴다). */

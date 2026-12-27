@@ -24,7 +24,7 @@ let measuring = false, measureAt = 0, blockUpdates = 0, chunkBytes = 0;
 
 function heightmapOf(buf) {
   try {
-    let p = 1 + 8; if (buf[p++] !== 0x0a) return;
+    let p = 1 + 8; if (buf[p++] !== 0x0a) return; p += 2 + buf.readUInt16BE(p);   // 1.20.1 은 뿌리 태그에도 이름이 붙는다
     for (;;) {
       const t = buf[p++]; if (t === 0) return;
       const nl = buf.readUInt16BE(p); p += 2; const name = buf.toString('utf8', p, p + nl); p += nl;

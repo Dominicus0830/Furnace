@@ -1,0 +1,19 @@
+{"name": "advancedteleport", "plugins": ["advancedteleport"], "steps": [
+  {"console": "tp Tester 10.5 -60 10.5"},
+  {"chat": "/sethome base", "wait": 3000},
+  {"console": "tp Tester 30.5 -60 30.5"},
+  {"chat": "/home base", "wait": 6000},
+  {"chat": "/back", "wait": 6000},
+  {"chat": "/setwarp w1", "wait": 3000},
+  {"chat": "/warp w1", "wait": 6000},
+  {"chat": "/setspawn", "wait": 3000},
+  {"chat": "/spawn", "wait": 6000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/tpa Tester", "wait": 3000, "bot": "Guest"},
+  {"chat": "/tpaccept", "wait": 6000},
+  {"restart": true, "wait": 2000},
+  {"chat": "/homes", "wait": 3000},
+  {"close": true},
+  {"chat": "/warps", "wait": 3000},
+  {"close": true}
+]}
