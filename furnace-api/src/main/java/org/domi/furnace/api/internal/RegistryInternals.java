@@ -20,6 +20,11 @@ public interface RegistryInternals {
     /** 그 바이옴의 정의(플러그인 바이옴이 먼저, 없으면 바닐라 데이터 — 소리·음악·입자·스폰 포함). 모르는 키는 null. */
     BiomeDefinition biomeDefinition(String key);
 
+    /**
+     * 플러그인이 NMS 레지스트리에 넣은 마법 부여를 서버에도 알린다(바닐라 39종 뒤에 등록 순서, 같은 이름이면 바꾼다). 바닐라처럼 서버를 끌 때까지 남는다.
+     */
+    default void addEnchantment(CustomEnchantment enchantment) { throw new UnsupportedOperationException("addEnchantment"); }
+
     /** 바이옴 이름 목록(번호 순, 늦게 붙은 것까지 — 들고 있으면 나중 것도 보이는 살아 있는 목록). */
     List<String> biomes();
 

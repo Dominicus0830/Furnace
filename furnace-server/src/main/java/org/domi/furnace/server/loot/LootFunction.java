@@ -116,7 +116,7 @@ public interface LootFunction extends BiFunction<LootStack, LootContext, LootSta
                         return s;
                     }
                     Enchantment pick = list.get(c.random().nextInt(list.size()));
-                    int level = Mth.nextInt(c.random(), 1, pick.maxLevel());
+                    int level = Mth.nextInt(c.random(), pick.minLevel(), pick.maxLevel());
                     if (book) {
                         s = new LootStack("minecraft:enchanted_book", 1);
                         Enchantments.addStored(s, pick.id(), level);

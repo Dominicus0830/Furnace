@@ -1049,4 +1049,25 @@ public interface World {
 
     /** 거짓이면 스폰 청크를 놓아 주고, 참이면 다시 올려 둔다(Paper World#setKeepSpawnInMemory). */
     default void keepSpawnInMemory(boolean keep) { throw new UnsupportedOperationException("keepSpawnInMemory"); }
+
+    /** 이 월드의 시야 거리(청크). 설정 파일이나 {@link #setViewDistance} 로 따로 정하지 않았으면 서버 값이다. */
+    default int viewDistance() { throw new UnsupportedOperationException("viewDistance"); }
+
+    /**
+     * 이 월드의 시야 거리만 바꾼다(2~32 로 자름, Paper World#setViewDistance). 이 월드에 있는 플레이어에게 바뀐 거리를 알리고 다음 틱부터 청크를 더 보내거나 내린다.
+     * 다시 켜면 설정 파일 값으로 돌아간다. 아무 스레드.
+     */
+    default void setViewDistance(int chunks) { throw new UnsupportedOperationException("setViewDistance"); }
+
+    /** 이 월드의 시뮬레이션 거리(청크). 따로 정하지 않았으면 서버 값이다. */
+    default int simulationDistance() { throw new UnsupportedOperationException("simulationDistance"); }
+
+    /** 이 월드의 시뮬레이션 거리만 바꾼다(2~32 로 자름, 음수면 서버 값을 따른다). 아무 스레드. */
+    default void setSimulationDistance(int chunks) { throw new UnsupportedOperationException("setSimulationDistance"); }
+
+    /** 이 월드에서 청크를 보내는 거리의 상한(청크). 따로 정하지 않았으면 시야 거리와 같다. */
+    default int sendViewDistance() { throw new UnsupportedOperationException("sendViewDistance"); }
+
+    /** 이 월드에서 청크를 보내는 거리의 상한을 정한다(음수면 정하지 않음). 불러오고 틱하는 범위는 그대로다. 플레이어별 값이 이긴다. 아무 스레드. */
+    default void setSendViewDistance(int chunks) { throw new UnsupportedOperationException("setSendViewDistance"); }
 }

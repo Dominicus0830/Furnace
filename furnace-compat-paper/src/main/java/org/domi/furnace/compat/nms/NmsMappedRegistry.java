@@ -274,7 +274,7 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
 
     /**
      * 바닐라 얼린 레지스트리처럼 거절한다(Furnace 레지스트리는 서버 시작 때 얼어 있다). 플러그인이 {@code frozen} 을 풀었으면 바이옴 레지스트리는
-     * 서버 바이옴 목록 끝에 붙인다(Paper 에서 Terra 등이 쓰는 길 — 첫 접속 전까지). 마법 부여는 이 레지스트리에만 넣는다(서버의 부여대·모루·전리품은 모른다).
+     * 서버 바이옴 목록 끝에 붙인다(Paper 에서 Terra 등이 쓰는 길 — 첫 접속 전까지). 마법 부여는 여기 넣고 서버에도 알린다({@link NmsCustomEnchantments}).
      * 다른 레지스트리는 늦게 넣을 수 없다.
      */
     @Override
@@ -283,11 +283,12 @@ public class NmsMappedRegistry<T> extends net.minecraft.core.MappedRegistry<T> {
         if (frozen()) throw new IllegalStateException("Registry is already frozen (trying to add key " + k + ")");
         java.util.Objects.requireNonNull(k);
         java.util.Objects.requireNonNull(value);
-        if (key.equals(net.minecraft.core.registries.Registries.ENCHANTMENT)) {   // 플러그인의 새 마법 부여: 이름은 잡히지만 서버가 고르지는 않는다
+        if (key.equals(net.minecraft.core.registries.Registries.ENCHANTMENT)) {   // 플러그인의 새 마법 부여: 서버 목록 뒤에도 붙인다
             beforeRead();   // 바닐라 것부터 채워 번호가 뒤에 붙게
             if (byLocation.containsKey(k.location())) throw new IllegalStateException("Adding duplicate key '" + k + "' to registry");
-            org.slf4j.LoggerFactory.getLogger(NmsMappedRegistry.class).warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.plugin-enchantment-not-offered", k.location()));
-            return addHolder(new Holder.Reference<>(k, value));
+            Holder.Reference<T> added = addHolder(new Holder.Reference<>(k, value));
+            NmsCustomEnchantments.publish(k.location(), (net.minecraft.world.item.enchantment.Enchantment) value);
+            return added;
         }
         if (!key.equals(net.minecraft.core.registries.Registries.BIOME) || !(value instanceof net.minecraft.world.level.biome.Biome b)) {
             throw new UnsupportedOperationException("Furnace cannot add entries to " + key + " after server start (only biomes): " + k);

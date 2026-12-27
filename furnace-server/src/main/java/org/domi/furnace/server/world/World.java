@@ -1,6 +1,7 @@
 // 월드: 공유 자원(청크 저장소·구독·접속자) + 동적 region(Regionizer). 월드 작업은 청크 주인 region 으로 보낸다(runAtChunk).
 package org.domi.furnace.server.world;
 
+import org.domi.furnace.server.config.Config;
 import org.domi.furnace.server.i18n.Lang;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -3285,6 +3286,11 @@ public final class World {
         return Math.min(entityViewDistance, viewDistance);
     }
 
+    /** {@link #effectiveEntityChunks()} 의 보는 사람 판: 자기 시야를 정한 플레이어는 그 시야까지. */
+    public int effectiveEntityChunks(org.domi.furnace.server.entity.Player viewer) {
+        return viewer.ownDistances() == null ? effectiveEntityChunks() : Math.min(entityViewDistance, ticketView(viewer));
+    }
+
     public ExecutorService ioPool() { return ioPool; }
 
     /** 디스크 청크 압축 풀기·디코드(레인 밖, 순서 없음). IO 풀이 없거나 닫혔으면 부른 스레드에서. */
@@ -3352,7 +3358,61 @@ public final class World {
     public int regionCount() { return regionizer.regionCount(); }
     public int viewDistance() { return viewDistance; }
 
-    /** 바닐라 ChunkMap.setServerViewDistance(2~32 로 자른다). 플레이어별 거리·패킷은 ServerCore.setViewDistance 가 맞춘다. */
+    // ------------------------------------------------------------------ 거리(월드별·플레이어별, docs/api/view-distance.md)
+
+    private volatile int simulationDistance = -1, sendViewDistance = -1;
+
+    /** 이 월드의 시뮬레이션 거리. 따로 정하지 않았으면 서버 값. */
+    public int simulationDistance() {
+        int own = simulationDistance;
+        return own >= 0 ? own : levelServices().simulationDistance();
+    }
+
+    /** 이 월드만의 시뮬레이션 거리(2~32 로 자른다, 음수면 서버 값을 따른다). 패킷은 ServerCore 가 맞춘다. */
+    public void simulationDistance(int sd) {
+        this.simulationDistance = sd < 0 ? -1 : Math.clamp(sd, Config.MIN_VIEW_DISTANCE, Config.MAX_VIEW_DISTANCE);
+    }
+
+    /** 이 월드에서 청크를 보내는 거리의 상한(정하지 않았으면 시야 거리). */
+    public int sendViewDistance() {
+        int own = sendViewDistance;
+        return own < 0 ? viewDistance : Math.min(viewDistance, own);
+    }
+
+    /** 음수면 정하지 않은 것(시야 거리만큼 보낸다). */
+    public void sendViewDistance(int vd) { this.sendViewDistance = vd < 0 ? -1 : vd; }
+
+    /**
+     * 플레이어 p 의 티켓이 이 월드에서 덮는 시야(2~32): Paper 의 불러오는 거리 − 1 = max(틱 거리 + 1, 플레이어 load 또는 월드 load) − 1.
+     * 플레이어 값이 하나도 없으면 월드 시야 그대로다. 틱 거리를 정하지 않은 플레이어의 몫은 실제로 틱하는 min(시뮬레이션, 시야)로 센다 —
+     * Furnace 는 바닐라처럼 시뮬레이션 거리가 시야보다 커도 시야 밖을 불러오지 않는다. 아무 스레드.
+     */
+    public int ticketView(Player p) {
+        int view = Math.clamp(viewDistance, Config.MIN_VIEW_DISTANCE, Config.MAX_VIEW_DISTANCE);
+        var own = p.ownDistances();
+        return own == null ? view : ticketView(own, view);
+    }
+
+    private int ticketView(Player.OwnDistances own, int view) {
+        int tick = own.tick() >= 0 ? own.tick() : Math.min(simulationDistance(), view);
+        int load = own.load() >= 0 ? own.load() - 1 : view;
+        return Math.clamp(Math.max(tick, load), Config.MIN_VIEW_DISTANCE, Config.MAX_VIEW_DISTANCE);
+    }
+
+    /** 플레이어 p 둘레에서 엔티티가 틱하는 거리(Paper tick 거리): 플레이어 값, 없으면 이 월드의 시뮬레이션 거리. 아무 스레드. */
+    public int tickDistance(Player p) {
+        int own = p.apiTickDistance();
+        return own < 0 ? simulationDistance() : Math.min(own, Config.MAX_VIEW_DISTANCE);
+    }
+
+    /** 이 월드에서 p 에게 청크를 보내는 거리의 서버 쪽 상한(클라이언트 렌더 거리는 뺀 값, 2 이상). set_chunk_cache_radius 로 알리는 값이다. 아무 스레드. */
+    public int sendLimit(Player p) {
+        int limit = ticketView(p), send = p.apiSendDistance();
+        if (send < 0) send = sendViewDistance;
+        return send < 0 ? limit : Math.max(Config.MIN_VIEW_DISTANCE, Math.min(limit, send));
+    }
+
+    /** 바닐라 ChunkMap.setServerViewDistance(2~32 로 자른다). 플레이어별 거리·패킷은 ServerCore 가 맞춘다. */
     public void viewDistance(int vd) { this.viewDistance = Math.clamp(vd, org.domi.furnace.server.config.Config.MIN_VIEW_DISTANCE, org.domi.furnace.server.config.Config.MAX_VIEW_DISTANCE); }
     public int entityViewDistance() { return entityViewDistance; }
     public int blockDirectBits() { return blockDirectBits; }

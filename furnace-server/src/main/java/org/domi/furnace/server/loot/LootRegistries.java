@@ -14,7 +14,6 @@ public final class LootRegistries {
 
     private final Map<String, List<String>> names = new HashMap<>();
     private final Map<String, Map<String, List<String>>> tags = new HashMap<>();
-    private final Map<String, Enchantment> enchantments = Enchantment.VANILLA;
     private final TagRegistries all;
 
     /** @param tagIds TagRegistries.loadAll 결과(레지스트리 → 태그 → 숫자 id) */
@@ -72,8 +71,8 @@ public final class LootRegistries {
     }
 
 
-    public Enchantment enchantment(String id) { return enchantments.get(id); }
+    public Enchantment enchantment(String id) { return Enchantment.byId(id); }
 
     /** 레지스트리 순서(바닐라: 파일 id 의 path·namespace 순). */
-    public Map<String, Enchantment> enchantments() { return enchantments; }
+    public Map<String, Enchantment> enchantments() { return Enchantment.all(); }
 }
