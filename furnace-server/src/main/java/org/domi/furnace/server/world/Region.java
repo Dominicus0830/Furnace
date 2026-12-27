@@ -2609,9 +2609,25 @@ public final class Region {
      */
     private boolean ticketPlayerWithin(int cx, int cz, int range, int kind, int extra) {
         if (players.isEmpty()) return false;
+        return Player.anyOwnDistances() ? ticketPlayerWithinOwn(cx, cz, range, kind, extra) : ticketPlayerWithin(cx, cz, range);
+    }
+
+    /** 아무도 자기 거리를 정하지 않은 서버의 길. 매 틱 청크 수 × 플레이어 수만큼 돌아 플레이어별 값을 보는 것만으로도 10% 넘게 느려져 따로 둔다. */
+    private boolean ticketPlayerWithin(int cx, int cz, int range) {
         boolean spectators = world.levelServices().gameRule("spectatorsGenerateChunks");
         for (Player p : players.values()) {
             if (p.chunkUntracked()) continue;   // 죽고 20틱 뒤 ChunkMap 에서 빠진 플레이어는 티켓을 달지 않는다(DistanceManager.removePlayer)
+            if (!spectators && p.gameMode() == GameMode.SPECTATOR) continue;
+            int pcx = (int) Math.floor(p.x()) >> 4, pcz = (int) Math.floor(p.z()) >> 4;
+            if (Math.max(Math.abs(pcx - cx), Math.abs(pcz - cz)) <= range) return true;
+        }
+        return false;
+    }
+
+    private boolean ticketPlayerWithinOwn(int cx, int cz, int range, int kind, int extra) {
+        boolean spectators = world.levelServices().gameRule("spectatorsGenerateChunks");
+        for (Player p : players.values()) {
+            if (p.chunkUntracked()) continue;
             if (!spectators && p.gameMode() == GameMode.SPECTATOR) continue;
             int pcx = (int) Math.floor(p.x()) >> 4, pcz = (int) Math.floor(p.z()) >> 4;
             var own = p.ownDistances();

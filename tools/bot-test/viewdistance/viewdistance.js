@@ -1,5 +1,5 @@
 // 월드별·플레이어별 시야 거리를 Paper 와 Furnace 실서버에서 견준다: 봇이 실제로 받아 들고 있는 청크, 불러온 범위, 엔티티·블록 틱 범위.
-// node viewdistance.js --paper <paper.jar> --furnace <furnace.jar> --probe <probe.jar> --out <폴더> [--port 25731] [--only 10,11]
+// node viewdistance.js --paper <paper.jar> --furnace <furnace.jar> --probe <probe.jar> --out <폴더> [--port 25731] [--only 10,11] [--libraries <Furnace plugins/.libraries 폴더>]
 'use strict'
 const fs = require('fs')
 const path = require('path')
@@ -43,6 +43,8 @@ class Side {
     // 같은 월드별 값: Paper 는 spigot.yml, Furnace 는 furnace.properties
     if (this.name === 'paper') fs.writeFileSync(path.join(this.dir, 'spigot.yml'), 'world-settings:\n  world_nether:\n    view-distance: 5\n    simulation-distance: 4\n')
     else fs.writeFileSync(path.join(this.dir, 'furnace.properties'), 'view-distance.world_nether=5\nsimulation-distance.world_nether=4\n')
+    // 라이브러리를 실행마다 새로 받지 않게(Maven Central 이 429 를 주면 플러그인 어댑터가 깨진다)
+    if (opts.libraries && this.name === 'furnace') fs.symlinkSync(path.resolve(opts.libraries), path.join(this.dir, 'plugins', '.libraries'))
     fs.copyFileSync(opts.probe, path.join(this.dir, 'plugins', 'probe.jar'))
     this.proc = spawn('java', ['-Xmx3G', '-Dterminal.ansi=false', '-Dterminal.jline=false', '-jar', path.resolve(this.jar), '--nogui'], { cwd: this.dir })
     this.gone = new Promise(resolve => this.proc.on('exit', resolve))

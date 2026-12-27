@@ -1117,8 +1117,12 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     public record OwnDistances(int tick, int load, int send) {}
 
     private volatile OwnDistances ownDistances;
+    private static volatile boolean anyOwnDistances;
 
-    /** 이 플레이어만의 거리. 하나도 정하지 않았으면 null — region 이 매 틱 청크마다 묻는 판정이 월드 값 하나로 끝난다. */
+    /** 이 서버에서 누구든 자기 거리를 정한 적이 있는가 — 없으면 플레이어마다 {@link #ownDistances} 를 보지 않는다. */
+    public static boolean anyOwnDistances() { return anyOwnDistances; }
+
+    /** 이 플레이어만의 거리. 하나도 정하지 않았으면 null. */
     public OwnDistances ownDistances() { return ownDistances; }
 
     public int apiTickDistance() { var o = ownDistances; return o == null ? -1 : o.tick(); }
@@ -1127,6 +1131,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 세 값을 함께 바꾼다({@link #distanceLock} 을 쥐고). */
     public void apiDistances(int tick, int load, int send) {
+        if (tick >= 0 || load >= 0 || send >= 0) anyOwnDistances = true;   // 값보다 먼저 — 값을 본 region 은 이것도 본다
         this.ownDistances = tick < 0 && load < 0 && send < 0 ? null : new OwnDistances(tick, load, send);
     }
 
