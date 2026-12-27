@@ -115,6 +115,16 @@
 | `item-validation.resolve-selectors-in-books` | ON/OFF | false | true\|false | 책 속 선택자·점수 풀기(paper-global.yml) |  |
 | `moved-too-quickly-multiplier` | 수 | 10 | 0~1.0e9 | 너무 빠른 이동 한도 배수(spigot.yml) |  |
 | `moved-wrongly-threshold` | 수 | 0.0625 | 0~1.0e9 | 어긋난 이동 한도, 거리²(spigot.yml) |  |
+| `players.disable-saving` | ON/OFF | false | true\|false | 플레이어 파일 저장 끔(spigot.yml) |  |
+| `stats.disable-saving` | ON/OFF | false | true\|false | 통계 저장 끔(spigot.yml) |  |
+| `advancements.disable-saving` | ON/OFF | false | true\|false | 발전 과제 저장 끔(spigot.yml) |  |
+| `misc.max-joins-per-tick` | 수 | 5 | 0~1.0e9 | 틱당 접속 수, 0 = 제한 없음(paper-global.yml) |  |
+| `sample-count` | 수 | 12 | 0~1.0e9 | 서버 목록 이름 수(spigot.yml) |  |
+| `commands.log` | ON/OFF | true | true\|false | 친 명령 콘솔 기록(spigot.yml) |  |
+| `commands.spam-exclusions` | 글 | /skill | 쉼표 목록 | 도배 검사에서 뺄 글머리(spigot.yml) |  |
+| `commands.silent-commandblock-console` | ON/OFF | false | true\|false | 명령 알림 콘솔 기록 끔(spigot.yml) |  |
+| `log-villager-deaths` | ON/OFF | true | true\|false | 주민 죽음 기록(spigot.yml) |  |
+| `log-named-deaths` | ON/OFF | true | true\|false | 이름 붙은 개체 죽음 기록(spigot.yml) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |
 | `confirm-interrupt-seconds` | 수 | 5 | 1~60 | 두 번째 Ctrl+C 를 기다리는 초 |  |
 | `connection.read-timeout-seconds` | 수 | 30 | 1~3600 | 읽기 무응답 제한(초) |  |

@@ -263,6 +263,9 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     @Override
     public void die(Damage source) {
         if (!isRemoved() && !dead) {
+            if (PaperSettings.current().logVillagerDeaths()) {
+                DEATH_LOG.info("Villager {} died, message: '{}'", this, combatDeathMessage().getString());
+            }
             Targetable killer = damageSourceEntity();
             if (killer != null) tellWitnessesThatIWasMurdered(killer);
             releaseAllPois();

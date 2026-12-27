@@ -734,12 +734,30 @@ public final class PaperConfigImport {
             number(PAPER_WORLD, PaperSettings.INSOMNIA_TICKS, PaperSettings.INSOMNIA_TICKS, d.insomniaStartTicks(), 0, Integer.MAX_VALUE);
             number(SPIGOT, "settings.moved-too-quickly-multiplier", PaperSettings.MOVED_TOO_QUICKLY, d.movedTooQuicklyMultiplier(), 0, 1.0e9);
             number(SPIGOT, "settings.moved-wrongly-threshold", PaperSettings.MOVED_WRONGLY, d.movedWronglyThreshold(), 0, 1.0e9);
+            flag(SPIGOT, "players.disable-saving", PaperSettings.PLAYER_SAVING, d.disablePlayerSaving());
+            flag(SPIGOT, "stats.disable-saving", PaperSettings.STAT_SAVING, d.disableStatSaving());
+            flag(SPIGOT, "advancements.disable-saving", PaperSettings.ADVANCEMENT_SAVING, d.disableAdvancementSaving());
+            number(PAPER_GLOBAL, "misc.max-joins-per-tick", PaperSettings.MAX_JOINS, d.maxJoinsPerTick(), 0, 1.0e9);
+            number(SPIGOT, "settings.sample-count", PaperSettings.SAMPLE_COUNT, d.sampleCount(), 0, 1.0e9);
+            flag(SPIGOT, "commands.log", PaperSettings.LOG_COMMANDS, d.logCommands());
+            commaList(SPIGOT, "commands.spam-exclusions", PaperSettings.SPAM_EXCLUSIONS, d.spamExclusions());
+            flag(SPIGOT, "commands.silent-commandblock-console", PaperSettings.SILENT_COMMAND_BLOCKS, d.silentCommandBlockConsole());
+            flag(SPIGOT, "settings.log-villager-deaths", PaperSettings.LOG_VILLAGER_DEATHS, d.logVillagerDeaths());
+            flag(SPIGOT, "settings.log-named-deaths", PaperSettings.LOG_NAMED_DEATHS, d.logNamedDeaths());
         }
 
         private void text(String file, String key, String furnaceKey, String def) {
             Object raw = val(file, key);
             if (raw == null) return;
             String v = String.valueOf(raw).replace("\n", "\\n");   // 줄바꿈은 글자 \n 으로 적는다(PaperSettings.message 가 되돌린다)
+            if (v.equals(def)) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
+        }
+
+        private void commaList(String file, String key, String furnaceKey, String def) {
+            Object raw = val(file, key);
+            if (!(raw instanceof java.util.List<?> list)) return;
+            String v = list.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
             if (v.equals(def)) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
             else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
         }

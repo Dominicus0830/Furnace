@@ -1,6 +1,7 @@
 // 바닐라 LivingEntity(서버 쪽 핵심): 체력·무적 시간·피해(hurt/actuallyHurt)·밀려남·죽음(20틱 뒤 제거)·낙하 피해·기본 중력 이동. 속성(attribute)은 아직 없어 최대 체력은 종류가 정한다.
 package org.domi.furnace.server.entity;
 
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.api.event.entity.EntityPotionEffectEvent;
 import org.domi.furnace.server.attribute.Attribute;
 import org.domi.furnace.server.attribute.AttributeMap;
@@ -15,6 +16,8 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.LivingEntity")
 public abstract class LivingEntity extends Entity implements Targetable {
+
+    static final org.slf4j.Logger DEATH_LOG = org.slf4j.LoggerFactory.getLogger(LivingEntity.class);
 
     /** 바닐라 기본 getMovementEmission = ALL(Entity 쪽 기본을 NONE 으로 둔 것을 되돌린다). */
     @Override
@@ -1324,6 +1327,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     public void die(Damage source) {
         if (isRemoved() || dead) return;
+        if (hasCustomName() && PaperSettings.current().logNamedDeaths()) {   // Spigot settings.log-named-deaths
+            DEATH_LOG.info("Named entity {} died: {}", this, combatDeathMessage().getString());
+        }
         var ge = level.gameEvents();
         Targetable credit = getKillCredit();   // 바닐라는 드롭 앞에서 본다
         if (ge.wantsEntityDeath()) {
