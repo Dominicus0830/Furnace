@@ -153,6 +153,39 @@ class NbtNetworkQuotaTest {
         assertThrows(CodecException.class, () -> NbtVals.readNetwork(nested(513)));
     }
 
+    /**
+     * 보통 플레이에서 나오는 가장 무거운 아이템: 한글로 가득 쓴 책(100쪽, 쪽마다 12글자 14줄) 27권이 든 상자. 바닐라 한도 안에서 읽히고,
+     * 그런 상자 둘을 맞바꾸는 창 클릭(바뀐 칸 하나와 든 아이템)이 압축 해제 상한 안에 든다.
+     */
+    @Test
+    void shulkerFullOfWrittenBooksFitsTheLimits() {
+        NbtList items = new NbtList(NbtIo.TAG_COMPOUND);
+        for (int i = 0; i < 27; i++) {
+            NbtList pages = new NbtList(NbtIo.TAG_STRING);
+            for (int p = 0; p < 100; p++) pages.add("{\"text\":\"" + "가".repeat(12 * 14) + "\"}");
+            NbtCompound tag = new NbtCompound();
+            tag.tags().put("pages", pages);
+            tag.tags().put("title", "책");
+            tag.tags().put("author", "A");
+            NbtCompound item = new NbtCompound();
+            item.tags().put("Slot", (byte) i);
+            item.tags().put("id", "minecraft:written_book");
+            item.tags().put("Count", (byte) 1);
+            item.tags().put("tag", tag);
+            items.add(item);
+        }
+        NbtCompound be = new NbtCompound();
+        be.tags().put("Items", items);
+        NbtCompound root = new NbtCompound();
+        root.tags().put("BlockEntityTag", be);
+        ByteBuf b = Unpooled.buffer();
+        NbtVals.writeNetwork(b, root);
+        int size = b.readableBytes();
+        assertNotNull(NbtVals.readNetwork(b, NbtVals.CLIENT_ITEM_DEPTH));
+        assertTrue(size > 1024 * 1024 && 2 * size > 2 * 1024 * 1024, "두 개면 2 MiB 를 넘는다: " + size);
+        assertTrue(2 * size + 64 < org.domi.furnace.server.net.io.CompressionDecoder.MAX, "크기 " + size);
+    }
+
     /** 루트 아래로 compound 를 {@code depth} 번 더 겹친 태그. */
     private static ByteBuf nested(int depth) {
         ByteBuf b = Unpooled.buffer();
