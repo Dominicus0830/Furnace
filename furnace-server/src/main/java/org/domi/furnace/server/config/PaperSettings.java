@@ -103,6 +103,43 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
         return message(raw.replace("{0}", version), Text.empty());
     }
 
+    /** 키 → 글자(furnace.properties 에 적는 모양). {@link #from} 에 다시 넣으면 같은 값이 된다. */
+    public java.util.Map<String, String> values() {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        m.put(WHITELIST, whitelistMessage);
+        m.put(SERVER_FULL, serverFullMessage);
+        m.put(UNKNOWN_COMMAND, unknownCommandMessage);
+        m.put(OUTDATED_CLIENT, outdatedClientMessage);
+        m.put(OUTDATED_SERVER, outdatedServerMessage);
+        m.put(SHUTDOWN, shutdownMessage);
+        m.put(ALLOW_END, String.valueOf(allowEnd));
+        m.put(MAX_HEALTH, String.valueOf(maxHealth));
+        m.put(MAX_MOVEMENT_SPEED, String.valueOf(maxMovementSpeed));
+        m.put(MAX_ATTACK_DAMAGE, String.valueOf(maxAttackDamage));
+        m.put(NOTEBLOCK, String.valueOf(disableNoteblockUpdates));
+        m.put(TRIPWIRE, String.valueOf(disableTripwireUpdates));
+        m.put(CHORUS, String.valueOf(disableChorusPlantUpdates));
+        m.put(MUSHROOM, String.valueOf(disableMushroomBlockUpdates));
+        m.put(PISTON_DUPE, String.valueOf(allowPistonDuplication));
+        m.put(CURE_DISCOUNT, String.valueOf(fixCureDiscount));
+        m.put(PHANTOM_CREATIVE, String.valueOf(phantomsSkipCreative));
+        m.put(PHANTOM_INSOMNIA, String.valueOf(phantomsOnlyInsomniacs));
+        m.put(INSOMNIA_TICKS, String.valueOf(insomniaStartTicks));
+        m.put(BOOK_SELECTORS, String.valueOf(resolveBookSelectors));
+        m.put(MOVED_TOO_QUICKLY, String.valueOf(movedTooQuicklyMultiplier));
+        m.put(MOVED_WRONGLY, String.valueOf(movedWronglyThreshold));
+        return java.util.Collections.unmodifiableMap(m);
+    }
+
+    /** 값 하나만 바꿔 다시 끼운다(파일은 그대로). 모르는 키·잘못된 값은 IllegalArgumentException. */
+    public static synchronized void change(String key, String value) {
+        Properties p = new Properties();
+        p.putAll(current.values());
+        if (!p.containsKey(key)) throw new IllegalArgumentException(key);
+        p.setProperty(key, value);
+        install(from(p));
+    }
+
     public static PaperSettings load(Path file) {
         if (!Files.exists(file)) return DEFAULT;
         return from(FurnaceProps.read(file));

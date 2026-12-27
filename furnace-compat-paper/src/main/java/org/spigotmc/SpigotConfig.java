@@ -56,6 +56,10 @@ public class SpigotConfig {
     public static int userCacheCap = 1000;
     /** advancements.disabled */
     public static java.util.List<String> disabledAdvancements = java.util.Arrays.asList("minecraft:story/disabled");
+    /** settings.moved-too-quickly-multiplier */
+    public static double movedTooQuicklyMultiplier = 10.0;
+    /** settings.moved-wrongly-threshold */
+    public static double movedWronglyThreshold = 0.0625;
     /** settings.log-villager-deaths */
     public static boolean logVillagerDeaths = true;
 
@@ -73,6 +77,11 @@ public class SpigotConfig {
         }
         config = new YamlConfiguration();
         config.set("settings.bungeecord", bungee);
+        if (f != null) {
+            var values = org.domi.furnace.compat.CompatInternals.of(f).paperSettings();
+            movedTooQuicklyMultiplier = Double.parseDouble(values.getOrDefault("moved-too-quickly-multiplier", "10.0"));
+            movedWronglyThreshold = Double.parseDouble(values.getOrDefault("moved-wrongly-threshold", "0.0625"));
+        }
     }
 
     private SpigotConfig() {}

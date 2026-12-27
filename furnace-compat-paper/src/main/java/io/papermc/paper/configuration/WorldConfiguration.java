@@ -74,7 +74,17 @@ public class WorldConfiguration extends ConfigurationPart {
     public boolean isDefault() { return false; }
 
     /** 서버의 월드 하나에 붙는 값(Furnace — 서버마다 같은 기본값). */
-    public static WorldConfiguration furnaceDefaults(SpigotWorldConfig spigotConfig, ResourceLocation worldKey) { return new WorldConfiguration(spigotConfig, worldKey); }
+    public static WorldConfiguration furnaceDefaults(SpigotWorldConfig spigotConfig, ResourceLocation worldKey) {
+        WorldConfiguration c = new WorldConfiguration(spigotConfig, worldKey);
+        var f = org.domi.furnace.api.Furnace.serverOrNull();
+        if (f == null) return c;
+        var values = org.domi.furnace.compat.CompatInternals.of(f).paperSettings();   // 서버가 실제로 쓰는 값(지금은 모든 월드가 같다)
+        c.entities.behavior.phantomsDoNotSpawnOnCreativePlayers = !"false".equals(values.get("entities.behavior.phantoms-do-not-spawn-on-creative-players"));
+        c.entities.behavior.phantomsOnlyAttackInsomniacs = !"false".equals(values.get("entities.behavior.phantoms-only-attack-insomniacs"));
+        c.entities.behavior.playerInsomniaStartTicks = Integer.parseInt(values.getOrDefault("entities.behavior.player-insomnia-start-ticks", "72000"));
+        c.fixes.fixCuringZombieVillagerDiscountExploit = !"false".equals(values.get("fixes.fix-curing-zombie-villager-discount-exploit"));
+        return c;
+    }
 
     /** 바닐라 {@code NaturalSpawner.SPAWNING_CATEGORIES}: MISC 를 뺀 몹 분류(같은 식). */
     private static MobCategory[] spawningCategories() {
