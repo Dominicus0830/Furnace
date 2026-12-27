@@ -446,7 +446,7 @@ class NmsPlacementTest {
                     BlockPos hit = c.relative(face.getOpposite());
                     Vec3 loc = new Vec3(hit.getX() + 0.5 + face.getStepX() * 0.5, hit.getY() + 0.5 + face.getStepY() * 0.5, hit.getZ() + 0.5 + face.getStepZ() * 0.5);
                     for (Block b : blocks) {
-                        if (b.asItem() == null || b.asItem().toString().equals("minecraft:air")) continue;
+                        if (b.asItem() == null || b.asItem().toString().equals("air")) continue;
                         ItemStack stack = new ItemStack(b.asItem());
                         var serverStack = org.domi.furnace.server.plugin.ApiConvert.item(stack.furnaceValue());
                         BlockPlaceContext nms = new BlockPlaceContext(level, null, InteractionHand.MAIN_HAND, stack, new BlockHitResult(loc, face, hit, false)) {};
