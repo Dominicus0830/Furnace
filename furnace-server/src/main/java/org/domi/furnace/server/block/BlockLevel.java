@@ -10,6 +10,9 @@ import org.domi.furnace.server.entity.ItemStack;
     "net.minecraft.world.level.LevelReader"
 })
 public interface BlockLevel {
+    /** 플레이어가 그 칸을 때리기 시작했거나 그만뒀다 — 엑스레이 막기가 둘레의 진짜 블록을 보낸다. 꺼져 있으면 아무것도 안 한다. */
+    default void antiXrayLeftClick(Pos pos) {}
+
 
     // ------------------------------------------------------------------ 읽기
 

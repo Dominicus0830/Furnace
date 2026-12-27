@@ -85,6 +85,44 @@ public final class RegionLevel extends ChunkLevel {
         return c;
     }
 
+    @Override
+    protected AntiXray antiXray() { return world.antiXray(); }
+
+    /**
+     * 엑스레이 막기: 청크가 올라왔다(또는 통째로 바뀌었다 — all). 이 청크를 없는 것으로 보고 막힌 셈 쳐 보낸 이웃 청크들의 맞닿은 칸 가운데
+     * 실제로는 뚫려 있는 칸을 다시 보낸다.
+     */
+    void antiXrayChunkArrived(int cx, int cz, boolean all) {
+        if (world.antiXray() == null) return;
+        for (int d = 0; d < 4; d++) {
+            int nx = cx + AntiXray.DX[d], nz = cz + AntiXray.DZ[d], side = d ^ 1;
+            if (world.loadedChunk(nx, nz) == null) continue;
+            if (chunk(nx, nz) != null) antiXrayEdge(nx, nz, side, all);
+            else world.submitAtChunk(new ChunkPos(nx, nz), r -> { r.level().antiXrayEdge(nx, nz, side, all); return null; });   // 합쳐지기를 기다리는 region
+        }
+    }
+
+    /** (cx, cz) 의 side 쪽 맨 바깥 겹에서 가릴 블록이면서 이웃 칸이 뚫린 것을 다시 보낸다. 이웃을 읽을 수 없으면 뚫린 것으로 본다. */
+    private void antiXrayEdge(int cx, int cz, int side, boolean all) {
+        AntiXray x = world.antiXray();
+        ChunkColumn c = chunk(cx, cz);
+        AntiXrayColumn a = c == null ? null : c.antiXray();
+        if (x == null || a == null || !all && (a.assumed & 1 << side) == 0) return;   // 가려 보낸 적이 없다
+        a.assumed &= ~(1 << side);
+        ChunkColumn n = chunk(cx + AntiXray.DX[side], cz + AntiXray.DZ[side]);
+        long[] open = n == null ? AntiXray.FACE_OPEN : n.antiXrayOrCreate().face(x, n, side ^ 1);
+        int top = x.topSection(c.minY(), c.sectionCount());
+        for (int si = 0; si <= top; si++) {
+            ChunkSection s = c.sectionForRead(si);
+            if (!x.mayHide(s)) continue;
+            for (int i = 0; i < 256; i++) {
+                if (open != AntiXray.FACE_OPEN && (open[si * 4 + (i >> 6)] >>> (i & 63) & 1L) != 0) continue;
+                int k = i & 15, lx = side == AntiXray.WEST ? 0 : side == AntiXray.EAST ? 15 : k, lz = side == AntiXray.NORTH ? 0 : side == AntiXray.SOUTH ? 15 : k;
+                if (x.hides(s.blockAt(i >> 4 << 8 | lz << 4 | lx))) markChanged(new org.domi.furnace.server.block.Pos((cx << 4) + lx, c.minY() + (si << 4) + (i >> 4), (cz << 4) + lz));
+            }
+        }
+    }
+
     /** 그 청크가 이 region 에 올라와 있는가(칸 조회 캐시를 쓴다 — 소유 스레드 전용). */
     public boolean hasChunk(int chunkX, int chunkZ) { return chunk(chunkX, chunkZ) != null; }
 

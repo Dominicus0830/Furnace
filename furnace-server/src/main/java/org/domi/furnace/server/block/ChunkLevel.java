@@ -754,6 +754,8 @@ public abstract class ChunkLevel implements BlockLevel {
             attachCustomBlockEntity(col, pos, attachEntry, CustomBlockHooks.get());
             attachEntry = null;
         }
+        var xray = antiXray();
+        if (xray != null) antiXrayBlockChanged(xray, col, pos, old, state);
         markDirty(pos.x() >> 4, pos.z() >> 4);
         if (col.light() != null && org.domi.furnace.server.light.LightTables.hasDifferentLightProperties(old, state)) {
             lightEngine().blockChanged(pos.x(), pos.y(), pos.z());   // 하늘빛 원천을 고치고 검사를 건다(계산은 틱 끝 runLightUpdates)
@@ -1372,13 +1374,55 @@ public abstract class ChunkLevel implements BlockLevel {
         boolean test(int chunkX, int chunkZ);
     }
 
+    // ------------------------------------------------------------------ 엑스레이 막기(드러난 칸 다시 보내기)
+
+    /** 이 월드의 엑스레이 막기(꺼져 있으면 null). */
+    protected org.domi.furnace.server.world.AntiXray antiXray() { return null; }
+
+    /** 칸이 막힌 블록에서 뚫린 블록으로 바뀌었으면 둘레의 가려 보낸 칸을 틱 끝에 진짜로 다시 보낸다(Paper onBlockChange). */
+    private void antiXrayBlockChanged(org.domi.furnace.server.world.AntiXray x, ChunkColumn col, Pos pos, int old, int state) {
+        if (pos.y() > x.updateMaxY()) return;
+        if (org.domi.furnace.server.world.AntiXray.looksActive()) {
+            // 옛 칸이 어떻게 보였는지는 이미 모른다 — 막혀 있던 것으로 본다
+            if (x.solid(CustomBlockHooks.clientState(col, pos.x() & 15, pos.y(), pos.z() & 15, state))) return;
+        } else if (!x.solid(old) || x.solid(state)) {
+            return;
+        }
+        antiXrayReveal(x, pos);
+    }
+
+    /** 플레이어가 칸을 때리기 시작·그만뒀다(Paper onPlayerLeftClickBlock): 부수기 전에 둘레를 미리 진짜로 보낸다. */
+    @Override
+    public void antiXrayLeftClick(Pos pos) {
+        var x = antiXray();
+        if (x != null && pos.y() <= x.updateMaxY()) antiXrayReveal(x, pos);
+    }
+
+    private void antiXrayReveal(org.domi.furnace.server.world.AntiXray x, Pos pos) {
+        int r = x.radius();
+        for (int dy = -r; dy <= r; dy++) {
+            int y = pos.y() + dy;
+            if (isOutsideBuildHeight(y)) continue;
+            int rz = r - Math.abs(dy);
+            for (int dz = -rz; dz <= rz; dz++) {
+                int rx = rz - Math.abs(dz);
+                for (int dx = -rx; dx <= rx; dx++) {
+                    if ((dx | dy | dz) == 0) continue;
+                    int bx = pos.x() + dx, bz = pos.z() + dz;
+                    ChunkColumn col = chunk(bx >> 4, bz >> 4);
+                    if (col != null && x.hides(col.getBlock(bx & 15, y, bz & 15))) markChanged(new Pos(bx, y, bz));
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ 변경 방송(바닐라 ChunkHolder.blockChanged / broadcastChanges)
 
     /** 마지막에 표시한 구역 — 한 번에 많은 칸이 바뀌면 거의 늘 같은 구역이다. changed 에서 무엇이든 빠지면 비운다. */
     private SectionChanges lastChanged;
     private long lastChangedKey;
 
-    private void markChanged(Pos pos) {
+    protected final void markChanged(Pos pos) {
         int cx = pos.x() >> 4, cz = pos.z() >> 4, sy = pos.y() >> 4;
         long key = ((long) cx & 0x3FFFFF) << 42 | ((long) cz & 0x3FFFFF) << 20 | (long) sy & 0xFFFFF;
         short local = (short) ((pos.x() & 15) << 8 | (pos.z() & 15) << 4 | pos.y() & 15);

@@ -2054,6 +2054,9 @@ public final class ServerCore {
         public int maxChainedNeighborUpdates() { return settings.get().maxChainedNeighborUpdates; }
         public void forEachPlayer(java.util.function.Consumer<Player> c) { world.forEachPlayerHere(c); }
         public void forEachConnectedPlayer(java.util.function.Consumer<Player> c) { world.forEachConnectedPlayerHere(c); }
+
+        @Override
+        public boolean antiXrayBypass(Player p) { return pluginHost != null && pluginHost.player(p).hasPermission("paper.antixray.bypass"); }
         public org.domi.furnace.server.world.PlayerRoster.Level playerIndex() { return world.playerIndex(); }
         public boolean biomeIs(int x, int y, int z, String tag) {
             String b = lootWorld.biomeAt(x, y, z);
@@ -2309,6 +2312,7 @@ public final class ServerCore {
                 if (!worldName(w).equals(c.world())) continue;
                 configuredDistances(w, c.keys());
                 applyWorldDistances(w);
+                w.gameChanged();
             }
         });
     }

@@ -735,6 +735,7 @@ public final class Region {
                 : world.worldSource().generate(cp.x(), cp.z());
         c.promotePendingBlockEntities(cp.x(), cp.z(), true);
         world.putChunk(cp.x(), cp.z(), c);
+        level().antiXrayChunkArrived(cp.x(), cp.z(), false);
         level().lightNewChunk(cp.x(), cp.z());
         level().runLightUpdates();
         level().raids().claim(cp.x(), cp.z());   // raids.dat 에서 이 청크가 중심인 습격
@@ -925,6 +926,7 @@ public final class Region {
         long t0 = Regionizer.STATS ? System.nanoTime() : 0L;
         if (col.dirty()) dirtyChunks.add(cp);
         world.putChunk(cp.x(), cp.z(), col);
+        level().antiXrayChunkArrived(cp.x(), cp.z(), false);
         // 저장돼 있던 예약 틱을 다시 건다(남은 틱 기준). 바닐라는 청크 컨테이너가 생길 때부터 저장 예약(pendingTicks)이 (칸, 종류) 집합에
         // 들어 있어 그 뒤 같은 (칸, 종류) 새 예약을 버린다 — 그래서 블록 엔티티·엔티티를 올리기 전, 청크를 넣자마자 건다.
         if (col.extraNbt() != null && (col.extraNbt().contains("block_ticks") || col.extraNbt().contains("fluid_ticks"))) {
@@ -1072,10 +1074,11 @@ public final class Region {
      */
     public void resendChunk(ChunkPos cp) {
         world.assertOwns(this);
+        level().antiXrayChunkArrived(cp.x(), cp.z(), true);   // 통째로 바뀌었을 수 있다 — 이웃 청크의 맞닿은 칸도
         for (Player p : new ArrayList<>(world.subscribers(cp))) {
             World.Subscription sub = world.resubscribeIfPresent(cp, p);
             if (sub == null) continue;
-            world.serializedChunkBody(cp, true).thenAccept(body -> {
+            world.serializedChunkBodyFor(cp, true, world.seesThroughAntiXray(p)).thenAccept(body -> {
                 if (!world.isSubscribed(cp, p, sub)) return;
                 p.send(LevelChunkWithLight.ofShared(body));
                 world.chunkDelivered(cp, p, sub);
@@ -4541,6 +4544,7 @@ public final class Region {
         int scanned = 0;
         // 바닐라 ChunkMap.skipPlayer: 청크를 만들지 않는 관전자는 미리 불러오기(생성·디스크 로드)를 걸지 않고 이미 로드된 것만 받는다
         boolean loadedOnly = skipsGeneration(p);
+        boolean plain = world.seesThroughAntiXray(p);
         var it = p.pendingChunks().iterator();
         while (it.hasNext() && (batch.size() < budget || (loadSlots > 0 && genMisses < GEN_FULL_SCAN) || bodySlots > 0) && scanned++ < AUTO_SCAN_LIMIT) {
             ChunkPos cp = it.next();
@@ -4550,7 +4554,7 @@ public final class Region {
                 // 바닐라 PlayerChunkSender 처럼 배치는 한 틱 안에 Start → 청크 → Finished 로 끝나야 한다(클라이언트가 그 시간으로 속도를 정한다).
                 // 본문이 아직 없으면 직렬화만 걸어 두고 다음 틱에 보낸다. 다른 region 청크는 예전처럼 배치 안에서 기다린다(드묾).
                 int body = mine(Regionizer.chunkKey(cp.x(), cp.z()))
-                        ? world.chunkBodyReadyOrPrefetch(cp, room, syncBodiesLeft > 0, loadedOnly ? null : p.pendingChunks(), tickCount) : World.BODY_READY;
+                        ? world.chunkBodyReadyOrPrefetch(cp, room, syncBodiesLeft > 0, loadedOnly ? null : p.pendingChunks(), tickCount, plain) : World.BODY_READY;
                 if (body == World.BODY_SYNC) syncBodiesLeft--;
                 if (room && body != World.BODY_PENDING) {
                     batch.add(cp);
@@ -4597,6 +4601,7 @@ public final class Region {
         // 실제 전송 수(stale 드롭으로 batch.size와 다를 수 있음) — ChunkBatchFinished에 정확히 보고.
         java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
         List<CompletableFuture<?>> sends = new ArrayList<>(batch.size());
+        boolean plain = world.seesThroughAntiXray(p);
         for (ChunkPos cp : batch) {
             // 구독은 updateChunks에서 큐에 넣을 때 했다. 이 구독이 청크 전달 전까지 블록 변경을 보류한다.
             World.Subscription existing = world.subscriptionOf(cp, p);
@@ -4607,7 +4612,7 @@ public final class Region {
             final World.Subscription sub = existing;
             if (sub == null) continue;   // 그 사이 언로드됨 — 보낼 것 없음
             p.chunkSendsInFlight().incrementAndGet();
-            CompletableFuture<byte[]> bodyF = world.serializedChunkBody(cp, inline);
+            CompletableFuture<byte[]> bodyF = world.serializedChunkBodyFor(cp, inline, plain);
             if (ChunkTrace.ON && bodyF.isDone()) traceCached.incrementAndGet();
             CompletableFuture<?> f = bodyF
                     .whenComplete((b, ex) -> p.chunkSendsInFlight().decrementAndGet())
