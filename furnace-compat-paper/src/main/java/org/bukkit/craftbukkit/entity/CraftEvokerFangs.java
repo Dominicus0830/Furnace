@@ -7,6 +7,9 @@ public class CraftEvokerFangs extends org.bukkit.craftbukkit.entity.CraftEntity 
 
     public CraftEvokerFangs(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftEvokerFangs(server, entity)}. */
+    public CraftEvokerFangs(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.EvokerFangs entity) { super(server, entity); }
+
     @Override
     public org.bukkit.entity.LivingEntity getOwner() {
         java.util.UUID id = org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), S, org.domi.furnace.api.entity.EvokerFangsState::ownerUuid, null, "EvokerFangs#getOwner");

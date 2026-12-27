@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftCod extends io.papermc.paper.entity.PaperSchoolableFish implements org.bukkit.entity.Cod {
 
     public CraftCod(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftCod(server, entity)}. */
+    public CraftCod(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Cod entity) { super(server, entity); }
 }

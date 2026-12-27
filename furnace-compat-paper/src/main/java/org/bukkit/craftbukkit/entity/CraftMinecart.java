@@ -9,6 +9,9 @@ public abstract class CraftMinecart extends org.bukkit.craftbukkit.entity.CraftV
 
     protected CraftMinecart(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftMinecart(server, entity)}. */
+    public CraftMinecart(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.AbstractMinecart entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.VehicleState> V = org.domi.furnace.api.entity.VehicleState.class;
 
     @Override

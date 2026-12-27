@@ -11,6 +11,9 @@ public class CraftEnderman extends org.bukkit.craftbukkit.entity.CraftMonster im
 
     public CraftEnderman(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftEnderman(server, entity)}. */
+    public CraftEnderman(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.EnderMan entity) { super(server, entity); }
+
     @Override
     public org.bukkit.block.data.BlockData getCarriedBlock() {
         org.domi.furnace.api.world.BlockData d = EntityStates.read(furnaceHandle(), M, MobState::endermanCarried, null, "Enderman#getCarriedBlock");

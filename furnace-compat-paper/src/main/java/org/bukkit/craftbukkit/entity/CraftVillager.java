@@ -10,6 +10,9 @@ public class CraftVillager extends org.bukkit.craftbukkit.entity.CraftAbstractVi
 
     public CraftVillager(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftVillager(server, entity)}. */
+    public CraftVillager(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.npc.Villager entity) { super(server, entity); }
+
     public static Profession nmsToBukkitProfession(net.minecraft.world.entity.npc.VillagerProfession nms) {
         return Profession.valueOf(net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(nms).getPath().toUpperCase(java.util.Locale.ROOT));
     }

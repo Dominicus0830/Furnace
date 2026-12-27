@@ -5,6 +5,9 @@ public class CraftSheep extends org.bukkit.craftbukkit.entity.CraftAnimals imple
 
     public CraftSheep(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftSheep(server, entity)}. */
+    public CraftSheep(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Sheep entity) { super(server, entity); }
+
     @Override
     public boolean isSheared() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.MobState::shearSheared, false, "Shearable#isSheared"); }
 

@@ -8,6 +8,9 @@ public class CraftGhast extends org.bukkit.craftbukkit.entity.CraftFlying implem
 
     public CraftGhast(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftGhast(server, entity)}. */
+    public CraftGhast(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Ghast entity) { super(server, entity); }
+
     @Override public boolean isCharging() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::ghastCharging, false, "Ghast#isCharging"); }
 
     @Override public void setCharging(boolean charging) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setGhastCharging(charging), "Ghast#setCharging"); }

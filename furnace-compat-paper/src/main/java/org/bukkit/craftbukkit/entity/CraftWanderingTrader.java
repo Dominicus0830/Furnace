@@ -5,6 +5,9 @@ public class CraftWanderingTrader extends org.bukkit.craftbukkit.entity.CraftAbs
 
     public CraftWanderingTrader(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftWanderingTrader(server, entity)}. */
+    public CraftWanderingTrader(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.npc.WanderingTrader entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     @Override public int getDespawnDelay() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), M, org.domi.furnace.api.entity.MobState::wanderingTraderDespawnDelay, 0, "WanderingTrader#getDespawnDelay"); }
