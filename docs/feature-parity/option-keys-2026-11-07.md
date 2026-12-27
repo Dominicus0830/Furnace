@@ -123,6 +123,26 @@
 | `commands.log` | ON/OFF | true | true\|false | 친 명령 콘솔 기록(spigot.yml) |  |
 | `commands.spam-exclusions` | 글 | /skill | 쉼표 목록 | 도배 검사에서 뺄 글머리(spigot.yml) |  |
 | `commands.silent-commandblock-console` | ON/OFF | false | true\|false | 명령 알림 콘솔 기록 끔(spigot.yml) |  |
+| `messages.kick.authentication-servers-down` | 글 | (빈 값) | 글자 | 로그인 서버에 닿지 못할 때의 문구(& 색 코드). 비우면 바닐라 문구 |  |
+| `messages.kick.connection-throttle` | 글 | (빈 값) | 글자 | 너무 빨리 다시 접속할 때의 문구. 비우면 기본 문구 |  |
+| `messages.kick.flying-player` | 글 | (빈 값) | 글자 | 비행이 꺼진 서버에서 떠 있어 내보낼 때의 문구. 비우면 바닐라 문구 |  |
+| `messages.kick.flying-vehicle` | 글 | (빈 값) | 글자 | 탈것이 오래 떠 있어 내보낼 때의 문구. 비우면 바닐라 문구 |  |
+| `messages.no-permission` | 글 | (빈 값) | 글자 | 플러그인 명령 권한이 없을 때의 문구. 비우면 Bukkit 기본 문구 |  |
+| `messages.use-display-name-in-quit-message` | ON/OFF | true | true\|false | 나감 알림에 표시 이름을 쓴다(바닐라). false 면 계정 이름 |  |
+| `commands.time-command-affects-all-worlds` | ON/OFF | false | true\|false | true 면 /time set·add 가 모든 월드의 시각을 바꾼다 |  |
+| `commands.suggest-player-names-when-null-tab-completions` | ON/OFF | true | true\|false | 플러그인 자동완성이 아무것도 안 주면 접속자 이름을 보여 준다 |  |
+| `unsupported-settings.perform-username-validation` | ON/OFF | true | true\|false | 접속 이름의 글자·길이 검사(바닐라). false 는 위험하다 |  |
+| `misc.compression-level` | 수 | -1 | -1~9 | 패킷 압축 세기 1~9(-1 = 기본 6, 0 = 압축 안 함) |  |
+| `netty-threads` | 수 | 0 | 0~1024 | 네트워크 입출력 스레드 수(0 = 자동). 다시 켜야 적용 |  |
+| `warn-on-overload` | ON/OFF | true | true\|false | 서버가 밀리면 "Can't keep up" 경고를 남긴다 |  |
+| `query.plugins` | ON/OFF | true | true\|false | GS4 조회 답에 플러그인 목록을 싣는다 |  |
+| `player-auto-save.rate` | 수 | -1 | -1 이상 | 플레이어 저장 주기(틱). -1 이면 autosave-ticks 를 따른다 |  |
+| `console.has-all-permissions` | ON/OFF | false | true\|false | 콘솔이 모든 플러그인 권한을 가진다 |  |
+| `user-cache-size` | 수 | 1000 | 1 이상 | usercache.json 에 남기는 이름 수 |  |
+| `save-user-cache-on-stop-only` | ON/OFF | false | true\|false | usercache.json 을 끌 때만 쓴다 |  |
+| `stats.forced-stats` | 글 | (빈 값) | 글자 | 접속할 때 덮는 통계. 예: minecraft:time_since_rest=0 (쉼표로 여러 개) |  |
+| `misc.use-alternative-luck-formula` | ON/OFF | false | true\|false | 전리품 행운 계산을 Paper 의 다른 식으로 한다 |  |
+| `minimum-api` | 글 | none | 글자 | 이보다 낮은 api-version 플러그인은 켜지 않는다(예: 1.13). none = 모두 켠다 |  |
 | `log-villager-deaths` | ON/OFF | true | true\|false | 주민 죽음 기록(spigot.yml) |  |
 | `log-named-deaths` | ON/OFF | true | true\|false | 이름 붙은 개체 죽음 기록(spigot.yml) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |

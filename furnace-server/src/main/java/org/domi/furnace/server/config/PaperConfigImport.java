@@ -744,6 +744,81 @@ public final class PaperConfigImport {
             flag(SPIGOT, "commands.silent-commandblock-console", PaperSettings.SILENT_COMMAND_BLOCKS, d.silentCommandBlockConsole());
             flag(SPIGOT, "settings.log-villager-deaths", PaperSettings.LOG_VILLAGER_DEATHS, d.logVillagerDeaths());
             flag(SPIGOT, "settings.log-named-deaths", PaperSettings.LOG_NAMED_DEATHS, d.logNamedDeaths());
+
+            miniMessage("messages.kick.authentication-servers-down", PaperSettings.AUTH_DOWN, "<lang:multiplayer.disconnect.authservers_down>");
+            miniMessage("messages.kick.connection-throttle", PaperSettings.THROTTLED, "Connection throttled! Please wait before reconnecting.");
+            miniMessage("messages.kick.flying-player", PaperSettings.FLYING, "<lang:multiplayer.disconnect.flying>");
+            miniMessage("messages.kick.flying-vehicle", PaperSettings.FLYING_RIDE, "<lang:multiplayer.disconnect.flying>");
+            miniMessage("messages.no-permission", PaperSettings.NO_PERMISSION,
+                    "<red>I'm sorry, but you do not have permission to perform this command. Please contact the server administrators if you believe that this is in error.");
+            flag(PAPER_GLOBAL, PaperSettings.QUIT_DISPLAY_NAME, PaperSettings.QUIT_DISPLAY_NAME, d.displayNameInQuit());
+            flag(PAPER_GLOBAL, PaperSettings.TIME_ALL_WORLDS, PaperSettings.TIME_ALL_WORLDS, d.timeAllWorlds());
+            flag(PAPER_GLOBAL, PaperSettings.SUGGEST_NAMES, PaperSettings.SUGGEST_NAMES, d.suggestPlayersOnNull());
+            flag(PAPER_GLOBAL, PaperSettings.NAME_CHECK, PaperSettings.NAME_CHECK, d.usernameValidation());
+            Object compression = val(PAPER_GLOBAL, "misc.compression-level");
+            if ("default".equals(String.valueOf(compression))) {
+                keptDefault(PAPER_GLOBAL, "misc.compression-level", compression, PaperSettings.COMPRESSION_LEVEL, "-1", Lang.t("paperimport.same-as-furnace-default"));
+            } else {
+                number(PAPER_GLOBAL, "misc.compression-level", PaperSettings.COMPRESSION_LEVEL, d.compressionLevel(), -1, 9);
+            }
+            Object netty = val(SPIGOT, "settings.netty-threads");
+            if (netty instanceof Number n && n.intValue() == 4) {   // Spigot 이 파일에 적어 두는 기본값: Furnace 는 코어 수에 맞춘다
+                keptDefault(SPIGOT, "settings.netty-threads", netty, PaperSettings.NETTY_THREADS, "0", Lang.t("paperimport.netty-default"));
+            } else {
+                number(SPIGOT, "settings.netty-threads", PaperSettings.NETTY_THREADS, d.nettyThreads(), 0, 1024);
+            }
+            flag(BUKKIT, "settings.warn-on-overload", PaperSettings.WARN_OVERLOAD, d.warnOnOverload());
+            flag(BUKKIT, "settings.query-plugins", PaperSettings.QUERY_PLUGINS, d.queryPlugins());
+            text(BUKKIT, "settings.minimum-api", PaperSettings.MINIMUM_API, d.minimumApi());
+            number(PAPER_GLOBAL, "player-auto-save.rate", PaperSettings.PLAYER_SAVE_RATE, d.playerSaveRate(), -1, Integer.MAX_VALUE);
+            flag(PAPER_GLOBAL, PaperSettings.CONSOLE_ALL, PaperSettings.CONSOLE_ALL, d.consoleAllPermissions());
+            number(SPIGOT, "settings.user-cache-size", PaperSettings.USER_CACHE_SIZE, d.userCacheSize(), 0, Integer.MAX_VALUE);
+            flag(SPIGOT, "settings.save-user-cache-on-stop-only", PaperSettings.USER_CACHE_ON_STOP, d.userCacheOnStopOnly());
+            forcedStats();
+            flag(PAPER_GLOBAL, PaperSettings.ALT_LUCK, PaperSettings.ALT_LUCK, d.alternativeLuck());
+        }
+
+        /** Paper 의 MiniMessage 문구: 기본값이면 그대로, 색·꾸밈 태그만 있으면 & 코드로 바꾸고, 그 밖의 태그는 직접 확인. */
+        private void miniMessage(String key, String furnaceKey, String paperDefault) {
+            Object raw = val(PAPER_GLOBAL, key);
+            if (raw == null) return;
+            String v = String.valueOf(raw);
+            if (v.equals(paperDefault)) {
+                keptDefault(PAPER_GLOBAL, key, raw, furnaceKey, "", Lang.t("paperimport.same-as-furnace-default"));
+                return;
+            }
+            String converted = legacyColors(v);
+            if (converted == null) manual(PAPER_GLOBAL, key, raw, furnaceKey, Lang.t("paperimport.minimessage"));
+            else imp(PAPER_GLOBAL, key, raw, furnaceKey, converted, Lang.t("paperimport.same-meaning"));
+        }
+
+        private static final List<String> TAG_NAMES = List.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple",
+                "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white",
+                "obfuscated", "bold", "strikethrough", "underlined", "italic", "reset");
+        private static final String TAG_CODES = "0123456789abcdefklmnor";
+
+        private static String legacyColors(String text) {
+            String out = text.replace("<newline>", "\\n").replace("\n", "\\n");
+            for (int i = 0; i < TAG_NAMES.size(); i++) {
+                out = out.replace("<" + TAG_NAMES.get(i) + ">", "&" + TAG_CODES.charAt(i)).replace("</" + TAG_NAMES.get(i) + ">", "&r");
+            }
+            return out.indexOf('<') < 0 ? out : null;
+        }
+
+        /** spigot.yml stats.forced-stats 칸(이름: 값) → "이름=값,…". */
+        private void forcedStats() {
+            val(SPIGOT, "stats.forced-stats");
+            ConfigSection doc = docs.get(SPIGOT);
+            if (doc == null || !(doc.get("stats.forced-stats") instanceof ConfigSection section)) return;
+            StringBuilder out = new StringBuilder();
+            for (String name : section.keys(false)) {
+                Object v = val(SPIGOT, "stats.forced-stats." + name);
+                if (!(v instanceof Number n)) continue;
+                if (!out.isEmpty()) out.append(',');
+                out.append(name).append('=').append(n.intValue());
+            }
+            if (out.isEmpty()) keptDefault(SPIGOT, "stats.forced-stats", "{}", PaperSettings.FORCED_STATS, "", Lang.t("paperimport.same-as-furnace-default"));
+            else imp(SPIGOT, "stats.forced-stats", out.toString(), PaperSettings.FORCED_STATS, out.toString(), Lang.t("paperimport.same-meaning"));
         }
 
         private void text(String file, String key, String furnaceKey, String def) {
@@ -864,7 +939,6 @@ public final class PaperConfigImport {
             unsupported(BUKKIT, "database", Lang.t("paperimport.database"));
             unsupported(BUKKIT, "worlds", Lang.t("paperimport.worlds-other"));   // 위 worldGenerators 가 옮긴 칸은 이미 처리됨 — 남은 칸(다른 설정)만
 
-            unsupported(SPIGOT, "settings.netty-threads", Lang.t("paperimport.settings-netty-threads"));
             unsupported(SPIGOT, "settings.restart-on-crash", Lang.t("paperimport.settings-restart-on-crash"));
             unsupported(SPIGOT, "settings.restart-script", Lang.t("paperimport.settings-restart-script"));
             unsupported(SPIGOT, "settings.player-shuffle", Lang.t("paperimport.settings-player-shuffle"));

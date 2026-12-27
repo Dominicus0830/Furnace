@@ -729,7 +729,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // Paper: 버전·포워딩 검사보다 먼저. 프록시(Velocity·BungeeCord) 뒤에서는 모두 같은 주소라 제한하지 않는다(CraftServer#getConnectionThrottle = -1)
         if (!login.bungeecord && login.velocity == null && clientAddress(ctx) instanceof java.net.InetSocketAddress isa
                 && login.throttle.tooSoon(isa.getAddress(), System.currentTimeMillis(), login.limits().reconnectThrottle())) {
-            disconnect(ctx, Text.text(ReconnectThrottle.KICK));
+            disconnect(ctx, org.domi.furnace.server.config.PaperSettings.message(org.domi.furnace.server.config.PaperSettings.current().throttleMessage(), Text.text(ReconnectThrottle.KICK)));
             return;
         }
         int protocolVersion = hs.protocolVersion();
@@ -796,7 +796,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.LOGIN_SERVERBOUND_HELLO -> { // Login Start(Hello)
                 if (loginPhase != LoginPhase.HELLO) { protocolError(ctx, "Unexpected hello packet"); return; }
                 LoginStart start = LoginStart.read(frame);
-                if (!isValidPlayerName(start.name())) { protocolError(ctx, "Invalid characters in username"); return; }
+                if (org.domi.furnace.server.config.PaperSettings.current().usernameValidation() && !isValidPlayerName(start.name())) { protocolError(ctx, "Invalid characters in username"); return; }
                 this.playerName = start.name();
                 info.name = start.name();
                 if (login.velocity != null) {
@@ -1292,7 +1292,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         login.sessions.hasJoinedServer(name, serverIdHash, ip).whenComplete((profile, err) -> ctx.executor().execute(() -> {
             if (!ctx.channel().isActive()) return;
             if (err != null) {
-                disconnect(ctx, Text.translatable("multiplayer.disconnect.authservers_down"));
+                disconnect(ctx, org.domi.furnace.server.config.PaperSettings.message(org.domi.furnace.server.config.PaperSettings.current().authServersDownMessage(), Text.translatable("multiplayer.disconnect.authservers_down")));
                 log.error("Couldn't verify username because servers are unavailable");
             } else if (profile.isEmpty()) {
                 disconnect(ctx, Text.translatable("multiplayer.disconnect.unverified_username"));
@@ -6794,7 +6794,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         if (core != null) {
             msg = plugin != null && plugin.message != null ? plugin.message : p.hasKickLeaveMessage() ? p.kickLeaveMessage()   // 플러그인 PlayerKickEvent#leaveMessage
-                    : Text.translatable("multiplayer.player.left", p.displayName()).color(org.domi.furnace.api.text.NamedTextColor.YELLOW);
+                    : Text.translatable("multiplayer.player.left", org.domi.furnace.server.config.PaperSettings.current().displayNameInQuit() ? p.displayName() : Text.text(p.name())).color(org.domi.furnace.api.text.NamedTextColor.YELLOW);
             if (core.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerQuitEvent.class)) {
                 quitEventRunning = true;
                 try {
@@ -6990,8 +6990,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 자동저장 주기(autosave-ticks)마다 접속 중인 플레이어를 저장한다. 연결이 닫히면 멈춘다. */
     private void scheduleAutosave(ChannelHandlerContext c) {
-        long periodMs = Math.max(50L, (long) Math.min(world.autosaveTicks(), Integer.MAX_VALUE / 100) * 50L);
-        if (world.autosaveTicks() == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
+        int rate = org.domi.furnace.server.config.PaperSettings.current().playerSaveRate();   // -1 = 청크 자동 저장 주기를 따른다
+        int every = rate > 0 ? rate : world.autosaveTicks();
+        long periodMs = Math.max(50L, (long) Math.min(every, Integer.MAX_VALUE / 100) * 50L);
+        if (every == Integer.MAX_VALUE) return;   // 비활성(테스트 기본)
         autosaveTimer = c.executor().schedule(() -> {
             if (!c.channel().isActive()) return;
             afterDeath(c, this::savePlayerSnapshot);

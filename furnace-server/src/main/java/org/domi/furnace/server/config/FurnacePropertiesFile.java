@@ -175,7 +175,27 @@ public final class FurnacePropertiesFile {
                 opt(PaperSettings.SPAM_EXCLUSIONS, ps.spamExclusions(), "cfg.help.commands.spam-exclusions"),
                 opt(PaperSettings.SILENT_COMMAND_BLOCKS, ps.silentCommandBlockConsole(), "cfg.help.commands.silent-commandblock-console"),
                 opt(PaperSettings.LOG_VILLAGER_DEATHS, ps.logVillagerDeaths(), "cfg.help.log-villager-deaths"),
-                opt(PaperSettings.LOG_NAMED_DEATHS, ps.logNamedDeaths(), "cfg.help.log-named-deaths")
+                opt(PaperSettings.LOG_NAMED_DEATHS, ps.logNamedDeaths(), "cfg.help.log-named-deaths"),
+                opt(PaperSettings.AUTH_DOWN, ps.authServersDownMessage(), "cfg.help.messages.kick.authentication-servers-down"),
+                opt(PaperSettings.THROTTLED, ps.throttleMessage(), "cfg.help.messages.kick.connection-throttle"),
+                opt(PaperSettings.FLYING, ps.flyingPlayerMessage(), "cfg.help.messages.kick.flying-player"),
+                opt(PaperSettings.FLYING_RIDE, ps.flyingVehicleMessage(), "cfg.help.messages.kick.flying-vehicle"),
+                opt(PaperSettings.NO_PERMISSION, ps.noPermissionMessage(), "cfg.help.messages.no-permission"),
+                opt(PaperSettings.QUIT_DISPLAY_NAME, ps.displayNameInQuit(), "cfg.help.messages.use-display-name-in-quit-message"),
+                opt(PaperSettings.TIME_ALL_WORLDS, ps.timeAllWorlds(), "cfg.help.commands.time-command-affects-all-worlds"),
+                opt(PaperSettings.SUGGEST_NAMES, ps.suggestPlayersOnNull(), "cfg.help.commands.suggest-player-names-when-null-tab-completions"),
+                opt(PaperSettings.NAME_CHECK, ps.usernameValidation(), "cfg.help.unsupported-settings.perform-username-validation"),
+                opt(PaperSettings.COMPRESSION_LEVEL, ps.compressionLevel(), "cfg.help.misc.compression-level"),
+                opt(PaperSettings.NETTY_THREADS, ps.nettyThreads(), "cfg.help.netty-threads"),
+                opt(PaperSettings.WARN_OVERLOAD, ps.warnOnOverload(), "cfg.help.warn-on-overload"),
+                opt(PaperSettings.QUERY_PLUGINS, ps.queryPlugins(), "cfg.help.query.plugins"),
+                opt(PaperSettings.PLAYER_SAVE_RATE, ps.playerSaveRate(), "cfg.help.player-auto-save.rate"),
+                opt(PaperSettings.CONSOLE_ALL, ps.consoleAllPermissions(), "cfg.help.console.has-all-permissions"),
+                opt(PaperSettings.USER_CACHE_SIZE, ps.userCacheSize(), "cfg.help.user-cache-size"),
+                opt(PaperSettings.USER_CACHE_ON_STOP, ps.userCacheOnStopOnly(), "cfg.help.save-user-cache-on-stop-only"),
+                opt(PaperSettings.FORCED_STATS, ps.forcedStats(), "cfg.help.stats.forced-stats"),
+                opt(PaperSettings.ALT_LUCK, ps.alternativeLuck(), "cfg.help.misc.use-alternative-luck-formula"),
+                opt(PaperSettings.MINIMUM_API, ps.minimumApi(), "cfg.help.minimum-api")
         )));
         s.add(new Section(text("cfg.section.proxy"), List.of(
                 opt("velocity-secret", d.velocitySecret(), "cfg.help.velocity-secret"),

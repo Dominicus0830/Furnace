@@ -954,7 +954,7 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
             if (clientVehicleIsFloating) {
                 if (++aboveGroundVehicleTickCount > PlayerMoveValidator.MAX_FLYING_TICKS) {
                     org.slf4j.LoggerFactory.getLogger(Player.class).warn("{} was kicked for floating a vehicle too long!", name());
-                    kick(new org.domi.furnace.server.net.protocol.play.Disconnect(org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.flying")), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_VEHICLE);
+                    kick(new org.domi.furnace.server.net.protocol.play.Disconnect(org.domi.furnace.server.config.PaperSettings.message(org.domi.furnace.server.config.PaperSettings.current().flyingVehicleMessage(), org.domi.furnace.api.text.Text.translatable("multiplayer.disconnect.flying"))), org.domi.furnace.api.event.player.PlayerKickEvent.Cause.FLYING_VEHICLE);
                 }
             } else {
                 clientVehicleIsFloating = false;

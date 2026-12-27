@@ -641,6 +641,55 @@ class PaperConfigImportTest {
     }
 
     @Test
+    void paperServerWideExtrasGoToProperties(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-global.yml", """
+                messages:
+                  no-permission: "<red>권한이 <bold>없다</bold>"
+                  use-display-name-in-quit-message: false
+                  kick:
+                    connection-throttle: Connection throttled! Please wait before reconnecting.
+                    flying-player: "<hover:show_text:x>fly"
+                commands:
+                  time-command-affects-all-worlds: true
+                  suggest-player-names-when-null-tab-completions: true
+                misc:
+                  compression-level: default
+                  use-alternative-luck-formula: true
+                player-auto-save: {rate: 6000, max-per-tick: -1}
+                console: {has-all-permissions: true}
+                """);
+        write(dir, "spigot.yml", """
+                settings:
+                  netty-threads: 4
+                  user-cache-size: 200
+                  save-user-cache-on-stop-only: true
+                stats:
+                  forced-stats: {"minecraft:jump": 3, "minecraft:damage_dealt": 0}
+                """);
+        write(dir, "bukkit.yml", """
+                settings: {warn-on-overload: false, query-plugins: true, minimum-api: "1.16"}
+                """);
+        Result r = run(dir, new Properties());
+        var w = r.toWrite();
+        assertEquals("&c권한이 &l없다&r", w.get("messages.no-permission"));
+        assertEquals("false", w.get("messages.use-display-name-in-quit-message"));
+        assertEquals("true", w.get("commands.time-command-affects-all-worlds"));
+        assertEquals("true", w.get("misc.use-alternative-luck-formula"));
+        assertEquals("6000", w.get("player-auto-save.rate"));
+        assertEquals("true", w.get("console.has-all-permissions"));
+        assertEquals("200", w.get("user-cache-size"));
+        assertEquals("true", w.get("save-user-cache-on-stop-only"));
+        assertEquals("minecraft:jump=3,minecraft:damage_dealt=0", w.get("stats.forced-stats"));
+        assertEquals("false", w.get("warn-on-overload"));
+        assertEquals("1.16", w.get("minimum-api"));
+        for (String kept : new String[] {"messages.kick.connection-throttle", "misc.compression-level", "netty-threads",
+                "commands.suggest-player-names-when-null-tab-completions", "query.plugins"}) {
+            assertFalse(w.containsKey(kept), kept);
+        }
+        assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "messages.kick.flying-player"));
+    }
+
+    @Test
     void paperMobAndSpawnBehavioursGoToFurnaceYml(@TempDir Path dir) throws Exception {
         write(dir, "config/paper-world-defaults.yml", """
                 entities:
