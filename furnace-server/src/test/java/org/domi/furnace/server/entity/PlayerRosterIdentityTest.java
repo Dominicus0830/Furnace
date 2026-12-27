@@ -20,6 +20,8 @@ import java.util.function.Consumer;
 import org.domi.furnace.server.ConcurrentEmbeddedChannel;
 import org.domi.furnace.server.block.BlockPlacementTest;
 import org.domi.furnace.server.block.LevelServices;
+import org.domi.furnace.server.config.game.GameTest;
+import org.domi.furnace.server.config.game.GameValues;
 import org.domi.furnace.server.data.TagRegistries;
 import org.domi.furnace.server.entity.ai.targeting.TargetingConditions;
 import org.domi.furnace.server.identity.Differential;
@@ -220,7 +222,9 @@ class PlayerRosterIdentityTest {
             };
 
             @Override protected LevelServices services() { return services; }
+            @Override public GameValues game() { return game; }
         };
+        GameValues game = GameValues.DEFAULT;
         final Map<Integer, Player> online = new HashMap<>();
 
         public void join(Player p) {
@@ -364,7 +368,7 @@ class PlayerRosterIdentityTest {
     }
 
     /** 예전 Mob.checkDespawn(기억 없이 매번 가장 가까운 사람을 찾는다): 사라져야 하면 참. */
-    static boolean legacyCheckDespawn(Mob m, List<Player> here) {
+    static boolean legacyCheckDespawn(Mob m, List<Player> here, int hard, int soft, int idle) {
         Player nearest = null;
         double best = Double.MAX_VALUE;
         for (Player p : here) {
@@ -376,19 +380,31 @@ class PlayerRosterIdentityTest {
             }
         }
         if (nearest == null) return false;
-        boolean gone = best > 128.0 * 128.0;
-        if (m.noActionTime > 600 && m.random.nextInt(800) == 0 && best > 1024.0) gone = true;
-        else if (best < 1024.0) m.noActionTime = 0;
+        boolean gone = hard >= 0 && best > (double) hard * hard;
+        double near = soft < 0 ? 1024.0 : (double) soft * soft;
+        if (soft >= 0 && m.noActionTime > idle && m.random.nextInt(800) == 0 && best > near) gone = true;
+        else if (best < near) m.noActionTime = 0;
         return gone;
     }
 
     /** 몹의 사라짐 검사: 지난번 가까이 있던 사람을 먼저 보는 길이 매번 찾는 것과 같은 결과·같은 난수를 낸다(사람이 걷고 뛰고, 관전자가 되고, 죽고, 나가고, 다시 온다). */
     @Test
-    void despawnCheckSameAsSearchingEveryTime() {
+    void despawnCheckSameAsSearchingEveryTime() { despawnCheck(GameValues.DEFAULT, 128, 32, 600, 5000, 300); }
+
+    /** furnace.yml mob-despawn 을 바꿔도 같다: 즉시 거리가 짧은 것·긴 것·꺼진 것, 가끔 사라지기를 끈 것. */
+    @Test
+    void despawnCheckSameWithOtherSettings() {
+        for (int[] v : new int[][] {{64, 48, 610}, {20, 48, 600}, {128, 8, 0}, {-1, 32, 620}, {40, -1, 600}, {10, 16, 600}}) {
+            despawnCheck(GameTest.values("mob-despawn: {hard-distance: " + v[0] + ", soft-distance: " + v[1] + ", idle-ticks: " + v[2] + "}\n"), v[0], v[1], v[2], 1, v[0] < 0 ? 0 : 1);
+        }
+    }
+
+    private static void despawnCheck(GameValues rules, int hard, int soft, int idleLimit, int minKept, int minGone) {
         SplittableRandom r = new SplittableRandom(0xDE5);
         int kept = 0, gone = 0;
         for (int round = 0; round < 60; round++) {
             RosterSide side = new RosterSide();
+            side.game = rules;
             Scene sc = scene(r, r.nextInt(1, 40), true);
             Player[] ps = new Player[sc.n];
             for (int i = 0; i < sc.n; i++) side.join(ps[i] = newPlayer(sc, i));
@@ -418,7 +434,7 @@ class PlayerRosterIdentityTest {
                 }
                 int idle = r.nextInt(4) == 0 ? 601 + r.nextInt(50) : got.noActionTime + 1;
                 got.noActionTime = want.noActionTime = idle;
-                boolean remove = legacyCheckDespawn(want, side.list(DIMS[0]));
+                boolean remove = legacyCheckDespawn(want, side.list(DIMS[0]), hard, soft, idleLimit);
                 got.checkDespawn();
                 assertEquals(remove, got.isRemoved(), "사라짐");
                 assertEquals(want.noActionTime, got.noActionTime, "noActionTime");
@@ -427,7 +443,7 @@ class PlayerRosterIdentityTest {
                 else if (want.noActionTime == 0) kept++;
             }
         }
-        assertTrue(kept > 5000 && gone > 300, "가까운 회차 " + kept + ", 사라진 회차 " + gone);
+        assertTrue(kept >= minKept && gone >= minGone, "가까운 회차 " + kept + ", 사라진 회차 " + gone);
     }
 
     /** 격자 후보는 상자 안 플레이어를 모두 담고 목록 순서를 지킨다(같은 스레드에서 위치를 바꾼 직후에도). */

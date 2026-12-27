@@ -131,6 +131,7 @@ public abstract class Animal extends AgeableMob {
 
     /** Animal.spawnChildFromBreeding: 새끼를 낳고 부모 쿨다운(6000)·경험치. */
     public void spawnChildFromBreeding(ChunkLevel level, Animal partner) {
+        if (!org.domi.furnace.server.entity.spawn.ChunkMobLimit.hasRoomForChild(level, this)) return;   // 번식 이벤트 취소와 같다(사랑 상태 유지)
         AgeableMob child = getBreedOffspring(level, partner);
         if (child != null) {
             child.setBaby(true);
