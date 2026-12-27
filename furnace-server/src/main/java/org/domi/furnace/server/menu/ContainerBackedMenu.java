@@ -26,7 +26,7 @@ public abstract class ContainerBackedMenu extends AbstractContainerMenu {
     /** 블록 좌표, 없으면 용기 자신의 좌표(엔티티 용기는 움직인다). */
     @Override public int[] containerBlockPos() { return blockPos != null ? blockPos : container.containerPos(); }
 
-    @Override public boolean stillValid(MenuPlayer player) { return container.stillValid(player); }
+    @Override public boolean stillValid(MenuPlayer player) { return checkReachable ? container.stillValid(player) : container.stillPresent(player); }
 
     @Override public org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason invalidCloseReason() {
         return container instanceof org.domi.furnace.server.world.EntityContainer ec ? reasonForEntity(ec.entity().asEntity()) : super.invalidCloseReason();

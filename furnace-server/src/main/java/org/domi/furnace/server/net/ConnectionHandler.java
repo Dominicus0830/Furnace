@@ -2086,7 +2086,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 try (var menuHeld = p.menuLock().hold()) {
                     if (p.containerMenu() != menu) return;
                     org.domi.furnace.server.world.MenuBlockContext.runIn(region, () -> {
-                        if (bp != null && !menu.checkReachable) return;   // force 창: stillValid 가 늘 참이고 청크도 부르지 않는다(Paper)
+                        // force 작업 창: stillValid 가 늘 참이고 청크도 부르지 않는다(Paper). 용기 창은 거리만 빼고 청크·용기는 계속 본다(사라진 용기에 쓰지 않게).
+                        if (bp != null && !menu.checkReachable && !(menu instanceof org.domi.furnace.server.menu.ContainerBackedMenu)) return;
                         if (bp == null || !region.chunkLoaded(ChunkPos.ofBlock(bp[0], bp[2]))) ConnectionHandler.this.closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
                         else if (!menu.stillValid(menus)) ConnectionHandler.this.closeContainer(p, menu.invalidCloseReason());
                     });
@@ -2104,6 +2105,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
             public void openContainerAt(int x, int y, int z) {
                 onLoop(ctx, () -> ConnectionHandler.this.openContainer(x, y, z));
+            }
+
+            public void openStorageAt(int x, int y, int z) {
+                queueMenuTask(ctx, p, () -> ConnectionHandler.this.openContainer(x, y, z, null, true));
             }
 
             public void openBlockMenu(org.domi.furnace.api.menu.BlockMenu kind, int x, int y, int z, boolean force, Text title,
@@ -7300,18 +7305,21 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     private void openContainer(int x, int y, int z) { openContainer(x, y, z, null); }
 
     /** heldAtUse: 누를 때의 주 손(null 이면 지금 손). */
-    private void openContainer(int x, int y, int z, ItemStack heldAtUse) {
+    private void openContainer(int x, int y, int z, ItemStack heldAtUse) { openContainer(x, y, z, heldAtUse, false); }
+
+    /** byPlugin: 플러그인이 연 창 — 잠금·막힘·거리를 보지 않는다(Paper openInventory). */
+    private void openContainer(int x, int y, int z, ItemStack heldAtUse, boolean byPlugin) {
         Player p = player;
         if (p == null) return;
         world.submitAtChunk(ChunkPos.ofBlock(x, z), region -> {
-            OpenSpec spec = resolveOpenSpec(region, p, new org.domi.furnace.server.block.Pos(x, y, z), heldAtUse);
-            if (spec != null) org.domi.furnace.server.world.MenuBlockContext.runIn(region, () -> openResolved(p, spec, x, y, z));
+            OpenSpec spec = resolveOpenSpec(region, p, new org.domi.furnace.server.block.Pos(x, y, z), heldAtUse, byPlugin);
+            if (spec != null) org.domi.furnace.server.world.MenuBlockContext.runIn(region, () -> openResolved(p, spec, x, y, z, byPlugin));
             return null;
         });
     }
 
     /** openContainer 의 뒷부분 — 블록의 region 스레드, MenuBlockContext 안. 패킷은 menus.out(p.send) 으로 이 순서대로 나간다. */
-    private void openResolved(Player p, OpenSpec spec, int x, int y, int z) {
+    private void openResolved(Player p, OpenSpec spec, int x, int y, int z, boolean byPlugin) {
         try (var menuHeld = p.menuLock().hold()) {
             if (p.hasOpenContainer()) closeContainer(p, org.domi.furnace.api.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW);
             int containerId = p.nextContainerCounter();
@@ -7354,6 +7362,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     default -> org.domi.furnace.server.menu.ChestMenu.threeRows(containerId, inventory, c, bp, menus);   // 상자·통
                 };
             }
+            if (byPlugin) menu.checkReachable = false;
             Text shown = login.core == null ? spec.title() : login.core.gameEvents().inventoryOpen(p, menu, spec.title());
             if (shown == null) {   // 플러그인 InventoryOpenEvent 취소: Paper 처럼 연 용기의 startOpen 을 되돌린다(메뉴의 removed — 빈 커서라 stopOpen 만)
                 menu.removed(menus);
@@ -7372,7 +7381,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** region 스레드: 그 칸 용기와 짝(더블 상자)을 찾고 전리품을 풀어 OpenSpec 을 만든다(막혔거나 용기가 없으면 null). */
-    private OpenSpec resolveOpenSpec(org.domi.furnace.server.world.Region region, Player p, org.domi.furnace.server.block.Pos pos, ItemStack held) {
+    private OpenSpec resolveOpenSpec(org.domi.furnace.server.world.Region region, Player p, org.domi.furnace.server.block.Pos pos, ItemStack held, boolean byPlugin) {
         var level = region.level();
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.EnderChestBlockEntity ender) {
             if (org.domi.furnace.server.block.types.ChestBlock.isBlockedChestByBlock(level, pos)) return null;
@@ -7395,10 +7404,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         int state = level.getBlockState(pos);
         org.domi.furnace.server.block.entity.ContainerBlockEntity first = be, second = null;
         if (org.domi.furnace.server.block.B.behavior(state) instanceof org.domi.furnace.server.block.types.ChestBlock chestBlock) {
-            if (org.domi.furnace.server.block.types.ChestBlock.isChestBlockedAt(level, pos)) return null;
+            if (!byPlugin && org.domi.furnace.server.block.types.ChestBlock.isChestBlockedAt(level, pos)) return null;
             var partnerPos = chestBlock.doubleChestPartner(level, pos, state);
             if (partnerPos != null) {
-                if (org.domi.furnace.server.block.types.ChestBlock.isChestBlockedAt(level, partnerPos)) return null;
+                if (!byPlugin && org.domi.furnace.server.block.types.ChestBlock.isChestBlockedAt(level, partnerPos)) return null;
                 if (level.getBlockEntity(partnerPos) instanceof org.domi.furnace.server.block.entity.ContainerBlockEntity other) {
                     // DoubleBlockCombiner: 오른쪽 상자가 첫째(칸 0..26), 왼쪽이 둘째
                     boolean selfFirst = chestBlock.isRightChest(state);
@@ -7408,8 +7417,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
         // BaseContainerBlockEntity.canOpen(잠금) — 큰 상자는 첫째부터(DoubleInventory.createMenu 의 &&), 막히면 전리품도 풀지 않는다
-        if (!canUnlock(p, held, level.world().dimension(), first.pos(), first.lock, first.displayName())) return null;
-        if (second != null && !canUnlock(p, held, level.world().dimension(), second.pos(), second.lock, second.displayName())) return null;
+        if (!byPlugin && !canUnlock(p, held, level.world().dimension(), first.pos(), first.lock, first.displayName())) return null;
+        if (!byPlugin && second != null && !canUnlock(p, held, level.world().dimension(), second.pos(), second.lock, second.displayName())) return null;
         // RandomizableContainerBlockEntity.canOpen: 전리품 표가 남은 용기는 관전자가 못 연다(풀지도 않는다) →
         // ServerPlayer.openMenu 가 메뉴 없음 + 관전자면 빨간 container.spectatorCantOpen 액션 바
         if (p.isSpectator() && (first.lootTable != null || second != null && second.lootTable != null)) {

@@ -63,7 +63,8 @@ public final class CompatInventories {
     private static CraftInventoryView typedView(CraftPlayer p, InventoryType type, org.domi.furnace.api.inventory.Inventory live, java.util.List<ItemStack> contents, int top, String key, String title,
                                                  Extras extras, org.domi.furnace.api.inventory.MerchantLink merchant) {
         java.util.function.IntPredicate writable = extras.resultWritable() ? i -> i == 0 : i -> false;
-        var cells = live != null ? live : SnapshotInventory.slots(key, contents, top, writable);
+        // 제작 창의 2×2·3×3 사본처럼 내용을 아는 이벤트 창은, 사본에 못 쓰는 칸을 지금 창에 쓴다
+        var cells = live != null ? live : SnapshotInventory.slots(key, contents, top, writable, () -> liveTop(p, key));
         var plain = new org.bukkit.craftbukkit.inventory.CraftInventory(cells, type, () -> null);   // 종류별 클래스가 없는 창 — Paper 처럼 CraftInventory 그대로
         org.bukkit.inventory.Inventory topInventory = switch (type) {
             case MERCHANT -> null;
@@ -77,8 +78,8 @@ public final class CompatInventories {
             case LECTERN -> new org.bukkit.craftbukkit.inventory.CraftInventoryLectern(cells);
             case LOOM -> new org.bukkit.craftbukkit.inventory.CraftInventoryLoom(cells);
             case STONECUTTER -> new org.bukkit.craftbukkit.inventory.CraftInventoryStonecutter(cells);
-            case GRINDSTONE -> new org.bukkit.craftbukkit.inventory.CraftInventoryGrindstone(SnapshotInventory.slots(key, contents, top));
-            case CARTOGRAPHY -> new org.bukkit.craftbukkit.inventory.CraftInventoryCartography(SnapshotInventory.slots(key, contents, top));
+            case GRINDSTONE -> new org.bukkit.craftbukkit.inventory.CraftInventoryGrindstone(cells);
+            case CARTOGRAPHY -> new org.bukkit.craftbukkit.inventory.CraftInventoryCartography(cells);
             default -> plain;
         };
         if (topInventory != null) return new CraftInventoryView(p, topInventory, type, title);

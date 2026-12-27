@@ -60,12 +60,25 @@ class StorageMenuSafetyTest {
                         if (args[0].equals("give")) p.getInventory().setItem(9, new ItemStack(Material.STONE, 5));
                         else if (args[0].equals("a")) p.openInventory(a);
                         else if (args[0].equals("b")) p.openInventory(b);
+                        else if (args[0].equals("chest")) {
+                            org.bukkit.block.Block block = p.getLocation().add(2, 2, 0).getBlock();
+                            block.setType(Material.CHEST);
+                            p.openInventory(((org.bukkit.block.Chest) block.getState()).getInventory());
+                        }
                     } catch (Throwable t) { MenuProbe.failure = t; }
                     return true;
                 }
                 // 보호 GUI: 위쪽 칸 클릭·모든 끌기를 막는다(흔한 GUI 플러그인 패턴)
                 @EventHandler public void click(InventoryClickEvent e) {
-                    if (e.getInventory() != a && e.getInventory() != b) return;
+                    if (e.getInventory() != a && e.getInventory() != b) {
+                        if (e.getRawSlot() == 13) {   // 플러그인 것이 아닌 창(놓인 상자)의 칸을 클릭 처리기 안에서 고친다
+                            try {
+                                e.getInventory().setItem(3, new ItemStack(Material.STONE, 2));
+                                log("wrote=" + e.getInventory().getItem(3).getAmount());
+                            } catch (Throwable t) { MenuProbe.failure = t; }
+                        }
+                        return;
+                    }
                     log("click=" + e.getRawSlot() + "," + e.getClick() + "," + e.getAction());
                     if (e.getRawSlot() >= 0 && e.getRawSlot() < 27) {
                         e.setCancelled(true);
@@ -130,6 +143,22 @@ class StorageMenuSafetyTest {
             tp.sync();
             assertNull(inv.getItem(2), "Paper 는 한 칸 끌기를 PICKUP InventoryClickEvent 로 내 취소된다 — 빈 칸이 그대로여야 한다. log=" + MenuProbe.LOG);
             assertTrue(MenuProbe.LOG.contains("click=2,LEFT,PLACE_ALL"), "한 칸 끌기는 그 칸 왼쪽 클릭으로 보인다: " + MenuProbe.LOG);
+        }
+    }
+
+    @Test
+    void clickHandlerWritesIntoAPlacedChestWindow() throws Exception {
+        Path jar = JarCompiler.jar(tmp.resolve("gu.jar"), YML, Map.of("gu.GuiUser", PLUGIN));
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).pluginJar(jar).start()) {
+            TestPlayer tp = server.join("Steve");
+            server.tick(2);
+            tp.command("gui chest"); tp.sync(); server.tick(5); tp.sync();
+            assertNull(MenuProbe.failure);
+            click(tp, 13, 0, 0);
+            server.tick(2);
+            tp.sync();
+            assertNull(MenuProbe.failure);
+            assertTrue(MenuProbe.LOG.contains("wrote=2"), MenuProbe.LOG.toString());
         }
     }
 

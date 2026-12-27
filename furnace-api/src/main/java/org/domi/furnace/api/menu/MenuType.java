@@ -7,7 +7,13 @@ public enum MenuType {
     /** 3×3 (발사기 모양). */
     DISPENSER("minecraft:generic_3x3", 9),
     /** 가로 5칸 깔때기 모양. */
-    HOPPER("minecraft:hopper", 5);
+    HOPPER("minecraft:hopper", 5),
+    // 아래는 창 모양만 빌리는 보관함이다(조합·제련은 하지 않는다).
+    FURNACE("minecraft:furnace", 3), BLAST_FURNACE("minecraft:blast_furnace", 3), SMOKER("minecraft:smoker", 3),
+    WORKBENCH("minecraft:crafting", 10), ENCHANTING("minecraft:enchantment", 2), BREWING("minecraft:brewing_stand", 5),
+    ANVIL("minecraft:anvil", 3), SMITHING("minecraft:smithing", 4), BEACON("minecraft:beacon", 1), LOOM("minecraft:loom", 4),
+    CARTOGRAPHY("minecraft:cartography_table", 3), GRINDSTONE("minecraft:grindstone", 3), STONECUTTER("minecraft:stonecutter", 2),
+    SHULKER_BOX("minecraft:shulker_box", 27);
 
     private final String key;
     private final int size;
@@ -22,8 +28,8 @@ public enum MenuType {
     /** 위쪽 칸 수. */
     public int size() { return size; }
 
-    /** 한 줄의 칸 수(상자 9, 발사기 3, 깔때기 5). */
-    public int columns() { return this == DISPENSER ? 3 : this == HOPPER ? 5 : 9; }
+    /** 한 줄의 칸 수(상자 9, 발사기 3, 깔때기 5, 그 밖의 작은 창은 칸 수 그대로). */
+    public int columns() { return this == DISPENSER ? 3 : this == HOPPER ? 5 : Math.min(size, 9); }
 
     public int rows() { return size / columns(); }
 

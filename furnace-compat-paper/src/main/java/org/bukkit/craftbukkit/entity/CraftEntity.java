@@ -530,7 +530,7 @@ public class CraftEntity implements Entity {
         if (t != null) return t;
         String key = handle.type();
         t = org.bukkit.Registry.ENTITY_TYPE.get(org.bukkit.NamespacedKey.fromString(key));
-        if (t == null) throw new UnsupportedFeature("Entity#getType(" + key + ")", "kind is not in the Bukkit EntityType enum (an entity added by a plugin)");
+        if (t == null) t = org.bukkit.entity.EntityType.UNKNOWN;   // Paper 처럼 enum 에 없는 종류(플러그인이 더한 엔티티)
         return kind = t;
     }
 

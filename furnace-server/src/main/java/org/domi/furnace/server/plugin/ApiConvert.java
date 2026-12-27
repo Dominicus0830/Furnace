@@ -152,6 +152,7 @@ public final class ApiConvert {
         String n = menu.getClass().getSimpleName();
         if (n.equals("InventoryMenu")) return "minecraft:player";
         if (menu instanceof org.domi.furnace.server.menu.FurnaceMenu) return menu.menuType();   // furnace · blast_furnace · smoker 는 한 클래스
+        if (menu instanceof org.domi.furnace.server.menu.ShapedMenu) return menu.menuType();   // 플러그인 보관함이 빌린 창 모양
         if (n.endsWith("Menu")) n = n.substring(0, n.length() - 4);
         StringBuilder sb = new StringBuilder("minecraft:");
         for (int i = 0; i < n.length(); i++) {

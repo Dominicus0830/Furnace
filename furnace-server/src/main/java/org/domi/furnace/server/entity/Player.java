@@ -241,6 +241,9 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         /** 그 칸 용기의 창을 연다(블록을 오른쪽 클릭한 것과 같은 길 — 잠금·이벤트·거리 검사 포함). 어느 스레드에서든. */
         default void openContainerAt(int x, int y, int z) {}
 
+        /** 플러그인이 여는 용기 창: 잠금·막힘·거리를 보지 않는다. 어느 스레드에서든. */
+        default void openStorageAt(int x, int y, int z) {}
+
         /**
          * 블록에 매인 바닐라 창(제작대·모루 등)을 (x,y,z) 칸 것으로 연다 — 연결 스레드에서 이뤄지고, 열렸으면(InventoryOpenEvent 가 안 막았으면) done 이 true.
          * force 면 열린 창은 거리·블록 검사를 하지 않는다(CraftBukkit checkReachable=false). 어느 스레드에서든.
