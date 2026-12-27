@@ -128,6 +128,44 @@ class SpawnChunkTicketTest {
         assertEquals(want, devices(ds));
     }
 
+    /** 플러그인을 켜기 전에 기다리는 Future: 다 끝나면 23x23 이 엔티티까지 모두 올라와 있다 — 켜지는 동안 새로 올라오는 스폰 청크가 없다. */
+    @Test
+    void spawnLoadsFinishWhenEveryTicketChunkIsUp() throws Exception {
+        world();
+        var loads = w.enableSpawnChunks();
+        assertEquals(23 * 23, loads.size());
+        java.util.concurrent.CompletableFuture.allOf(loads.toArray(java.util.concurrent.CompletableFuture[]::new)).get(60, TimeUnit.SECONDS);
+        for (int cz = -11; cz <= 11; cz++) {
+            for (int cx = -11; cx <= 11; cx++) {
+                var col = w.loadedChunk(cx, cz);
+                assertNotNull(col, cx + "," + cz);
+                assertTrue(col.entitiesLoaded() && col.pendingEntityLoad() == null, "엔티티까지 " + cx + "," + cz);
+            }
+        }
+        w.keepSpawnInMemory(false);
+        assertEquals(java.util.List.of(), w.enableSpawnChunks(), "스폰 청크를 끈 월드는 기다릴 것이 없다");
+    }
+
+    /** 서버가 켜지는 동안: 모든 월드(그 사이 올린 월드도)의 게임 틱은 멈추고 청크 올리기는 돈다. 놓으면 틱이 돈다. */
+    @Test
+    void startupHoldsGameTicksButLoadsChunks() throws Exception {
+        world();
+        var dims = new Dimensions();
+        dims.holdForStartup(true);
+        dims.register(w);
+        assertTrue(w.ticksHeld());
+        w.startTicking();
+        w.awaitChunk(new ChunkPos(0, 0));
+        placeDevice(0);
+        Thread.sleep(500);   // 틱이 돈다면 중계기(2틱)와 피스톤이 움직이고도 남는 시간
+        assertEquals(IDLE, device(0));
+        dims.holdForStartup(false);
+        assertFalse(w.ticksHeld());
+        w.enableSpawnChunks();
+        for (int i = 0; i < 400 && !device(0).equals(EXTENDED); i++) Thread.sleep(25);
+        assertEquals(EXTENDED, device(0));
+    }
+
     /** 티켓 범위: 올라옴 ≤ 11, 블록 틱 ≤ 10, 엔티티 틱 ≤ 9. 스폰이 바뀌면 옛 티켓을 놓고 새로 건다. */
     @Test
     void ticketFollowsSpawnMoves() throws Exception {
