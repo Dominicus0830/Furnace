@@ -102,8 +102,8 @@ final class GameLayer {
         for (String k : s.keys(false)) {
             Object kv = s.getAt(List.of(k));
             GameFile.Node kn = child(n, k);
-            TypeScope scope = TypeScope.bySection(k);
-            if (scope != null && g.scopes().contains(scope)) {
+            TypeScope scope = g.scope(k);
+            if (scope != null) {
                 if (kv == null) continue;
                 if (kv instanceof ConfigSection types) readTypes(world, g, scope, shown + "." + k, types, kn, problems, warn);
                 else warn.accept(Lang.t("game.warn.not-section", shown + "." + k + at(kn)));

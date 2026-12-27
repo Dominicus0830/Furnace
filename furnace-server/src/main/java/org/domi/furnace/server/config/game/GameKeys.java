@@ -100,6 +100,18 @@ public final class GameKeys {
     /** 꽉 찬 블록 속의 수레를 찾지 않는가. */
     public static final GameKey HOPPER_IGNORE_OCCLUDED = bool(HOPPERS, "ignore-occluding-blocks", false).add();
 
+    // ------------------------------------------------------------------ growth·block-changes: 무작위 틱으로 자라고 바뀌는 속도
+
+    private static final GameGroup GROWTH = group("growth");
+
+    /** 식물이 자라는 속도(%). 게임룰 randomTickSpeed 에 곱해진다. */
+    public static final GameKey GROWTH_SPEED = number(GROWTH, "speed-percent", 100).range(0, 10_000).by(TypeScope.PLANT).add();
+
+    private static final GameGroup BLOCK_CHANGES = group("block-changes");
+
+    /** 식물이 아닌 블록이 저절로 바뀌는 속도(%). */
+    public static final GameKey CHANGE_SPEED = number(BLOCK_CHANGES, "speed-percent", 100).range(0, 10_000).by(TypeScope.CHANGING).add();
+
     // ------------------------------------------------------------------ 만들기
 
     private static GameGroup group(String name) { return newGroup(name, false); }

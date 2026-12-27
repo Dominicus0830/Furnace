@@ -429,7 +429,7 @@ public final class GameFile {
         }
         int i = chain.size() - 1;
         while (i > 1 && chain.get(i - 1).children.size() == 1 && !hasOwnComment(lines, chain.get(i - 1))
-                && TypeScope.bySection(chain.get(i - 1).key) == null) i--;
+                && !TypeScope.isSection(chain.get(i - 1).key)) i--;
         lines.subList(chain.get(i).line, chain.get(i).end).clear();
         return String.join("\n", lines);
     }

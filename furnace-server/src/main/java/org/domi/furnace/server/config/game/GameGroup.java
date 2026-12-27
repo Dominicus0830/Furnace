@@ -33,6 +33,12 @@ public final class GameGroup {
         return s;
     }
 
+    /** 그 이름의 종류별 칸, 이 묶음에 없으면 null. */
+    TypeScope scope(String section) {
+        for (TypeScope s : scopes()) if (s.section().equals(section)) return s;
+        return null;
+    }
+
     public String helpKey() { return "game.group." + name; }
 
     @Override public String toString() { return name; }

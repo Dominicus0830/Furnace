@@ -1166,6 +1166,8 @@ public abstract class ChunkLevel implements BlockLevel {
      */
     void randomTickSections(ChunkColumn col, int x0, int z0, int randomTickSpeed) {
         ChunkSection[] sections = col.sections();
+        var game = game();
+        boolean scaled = RandomTickRates.scaled(game);
         assert col.randomTickMaskCovers() : "무작위 틱 구역 마스크가 무작위 틱 받는 구역을 놓침";
         for (int si = col.nextRandomTickingSection(0); si < sections.length; si = col.nextRandomTickingSection(si + 1)) {
             ChunkSection sec = sections[si];
@@ -1177,14 +1179,29 @@ public abstract class ChunkLevel implements BlockLevel {
                 // (바닐라는 같은 객체가 그 자리에서 바뀐다)
                 int st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);
                 BlockBehavior b = BlockBehaviors.at(this, p, st);   // 사용자 블록(바탕 상태가 무작위 틱 받는 블록이어도)은 바닐라 무작위 틱을 받지 않는다
-                if (b.isRandomlyTicking(st)) {
-                    var hook = VanillaBlockHooks.of(b, st);
-                    if (hook == null || !hook.randomTick(this, p, st)) b.randomTick(st, this, p, random);
+                if (!scaled) {
+                    randomTickCell(p, st, b);
+                    continue;
                 }
-                int f = b.getFluidState(st);
-                if (Fluids.isLava(f)) FluidTicker.randomTick(this, p, f, random);
+                if (!b.isRandomlyTicking(st) && !Fluids.isLava(b.getFluidState(st))) continue;
+                for (int left = RandomTickRates.runs(game, st, random), block = B.block(st); left > 0; left--) {
+                    randomTickCell(p, st, b);
+                    if (left == 1) break;
+                    st = sections[si].getBlock(p.x() - x0, p.y() - y0, p.z() - z0);   // 자란 만큼 상태가 바뀐다. 다른 블록이 됐으면 그만
+                    if (B.block(st) != block) break;
+                    b = BlockBehaviors.at(this, p, st);
+                }
             }
         }
+    }
+
+    private void randomTickCell(Pos p, int st, BlockBehavior b) {
+        if (b.isRandomlyTicking(st)) {
+            var hook = VanillaBlockHooks.of(b, st);
+            if (hook == null || !hook.randomTick(this, p, st)) b.randomTick(st, this, p, random);
+        }
+        int f = b.getFluidState(st);
+        if (Fluids.isLava(f)) FluidTicker.randomTick(this, p, f, random);
     }
 
     /**
