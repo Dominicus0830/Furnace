@@ -89,6 +89,27 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
             return out;
         }
 
+        /** 블록 저장소 읽기 사본(펼친 배열만 가진 섹션이면 null). 고치지 않는다. */
+        PaletteStorage packed() { return blockSrc; }
+
+        /** 한 가지 블록뿐인 섹션인가(저장 꼴 기준 — 바닐라가 비트 없이 보내는 섹션). */
+        boolean uniform() { return blockSrc != null && blockSrc.singleValueOr(-1) >= 0; }
+
+        /** 그런 블록이 있을 수도 있는가. false 면 확실히 없다. */
+        boolean mayHaveBlock(java.util.function.IntPredicate p) { return blockSrc == null || blockSrc.maybeHas(p); }
+
+        /** 블록만 바꾼 사본(클라이언트로 보낼 때만 — 개수는 진짜 값 그대로). */
+        Section withBlocks(int[] shown) { return new Section(this, shown); }
+
+        private Section(Section s, int[] shown) {
+            this.nonAirCount = s.nonAirCount;
+            this.packetNonEmpty = s.packetNonEmpty;
+            this.blockSrc = null;
+            this.biomeSrc = s.biomeSrc;
+            this.blocks = shown;
+            this.biomes = s.biomes;
+        }
+
         /** 바이옴 id 64개. 같은 배열을 돌려준다 — 고치지 않는다. */
         public int[] biomes() {
             int[] b = biomes;
