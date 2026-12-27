@@ -1446,17 +1446,6 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
             throw new UnsupportedOperationException("not an end crystal");
         }
 
-        /** 불길한 아이템 생성기는 1.21 부터라 이 판에는 해당하는 엔티티가 없다. */
-        private static UnsupportedOperationException notOminous() { return new UnsupportedOperationException("not an ominous item spawner"); }
-
-        @Override public org.domi.furnace.api.item.ItemStack ominousItem() { throw notOminous(); }
-
-        @Override public void setOminousItem(org.domi.furnace.api.item.ItemStack stack) { throw notOminous(); }
-
-        @Override public long ominousSpawnItemAfterTicks() { throw notOminous(); }
-
-        @Override public void setOminousSpawnItemAfterTicks(long ticks) { throw notOminous(); }
-
         private org.domi.furnace.server.entity.HangingEntity hanging() {
             if (e instanceof org.domi.furnace.server.entity.HangingEntity h) return h;
             throw new UnsupportedOperationException("not a hanging entity");

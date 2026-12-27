@@ -73,6 +73,10 @@ public final class PacketShimGenerator {
 
     /** 덧붙임에서 필드 나열 생성자 끝에 넣을 문장의 표지. */
     private static final String CTOR_TAIL = "//@ctor ";
+    /** 덧붙임의 {@code //@get 접근자 형식}: 스키마 형식과 다른 바닐라 접근자 반환형. */
+    private static final String GETTER_TYPE = "//@get ";
+    /** 덧붙임의 {@code //@value 필드 식}: 와이어로 나갈 값을 필드 대신 이 식으로 낸다. */
+    private static final String WIRE_VALUE = "//@value ";
 
     /** 지운 타입(Object 로). */
     private final Set<String> erased = new LinkedHashSet<>();
@@ -352,7 +356,7 @@ public final class PacketShimGenerator {
                 sb.append(vis).append(st).append(abs ? "abstract " : "").append("class ").append(name).append(impl).append(" {\n");
                 fields(sb, s.fields(), s.javaPackage(), abs ? "protected" : "private");
                 if (!s.fields().isEmpty()) ctor(sb, name, s.fields(), s.javaPackage(), abs ? "protected" : (s.publicConstructor() ? "public" : "private"), extra);
-                getters(sb, s.fields(), s.javaPackage());
+                getters(sb, s.fields(), s.javaPackage(), directives(extra, GETTER_TYPE));
             }
         }
         if (!extra.isEmpty()) sb.append('\n').append(extra);
@@ -402,7 +406,7 @@ public final class PacketShimGenerator {
                 if (BRIDGED_BODIES.contains(key)) {
                     bufCtor(sb, name, key, own, pkg);
                 }
-                getters(sb, own, pkg);
+                getters(sb, own, pkg, directives(extra, GETTER_TYPE));
                 if (inheritsPacket && own.isEmpty()) {
                     values = schema.struct(schema.resolve(p.superType().name(), pkg)).orElseThrow().fields();
                 }
@@ -414,10 +418,13 @@ public final class PacketShimGenerator {
         }
         sb.append("\n    @Override\n    public String schemaKey() { return \"").append(key).append("\"; }\n");
         sb.append("\n    @Override\n    public Object[] schemaValues() { return new Object[] {");
+        Map<String, String> wire = directives(extra, WIRE_VALUE);
         for (int i = 0; i < values.size(); i++) {
             if (i > 0) sb.append(", ");
-            sb.append(values.get(i).name());
+            String value = wire.remove(values.get(i).name());
+            sb.append(value == null ? values.get(i).name() : value);
         }
+        if (!wire.isEmpty()) throw new IllegalStateException("extras //@value names no field of " + p.binaryName() + ": " + wire.keySet());
         sb.append("}; }\n");
         if (!extra.isEmpty()) sb.append('\n').append(extra);
         sb.append(NESTED_MARK).append("}\n");
@@ -429,6 +436,16 @@ public final class PacketShimGenerator {
         if (e == null) return "";
         usedExtras.add(binaryName);
         return indent(e.strip());
+    }
+
+    /** 덧붙임에서 {@code <표시><이름> <나머지>} 줄을 이름 → 나머지로 모은다. */
+    private static Map<String, String> directives(String extra, String mark) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        extra.lines().map(String::strip).filter(l -> l.startsWith(mark)).forEach(l -> {
+            String[] kv = l.substring(mark.length()).strip().split(" ", 2);
+            if (kv.length != 2 || out.put(kv[0], kv[1]) != null) throw new IllegalArgumentException("extras file: bad or repeated line: " + l);
+        });
+        return out;
     }
 
     private String components(List<FieldDef> fields, String pkg) {
@@ -461,13 +478,15 @@ public final class PacketShimGenerator {
         sb.append("    }\n");
     }
 
-    private void getters(StringBuilder sb, List<FieldDef> fields, String pkg) {
+    private void getters(StringBuilder sb, List<FieldDef> fields, String pkg, Map<String, String> types) {
         boolean first = true;
         for (FieldDef f : fields) {
             if (f.accessor() == null) continue;
             if (first) { sb.append('\n'); first = false; }
-            sb.append("    public ").append(java(f.type(), pkg)).append(' ').append(f.accessor()).append("() { return ").append(f.name()).append("; }\n");
+            String type = types.remove(f.accessor());
+            sb.append("    public ").append(type == null ? java(f.type(), pkg) : type).append(' ').append(f.accessor()).append("() { return ").append(f.name()).append("; }\n");
         }
+        if (!types.isEmpty()) throw new IllegalStateException("extras //@get names no accessor: " + types.keySet());
     }
 
     private static void deleteTree(Path p) throws IOException {

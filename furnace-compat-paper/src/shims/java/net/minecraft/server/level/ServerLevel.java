@@ -215,11 +215,10 @@ class ServerLevel {
      * 저장 폴더 배치({@code LevelStorageSource#getStorageFolder})가 이 키로 갈린다.
      */
     public net.minecraft.resources.ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey() {
-        return switch (getWorld().furnaceHandle().environment()) {
-            case NETHER -> net.minecraft.world.level.dimension.LevelStem.NETHER;
-            case THE_END -> net.minecraft.world.level.dimension.LevelStem.END;
-            default -> net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
-        };
+        // switch 를 쓰면 컴파일러가 만드는 ServerLevel$1 이 Paper 의 같은 이름 클래스(지역 파일 자료 관리)와 겹친다
+        var environment = getWorld().furnaceHandle().environment();
+        if (environment == org.domi.furnace.api.world.WorldEnvironment.NETHER) return net.minecraft.world.level.dimension.LevelStem.NETHER;
+        return environment == org.domi.furnace.api.world.WorldEnvironment.THE_END ? net.minecraft.world.level.dimension.LevelStem.END : net.minecraft.world.level.dimension.LevelStem.OVERWORLD;
     }
 
     private volatile org.domi.furnace.compat.nms.NmsSleepStatus furnaceSleepStatus;
