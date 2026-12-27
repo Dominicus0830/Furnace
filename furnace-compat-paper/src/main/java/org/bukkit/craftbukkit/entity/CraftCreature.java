@@ -9,4 +9,7 @@ public abstract class CraftCreature extends CraftMob implements org.bukkit.entit
 
     /** 하위 종류가 부른다. */
     protected CraftCreature(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftCreature(server, entity)}. */
+    public CraftCreature(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.PathfinderMob entity) { super(server, entity); }
 }

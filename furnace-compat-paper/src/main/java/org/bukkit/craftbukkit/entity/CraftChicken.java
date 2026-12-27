@@ -8,6 +8,9 @@ public class CraftChicken extends org.bukkit.craftbukkit.entity.CraftAnimals imp
 
     public CraftChicken(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftChicken(server, entity)}. */
+    public CraftChicken(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Chicken entity) { super(server, entity); }
+
     @Override public int getEggLayTime() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::chickenEggLayTime, 0, "Chicken#getEggLayTime"); }
 
     @Override public void setEggLayTime(int eggLayTime) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setChickenEggLayTime(eggLayTime), "Chicken#setEggLayTime"); }

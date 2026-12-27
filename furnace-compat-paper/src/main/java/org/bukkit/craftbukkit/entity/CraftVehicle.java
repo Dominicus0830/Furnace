@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public abstract class CraftVehicle extends org.bukkit.craftbukkit.entity.CraftEntity implements org.bukkit.entity.Vehicle {
 
     protected CraftVehicle(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftVehicle(server, entity)}. */
+    public CraftVehicle(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.Entity entity) { super(server, entity); }
 }

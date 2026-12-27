@@ -9,6 +9,9 @@ public abstract class CraftAnimals extends CraftAgeable implements org.bukkit.en
     /** 하위 종류가 부른다. */
     protected CraftAnimals(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftAnimals(server, entity)}. */
+    public CraftAnimals(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Animal entity) { super(server, entity); }
+
     @Override
     public java.util.UUID getBreedCause() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::loveCause, null, "Animals#getBreedCause"); }
 

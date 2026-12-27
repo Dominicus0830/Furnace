@@ -8,6 +8,9 @@ public class CraftEndermite extends org.bukkit.craftbukkit.entity.CraftMonster i
 
     public CraftEndermite(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftEndermite(server, entity)}. */
+    public CraftEndermite(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Endermite entity) { super(server, entity); }
+
     @Override public int getLifetimeTicks() { return EntityStates.read(furnaceHandle(), MobState.class, MobState::endermiteLifetime, 0, "Endermite#getLifetimeTicks"); }
 
     @Override public void setLifetimeTicks(int ticks) { EntityStates.write(furnaceHandle(), MobState.class, s -> s.setEndermiteLifetime(ticks), "Endermite#setLifetimeTicks"); }

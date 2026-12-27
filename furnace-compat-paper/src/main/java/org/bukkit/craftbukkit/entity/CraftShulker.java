@@ -9,6 +9,9 @@ public class CraftShulker extends org.bukkit.craftbukkit.entity.CraftGolem imple
 
     public CraftShulker(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftShulker(server, entity)}. */
+    public CraftShulker(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Shulker entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     private static final org.bukkit.block.BlockFace[] FACES = {org.bukkit.block.BlockFace.DOWN, org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockFace.NORTH,
