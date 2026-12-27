@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.domi.furnace.server.config.Config;
 import org.domi.furnace.server.config.EntityActivationSettings;
 import org.domi.furnace.server.config.EntityHandleSettings;
 import org.domi.furnace.server.config.game.GameKey.Builder;
@@ -170,6 +171,17 @@ public final class GameKeys {
     }
 
     static final java.util.Set<GameGroup> ACTIVATION_GROUPS = java.util.Set.of(ACTIVATION), HANDLE_GROUPS = java.util.Set.of(TRACKING, MERGING, COLLISIONS);
+
+    // ------------------------------------------------------------------ view: 시야·시뮬레이션 거리(청크). 월드에 옮기는 곳은 ServerCore.configuredDistances 하나다
+
+    private static final GameGroup VIEW = group("view");
+
+    /** 이 월드에서 청크를 불러와 보내는 거리, -1 = server.properties(또는 실행 중 바꾼 서버 값). */
+    public static final GameKey VIEW_DISTANCE = integer(VIEW, "view-distance", -1).range(-1, Config.MAX_VIEW_DISTANCE).legacyWorlds("view-distance.").add();
+    /** 몹·블록이 움직이는 거리, -1 = 위와 같다. */
+    public static final GameKey SIMULATION_DISTANCE = integer(VIEW, "simulation-distance", -1).range(-1, Config.MAX_VIEW_DISTANCE).legacyWorlds("simulation-distance.").add();
+    /** 불러오는 범위는 그대로 두고 보내는 거리만, -1 = 시야 거리만큼. */
+    public static final GameKey SEND_VIEW_DISTANCE = integer(VIEW, "send-view-distance", -1).range(-1, Config.MAX_VIEW_DISTANCE).add();
 
     // ------------------------------------------------------------------ 만들기
 

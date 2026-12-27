@@ -37,6 +37,7 @@ worlds:
 | `entity-activation-range` | 플레이어에게서 먼 엔티티를 쉬게 하는 거리(`enabled: false` = 바닐라처럼 쉬지 않음) | 몹(`range`) |
 | `entity-tracking-range` | 엔티티가 보이는 거리(`enabled: false` = 바닐라 거리) | 몹(`range`) |
 | `merge-radius`, `collisions` | 아이템·경험치가 합쳐지는 거리, 몹끼리 미는 수 | |
+| `view` | 월드별 시야·시뮬레이션·보내는 거리(`-1` = `server.properties`). 자세한 규칙은 `docs/api/view-distance.md` | |
 | `growth` | 식물이 자라는 속도(%) | 자라는 블록 |
 | `block-changes` | 풀 번짐·구리 녹슮·얼음 녹음 같은 변화 속도(%) | 바뀌는 블록 |
 

@@ -77,7 +77,7 @@ public final class GameSettings {
             warn.accept(Lang.t("game.boot.write-failed", file, e.getMessage()));
         }
         List<GameLayer.Problem> problems = new ArrayList<>();
-        s.properties = GameLayer.properties(props, problems);
+        s.properties = GameLayer.properties(props, problems, warn);
         if (Files.exists(file)) {
             try {
                 s.fileLayer = parse(GameFile.read(file), problems, warn);
@@ -104,7 +104,7 @@ public final class GameSettings {
     static GameSettings ofText(String text, Properties props) {
         GameSettings s = new GameSettings(null);
         List<GameLayer.Problem> problems = new ArrayList<>();
-        s.properties = GameLayer.properties(props, problems);
+        s.properties = GameLayer.properties(props, problems, w -> {});
         s.fileLayer = parse(text, problems, w -> {});
         if (!problems.isEmpty()) throw new IllegalArgumentException(problems.toString());
         s.bootFile = s.fileLayer;
