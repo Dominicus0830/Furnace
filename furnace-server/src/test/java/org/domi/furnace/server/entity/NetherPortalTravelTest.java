@@ -185,4 +185,40 @@ class NetherPortalTravelTest {
         p.vitals().setGameMode(org.domi.furnace.server.world.GameMode.CREATIVE);
         assertTrue(org.domi.furnace.server.world.Region.canTriggerPortals(p));
     }
+
+    /** furnace.yml portals: 도착하는 월드가 정한 반경 안의 지옥문만 찾고, 네더에서는 좌표 비로 나눈다(끄면 그대로). */
+    @Test
+    void searchRadiusComesFromTheDestinationWorld() {
+        assertTrue(travelsToOverworld("portals: {search-radius: 128}\n"));
+        assertFalse(travelsToOverworld("portals: {search-radius: 3}\n"), "문은 4칸 떨어져 있다");
+        assertTrue(travelsToNether(null), "바닐라 네더 반경 16");
+        assertFalse(travelsToNether("portals: {search-radius: 64}\n"), "64 / 8 = 8 칸");
+        assertTrue(travelsToNether("portals: {search-radius: 64, scale-search-in-nether: false}\n"));
+    }
+
+    private static boolean travelsToOverworld(String yaml) {
+        var l = levels();
+        l[0].game = org.domi.furnace.server.config.game.GameTest.values(yaml);
+        l[1].game = org.domi.furnace.server.config.game.GameTest.values("portals: {search-radius: 1}\n");   // 떠나는 월드의 값은 쓰지 않는다
+        portalColumn(l[0], 85, -60, 80);
+        portalColumn(l[1], 10, -60, 10);
+        return walk(l[1], 10.5) && only(l[0], Pig.class) != null;
+    }
+
+    private static boolean travelsToNether(String yaml) {
+        var l = levels();
+        if (yaml != null) l[1].game = org.domi.furnace.server.config.game.GameTest.values(yaml);
+        portalColumn(l[1], 22, -60, 10);   // (80, 80) → (10, 10) 에서 12칸
+        portalColumn(l[0], 80, -60, 80);
+        return walk(l[0], 80.5) && only(l[1], Pig.class) != null;
+    }
+
+    private static boolean walk(DimensionTestLevel from, double at) {
+        Pig pig = new Pig(from, from.nextEntityId());
+        pig.goalSelector().removeAllGoals(g -> true);
+        pig.moveTo(at, -60.0, at, 0.0F, 0.0F);
+        from.addFreshEntity(pig);
+        from.tickEntities(3);
+        return pig.isRemoved();
+    }
 }

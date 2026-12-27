@@ -541,10 +541,12 @@ public final class SurfaceSystem {
                 int trueY = resolveConstY(vg.trueAtAndBelow()), falseY = resolveConstY(vg.falseAtAndAbove());
                 PositionalRandom factory = gradientFactoryCache.computeIfAbsent(vg.randomName(),
                     name -> randomFactory.fromHashOf(name).forkPositional());
+                int flat = flatSide(vg);
                 yield new CCond() {
                     boolean test(SurfaceContext c) {
                         if (c.blockY <= trueY) return true;
                         if (c.blockY >= falseY) return false;
+                        if (flat != 0 && flatBedrock.getAsBoolean()) return flat > 0;
                         double gradient = (double) (c.blockY - trueY) / (double) (falseY - trueY);
                         return (double) factory.at(c.blockX, c.blockY, c.blockZ).nextFloat() < (1.0 - gradient);
                     }
@@ -1016,12 +1018,28 @@ public final class SurfaceSystem {
         };
     }
 
+    /** furnace.yml world-generation.flat-bedrock. 청크를 만들 때마다 지금 값을 본다. */
+    private volatile java.util.function.BooleanSupplier flatBedrock = () -> false;
+
+    public void flatBedrock(java.util.function.BooleanSupplier on) { flatBedrock = on; }
+
+    /** 평평하게 할 때 들쭉날쭉한 층이 갖는 값: 바닥은 거짓(-1, 맨 아래 한 층만), 천장은 뒤집힌 규칙이라 참(1, 맨 위 한 층만), 기반암이 아니면 0. */
+    private static int flatSide(SurfaceRule.SurfaceCondition.VerticalGradient vg) {
+        return switch (vg.randomName()) {
+            case "minecraft:bedrock_floor" -> -1;
+            case "minecraft:bedrock_roof" -> 1;
+            default -> 0;
+        };
+    }
+
     private boolean evalVerticalGradient(SurfaceRule.SurfaceCondition.VerticalGradient vg,
                                           SurfaceContext ctx) {
         int trueY  = resolveY(vg.trueAtAndBelow(), ctx);
         int falseY = resolveY(vg.falseAtAndAbove(), ctx);
         if (ctx.blockY <= trueY)  return true;
         if (ctx.blockY >= falseY) return false;
+        int flat = flatSide(vg);
+        if (flat != 0 && flatBedrock.getAsBoolean()) return flat > 0;
         double gradient = (double)(ctx.blockY - trueY) / (double)(falseY - trueY);
         NoiseRandom rng = gradientFactoryCache
             .computeIfAbsent(vg.randomName(), name -> randomFactory.fromHashOf(name).forkPositional())

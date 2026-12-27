@@ -181,4 +181,18 @@ class GameSettingsTest {
         assertEquals(300, s.holder("world_nether").get().i(GameKeys.ITEM_DESPAWN, cobble));
         assertEquals(20, s.holder("world").get().i(GameKeys.HOPPER_TRANSFER));
     }
+
+    /** furnace.properties 가 기본값을 그대로 적어 둔 키는 바꾼 것으로 세지 않는다. */
+    @Test
+    void valuesEqualToTheDefaultAreNotChanges() {
+        var p = new Properties();
+        p.setProperty("merge-radius.item", GameKey.show(GameKeys.byPath("merge-radius.item").def));
+        p.setProperty("merge-radius.exp", "9");
+        var s = GameSettings.ofText("mob-despawn: {by-mob: {zombie: {hard-distance: 128, soft-distance: 5}}}\n", p);
+        assertFalse(s.changed(GameKeys.byPath("merge-radius.item")));
+        assertTrue(s.changed(GameKeys.byPath("merge-radius.exp")));
+        assertFalse(s.changed(GameKeys.DESPAWN_HARD));
+        assertTrue(s.changed(GameKeys.DESPAWN_SOFT));
+        assertFalse(s.changed(GameKeys.VIEW_DISTANCE));
+    }
 }

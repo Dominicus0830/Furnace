@@ -3542,6 +3542,8 @@ public final class Region {
                 host.closeContainer(menu, menu.invalidCloseReason());
             }
         }
+        int every = world.game().i(org.domi.furnace.server.config.game.GameKeys.CONTAINER_UPDATE);
+        if (every > 1 && (world.gameTime() + p.entityId()) % every != 0) return;
         try (var menuHeld = p.menuLock().hold()) {
             menu = p.containerMenu();
             menu.broadcastChanges();
