@@ -197,7 +197,7 @@ class TickZonesTest {
     void zoneActivationRangeReplacesTheConfiguredRange() throws Exception {
         org.domi.furnace.server.config.EntityActivationSettings.install(org.domi.furnace.server.config.EntityActivationSettings.DEFAULT);
         try {
-            TickZone far = host.tickZones().create(plugin, api(), 4, 0, 4, 0);
+            TickZone far = host.tickZones().create(plugin, api(), 3, 0, 3, 0);
             far.setEntityActivationRange(0);
             TickZone near = host.tickZones().create(plugin, api(), 1, 0, 1, 0);
             near.setEntityActivationRange(4);
@@ -212,13 +212,13 @@ class TickZonesTest {
                     r.chunkAtBlocking(cp);
                     core.world().subscribeChunk(cp, p);
                 }
-                Mob always = zombie(r, 68.5), restricted = zombie(r, 24.5), plain = zombie(r, 34.5);
+                Mob always = zombie(r, 52.5), restricted = zombie(r, 24.5), plain = zombie(r, 34.5);
                 r.tick();
                 return new boolean[] {org.domi.furnace.server.entity.EntityActivation.isMarkedActive(always),
                         org.domi.furnace.server.entity.EntityActivation.isMarkedActive(restricted),
                         org.domi.furnace.server.entity.EntityActivation.isMarkedActive(plain)};
             });
-            assertTrue(out[0], "범위 0 구역의 60칸 몹");
+            assertTrue(out[0], "범위 0 구역의 44칸 몹(설정 범위 32 밖)");
             assertFalse(out[1], "범위 4 구역의 16칸 몹");
             assertTrue(out[2], "구역 밖 26칸 몹(설정 범위 32 안)");
         } finally {

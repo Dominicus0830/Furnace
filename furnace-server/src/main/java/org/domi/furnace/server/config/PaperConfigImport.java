@@ -439,6 +439,16 @@ public final class PaperConfigImport {
             }
         }
 
+        /** spigot.yml messages.unknown-command → commands.unknown-message(& 색 코드는 § 로 — Spigot 과 같다). */
+        private void unknownCommandMessage() {
+            Object raw = val(SPIGOT, "messages.unknown-command");
+            if (raw == null) return;
+            String value = String.valueOf(raw).replaceAll("&(?=[0-9a-fk-orxA-FK-ORX])", "§");
+            String target = "commands.unknown-message";
+            if (value.equals(OperatorOptions.DEFAULT_UNKNOWN_COMMAND)) keptDefault(SPIGOT, "messages.unknown-command", raw, target, value, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(SPIGOT, "messages.unknown-command", raw, target, value, Lang.t("paperimport.unknown-command"));
+        }
+
         private static final int MAX_ITEM_LIMIT = 1_000_000;
 
         /** bukkit.yml settings.permissions-file · paper-global misc.load-permissions-yml-before-plugins → 호환 계층 같은 뜻 키. */
@@ -759,6 +769,7 @@ public final class PaperConfigImport {
             unsupported(SPIGOT, "settings.player-shuffle", Lang.t("paperimport.settings-player-shuffle"));
             unsupported(SPIGOT, "settings.attribute", Lang.t("paperimport.settings-attribute"));
             unsupported(SPIGOT, "settings", Lang.t("paperimport.settings-2"));
+            unknownCommandMessage();
             unsupported(SPIGOT, "messages", Lang.t("paperimport.messages"));
             unsupported(SPIGOT, "commands", Lang.t("paperimport.commands"));
             unsupported(SPIGOT, "stats", Lang.t("paperimport.stats"));

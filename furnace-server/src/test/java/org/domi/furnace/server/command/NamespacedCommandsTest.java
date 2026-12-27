@@ -182,11 +182,31 @@ class NamespacedCommandsTest {
         assertTrue(suggest("/game").contains("gamerule"));
     }
 
-    /** Paper {@code sendFailure(문구, false)}: 모르는 명령의 문구는 사유가 빨강이고, 전체를 빨강으로 다시 싸지 않는다. */
+    /** Paper 1.20.1: 첫 낱말부터 모르는 명령은 spigot 문구 한 줄. 문구를 비우면(vanilla 프리셋) 바닐라 구문 오류다. */
+    @Test
+    void unknownRootUsesPaperMessageUnlessCleared() {
+        List<org.domi.furnace.api.text.Text> out = new java.util.ArrayList<>();
+        core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "nope").join();
+        assertEquals(1, out.size());
+        assertTrue(out.get(0).toJson().contains("Unknown command. Type"), out.toString());
+        var d = org.domi.furnace.server.config.OperatorOptions.DEFAULT;
+        org.domi.furnace.server.config.OperatorOptions.install(new org.domi.furnace.server.config.OperatorOptions(d.strictChatOrder(), d.unsignedChatAsSystem(),
+                d.serverBrand(), d.announceSleepStatus(), d.confirmInterrupt(), d.interruptConfirmSeconds(), d.motdFormat(), d.gravityBlockPortalDupe(),
+                d.sendNamespacedCommands(), d.commandRegionDrain(), d.tickWhenEmpty(), ""));
+        try {
+            out.clear();
+            core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "nope").join();
+            assertEquals(3, out.get(0).children().size(), "사유, 줄바꿈, 문맥: " + out);
+        } finally {
+            org.domi.furnace.server.config.OperatorOptions.install(d);
+        }
+    }
+
+    /** Paper {@code sendFailure(문구, false)}: 구문 오류 문구는 사유가 빨강이고, 전체를 빨강으로 다시 싸지 않는다. */
     @Test
     void unknownCommandMessageIsNotWrappedInRedAgain() {
         List<org.domi.furnace.api.text.Text> out = new java.util.ArrayList<>();
-        core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "nope").join();
+        core.commands().performPrefixedCommandAsync(CommandSource.console(core).withTraceOutput(out::add), "whitelist xyz").join();
         assertEquals(1, out.size());
         assertEquals(3, out.get(0).children().size(), "사유, 줄바꿈, 문맥: " + out);
     }

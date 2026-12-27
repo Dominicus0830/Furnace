@@ -167,7 +167,7 @@ public final class Commands {
             chain = ContextChain.tryFlatten(parse.getContext().build(command)).orElseThrow(
                     () -> CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().createWithContext(parse.getReader()));
         } catch (CommandSyntaxException e) {
-            sendSyntaxFailure(source, e, command);
+            sendSyntaxFailure(source, e, command, parse.getContext().getNodes().isEmpty());
             return CompletableFuture.completedFuture(null);
         }
         if (!server.events().hasSubscribers(org.domi.furnace.api.event.server.CommandExecutedEvent.class)) return enqueue(source, command, chain);
@@ -198,9 +198,11 @@ public final class Commands {
      * 바닐라 finishParsing 의 실패 표시: 사유 + "...입력<빨간 밑줄 나머지>[HERE]" Paper 처럼 한 문구(줄바꿈으로 이음)로
      * 보낸다. UnknownCommandEvent 구독자가 있으면 그 문구를 이벤트에 거친다(처리기가 null 로 바꾸면 보내지 않는다).
      */
-    private void sendSyntaxFailure(CommandSource source, CommandSyntaxException e, String command) {
+    private void sendSyntaxFailure(CommandSource source, CommandSyntaxException e, String command, boolean unknownRoot) {
+        // Paper 1.20.1: 첫 낱말부터 모르는(권한 없는) 명령은 구문 오류 대신 spigot.yml messages.unknown-command 한 줄이다
+        String unknown = unknownRoot ? org.domi.furnace.server.config.OperatorOptions.current().unknownCommandMessage() : "";
         Text context = null;
-        if (e.getInput() != null && e.getCursor() >= 0) {
+        if (unknown.isEmpty() && e.getInput() != null && e.getCursor() >= 0) {
             int i = Math.min(e.getInput().length(), e.getCursor());
             context = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.GRAY).clickEvent(new org.domi.furnace.api.text.ClickEvent(org.domi.furnace.api.text.ClickEvent.Action.SUGGEST_COMMAND, "/" + command));
             if (i > 10) context = context.append(Text.text("..."));
@@ -211,7 +213,8 @@ public final class Commands {
             context = context.append(Text.translatable("command.context.here").color(org.domi.furnace.api.text.NamedTextColor.RED).decoration(org.domi.furnace.api.text.TextDecoration.ITALIC, true));
         }
         // Paper 와 같게 한 문구(사유 + 줄바꿈 + 문맥)로 보낸다. 이벤트는 구독자가 있을 때만 만든다
-        Text message = Text.empty().color(org.domi.furnace.api.text.NamedTextColor.RED).append(e.getRawMessage());
+        Text message = unknown.isEmpty() ? Text.empty().color(org.domi.furnace.api.text.NamedTextColor.RED).append(e.getRawMessage())
+                : org.domi.furnace.server.net.Motd.parse(unknown, "legacy");
         if (context != null) message = message.append(Text.text("\n")).append(context);
         Text out = server.events().hasSubscribers(org.domi.furnace.api.event.server.UnknownCommandEvent.class)
                 ? server.gameEvents().unknownCommand(source, command, message) : message;
