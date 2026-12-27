@@ -573,6 +573,11 @@ class PaperConfigImportTest {
                     zombie-villager-infection-chance: -1.0
                   mob-effects:
                     immune-to-wither-effect: {wither: false}
+                anticheat:
+                  anti-xray:
+                    enabled: true
+                    engine-mode: 2
+                    hidden-blocks: [diamond_ore]
                 environment:
                   fire-tick-delay: 60
                   disable-thunder: false
@@ -586,6 +591,8 @@ class PaperConfigImportTest {
         var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, w -> fail(w));
         GameValues world = s.holder("world").get(), nether = s.holder("world_nether").get();
         int monster = MobCategory.MONSTER.ordinal(), creature = MobCategory.CREATURE.ordinal(), ambient = MobCategory.AMBIENT.ordinal();
+        assertTrue(world.bool(GameKeys.ANTI_XRAY_ENABLED));
+        assertEquals(2, world.i(GameKeys.ANTI_XRAY_ENGINE_MODE));
         assertEquals(30, world.i(GameKeys.SPAWN_LIMIT, monster), "Paper 월드 값이 bukkit.yml 보다 먼저다");
         assertEquals(3, world.i(GameKeys.SPAWN_LIMIT, ambient));
         assertEquals(200, world.i(GameKeys.SPAWN_INTERVAL, creature));

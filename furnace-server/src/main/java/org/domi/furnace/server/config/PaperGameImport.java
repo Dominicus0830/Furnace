@@ -247,6 +247,12 @@ final class PaperGameImport {
         paper("environment.disable-thunder", GameKeys.DISABLE_THUNDER, false);
         paper("environment.disable-ice-and-snow", GameKeys.DISABLE_ICE_AND_SNOW, false);
         paper("environment.fire-tick-delay", GameKeys.FIRE_TICK_DELAY, 30);
+        for (GameKey k : GameKeys.all()) {   // 엑스레이 막기: 이름이 Paper anticheat.anti-xray 와 같다
+            if (!k.path().startsWith("anti-xray.")) continue;
+            String path = "anticheat." + k.path();
+            Object v = a.val(PAPER, path);
+            if (v != null) put(PAPER, path, v, k, null, null, v, k.defaultValue(), null);
+        }
         altItems();
     }
 
