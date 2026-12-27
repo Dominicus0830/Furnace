@@ -42,10 +42,6 @@ public final class NmsBlockEntityInts {
 
     public static void bookshelfSlot(BlockEntity be, int v) { set(be, "ChiseledBookShelfBlockEntity#lastInteractedSlot", "last_interacted_slot", v); }
 
-    public static int crafterTicks(BlockEntity be) { return get(be, "CrafterBlockEntity#craftingTicksRemaining", "crafting_ticks_remaining", 0); }
-
-    public static void crafterTicks(BlockEntity be, int v) { set(be, "CrafterBlockEntity#craftingTicksRemaining", "crafting_ticks_remaining", v); }
-
     // 화로(서버 틱은 태우기·굽기를 도우미 메서드로 나눠 짝 증명이 안 된다). 떨어진 것은 저장 태그 BurnTime·CookTime·CookTimeTotal(서버 load 와 같이 없으면 0)
 
     public static int furnaceLitTime(BlockEntity be) { return get(be, "AbstractFurnaceBlockEntity#litTime", "BurnTime", 0); }

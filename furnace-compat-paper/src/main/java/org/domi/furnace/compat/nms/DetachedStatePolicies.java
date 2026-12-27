@@ -58,13 +58,13 @@ final class DetachedStatePolicies {
                 crystalBeamTarget crystalShowBottom eyeDespawnTimer eyeDropItem eyeItem eyeSignalTo eyeTarget fallingAutoExpire fallingBlock
                 fallingCancelDrop fallingDamagePerBlock fallingDropItem fallingHurtEntities fallingMaxDamage fallingTileData frameDropChance
                 frameFixed frameItem frameRotation hangingDirection itemCanMobPickup itemFrictionState itemHealth itemOwner itemPickupDelay itemStack
-                itemThrower itemUnlimitedLifetime ominousItem ominousSpawnItemAfterTicks paintingVariant tntBlock tntFuse tntSource""");
+                itemThrower itemUnlimitedLifetime paintingVariant tntBlock tntFuse tntSource""");
         put(out, "ObjectState", Policy.WRITE, """
                 replaceItemStack setCrystalBeamTarget setCrystalShowBottom setEyeDespawnTimer setEyeDropItem setEyeItem setFallingAutoExpire
                 setFallingBlock setFallingCancelDrop setFallingDamagePerBlock setFallingDropItem setFallingHurtEntities setFallingMaxDamage
                 setFallingTileData setFrameDropChance setFrameFixed setFrameItem setFrameRotation setHangingDirection setItemAge setItemCanMobPickup
-                setItemFrictionState setItemHealth setItemOwner setItemPickupDelay setItemStack setItemThrower setItemUnlimitedLifetime setOminousItem
-                setOminousSpawnItemAfterTicks setPaintingVariant setTntBlock setTntFuse setTntSource""");
+                setItemFrictionState setItemHealth setItemOwner setItemPickupDelay setItemStack setItemThrower setItemUnlimitedLifetime
+                setPaintingVariant setTntBlock setTntFuse setTntSource""");
         put(out, "ProjectileState", Policy.READ, """
                 arrowBaseDamage arrowBasePotion arrowColor arrowCritical arrowCustomColor arrowCustomEffects arrowHitSound arrowInBlock arrowLife
                 arrowKnockback arrowNoPhysics
