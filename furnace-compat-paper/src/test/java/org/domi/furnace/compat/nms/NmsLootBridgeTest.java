@@ -36,7 +36,7 @@ class NmsLootBridgeTest {
     @BeforeAll
     void start() throws Exception {
         java.nio.file.Path vanilla = java.nio.file.Path.of("../tools/vanilla-data/server-" + org.domi.furnace.api.GameVersion.MINECRAFT);
-        Assumptions.assumeTrue(java.nio.file.Files.isDirectory(vanilla.resolve("data/minecraft/loot_table")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(java.nio.file.Files.isDirectory(vanilla.resolve("data/minecraft/loot_tables")), "로컬 바닐라 데이터 없음");
         server = FurnaceTestServer.builder().failFast(false).start();
         Bukkit.setServer(CraftServer.INSTANCE);
         TestPlayer tp = server.join("Looter");
@@ -90,7 +90,7 @@ class NmsLootBridgeTest {
                 .filter(pr -> pr.getName().equals("cracked")).findFirst().map(pr -> (Object) base.setValue((net.minecraft.world.level.block.state.properties.Property) pr, Boolean.TRUE)).orElseThrow();
         var pot = cracked;
         var params = chest().withParameter(LootContextParams.BLOCK_STATE, pot)
-                .withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
+                .withParameter(LootContextParams.TOOL, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD))   // 1.20.1 표는 도구(breaks_decorated_pots)로 가른다
                 .withDynamicDrop(new ResourceLocation("sherds"), out -> out.accept(new ItemStack(net.minecraft.world.item.Items.BRICK, 3)))
                 .create(LootContextParamSets.BLOCK);
         List<ItemStack> drops = t.getRandomItems(params, 1L);

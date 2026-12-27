@@ -32,7 +32,7 @@ class LootTablesApiTest {
 
     @Test
     void rollAndFillFollowTheDataPackTable() {
-        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/loot_table")), "로컬 바닐라 데이터 없음");
+        Assumptions.assumeTrue(Files.isDirectory(VANILLA.resolve("data/minecraft/loot_tables")), "로컬 바닐라 데이터 없음");
         try (var server = FurnaceTestServer.builder().plugin(CounterPlugin.class).start();
              var packs = DataPackManager.start(VANILLA, server.directory(), LevelData.create("world", 1L, true, false, GameMode.SURVIVAL, false,
                      Difficulty.EASY, List.of("vanilla"), List.of()), RegistrySet.load("registries/" + GameVersion.RESOURCE_TAG + ".txt"), true,
