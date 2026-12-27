@@ -1,0 +1,25 @@
+package org.domi.furnace.compat.paper;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.domi.furnace.api.text.NamedTextColor;
+import org.junit.jupiter.api.Test;
+
+/** sendMessage(String) 의 글 모양이 Paper(CraftChatMessage)와 같은지 — 실제 플러그인 비교(Multiverse 등)에서 끝 색 조각이 빠져 있었다. */
+class MessageLinesTest {
+
+    @Test
+    void trailingColorCodeStaysAsAnEmptyPiece() {
+        var parts = Compat.messageLines("§aWorlds:§9").get(0).children();
+        assertEquals(2, parts.size());
+        assertEquals("", parts.get(1).literal());
+        assertEquals(NamedTextColor.BLUE, parts.get(1).color());
+    }
+
+    @Test
+    void colorCarriesOverNewlinesAndEmptyLinesAreDropped() {
+        var lines = Compat.messageLines("§cone\n\ntwo");
+        assertEquals(2, lines.size());
+        assertEquals(NamedTextColor.RED, lines.get(1).children().get(0).color());
+    }
+}

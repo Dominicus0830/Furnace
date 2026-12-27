@@ -26,6 +26,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.event.HandlerList;
+import org.domi.furnace.compat.thread.PrimaryThread;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.internal.ChatInternals;
 import org.domi.furnace.api.text.Text;
@@ -108,7 +109,7 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
             AbstractChatEvent a = result;
             ChatEvent se = new ChatEvent(player, a.viewers(), a.renderer(), a.message(), original, view);
             se.setCancelled(a.isCancelled());
-            Furnace.server().scheduler().global().execute(() -> Bukkit.getPluginManager().callEvent(se)).join();
+            Furnace.server().scheduler().global().execute(PrimaryThread.marked(() -> Bukkit.getPluginManager().callEvent(se))).join();
             result = se;
         }
 
@@ -141,7 +142,7 @@ public final class PaperChat implements ChatInternals.Phase, ChatInternals.Decor
         String message = Compat.legacy(f.message());
         var se = new org.bukkit.event.player.PlayerChatEvent(Compat.player(f.player()), message, format, Mappings.chatRecipients(f));
         se.setCancelled(f.isCancelled());
-        Furnace.server().scheduler().global().execute(() -> Bukkit.getPluginManager().callEvent(se)).join();
+        Furnace.server().scheduler().global().execute(PrimaryThread.marked(() -> Bukkit.getPluginManager().callEvent(se))).join();
         f.setCancelled(se.isCancelled());
         if (!se.getMessage().equals(message)) Mappings.pushChatMessage(f, se.getMessage());
         if (!se.getFormat().equals(format)) Mappings.applyLegacyFormat(f, se.getFormat());

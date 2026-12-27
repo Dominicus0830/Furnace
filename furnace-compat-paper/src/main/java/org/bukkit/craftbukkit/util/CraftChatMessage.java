@@ -54,6 +54,9 @@ public final class CraftChatMessage {
         return out;
     }
 
+    /** 플레이어에게 보내는 문자열 메시지(sendMessage)를 Paper 가 보내는 줄과 같은 모양의 Furnace 글로. */
+    public static List<Text> textLines(String message) { return lines(message, false, false); }
+
     private static List<Text> lines(String message, boolean keepNewlines, boolean plain) {
         if (message == null || message.isEmpty()) return List.of(Text.empty());
         if (message.indexOf('§') < 0 && message.indexOf('.') < 0 && (keepNewlines || message.indexOf('\n') < 0)) {

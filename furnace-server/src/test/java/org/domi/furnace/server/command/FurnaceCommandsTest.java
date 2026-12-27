@@ -73,7 +73,18 @@ class FurnaceCommandsTest {
         assertEquals(java.util.List.of("WorldEditX version 1"), plain(FurnaceCommands.pluginInfo(all, "WorldEditX")));
         var none = FurnaceCommands.pluginInfo(all, "nope");
         assertEquals(java.util.List.of("This server is not running any plugin by that name.", "Use /plugins to get a list of plugins."), plain(none));
-        // Bukkit 은 이 안내를 빨간색으로 보낸다
-        for (var line : none) assertEquals(org.domi.furnace.api.text.NamedTextColor.RED, line.color());
+        // Paper 1.20.1 은 색 없는 문자열로 보낸다
+        for (var line : none) org.junit.jupiter.api.Assertions.assertNull(line.color());
+
+        // Paper 1.20.1 VersionCommand 구성: 색을 안 준 조각은 색 없음, 버전은 누르면 복사, 주소는 누르면 열림
+        var lines = FurnaceCommands.pluginInfo(all, "FastAsyncWorldEdit");
+        var head = lines.get(0).children();
+        org.junit.jupiter.api.Assertions.assertNull(head.get(1).color(), "' version ' 은 색 없음");
+        assertEquals(org.domi.furnace.api.text.ClickEvent.copyToClipboard("2.16.2"), head.get(2).clickEvent());
+        org.junit.jupiter.api.Assertions.assertNotNull(head.get(2).hoverEvent());
+        var link = lines.get(2).children().stream().filter(c -> c.clickEvent() != null).findFirst().orElseThrow();
+        assertEquals(org.domi.furnace.api.text.ClickEvent.openUrl("https://example.org"), link.clickEvent());
+        assertEquals(org.domi.furnace.api.text.NamedTextColor.GREEN, link.color());
+        org.junit.jupiter.api.Assertions.assertNull(lines.get(3).children().get(0).color(), "'Authors: ' 는 색 없음");
     }
 }

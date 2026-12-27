@@ -14,8 +14,11 @@ import org.domi.furnace.api.BuildVersion;
 import org.domi.furnace.api.Furnace;
 import org.domi.furnace.api.plugin.FurnacePlugin;
 import org.domi.furnace.api.plugin.PluginManager;
+import org.domi.furnace.api.text.ClickEvent;
+import org.domi.furnace.api.text.HoverEvent;
 import org.domi.furnace.api.text.NamedTextColor;
 import org.domi.furnace.api.text.Text;
+import org.domi.furnace.api.text.serializer.LegacyTextSerializer;
 import org.domi.furnace.server.command.CommandSource;
 import org.domi.furnace.server.command.SharedSuggestions;
 import org.domi.furnace.server.command.brigadier.Arguments;
@@ -60,6 +63,9 @@ public final class FurnaceCommands {
                                 .executes(c -> reload(c.getSource(), server, c.getArgument("plugin", String.class))))));
     }
 
+    private static final LegacyTextSerializer CHAT_STRING = LegacyTextSerializer.builder().character('§').hexColors()
+            .useUnusualXRepeatedCharacterHexFormat().extractUrls().urlScheme("http://").build();
+
     /**
      * Bukkit {@code VersionCommand} 와 같은 찾기·출력: 이름이 정확히(대소문자 무시, 공백은 '_' 로 본다) 같은 플러그인이 있으면 그것만,
      * 없으면 이름에 입력이 든(소문자) 플러그인 전부, 하나도 없으면 안내 두 줄. 빈 목록이면 안내 줄을 돌려준다.
@@ -79,29 +85,36 @@ public final class FurnaceCommands {
         }
         List<Text> out = new ArrayList<>();
         if (found.isEmpty()) {
-            for (String line : Lang.t("cmd.furnace.version-none").split("\n")) out.add(Text.text(line, NamedTextColor.RED));
+            for (String line : Lang.t("cmd.furnace.version-none").split("\n")) out.add(Text.text(line));
             return out;
         }
         for (var p : found) describe(p, out);
         return out;
     }
 
+    /** Paper 1.20.1 VersionCommand 와 같은 구성·색·클릭(색을 안 준 조각은 색 없음). 기여자 줄은 설명 정보에 없어 뺀다. */
     private static void describe(org.domi.furnace.api.plugin.PluginDescription d, List<Text> out) {
-        out.add(Text.join(Text.text(d.name().replace(' ', '_'), NamedTextColor.GREEN), Text.text(Lang.t("cmd.furnace.version-of"), NamedTextColor.WHITE),
-                Text.text(d.version(), NamedTextColor.GREEN)));
-        if (d.description() != null && !d.description().isEmpty()) out.add(Text.text(d.description()));
-        if (d.website() != null && !d.website().isEmpty())
-            out.add(Text.join(Text.text(Lang.t("cmd.furnace.version-website"), NamedTextColor.WHITE), Text.text(d.website(), NamedTextColor.GREEN)));
+        Text version = Text.text(d.version(), NamedTextColor.GREEN).style(st -> st
+                .hoverEvent(HoverEvent.showText(Text.text("Click to copy to clipboard", NamedTextColor.WHITE)))
+                .clickEvent(ClickEvent.copyToClipboard(d.version())));
+        out.add(Text.join(Text.text(d.name().replace(' ', '_'), NamedTextColor.GREEN), Text.text(Lang.t("cmd.furnace.version-of")), version));
+        if (d.description() != null && !d.description().isEmpty()) chatLines(d.description(), out);
+        if (d.website() != null && !d.website().isEmpty()) chatLines(Lang.t("cmd.furnace.version-website") + "§a" + d.website(), out);
         List<String> authors = d.authors();
         if (!authors.isEmpty()) {
             List<Text> parts = new ArrayList<>();
-            parts.add(Text.text(Lang.t(authors.size() == 1 ? "cmd.furnace.version-author" : "cmd.furnace.version-authors"), NamedTextColor.WHITE));
+            parts.add(Text.text(Lang.t(authors.size() == 1 ? "cmd.furnace.version-author" : "cmd.furnace.version-authors")));
             for (int i = 0; i < authors.size(); i++) {
                 if (i > 0) parts.add(Text.text(i < authors.size() - 1 ? ", " : Lang.t("cmd.furnace.version-and"), NamedTextColor.WHITE));
                 parts.add(Text.text(authors.get(i), NamedTextColor.GREEN));
             }
             out.add(Text.join(parts.toArray(new Text[0])));
         }
+    }
+
+    /** CraftBukkit sendMessage(String): 줄마다 따로 보내고 § 색과 주소(클릭하면 열림)를 푼다. */
+    private static void chatLines(String message, List<Text> out) {
+        for (String line : message.split("\n")) out.add(CHAT_STRING.deserialize(line));
     }
 
     static List<String> pluginNames(Furnace server) {

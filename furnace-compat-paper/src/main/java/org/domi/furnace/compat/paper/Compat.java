@@ -963,18 +963,8 @@ public final class Compat {
     public static Text message(String legacy) { return legacy == null ? null : LEGACY_LINKS.deserialize(legacy); }
 
     /**
-     * 플레이어에게 보내는 문자열 메시지의 줄 나누기. Paper(CraftChatMessage.fromString)는 줄바꿈마다 따로 보내고,
-     * 서식은 다음 줄로 이어지며 빈 줄은 버린다(첫 줄은 남는다).
+     * 플레이어에게 보내는 문자열 메시지의 줄. Paper 는 CraftChatMessage.fromString 결과를 줄마다 보낸다 — 줄바꿈 뒤로 색이 이어지고 빈 줄은
+     * 빠지며(첫 줄은 남는다), 끝의 색 코드는 빈 조각으로 남는다.
      */
-    public static java.util.List<Text> messageLines(String legacy) {
-        if (legacy.indexOf('\n') < 0) return java.util.List.of(message(legacy));
-        java.util.List<Text> out = new java.util.ArrayList<>();
-        String[] lines = legacy.split("\n", -1);
-        String carried = "";
-        for (int i = 0; i < lines.length; i++) {
-            if (i == 0 || !lines[i].isEmpty()) out.add(message(carried + lines[i]));
-            carried = org.bukkit.ChatColor.getLastColors(carried + lines[i]);
-        }
-        return out;
-    }
+    public static java.util.List<Text> messageLines(String legacy) { return org.bukkit.craftbukkit.util.CraftChatMessage.textLines(legacy); }
 }
