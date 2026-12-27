@@ -340,6 +340,9 @@ public interface ChunkInternals {
      */
     default boolean bloomNow(World world, int x, int y, int z, int cx, int cy, int cz, int charge) { throw new UnsupportedOperationException("bloomNow"); }
 
+    /** 이 월드의 생성기가 장식에 쓰는 씨앗(furnace.yml seeds.features): configured feature 이름 → 씨앗. 정하지 않았으면 빈 표. 아무 스레드. */
+    default java.util.Map<String, Long> featureSeeds(World world) { return java.util.Map.of(); }
+
     /**
      * 월드를 건드리지 않고 그 월드의 바닐라 생성기로 청크 하나를 새로 만든다(Paper {@code createVanillaChunkData}). 저장된 청크와 상관없고 아무 스레드.
      *
@@ -656,6 +659,12 @@ public interface ChunkInternals {
      * 구간 밖(region 스레드·비동기·구간을 안 연 전역 작업)이면 올리지 않고 false. 실패(생성 실패·한도 초과·닫힌 월드)도 false.
      */
     default boolean loadChunkForPrimary(World world, int chunkX, int chunkZ) { return isLoaded(world, chunkX, chunkZ); }
+
+    /**
+     * 전역 스레드의 빌림 구간에서 임시 월드({@link ScratchWorlds})의 청크를 기다리는 동안 부른다: 그 구간이 쥔 임시 월드 region 의 밀린 작업(청크 설치 등)을
+     * 돌린다. 돌린 것이 있으면 true. 보통 월드이거나 구간 밖이면 아무것도 하지 않고 false.
+     */
+    default boolean runScratchTasks(World scratch) { return false; }
 
     /** 이번 로드에 붙은 호환 계층 청크 객체(LevelChunk shim). 없거나 사라졌으면(약한 참조) null. 아무 스레드. */
     Object chunkShim(World world, int chunkX, int chunkZ);
@@ -1009,6 +1018,15 @@ public interface ChunkInternals {
          * {@link #apply} 로. 월드가 필요한 조작(길 찾기·움직이기)이면 IllegalArgumentException.
          */
         default Object navigation(NavEdit read) { throw new UnsupportedOperationException("navigation"); }
+
+        /**
+         * 월드에 있는 엔티티의 조작 가운데 읽기 하나를 샌드박스 엔티티로: 두뇌의 기억·활동·일정({@link EntityEdit.OnBrain}), 막대 가속 상태({@link EntityEdit.OnSteering}).
+         * 바꾸는 조작은 {@link #apply} 로 한다. 월드가 필요하거나 읽기가 아니면 IllegalArgumentException.
+         */
+        default Object readEdit(EntityEdit read) { throw new UnsupportedOperationException("readEdit"); }
+
+        /** 샌드박스 서버 엔티티로 읽기 전용 몸통을 돌린다({@link DetachedPortReceiver}). 이 객체의 잠금 안에서(아무 스레드). */
+        default <T> T portRead(java.util.function.Function<Object, T> call) { throw new UnsupportedOperationException("portRead"); }
 
         /** 목표 조작의 ref 에 묶인 샌드박스 서버 객체(없으면 null). */
         default Object goalRef(Object ref) { return null; }
@@ -1731,7 +1749,7 @@ public interface ChunkInternals {
         record GetRandom() implements EntityEdit {}
 
         /** 몹 두뇌 조작({@link BrainEdit} — 바닐라 {@code Brain} 의 같은 이름 메서드, 호환 {@code LivingEntity.brain}). 서버 몹(두뇌가 있는 엔티티)만, 아니면 IllegalArgumentException. 돌려줌: 조작마다 다르다. */
-        record OnBrain(BrainEdit edit) implements EntityEdit {
+        record OnBrain(BrainEdit edit) implements EntityEdit, EntityOp {
             public OnBrain { java.util.Objects.requireNonNull(edit, "edit"); }
         }
 
@@ -1848,8 +1866,17 @@ public interface ChunkInternals {
          * {@code total}(boostTimeTotal, Integer), {@code setTicks}(setBoostTicks(value), null), {@code saddle}(hasSaddle, Boolean), {@code setSaddle}(value 0/1, null),
          * {@code onSynced}(boosting=true·boostTime=0, null). 돼지·스트라이더가 아니면 IllegalArgumentException, 모르는 op 도 같다.
          */
-        record OnSteering(String op, int value) implements EntityEdit {
+        record OnSteering(String op, int value) implements EntityEdit, EntityOp {
             public OnSteering { java.util.Objects.requireNonNull(op, "op"); }
+
+            /** 값을 읽기만 하는 op 인가. */
+            public boolean reading() {
+                return switch (op) {
+                    case "boosting", "boostTime", "factor", "total", "saddle" -> true;
+                    default -> false;
+                };
+            }
+
             public OnSteering(String op) { this(op, 0); }
         }
 
@@ -2072,6 +2099,13 @@ public interface ChunkInternals {
     }
 
     sealed interface BrainEdit {
+        /** 두뇌를 바꾸지 않는 조작인가(월드 밖 몹에서 기록하지 않는다). */
+        default boolean reading() {
+            return this instanceof GetMemory || this instanceof MemoryNames || this instanceof GetActivities || this instanceof GetSchedule || this instanceof SensorNames
+                    || this instanceof Save || this instanceof GetBrainField || this instanceof Sensors || this instanceof RunningBehaviors || this instanceof GetServerField
+                    || this instanceof Targetable;
+        }
+
         /** 바닐라 {@code getMemory}. 돌려줌: 등록 안 된 기억이면 null, 아니면 {@link BrainSlot}. */
         record GetMemory(String memory) implements BrainEdit {
             public GetMemory { java.util.Objects.requireNonNull(memory, "memory"); }
@@ -2687,8 +2721,20 @@ public interface ChunkInternals {
          */
         record GoalPin(boolean targets, int index, Object wrappedRef, Object goalRef, String vanillaClass, int priority, int flags) implements EntityOp {}
 
+        /**
+         * 몹의 필드가 쥔 목표({@link MobGoals#heldGoal} — 스켈레톤의 활 목표처럼 선택기 밖에 있을 수 있다)를 ref 에 묶는다. 진짜 몹의 그 필드가 기록한 바닐라 클래스의
+         * 목표가 아니면 묶지 않는다(그 ref 를 쓰는 뒤 조작은 IllegalArgumentException).
+         */
+        record GoalPinHeld(String key, Object goalRef, String vanillaClass) implements EntityOp {}
+
         /** 바닐라 목표 생성자({@link MobGoals#vanillaGoal}) — 만든 시점의 차례에 재생해 생성자 부작용 순서가 같다. 지원하지 않는 생성자는 UnsupportedOperationException. */
         record GoalCreate(Object ref, String vanillaClass, java.util.List<Object> args) implements EntityOp {}
+
+        /** ref 목표의 원시형 필드 쓰기({@link MobGoals#setNamedField}). */
+        record GoalSetField(Object goalRef, String key, Object value) implements EntityOp {}
+
+        /** ref 목표의 깃발 바꾸기({@link MobGoals#setFlags}, GoalControl 순서 비트). */
+        record GoalSetFlags(Object goalRef, int flags) implements EntityOp {}
 
         /** 플러그인 목표 어댑터({@link MobGoals#adopt}). */
         record GoalAdopt(Object ref, GoalCallbacks callbacks) implements EntityOp {}
@@ -2710,6 +2756,17 @@ public interface ChunkInternals {
 
         /** 바닐라 {@code setControlFlag}(GoalControl 순서 번호). */
         record GoalControlFlag(boolean targets, int control, boolean enabled) implements EntityOp {}
+
+        /**
+         * 월드 밖에서 부른 이식 줄 하나({@code detached=write}): call 은 서버 엔티티를 받는 서버 쪽 몸통이다. 샌드박스에서 한 번 돌고 넣을 때 새 엔티티에 다시 돈다
+         * (난수 상태가 같아 같은 값이 나온다).
+         */
+        record PortCall(String what, java.util.function.Function<Object, ?> call) implements EntityOp {
+            public PortCall {
+                java.util.Objects.requireNonNull(what, "what");
+                java.util.Objects.requireNonNull(call, "call");
+            }
+        }
 
         /** 바닐라 {@code Mob#setNoAi}(넣기 전 몹의 AI 끄기 — 플러그인 하위 클래스 생성자가 흔히 부른다). */
         record GoalSetNoAi(boolean noAi) implements EntityOp {}
@@ -2811,6 +2868,14 @@ public interface ChunkInternals {
      * 분명한 오류(UnsupportedOperationException)를 낸다 — ClassCastException 이나 영문 모를 "핸들이 아니다" 대신.
      */
     interface WorldlessEntity {}
+
+    /**
+     * 이식 줄({@code detached=read}·{@code detached=write})의 받는 쪽이 될 수 있는 월드 밖 엔티티: 서버가 넘긴 몸통을 그 엔티티의 샌드박스 서버 엔티티로 돌린다.
+     */
+    interface DetachedPortReceiver extends WorldlessEntity {
+        /** 몸통을 돌린다. record 면 조작 목록에도 적어 넣을 때 새 서버 엔티티에 같은 차례로 다시 돌린다. 넣는 중이거나 이미 넣었으면 PortRefused. */
+        <T> T portCall(String what, boolean record, java.util.function.Function<Object, T> call);
+    }
 
     /**
      * 청크 shim 의 거울이다(호환 계층이 만들며, 플러그인이 볼 수 없는 내부 객체). 서버는 그 청크의 주인 region 스레드에서만 부르고, 이 객체의 모니터를 쓰지 않는다.

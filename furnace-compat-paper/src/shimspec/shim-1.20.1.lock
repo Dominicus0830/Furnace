@@ -617,6 +617,7 @@ M	net/minecraft/server/level/ChunkLevel	byStatus	(Lnet/minecraft/server/level/Fu
 M	net/minecraft/server/level/ChunkLevel	byStatus	(Lnet/minecraft/world/level/chunk/ChunkStatus;)I	9	-
 M	net/minecraft/server/level/ChunkLevel	generationStatus	(I)Lnet/minecraft/world/level/chunk/ChunkStatus;	9	-
 C	net/minecraft/server/level/ChunkMap	33	net/minecraft/world/level/chunk/storage/ChunkStorage	net/minecraft/server/level/ChunkHolder$PlayerProvider	-	-	paper-server-1.20.1
+F	net/minecraft/server/level/ChunkMap	chunkGeneratorState	Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;	18	-
 F	net/minecraft/server/level/ChunkMap	entityTrackerTrackRanges	[I	16	-
 F	net/minecraft/server/level/ChunkMap	playerChunkTickRangeMap	Lcom/destroystokyo/paper/util/misc/PlayerAreaMap;	17	-
 F	net/minecraft/server/level/ChunkMap	playerEntityTrackerTrackMaps	[Lcom/destroystokyo/paper/util/misc/PlayerAreaMap;	17	-
@@ -5788,6 +5789,9 @@ R	net/minecraft/world/level/dimension/end/EndDragonFight$Data	exitPortalLocation
 R	net/minecraft/world/level/dimension/end/EndDragonFight$Data	gateways	Ljava/util/Optional;	Ljava/util/Optional<Ljava/util/List<Ljava/lang/Integer;>;>;
 F	net/minecraft/world/level/dimension/end/EndDragonFight$Data	CODEC	Lcom/mojang/serialization/Codec;	25	Lcom/mojang/serialization/Codec<Lnet/minecraft/world/level/dimension/end/EndDragonFight$Data;>;
 F	net/minecraft/world/level/dimension/end/EndDragonFight$Data	DEFAULT	Lnet/minecraft/world/level/dimension/end/EndDragonFight$Data;	25	-
+C	net/minecraft/world/level/entity/ChunkStatusUpdateListener	1537	java/lang/Object	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/level/entity/ChunkStatusUpdateListener
+A	net/minecraft/world/level/entity/ChunkStatusUpdateListener	Ljava/lang/FunctionalInterface;
 C	net/minecraft/world/level/entity/EntityAccess	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/entity/EntityInLevelCallback	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/world/level/entity/EntityInLevelCallback

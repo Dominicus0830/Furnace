@@ -118,6 +118,17 @@ public final class PortGuards {
     }
 
     /**
+     * {@code detached=read|write} 줄: 월드 밖 엔티티(NMS 로 만들고 아직 안 넣은 것)면 그 엔티티의 샌드박스 서버 엔티티로 돌린다. record 면 넣을 때 새 서버 엔티티에
+     * 다시 돌도록 적는다. 월드의 엔티티는 {@link #onEntity} 그대로.
+     */
+    public static <T> T onEntityOrDetached(org.domi.furnace.api.entity.Entity handle, String what, boolean record, Function<org.domi.furnace.server.entity.Entity, T> task) {
+        if (handle instanceof org.domi.furnace.api.internal.ChunkInternals.DetachedPortReceiver d) {
+            return d.portCall(what, record, e -> task.apply((org.domi.furnace.server.entity.Entity) e));
+        }
+        return onEntity(handle, what, task);
+    }
+
+    /**
      * kind=player(check=entity·menu): 그 플레이어 주인 region 스레드면 바로, 아니면 {@link #onEntity} 와 같은 규칙(틱 스레드는 거절, 아니면 넘겨 기다림 —
      * 플레이어 대기열이라 기다리는 사이 다른 region 으로 옮겨 가도 따라간다). 끊긴 플레이어: Paper 는 ServerPlayer 객체가 남아 마지막 값으로 답한다 — 소유
      * 스레드가 없으니 그 객체로 바로 돌린다(월드에서 빠진 몹과 같다). 메뉴 잠금은 생성 몸통이 주인 스레드에 온 뒤에 잡는다.

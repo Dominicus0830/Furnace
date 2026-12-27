@@ -20,12 +20,10 @@ interface LevelAccessor {
     default void blockUpdated(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.Block block) {}
 
     /**
-     * 바닐라 LevelAccessor#dayTime: {@code getLevelData().getDayTime()}. shim 에는 레벨 데이터가 없어 레벨이 직접 답한다 — 서버 레벨은 그 월드의 하루 시각,
-     * Paper 의 populator 는 감싼 레벨의 것, DummyGeneratorAccess 는 Paper 처럼 던진다. 그 밖의 레벨은 {@code getLevelData} 를 고쳐 쓴 것을 따라갈 수 없다.
+     * 바닐라 LevelAccessor#dayTime: {@code getLevelData().getDayTime()}. 서버 레벨은 그 월드의 하루 시각, Paper 의 populator 는 감싼 레벨의 것, DummyGeneratorAccess 는
+     * Paper 처럼 던진다. 그 밖의 레벨(지형 생성 구역·플러그인 레벨)은 그 레벨이 주는 레벨 데이터에 묻는다(레벨 데이터는 전체 껍데기에만 있다).
      */
-    default long dayTime() {
-        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("LevelAccessor#dayTime", "the level (" + getClass().getName() + ") has no level data in the shim");
-    }
+    default long dayTime() { return org.domi.furnace.compat.nms.NmsLevelFields.dayTimeOfData(this); }
 
     /** 바닐라 LevelTimeAccess#getMoonBrightness: {@code DimensionType.MOON_BRIGHTNESS_PER_PHASE[dimensionType().moonPhase(dayTime())]}. */
     default float getMoonBrightness() { return net.minecraft.world.level.dimension.DimensionType.MOON_BRIGHTNESS_PER_PHASE[dimensionType().moonPhase(dayTime())]; }

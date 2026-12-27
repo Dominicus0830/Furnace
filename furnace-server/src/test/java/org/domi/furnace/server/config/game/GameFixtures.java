@@ -6,5 +6,7 @@ import java.util.Properties;
 public final class GameFixtures {
     private GameFixtures() {}
 
+    public static GameSettings.Holder holder(String yaml) { return GameSettings.ofText(yaml, new Properties()).holder("world"); }
+
     public static GameValues values(String yaml) { return GameSettings.ofText(yaml, new Properties()).holder("world").get(); }
 }

@@ -16,6 +16,7 @@ import org.domi.furnace.compat.nms.NmsChunks;
  * 끝에 {@code onComplete}(받은 수)를 부른다. 콜백 스레드는 Paper 는 빛 일꾼 한 스레드, Furnace 는 요청마다 콜백 전용 스레드 한 줄이다(차례대로).
  * 층 듣기·checkBlock·getRawBrightness·queueSectionData(T-205)는 {@link LevelLightEngine} 에 있다.
  */
+@org.domi.furnace.compat.nms.NmsInheritable
 class ThreadedLevelLightEngine {
 
     private final ServerLevel level;
