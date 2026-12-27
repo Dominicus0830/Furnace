@@ -686,7 +686,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.canBeAffected: 언데드는 재생·독에 안 걸린다. */
     public boolean canBeAffected(org.domi.furnace.server.effect.MobEffectInstance i) {
-        return getMobType() != MobType.UNDEAD || i.effect() != org.domi.furnace.server.effect.MobEffect.REGENERATION && i.effect() != org.domi.furnace.server.effect.MobEffect.POISON;
+        return getMobType() != MobType.UNDEAD || i.effect() != org.domi.furnace.server.effect.MobEffect.REGENERATION && i.effect() != org.domi.furnace.server.effect.MobEffect.POISON
+                || level != null && !level.game().bool(org.domi.furnace.server.config.game.GameKeys.UNDEAD_IMMUNE);
     }
 
     /** 바닐라 addEffect(효과): 원인 UNKNOWN(Paper). */

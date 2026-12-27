@@ -1,6 +1,8 @@
 package org.domi.furnace.server.config;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -50,6 +52,27 @@ final class PaperGameImport {
             {"endcity", "10387313"}, {"slime", "987234911"}, {"nether", "30084232"}, {"mansion", "10387319"}, {"fossil", "14357921"},
             {"portal", "34222645"}, {"ancientcity", "20083232"}, {"trailruins", "83469867"}, {"buriedtreasure", "10387320"},
             {"mineshaft", null}, {"stronghold", null}};
+
+    /** paper-world-defaults.yml 의 몹 행동 칸 → furnace.yml 키. */
+    private static final String[][] PAPER_MOBS = paperMobs();
+
+    private static String[][] paperMobs() {
+        List<String[]> out = new ArrayList<>();
+        String b = "entities.behavior.", e = "entities.mob-effects.";
+        for (String k : new String[] {"disable-creeper-lingering-effect", "disable-player-crits", "ender-dragons-death-always-places-dragon-egg",
+                "piglins-guard-chests", "zombies-target-turtle-eggs", "disable-chest-cat-detection", "nerf-pigmen-from-nether-portals",
+                "baby-zombie-movement-modifier", "zombie-villager-infection-chance"}) out.add(new String[] {b + k, "mobs." + k});
+        for (String k : new String[] {"spiders-immune-to-poison-effect", "undead-immune-to-certain-effects"}) out.add(new String[] {e + k, "mobs." + k});
+        out.add(new String[] {e + "immune-to-wither-effect.wither", "mobs.wither-immune-to-wither-effect"});
+        out.add(new String[] {e + "immune-to-wither-effect.wither-skeleton", "mobs.wither-skeleton-immune-to-wither-effect"});
+        for (String k : new String[] {"disable", "spawn-chance"}) out.add(new String[] {b + "pillager-patrols." + k, "pillager-patrols." + k});
+        out.add(new String[] {b + "pillager-patrols.spawn-delay.ticks", "pillager-patrols.spawn-delay"});
+        out.add(new String[] {b + "pillager-patrols.start.day", "pillager-patrols.start-day"});
+        for (String k : new String[] {"spawn-chance-min", "spawn-chance-max", "spawn-chance-failure-increment", "spawn-day-length", "spawn-minute-length"}) {
+            out.add(new String[] {b + "wandering-trader." + k, "wandering-trader." + k});
+        }
+        return out.toArray(new String[0][]);
+    }
 
     private final Analyzer a;
     /** 이미 옮기기로 한 자리(키·종류·월드) — 앞선 규칙이 이긴다. */
@@ -151,6 +174,10 @@ final class PaperGameImport {
             GameKey key = GameKeys.byPath("hunger." + k);
             spigot(base, "hunger." + k, key, world, null, key.defaultValue());
         }
+        for (String k : new String[] {"nerf-spawner-mobs", "zombie-aggressive-towards-villager", "enable-zombie-pigmen-portal-spawns"}) {
+            GameKey key = GameKeys.byPath("mobs." + k);
+            spigot(base, k, key, world, null, key.defaultValue());
+        }
         spigot(base, "thunder-chance", GameKeys.THUNDER_CHANCE, world, null, 100_000);
         for (String[] row : SEEDS) {
             Object v = a.val(SPIGOT, base + "seed-" + row[0]);
@@ -210,6 +237,13 @@ final class PaperGameImport {
         }
         Object occluding = a.val(PAPER, "hopper.ignore-occluding-blocks");
         if (occluding != null) put(PAPER, "hopper.ignore-occluding-blocks", occluding, GameKeys.HOPPER_IGNORE_OCCLUDED, null, null, occluding, false, null);
+        for (String[] m : PAPER_MOBS) {
+            GameKey k = GameKeys.byPath(m[1]);
+            Object v = a.val(PAPER, m[0]);
+            if (v == null) continue;
+            if (isDefaultWord(v)) a.keptDefault(PAPER, m[0], v, "furnace.yml " + k.path(), String.valueOf(k.defaultValue()), Lang.t("paperimport.game-default"));
+            else put(PAPER, m[0], v, k, null, null, v, k.defaultValue(), null);
+        }
         paper("environment.disable-thunder", GameKeys.DISABLE_THUNDER, false);
         paper("environment.disable-ice-and-snow", GameKeys.DISABLE_ICE_AND_SNOW, false);
         paper("environment.fire-tick-delay", GameKeys.FIRE_TICK_DELAY, 30);

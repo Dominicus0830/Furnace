@@ -47,7 +47,9 @@ public class WitherSkeleton extends AbstractSkeleton {
     @Override protected void prepareArrow(AbstractArrow arrow) { arrow.igniteForSeconds(100.0F); }
 
     @Override
-    public boolean canBeAffected(MobEffectInstance i) { return i.effect() != MobEffect.WITHER && super.canBeAffected(i); }
+    public boolean canBeAffected(MobEffectInstance i) {
+        return (i.effect() != MobEffect.WITHER || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.SKELETON_WITHER_IMMUNE)) && super.canBeAffected(i);
+    }
 
     @Override public String getAmbientSound() { return "entity.wither_skeleton.ambient"; }
 

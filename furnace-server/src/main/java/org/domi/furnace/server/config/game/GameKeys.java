@@ -194,6 +194,47 @@ public final class GameKeys {
     /** 새로 만드는 청크에만 보이므로 다시 켜야 적용된다. */
     private static GameKey seed(String name) { return integer(SEEDS, name, -1).atLeast(-1).restart().add(); }
 
+    // ------------------------------------------------------------------ mobs: 몹 행동(Paper entities.behavior·mob-effects, Spigot). 기본은 바닐라
+
+    private static final GameGroup MOBS = group("mobs");
+
+    public static final GameKey NERF_SPAWNER_MOBS = bool(MOBS, "nerf-spawner-mobs", false).add();
+    public static final GameKey NO_CREEPER_CLOUD = bool(MOBS, "disable-creeper-lingering-effect", false).add();
+    public static final GameKey NO_CRITS = bool(MOBS, "disable-player-crits", false).add();
+    public static final GameKey ALWAYS_DRAGON_EGG = bool(MOBS, "ender-dragons-death-always-places-dragon-egg", false).add();
+    public static final GameKey PIGLINS_GUARD_CHESTS = bool(MOBS, "piglins-guard-chests", true).add();
+    public static final GameKey ZOMBIES_TARGET_EGGS = bool(MOBS, "zombies-target-turtle-eggs", true).add();
+    public static final GameKey NO_CHEST_CATS = bool(MOBS, "disable-chest-cat-detection", false).add();
+    public static final GameKey ZOMBIES_TARGET_VILLAGERS = bool(MOBS, "zombie-aggressive-towards-villager", true).add();
+    public static final GameKey PIGMEN_PORTAL_SPAWNS = bool(MOBS, "enable-zombie-pigmen-portal-spawns", true).add();
+    public static final GameKey NERF_PORTAL_PIGMEN = bool(MOBS, "nerf-pigmen-from-nether-portals", false).add();
+    public static final GameKey SPIDERS_POISON_IMMUNE = bool(MOBS, "spiders-immune-to-poison-effect", true).add();
+    public static final GameKey UNDEAD_IMMUNE = bool(MOBS, "undead-immune-to-certain-effects", true).add();
+    public static final GameKey WITHER_WITHER_IMMUNE = bool(MOBS, "wither-immune-to-wither-effect", true).add();
+    public static final GameKey SKELETON_WITHER_IMMUNE = bool(MOBS, "wither-skeleton-immune-to-wither-effect", true).add();
+    /** 아기 좀비가 더 빠른 비율(바닐라 0.5 = 50% 빠름). */
+    public static final GameKey BABY_ZOMBIE_SPEED = number(MOBS, "baby-zombie-movement-modifier", 0.5).range(-1, 10).add();
+    /** 주민이 좀비에게 죽을 때 좀비 주민이 될 확률(%), -1 = 난이도대로(보통 50, 어려움 100). */
+    public static final GameKey INFECTION_CHANCE = number(MOBS, "zombie-villager-infection-chance", -1).range(-1, 100).add();
+
+    // ------------------------------------------------------------------ patrols·wandering-trader
+
+    private static final GameGroup PATROLS = group("pillager-patrols");
+
+    public static final GameKey NO_PATROLS = bool(PATROLS, "disable", false).add();
+    public static final GameKey PATROL_CHANCE = number(PATROLS, "spawn-chance", 0.2).range(0, 1).add();
+    /** 다음 순찰대까지의 틱(여기에 0~1199 가 더해진다). */
+    public static final GameKey PATROL_DELAY = ticks(PATROLS, "spawn-delay", 12000).atLeast(1).add();
+    public static final GameKey PATROL_START_DAY = integer(PATROLS, "start-day", 5).atLeast(0).add();
+
+    private static final GameGroup TRADER = group("wandering-trader");
+
+    public static final GameKey TRADER_CHANCE_MIN = integer(TRADER, "spawn-chance-min", 25).range(0, 100).add();
+    public static final GameKey TRADER_CHANCE_MAX = integer(TRADER, "spawn-chance-max", 75).range(0, 100).add();
+    public static final GameKey TRADER_CHANCE_STEP = integer(TRADER, "spawn-chance-failure-increment", 25).range(0, 100).add();
+    public static final GameKey TRADER_DAY = ticks(TRADER, "spawn-day-length", 24000).atLeast(1).add();
+    public static final GameKey TRADER_MINUTE = ticks(TRADER, "spawn-minute-length", 1200).atLeast(1).add();
+
     // ------------------------------------------------------------------ 엔티티 활성 범위·추적 거리·합치기·밀기: furnace.properties 의 같은 키를 월드별로
     // 푸는 코드는 GameValues.activation()·handles() 하나뿐이다. 이름은 옛 키의 점을 - 로 바꾼 것.
 

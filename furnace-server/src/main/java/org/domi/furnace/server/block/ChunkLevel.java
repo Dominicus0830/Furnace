@@ -2434,6 +2434,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public void angerNearbyPiglins(BlockActor player, boolean requireLineOfSight) {
+        if (requireLineOfSight && !game().bool(GameKeys.PIGLINS_GUARD_CHESTS)) return;   // 용기를 열 때(블록을 캘 때는 태그대로)
         if (player != null && player.handle() instanceof org.domi.furnace.server.entity.Player p) {
             org.domi.furnace.server.entity.PiglinAi.angerNearbyPiglins(this, p, requireLineOfSight);
         }
@@ -4745,6 +4746,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     @Override
     public boolean isCatSittingAbove(Pos pos) {
+        if (game().bool(GameKeys.NO_CHEST_CATS)) return false;
         var l = entities.getEntitiesOfClass(org.domi.furnace.server.entity.Cat.class,
                 new AABB(pos.x(), pos.y() + 1, pos.z(), pos.x() + 1, pos.y() + 2, pos.z() + 1), c -> c.isInSittingPose());
         return !l.isEmpty();

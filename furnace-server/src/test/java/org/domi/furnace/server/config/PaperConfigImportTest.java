@@ -527,6 +527,7 @@ class PaperConfigImportTest {
                     arrow-despawn-rate: 600
                     hopper-amount: 1
                     thunder-chance: 5000
+                    nerf-spawner-mobs: true
                     seed-village: 999
                     seed-igloo: 14357618
                     seed-stronghold: default
@@ -564,6 +565,14 @@ class PaperConfigImportTest {
                     alt-item-despawn-rate:
                       enabled: true
                       items: {cobblestone: 300}
+                  behavior:
+                    disable-player-crits: true
+                    piglins-guard-chests: true
+                    pillager-patrols:
+                      spawn-delay: {ticks: 6000}
+                    zombie-villager-infection-chance: -1.0
+                  mob-effects:
+                    immune-to-wither-effect: {wither: false}
                 environment:
                   fire-tick-delay: 60
                   disable-thunder: false
@@ -599,6 +608,11 @@ class PaperConfigImportTest {
         assertEquals(0.01, world.d(GameKeys.SWIM_EXHAUSTION));
         assertEquals(5000, nether.i(GameKeys.THUNDER_CHANCE));
         assertEquals(60, world.i(GameKeys.FIRE_TICK_DELAY));
+        assertTrue(world.bool(GameKeys.NERF_SPAWNER_MOBS));
+        assertTrue(world.bool(GameKeys.NO_CRITS));
+        assertTrue(world.bool(GameKeys.PIGLINS_GUARD_CHESTS));
+        assertFalse(world.bool(GameKeys.WITHER_WITHER_IMMUNE));
+        assertEquals(6000, world.i(GameKeys.PATROL_DELAY));
         assertEquals(999, nether.i(GameKeys.SEED_VILLAGE));
         assertEquals(-1, world.i(GameKeys.SEED_IGLOO), "Spigot 기본 시드는 적지 않는다");
         String yml = Files.readString(dir.resolve("furnace.yml"));
