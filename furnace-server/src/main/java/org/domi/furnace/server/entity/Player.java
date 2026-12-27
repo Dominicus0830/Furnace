@@ -4023,6 +4023,19 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     public PortalProcessor portalProcess() { return portalProcess; }
 
+    /** 플러그인이 changeDimension 으로 맡긴 지옥문 이동(이벤트는 끝났다) — 이 플레이어의 다음 틱에 region 이 떠나보낸다. */
+    public record PluginPortal(PortalTravel plan, String cause) {}
+
+    private PluginPortal pluginPortal;
+
+    public void pluginPortal(PortalTravel plan, String cause) { this.pluginPortal = new PluginPortal(plan, cause); }
+
+    public PluginPortal takePluginPortal() {
+        PluginPortal p = pluginPortal;
+        pluginPortal = null;
+        return p;
+    }
+
     public void portalProcess(PortalProcessor p) { this.portalProcess = p; }
 
     public boolean isOnPortalCooldown() { return portalCooldown > 0; }

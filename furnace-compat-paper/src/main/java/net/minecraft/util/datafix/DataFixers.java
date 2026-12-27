@@ -21,7 +21,7 @@ public class DataFixers {
         private Lib() {}
 
         private static volatile boolean warned;
-        private static final int DATA_1_20 = 3463, DATA_1_20_1 = 3465;
+        private static final int DATA_1_20 = 3463;
 
         /** 서버 데이터 픽서로 올린 값. 다루지 않는 종류·값(NBT 태그가 아니거나 서버 판 밖)이면 null. */
         @SuppressWarnings("unchecked")
@@ -34,8 +34,8 @@ public class DataFixers {
                 return null;
             }
             // 서버는 자기 판까지만 올린다 — 다른 목표 판으로 부른 것은 서버 판으로 올리면 틀린 값이라 그대로 둔다
-            // 1.20(3463)과 1.20.1(3465) 사이에는 고침이 없어, 1.20 을 목표로 부른 것은 같은 결과다
-            boolean target = newVersion == fixer.currentVersion() || newVersion == DATA_1_20 && fixer.currentVersion() == DATA_1_20_1;
+            // 1.20(3463)과 이 판 사이에는 고침이 없어, 1.20 을 목표로 부른 것은 같은 결과다
+            boolean target = newVersion == fixer.currentVersion() || newVersion == DATA_1_20;
             if (!target || !fixer.supports(version)) return null;
             net.minecraft.nbt.Tag out;
             switch (type) {

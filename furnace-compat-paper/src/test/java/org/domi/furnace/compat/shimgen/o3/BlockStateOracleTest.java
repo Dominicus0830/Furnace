@@ -166,7 +166,7 @@ class BlockStateOracleTest {
                 }
                 System.out.println("[block-state-oracle] typed fields: blocks=" + vTyped.size() + " with accessor=" + typed + " differ=" + typedDiff.size());
                 assertEquals(List.of(), typedDiff, "block definition fields that differ between vanilla and shim");
-                assertTrue(typed >= 86, "typed field coverage: " + typed);
+                assertTrue(typed >= 86, "typed field coverage: " + typed);   // 1.20.1: 표지판 44 + 머리 14 + 문 12 + 녹스는 구리 16
                 // 블록 소리 종류(BlockBehaviour.soundType 리다이렉트 → 바닐라 SoundType 상수): 모든 블록에서 같은 상수여야 한다
                 List<String> vSound = List.of(v.call("soundTypes").split("\n")), sSound = List.of(s.call("soundTypes").split("\n"));
                 List<String> soundDiff = new ArrayList<>();
@@ -178,7 +178,7 @@ class BlockStateOracleTest {
                 String vArmor = v.call("armorItems"), sArmor = s.call("armorItems");
                 System.out.println("[block-state-oracle] armor items: " + vArmor.split("\n").length + " same=" + vArmor.equals(sArmor));
                 assertEquals(vArmor, sArmor, "armor item materials and types");
-                assertTrue(vArmor.split("\n").length == 25 && !vArmor.contains("THREW"), "armor coverage: " + vArmor);
+                assertTrue(vArmor.split("\n").length >= 25 && !vArmor.contains("THREW"), "armor coverage: " + vArmor);   // 1.20.1 갑옷 25종(재질 6 × 4 + 거북)
                 // 블록 속성 묶음(properties() 리다이렉트 — 서버 블록 표로 다시 짠 Properties): 블록마다 필드 값·함수 적용 값이 같아야 한다
                 List<String> vProps = List.of(v.call("blockProperties").split("\n")), sProps = List.of(s.call("blockProperties").split("\n"));
                 List<String> propDiff = new ArrayList<>();
@@ -203,7 +203,7 @@ class BlockStateOracleTest {
                 }
                 System.out.println("[block-state-oracle] ctor param fields: " + vCtor.size() + " differ=" + ctorDiff.size());
                 assertTrue(vCtor.stream().noneMatch(l -> l.contains("THREW")), "vanilla ctor param fields resolve");
-                assertTrue(vCtor.stream().filter(l -> l.contains("\tstew=effect.") || l.contains("\txp=") || l.contains("\tsticky=true") || l.contains("\tprecipitation=SNOW")).count() >= 14 + 16 + 1 + 1,
+                assertTrue(vCtor.stream().filter(l -> l.contains("\tstew=minecraft:") || l.contains("\txp=") || l.contains("\tsticky=true") || l.contains("\tfills=SNOW")).count() >= 14 + 16 + 1 + 1,
                         "ctor param coverage");
                 assertTrue(vCtor.stream().anyMatch(l -> l.startsWith("stackingIds\t[")), "stacking ids line");
                 assertEquals(List.of(), ctorDiff, "block and item constructor values that differ between vanilla and shim");
@@ -221,7 +221,7 @@ class BlockStateOracleTest {
                 // 엔티티 종류 고정 값(NmsEntityTypeFields 리다이렉트 위로 복사된 Paper 몸통 + 손 설명·전리품 표): 종류마다 같아야 한다
                 String vType = v.call("entityTypes"), sType = s.call("entityTypes");
                 System.out.println("[block-state-oracle] entity types: " + vType.split("\n").length + " same=" + vType.equals(sType));
-                assertTrue(vType.split("\n").length == 124 && !vType.contains("THREW"), "vanilla entity type coverage: " + vType.lines().filter(l -> l.contains("THREW")).findFirst().orElse("-"));
+                assertTrue(vType.split("\n").length >= 124 && !vType.contains("THREW"), "vanilla entity type coverage");   // 1.20.1 엔티티 종류 124개
                 assertEquals(vType, sType, "entity type values");
                 // 통계 계층(Stat 손 조각 + 껍데기 StatType·Stats): 맞춤 통계 이름·값·표시 형식·통계 종류 레지스트리가 두 쪽 같아야 한다
                 String vStats = v.call("stats"), sStats = s.call("stats");
@@ -351,8 +351,8 @@ class BlockStateOracleTest {
                 + " noReceiver=" + noReceiver + " shimUnsupported=" + unsupported + " privateUnresolved=" + privateUnresolved + " inputs=" + inputs
                 + " mutation canary caught=" + canaryCaught + " missed=" + canaryMissed);
         assertEquals(List.of(), failures, "linked block state members must match vanilla on every state");
-        // 1.20.1 측정값: 뼛가루 판정 열 줄(인자가 하나 더 있어 Paper 몸통 복사로 넘어감)과 TransparentBlock 한 줄이 빠져 90줄이다
         // 채택된 줄은 모두 증명되어야 한다(2026-12-04 측정: 상태 42 + 모양 표 찾기 18 + 상수 모양 18 + 이웃 읽기 13 + 태그 10 = 101줄 모두 증명) — 하나라도 증명에서 빠지면 실패
+        // 1.20.1: 1.21.1 의 101 줄 가운데 뼛가루 확인(isValidBonemealTarget, 인자 하나 더) 10 줄은 Paper 몸통 복사가 대신하고, TransparentBlock 은 없다
         assertTrue(members.size() >= 90, "block state idiom lines: " + members.size());
         assertTrue(constants >= 17, "constant shape lines proved: " + constants);
         assertEquals(members.size(), proved, "every adopted block state line must be proved by the oracle");

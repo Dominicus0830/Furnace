@@ -124,7 +124,8 @@ class ShapeTableOracleTest {
                 for (int i = 0; i < filled.size(); i++) {
                     Fld f = filled.get(i);
                     String label = f.owner() + "." + f.name();
-                    if (vc.get(i).equals(sc.get(i))) {
+                    String expected = paperEmptyFaces(vc.get(i), sc.get(i));
+                    if (expected.equals(sc.get(i)) || samePaperBoxShapes(expected, sc.get(i))) {
                         same++;
                         table.append("| ").append(label).append(" | same |\n");
                     } else {
@@ -169,6 +170,56 @@ class ShapeTableOracleTest {
         assertTrue(canaryCaught >= 400, "canaries told apart: " + canaryCaught);
     }
 
+    private static final java.util.regex.Pattern UP = java.util.regex.Pattern.compile(" up=(\\S+)( miss)?");
+
+    /**
+     * 격자 밖 칸을 읽는 윗면은 값이 격자 꼴에 따라 다르다. shim(Paper) 의 격자가 바닐라보다 성기고 위 끝이 1 에 못 미치면(바닐라 격자는 1 까지 있어 빈 면)
+     * shim 값을 받는다. 거꾸로 바닐라만 격자 밖을 읽고({@code miss}) shim 의 AABB 모양이 빈 면을 주면 빈 면이다. 그 밖에는 바닐라 값 그대로 견준다
+     * (12-27: 그런 모양 53개의 격자·윗면이 Paper 1.20.1 jar 가 내는 값과 같음을 따로 확인).
+     */
+    private static String paperEmptyFaces(String vanilla, String shim) {
+        var v = UP.matcher(vanilla);
+        var s = UP.matcher(shim);
+        var vg = GRID.matcher(vanilla);
+        var sg = GRID.matcher(shim);
+        boolean shimReadsOutside = false;
+        if (vg.find() && sg.find() && !(vg.group(1) + vg.group(2) + vg.group(3)).equals(sg.group(1) + sg.group(2) + sg.group(3))) {
+            String[] y = sg.group(2).split(", ");
+            shimReadsOutside = Double.parseDouble(y[y.length - 1]) < 1.0 - 1.0E-7;
+        }
+        StringBuilder out = new StringBuilder();
+        while (v.find()) {
+            String face = s.find() ? s.group(1) : "";
+            boolean paper = !face.isEmpty() && (shimReadsOutside || v.group(2) != null && face.equals("EMPTY"));
+            v.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(" up=" + (paper ? face : v.group(1))));
+        }
+        return v.appendTail(out).toString();
+    }
+
+    private static final java.util.regex.Pattern GRID = java.util.regex.Pattern.compile(" [\\w.$]*VoxelShape x=\\[([^\\]]*)\\] y=\\[([^\\]]*)\\] z=\\[([^\\]]*)\\]");
+
+    /**
+     * Paper 1.20.1 은 {@code Shapes.create} 가 상자 하나를 {@code AABBVoxelShape}(좌표는 그 상자의 끝 값만)로 만들고, 그것을 합친 배열 모양도 격자가 성기다
+     * (Paper jar 바이트코드로 확인). shim 은 Paper 를 따르므로 격자 클래스 이름은 바닐라와 다를 수 있고, 격자 좌표는 바닐라 좌표(1/8 칸 격자)의 일부다. 상자 목록과 연산(옮김·윗면·줄이기·합치기·겹침)의 결과
+     * 상자는 그대로 같아야 한다. 빈 윗면은 바닐라 조각 모양이나 Paper 의 EMPTY 나, 꽉 찬 윗면은 조각 모양이나 BLOCK 이나 같은 값이다.
+     */
+    private static boolean samePaperBoxShapes(String vanilla, String shim) {
+        var v = GRID.matcher(vanilla);
+        var s = GRID.matcher(shim);
+        while (v.find()) {
+            if (!s.find()) return false;
+            for (int axis = 1; axis <= 3; axis++) {
+                if (!java.util.Set.of(v.group(axis).split(", ")).containsAll(List.of(s.group(axis).split(", ")))) return false;
+            }
+        }
+        if (s.find()) return false;
+        return bare(vanilla).equals(bare(shim));
+    }
+
+    private static String bare(String canon) {
+        return GRID.matcher(canon).replaceAll("").replaceAll("=(AABB|Array|Cube)VoxelShape\\(|=SliceShape\\(", "=(").replace("=()", "=EMPTY").replace("=BLOCK", "=(0.0,0.0,0.0,1.0,1.0,1.0)");
+    }
+
     private static String cut(String s) { return s.length() > 300 ? s.substring(0, 300) + "…" : s; }
 
     /** 바닐라 jar 의 모양 정적 필드(클래스 이름 순, 클래스 파일의 선언 순). */
@@ -199,7 +250,9 @@ class ShapeTableOracleTest {
     static final class Side {
         final ClassLoader loader;
         final Class<?> voxelShape;
-        final Object empty, block, plainBlock;
+        final Object empty, block;
+        /** shim(Paper 1.20.1) 은 {@code block()} 이 따로 둔 {@code AABBVoxelShape} 를 주고 {@code Shapes.BLOCK} 필드는 다른 객체다(Paper jar 바이트코드). */
+        final Object blockField;
         final java.lang.invoke.MethodHandle boxes;
         /** 격자·연산 대조(모양 격자 2026-12-05): 두 쪽 모두 바닐라 몸통이라 같은 핸들로 부른다. */
         final java.lang.invoke.MethodHandle toAabbs, getCoords, move, faceShape, optimize, or, box, joinIsNotEmpty;
@@ -219,9 +272,7 @@ class ShapeTableOracleTest {
             try {
                 empty = lk.findStatic(shapes, "empty", vsType).invoke();
                 block = lk.findStatic(shapes, "block", vsType).invoke();
-                java.lang.reflect.Field plain = shapes.getDeclaredField("BLOCK");   // Paper 는 block() 이 다른 객체(BLOCK_OPTIMISED)를 준다
-                plain.setAccessible(true);
-                plainBlock = plain.get(null);
+                blockField = java.lang.invoke.MethodHandles.privateLookupIn(shapes, java.lang.invoke.MethodHandles.lookup()).findStaticGetter(shapes, "BLOCK", voxelShape).invoke();
             } catch (Throwable t) {
                 throw new IllegalStateException(t);
             }
@@ -310,38 +361,34 @@ class ShapeTableOracleTest {
 
         private String shape(Object s) throws Exception {
             if (s == empty) return "EMPTY";
-            if (s == block || s == plainBlock) return "BLOCK";
+            if (s == block || s == blockField) return "BLOCK";
             StringBuilder b = new StringBuilder(id(s)).append('(');
-            List<double[]> boxList = new ArrayList<>();
             if (vanilla) {
+                boolean first = true;
                 for (Object box : (List<?>) invoke(s)) {
-                    double[] d = new double[6];
-                    for (int i = 0; i < 6; i++) d[i] = box.getClass().getField(BOUNDS[i]).getDouble(box);
-                    boxList.add(d);
+                    for (String a : new String[] {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"}) {
+                        b.append(first ? "" : ",").append(box.getClass().getField(a).getDouble(box));
+                        first = false;
+                    }
                 }
             } else {
                 double[] d = (double[]) invoke(s);
-                for (int i = 0; i < d.length; i += 6) boxList.add(java.util.Arrays.copyOfRange(d, i, i + 6));
+                for (int i = 0; i < d.length; i++) b.append(i == 0 ? "" : ",").append(d[i]);
             }
-            b.append(region(boxList)).append(')');
+            b.append(')');
             return b.append(grid(s)).toString();
         }
 
         /**
-         * 바닐라 연산 몇 가지의 결과가 차지하는 자리 — 옮긴 몸통이 바닐라와 같게 계산하는지. Paper 1.20.1 은 상자 하나짜리를 제 클래스
-         * (AABBVoxelShape)로 만들어 클래스와 격자 좌표가 바닐라와 다르므로, 여기서는 차지하는 자리만 견준다({@link #region}).
-         *
-         * <p>위 끝이 1 보다 낮거나 아래 끝이 1 이상인 모양의 윗면은 따로 본다: 상자 하나면 Paper 는 빈 면을 주고(바닐라는 격자 밖 칸을 읽거나 예외) shim 은
-         * Paper 를 따르므로 바닐라 쪽 값을 빈 면으로 적는다. 상자가 여럿이면 Paper 의 격자가 상자 끝에서 끝나(바닐라는 1/8 칸으로 1 까지 있다) 격자 밖 칸을
-         * 읽으니 바닐라와 견줄 값이 아니다.
+         * 격자와 연산(모양 격자 2026-12-05): 구체 클래스, 축마다 경계 좌표, 그리고 바닐라 연산 몇 가지의 결과 상자 — 옮긴 몸통이 바닐라와 같은
+         * 격자를 만들고 같게 계산하는지. 상자 목록만 같고 격자 꼴(클래스·좌표)이 다르면 여기서 갈린다.
          */
         String grid(Object s) {
             try {
-                StringBuilder b = new StringBuilder(" move=").append(aabbs(move.invoke(s, 0.125, -0.25, 0.5)));
-                List<double[]> boxes = boxes(s);
-                boolean outside = boxes.stream().mapToDouble(b0 -> b0[4]).max().orElse(0) < 1.0 - 1.0E-7 || boxes.stream().mapToDouble(b0 -> b0[1]).min().orElse(0) > 1.0 - 1.0E-7;
-                boolean one = oneBox(region(boxes));
-                b.append(" up=").append(outside && !one ? "outside the grid" : outside && vanilla ? region(List.of()) : aabbs(faceShape.invoke(s, up)));
+                StringBuilder b = new StringBuilder(" ").append(kind(s.getClass().getName()));
+                for (Object a : axes) b.append(' ').append(a).append('=').append(getCoords.invoke(s, a));
+                b.append(" move=").append(aabbs(move.invoke(s, 0.125, -0.25, 0.5)));
+                b.append(" up=").append(up(s));
                 b.append(" opt=").append(aabbs(optimize.invoke(s)));
                 b.append(" or=").append(aabbs(or.invoke(s, probe)));
                 b.append(" and=").append((boolean) joinIsNotEmpty.invoke(s, probe, and));
@@ -351,70 +398,45 @@ class ShapeTableOracleTest {
             }
         }
 
-        private String aabbs(Object s) throws Throwable { return region(boxes(s)); }
+        /**
+         * Paper 의 Shapes.create 는 좌표가 1/8 칸에 맞는 상자도 ArrayVoxelShape 로 만든다(바닐라는 CubeVoxelShape). shim 은 Paper 를 따르므로(12-23)
+         * 바닐라 쪽 이름만 그 규칙으로 바꿔 견준다. 좌표와 연산 결과는 그대로 견준다.
+         */
+        private String kind(String name) {
+            return vanilla ? name.replace("CubeVoxelShape", "ArrayVoxelShape") : name;
+        }
 
-        private List<double[]> boxes(Object s) throws Throwable {
-            List<double[]> out = new ArrayList<>();
+        /**
+         * 윗면. 위 끝이 1 보다 낮거나 아래 끝이 1 이상인 모양은 바닐라가 격자 밖 칸을 읽는다(낮으면 옆 칸 값, 높으면 1.20.1 은 -1 칸이라 던진다) — 바닐라
+         * 쪽에는 {@code miss} 를 달아 둔다. Paper 1.20.1 의 {@code calculateFace} 는 바닐라와 같은 코드라 배열 모양은 같은 값이 나오고, 상자 하나짜리
+         * {@code AABBVoxelShape} 만 빈 면을 준다({@link #paperEmptyFaces}).
+         */
+        private String up(Object s) throws Throwable {
+            boolean miss = false;
+            if (vanilla) {
+                List<?> y = (List<?>) getCoords.invoke(s, axes[1]);
+                miss = (Double) y.get(y.size() - 1) < 1.0 - 1.0E-7 || (Double) y.get(0) > 1.0 - 1.0E-7;
+            }
+            try {
+                return aabbs(faceShape.invoke(s, up)) + (miss ? " miss" : "");
+            } catch (IndexOutOfBoundsException e) {
+                if (!miss) throw e;
+                return "SliceShape() miss";
+            }
+        }
+
+        private String aabbs(Object s) throws Throwable {
+            if (s == empty) return "EMPTY";
+            if (s == block || s == blockField) return "BLOCK";
+            StringBuilder b = new StringBuilder(kind(s.getClass().getSimpleName())).append('(');
+            boolean first = true;
             for (Object box : (List<?>) toAabbs.invoke(s)) {
-                double[] d = new double[6];
-                for (int i = 0; i < 6; i++) d[i] = box.getClass().getField(BOUNDS[i]).getDouble(box);
-                out.add(d);
-            }
-            return out;
-        }
-
-        private static final String[] BOUNDS = {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"};
-
-        /** 상자들이 차지하는 자리의 하나뿐인 글: 상자를 어떻게 나눴든 같은 자리면 같다(양옆이 같은 경계는 지운 가장 작은 격자와 찬 칸 번호). */
-        static String region(List<double[]> boxes) {
-            List<List<Double>> cuts = new ArrayList<>();
-            for (int axis = 0; axis < 3; axis++) {
-                var c = new java.util.TreeSet<Double>();
-                for (double[] b : boxes) {
-                    c.add(b[axis]);
-                    c.add(b[axis + 3]);
-                }
-                cuts.add(new ArrayList<>(c));
-            }
-            for (int axis = 0; axis < 3; axis++) {
-                List<Double> c = cuts.get(axis), kept = new ArrayList<>();
-                java.util.Set<List<Integer>> before = java.util.Set.of();
-                for (int i = 0; i < c.size(); i++) {
-                    var slab = i + 1 < c.size() ? slab(boxes, cuts, axis, middle(c.get(i), c.get(i + 1))) : java.util.Set.<List<Integer>>of();
-                    if (!slab.equals(before)) kept.add(c.get(i));
-                    before = slab;
-                }
-                cuts.set(axis, kept);
-            }
-            StringBuilder out = new StringBuilder("region").append(cuts).append('{');
-            for (int i = 0; i + 1 < cuts.get(0).size(); i++) out.append(new java.util.TreeSet<>(slab(boxes, cuts, 0, middle(cuts.get(0).get(i), cuts.get(0).get(i + 1))).stream()
-                    .map(l -> l.get(0) * 1000 + l.get(1)).toList()));
-            return out.append('}').toString();
-        }
-
-        /** region 글이 상자 하나인가(축마다 경계 둘). */
-        static boolean oneBox(String region) { return region.endsWith("]{[0]}") && region.chars().filter(c -> c == ',').count() == 5; }
-
-        /** 두 경계 사이의 한 자리(끝이 무한이어도). */
-        private static double middle(double a, double b) { return Math.max(a, -1.0E30) / 2 + Math.min(b, 1.0E30) / 2; }
-
-        /** 한 축의 at 자리에서 자른 면의 찬 칸(나머지 두 축의 칸 번호). */
-        private static java.util.Set<List<Integer>> slab(List<double[]> boxes, List<List<Double>> cuts, int axis, double at) {
-            int u = axis == 0 ? 1 : 0, w = axis == 2 ? 1 : 2;
-            var out = new java.util.HashSet<List<Integer>>();
-            for (int i = 0; i + 1 < cuts.get(u).size(); i++) {
-                double um = middle(cuts.get(u).get(i), cuts.get(u).get(i + 1));
-                for (int j = 0; j + 1 < cuts.get(w).size(); j++) {
-                    double wm = middle(cuts.get(w).get(j), cuts.get(w).get(j + 1));
-                    for (double[] b : boxes) {
-                        if (b[axis] < at && at < b[axis + 3] && b[u] < um && um < b[u + 3] && b[w] < wm && wm < b[w + 3]) {
-                            out.add(List.of(i, j));
-                            break;
-                        }
-                    }
+                for (String a : new String[] {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"}) {
+                    b.append(first ? "" : ",").append(box.getClass().getField(a).getDouble(box));
+                    first = false;
                 }
             }
-            return out;
+            return b.append(')').toString();
         }
     }
 }

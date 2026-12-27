@@ -1576,6 +1576,13 @@ public interface ChunkInternals {
          */
         record ChangeDimension(String dimension, double x, double y, double z, float yRot, double vx, double vy, double vz, Runnable arrived) implements EntityEdit {}
 
+        /**
+         * 이벤트까지 끝난 지옥문 이동(플레이어 포함): 그 월드의 (x, y, z) 둘레에서 지옥문을 찾거나(canCreate 면 만들어) 그리로 떠난다. 목적지 청크는 비동기로 올라오므로
+         * 떠나는 것은 다음 틱 뒤이고, 지옥문이 없으면 그 자리에 남는다. entry 는 들어온 지옥문 칸. cause 는 텔레포트 원인 이름(플레이어만). 돌려줌: 떠나기 시작했는가({@code Boolean}).
+         */
+        record NetherTravel(String dimension, double x, double y, double z, int searchRadius, boolean canCreate, int creationRadius,
+                            int entryX, int entryY, int entryZ, String cause) implements EntityEdit {}
+
         /** 바닐라 {@code setYHeadRot}(살아 있는 엔티티만 값이 있다). 돌려줌: null. */
         record SetYHeadRot(float yHeadRot) implements EntityEdit {}
 

@@ -189,7 +189,14 @@ public final class NmsChunks {
 
     /** 청크가 로드돼 있지 않을 때 — Paper 는 주 스레드에서 동기로 불러오지만 Furnace 는 동기로 불러오지 않는다. */
     public static IllegalStateException notLoaded(World w, int cx, int cz, String what) {
-        return new IllegalStateException(what + ": chunk " + cx + ", " + cz + " (" + w.dimension() + ") is not loaded - Furnace does not load chunks synchronously"
+        return new NotLoaded(what + ": chunk " + cx + ", " + cz + " (" + w.dimension() + ") is not loaded - Furnace does not load chunks synchronously"
                 + " (Paper's getChunk loads on the main thread). Check with getChunkIfLoaded / getChunkAtIfLoadedImmediately, or use Bukkit World#getChunkAtAsync");
+    }
+
+    /** {@link #notLoaded} 의 예외 — 호환 계층이 비동기 길로 돌릴지 가릴 때 쓴다. */
+    public static final class NotLoaded extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        NotLoaded(String message) { super(message); }
     }
 }

@@ -383,8 +383,8 @@ public final class VanillaBlockProbe {
     }
 
     /**
-     * 갑옷 아이템 되짚기(ArmorItem.material·type, 2026-12-05): 아이템 레지스트리(등록 순)에서 ArmorItem 인 것마다 재질의 이름과 값
-     * (단단함·밀침 저항·마법 친화·그 종류의 방어와 내구), getType() 이름. 줄마다 "아이템\t재질 값… 종류".
+     * 갑옷 아이템 되짚기(ArmorItem.material·type, 2026-12-05): 아이템 레지스트리(등록 순)에서 ArmorItem 인 것마다 getMaterial() 손잡이 이름과
+     * getType() 이름. 줄마다 "아이템\t재질 종류".
      */
     public static String armorItems() throws Exception {
         Class<?> armor = Class.forName("net.minecraft.world.item.ArmorItem", true, LOADER);
@@ -393,13 +393,9 @@ public final class VanillaBlockProbe {
             if (!armor.isInstance(item)) continue;
             out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) item)).append('\t').append(cell(() -> {
                 try {
-                    Object h = armor.getMethod("getMaterial").invoke(item);
-                    Object type = armor.getMethod("getType").invoke(item);
-                    Class<?> material = Class.forName("net.minecraft.world.item.ArmorMaterial", true, LOADER);
-                    StringBuilder b = new StringBuilder();
-                    for (String n : new String[] {"getName", "getToughness", "getKnockbackResistance", "getEnchantmentValue"}) b.append(material.getMethod(n).invoke(h)).append(' ');
-                    for (String n : new String[] {"getDefenseForType", "getDurabilityForType"}) b.append(material.getMethod(n, type.getClass()).invoke(h, type)).append(' ');
-                    return b.append(type).toString();
+                    Object material = armor.getMethod("getMaterial").invoke(item);   // 1.20.1 은 Holder 가 아니라 ArmorMaterials 값
+                    Class<?> materials = Class.forName("net.minecraft.world.item.ArmorMaterial", true, LOADER);
+                    return materials.getMethod("getName").invoke(material) + " " + armor.getMethod("getType").invoke(item);
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();
                 }
@@ -428,7 +424,7 @@ public final class VanillaBlockProbe {
             fields.add(f);
         }
         fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
-        java.lang.reflect.Field propsField = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER).getDeclaredField("properties");
+        java.lang.reflect.Field propsField = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER).getDeclaredField("properties");   // 1.20.1 은 접근 메서드가 없다
         propsField.setAccessible(true);
         StringBuilder out = new StringBuilder();
         for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
@@ -448,7 +444,6 @@ public final class VanillaBlockProbe {
 
     static String propertyValue(Object v, java.util.List<?> states, Object empty, Class<?> getterType, Class<?> sound, java.util.List<Object> mobs, Object vanillaSet) throws Exception {
         if (v == null) return "null";
-        if (v instanceof java.util.Optional<?> o) return o.isEmpty() ? "empty" : "some " + propertyValue(o.get(), states, empty, getterType, sound, mobs, vanillaSet);
         if (v instanceof Enum<?> e) return e.name();
         if (v instanceof Number || v instanceof Boolean) return String.valueOf(v);
         if (sound.isInstance(v)) {
@@ -458,7 +453,7 @@ public final class VanillaBlockProbe {
             return "SOUND?";
         }
         if (v.getClass().getName().equals("net.minecraft.world.flag.FeatureFlagSet")) return v.equals(vanillaSet) ? "VANILLA_SET" : "OTHER";
-        if (v.getClass().getName().equals("net.minecraft.resources.ResourceLocation")) return String.valueOf(v);
+        if (v.getClass().getName().equals("net.minecraft.resources.ResourceKey")) return String.valueOf(v);
         Class<?> fn = null;
         for (Class<?> i : v.getClass().getInterfaces()) if (i.getName().startsWith("java.util.function.") || i.getName().startsWith("net.minecraft.")) fn = i;
         if (fn == null) return "?" + v.getClass().getName();
@@ -522,24 +517,27 @@ public final class VanillaBlockProbe {
         Class<?> cauldron = Class.forName("net.minecraft.world.level.block.LayeredCauldronBlock", true, LOADER);
         Class<?> pot = Class.forName("net.minecraft.world.level.block.FlowerPotBlock", true, LOADER);
         Class<?> infested = Class.forName("net.minecraft.world.level.block.InfestedBlock", true, LOADER);
-        java.lang.reflect.Method stew = flower.getMethod("getSuspiciousEffect"), stewTime = flower.getMethod("getEffectDuration");
+        // 1.20.1 은 효과 하나와 시간
+        java.lang.reflect.Method stew = flower.getMethod("getSuspiciousEffect"), stewTicks = flower.getMethod("getEffectDuration");
+        Object effectRegistry = Class.forName("net.minecraft.core.registries.BuiltInRegistries", true, LOADER).getField("MOB_EFFECT").get(null);
+        java.lang.reflect.Method effectKey = Class.forName("net.minecraft.core.Registry", true, LOADER).getMethod("getKey", Object.class);
         java.lang.reflect.Method compatible = infested.getMethod("isCompatibleHostBlock", BlockState.class);
         java.lang.reflect.Method infestedOf = infested.getMethod("infestedStateByHost", BlockState.class);
         for (Object o : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
             Block b = (Block) o;
             String key = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b));
-            if (flower.isInstance(b)) out.append(key).append("\tstew=").append(cell(() -> {
-                Object effect = stew.invoke(b);
-                return effect.getClass().getMethod("getDescriptionId").invoke(effect) + "*" + stewTime.invoke(b);
-            })).append('\n');
+            if (flower.isInstance(b)) out.append(key).append("\tstew=").append(cell(() -> effectKey.invoke(effectRegistry, stew.invoke(b)) + "*" + stewTicks.invoke(b))).append('\n');
             if (xp.isInstance(b)) out.append(key).append("\txp=").append(cell(() -> {
                 Object p = ctorField(b, xp, "xpRange", "xpRange");
                 return p.getClass().getSimpleName() + "[" + p.getClass().getMethod("getMinValue").invoke(p) + ".." + p.getClass().getMethod("getMaxValue").invoke(p) + "]";
             })).append('\n');
             if (piston.isInstance(b)) out.append(key).append("\tsticky=").append(cell(() -> ctorField(b, piston, "isSticky", "pistonSticky"))).append('\n');
-            if (cauldron.isInstance(b)) out.append(key).append("\tprecipitation=").append(cell(() -> {
-                Object fill = ctorField(b, cauldron, "fillPredicate", "precipitation");
-                return fill == cauldron.getField("RAIN").get(null) ? "RAIN" : fill == cauldron.getField("SNOW").get(null) ? "SNOW" : "OTHER";
+            if (cauldron.isInstance(b)) out.append(key).append("\tfills=").append(cell(() -> {
+                @SuppressWarnings("unchecked")
+                var fill = (java.util.function.Predicate<Object>) ctorField(b, cauldron, "fillPredicate", "precipitation");
+                StringBuilder s = new StringBuilder();
+                for (Object kind : Class.forName("net.minecraft.world.level.biome.Biome$Precipitation", true, LOADER).getEnumConstants()) if (fill.test(kind)) s.append(((Enum<?>) kind).name());
+                return s;
             })).append('\n');
             BlockState st = b.defaultBlockState();
             out.append(key).append("\tinfested=").append(cell(() -> {
@@ -609,7 +607,7 @@ public final class VanillaBlockProbe {
     }
 
     /**
-     * 엔티티 종류 고정 값(12-05, NmsEntityTypeFields 리다이렉트·손 설명 메서드): 종류마다 크기·추적·스폰 상자·위험 블록·설명·전리품 표·기능 집합.
+     * 엔티티 종류 고정 값(12-05, NmsEntityTypeFields 리다이렉트·손 설명 메서드): 종류마다 크기·붙는 점·추적·스폰 상자·위험 블록·설명·전리품 표·기능 집합.
      * 두 쪽 다 반사로 불러 같은 몸통을 쓴다.
      */
     public static String entityTypes() throws Exception {
@@ -623,7 +621,7 @@ public final class VanillaBlockProbe {
                     Object d = type.getMethod("getDimensions").invoke(t);
                     Class<?> dc = d.getClass();
                     StringBuilder s = new StringBuilder();
-                    for (String m : new String[] {"width", "height", "fixed"}) s.append(dc.getField(m).get(d)).append(' ');
+                    for (String f : new String[] {"width", "height", "fixed"}) s.append(dc.getField(f).get(d)).append(' ');   // 1.20.1 은 눈높이·붙는 자리가 없다
                     s.append(type.getMethod("getWidth").invoke(t)).append(' ').append(type.getMethod("getHeight").invoke(t));
                     s.append(" track ").append(type.getMethod("clientTrackingRange").invoke(t)).append(' ').append(type.getMethod("updateInterval").invoke(t));
                     s.append(" spawn ").append(type.getMethod("getAABB", double.class, double.class, double.class).invoke(t, 1.5, 2.0, -3.25));
@@ -638,7 +636,7 @@ public final class VanillaBlockProbe {
                     Object contents = desc.getClass().getMethod("getContents").invoke(desc);
                     s.append(' ').append(contents.getClass().getMethod("getKey").invoke(contents));
                     Object loot = type.getMethod("getDefaultLootTable").invoke(t);
-                    s.append(' ').append(loot);
+                    s.append(' ').append(loot);   // 1.20.1 은 ResourceLocation 그대로
                     return s.append(' ').append(type.getMethod("requiredFeatures").invoke(t).equals(vanillaSet) ? "VANILLA_SET" : "OTHER");
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();

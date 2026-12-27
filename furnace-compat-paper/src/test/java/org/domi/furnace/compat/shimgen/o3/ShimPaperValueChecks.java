@@ -162,18 +162,24 @@ final class ShimPaperValueChecks {
         }
     }
 
-    /** 머리 프로필 채우기: 프로필이 없으면 세션 서버에 묻지 않고 받은 것을 그 자리에서 넘긴다(Paper updateGameprofile). */
+    /** 머리 프로필 조회(1.20.1 updateGameprofile): 오프라인 서버에서는 이름만 든 값이 그 자리에서 그대로 넘어온다(세션 서버에 닿지 않는 갈래). */
     private static void skull(List<String> out) throws Exception {
-        var update = Class.forName("net.minecraft.world.level.block.entity.SkullBlockEntity").getMethod("updateGameprofile", com.mojang.authlib.GameProfile.class, java.util.function.Consumer.class);
-        var got = new java.util.ArrayList<Object>();
-        update.invoke(null, null, (java.util.function.Consumer<Object>) got::add);
-        if (got.size() != 1 || got.get(0) != null) out.add("skull profile: " + got);
+        var profile = new com.mojang.authlib.GameProfile((java.util.UUID) null, "Nobody");
+        for (var m : Class.forName("net.minecraft.world.level.block.entity.SkullBlockEntity").getDeclaredMethods()) {
+            if (!m.getName().equals("updateGameprofile")) continue;
+            m.setAccessible(true);
+            var got = new Object[1];
+            m.invoke(null, profile, (java.util.function.Consumer<Object>) v -> got[0] = v);
+            if (got[0] != profile) out.add("skull profile: " + got[0]);
+            return;
+        }
+        out.add("no updateGameprofile");
     }
 
-    /** 점 ↔ 십자 바꾸기(Paper use). */
+    /** 점 ↔ 십자 바꾸기(Paper useWithoutItem). */
     private static void wire(ServerPlayer sp, BlockPos pos, List<String> out) throws Exception {
         Object wire = Class.forName("net.minecraft.world.level.block.Blocks").getField("REDSTONE_WIRE").get(null);
-        var use = java.util.Arrays.stream(wire.getClass().getDeclaredMethods()).filter(m -> m.getName().equals("use")).findFirst().orElseThrow();
+        var use = java.util.Arrays.stream(wire.getClass().getDeclaredMethods()).filter(m -> m.getName().equals("use")).findFirst().orElseThrow();   // 1.20.1 은 손도 받는다
         use.setAccessible(true);
         Object hit = null;
         for (var c : Class.forName("net.minecraft.world.phys.BlockHitResult").getConstructors()) {
@@ -183,7 +189,7 @@ final class ShimPaperValueChecks {
         }
         for (String side : new String[] {"side", "none"}) {
             Object before = on(sp.level(), "getBlockState", pos);
-            Object result = use.invoke(wire, before, sp.level(), pos, sp, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            Object result = use.invoke(wire, before, sp.level(), pos, sp, Class.forName("net.minecraft.world.InteractionHand").getField("MAIN_HAND").get(null), hit);
             String after = String.valueOf(on(sp.level(), "getBlockState", pos));
             if (!"SUCCESS".equals(((Enum<?>) result).name()) || !after.contains("east=" + side + ",north=" + side + ",power=0,south=" + side + ",west=" + side)) {
                 out.add("redstone toggle to " + side + ": " + result + " " + after);

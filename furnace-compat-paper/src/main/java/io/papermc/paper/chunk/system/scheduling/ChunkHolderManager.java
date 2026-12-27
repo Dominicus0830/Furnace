@@ -110,10 +110,7 @@ public final class ChunkHolderManager {
     public PoiChunk getPoiChunkIfLoaded(int chunkX, int chunkZ, boolean checkLoadInCallback) { return NmsPoiChunks.loaded(world, chunkX, chunkZ); }
 
     /** 안 올라온 청크도 저장된 관심 지점을 읽어 준다(청크를 올리지 않는다). */
-    public PoiChunk loadPoiChunk(int chunkX, int chunkZ) {
-        PoiChunk now = NmsPoiChunks.loaded(world, chunkX, chunkZ);
-        return now != null ? now : NmsPoiChunks.stored(world, chunkX, chunkZ);
-    }
+    public PoiChunk loadPoiChunk(int chunkX, int chunkZ) { return NmsPoiChunks.of(world, chunkX, chunkZ); }
 
     // ------------------------------------------------------------------ 서버가 스스로 하는 일
 

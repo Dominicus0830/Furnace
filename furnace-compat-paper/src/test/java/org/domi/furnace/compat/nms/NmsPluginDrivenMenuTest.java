@@ -154,6 +154,7 @@ class NmsPluginDrivenMenuTest {
         Bukkit.setServer(CraftServer.INSTANCE);
         tp = server.join("Viewer");
         server.tick(3);
+        server.awaitPlayersTicking();   // 느린 기계에서는 아직 월드에 안 붙었을 수 있다
         bukkit = (CraftPlayer) Compat.player(tp.player());
     }
 

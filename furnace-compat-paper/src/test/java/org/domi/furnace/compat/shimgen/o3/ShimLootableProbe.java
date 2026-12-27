@@ -65,6 +65,7 @@ public final class ShimLootableProbe {
         w.getBlockAt(3, 120, 3).setType(Material.CHEST);
         ServerLevel level = ((CraftWorld) w).getHandle();
         var chest = level.getBlockEntity(new BlockPos(3, 120, 3));
+        // 1.20.1 Paper 는 lootableData 가 필드다(메서드 없음) — 필드 리다이렉트가 주는 보기를 바로 받고, Paper 몸통(trySaveLootTable)이 같은 값을 쓰는지 본다
         Object data = org.domi.furnace.compat.nms.gen.FieldRedirects.get$RandomizableContainerBlockEntity$lootableData((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) chest);
         check(out, "same view each time", true, data == org.domi.furnace.compat.nms.gen.FieldRedirects.get$RandomizableContainerBlockEntity$lootableData((net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) chest));
         check(out, "nextRefill start", -1L, call(data, "getNextRefill"));

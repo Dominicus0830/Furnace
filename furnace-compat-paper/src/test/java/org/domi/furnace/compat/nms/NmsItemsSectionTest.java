@@ -54,7 +54,7 @@ class NmsItemsSectionTest {
             assertSame(Items.AIR, Item.byBlock(Blocks.WATER));
             assertSame(Items.AIR, reg.get(new ResourceLocation("no_such_item")));
             assertEquals("Registry[ResourceKey[minecraft:root / minecraft:item] (Stable)]", reg.toString());
-            assertEquals("Reference{ResourceKey[minecraft:item / minecraft:stone]=stone}", Items.STONE.builtInRegistryHolder().toString());
+            assertEquals("Reference{ResourceKey[minecraft:item / minecraft:stone]=stone}", Items.STONE.builtInRegistryHolder().toString());   // 1.20.1 Item#toString 은 경로만
             assertSame(ResourceKey.create(Registries.ITEM, new ResourceLocation("stone")), Items.STONE.builtInRegistryHolder().key());
             assertEquals(server.api().gameRegistries().builtIn("minecraft:item").get(500), reg.byId(500).furnaceKey());
         }

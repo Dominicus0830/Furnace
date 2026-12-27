@@ -110,6 +110,15 @@ class PoiManager {
         for (; used > 0; used--) rec.acquireTicket();
     }
 
+    /** 그 구역의 관심 지점: 안 올라온 청크는 저장된 것을 읽는다(청크를 올리지 않는다). Paper 처럼 틱 스레드가 아니면 예외, 틱 스레드면 어느 청크든 된다. */
+    public Optional<PoiSection> getOrLoad(long section) {
+        if (!io.papermc.paper.util.TickThread.isTickThread()) io.papermc.paper.util.TickThread.ensureTickThread("Accessing poi chunk off-main");
+        int y = SectionPos.y(section);
+        if (y < io.papermc.paper.util.WorldUtil.getMinSection(level) || y > io.papermc.paper.util.WorldUtil.getMaxSection(level)) return Optional.empty();
+        PoiSection s = org.domi.furnace.compat.nms.NmsPoiChunks.of(level, SectionPos.x(section), SectionPos.z(section)).getSection(y);
+        return s == null || s.getRecords(t -> true, Occupancy.ANY).findAny().isEmpty() ? Optional.empty() : Optional.of(s);
+    }
+
     // ------------------------------------------------------------------ Paper 의 공개 메서드
 
     public void add(BlockPos pos, Holder<PoiType> type) {

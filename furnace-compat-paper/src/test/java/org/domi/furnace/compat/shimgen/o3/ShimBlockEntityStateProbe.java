@@ -237,7 +237,7 @@ public final class ShimBlockEntityStateProbe {
         @SuppressWarnings("unchecked") NonNullList<ItemStack> items = (NonNullList<ItemStack>) call(be, "getItems");
         check(out, "campfire slots", 4, items.size());
         // 이 시험은 아이템 코덱이 레지스트리를 처음 채운다(loadAndSave): 그 도중 초기화된 Items 상수가 공기로 굳으면 안 된다
-        check(out, "item constant set while the registry was filling", "potato", Items.POTATO.toString());
+        check(out, "item constant set while the registry was filling", "potato", Items.POTATO.toString());   // 1.20.1 Item#toString 은 경로만
         items.set(2, new ItemStack(Items.POTATO));
         org.domi.furnace.compat.nms.NmsCampfires.time(be)[2] = 321;   // 주인 스레드: 서버 배열 그대로
         org.domi.furnace.compat.nms.NmsCampfires.stop(be)[2] = true;

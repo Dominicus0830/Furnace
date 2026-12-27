@@ -227,7 +227,9 @@ class ServerPlayer {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#changeDimension");
         if (getBukkitEntity().isSleeping()) return this;
         if (isRemoved()) return null;
-        var t = org.domi.furnace.compat.nms.NmsEntityOps.entryPoint(this, destination);
+        var exit = org.domi.furnace.compat.nms.NmsEntityOps.exit(this, destination, cause.name());
+        if (exit.leaving()) return this;
+        var t = exit.info();
         if (t == null) return null;
         var to = new org.bukkit.Location((t.world != null ? t.world : destination).getWorld(), t.pos.x, t.pos.y, t.pos.z, t.yRot, t.xRot);
         boolean here = to.getWorld().equals(getBukkitEntity().getWorld());

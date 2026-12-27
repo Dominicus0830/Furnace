@@ -129,7 +129,7 @@ class Item {
 
     public boolean canBeDepleted() { return getMaxDamage() > 0; }
 
-    /** 바닐라 1.20.1 과 같다: 이름공간을 뺀 등록 이름(stone). */
+    /** 1.20.1 바닐라와 같다: 등록 이름의 경로만(stone). */
     @Override
     public String toString() { return key.substring(key.indexOf(':') + 1); }
 
