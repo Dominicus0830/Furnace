@@ -111,7 +111,8 @@ public final class PortalForcer {
             bestD = fallbackD;
         }
         int obsidian = B.defaultState("minecraft:obsidian"), air = B.defaultState("minecraft:air");
-        // Paper 는 BlockStateListPopulator 에 모아 PortalCreateEvent(NETHER_PAIR)를 부른 뒤 한꺼번에 적용한다(같은 칸을 다시 놓으면 처음 자리에서 값만 바뀐다)
+        // Paper 는 BlockStateListPopulator 에 모아 PortalCreateEvent(NETHER_PAIR)를 부른 뒤 한꺼번에 적용한다.
+        // 같은 칸을 다시 놓으면 맨 뒤로 간다(putLast) — 허공 발판의 공기 칸 자리에서 문을 놓으면 뒤이은 틀의 이웃 갱신이 문을 지운다
         var changes = new java.util.LinkedHashMap<Pos, int[]>();
         if (bestD == -1.0) {
             int lo = Math.max(minY - -1, 70), hi = maxY - 9;
@@ -123,19 +124,19 @@ public final class PortalForcer {
                 for (int j = 0; j < 2; j++) {
                     for (int k = -1; k < 3; k++) {
                         int state = k < 0 ? obsidian : air;
-                        changes.put(best.offset(j * sx + i * Dir.DX[cw], k, j * sz + i * Dir.DZ[cw]), new int[] {state, 3});
+                        putLast(changes, best.offset(j * sx + i * Dir.DX[cw], k, j * sz + i * Dir.DZ[cw]), new int[] {state, 3});
                     }
                 }
             }
         }
         for (int i = -1; i < 3; i++) {
             for (int j = -1; j < 4; j++) {
-                if (i == -1 || i == 2 || j == -1 || j == 3) changes.put(best.offset(i * sx, j, i * sz), new int[] {obsidian, 3});
+                if (i == -1 || i == 2 || j == -1 || j == 3) putLast(changes, best.offset(i * sx, j, i * sz), new int[] {obsidian, 3});
             }
         }
         int portal = AXIS.with(B.defaultState("minecraft:nether_portal"), Dir.axisName(axis));
         for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 3; j++) changes.put(best.offset(i * sx, j, i * sz), new int[] {portal, 18});
+            for (int j = 0; j < 3; j++) putLast(changes, best.offset(i * sx, j, i * sz), new int[] {portal, 18});
         }
         var listed = new java.util.ArrayList<org.domi.furnace.server.plugin.GameEvents.PortalBlock>(changes.size());
         changes.forEach((p, v) -> listed.add(new org.domi.furnace.server.plugin.GameEvents.PortalBlock(p, v[0])));
@@ -143,6 +144,11 @@ public final class PortalForcer {
         if (!level.gameEvents().portalCreate(level.dimension(), listed, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER_PAIR, entity)) return null;
         changes.forEach((p, v) -> level.setBlock(p, v[0], v[1]));
         return new BlockUtil.FoundRectangle(best, 2, 3);
+    }
+
+    private static void putLast(java.util.LinkedHashMap<Pos, int[]> changes, Pos p, int[] stateAndFlags) {
+        changes.remove(p);
+        changes.put(p, stateAndFlags);
     }
 
     /** canPortalReplaceBlock: 바꿀 수 있고 유체가 없다. */
