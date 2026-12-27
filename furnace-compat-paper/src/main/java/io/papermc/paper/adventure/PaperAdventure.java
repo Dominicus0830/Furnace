@@ -57,13 +57,16 @@ public final class PaperAdventure {
 
     /** NMS 태그 ↔ 글(SNBT). */
     private static final net.kyori.adventure.util.Codec<net.minecraft.nbt.CompoundTag, String, java.io.IOException, java.io.IOException> NBT_CODEC =
-            net.kyori.adventure.util.Codec.codec(PaperAdventure::parseTag, net.minecraft.nbt.Tag::toString);
+            net.kyori.adventure.util.Codec.codec(encoded -> Lib.parseTag(encoded), net.minecraft.nbt.Tag::toString);
 
-    private static net.minecraft.nbt.CompoundTag parseTag(final String encoded) throws java.io.IOException {
-        try {
-            return net.minecraft.nbt.TagParser.parseTag(encoded);
-        } catch (final com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-            throw new java.io.IOException(e);
+    /** Brigadier 오류 형을 잡는 몸통 — 그 라이브러리가 없어도 이 클래스가 링크되게 뗐다(NBT 글을 읽을 때만 올라간다). */
+    private static final class Lib {
+        static net.minecraft.nbt.CompoundTag parseTag(final String encoded) throws java.io.IOException {
+            try {
+                return net.minecraft.nbt.TagParser.parseTag(encoded);
+            } catch (final com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new java.io.IOException(e);
+            }
         }
     }
 

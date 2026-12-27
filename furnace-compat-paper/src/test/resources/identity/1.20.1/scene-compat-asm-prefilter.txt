@@ -1,8 +1,8 @@
 # 결과 동일 금 파일 — scene-compat-asm-prefilter. 최적화 PR 은 이 파일을 바꾸지 않는다. 갱신 절차: docs/testing/identitykit.md
 edge needles 17 cases 255 hits 129
 edge-decisions c6f2f9e958420047
-jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=757 refused=0 85427e3c6631ab71
-jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=757 refused=0 85427e3c6631ab71
+jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=756 refused=0 c184eac0329cd4f8
+jar IF-0.12.2.jar versioned classes=1042 prefilter-hit=966 changed=756 refused=0 c184eac0329cd4f8
 jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=37 changed=61 refused=0 6d38388e972030f7
 jar XSeries-14.0.0.jar versioned classes=332 prefilter-hit=37 changed=61 refused=0 6d38388e972030f7
 jar adventure-platform-bukkit-4.4.1.jar versioned classes=65 prefilter-hit=23 changed=11 refused=0 becf37040410eba3
@@ -27,4 +27,4 @@ jar fastboard-2.2.2.jar versioned classes=8 prefilter-hit=2 changed=3 refused=0 
 jar fastboard-2.2.2.jar versioned classes=8 prefilter-hit=2 changed=3 refused=0 e1dea0df2466dc39
 jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=29 changed=49 refused=0 24380ca74e056419
 jar helper-5.6.14.jar versioned classes=1197 prefilter-hit=29 changed=49 refused=0 24380ca74e056419
-TOTAL 2358382f307ee609 lines=28
+TOTAL b5e9d4e112be5565 lines=28
