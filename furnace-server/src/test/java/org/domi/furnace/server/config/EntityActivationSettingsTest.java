@@ -21,7 +21,7 @@ class EntityActivationSettingsTest {
         var s = parse();
         assertTrue(s.enabled(), "D11: 기본 켜짐");
         assertEquals(EntityActivationSettings.DEFAULT, s);
-        assertEquals(List.of(32, 32, 64, 16, 16, 32, 32), List.of(s.animals(), s.monsters(), s.raiders(), s.misc(), s.water(), s.villagers(), s.flyingMonsters()));
+        assertEquals(List.of(32, 32, 48, 16, 16, 32, 32), List.of(s.animals(), s.monsters(), s.raiders(), s.misc(), s.water(), s.villagers(), s.flyingMonsters()));
         assertEquals(List.of(4, 1200, 100, 8, 400, 100, 4, 600, 100, 8, 200, 100, 100, 20),
                 List.of(s.wakeAnimalsMax(), s.wakeAnimalsEvery(), s.wakeAnimalsFor(), s.wakeMonstersMax(), s.wakeMonstersEvery(), s.wakeMonstersFor(),
                         s.wakeVillagersMax(), s.wakeVillagersEvery(), s.wakeVillagersFor(), s.wakeFlyingMax(), s.wakeFlyingEvery(), s.wakeFlyingFor(),

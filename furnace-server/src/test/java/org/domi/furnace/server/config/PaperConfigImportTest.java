@@ -254,7 +254,7 @@ class PaperConfigImportTest {
                     entity-activation-range:
                       animals: 16
                       monsters: 32
-                      raiders: 48
+                      raiders: 32
                       tick-inactive-villagers: false
                       wake-up-inactive:
                         animals-max-per-tick: 2
@@ -264,7 +264,7 @@ class PaperConfigImportTest {
                 """);
         Result r = run(dir, new Properties());
         assertEquals("16", r.toWrite().get("entity-activation-range.animals"));
-        assertEquals("48", r.toWrite().get("entity-activation-range.raiders"));
+        assertEquals("32", r.toWrite().get("entity-activation-range.raiders"));
         assertEquals("false", r.toWrite().get("entity-activation-range.tick-inactive-villagers"));
         assertEquals("2", r.toWrite().get("entity-activation-range.wake-up-inactive.animals-max-per-tick"));
         assertEquals("16", r.toWrite().get("entity-activation-range.villagers"), "villagers 키 없는 Spigot 파일: 주민은 animals 범위");
@@ -275,35 +275,36 @@ class PaperConfigImportTest {
         assertTrue(has(r, Kind.MANUAL, "spigot.yml", "world-settings.nether.entity-activation-range.monsters"), "월드별 값은 수동 안내");
     }
 
-    /** 엔티티 손잡이(T-122): Spigot 기본(2.5·3.0·48/48/48/32)은 Furnace 기본(Paper 값)과 달라 옮기고, Paper 기본은 그대로 둔다. */
+    /** 엔티티 손잡이(T-122): Paper 1.20.1 기본(2.5·3.0·48/48/48/32)은 Furnace 기본이라 안 옮기고, 바꾼 값만 옮긴다. */
     @Test
     void importsEntityHandles(@TempDir Path dir) throws Exception {
         write(dir, "spigot.yml", """
                 world-settings:
                   default:
                     merge-radius:
-                      item: 2.5
-                      exp: 3.0
+                      item: 4.0
+                      exp: -1.0
                     max-entity-collisions: 4
                     entity-tracking-range:
-                      players: 48
+                      players: 128
                       animals: 48
                       monsters: 48
                       misc: 32
                       display: 128
-                      other: 64
+                      other: 96
                   nether:
                     entity-tracking-range:
                       players: 32
                 """);
         Result r = run(dir, new Properties());
-        assertEquals("2.5", r.toWrite().get("merge-radius.item"));
-        assertEquals("3", r.toWrite().get("merge-radius.exp"));
+        assertEquals("4", r.toWrite().get("merge-radius.item"));
+        assertEquals("-1", r.toWrite().get("merge-radius.exp"), "끈 값은 기본(3)과 달라 옮긴다");
         assertEquals("4", r.toWrite().get("collisions.max-entity-collisions"), "paper-world-defaults 가 없으면 옛 spigot.yml 키");
-        assertEquals("48", r.toWrite().get("entity-tracking-range.players"));
-        assertEquals("32", r.toWrite().get("entity-tracking-range.misc"));
-        assertFalse(r.toWrite().containsKey("entity-tracking-range.display"), "Paper 기본과 같다");
-        assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.default.entity-tracking-range.other"));
+        assertEquals("128", r.toWrite().get("entity-tracking-range.players"));
+        assertEquals("96", r.toWrite().get("entity-tracking-range.other"));
+        assertFalse(r.toWrite().containsKey("entity-tracking-range.animals"), "Paper 기본과 같다");
+        assertFalse(r.toWrite().containsKey("entity-tracking-range.misc"), "Paper 기본과 같다");
+        assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.default.entity-tracking-range.display"));
         assertTrue(has(r, Kind.MANUAL, "spigot.yml", "world-settings.nether.entity-tracking-range.players"), "월드별 값은 수동 안내");
     }
 
@@ -313,8 +314,8 @@ class PaperConfigImportTest {
                 world-settings:
                   default:
                     merge-radius:
-                      item: 0.5
-                      exp: -1.0
+                      item: 2.5
+                      exp: 3.0
                     max-entity-collisions: 4
                 """);
         write(dir, "config/paper-world-defaults.yml", """

@@ -83,6 +83,9 @@ public final class NmsWorldEntityData extends SynchedEntityData {
         }
     }
 
+    /** 호환 모듈 전용: 서버 추적기가 없는 엔티티에서 서버가 바꾼 칸 — 플러그인 추적기의 {@code sendChanges} 가 꺼내 보낸다({@link NmsTrackedEntities}). */
+    synchronized void serverWrote(int[] slots) { for (int slot : slots) written.set(slot); }
+
     @Override
     public synchronized boolean isDirty() { return !written.isEmpty(); }
 

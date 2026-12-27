@@ -490,7 +490,7 @@ org/bukkit/craftbukkit/generator/CraftChunkData 13 a8c69f103dceb5c4
 org/bukkit/craftbukkit/generator/CraftLimitedRegion 59 d92339d00fcd93c6
 org/bukkit/craftbukkit/generator/CraftWorldInfo 7 9233df867410902d
 org/bukkit/craftbukkit/generator/CraftWorldInfo$1 0 e3b0c44298fc1c14
-org/bukkit/craftbukkit/generator/CustomChunkGenerator$CustomBiomeGrid 0 e3b0c44298fc1c14
+org/bukkit/craftbukkit/generator/CustomChunkGenerator$CustomBiomeGrid 4 9b4dc1b75cfeb26f
 org/bukkit/craftbukkit/generator/OldCraftChunkData 13 a8c69f103dceb5c4
 org/bukkit/craftbukkit/generator/structure/CraftStructure 2 9f698d5b352c5d7f
 org/bukkit/craftbukkit/generator/structure/CraftStructureType 2 9f698d5b352c5d7f

@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** Paper 청크 엔진의 작업 줄·구역 파일 차례·엔티티 묶음·상태 글({@link ShimChunkEngineProbe})과 시간 측정·틱 조각({@link ShimTickPartsProbe}). */
+/** Paper 청크 엔진의 작업 줄·구역 파일 차례·엔티티 묶음·상태 글({@link ShimChunkEngineProbe})과 시간 측정·틱 조각({@link ShimTickPartsProbe}), 추적 표·플러그인이 만든 빛 엔진과 엔티티 관리자({@link ShimVanillaPartsProbe}). */
 @Tag("full-shells")
 class ChunkEngineShellTest {
 
@@ -30,4 +30,7 @@ class ChunkEngineShellTest {
 
     @Test
     void timingsViewDistancesAndTickParts() throws Exception { probe(ShimTickPartsProbe.class); }
+
+    @Test
+    void trackingTableAndPluginMadeEngines() throws Exception { probe(ShimVanillaPartsProbe.class); }
 }

@@ -7,7 +7,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
  * 서버 레지스트리·바이옴 JSON 에서 온 항목({@link #furnaceServer})은 설정을 처음 읽을 때 서버 JSON 에서 Paper 객체로 옮긴다
  * (무작위 조각·꽃·선택기는 손 번역기, 나머지는 Paper 설정 코덱 — 코덱 라이브러리가 없는 서버에서는 {@link #config()} 가 UnsupportedNmsCall).
  * 선택기 셋이 아닌 종류는 바닐라에서 하위 지형지물이 없는 설정이라 {@link #getFeatures()} 는 설정을 읽지 않고 자기 하나다.
- * {@link #place} 는 서버의 지형 생성 코드로 놓는다(T-211, {@link org.domi.furnace.compat.nms.NmsFeatures}) — 레지스트리 항목과 서버 데이터에 바로 적힌 것(하위 지형지물)만 된다.
+ * {@link #place} 는 레지스트리 항목과 서버 데이터에 바로 적힌 것(하위 지형지물)을 서버의 지형 생성 코드로 놓고(T-211, {@link org.domi.furnace.compat.nms.NmsFeatures}),
+ * 플러그인이 만든 것과 쓸 수 있는 칸을 스스로 정하는 레벨({@code WorldGenRegion} — 플러그인이 만든 청크들)은 Paper 몸통으로 놓는다(2026-12-27).
  */
 public final class ConfiguredFeature<FC extends FeatureConfiguration, F extends Feature<FC>> {
 
@@ -47,14 +48,22 @@ public final class ConfiguredFeature<FC extends FeatureConfiguration, F extends 
 
     /**
      * 바닐라 ConfiguredFeature#place(level, generator, random, origin) → Feature#place(…): {@code level.ensureCanWrite(origin)} 이면 놓는다.
-     * 플러그인이 만든 객체는 {@link org.domi.furnace.compat.nms.UnsupportedNmsCall}.
      */
     public boolean place(net.minecraft.world.level.WorldGenLevel level, net.minecraft.world.level.chunk.ChunkGenerator generator,
                          net.minecraft.util.RandomSource random, net.minecraft.core.BlockPos origin) {
         if (!level.ensureCanWrite(origin)) return false;
         var key = org.domi.furnace.compat.nms.NmsWorldgen.configuredFeatures().getKey(this);
-        return org.domi.furnace.compat.nms.NmsFeatures.place(false, key != null ? key.toString() : org.domi.furnace.compat.nms.NmsWorldgen.inlineJson(this), "ConfiguredFeature#place",
-                level, generator, random, origin);
+        String id = key != null ? key.toString() : org.domi.furnace.compat.nms.NmsWorldgen.inlineJson(this);
+        if (org.domi.furnace.compat.nms.NmsFeatures.paperPath(id, level)) {
+            return (config != null ? this : new ConfiguredFeature<>(feature, config())).paperPlace(level, generator, random, origin);
+        }
+        return org.domi.furnace.compat.nms.NmsFeatures.place(false, id, "ConfiguredFeature#place", level, generator, random, origin);
+    }
+
+    @org.domi.furnace.compat.nms.NmsPaperBody("place")
+    private boolean paperPlace(net.minecraft.world.level.WorldGenLevel level, net.minecraft.world.level.chunk.ChunkGenerator generator,
+                               net.minecraft.util.RandomSource random, net.minecraft.core.BlockPos origin) {
+        throw org.domi.furnace.compat.nms.NmsFeatures.noPaperBody("ConfiguredFeature#place");
     }
 
     /**

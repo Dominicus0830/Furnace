@@ -18,8 +18,9 @@ import org.domi.furnace.api.internal.FeatureInternals;
  *       블록 엔티티 있음은 그 레벨의 {@code getBlockEntity(pos)} 로 묻는다. 그래서 FAWE populator 는 Paper 처럼 서버 레벨 기록에, 평범한 populator 는 자기 표에 쌓인다.</li>
  *   <li>난수는 받은 RandomSource 에서 뽑을 때마다 그대로 뽑는다(Paper 와 같은 수열, 원천 상태도 같이 나아간다).</li>
  * </ul>
+ * 플러그인이 만든 지형지물과 ensureCanWrite 를 바꾼 레벨(생성 중인 구역 {@code WorldGenRegion} 등)은 서버 코드 대신 Paper 몸통으로 놓는다({@link #paperPath}).
  * 같은 결과를 낼 수 없으면 {@link UnsupportedNmsCall}: 구현 안 된 지형지물, 플러그인 레벨의 블록 엔티티 내용을 바꿔야 하는 배치, 다른 월드의 생성기,
- * 서버 레벨을 모르는 레벨, ensureCanWrite 를 바꾼 레벨, 광석 줄기(바닐라는 청크 섹션에 바로 쓴다).
+ * 서버 레벨을 모르는 레벨, 광석 줄기(바닐라는 청크 섹션에 바로 쓴다).
  * 쓰기 기록({@code captureTreeGeneration})은 전역 스레드에서만 적용한다({@link #captureAppliesHere}). 로드 안 된·다른 region·원점에서 2청크 넘는 청크에 닿으면 IllegalStateException(Paper 는 불러와 계속한다).
  */
 public final class NmsFeatures {
@@ -45,14 +46,13 @@ public final class NmsFeatures {
 
     /**
      * @param placed  참이면 배치된 지형지물(PlacedFeature), 거짓이면 설정된 지형지물
-     * @param id      레지스트리 이름
+     * @param id      레지스트리 이름(없는 것은 {@link #paperPath} 가 거른다)
      * @param target  예외 메시지용 이름(예: {@code ConfiguredFeature#place})
      */
     public static boolean place(boolean placed, String id, String target, WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(random, "random");
         Objects.requireNonNull(origin, "origin");
-        if (id == null) throw new UnsupportedNmsCall(target, "the feature is not one of the server's registered features");
         ServerLevel server;
         try {
             server = level.getMinecraftWorld();
@@ -63,9 +63,6 @@ public final class NmsFeatures {
         var world = server.getWorld().furnaceHandle();
         if (generator == null || !Objects.equals(generator.furnaceWorld(), world)) {
             throw new UnsupportedNmsCall(target, "the chunk generator must be the one of the level's world (getChunkSource().getGenerator())");
-        }
-        if (overridesEnsureCanWrite(level)) {
-            throw new UnsupportedNmsCall(target, "the level overrides WorldGenLevel#ensureCanWrite, which the server's feature code does not ask for every feature");
         }
         boolean capturing = server.captureTreeGeneration && captureAppliesHere();
         boolean direct = level == server && !capturing;
@@ -86,6 +83,17 @@ public final class NmsFeatures {
         } catch (IllegalArgumentException e) {
             throw new UnsupportedNmsCall(target + "(" + id + ")", "the server's feature table does not have it: " + e.getMessage());
         }
+    }
+
+    /**
+     * Paper 몸통으로 놓을 것인가: 서버 데이터에 없는 지형지물(플러그인이 만든 것)이거나, 쓸 수 있는 칸을 스스로 정하는 레벨이다({@code ensureCanWrite} 를 바꾼
+     * {@code WorldGenRegion} 등 — 서버 코드는 지형지물마다 그것을 묻지 않고, 읽기도 서버 월드에서 한다). Paper 몸통은 읽기·쓰기를 모두 그 레벨에 묻는다.
+     */
+    public static boolean paperPath(String id, WorldGenLevel level) { return id == null || overridesEnsureCanWrite(level); }
+
+    /** 전체 껍데기(Paper 몸통)가 없는 서버. */
+    public static UnsupportedNmsCall noPaperBody(String target) {
+        return new UnsupportedNmsCall(target, "a feature made by a plugin or a level that overrides WorldGenLevel#ensureCanWrite needs the Paper method bodies of the full shells");
     }
 
     /**

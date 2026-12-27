@@ -93,6 +93,14 @@ class ServerChunkCache {
         return c;
     }
 
+    /** 바닐라: 이 청크 공급원의 월드. */
+    @Override
+    public net.minecraft.world.level.Level getLevel() { return level; }
+
+    /** 바닐라: 빛 계산에 쓸 청크 — 지금 있는 청크만(불러오지 않는다), 없으면 null. */
+    @Override
+    public net.minecraft.world.level.chunk.LightChunk getChunkForLighting(int chunkX, int chunkZ) { return getChunkNow(chunkX, chunkZ); }
+
     /** 바닐라: 그 구역의 빛이 바뀌었음을 청크 자리에 알린다(보는 사람에게 다시 보낸다). 아무 스레드. */
     public void onLightUpdate(net.minecraft.world.level.LightLayer type, net.minecraft.core.SectionPos pos) {
         ChunkHolder holder = chunkMap.getVisibleChunkIfPresent(pos.chunk().toLong());
@@ -129,6 +137,15 @@ class ServerChunkCache {
 
     /** 바닐라: {@link ChunkMap#move} — 플레이어 위치는 서버가 틱마다 스스로 반영한다. */
     public void move(ServerPlayer player) { chunkMap.move(player); }
+
+    /** 바닐라: 그 엔티티를 추적 표에 넣는다({@link ChunkMap#addEntity}). */
+    public void addEntity(net.minecraft.world.entity.Entity entity) { chunkMap.addEntity(entity); }
+
+    /** 바닐라: 그 엔티티를 추적 표에서 뺀다({@link ChunkMap#removeEntity}). */
+    public void removeEntity(net.minecraft.world.entity.Entity entity) { chunkMap.removeEntity(entity); }
+
+    /** 바닐라: {@link ChunkMap#getTickingGenerated}. */
+    public int getTickingGenerated() { return chunkMap.getTickingGenerated(); }
 
     /** 바닐라: 몬스터·동물 자연 스폰을 켜고 끈다(Bukkit {@code World#setSpawnFlags} 와 같은 값). */
     public void setSpawnSettings(boolean spawnMonsters, boolean spawnAnimals) { level.getWorld().setSpawnFlags(spawnMonsters, spawnAnimals); }

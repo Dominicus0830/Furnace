@@ -1,6 +1,6 @@
 // 엔티티 손잡이(T-122, 2차 CSP B3-1): 아이템·경험치 합치기 반경, 몹끼리 밀기 상한, 종류별 추적 거리.
-// 기본값은 Paper 1.21.1 과 같다(도미니코 결정 B3-1, 2026-11-14). 그중 합치기 둘은 Paper 기본이 바닐라와 같아 결과가 바닐라 그대로고,
-// 밀기 상한(8)과 추적 거리(플레이어 128·동물/몬스터/기타 96·디스플레이 128·그 밖 64)는 **바닐라와 다르다**(D11 과 같은 예외).
+// 기본값은 Paper 1.20.1 과 같다(도미니코 결정 B3-1 "기본값은 Paper 와 같게", 1.20.1 값은 코디네이터 확정 2026-12-27).
+// 합치기 반경(아이템 2.5·경험치 3), 밀기 상한(8), 추적 거리(플레이어/동물/몬스터 48·기타 32·디스플레이 128·그 밖 64) 모두 **바닐라와 다르다**(D11 과 같은 예외).
 // 손잡이 옆의 Paper 고정 변경 둘(아이템 합치는 방향, 밀 수 없는 생물 밀기 건너뜀)도 Paper 와 같게 켠다(T122-1, 2026-11-15 위임 결정).
 // 플레이어 cramming 피해도 Paper 기본(false = 안 받음)과 같다(T-122 검토 N1, 2026-11-15 위임 결정).
 // 바닐라와 같게: collisions.max-entity-collisions=-1, entity-tracking-range.enabled=false, item-merge.always-into-ticking=false,
@@ -46,10 +46,10 @@ public record EntityHandleSettings(double itemMerge, double expMerge, int maxEnt
     /** maxEntityCollisions 의 "제한 없음"(바닐라). Paper 에는 없는 값이다(Paper 는 0 이하 = 밀지 않음). */
     public static final int UNLIMITED = -1;
 
-    /** 기본: Paper 1.21.1 기본값(SpigotWorldConfig·WorldConfiguration.Collisions, Paper-config-files.patch). */
-    public static final EntityHandleSettings DEFAULT = new EntityHandleSettings(0.5, -1.0, 8, true, 128, 96, 96, 96, 128, 64, true, true, false);
+    /** 기본: Paper 1.20.1 기본값(SpigotWorldConfig·WorldConfiguration.Collisions, Paper-config-files.patch). */
+    public static final EntityHandleSettings DEFAULT = new EntityHandleSettings(2.5, 3.0, 8, true, 48, 48, 48, 32, 128, 64, true, true, false);
 
-    /** 바닐라: 합치기 반경은 기본과 같고, 밀기 제한 없음·추적 거리 바닐라·Paper 고정 변경 둘 끔·플레이어 cramming 피해 있음. */
+    /** 바닐라: 합치기 반경 0.5·경험치 합치기 끔, 밀기 제한 없음·추적 거리 바닐라·Paper 고정 변경 둘 끔·플레이어 cramming 피해 있음. */
     public static final EntityHandleSettings VANILLA = new EntityHandleSettings(0.5, -1.0, UNLIMITED, false, 128, 96, 96, 96, 128, 64, false, false, true);
 
     /** 바닐라 Player clientTrackingRange(32) × 16. */
@@ -63,10 +63,10 @@ public record EntityHandleSettings(double itemMerge, double expMerge, int maxEnt
 
     /** 추적 거리 키(접두 뒤)·기본값·설명 — OptionKeys 키 표·설정 파일 설명이 쓴다. */
     public static final String[][] TRACKING_KEYS = {
-            {"players", "128", "cfg.help.tracking.players"},
-            {"animals", "96", "cfg.help.tracking.animals"},
-            {"monsters", "96", "cfg.help.tracking.monsters"},
-            {"misc", "96", "cfg.help.tracking.misc"},
+            {"players", "48", "cfg.help.tracking.players"},
+            {"animals", "48", "cfg.help.tracking.animals"},
+            {"monsters", "48", "cfg.help.tracking.monsters"},
+            {"misc", "32", "cfg.help.tracking.misc"},
             {"display", "128", "cfg.help.tracking.display"},
             {"other", "64", "cfg.help.tracking.other"},
     };
