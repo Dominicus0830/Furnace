@@ -315,7 +315,8 @@ public final class EntityTracker {
                 ItemStack st = le.getItemBySlot(slot);
                 if (!st.isEmpty()) eq.add(new org.domi.furnace.server.net.protocol.play.SetEquipment.Entry(slot, st));
             }
-            if (!eq.isEmpty()) list.add(new org.domi.furnace.server.net.protocol.play.SetEquipment(entity.id(), eq));
+            if (!eq.isEmpty()) list.add(new org.domi.furnace.server.net.protocol.play.SetEquipment(entity.id(),
+                    org.domi.furnace.server.item.ItemObfuscation.equipment(eq, le.level() == null ? null : le.level().game())));
         }
         if (entity.isVehicle()) list.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity));
         if (entity.isPassenger()) list.add(org.domi.furnace.server.net.protocol.play.SetPassengers.of(entity.vehicle()));

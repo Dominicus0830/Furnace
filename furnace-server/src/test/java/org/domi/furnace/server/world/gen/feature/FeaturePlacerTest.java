@@ -28,6 +28,28 @@ class FeaturePlacerTest {
         assertEquals(1, feature.calls.get());
     }
 
+    @Test
+    void featureSeeds_changeOnlyTheNamedFeature() {
+        java.util.concurrent.atomic.AtomicLong drawn = new java.util.concurrent.atomic.AtomicLong();
+        PlacedFeature ore = new PlacedFeature((v, random, x, y, z) -> {
+            drawn.set(random.nextLong());
+            return true;
+        }, List.of());
+        BiomeFeatureData data = new BiomeFeatureData(Map.of("minecraft:plains", steps(List.of(ore))));
+        data.configuredIds.put(ore, "minecraft:ore_iron");
+        FeaturePlacer placer = new FeaturePlacer(1234L, data, FeatureSorter.build(data), null);
+        FeatureWorldView view = new FeatureWorldView(new ChunkColumn(6), 0, 0, new int[ChunkColumn.SECTION_COUNT * 64]);
+
+        placer.decorate(view, Set.of("minecraft:plains"), 0, 0);
+        long vanilla = drawn.get();
+        placer.featureSeeds("ore_gold=5, broken");
+        placer.decorate(view, Set.of("minecraft:plains"), 0, 0);
+        assertEquals(vanilla, drawn.get(), "다른 이름은 그대로");
+        placer.featureSeeds("ore_iron=5");
+        placer.decorate(view, Set.of("minecraft:plains"), 0, 0);
+        assertNotEquals(vanilla, drawn.get());
+    }
+
     private static List<List<PlacedFeature>> steps(List<PlacedFeature> step6) {
         java.util.ArrayList<List<PlacedFeature>> steps = new java.util.ArrayList<>();
         for (int i = 0; i < 11; i++) steps.add(List.of());

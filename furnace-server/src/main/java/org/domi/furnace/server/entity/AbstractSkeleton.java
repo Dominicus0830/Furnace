@@ -96,7 +96,7 @@ public abstract class AbstractSkeleton extends Monster implements RangedAttackMo
         populateDefaultEquipmentSlots(r, difficulty);
         populateDefaultEquipmentEnchantments(r, difficulty);
         reassessWeaponGoal();
-        setCanPickUpLoot(r.nextFloat() < 0.55F * difficulty.specialMultiplier());
+        setCanPickUpLoot(level().game().bool(org.domi.furnace.server.config.game.GameKeys.SKELETONS_ALWAYS_LOOT) || r.nextFloat() < 0.55F * difficulty.specialMultiplier());
         if (getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
             java.time.LocalDate today = java.time.LocalDate.now();
             if (today.getMonthValue() == 10 && today.getDayOfMonth() == 31 && r.nextFloat() < 0.25F) {

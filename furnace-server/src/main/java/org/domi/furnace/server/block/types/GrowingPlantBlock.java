@@ -75,11 +75,14 @@ public abstract class GrowingPlantBlock extends BlockBehavior {
         public void randomTick(int state, BlockLevel level, Pos pos, RandomSource random) {
             if (AGE.intValue(state) < 25 && random.nextDouble() < kind.growChance) {
                 Pos target = pos.relative(kind.dir);
-                if (canGrowInto(level.getBlockState(target))) level.setBlockAndUpdate(target, growIntoState(state, level.random()));
+                if (canGrowInto(level.getBlockState(target))) level.setBlockAndUpdate(target, growIntoState(state, level, level.random()));
             }
         }
 
         /** getGrowIntoState: 나이 +1(동굴 덩굴은 열매도 정한다). */
+        /** 월드 설정을 보는 머리(동굴 덩굴)만 덮는다. */
+        protected int growIntoState(int state, BlockLevel level, RandomSource random) { return growIntoState(state, random); }
+
         protected int growIntoState(int state, RandomSource random) { return AGE.cycle(state); }
 
         public int maxAgeState(int state) { return AGE.withInt(state, 25); }

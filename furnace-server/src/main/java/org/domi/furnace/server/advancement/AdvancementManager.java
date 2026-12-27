@@ -116,12 +116,24 @@ public final class AdvancementManager {
         return new TriggerIndex(byItem, List.copyOf(general));
     }
 
+    /** furnace.properties advancements.disabled(Spigot 과 같다): 과제 이름·네임스페이스·"*" 중 하나라도 적혀 있으면 읽지 않는다. */
+    private static boolean disabled(ResourceId id) {
+        String text = org.domi.furnace.server.config.PaperSettings.current().disabledAdvancements();
+        if (text.isBlank()) return false;
+        for (String part : text.split(",")) {
+            String t = part.strip();
+            if (t.equals("*") || t.equals(id.toString()) || t.equals(id.namespace())) return true;
+        }
+        return false;
+    }
+
     public static AdvancementManager load(ResourceManager rm, LootRegistries regs, org.domi.furnace.server.loot.NetworkComponents items) {
         Map<ResourceId, JsonElement> prepared = new HashMap<>();
         String prefix = "advancements/";
         for (var e : rm.listResources("advancements", id -> id.path().endsWith(".json")).entrySet()) {
             ResourceId file = e.getKey();
             ResourceId id = file.withPath(file.path().substring(prefix.length(), file.path().length() - ".json".length()));
+            if (disabled(id)) continue;
             try (InputStream in = e.getValue().open().get()) {
                 prepared.put(id, JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
             } catch (Exception ex) {

@@ -239,6 +239,10 @@ public final class Commands {
      */
     public void sendCommands(Player player) {
         int ticket = player.askCommandTree();
+        if (!org.domi.furnace.server.config.PaperSettings.current().tabComplete()) {   // Spigot tab-complete<0: 빈 명령 목록(이벤트 없음)
+            player.sendCommandTree(ticket, CommandTreePacket.fromClient(org.domi.furnace.api.command.ClientCommandNode.root()));
+            return;
+        }
         CommandSource source = CommandSource.player(server, player);
         onTreeThread(player, () -> {
             var tree = CommandTreePacket.toClient(dispatcher.getRoot(), source, sendNamespaced());

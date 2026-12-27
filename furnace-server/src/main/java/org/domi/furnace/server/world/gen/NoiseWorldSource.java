@@ -1354,6 +1354,11 @@ public final class NoiseWorldSource implements WorldSource, org.domi.furnace.ser
         return s instanceof NoiseWorldSource n ? n : null;
     }
 
+    /** furnace.yml seeds.features 를 장식에 적용한다(새로 만드는 청크부터). */
+    public void featureSeeds(String text) {
+        if (featurePlacer != null) featurePlacer.featureSeeds(text);
+    }
+
     public org.domi.furnace.server.world.gen.structure.StructureEngine structureEngine() {
         return structureEngine;
     }

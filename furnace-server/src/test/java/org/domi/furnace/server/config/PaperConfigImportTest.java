@@ -641,6 +641,177 @@ class PaperConfigImportTest {
     }
 
     @Test
+    void paperServerWideExtrasGoToProperties(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-global.yml", """
+                messages:
+                  no-permission: "<red>권한이 <bold>없다</bold>"
+                  use-display-name-in-quit-message: false
+                  kick:
+                    connection-throttle: Connection throttled! Please wait before reconnecting.
+                    flying-player: "<hover:show_text:x>fly"
+                commands:
+                  time-command-affects-all-worlds: true
+                  suggest-player-names-when-null-tab-completions: true
+                misc:
+                  compression-level: default
+                  use-alternative-luck-formula: true
+                player-auto-save: {rate: 6000, max-per-tick: -1}
+                console: {has-all-permissions: true}
+                """);
+        write(dir, "spigot.yml", """
+                settings:
+                  netty-threads: 4
+                  user-cache-size: 200
+                  save-user-cache-on-stop-only: true
+                stats:
+                  forced-stats: {"minecraft:jump": 3, "minecraft:damage_dealt": 0}
+                commands: {tab-complete: -1, send-namespaced: false}
+                advancements:
+                  disabled: ["minecraft:story/root", "custom"]
+                """);
+        write(dir, "bukkit.yml", """
+                settings: {warn-on-overload: false, query-plugins: true, minimum-api: "1.16"}
+                """);
+        Result r = run(dir, new Properties());
+        var w = r.toWrite();
+        assertEquals("&c권한이 &l없다&r", w.get("messages.no-permission"));
+        assertEquals("false", w.get("messages.use-display-name-in-quit-message"));
+        assertEquals("true", w.get("commands.time-command-affects-all-worlds"));
+        assertEquals("true", w.get("misc.use-alternative-luck-formula"));
+        assertEquals("6000", w.get("player-auto-save.rate"));
+        assertEquals("true", w.get("console.has-all-permissions"));
+        assertEquals("200", w.get("user-cache-size"));
+        assertEquals("true", w.get("save-user-cache-on-stop-only"));
+        assertEquals("minecraft:jump=3,minecraft:damage_dealt=0", w.get("stats.forced-stats"));
+        assertEquals("false", w.get("warn-on-overload"));
+        assertEquals("1.16", w.get("minimum-api"));
+        assertEquals("false", w.get("commands.tab-complete"));
+        assertEquals("false", w.get("commands.send-namespaced"));
+        assertEquals("minecraft:story/root,custom", w.get("advancements.disabled"));
+        for (String kept : new String[] {"messages.kick.connection-throttle", "misc.compression-level", "netty-threads",
+                "commands.suggest-player-names-when-null-tab-completions", "query.plugins"}) {
+            assertFalse(w.containsKey(kept), kept);
+        }
+        assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "messages.kick.flying-player"));
+    }
+
+    @Test
+    void paperPacketOverridesGoToProperties(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-global.yml", """
+                packet-limiter:
+                  all-packets: {action: KICK, interval: 7.0, max-packet-rate: 500.0}
+                  overrides:
+                    ServerboundPlaceRecipePacket: {action: DROP, interval: 4.0, max-packet-rate: 5.0}
+                    ServerboundCommandSuggestionPacket: {action: DROP, interval: 2.0, max-packet-rate: 10.0}
+                    ServerboundChatCommandPacket: {action: KICK, interval: 1.0, max-packet-rate: 3.5}
+                """);
+        Result r = run(dir, new Properties());
+        assertEquals("ServerboundCommandSuggestionPacket=10/2/drop,ServerboundChatCommandPacket=3.5/1/kick",
+                r.toWrite().get("limits.packet-overrides"));
+        assertTrue(of(r, Kind.MANUAL).isEmpty(), () -> of(r, Kind.MANUAL).toString());
+    }
+
+    @Test
+    void paperFeatureSeedsGoToFurnaceYml(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-world-defaults.yml", """
+                feature-seeds:
+                  generate-random-seeds-for-all-features: false
+                  features:
+                    minecraft:ore_diamond: 12345
+                    ore_iron: -7
+                """);
+        PaperConfigImport.analyzeAndApply(dir, dir.resolve("furnace.properties"), dir.resolve("report.md"));
+        var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, w -> fail(w));
+        assertEquals("minecraft:ore_diamond=12345,ore_iron=-7", s.holder("world").get().text(GameKeys.FEATURE_SEEDS));
+    }
+
+    @Test
+    void paperLootablesSpawnAndObfuscationAreImported(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-world-defaults.yml", """
+                lootables: {auto-replenish: true, max-refills: 3, refresh-min: 1h, refresh-max: 2d, restrict-player-reloot: true}
+                spawn: {keep-spawn-loaded: false, allow-using-signs-inside-spawn-protection: true}
+                anticheat:
+                  obfuscation:
+                    items: {hide-durability: true, hide-itemmeta: false}
+                """);
+        write(dir, "config/paper-global.yml", """
+                packet-limiter: {kick-message: "<red>slow down"}
+                """);
+        Result r = PaperConfigImport.analyzeAndApply(dir, dir.resolve("furnace.properties"), dir.resolve("report.md"));
+        var w = r.toWrite();
+        assertEquals("true", w.get("lootables.auto-replenish"));
+        assertEquals("3", w.get("lootables.max-refills"));
+        assertEquals("1h", w.get("lootables.refresh-min"));
+        assertFalse(w.containsKey("lootables.refresh-max"));
+        assertEquals("&cslow down", w.get("messages.kick.too-many-packets"));
+        var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, x -> fail(x));
+        GameValues world = s.holder("world").get();
+        assertFalse(world.bool(GameKeys.KEEP_SPAWN_LOADED));
+        assertTrue(world.bool(GameKeys.SPAWN_PROTECTION_SIGNS));
+        assertTrue(world.bool(GameKeys.OBFUSCATE_DURABILITY));
+        assertFalse(world.bool(GameKeys.OBFUSCATE_META));
+    }
+
+    @Test
+    void paperMobAndSpawnBehavioursGoToFurnaceYml(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-world-defaults.yml", """
+                entities:
+                  behavior:
+                    should-remove-dragon: false
+                    experience-merge-max-value: -1
+                    mobs-can-always-pick-up-loot: {zombies: true, skeletons: false}
+                    phantoms-spawn-attempt-min-seconds: 30
+                    phantoms-spawn-attempt-max-seconds: 119
+                    door-breaking-difficulty:
+                      husk: [HARD]
+                      zombie: [NORMAL, HARD]
+                      vindicator: []
+                  sniffer: {hatch-time: default, boosted-hatch-time: 6000}
+                  spawning:
+                    count-all-mobs-for-spawning: false
+                    slime-spawn-height:
+                      slime-chunk: {maximum: 40.0}
+                      surface-biome: {minimum: 40.0, maximum: 70.0}
+                    skeleton-horse-thunder-spawn-chance: default
+                    wandering-trader: {spawn-chance-min: 40}
+                  armor-stands: {tick: false, do-collision-entity-lookups: true}
+                chunks:
+                  prevent-moving-into-unloaded-chunks: true
+                """);
+        write(dir, "spigot.yml", """
+                world-settings:
+                  default:
+                    max-tnt-per-tick: 100
+                    wither-spawn-sound-radius: 64
+                    hanging-tick-frequency: 100
+                    growth: {glowberry-modifier: 200}
+                """);
+        Result r = PaperConfigImport.analyzeAndApply(dir, dir.resolve("furnace.properties"), dir.resolve("report.md"));
+
+        var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, w -> fail(w));
+        GameValues world = s.holder("world").get();
+        int zombie = EntityType.registryId("minecraft:zombie"), vindicator = EntityType.registryId("minecraft:vindicator");
+        assertFalse(world.bool(GameKeys.SHOULD_REMOVE_DRAGON));
+        assertTrue(world.bool(GameKeys.ZOMBIES_ALWAYS_LOOT));
+        assertFalse(world.bool(GameKeys.SKELETONS_ALWAYS_LOOT));
+        assertEquals(30, world.i(GameKeys.PHANTOM_ATTEMPT_MIN));
+        assertEquals("normal", world.text(GameKeys.DOOR_BREAKING, zombie));
+        assertEquals("never", world.text(GameKeys.DOOR_BREAKING, vindicator));
+        assertEquals("default", world.text(GameKeys.DOOR_BREAKING, EntityType.registryId("minecraft:husk")));
+        assertEquals(24000, world.i(GameKeys.SNIFFER_HATCH));
+        assertEquals(6000, world.i(GameKeys.SNIFFER_BOOSTED_HATCH));
+        assertFalse(world.bool(GameKeys.COUNT_ALL_MOBS));
+        assertEquals(40, world.i(GameKeys.SLIME_SWAMP_MIN_Y));
+        assertEquals(40, world.i(GameKeys.TRADER_CHANCE_MIN));
+        assertFalse(world.bool(GameKeys.ARMOR_STAND_TICK));
+        assertTrue(world.bool(GameKeys.NO_UNLOADED_MOVE));
+        assertEquals(-1, world.i(GameKeys.MAX_TNT_PER_TICK), "Spigot 기본 100 은 옮기지 않는다");
+        assertEquals(64, world.i(GameKeys.WITHER_SOUND_RADIUS));
+        assertEquals(200, world.i(GameKeys.GLOW_BERRY_PERCENT));
+        assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.default.max-tnt-per-tick"));
+    }
+
+    @Test
     void paperWorldTimersAndEnvironmentGoToFurnaceYml(@TempDir Path dir) throws Exception {
         write(dir, "config/paper-world-defaults.yml", """
                 max-growth-height:
@@ -727,7 +898,7 @@ class PaperConfigImportTest {
         assertTrue(r.entries().stream().anyMatch(e -> e.key().equals("chunk-loading-basic.player-max-chunk-send-rate") && e.target().equals("chunks-per-tick=3")));
         assertTrue(r.entries().stream().anyMatch(e -> e.kind() == Kind.IMPORTED && e.key().equals("world-settings.default.view-distance") && e.target().equals("view-distance.default=6")));
         assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "proxies.bungee-cord.online-mode"));
-        assertTrue(of(r, Kind.MANUAL).stream().anyMatch(e -> e.key().startsWith("packet-limiter")));
+        assertTrue(has(r, Kind.DEFAULT, "paper-global.yml", "packet-limiter.kick-message"), "Paper 기본 문구는 옮기지 않는다");
         // 대응 없음
         assertTrue(has(r, Kind.DEFAULT, "bukkit.yml", "spawn-limits.monsters"), "바닐라와 같은 상한은 적지 않는다");
         assertTrue(has(r, Kind.UNSUPPORTED, "spigot.yml", "messages.restart"));

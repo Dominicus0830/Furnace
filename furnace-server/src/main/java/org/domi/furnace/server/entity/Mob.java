@@ -934,12 +934,15 @@ public abstract class Mob extends LivingEntity implements Leashable {
 
     /** Paper Mob.aware: 거짓이면 AI(감지·목표·길찾기·이동·시선)를 건너뛰고 점프 제어만 돈다(Bukkit.Aware — 기본 참, 거짓일 때만 저장). */
     public boolean aware = true;
+    /** furnace.yml mobs.spawner-nerfed-mobs-should-jump 를 켠 때만: aware 가 거짓이어도 도는 뜨기 목표. */
+    public org.domi.furnace.server.entity.ai.goal.FloatGoal nerfedFloat;
 
     /** Mob.customServerAiStep(vanilla fm — serverAiStep): 감지 → 목표 선택(2틱에 한 번만 전체) → 내비게이션 → 몹 틱 → 제어 순. */
     @Override
     protected final void serverAiStep() {
         noActionTime++;
-        if (!aware) {   // Paper: goalFloat(스포너 몹 점프 설정)은 서버에 그 설정이 없어 늘 없다
+        if (!aware) {
+            if (nerfedFloat != null && nerfedFloat.canUse()) nerfedFloat.tick();
             jumpControl.tick();
             return;
         }

@@ -183,7 +183,7 @@ public final class EndDragonFight {
             EnderDragon d = list.get(0);
             dragonUUID = d.uuid();
             dragonKilled = false;
-            if (!active) {
+            if (!active && level.game().bool(org.domi.furnace.server.config.game.GameKeys.SHOULD_REMOVE_DRAGON)) {
                 d.discard();
                 dragonUUID = null;
             }

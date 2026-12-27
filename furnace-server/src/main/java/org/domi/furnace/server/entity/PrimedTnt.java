@@ -80,6 +80,7 @@ public class PrimedTnt extends Entity implements ProjectileSolid {
 
     @Override
     public void tick() {
+        if (!level.takeTntTick()) return;   // 넘친 것은 이번 틱에 멈춰 있는다(심지도 줄지 않는다)
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
         if (y() > level.game().i(org.domi.furnace.server.config.game.GameKeys.TNT_HEIGHT)) {   // Paper fixes.tnt-entity-height-nerf

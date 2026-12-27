@@ -71,6 +71,21 @@ class ConnectionDefenseTest {
     }
 
     @Test
+    void packetOverride_dropKeepsConnection_kickCloses() {
+        Rig r = rig(limits("limits.packet-overrides", "ServerboundAcceptTeleportationPacket=1/2/drop,client_information=1/1/kick"));
+        r.handler.state(ConnectionState.PLAY);
+        for (int i = 0; i < 5; i++) {
+            r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_ACCEPT_TELEPORTATION, b -> Types.writeVarInt(b, 99)));
+        }
+        assertTrue(r.ch.isOpen(), "drop 규칙은 끊지 않는다");
+        r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, ConnectionDefenseTest::clientInfoBody));
+        assertTrue(r.ch.isOpen(), "첫 번째는 받는다");
+        r.ch.writeInbound(frame(PacketIds.PLAY_SERVERBOUND_CLIENT_INFORMATION, ConnectionDefenseTest::clientInfoBody));
+        assertFalse(r.ch.isOpen(), "kick 규칙은 넘으면 끊는다");
+        r.ch.finishAndReleaseAll();
+    }
+
+    @Test
     void packetRate_otherStatesKeepDefaults() {
         Rig r = rig(limits("connection.login.packets-burst", "3", "connection.login.packets-per-second", "1"));
         r.handler.state(ConnectionState.PLAY);
