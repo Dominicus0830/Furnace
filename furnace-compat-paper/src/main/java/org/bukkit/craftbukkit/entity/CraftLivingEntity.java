@@ -169,7 +169,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
             var f = p.clearEffects();
             return f.isDone() && !f.isCompletedExceptionally() ? f.join() > 0 : had;
         }
-        return EntityStates.read(furnaceHandle(), LivingEntityState.class, s -> s.clearEffects() > 0, false, "LivingEntity#clearActivePotionEffects");
+        return EntityStates.change(furnaceHandle(), LivingEntityState.class, s -> s.clearEffects() > 0, false, "LivingEntity#clearActivePotionEffects");
     }
 
     // ---- AI·밀림

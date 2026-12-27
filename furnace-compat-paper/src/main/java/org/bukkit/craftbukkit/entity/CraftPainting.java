@@ -27,7 +27,7 @@ public class CraftPainting extends org.bukkit.craftbukkit.entity.CraftHanging im
     public boolean setArt(Art art, boolean force) {
         com.google.common.base.Preconditions.checkArgument(art != null, "Art cannot be null");
         String name = art.getKey().toString();
-        return EntityStates.read(furnaceHandle(), O, s -> s.setPaintingVariant(name, force), false, "Painting#setArt");
+        return EntityStates.change(furnaceHandle(), O, s -> s.setPaintingVariant(name, force), false, "Painting#setArt");
     }
 
     @Override

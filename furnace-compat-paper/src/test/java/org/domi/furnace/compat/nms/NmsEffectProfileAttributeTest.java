@@ -223,7 +223,8 @@ class NmsEffectProfileAttributeTest {
             assertFalse(h.hasEffect(MobEffects.POISON));
             return null;
         });
-        assertThrows(ThreadOwnershipException.class, () -> h.getEffect(MobEffects.POISON), "몹의 효과 읽기는 소유 스레드에서만(Bukkit 과 같다)");
+        owner(() -> h.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 2)));
+        assertEquals(2, h.getEffect(MobEffects.POISON).getAmplifier(), "플러그인 스레드의 효과 읽기는 소유 스레드에 맡겨 읽는다");
     }
 
     /** Paper 원인: NMS 원인 없는 꼴은 UNKNOWN, 원인 꼴은 그 원인(몹·플레이어), Bukkit addPotionEffect·clearActivePotionEffects 는 PLUGIN. */
