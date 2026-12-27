@@ -174,6 +174,10 @@ ref net.minecraft.world.level.gameevent.BlockPositionSource
 ref net.minecraft.world.level.chunk.ChunkStatus$ChunkType
   PROTOCHUNK
   LEVELCHUNK
+ref net.minecraft.world.level.chunk.ChunkStatus$GenerationTask
+  doWork
+ref net.minecraft.world.level.chunk.ChunkStatus$LoadingTask
+  doWork
 ref net.minecraft.world.level.portal.PortalInfo
   pos
   speed
@@ -184,3 +188,15 @@ ref net.minecraft.world.level.portal.PortalInfo
 # 1.20.1 마법 부여는 게임에 박힌 상수 — 바닐라 Registry.register 자리를 호환 레지스트리에 넣는 것으로 바꾼다(NmsEnchantments 가 서버 목록과 순서를 견준다)
 class net.minecraft.world.item.enchantment.Enchantments
   register(Ljava/lang/String;Lnet/minecraft/world/item/enchantment/Enchantment;)Lnet/minecraft/world/item/enchantment/Enchantment; -> org.domi.furnace.compat.nms.NmsEnchantments.register pure
+
+# 갑옷 장식(2026-12-27): 손 Craft 클래스(CraftTrimMaterial·CraftTrimPattern)의 생성자와 getHandle 이 부르는 바닐라 레코드
+ref net.minecraft.world.item.armortrim.TrimMaterial
+  assetName()Ljava/lang/String;
+  ingredient()Lnet/minecraft/core/Holder;
+  itemModelIndex()F
+  overrideArmorMaterials()Ljava/util/Map;
+  description()Lnet/minecraft/network/chat/Component;
+ref net.minecraft.world.item.armortrim.TrimPattern
+  assetId()Lnet/minecraft/resources/ResourceLocation;
+  templateItem()Lnet/minecraft/core/Holder;
+  description()Lnet/minecraft/network/chat/Component;

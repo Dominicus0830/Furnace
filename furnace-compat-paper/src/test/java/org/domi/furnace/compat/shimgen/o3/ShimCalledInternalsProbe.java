@@ -201,12 +201,12 @@ public final class ShimCalledInternalsProbe {
     /** 값이 없는 Paper 내부 필드는 클래스가 초기화돼도 null 이 아니라 표지 예외다(플러그인 코드·리플렉션 둘 다). */
     private static void valueless() {
         part("valueless Paper field", () -> {
-            String owner = "io/papermc/paper/util/MCUtil";
+            String owner = "com/destroystokyo/paper/io/PaperFileIOThread$Holder";   // 서버가 쓰지 않는 Paper 파일 스레드라 값이 생길 일이 없다
             var w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
             w.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC, "called/Reads", null, "java/lang/Object", null);
             var m = w.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "read", "()Ljava/lang/Object;", null, null);
             m.visitCode();
-            m.visitFieldInsn(org.objectweb.asm.Opcodes.GETSTATIC, owner, "cleanerExecutor", "Ljava/util/concurrent/ThreadPoolExecutor;");
+            m.visitFieldInsn(org.objectweb.asm.Opcodes.GETSTATIC, owner, "INSTANCE", "Lcom/destroystokyo/paper/io/PaperFileIOThread;");
             m.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
             m.visitMaxs(0, 0);
             m.visitEnd();
@@ -222,7 +222,7 @@ public final class ShimCalledInternalsProbe {
                 if (!(e.getCause() instanceof org.domi.furnace.compat.nms.UnsupportedNmsLink)) OUT.add("wrong error: " + e.getCause());
             }
             try {
-                org.domi.furnace.compat.nms.NmsReflect.beforeFieldGet(type(owner.replace('/', '.')).getField("cleanerExecutor"), null);
+                org.domi.furnace.compat.nms.NmsReflect.beforeFieldGet(type(owner.replace('/', '.')).getField("INSTANCE"), null);
                 OUT.add("reflection may read a valueless field");
             } catch (org.domi.furnace.compat.nms.UnsupportedNmsCall expected) {
                 // 표지 예외
@@ -265,6 +265,16 @@ public final class ShimCalledInternalsProbe {
             seen.add(inv.getClass().getSimpleName() + " " + (recipe instanceof org.bukkit.Keyed k ? k.getKey() : null) + " " + (inv.getResult() == null ? null : inv.getResult().getType()));
         }, Bukkit.getPluginManager().getPlugin("Order"));
         server.tick(2);
+        // 창을 안 연 플레이어의 보기: 인벤토리 클릭 이벤트의 getCurrentItem 이 가는 길(CraftInventoryView → CraftInventoryCrafting.getItem)
+        server.onRegion(spot, () -> { part("own crafting grid", () -> {
+            var view = p.getOpenInventory();
+            var grid = (org.bukkit.craftbukkit.inventory.CraftInventoryCrafting) view.getTopInventory();
+            view.setItem(1, new org.bukkit.inventory.ItemStack(Material.STICK, 2));
+            same("grid item by view", Material.STICK, view.getItem(1).getType());
+            same("grid item", 2, grid.getItem(1).getAmount());
+            same("empty grid slot", true, grid.getItem(2) == null || grid.getItem(2).getType() == Material.AIR);
+            view.setItem(1, null);
+        }); return null; });
         t.sendPacket(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_USE_ITEM_ON, b -> {
             Types.writeVarInt(b, 0);
             b.writeLong(((long) (spot.x() & 0x3FFFFFF) << 38) | ((long) (spot.z() & 0x3FFFFFF) << 12) | (spot.y() & 0xFFF));

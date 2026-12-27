@@ -97,6 +97,20 @@ public class CraftEntity implements Entity {
         if (entity == null) entity = shim;
     }
 
+    /**
+     * Paper: 이 Bukkit 객체가 보는 엔티티를 바꾼다 — 그 뒤 모든 물음과 쓰기는 새 엔티티로 간다. 접속한 플레이어의 객체는 접속에 묶여 있어 다른 엔티티로 못 옮긴다.
+     */
+    public void setHandle(net.minecraft.world.entity.Entity next) {
+        org.domi.furnace.api.entity.Entity to = ((CraftEntity) next.getBukkitEntity()).furnaceHandle();
+        synchronized (this) {
+            if (this instanceof CraftPlayer && !to.uniqueId().equals(handle.uniqueId())) {
+                throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftEntity#setHandle", "a player object is bound to its connection and cannot be pointed at another entity");
+            }
+            handle = to;
+            entity = next;
+        }
+    }
+
     /** 호환 모듈 전용(Paper restoreFrom 의 setHandle): 이 Bukkit 객체의 NMS 엔티티를 바꾼다. */
     public synchronized void furnaceShim(net.minecraft.world.entity.Entity shim) { entity = shim; }
 

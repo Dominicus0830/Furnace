@@ -329,6 +329,12 @@ ref net.minecraft.world.level.entity.EntityInLevelCallback
   onMove
   onRemove
 class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nms.NmsEntityOwner
+  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
+  DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
+  DATA_PLAYER_MODE_CUSTOMISATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MODE_CUSTOMISATION")
+  DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
+  DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
+  # <<< 엔티티 데이터 칸 상수
   # 망토 자리(2026-12-27): 서버 플레이어가 틱마다 계산한다
   xCloak:D => server read=owner write
   yCloak:D => server read=owner write
@@ -336,12 +342,6 @@ class net.minecraft.world.entity.player.Player  owner=org.domi.furnace.compat.nm
   xCloakO:D => server read=owner write
   yCloakO:D => server read=owner write
   zCloakO:D => server read=owner write
-  # >>> 엔티티 데이터 칸 상수(tools/compat/entity-data-spec.py 가 만든다 — 손으로 고치지 않는다)
-  DATA_PLAYER_MAIN_HAND = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MAIN_HAND")
-  DATA_PLAYER_MODE_CUSTOMISATION = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_PLAYER_MODE_CUSTOMISATION")
-  DATA_SHOULDER_LEFT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_LEFT")
-  DATA_SHOULDER_RIGHT = org.domi.furnace.compat.nms.NmsEntityData.accessor(net.minecraft.world.entity.player.Player.class, "DATA_SHOULDER_RIGHT")
-  # <<< 엔티티 데이터 칸 상수
   fishing => org.domi.furnace.compat.nms.NmsMobValueFields.fishing read=owner write
   # 바닐라 정적 상수(플러그인 하위 클래스가 getDefaultDimensions 에서 쓴다 — GSit): Player 의 서 있는 몸 크기·눈 높이·탈것 붙임 자리. 값은 바닐라 클래스 초기화와 같다
   STANDING_DIMENSIONS = org.domi.furnace.compat.nms.NmsEntityFields.standingDimensions()

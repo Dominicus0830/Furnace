@@ -4197,6 +4197,26 @@ C	net/minecraft/world/item/alchemy/PotionUtils	33	java/lang/Object	-	-	-	paper-s
 Q	net/minecraft/world/item/alchemy/PotionUtils
 M	net/minecraft/world/item/alchemy/PotionUtils	getPotion	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/alchemy/Potion;	9	-
 M	net/minecraft/world/item/alchemy/PotionUtils	setPotion	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/alchemy/Potion;)Lnet/minecraft/world/item/ItemStack;	9	-
+C	net/minecraft/world/item/armortrim/TrimMaterial	65585	java/lang/Record	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/item/armortrim/TrimMaterial
+R	net/minecraft/world/item/armortrim/TrimMaterial	assetName	Ljava/lang/String;	-
+R	net/minecraft/world/item/armortrim/TrimMaterial	ingredient	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
+R	net/minecraft/world/item/armortrim/TrimMaterial	itemModelIndex	F	-
+R	net/minecraft/world/item/armortrim/TrimMaterial	overrideArmorMaterials	Ljava/util/Map;	-
+R	net/minecraft/world/item/armortrim/TrimMaterial	description	Lnet/minecraft/network/chat/Component;	-
+M	net/minecraft/world/item/armortrim/TrimMaterial	assetName	()Ljava/lang/String;	1	-
+M	net/minecraft/world/item/armortrim/TrimMaterial	description	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/item/armortrim/TrimMaterial	ingredient	()Lnet/minecraft/core/Holder;	1	()Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
+M	net/minecraft/world/item/armortrim/TrimMaterial	itemModelIndex	()F	1	-
+M	net/minecraft/world/item/armortrim/TrimMaterial	overrideArmorMaterials	()Ljava/util/Map;	1	-
+C	net/minecraft/world/item/armortrim/TrimPattern	65585	java/lang/Record	-	-	-	paper-server-1.20.1
+Q	net/minecraft/world/item/armortrim/TrimPattern
+R	net/minecraft/world/item/armortrim/TrimPattern	assetId	Lnet/minecraft/resources/ResourceLocation;	-
+R	net/minecraft/world/item/armortrim/TrimPattern	templateItem	Lnet/minecraft/core/Holder;	Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
+R	net/minecraft/world/item/armortrim/TrimPattern	description	Lnet/minecraft/network/chat/Component;	-
+M	net/minecraft/world/item/armortrim/TrimPattern	assetId	()Lnet/minecraft/resources/ResourceLocation;	1	-
+M	net/minecraft/world/item/armortrim/TrimPattern	description	()Lnet/minecraft/network/chat/Component;	1	-
+M	net/minecraft/world/item/armortrim/TrimPattern	templateItem	()Lnet/minecraft/core/Holder;	1	()Lnet/minecraft/core/Holder<Lnet/minecraft/world/item/Item;>;
 C	net/minecraft/world/item/crafting/AbstractCookingRecipe	1057	io/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe	net/minecraft/world/item/crafting/Recipe	Lio/papermc/paper/inventory/recipe/RecipeBookExactChoiceRecipe<Lnet/minecraft/world/Container;>;Lnet/minecraft/world/item/crafting/Recipe<Lnet/minecraft/world/Container;>;	-	paper-server-1.20.1
 Q	net/minecraft/world/item/crafting/AbstractCookingRecipe
 M	net/minecraft/world/item/crafting/AbstractCookingRecipe	getId	()Lnet/minecraft/resources/ResourceLocation;	1	-
@@ -5601,6 +5621,12 @@ Q	net/minecraft/world/level/chunk/ChunkStatus$ChunkType
 E	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	2
 F	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	LEVELCHUNK	Lnet/minecraft/world/level/chunk/ChunkStatus$ChunkType;	16409	-
 F	net/minecraft/world/level/chunk/ChunkStatus$ChunkType	PROTOCHUNK	Lnet/minecraft/world/level/chunk/ChunkStatus$ChunkType;	16409	-
+C	net/minecraft/world/level/chunk/ChunkStatus$GenerationTask	1536	java/lang/Object	-	-	1546	paper-server-1.20.1
+Q	net/minecraft/world/level/chunk/ChunkStatus$GenerationTask
+M	net/minecraft/world/level/chunk/ChunkStatus$GenerationTask	doWork	(Lnet/minecraft/world/level/chunk/ChunkStatus;Ljava/util/concurrent/Executor;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function;Ljava/util/List;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;	1025	(Lnet/minecraft/world/level/chunk/ChunkStatus;Ljava/util/concurrent/Executor;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function<Lnet/minecraft/world/level/chunk/ChunkAccess;Ljava/util/concurrent/CompletableFuture<Lcom/mojang/datafixers/util/Either<Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/server/level/ChunkHolder$ChunkLoadingFailure;>;>;>;Ljava/util/List<Lnet/minecraft/world/level/chunk/ChunkAccess;>;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture<Lcom/mojang/datafixers/util/Either<Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/server/level/ChunkHolder$ChunkLoadingFailure;>;>;
+C	net/minecraft/world/level/chunk/ChunkStatus$LoadingTask	1536	java/lang/Object	-	-	1546	paper-server-1.20.1
+Q	net/minecraft/world/level/chunk/ChunkStatus$LoadingTask
+M	net/minecraft/world/level/chunk/ChunkStatus$LoadingTask	doWork	(Lnet/minecraft/world/level/chunk/ChunkStatus;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture;	1025	(Lnet/minecraft/world/level/chunk/ChunkStatus;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/server/level/ThreadedLevelLightEngine;Ljava/util/function/Function<Lnet/minecraft/world/level/chunk/ChunkAccess;Ljava/util/concurrent/CompletableFuture<Lcom/mojang/datafixers/util/Either<Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/server/level/ChunkHolder$ChunkLoadingFailure;>;>;>;Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/util/concurrent/CompletableFuture<Lcom/mojang/datafixers/util/Either<Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/server/level/ChunkHolder$ChunkLoadingFailure;>;>;
 C	net/minecraft/world/level/chunk/DataLayer	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/GlobalPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1
 C	net/minecraft/world/level/chunk/HashMapPalette	33	java/lang/Object	net/minecraft/world/level/chunk/Palette	<T:Ljava/lang/Object;>Ljava/lang/Object;Lnet/minecraft/world/level/chunk/Palette<TT;>;	-	paper-server-1.20.1

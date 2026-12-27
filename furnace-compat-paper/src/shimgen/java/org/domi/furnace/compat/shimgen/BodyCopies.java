@@ -1568,6 +1568,9 @@ final class BodyCopies {
             // 옛 청크 고침 표: 안쪽 열거형(BlockFixers)의 생성자가 처음 쓰일 때 채운다. 속성 번호는 이 객체들끼리만 견준다
             "net/minecraft/world/level/chunk/UpgradeData.MAP", "net/minecraft/world/level/chunk/UpgradeData.CHUNKY_FIXERS",
             "net/minecraft/world/level/block/state/properties/Property.ID_GENERATOR",
+            // 그 클래스 안에서만 쓰는 스레드 번호·다 쓴 계산기 묶음, 디버그로 켰을 때만 쌓이는 기록(서버는 넣지 않는다 — Paper 도 꺼져 있으면 비어 있다)
+            "io/papermc/paper/util/ServerWorkerThread.threadId", "io/papermc/paper/chunk/system/scheduling/ThreadedTicketLevelPropagator$Propagator.CACHED_PROPAGATORS",
+            "com/destroystokyo/paper/io/SyncLoadFinder.SYNC_LOADS",
             // 플러그인·개발 도구만 갈아 끼우는 손잡이(Paper 의 처음 값은 아무것도 안 하는 것), 초기화 안에서만 채우는 공식 표
             "net/minecraft/server/packs/VanillaPackResourcesBuilder.developmentConfig", "net/minecraft/world/level/storage/loot/functions/ApplyBonusCount.FORMULAS");
 
@@ -2859,6 +2862,32 @@ final class BodyCopies {
         return out;
     }
 
+    /** 다리 b({@link #bridgesTo})가 부르는 메서드(이름+서술자). */
+    private static String bridgeTarget(MethodNode b) {
+        for (AbstractInsnNode in : b.instructions) if (in instanceof MethodInsnNode mi) return mi.name + mi.desc;
+        throw new IllegalStateException("not a bridge: " + b.name + b.desc);
+    }
+
+    /** n 이 key 를 던지는 껍데기로만 가졌나. */
+    private boolean shellOnly(String n, String key) {
+        Model m = model(n);
+        return m != null && m.shellMethods.contains(key);
+    }
+
+    /** n 의 상위 클래스 가운데 key 를 껍데기 아닌 몸통으로 선언한 것이 있나. */
+    private boolean liveInSupers(String n, String key) {
+        Model m = model(n);
+        for (String s = m == null ? null : m.superName; s != null; s = m.superName) {
+            m = model(s);
+            if (m == null) return false;
+            Integer acc = m.methods.get(key);
+            if (acc != null && (acc & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0) {
+                return (acc & Opcodes.ACC_ABSTRACT) == 0 && (!m.shellMethods.contains(key) || copied.getOrDefault(s, List.of()).stream().anyMatch(k -> (k.name() + k.desc()).equals(key)));
+            }
+        }
+        return false;
+    }
+
     /**
      * 합치기가 낸 좁힘 다리(ShellMerge, 예: CraftCreeper.getHandle()Creeper)의 서술자. 상위의 넓은 메서드를 가상 호출로 부르므로, 그 넓은 서술자의 다리를 여기서
      * 또 옮기면 둘이 서로를 끝없이 부른다. 필요한 넓힘 다리는 합치기가 이미 냈다.
@@ -2960,6 +2989,9 @@ final class BodyCopies {
                     targets.addAll(want.keySet());
                     targets.removeAll(narrowed);
                     for (MethodNode b : bridgesTo(n, targets)) {
+                        // 부르는 메서드가 던지는 껍데기인데 상위에 살아 있는 몸통이 있으면 옮기지 않는다 — 다리가 상위의 산 메서드를 가려 던지게 된다
+                        // (CraftInventoryCrafting.getItem: 상위 CraftInventory 의 것이 돌아야 한다)
+                        if (want.get(bridgeTarget(b)) == null && shellOnly(n, bridgeTarget(b)) && liveInSupers(n, b.name + b.desc)) continue;
                         if (!present.add(b.name + b.desc)) continue;
                         b.accept(cv);
                         copiedBridges++;
