@@ -4185,6 +4185,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean stateMismatch = stateId != menu.getStateId();
                 menu.suppressRemoteUpdates();
                 menu.clicked(slotNum, button, type, menus);
+                var cursorAfter = login.core == null ? null : login.core.gameEvents().takeCursorAfterClick();
+                if (cursorAfter != null) menu.setCarried(cursorAfter);
                 for (var e : changed.entrySet()) menu.setRemoteSlotNoCopy(e.getKey(), e.getValue());
                 menu.setRemoteCarried(carried);
                 menu.resumeRemoteUpdates();

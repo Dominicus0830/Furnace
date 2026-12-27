@@ -152,7 +152,7 @@ public class CraftBlockState implements BlockState {
         return c;
     }
 
-    /** Paper: 옛 숫자 데이터. 서버는 옛 숫자 데이터 표를 갖지 않아 종류와 0 이다(가정 — user-todo). */
+    /** Paper: 종류와 옛 숫자 데이터. */
     @Override
     @SuppressWarnings("deprecation")
     public org.bukkit.material.MaterialData getData() { return new org.bukkit.material.MaterialData(getType(), getRawData()); }
@@ -170,7 +170,7 @@ public class CraftBlockState implements BlockState {
 
     @Override
     public void setRawData(byte raw) {
-        if (raw != 0) throw new org.domi.furnace.compat.paper.UnsupportedFeature("BlockState#setRawData", "the legacy numeric block data table is not available");
+        this.data = CompatBlockData.fromLegacy(getType(), raw);
     }
 
     /** Paper CraftBlockState: 메타데이터는 그 칸 블록의 것(놓이지 않은 상태는 requirePlaced 문구의 IllegalStateException). */

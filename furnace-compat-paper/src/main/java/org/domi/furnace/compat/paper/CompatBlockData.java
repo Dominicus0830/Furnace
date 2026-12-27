@@ -143,6 +143,13 @@ public class CompatBlockData extends CraftBlockData {
     }
 
     /** Material 의 기본 상태. 블록이 아니면 IllegalArgumentException. */
+    /** 옛 (재료, 데이터 값) → 블록 데이터(Paper CraftLegacy 표). */
+    public static BlockData fromLegacy(Material material, byte data) {
+        java.util.Objects.requireNonNull(material, "material");
+        Material legacy = material.isLegacy() ? material : LegacyMaterials.toLegacy(material);
+        return create(LegacyBlockData.state(legacy.name(), data));
+    }
+
     public static BlockData create(Material material) {
         Objects.requireNonNull(material, "Material cannot be null");
         return make(defaultOf(material), Set.of());
