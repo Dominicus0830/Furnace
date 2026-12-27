@@ -17,6 +17,13 @@ class MessageLinesTest {
     }
 
     @Test
+    void urlRightAfterColorCodeKeepsAnEmptyPiece() {
+        var parts = Compat.messageLines("§6Website: §fhttps://example.org").get(0).children();
+        assertEquals("", parts.get(parts.size() - 1).literal());
+        assertEquals(NamedTextColor.WHITE, parts.get(parts.size() - 1).color());
+    }
+
+    @Test
     void colorCarriesOverNewlinesAndEmptyLinesAreDropped() {
         var lines = Compat.messageLines("§cone\n\ntwo");
         assertEquals(2, lines.size());

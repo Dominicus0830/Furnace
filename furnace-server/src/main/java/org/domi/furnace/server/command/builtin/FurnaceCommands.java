@@ -99,7 +99,10 @@ public final class FurnaceCommands {
                 .clickEvent(ClickEvent.copyToClipboard(d.version())));
         out.add(Text.join(Text.text(d.name().replace(' ', '_'), NamedTextColor.GREEN), Text.text(Lang.t("cmd.furnace.version-of")), version));
         if (d.description() != null && !d.description().isEmpty()) chatLines(d.description(), out);
-        if (d.website() != null && !d.website().isEmpty()) chatLines(Lang.t("cmd.furnace.version-website") + "§a" + d.website(), out);
+        if (d.website() != null && !d.website().isEmpty()) {
+            chatLines(Lang.t("cmd.furnace.version-website") + "§a" + d.website(), out);
+            out.set(out.size() - 1, tailAfterUrl(out.get(out.size() - 1)));   // 색 코드 바로 뒤의 주소라 Paper 는 빈 조각을 남긴다
+        }
         List<String> authors = d.authors();
         if (!authors.isEmpty()) {
             List<Text> parts = new ArrayList<>();
@@ -114,10 +117,10 @@ public final class FurnaceCommands {
 
     /** CraftBukkit sendMessage(String): 줄마다 따로 보내고 § 색과 주소(클릭하면 열림)를 푼다. */
     private static void chatLines(String message, List<Text> out) {
-        for (String line : message.split("\n")) out.add(tailAfterUrl(CHAT_STRING.deserialize(line)));
+        for (String line : message.split("\n")) out.add(CHAT_STRING.deserialize(line));
     }
 
-    /** CraftChatMessage 는 줄이 주소로 끝나면 그 뒤에 같은 색의 빈 조각을 남긴다. */
+    /** 주소로 끝나는 줄 뒤에 같은 색의 빈 조각을 붙인다(CraftChatMessage 는 색 코드 바로 뒤의 주소일 때 남긴다). */
     private static Text tailAfterUrl(Text line) {
         Text last = line;
         while (!last.children().isEmpty()) last = last.children().get(last.children().size() - 1);
