@@ -117,4 +117,9 @@ public class CraftSign extends CraftBlockEntityState implements org.bukkit.block
         double diff = ((yaw - angle) % 360 + 540) % 360 - 180;
         return Math.abs(diff) <= 90 ? org.bukkit.block.sign.Side.FRONT : org.bukkit.block.sign.Side.BACK;
     }
+
+    /** Paper applyTo(SignBlockEntity): 이 상태의 글·색·왁스를 블록 엔티티에 싣는다(월드에 반영은 부른 쪽). */
+    public void applyTo(net.minecraft.world.level.block.entity.SignBlockEntity sign) {
+        sign.load(getSnapshotNBT());
+    }
 }

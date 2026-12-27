@@ -370,7 +370,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
     private boolean loaded;
 
     /** Paper loadEntities: 영역 청크에 담긴 생성 엔티티를 객체로 올린다(saveEntities 가 다시 담는다). 처음 물을 때 한 번. */
-    private void loadEntities() {
+    public void loadEntities() {
         if (loaded) return;
         loaded = true;
         for (org.domi.furnace.api.nbt.NbtCompound tag : h().takeEntities()) {
@@ -378,6 +378,12 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
             if (e != null) entities.add(e);
             else h().addEntity(tag);
         }
+    }
+
+    /** Paper getNMSEntities: 이미 있던 것과 소환해 둔 것의 사본. */
+    public java.util.Collection<net.minecraft.world.entity.Entity> getNMSEntities() {
+        loadEntities();
+        return new java.util.ArrayList<>(entities);
     }
 
     @Override

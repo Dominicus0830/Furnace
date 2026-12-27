@@ -2,21 +2,45 @@ package net.minecraft.world.level.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.domi.furnace.compat.nms.NmsPaperBody;
+import org.domi.furnace.compat.nms.NmsRedstoneWire;
+import org.domi.furnace.compat.nms.UnsupportedNmsCall;
+import org.domi.furnace.compat.nms.port.Peers;
+import org.domi.furnace.compat.nms.port.gen.BlockPorts;
 
 /** 레드스톤 가루 shim 조각. 가루의 동작은 서버 블록에 이어져 있고, 여기에는 Paper 가 더한 세기 계산만 둔다. */
 class RedStoneWireBlock {
 
     private static final Direction[] FURNACE_SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
-    /** Paper: Eigencraft 방식의 갱신 도우미. */
-    private com.destroystokyo.paper.util.RedstoneWireTurbo turbo;
+    // 신호를 묻는 셋은 가루끼리의 신호를 꺼 둔 동안(shouldSignal) 0 이다 — RedstoneWireTurbo 와 플러그인 레벨의 계산이 그 깃발을 쓴다.
 
-    private synchronized com.destroystokyo.paper.util.RedstoneWireTurbo furnaceTurbo() {
-        if (turbo == null) turbo = new com.destroystokyo.paper.util.RedstoneWireTurbo((RedStoneWireBlock) (Object) this);
-        return turbo;
+    public int getSignal(BlockState state, BlockGetter world, BlockPos pos, Direction direction) {
+        if (Peers.otherLevel(world)) return furnacePaperGetSignal(state, world, pos, direction);
+        return furnaceSignals() ? BlockPorts.RedStoneWireBlock$getSignal(this, state, world, pos, direction) : 0;
+    }
+
+    public int getDirectSignal(BlockState state, BlockGetter world, BlockPos pos, Direction direction) {
+        if (Peers.otherLevel(world)) return furnacePaperGetDirectSignal(state, world, pos, direction);
+        return furnaceSignals() ? BlockPorts.RedStoneWireBlock$getDirectSignal(this, state, world, pos, direction) : 0;
+    }
+
+    public boolean isSignalSource(BlockState state) { return furnaceSignals() && BlockPorts.RedStoneWireBlock$isSignalSource(this, state); }
+
+    private boolean furnaceSignals() { return NmsRedstoneWire.shouldSignal((RedStoneWireBlock) (Object) this); }
+
+    @NmsPaperBody("getSignal")
+    private int furnacePaperGetSignal(BlockState state, BlockGetter world, BlockPos pos, Direction direction) {
+        throw new UnsupportedNmsCall("RedStoneWireBlock#getSignal", "the generated shells are not on the class path");
+    }
+
+    @NmsPaperBody("getDirectSignal")
+    private int furnacePaperGetDirectSignal(BlockState state, BlockGetter world, BlockPos pos, Direction direction) {
+        throw new UnsupportedNmsCall("RedStoneWireBlock#getDirectSignal", "the generated shells are not on the class path");
     }
 
     /**
@@ -54,7 +78,7 @@ class RedStoneWireBlock {
         var event = new org.bukkit.event.block.BlockRedstoneEvent(world.getWorld().getBlockAt(pos1.getX(), pos1.getY(), pos1.getZ()), old, power);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
         state = state.setValue(BlockStateProperties.POWER, event.getNewCurrent());
-        if (world.getBlockState(pos1) == before && world.setBlock(pos1, state, 18)) furnaceTurbo().updateNeighborShapes(world, pos1, state);
+        if (world.getBlockState(pos1) == before && world.setBlock(pos1, state, 18)) NmsRedstoneWire.turbo((RedStoneWireBlock) (Object) this).updateNeighborShapes(world, pos1, state);
         return state;
     }
 

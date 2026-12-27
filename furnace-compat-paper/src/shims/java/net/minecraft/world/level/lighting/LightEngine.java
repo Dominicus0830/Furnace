@@ -4,10 +4,15 @@ import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LightChunk;
 import net.minecraft.world.level.chunk.LightChunkGetter;
+import org.domi.furnace.compat.nms.NmsPaperBody;
+import org.domi.furnace.compat.nms.UnsupportedNmsCall;
 
 /**
  * 빛 엔진 한 층(Mojang 이름 shim, NMS shim 5d). 서버의 빛 계산은 서버가 region 마다 하고 이 클래스를 쓰지 않는다. Paper 도 1.21.1 에서는 서버 빛을
@@ -15,6 +20,7 @@ import net.minecraft.world.level.chunk.LightChunkGetter;
  * ({@link #hasDifferentLightProperties})과, 플러그인이 자기 청크 묶음으로 엔진을 직접 만들어 돌릴 때 Paper 몸통이 읽고 쓰는 칸들(2026-12-23,
  * 값은 모두 그 엔진 객체 안에만 있다).
  */
+@org.domi.furnace.compat.nms.NmsFrameCtorOnly   // 블록빛·하늘빛 엔진 ref 틀이 ShimCtor 를 요구할 뿐, 객체는 바닐라 생성자로 만든다
 class LightEngine {
 
     /** 바닐라: 가장 밝은 값. */
@@ -42,6 +48,12 @@ class LightEngine {
         clearChunkCache();
     }
 
+    /** 컴파일 틀 전용(바닐라에 없음) — 실행 때 객체는 위의 생성자로만 만든다. */
+    protected LightEngine(org.domi.furnace.compat.nms.ShimCtor tag) {
+        this.chunkSource = null;
+        this.storage = null;
+    }
+
     /** 바닐라: 가까이서 물은 청크 갈무리를 비운다(청크는 다음 계산에서 다시 찾는다). */
     private void clearChunkCache() {
         java.util.Arrays.fill(lastChunkPos, net.minecraft.world.level.ChunkPos.INVALID_CHUNK_POS);
@@ -56,5 +68,53 @@ class LightEngine {
         if (oldState == newState) return false;
         return newState.getLightBlock(level, pos) != oldState.getLightBlock(level, pos) || newState.getLightEmission() != oldState.getLightEmission()
                 || newState.useShapeForLightOcclusion() || oldState.useShapeForLightOcclusion();
+    }
+
+    // 바닐라 층 듣기 메서드 — 모두 이 객체의 저장소({@link #storage})와 큐만 읽고 쓴다. 몸통은 Paper 것을 그대로 옮긴다(NmsPaperBody).
+
+    @Override
+    public void checkBlock(BlockPos pos) { ownCheckBlock(pos); }
+
+    @NmsPaperBody("checkBlock")
+    private void ownCheckBlock(BlockPos pos) { throw noBody("checkBlock"); }
+
+    @Override
+    public boolean hasLightWork() { return ownHasLightWork(); }
+
+    @NmsPaperBody("hasLightWork")
+    private boolean ownHasLightWork() { throw noBody("hasLightWork"); }
+
+    @Override
+    public int runLightUpdates() { return ownRunLightUpdates(); }
+
+    @NmsPaperBody("runLightUpdates")
+    private int ownRunLightUpdates() { throw noBody("runLightUpdates"); }
+
+    @Override
+    public void updateSectionStatus(SectionPos pos, boolean notReady) { ownUpdateSectionStatus(pos, notReady); }
+
+    @NmsPaperBody("updateSectionStatus")
+    private void ownUpdateSectionStatus(SectionPos pos, boolean notReady) { throw noBody("updateSectionStatus"); }
+
+    @Override
+    public void setLightEnabled(ChunkPos pos, boolean retainData) { ownSetLightEnabled(pos, retainData); }
+
+    @NmsPaperBody("setLightEnabled")
+    private void ownSetLightEnabled(ChunkPos pos, boolean retainData) { throw noBody("setLightEnabled"); }
+
+    @Override
+    public DataLayer getDataLayerData(SectionPos pos) { return ownGetDataLayerData(pos); }
+
+    @NmsPaperBody("getDataLayerData")
+    private DataLayer ownGetDataLayerData(SectionPos pos) { throw noBody("getDataLayerData"); }
+
+    @Override
+    public int getLightValue(BlockPos pos) { return ownGetLightValue(pos); }
+
+    @NmsPaperBody("getLightValue")
+    private int ownGetLightValue(BlockPos pos) { throw noBody("getLightValue"); }
+
+    private static UnsupportedNmsCall noBody(String method) {
+        return new UnsupportedNmsCall("LightEngine#" + method, "an engine made by a plugin needs the Paper method bodies of the full shells");
     }
 }

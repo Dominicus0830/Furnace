@@ -322,6 +322,25 @@ public final class InternalsImpl implements Internals {
     }
 
     @Override
+    public boolean tracked(Entity target) {
+        if (target instanceof PlayerHandle ph) {
+            Player p = ph.handle();
+            return !p.isDisconnected() && !p.pluginUntracked() && !p.vitals().removedAfterDeath();
+        }
+        return target instanceof EntityHandle eh && eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e && !e.isRemoved() && e.tracker != null;
+    }
+
+    @Override
+    public int[] takeDirtyData(Entity target) {
+        if (!(target instanceof EntityHandle eh) || !(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e)) return new int[0];
+        var dirty = e.entityData().packDirty();
+        if (dirty == null) return new int[0];
+        int[] out = new int[dirty.size()];
+        for (int i = 0; i < out.length; i++) out[i] = dirty.get(i).index();
+        return out;
+    }
+
+    @Override
     public void trackerEdit(Entity target, org.domi.furnace.api.entity.Player viewer, int op) {
         Player v = viewer instanceof PlayerHandle vh ? vh.handle() : null;
         if (target instanceof PlayerHandle ph) {
@@ -348,12 +367,24 @@ public final class InternalsImpl implements Internals {
                     var r = t.ownerRegion;
                     if (r != null) r.sendPlayerChanges(t);
                 });
+            } else if (op == TRACKER_DETACH || op == TRACKER_ATTACH) {
+                t.runOnOwner(() -> {
+                    var r = t.ownerRegion;
+                    if (r == null) return;
+                    if (op == TRACKER_DETACH) r.detachPlayerTracking(t);
+                    else r.attachPlayerTracking(t);
+                });
             }
             return;
         }
         if (!(target instanceof EntityHandle eh) || !(eh.tasks().owner() instanceof org.domi.furnace.server.entity.Entity e) || e.isRemoved()) return;
         var t = e.tracker;
         var level = e.level();
+        if (level != null && (op == TRACKER_DETACH || op == TRACKER_ATTACH)) {
+            if (op == TRACKER_DETACH) level.detachTracking(e);
+            else level.attachTracking(e);
+            return;
+        }
         if (t == null || level == null) return;   // 레벨에 없거나 추적하지 않는 엔티티(표지) — 바닐라도 추적 표에 없다
         switch (op) {
             case TRACKER_UPDATE -> {

@@ -13,6 +13,11 @@ public class UnmodifiableAttributeInstance extends CraftAttributeInstance {
         super(attribute, base);
     }
 
+    /** Paper 생성자: NMS 속성 값의 기본값을 읽는 바꿀 수 없는 보기. */
+    public UnmodifiableAttributeInstance(net.minecraft.world.entity.ai.attributes.AttributeInstance handle, Attribute attribute) {
+        this(handle.getBaseValue(), attribute);
+    }
+
     @Override
     public void setBaseValue(double d) {
         throw new UnsupportedOperationException("Cannot modify default attributes");

@@ -251,6 +251,9 @@ public interface ChunkInternals {
      */
     default boolean markLightChangedNow(World world, int chunkX, int sectionY, int chunkZ, boolean sky) { throw new UnsupportedOperationException("markLightChangedNow"); }
 
+    /** Paper {@code ChunkHolder#needsBroadcastChanges}: 그 청크에 이번 틱 끝에 보낼 블록·빛 변경이 있는가(그 청크를 가진 스레드에서). */
+    default boolean pendingChangesNow(World world, int chunkX, int chunkZ) { throw new UnsupportedOperationException("pendingChangesNow"); }
+
     /**
      * 드래곤 전투의 바닐라 필드 하나({@code World.editDragonFightNow} 콜백 안, 12-22). 원시형은 상자 값, {@code respawnStage} 는 상수 이름(없으면 null),
      * {@code dragonUUID} 는 UUID, {@code portalLocation} 은 API BlockPos, {@code respawnCrystals} 는 수정 UUID 목록(부활 중이 아니면 null).

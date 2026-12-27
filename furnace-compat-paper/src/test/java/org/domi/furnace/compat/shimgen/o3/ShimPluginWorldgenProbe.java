@@ -82,6 +82,7 @@ public final class ShimPluginWorldgenProbe {
             ServerLevel level = created.getHandle();
             noiseGenerator(level);
             flatGenerator(level);
+            stages(level);
             structures(server, created, level);
             placements(level);
             cellRules(server);
@@ -198,6 +199,72 @@ public final class ShimPluginWorldgenProbe {
             }
             check("wrong blocks in " + pos, 0, wrong);
             check("terrain in " + pos, true, solid > 10_000);
+        }
+    }
+
+    /** 청크 단계({@code ChunkStatus#generate})를 플러그인이 만든 청크로 처음부터 돌린다: 표면까지는 서버가 만드는 지형과 같고, 장식 단계는 광석을 놓는다. */
+    private static void stages(ServerLevel level) throws Exception {
+        final int far = 10, size = 2 * far + 1;
+        ChunkPos center = new ChunkPos(300, -120);
+        var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        ChunkAccess[] all = new ChunkAccess[size * size];
+        for (int i = 0; i < all.length; i++) all[i] = new ProtoChunk(new ChunkPos(center.x - far + i % size, center.z - far + i / size), UpgradeData.EMPTY, level, biomes, null);
+
+        Object[][] steps = {{"structure_starts", far}, {"structure_references", 1}, {"biomes", 2}, {"noise", 1}, {"surface", 1}};
+        for (Object[] step : steps) stage(level, all, size, (String) step[0], (int) step[1]);
+        ChunkAccess chunk = all[far * size + far];
+        check("status after the surface step", "minecraft:surface", chunk.getStatus().toString());
+
+        var source = NoiseWorldSource.of(((org.domi.furnace.server.plugin.WorldHandle) level.getWorld().furnaceHandle()).handle().worldSource());
+        var expected = source.generateWorldChunk(center.x, center.z);
+        int wrong = 0, solid = 0;
+        var at = new BlockPos.MutableBlockPos();
+        for (int y = -64; y < 320; y++) {
+            for (int i = 0; i < 256; i++) {
+                at.set(center.getMinBlockX() + (i & 15), y, center.getMinBlockZ() + (i >> 4));
+                int want = expected.col().getBlock(i & 15, y, i >> 4), got = chunk.getBlockState(at).furnaceStateId();
+                if (want != 0) solid++;
+                if (want != got && wrong++ < 3) check("stage block at " + at.toShortString(), want, got);
+            }
+        }
+        check("wrong blocks after the surface step", 0, wrong);
+        check("terrain after the surface step", true, solid > 10_000);
+
+        stage(level, all, size, "carvers", 1);
+        int before = count(chunk, Blocks.COAL_ORE) + count(chunk, Blocks.DEEPSLATE_REDSTONE_ORE);
+        stage(level, all, size, "features", 0);
+        check("status after the feature step", "minecraft:features", chunk.getStatus().toString());
+        check("ores before and after the feature step", List.of(0, true), List.of(before, count(chunk, Blocks.COAL_ORE) + count(chunk, Blocks.DEEPSLATE_REDSTONE_ORE) > 10));
+
+        // 저장된 청크를 읽는 쪽: 이 단계까지 만든 청크를 그대로 돌려준다
+        CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, Object>> loaded = go(status("noise"), "load", level, level.getStructureManager(), level.getChunkSource().getLightEngine(),
+                (java.util.function.Function<ChunkAccess, Object>) c -> null, chunk);
+        check("load returns the chunk", chunk, loaded.get(60, TimeUnit.SECONDS).left().orElse(null));
+    }
+
+    private static net.minecraft.world.level.chunk.ChunkStatus status(String name) { return net.minecraft.world.level.chunk.ChunkStatus.byName(name); }
+
+    private static int count(ChunkAccess chunk, Block block) {
+        int n = 0;
+        var at = new BlockPos.MutableBlockPos();
+        for (int y = -64; y < 320; y++) for (int i = 0; i < 256; i++) if (chunk.getBlockState(at.set(i & 15, y, i >> 4)).is(block)) n++;
+        return n;
+    }
+
+    /** 가운데에서 radius 안의 청크마다 그 단계를 돌린다(이웃은 그 단계의 거리만큼 정사각형으로 넘긴다). */
+    private static void stage(ServerLevel level, ChunkAccess[] all, int size, String name, int radius) throws Exception {
+        var status = status(name);
+        int range = status.getRange(), mid = size / 2;
+        for (int z = mid - radius; z <= mid + radius; z++) {
+            for (int x = mid - radius; x <= mid + radius; x++) {
+                List<ChunkAccess> near = new ArrayList<>();
+                int r = Math.min(range, Math.min(Math.min(x, z), Math.min(size - 1 - x, size - 1 - z)));
+                check(name + " has its neighbours", range, r);
+                for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) near.add(all[(z + dz) * size + x + dx]);
+                CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, Object>> done = go(status, "generate", (java.util.concurrent.Executor) Runnable::run, level,
+                        level.getChunkSource().getGenerator(), level.getStructureManager(), level.getChunkSource().getLightEngine(), (java.util.function.Function<ChunkAccess, Object>) c -> null, near);
+                check(name + " returns the chunk", all[z * size + x], done.get(60, TimeUnit.SECONDS).left().orElse(null));
+            }
         }
     }
 

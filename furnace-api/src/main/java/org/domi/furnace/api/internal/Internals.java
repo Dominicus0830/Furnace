@@ -320,6 +320,13 @@ public interface Internals {
     int TRACKER_REMOVE_PAIRING = 4;
     /** {@link #trackerEdit} 의 op: 바뀐 위치·회전·데이터를 지금 보는 사람에게 보낸다(바닐라 {@code ServerEntity.sendChanges}, viewer 는 null). */
     int TRACKER_SEND_CHANGES = 5;
+    /**
+     * {@link #trackerEdit} 의 op: 추적 표에서 뺀다 — 보는 사람 모두에게 지우고, 다시 넣을 때까지 아무에게도 보이지 않는다(바닐라 {@code ChunkMap.removeEntity}, viewer 는 null).
+     * 플레이어면 그 플레이어가 보던 엔티티와 받던 청크도 잃는다.
+     */
+    int TRACKER_DETACH = 6;
+    /** {@link #trackerEdit} 의 op: {@link #TRACKER_DETACH} 로 뺀 엔티티를 추적 표에 다시 넣는다(바닐라 {@code ChunkMap.addEntity}, viewer 는 null). */
+    int TRACKER_ATTACH = 7;
 
     /**
      * <b>호환 어댑터 전용</b>: 그 엔티티의 스폰 묶음(바닐라 {@code ServerEntity.sendPairingData}). 몹·물건은 그 엔티티를 가진 스레드, 플레이어는
@@ -334,6 +341,15 @@ public interface Internals {
      * {@code ServerEntity.getPositionBase·getLastSentMovement·getLastSent*Rot}). 추적하지 않으면 null. 호출 스레드는 {@link #trackerPairing} 과 같다.
      */
     default double[] trackerSentState(org.domi.furnace.api.entity.Entity target) { throw new UnsupportedOperationException("trackerSentState"); }
+
+    /** <b>호환 어댑터 전용</b>: 서버가 지금 그 엔티티를 추적하는가(바닐라 {@code ChunkMap.entityMap} 에 들어 있는가). 아무 스레드. */
+    default boolean tracked(org.domi.furnace.api.entity.Entity target) { throw new UnsupportedOperationException("tracked"); }
+
+    /**
+     * <b>호환 어댑터 전용</b>: 서버가 아직 보내지 않은 엔티티 데이터 칸 번호를 꺼내고 표시를 지운다(바닐라 {@code SynchedEntityData.packDirty}). 서버 추적기가
+     * 빠진({@link #TRACKER_DETACH}) 엔티티를 플러그인 추적기가 보일 때 쓴다. 없으면 빈 배열. 그 엔티티를 가진 스레드.
+     */
+    default int[] takeDirtyData(org.domi.furnace.api.entity.Entity target) { throw new UnsupportedOperationException("takeDirtyData"); }
 
     /**
      * <b>호환 어댑터 전용</b>: 서버 엔티티 추적기를 고친다(op 는 {@code TRACKER_*}). 몹·물건은 그 엔티티를 가진 스레드에서 불러야 한다.

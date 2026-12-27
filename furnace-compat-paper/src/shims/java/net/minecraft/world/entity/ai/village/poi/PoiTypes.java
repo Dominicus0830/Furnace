@@ -36,6 +36,29 @@ class PoiTypes {
         return ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, new ResourceLocation(id));
     }
 
+    /**
+     * 바닐라: 관심 지점 종류를 레지스트리에 채운다. 서버가 켜질 때 한 번만 되는 일이라 플러그인이 부르면 Paper 에서도 늘 첫 종류에서
+     * {@link IllegalStateException} 이다 — 서버 레지스트리는 잠겨 있고, 플러그인이 만든 레지스트리여도 그 상태가 이미 다른 등록에 들어 있다.
+     */
+    public static PoiType bootstrap(net.minecraft.core.Registry<PoiType> registry) {
+        return register(registry, ARMORER, com.google.common.collect.ImmutableSet.copyOf(net.minecraft.world.level.block.Blocks.BLAST_FURNACE.getStateDefinition().getPossibleStates()), 1, 1);
+    }
+
+    private static PoiType register(net.minecraft.core.Registry<PoiType> registry, ResourceKey<PoiType> key, java.util.Set<BlockState> states, int ticketCount, int searchDistance) {
+        PoiType type = new PoiType(states, ticketCount, searchDistance);
+        net.minecraft.core.Registry.register(registry, key, type);
+        registerBlockStates(registry.getHolderOrThrow(key), states);
+        return type;
+    }
+
+    /** 바닐라: 상태 → 종류 표에 넣는다. 서버의 표는 켜진 뒤 바뀌지 않으므로 이미 든 상태면 바닐라와 같은 예외, 아니면 넣을 수 없다고 알린다. */
+    private static void registerBlockStates(Holder<PoiType> type, java.util.Set<BlockState> states) {
+        for (BlockState state : states) {
+            if (hasPoi(state)) throw new IllegalStateException(String.format(java.util.Locale.ROOT, "%s is defined in more than one PoI type", state));
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("PoiTypes#registerBlockStates", "the server's block state to point of interest table is fixed once the server has started");
+        }
+    }
+
     /** 바닐라: 그 상태의 관심 지점 종류(레지스트리 손잡이 — 같은 종류면 같은 객체), 없으면 빈 값. */
     public static Optional<Holder<PoiType>> forState(BlockState state) {
         return Optional.ofNullable(NmsPoiTypes.forState(state));

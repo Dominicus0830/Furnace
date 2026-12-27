@@ -454,6 +454,12 @@ final class ChunkInternalsImpl implements ChunkInternals {
     }
 
     @Override
+    public boolean pendingChangesNow(org.domi.furnace.api.world.World world, int chunkX, int chunkZ) {
+        Region r = ownedLoaded(world, chunkX, chunkZ, "ChunkHolder#needsBroadcastChanges");
+        return r != null && r.level().hasPendingChanges(chunkX, chunkZ);
+    }
+
+    @Override
     public org.domi.furnace.api.world.RaidInfo raidStartNow(org.domi.furnace.api.world.World world, java.util.UUID player, BlockPos pos) {
         return handle(world).raidStartNow(player, pos);
     }

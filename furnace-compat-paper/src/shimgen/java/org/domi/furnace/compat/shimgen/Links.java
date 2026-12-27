@@ -400,7 +400,13 @@ final class Links {
      * 연결 줄이 있으면 mv 에 몸통을 쓰고(visitCode ~ visitEnd) true. 없으면 false(아무것도 안 씀).
      * 대상이 안 맞으면 problems 에 적고 던지는 몸통 대신 쓸 수 없으므로 false — 생성 끝에 problems 가 있으면 멈춘다.
      */
-    boolean emit(MethodVisitor mv, String owner, int access, String name, String desc) {
+    boolean emit(MethodVisitor mv, String owner, int access, String name, String desc) { return emit(mv, owner, access, name, desc, null); }
+
+    /**
+     * host 가 있으면 레벨을 받는 이식 줄에 {@link #levelSlot 레벨 가드}를 끼우고 쌍둥이(@NmsPaperBody)를 host 에 더한다: 월드 자신의 {@code ServerLevel} 이면 서버
+     * 몸통, 생성 중인 구역({@code WorldGenRegion})이나 플러그인이 만든 레벨이면 Paper 몸통 — 그 레벨이 재정의한 읽기와 쓰기를 그대로 부른다.
+     */
+    boolean emit(MethodVisitor mv, String owner, int access, String name, String desc, ClassVisitor host) {
         Line ln = lineFor(owner, name + desc);
         if (ln == null) return false;
         boolean isStatic = (access & Opcodes.ACC_STATIC) != 0;
@@ -413,6 +419,8 @@ final class Links {
         linkedMembers++;
         mv.visitCode();
         int stack = 0, maxStack = 2;
+        int level = host == null ? -1 : levelSlot(ln, owner, name, desc);
+        if (level >= 0) maxStack = Math.max(maxStack, levelGuard(mv, owner, isStatic, name, desc, level));
         if (ln.check().owned()) {
             mv.visitVarInsn(Opcodes.ALOAD, 0);
             mv.visitLdcInsn(JavaTypes.simple(owner) + "#" + name);
@@ -430,7 +438,84 @@ final class Links {
         int locals = (Type.getArgumentsAndReturnSizes(desc) >> 2) - (isStatic ? 1 : 0);
         mv.visitMaxs(maxStack + 2, locals);   // 변환 중 잠깐 더 큰 값(long→객체)·대상 반환값 몫으로 넉넉히 — 큰 쪽은 해가 없다
         mv.visitEnd();
+        if (level >= 0) levelTwin(host, owner, isStatic, name, desc);
         return true;
+    }
+
+    /** 레벨 가드의 Paper 몸통 쌍둥이 이름 꼬리. */
+    static final String LEVEL_TWIN = "$furnaceOtherLevel";
+    private static final String PEERS = "org/domi/furnace/compat/nms/port/Peers";
+    /** 쌍둥이를 더한 클래스 — 몸통 복사가 껍데기 클래스에서도 @NmsPaperBody 를 읽는다. */
+    final Set<String> levelTwinOwners = new HashSet<>();
+    private final Map<String, Map<String, Integer>> levelSlots = new HashMap<>();
+
+    /** 이식 줄의 생성 스텁이 월드 자신의 레벨만 받는 인자({@code Peers.world})의 지역 변수 자리(인스턴스 메서드의 this 는 0). 없거나 Paper 몸통이 없으면 −1. */
+    private int levelSlot(Line ln, String owner, String name, String desc) {
+        if (!(ln.target() instanceof StaticTarget t) || !t.owner().startsWith(PORT_GEN)) return -1;
+        boolean body = false;
+        for (SigTable.Member m : world.paperMembers(owner)) {
+            if (m.kind() == 'M' && m.name().equals(name) && m.desc().equals(desc)) body = (m.access() & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) == 0;
+        }
+        if (!body) return -1;
+        return levelSlots.computeIfAbsent(t.owner(), o -> levelSlotsOf(world.classBytes(o))).getOrDefault(t.name(), -1);
+    }
+
+    /** 스텁 이름 → {@code Peers.world} 에 넘기는 첫 인자의 자리. 스텁의 인자는 껍데기 메서드의 this·인자와 같은 순서·크기다. */
+    private static Map<String, Integer> levelSlotsOf(byte[] stub) {
+        Map<String, Integer> out = new HashMap<>();
+        if (stub == null) return out;
+        new ClassReader(stub).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    private int last = -1;
+
+                    @Override
+                    public void visitVarInsn(int op, int var) { last = op == Opcodes.ALOAD ? var : -1; }
+
+                    @Override
+                    public void visitMethodInsn(int op, String owner, String mName, String mDesc, boolean itf) {
+                        if (owner.equals(PEERS) && mName.equals("world") && last >= 0) out.putIfAbsent(name, last);
+                    }
+                };
+            }
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return out;
+    }
+
+    /** {@code if (Peers.otherLevel(level)) return 쌍둥이(args);} 쓴 스택 크기를 돌려준다. */
+    private int levelGuard(MethodVisitor mv, String owner, boolean isStatic, String name, String desc, int level) {
+        boolean itf = isInterface(owner);
+        org.objectweb.asm.Label own = new org.objectweb.asm.Label();
+        mv.visitVarInsn(Opcodes.ALOAD, level);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, PEERS, "otherLevel", "(Ljava/lang/Object;)Z", false);
+        mv.visitJumpInsn(Opcodes.IFEQ, own);
+        int slot = 0;
+        if (!isStatic) mv.visitVarInsn(Opcodes.ALOAD, slot++);
+        for (Type a : Type.getArgumentTypes(desc)) {
+            mv.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+            slot += a.getSize();
+        }
+        mv.visitMethodInsn(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, owner, name + LEVEL_TWIN, desc, itf);
+        mv.visitInsn(Type.getReturnType(desc).getOpcode(Opcodes.IRETURN));
+        mv.visitLabel(own);
+        mv.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+        return Math.max(slot, 2);
+    }
+
+    /** 쌍둥이: 몸통 복사가 Paper 몸통으로 바꾸고, 못 옮기면 원래 이름으로 던진다. */
+    private void levelTwin(ClassVisitor host, String owner, boolean isStatic, String name, String desc) {
+        MethodVisitor mv = host.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name + LEVEL_TWIN, desc, null, null);
+        var a = mv.visitAnnotation(BodyCopies.PAPER_BODY, false);
+        a.visit("value", name);
+        a.visitEnd();
+        mv.visitCode();
+        mv.visitLdcInsn(owner.replace('/', '.') + "#" + name + desc);
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, FullShells.SHELL_HELPER, "unsupported", "(Ljava/lang/String;)Ljava/lang/RuntimeException;", false);
+        mv.visitInsn(Opcodes.ATHROW);
+        mv.visitMaxs(1, (Type.getArgumentsAndReturnSizes(desc) >> 2) - (isStatic ? 1 : 0));
+        mv.visitEnd();
+        levelTwinOwners.add(owner);
     }
 
     /** 스택에 올릴 것 하나(받는 쪽·값·인자 — 변환 포함). size 는 변환 뒤 슬롯 수. */

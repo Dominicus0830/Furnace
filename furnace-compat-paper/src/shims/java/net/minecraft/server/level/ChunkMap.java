@@ -2,6 +2,7 @@ package net.minecraft.server.level;
 
 import java.util.ArrayList;
 import java.util.List;
+import io.papermc.paper.configuration.WorldConfiguration.Entities.Spawning.DuplicateUUID.DuplicateUUIDMode;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
 
@@ -11,6 +12,8 @@ import net.minecraft.world.level.ChunkPos;
 class ChunkMap {
 
     public static final int MAX_VIEW_DISTANCE = 32;
+
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(ChunkMap.class);
 
     /** 바닐라(Paper 가 공개): 이 지도가 속한 월드. */
     public final ServerLevel level;
@@ -30,8 +33,8 @@ class ChunkMap {
     private final net.minecraft.world.level.chunk.ChunkGenerator furnaceNativeGenerator;
 
     /**
-     * 바닐라(Paper 공개) 엔티티 추적 표: 엔티티 번호 → 그 엔티티의 추적 보기({@link TrackedEntity}). 서버 추적기를 비추는 읽기 전용 지도다
-     * ({@link org.domi.furnace.compat.nms.NmsTrackedEntities} — 이 레벨에서 추적되는 엔티티만, 넣기·빼기는 서버가 엔티티를 넣고 뺄 때만 바뀐다).
+     * 바닐라(Paper 공개) 엔티티 추적 표: 엔티티 번호 → 그 엔티티의 추적 보기({@link TrackedEntity}). 서버 추적기를 비추는 지도다
+     * ({@link org.domi.furnace.compat.nms.NmsTrackedEntities} — 이 레벨에서 추적되는 엔티티만). 플러그인이 만든 추적기를 넣어 바꿔 끼울 수 있다.
      */
     public final it.unimi.dsi.fastutil.ints.Int2ObjectMap<TrackedEntity> entityMap = new org.domi.furnace.compat.nms.NmsTrackedEntities(this);
 
@@ -297,6 +300,86 @@ class ChunkMap {
         if (andSelf && entity instanceof ServerPlayer self) self.connection.send(packet);
     }
 
+    /**
+     * 바닐라: 그 엔티티를 추적 표에 넣어 둘레 플레이어에게 보인다. 서버가 레벨에 넣을 때 스스로 하므로, 플러그인이 부를 일은 {@link #removeEntity} 로
+     * 뺀 것을 다시 넣을 때다. Paper 처럼 이미 들어 있거나 이 레벨에 없는 엔티티면 오류를 적고 그만둔다.
+     */
+    public void addEntity(net.minecraft.world.entity.Entity entity) {
+        org.spigotmc.AsyncCatcher.catchOp("entity track");
+        boolean contained = entityMap.containsKey(entity.getId());
+        if (!org.domi.furnace.compat.nms.NmsEntityFields.valid(entity) || entity.level() != level || contained) {
+            LOGGER.error("Illegal ChunkMap::addEntity for world " + level.getWorld().getName() + ": " + entity
+                    + (contained ? " ALREADY CONTAINED (This would have crashed your server)" : ""), new Throwable());
+            return;
+        }
+        furnaceTracking(entity, org.domi.furnace.api.internal.Internals.TRACKER_ATTACH, "ChunkMap#addEntity");
+    }
+
+    /**
+     * 바닐라: 그 엔티티를 추적 표에서 뺀다 — 보던 플레이어에게 지우고, 다시 넣을 때까지 아무에게도 보이지 않는다. 플레이어면 그 플레이어가 보던 엔티티와
+     * 받던 청크도 잃는다.
+     */
+    protected void removeEntity(net.minecraft.world.entity.Entity entity) {
+        org.spigotmc.AsyncCatcher.catchOp("entity untrack");
+        if (((org.domi.furnace.compat.nms.NmsTrackedEntities) entityMap).dropOwn(entity.getId())) return;   // 플러그인이 끼운 추적기 — 서버 추적기는 이미 빠져 있다
+        furnaceTracking(entity, org.domi.furnace.api.internal.Internals.TRACKER_DETACH, "ChunkMap#removeEntity");
+    }
+
+    /** 호환 모듈 전용: 서버 추적기에서 빼거나(DETACH) 다시 넣는다(ATTACH). */
+    public void furnaceTracking(net.minecraft.world.entity.Entity entity, int op, String what) {
+        var handle = entity.furnaceHandleOrNull();
+        if (handle == null) return;
+        var internals = org.domi.furnace.compat.CompatInternals.get();
+        if (entity instanceof ServerPlayer) {
+            internals.trackerEdit(handle, null, op);
+            return;
+        }
+        org.domi.furnace.compat.nms.NmsEntities.call(level.getWorld().furnaceHandle(), handle, what, () -> {
+            internals.trackerEdit(handle, null, op);
+            return null;
+        });
+    }
+
+    /** 호환 모듈 전용: 서버가 그 엔티티를 추적하는가(추적 표에 들어 있는가). 아무 스레드. */
+    public static boolean furnaceIsTracked(net.minecraft.world.entity.Entity entity) {
+        var handle = entity.furnaceHandleOrNull();
+        return handle != null && org.domi.furnace.compat.CompatInternals.get().tracked(handle);
+    }
+
+    /** 바닐라: 틱 단계까지 만든 청크 수(스폰 준비 진행률용). Paper 는 이 수를 올리는 곳이 없어 늘 0 이다. */
+    public int getTickingGenerated() { return 0; }
+
+    /**
+     * Paper: 같은 UUID 의 엔티티가 이미 이 레벨에 있을 때 설정(entities.spawning.duplicate-uuid)대로 한다. 넣으려던 엔티티를 버렸으면 참,
+     * 새 UUID 를 주었거나 겹치지 않으면 거짓.
+     */
+    public static boolean checkDupeUUID(ServerLevel level, net.minecraft.world.entity.Entity entity) {
+        var settings = level.paperConfig().entities.spawning.duplicateUuid;
+        var mode = settings.mode;
+        if (mode != DuplicateUUIDMode.WARN && mode != DuplicateUUIDMode.DELETE && mode != DuplicateUUIDMode.SAFE_REGEN) return false;
+        net.minecraft.world.entity.Entity other = level.getEntity(entity.getUUID());
+        if (other == null || other == entity) return false;
+        if (mode == DuplicateUUIDMode.SAFE_REGEN && !other.isRemoved() && (other.getType() == entity.getType() || !other.getType().canSerialize() && !entity.getType().canSerialize())
+                && entity.getBukkitEntity().getLocation().distance(other.getBukkitEntity().getLocation()) < settings.safeRegenDeleteRange) {
+            if (ServerLevel.DEBUG_ENTITIES) LOGGER.warn("[DUPE-UUID] Duplicate UUID found used by " + other + ", deleted entity " + entity + " because it was near the duplicate and likely an actual duplicate. See https://github.com/PaperMC/Paper/issues/1223 for discussion on what this is about.");
+            entity.discard();
+            return true;
+        }
+        if (other.isRemoved()) return false;
+        if (mode == DuplicateUUIDMode.DELETE) {
+            if (ServerLevel.DEBUG_ENTITIES) LOGGER.warn("[DUPE-UUID] Duplicate UUID found used by " + other + ", deleted entity " + entity + ". See https://github.com/PaperMC/Paper/issues/1223 for discussion on what this is about.");
+            entity.discard();
+            return true;
+        }
+        if (mode == DuplicateUUIDMode.SAFE_REGEN) {
+            entity.setUUID(java.util.UUID.randomUUID());
+            if (ServerLevel.DEBUG_ENTITIES) LOGGER.warn("[DUPE-UUID] Duplicate UUID found used by " + other + ", regenerated UUID for " + entity + ". See https://github.com/PaperMC/Paper/issues/1223 for discussion on what this is about.");
+        } else if (ServerLevel.DEBUG_ENTITIES) {
+            LOGGER.warn("[DUPE-UUID] Duplicate UUID found used by " + other + ", doing nothing to " + entity + ". See https://github.com/PaperMC/Paper/issues/1223 for discussion on what this is about.");
+        }
+        return false;
+    }
+
     /** 호환 모듈 전용: 그 엔티티의 추적 보기(지도가 만든다). */
     public TrackedEntity furnaceTracked(net.minecraft.world.entity.Entity entity) { return new TrackedEntity(entity); }
 
@@ -304,6 +387,7 @@ class ChunkMap {
      * 바닐라 ChunkMap$TrackedEntity(Paper 공개)의 서버 보기: 엔티티 하나와 그것을 보는 접속(seenBy — 서버 추적기의 지금 보는 사람, 자기 자신 제외).
      * 같음은 바닐라처럼 엔티티 번호로 본다. 방송은 {@link ChunkMap#broadcast} 와 같은 길이다.
      */
+    @org.domi.furnace.compat.nms.NmsInheritable
     public class TrackedEntity {
         final net.minecraft.world.entity.Entity entity;
 
@@ -313,21 +397,62 @@ class ChunkMap {
         /** 바닐라 serverEntity: 서버 추적기를 비추는 엔티티마다 하나인 ServerEntity(엔티티 추적 E3 — 스폰 묶음·마지막으로 보낸 값). */
         public final net.minecraft.server.level.ServerEntity serverEntity;
 
-        TrackedEntity(net.minecraft.world.entity.Entity entity) {
+        /** 바닐라: 추적 거리(칸, 방송 비율을 곱하기 전). */
+        private final int range;
+        /** 바닐라: 마지막으로 본 구역 자리. */
+        net.minecraft.core.SectionPos lastSectionPos;
+        /** Paper: 마지막으로 훑은 둘레 플레이어 묶음. */
+        private com.destroystokyo.paper.util.misc.PooledLinkedHashSets.PooledObjectLinkedOpenHashSet<ServerPlayer> lastTrackerCandidates;
+        /** 플러그인이 바닐라 생성자로 만든 추적기 — 보는 사람 목록·보낼 것을 스스로 갖는다. 아니면 서버 추적기의 보기. */
+        private final boolean own;
+
+        /**
+         * 바닐라 생성자: 플러그인이 만든 추적기. 서버 추적기와 따로 자기 {@link #seenBy} 를 갖고, 몸통은 Paper 것 그대로 돈다. {@link ChunkMap#entityMap} 에 넣으면
+         * 서버 추적기 대신 이것이 그 엔티티를 보인다({@link org.domi.furnace.compat.nms.NmsTrackedEntities#put}).
+         */
+        public TrackedEntity(net.minecraft.world.entity.Entity entity, int maxDistance, int tickInterval, boolean alwaysUpdateVelocity) {
+            this.own = true;
             this.entity = entity;
+            this.range = maxDistance;
+            this.lastSectionPos = net.minecraft.core.SectionPos.of(entity.blockPosition());
+            this.seenBy = java.util.concurrent.ConcurrentHashMap.newKeySet();   // 방송은 다른 region 스레드에서도 부른다
+            this.serverEntity = new net.minecraft.server.level.ServerEntity(level, entity, tickInterval, alwaysUpdateVelocity, this::broadcast, seenBy);
+        }
+
+        TrackedEntity(net.minecraft.world.entity.Entity entity) {
+            this.own = false;
+            this.entity = entity;
+            this.range = org.spigotmc.TrackingRange.getEntityTrackingRange(entity, org.domi.furnace.compat.nms.NmsEntityTypeFields.clientTrackingRange(entity.getType()) * 16);
+            this.lastSectionPos = net.minecraft.core.SectionPos.of(entity.blockPosition());
             this.seenBy = new SeenBy(entity);
             this.serverEntity = org.domi.furnace.compat.nms.NmsServerEntity.of(level, entity, p -> send(entity, p, false), seenBy);
         }
 
         /** 바닐라 broadcast: 보는 사람 모두에게. */
-        public void broadcast(net.minecraft.network.protocol.Packet<?> packet) { send(entity, packet, false); }
+        public void broadcast(net.minecraft.network.protocol.Packet<?> packet) {
+            if (own) for (net.minecraft.server.network.ServerPlayerConnection c : seenBy) c.send(packet);
+            else send(entity, packet, false);
+        }
 
         /** 바닐라 broadcastAndSend: 보는 사람과, 엔티티가 플레이어면 자기 자신에게도. */
-        public void broadcastAndSend(net.minecraft.network.protocol.Packet<?> packet) { send(entity, packet, true); }
+        public void broadcastAndSend(net.minecraft.network.protocol.Packet<?> packet) {
+            if (!own) {
+                send(entity, packet, true);
+                return;
+            }
+            broadcast(packet);
+            if (entity instanceof ServerPlayer p) p.connection.send(packet);
+        }
 
         /** 바닐라 updatePlayer: 그 플레이어에 대해 보임을 지금 다시 정한다(보이면 스폰 묶음, 안 보이면 지움). 엔티티를 가진 스레드에서 돈다. */
         public void updatePlayer(ServerPlayer player) {
-            edit(player, org.domi.furnace.api.internal.Internals.TRACKER_UPDATE, "ChunkMap$TrackedEntity#updatePlayer");
+            if (own) ownUpdatePlayer(player);
+            else edit(player, org.domi.furnace.api.internal.Internals.TRACKER_UPDATE, "ChunkMap$TrackedEntity#updatePlayer");
+        }
+
+        @org.domi.furnace.compat.nms.NmsPaperBody("updatePlayer")
+        private void ownUpdatePlayer(ServerPlayer player) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ChunkMap$TrackedEntity#updatePlayer", "a tracker made by a plugin needs the Paper method bodies of the full shells");
         }
 
         /** 바닐라 updatePlayers. */
@@ -337,16 +462,35 @@ class ChunkMap {
 
         /** 바닐라 removePlayer: 보는 사람이면 빼고 그 플레이어에게 지운다. */
         public void removePlayer(ServerPlayer player) {
+            if (own) {
+                org.spigotmc.AsyncCatcher.catchOp("player tracker clear");
+                if (seenBy.remove(player.connection)) serverEntity.removePairing(player);
+                return;
+            }
             edit(player, org.domi.furnace.api.internal.Internals.TRACKER_REMOVE, "ChunkMap$TrackedEntity#removePlayer");
         }
 
         /** 바닐라 broadcastRemoved: 보는 사람 모두에게 지운다(보는 사람 목록은 그대로 — 다시 보이게 하지 않는다). */
         public void broadcastRemoved() {
+            if (own) {
+                for (net.minecraft.server.network.ServerPlayerConnection c : seenBy) serverEntity.removePairing(c.getPlayer());
+                return;
+            }
             edit(null, org.domi.furnace.api.internal.Internals.TRACKER_REMOVED_ALL, "ChunkMap$TrackedEntity#broadcastRemoved");
         }
 
+        /** 호환 모듈 전용: 이 추적기의 엔티티. */
+        public final net.minecraft.world.entity.Entity furnaceEntity() { return entity; }
+
+        /** 호환 모듈 전용: 플러그인이 만든 추적기인가. */
+        public final boolean furnaceOwn() { return own; }
+
         /** 호환 모듈 전용: 보는 사람 모두를 removePlayer. */
         public final void furnaceClearPlayers() {
+            if (own) {
+                for (net.minecraft.server.network.ServerPlayerConnection c : seenBy) removePlayer(c.getPlayer());
+                return;
+            }
             var players = MinecraftServer.getServer().getPlayerList();
             for (java.util.UUID id : trackers()) {
                 ServerPlayer p = players.getPlayer(id);

@@ -140,4 +140,7 @@ public class SpigotWorldConfig {
 
     /** 이 설정의 월드 이름. */
     public String worldName() { return worldName; }
+
+    /** Paper 가 설정 옮기기에서 쓰는 읽기: spigot.yml 을 읽지 않으므로 늘 기본값(이 클래스의 다른 값과 같은 원칙). */
+    public int getInt(String path, int def, boolean dummy) { return def; }
 }
