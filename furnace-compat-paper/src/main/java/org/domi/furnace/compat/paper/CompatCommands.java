@@ -1,6 +1,6 @@
 // Bukkit Command 를 Furnace 명령 트리에 붙이는 다리. H2 의 LegacyCommands(트리 등록·스레드 규칙) 위에 얹는다.
 //
-//  - 소유 플러그인: PluginIdentifiableCommand 면 그 플러그인, 아니면 명령 클래스를 올린 클래스로더의 플러그인. 둘 다 아니면 UnsupportedFeature
+//  - 소유 플러그인: PluginIdentifiableCommand 면 그 플러그인, 아니면 명령 클래스를 올린 클래스로더의 플러그인. 둘 다 아니면 서버 주인
 //    (Furnace 명령 트리의 모든 명령은 주인 플러그인이 있어야 꺼질 때 치울 수 있다).
 //  - 실행·권한·사용법은 Bukkit Command 의 execute 가 한다(PluginCommand.execute 도 Bukkit 규칙 그대로) — 코어는 "통과 모드"로 부르기만 한다.
 //    트리에 보일지는 Command#testPermissionSilent 가 정한다(권한이 없으면 트리에서 숨는다 — H2 문서의 알려진 차이 1).
@@ -105,6 +105,9 @@ public final class CompatCommands {
     /** 이 명령이 올라갈 때 붙는 이름 접두어(소유 플러그인 이름). */
     public static String namespaceOf(Command command) { return ownerOf(command).name().toLowerCase(Locale.ROOT).replace(' ', '_'); }
 
+    /** 이미 올라간 명령을 key 그대로("다른접두어:이름") 하나 더 붙인다. */
+    public static Collection<String> attachExactName(Attached a, String key) { return Compat.commands().registerExactName(a.core, key); }
+
     /** 이름 하나만 트리에서 뺀다. */
     public static boolean detachName(Attached a, String name) { return Compat.commands().unregisterName(a.core, name); }
 
@@ -151,8 +154,8 @@ public final class CompatCommands {
         if (command instanceof PluginIdentifiableCommand pic) return CompatPluginManager.adapter(pic.getPlugin());
         BukkitPluginAdapter byLoader = PluginLoaders.of(command.getClass().getClassLoader());
         if (byLoader != null) return byLoader;
-        throw new UnsupportedFeature("CommandMap.register(" + command.getClass().getName() + ")",
-                "a command on the Furnace command tree needs an owning plugin - make it a PluginIdentifiableCommand or a class inside the plugin jar");
+        // 플러그인을 알 수 없는 클래스(빌려 쓴 라이브러리·서버 쪽 클래스)의 명령: Paper 처럼 받고 서버 주인으로 올린다
+        return serverOwner();
     }
 
     /** 보낸 사람이 대상을 볼 수 있는가(숨은 플레이어는 이름을 새지 않는다). 이 서버가 보이기 규칙을 모르면 보인다고 본다. */
