@@ -39,6 +39,10 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
         return !inventory.player.furnaceOutsideWorld() && inventory.player.getInventory() == inventory;
     }
 
+    /** Paper 는 칸 수 밖을 읽으면 빈 칸으로 본다(NMS {@code Inventory#getItem}). GravesX 가 41번을 읽는다. */
+    @Override
+    public ItemStack getItem(int index) { return index >= getSize() ? null : super.getItem(index); }
+
     /** Paper {@code getInventory()}: 감싼 NMS 인벤토리. */
     @Override
     public net.minecraft.world.entity.player.Inventory getInventory() { return outside != null ? outside : player.getHandle().getInventory(); }
