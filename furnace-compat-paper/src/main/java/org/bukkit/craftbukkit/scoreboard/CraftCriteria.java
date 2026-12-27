@@ -32,6 +32,13 @@ public final class CraftCriteria implements Criteria {
         this.criteria = criteria;
     }
 
+    /** Paper: 서버가 모르는 이름은 dummy 로 동작한다. */
+    private CraftCriteria(String bukkitName) { this(bukkitName, DUMMY.criteria); }
+
+    private CraftCriteria(net.minecraft.world.scores.criteria.ObjectiveCriteria criteria) {
+        this(criteria.getName(), java.util.Objects.requireNonNull(bridge().criteria(criteria.getName()), criteria.getName()));
+    }
+
     private static ScoreboardInternals bridge() { return CompatInternals.get().scoreboards(); }
 
     static CraftCriteria getFromNMS(ScoreboardInternals.Objective objective) { return getFromBukkit(objective.criteria()); }

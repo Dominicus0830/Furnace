@@ -32,6 +32,10 @@ public class CraftInventoryCrafting extends CraftInventory implements org.bukkit
         return matrix;
     }
 
+    /** Paper 와 같은 좁은 반환형. */
+    @Override
+    public CraftItemStack getItem(int index) { return (CraftItemStack) super.getItem(index); }
+
     @Override
     public ItemStack getResult() { return getItem(0); }   // Paper: 결과 칸 거울(그 자리 고침이 결과에 남는다)
 

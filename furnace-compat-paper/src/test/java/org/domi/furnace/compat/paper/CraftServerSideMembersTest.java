@@ -7,6 +7,7 @@ import org.bukkit.BanList;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.entity.Player;
 import org.domi.furnace.test.FurnaceTestServer;
+import org.domi.furnace.compat.paper.fixtures.JarCompiler;
 import org.domi.furnace.test.TestPlayer;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +48,38 @@ class CraftServerSideMembersTest {
             assertSame(craft, call(offline, "getServer"));
             assertNull(call(offline, "getData"));   // 저장 파일이 없는 플레이어
             assertNotNull(call(offline, "getStatisticManager"));
+        }
+    }
+
+    /** 다른 패키지의 비공개·패키지 전용 메서드를 플러그인처럼 반사로 부른다. */
+    @Test
+    void taskAndScoreboardMembers(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        var jar = JarCompiler.jar(tmp.resolve("probe.jar"), """
+                name: MembersProbe
+                version: 1
+                main: members.ProbePlugin
+                api-version: '1.20'
+                """, java.util.Map.of("members.ProbePlugin", """
+                package members;
+                public final class ProbePlugin extends org.bukkit.plugin.java.JavaPlugin {}
+                """));
+        try (FurnaceTestServer server = FurnaceTestServer.builder().pluginJar(jar).start()) {
+            var scheduler = org.bukkit.Bukkit.getScheduler();
+            var plugin = org.bukkit.Bukkit.getPluginManager().getPlugin("MembersProbe");
+            Runnable body = () -> { };
+            var task = scheduler.runTaskTimer(plugin, body, 100, 50);
+            Class<?> type = Class.forName("org.bukkit.craftbukkit.scheduler.CraftTask", false, task.getClass().getClassLoader());
+            assertEquals(50L, call(task, type, "getPeriod", new Class<?>[0]));
+            assertEquals(body.getClass(), call(task, type, "getTaskClass", new Class<?>[0]));
+            long next = (long) call(task, type, "getNextRun", new Class<?>[0]);
+            call(task, type, "setNextRun", new Class<?>[] {long.class}, next + 20);
+            assertEquals(next + 20, call(task, type, "getNextRun", new Class<?>[0]));
+            assertTrue(scheduler.isQueued(task.getTaskId()));
+            assertTrue((boolean) call(task, type, "cancel0", new Class<?>[0]));
+            assertFalse(scheduler.isQueued(task.getTaskId()));
+            var team = CraftServer.INSTANCE.getScoreboardManager().getMainScoreboard().registerNewTeam("red");
+            assertEquals(net.minecraft.world.scores.Team.Visibility.NEVER, call(team, team.getClass(), "bukkitToNotch",
+                    new Class<?>[] {org.bukkit.scoreboard.NameTagVisibility.class}, org.bukkit.scoreboard.NameTagVisibility.NEVER));
         }
     }
 }
