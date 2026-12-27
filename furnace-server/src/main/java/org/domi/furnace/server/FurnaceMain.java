@@ -118,7 +118,7 @@ public final class FurnaceMain {
         java.util.Properties consoleProps = org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties"));
         // 서버 메시지 언어(language): 이 줄부터 그 언어로 찍는다. 이전 줄은 실행 환경 언어를 따른다.
         String unknownLanguage = Lang.select(consoleProps.getProperty(Lang.KEY));
-        if (unknownLanguage != null) log.warn(Lang.t("config.language-unknown", unknownLanguage, String.join(", ", Lang.SUPPORTED)));
+        if (unknownLanguage != null) log.warn(Lang.t("config.language-unknown", unknownLanguage, String.join(", ", Lang.available())));
         ConsoleInput console = ConsoleInput.startEarly(   // 월드를 불러오기 전에 연다 — stop 은 바로, 나머지는 서버가 준비된 뒤 실행
                 org.domi.furnace.server.config.OptionKeys.strictBool(consoleProps, "console.jline", true),
                 org.domi.furnace.server.config.OptionKeys.strictInt(consoleProps, "console.history-size", ConsoleInput.DEFAULT_HISTORY_SIZE, 0, 100_000));
@@ -140,6 +140,7 @@ public final class FurnaceMain {
             var r = org.domi.furnace.server.config.FurnacePropertiesFile.ensure(Path.of("furnace.properties"));
             if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.CREATED) log.info(Lang.t("config.created"));
             else if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.APPENDED) log.info(Lang.t("config.appended"));
+            else if (r == org.domi.furnace.server.config.FurnacePropertiesFile.Result.TRANSLATED) log.info(Lang.t("config.translated"));
         } catch (java.io.IOException e) {
             log.warn(Lang.t("config.write-failed", e.toString()));
         }

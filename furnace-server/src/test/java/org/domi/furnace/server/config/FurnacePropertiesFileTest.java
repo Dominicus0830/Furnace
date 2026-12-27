@@ -120,4 +120,46 @@ class FurnacePropertiesFileTest {
         assertEquals("MyBrand", OperatorOptions.load(f, w -> {}).serverBrand());
         assertEquals(FurnacePropertiesFile.Result.UNCHANGED, FurnacePropertiesFile.ensure(f));
     }
+
+    /** 언어를 바꾸면 Furnace 가 쓴 설명만 바뀐다. 값·값을 고친 줄·사람이 쓰거나 고친 주석·줄 끝 모양은 그대로다. */
+    @Test
+    void changingTheLanguageTranslatesOnlyFurnaceComments(@TempDir Path dir) throws Exception {
+        Path ko = dir.resolve("ko.properties"), en = dir.resolve("en.properties"), mine = dir.resolve("mine.properties");
+        try {
+            org.domi.furnace.server.i18n.Lang.forceForTest("en");
+            FurnacePropertiesFile.ensure(en);
+            org.domi.furnace.server.i18n.Lang.forceForTest("ko");
+            FurnacePropertiesFile.ensure(ko);
+            String english = Files.readString(en), korean = Files.readString(ko);
+            String help = "# 자동 저장 간격(틱). 6000 = 5분(바닐라).\n";
+            assertEquals(FurnacePropertiesFile.Result.TRANSLATED, FurnacePropertiesFile.ensure(en));
+            assertEquals(korean, Files.readString(en));
+            assertEquals(FurnacePropertiesFile.Result.UNCHANGED, FurnacePropertiesFile.ensure(en));
+
+            Files.writeString(mine, korean.replace(help + "autosave-ticks=6000", "# 내 메모\n# 자동 저장은 자주\n" + "autosave-ticks=1200").replace("\nio-threads=4", "\nio-threads = 7").replace("\n", "\r\n"));
+            org.domi.furnace.server.i18n.Lang.forceForTest("en");
+            assertEquals(FurnacePropertiesFile.Result.TRANSLATED, FurnacePropertiesFile.ensure(mine));
+            String englishHelp = english.substring(english.lastIndexOf('\n', english.indexOf("\nautosave-ticks=") - 1) + 1, english.indexOf("\nautosave-ticks=") + 1);
+            assertEquals(english.replace(englishHelp + "autosave-ticks=6000", "# 내 메모\n# 자동 저장은 자주\nautosave-ticks=1200").replace("\nio-threads=4", "\nio-threads = 7").replace("\n", "\r\n"),
+                    Files.readString(mine));
+        } finally {
+            org.domi.furnace.server.i18n.Lang.forceForTest("en");
+        }
+    }
+
+    /** UTF-8 이 아닌 파일은 바이트 하나 바꾸지 않는다(다른 글자가 깨진다). */
+    @Test
+    void doesNotRewriteFilesThatAreNotUtf8(@TempDir Path dir) throws Exception {
+        Path f = dir.resolve("furnace.properties");
+        FurnacePropertiesFile.ensure(f);
+        byte[] bytes = (Files.readString(f) + "# \u00e9\n").getBytes(StandardCharsets.ISO_8859_1);
+        Files.write(f, bytes);
+        try {
+            org.domi.furnace.server.i18n.Lang.forceForTest("ko");
+            assertEquals(FurnacePropertiesFile.Result.UNCHANGED, FurnacePropertiesFile.ensure(f));
+        } finally {
+            org.domi.furnace.server.i18n.Lang.forceForTest("en");
+        }
+        assertArrayEquals(bytes, Files.readAllBytes(f));
+    }
 }
