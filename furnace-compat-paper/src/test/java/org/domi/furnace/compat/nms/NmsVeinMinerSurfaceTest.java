@@ -142,7 +142,7 @@ class NmsVeinMinerSurfaceTest {
         on(() -> { hand.setDamageValue(5); return null; });   // 칸이 그새 바뀌었다 — 되쓰기 실패, 보기가 떨어진다
         on(() -> { hand.setDamageValue(6); return null; });
         assertEquals(0, (int) on(() -> handle.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue()), "새 칸의 값은 그대로");
-        assertEquals("minecraft:iron_pickaxe", on(() -> handle.getItemInHand(InteractionHand.MAIN_HAND).getItem().toString()).replaceAll(".*(minecraft:iron_pickaxe).*", "$1"));
+        assertEquals("iron_pickaxe", on(() -> handle.getItemInHand(InteractionHand.MAIN_HAND).getItem().toString()));
     }
 
     @Test

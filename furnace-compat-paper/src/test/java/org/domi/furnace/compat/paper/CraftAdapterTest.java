@@ -270,8 +270,8 @@ class CraftAdapterTest {
 
         net.minecraft.world.item.ItemStack nms = CraftItemStack.asNMSCopy(sword);
         assertEquals(1, nms.getCount());
-        assertEquals("minecraft:diamond_sword", nms.getItem().toString());
-        assertEquals("1 minecraft:diamond_sword", nms.toString(), "바닐라 ItemStack.toString");
+        assertEquals("diamond_sword", nms.getItem().toString());
+        assertEquals("1 diamond_sword", nms.toString(), "바닐라 ItemStack.toString");
         assertEquals("item.minecraft.diamond_sword", nms.getItem().getDescriptionId());
         assertEquals(7, nms.getDamageValue());
         assertEquals(1, nms.getMaxStackSize());
@@ -296,7 +296,7 @@ class CraftAdapterTest {
         net.minecraft.world.item.ItemStack zero = CraftItemStack.asNMSCopy(new ItemStack(Material.STONE, 0));
         assertTrue(zero.isEmpty());
         assertEquals(0, zero.getCount());
-        assertEquals("minecraft:air", zero.getItem().toString(), "비었으면 getItem 은 공기(바닐라)");
+        assertEquals("air", zero.getItem().toString(), "비었으면 getItem 은 공기(바닐라)");
     }
 
     @Test
@@ -338,7 +338,7 @@ class CraftAdapterTest {
         nms.setCount(12);
         assertEquals(12, mirror.getAmount(), "NMS 스택을 바꾸면 거울에서 보인다");
         mirror.setType(Material.DIRT);
-        assertEquals("minecraft:dirt", nms.getItem().toString());
+        assertEquals("dirt", nms.getItem().toString());
         assertEquals(12, nms.getCount());
         ItemMeta m = mirror.getItemMeta();
         m.setDisplayName("Soil");

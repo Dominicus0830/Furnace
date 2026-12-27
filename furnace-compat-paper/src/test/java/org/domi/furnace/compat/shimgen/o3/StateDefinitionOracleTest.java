@@ -163,8 +163,8 @@ class StateDefinitionOracleTest {
         System.out.println("[state-definition-oracle] members=" + members.size() + " proved=" + proved + " noReceiver=" + noReceiver + " superOnly=" + superOnly + " shimUnsupported=" + unsupported
                 + " privateUnresolved=" + privateUnresolved + " receivers=" + receiversRun + " canary caught=" + canaryCaught + " missed=" + canaryMissed);
         assertEquals(List.of(), failures, "linked state definitions must match vanilla on every receiving block");
-        // 채택된 줄은 모두 증명되어야 한다(2026-12-04 측정: 128줄) — 하나라도 증명에서 빠지면 실패
-        assertTrue(members.size() >= 128, "state definition idiom lines: " + members.size());
+        // 채택된 줄은 모두 증명되어야 한다(1.20.1 측정: 120줄. 이 메서드를 선언한 나머지 16개 클래스는 이 꼴이 아니라 줄로 잇지 않는다) — 하나라도 증명에서 빠지면 실패
+        assertTrue(members.size() >= 120, "state definition idiom lines: " + members.size());
         assertEquals(members.size(), proved, "every adopted state definition line must be proved by the oracle");
         assertTrue(canaryCaught >= 50, "canaries that could be told apart: " + canaryCaught);
     }

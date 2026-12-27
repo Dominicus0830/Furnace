@@ -199,7 +199,7 @@ class ShapeTableOracleTest {
     static final class Side {
         final ClassLoader loader;
         final Class<?> voxelShape;
-        final Object empty, block;
+        final Object empty, block, plainBlock;
         final java.lang.invoke.MethodHandle boxes;
         /** 격자·연산 대조(모양 격자 2026-12-05): 두 쪽 모두 바닐라 몸통이라 같은 핸들로 부른다. */
         final java.lang.invoke.MethodHandle toAabbs, getCoords, move, faceShape, optimize, or, box, joinIsNotEmpty;
@@ -219,6 +219,9 @@ class ShapeTableOracleTest {
             try {
                 empty = lk.findStatic(shapes, "empty", vsType).invoke();
                 block = lk.findStatic(shapes, "block", vsType).invoke();
+                java.lang.reflect.Field plain = shapes.getDeclaredField("BLOCK");   // Paper 는 block() 이 다른 객체(BLOCK_OPTIMISED)를 준다
+                plain.setAccessible(true);
+                plainBlock = plain.get(null);
             } catch (Throwable t) {
                 throw new IllegalStateException(t);
             }
@@ -307,34 +310,38 @@ class ShapeTableOracleTest {
 
         private String shape(Object s) throws Exception {
             if (s == empty) return "EMPTY";
-            if (s == block) return "BLOCK";
+            if (s == block || s == plainBlock) return "BLOCK";
             StringBuilder b = new StringBuilder(id(s)).append('(');
+            List<double[]> boxList = new ArrayList<>();
             if (vanilla) {
-                boolean first = true;
                 for (Object box : (List<?>) invoke(s)) {
-                    for (String a : new String[] {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"}) {
-                        b.append(first ? "" : ",").append(box.getClass().getField(a).getDouble(box));
-                        first = false;
-                    }
+                    double[] d = new double[6];
+                    for (int i = 0; i < 6; i++) d[i] = box.getClass().getField(BOUNDS[i]).getDouble(box);
+                    boxList.add(d);
                 }
             } else {
                 double[] d = (double[]) invoke(s);
-                for (int i = 0; i < d.length; i++) b.append(i == 0 ? "" : ",").append(d[i]);
+                for (int i = 0; i < d.length; i += 6) boxList.add(java.util.Arrays.copyOfRange(d, i, i + 6));
             }
-            b.append(')');
+            b.append(region(boxList)).append(')');
             return b.append(grid(s)).toString();
         }
 
         /**
-         * 격자와 연산(모양 격자 2026-12-05): 구체 클래스, 축마다 경계 좌표, 그리고 바닐라 연산 몇 가지의 결과 상자 — 옮긴 몸통이 바닐라와 같은
-         * 격자를 만들고 같게 계산하는지. 상자 목록만 같고 격자 꼴(클래스·좌표)이 다르면 여기서 갈린다.
+         * 바닐라 연산 몇 가지의 결과가 차지하는 자리 — 옮긴 몸통이 바닐라와 같게 계산하는지. Paper 1.20.1 은 상자 하나짜리를 제 클래스
+         * (AABBVoxelShape)로 만들어 클래스와 격자 좌표가 바닐라와 다르므로, 여기서는 차지하는 자리만 견준다({@link #region}).
+         *
+         * <p>위 끝이 1 보다 낮거나 아래 끝이 1 이상인 모양의 윗면은 따로 본다: 상자 하나면 Paper 는 빈 면을 주고(바닐라는 격자 밖 칸을 읽거나 예외) shim 은
+         * Paper 를 따르므로 바닐라 쪽 값을 빈 면으로 적는다. 상자가 여럿이면 Paper 의 격자가 상자 끝에서 끝나(바닐라는 1/8 칸으로 1 까지 있다) 격자 밖 칸을
+         * 읽으니 바닐라와 견줄 값이 아니다.
          */
         String grid(Object s) {
             try {
-                StringBuilder b = new StringBuilder(" ").append(kind(s.getClass().getName()));
-                for (Object a : axes) b.append(' ').append(a).append('=').append(getCoords.invoke(s, a));
-                b.append(" move=").append(aabbs(move.invoke(s, 0.125, -0.25, 0.5)));
-                b.append(" up=").append(vanilla && topBelowOne(s) ? "SliceShape()" : aabbs(faceShape.invoke(s, up)));
+                StringBuilder b = new StringBuilder(" move=").append(aabbs(move.invoke(s, 0.125, -0.25, 0.5)));
+                List<double[]> boxes = boxes(s);
+                boolean outside = boxes.stream().mapToDouble(b0 -> b0[4]).max().orElse(0) < 1.0 - 1.0E-7 || boxes.stream().mapToDouble(b0 -> b0[1]).min().orElse(0) > 1.0 - 1.0E-7;
+                boolean one = oneBox(region(boxes));
+                b.append(" up=").append(outside && !one ? "outside the grid" : outside && vanilla ? region(List.of()) : aabbs(faceShape.invoke(s, up)));
                 b.append(" opt=").append(aabbs(optimize.invoke(s)));
                 b.append(" or=").append(aabbs(or.invoke(s, probe)));
                 b.append(" and=").append((boolean) joinIsNotEmpty.invoke(s, probe, and));
@@ -344,35 +351,70 @@ class ShapeTableOracleTest {
             }
         }
 
-        /**
-         * Paper 의 Shapes.create 는 좌표가 1/8 칸에 맞는 상자도 ArrayVoxelShape 로 만든다(바닐라는 CubeVoxelShape). shim 은 Paper 를 따르므로(12-23)
-         * 바닐라 쪽 이름만 그 규칙으로 바꿔 견준다. 좌표와 연산 결과는 그대로 견준다.
-         */
-        private String kind(String name) {
-            return vanilla ? name.replace("CubeVoxelShape", "ArrayVoxelShape") : name;
-        }
+        private String aabbs(Object s) throws Throwable { return region(boxes(s)); }
 
-        /**
-         * 위 끝이 1 보다 낮은 모양의 윗면: 바닐라는 격자 밖 칸을 읽어 옆 칸 값을 주고(침대에서 실측), Paper 의 상자 표는 그 칸을 비었다고 본다(Paper jar 로
-         * 실측 2026-12-23). shim 은 Paper 를 따른다 — 이때 바닐라 쪽 값은 Paper 의 빈 면으로 적는다.
-         */
-        private boolean topBelowOne(Object s) throws Throwable {
-            List<?> y = (List<?>) getCoords.invoke(s, axes[1]);
-            return (Double) y.get(y.size() - 1) < 1.0 - 1.0E-7;
-        }
-
-        private String aabbs(Object s) throws Throwable {
-            if (s == empty) return "EMPTY";
-            if (s == block) return "BLOCK";
-            StringBuilder b = new StringBuilder(kind(s.getClass().getSimpleName())).append('(');
-            boolean first = true;
+        private List<double[]> boxes(Object s) throws Throwable {
+            List<double[]> out = new ArrayList<>();
             for (Object box : (List<?>) toAabbs.invoke(s)) {
-                for (String a : new String[] {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"}) {
-                    b.append(first ? "" : ",").append(box.getClass().getField(a).getDouble(box));
-                    first = false;
+                double[] d = new double[6];
+                for (int i = 0; i < 6; i++) d[i] = box.getClass().getField(BOUNDS[i]).getDouble(box);
+                out.add(d);
+            }
+            return out;
+        }
+
+        private static final String[] BOUNDS = {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"};
+
+        /** 상자들이 차지하는 자리의 하나뿐인 글: 상자를 어떻게 나눴든 같은 자리면 같다(양옆이 같은 경계는 지운 가장 작은 격자와 찬 칸 번호). */
+        static String region(List<double[]> boxes) {
+            List<List<Double>> cuts = new ArrayList<>();
+            for (int axis = 0; axis < 3; axis++) {
+                var c = new java.util.TreeSet<Double>();
+                for (double[] b : boxes) {
+                    c.add(b[axis]);
+                    c.add(b[axis + 3]);
+                }
+                cuts.add(new ArrayList<>(c));
+            }
+            for (int axis = 0; axis < 3; axis++) {
+                List<Double> c = cuts.get(axis), kept = new ArrayList<>();
+                java.util.Set<List<Integer>> before = java.util.Set.of();
+                for (int i = 0; i < c.size(); i++) {
+                    var slab = i + 1 < c.size() ? slab(boxes, cuts, axis, middle(c.get(i), c.get(i + 1))) : java.util.Set.<List<Integer>>of();
+                    if (!slab.equals(before)) kept.add(c.get(i));
+                    before = slab;
+                }
+                cuts.set(axis, kept);
+            }
+            StringBuilder out = new StringBuilder("region").append(cuts).append('{');
+            for (int i = 0; i + 1 < cuts.get(0).size(); i++) out.append(new java.util.TreeSet<>(slab(boxes, cuts, 0, middle(cuts.get(0).get(i), cuts.get(0).get(i + 1))).stream()
+                    .map(l -> l.get(0) * 1000 + l.get(1)).toList()));
+            return out.append('}').toString();
+        }
+
+        /** region 글이 상자 하나인가(축마다 경계 둘). */
+        static boolean oneBox(String region) { return region.endsWith("]{[0]}") && region.chars().filter(c -> c == ',').count() == 5; }
+
+        /** 두 경계 사이의 한 자리(끝이 무한이어도). */
+        private static double middle(double a, double b) { return Math.max(a, -1.0E30) / 2 + Math.min(b, 1.0E30) / 2; }
+
+        /** 한 축의 at 자리에서 자른 면의 찬 칸(나머지 두 축의 칸 번호). */
+        private static java.util.Set<List<Integer>> slab(List<double[]> boxes, List<List<Double>> cuts, int axis, double at) {
+            int u = axis == 0 ? 1 : 0, w = axis == 2 ? 1 : 2;
+            var out = new java.util.HashSet<List<Integer>>();
+            for (int i = 0; i + 1 < cuts.get(u).size(); i++) {
+                double um = middle(cuts.get(u).get(i), cuts.get(u).get(i + 1));
+                for (int j = 0; j + 1 < cuts.get(w).size(); j++) {
+                    double wm = middle(cuts.get(w).get(j), cuts.get(w).get(j + 1));
+                    for (double[] b : boxes) {
+                        if (b[axis] < at && at < b[axis + 3] && b[u] < um && um < b[u + 3] && b[w] < wm && wm < b[w + 3]) {
+                            out.add(List.of(i, j));
+                            break;
+                        }
+                    }
                 }
             }
-            return b.append(')').toString();
+            return out;
         }
     }
 }

@@ -383,8 +383,8 @@ public final class VanillaBlockProbe {
     }
 
     /**
-     * 갑옷 아이템 되짚기(ArmorItem.material·type, 2026-12-05): 아이템 레지스트리(등록 순)에서 ArmorItem 인 것마다 getMaterial() 손잡이 이름과
-     * getType() 이름. 줄마다 "아이템\t재질 종류".
+     * 갑옷 아이템 되짚기(ArmorItem.material·type, 2026-12-05): 아이템 레지스트리(등록 순)에서 ArmorItem 인 것마다 재질의 이름과 값
+     * (단단함·밀침 저항·마법 친화·그 종류의 방어와 내구), getType() 이름. 줄마다 "아이템\t재질 값… 종류".
      */
     public static String armorItems() throws Exception {
         Class<?> armor = Class.forName("net.minecraft.world.item.ArmorItem", true, LOADER);
@@ -394,38 +394,12 @@ public final class VanillaBlockProbe {
             out.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey((net.minecraft.world.item.Item) item)).append('\t').append(cell(() -> {
                 try {
                     Object h = armor.getMethod("getMaterial").invoke(item);
-                    Object key = ((java.util.Optional<?>) h.getClass().getMethod("unwrapKey").invoke(h)).orElseThrow();
-                    return key.getClass().getMethod("location").invoke(key) + " " + armor.getMethod("getType").invoke(item);
-                } catch (java.lang.reflect.InvocationTargetException e) {
-                    return "THREW:" + e.getCause();
-                }
-            })).append('\n');
-        }
-        return out.toString();
-    }
-
-    /**
-     * 블록 코덱 되짚기(12-05): 블록마다 codec()(가장 가까운 선언을 찾아 부른다 — protected) 의 필드 이름(MapCodec.keys, JsonOps, 정렬).
-     * 하위 블록 생성자를 참조하는 정적 CODEC 값이 두 쪽 같은지 본다.
-     */
-    public static String codecKeys() throws Exception {
-        Class<?> opsType = Class.forName("com.mojang.serialization.DynamicOps", true, LOADER);
-        Object json = Class.forName("com.mojang.serialization.JsonOps", true, LOADER).getField("INSTANCE").get(null);
-        java.lang.reflect.Method keys = Class.forName("com.mojang.serialization.MapCodec", true, LOADER).getMethod("keys", opsType);
-        StringBuilder out = new StringBuilder();
-        for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
-            out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('\t').append(cell(() -> {
-                java.lang.reflect.Method codec = null;
-                for (Class<?> c = b.getClass(); c != null && codec == null; c = c.getSuperclass()) {
-                    for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                        if (m.getName().equals("codec") && m.getParameterCount() == 0 && !java.lang.reflect.Modifier.isAbstract(m.getModifiers()) && !m.isBridge()) codec = m;
-                    }
-                }
-                if (codec == null) return "NO-CODEC";
-                codec.setAccessible(true);
-                try {
-                    Object c = codec.invoke(b);
-                    return ((java.util.stream.Stream<?>) keys.invoke(c, json)).map(String::valueOf).sorted().collect(java.util.stream.Collectors.joining(","));
+                    Object type = armor.getMethod("getType").invoke(item);
+                    Class<?> material = Class.forName("net.minecraft.world.item.ArmorMaterial", true, LOADER);
+                    StringBuilder b = new StringBuilder();
+                    for (String n : new String[] {"getName", "getToughness", "getKnockbackResistance", "getEnchantmentValue"}) b.append(material.getMethod(n).invoke(h)).append(' ');
+                    for (String n : new String[] {"getDefenseForType", "getDurabilityForType"}) b.append(material.getMethod(n, type.getClass()).invoke(h, type)).append(' ');
+                    return b.append(type).toString();
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();
                 }
@@ -454,16 +428,12 @@ public final class VanillaBlockProbe {
             fields.add(f);
         }
         fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
-        java.lang.reflect.Method getProps = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER).getMethod("properties");
+        java.lang.reflect.Field propsField = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour", true, LOADER).getDeclaredField("properties");
+        propsField.setAccessible(true);
         StringBuilder out = new StringBuilder();
         for (Object b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
             out.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((Block) b)).append('\t').append(cell(() -> {
-                Object p;
-                try {
-                    p = getProps.invoke(b);
-                } catch (java.lang.reflect.InvocationTargetException e) {
-                    return "THREW:" + e.getCause();
-                }
+                Object p = propsField.get(b);
                 java.util.List<?> states = states((Block) b);
                 StringBuilder line = new StringBuilder();
                 for (java.lang.reflect.Field f : fields) {
@@ -478,6 +448,7 @@ public final class VanillaBlockProbe {
 
     static String propertyValue(Object v, java.util.List<?> states, Object empty, Class<?> getterType, Class<?> sound, java.util.List<Object> mobs, Object vanillaSet) throws Exception {
         if (v == null) return "null";
+        if (v instanceof java.util.Optional<?> o) return o.isEmpty() ? "empty" : "some " + propertyValue(o.get(), states, empty, getterType, sound, mobs, vanillaSet);
         if (v instanceof Enum<?> e) return e.name();
         if (v instanceof Number || v instanceof Boolean) return String.valueOf(v);
         if (sound.isInstance(v)) {
@@ -487,7 +458,7 @@ public final class VanillaBlockProbe {
             return "SOUND?";
         }
         if (v.getClass().getName().equals("net.minecraft.world.flag.FeatureFlagSet")) return v.equals(vanillaSet) ? "VANILLA_SET" : "OTHER";
-        if (v.getClass().getName().equals("net.minecraft.resources.ResourceKey")) return String.valueOf(v);
+        if (v.getClass().getName().equals("net.minecraft.resources.ResourceLocation")) return String.valueOf(v);
         Class<?> fn = null;
         for (Class<?> i : v.getClass().getInterfaces()) if (i.getName().startsWith("java.util.function.") || i.getName().startsWith("net.minecraft.")) fn = i;
         if (fn == null) return "?" + v.getClass().getName();
@@ -551,27 +522,25 @@ public final class VanillaBlockProbe {
         Class<?> cauldron = Class.forName("net.minecraft.world.level.block.LayeredCauldronBlock", true, LOADER);
         Class<?> pot = Class.forName("net.minecraft.world.level.block.FlowerPotBlock", true, LOADER);
         Class<?> infested = Class.forName("net.minecraft.world.level.block.InfestedBlock", true, LOADER);
-        java.lang.reflect.Method stew = flower.getMethod("getSuspiciousEffects");
+        java.lang.reflect.Method stew = flower.getMethod("getSuspiciousEffect"), stewTime = flower.getMethod("getEffectDuration");
         java.lang.reflect.Method compatible = infested.getMethod("isCompatibleHostBlock", BlockState.class);
         java.lang.reflect.Method infestedOf = infested.getMethod("infestedStateByHost", BlockState.class);
         for (Object o : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
             Block b = (Block) o;
             String key = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b));
             if (flower.isInstance(b)) out.append(key).append("\tstew=").append(cell(() -> {
-                StringBuilder s = new StringBuilder();
-                Object effects = stew.invoke(b);
-                for (Object e : (java.util.List<?>) effects.getClass().getMethod("effects").invoke(effects)) {
-                    Object holder = e.getClass().getMethod("effect").invoke(e);
-                    s.append(holder.getClass().getMethod("unwrapKey").invoke(holder)).append('*').append(e.getClass().getMethod("duration").invoke(e)).append(' ');
-                }
-                return s;
+                Object effect = stew.invoke(b);
+                return effect.getClass().getMethod("getDescriptionId").invoke(effect) + "*" + stewTime.invoke(b);
             })).append('\n');
             if (xp.isInstance(b)) out.append(key).append("\txp=").append(cell(() -> {
                 Object p = ctorField(b, xp, "xpRange", "xpRange");
                 return p.getClass().getSimpleName() + "[" + p.getClass().getMethod("getMinValue").invoke(p) + ".." + p.getClass().getMethod("getMaxValue").invoke(p) + "]";
             })).append('\n');
             if (piston.isInstance(b)) out.append(key).append("\tsticky=").append(cell(() -> ctorField(b, piston, "isSticky", "pistonSticky"))).append('\n');
-            if (cauldron.isInstance(b)) out.append(key).append("\tprecipitation=").append(cell(() -> ((Enum<?>) ctorField(b, cauldron, "precipitationType", "precipitation")).name())).append('\n');
+            if (cauldron.isInstance(b)) out.append(key).append("\tprecipitation=").append(cell(() -> {
+                Object fill = ctorField(b, cauldron, "fillPredicate", "precipitation");
+                return fill == cauldron.getField("RAIN").get(null) ? "RAIN" : fill == cauldron.getField("SNOW").get(null) ? "SNOW" : "OTHER";
+            })).append('\n');
             BlockState st = b.defaultBlockState();
             out.append(key).append("\tinfested=").append(cell(() -> {
                 try {
@@ -617,7 +586,7 @@ public final class VanillaBlockProbe {
         Object empty = Class.forName("net.minecraft.world.level.EmptyBlockGetter", true, LOADER).getField("INSTANCE").get(null);
         Class<?> base = Class.forName("net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase", true, LOADER);
         Class<?> getter = Class.forName("net.minecraft.world.level.BlockGetter", true, LOADER);
-        java.lang.reflect.Method[] plain = {base.getMethod("hasLargeCollisionShape"), base.getMethod("instrument"), base.getMethod("shouldSpawnTerrainParticles")};
+        java.lang.reflect.Method[] plain = {base.getMethod("hasLargeCollisionShape"), base.getMethod("instrument"), base.getMethod("shouldSpawnParticlesOnBreak")};
         java.lang.reflect.Method[] atOrigin = {base.getMethod("isSuffocating", getter, BlockPos.class), base.getMethod("isViewBlocking", getter, BlockPos.class),
             base.getMethod("emissiveRendering", getter, BlockPos.class)};
         StringBuilder out = new StringBuilder();
@@ -640,12 +609,11 @@ public final class VanillaBlockProbe {
     }
 
     /**
-     * 엔티티 종류 고정 값(12-05, NmsEntityTypeFields 리다이렉트·손 설명 메서드): 종류마다 크기·붙는 점·추적·스폰 상자·위험 블록·설명·전리품 표·기능 집합.
+     * 엔티티 종류 고정 값(12-05, NmsEntityTypeFields 리다이렉트·손 설명 메서드): 종류마다 크기·추적·스폰 상자·위험 블록·설명·전리품 표·기능 집합.
      * 두 쪽 다 반사로 불러 같은 몸통을 쓴다.
      */
     public static String entityTypes() throws Exception {
         Class<?> type = Class.forName("net.minecraft.world.entity.EntityType", true, LOADER);
-        Class<?> kindType = Class.forName("net.minecraft.world.entity.EntityAttachment", true, LOADER);
         Object vanillaSet = Class.forName("net.minecraft.world.flag.FeatureFlags", true, LOADER).getField("VANILLA_SET").get(null);
         String[] blocks = {"wither_rose", "powder_snow", "sweet_berry_bush", "cactus", "fire", "magma_block", "lava", "stone"};
         StringBuilder out = new StringBuilder();
@@ -655,15 +623,10 @@ public final class VanillaBlockProbe {
                     Object d = type.getMethod("getDimensions").invoke(t);
                     Class<?> dc = d.getClass();
                     StringBuilder s = new StringBuilder();
-                    for (String m : new String[] {"width", "height", "eyeHeight", "fixed"}) s.append(dc.getMethod(m).invoke(d)).append(' ');
-                    s.append(type.getMethod("getWidth").invoke(t)).append(' ').append(type.getMethod("getHeight").invoke(t)).append(" att");
-                    Object att = dc.getMethod("attachments").invoke(d);
-                    java.lang.reflect.Method get = att.getClass().getMethod("getNullable", kindType, int.class, float.class);
-                    for (Object k : kindType.getEnumConstants()) {
-                        for (int i = 0; i < 4; i++) s.append(' ').append(get.invoke(att, k, i, 0f)).append(get.invoke(att, k, i, 90f));
-                    }
+                    for (String m : new String[] {"width", "height", "fixed"}) s.append(dc.getField(m).get(d)).append(' ');
+                    s.append(type.getMethod("getWidth").invoke(t)).append(' ').append(type.getMethod("getHeight").invoke(t));
                     s.append(" track ").append(type.getMethod("clientTrackingRange").invoke(t)).append(' ').append(type.getMethod("updateInterval").invoke(t));
-                    s.append(" spawn ").append(type.getMethod("getSpawnAABB", double.class, double.class, double.class).invoke(t, 1.5, 2.0, -3.25));
+                    s.append(" spawn ").append(type.getMethod("getAABB", double.class, double.class, double.class).invoke(t, 1.5, 2.0, -3.25));
                     s.append(" danger");
                     java.lang.reflect.Method danger = type.getMethod("isBlockDangerous", BlockState.class);
                     for (String b : blocks) {
@@ -675,7 +638,7 @@ public final class VanillaBlockProbe {
                     Object contents = desc.getClass().getMethod("getContents").invoke(desc);
                     s.append(' ').append(contents.getClass().getMethod("getKey").invoke(contents));
                     Object loot = type.getMethod("getDefaultLootTable").invoke(t);
-                    s.append(' ').append(loot.getClass().getMethod("location").invoke(loot));
+                    s.append(' ').append(loot);
                     return s.append(' ').append(type.getMethod("requiredFeatures").invoke(t).equals(vanillaSet) ? "VANILLA_SET" : "OTHER");
                 } catch (java.lang.reflect.InvocationTargetException e) {
                     return "THREW:" + e.getCause();
