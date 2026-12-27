@@ -121,8 +121,18 @@ public class CraftBlockState implements BlockState {
      * Paper 와 같다: 놓이지 않은 상태면 아무것도 안 하고 참, force 가 거짓이면 그 칸의 블록 종류가 스냅숏과 같을 때만 쓴다.
      * 이웃 갱신을 끄는 것은 Furnace 에 없어 UnsupportedFeature(Block#setBlockData 와 같다).
      */
+    /** 생성 중 영역에서 뜬 상태면 그 영역(update 는 월드가 아니라 그곳에 쓴다). */
+    private org.bukkit.craftbukkit.generator.CraftLimitedRegion region;
+
+    /** 호환 모듈 전용: 이 상태를 생성 중 영역에 잇는다. */
+    public void furnaceAttach(org.bukkit.craftbukkit.generator.CraftLimitedRegion owner) { this.region = owner; }
+
+    /** 생성 중 영역에 이어진 상태면 그 영역, 아니면 null. */
+    protected final org.bukkit.craftbukkit.generator.CraftLimitedRegion region() { return region; }
+
     @Override
     public boolean update(boolean force, boolean applyPhysics) {
+        if (region != null) return region.furnaceUpdate(this, force);
         if (!isPlaced()) return true;
         if (worldHandle != null && !(worldHandle instanceof net.minecraft.world.level.Level)) return updateInto(worldHandle, force, applyPhysics);
         Block block = getBlock();
@@ -138,6 +148,7 @@ public class CraftBlockState implements BlockState {
     protected CraftBlockState copyTo(String dim, BlockPos p) {
         CraftBlockState c = org.domi.furnace.compat.paper.CompatBlockStates.create(dim, p, data);
         c.flag = flag;
+        c.region = region;
         return c;
     }
 

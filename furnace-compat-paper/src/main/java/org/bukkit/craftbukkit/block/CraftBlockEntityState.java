@@ -231,6 +231,11 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
      * 놓이지 않았으면 스냅숏 인벤토리. 스냅숏 인벤토리(NBT Items ↔ 아이템)는 아직 없어 UnsupportedFeature.
      */
     public org.bukkit.inventory.Inventory getInventory() {
+        if (region() != null) {   // 생성 중 영역: 사본 인벤토리를 주고, populate 가 끝날 때 영역에 싣는다
+            org.bukkit.inventory.Inventory held = getSnapshotInventory();
+            region().furnaceHold(this);
+            return held;
+        }
         if (!isPlaced()) return getSnapshotInventory();
         org.bukkit.inventory.Inventory live = org.domi.furnace.compat.paper.BlockInventories.live(dimension(), position());
         if (live == null) {
@@ -274,6 +279,7 @@ public abstract class CraftBlockEntityState extends CraftBlockState implements o
     @Override
     public boolean update(boolean force, boolean applyPhysics) {
         boolean result = super.update(force, applyPhysics);
+        if (region() != null) return result;
         if (result && isPlaced() && !(getWorldHandle() instanceof net.minecraft.world.level.Level)) return true;   // updateInto 가 블록 엔티티까지 썼다
         if (result && isPlaced()) {
             applyAll();

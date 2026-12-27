@@ -21,7 +21,7 @@ public class CraftChest extends CraftLootable implements org.bukkit.block.Chest,
     @Override
     public Inventory getInventory() {
         Inventory mine = getBlockInventory();
-        if (!isPlaced()) return mine;
+        if (!isPlaced() || region() != null) return mine;   // 생성 중 영역은 이 반쪽만
         org.domi.furnace.api.world.BlockPos partner;
         Inventory other;
         try {
