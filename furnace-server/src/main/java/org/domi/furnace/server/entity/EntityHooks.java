@@ -23,6 +23,8 @@ public abstract class EntityHooks {
     public static final int DISMOUNTS_UNDERWATER = 1 << 5;
     /** 바닐라 {@code Entity#hurt(DamageSource, float)}. */
     public static final int HURT = 1 << 6;
+    /** 바닐라 {@code Entity#canChangeDimensions()}. */
+    public static final int CAN_CHANGE_DIMENSIONS = 1 << 7;
 
     private final int mask;
 
@@ -54,6 +56,9 @@ public abstract class EntityHooks {
 
     /** 플러그인의 {@code dismountsUnderwater()}. */
     public abstract boolean dismountsUnderwater();
+
+    /** 플러그인의 {@code canChangeDimensions()}. */
+    public abstract boolean canChangeDimensions();
 
     /** 저장 직전(saveWithoutId — 영속 데이터를 쓰기 전, 주인 스레드). 사용자 엔티티 종류가 동작 데이터를 영속 데이터에 쓴다. 기본은 아무것도 안 한다. */
     public void beforeSave(Entity e) {}

@@ -3442,6 +3442,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
         @Override public void handlePortal() { o.handlePortal(); }
         @Override public boolean isAffectedByFluids() { return o.isAffectedByFluids(); }
         @Override public boolean dismountsUnderwater() { return o.dismountsUnderwater(); }
+        @Override public boolean canChangeDimensions() { return o.canChangeDimensions(); }
 
         /**
          * 서버 피해 입구 값 → 바닐라 DamageSource 꼴: 위치 있는 출처면 그 원인·직접·위치, 아니면 원인 = 때린 쪽, 직접 = 직접 엔티티(없으면 때린 쪽 — 바닐라 근접 피해는

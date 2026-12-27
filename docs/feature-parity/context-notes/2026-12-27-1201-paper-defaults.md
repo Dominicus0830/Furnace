@@ -25,7 +25,7 @@ Paper 1.20.1-196 이 처음 켤 때 만드는 `spigot.yml`·`bukkit.yml`·`confi
 |---|---|---|---|
 | `limits.item.*` | 0(끔) | 8192 | 새 옵션 기본값은 바닐라(R4 규칙 1) |
 | `connection.*` 패킷 상한 | 단계별 초당 200 | `packet-limiter` 7초 평균 초당 500 | Furnace 접속 방어(N2) 설계 |
-| `chunk-eviction-grace-ticks` | 100 | `delay-chunk-unloads-by` 10초(200) | 청크 생명주기 설계 값. 결정 기록은 없음 — 바꾸려면 따로 |
+| `chunk-eviction-grace-ticks` | 100 | `delay-chunk-unloads-by` 10초(200) | 청크 생명주기 설계 값. 100 으로 둔다(코디네이터 확정·도미니코 위임, 2026-12-27) |
 | `gravity-block-portal-dupe` | 끔 | (바닐라처럼 됨) | 기존 결정 |
 | `io-threads`·`chunks-per-tick` | 4·auto | 자동·초당 75 | 구현이 다름 |
 

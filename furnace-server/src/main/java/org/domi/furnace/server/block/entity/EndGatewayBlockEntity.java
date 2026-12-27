@@ -118,7 +118,7 @@ public class EndGatewayBlockEntity extends EndPortalBlockEntity {
      */
     private Rider firstTraveler(ChunkLevel level) {
         AABB box = AABB.of(pos.x(), pos.y(), pos.z(), pos.x() + 1, pos.y() + 1, pos.z() + 1);
-        for (Entity e : level.getEntities(null, box, e -> !e.isSpectator() && !e.isOnPortalCooldown() && e.canUsePortal(false))) return e;
+        for (Entity e : level.getEntities(null, box, e -> !e.isSpectator() && !e.isOnPortalCooldown() && e.canUsePortalEntry())) return e;
         Player[] found = {null};
         level.forEachPlayerIn(box, p -> {
             if (found[0] == null && p.portalCooldown <= 0 && Region.canTriggerPortals(p) && level.hasPlayer(p)) found[0] = p;
