@@ -281,6 +281,49 @@ public final class GameKeys {
                 .help("cfg.help.collisions.allow-player-cramming-damage").add();
     }
 
+    public static final GameKey ONLY_PLAYERS_COLLIDE = bool(COLLISIONS, "only-players-collide", false).add();
+    public static final GameKey VEHICLE_COLLISIONS = bool(COLLISIONS, "allow-vehicle-collisions", true).add();
+    public static final GameKey CLIMBING_CRAMMING_FIX = bool(COLLISIONS, "fix-climbing-bypassing-cramming-rule", false).add();
+
+    // ------------------------------------------------------------------ 추적 거리의 높이(Paper entities.tracking-range-y). -1 = 높이는 따지지 않음
+
+    public static final GameKey TRACKING_Y = bool(TRACKING, "y-enabled", false).add();
+    public static final GameKey TRACKING_Y_PLAYERS = integer(TRACKING, "y-players", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_ANIMALS = integer(TRACKING, "y-animals", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_MONSTERS = integer(TRACKING, "y-monsters", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_MISC = integer(TRACKING, "y-misc", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_DISPLAY = integer(TRACKING, "y-display", -1).atLeast(-1).add();
+    public static final GameKey TRACKING_Y_OTHER = integer(TRACKING, "y-other", -1).atLeast(-1).add();
+
+    // ------------------------------------------------------------------ fixes: Paper fixes.*(기본값은 Paper 1.20.1). 높이 2048 은 건축 한도 위라 꺼짐과 같다
+
+    private static final GameGroup FIXES = group("fixes");
+
+    public static final GameKey PEARL_EXPLOIT_FIX = bool(FIXES, "disable-unloaded-chunk-enderpearl-exploit", true).add();
+    public static final GameKey FALLING_BLOCK_HEIGHT = integer(FIXES, "falling-block-height-nerf", 2048).range(-2048, 2048).add();
+    public static final GameKey TNT_HEIGHT = integer(FIXES, "tnt-entity-height-nerf", 2048).range(-2048, 2048).add();
+    public static final GameKey TNT_IN_WATER_FIX = bool(FIXES, "prevent-tnt-from-moving-in-water", false).add();
+    public static final GameKey SPLIT_OVERSTACKED_LOOT = bool(FIXES, "split-overstacked-loot", true).add();
+    public static final GameKey ITEM_WALL_MERGE_FIX = bool(FIXES, "fix-items-merging-through-walls", false).add();
+
+    // ------------------------------------------------------------------ maps: Paper maps.*
+
+    private static final GameGroup MAPS = group("maps");
+
+    /** 지도 하나의 표식이 이 수 이상이면 액자 표식을 더 달지 않는다. -1 = 제한 없음(바닐라, Paper 기본은 128). */
+    public static final GameKey MAP_FRAME_CURSOR_LIMIT = integer(MAPS, "item-frame-cursor-limit", -1).atLeast(-1).add();
+    public static final GameKey MAP_FRAME_CURSOR_INTERVAL = ticks(MAPS, "item-frame-cursor-update-interval", 10).atLeast(0).add();
+
+    // ------------------------------------------------------------------ misc: Paper misc.*
+
+    private static final GameGroup MISC = group("misc");
+
+    public static final GameKey DISABLE_END_CREDITS = bool(MISC, "disable-end-credits", false).add();
+    public static final GameKey MAX_LEASH_DISTANCE = number(MISC, "max-leash-distance", 10).range(0, 1024).add();
+    public static final GameKey KEEP_SPRINT_ON_ATTACK = bool(MISC, "disable-sprint-interruption-on-attack", false).add();
+    public static final GameKey SHIELD_BLOCKING_DELAY = integer(MISC, "shield-blocking-delay", 5).range(0, 72000).add();
+    public static final GameKey ABSOLUTE_PROJECTILE_VELOCITY = bool(MISC, "disable-relative-projectile-velocity", false).add();
+
     static final java.util.Set<GameGroup> ACTIVATION_GROUPS = java.util.Set.of(ACTIVATION), HANDLE_GROUPS = java.util.Set.of(TRACKING, MERGING, COLLISIONS);
 
     // ------------------------------------------------------------------ view: 시야·시뮬레이션 거리(청크). 월드에 옮기는 곳은 ServerCore.configuredDistances 하나다

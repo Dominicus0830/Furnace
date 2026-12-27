@@ -127,7 +127,7 @@ public final class PlayerMelee {
             if (isLiving(target)) target.knockback(knockback * 0.5F, sin, -cos, p, "ENTITY_ATTACK");
             else target.pushBy(-sin * knockback * 0.5F, 0.1, cos * knockback * 0.5F, p);   // push
             p.scaleVelocityAfterAttack();   // 바닐라: 때린 쪽 속도 × (0.6, 1, 0.6)
-            p.sprinting(false);
+            if (level == null || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.KEEP_SPRINT_ON_ATTACK)) p.sprinting(false);
         }
         if (sweep) {
             float swept = 1.0F + Enchants.sweepingDamageRatio(p) * total;

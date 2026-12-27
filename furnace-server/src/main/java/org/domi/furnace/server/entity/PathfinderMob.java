@@ -33,12 +33,13 @@ public abstract class PathfinderMob extends Mob {
         if (holder == null) return;
         restrictTo(new Pos((int) Math.floor(holder.x()), (int) Math.floor(holder.y()), (int) Math.floor(holder.z())), 5);
         float f = distanceTo(this, holder);
+        float max = (float) level.game().d(org.domi.furnace.server.config.game.GameKeys.MAX_LEASH_DISTANCE);   // Paper misc.max-leash-distance
         if (this instanceof TamableAnimal t && t.isInSittingPose()) {
-            if (f > 10.0F) unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true);
+            if (f > max) unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true);
             return;
         }
         onLeashDistance(f);
-        if (f > 10.0F) {
+        if (f > max) {
             if (unleash(org.domi.furnace.api.event.entity.UnleashReason.DISTANCE, true, true)) goalSelector.disableControlFlag(org.domi.furnace.server.entity.ai.Goal.Flag.MOVE);
         } else if (f > 6.0F) {
             double dx = (holder.x() - x()) / f, dy = (holder.y() - y()) / f, dz = (holder.z() - z()) / f;

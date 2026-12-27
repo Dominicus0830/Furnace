@@ -335,7 +335,7 @@ class PaperConfigImportTest {
         assertFalse(r.toWrite().containsKey("merge-radius.item"));
         assertFalse(r.toWrite().containsKey("merge-radius.exp"));
         assertTrue(has(r, Kind.IGNORED, "spigot.yml", "world-settings.default.max-entity-collisions"));
-        assertTrue(has(r, Kind.UNSUPPORTED, "paper-world-defaults.yml", "collisions.only-players-collide"));
+        assertTrue(has(r, Kind.DEFAULT, "paper-world-defaults.yml", "collisions.only-players-collide"));
     }
 
     @Test
@@ -573,6 +573,13 @@ class PaperConfigImportTest {
                     zombie-villager-infection-chance: -1.0
                   mob-effects:
                     immune-to-wither-effect: {wither: false}
+                fixes:
+                  falling-block-height-nerf: 300
+                  tnt-entity-height-nerf: disabled
+                maps:
+                  item-frame-cursor-limit: 128
+                misc:
+                  shield-blocking-delay: 0
                 anticheat:
                   anti-xray:
                     enabled: true
@@ -591,6 +598,10 @@ class PaperConfigImportTest {
         var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, w -> fail(w));
         GameValues world = s.holder("world").get(), nether = s.holder("world_nether").get();
         int monster = MobCategory.MONSTER.ordinal(), creature = MobCategory.CREATURE.ordinal(), ambient = MobCategory.AMBIENT.ordinal();
+        assertEquals(300, world.i(GameKeys.FALLING_BLOCK_HEIGHT));
+        assertEquals(2048, world.i(GameKeys.TNT_HEIGHT));
+        assertEquals(128, world.i(GameKeys.MAP_FRAME_CURSOR_LIMIT));
+        assertEquals(0, world.i(GameKeys.SHIELD_BLOCKING_DELAY));
         assertTrue(world.bool(GameKeys.ANTI_XRAY_ENABLED));
         assertEquals(2, world.i(GameKeys.ANTI_XRAY_ENGINE_MODE));
         assertEquals(30, world.i(GameKeys.SPAWN_LIMIT, monster), "Paper 월드 값이 bukkit.yml 보다 먼저다");

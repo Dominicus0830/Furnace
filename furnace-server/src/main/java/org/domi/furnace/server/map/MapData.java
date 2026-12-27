@@ -486,7 +486,13 @@ public final class MapData {
      * 안 가진/사라진 사람은 뺀다. frame 이 있으면 액자 속 지도(액자 표식 갱신, 플레이어 표식은 안 단다). stackMarkers 는 스택의 Decorations.
      */
     public void tickCarriedBy(Viewer player, ItemStack stack, Frame frame, Long dayTime, Map<String, Marker> stackMarkers) {
-        tickCarriedBy(player, stack, frame, dayTime, stackMarkers, true);
+        tickCarriedBy(player, stack, frame, dayTime, stackMarkers, true, -1);
+    }
+
+    /** 액자 표식 상한이 없는 것(바닐라). */
+    synchronized boolean tickCarriedBy(Viewer player, ItemStack stack, Frame frame, Long dayTime, Map<String, Marker> stackMarkers,
+            boolean scanRemoved) {
+        return tickCarriedBy(player, stack, frame, dayTime, stackMarkers, scanRemoved, -1);
     }
 
     /**
@@ -494,7 +500,7 @@ public final class MapData {
      * — 그 사이 늘어난 사람은 player 뿐이라 전체를 다시 훑지 않는다. 사라진 사람을 뺐으면 참(뺀 자리 다음 사람은 이번에 건너뛰므로 다음 부름이 봐야 한다).
      */
     synchronized boolean tickCarriedBy(Viewer player, ItemStack stack, Frame frame, Long dayTime, Map<String, Marker> stackMarkers,
-            boolean scanRemoved) {
+            boolean scanRemoved, int frameCursorLimit) {
         Holding hp = carriedByPlayers.get(player);
         if (hp == null) {
             hp = new Holding(player);
@@ -526,7 +532,9 @@ public final class MapData {
                 removeDecoration("frame-" + existing.entityId());
             }
             frameMarkers.put(frame.key(), frame);
-            addDecoration(MapDecorationType.FRAME, dayTime, "frame-" + frame.entityId(), frame.x(), frame.z(), frame.rotation(), null);
+            if (frameCursorLimit < 0 || decorations.size() < frameCursorLimit) {   // Paper maps.item-frame-cursor-limit
+                addDecoration(MapDecorationType.FRAME, dayTime, "frame-" + frame.entityId(), frame.x(), frame.z(), frame.rotation(), null);
+            }
             setDirty();
         }
         if (stackMarkers != null && !stackMarkers.isEmpty() && !decorations.keySet().containsAll(stackMarkers.keySet())) {

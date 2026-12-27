@@ -2696,7 +2696,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
             case OLD_X -> e.xo;
             case OLD_Y -> e.yo;
             case OLD_Z -> e.zo;
-            case SHIELD_DELAY -> living(e, "shieldBlockingDelay").shieldBlockingDelay;
+            case SHIELD_DELAY -> living(e, "shieldBlockingDelay").shieldDelay();
             case EYE_HEIGHT -> e.eyeHeight();
             case IN_BLOCK_STATE -> e.inBlockState();
             case ATTACHED_POS -> {

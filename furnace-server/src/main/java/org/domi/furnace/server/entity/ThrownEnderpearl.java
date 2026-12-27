@@ -67,11 +67,11 @@ public class ThrownEnderpearl extends ThrowableProjectile {
         discard(org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.HIT);
     }
 
-    /** Paper disable-unloaded-chunk-enderpearl-exploit(기본 켬): 불러온 진주는 주인을 잊는다. */
+    /** Paper disable-unloaded-chunk-enderpearl-exploit(기본 켬, fixes 묶음에서 끔): 불러온 진주는 주인을 잊는다. */
     @Override
     protected void readAdditionalSaveData(NbtCompound tag) {
         super.readAdditionalSaveData(tag);
-        setOwner(null);
+        if (level.game().bool(org.domi.furnace.server.config.game.GameKeys.PEARL_EXPLOIT_FIX)) setOwner(null);
     }
 
     /** PlayerTeleportEvent(ENDER_PEARL — 취소면 아무 일도 없다) → 5% 엔더마이트(떠나기 전 자리에) → 탈것에서 내림 → 순간이동 → 낙하 피해 5. */

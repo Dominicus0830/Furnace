@@ -37,7 +37,12 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public int invulnerableDuration = 20;
 
     /** Paper LivingEntity.shieldBlockingDelay(기본 world misc.shield-blocking-delay = 5): 방패를 든 뒤 막기 시작까지 틱. */
-    public int shieldBlockingDelay = Shields.BLOCK_DELAY;
+    public int shieldBlockingDelay = -1;
+
+    /** 플러그인이 정하지 않았으면 그 월드의 misc.shield-blocking-delay. */
+    public int shieldDelay() {
+        return shieldBlockingDelay >= 0 ? shieldBlockingDelay : level.game().i(org.domi.furnace.server.config.game.GameKeys.SHIELD_BLOCKING_DELAY);
+    }
 
     /** Paper LivingEntity.bukkitPickUpLoot: 몹이 아닌 생물의 줍기 허용(플러그인 값만 — 몹은 Mob.canPickUpLoot). */
     public boolean bukkitPickUpLoot;
@@ -463,7 +468,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     public boolean isBlocking() {
         if (!isUsingItem()) return false;
         ItemStack s = getItemBySlot(getUsedItemHand() == 0 ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
-        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldBlockingDelay;
+        return Shields.isShield(s) && Shields.USE_DURATION - useItemRemaining >= shieldDelay();
     }
 
     /** LivingEntity.onBelowWorld(btn.aE): 월드 아래 64 칸을 벗어나면 discard 가 아니라 out_of_world 4 피해(죽음 처리·무적 시간 창을 거친다). */
@@ -1651,7 +1656,9 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
     /** LivingEntity.isPushable: 살아 있고 관전자가 아니며 사다리 등에 매달리지 않았다(+ CraftBukkit collides). */
     @Override
-    public boolean isPushable() { return isAlive() && !isSpectator() && !onClimbable() && collides; }
+    public boolean isPushable() {
+        return isAlive() && !isSpectator() && (!onClimbable() || level.game().bool(org.domi.furnace.server.config.game.GameKeys.CLIMBING_CRAMMING_FIX)) && collides;
+    }
 
     // ------------------------------------------------------------------ 틱
 

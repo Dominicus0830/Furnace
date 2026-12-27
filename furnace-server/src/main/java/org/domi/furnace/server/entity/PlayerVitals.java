@@ -1916,7 +1916,7 @@ public class PlayerVitals {
     }
 
     // Paper LivingEntity 값(플레이어): 최대 공기(Bukkit.MaxAirSupply)·무적 시간·방패 지연·줍기 깃발(ServerPlayer 는 true)
-    private int maxAir = MAX_AIR, invulnerableDuration = 20, shieldBlockingDelay = Shields.BLOCK_DELAY;
+    private int maxAir = MAX_AIR, invulnerableDuration = 20, shieldBlockingDelay = -1;
     private boolean pickUpLoot = true;
     private int frictionState;   // Paper.FrictionState(0 NOT_SET, 1 FALSE, 2 TRUE)
 
@@ -1976,7 +1976,9 @@ public class PlayerVitals {
 
     public synchronized void setLastHurt(float v) { lastHurt = v; }
 
-    public synchronized int shieldBlockingDelay() { return shieldBlockingDelay; }
+    public synchronized int shieldBlockingDelay() {   // 플러그인이 정하지 않았으면 그 월드의 misc.shield-blocking-delay
+        return shieldBlockingDelay >= 0 ? shieldBlockingDelay : env.game(player.dimension()).i(GameKeys.SHIELD_BLOCKING_DELAY);
+    }
 
     public synchronized void setShieldBlockingDelay(int v) { shieldBlockingDelay = v; }
 

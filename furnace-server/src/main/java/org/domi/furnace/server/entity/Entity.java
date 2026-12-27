@@ -1656,6 +1656,7 @@ public abstract non-sealed class Entity implements Rider {
     /** push(entity): 같은 탈것이 아니고 둘 다 물리가 있으면 가로로 서로 민다(가까울수록 세게, 0.05 배). */
     public void push(Entity e) {
         if (isPassengerOfSameVehicle(e) || e.noPhysics || noPhysics) return;
+        if (level.game().bool(org.domi.furnace.server.config.game.GameKeys.ONLY_PLAYERS_COLLIDE)) return;   // 둘 다 플레이어가 아니다(플레이어는 pushByPlayer)
         double dx = e.x - x, dz = e.z - z;
         double d = Math.max(Math.abs(dx), Math.abs(dz));
         if (d >= 0.01F) {

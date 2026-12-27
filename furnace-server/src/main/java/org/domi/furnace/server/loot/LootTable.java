@@ -61,7 +61,9 @@ public final class LootTable {
     }
 
     /** 바닐라 getRandomItems — 최대 스택 크기로 나눠 넘긴다. */
-    public void getRandomItems(LootContext ctx, Consumer<LootStack> out) { getRandomItemsRaw(ctx, splitter(out)); }
+    public void getRandomItems(LootContext ctx, Consumer<LootStack> out) {
+        getRandomItemsRaw(ctx, ctx.world().splitOverstackedLoot() ? splitter(out) : out);
+    }
 
     public List<LootStack> getRandomItems(LootContext ctx) {
         List<LootStack> list = new ArrayList<>();

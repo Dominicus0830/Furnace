@@ -3597,6 +3597,7 @@ public abstract class ChunkLevel implements BlockLevel {
         int range = effectiveTrackingRange(e);
         if (range == 0) return;
         e.tracker = new EntityTracker(e, range);
+        e.tracker.setVerticalRange(org.domi.furnace.server.entity.EntityTrackingRange.verticalOf(e, game()));
         entities.trackingChanged(e);
         maxTrackRange = Math.max(maxTrackRange, e.tracker.range());
         e.tracker.updatePlayers(trackingPlayers(), viewers);
@@ -3623,6 +3624,7 @@ public abstract class ChunkLevel implements BlockLevel {
         for (Entity e : entities.tickSnapshot()) {
             if (e.isRemoved() || e.pluginUntracked) continue;
             int range = effectiveTrackingRange(e);
+            if (e.tracker != null) e.tracker.setVerticalRange(org.domi.furnace.server.entity.EntityTrackingRange.verticalOf(e, g));
             if (range != (e.tracker == null ? 0 : e.tracker.range())) setTrackingRange(e, e.pluginTrackingRange);
         }
     }
@@ -3930,7 +3932,8 @@ public abstract class ChunkLevel implements BlockLevel {
     public void playerMoved(Player p) {
         if (VERIFY_TRACK_CANDIDATES && !seenIndexCovers(p)) throw new AssertionError("tracking reverse index is missing an entity: " + p);
         int n = entities.size();
-        if (n < CANDIDATE_MIN_ENTITIES || !playerMovedCandidates(p)) playerMovedFullScan(p);
+        // 높이 추적 거리가 켜지면 위아래 이동만으로 보임이 바뀌어 후보 계산(가로 거리)이 놓친다 — 다 돈다
+        if (n < CANDIDATE_MIN_ENTITIES || game().bool(org.domi.furnace.server.config.game.GameKeys.TRACKING_Y) || !playerMovedCandidates(p)) playerMovedFullScan(p);
     }
 
     /**

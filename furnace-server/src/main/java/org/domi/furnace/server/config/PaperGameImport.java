@@ -253,7 +253,30 @@ final class PaperGameImport {
             Object v = a.val(PAPER, path);
             if (v != null) put(PAPER, path, v, k, null, null, v, k.defaultValue(), null);
         }
+        for (String k : new String[] {"disable-unloaded-chunk-enderpearl-exploit", "prevent-tnt-from-moving-in-water", "split-overstacked-loot",
+                "fix-items-merging-through-walls", "falling-block-height-nerf", "tnt-entity-height-nerf"}) same("fixes." + k, "fixes." + k);
+        for (String k : new String[] {"only-players-collide", "allow-vehicle-collisions", "fix-climbing-bypassing-cramming-rule"}) {
+            same("collisions." + k, "collisions." + k);
+        }
+        for (String k : new String[] {"item-frame-cursor-limit", "item-frame-cursor-update-interval"}) same("maps." + k, "maps." + k);
+        for (String k : new String[] {"disable-end-credits", "max-leash-distance", "disable-sprint-interruption-on-attack", "shield-blocking-delay",
+                "disable-relative-projectile-velocity"}) same("misc." + k, "misc." + k);
+        same("entities.tracking-range-y.enabled", "entity-tracking-range.y-enabled");
+        for (String[] m : new String[][] {{"player", "players"}, {"animal", "animals"}, {"monster", "monsters"}, {"misc", "misc"},
+                {"display", "display"}, {"other", "other"}}) same("entities.tracking-range-y." + m[0], "entity-tracking-range.y-" + m[1]);
         altItems();
+    }
+
+    /** Paper 월드 값 하나를 같은 뜻의 furnace.yml 키에. "disabled"·"default" 는 끔(높이 2048, 추적 -1). */
+    private void same(String path, String furnaceKey) {
+        GameKey k = GameKeys.byPath(furnaceKey);
+        Object v = a.val(PAPER, path);
+        if (v == null) return;
+        if (v instanceof String s && (s.strip().equalsIgnoreCase("disabled") || s.strip().equalsIgnoreCase("default"))) {
+            a.keptDefault(PAPER, path, v, "furnace.yml " + k.path(), String.valueOf(k.defaultValue()), Lang.t("paperimport.game-default"));
+        } else {
+            put(PAPER, path, v, k, null, null, v, k.defaultValue(), null);
+        }
     }
 
     private void paper(String path, GameKey k, Object def) {

@@ -265,6 +265,8 @@ public final class ServerCore {
 
         public org.domi.furnace.server.world.gen.noise.NoiseRandom randomSequence(org.domi.furnace.server.data.ResourceId id) { return randomSequences.get(id); }
 
+        public boolean splitOverstackedLoot() { return world.game().bool(org.domi.furnace.server.config.game.GameKeys.SPLIT_OVERSTACKED_LOOT); }
+
         public long dayTime() { return world.clock().dayTime(); }
 
         public org.domi.furnace.server.loot.LootStack smeltingResult(org.domi.furnace.server.loot.LootStack item) {
