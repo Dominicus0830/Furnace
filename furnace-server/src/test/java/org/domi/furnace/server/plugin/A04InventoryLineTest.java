@@ -613,4 +613,60 @@ class A04InventoryLineTest {
         for (ItemStack s : snap.slots()) if (s != null && !s.isEmpty() && s.itemId() == B.stack("minecraft:stone", 1).itemId()) saved += s.count();
         assertEquals(64, saved + floorCount("minecraft:stone"), "저장 " + saved + " + 바닥");
     }
+
+    // ------------------------------------------------------------------ 왼쪽 클릭 처리기(상점 표지판 등)와 퇴장
+
+    private void startDigging(int x, int y, int z) {
+        send(frame(PacketIds.PLAY_SERVERBOUND_PLAYER_ACTION, b -> { Types.writeVarInt(b, 0); Types.writeBlockPos(b, x, y, z); b.writeByte(1); Types.writeVarInt(b, 3); }));
+    }
+
+    private int savedStones() throws Exception {
+        int saved = 0, id = B.stack("minecraft:stone", 1).itemId();
+        for (ItemStack s : savedSnapshot().slots()) if (s != null && !s.isEmpty() && s.itemId() == id) saved += s.count();
+        return saved;
+    }
+
+    /** 끊긴 뒤 큐에서 꺼낸 왼쪽 클릭은 버린다 — 퇴장 저장 뒤에 처리기가 상대 쪽(상자)만 바꾸지 않게. */
+    @Test
+    void queuedLeftClickIsDroppedAfterDisconnect() throws Exception {
+        var clicks = new java.util.concurrent.atomic.AtomicInteger();
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.player.PlayerInteractEvent.class, e -> clicks.incrementAndGet());
+        startDigging(gx, GY, gz);
+        at(r -> null);
+        assertEquals(1, clicks.get(), "접속 중에는 불린다");
+        CountDownLatch release = holdRegion();
+        startDigging(gx, GY, gz);
+        ch.close();
+        release.countDown();
+        savedSnapshot();
+        at(r -> null);
+        assertEquals(1, clicks.get(), "끊긴 뒤에도 처리기가 돌았다");
+    }
+
+    /** 처리기가 도는 사이에 끊겨도 그 처리기의 인벤토리 쓰기는 받아들여지고 퇴장 저장에 남는다. */
+    @Test
+    void handlerRunningAtDisconnectStillWritesAndIsSaved() throws Exception {
+        tick(1);   // 플레이어가 region 에 들어간다
+        p.inventory().set(HOT0, B.stack("minecraft:stone", 64));
+        CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+        var wrote = new java.util.concurrent.CompletableFuture<Void>();
+        host.eventsImpl().subscribe(plugin, org.domi.furnace.api.event.player.PlayerInteractEvent.class, e -> {
+            entered.countDown();
+            try {
+                assertTrue(release.await(10, TimeUnit.SECONDS));
+                e.player().inventory().update(0, s -> s.withAmount(48)).join();
+                wrote.complete(null);
+            } catch (Throwable t) {
+                wrote.completeExceptionally(t);
+            }
+        });
+        startDigging(gx, GY, gz);
+        assertTrue(entered.await(10, TimeUnit.SECONDS));
+        ch.close();
+        assertTrue(p.isDisconnected());
+        release.countDown();
+        wrote.get(10, TimeUnit.SECONDS);
+        assertEquals(48, savedStones());
+        assertTrue(host.player(p).inventory().set(0, org.domi.furnace.api.item.ItemStack.EMPTY).isCompletedExceptionally(), "저장 뒤의 쓰기는 거절한다");
+    }
 }

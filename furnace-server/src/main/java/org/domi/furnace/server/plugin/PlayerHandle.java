@@ -1599,9 +1599,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public java.util.concurrent.CompletableFuture<Void> setHeldSlot(int slot) {
         if (slot < 0 || slot > 8) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.failedFuture(new IllegalArgumentException("the hotbar slot must be 0..8: " + slot)));
-        if (p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("not connected")));
+        if (p.refusesItemWrites()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("not connected")));
         RegionFuture<Void> f = new RegionFuture<>();
-        p.runOnOwner(() -> {
+        p.runOnOwnerNow(() -> {
             try {
                 p.inventory().setSelected(slot);
                 ClientResync.heldSlot(p);
