@@ -306,6 +306,9 @@ public final class LegacyScheduler {
     }
 
     /** 지금 비동기로 도는 작업과 그 스레드(회차가 겹치면 회차마다 하나). */
+    /** 새 작업 번호 하나를 가져간다(Paper CraftScheduler#nextId). */
+    public int nextId() { return ids.incrementAndGet(); }
+
     public List<Worker> activeWorkers() { return activeWorkers(p -> true); }
 
     /** 그 플러그인들이 만든 일꾼만. */
@@ -518,6 +521,16 @@ public final class LegacyScheduler {
 
         @Override
         public long nextRunTick() { return nextRun; }
+
+        @Override
+        public void nextRunTick(long value) {
+            TreeSet<Task> q = sync ? queue : asyncQueue;
+            synchronized (q) {   // 트리는 nextRun 순이라 빼고 바꾼 뒤 다시 넣는다
+                boolean queued = q.remove(this);
+                nextRun = value;
+                if (queued) q.add(this);
+            }
+        }
 
         @Override
         public long createdAtNanos() { return createdAt; }

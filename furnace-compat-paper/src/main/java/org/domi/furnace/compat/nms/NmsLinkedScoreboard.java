@@ -42,6 +42,22 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
 
     final ScoreboardInternals.Board board;
 
+    /** 서버 점수판에 이어진 NMS 객체의 서버 손잡이. 플러그인이 따로 만든 객체는 서버에 없으니 거절한다. */
+    public static ScoreboardInternals.Board handleOf(net.minecraft.world.scores.Scoreboard scoreboard) {
+        if (scoreboard instanceof NmsLinkedScoreboard x) return x.board;
+        throw new UnsupportedNmsCall("CraftScoreboard#<init>", "only a scoreboard taken from the server can be wrapped");
+    }
+
+    public static ScoreboardInternals.Objective handleOf(Objective objective) {
+        if (objective instanceof LinkedObjective x) return x.handle;
+        throw new UnsupportedNmsCall("CraftObjective#<init>", "only an objective taken from the server can be wrapped");
+    }
+
+    public static ScoreboardInternals.Team handleOf(PlayerTeam team) {
+        if (team instanceof LinkedTeam x) return x.handle;
+        throw new UnsupportedNmsCall("CraftTeam#<init>", "only a team taken from the server can be wrapped");
+    }
+
     private NmsLinkedScoreboard(ScoreboardInternals.Board board) {
         super(MinecraftServer.getServer());
         this.board = board;

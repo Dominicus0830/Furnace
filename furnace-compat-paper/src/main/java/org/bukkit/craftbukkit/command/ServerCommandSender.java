@@ -8,6 +8,9 @@ public abstract class ServerCommandSender implements CommandSender {
 
     protected ServerCommandSender() {}
 
+    /** Paper ServerCommandSender(perm): 주어진 권한 자료를 쓴다. */
+    public ServerCommandSender(org.bukkit.permissions.PermissibleBase perm) { this.perm = perm; }
+
     @Override
     public Server getServer() { return org.bukkit.Bukkit.getServer(); }
 
