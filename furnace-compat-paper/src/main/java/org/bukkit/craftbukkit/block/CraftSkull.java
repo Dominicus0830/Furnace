@@ -42,6 +42,11 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
         if (n.get("note_block_sound") instanceof String s) noteBlockSound = NamespacedKey.fromString(s);
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftSkull(org.bukkit.World world, net.minecraft.world.level.block.entity.SkullBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     // ------------------------------------------------------------------ 소유자
 
     private void owner(ProfileValue next) {
@@ -128,7 +133,7 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
 
     @Override
     public BlockFace getRotation() {
-        var props = ((CompatBlockData) getBlockData()).furnace().properties();
+        var props = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace().properties();
         if (props.containsKey("rotation")) return ROTATIONS[Integer.parseInt(props.get("rotation"))];
         return BlockFace.valueOf(props.get("facing").toUpperCase(java.util.Locale.ROOT));
     }
@@ -136,7 +141,7 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     @Override
     public void setRotation(BlockFace rotation) {
         Objects.requireNonNull(rotation, "rotation");
-        var data = ((CompatBlockData) getBlockData()).furnace();
+        var data = ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData()).furnace();
         if (data.properties().containsKey("rotation")) {
             for (int i = 0; i < ROTATIONS.length; i++) {
                 if (ROTATIONS[i] == rotation) {

@@ -1615,10 +1615,12 @@ public final class Region {
                 continue;
             }
             int[] g = evictGrace.get(key);
-            if (g == null) evictGrace.put(key, g = new int[1]);
+            if (g == null) evictGrace.put(key, g = new int[2]);   // {안 본 틱, 미리 저장했으면 1}
             if (++g[0] >= graceTicks) {
                 if (drop == null) drop = new ArrayList<>();
                 drop.add(key);
+            } else if (g[0] >= IDLE_SAVE_TICKS && g[1] == 0 && saveIdleChunk(key)) {
+                g[1] = 1;
             }
         }
         if (drop == null) return;
@@ -1631,6 +1633,35 @@ public final class Region {
             if (System.nanoTime() > deadline || world.ioBackedUp()) break;   // 내리지 않고 다음 틱에(레인 역압 포함)
             evictChunk(key);
         }
+    }
+
+    /** 아무도 안 보게 된 청크를 이 틱 뒤에 한 번 저장한다(내리는 것은 유예가 끝난 뒤). */
+    static final int IDLE_SAVE_TICKS = 20;
+
+    /**
+     * 유예 중인 청크를 미리 저장한다. 플레이어는 나갈 때 바로 저장되므로, 떠난 청크가 메모리에만 오래 있으면 서버가 강제로 꺼졌을 때 둘이 그만큼
+     * 어긋난다. 바닐라는 아무도 안 보는 청크를 곧바로 저장하고 내린다. 유예는 그대로라 금방 돌아온 플레이어는 다시 읽지 않는다.
+     * 이번 틱에 못 하면(예산·레인) false — 다음 틱에 다시 온다.
+     */
+    private boolean saveIdleChunk(long key) {
+        // 내릴 때 저장을 막는 플러그인(setSaveChunk(false))이 있을 수 있으면 미리 쓰지 않는다
+        if (!world.autosaveEnabled() || world.levelServices().gameEvents().wantsChunkUnload()) return true;
+        if (System.nanoTime() > saveDeadline || world.ioBackedUp()) return false;
+        int cx = Regionizer.chunkX(key), cz = Regionizer.chunkZ(key);
+        ChunkColumn col = ownedChunk(cx, cz);
+        if (col == null) return true;
+        if (level != null) {
+            var root = level.chunkEntitiesForSave(col, cx, cz, false);
+            if (root != null) world.saveEntitiesAsync(cx, cz, root);
+        }
+        savePoi(cx, cz, col);
+        if (col.mirror() != null) syncMirror(col, true);
+        if (col.dirty()) {
+            if (level != null && !level.asyncLight()) level.runLightUpdates();
+            saveLoadedChunk(cx, cz, col);
+            dirtyChunks.remove(new ChunkPos(cx, cz));
+        }
+        return true;
     }
 
     /** 청크 하나를 저장하고 내린다. 유휴 정리·플러그인 unloadChunk 가 같이 쓴다. */

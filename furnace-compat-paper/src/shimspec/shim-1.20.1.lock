@@ -780,6 +780,10 @@ A	net/minecraft/server/packs/resources/IoSupplier	Ljava/lang/FunctionalInterface
 M	net/minecraft/server/packs/resources/IoSupplier	get	()Ljava/lang/Object;	1025	()TT;
 C	net/minecraft/server/packs/resources/PreparableReloadListener	1537	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/server/packs/resources/PreparableReloadListener
+M	net/minecraft/server/packs/resources/PreparableReloadListener	reload	(Lnet/minecraft/server/packs/resources/PreparableReloadListener$PreparationBarrier;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/util/profiling/ProfilerFiller;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	1025	(Lnet/minecraft/server/packs/resources/PreparableReloadListener$PreparationBarrier;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;Lnet/minecraft/util/profiling/ProfilerFiller;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture<Ljava/lang/Void;>;
+C	net/minecraft/server/packs/resources/PreparableReloadListener$PreparationBarrier	1537	java/lang/Object	-	-	1545	paper-server-1.20.1
+Q	net/minecraft/server/packs/resources/PreparableReloadListener$PreparationBarrier
+M	net/minecraft/server/packs/resources/PreparableReloadListener$PreparationBarrier	wait	(Ljava/lang/Object;)Ljava/util/concurrent/CompletableFuture;	1025	<T:Ljava/lang/Object;>(TT;)Ljava/util/concurrent/CompletableFuture<TT;>;
 C	net/minecraft/server/packs/resources/Resource	33	java/lang/Object	-	-	-	paper-server-1.20.1
 Q	net/minecraft/server/packs/resources/Resource
 M	net/minecraft/server/packs/resources/Resource	<init>	(Lnet/minecraft/server/packs/PackResources;Lnet/minecraft/server/packs/resources/IoSupplier;)V	1	(Lnet/minecraft/server/packs/PackResources;Lnet/minecraft/server/packs/resources/IoSupplier<Ljava/io/InputStream;>;)V
@@ -3904,6 +3908,19 @@ F	net/minecraft/world/inventory/RecipeBookType	CRAFTING	Lnet/minecraft/world/inv
 F	net/minecraft/world/inventory/RecipeBookType	FURNACE	Lnet/minecraft/world/inventory/RecipeBookType;	16409	-
 F	net/minecraft/world/inventory/RecipeBookType	SMOKER	Lnet/minecraft/world/inventory/RecipeBookType;	16409	-
 C	net/minecraft/world/inventory/RecipeHolder	1537	java/lang/Object	-	-	-	paper-server-1.20.1
+C	net/minecraft/world/inventory/ResultContainer	33	java/lang/Object	net/minecraft/world/Container,net/minecraft/world/inventory/RecipeHolder	-	-	paper-server-1.20.1
+Q	net/minecraft/world/inventory/ResultContainer
+M	net/minecraft/world/inventory/ResultContainer	<init>	()V	1	-
+M	net/minecraft/world/inventory/ResultContainer	clearContent	()V	1	-
+M	net/minecraft/world/inventory/ResultContainer	getContainerSize	()I	1	-
+M	net/minecraft/world/inventory/ResultContainer	getContents	()Ljava/util/List;	1	()Ljava/util/List<Lnet/minecraft/world/item/ItemStack;>;
+M	net/minecraft/world/inventory/ResultContainer	getItem	(I)Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/inventory/ResultContainer	getRecipeUsed	()Lnet/minecraft/world/item/crafting/Recipe;	1	()Lnet/minecraft/world/item/crafting/Recipe<*>;
+M	net/minecraft/world/inventory/ResultContainer	isEmpty	()Z	1	-
+M	net/minecraft/world/inventory/ResultContainer	removeItem	(II)Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/inventory/ResultContainer	removeItemNoUpdate	(I)Lnet/minecraft/world/item/ItemStack;	1	-
+M	net/minecraft/world/inventory/ResultContainer	setItem	(ILnet/minecraft/world/item/ItemStack;)V	1	-
+M	net/minecraft/world/inventory/ResultContainer	setRecipeUsed	(Lnet/minecraft/world/item/crafting/Recipe;)V	1	(Lnet/minecraft/world/item/crafting/Recipe<*>;)V
 C	net/minecraft/world/inventory/ShulkerBoxMenu	33	net/minecraft/world/inventory/AbstractContainerMenu	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/inventory/Slot	33	java/lang/Object	-	-	-	paper-server-1.20.1
 C	net/minecraft/world/inventory/SmithingMenu	33	net/minecraft/world/inventory/ItemCombinerMenu	-	-	-	paper-server-1.20.1

@@ -7,18 +7,18 @@ import org.bukkit.block.data.Waterlogged;
 public interface Candle extends Lightable, Waterlogged {
 
     default int getCandles() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("candles");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("candles");
     }
 
     default void setCandles(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("candles", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("candles", value);
     }
 
     default int getMaximumCandles() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("candles");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("candles");
     }
 
     default int getMinimumCandles() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).minProp("candles");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).minProp("candles");
     }
 }

@@ -6,10 +6,10 @@ import org.bukkit.block.data.Directional;
 public interface Piston extends Directional {
 
     default boolean isExtended() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("extended");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("extended");
     }
 
     default void setExtended(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("extended", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("extended", value);
     }
 }

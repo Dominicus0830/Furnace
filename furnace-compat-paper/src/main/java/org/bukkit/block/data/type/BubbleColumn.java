@@ -6,10 +6,10 @@ import org.bukkit.block.data.BlockData;
 public interface BubbleColumn extends BlockData {
 
     default boolean isDrag() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("drag");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("drag");
     }
 
     default void setDrag(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("drag", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("drag", value);
     }
 }

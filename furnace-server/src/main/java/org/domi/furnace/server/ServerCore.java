@@ -177,7 +177,7 @@ public final class ServerCore {
             // Paper: 새 명령 트리를 만든 뒤 LifecycleEvents.COMMANDS 를 RELOAD 로 다시 부르고, 끝에 ServerResourcesReloadedEvent — 전역 스레드
             if (pluginHost != null) scheduler.global().execute(() -> pluginHost.pluginsImpl().dataPacksReloaded());
             reloadPlayerResources(dp);
-            if (pluginHost != null) scheduler.global().execute(() -> events().call(new org.domi.furnace.api.event.server.DataPacksReloadedEvent(cause)));
+            if (pluginHost != null && cause != null) scheduler.global().execute(() -> events().call(new org.domi.furnace.api.event.server.DataPacksReloadedEvent(cause)));
         });
     }
 
@@ -944,6 +944,17 @@ public final class ServerCore {
     public void tickProgress(long nanos) {
         long now = System.nanoTime();
         tickProgressAt = nanos - now > 0 ? now : nanos;
+    }
+
+    /** 켜져 있는 감시자(max-tick-time 이 꺼져 있으면 null). */
+    private volatile ServerWatchdog watchdog;
+
+    void watchdog(ServerWatchdog running) { watchdog = running; }
+
+    /** 플러그인이 감시 한도를 바꾼다(0 이하면 감시를 끝낸다). 운영자가 꺼 둔 감시는 켜지 않는다. 아무 스레드. */
+    public void watchdogLimit(long millis) {
+        var w = watchdog;
+        if (w != null) w.limit(millis);
     }
 
     /** 멈춘 시간에서 플러그인이 알린 시각 앞의 것을 뺀다. */

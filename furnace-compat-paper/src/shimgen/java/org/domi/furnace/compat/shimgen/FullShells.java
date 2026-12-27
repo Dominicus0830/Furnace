@@ -187,6 +187,7 @@ public final class FullShells {
         SigTable vanilla = SigTable.read(vanillaTable);
         Map<String, byte[]> whole = WholeClasses.read(System.getProperty(BodyCopies.PAPER_JAR_PROP, ""));
         Existing existing = new Existing(existingRoots);
+        whole.keySet().removeIf(existing::has);   // 손으로 쓴 클래스가 먼저다
         existing.whole.putAll(whole);
         FullShells g = new FullShells(paper, vanilla, SigTable.read(apiTable), existing);
         if (fillPath != null) {
@@ -492,7 +493,7 @@ public final class FullShells {
         for (String inner : nestedShells) innerClass(cw, inner);
         if (n.indexOf('$') > 0 && isAnonymousOrLocal(n)) cw.visitOuterClass(n.substring(0, n.lastIndexOf('$')), null, null);
         // 클래스 표지: 껍데기임(없는 이벤트 처리기 건너뛰기 등), NMS 밖 범위에 값 없는 필드가 있으면 초기화 덫 표시(Class.forName 다리가 "없음"으로 바꿈)
-        boolean trapInit = scope.get(n) != Scope.NMS && !pureMath(n) && hasShellField(n, t, isEnum, cf);
+        boolean trapInit = !judgedPerMember(n) && hasShellField(n, t, isEnum, cf);
         org.objectweb.asm.AnnotationVisitor ca = cw.visitAnnotation(SHELL_MEMBER, false);
         if (trapInit) ca.visit("initTrap", Boolean.TRUE);
         ca.visitEnd();
@@ -504,7 +505,7 @@ public final class FullShells {
         }
         Set<String> finals = isInterface(access) ? Set.of() : existing.finalMethodsAbove(c.superName(), this);
         boolean madeConcrete = isEnum && (c.access() & Opcodes.ACC_ABSTRACT) != 0;
-        // NMS 밖 범위(Bukkit API·Paper 내부·Mojang)는 연결기 덫이 필드 참조를 보지 않는다(플러그인 클래스를 다 바꾸지 않으려고 NMS 이름이 든 클래스만 변환).
+        // NMS·Paper 내부 밖 범위(Bukkit API·Mojang)는 연결기 덫이 필드 참조를 보지 않는다(플러그인 클래스를 다 바꾸지 않으려고 NMS 이름이 든 클래스만 변환).
         // 값 없는 필드가 있으면 클래스 초기화에서 던진다 — 필드가 조용히 null/0 을 주지 않게, 예전의 "클래스 없음"처럼 크게 실패하고 계측에 센다.
         if (trapInit) initTrapped++;
         curTrap = trapInit;
@@ -984,9 +985,18 @@ public final class FullShells {
                 || n.equals("com/mojang/math/Axis") || n.equals("com/mojang/math/Divisor");
     }
 
-    /** 이 껍데기의 클래스 초기화가 던지는가(NMS 밖 범위 + 값 없는 필드). shell() 과 같은 판단. */
+    /**
+     * 값 없는 필드를 클래스 초기화 덫 대신 멤버 단위로 막는 클래스인가. 그 필드를 만지는 몸통은 BodyCopies 가 막고, 플러그인이 바로 읽는 자리는 연결기(NmsSymbols#linkJudged),
+     * 리플렉션은 NmsReflect 가 던진다. Paper 내부도 2026-12-27 부터(클래스 하나에 값 없는 필드가 하나만 있어도 멀쩡한 메서드까지 모두 던졌다: 1.20.1 에서 약 1,400개).
+     */
+    private boolean judgedPerMember(String n) {
+        Scope s = scope.get(n);
+        return s == Scope.NMS || s == Scope.PAPER_INTERNAL || pureMath(n);
+    }
+
+    /** 이 껍데기의 클래스 초기화가 던지는가(멤버 단위로 막지 않는 범위 + 값 없는 필드). shell() 과 같은 판단. */
     boolean initTraps(String n) {
-        if (!shells.contains(n) || scope.get(n) == Scope.NMS || pureMath(n)) return false;
+        if (!shells.contains(n) || judgedPerMember(n)) return false;
         SigTable.Cls c = decl(n);
         boolean isEnum = (c.access() & Opcodes.ACC_ENUM) != 0 && !isInterface(c.access());
         return hasShellField(n, table(n), isEnum, fills.of(n));
