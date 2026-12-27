@@ -505,6 +505,12 @@ public final class GenHooks {
         }
 
         @Override
+        public java.util.List<org.domi.furnace.api.nbt.NbtCompound> takeEntities() {
+            open();
+            return view.takeEntityNbt().stream().map(org.domi.furnace.server.plugin.ApiNbt::toApi).toList();
+        }
+
+        @Override
         public int highestBlockY(int x, int z) {
             open();
             if (!canRead(x, view.minY(), z)) return view.minY() - 1;

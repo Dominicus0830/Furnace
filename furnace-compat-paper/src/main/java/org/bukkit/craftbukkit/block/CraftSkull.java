@@ -156,6 +156,35 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     @SuppressWarnings("deprecation")
     public void setSkullType(SkullType skullType) { throw new UnsupportedOperationException("Must change block type"); }
 
+    /** Paper load(SkullBlockEntity): 블록 엔티티의 지금 값을 이 상태에 싣는다. */
+    public void load(net.minecraft.world.level.block.entity.SkullBlockEntity skull) {
+        NbtCompound n = snapshotNbt();
+        n.clear();
+        var now = (NbtCompound) net.minecraft.nbt.NbtBridge.toFurnace(skull.saveWithFullMetadata());
+        for (String key : now.keys()) n.put(key, now.get(key));
+        profile = n.get("SkullOwner") instanceof NbtCompound owner ? ProfileValue.fromNbt(owner) : null;
+        noteBlockSound = n.get("note_block_sound") instanceof String s ? NamespacedKey.fromString(s) : null;
+    }
+
+    /** Paper applyTo(SkullBlockEntity): 이 상태의 값을 블록 엔티티에 싣는다(월드에 반영은 부른 쪽). */
+    public void applyTo(net.minecraft.world.level.block.entity.SkullBlockEntity skull) {
+        skull.load(getSnapshotNBT());
+        // 바닐라 load 는 SkullOwner 가 없으면 옛 주인을 남긴다
+        if (getSkullType() == SkullType.PLAYER && profile == null) skull.owner = null;
+    }
+
+    /** Paper getSkullType(SkullType): 옛 머리 데이터 값(PIGLIN 은 Paper 처럼 0). */
+    @SuppressWarnings("deprecation")
+    static int getSkullType(SkullType type) {
+        // enum switch 는 Paper 와 이름이 같은 합성 클래스(CraftSkull$1)를 만든다 — if 사슬로
+        if (type == SkullType.WITHER) return 1;
+        if (type == SkullType.ZOMBIE) return 2;
+        if (type == SkullType.PLAYER) return 3;
+        if (type == SkullType.CREEPER) return 4;
+        if (type == SkullType.DRAGON) return 5;
+        return 0;
+    }
+
     // ------------------------------------------------------------------ 사본에 적기
 
     /**

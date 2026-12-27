@@ -71,4 +71,7 @@ public interface DecorationRegion {
      * 청크가 올라올 때 엔티티가 된다). 쓰기 영역 밖이면 false.
      */
     default boolean addEntity(org.domi.furnace.api.nbt.NbtCompound entity) { throw new UnsupportedOperationException("addEntity"); }
+
+    /** 둘레 3×3 청크에 이미 담긴 생성 엔티티 NBT 를 꺼낸다(청크에서는 빠진다 — 남길 것은 {@link #addEntity} 로 다시 담는다). */
+    default java.util.List<org.domi.furnace.api.nbt.NbtCompound> takeEntities() { throw new UnsupportedOperationException("takeEntities"); }
 }

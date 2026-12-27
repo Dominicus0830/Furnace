@@ -63,6 +63,14 @@ public final class CompatTags {
         return new io.papermc.paper.CraftGameEventTag(kind, key);
     }
 
+    /** NMS 레지스트리 id("minecraft:block" 등)의 종류 — Paper CraftTag 생성자용. */
+    public static Kind kindOfRegistry(String vanillaRegistry) {
+        for (Kind k : new Kind[] {BLOCKS, ITEMS, FLUIDS, ENTITY_TYPES, GAME_EVENTS}) {
+            if (k.vanillaRegistry.equals(vanillaRegistry)) return k;
+        }
+        throw new IllegalArgumentException("No Bukkit tag registry for " + vanillaRegistry);
+    }
+
     private static Kind kind(String registry, Class<?> clazz) {
         if (registry == null) throw new IllegalArgumentException("registry cannot be null");
         if (clazz == null) throw new IllegalArgumentException("Class clazz cannot be null");

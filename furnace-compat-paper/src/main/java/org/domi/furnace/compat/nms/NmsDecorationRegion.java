@@ -92,6 +92,19 @@ public final class NmsDecorationRegion implements DecorationRegion {
     @Override public int height(GenerationHeightmap heightmap, int x, int z) { return level.getHeight(Heightmap.Types.valueOf(heightmap.name()), x, z); }
 
     @Override
+    public java.util.List<NbtCompound> takeEntities() {
+        var out = new java.util.ArrayList<NbtCompound>();
+        for (int x = center.x - 1; x <= center.x + 1; x++) {
+            for (int z = center.z - 1; z <= center.z + 1; z++) {
+                if (!(level.getChunk(x, z) instanceof net.minecraft.world.level.chunk.ProtoChunk chunk)) continue;
+                for (CompoundTag tag : chunk.getEntities()) out.add(tag.furnace());
+                chunk.getEntities().clear();
+            }
+        }
+        return out;
+    }
+
+    @Override
     public int highestBlockY(int x, int z) {
         for (int y = maxY(); y >= minY(); y--) if (!level.getBlockState(new BlockPos(x, y, z)).isAir()) return y;
         return minY() - 1;

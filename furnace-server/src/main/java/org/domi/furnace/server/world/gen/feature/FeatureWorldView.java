@@ -334,6 +334,25 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
         return false;
     }
 
+    /** 쓰기 범위(둘레 3×3 청크)에 담아 둔 생성 엔티티를 꺼낸다(청크 목록은 비운다). */
+    public java.util.List<org.domi.furnace.server.net.io.nbt.NbtCompound> takeEntityNbt() {
+        var out = new java.util.ArrayList<org.domi.furnace.server.net.io.nbt.NbtCompound>();
+        if (gridCols == null) {
+            out.addAll(col.generatedEntities());
+            col.clearGeneratedEntities();
+            return out;
+        }
+        for (int x = cx - 1; x <= cx + 1; x++) {
+            for (int z = cz - 1; z <= cz + 1; z++) {
+                ChunkColumn c = inWriteRange(x, z) ? cell(x, z) : null;
+                if (c == null) continue;
+                out.addAll(c.generatedEntities());
+                c.clearGeneratedEntities();
+            }
+        }
+        return out;
+    }
+
     /** 완성된 엔티티 NBT(Pos 포함)를 그 위치의 청크에 남긴다(구조물 템플릿 엔티티). */
     public void addEntityNbt(org.domi.furnace.server.net.io.nbt.NbtCompound nbt, double x, double z) {
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);

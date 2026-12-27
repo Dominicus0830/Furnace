@@ -1,5 +1,5 @@
-// Paper 1.21.1 CraftLegacy.toLegacyData 표 — 블록 상태 → 옛 데이터 값(0..15).
-// 표(legacy-data.tsv: 블록, 속성 문자열, 값)는 Paper 1.21.1 빌드 133 을 띄워 상태마다 뽑은 것 중 0 이 아닌 2,336줄이다. 표에 없는 상태는 0(Paper 도 같다).
+// Paper 1.20.1 CraftLegacy.toLegacyData 표 — 블록 상태 → 옛 데이터 값(0..15).
+// 표(legacy-data.tsv: 블록, 속성 문자열, 값)는 Paper 를 띄워 상태마다 뽑은 것 중 0 이 아닌 2,336줄이다. 표에 없는 상태는 0(Paper 도 같다).
 package org.domi.furnace.compat.paper;
 
 import java.io.BufferedReader;

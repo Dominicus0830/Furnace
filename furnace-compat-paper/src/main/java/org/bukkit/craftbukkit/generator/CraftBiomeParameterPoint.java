@@ -12,6 +12,19 @@ public class CraftBiomeParameterPoint implements BiomeParameterPoint {
 
     private CraftBiomeParameterPoint(Climate c) { this.c = c; }
 
+    /** Paper: NMS 기후 샘플러와 그 칸의 목표 점. */
+    public static BiomeParameterPoint createBiomeParameterPoint(net.minecraft.world.level.biome.Climate.Sampler sampler,
+            net.minecraft.world.level.biome.Climate.TargetPoint point) {
+        return new CraftBiomeParameterPoint(org.domi.furnace.compat.nms.NmsSamplerClimate.of(sampler,
+                point.temperature(), point.humidity(), point.continentalness(), point.erosion(), point.depth(), point.weirdness()));
+    }
+
+    /** Paper 생성자 모양(값은 양자화를 푼 것). */
+    private CraftBiomeParameterPoint(net.minecraft.world.level.biome.Climate.Sampler sampler, double temperature, double humidity,
+            double continentalness, double erosion, double depth, double weirdness) {
+        this(org.domi.furnace.compat.nms.NmsSamplerClimate.of(sampler, temperature, humidity, continentalness, erosion, depth, weirdness));
+    }
+
     @Override public double getTemperature() { return c.value(Climate.Parameter.TEMPERATURE); }
     @Override public double getMaxTemperature() { return c.max(Climate.Parameter.TEMPERATURE); }
     @Override public double getMinTemperature() { return c.min(Climate.Parameter.TEMPERATURE); }

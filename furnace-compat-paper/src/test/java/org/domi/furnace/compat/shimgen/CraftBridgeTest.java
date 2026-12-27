@@ -49,10 +49,8 @@ class CraftBridgeTest {
     static final Set<String> THROWING_ROOTS = Set.of(
             "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/structure/CraftStructure", "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
             "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
-            "org/bukkit/craftbukkit/generator/CraftChunkData",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern",
-            "org/bukkit/craftbukkit/tag/CraftTag",
             // 데이터 팩 보기(Paper 는 NMS Pack·PackRepository 핸들 — Furnace 는 Furnace.dataPacks() 의 값 사본이라 핸들이 없다)
             "org/bukkit/craftbukkit/packs/CraftDataPack", "org/bukkit/craftbukkit/packs/CraftDataPackManager");
     /**

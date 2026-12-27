@@ -59,6 +59,28 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
     /** 소환해 둔 엔티티(Paper entities) — populate 가 다 끝나면 {@link #saveEntities} 가 청크에 넣는다. 생성 스레드 하나만 쓴다. */
     private final List<net.minecraft.world.entity.Entity> entities = new java.util.ArrayList<>();
 
+    private boolean entitiesLoaded;
+    /** 읽어 온 엔티티 중 영역 상자 밖의 것 — 그대로 되돌려 놓는다. */
+    private final List<org.domi.furnace.api.nbt.NbtCompound> outsideEntities = new java.util.ArrayList<>();
+
+    /** Paper loadEntities: 둘레 3×3 청크에 이미 담긴 생성 엔티티(구조물 등)를 객체로 읽어 온다. 청크에서는 빼고 {@link #saveEntities} 가 다시 담는다. */
+    public void loadEntities() {
+        if (entitiesLoaded) return;
+        var level = ((org.bukkit.craftbukkit.CraftWorld) world).getHandle();
+        for (var tag : h().takeEntities()) {
+            var made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(tag), level).orElse(null);
+            if (made != null && contains(made.getX(), made.getY(), made.getZ())) entities.add(made);
+            else outsideEntities.add(tag);
+        }
+        entitiesLoaded = true;
+    }
+
+    /** Paper getNMSEntities: 이미 있던 것과 소환해 둔 것의 사본. */
+    public java.util.Collection<net.minecraft.world.entity.Entity> getNMSEntities() {
+        loadEntities();
+        return new java.util.ArrayList<>(entities);
+    }
+
     /**
      * Paper CraftLimitedRegion#saveEntities(끊기 전): 살아 있는 소환 엔티티마다 addFreshEntityWithPassengers — 생성 중 청크에 NBT 로 담긴다.
      * 영역 밖으로 옮겨 놓았으면 Paper 처럼 IllegalStateException.
@@ -72,6 +94,9 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
             if (!d.addEntity(tag.furnace())) throw new IllegalStateException("Entity " + e + " is not in the region");
         }
         entities.clear();
+        for (var tag : outsideEntities) d.addEntity(tag);
+        outsideEntities.clear();
+        entitiesLoaded = false;
     }
 
     // ------------------------------------------------------------------ 엔티티 소환(Paper CraftRegionAccessor#spawn → CraftLimitedRegion#addEntityToWorld)
