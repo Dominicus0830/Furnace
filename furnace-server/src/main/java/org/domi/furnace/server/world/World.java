@@ -1397,13 +1397,17 @@ public final class World {
         SpawnTicket next = new SpawnTicket(Math.floorDiv(sp.x(), 16), Math.floorDiv(sp.z(), 16), SPAWN_TICKET_DISTANCE);
         spawnTicket = next;   // 옛 티켓은 그냥 없어진다 — 그 청크는 구독자·다른 티켓이 없으면 퇴출 유예 뒤 내려간다
         if (unloaded) return;
-        for (int dz = -SPAWN_TICKET_DISTANCE; dz <= SPAWN_TICKET_DISTANCE; dz++) {
-            for (int dx = -SPAWN_TICKET_DISTANCE; dx <= SPAWN_TICKET_DISTANCE; dx++) {
-                ChunkPos cp = new ChunkPos(next.cx() + dx, next.cz() + dz);
-                try {
-                    runAtChunk(cp, r -> r.loadChunk(cp));
-                } catch (RuntimeException e) {   // 닫히는 중
-                    log.debug("스폰 청크 {} 올리기 실패", cp, e);
+        // 가운데부터 바깥 고리로 — 바닐라도 티켓 레벨이 낮은(가까운) 청크를 먼저 만든다. 한 변이 23청크라, 구석부터 만들면 막 접속한 플레이어의 발밑이 뒤로 밀린다
+        for (int ring = 0; ring <= SPAWN_TICKET_DISTANCE; ring++) {
+            for (int dz = -ring; dz <= ring; dz++) {
+                int step = Math.abs(dz) == ring ? 1 : Math.max(1, 2 * ring);
+                for (int dx = -ring; dx <= ring; dx += step) {
+                    ChunkPos cp = new ChunkPos(next.cx() + dx, next.cz() + dz);
+                    try {
+                        runAtChunk(cp, r -> r.loadChunk(cp));
+                    } catch (RuntimeException e) {   // 닫히는 중
+                        log.debug("스폰 청크 {} 올리기 실패", cp, e);
+                    }
                 }
             }
         }
