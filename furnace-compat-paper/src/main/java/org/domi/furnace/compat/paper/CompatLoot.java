@@ -65,7 +65,7 @@ public final class CompatLoot {
             public long nextRefill() { return EntityStates.read(e.furnaceHandle(), vs, org.domi.furnace.api.entity.VehicleState::lootNextRefill, -1L, "LootableInventory#getNextRefill"); }
 
             public long setNextRefill(long at) {   // 이전 값이 필요하다 — 소유 스레드에서(읽기와 같은 규칙)
-                return EntityStates.read(e.furnaceHandle(), vs, s -> s.setLootNextRefill(at), -1L, "LootableInventory#setNextRefill");
+                return EntityStates.change(e.furnaceHandle(), vs, s -> s.setLootNextRefill(at), -1L, "LootableInventory#setNextRefill");
             }
 
             public Long lastLooted(java.util.UUID p) { return EntityStates.read(e.furnaceHandle(), vs, s -> s.lootLastLooted(p), null, "LootableInventory#getLastLooted"); }

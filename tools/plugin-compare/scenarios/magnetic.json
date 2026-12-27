@@ -1,6 +1,6 @@
 {"name": "magnetic", "plugins": ["magnetic"], "steps": [
   {"console": "setblock 4 -60 0 diamond_block"},
-  {"console": "give Tester diamond_pickaxe"},
+  {"console": "give Tester diamond_pickaxe{Enchantments:[{id:\"telekinesis:telekinesis\",lvl:1}]}"},
   {"hold": 0},
   {"dig": [4, -60, 0], "wait": 3000},
   {"console": "summon zombie 3 -60 0 {NoAI:1b,Health:1f}", "wait": 2500},

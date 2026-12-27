@@ -23,6 +23,8 @@ public abstract class EntityOverrides {
     public static final int DISMOUNTS_UNDERWATER = 1 << 5;
     /** 바닐라 {@code Entity#hurt(DamageSource, float)} — 모든 피해의 입구. 인자는 {@link Hurt} 하나. */
     public static final int HURT = 1 << 6;
+    /** 바닐라 {@code Entity#canChangeDimensions()} — 차원문(네더·엔드·게이트웨이)에 들 수 있는가. */
+    public static final int CAN_CHANGE_DIMENSIONS = 1 << 7;
 
     /**
      * 피해 한 번(바닐라 {@code DamageSource} + 양). 걸개 쪽에서 서버가 만들고, {@code DefaultCall(HURT, [Hurt])} 로 되돌아온다.
@@ -71,6 +73,9 @@ public abstract class EntityOverrides {
 
     /** 플러그인의 {@code dismountsUnderwater()}. */
     public abstract boolean dismountsUnderwater();
+
+    /** 플러그인의 {@code canChangeDimensions()}. */
+    public abstract boolean canChangeDimensions();
 
     /** 플러그인의 {@code hurt(DamageSource, float)}. */
     public abstract boolean hurt(Hurt hurt);

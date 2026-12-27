@@ -26,7 +26,10 @@ public final class CollisionExemptionSet extends AbstractSet<UUID> {
 
     private Set<UUID> now() { return values(LivingValues::collisionExemptions, Set.of()); }
 
-    private boolean set(UUID id, boolean exempt) { return values(s -> s.setCollisionExempt(id, exempt), false); }
+    private boolean set(UUID id, boolean exempt) {
+        if (handle instanceof Player p) return p.setCollisionExempt(id, exempt);
+        return EntityStates.change(handle, LivingEntityState.class, s -> s.setCollisionExempt(id, exempt), false, "LivingEntity#getCollidableExemptions");
+    }
 
     @Override
     public int size() { return now().size(); }

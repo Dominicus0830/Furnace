@@ -41,7 +41,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
 
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
-        if (entity.canUsePortal(false) && insideShape(entity.boundingBox(), pos)) entity.enterEndPortal(this, pos);
+        if (entity.canUsePortalEntry() && insideShape(entity.boundingBox(), pos)) entity.enterEndPortal(this, pos);
     }
 
     /** 이 레벨에서 포털이 보내는 차원(엔드면 오버월드, 그 밖은 엔드). */

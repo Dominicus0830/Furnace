@@ -5171,15 +5171,33 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             }
         }
 
+        /** 플레이어가 도착하기를 기다린 횟수(줄을 도는 차례만 만진다). */
+        private int transitTries;
+
+        /**
+         * 플레이어가 region 을 옮기는 중이거나 아직 첫 region 에 들어가지 않았다: 새 region 이 받은 뒤에 차례를 잇는다(scheduled 는 참으로 둔다). 편입은 보통 바로 뒤에 줄 서 있거나 떠나는
+         * region 의 이번 틱 끝에 온다.
+         */
+        private void awaitArrival() {
+            Runnable again = () -> { scheduled.set(false); schedule(); };
+            if (transitTries++ == 0) again.run();
+            else java.util.concurrent.CompletableFuture.delayedExecutor(LINE_TRANSIT_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS).execute(again);
+        }
+
         /** 한 차례: 지금 region 에서 차례로 돌린다. 다른 region 으로 넘긴 작업이 있으면 그 끝까지 멈췄다가 다음 차례를 보낸다. */
         private void drain(org.domi.furnace.server.world.Region region) {
             Player p = owner;
             if (p != null && region.ownsPlayer(p)) try {
+                transitTries = 0;
                 p.runOwnerTasks();   // 이 패킷들보다 먼저 미뤄 둔 플러그인 쓰기부터 — 창 클릭이 그 앞을 지나 옛 칸을 옮기지 않게
             } catch (Throwable e) {
                 log.warn(Lang.t("net.inventory-row-failed", p.name()), e);
             }
             for (int n = 0; n < LINE_BATCH; n++) {
+                if (p != null && p.inTransitFrom(region) && transitTries < (p.hasEntered() ? LINE_TRANSIT_TRIES : LINE_JOIN_TRIES)) {
+                    awaitArrival();
+                    return;
+                }
                 LineTask t = queue.poll();
                 if (t == null) break;
                 java.util.concurrent.CompletableFuture<?> wait = null;
@@ -5197,6 +5215,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             schedule();
         }
     }
+
+    /** region 을 옮기는 플레이어를 기다리는 간격과 횟수(2초) — 넘으면 갇힌 것으로 보고 그 자리의 region 에서 돌린다. */
+    private static final long LINE_TRANSIT_WAIT_MS = 5L;
+    private static final int LINE_TRANSIT_TRIES = 400;
+    /** 접속한 플레이어가 첫 region 에 들어가기를 기다리는 횟수(30초 — 스폰 청크를 만드는 동안). */
+    private static final int LINE_JOIN_TRIES = 6_000;
 
     /** 인벤토리 줄 한 차례에 돌리는 작업 수 상한(넘으면 다음 차례로 — region 의 다른 작업을 굶기지 않게). */
     private static final int LINE_BATCH = 256;

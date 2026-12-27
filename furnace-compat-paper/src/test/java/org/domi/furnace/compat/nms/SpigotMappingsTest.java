@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 /** H7d: Spigot → Mojang 대응표 읽기와 이름 찾기(가짜 표, {@link SpigotMappingsFixture}). */
 class SpigotMappingsTest {
@@ -129,6 +131,41 @@ class SpigotMappingsTest {
         assertEquals("tickCount", r.mapFieldName("spig/Gen", "af", "I"), "물려받은 NMS 필드");
         SpigotRemapper noHeads = new SpigotRemapper(m, NmsSymbols.RUNTIME, own);
         assertEquals("l", noHeads.mapMethodName("spig/Gen", "l", "()V"), "jar 머리를 모르면 전과 같이 그대로");
+    }
+
+    /** Spigot 에서는 u()(Vec3i.getX)와 다른 플러그인 getX() { return u(); } 는 이름을 바꾸면 겹친다 — 그 안의 호출은 상위 몸통으로. */
+    @Test
+    void callsShadowedByThePluginsOwnMethodGoToTheSuperclass() throws IOException {
+        SpigotMappings m = SpigotMappingsFixture.parse();
+        Map<String, NmsSymbols.ClassHead> heads = Map.of("spig/Pos", new NmsSymbols.ClassHead("net/minecraft/core/BaseBlockPosition", List.of(), Set.of()));
+        SpigotRemapper r = new SpigotRemapper(m, NmsSymbols.RUNTIME, heads.keySet(), heads::get);
+        org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
+        w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "spig/Pos", null, "net/minecraft/core/BaseBlockPosition", null);
+        MethodVisitor mv = w.visitMethod(Opcodes.ACC_PUBLIC, "getX", "()I", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "spig/Pos", "u", "()I", false);
+        mv.visitInsn(Opcodes.POP);
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "spig/Pos", "v", "()I", false);
+        mv.visitInsn(Opcodes.IRETURN);
+        mv.visitMaxs(1, 1);
+        mv.visitEnd();
+        w.visitEnd();
+        List<String> calls = new java.util.ArrayList<>();
+        org.objectweb.asm.ClassReader reader = new org.objectweb.asm.ClassReader(w.toByteArray());
+        reader.accept(SpigotShadowedSupers.wrap(reader, new org.objectweb.asm.commons.ClassRemapper(new org.objectweb.asm.ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String called, String desc, boolean itf) {
+                        calls.add((opcode == Opcodes.INVOKESPECIAL ? "super " : "virtual ") + owner + '.' + called);
+                    }
+                };
+            }
+        }, r), r), 0);
+        assertEquals(List.of("super net/minecraft/core/Vec3i.getX", "virtual spig/Pos.getY"), calls);
     }
 
     @Test

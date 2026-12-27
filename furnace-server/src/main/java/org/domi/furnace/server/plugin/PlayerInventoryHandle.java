@@ -33,6 +33,7 @@ final class PlayerInventoryHandle implements org.domi.furnace.api.inventory.Inve
     @Override
     public CompletableFuture<ItemStack> get(int slot) {
         if (slot < 0 || slot >= SIZE) return CompletableFuture.failedFuture(new IndexOutOfBoundsException("slot " + slot));
+        p.claimForItemRead();
         return CompletableFuture.completedFuture(ApiConvert.item(p.inventory().get(PlayerInventory.windowSlot(slot)), items()));
     }
 
@@ -111,6 +112,7 @@ final class PlayerInventoryHandle implements org.domi.furnace.api.inventory.Inve
 
     @Override
     public CompletableFuture<List<ItemStack>> contents() {
+        p.claimForItemRead();
         List<ItemStack> out = new ArrayList<>(SIZE);
         for (int i = 0; i < SIZE; i++) out.add(ApiConvert.item(p.inventory().get(PlayerInventory.windowSlot(i)), items()));
         return CompletableFuture.completedFuture(out);

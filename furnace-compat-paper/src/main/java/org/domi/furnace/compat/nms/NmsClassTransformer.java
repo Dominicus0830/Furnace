@@ -202,7 +202,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         String missingCtor = null;
         if (craftSuper != null) {
             pre = new org.objectweb.asm.tree.ClassNode();
-            reader.accept(new ClassRemapper(pre, remapper), 0);
+            reader.accept(SpigotShadowedSupers.wrap(reader, new ClassRemapper(pre, remapper), sp), 0);
             missingCtor = NmsLinker.missingCraftSuperConstructor(pre, craftSuper, symbols);
         }
         // Field.setLong·setDouble 걸개는 값(범주 2)을 지역 변수 하나에 잠시 둔다 — 그 메서드의 원래 maxLocals 뒤 칸(이름·서술자는 이름을 바꾼 뒤)
@@ -210,7 +210,7 @@ public final class NmsClassTransformer implements ClassTransformer {
         ClassVisitor chain = new ReflectionRewriter(writer, changed, plugin, members, spigotMembers, names, options.versionedPackage(), symbols.hasRedirects(), wideLocals);
         if (linkable || spigotMembers) chain = new NmsLinker(chain, symbols, plugin, own, changed, 2, missingCtor, heads.with(files));
         if (pre != null) pre.accept(chain);
-        else reader.accept(new ClassRemapper(chain, remapper), 0);
+        else reader.accept(SpigotShadowedSupers.wrap(reader, new ClassRemapper(chain, remapper), sp), 0);
         if (!changed[0] && !changed[1] && !changed[2] && !changed[3]) return null;
         if (changed[0] && announced.compareAndSet(false, true)) {
             LOG.info(CompatLang.t("compat.nms-version-suffix", plugin, CraftNames.VERSION));

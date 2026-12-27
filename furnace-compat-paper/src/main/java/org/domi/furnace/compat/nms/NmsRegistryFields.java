@@ -41,6 +41,14 @@ final class NmsRegistryFields {
         }
     }
 
+    /** 껍데기의 동작 없는 필드라도 {@link NmsMappedRegistry} 가 따르는 것(리플렉션으로 읽고 써도 된다): 얼림 표지와 아래에서 거울로 채우는 목록. */
+    static boolean honored(String name) {
+        return switch (name) {
+            case "frozen", "byLocation", "byValue", "byKey", "byId", "toId", "tags" -> true;
+            default -> false;
+        };
+    }
+
     static <T> void install(NmsMappedRegistry<T> r) {
         set(r, "byLocation", new Live<>(r::holdersByLocation));
         set(r, "byValue", new Live<>(r::holdersByValue));

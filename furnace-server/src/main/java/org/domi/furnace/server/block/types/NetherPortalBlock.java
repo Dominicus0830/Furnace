@@ -66,7 +66,7 @@ public class NetherPortalBlock extends BlockBehavior implements Portal {
     /** entityInside: 포털을 쓸 수 있으면 안에 있다고 표시(플레이어는 Region 이 따로 본다). */
     @Override
     public void entityInside(int state, BlockLevel level, Pos pos, Entity entity) {
-        if (entity.canUsePortal(false) && level.gameEvents().entityPortalEnter(entity, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) {
+        if (entity.canUsePortalEntry() && level.gameEvents().entityPortalEnter(entity, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_NETHER)) {
             entity.setAsInsidePortal(this, pos);
         }
     }

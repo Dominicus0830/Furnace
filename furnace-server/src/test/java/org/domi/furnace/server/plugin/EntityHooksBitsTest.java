@@ -18,5 +18,6 @@ class EntityHooksBitsTest {
         assertEquals(EntityOverrides.AFFECTED_BY_FLUIDS, EntityHooks.AFFECTED_BY_FLUIDS);
         assertEquals(EntityOverrides.DISMOUNTS_UNDERWATER, EntityHooks.DISMOUNTS_UNDERWATER);
         assertEquals(EntityOverrides.HURT, EntityHooks.HURT);
+        assertEquals(EntityOverrides.CAN_CHANGE_DIMENSIONS, EntityHooks.CAN_CHANGE_DIMENSIONS);
     }
 }

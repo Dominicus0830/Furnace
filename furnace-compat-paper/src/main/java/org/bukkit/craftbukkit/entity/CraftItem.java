@@ -35,7 +35,7 @@ public class CraftItem extends CraftEntity implements Item {
     /** 호환 모듈 전용: 주인 스레드에서 이 아이템 엔티티의 살아 있는 스택(고치면 엔티티가 바뀐다). NMS {@code ItemEntity#getItem} 도 이것을 준다. */
     public static net.minecraft.world.item.ItemStack furnaceLiveStack(org.domi.furnace.api.entity.Entity handle) {
         org.domi.furnace.api.item.ItemStack now = EntityStates.read(handle, O, org.domi.furnace.api.entity.ObjectState::itemStack, org.domi.furnace.api.item.ItemStack.EMPTY, "Item#getItemStack");
-        return net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> EntityStates.read(handle, O, s -> s.replaceItemStack(expect, next), false, "Item#getItemStack"), now);
+        return net.minecraft.world.item.ItemStack.liveContainerSlot((expect, next) -> EntityStates.change(handle, O, s -> s.replaceItemStack(expect, next), false, "Item#getItemStack"), now);
     }
 
     @Override

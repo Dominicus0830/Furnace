@@ -26,7 +26,7 @@ public class CraftHanging extends org.bukkit.craftbukkit.entity.CraftEntity impl
     public boolean setFacingDirection(BlockFace face, boolean force) {
         int dir = ordinalOf(face);
         if (dir < 0) throw new IllegalArgumentException(String.format("%s is not a valid facing direction", face));
-        return EntityStates.read(furnaceHandle(), O, s -> s.setHangingDirection(dir, force), false, "Hanging#setFacingDirection");
+        return EntityStates.change(furnaceHandle(), O, s -> s.setHangingDirection(dir, force), false, "Hanging#setFacingDirection");
     }
 
     @Override

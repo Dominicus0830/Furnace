@@ -6,3 +6,4 @@
 - **바뀌지 않는 것:** 이미 `furnace.properties` 가 있는 서버는 그 파일의 값 그대로. 바닐라처럼 쓰려면 `config.preset=vanilla`.
 - **플레이에서 달라지는 점:** 바닥 아이템이 2.5칸 안에서 뭉치고, 먼 몹은 48칸 밖이면 안 보인다(Paper 1.20.1 과 같음, 바닐라와 다름).
 - 모든 키를 견준 표: `docs/feature-parity/context-notes/2026-12-27-1201-paper-defaults.md`.
+- **하나는 Paper 와 다르게 둠:** 안 쓰는 청크를 내리기 전 유예는 100틱(5초) 그대로(Paper 는 10초). **코디네이터 확정(도미니코 위임), 2026-12-27.** 바꾸려면 `chunk-eviction-grace-ticks=200`.

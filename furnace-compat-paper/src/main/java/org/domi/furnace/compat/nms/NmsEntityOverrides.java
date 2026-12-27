@@ -32,7 +32,8 @@ public final class NmsEntityOverrides extends EntityOverrides {
             new Hook(HANDLE_PORTAL, "handleNetherPortal"),
             new Hook(AFFECTED_BY_FLUIDS, "isAffectedByFluids"),
             new Hook(DISMOUNTS_UNDERWATER, "dismountsUnderwater"),
-            new Hook(HURT, "hurt", net.minecraft.world.damagesource.DamageSource.class, float.class));
+            new Hook(HURT, "hurt", net.minecraft.world.damagesource.DamageSource.class, float.class),
+            new Hook(CAN_CHANGE_DIMENSIONS, "canChangeDimensions"));
 
     /** 클래스마다: 재정의 비트와 비트 자리별 재정의 메서드 손잡이(protected 메서드도 부른다 — 가상 호출이라 더 아래 재정의로 간다). */
     private record Info(int mask, MethodHandle[] handles) {}
@@ -122,6 +123,8 @@ public final class NmsEntityOverrides extends EntityOverrides {
     @Override public boolean isAffectedByFluids() { return (Boolean) call0(AFFECTED_BY_FLUIDS); }
 
     @Override public boolean dismountsUnderwater() { return (Boolean) call0(DISMOUNTS_UNDERWATER); }
+
+    @Override public boolean canChangeDimensions() { return (Boolean) call0(CAN_CHANGE_DIMENSIONS); }
 
     @Override
     public boolean hurt(Hurt hurt) {

@@ -218,6 +218,9 @@ public final class BlockInfo {
 
     public float explosionResistance(int block) { return explosionResistance[block]; }
 
+    /** 플러그인이 바닐라 블록 필드를 바꿨을 때. Paper 처럼 서버 전체에 곧바로 적용된다(동기화 없음 — 값 하나). */
+    public void setExplosionResistance(int block, float value) { explosionResistance[block] = value; }
+
     public float destroyTime(int block) { return destroyTime[block]; }
 
     public boolean requiresCorrectToolForDrops(int block) { return requiresTool[block]; }

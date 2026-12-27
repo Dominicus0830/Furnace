@@ -230,6 +230,10 @@ class NmsEntitySubclassTest {
         protected boolean isAffectedByFluids() { return false; }
 
         public boolean dismountsUnderwater() { return true; }
+
+        volatile boolean askSuper;
+
+        @Override public boolean canChangeDimensions() { return askSuper && super.canChangeDimensions(); }
     }
 
     @Test
@@ -237,7 +241,8 @@ class NmsEntitySubclassTest {
         double y = at.y() + 0.25;
         FullSeat seat = new FullSeat(level, at.x() + 5.5, y, at.z() + 0.5);
         assertEquals(EntityOverrides.TICK | EntityOverrides.MOVE | EntityOverrides.HANDLE_PORTAL | EntityOverrides.RIDE_TICK
-                | EntityOverrides.AFFECTED_BY_FLUIDS | EntityOverrides.DISMOUNTS_UNDERWATER, NmsEntityOverrides.maskOf(FullSeat.class));
+                | EntityOverrides.AFFECTED_BY_FLUIDS | EntityOverrides.DISMOUNTS_UNDERWATER | EntityOverrides.CAN_CHANGE_DIMENSIONS,
+                NmsEntityOverrides.maskOf(FullSeat.class));
         assertTrue(on(() -> level.addFreshEntity(seat, SpawnReason.CUSTOM)));
         try {
             var s = (org.domi.furnace.server.entity.LivingEntity) serverEntity(seat);
@@ -254,6 +259,12 @@ class NmsEntitySubclassTest {
             assertEquals(false, on(() -> invoke(fluids, s)));
             assertTrue(on(s::dismountsUnderwaterEntry));
             assertFalse(on(s::dismountsUnderwater), "서버 몸통은 갑옷 거치대 태그 값");
+            // 차원문 입구는 재정의 값을, super 는 서버 몸통을 본다
+            assertFalse(on(s::canUsePortalEntry), "GSit 좌석처럼 거짓이면 차원문에 들지 않는다");
+            assertTrue(on(() -> s.canUsePortal(false)), "서버 몸통만 보면 들 수 있다");
+            seat.askSuper = true;
+            assertTrue(on(s::canUsePortalEntry));
+            seat.askSuper = false;
             // super.move 는 서버 기본 이동(중력으로 떨어진다)
             seat.blockMoves = false;
             server.tick(5);

@@ -617,12 +617,44 @@ class Entity {
             throw new UnsupportedNmsCall(what, "moving or mounting a connected player this way is not supported - use the Bukkit API (teleport, addPassenger)");
         }
         try {
-            if (player) return furnacePlayerEdit(what, h, op);
+            if (player) return furnaceQueuedOnRefusal(what, h, op);
             return org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, what, () -> b.entityEditNow(h, op));
         } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException wrongThread) {
             throw wrongThread;
         } catch (IllegalArgumentException | IllegalStateException refused) {
             throw new UnsupportedNmsCall(what, String.valueOf(refused.getMessage()));
+        }
+    }
+
+    /**
+     * 플러그인이 만들어 접속시킨 플레이어(인형)는 접속 직후 아직 region 에 들기 전이거나 다른 region 에 있다. 결과가 없는 설정은 그 플레이어
+     * 대기열에 넣고 넘어간다(틱 스레드는 기다리지 않는다). 데이터 칸 쓰기는 "바뀜"으로 답한다. 접속한 사람 플레이어는 그대로 거절한다.
+     */
+    private Object furnaceQueuedOnRefusal(String what, org.domi.furnace.api.entity.Entity h, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) {
+        try {
+            return furnacePlayerEdit(what, h, op);
+        } catch (org.domi.furnace.api.concurrent.ThreadOwnershipException notOwner) {
+            boolean data = op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityOp.SetData
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetDataFlag;
+            if (!(this instanceof net.minecraft.server.level.ServerPlayer made && made.furnacePluginMade()) || !(data
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetNamedField
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetRot
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetYHeadRot
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPose
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetFlag
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetTicksFrozen
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.StopRiding
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportTo
+                    || op instanceof org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel)) {
+                throw notOwner;
+            }
+            var b = org.domi.furnace.compat.nms.NmsChunks.bridge();
+            org.domi.furnace.compat.CompatInternals.get().withEntity(h, Object.class, ignored -> b.entityEditNow(h, op)).whenComplete((done, failed) -> {
+                if (failed != null) org.slf4j.LoggerFactory.getLogger("Furnace").warn(org.domi.furnace.compat.i18n.CompatLang.t("compat.plugin-player-write-failed", what), failed);
+            });
+            return data ? Boolean.TRUE : null;
         }
     }
 
@@ -985,6 +1017,11 @@ class Entity {
 
     /** 바닐라 {@code handleNetherPortal()}: 월드의 엔티티면 서버의 기본 포털 처리 한 번. 월드 밖은 UnsupportedNmsCall. */
     protected void handleNetherPortal() { furnaceDefaultCall("Entity#handleNetherPortal", org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL); }
+
+    /** 바닐라 {@code canChangeDimensions()}: 탄 것도 태운 것도 없이 살아 있다. 플러그인 재정의의 {@code super} 도 여기로 온다. */
+    public boolean canChangeDimensions() {
+        return (Boolean) furnaceDefaultCall("Entity#canChangeDimensions", org.domi.furnace.api.internal.EntityOverrides.CAN_CHANGE_DIMENSIONS);
+    }
 
     /** 바닐라 {@code saveWithoutId(tag)}: "id" 없는 저장 NBT 를 tag 에 넣고 tag 를 돌려준다(/data get entity 와 같은 내용). */
     public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag) {
