@@ -7,20 +7,20 @@
     "fill 19 -60 -2 23 -60 2 minecraft:water",
     "summon minecraft:armor_stand 3.5 -60 0.5 {NoGravity:1b}",
     "summon minecraft:armor_stand 0.5 -60 6.5 {NoGravity:1b,Invisible:1b}",
-    "summon minecraft:item -2.5 -60 0.5 {Item:{id:\"minecraft:obsidian\",count:1},Motion:[0d,0d,0d],PickupDelay:32767s}",
+    "summon minecraft:item -2.5 -60 0.5 {Item:{id:\"minecraft:obsidian\",Count:1b},Motion:[0d,0d,0d],PickupDelay:32767s}",
     "summon minecraft:minecart 0.5 -60 -5.5",
     "summon minecraft:zombie 5.5 -60 3.5 {NoAI:1b,PersistenceRequired:1b}",
     "summon minecraft:armor_stand 26.5 -60 0.5 {NoGravity:1b}",
-    "summon minecraft:item 17.5 -60 0.5 {Item:{id:\"minecraft:obsidian\",count:1},Motion:[0d,0d,0d],PickupDelay:32767s}"
+    "summon minecraft:item 17.5 -60 0.5 {Item:{id:\"minecraft:obsidian\",Count:1b},Motion:[0d,0d,0d],PickupDelay:32767s}"
   ],
   "steps": [
     {"step": 5}, {"check": "준비"},
-    {"cmd": "summon minecraft:tnt 0.5 -60 0.5 {fuse:1s,Motion:[0d,0d,0d]}"},
+    {"cmd": "summon minecraft:tnt 0.5 -60 0.5 {Fuse:1s,Motion:[0d,0d,0d]}"},
     {"step": 2}, {"check": "땅 위 TNT"},
-    {"cmd": "summon minecraft:tnt 21.5 -60 0.5 {fuse:3s,Motion:[0d,0d,0d]}"},
+    {"cmd": "summon minecraft:tnt 21.5 -60 0.5 {Fuse:3s,Motion:[0d,0d,0d]}"},
     {"step": 4}, {"check": "물속 TNT"},
     {"cmd": "gamerule mobGriefing false"},
-    {"cmd": "summon minecraft:tnt 21.5 -60 0.5 {fuse:3s,Motion:[0d,0d,0d]}"},
+    {"cmd": "summon minecraft:tnt 21.5 -60 0.5 {Fuse:3s,Motion:[0d,0d,0d]}"},
     {"cmd": "summon minecraft:end_crystal 34.5 -60 0.5"},
     {"cmd": "summon minecraft:zombie 36.5 -60 0.5 {NoAI:1b,PersistenceRequired:1b}"},
     {"step": 4}, {"check": "mobGriefing 끄고 물속 TNT"}

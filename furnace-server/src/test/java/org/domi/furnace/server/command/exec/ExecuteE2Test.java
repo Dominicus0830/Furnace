@@ -187,7 +187,9 @@ class ExecuteE2Test {
         run("setblock 5 -60 5 minecraft:chest{CustomName:'\"Box\"'}");
         run("item replace block 5 -60 5 container.2 with minecraft:stone 3");
         // 바닐라: saveWithFullMetadata 와 부분 일치 — 내용이 맞으면 통과
-        assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 minecraft:chest{CustomName:'\"Box\"'}"));
+        // 이름은 읽을 때 글 구성 요소로 바꿔 다시 적으므로(Component.Serializer.toJson) 적은 글자 그대로와는 맞지 않는다
+        assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 minecraft:chest{CustomName:'{\"text\":\"Box\"}'}"));
+        assertEquals(new CommandResult(false, 0, 1), run("execute if block 5 -60 5 minecraft:chest{CustomName:'\"Box\"'}"));
         assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 minecraft:chest{Items:[{Slot:2b,id:\"minecraft:stone\"}]}"));
         assertEquals(new CommandResult(true, 1, 1), run("execute if block 5 -60 5 #minecraft:guarded_by_piglins{Items:[{Count:3b}]}"));
         // id·x·y·z 도 비교 대상(full metadata)

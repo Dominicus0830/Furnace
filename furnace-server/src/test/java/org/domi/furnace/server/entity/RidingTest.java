@@ -472,4 +472,19 @@ class RidingTest {
         }
         return n;
     }
+
+    /** 탄 플레이어도 doTick 의 travel 이 중력을 한 번 준다: 저장되는 Motion 과 탄 채로 쏜 것이 물려받는 y 속도는 0 이 아니라 -0.0784. */
+    @Test
+    void ridingPlayerKeepsOneTickOfGravity() {
+        var level = new BlockPlacementTest.TestLevel();
+        Player p = new Player(level.nextEntityId(), UUID.randomUUID(), "Rider", new ConcurrentEmbeddedChannel());
+        p.applyMove(0.5, -60, 0.5, 0, 0, true);
+        assertTrue(p.startRiding(chicken(level), true));
+        p.motion().tick(level);
+        p.motion().tick(level);
+        assertEquals((0.0 - 0.08) * 0.98F, p.motion().vy());
+        p.vitals().addEffect(new org.domi.furnace.server.effect.MobEffectInstance(org.domi.furnace.server.effect.MobEffect.SLOW_FALLING, 100, 0));
+        p.motion().tick(level);
+        assertEquals((0.0 - 0.01) * 0.98F, p.motion().vy());
+    }
 }

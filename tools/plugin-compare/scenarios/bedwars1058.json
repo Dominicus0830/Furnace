@@ -1,0 +1,12 @@
+{"name": "bedwars1058", "plugins": ["bedwars1058"], "steps": [
+  {"chat": "/bw", "wait": 3000},
+  {"chat": "/bw gui", "wait": 3000},
+  {"close": true},
+  {"chat": "/bw join random", "wait": 3000},
+  {"chat": "/bw stats", "wait": 3000},
+  {"close": true},
+  {"chat": "/bw setLobby", "wait": 4000},
+  {"chat": "/bw arenaList", "wait": 3000},
+  {"chat": "/bw setupArena world", "wait": 9000},
+  {"chat": "/bw", "wait": 4000}
+]}

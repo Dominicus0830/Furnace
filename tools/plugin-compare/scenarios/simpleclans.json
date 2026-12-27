@@ -1,0 +1,20 @@
+{"name": "simpleclans", "plugins": ["simpleclans"], "steps": [
+  {"chat": "/clan create abc Alpha", "wait": 3000},
+  {"chat": "/clan profile", "wait": 3000},
+  {"close": true},
+  {"chat": "/clan list", "wait": 3000},
+  {"close": true},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/clan invite Guest", "wait": 3000},
+  {"chat": "/accept", "wait": 3000, "bot": "Guest"},
+  {"chat": ". hello clan", "wait": 2500},
+  {"chat": "/clan roster", "wait": 3000},
+  {"close": true},
+  {"chat": "/clan home set", "wait": 3000},
+  {"chat": "/clan home", "wait": 8000},
+  {"quit": "Guest", "wait": 2000},
+  {"restart": true, "wait": 2000},
+  {"chat": "/clan profile", "wait": 3000},
+  {"close": true},
+  {"chat": "/clan disband", "wait": 3000}
+]}

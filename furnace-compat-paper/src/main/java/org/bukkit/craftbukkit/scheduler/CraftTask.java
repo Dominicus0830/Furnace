@@ -50,6 +50,13 @@ public class CraftTask implements BukkitTask, Runnable {
 
     long getNextRun() { return task.nextRunTick(); }
 
+    void setNextRun(long tick) { task.nextRunTick(tick); }
+
+    boolean cancel0() {
+        task.cancel();
+        return true;
+    }
+
     public Class<?> getTaskClass() { return task.body().getClass(); }
 
     /** 일하는 비동기 작업 하나(Paper 처럼 이름 없는 BukkitWorker). */

@@ -28,13 +28,17 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
         BlockFace.EAST, BlockFace.EAST_SOUTH_EAST, BlockFace.SOUTH_EAST, BlockFace.SOUTH_SOUTH_EAST
     };
 
-    private ProfileValue profile;
+    /** Paper 와 같은 이름·형의 필드: 머리 스킨 플러그인이 리플렉션으로 GameProfile 을 써 넣는다. authlib 이 없으면 늘 null 이고 값은 value 가 가진다. */
+    private com.mojang.authlib.GameProfile profile;
+    /** profile 과 value 를 함께 정했을 때의 profile. 다르면 플러그인이 profile 칸만 바꾼 것이다. */
+    private com.mojang.authlib.GameProfile profileFrom;
+    private ProfileValue value;
     private NamespacedKey noteBlockSound;
 
     public CraftSkull(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) {
         super(dimension, pos, data);
         NbtCompound n = snapshotNbt();
-        if (n.get("SkullOwner") instanceof NbtCompound owner) profile = ProfileValue.fromNbt(owner);
+        if (n.get("SkullOwner") instanceof NbtCompound owner) owner(ProfileValue.fromNbt(owner));
         if (n.get("note_block_sound") instanceof String s) noteBlockSound = NamespacedKey.fromString(s);
     }
 
@@ -45,26 +49,41 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
 
     // ------------------------------------------------------------------ 소유자
 
-    @Override
-    public boolean hasOwner() { return profile != null; }
+    private void owner(ProfileValue next) {
+        profile = profileFrom = next == null ? null : org.domi.furnace.compat.nms.Profiles.of(next.id(), next.name(), next.apiProperties());
+        value = next;
+    }
+
+    private ProfileValue owner() {
+        if (profile != profileFrom) {
+            var p = profile;
+            owner(p == null ? null : new ProfileValue(p.getId(), p.getName(), ProfileValue.fromApi(org.domi.furnace.compat.nms.Profiles.properties(p))));
+            profile = profileFrom = p;   // 플러그인이 넣은 객체를 그대로 둔다
+        }
+        return value;
+    }
 
     @Override
-    public String getOwner() { return hasOwner() ? profile.name() : null; }
+    public boolean hasOwner() { return owner() != null; }
+
+    @Override
+    public String getOwner() { return hasOwner() ? owner().name() : null; }
 
     @Override
     public boolean setOwner(String name) {
         if (name == null || name.length() > MAX_OWNER_LENGTH) return false;
         var found = Compat.furnace().profileByName(name).orElse(null);
         if (found == null) return false;
-        profile = new ProfileValue(found.id(), found.name(), ProfileValue.fromApi(found.properties()));
+        owner(new ProfileValue(found.id(), found.name(), ProfileValue.fromApi(found.properties())));
         return true;
     }
 
     @Override
     public OfflinePlayer getOwningPlayer() {
-        if (hasOwner()) {
-            if (profile.id() != null) return Bukkit.getOfflinePlayer(profile.id());
-            if (profile.name() != null) return Bukkit.getOfflinePlayer(profile.name());
+        ProfileValue p = owner();
+        if (p != null) {
+            if (p.id() != null) return Bukkit.getOfflinePlayer(p.id());
+            if (p.name() != null) return Bukkit.getOfflinePlayer(p.name());
         }
         return null;
     }
@@ -73,32 +92,33 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     public void setOwningPlayer(OfflinePlayer player) {
         Objects.requireNonNull(player, "player");
         if (player instanceof org.bukkit.craftbukkit.entity.CraftPlayer craft) {
-            profile = ((SharedPlayerProfile) craft.getPlayerProfile()).buildValue();
+            owner(((SharedPlayerProfile) craft.getPlayerProfile()).buildValue());
         } else {
-            profile = new ProfileValue(player.getUniqueId(), player.getName(), java.util.List.of());
+            owner(new ProfileValue(player.getUniqueId(), player.getName(), java.util.List.of()));
         }
     }
 
     @Override
     public void setPlayerProfile(com.destroystokyo.paper.profile.PlayerProfile profile) {
         Objects.requireNonNull(profile, "profile");
-        this.profile = ((com.destroystokyo.paper.profile.CraftPlayerProfile) profile).clone().buildValue();
+        owner(((com.destroystokyo.paper.profile.CraftPlayerProfile) profile).clone().buildValue());
     }
 
     @Override
     public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile() {
-        return profile != null ? new com.destroystokyo.paper.profile.CraftPlayerProfile(profile) : null;
+        ProfileValue p = owner();
+        return p != null ? new com.destroystokyo.paper.profile.CraftPlayerProfile(p) : null;
     }
 
     @Override
     public org.bukkit.profile.PlayerProfile getOwnerProfile() {
-        return hasOwner() ? new org.bukkit.craftbukkit.profile.CraftPlayerProfile(profile) : null;
+        return hasOwner() ? new org.bukkit.craftbukkit.profile.CraftPlayerProfile(owner()) : null;
     }
 
     @Override
     public void setOwnerProfile(org.bukkit.profile.PlayerProfile profile) {
-        this.profile = profile == null ? null
-                : org.bukkit.craftbukkit.profile.CraftPlayerProfile.validateSkullProfile(((SharedPlayerProfile) profile).buildValue());
+        owner(profile == null ? null
+                : org.bukkit.craftbukkit.profile.CraftPlayerProfile.validateSkullProfile(((SharedPlayerProfile) profile).buildValue()));
     }
 
     // ------------------------------------------------------------------ 소리
@@ -167,7 +187,8 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
         super.applyToSnapshot();
         NbtCompound n = snapshotNbt();
         if (getSkullType() == SkullType.PLAYER) {
-            if (profile != null) n.putCompound("SkullOwner", profile.toNbt());
+            ProfileValue p = owner();
+            if (p != null) n.putCompound("SkullOwner", p.toNbt());
             else n.remove("SkullOwner");
         }
         if (noteBlockSound != null) n.putString("note_block_sound", noteBlockSound.toString());

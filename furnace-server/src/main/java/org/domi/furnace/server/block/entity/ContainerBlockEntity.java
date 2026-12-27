@@ -84,7 +84,7 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
     @Override
     public void load(NbtCompound tag) {
         Arrays.fill(items, ItemStack.EMPTY);
-        customName = tag.tags().get("CustomName") instanceof String s ? s : null;
+        customName = tag.tags().get("CustomName") instanceof String s ? org.domi.furnace.server.item.FlatText.reserialized(s) : null;
         lock = tag.tags().get("Lock") instanceof String s && !s.isEmpty() ? s : null;   // LockCode.fromTag: 빈 열쇠 = 잠기지 않음(쓰지도 않는다)
         lootTable = null;
         lootSeed = 0L;
@@ -166,5 +166,5 @@ public abstract class ContainerBlockEntity extends OpenersBlockEntity {
 
     /** 이름 붙은 아이템으로 놓았을 때(블록 setPlacedBy 의 setCustomName). */
     @Override
-    public void setPlacedName(String json) { customName = json; }
+    public void setPlacedName(String json) { customName = json == null ? null : org.domi.furnace.server.item.FlatText.reserialized(json); }
 }

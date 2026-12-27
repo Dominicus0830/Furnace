@@ -76,7 +76,8 @@ class AdvancementTriggersTest {
 
         public void send(Packet p) { sent.add(p); }
         public void awardRecipes(List<ResourceId> r) {}
-        public void giveExperience(int points) { xp += points; }
+        int xpCalls;
+        public void giveExperience(int points) { xp += points; xpCalls++; }
         public void giveLoot(String table) {}
         public void broadcast(Text message) {}
         public boolean announceAdvancements() { return false; }
@@ -141,6 +142,20 @@ class AdvancementTriggersTest {
         a.triggerKill("minecraft:player_killed_entity", entity("minecraft:skeleton", 60, 64, 0), KillCredit.source("minecraft:arrow", null, null));
         assertTrue(done(a, "adventure/sniper_duel", "killed_skeleton"));
         assertEquals(50, h.xp - before, "sniper_duel 보상 경험치 50(kill_a_mob 은 첫 처치 때 이미 끝났다)");
+    }
+
+    /** 아이템 하나로 조합법 과제가 여럿 이루어져도 0 짜리 경험치 보상(패킷 다시 보내기)은 사건마다 한 번 — 두 틱에 갈리지 않는다. */
+    @Test
+    void emptyRewardsOfOneEventAreGivenOnce(@TempDir Path dir) {
+        Host h = new Host();
+        PlayerAdvancements a = new PlayerAdvancements(dir, UUID.randomUUID(), manager, h);
+        var iron = new org.domi.furnace.server.loot.LootStack("minecraft:iron_ingot", 3);
+        a.trigger("minecraft:inventory_changed", new Criterion.InventoryEvent("minecraft:iron_ingot", () -> iron,
+                () -> new org.domi.furnace.server.loot.LootStack[] {iron}, () -> 1));
+        assertTrue(a.getOrStartProgress(manager.get(ResourceId.parse("recipes/misc/bucket"))).isDone());
+        assertTrue(a.getOrStartProgress(manager.get(ResourceId.parse("recipes/tools/iron_pickaxe"))).isDone());
+        assertEquals(1, h.xpCalls);
+        assertEquals(0, h.xp);
     }
 
     @Test

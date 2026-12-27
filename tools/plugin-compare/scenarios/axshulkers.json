@@ -1,0 +1,11 @@
+{"name": "axshulkers", "plugins": ["axshulkers"], "steps": [
+  {"console": "give Tester shulker_box"},
+  {"console": "give Tester diamond 4"},
+  {"hold": 0},
+  {"useItem": true, "wait": 3000},
+  {"click": {"slot": 55, "mode": 1}, "wait": 2000},
+  {"close": true},
+  {"useItem": true, "wait": 3000},
+  {"close": true},
+  {"chat": "/axshulkers reload", "wait": 3000}
+]}

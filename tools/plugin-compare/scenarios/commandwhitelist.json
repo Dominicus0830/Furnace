@@ -1,0 +1,13 @@
+{"name": "commandwhitelist", "plugins": ["commandwhitelist"], "steps": [
+  {"chat": "/commandwhitelist help", "wait": 3000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/plugins", "wait": 2500, "bot": "Guest"},
+  {"chat": "/version", "wait": 2500, "bot": "Guest"},
+  {"chat": "/help", "wait": 2500, "bot": "Guest"},
+  {"complete": "/", "bot": "Guest", "wait": 3000},
+  {"chat": "/commandwhitelist add default seed", "wait": 3000},
+  {"chat": "/seed", "wait": 2500, "bot": "Guest"},
+  {"chat": "/commandwhitelist remove default seed", "wait": 3000},
+  {"chat": "/seed", "wait": 2500, "bot": "Guest"},
+  {"chat": "/plugins", "wait": 2500}
+]}

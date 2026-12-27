@@ -1,0 +1,13 @@
+{"name": "playerpoints", "plugins": ["playerpoints"], "steps": [
+  {"chat": "/points give Tester 100", "wait": 3000},
+  {"chat": "/points me", "wait": 2500},
+  {"chat": "/points take Tester 30", "wait": 2500},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/points pay Guest 20", "wait": 3000},
+  {"chat": "/points me", "wait": 2500, "bot": "Guest"},
+  {"chat": "/points lead", "wait": 3000},
+  {"chat": "/points set Guest 5", "wait": 2500},
+  {"restart": true, "wait": 2000},
+  {"chat": "/points me", "wait": 3000},
+  {"chat": "/points look Guest", "wait": 3000}
+]}

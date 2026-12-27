@@ -42,6 +42,21 @@ public final class CraftMagicNumbers implements UnsafeValues {
         return Item.byKey(material.getKey().toString());
     }
 
+    /** Paper {@code getItem(material, data)}: 옛 상수는 데이터 값으로 가려 현대 아이템을, 현대 상수는 그 아이템. */
+    public static Item getItem(Material material, short data) {
+        return material.isLegacy() ? getItem(org.domi.furnace.compat.paper.LegacyMaterials.fromLegacyItem(material, data)) : getItem(material);
+    }
+
+    /** Paper {@code getMaterialData(item)}: 그 아이템의 옛 종류와 데이터 값. */
+    public static org.bukkit.material.MaterialData getMaterialData(Item item) {
+        return org.domi.furnace.compat.paper.LegacyMaterials.toLegacyData(getMaterial(item));
+    }
+
+    /** Paper {@code getMaterial(state)}: 그 블록 상태의 옛 종류와 데이터 값. */
+    public static org.bukkit.material.MaterialData getMaterial(net.minecraft.world.level.block.state.BlockState state) {
+        return org.domi.furnace.compat.paper.LegacyMaterials.toLegacy(getMaterial(state.getBlock())).getNewData(toLegacyData(state));
+    }
+
     /** Paper CraftLegacy.toLegacyData(state). */
     public static byte toLegacyData(net.minecraft.world.level.block.state.BlockState state) {
         return org.domi.furnace.compat.paper.LegacyBlockData.of(org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state).getAsString());

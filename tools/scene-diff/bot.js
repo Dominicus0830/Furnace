@@ -14,9 +14,11 @@ const NOISE = new Set(['keep_alive', 'ping', 'ping_response', 'update_time', 'ma
   'player_info', 'playerlist_header', 'statistics', 'declare_commands', 'declare_recipes', 'tags', 'unlock_recipes', 'advancements',
   'custom_payload', 'server_data', 'set_ticking_state', 'step_tick', 'recipe_book_add', 'recipe_book_remove', 'recipe_book_settings'])
 const ENTITY_FIELDS = new Set(['entityId', 'entityIds', 'passengers', 'vehicleId', 'holdingEntityId', 'attachedEntityId',
-  'collectedEntityId', 'collectorEntityId', 'cameraId'])
+  'collectedEntityId', 'collectorEntityId', 'cameraId', 'playerId'])
 const VOLATILE = { sound_effect: ['seed'], entity_sound_effect: ['seed'], window_items: ['stateId'], set_slot: ['stateId'], position: ['teleportId'] }
+const NO_ITEM = { present: false }
 const FACES = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 }
+const replyDelay = Number(process.argv[2] || 0)   // 순간이동에 답하기까지 기다리는 밀리초(run.py --late-runs)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 let client = null
@@ -71,16 +73,14 @@ function onPacket (params, meta) {
   if (name === 'open_window') windowState = { id: params.windowId, stateId: 0 }
   if (name === 'window_items' || name === 'set_slot') windowState.stateId = params.stateId
   if (name === 'position') {
-    // 1.21.1 은 비트 수, 1.21.3 부터는 축 이름표({x, y, z, yaw, pitch, dx, …})로 온다
-    const f = params.flags || 0
-    const relative = (bit, axis) => typeof f === 'number' ? (f & bit) !== 0 : !!f[axis]
-    self.pos = { x: (relative(1, 'x') ? self.pos.x : 0) + params.x, y: (relative(2, 'y') ? self.pos.y : 0) + params.y, z: (relative(4, 'z') ? self.pos.z : 0) + params.z }
-    self.yaw = (relative(8, 'yaw') ? self.yaw : 0) + params.yaw
-    self.pitch = (relative(16, 'pitch') ? self.pitch : 0) + params.pitch
-    client.write('teleport_confirm', { teleportId: params.teleportId })
-    client.write('position_look', { ...self.pos, yaw: self.yaw, pitch: self.pitch, ...ground(false) })
+    const relative = bit => ((params.flags || 0) & bit) !== 0
+    self.pos = { x: (relative(1) ? self.pos.x : 0) + params.x, y: (relative(2) ? self.pos.y : 0) + params.y, z: (relative(4) ? self.pos.z : 0) + params.z }
+    self.yaw = (relative(8) ? self.yaw : 0) + params.yaw
+    self.pitch = (relative(16) ? self.pitch : 0) + params.pitch
+    const at = { ...self.pos, yaw: self.yaw, pitch: self.pitch, ...ground(false) }
+    const answer = () => { client.write('teleport_confirm', { teleportId: params.teleportId }); client.write('position_look', at) }
+    if (replyDelay) setTimeout(answer, replyDelay); else answer()
   }
-  if (name === 'chunk_batch_finished') client.write('chunk_batch_received', { chunksPerTick: 64 })
   if (NOISE.has(name)) return
   const clean = scrub(params, '')
   for (const key of VOLATILE[name] || []) if (key in clean) clean[key] = '<n>'
@@ -94,25 +94,17 @@ async function acknowledged (seq) {
 }
 
 const xyz = a => ({ x: a[0], y: a[1], z: a[2] })
-// 땅에 닿음: 1.21.1 은 onGround, 1.21.3 부터는 flags 안에 벽 부딪힘과 함께 보낸다(쓰지 않는 칸은 무시된다)
-const ground = on => ({ onGround: on, flags: { onGround: on, hasHorizontalCollision: false } })
-
-// minecraft-data 의 1.21.3 수레 걸음 패킷 정의가 틀려(vec3f·f32) 바닐라 형식(double 벡터, 1바이트 회전)으로 바로잡는다
-function fixes (version) {
-  if (version !== '1.21.3') return undefined
-  const step = ['container', [{ name: 'position', type: 'vec3f64' }, { name: 'movement', type: 'vec3f64' }, { name: 'yaw', type: 'i8' }, { name: 'pitch', type: 'i8' }, { name: 'weight', type: 'f32' }]]
-  return { '1.21': { play: { toClient: { types: { packet_move_minecart: ['container', [{ name: 'entityId', type: 'varint' }, { name: 'steps', type: ['array', { countType: 'varint', type: step }] }]] } } } } }
-}
+const ground = on => ({ onGround: on })
 
 const OPS = {
   async join ({ port, name, version }) {
     data = load('minecraft-data')(version)
-    client = mc.createClient({ host: '127.0.0.1', port, username: name, version, auth: 'offline', customPackets: fixes(version) })
+    client = mc.createClient({ host: '127.0.0.1', port, username: name, version, auth: 'offline', })
     client.on('packet', (params, meta) => { try { onPacket(params, meta) } catch (e) { process.stderr.write(`${meta.name}: ${e.stack}\n`) } })
     client.on('error', e => { process.stderr.write(e.stack + '\n') })
     client.on('end', reason => { ended = String(reason) })
     client.on('success', p => { self.uuid = p.uuid })
-    client.on('login', () => client.write('settings', { locale: 'en_us', viewDistance: 4, chatFlags: 0, chatColors: true, skinParts: 127, mainHand: 1, enableTextFiltering: false, enableServerListing: true, particleStatus: 'all' }))
+    client.on('login', () => client.write('settings', { locale: 'en_us', viewDistance: 4, chatFlags: 0, chatColors: true, skinParts: 127, mainHand: 1, enableTextFiltering: false, enableServerListing: true }))
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('접속 시간 초과')), 60000)
       client.once('position', () => { clearTimeout(timer); resolve() })
@@ -146,8 +138,9 @@ const OPS = {
   },
 
   async use_item ({ hand = 0, yaw = 0, pitch = 0 }) {
+    client.write('look', { yaw, pitch, ...ground(true) })   // 1.20.1 의 use_item 에는 회전이 없다
     const seq = ++sequence
-    client.write('use_item', { hand, sequence: seq, rotation: { x: yaw, y: pitch } })
+    client.write('use_item', { hand, sequence: seq })
     return { ack: await acknowledged(seq) }
   },
 
@@ -164,9 +157,10 @@ const OPS = {
     client.write('position', { ...self.pos, ...ground(on) })
     return {}
   },
-  // 1.21.3: 누른 키(forward backward left right jump shift sprint)
+  // 탄 채 누른 키(forward backward left right jump sneak)
   async input ({ keys = [] }) {
-    client.write('player_input', { inputs: Object.fromEntries(keys.map(k => [k, true])) })
+    const axis = (plus, minus) => (keys.includes(plus) ? 0.98 : 0) - (keys.includes(minus) ? 0.98 : 0)
+    client.write('steer_vehicle', { sideways: axis('left', 'right'), forward: axis('forward', 'backward'), jump: (keys.includes('jump') ? 1 : 0) | (keys.includes('sneak') ? 2 : 0) })
     return {}
   },
   // 조종하는 탈것을 (x, y, z) 로 옮긴다
@@ -177,7 +171,10 @@ const OPS = {
   },
   async action ({ name }) { client.write('entity_action', { entityId: self.id, actionId: name, jumpBoost: 0 }); return {} },
   async swing ({ hand = 0 }) { client.write('arm_animation', { hand }); return {} },
-  async command ({ command }) { client.write('chat_command', { command }); return {} },
+  async command ({ command }) {
+    client.write('chat_command', { command, timestamp: BigInt(Date.now()), salt: 0n, argumentSignatures: [], messageCount: 0, acknowledged: Buffer.alloc(3) })
+    return {}
+  },
   // 죽은 뒤 되살아나기 단추
   async respawn () { client.write('client_command', { actionId: 0 }); return {} },
 
@@ -188,9 +185,6 @@ const OPS = {
 
   // 쓰던 아이템을 놓는다(활·방패·먹다 말기)
   async release () { client.write('block_dig', { status: 5, location: xyz([0, 0, 0]), face: 0, sequence: 0 }); return {} },
-
-  // 꾸러미의 고른 칸(1.21.3 부터). index -1 은 고르지 않음
-  async select_bundle ({ slot, index }) { client.write('select_bundle_item', { slotId: slot, selectedItemIndex: index }); return {} },
 
   // 가장 가까운 그 종류 엔티티. mouse 0=상호작용, 1=공격
   async use_entity ({ type, mouse = 0, hand = 0, sneaking = false }) {
@@ -203,7 +197,7 @@ const OPS = {
 
   // 바뀐 칸과 커서를 비워 보낸다 → 서버가 클릭을 처리하고 창 전체를 다시 보낸다(두 서버에 같은 방법)
   async click ({ slot, button = 0, mode = 0 }) {
-    client.write('window_click', { windowId: windowState.id, stateId: windowState.stateId, slot, mouseButton: button, mode, changedSlots: [], cursorItem: { itemCount: 0 } })
+    client.write('window_click', { windowId: windowState.id, stateId: windowState.stateId, slot, mouseButton: button, mode, changedSlots: [], cursorItem: NO_ITEM })
     return {}
   },
 

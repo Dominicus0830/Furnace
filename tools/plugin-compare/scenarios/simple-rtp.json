@@ -1,0 +1,7 @@
+{"name": "simple-rtp", "plugins": ["simple-rtp"], "steps": [
+  {"chat": "/rtp", "wait": 9000},
+  {"chat": "/rtp", "wait": 3000},
+  {"chat": "/rtpreload", "wait": 3000},
+  {"chat": "/rtpgui", "wait": 3000},
+  {"close": true}
+]}

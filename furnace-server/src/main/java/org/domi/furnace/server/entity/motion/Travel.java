@@ -96,6 +96,14 @@ public final class Travel {
         return new double[] {dx, dy, dz};
     }
 
+    /** 멈춘 몸이 travel 한 번에 얻는 y 속도(입력·충돌 없음): 땅·공중 또는 물. */
+    public static double fallFromRest(MotionBody b, boolean inWater) {
+        double gravity = b.hasEffect(MobEffect.SLOW_FALLING) ? 0.01 : 0.08;
+        if (inWater) return fluidFallingAdjustedMovement(b, gravity, true, 0.0, 0.0, 0.0)[1];
+        double y = b.hasEffect(MobEffect.LEVITATION) ? 0.05 * (b.getEffect(MobEffect.LEVITATION).amplifier() + 1) * 0.2 : b.isNoGravity() ? 0.0 : -gravity;
+        return y * 0.98F;
+    }
+
     /** LivingEntity.getFluidFallingAdjustedMovement. */
     static double[] fluidFallingAdjustedMovement(MotionBody b, double gravity, boolean falling, double mx, double my, double mz) {
         if (!b.isNoGravity() && !b.isSprinting()) {

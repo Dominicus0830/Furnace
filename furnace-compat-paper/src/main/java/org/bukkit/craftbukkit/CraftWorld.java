@@ -29,6 +29,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     /** 호환 모듈 전용(Compat 캐시가 만든다). */
     public CraftWorld(org.domi.furnace.api.world.World handle) { this.handle = handle; }
 
+    /** Paper {@code getBlockMetadata}: 블록 메타데이터 저장소({@code CraftBlock} 이 쓰는 것과 같은 객체). */
+    public org.bukkit.craftbukkit.metadata.BlockMetadataStore getBlockMetadata() { return Compat.blockMetadata(); }
+
+    /** Paper {@code getGameRulesNMS}: 이름 → 바닐라 규칙 열쇠. */
+    public static java.util.Map<String, net.minecraft.world.level.GameRules.Key<?>> getGameRulesNMS() { return org.domi.furnace.compat.paper.GameRuleMaps.keys(); }
+
+    /** Paper {@code getGameRuleDefinitions}: 이름 → 바닐라 규칙 종류. */
+    public static java.util.Map<String, net.minecraft.world.level.GameRules.Type<?>> getGameRuleDefinitions() { return org.domi.furnace.compat.paper.GameRuleMaps.types(); }
+
     private volatile org.bukkit.persistence.PersistentDataContainer pdc;
 
     @Override

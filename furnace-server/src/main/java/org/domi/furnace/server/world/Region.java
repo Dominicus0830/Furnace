@@ -908,7 +908,9 @@ public final class Region {
                 if (world.warnNewerChunkOnce(key)) {
                     org.slf4j.LoggerFactory.getLogger(Region.class).error(Lang.t("world.chunk-not-loaded-newer", cp, newer.getMessage()));
                 }
-            } else if (!(root instanceof java.util.concurrent.CancellationException)) {   // 시야 밖이 돼 취소된 미리 불러오기는 실패가 아니다
+            } else if (!(root instanceof java.util.concurrent.CancellationException)   // 시야 밖이 돼 취소된 미리 불러오기는 실패가 아니다
+                    // 끄는 중에 빛 계산 풀이 먼저 닫혀 거절된 미리 불러오기도 실패가 아니다(올리지 않은 청크라 잃는 것이 없다)
+                    && !(root instanceof java.util.concurrent.RejectedExecutionException && world.lightPreExecutor() instanceof java.util.concurrent.ExecutorService pre && pre.isShutdown())) {
                 org.slf4j.LoggerFactory.getLogger(Region.class).warn(Lang.t("world.chunk-load-failed", cp), err);
             }
             rz().release(this, cp.x(), cp.z());
@@ -2046,6 +2048,8 @@ public final class Region {
         }
         for (Player sp : players.values()) {
             sp.sendTrackedVelocity();
+            // 바닐라 sendChanges 의 sendDirtyEntityData: 지난 틱 뒤로 바뀐 데이터를 몹·플레이어 틱보다 앞에서 보낸다(덤 틱 플레이어는 자기 몸통 뒤에)
+            if (!(sp instanceof org.domi.furnace.server.entity.DrivenPlayer d && d.body() != null)) sp.syncLivingFlags();
             sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
         }
         if (level != null) {   // 바닐라 ServerLevel.tick: 블록·유체 예약 틱 → 청크 틱(무작위 틱) → 청크 변경 방송 → 블록 이벤트 → 엔티티
@@ -2157,10 +2161,8 @@ public final class Region {
             var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 같은 자리의 플러그인 아이템 동작 inventoryTick
             if (itemHooks != null) itemHooks.inventoryTick(p);
             if (p.takeXpDelay > 0) p.takeXpDelay--;
-            org.domi.furnace.server.entity.Consuming.tick(p, this);
             org.domi.furnace.server.entity.Tridents.tickSpin(meleeWorld, p, t -> meleeAttack(p, t));   // 급류 회전 공격
             p.tickArrowCount();    // 박힌 화살이 20 × (30 − 수) 틱마다 하나씩 빠진다
-            p.syncLivingFlags();   // 사용 중(먹기·활·방패) 플래그를 다른 사람에게
             org.domi.furnace.server.entity.PlayerLocationEffects.tick(p, level, groundOf(p));   // 영혼 가속·차가운 걸음
             p.syncEquipment();     // 든 아이템·방어구가 바뀌면 다른 사람에게(set_equipment)
             pushEntities(p);
@@ -2169,6 +2171,7 @@ public final class Region {
             broadcastInventory(p);
             }
             if (players.get(p.entityId()) != p) continue;
+            if (p.takeChunkResend()) dropChunkTracking(p);   // 부활: 구독을 비워 새 플레이어처럼 다시 받는다
             if (handoffChunk(p) != null) {
                 // 텔레포트 등으로 다른 region(또는 아무도 없는 곳)에 섰다 → 그 청크 주인에게 넘긴다
                 players.remove(p.entityId());
@@ -3586,8 +3589,12 @@ public final class Region {
     }
 
     private void vitalsStep(Player p, PlayerVitals.Surroundings s, PlayerVitals.TickParts parts) {
+        vitalsStep(p, s, parts, null);
+    }
+
+    private void vitalsStep(Player p, PlayerVitals.Surroundings s, PlayerVitals.TickParts parts, Runnable useItem) {
         boolean removedBefore = p.vitals().removedAfterDeath();
-        p.vitals().tick(s, parts);
+        p.vitals().tick(s, parts, useItem);
         // LivingEntity.tickDeath: 죽고 20틱 뒤 remove(KILLED) → 차원 레벨 목록에서 빠진다(잠 비율·사라짐·스폰 판정에서 제외)
         if (!removedBefore && p.vitals().removedAfterDeath()) {
             p.dropPassengersOnRemoval();   // Entity.setRemoved: 위에 탄 것이 내린다
@@ -3700,7 +3707,7 @@ public final class Region {
         p.onClimbable = s.climbable() != null;
         if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조(효과 틱 직전)
         if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
-        vitalsStep(p, s, PlayerVitals.TickParts.FULL);
+        vitalsStep(p, s, PlayerVitals.TickParts.FULL, () -> org.domi.furnace.server.entity.Consuming.tick(p, this));
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
         p.moveCloak();
         awardTimeStats(p);
