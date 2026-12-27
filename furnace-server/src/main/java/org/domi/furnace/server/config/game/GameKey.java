@@ -65,6 +65,12 @@ public final class GameKey {
 
     public Object defaultValue() { return def; }
 
+    /** furnace.properties 의 옛 키(없으면 null). furnace.yml 보다 아래 층이다. */
+    public String legacy() { return legacy; }
+
+    /** 종류별 옛 키의 앞머리(뒤에 종류 이름이 붙는다, 없으면 null). */
+    public String legacyTyped() { return legacyTyped; }
+
     /** 그 종류의 기본값(종류마다 다르지 않으면 {@link #defaultValue()}). */
     public Object defaultFor(int typeId) { return typeDefault == null ? def : typeDefault.apply(typeId); }
 

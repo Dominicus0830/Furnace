@@ -29,6 +29,8 @@ class PlayerVitalsTest {
         List<Text> broadcasts = new ArrayList<>();
 
         public Difficulty difficulty() { return difficulty; }
+        org.domi.furnace.server.config.game.GameValues values = org.domi.furnace.server.config.game.GameValues.DEFAULT;
+        public org.domi.furnace.server.config.game.GameValues game(String dimension) { return values; }
         public boolean gameRule(String name) { return rules.getOrDefault(name, !name.equals("keepInventory") && !name.equals("doImmediateRespawn")); }
         boolean pvp = true;
         public boolean pvp() { return pvp; }
@@ -257,6 +259,21 @@ class PlayerVitalsTest {
         for (int i = 0; i < 79; i++) v.tick(DRY);
         v.tick(new PlayerVitals.Surroundings(true, false, false, false, null, false, -64, true, false, true));   // tickCount 80
         assertEquals(20.0f, v.health(), "19 로 깎인 뒤 같은 틱에 1 회복");
+    }
+
+    /** furnace.yml hunger.*: 그 월드의 값으로 소모한다. */
+    @Test
+    void exhaustionFollowsFurnaceYml() {
+        env.values = org.domi.furnace.server.config.game.GameFixtures.values(
+                "hunger:\n  sprint-multiplier: 0.2\n  jump-walk-exhaustion: 0\n  other-multiplier: 0.01\n  combat-exhaustion: 0.5\n");
+        v.onMove(10, 0, 0, true, true, true, false, false, false, null, "minecraft:stone", false);
+        assertEquals(2.0f, v.exhaustion(), 1e-5);
+        v.onMove(0, 0.42, 0, true, false, false, false, false, false, null, "minecraft:air", false);
+        assertEquals(2.0f, v.exhaustion(), 1e-5);
+        v.onMove(10, 0, 0, true, true, false, false, false, false, null, "minecraft:stone", false);
+        assertEquals(2.1f, v.exhaustion(), 1e-5);
+        v.combatExhaustion();
+        assertEquals(2.6f, v.exhaustion(), 1e-5);
     }
 
     @Test

@@ -20,6 +20,9 @@ import org.domi.furnace.server.i18n.Lang;
  * fixCureDiscount: 좀비 주민을 다시 치료해도 치료 평판이 쌓이지 않는다. phantoms*·insomniaStartTicks: paper-world-defaults.yml entities.behavior.*.
  * resolveBookSelectors: paper-global.yml item-validation. 끄면 책의 선택자·점수 글을 풀지 않는다.
  * movedTooQuicklyMultiplier·movedWronglyThreshold: spigot.yml settings.moved-*.
+ * disable*Saving: spigot.yml players·stats·advancements.disable-saving. 켜면 그 파일을 쓰지 않는다(읽기는 그대로).
+ * maxJoinsPerTick: paper-global.yml misc. 50ms 마다 이 수만 게임 단계로 들인다(0 = 제한 없음). sampleCount: 서버 목록에 보이는 이름 수.
+ * logCommands·spamExclusions(쉼표로 나눈 글머리)·silentCommandBlockConsole: spigot.yml commands.*. log*Deaths: 주민·이름 붙은 개체의 죽음을 콘솔에 남긴다.
  */
 public record PaperSettings(String whitelistMessage, String serverFullMessage, String unknownCommandMessage,
                             String outdatedClientMessage, String outdatedServerMessage, String shutdownMessage, boolean allowEnd,
@@ -27,7 +30,10 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
                             boolean disableNoteblockUpdates, boolean disableTripwireUpdates, boolean disableChorusPlantUpdates,
                             boolean disableMushroomBlockUpdates, boolean allowPistonDuplication, boolean fixCureDiscount,
                             boolean phantomsSkipCreative, boolean phantomsOnlyInsomniacs, int insomniaStartTicks,
-                            boolean resolveBookSelectors, double movedTooQuicklyMultiplier, double movedWronglyThreshold) {
+                            boolean resolveBookSelectors, double movedTooQuicklyMultiplier, double movedWronglyThreshold,
+                            boolean disablePlayerSaving, boolean disableStatSaving, boolean disableAdvancementSaving,
+                            int maxJoinsPerTick, int sampleCount, boolean logCommands, String spamExclusions,
+                            boolean silentCommandBlockConsole, boolean logVillagerDeaths, boolean logNamedDeaths) {
 
     public static final String WHITELIST = "messages.whitelist", SERVER_FULL = "messages.server-full",
             UNKNOWN_COMMAND = "messages.unknown-command", OUTDATED_CLIENT = "messages.outdated-client",
@@ -42,7 +48,12 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
             PHANTOM_INSOMNIA = "entities.behavior.phantoms-only-attack-insomniacs",
             INSOMNIA_TICKS = "entities.behavior.player-insomnia-start-ticks",
             BOOK_SELECTORS = "item-validation.resolve-selectors-in-books",
-            MOVED_TOO_QUICKLY = "moved-too-quickly-multiplier", MOVED_WRONGLY = "moved-wrongly-threshold";
+            MOVED_TOO_QUICKLY = "moved-too-quickly-multiplier", MOVED_WRONGLY = "moved-wrongly-threshold",
+            PLAYER_SAVING = "players.disable-saving", STAT_SAVING = "stats.disable-saving",
+            ADVANCEMENT_SAVING = "advancements.disable-saving", MAX_JOINS = "misc.max-joins-per-tick", SAMPLE_COUNT = "sample-count",
+            LOG_COMMANDS = "commands.log", SPAM_EXCLUSIONS = "commands.spam-exclusions",
+            SILENT_COMMAND_BLOCKS = "commands.silent-commandblock-console",
+            LOG_VILLAGER_DEATHS = "log-villager-deaths", LOG_NAMED_DEATHS = "log-named-deaths";
 
     /** 숫자 값(속성 상한·이동 검사)으로 받는 가장 큰 값. */
     private static final double LIMIT = 1.0e9;
@@ -50,7 +61,8 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
     public static final PaperSettings DEFAULT = new PaperSettings("You are not whitelisted on this server!", "The server is full!",
             "Unknown command. Type \"/help\" for help.", "Outdated client! Please use {0}", "Outdated server! I'm still on {0}",
             "Server closed", true, 2048, 2048, 2048, false, false, false, false,
-            false, true, true, true, 72000, false, 10.0, 0.0625);
+            false, true, true, true, 72000, false, 10.0, 0.0625,
+            false, false, false, 5, 12, true, "/skill", false, true, true);
 
     private static volatile PaperSettings current = DEFAULT;
 
@@ -81,6 +93,11 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
     public double movedTooQuicklyLimit(double base, int packets, double speed) {
         double s = movedTooQuicklyMultiplier * packets * speed;
         return Math.max(base, s * s);
+    }
+
+    /** 도배 셈에서 빼는 글머리 목록. */
+    public java.util.List<String> spamExclusionList() {
+        return java.util.Arrays.stream(spamExclusions.split(",")).map(String::strip).filter(s -> !s.isEmpty()).toList();
     }
 
     public Text whitelistText() {
@@ -129,6 +146,16 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
         m.put(BOOK_SELECTORS, String.valueOf(resolveBookSelectors));
         m.put(MOVED_TOO_QUICKLY, String.valueOf(movedTooQuicklyMultiplier));
         m.put(MOVED_WRONGLY, String.valueOf(movedWronglyThreshold));
+        m.put(PLAYER_SAVING, String.valueOf(disablePlayerSaving));
+        m.put(STAT_SAVING, String.valueOf(disableStatSaving));
+        m.put(ADVANCEMENT_SAVING, String.valueOf(disableAdvancementSaving));
+        m.put(MAX_JOINS, String.valueOf(maxJoinsPerTick));
+        m.put(SAMPLE_COUNT, String.valueOf(sampleCount));
+        m.put(LOG_COMMANDS, String.valueOf(logCommands));
+        m.put(SPAM_EXCLUSIONS, spamExclusions);
+        m.put(SILENT_COMMAND_BLOCKS, String.valueOf(silentCommandBlockConsole));
+        m.put(LOG_VILLAGER_DEATHS, String.valueOf(logVillagerDeaths));
+        m.put(LOG_NAMED_DEATHS, String.valueOf(logNamedDeaths));
         return java.util.Collections.unmodifiableMap(m);
     }
 
@@ -163,7 +190,14 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
                 (int) number(p, INSOMNIA_TICKS, d.insomniaStartTicks, 0, Integer.MAX_VALUE),
                 OptionKeys.strictBool(p, BOOK_SELECTORS, d.resolveBookSelectors),
                 number(p, MOVED_TOO_QUICKLY, d.movedTooQuicklyMultiplier, 0, LIMIT),
-                number(p, MOVED_WRONGLY, d.movedWronglyThreshold, 0, LIMIT));
+                number(p, MOVED_WRONGLY, d.movedWronglyThreshold, 0, LIMIT),
+                OptionKeys.strictBool(p, PLAYER_SAVING, d.disablePlayerSaving), OptionKeys.strictBool(p, STAT_SAVING, d.disableStatSaving),
+                OptionKeys.strictBool(p, ADVANCEMENT_SAVING, d.disableAdvancementSaving),
+                (int) number(p, MAX_JOINS, d.maxJoinsPerTick, 0, LIMIT), (int) number(p, SAMPLE_COUNT, d.sampleCount, 0, LIMIT),
+                OptionKeys.strictBool(p, LOG_COMMANDS, d.logCommands), text(p, SPAM_EXCLUSIONS, d.spamExclusions),
+                OptionKeys.strictBool(p, SILENT_COMMAND_BLOCKS, d.silentCommandBlockConsole),
+                OptionKeys.strictBool(p, LOG_VILLAGER_DEATHS, d.logVillagerDeaths),
+                OptionKeys.strictBool(p, LOG_NAMED_DEATHS, d.logNamedDeaths));
     }
 
     private static String text(Properties p, String key, String def) {

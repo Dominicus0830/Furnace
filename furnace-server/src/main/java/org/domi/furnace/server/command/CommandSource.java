@@ -400,7 +400,10 @@ public final class CommandSource {
                 if (p != output && server.lists().isOp(ServerCore.profileOf(p))) p.sendSystemMessage(admin, false);
             }
         }
-        if ((output != null || sink != null) && server.gameRule("logAdminCommands")) server.sendSystemMessage(admin);   // 바닐라: source != server
+        if ((output != null || sink != null) && server.gameRule("logAdminCommands")
+                && !org.domi.furnace.server.config.PaperSettings.current().silentCommandBlockConsole()) {   // 바닐라: source != server
+            server.sendSystemMessage(admin);
+        }
     }
 
     public void sendFailure(Text message) { sendFailure(message, true); }

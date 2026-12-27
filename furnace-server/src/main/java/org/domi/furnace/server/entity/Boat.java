@@ -537,6 +537,8 @@ public class Boat extends Entity implements HardCollider, ProjectileSolid {
     /** push(entity): 다른 배는 내 꼭대기보다 낮을 때, 나머지는 밑면이 내 밑면 이하일 때만 민다. */
     @Override
     public void push(Entity e) {
+        if (!level.game().bool(org.domi.furnace.server.config.game.GameKeys.VEHICLE_COLLISIONS)
+                && level.game().bool(org.domi.furnace.server.config.game.GameKeys.ONLY_PLAYERS_COLLIDE)) return;   // Paper 처럼 둘 다일 때만
         if (e instanceof Boat ? e.boundingBox().minY() < boundingBox().maxY() : e.boundingBox().minY() <= boundingBox().minY()) {
             // VehicleEntityCollisionEvent: 같은 탈것의 승객이 아닐 때만
             if (isPassengerOfSameVehicle(e) || level.gameEvents().vehicleEntityCollision(this, e)) super.push(e);

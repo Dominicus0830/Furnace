@@ -36,6 +36,19 @@ class PaperSettingsTest {
     }
 
     @Test
+    void saveConnectionAndLogKeys() {
+        PaperSettings d = PaperSettings.DEFAULT;
+        assertEquals(java.util.List.of("/skill"), d.spamExclusionList());
+        assertEquals(5, d.maxJoinsPerTick());
+        assertEquals(12, d.sampleCount());
+        PaperSettings s = PaperSettings.from(props("commands.spam-exclusions", "/a, /b ,", "players.disable-saving", "true"));
+        assertEquals(java.util.List.of("/a", "/b"), s.spamExclusionList());
+        assertTrue(s.disablePlayerSaving());
+        assertEquals(s, PaperSettings.from(props(s.values().entrySet().stream()
+                .flatMap(e -> java.util.stream.Stream.of(e.getKey(), e.getValue())).toArray(String[]::new))));
+    }
+
+    @Test
     void badValuesAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("allow-end", "yes")));
         assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("attribute.max-health.max", "much")));

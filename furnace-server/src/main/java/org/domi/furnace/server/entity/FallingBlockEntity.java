@@ -130,6 +130,12 @@ public class FallingBlockEntity extends Entity implements ProjectileSolid {
         applyGravity();
         move(MOVER_SELF, vx(), vy(), vz());
         if (portalDupe()) tickEndPortal();   // 바닐라: 엔드 차원문은 움직이는 도중 바로 떠난다. 끄면 틱이 끝난 뒤(postTick)
+        if (!isRemoved() && y() > level.game().i(org.domi.furnace.server.config.game.GameKeys.FALLING_BLOCK_HEIGHT)) {   // Paper fixes.falling-block-height-nerf
+            boolean drops = dropItem && level.gameRule("doEntityDrops");
+            if (drops) spawnAtLocation(itemStack());
+            discard(drops ? org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DROP : org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.DESPAWN);
+            return;
+        }
         if (!isRemoved() || forceTickAfterTeleportToDuplicate) {
             Pos pos = blockPosition();
             boolean concrete = behavior instanceof ConcretePowderBlock;

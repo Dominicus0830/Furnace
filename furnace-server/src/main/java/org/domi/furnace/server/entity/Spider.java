@@ -56,7 +56,9 @@ public class Spider extends Monster {
 
     @Override public boolean onClimbable() { return isClimbing(); }
 
-    @Override public boolean canBeAffected(MobEffectInstance i) { return i.effect() != MobEffect.POISON && super.canBeAffected(i); }
+    @Override public boolean canBeAffected(MobEffectInstance i) {
+        return (i.effect() != MobEffect.POISON || !level.game().bool(org.domi.furnace.server.config.game.GameKeys.SPIDERS_POISON_IMMUNE)) && super.canBeAffected(i);
+    }
 
     public boolean isClimbing() { return ((Byte) entityData.get(DATA_FLAGS_ID) & 1) != 0; }
 

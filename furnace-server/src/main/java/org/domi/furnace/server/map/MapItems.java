@@ -115,7 +115,8 @@ public final class MapItems {
         Map<String, MapData.Marker> markers = markers(stack);
         boolean scan = true;
         for (Player p : viewers) {
-            scan = data.tickCarriedBy(p, stack, info, dayTime, markers, scan);
+            scan = data.tickCarriedBy(p, stack, info, dayTime, markers, scan,
+                    frame.level().game().i(org.domi.furnace.server.config.game.GameKeys.MAP_FRAME_CURSOR_LIMIT));
             MapItemData packet = data.getUpdatePacket(id, p);
             if (packet != null) p.send(packet);
         }

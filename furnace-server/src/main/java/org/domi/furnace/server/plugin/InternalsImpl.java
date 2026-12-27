@@ -155,6 +155,10 @@ public final class InternalsImpl implements Internals {
 
     @Override public void onGlobalTick(Runnable task) { host.core().onGlobalTick(task); }
 
+    @Override public long slimeChunkSeed(org.domi.furnace.api.world.World world) {
+        return org.domi.furnace.server.entity.spawn.SpawnPlacements.slimeSalt(worldHandle(world).handle().game());
+    }
+
     @Override
     public ServerSettings serverSettings() {
         var core = host.core();

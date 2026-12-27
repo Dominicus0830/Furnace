@@ -242,13 +242,19 @@ public final class SpawnPlacements {
         };
     }
 
+    /** 슬라임 청크 시드(Spigot seed-slime), 정하지 않으면 바닐라 값. */
+    public static long slimeSalt(org.domi.furnace.server.config.game.GameValues values) {
+        int v = values.i(org.domi.furnace.server.config.game.GameKeys.SEED_SLIME);
+        return v < 0 ? 987234911L : v;
+    }
+
     /** Slime.checkSlimeSpawnRules: 늪(달 밝기에 비례), 슬라임 청크(y < 40). */
     private static boolean slime(String t, ChunkLevel l, SpawnReason r, Pos p, RandomSource rnd) {
         if (l.difficulty() == 0) return false;
         if (l.biomeIs(p, "minecraft:allows_surface_slime_spawns") && p.y() > 50 && p.y() < 70 && rnd.nextFloat() < 0.5F && rnd.nextFloat() < l.moonBrightness()
                 && l.getMaxLocalRawBrightness(p) <= rnd.nextInt(8)) return mob(t, l, r, p, rnd);
         int cx = p.x() >> 4, cz = p.z() >> 4;
-        long seed = l.worldSeed() + (long) (cx * cx * 4987142) + (long) (cx * 5947611) + (long) (cz * cz) * 4392871L + (long) (cz * 389711) ^ 987234911L;
+        long seed = l.worldSeed() + (long) (cx * cx * 4987142) + (long) (cx * 5947611) + (long) (cz * cz) * 4392871L + (long) (cz * 389711) ^ slimeSalt(l.game());
         var sr = new org.domi.furnace.server.world.gen.carver.WorldgenRandom();
         sr.setSeed(seed);
         boolean slimeChunk = sr.nextInt(10) == 0;

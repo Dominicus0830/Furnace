@@ -54,6 +54,8 @@ public class SpigotConfig {
     public static String outdatedServerMessage = "Outdated server! I'm still on {0}";
     /** settings.user-cache-size */
     public static int userCacheCap = 1000;
+    /** advancements.disable-saving */
+    public static boolean disableAdvancementSaving = false;
     /** advancements.disabled */
     public static java.util.List<String> disabledAdvancements = java.util.Arrays.asList("minecraft:story/disabled");
     /** settings.moved-too-quickly-multiplier */
@@ -62,6 +64,8 @@ public class SpigotConfig {
     public static double movedWronglyThreshold = 0.0625;
     /** settings.log-villager-deaths */
     public static boolean logVillagerDeaths = true;
+    /** settings.log-named-deaths */
+    public static boolean logNamedDeaths = true;
 
     static {
         org.domi.furnace.api.Furnace f = org.domi.furnace.api.Furnace.serverOrNull();
@@ -81,6 +85,16 @@ public class SpigotConfig {
             var values = org.domi.furnace.compat.CompatInternals.of(f).paperSettings();
             movedTooQuicklyMultiplier = Double.parseDouble(values.getOrDefault("moved-too-quickly-multiplier", "10.0"));
             movedWronglyThreshold = Double.parseDouble(values.getOrDefault("moved-wrongly-threshold", "0.0625"));
+            logCommands = Boolean.parseBoolean(values.getOrDefault("commands.log", "true"));
+            silentCommandBlocks = Boolean.parseBoolean(values.get("commands.silent-commandblock-console"));
+            spamExclusions = new java.util.ArrayList<>(java.util.Arrays.stream(values.getOrDefault("commands.spam-exclusions", "/skill").split(","))
+                    .map(String::strip).filter(s -> !s.isEmpty()).toList());
+            disablePlayerDataSaving = Boolean.parseBoolean(values.get("players.disable-saving"));
+            disableStatSaving = Boolean.parseBoolean(values.get("stats.disable-saving"));
+            disableAdvancementSaving = Boolean.parseBoolean(values.get("advancements.disable-saving"));
+            playerSample = Integer.parseInt(values.getOrDefault("sample-count", "12"));
+            logVillagerDeaths = Boolean.parseBoolean(values.getOrDefault("log-villager-deaths", "true"));
+            logNamedDeaths = Boolean.parseBoolean(values.getOrDefault("log-named-deaths", "true"));
         }
     }
 
