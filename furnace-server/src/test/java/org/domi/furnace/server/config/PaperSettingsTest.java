@@ -61,10 +61,8 @@ class PaperSettingsTest {
             Attribute.MAX_HEALTH.raiseMax(100);
             assertEquals(5000, Attribute.MAX_HEALTH.max(), "플러그인이 낮게 올려도 설정 상한은 남는다");
         } finally {
-            PaperSettings.install(PaperSettings.DEFAULT);
-            Attribute.MAX_HEALTH.configureMax(0);
-            Attribute.MOVEMENT_SPEED.configureMax(0);
-            Attribute.ATTACK_DAMAGE.configureMax(0);
+            PaperSettings.install(null);
+            assertEquals(1024, Attribute.MAX_HEALTH.max(), "설치 전 값으로");
         }
     }
 }

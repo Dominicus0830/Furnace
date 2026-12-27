@@ -56,11 +56,12 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
 
     public static PaperSettings current() { return current; }
 
+    /** null 이면 설치하기 전으로(값은 DEFAULT, 속성 상한은 바닐라) — 시험이 되돌릴 때 쓴다. */
     public static void install(PaperSettings s) {
         current = s == null ? DEFAULT : s;
-        Attribute.MAX_HEALTH.configureMax(current.maxHealth);
-        Attribute.MOVEMENT_SPEED.configureMax(current.maxMovementSpeed);
-        Attribute.ATTACK_DAMAGE.configureMax(current.maxAttackDamage);
+        Attribute.MAX_HEALTH.configureMax(s == null ? 0 : s.maxHealth);
+        Attribute.MOVEMENT_SPEED.configureMax(s == null ? 0 : s.maxMovementSpeed);
+        Attribute.ATTACK_DAMAGE.configureMax(s == null ? 0 : s.maxAttackDamage);
     }
 
     /** 설정 문구(& 색 코드, \\n 은 줄바꿈)를 Text 로. 비었으면 vanilla 를 쓴다. */

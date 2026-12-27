@@ -15,7 +15,7 @@ class BlockUpdateSwitchTest {
     static void install() { BlockPlacementTest.install(); }
 
     @AfterEach
-    void reset() { PaperSettings.install(PaperSettings.DEFAULT); }
+    void reset() { PaperSettings.install(null); }
 
     private static void disable(String key) {
         Properties p = new Properties();
