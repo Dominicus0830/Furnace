@@ -8,6 +8,8 @@
 `SpigotWorldConfig#getInt(String,int,boolean)`, `StacktraceDeobfuscator` 의 표 칸, `PluginFileType`(jar 가 Paper·Spigot 플러그인인지와 설명 읽기), `PaperPluginManagerImpl`(Bukkit 관리자에 넘김), `FoliaEntityScheduler`(Furnace 엔티티 스케줄러에 넘김).
 
 ## 남은 것과 까닭
+> 다시 가른 뒤(12-27) 이 표에서 채운 것: `DumpListenersCommand`, `/paper` 명령 자신과 자동완성, 콘솔 자동완성, ANSI·NBT 글 변환, 설정 값 변환(`Duration` 등), 플러그인 의존 그래프. 나머지의 갈래는 `2026-12-27-1201-throwing-recheck.md`.
+
 | 수 | 묶음 | 까닭 |
 |---|---|---|
 | 43 | Paper 플러그인 읽기 내부(공급자, `PaperPluginClassLoader`, 저장소 등) | Furnace 는 자기 로더로 플러그인을 읽어 이 객체들을 만들지 않고 클래스 계층도 다르다 |

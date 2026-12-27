@@ -9,7 +9,6 @@
 
 ## 남긴 것
 - `CraftBoat.boatStatusFromNms`·`boatTypeFromNms`·`getTreeSpecies`: `CraftBoat$1` 의 `$SwitchMap` 이 필요(생성기 몫), 껍데기에 `Boat$Type` 이 없다.
-- `CraftPlayer.setRealHealth`: Paper 는 `getHealth` 가 읽는 Bukkit 쪽 값만 바꾼다. Furnace 는 그런 값이 따로 없다.
-- `CraftPlayer.onEntityRemove`: 플레이어별 "거꾸로 보이기" 표 정리용. Furnace 는 그 상태를 서버가 든다.
-- 비공개·패키지 전용(플러그인이 직접 못 부름): 거꾸로 보이기 보조 메서드, `unregisterEntity`, `openCustomInventory`, `PaperPathfinder.toLoc`, `PaperPathResult` 생성자.
+- (다시 가른 뒤 채움) `CraftPlayer.setRealHealth` 는 NMS `setHealth` 로, `onEntityRemove` 는 서버가 든 그 플레이어의 숨김·보임 기록을 지우는 것으로 채웠다. `openCustomInventory` 도 `CraftContainer` 가 생겨 풀렸다.
+- 비공개·패키지 전용(플러그인이 직접 못 부름): 거꾸로 보이기 보조 메서드, `unregisterEntity`, `PaperPathfinder.toLoc`, `PaperPathResult` 생성자.
 - `CraftEntity$1`·`$2`: Paper 의 익명 클래스. Furnace 는 자기 익명 객체를 돌려줘서 이 클래스의 객체가 생기지 않는다.

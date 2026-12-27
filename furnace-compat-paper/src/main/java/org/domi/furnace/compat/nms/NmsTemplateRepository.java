@@ -190,6 +190,27 @@ public final class NmsTemplateRepository extends AbstractMap<ResourceLocation, O
         return null;
     }
 
+    // ------------------------------------------------------------------ Bukkit CraftStructure 가 쓰는 것
+
+    private static NmsTemplateRepository current() { return (NmsTemplateRepository) net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager.of().structureRepository; }
+
+    /** 서버 템플릿의 NMS 객체(이미 짝지은 것이 있으면 그것). */
+    public static StructureTemplate nmsOf(Template server) {
+        var repository = current();
+        synchronized (repository.ties) {
+            StructureTemplate known = repository.known(server);
+            return known != null ? known : repository.open(server);
+        }
+    }
+
+    /** NMS 객체의 서버 템플릿 — 부를 때 두 쪽 내용을 맞춘다(NMS 쪽을 고쳤으면 서버로, 서버 쪽을 고쳤으면 NMS 로). */
+    public static Template serverOf(StructureTemplate t) {
+        var repository = current();
+        Tie tie = repository.tie(t);
+        repository.sync(tie, t);
+        return tie.server;
+    }
+
     // ------------------------------------------------------------------ 관리자가 쓰는 것
 
     /** 바닐라 sources 의 읽기: 저장소를 거치지 않고 월드 generated → 데이터 팩 순. */

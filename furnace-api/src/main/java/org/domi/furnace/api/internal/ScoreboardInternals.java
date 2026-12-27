@@ -35,6 +35,9 @@ public interface ScoreboardInternals {
      */
     void setPlayerBoard(java.util.UUID player, Board board);
 
+    /** Paper {@code CraftScoreboardManager#removePlayer}: 플레이어별 점수판을 잊는다(주 점수판으로 돌아간다). 화면에는 보내지 않는다. */
+    default void forgetPlayerBoard(java.util.UUID player) { throw new UnsupportedOperationException("forgetPlayerBoard"); }
+
     /** 바닐라 {@code ObjectiveCriteria#byName}: 이름 있는 기준 또는 통계 기준({@code 종류:값}, 점 구분). 모르면 null. */
     Criteria criteria(String name);
 

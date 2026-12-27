@@ -15,6 +15,9 @@ public interface LevelServices {
     /** 서버 설정 pvp(server.properties). 서버 없이 쓰는 레벨은 켜짐. */
     default boolean pvp() { return true; }
 
+    /** 엑스레이 막기를 지나치는 권한(Paper paper.antixray.bypass)이 있는가. 권한이 없는 서버(시험)는 거짓. */
+    default boolean antiXrayBypass(Player p) { return false; }
+
     /** 이 레벨의 플러그인 켬·끔 값(허공 피해 등). 월드가 없으면 기본값. */
     default org.domi.furnace.server.world.WorldToggles toggles() { return org.domi.furnace.server.world.WorldToggles.NONE; }
 
@@ -411,6 +414,7 @@ public interface LevelServices {
         public int playerIdleTimeoutMinutes() { return d.playerIdleTimeoutMinutes(); }
         public int entityBroadcastRangePercentage() { return d.entityBroadcastRangePercentage(); }
         public boolean flightAllowed() { return d.flightAllowed(); }
+        public boolean antiXrayBypass(Player p) { return d.antiXrayBypass(p); }
         public boolean tickRunsNormally() { return d.tickRunsNormally(); }
         public void unpackContainerLoot(Object container) { d.unpackContainerLoot(container); }
         public void unpackContainerLootForced(Object container) { d.unpackContainerLootForced(container); }

@@ -24,12 +24,24 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     private final org.domi.furnace.api.entity.attribute.Attribute api;
     /** 엔티티 없는 보기(Paper 의 AttributeSupplier 안 AttributeInstance — 기본값만, 수정자 없음)의 기본값. handle 이 null 일 때만 쓴다. */
     private final double detachedBase;
+    /** 플러그인이 건넨 NMS 속성(Paper 생성자). 서버 속성 보기면 null. */
+    private final net.minecraft.world.entity.ai.attributes.AttributeInstance nms;
+
+    /** Paper 생성자: NMS 속성을 그대로 감싼다. */
+    public CraftAttributeInstance(net.minecraft.world.entity.ai.attributes.AttributeInstance handle, Attribute attribute) {
+        this.handle = null;
+        this.attribute = attribute;
+        this.api = BukkitAttributes.api(attribute);
+        this.detachedBase = 0;
+        this.nms = handle;
+    }
 
     private CraftAttributeInstance(org.domi.furnace.api.entity.LivingEntity handle, Attribute attribute) {
         this.handle = handle;
         this.attribute = attribute;
         this.api = BukkitAttributes.api(attribute);
         this.detachedBase = 0;
+        this.nms = null;
     }
 
     /** 엔티티 없는 속성 보기(기본값 base, 수정자 없음) — Paper UnmodifiableAttributeInstance 가 AttributeSupplier 의 인스턴스를 감싸는 자리. */
@@ -38,9 +50,10 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
         this.attribute = attribute;
         this.api = BukkitAttributes.api(attribute);
         this.detachedBase = base;
+        this.nms = null;
     }
 
-    /** 엔티티 손잡이 위의 속성 보기(Paper 생성자는 NMS AttributeInstance 를 받아 서명이 달라 정적 함수로 만든다). */
+    /** 엔티티 손잡이 위의 속성 보기. */
     public static CraftAttributeInstance of(org.domi.furnace.api.entity.LivingEntity handle, Attribute attribute) {
         return new CraftAttributeInstance(handle, attribute);
     }
@@ -82,15 +95,24 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
 
     @Override
     public double getBaseValue() {
+        if (nms != null) return nms.getBaseValue();
         if (handle == null) return detachedBase;
         return read(org.domi.furnace.api.entity.attribute.AttributeInstance::baseValue, AttributeHandle::baseValue, api.defaultValue(), "AttributeInstance#getBaseValue");
     }
 
     @Override
-    public void setBaseValue(double value) { write(i -> i.setBaseValue(value), "AttributeInstance#setBaseValue"); }
+    public void setBaseValue(double value) {
+        if (nms != null) nms.setBaseValue(value);
+        else write(i -> i.setBaseValue(value), "AttributeInstance#setBaseValue");
+    }
 
     @Override
     public Collection<AttributeModifier> getModifiers() {
+        if (nms != null) {
+            java.util.List<AttributeModifier> out = new java.util.ArrayList<>();
+            for (var m : nms.getModifiers()) out.add(convert(m));
+            return out;
+        }
         if (handle == null) return new java.util.ArrayList<>();
         return read(i -> BukkitAttributes.bukkit(i.modifiers()), h -> BukkitAttributes.bukkit(h.modifiers()), new java.util.ArrayList<>(), "AttributeInstance#getModifiers");
     }
@@ -98,6 +120,10 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     @Override
     public void addModifier(AttributeModifier modifier) {
         if (modifier == null) throw new IllegalArgumentException("modifier");
+        if (nms != null) {
+            nms.addPermanentModifier(convert(modifier));
+            return;
+        }
         var m = BukkitAttributes.api(modifier);
         write(i -> i.addModifier(m), "AttributeInstance#addModifier");
     }
@@ -105,6 +131,10 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     @Override
     public void addTransientModifier(AttributeModifier modifier) {
         if (modifier == null) throw new IllegalArgumentException("modifier");
+        if (nms != null) {
+            nms.addTransientModifier(convert(modifier));
+            return;
+        }
         var m = BukkitAttributes.api(modifier);
         write(i -> i.addTransientModifier(m), "AttributeInstance#addTransientModifier");
     }
@@ -112,18 +142,23 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
     @Override
     public void removeModifier(AttributeModifier modifier) {
         if (modifier == null) throw new IllegalArgumentException("modifier");
+        if (nms != null) {
+            nms.removeModifier(convert(modifier));
+            return;
+        }
         java.util.UUID id = modifier.getUniqueId();
         write(i -> i.removeModifier(id), "AttributeInstance#removeModifier");
     }
 
     @Override
     public double getValue() {
+        if (nms != null) return nms.getValue();
         if (handle == null) return detachedBase;   // 수정자 없음: 기본값(바닐라 기본값은 모두 속성 범위 안이라 sanitizeValue 가 그대로 둔다)
         return read(org.domi.furnace.api.entity.attribute.AttributeInstance::value, AttributeHandle::value, api.defaultValue(), "AttributeInstance#getValue");
     }
 
     @Override
-    public double getDefaultValue() { return api.defaultValue(); }
+    public double getDefaultValue() { return nms != null ? nms.getAttribute().getDefaultValue() : api.defaultValue(); }
 
     /** 이 엔티티가 그 속성을 가지는가(Paper CraftAttributeMap.getAttribute 의 null 판정). */
     public static boolean has(org.domi.furnace.api.entity.LivingEntity handle, Attribute attribute) {
@@ -132,4 +167,14 @@ public class CraftAttributeInstance implements org.bukkit.attribute.AttributeIns
         return EntityStates.read(handle, LivingEntityState.class, s -> s.attribute(a).isPresent(), false, "LivingEntity#getAttribute");
     }
 
+    /** Paper convert: 수정자를 NMS 로. */
+    public static net.minecraft.world.entity.ai.attributes.AttributeModifier convert(AttributeModifier bukkit) {
+        return new net.minecraft.world.entity.ai.attributes.AttributeModifier(bukkit.getUniqueId(), bukkit.getName(), bukkit.getAmount(),
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.values()[bukkit.getOperation().ordinal()]);
+    }
+
+    /** Paper convert: NMS 수정자를 Bukkit 으로. */
+    public static AttributeModifier convert(net.minecraft.world.entity.ai.attributes.AttributeModifier nms) {
+        return new AttributeModifier(nms.getId(), nms.getName(), nms.getAmount(), AttributeModifier.Operation.values()[nms.getOperation().ordinal()]);
+    }
 }

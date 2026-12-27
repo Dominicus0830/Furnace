@@ -220,6 +220,15 @@ public final class EntityViewRules {
         });
     }
 
+    /** viewer 에게 target 을 숨기거나 보여 준 기록을 주인과 상관없이 모두 지운다(변장은 그대로). */
+    public static Change forget(Player viewer, UUID target) {
+        return edit(target, null, false, t -> {
+            ViewerRule r = t.viewers.get(viewer);
+            if (r == null || r.hide.isEmpty() && r.show.isEmpty()) return t;
+            return withViewer(t, viewer, new ViewerRule(Set.of(), Set.of(), r.appearance, r.appearanceOwner, r.epoch));
+        });
+    }
+
     /** 플러그인이 꺼졌다: 그 플러그인이 건 규칙을 모두 거둔다. 바뀐 대상들을 돌려준다(부르는 쪽이 다시 추적시킨다). */
     public static List<Change> removeOwner(Object owner) {
         List<Change> out = new ArrayList<>();

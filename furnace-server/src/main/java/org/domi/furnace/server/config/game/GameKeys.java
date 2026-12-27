@@ -40,6 +40,20 @@ public final class GameKeys {
     /** 떨어진 아이템이 사라지는 나이(틱), -1 이면 사라지지 않는다. */
     public static final GameKey ITEM_DESPAWN = ticks(ITEMS, "despawn-ticks", 6000).atLeast(-1).by(TypeScope.ITEM).add();
 
+    // ------------------------------------------------------------------ anti-xray: 엑스레이 막기(이름·기본값은 Paper anticheat.anti-xray)
+
+    private static final GameGroup ANTI_XRAY = feature("anti-xray");
+    private static final org.domi.furnace.server.world.AntiXraySettings XRAY = org.domi.furnace.server.world.AntiXraySettings.DEFAULT;
+
+    public static final GameKey ANTI_XRAY_ENABLED = bool(ANTI_XRAY, "enabled", XRAY.enabled()).add();
+    public static final GameKey ANTI_XRAY_ENGINE_MODE = integer(ANTI_XRAY, "engine-mode", XRAY.engineMode()).range(1, 3).add();
+    public static final GameKey ANTI_XRAY_MAX_HEIGHT = integer(ANTI_XRAY, "max-block-height", XRAY.maxBlockHeight()).range(-2048, 2048).add();
+    public static final GameKey ANTI_XRAY_UPDATE_RADIUS = integer(ANTI_XRAY, "update-radius", XRAY.updateRadius()).atLeast(0).add();
+    public static final GameKey ANTI_XRAY_LAVA = bool(ANTI_XRAY, "lava-obscures", XRAY.lavaObscures()).add();
+    public static final GameKey ANTI_XRAY_PERMISSION = bool(ANTI_XRAY, "use-permission", XRAY.usePermission()).add();
+    public static final GameKey ANTI_XRAY_HIDDEN = list(ANTI_XRAY, "hidden-blocks", XRAY.hiddenBlocks()).add();
+    public static final GameKey ANTI_XRAY_REPLACEMENT = list(ANTI_XRAY, "replacement-blocks", XRAY.replacementBlocks()).add();
+
     // ------------------------------------------------------------------ mob-spawning: 자연 스폰
 
     private static final GameGroup MOB_SPAWNING = group("mob-spawning");

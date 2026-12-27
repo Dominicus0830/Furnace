@@ -51,6 +51,35 @@ public final class PaperAdventure {
     @Deprecated
     public static final PlainComponentSerializer PLAIN = PlainComponentSerializer.builder().flattener(FLATTENER).build();
 
+    /** Paper: 콘솔에 색을 넣어 찍을 때 쓰는 직렬기. */
+    public static final net.kyori.adventure.text.serializer.ansi.ANSIComponentSerializer ANSI_SERIALIZER =
+            net.kyori.adventure.text.serializer.ansi.ANSIComponentSerializer.builder().flattener(FLATTENER).build();
+
+    /** NMS 태그 ↔ 글(SNBT). */
+    private static final net.kyori.adventure.util.Codec<net.minecraft.nbt.CompoundTag, String, java.io.IOException, java.io.IOException> NBT_CODEC =
+            net.kyori.adventure.util.Codec.codec(encoded -> Lib.parseTag(encoded), net.minecraft.nbt.Tag::toString);
+
+    /** Brigadier 오류 형을 잡는 몸통 — 그 라이브러리가 없어도 이 클래스가 링크되게 뗐다(NBT 글을 읽을 때만 올라간다). */
+    private static final class Lib {
+        static net.minecraft.nbt.CompoundTag parseTag(final String encoded) throws java.io.IOException {
+            try {
+                return net.minecraft.nbt.TagParser.parseTag(encoded);
+            } catch (final com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new java.io.IOException(e);
+            }
+        }
+    }
+
+    /** Paper: 아이템 태그를 어드벤처 hover 글이 담는 꼴로(없으면 null). */
+    public static net.kyori.adventure.nbt.api.@Nullable BinaryTagHolder asBinaryTagHolder(final net.minecraft.nbt.@Nullable CompoundTag tag) {
+        if (tag == null) return null;
+        try {
+            return net.kyori.adventure.nbt.api.BinaryTagHolder.encode(tag, NBT_CODEC);
+        } catch (final java.io.IOException e) {
+            return null;
+        }
+    }
+
     private PaperAdventure() {}
 
     /** Paper: 어드벤처 글 ↔ NMS 글 직렬기(AdventureComponent 감싸개가 늦게 옮길 때 쓴다). 여기선 AdventureBridge 로 옮긴다. */

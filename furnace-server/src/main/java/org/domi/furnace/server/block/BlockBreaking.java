@@ -82,6 +82,7 @@ public final class BlockBreaking {
         if (!player.withinInteraction(pos)) return;   // "too far" — 패킷 없음
         if (pos.y() >= maxBuildHeight) {
             host.sendBlockUpdate(level, pos);   // "too high"
+            level.antiXrayLeftClick(pos);
             return;
         }
         switch (action) {
@@ -157,8 +158,9 @@ public final class BlockBreaking {
                 level.destroyBlockProgress(player.entityId(), pos, -1);
                 host.blockDamageAbort(level, pos);
             }
-            default -> {}
+            default -> { return; }
         }
+        level.antiXrayLeftClick(pos);
     }
 
     /** ServerPlayerGameMode.tick 의 부수기 부분 — 매 틱 플레이어 틱에서. 행위자는 부수는 중일 때만 만든다. */

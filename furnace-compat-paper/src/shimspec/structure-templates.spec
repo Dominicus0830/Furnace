@@ -12,6 +12,10 @@ ref net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplat
   load
 ref net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate$Palette
   blocks()Ljava/util/List;
+ref net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate$StructureBlockInfo
+  pos()Lnet/minecraft/core/BlockPos;
+  state()Lnet/minecraft/world/level/block/state/BlockState;
+  nbt()Lnet/minecraft/nbt/CompoundTag;
 ref net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate$StructureEntityInfo
 # 플러그인이 건넨 NMS 레벨을 생성 영역으로 볼 때(NmsDecorationRegion)
 ref net.minecraft.world.entity.MobSpawnType

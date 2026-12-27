@@ -2,7 +2,7 @@
 package org.domi.furnace.compat.paper;
 
 import io.papermc.paper.datapack.Datapack;
-import io.papermc.paper.datapack.DatapackManager;
+import io.papermc.paper.datapack.PaperDatapackManager;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -12,11 +12,11 @@ import java.util.Set;
 import org.bukkit.FeatureFlag;
 import org.domi.furnace.api.datapack.DataPacks;
 
-public final class CompatDatapacks implements DatapackManager {
+public final class CompatDatapacks extends PaperDatapackManager {
 
     public static final CompatDatapacks INSTANCE = new CompatDatapacks();
 
-    private CompatDatapacks() {}
+    private CompatDatapacks() { super(null); }   // 두 메서드를 다 덮으니 NMS 저장소는 쓰지 않는다
 
     private static DataPacks packs() { return Compat.furnace().dataPacks(); }
 

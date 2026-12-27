@@ -2593,8 +2593,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // (예전엔 청크를 보낸 뒤 구독해, 스냅샷과 구독 사이의 편집이 아예 전달되지 않았다.)
         java.util.Map<ChunkPos, World.Subscription> subs = new java.util.HashMap<>();
         for (ChunkPos cp : spawnChunks) subs.put(cp, world.subscribeChunk(cp, p));
+        boolean plain = world.seesThroughAntiXray(p);
         java.util.List<java.util.concurrent.CompletableFuture<byte[]>> futs =
-                spawnChunks.stream().map(world::serializedChunkBody).toList();
+                spawnChunks.stream().map(cp -> world.serializedChunkBodyFor(cp, false, plain)).toList();
         sendSpawnChunkBatchAsync(ctx, p, spawnChunks, subs, futs, cx, cz);
         if (!driven) scheduleKeepAlive();
         scheduleAutosave(ctx);
