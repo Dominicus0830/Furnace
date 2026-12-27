@@ -82,7 +82,11 @@ class FurnaceCommandsTest {
         org.junit.jupiter.api.Assertions.assertNull(head.get(1).color(), "' version ' 은 색 없음");
         assertEquals(org.domi.furnace.api.text.ClickEvent.copyToClipboard("2.16.2"), head.get(2).clickEvent());
         org.junit.jupiter.api.Assertions.assertNotNull(head.get(2).hoverEvent());
-        var link = lines.get(2).children().stream().filter(c -> c.clickEvent() != null).findFirst().orElseThrow();
+        // 주소로 끝나는 줄은 Paper 처럼 같은 색의 빈 조각이 뒤에 남는다
+        var website = lines.get(2).children();
+        assertEquals(org.domi.furnace.api.text.NamedTextColor.GREEN, website.get(website.size() - 1).color());
+        assertEquals("", website.get(website.size() - 1).literal());
+        var link = website.get(0).children().stream().filter(c -> c.clickEvent() != null).findFirst().orElseThrow();
         assertEquals(org.domi.furnace.api.text.ClickEvent.openUrl("https://example.org"), link.clickEvent());
         assertEquals(org.domi.furnace.api.text.NamedTextColor.GREEN, link.color());
         org.junit.jupiter.api.Assertions.assertNull(lines.get(3).children().get(0).color(), "'Authors: ' 는 색 없음");

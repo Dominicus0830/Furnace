@@ -114,7 +114,14 @@ public final class FurnaceCommands {
 
     /** CraftBukkit sendMessage(String): 줄마다 따로 보내고 § 색과 주소(클릭하면 열림)를 푼다. */
     private static void chatLines(String message, List<Text> out) {
-        for (String line : message.split("\n")) out.add(CHAT_STRING.deserialize(line));
+        for (String line : message.split("\n")) out.add(tailAfterUrl(CHAT_STRING.deserialize(line)));
+    }
+
+    /** CraftChatMessage 는 줄이 주소로 끝나면 그 뒤에 같은 색의 빈 조각을 남긴다. */
+    private static Text tailAfterUrl(Text line) {
+        Text last = line;
+        while (!last.children().isEmpty()) last = last.children().get(last.children().size() - 1);
+        return last.clickEvent() == null ? line : Text.join(line, Text.text("").color(last.color()));
     }
 
     static List<String> pluginNames(Furnace server) {
