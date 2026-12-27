@@ -24,8 +24,11 @@ public class PlayerMoveEvent extends PlayerEvent implements Cancellable {
     /** 도착 위치를 바꾼다 — 취소하지 않으면 서버가 그 자리로 텔레포트(UNKNOWN)시킨다(Paper PlayerMoveEvent#setTo). */
     public void setTo(Location to) { this.to = to; }
 
+    /** Paper 처럼 이벤트의 값만 바꾼다(취소 때 되돌아가는 자리는 서버가 가진 원래 위치). */
     public void setFrom(Location from) {
-        throw new org.domi.furnace.compat.paper.UnsupportedFeature("PlayerMoveEvent#setFrom", "the origin of a move event cannot be changed");
+        com.google.common.base.Preconditions.checkArgument(from != null, "Cannot use null from location!");
+        com.google.common.base.Preconditions.checkArgument(from.getWorld() != null, "Cannot use from location with null world!");
+        this.from = from;
     }
 
     public boolean hasChangedPosition() {

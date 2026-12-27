@@ -8,6 +8,9 @@ public class CraftOcelot extends org.bukkit.craftbukkit.entity.CraftAnimals impl
 
     public CraftOcelot(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftOcelot(server, entity)}. */
+    public CraftOcelot(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Ocelot entity) { super(server, entity); }
+
     @Override public Type getCatType() { return Type.WILD_OCELOT; }
 
     @Override public void setCatType(Type type) { throw new UnsupportedOperationException("Cats are now a different entity!"); }

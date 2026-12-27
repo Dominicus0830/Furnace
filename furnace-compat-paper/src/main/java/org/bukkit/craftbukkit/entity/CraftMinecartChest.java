@@ -5,6 +5,9 @@ public class CraftMinecartChest extends org.bukkit.craftbukkit.entity.CraftMinec
 
     public CraftMinecartChest(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftMinecartChest(server, entity)}. */
+    public CraftMinecartChest(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.MinecartChest entity) { super(server, entity); }
+
     @Override
     public org.bukkit.inventory.Inventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.of(this, furnaceHandle()); }
 }

@@ -4,4 +4,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftLeash extends org.bukkit.craftbukkit.entity.CraftHanging implements org.bukkit.entity.LeashHitch {
 
     public CraftLeash(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftLeash(server, entity)}. */
+    public CraftLeash(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.decoration.LeashFenceKnotEntity entity) { super(server, entity); }
 }

@@ -5,6 +5,9 @@ public class CraftShulkerBullet extends org.bukkit.craftbukkit.entity.AbstractPr
 
     public CraftShulkerBullet(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftShulkerBullet(server, entity)}. */
+    public CraftShulkerBullet(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.ShulkerBullet entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
     private static final String[] DIRS = {"DOWN", "UP", "NORTH", "SOUTH", "WEST", "EAST"};

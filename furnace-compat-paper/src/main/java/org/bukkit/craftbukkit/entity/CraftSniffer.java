@@ -5,6 +5,9 @@ public class CraftSniffer extends org.bukkit.craftbukkit.entity.CraftAnimals imp
 
     public CraftSniffer(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftSniffer(server, entity)}. */
+    public CraftSniffer(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.sniffer.Sniffer entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     private org.bukkit.Location loc(org.domi.furnace.api.world.BlockPos p) { return new org.bukkit.Location(getWorld(), p.x(), p.y(), p.z()); }

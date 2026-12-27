@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftSalmon extends io.papermc.paper.entity.PaperSchoolableFish implements org.bukkit.entity.Salmon {
 
     public CraftSalmon(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftSalmon(server, entity)}. */
+    public CraftSalmon(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Salmon entity) { super(server, entity); }
 }

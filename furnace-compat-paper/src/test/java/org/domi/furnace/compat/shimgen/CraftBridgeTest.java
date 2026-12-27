@@ -47,14 +47,12 @@ class CraftBridgeTest {
 
     /** 던지는 getHandle() 을 스스로 선언한 Craft 클래스(뿌리 접근자 — 손 상위 접근자가 없어 다리가 없다). 줄어들기만 한다. */
     static final Set<String> THROWING_ROOTS = Set.of(
-            "org/bukkit/craftbukkit/CraftRaid", "org/bukkit/craftbukkit/structure/CraftStructure", "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
-            "org/bukkit/craftbukkit/boss/CraftBossBar", "org/bukkit/craftbukkit/boss/CraftKeyedBossbar",
+            "org/bukkit/craftbukkit/structure/CraftStructure", "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
+            "org/bukkit/craftbukkit/boss/CraftBossBar",
             "org/bukkit/craftbukkit/generator/CraftChunkData",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
             "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern",
-            "org/bukkit/craftbukkit/tag/CraftTag",
-            // 데이터 팩 보기(Paper 는 NMS Pack·PackRepository 핸들 — Furnace 는 Furnace.dataPacks() 의 값 사본이라 핸들이 없다)
-            "org/bukkit/craftbukkit/packs/CraftDataPack", "org/bukkit/craftbukkit/packs/CraftDataPackManager");
+            "org/bukkit/craftbukkit/tag/CraftTag");
     /**
      * 던지는 몸통이 남아도 되는 자리(줄어들 목록이 아님): Craft 인터페이스 {@code CraftEnemy} 자기 선언 — 합치기가 추상 메서드에 던지는 몸통을 주지만,
      * 구현하는 손 클래스는 모두 P3 컴파일러 다리로 {@code getHandle()Enemy} 를 받아 이 몸통에 닿지 않는다(T-264 P4 검토).

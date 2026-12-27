@@ -130,6 +130,17 @@ public final class LegacyCommands {
         return done;
     }
 
+    /** 이미 트리에 있는 명령을 key 그대로의 이름으로 하나 더 붙인다(다른 접두어의 knownCommands.put). */
+    public Collection<String> registerExactName(LegacyCommand cmd, String key) {
+        Collection<String> live = registered.get(cmd);
+        if (live == null) throw new IllegalStateException("command that is not on the tree: " + cmd);
+        Collection<String> done = server.commands().registerExact(cmd.plugin(), key, new Adapter(cmd));
+        live.addAll(done);
+        Map<String, LegacyCommand> names = byPlugin.get(cmd.plugin());
+        if (names != null) names.putIfAbsent(key, cmd);
+        return done;
+    }
+
     /** 명령을 트리에서 뺀다(이름·별칭·네임스페이스 형태 모두). */
     public boolean unregister(LegacyCommand cmd) {
         Collection<String> reg = registered.remove(cmd);

@@ -229,8 +229,11 @@ public final class NmsServerFields {
     private static final java.util.Map<java.util.UUID, net.minecraft.stats.ServerStatsCounter> STATS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** {@code ServerPlayer.stats}: 그 플레이어의 통계 보기(서버 통계로 이어진다, 플레이어마다 하나). 월드 밖 플레이어는 바닐라 생성자처럼 통계를 들지 않는다(S3). */
-    public static net.minecraft.stats.ServerStatsCounter playerStats(ServerPlayer self) {
-        return STATS.computeIfAbsent(self.getUUID(), id -> new net.minecraft.stats.ServerStatsCounter(id));
+    public static net.minecraft.stats.ServerStatsCounter playerStats(ServerPlayer self) { return playerStats(self.getUUID()); }
+
+    /** 접속하지 않은 플레이어의 통계 보기(CraftOfflinePlayer). */
+    public static net.minecraft.stats.ServerStatsCounter playerStats(java.util.UUID player) {
+        return STATS.computeIfAbsent(player, id -> new net.minecraft.stats.ServerStatsCounter(id));
     }
 
     private static final java.util.Map<java.util.UUID, net.minecraft.stats.ServerRecipeBook> RECIPE_BOOKS = new java.util.concurrent.ConcurrentHashMap<>();

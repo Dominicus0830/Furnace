@@ -7,6 +7,9 @@ public class CraftChestBoat extends org.bukkit.craftbukkit.entity.CraftBoat impl
 
     public CraftChestBoat(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftChestBoat(server, entity)}. */
+    public CraftChestBoat(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.ChestBoat entity) { super(server, entity); }
+
     @Override
     public org.bukkit.inventory.Inventory getInventory() { return org.domi.furnace.compat.paper.EntityInventories.of(this, furnaceHandle()); }
 

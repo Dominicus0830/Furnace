@@ -36,6 +36,8 @@ public final class CraftCriteria implements Criteria {
 
     static CraftCriteria getFromNMS(ScoreboardInternals.Objective objective) { return getFromBukkit(objective.criteria()); }
 
+    static CraftCriteria getFromNMS(net.minecraft.world.scores.Objective objective) { return getFromBukkit(objective.getCriteria().getName()); }
+
     /** Paper getFromBukkit: 아는 기준이면 그 기준, 아니면 dummy 로 동작하는 그 이름. */
     public static CraftCriteria getFromBukkit(String name) {
         CraftCriteria known = DEFAULTS.get(name);
