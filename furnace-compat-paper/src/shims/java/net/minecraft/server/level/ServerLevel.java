@@ -608,12 +608,12 @@ class ServerLevel {
         return out;
     }
 
-    /** Paper: 이 월드의 틱 거리·불러오는 거리(시야 + 1)·보내는 거리. {@code World} 의 같은 메서드와 같다(범위 밖이면 예외, -1 은 서버 값 그대로). */
+    /** Paper: 이 월드의 틱 거리·불러오는 거리(시야 + 1)·보내는 거리. {@code World} 의 같은 메서드와 같다(범위 밖이면 예외, 보내는 거리 -1 은 정하지 않음). */
     public void setTickViewDistance(int distance) { getWorld().setSimulationDistance(distance); }
 
     public void setLoadViewDistance(int distance) { if (distance != -1) getWorld().setViewDistance(distance - 1); }
 
-    public void setSendViewDistance(int distance) { if (distance != -1) getWorld().setSendViewDistance(distance); }
+    public void setSendViewDistance(int distance) { getWorld().setSendViewDistance(distance); }
 
     /**
      * 바닐라·Paper ServerLevel#explode: 레벨 몸통과 같은 폭발에 더해 64칸 안 플레이어에게 폭발 패킷을 보내고, 블록을 건드리지 않는 폭발이면 끝난 뒤 목록을 비운다

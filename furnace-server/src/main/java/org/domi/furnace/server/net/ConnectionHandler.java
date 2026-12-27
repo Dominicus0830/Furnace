@@ -1676,7 +1676,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         this.clientAllowsListing = listing;
         Player p = this.player;
         if (p != null) {
-            p.viewDistance(effectiveViewDistance());   // 게임 중 렌더거리 변경 반영(청크 보내기)
+            p.viewDistance(clientViewDistance);   // 게임 중 렌더거리 변경 반영(청크 보내기) — 서버 쪽 상한은 Player.sendCap
             final int distance = clientViewDistance;
             onPlayerRegion(ctx, p, () -> {
                 // Paper ServerPlayer.updateOptions: 새 값을 적용하기 전에 — 설정 이벤트는 올 때마다, 손과 언어는 바뀐 때만
@@ -1705,10 +1705,24 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    /** 서버 view-distance와 클라 요청의 최솟값 — 과전송·"not in view range" 방지. */
-    private int effectiveViewDistance() {
-        return Math.max(Config.MIN_VIEW_DISTANCE, Math.min(world.viewDistance(), clientViewDistance));
+    /**
+     * 플레이어를 지금 월드({@link #world})에 둔다: 차원, 바탕 거리(클라이언트 요청), 서버 쪽 상한(월드·플레이어 거리). 거리 잠금 안에서 함께 바꿔 그 사이
+     * 플러그인이 월드·플레이어 거리를 바꿔도 옛 월드 값이 남지 않는다. 돌려준 값은 클라이언트가 아는 시야·시뮬레이션 거리와 달라졌는가.
+     */
+    private boolean enterDistances(Player p) {
+        synchronized (p.distanceLock) {
+            p.dimension(world.dimension());
+            p.viewDistance(clientViewDistance);
+            int limit = world.sendLimit(p), tick = tickDistance(p);
+            boolean changed = limit != p.sendCap() || tick != p.sentTickDistance();
+            p.sendCap(limit);
+            p.sentTickDistance(tick);
+            return changed;
+        }
     }
+
+    /** 이 월드에서 p 의 시뮬레이션 거리(서버 핸들 없이 — 시험 — 는 시야 거리). */
+    private int tickDistance(Player p) { return login.core != null ? world.tickDistance(p) : world.viewDistance(); }
 
     /**
      * D-14: 저장 데이터를 플레이어 데이터 전용 직렬 실행기(world.playerIo)에서 읽고(이벤트루프 블로킹 제거) 이벤트루프로 돌아와
@@ -1987,7 +2001,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         Player early = earlyPlayer;
         earlyPlayer = null;
         int eid = early != null ? early.id() : idAllocator.next();
-        int effVd = effectiveViewDistance();
         org.domi.furnace.server.ServerCore coreJ = login.core;
         // 저장 데이터는 beginEnterPlay 가 먼저 읽었다 — 게임 모드·체력 등이 LoginPlay 부터 들어간다(바닐라 placeNewPlayer: load → loadGameTypes).
         // 바닐라 placeNewPlayer: 저장된 Dimension 의 레벨(없는 차원이면 경고 후 오버월드 — 위치는 저장된 그대로)
@@ -2317,7 +2330,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 sx = l.x(); sy = l.y(); sz = l.z(); syaw = l.yaw(); spitch = l.pitch();
             }
         }
-        // 바닐라처럼 서버의 view distance를 보낸다(클라 렌더 거리는 min(자기 설정, 이 값)). 스트리밍은 effVd(= min(서버, 클라 요청))로 한다.
+        // 바닐라처럼 서버의 view distance를 보낸다(클라 렌더 거리는 min(자기 설정, 이 값)). 스트리밍은 Player.viewDistance(= min(서버, 클라 요청))로 한다.
+        enterDistances(p);
         if (coreJ != null) {
             var props = coreJ.settings().get();
             var rules = coreJ.rulesOf(world);
@@ -2325,7 +2339,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             vitals.setReducedDebugInfo(rules.getBoolean("reducedDebugInfo"));
             send(ctx, new LoginPlay(eid, coreJ.difficultyOf(world).hardcore(), vitals.gameMode().id(), prevMode == null ? -1 : prevMode.id(),
                     loginLevelKeys(coreJ), registries().networkCodec(), world.dimensionType().typeKey(), world.dimension(), coreJ.clientHashedSeed(world),
-                    login.maxPlayers, world.viewDistance(), coreJ.simulationDistance(), rules.getBoolean("reducedDebugInfo"),
+                    login.maxPlayers, p.sendCap(), p.sentTickDistance(), rules.getBoolean("reducedDebugInfo"),
                     !rules.getBoolean("doImmediateRespawn"), world.isDebugLevel(), world.isFlatLevel(), vitals.lastDeathDimension(), vitals.lastDeathPos(),
                     p.portalCooldown));
             sendFeaturesAndBrand(ctx);
@@ -2402,7 +2416,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         p.publishPosition(sx, sy, sz, syaw, spitch, true);
         p.pushTeleport(sx, sy, sz);
         p.clientViewDistance(clientViewDistance);
-        p.viewDistance(effVd);
         this.player = p;
         // 서버가 플레이어를 옮긴다(엔더 진주 등): 어느 스레드에서 불러도 IO 스레드에서 한다.
         p.teleporter(t -> runTeleport(ctx, () -> {
@@ -2473,6 +2486,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // 이벤트가 끝나 접속 탭을 보낸 뒤에 올라간다(Paper supressTrackerForLogin·sentListPacket) — 그때까지 관찰자 region 이 건너뛴다.
         p.holdTabListing();
         world.playerOnline(p);   // 해제는 소유 region이 disconnect 처리 때
+        if (coreJ != null) coreJ.applyPlayerDistances(p, false, false);   // login 패킷 뒤 접속자 목록에 들기 전에 바뀐 월드 거리
         leavePlayerFile();   // 이제 플러그인이 접속한 플레이어로 본다 — 저장 파일은 이 접속의 것이다
         world.updateSleepingPlayerList();   // ServerLevel EntityCallbacks.onTrackingStart
         // 조인 이벤트 처리기가 읽는 상태(발전 과제·통계·스코어보드)는 이벤트 전에 붙인다 — Paper 는 ServerPlayer 를 만들 때 이미 있다.
@@ -2499,7 +2513,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         // CraftBukkit: 조인 이벤트에서 내보냈으면(isAcceptingMessages 거짓) 접속 알림·탭·레벨 정보 없이 끝낸다 — 다른 접속자의 탭에도 올라가지 않는다.
         // 남은 정리(퇴장 이벤트·저장·접속자 목록에서 빼기)는 연결이 닫힐 때 channelInactive 가 한다.
         if (p.kickReason() != null || !ctx.channel().isActive()) return;
-        if (world != loginWorld) effVd = effectiveViewDistance();   // 이벤트에서 다른 월드로 옮겼다 — 스폰 청크도 목적 월드 시야 모양으로
+        int effVd = p.viewDistance();   // 이벤트에서 다른 월드로 옮겼으면 그 월드 시야 — 스폰 청크도 그 모양으로
         if (joinMessage != null) login.core.broadcastSystemMessage(joinMessage, false);   // 접속 알림은 내보내기를 확인한 뒤(Paper)
         // 접속 탭: 본인 항목 먼저, 그다음 이 플레이어가 볼 수 있는 기존 접속자를 한 패킷으로(없으면 보내지 않는다 — Paper
         // Use-single-player-info-update-packet-on-join). 조인 이벤트에서 숨긴 접속자는 처음부터 빠진다. 아직 adopt 전이라 p.listed()는 이 스레드 전용.
@@ -5691,11 +5705,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
         for (Packet removed : p.takeLeftBehind()) send(ctx, removed);   // removePlayerImmediately — 바닐라는 부활 패킷 뒤다
         world = target;
-        p.dimension(target.dimension());
+        boolean distances = enterDistances(p);
         if (worldGone(core, target)) {   // 차원을 바꾸는 바로 그 순간 내렸다(내리기는 플레이어를 이미 봤으므로 여기서만 걸린다)
             applyDimensionChange(ctx, core.world(), spawnTransition(core.world()), 0, handoff);
             return;
         }
+        if (distances) sendViewDistances(ctx, p);   // 월드마다 거리가 다르다(Paper 는 청크 로더를 새 월드에 붙이며 보낸다). 같으면 바닐라처럼 보내지 않는다
         placeAfterDimensionChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         send(ctx, vitals.abilitiesPacket());
         sendLevelInfo(ctx, target);
@@ -5812,12 +5827,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(target.dimensionType().typeKey(), target.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), target.isDebugLevel(), target.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), p.portalCooldown, keep));
-        send(ctx, new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(target.viewDistance()));   // Spigot 월드 시야
-        send(ctx, new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(
-                core != null ? core.simulationDistance() : target.viewDistance()));
         world = target;
-        p.viewDistance(effectiveViewDistance());   // 목적 월드 시야로 스트리밍(위 SetChunkCacheRadius 와 맞게) — 어느 region 에도 없는 동안
-        p.dimension(target.dimension());
+        enterDistances(p);   // 목적 월드 시야로 스트리밍 — 어느 region 에도 없는 동안
+        sendViewDistances(ctx, p);   // Spigot 월드 시야
         target.playerRespawned(p);   // PlayerList.respawn: players 에서 빼고 끝에 다시
         p.clearMoves();
         ix = x; iy = y; iz = z; iyaw = yaw; ipitch = pitch; ig = false;
@@ -5936,9 +5948,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 at = new Landing(core.world(), sp.x(), sp.y(), sp.z(), sp.yRot(), sp.xRot(), at.missing(), null, true, at.kind());
             }
             world = at.world();
-            p.dimension(world.dimension());
-            p.viewDistance(effectiveViewDistance());
         }
+        enterDistances(p);
         final double x = at.x(), y = at.y(), z = at.z();
         final float yaw = at.yaw(), pitch = at.pitch();
         boolean missingRespawnBlock = at.missing();
@@ -5964,7 +5975,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0, (byte) 0));
         p.resendAllChunks();
-        sendViewDistances(ctx, core);
+        sendViewDistances(ctx, p);
         // 서버가 정한 위치로 텔레포트 — 확인 전까지 클라 이동은 받지 않는다.
         p.clearMoves();
         ix = x; iy = y; iz = z; iyaw = yaw; ipitch = pitch; ig = false;
@@ -6028,10 +6039,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         }
     }
 
-    /** Paper PlayerList.respawn: 되살아난 월드의 시야와 시뮬레이션 거리(월드마다 다를 수 있다). */
-    private void sendViewDistances(ChannelHandlerContext ctx, org.domi.furnace.server.ServerCore core) {
-        send(ctx, new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(world.viewDistance()));
-        send(ctx, new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(core != null ? core.simulationDistance() : world.viewDistance()));
+    /** Paper PlayerList.respawn: 그 월드에서 이 플레이어의 시야와 시뮬레이션 거리({@link #enterDistances} 가 잡은 값). */
+    private void sendViewDistances(ChannelHandlerContext ctx, Player p) {
+        synchronized (p.distanceLock) {   // 다른 스레드의 거리 변경(applyPlayerDistances)과 차례가 바뀌어 옛 값이 나중에 가지 않게
+            send(ctx, new org.domi.furnace.server.net.protocol.play.SetChunkCacheRadius(p.sendCap()));
+            send(ctx, new org.domi.furnace.server.net.protocol.play.SetSimulationDistance(p.sentTickDistance()));
+        }
     }
 
     /**
@@ -6063,9 +6076,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0,
                 org.domi.furnace.server.net.protocol.play.Respawn.KEEP_ATTRIBUTES));
         world = target;
-        sendViewDistances(ctx, core);
-        p.viewDistance(effectiveViewDistance());
-        p.dimension(target.dimension());
+        enterDistances(p);
+        sendViewDistances(ctx, p);
         target.playerRespawned(p);   // PlayerList.respawn: 차원 목록 끝에(같은 차원이어도)
         placeAfterDimensionChange(ctx, p, target, t.x(), t.y(), t.z(), t.yRot(), t.xRot());
         SpawnPoint spawn = target.defaultSpawn();

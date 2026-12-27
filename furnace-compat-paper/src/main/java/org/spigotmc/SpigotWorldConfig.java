@@ -33,7 +33,7 @@ public class SpigotWorldConfig {
 
     public double itemMerge = 0.5;
     public double expMerge = -1;
-    /** view-distance "default" 면 서버 값(3~32 로 자름). */
+    /** 그 월드의 시야 거리(3~32 로 자름). 따로 정하지 않았으면 서버 값. */
     public int viewDistance;
     public int simulationDistance;
     public byte mobSpawnRange = 8;
@@ -129,8 +129,9 @@ public class SpigotWorldConfig {
         this.worldName = worldName;
         int vd = -1, sd = -1;
         try {
-            vd = org.bukkit.Bukkit.getViewDistance();
-            sd = org.bukkit.Bukkit.getSimulationDistance();
+            org.bukkit.World world = org.bukkit.Bukkit.getWorld(worldName);   // 월드별로 정한 값(furnace.properties view-distance.<이름>)
+            vd = world != null ? world.getViewDistance() : org.bukkit.Bukkit.getViewDistance();
+            sd = world != null ? world.getSimulationDistance() : org.bukkit.Bukkit.getSimulationDistance();
         } catch (RuntimeException | LinkageError e) {
             // 서버가 아직 없는 시험·초기화 — 아래 기본값
         }
