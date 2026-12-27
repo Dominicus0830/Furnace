@@ -5,6 +5,11 @@ public class CraftChiseledBookshelf extends org.bukkit.craftbukkit.block.CraftBl
 
     public CraftChiseledBookshelf(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftChiseledBookshelf(org.bukkit.World world, net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     @Override
     public int getLastInteractedSlot() { return snapshotNbt().getInt("last_interacted_slot"); }
 

@@ -6,14 +6,14 @@ import org.bukkit.block.data.BlockData;
 public interface Cake extends BlockData {
 
     default int getBites() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("bites");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("bites");
     }
 
     default void setBites(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("bites", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("bites", value);
     }
 
     default int getMaximumBites() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("bites");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("bites");
     }
 }

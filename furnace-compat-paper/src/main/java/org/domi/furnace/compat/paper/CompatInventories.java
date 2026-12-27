@@ -86,6 +86,7 @@ public final class CompatInventories {
             case LECTERN -> new org.bukkit.craftbukkit.inventory.CraftInventoryLectern(cells);
             case LOOM -> new org.bukkit.craftbukkit.inventory.CraftInventoryLoom(cells);
             case STONECUTTER -> new org.bukkit.craftbukkit.inventory.CraftInventoryStonecutter(cells);
+            case SMITHING -> new org.bukkit.craftbukkit.inventory.CraftInventorySmithing(cells);
             case GRINDSTONE -> new org.bukkit.craftbukkit.inventory.CraftInventoryGrindstone(cells);
             case CARTOGRAPHY -> new org.bukkit.craftbukkit.inventory.CraftInventoryCartography(cells);
             default -> plain;

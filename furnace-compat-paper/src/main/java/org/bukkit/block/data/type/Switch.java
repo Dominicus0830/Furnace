@@ -10,11 +10,11 @@ public interface Switch extends Directional, FaceAttachable, Powerable {
     enum Face { FLOOR, WALL, CEILING }
 
     default Switch.Face getFace() {
-        return Switch.Face.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("face").toUpperCase(java.util.Locale.ROOT));
+        return Switch.Face.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("face").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setFace(Switch.Face value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("face", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("face", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

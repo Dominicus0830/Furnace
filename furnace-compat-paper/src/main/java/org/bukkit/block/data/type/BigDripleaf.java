@@ -6,11 +6,11 @@ public interface BigDripleaf extends Dripleaf {
     enum Tilt { NONE, UNSTABLE, PARTIAL, FULL }
 
     default BigDripleaf.Tilt getTilt() {
-        return BigDripleaf.Tilt.valueOf(((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("tilt").toUpperCase(java.util.Locale.ROOT));
+        return BigDripleaf.Tilt.valueOf(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("tilt").toUpperCase(java.util.Locale.ROOT));
     }
 
     default void setTilt(BigDripleaf.Tilt value) {
         java.util.Objects.requireNonNull(value, "value");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("tilt", value.name().toLowerCase(java.util.Locale.ROOT));
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("tilt", value.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

@@ -158,7 +158,7 @@ public final class BukkitChunkGenerators {
     }
 
     public static org.domi.furnace.api.world.BlockData furnaceData(BlockData data) {
-        return ((CompatBlockData) data).furnace();   // CraftBukkit 의 (CraftBlockData) 캐스트와 같다 — 다른 구현이면 ClassCastException
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) data).furnace();   // CraftBukkit 의 (CraftBlockData) 캐스트와 같다 — 다른 구현이면 ClassCastException
     }
 
     // ------------------------------------------------------------------ ChunkData

@@ -28,6 +28,17 @@ class ReloadableServerResources {
         this.functionLibrary = functionLibrary;
     }
 
+    /**
+     * 바닐라: 이 묶음을 다시 읽는 차례들(플러그인이 SimpleReloadInstance 로 직접 다시 읽는다). 관리자들은 서버 표를 비추기만 하므로 넷·다섯 갈래 대신 서버 데이터를
+     * 그 자원 관리자의 팩 순서대로 한 번 다시 읽는 하나다({@link org.domi.furnace.compat.nms.NmsDataReload}).
+     */
+    public java.util.List<net.minecraft.server.packs.resources.PreparableReloadListener> listeners() {
+        return java.util.List.of(new org.domi.furnace.compat.nms.NmsDataReload());
+    }
+
+    /** 바닐라: 읽어 둔 태그를 레지스트리에 건다. 서버가 다시 읽을 때 이미 걸었고 레지스트리는 서버 태그를 비추므로 더 할 일이 없다. */
+    public void updateRegistryTags(net.minecraft.core.RegistryAccess registries) { java.util.Objects.requireNonNull(registries, "registries"); }
+
     public net.minecraft.server.ServerFunctionLibrary getFunctionLibrary() { return this.functionLibrary; }
 
     public net.minecraft.world.level.storage.loot.LootDataManager getLootData() { return this.lootData; }
