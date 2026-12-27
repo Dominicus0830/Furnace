@@ -170,7 +170,7 @@ public class CraftSkull extends CraftBlockEntityState implements org.bukkit.bloc
     public void applyTo(net.minecraft.world.level.block.entity.SkullBlockEntity skull) {
         skull.load(getSnapshotNBT());
         // 바닐라 load 는 SkullOwner 가 없으면 옛 주인을 남긴다
-        if (getSkullType() == SkullType.PLAYER && profile == null) skull.owner = null;
+        if (getSkullType() == SkullType.PLAYER && profile == null) org.domi.furnace.compat.nms.NmsHeadsAndBanners.owner(skull, null);
     }
 
     /** Paper getSkullType(SkullType): 옛 머리 데이터 값(PIGLIN 은 Paper 처럼 0). */
