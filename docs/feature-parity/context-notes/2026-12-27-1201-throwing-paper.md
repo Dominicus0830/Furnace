@@ -11,16 +11,13 @@
 | 수 | 묶음 | 까닭 |
 |---|---|---|
 | 43 | Paper 플러그인 읽기 내부(공급자, `PaperPluginClassLoader`, 저장소 등) | Furnace 는 자기 로더로 플러그인을 읽어 이 객체들을 만들지 않고 클래스 계층도 다르다 |
-| 36 | Paper 설정(`Configurations`, `PaperConfigurations`, 직렬화기) | 아래 "설정 라이브러리" |
+| 36 | Paper 설정(`Configurations`, `PaperConfigurations`, 직렬화기) | `MinecraftServer.paperConfigurations` 가 없어 `PaperConfigurations` 객체를 만들지 않는다 |
 | 2 | Folia 엔티티 스케줄러의 비공개 내부 | 손 클래스가 쓰지 않는 길. Paper `EntityScheduler` 필드를 만들면 Furnace 가 틱을 돌리지 않아 작업이 조용히 안 돈다 |
 | 15 | `/paper` 하위 명령 | 위 플러그인·설정·청크 내부에 기댄다. `DumpListenersCommand` 는 Paper 의 `HandlerList` 비공개 표가 Furnace API 에 없다 |
 | 5 | Swing 서버 창(`gui`) | 그래프 자료 클래스가 컴파일 경로에 없다 |
 | 19 | 콘솔 자동완성(jline 없음), 로그 가로채기(`System.setOut`), 파일 I/O 스레드, 다른 레드스톤 계산기, `PooledObjects`(MCUtil 몫), ANSI·NBT 글 변환(라이브러리·`TagParser` 없음) 등 | |
 
-## 설정 라이브러리(configurate) — 싣지 않는다 (코디네이터 확정, 도미니코 위임)
-- 크기: Paper 1.20.1 의 configurate-core 4.1.2(326KB)·configurate-yaml 4.1.2(27KB)·geantyref 1.3.11(69KB), 모두 약 420KB. SnakeYAML 은 이미 있다.
-- 라이선스: Apache-2.0 으로 알고 있다(jar 안에서 확인하지는 않았다). 실으면 확인하고 고지를 넣어야 한다.
-- 충돌: `PluginJarLoader` 는 부모 우선(`URLClassLoader` 기본)이라, 서버에 실으면 configurate 를 이름 바꾸지 않고 담은 플러그인도 서버 것(4.1.2)을 쓰게 된다. 더 새 판을 담은 플러그인이 깨질 수 있다.
-- 얻는 것이 작다: 라이브러리를 실어도 `PaperConfigurations` 객체로 가는 길(`MinecraftServer.paperConfigurations`)이 없어 설정 읽기 내부는 여전히 따로 만들어야 한다. 플러그인이 쓰는 `GlobalConfiguration.get()`·`level.paperConfig()` 는 지금도 된다.
+## 설정 라이브러리(configurate) 는 이미 있다
+`ServerLibraries` 의 `configurate` 묶음(core·yaml 4.1.2, geantyref 1.3.11)이 플러그인 클래스에 `org/spongepowered/configurate/` 가 보이면 공유 로더(플러그인의 부모)에 붙는다. 서버 jar 에 싣지 않고 Maven Central 에서 받는다. 그래서 새로 실을 것은 없다.
 
-**알려진 차이:** AdvancedServerList 5.4.1 의 `/asl migrate serverlistplus` 는 서버의 configurate 를 쓰므로 Furnace 에서 안 된다(jar 171개를 코드로 확인해 이 하나, 실행은 안 함).
+함정: 처음에 이것을 모르고 "싣지 않는다"고 적었다. Paper 라이브러리가 있는지 볼 때는 서버 jar·빌드 파일이 아니라 `server/plugin/library/ServerLibraries.java` 를 먼저 본다. `PaperConfigurations` 객체로 가는 길(`MinecraftServer.paperConfigurations`)은 여전히 없어 위의 Paper 설정 36개는 그대로다.
