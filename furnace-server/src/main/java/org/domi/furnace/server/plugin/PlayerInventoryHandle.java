@@ -36,11 +36,11 @@ final class PlayerInventoryHandle implements org.domi.furnace.api.inventory.Inve
         return CompletableFuture.completedFuture(ApiConvert.item(p.inventory().get(PlayerInventory.windowSlot(slot)), items()));
     }
 
-    /** 쓰기는 플레이어 소유 스레드에서(Player.runOnOwner) — 접속이 끊겼으면 IllegalStateException 으로 완료. 읽기는 PlayerInventory 가 내부 동기화돼 있어 즉시. */
+    /** 쓰기는 플레이어 소유 스레드에서(Player.runOnOwnerNow) — 퇴장 저장까지 끝났으면 IllegalStateException 으로 완료. 읽기는 PlayerInventory 가 내부 동기화돼 있어 즉시. */
     @Override
     public CompletableFuture<Void> set(int slot, ItemStack item) {
         if (slot < 0 || slot >= SIZE) return RegionFuture.wrap(CompletableFuture.failedFuture(new IndexOutOfBoundsException("slot " + slot)));
-        if (p.isDisconnected()) return RegionFuture.wrap(CompletableFuture.failedFuture(new IllegalStateException("not connected")));
+        if (p.refusesItemWrites()) return RegionFuture.wrap(CompletableFuture.failedFuture(new IllegalStateException("not connected")));
         org.domi.furnace.server.entity.ItemStack converted;
         try {
             converted = ApiConvert.item(item, items());
@@ -48,8 +48,9 @@ final class PlayerInventoryHandle implements org.domi.furnace.api.inventory.Inve
             return RegionFuture.wrap(CompletableFuture.failedFuture(e));
         }
         RegionFuture<Void> f = new RegionFuture<>();
-        p.runOnOwner(() -> {
+        p.runOnOwnerNow(() -> {
             try {
+                if (p.refusesItemWrites()) throw new IllegalStateException("not connected");   // 줄 서 있는 사이 나갔다
                 int w = PlayerInventory.windowSlot(slot);
                 p.inventory().set(w, converted);
                 showBehindOpenMenu(w, converted);
@@ -81,10 +82,11 @@ final class PlayerInventoryHandle implements org.domi.furnace.api.inventory.Inve
     @Override
     public CompletableFuture<Boolean> update(int slot, java.util.function.UnaryOperator<ItemStack> fn) {
         if (slot < 0 || slot >= SIZE) return RegionFuture.wrap(CompletableFuture.failedFuture(new IndexOutOfBoundsException("slot " + slot)));
-        if (p.isDisconnected()) return RegionFuture.wrap(CompletableFuture.failedFuture(new IllegalStateException("not connected")));
+        if (p.refusesItemWrites()) return RegionFuture.wrap(CompletableFuture.failedFuture(new IllegalStateException("not connected")));
         RegionFuture<Boolean> f = new RegionFuture<>();
-        p.runOnOwner(() -> {
+        p.runOnOwnerNow(() -> {
             try {
+                if (p.refusesItemWrites()) throw new IllegalStateException("not connected");
                 int w = PlayerInventory.windowSlot(slot);
                 for (int attempt = 0; attempt < 64; attempt++) {
                     org.domi.furnace.server.entity.ItemStack raw = p.inventory().get(w);
