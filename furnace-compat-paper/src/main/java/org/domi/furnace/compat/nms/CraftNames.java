@@ -100,6 +100,8 @@ public final class CraftNames {
         try {
             return Class.forName(n, initialize, loader);
         } catch (ClassNotFoundException e) {
+            Class<?> c = fromServer(n, initialize, loader);
+            if (c != null) return c;
             NmsReflect.classMissing(plugin, name);
             if (n == name) throw e;
             throw new ClassNotFoundException(name, e);
@@ -118,6 +120,23 @@ public final class CraftNames {
         return new ClassNotFoundException(name, e);
     }
 
+    /**
+     * Paper 의 스레드 문맥 로더({@code Thread.currentThread().getContextClassLoader()})는 서버·Bukkit 클래스를 모두 본다. Furnace 의 문맥 로더는 서버 본체의
+     * 시스템 로더라 호환 계층의 클래스가 안 보이므로, 그 로더로 찾다 없으면 호환 계층의 로더에서 한 번 더 찾는다. 다른 로더면 null.
+     */
+    private static Class<?> fromServer(String name, boolean initialize, ClassLoader loader) {
+        ClassLoader server = CraftNames.class.getClassLoader();
+        if (loader == null || loader == server || loader != ClassLoader.getSystemClassLoader()) return null;
+        try {
+            return Class.forName(name, initialize, server);
+        } catch (ClassNotFoundException e) {
+            return null;
+        } catch (LinkageError e) {
+            if (NmsShell.isInitTrap(e, name)) return null;
+            throw e;
+        }
+    }
+
     /** {@code loader.loadClass(name)} 대신(loader 가 null 이면 원래처럼 NullPointerException). */
     public static Class<?> loadClass(ClassLoader loader, String name) throws ClassNotFoundException { return loadClass(loader, name, null); }
 
@@ -126,6 +145,8 @@ public final class CraftNames {
         try {
             return loader.loadClass(n);
         } catch (ClassNotFoundException e) {
+            Class<?> c = fromServer(n, false, loader);
+            if (c != null) return c;
             NmsReflect.classMissing(plugin, name);
             if (n == name) throw e;
             throw new ClassNotFoundException(name, e);
