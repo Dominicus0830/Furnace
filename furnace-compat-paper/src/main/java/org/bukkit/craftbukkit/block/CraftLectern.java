@@ -12,6 +12,11 @@ public class CraftLectern extends org.bukkit.craftbukkit.block.CraftBlockEntityS
         this.page = Math.clamp(snapshotNbt().getInt("Page"), 0, Math.max(pageCount - 1, 0));
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftLectern(org.bukkit.World world, net.minecraft.world.level.block.entity.LecternBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     /** 바닐라 1.20.1 WrittenBookItem.getPageCount: 책 아이템 태그 pages 의 길이. */
     private static int pageCountOf(org.domi.furnace.api.nbt.NbtCompound book) {
         return book.getCompound("tag").get("pages") instanceof org.domi.furnace.api.nbt.NbtList l ? l.size() : 0;

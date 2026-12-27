@@ -857,7 +857,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         if (!handle.isOnline()) return;
         var pos = new org.domi.furnace.api.world.BlockPos(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
         handle.sendPacket(new org.domi.furnace.api.packet.clientbound.ClientboundBlockUpdatePacket(pos,
-                ((org.domi.furnace.compat.paper.CompatBlockData) block).furnace()));
+                ((org.bukkit.craftbukkit.block.data.CraftBlockData) block).furnace()));
     }
 
     @Override
@@ -1907,7 +1907,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         java.util.Map<Long, java.util.List<java.util.List<Object>>> sections = new java.util.LinkedHashMap<>();
         java.util.List<org.bukkit.craftbukkit.block.CraftBlockEntityState> tiles = new java.util.ArrayList<>();
         for (org.bukkit.block.BlockState state : blocks) {
-            addEdit(sections, state.getX(), state.getY(), state.getZ(), ((org.domi.furnace.compat.paper.CompatBlockData) state.getBlockData()).furnace());
+            addEdit(sections, state.getX(), state.getY(), state.getZ(), ((org.bukkit.craftbukkit.block.data.CraftBlockData) state.getBlockData()).furnace());
             if (state instanceof org.bukkit.craftbukkit.block.CraftBlockEntityState tile) tiles.add(tile);
         }
         sendSections(sections);
@@ -1921,7 +1921,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
         java.util.Map<Long, java.util.List<java.util.List<Object>>> sections = new java.util.LinkedHashMap<>();
         for (var e : blockChanges.entrySet()) {
             io.papermc.paper.math.Position p = e.getKey();
-            addEdit(sections, p.blockX(), p.blockY(), p.blockZ(), ((org.domi.furnace.compat.paper.CompatBlockData) e.getValue()).furnace());
+            addEdit(sections, p.blockX(), p.blockY(), p.blockZ(), ((org.bukkit.craftbukkit.block.data.CraftBlockData) e.getValue()).furnace());
         }
         sendSections(sections);
     }

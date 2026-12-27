@@ -17,6 +17,11 @@ public class CraftSign extends CraftBlockEntityState implements org.bukkit.block
         this.back = new CraftSignSide(snapshotNbt(), "back_text");
     }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftSign(org.bukkit.World world, net.minecraft.world.level.block.entity.SignBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     @Override
     public String[] getLines() { return front.getLines(); }
 

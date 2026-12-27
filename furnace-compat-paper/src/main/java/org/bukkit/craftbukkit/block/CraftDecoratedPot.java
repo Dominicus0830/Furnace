@@ -5,6 +5,11 @@ public class CraftDecoratedPot extends org.bukkit.craftbukkit.block.CraftBlockEn
 
     public CraftDecoratedPot(String dimension, org.domi.furnace.api.world.BlockPos pos, org.bukkit.block.data.BlockData data) { super(dimension, pos, data); }
 
+    /** Paper: world 의 이 블록 엔티티를 떠 온 상태. */
+    public CraftDecoratedPot(org.bukkit.World world, net.minecraft.world.level.block.entity.DecoratedPotBlockEntity tileEntity) {
+        this(dimensionOf(world), positionOf(tileEntity), adopt(tileEntity));
+    }
+
     private static final String BRICK = "minecraft:brick";
 
     private java.util.List<String> sherds() {

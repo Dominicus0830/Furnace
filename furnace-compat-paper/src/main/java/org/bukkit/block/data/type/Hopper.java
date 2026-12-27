@@ -6,10 +6,10 @@ import org.bukkit.block.data.Directional;
 public interface Hopper extends Directional {
 
     default boolean isEnabled() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp("enabled");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp("enabled");
     }
 
     default void setEnabled(boolean value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp("enabled", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp("enabled", value);
     }
 }

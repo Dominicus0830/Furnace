@@ -7,7 +7,7 @@ import org.bukkit.block.data.Powerable;
 /** 음표 블록. */
 public interface NoteBlock extends Powerable {
     default Instrument getInstrument() {
-        String v = ((org.domi.furnace.compat.paper.CompatBlockData) this).rawProp("instrument");
+        String v = ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).rawProp("instrument");
         return switch (v) {
             case "harp" -> Instrument.PIANO;
             case "basedrum" -> Instrument.BASS_DRUM;
@@ -27,11 +27,11 @@ public interface NoteBlock extends Powerable {
             case BASS_GUITAR -> "bass";
             default -> instrument.name().toLowerCase(java.util.Locale.ROOT);
         };
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setRawProp("instrument", v);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setRawProp("instrument", v);
     }
-    default Note getNote() { return new Note(((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("note")); }
+    default Note getNote() { return new Note(((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("note")); }
     default void setNote(Note note) {
         java.util.Objects.requireNonNull(note, "note");
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("note", note.getId());
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("note", note.getId());
     }
 }

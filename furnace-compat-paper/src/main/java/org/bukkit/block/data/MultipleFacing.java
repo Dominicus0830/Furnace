@@ -11,8 +11,8 @@ public interface MultipleFacing extends BlockData {
             default -> throw new IllegalArgumentException("Invalid face, only cardinal directions and up or down are allowed!");
         };
     }
-    default boolean hasFace(BlockFace face) { return ((org.domi.furnace.compat.paper.CompatBlockData) this).boolProp(prop(face)); }
-    default void setFace(BlockFace face, boolean has) { ((org.domi.furnace.compat.paper.CompatBlockData) this).setBoolProp(prop(face), has); }
+    default boolean hasFace(BlockFace face) { return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).boolProp(prop(face)); }
+    default void setFace(BlockFace face, boolean has) { ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setBoolProp(prop(face), has); }
     default Set<BlockFace> getFaces() {
         java.util.EnumSet<BlockFace> faces = java.util.EnumSet.noneOf(BlockFace.class);
         for (BlockFace f : getAllowedFaces()) if (hasFace(f)) faces.add(f);
@@ -21,7 +21,7 @@ public interface MultipleFacing extends BlockData {
     default Set<BlockFace> getAllowedFaces() {
         java.util.EnumSet<BlockFace> faces = java.util.EnumSet.noneOf(BlockFace.class);
         for (BlockFace f : new BlockFace[] {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.UP, BlockFace.DOWN}) {
-            if (((org.domi.furnace.compat.paper.CompatBlockData) this).hasProp(prop(f))) faces.add(f);
+            if (((org.bukkit.craftbukkit.block.data.CraftBlockData) this).hasProp(prop(f))) faces.add(f);
         }
         return java.util.Collections.unmodifiableSet(faces);
     }

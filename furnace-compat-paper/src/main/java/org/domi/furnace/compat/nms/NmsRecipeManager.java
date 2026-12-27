@@ -141,6 +141,16 @@ public final class NmsRecipeManager extends RecipeManager {
         };
     }
 
+    /** 서버 표에 있는 Bukkit 레시피의 NMS 꼴(서버 레시피 관리자가 주는 것과 같은 객체). 없으면 null. */
+    static Recipe<?> ofBukkit(org.bukkit.inventory.Recipe recipe) {
+        if (!(recipe instanceof org.bukkit.Keyed k)) return null;
+        Object manager = NmsMenuCalls.call(net.minecraft.server.MinecraftServer.getServer(), "getRecipeManager");
+        return manager instanceof NmsRecipeManager m ? m.snapshot().byName().get(new ResourceLocation(k.getKey().toString())) : null;
+    }
+
+    /** NMS 레시피의 Bukkit 꼴(Paper Recipe.toBukkitRecipe). null 이면 null. */
+    public static org.bukkit.inventory.Recipe toBukkitOrNull(Recipe<?> recipe) { return recipe == null ? null : Calls.toBukkitRecipe(recipe); }
+
     // ---- 쓰기: 서버 레시피 표로 ----
 
     /** Paper addRecipe: 주 스레드 검사·같은 id 거절은 그대로, 올리기는 서버 표로(Bukkit addRecipe 와 같은 길). */

@@ -6,14 +6,14 @@ import org.bukkit.block.data.BlockData;
 public interface Sapling extends BlockData {
 
     default int getStage() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("stage");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("stage");
     }
 
     default void setStage(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("stage", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("stage", value);
     }
 
     default int getMaximumStage() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("stage");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("stage");
     }
 }

@@ -6,16 +6,16 @@ import org.bukkit.block.data.Directional;
 public interface PinkPetals extends Directional {
 
     default int getFlowerAmount() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).intProp("flower_amount");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).intProp("flower_amount");
     }
 
     default void setFlowerAmount(int value) {
-        ((org.domi.furnace.compat.paper.CompatBlockData) this).setIntProp("flower_amount", value);
+        ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).setIntProp("flower_amount", value);
     }
 
 
 
     default int getMaximumFlowerAmount() {
-        return ((org.domi.furnace.compat.paper.CompatBlockData) this).maxProp("flower_amount");
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) this).maxProp("flower_amount");
     }
 }
