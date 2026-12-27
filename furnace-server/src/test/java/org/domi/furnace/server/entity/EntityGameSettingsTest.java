@@ -101,4 +101,32 @@ class EntityGameSettingsTest {
         assertEquals(1, cow.tracker.viewersSnapshot().size(), "되돌리면 다시 보인다");
         assertEquals(before, zombie.tracker.range());
     }
+
+    @Test
+    void onlyPlayersCollideStopsMobPushing() {
+        Entity a = spawn("minecraft:cow", 0.5), b = spawn("minecraft:cow", 0.8);
+        a.push(b);
+        assertTrue(b.vx() > 0, "기본은 서로 민다");
+        level.game = GameTest.values("collisions: {only-players-collide: true}\n");
+        Entity c = spawn("minecraft:cow", 4.5), d = spawn("minecraft:cow", 4.8);
+        c.push(d);
+        assertEquals(0, d.vx());
+    }
+
+    @Test
+    void verticalTrackingRangeIsOffByDefaultAndPerKind() {
+        assertEquals(-1, spawn("minecraft:cow", 2.5).tracker.verticalRange());
+        level.game = GameTest.values("entity-tracking-range: {y-enabled: true, y-animals: 5, y-monsters: 9}\n");
+        assertEquals(5, spawn("minecraft:cow", 3.5).tracker.verticalRange());
+        assertEquals(9, spawn("minecraft:zombie", 4.5).tracker.verticalRange());
+        assertEquals(-1, spawn("minecraft:armor_stand", 5.5).tracker.verticalRange());
+    }
+
+    @Test
+    void tntAboveTheHeightLimitIsRemoved() {
+        level.game = GameTest.values("fixes: {tnt-entity-height-nerf: " + (SceneLevel.FLOOR_Y - 1) + "}\n");
+        Entity tnt = spawn("minecraft:tnt", 0.5);
+        tnt.tick();
+        assertTrue(tnt.isRemoved());
+    }
 }
