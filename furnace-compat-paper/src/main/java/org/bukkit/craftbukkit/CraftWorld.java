@@ -1257,10 +1257,21 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return loading(x, z, () -> handle.computedBiomeNow(new BlockPos(x, y, z)), "computed biome");
     }
 
+    /**
+     * region 틱 스레드는 청크를 기다릴 수 없다(올리는 일이 그 틱을 기다려 서로 멈춘다). 주 스레드(동기 작업·onEnable)와 틱 밖 스레드는 된다.
+     */
+    static void checkCanWaitForChunk(String what) {
+        if (!org.domi.furnace.compat.thread.PrimaryThread.isPrimary() && org.domi.furnace.api.Furnace.server().scheduler().isTickThread()) {
+            throw new org.domi.furnace.compat.paper.UnsupportedFeature("reading the " + what + " of an unloaded chunk from a region thread",
+                    "a region tick thread cannot wait for a chunk to load - use World#getChunkAtAsync");
+        }
+    }
+
     /** Paper 는 안 읽힌 청크를 그 자리에서 올리고 답한다 — 비어 있으면 {@link #loadChunk} 로 올린 뒤 다시 읽는다. */
     private <T> T loading(int x, int z, java.util.function.Supplier<java.util.Optional<T>> read, String what) {
         var value = read.get();
         if (value.isEmpty()) {
+            checkCanWaitForChunk(what);
             loadChunk(x >> 4, z >> 4, true);
             value = read.get();
         }

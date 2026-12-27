@@ -50,6 +50,7 @@ public final class CraftChunk implements Chunk {
     public org.bukkit.ChunkSnapshot getChunkSnapshot(boolean includeMaxblocky, boolean includeBiome, boolean includeBiomeTempRain) {
         var cells = org.domi.furnace.compat.CompatInternals.get().chunks().chunkCellsNow(furnace(), x, z);
         if (cells == null) {   // Paper: 안 읽힌 청크는 그 자리에서 올린다
+            CraftWorld.checkCanWaitForChunk("snapshot");
             getWorld().loadChunk(x, z, true);
             cells = org.domi.furnace.compat.CompatInternals.get().chunks().chunkCellsNow(furnace(), x, z);
             if (cells == null) throw new IllegalStateException("could not load chunk " + x + ", " + z);
