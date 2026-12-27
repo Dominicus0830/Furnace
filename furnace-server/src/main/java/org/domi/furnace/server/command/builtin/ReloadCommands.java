@@ -1,6 +1,6 @@
 // /reload — Paper 처럼 전체 다시 읽기(확인: /reload confirm, 별칭 /rl)이고, 하위 명령으로 조각만 다시 읽는다(도미니코 결정 2026-12-18).
 //   /reload confirm            설정 → 데이터 팩 → 플러그인 전체 → ServerLoadEvent(다시 읽기)
-//   /reload config             server.properties·furnace.properties
+//   /reload config             server.properties·furnace.properties·furnace.yml
 //   /reload datapacks          바닐라 /reload 와 같다(바닐라 것 그대로는 /minecraft:reload)
 //   /reload plugins            플러그인 전체
 //   /reload plugin <이름>      플러그인 하나(기대는 플러그인 포함)
@@ -67,6 +67,7 @@ public final class ReloadCommands {
         if (!r.needRestart().isEmpty()) {
             s.sendSuccess(() -> Text.text(Lang.t("cmd.reload.config-restart", r.needRestart().size(), String.join(", ", r.needRestart())), NamedTextColor.YELLOW), true);
         }
+        for (String p : r.problems()) s.sendSuccess(() -> Text.text(p, NamedTextColor.RED), true);
     }
 
     private static int dataPacks(CommandSource s, ServerCore core) {

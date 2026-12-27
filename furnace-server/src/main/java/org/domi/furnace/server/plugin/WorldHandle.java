@@ -51,10 +51,11 @@ public final class WorldHandle implements org.domi.furnace.api.world.World {
 
     @Override
     public String name() {
-        if (world.levelName() != null) return world.levelName();   // 추가 월드: 폴더 이름
-        if (!world.dimensionType().packLevel() && org.domi.furnace.server.world.DimensionType.byLevelKey(world.dimension()) == null) return world.dimension();
-        return org.domi.furnace.server.world.DefaultWorldGenerators.worldName(core().levelData().levelName, world.dimension());
+        return core().worldName(world);
     }
+
+    @Override
+    public org.domi.furnace.api.world.WorldSettings settings() { return new WorldSettingsImpl(name()); }
 
     @Override
     public String dimension() { return world.dimension(); }
