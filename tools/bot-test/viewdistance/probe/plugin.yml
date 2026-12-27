@@ -1,0 +1,7 @@
+name: ViewDistanceProbe
+version: '1'
+main: ViewDistanceProbe
+api-version: '1.20'
+commands:
+  vd:
+    description: view distance probe
