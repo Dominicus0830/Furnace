@@ -495,7 +495,8 @@ public final class LegacyScheduler {
         final FurnacePlugin plugin;
         final Runnable body;
         final boolean sync;
-        final long period;
+        volatile long period;
+        final long createdAt = System.nanoTime();
         final Runnable onCancel;
         final Timing timing;
         final Set<Thread> asyncThreads = ConcurrentHashMap.newKeySet();
@@ -508,6 +509,21 @@ public final class LegacyScheduler {
 
         @Override
         public Future<?> syncCall() { return future; }
+
+        @Override
+        public long periodTicks() { return period; }
+
+        @Override
+        public void periodTicks(long period) { this.period = period; }
+
+        @Override
+        public long nextRunTick() { return nextRun; }
+
+        @Override
+        public long createdAtNanos() { return createdAt; }
+
+        @Override
+        public Runnable body() { return body; }
 
         private volatile Object view;
 
