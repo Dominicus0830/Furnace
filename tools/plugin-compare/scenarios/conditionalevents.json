@@ -1,0 +1,14 @@
+{"name": "conditionalevents", "plugins": ["conditionalevents"], "files": {"plugins/ConditionalEvents/config.yml": ["Events:", "  onbreak:", "    type: block_break", "    conditions:", "    - \"%block% == STONE\"", "    actions:", "      default:", "      - \"message: &abroke %block% at %block_x% %block_y%\"", "      - \"cancel_event: true\"", "  onchat:", "    type: player_chat", "    conditions:", "    - \"%message% == hello\"", "    actions:", "      default:", "      - \"message: hi %player%\"", "      - \"title: 10;40;10;Hello;World\"", "      - \"actionbar: bar;40\"", "      - \"playsound: ENTITY_PLAYER_LEVELUP;1;1\"", "      - \"console_command: give %player% apple 1\"", "  oncmd:", "    type: player_command", "    conditions:", "    - \"%command% equals /customcmd\"", "    actions:", "      default:", "      - \"cancel_event: true\"", "      - \"message: custom!\"", "      - \"give_potion_effect: SPEED;100;1\"", "  onjoin:", "    type: player_join", "    conditions: []", "    actions:", "      default:", "      - \"to_all: message: join %player%\"", "  ondamage:", "    type: player_damage", "    conditions: []", "    actions:", "      default:", "      - \"message: ouch %cause% %damage%\""]}, "steps": [
+  {"chat": "/ce help", "wait": 2500},
+  {"console": "setblock 2 -60 0 stone"},
+  {"console": "give Tester diamond_pickaxe"},
+  {"hold": 0},
+  {"dig": [2, -60, 0], "wait": 3000},
+  {"chat": "hello", "wait": 3000},
+  {"chat": "/customcmd", "wait": 3000},
+  {"join": "Guest", "wait": 3000},
+  {"console": "damage Tester 3 minecraft:generic", "wait": 2500},
+  {"restart": true, "wait": 2000},
+  {"console": "setblock 2 -60 0 stone"},
+  {"dig": [2, -60, 0], "wait": 3000}
+]}

@@ -1,0 +1,13 @@
+{"name": "stackmob", "plugins": ["protocollib", "stackmob"], "setup": ["op Tester", "difficulty easy"], "steps": [
+  {"console": "summon cow 3 -60 0"},
+  {"console": "summon cow 3 -60 1"},
+  {"console": "summon cow 3 -60 2", "wait": 5000},
+  {"console": "give Tester diamond_sword"},
+  {"hold": 0},
+  {"useEntity": "cow", "attack": true, "wait": 1500},
+  {"useEntity": "cow", "attack": true, "wait": 1500},
+  {"useEntity": "cow", "attack": true, "wait": 3000},
+  {"chat": "/stackmob stats", "wait": 3000},
+  {"console": "summon item 3 -60 -2 {Item:{id:stone,Count:40b}}", "wait": 1500},
+  {"console": "summon item 3 -60 -2 {Item:{id:stone,Count:40b}}", "wait": 4000}
+]}

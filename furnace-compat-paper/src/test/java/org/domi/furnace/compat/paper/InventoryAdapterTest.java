@@ -331,7 +331,7 @@ class InventoryAdapterTest {
             assertTrue(inv.isEmpty());
             assertEquals(0, inv.firstEmpty());
             assertEquals(-1, inv.first(Material.STONE));
-            assertThrows(IndexOutOfBoundsException.class, () -> inv.getItem(41));
+            assertNull(inv.getItem(41)); // Paper 도 플레이어 인벤토리는 칸 수 밖을 빈 칸으로 본다
             assertThrows(IndexOutOfBoundsException.class, () -> inv.setItem(-1, null));
         });
     }

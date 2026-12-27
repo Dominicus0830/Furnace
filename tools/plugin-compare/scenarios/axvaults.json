@@ -1,0 +1,13 @@
+{"name": "axvaults", "plugins": ["axvaults"], "steps": [
+  {"console": "give Tester diamond 7"},
+  {"chat": "/vault 1", "wait": 3000},
+  {"click": {"slot": 54, "mode": 1}, "wait": 2000},
+  {"close": true},
+  {"chat": "/vault 1", "wait": 3000},
+  {"close": true},
+  {"restart": true, "wait": 2000},
+  {"chat": "/vault 1", "wait": 3000},
+  {"close": true},
+  {"chat": "/vault", "wait": 3000},
+  {"close": true}
+]}

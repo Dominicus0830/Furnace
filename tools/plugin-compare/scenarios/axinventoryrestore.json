@@ -1,0 +1,11 @@
+{"name": "axinventoryrestore", "plugins": ["axinventoryrestore"], "steps": [
+  {"console": "give Tester diamond 5"},
+  {"console": "give Tester iron_helmet"},
+  {"console": "kill Tester", "wait": 5000},
+  {"chat": "/axir view Tester", "wait": 4000},
+  {"click": 0, "wait": 3000},
+  {"click": 0, "wait": 3000},
+  {"close": true},
+  {"chat": "/axir save Tester", "wait": 3000},
+  {"chat": "/axir reload", "wait": 3000}
+]}

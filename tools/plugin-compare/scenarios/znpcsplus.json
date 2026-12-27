@@ -1,0 +1,15 @@
+{"name": "znpcsplus", "plugins": ["znpcsplus"], "setup": ["op Tester", "gamemode creative Tester"], "steps": [
+  {"console": "tp Tester 3.5 -60 0.5"},
+  {"chat": "/npc create bob player", "wait": 3000},
+  {"console": "tp Tester 0.5 -60 0.5 -90 0", "wait": 3000},
+  {"chat": "/npc skin static bob Notch", "wait": 5000},
+  {"chat": "/npc hologram add bob Hello", "wait": 3000},
+  {"chat": "/npc property set bob glow red", "wait": 3000},
+  {"chat": "/npc action add bob message RIGHT_CLICK 0 0 hi there", "wait": 3000},
+  {"useEntity": "player", "wait": 2500},
+  {"chat": "/npc list", "wait": 3000},
+  {"restart": true, "wait": 2000},
+  {"console": "tp Tester 0.5 -60 0.5 -90 0", "wait": 4000},
+  {"chat": "/npc list", "wait": 3000},
+  {"chat": "/npc delete bob", "wait": 3000}
+]}

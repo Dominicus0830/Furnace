@@ -1,0 +1,10 @@
+{"name": "backpack-plus", "plugins": ["backpack-plus"], "steps": [
+  {"chat": "/backpackplus", "wait": 3000},
+  {"chat": "/backpackplus help", "wait": 3000},
+  {"chat": "/backpackplus give Tester", "wait": 3000},
+  {"hold": 0},
+  {"useItem": true, "wait": 3000},
+  {"close": true},
+  {"chat": "/bp", "wait": 3000},
+  {"close": true}
+]}

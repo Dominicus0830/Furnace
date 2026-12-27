@@ -1,0 +1,15 @@
+{"name": "pvpmanager", "plugins": ["pvpmanager"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"chat": "/pvpstatus", "wait": 2500},
+  {"useEntity": "Victim", "attack": true, "wait": 2000},
+  {"chat": "/pvp on", "wait": 2500},
+  {"chat": "/pvp on", "wait": 2500, "bot": "Victim"},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"useEntity": "Victim", "attack": true, "wait": 2500},
+  {"chat": "/pvpinfo Victim", "wait": 2500},
+  {"chat": "/pvplist", "wait": 2500},
+  {"quit": "Victim", "wait": 2000},
+  {"join": "Victim", "wait": 3000},
+  {"chat": "/pvpstatus Victim", "wait": 2500}
+]}

@@ -1,0 +1,15 @@
+{"name": "mythicmobs", "plugins": ["mythicmobs"], "steps": [
+  {"chat": "/mm version", "wait": 3000},
+  {"chat": "/mm mobs list", "wait": 3000},
+  {"chat": "/mm items list", "wait": 3000},
+  {"chat": "/mm mobs spawn SkeletalKnight 1", "wait": 4000},
+  {"useEntity": "skeleton", "attack": true, "wait": 2000},
+  {"useEntity": "wither_skeleton", "attack": true, "wait": 2000},
+  {"console": "kill @e[type=!player]", "wait": 3000},
+  {"chat": "/mm items get KingsCrown", "wait": 3000},
+  {"chat": "/mm mobs spawn SkeletonKing 1", "wait": 5000},
+  {"chat": "/mm mobs killall", "wait": 3000},
+  {"chat": "/mm eggs", "wait": 3000},
+  {"close": true},
+  {"chat": "/mm reload", "wait": 5000}
+]}

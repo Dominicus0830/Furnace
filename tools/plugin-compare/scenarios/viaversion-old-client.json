@@ -4,7 +4,7 @@
   "viaversion",
   "viabackwards"
  ],
- "version": "1.20.4",
+ "version": "1.19.4",
  "steps": [
   {
    "label": "둘러보기",
@@ -34,7 +34,7 @@
   },
   {
    "label": "칼 받기",
-   "console": "give Tester minecraft:diamond_sword[minecraft:enchantments={levels:{\"minecraft:sharpness\":3}},minecraft:custom_name='\"Blade\"'] 1"
+   "console": "give Tester minecraft:diamond_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:3s}],display:{Name:'\"Blade\"'}} 1"
   },
   {
    "label": "블록 놓기",
@@ -58,7 +58,7 @@
   },
   {
    "label": "상자 놓기",
-   "console": "setblock 1 -60 2 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:13b,id:\"minecraft:mace\",count:1}]}"
+   "console": "setblock 1 -60 2 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:apple\",Count:5b},{Slot:13b,id:\"minecraft:brush\",Count:1b}]}"
   },
   {
    "label": "상자 열기",
@@ -82,11 +82,11 @@
   },
   {
    "label": "새 블록",
-   "console": "setblock 2 -60 3 minecraft:crafter"
+   "console": "setblock 2 -60 3 minecraft:decorated_pot"
   },
   {
    "label": "엔티티",
-   "console": "summon minecraft:armadillo 3 -60 3 {NoAI:1b}"
+   "console": "summon minecraft:sniffer 3 -60 3 {NoAI:1b}"
   },
   {
    "label": "제목",
@@ -117,7 +117,7 @@
   {
    "label": "같은 버전 친구",
    "join": "Friend",
-   "version": "1.21.1",
+   "version": "1.20.1",
    "wait": 3000
   },
   {

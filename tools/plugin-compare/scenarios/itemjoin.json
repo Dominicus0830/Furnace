@@ -1,0 +1,13 @@
+{"name": "itemjoin", "plugins": ["itemjoin"], "steps": [
+  {"chat": "/itemjoin list", "wait": 3000},
+  {"chat": "/itemjoin help", "wait": 3000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/itemjoin getAll", "wait": 4000},
+  {"console": "clear Tester"},
+  {"chat": "/itemjoin get 1", "wait": 3000},
+  {"hold": 0},
+  {"useItem": true, "wait": 2500},
+  {"close": true},
+  {"console": "kill Tester", "wait": 5000},
+  {"restart": true, "wait": 2000}
+]}
