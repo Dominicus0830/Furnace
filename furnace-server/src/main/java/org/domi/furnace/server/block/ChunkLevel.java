@@ -974,6 +974,13 @@ public abstract class ChunkLevel implements BlockLevel {
         root.putList("fluid_ticks", tickList(ft, true));
     }
 
+    /** 저장본에 이미 실은 그 청크의 예약을 버린다(청크를 내릴 때). */
+    public void dropChunkTicks(int chunkX, int chunkZ) {
+        blockTicks.removeChunk(chunkX, chunkZ);
+        fluidTicks.removeChunk(chunkX, chunkZ);
+        postFluids.removeChunk(chunkX, chunkZ);
+    }
+
     private org.domi.furnace.server.net.io.nbt.NbtList tickList(java.util.List<BlockTicks.Scheduled> ticks, boolean fluid) {
         var list = new org.domi.furnace.server.net.io.nbt.NbtList(ticks.isEmpty() ? org.domi.furnace.server.net.io.nbt.NbtIo.TAG_END
                 : org.domi.furnace.server.net.io.nbt.NbtIo.TAG_COMPOUND);
@@ -4315,12 +4322,13 @@ public abstract class ChunkLevel implements BlockLevel {
             // 디스크 것을 아직 못 읽었다 — 덮어쓰지 않는다. 내리는 중이면 그사이 생긴 엔티티는 디스크 묶음에 덧붙인다
             if (unload) {
                 java.util.List<org.domi.furnace.server.net.io.nbt.NbtCompound> orphans = new java.util.ArrayList<>();
-                for (Entity e : entities.inChunk(cx, cz)) {
+                java.util.List<Entity> all = entities.inChunk(cx, cz);
+                for (Entity e : all) {
                     var tag = e.savedWithChunk() ? e.save() : null;
                     if (tag != null) orphans.add(tag);
-                    e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.UNLOAD);
                 }
                 if (!orphans.isEmpty()) appendEntitiesToDisk(cx, cz, orphans);
+                for (Entity e : all) e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.UNLOAD);
             }
             return null;
         }
@@ -4333,6 +4341,11 @@ public abstract class ChunkLevel implements BlockLevel {
             if (tag != null) list.add(tag);
         }
         for (var tag : col.foreignEntities()) list.add(tag);
+        // 묶음을 다 만든 뒤에 뺀다 — 메모리가 모자라 만들다 실패하면 엔티티가 그대로 남아 다음에 다시 저장한다
+        var root = new org.domi.furnace.server.net.io.nbt.NbtCompound();
+        root.putInt("DataVersion", org.domi.furnace.server.world.anvil.AnvilChunkCodec.DATA_VERSION);
+        root.putIntArray("Position", new int[] {cx, cz});
+        root.putList("Entities", list);
         if (unload) for (Entity e : in) e.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK, org.domi.furnace.api.event.entity.EntityRemoveEvent.Cause.UNLOAD);
         if (list.size() == 0) {
             if (!col.entitiesOnDisk()) return null;
@@ -4340,10 +4353,6 @@ public abstract class ChunkLevel implements BlockLevel {
         } else {
             col.entitiesOnDisk(true);
         }
-        var root = new org.domi.furnace.server.net.io.nbt.NbtCompound();
-        root.putInt("DataVersion", org.domi.furnace.server.world.anvil.AnvilChunkCodec.DATA_VERSION);
-        root.putIntArray("Position", new int[] {cx, cz});
-        root.putList("Entities", list);
         return root;
     }
 

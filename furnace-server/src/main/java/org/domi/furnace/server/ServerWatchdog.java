@@ -74,9 +74,25 @@ public final class ServerWatchdog implements AutoCloseable {
     }
 
     public void start() {
-        thread = new Thread(this::loop, "Server Watchdog");
+        thread = new Thread(this::work, "Server Watchdog");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /** 메모리가 모자라 loop 가 밖으로 던져도 감시는 잇는다. */
+    private void work() {
+        while (running) {
+            try {
+                loop();
+                return;
+            } catch (Throwable ignored) {
+                // 여기서는 아무것도 부르지 않는다(또 던질 수 있다)
+            }
+        }
+    }
+
+    static {   // catch 의 예외 종류를 미리 찾아 둔다(SafeLog.probe)
+        try { throw SafeLog.probe(); } catch (Throwable ignored) { }
     }
 
     private void loop() {
@@ -93,7 +109,7 @@ public final class ServerWatchdog implements AutoCloseable {
             } catch (InterruptedException e) {
                 if (!running) return;
             } catch (Throwable t) {
-                log.error(Lang.t("watchdog.check-failed"), t);
+                SafeLog.error(log, "watchdog.check-failed", t);
             }
         }
     }

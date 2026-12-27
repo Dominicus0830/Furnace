@@ -22,6 +22,7 @@ final class AntiXrayColumn {
     /** 우회 권한이 있는 플레이어에게 줄, 가리지 않은 본문. */
     private byte[] plainBody;
     private int plainLooks;
+    private boolean plainUsed;
     volatile CompletableFuture<byte[]> plainInflight;
 
     /** 지금 내용의 면. 다시 재도 같으면 앞의 배열을 그대로 준다(본문 비교가 참조 비교로 끝나게). */
@@ -37,12 +38,24 @@ final class AntiXrayColumn {
         return f;
     }
 
-    byte[] plainBody() { return plainBody != null && plainLooks == org.domi.furnace.server.block.CustomBlockHooks.epoch() ? plainBody : null; }
+    byte[] plainBody() {
+        plainUsed = true;
+        return plainBody != null && plainLooks == org.domi.furnace.server.block.CustomBlockHooks.epoch() ? plainBody : null;
+    }
+
+    /** {@link ChunkColumn#ageBody}. */
+    void agePlain() {
+        if (!plainUsed) plainBody = null;
+        plainUsed = false;
+    }
 
     void plainBody(byte[] body, int looks) {
         plainBody = body;
         plainLooks = looks;
+        plainUsed = true;
     }
+
+    void dropPlainBody() { plainBody = null; }
 
     /** 청크 내용·빛이 바뀌었다(ChunkColumn.touch·lightTouched). */
     void dropPlain() {
