@@ -35,7 +35,6 @@ public final class ConfigPresets {
         vanilla.put("limits.book.page-bytes", "0");
         for (String k : new String[]{"display-name", "item-name", "lore-line", "book-page", "book-author"}) vanilla.put("limits.item." + k, "0");
         vanilla.put("plugins.dev-mode", "false");
-        vanilla.put("commands.unknown-message", "");   // 모르는 명령은 바닐라 구문 오류로
         vanilla.put("idle-pause.empty-seconds", "0");
         vanilla.put("entity-activation-range.enabled", "false");   // 기본은 켜짐(D11) — 바닐라 프리셋은 끈다
         vanilla.put(EntityHandleSettings.MAX_COLLISIONS, "-1");   // 기본은 Paper 값(T-122) — 바닐라 프리셋은 밀기 제한 없음

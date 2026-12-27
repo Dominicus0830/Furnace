@@ -4,7 +4,7 @@
 //   1. 새 옵션의 기본값은 바닐라와 같은 동작이다.
 //      예외: entity-activation-range.enabled(기본 켜짐 — Spigot·Paper 와 같다. 도미니코 결정 D11, 2026-11-14). 끄면 바닐라.
 //      예외: collisions.max-entity-collisions(기본 8)·entity-tracking-range.enabled·item-merge.always-into-ticking·collisions.skip-unpushable(기본 켜짐)·collisions.allow-player-cramming-damage(기본 꺼짐)
-//      — Paper 1.20.1 과 같다(결정 B3-1·T122-1, T-122). -1·false 면 바닐라. merge-radius.item(2.5)·merge-radius.exp(3)도 Paper 값이다(바닐라 0.5·-1). commands.unknown-message 도 Paper 문구다(빈 값이 바닐라).
+//      — Paper 1.20.1 과 같다(결정 B3-1·T122-1, T-122). -1·false 면 바닐라. merge-radius.item(2.5)·merge-radius.exp(3)도 Paper 값이다(바닐라 0.5·-1).
 //   2. 모든 새 옵션은 키로 ON/OFF 또는 수치를 바꿀 수 있다(코드 상수·-D 시스템 속성만으로 두지 않는다).
 //   3. 잘못된 값(true/false 가 아닌 글자, 범위 밖 수)은 조용히 넘기지 않고 기동 때 어느 키가 문제인지 알리며 멈춘다.
 //   4. 위험한 값(보안·바닐라와 다른 게임 속도 등)은 시작 로그에 경고한다 — {@link #audit}.
@@ -73,7 +73,6 @@ public final class OptionKeys {
             new Option("server-brand", "text", "Furnace"),
             new Option("gravity-block-portal-dupe", "ON/OFF", "false"),
             new Option("commands.send-namespaced", "ON/OFF", "true"),
-            new Option("commands.unknown-message", "text", OperatorOptions.DEFAULT_UNKNOWN_COMMAND),
             new Option("commands.region-drain", "ON/OFF", "true"),
             new Option("announce-sleep-status", "ON/OFF", "true"),
             new Option("world.tick-when-empty", "auto|vanilla|always", "auto"),

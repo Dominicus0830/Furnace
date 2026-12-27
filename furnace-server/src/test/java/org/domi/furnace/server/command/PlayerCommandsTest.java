@@ -56,7 +56,7 @@ class PlayerCommandsTest {
                 write(out, PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> org.domi.furnace.server.net.TestClient.writeCommand(b, "list"));
                 assertTrue(awaitSystemChat(in).contains("commands.list.players"));
                 write(out, PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND, b -> org.domi.furnace.server.net.TestClient.writeCommand(b, "nope"));
-                assertTrue(awaitSystemChat(in).contains("Unknown command. Type"));
+                assertTrue(awaitSystemChat(in).contains("command.unknown.command"));
                 write(out, PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION, b -> { Types.writeVarInt(b, 42); Types.writeString(b, "/whitelist add "); });
                 ByteBuf resp;
                 do { resp = read(in); } while (Types.readVarInt(resp) != PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS);

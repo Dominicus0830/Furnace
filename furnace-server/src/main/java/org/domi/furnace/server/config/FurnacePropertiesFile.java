@@ -122,7 +122,6 @@ public final class FurnacePropertiesFile {
                 opt("chat.unsigned-as-system", o.unsignedChatAsSystem(), "cfg.help.chat.unsigned-as-system"),
                 opt("server-brand", o.serverBrand(), "cfg.help.server-brand"),
                 opt("commands.send-namespaced", o.sendNamespacedCommands(), "cfg.help.commands.send-namespaced"),
-                opt("commands.unknown-message", o.unknownCommandMessage(), "cfg.help.commands.unknown-message"),
                 opt("commands.region-drain", o.commandRegionDrain(), "cfg.help.commands.region-drain"),
                 opt("announce-sleep-status", o.announceSleepStatus(), "cfg.help.announce-sleep-status"),
                 opt("world.tick-when-empty", o.tickWhenEmpty(), "cfg.help.world.tick-when-empty"),

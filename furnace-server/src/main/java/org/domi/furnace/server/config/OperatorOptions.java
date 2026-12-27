@@ -24,22 +24,11 @@ import java.util.function.Consumer;
  * confirmInterrupt: true 면 콘솔 Ctrl+C(SIGINT) 를 한 번 누르면 안내만 하고, interruptConfirmSeconds 안에 한 번 더 눌러야 종료한다. 기본 false(바로 저장 후 종료).
  * tickWhenEmpty: 플레이어도 /forceload 청크도 없는 차원의 엔티티·블록 엔티티(바닐라 ServerLevel.emptyTime). vanilla 면 300 틱 뒤 쉬고(바닐라),
  *   always 면 늘 돈다(CraftBukkit·Paper 기본 — flag1 = true || …). auto(기본)면 Bukkit 형식 플러그인이 올라와 있을 때만 always, 아니면 vanilla.
- * unknownCommandMessage: 쓰는 쪽이 모르는(또는 권한 없는) 명령에 보내는 말. 기본은 Paper 1.20.1(spigot.yml messages.unknown-command), 빈 글자면 바닐라 구문 오류.
  */
 public record OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSystem, String serverBrand,
                               boolean announceSleepStatus, boolean confirmInterrupt, int interruptConfirmSeconds,
                               String motdFormat, boolean gravityBlockPortalDupe, boolean sendNamespacedCommands, boolean commandRegionDrain,
-                              String tickWhenEmpty, String unknownCommandMessage) {
-
-    public static final String DEFAULT_UNKNOWN_COMMAND = "Unknown command. Type \"/help\" for help.";
-
-    /** 모르는 명령 말을 기본(Paper)으로 두는 생성자. */
-    public OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSystem, String serverBrand, boolean announceSleepStatus,
-                           boolean confirmInterrupt, int interruptConfirmSeconds, String motdFormat, boolean gravityBlockPortalDupe,
-                           boolean sendNamespacedCommands, boolean commandRegionDrain, String tickWhenEmpty) {
-        this(strictChatOrder, unsignedChatAsSystem, serverBrand, announceSleepStatus, confirmInterrupt, interruptConfirmSeconds, motdFormat,
-                gravityBlockPortalDupe, sendNamespacedCommands, commandRegionDrain, tickWhenEmpty, DEFAULT_UNKNOWN_COMMAND);
-    }
+                              String tickWhenEmpty) {
 
     public static final String TICK_WHEN_EMPTY_AUTO = "auto", TICK_WHEN_EMPTY_VANILLA = "vanilla", TICK_WHEN_EMPTY_ALWAYS = "always";
 
@@ -68,7 +57,7 @@ public record OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSys
 
     public static final String DEFAULT_BRAND = "Furnace";
     public static final OperatorOptions DEFAULT = new OperatorOptions(true, false, DEFAULT_BRAND, true, false, 5, "plain", false, true, true,
-            TICK_WHEN_EMPTY_AUTO, DEFAULT_UNKNOWN_COMMAND);
+            TICK_WHEN_EMPTY_AUTO);
 
     private static volatile OperatorOptions current = DEFAULT;
 
@@ -117,8 +106,7 @@ public record OperatorOptions(boolean strictChatOrder, boolean unsignedChatAsSys
             throw new IllegalArgumentException(Lang.t("cfg.invalid-choice", "world.tick-when-empty", tickWhenEmpty, "auto, vanilla, always"));
         }
         if (asSystem) warn.accept(Lang.t("cfg.unsigned-as-system"));
-        return new OperatorOptions(strict, asSystem, brand, announce, confirm, seconds, motdFormat, gravityDupe, sendNamespaced, regionDrain, tickWhenEmpty,
-                props.getProperty("commands.unknown-message", DEFAULT.unknownCommandMessage).strip());
+        return new OperatorOptions(strict, asSystem, brand, announce, confirm, seconds, motdFormat, gravityDupe, sendNamespaced, regionDrain, tickWhenEmpty);
     }
 
     private static boolean bool(Properties props, String key, boolean def) {
