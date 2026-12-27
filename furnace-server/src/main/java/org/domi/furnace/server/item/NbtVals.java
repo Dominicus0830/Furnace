@@ -90,13 +90,21 @@ public final class NbtVals {
     public static final long NETWORK_QUOTA = 2_097_152L;
     private static final int MAX_DEPTH = 512;
 
+    /**
+     * 클라이언트가 보낸 아이템의 깊이 한도. 바닐라는 512 겹까지 받지만, 그런 아이템은 인벤토리나 상자에 담겨 저장되면 512 를 넘어
+     * 그 플레이어·청크를 다시 읽지 못한다. 담기며 늘어나는 몫을 비워 둔다(보통 아이템은 스무 겹도 안 된다).
+     */
+    public static final int CLIENT_ITEM_DEPTH = MAX_DEPTH - 64;
+
     /** 네트워크 태그 읽기(종류 바이트 + 이름(버림) + 내용 — 1.20.1 은 루트에 빈 이름이 붙는다). TAG_END 면 null. */
-    public static Object readNetwork(ByteBuf buf) {
+    public static Object readNetwork(ByteBuf buf) { return readNetwork(buf, MAX_DEPTH); }
+
+    public static Object readNetwork(ByteBuf buf, int maxDepth) {
         byte type = buf.readByte();
         if (type == NbtIo.TAG_END) return null;
         buf.skipBytes(buf.readUnsignedShort());   // StringTag.skipString — 이름은 한도에 세지 않는다
         long[] quota = {NETWORK_QUOTA};
-        return readPayload(buf, type, quota, 0);
+        return readPayload(buf, type, quota, MAX_DEPTH - maxDepth);   // 남은 깊이만큼만 내려간다
     }
 
     private static void account(long[] q, long bytes) {

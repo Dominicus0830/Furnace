@@ -909,6 +909,7 @@ class CancelResyncE2ETest {
         tick(3);
         assertTrue(before.sameItemSameTags(p.inventory().get(HOT0)), "취소하면 책 내용이 그대로");
         cancel[0] = false;   // 대조: 허용하면 저장된다
+        Thread.sleep(1_100);   // 1초 안에 다시 고치면 끊긴다(Paper "Book edited too quickly!")
         edit.run();
         until(() -> !before.sameItemSameTags(p.inventory().get(HOT0)), "허용하면 책이 바뀐다");
     }

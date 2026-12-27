@@ -227,6 +227,12 @@ public final class FurnacePropertiesFile {
         l.add(opt("limits.chat-length", c.chatLength(), "cfg.help.limits.chat-length"));
         l.add(opt("limits.command-length", c.commandLength(), "cfg.help.limits.command-length"));
         l.add(opt("limits.use-window-ms", c.useWindowMs(), "cfg.help.limits.use-window-ms"));
+        l.add(opt("limits.tab-spam", c.tabSpam(), "cfg.help.limits.tab-spam"));
+        l.add(opt("limits.recipe-spam", c.recipeSpam(), "cfg.help.limits.recipe-spam"));
+        l.add(opt("limits.book.page-bytes", c.bookPageBytes(), "cfg.help.limits.book.page-bytes"));
+        l.add(opt("limits.book.total-percent", c.bookTotalPercent(), "cfg.help.limits.book.total-percent"));
+        l.add(opt("connection.bytes-per-second", c.bytesPerSecond(), "cfg.help.connection.bytes-per-second"));
+        l.add(opt("connection.bytes-burst", c.bytesBurst(), "cfg.help.connection.bytes-burst"));
         l.add(opt("limits.item.display-name", c.displayNameLength(), "cfg.help.limits.item.display-name"));
         l.add(opt("limits.item.item-name", c.itemNameLength(), "cfg.help.limits.item.item-name"));
         l.add(opt("limits.item.lore-line", c.loreLineLength(), "cfg.help.limits.item.lore-line"));

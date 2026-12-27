@@ -13,12 +13,17 @@ public final class ItemStackCodecs {
 
     public static final String AIR = "minecraft:air";
 
-    public static ItemStack readStack(ByteBuf buf) {
+    public static ItemStack readStack(ByteBuf buf) { return readStack(buf, false); }
+
+    /** 클라이언트가 보낸 아이템 — 태그 깊이 한도가 저장 한도보다 낮다({@link NbtVals#CLIENT_ITEM_DEPTH}). */
+    public static ItemStack readFromClient(ByteBuf buf) { return readStack(buf, true); }
+
+    private static ItemStack readStack(ByteBuf buf, boolean fromClient) {
         if (!buf.readBoolean()) return ItemStack.EMPTY;
         int itemId = Types.readVarInt(buf);
         if (ItemContext.name("minecraft:item", itemId) == null) throw new CodecException("Unknown item id: " + itemId);
         int count = buf.readByte();
-        ItemTag tag = ItemTag.read(buf);
+        ItemTag tag = fromClient ? ItemTag.readFromClient(buf) : ItemTag.read(buf);
         ItemStack s = new ItemStack(itemId, count);
         if (s.isEmpty()) return ItemStack.EMPTY;
         if (!tag.present()) return s;
