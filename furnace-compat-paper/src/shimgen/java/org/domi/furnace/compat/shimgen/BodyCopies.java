@@ -1984,6 +1984,9 @@ final class BodyCopies {
             "java/lang/System#setProperties", "java/lang/System#setSecurityManager", "java/lang/System#load", "java/lang/System#loadLibrary",
             "java/lang/Runtime#load", "java/lang/Runtime#loadLibrary", "java/lang/Runtime#exec", "java/lang/ProcessBuilder#start", "java/lang/Thread#stop");
 
+    /** 다른 곳에 있는 상태를 Paper 의 빈 표에서 읽어 거짓 답을 내는 몸통: Furnace 는 플러그인을 자기 관리자에서 읽어 이 표가 늘 비어 있다(/paper dumpplugins 가 "플러그인 없음"을 적는다). */
+    private static final Set<String> READS_EMPTY_STATE = Set.of("io/papermc/paper/command/subcommands/DumpPluginsCommand#writeProviders");
+
     /** 못 받아들일 자료를 만나면 서버를 끄는 몸통: 끄는 대신 부른 쪽에 예외를 준다({@code NmsShell.refuseExit}, 12-23). */
     private static final Set<String> EXIT_THROWS = Set.of("net/minecraft/world/level/chunk/storage/ChunkSerializer");
 
@@ -1993,6 +1996,10 @@ final class BodyCopies {
 
     private void method(Deps d, Key self, int op, String owner, String name, String desc) {
         if (exitThrows(self.owner(), owner, name)) return;
+        if (READS_EMPTY_STATE.contains(owner + "#" + name)) {
+            d.dead("reads Paper state that Furnace keeps elsewhere", owner + "#" + name);
+            return;
+        }
         if (DENIED.contains(owner + "#" + name)) {
             d.dead("process-wide JDK call", owner + "#" + name);
             return;

@@ -160,4 +160,25 @@ class GameSettingsTest {
         s.pluginRemove(a);
         assertEquals(100, h.get().i(ITEM_DESPAWN));
     }
+
+    /** 켜기 전에 여러 값을 한 번에 적기(Paper 설정 가져오기): 이미 적힌 자리는 지키고, 틀린 값은 까닭과 함께 빼고, 결과 파일은 그대로 읽힌다. */
+    @Test
+    void importWritesManyValuesBeforeBoot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var file = dir.resolve("furnace.yml");
+        var a = new GameSettings.Edit("items.despawn-ticks", null, null, 3000);
+        var b = new GameSettings.Edit("items.despawn-ticks", "world_nether", "cobblestone", 300);
+        var bad = new GameSettings.Edit("items.despawn-ticks", null, null, "soon");
+        var unknown = new GameSettings.Edit("items.nothing", null, null, 1);
+        var r = GameSettings.importInto(file, java.util.List.of(a, b, bad, unknown));
+        assertEquals(java.util.List.of(a, b), r.written());
+        assertEquals(java.util.Set.of(bad, unknown), r.refused().keySet());
+        var again = GameSettings.importInto(file, java.util.List.of(new GameSettings.Edit("items.despawn-ticks", null, null, 9), new GameSettings.Edit("hoppers.transfer-ticks", null, null, 20)));
+        assertEquals(1, again.kept().size());
+        assertEquals(1, again.written().size());
+        var s = GameSettings.load(file, new java.util.Properties(), x -> {}, w -> fail(w));
+        int cobble = org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:cobblestone");
+        assertEquals(3000, s.holder("world").get().i(GameKeys.ITEM_DESPAWN, cobble));
+        assertEquals(300, s.holder("world_nether").get().i(GameKeys.ITEM_DESPAWN, cobble));
+        assertEquals(20, s.holder("world").get().i(GameKeys.HOPPER_TRANSFER));
+    }
 }

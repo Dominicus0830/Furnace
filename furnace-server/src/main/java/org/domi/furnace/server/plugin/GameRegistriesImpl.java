@@ -324,7 +324,7 @@ final class GameRegistriesImpl implements GameRegistries {
     public void disableEnchantment(FurnacePlugin owner, String key) {
         java.util.Objects.requireNonNull(owner, "owner");
         String k = normalize(key);
-        if (!org.domi.furnace.server.loot.Enchantment.VANILLA.containsKey(k)) throw new IllegalArgumentException("unknown enchantment: " + key);
+        if (org.domi.furnace.server.loot.Enchantment.byId(k) == null) throw new IllegalArgumentException("unknown enchantment: " + key);
         EnchantmentToggles.disable(owner.name(), k);
     }
 

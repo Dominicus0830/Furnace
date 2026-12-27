@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.block.B;
+import org.domi.furnace.server.block.RandomTickRates;
 import org.domi.furnace.server.entity.EntityType;
 import org.domi.furnace.server.entity.spawn.EntityMeta;
 import org.domi.furnace.server.entity.spawn.MobCategory;
@@ -26,6 +27,14 @@ public enum TypeScope {
     BLOCK("by-block") {
         @Override String nameOf(int id) { return id < B.BLOCKS.blockCount() ? B.BLOCKS.name(id) : null; }
     },
+    /** 자라는 식물 블록만(growth). */
+    PLANT("by-block") {
+        @Override String nameOf(int id) { return at(RandomTickRates.plants(), id); }
+    },
+    /** 자라는 것 말고 저절로 바뀌는 블록만(block-changes). */
+    CHANGING("by-block") {
+        @Override String nameOf(int id) { return at(RandomTickRates.changes(), id); }
+    },
     /** 몹 묶음(MobCategory 순번). */
     CATEGORY("by-category") {
         @Override String nameOf(int id) { return id < MobCategory.values().length ? MobCategory.values()[id].key() : null; }
@@ -45,6 +54,8 @@ public enum TypeScope {
     String groupOf(int id) { return null; }
 
     List<String> groups() { return List.of(); }
+
+    private static String at(List<String> names, int id) { return id < names.size() ? names.get(id) : null; }
 
     private static List<String> categories() {
         List<String> l = new ArrayList<>();
@@ -78,8 +89,9 @@ public enum TypeScope {
         return id == null ? -1 : id;
     }
 
-    static TypeScope bySection(String name) {
-        for (TypeScope s : values()) if (s.section.equals(name)) return s;
-        return null;
+    /** 칸 이름인가(어느 묶음의 것이든). */
+    static boolean isSection(String name) {
+        for (TypeScope s : values()) if (s.section.equals(name)) return true;
+        return false;
     }
 }

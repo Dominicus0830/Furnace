@@ -14,8 +14,15 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.domi.furnace.server.config.Config;
+import org.domi.furnace.server.config.EntityActivationSettings;
+import org.domi.furnace.server.config.EntityHandleSettings;
 import org.domi.furnace.server.config.game.GameKey.Builder;
 import org.domi.furnace.server.config.game.GameKey.Kind;
+import org.domi.furnace.server.entity.EntityType;
+import org.domi.furnace.server.entity.spawn.EntityMeta;
+import org.domi.furnace.server.entity.spawn.MobCategory;
+import org.domi.furnace.server.entity.spawn.SpawnConfig;
 
 public final class GameKeys {
 
@@ -31,6 +38,150 @@ public final class GameKeys {
 
     /** 떨어진 아이템이 사라지는 나이(틱), -1 이면 사라지지 않는다. */
     public static final GameKey ITEM_DESPAWN = ticks(ITEMS, "despawn-ticks", 6000).atLeast(-1).by(TypeScope.ITEM).add();
+
+    // ------------------------------------------------------------------ mob-spawning: 자연 스폰
+
+    private static final GameGroup MOB_SPAWNING = group("mob-spawning");
+
+    /** 몹 묶음의 월드 상한(청크 289 칸당 마릿수). 0 이면 새로 스폰하지 않는다. -1 은 바닐라 값. */
+    public static final GameKey SPAWN_LIMIT = integer(MOB_SPAWNING, "limit", -1).range(-1, SpawnConfig.MAX_CAP).onlyBy(TypeScope.CATEGORY)
+            .typeDefault(i -> category(i).max()).legacyTyped("spawn.limit.").add();
+    /** 플레이어 한 명 둘레(128칸)의 상한. */
+    public static final GameKey SPAWN_PLAYER_LIMIT = integer(MOB_SPAWNING, "player-limit", -1).range(-1, SpawnConfig.MAX_CAP).onlyBy(TypeScope.CATEGORY)
+            .typeDefault(i -> category(i).max()).legacyTyped("spawn.player-limit.").add();
+    /** 스폰을 시도하는 주기. 0 이면 시도하지 않는다. */
+    public static final GameKey SPAWN_INTERVAL = ticks(MOB_SPAWNING, "interval-ticks", 1).atLeast(0).onlyBy(TypeScope.CATEGORY)
+            .typeDefault(i -> category(i).isPersistent() ? 400 : 1).add();
+    /** 플레이어·월드 스폰 지점에서 이보다 가까우면 스폰하지 않는다(칸). */
+    public static final GameKey SPAWN_MIN_DISTANCE = number(MOB_SPAWNING, "min-player-distance", 24).range(0, 128).by(TypeScope.CATEGORY).add();
+    public static final GameKey SPAWN_POINT_DISTANCE = number(MOB_SPAWNING, "min-spawn-point-distance", 24).range(0, 10_000).add();
+    /** 플레이어에서 이 청크 수 안에서만 스폰한다(Spigot mob-spawn-range). */
+    public static final GameKey SPAWN_RANGE = integer(MOB_SPAWNING, "range-chunks", 8).range(1, 8).add();
+    /** 그 몹이 뽑혔을 때 실제로 스폰할 확률(%). */
+    public static final GameKey SPAWN_CHANCE = number(MOB_SPAWNING, "chance-percent", 100).range(0, 100).onlyBy(TypeScope.MOB).add();
+    /** 그 몹만의 상한(청크 289 칸당), -1 이면 묶음 상한만. */
+    public static final GameKey SPAWN_MOB_LIMIT = integer(MOB_SPAWNING, "mob-limit", -1).range(-1, SpawnConfig.MAX_CAP).onlyBy(TypeScope.MOB).add();
+
+    // ------------------------------------------------------------------ chunk-mob-limit: 한 청크에 모이는 몹
+
+    private static final GameGroup CHUNK_LIMIT = group("chunk-mob-limit");
+
+    /** 한 청크에 몹이 이만큼 있으면 더 태어나지 않는다, -1 이면 제한 없음. */
+    public static final GameKey CHUNK_MOBS = integer(CHUNK_LIMIT, "all-mobs", -1).atLeast(-1).add();
+    /** 같은 종류의 몹이 이만큼 있으면 그 종류는 더 태어나지 않는다, -1 이면 제한 없음. */
+    public static final GameKey CHUNK_SAME_MOB = integer(CHUNK_LIMIT, "same-mob", -1).atLeast(-1).by(TypeScope.MOB).add();
+
+    // ------------------------------------------------------------------ mob-despawn: 멀어진 몹이 사라지기
+
+    private static final GameGroup MOB_DESPAWN = group("mob-despawn");
+
+    /** 가장 가까운 플레이어가 이보다 멀면 바로 사라진다(칸), -1 이면 거리로는 바로 사라지지 않는다. */
+    public static final GameKey DESPAWN_HARD = integer(MOB_DESPAWN, "hard-distance", 128).atLeast(-1).by(TypeScope.MOB)
+            .typeDefault(i -> EntityMeta.category(EntityType.registryName(i)).despawnDistance()).add();
+    /** 이보다 멀고 한동안 가만히 있었으면 가끔 사라진다, -1 이면 그러지 않는다. */
+    public static final GameKey DESPAWN_SOFT = integer(MOB_DESPAWN, "soft-distance", MobCategory.NO_DESPAWN_DISTANCE).atLeast(-1).by(TypeScope.MOB).add();
+    /** 그 "한동안"의 틱. */
+    public static final GameKey DESPAWN_IDLE = ticks(MOB_DESPAWN, "idle-ticks", 600).atLeast(0).by(TypeScope.MOB).add();
+
+    private static MobCategory category(int ordinal) { return MobCategory.values()[ordinal]; }
+
+    // ------------------------------------------------------------------ projectiles: 화살·삼지창
+
+    private static final GameGroup PROJECTILES = group("projectiles");
+
+    /** 박힌(또는 오래 난) 화살이 사라지기까지의 틱. */
+    public static final GameKey ARROW_DESPAWN = ticks(PROJECTILES, "arrow-despawn-ticks", 1200).atLeast(-1).add();
+    /** 줍지 못하는 화살(크리에이티브로 쏜 것), -2 = arrow-despawn-ticks 와 같다. */
+    public static final GameKey CREATIVE_ARROW_DESPAWN = ticks(PROJECTILES, "creative-arrow-despawn-ticks", -2).atLeast(-2).add();
+    /** 사람이 쏘지 않은 화살(몹·발사기), -2 = arrow-despawn-ticks 와 같다. */
+    public static final GameKey MOB_ARROW_DESPAWN = ticks(PROJECTILES, "non-player-arrow-despawn-ticks", -2).atLeast(-2).add();
+    public static final GameKey TRIDENT_DESPAWN = ticks(PROJECTILES, "trident-despawn-ticks", 1200).atLeast(-1).add();
+
+    // ------------------------------------------------------------------ hoppers: 호퍼(깔때기)
+
+    private static final GameGroup HOPPERS = group("hoppers");
+
+    /** 하나 옮긴 뒤 쉬는 틱. */
+    public static final GameKey HOPPER_TRANSFER = ticks(HOPPERS, "transfer-ticks", 8).atLeast(1).add();
+    /** 한 번에 옮기는 수(호퍼 수레가 위 용기에서 꺼내는 수도). */
+    public static final GameKey HOPPER_AMOUNT = integer(HOPPERS, "transfer-amount", 1).range(1, 64).add();
+    /** 옮길 것이 없었을 때 다시 보기까지의 틱. */
+    public static final GameKey HOPPER_CHECK = ticks(HOPPERS, "check-ticks", 1).atLeast(1).add();
+    /** 옮길 때 플러그인에 알리는가. */
+    public static final GameKey HOPPER_MOVE_EVENT = bool(HOPPERS, "move-event", true).add();
+    /** 꽉 찬 블록 속의 수레를 찾지 않는가. */
+    public static final GameKey HOPPER_IGNORE_OCCLUDED = bool(HOPPERS, "ignore-occluding-blocks", false).add();
+
+    // ------------------------------------------------------------------ growth·block-changes: 무작위 틱으로 자라고 바뀌는 속도
+
+    private static final GameGroup GROWTH = group("growth");
+
+    /** 식물이 자라는 속도(%). 게임룰 randomTickSpeed 에 곱해진다. */
+    public static final GameKey GROWTH_SPEED = number(GROWTH, "speed-percent", 100).range(0, 10_000).by(TypeScope.PLANT).add();
+
+    private static final GameGroup BLOCK_CHANGES = group("block-changes");
+
+    /** 식물이 아닌 블록이 저절로 바뀌는 속도(%). */
+    public static final GameKey CHANGE_SPEED = number(BLOCK_CHANGES, "speed-percent", 100).range(0, 10_000).by(TypeScope.CHANGING).add();
+
+    // ------------------------------------------------------------------ 엔티티 활성 범위·추적 거리·합치기·밀기: furnace.properties 의 같은 키를 월드별로
+    // 푸는 코드는 GameValues.activation()·handles() 하나뿐이다. 이름은 옛 키의 점을 - 로 바꾼 것.
+
+    private static final GameGroup ACTIVATION = feature("entity-activation-range");
+
+    static {
+        String p = EntityActivationSettings.PREFIX;
+        bool(ACTIVATION, "enabled", EntityActivationSettings.DEFAULT.enabled()).legacy(p + "enabled").help("cfg.help.entity-activation-range.enabled").add();
+        for (String[] k : EntityActivationSettings.INT_KEYS) integer(ACTIVATION, k[0].replace('.', '-'), Integer.parseInt(k[1])).legacy(p + k[0]).help(k[2]).add();
+        for (String[] k : EntityActivationSettings.BOOL_KEYS) bool(ACTIVATION, k[0], Boolean.parseBoolean(k[1])).legacy(p + k[0]).help(k[2]).add();
+    }
+
+    /** 그 종류만의 활성 범위(칸), 0 = 늘 활성, -1 = 위의 묶음 값. */
+    public static final GameKey ACTIVATION_RANGE = integer(ACTIVATION, "range", -1).atLeast(-1).onlyBy(TypeScope.MOB).add();
+
+    private static final GameGroup TRACKING = feature("entity-tracking-range");
+
+    static {
+        String p = EntityHandleSettings.TRACKING;
+        bool(TRACKING, "enabled", EntityHandleSettings.DEFAULT.trackingEnabled()).legacy(p + "enabled").help("cfg.help.entity-tracking-range.enabled").add();
+        for (String[] k : EntityHandleSettings.TRACKING_KEYS) integer(TRACKING, k[0], Integer.parseInt(k[1])).atLeast(0).legacy(p + k[0]).help(k[2]).add();
+    }
+
+    /** 그 종류만의 추적 거리(칸), 0 = 안 보냄, -1 = 위의 묶음 값. */
+    public static final GameKey TRACKING_RANGE = integer(TRACKING, "range", -1).atLeast(-1).onlyBy(TypeScope.MOB).add();
+
+    private static final GameGroup MERGING = group("merge-radius");
+
+    static {
+        number(MERGING, "item", EntityHandleSettings.DEFAULT.itemMerge()).atLeast(0).legacy(EntityHandleSettings.ITEM_MERGE).help("cfg.help.merge-radius.item").add();
+        number(MERGING, "exp", EntityHandleSettings.DEFAULT.expMerge()).legacy(EntityHandleSettings.EXP_MERGE).help("cfg.help.merge-radius.exp").add();
+        bool(MERGING, "items-into-ticking", EntityHandleSettings.DEFAULT.itemMergeIntoTicking()).legacy(EntityHandleSettings.ITEM_MERGE_INTO_TICKING)
+                .help("cfg.help.item-merge.always-into-ticking").add();
+    }
+
+    private static final GameGroup COLLISIONS = group("collisions");
+
+    static {
+        integer(COLLISIONS, "max-entity-collisions", EntityHandleSettings.DEFAULT.maxEntityCollisions()).atLeast(EntityHandleSettings.UNLIMITED)
+                .legacy(EntityHandleSettings.MAX_COLLISIONS).help("cfg.help.collisions.max-entity-collisions").add();
+        bool(COLLISIONS, "skip-unpushable", EntityHandleSettings.DEFAULT.skipUnpushableCollisions()).legacy(EntityHandleSettings.SKIP_UNPUSHABLE)
+                .help("cfg.help.collisions.skip-unpushable").add();
+        bool(COLLISIONS, "allow-player-cramming-damage", EntityHandleSettings.DEFAULT.allowPlayerCrammingDamage()).legacy(EntityHandleSettings.PLAYER_CRAMMING)
+                .help("cfg.help.collisions.allow-player-cramming-damage").add();
+    }
+
+    static final java.util.Set<GameGroup> ACTIVATION_GROUPS = java.util.Set.of(ACTIVATION), HANDLE_GROUPS = java.util.Set.of(TRACKING, MERGING, COLLISIONS);
+
+    // ------------------------------------------------------------------ view: 시야·시뮬레이션 거리(청크). 월드에 옮기는 곳은 ServerCore.configuredDistances 하나다
+
+    private static final GameGroup VIEW = group("view");
+
+    /** 이 월드에서 청크를 불러와 보내는 거리, -1 = server.properties(또는 실행 중 바꾼 서버 값). */
+    public static final GameKey VIEW_DISTANCE = integer(VIEW, "view-distance", -1).range(-1, Config.MAX_VIEW_DISTANCE).legacyWorlds("view-distance.").add();
+    /** 몹·블록이 움직이는 거리, -1 = 위와 같다. */
+    public static final GameKey SIMULATION_DISTANCE = integer(VIEW, "simulation-distance", -1).range(-1, Config.MAX_VIEW_DISTANCE).legacyWorlds("simulation-distance.").add();
+    /** 불러오는 범위는 그대로 두고 보내는 거리만, -1 = 시야 거리만큼. */
+    public static final GameKey SEND_VIEW_DISTANCE = integer(VIEW, "send-view-distance", -1).range(-1, Config.MAX_VIEW_DISTANCE).add();
 
     // ------------------------------------------------------------------ 만들기
 

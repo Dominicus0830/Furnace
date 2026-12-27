@@ -99,6 +99,11 @@ public class NmsHandleContainer implements Container {
     @Override
     public void setMaxStackSize(int size) { inventory.setMaxStackSize(size); }
 
+    /** 이 보기가 인벤토리 전체면 그 인벤토리의 종류, 일부 칸만 보이면 상자. */
+    public org.bukkit.event.inventory.InventoryType furnaceType() {
+        return offset == 0 && size == inventory.getSize() ? inventory.getType() : org.bukkit.event.inventory.InventoryType.CHEST;
+    }
+
     @Override
     public org.bukkit.Location getLocation() { return inventory.getLocation(); }
 

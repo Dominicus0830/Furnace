@@ -8,6 +8,8 @@ public final class EntityTarget implements Targetable {
 
     EntityTarget(Entity entity) { this.entity = entity; }
 
+    public Entity entity() { return entity; }
+
     /** Entity.getEyeHeight() — float 그대로(eyeY − y 는 반올림이 다르다). */
     public static float eyeHeight(Targetable t) {
         return t instanceof Player p ? p.eyeHeight() : unwrap(t) instanceof Entity e ? e.eyeHeight() : (float) (t.eyeY() - t.y());

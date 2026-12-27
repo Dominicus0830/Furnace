@@ -17,7 +17,18 @@ import org.domi.furnace.api.bossbar.BossBar.Flag;
 import org.domi.furnace.api.bossbar.BossBar.Overlay;
 import org.domi.furnace.api.bossbar.LiveBossBar;
 
-public abstract class LiveBossBarView implements BossBar {
+public abstract class LiveBossBarView extends org.bukkit.craftbukkit.boss.CraftBossBar {
+
+    private net.minecraft.server.level.ServerBossEvent nms;
+
+    protected LiveBossBarView() { super("", BarColor.WHITE, BarStyle.SOLID); }   // 모든 멤버를 서버 막대로 덮어쓴다(밑의 Furnace 막대는 안 쓴다)
+
+    /** Paper getHandle: 이 막대를 비추는 NMS 보스바. */
+    @Override
+    public synchronized net.minecraft.server.level.ServerBossEvent getHandle() {
+        if (nms == null) nms = org.domi.furnace.compat.nms.NmsLiveBossEvent.of(this);
+        return nms;
+    }
 
     /** 소유 스레드에서 막대를 읽는다. */
     protected abstract <T> T read(java.util.function.Function<LiveBossBar, T> op);

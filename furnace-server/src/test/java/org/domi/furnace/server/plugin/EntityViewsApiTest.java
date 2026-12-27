@@ -81,6 +81,28 @@ class EntityViewsApiTest {
         assertTrue(views.isVisibleByDefault(target));
     }
 
+    /** Paper {@code CraftPlayer#onEntityRemove}: 그 관찰자가 가진 대상의 숨김·보임 기록을 플러그인과 상관없이 지운다. */
+    @Test
+    void forgetDropsEveryPluginsRulesOfOneViewer() {
+        var viewer = host.player(online("Viewer"));
+        var other = host.player(online("Other"));
+        var target = host.player(online("Target"));
+        for (var v : List.of(viewer, other)) {
+            v.hideEntity(a, target);
+            v.hideEntity(b, target);
+        }
+        host.entityViewsImpl().forget(viewer, target.uniqueId());
+        assertTrue(viewer.canSee(target));
+        assertFalse(other.canSee(target), "다른 관찰자의 기록은 그대로");
+        host.entityViewsImpl().forget(viewer, target.uniqueId());   // 기록이 없으면 아무 일도 없다
+        assertTrue(viewer.canSee(target));
+
+        host.entityViews().setVisibleByDefault(a, target, false);
+        viewer.showEntity(a, target);
+        host.entityViewsImpl().forget(viewer, target.uniqueId());
+        assertFalse(viewer.canSee(target), "기본 숨김은 대상의 것이라 남는다");
+    }
+
     /**
      * Bukkit 숨김·보임 이벤트(CraftPlayer untrackAndHideEntity/trackAndShowEntity): 그 관찰자에게 실제로 보임이 바뀔 때만 한 번.
      * 두 번째 플러그인의 숨김·남은 숨김이 있는 보이기는 조용하고, setVisibleByDefault 는 접속자마다 바뀐 사람에게만 낸다.

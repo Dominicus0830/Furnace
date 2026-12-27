@@ -357,7 +357,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
      */
     private boolean damageStages(Damage source, float amount, Rider causing, Rider direct, Shields.Source shieldSrc) {
         if (isInvulnerableTo(source)) return false;
-        LivingDamagePreview preview = new LivingDamagePreview(source, shieldSrc);
+        LivingDamagePreview preview = new LivingDamagePreview(source, shieldSrc, causing, direct);
         double[] m = preview.initial(amount);
         var events = level.gameEvents();
         boolean allowed = events.entityDamage(this, source.type(), causing, direct, preview, m);   // 플러그인 EntityDamageEvent
@@ -1173,10 +1173,13 @@ public abstract class LivingEntity extends Entity implements Targetable {
     private final class LivingDamagePreview extends org.domi.furnace.server.entity.damage.ServerDamagePreview {
         private final Damage source;
         private final Shields.Source shield;
+        private final Rider causing, direct;
 
-        LivingDamagePreview(Damage source, Shields.Source shield) {
+        LivingDamagePreview(Damage source, Shields.Source shield, Rider causing, Rider direct) {
             this.source = source;
             this.shield = shield;
+            this.causing = causing;
+            this.direct = direct;
         }
 
         @Override public boolean helmetType() { return DamageType.keyHasTag(source.type(), "damages_helmet"); }
@@ -1200,10 +1203,10 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
         @Override
         public boolean enchantmentsApply() {
-            return !DamageType.keyHasTag(source.type(), "bypasses_effects") && !DamageType.keyHasTag(source.type(), "bypasses_enchantments") && protection(source) > 0;
+            return !DamageType.keyHasTag(source.type(), "bypasses_effects") && !DamageType.keyHasTag(source.type(), "bypasses_enchantments") && protection(source, causing, direct) > 0;
         }
 
-        @Override public float afterEnchantments(float amount) { return afterProtection(source, amount); }
+        @Override public float afterEnchantments(float amount) { return afterProtection(source, causing, direct, amount); }
 
         @Override
         public float armorFormula(float amount) {
@@ -1213,7 +1216,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
 
         @Override
         public float enchantmentFormula(float amount) {
-            int prot = protection(source);
+            int prot = protection(source, causing, direct);
             return prot > 0 ? org.domi.furnace.server.entity.damage.CombatRules.getDamageAfterMagicAbsorb(amount, prot) : amount;
         }
         @Override public boolean entityApplies() { return entityStageApplies(source); }
@@ -1222,18 +1225,23 @@ public abstract class LivingEntity extends Entity implements Targetable {
     }
 
     /** 바닐라 getDamageAfterMagicAbsorb 의 저항 뒤: bypasses_effects 면 그대로, 0 이하면 0, bypasses_enchantments 면 그대로, 보호 인챈트(통계 없음). */
-    private float afterProtection(Damage source, float amount) {
+    private float afterProtection(Damage source, Rider causing, Rider direct, float amount) {
         if (DamageType.keyHasTag(source.type(), "bypasses_effects")) return amount;
         if (amount <= 0.0F) return 0.0F;
         if (DamageType.keyHasTag(source.type(), "bypasses_enchantments")) return amount;
-        int prot = protection(source);
+        int prot = protection(source, causing, direct);
         return prot > 0 ? org.domi.furnace.server.entity.damage.CombatRules.getDamageAfterMagicAbsorb(amount, prot) : amount;
     }
 
     /** 방어구 칸의 보호 인챈트 값(EnchantmentHelper.getDamageProtection). */
-    private int protection(Damage source) {
-        return org.domi.furnace.server.entity.damage.CombatRules.damageProtection(source.type(),
-                getItemBySlot(EquipmentSlot.HEAD), getItemBySlot(EquipmentSlot.CHEST), getItemBySlot(EquipmentSlot.LEGS), getItemBySlot(EquipmentSlot.FEET));
+    private int protection(Damage source, Rider causing, Rider direct) {
+        ItemStack head = getItemBySlot(EquipmentSlot.HEAD), chest = getItemBySlot(EquipmentSlot.CHEST), legs = getItemBySlot(EquipmentSlot.LEGS),
+                feet = getItemBySlot(EquipmentSlot.FEET);
+        int sum = org.domi.furnace.server.entity.damage.CombatRules.damageProtection(source.type(), head, chest, legs, feet);
+        if (!org.domi.furnace.server.loot.PluginEnchantments.all().isEmpty()) {
+            sum += EnchantEffects.pluginProtection(source.type(), causing, direct, head, chest, legs, feet);
+        }
+        return sum;
     }
 
     /** LivingEntity.getDamageAfterArmorAbsorb: CombatRules.getDamageAfterAbsorb(damage, armor, toughness). */
@@ -1939,7 +1947,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (level == null) return;
         // Paper "Don't run entity collision code if not needed"(collisions.skip-unpushable, 기본 켬 — T122-1): 밀 수 없으면 밀기·cramming 없음.
         // (같은 패치의 팀 NEVER·"cramming 과 상한 둘 다 0 이하" 조건은 바닐라에서도 결과가 같아 따로 두지 않는다.)
-        if (!isPushable() && org.domi.furnace.server.config.EntityHandleSettings.current().skipUnpushableCollisions()) return;
+        if (!isPushable() && level.game().handles().skipUnpushableCollisions()) return;
         var s = level.pushScratch;
         s.collect(level, this, boundingBox());
         int n = s.size();
@@ -1951,7 +1959,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
         if (rule > 0 && n > rule - 1 && random.nextInt(4) == 0) {
             if (s.countNonPassengers() > rule - 1) hurt(Damage.CRAMMING, 6.0F);
         }
-        int max = org.domi.furnace.server.config.EntityHandleSettings.current().maxEntityCollisions();   // T-122: Paper 기본 8, -1 = 바닐라
+        int max = level.game().handles().maxEntityCollisions();   // T-122: Paper 기본 8, -1 = 바닐라
         if (max < 0) s.pushAllBy(this);
         else s.pushCappedBy(this, max);
         s.clear();

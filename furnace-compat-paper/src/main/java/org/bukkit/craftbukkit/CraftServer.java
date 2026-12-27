@@ -249,6 +249,9 @@ public final class CraftServer implements Server {
         return new org.bukkit.craftbukkit.util.CraftIconCache(CompatInternals.get().serverIconPng());
     }
 
+    @Override
+    public io.papermc.paper.datapack.PaperDatapackManager getDatapackManager() { return org.domi.furnace.compat.paper.CompatDatapacks.INSTANCE; }
+
     // ---- CraftServer 의 Bukkit API 밖 메서드(Paper 와 같은 이름·반환형)
 
     public org.bukkit.craftbukkit.metadata.EntityMetadataStore getEntityMetadata() { return Compat.entityMetadata(); }
@@ -918,7 +921,7 @@ public final class CraftServer implements Server {
     public void removeBukkitSpawnRadius() {}
 
     @Override
-    public io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler getGlobalRegionScheduler() { return org.domi.furnace.compat.paper.CompatPaperSchedulers.GLOBAL; }
+    public io.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler getGlobalRegionScheduler() { return org.domi.furnace.compat.paper.CompatPaperSchedulers.GLOBAL; }
 
     @Override
     public io.papermc.paper.threadedregions.scheduler.RegionScheduler getRegionScheduler() { return org.domi.furnace.compat.paper.CompatPaperSchedulers.REGION; }
@@ -929,7 +932,7 @@ public final class CraftServer implements Server {
     @Override
     public org.bukkit.plugin.messaging.Messenger getMessenger() { return Compat.messenger(); }
 
-    private final org.bukkit.craftbukkit.help.SimpleHelpMap helpMap = new org.bukkit.craftbukkit.help.SimpleHelpMap();
+    private final org.bukkit.craftbukkit.help.SimpleHelpMap helpMap = new org.bukkit.craftbukkit.help.SimpleHelpMap(this);
 
     @Override
     public org.bukkit.help.HelpMap getHelpMap() { return helpMap; }

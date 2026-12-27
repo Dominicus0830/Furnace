@@ -77,7 +77,7 @@ public final class Enchantments {
     /** 바닐라 getAvailableEnchantmentResults 가 훑는 인챈트: 레지스트리 순서, 발견 가능, 보물은 treasure 일 때만. */
     static List<Enchantment> candidates(boolean treasure, LootRegistries regs) {
         List<Enchantment> out = new ArrayList<>();
-        for (Enchantment e : Enchantment.VANILLA.values()) {   // 1.20.1 의 마법부여는 코드에 박힌 레지스트리라 데이터 팩과 무관하다
+        for (Enchantment e : Enchantment.all().values()) {   // 1.20.1 의 마법부여는 코드에 박힌 레지스트리라 데이터 팩과 무관하다(뒤에 플러그인 것)
             if ((!e.treasure() || treasure) && e.discoverable() && !EnchantmentToggles.isDisabled(e.id())) out.add(e);
         }
         return out;
@@ -126,7 +126,7 @@ public final class Enchantments {
         boolean book = stack.is("minecraft:book");
         for (Enchantment e : candidates) {
             if (!book && !e.isPrimaryItem(stack, regs)) continue;   // 분류(category)만 본다
-            for (int lvl = e.maxLevel(); lvl >= 1; lvl--) {
+            for (int lvl = e.maxLevel(); lvl >= e.minLevel(); lvl--) {
                 if (cost >= e.minCost(lvl) && cost <= e.maxCost(lvl)) {
                     list.add(new Instance(e, lvl));
                     break;

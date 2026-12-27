@@ -891,7 +891,7 @@ public class PlayerVitals {
             if (gate != null && player.isSleeping()) PlayerSleeping.stopSleepInBed(player, player.currentLevel, true, true);
         }
         if (gate == null) return false;
-        PlayerDamagePreview preview = new PlayerDamagePreview(type, shield);
+        PlayerDamagePreview preview = new PlayerDamagePreview(type, shield, causing, direct);
         boolean blocked = gate.received() > 0.0f && preview.blocked();
         boolean fresh = !gate.cooldown();
         double[] m = damageStages(type, gate.amount(), causing, direct, preview);
@@ -1034,9 +1034,13 @@ public class PlayerVitals {
         private final DamageType type;
         private final Shields.Source shield;
 
-        PlayerDamagePreview(DamageType type, Shields.Source shield) {
+        private final Rider causing, direct;
+
+        PlayerDamagePreview(DamageType type, Shields.Source shield, Rider causing, Rider direct) {
             this.type = type;
             this.shield = shield;
+            this.causing = causing;
+            this.direct = direct;
         }
 
         @Override public boolean helmetType() { return type.isInTag("damages_helmet"); }
@@ -1087,7 +1091,11 @@ public class PlayerVitals {
 
         private int protection() {
             PlayerInventory inv = player.inventory();
-            return CombatRules.damageProtection(type.key(), inv.get(5), inv.get(6), inv.get(7), inv.get(8));
+            int sum = CombatRules.damageProtection(type.key(), inv.get(5), inv.get(6), inv.get(7), inv.get(8));
+            if (!org.domi.furnace.server.loot.PluginEnchantments.all().isEmpty()) {
+                sum += EnchantEffects.pluginProtection(type.key(), causing, direct, inv.get(5), inv.get(6), inv.get(7), inv.get(8));
+            }
+            return sum;
         }
 
         @Override public float absorption() { return absorption; }

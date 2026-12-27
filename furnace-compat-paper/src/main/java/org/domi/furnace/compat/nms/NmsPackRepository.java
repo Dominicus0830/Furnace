@@ -68,6 +68,41 @@ public final class NmsPackRepository extends PackRepository {
     private static DataPacks api() { return Compat.furnace().dataPacks(); }
 
     /** 바닐라 level.dat 의 데이터 구성: 켜진 팩(순서대로)·꺼진 팩과 서버에 켜진 기능. */
+    /** 서버 저장소(또는 그 보기)인가. */
+    public static boolean isServer(PackRepository repository) { return repository instanceof NmsPackRepository; }
+
+    /** 플러그인이 만든 팩의 요구 기능 이름(Paper CraftDataPack#getRequestedFeatures). */
+    public static java.util.Set<String> featureNames(Pack pack) {
+        var set = pack.getRequestedFeatures();
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        if (set.contains(net.minecraft.world.flag.FeatureFlags.VANILLA)) out.add("minecraft:vanilla");
+        if (set.contains(net.minecraft.world.flag.FeatureFlags.BUNDLE)) out.add("minecraft:bundle");
+        return out;
+    }
+
+    public static org.bukkit.packs.DataPack.Compatibility compatibility(Pack pack) {
+        return switch (pack.getCompatibility()) {
+            case COMPATIBLE -> org.bukkit.packs.DataPack.Compatibility.COMPATIBLE;
+            case TOO_NEW -> org.bukkit.packs.DataPack.Compatibility.NEW;
+            case TOO_OLD -> org.bukkit.packs.DataPack.Compatibility.OLD;
+        };
+    }
+
+    public static org.bukkit.packs.DataPack.Source source(Pack pack) {
+        PackSource s = pack.getPackSource();
+        if (s == PackSource.BUILT_IN) return org.bukkit.packs.DataPack.Source.BUILT_IN;
+        if (s == PackSource.FEATURE) return org.bukkit.packs.DataPack.Source.FEATURE;
+        if (s == PackSource.WORLD) return org.bukkit.packs.DataPack.Source.WORLD;
+        return s == PackSource.SERVER ? org.bukkit.packs.DataPack.Source.SERVER : org.bukkit.packs.DataPack.Source.DEFAULT;
+    }
+
+    /** pack.mcmeta 의 형식 번호(Paper Pack.readPackInfo — 읽지 못하면 0). */
+    public static int format(Pack pack) {
+        var info = (Pack.Info) NmsShellCalls.invokeStatic(Pack.class, "readPackInfo",
+                java.lang.invoke.MethodType.methodType(Pack.Info.class, String.class, Pack.ResourcesSupplier.class), pack.getId(), pack.resources);
+        return info == null ? 0 : info.format();
+    }
+
     public static net.minecraft.world.level.WorldDataConfiguration dataConfiguration() {
         List<String> enabled = api().enabled().stream().map(DataPacks.Pack::id).toList();
         List<String> disabled = api().available().stream().map(DataPacks.Pack::id).filter(id -> !enabled.contains(id)).toList();

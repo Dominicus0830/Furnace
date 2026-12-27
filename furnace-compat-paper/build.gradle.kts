@@ -216,12 +216,14 @@ dependencies {
 
 // T-248: Adventure — 컴파일 전용으로 Paper 1.20.1 과 같은 4.14.0 진짜 jar 를 쓴다(Paper 의 CommandSender 가 Audience 를 상속해 서명이 넓다 — 대역으로는 못 맞춘다).
 // 서버는 Bukkit 플러그인이 있으면 이 묶음을 늘 준비한다(호환 jar 가 닿는 묶음 = PluginBootstrapper.compatCore, 결정 2026-11-11-nlib-loader).
-val adventureLibs = listOf("adventure-api", "adventure-text-serializer-gson", "adventure-text-serializer-legacy", "adventure-text-serializer-plain", "adventure-text-minimessage", "adventure-text-logger-slf4j")
+val adventureLibs = listOf("adventure-api", "adventure-text-serializer-gson", "adventure-text-serializer-legacy", "adventure-text-serializer-plain", "adventure-text-minimessage", "adventure-text-serializer-ansi", "adventure-text-logger-slf4j")
 dependencies {
     for (a in adventureLibs) {
         compileOnly("net.kyori:$a:4.14.0")
         testImplementation("net.kyori:$a:4.14.0")
     }
+    compileOnly("net.kyori:ansi:1.0.3")   // ansi 직렬기가 쓰는 색 계산(ServerLibraries 와 같은 판)
+    testImplementation("net.kyori:ansi:1.0.3")
 }
 
 // 경로 목록은 태스크 실행 때 푼다 — 설정 단계에서 풀면 다른 모듈의 시험(:furnace-server:test)도 jar 13개를 받으려 든다.
@@ -481,6 +483,7 @@ val fullShellsServerLibs by configurations.creating {
 Regex("new Artifact\\(\"([^\"]+)\"").findAll(rootProject.file("furnace-server/src/main/java/org/domi/furnace/server/plugin/library/ServerLibraries.java").readText())
     .map { it.groupValues[1] }.filter { !it.startsWith("com.mojang:") }   // Mojang 라이브러리는 Mojang 저장소에만 있다 — 바닐라 라이브러리 폴더(work/libs)에 이미 있다
     .forEach { dependencies.add(fullShellsServerLibs.name, it) }
+dependencies.add(fullShellsServerLibs.name, "org.jline:jline:3.26.3")   // 서버 jar 가 싣는 콘솔 라이브러리(furnace-server 와 같은 판) — Paper 콘솔 자동완성의 서명
 val fullShellsTestSources: SourceSet = the<SourceSetContainer>()["test"]
 val fullShellsDir = layout.buildDirectory.dir("full-shells/classes")
 val fullShellsReport = layout.buildDirectory.file("full-shells/report.md")

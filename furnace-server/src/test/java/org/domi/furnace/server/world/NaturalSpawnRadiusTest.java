@@ -24,7 +24,7 @@ class NaturalSpawnRadiusTest {
                 assertEquals(Math.min(8, view), radius);
                 return answers.getOrDefault(player, radius);
             }
-        }, players, view);
+        }, players, view, 8);
     }
 
     @Test
@@ -39,5 +39,12 @@ class NaturalSpawnRadiusTest {
         assertTrue(small.test(Regionizer.chunkKey(1, 0)));
         assertFalse(small.test(Regionizer.chunkKey(2, 0)), "반경 2 는 가운데까지 32 블록 안");
         assertTrue(small.test(Regionizer.chunkKey(69, 0)), "바꾸지 않은 플레이어는 128 블록");
+    }
+
+    @Test
+    void configuredRangeNarrowsSpawnsForEveryone() {
+        var near = RegionLevel.naturalSpawnNear(new GameEvents() { }, List.of(at(1, 8)), 10, 3);   // furnace.yml mob-spawning.range-chunks: 3
+        assertTrue(near.test(Regionizer.chunkKey(2, 0)));
+        assertFalse(near.test(Regionizer.chunkKey(3, 0)));
     }
 }
