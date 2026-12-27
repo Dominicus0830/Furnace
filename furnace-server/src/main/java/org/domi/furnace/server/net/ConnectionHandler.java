@@ -3086,7 +3086,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 Player p = player;
                 if (p != null) {
                     switch (action) {
-                        case 0 -> { shiftKey = true; shiftSeq++; toggle(p, 0, true, () -> p.sneaking(true)); }      // PRESS_SHIFT_KEY
+                        case 0 -> {   // PRESS_SHIFT_KEY
+                            shiftKey = true; shiftSeq++; toggle(p, 0, true, () -> p.sneaking(true));
+                            var at = p.currentLevel;
+                            if (at != null && at.game().bool(org.domi.furnace.server.config.game.GameKeys.PARROTS_STAY))
+                                world.runAt(p.x(), p.z(), region -> { if (region.hasPlayer(p)) p.removeEntitiesOnShoulder(); });
+                        }
                         case 1 -> { shiftKey = false; shiftSeq++; toggle(p, 0, false, () -> p.sneaking(false)); }   // RELEASE_SHIFT_KEY
                         case 2 -> world.runAt(p.x(), p.z(), region -> {   // STOP_SLEEPING: 침대에서 나가기 버튼
                             if (p.isSleeping()) org.domi.furnace.server.entity.PlayerSleeping.stopSleepInBed(p, region.level(), false, true);
@@ -6264,6 +6269,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             double d2 = dx * dx + dy * dy + dz * dz;
             ok = d2 <= MAX_STEP * MAX_STEP && moveBucket.tryAcquire(Math.sqrt(d2));
         }
+        // furnace.yml misc.prevent-moving-into-unloaded-chunks: 아직 안 올라온 청크로 가는 이동은 되돌린다(기본 끔)
+        Player who = player;
+        var at = who == null ? null : who.currentLevel;
+        if (ok && at != null && at.game().bool(org.domi.furnace.server.config.game.GameKeys.NO_UNLOADED_MOVE))
+            ok = world.isChunkLoaded((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
         if (!ok) {
             correctionTpId = ++teleportId;
             // 회전도 IO 전용 iyaw/ipitch로 — Player.yaw()/pitch()는 region이 아직 drain 안 한 옛 값(비volatile, 다른 스레드 소유)이다.

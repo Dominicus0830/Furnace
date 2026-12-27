@@ -788,7 +788,7 @@ public final class ItemUse {
         int state = level.getBlockState(pos);
         String type = org.domi.furnace.server.entity.EntityStackConfig.eggType(stack,
                 "minecraft:" + itemName.substring("minecraft:".length(), itemName.length() - "_spawn_egg".length()));
-        if (B.is(state, "minecraft:spawner")) {
+        if (B.is(state, "minecraft:spawner") && !level.game().bool(org.domi.furnace.server.config.game.GameKeys.SPAWNER_EGG_LOCK)) {
             // 생성기면 다음 스폰 데이터의 종류만 바꾼다(shrink 는 크리에이티브에서도).
             if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SpawnerBlockEntity sp) {
                 sp.setEntityId(type, level);

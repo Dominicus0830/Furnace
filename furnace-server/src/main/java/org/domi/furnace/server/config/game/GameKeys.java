@@ -136,6 +136,8 @@ public final class GameKeys {
 
     /** 식물이 자라는 속도(%). 게임룰 randomTickSpeed 에 곱해진다. */
     public static final GameKey GROWTH_SPEED = number(GROWTH, "speed-percent", 100).range(0, 10_000).by(TypeScope.PLANT).add();
+    /** 동굴 덩굴이 자랄 때 발광 열매가 달릴 확률(%, 100 = 바닐라 11%). */
+    public static final GameKey GLOW_BERRY_PERCENT = integer(GROWTH, "glow-berry-chance-percent", 100).range(0, 1000).add();
 
     private static final GameGroup BLOCK_CHANGES = group("block-changes");
 
@@ -221,6 +223,40 @@ public final class GameKeys {
     /** 주민이 좀비에게 죽을 때 좀비 주민이 될 확률(%), -1 = 난이도대로(보통 50, 어려움 100). */
     public static final GameKey INFECTION_CHANCE = number(MOBS, "zombie-villager-infection-chance", -1).range(-1, 100).add();
 
+    /** 이 값 이상인 경험치 구슬은 반경 합치기를 하지 않는다, -1 = 늘 합친다. */
+    public static final GameKey EXP_MERGE_MAX = integer(MOBS, "experience-merge-max-value", -1).atLeast(-1).add();
+    public static final GameKey SPIDER_BORDER_CLIMB = bool(MOBS, "allow-spider-world-border-climbing", true).add();
+    /** 문을 부수는 가장 낮은 난이도. default = 바닐라(좀비는 hard, 변명자는 normal). */
+    public static final GameKey DOOR_BREAKING = choice(MOBS, "door-breaking-min-difficulty", "default", "default", "easy", "normal", "hard", "never")
+            .by(TypeScope.MOB).add();
+    public static final GameKey ZOMBIES_ALWAYS_LOOT = bool(MOBS, "zombies-always-pick-up-loot", false).add();
+    public static final GameKey SKELETONS_ALWAYS_LOOT = bool(MOBS, "skeletons-always-pick-up-loot", false).add();
+    public static final GameKey PARROTS_STAY = bool(MOBS, "parrots-are-unaffected-by-player-movement", false).add();
+    public static final GameKey NERFED_SHOULD_JUMP = bool(MOBS, "spawner-nerfed-mobs-should-jump", false).add();
+    public static final GameKey TARGET_FOLLOW_RANGE = bool(MOBS, "entities-target-with-follow-range", false).add();
+    /** 참(바닐라) = 상태를 훑을 때 엔드 포털이 없으면 남아 있는 드래곤을 없앤다. 거짓(Paper 기본) = 둔다. */
+    public static final GameKey SHOULD_REMOVE_DRAGON = bool(MOBS, "should-remove-dragon", true).add();
+    public static final GameKey SNIFFER_HATCH = ticks(MOBS, "sniffer-hatch-ticks", 24000).atLeast(3).add();
+    public static final GameKey SNIFFER_BOOSTED_HATCH = ticks(MOBS, "sniffer-boosted-hatch-ticks", 12000).atLeast(3).add();
+
+    // ------------------------------------------------------------------ mob-spawning: 스폰 조건(Paper entities.spawning)
+
+    public static final GameKey PHANTOM_ATTEMPT_MIN = integer(MOB_SPAWNING, "phantom-attempt-min-seconds", 60).range(1, 100_000).add();
+    public static final GameKey PHANTOM_ATTEMPT_MAX = integer(MOB_SPAWNING, "phantom-attempt-max-seconds", 119).range(1, 100_000).add();
+    public static final GameKey ALL_SLIME_CHUNKS = bool(MOB_SPAWNING, "all-chunks-are-slime-chunks", false).add();
+    public static final GameKey SLIME_CHUNK_MAX_Y = integer(MOB_SPAWNING, "slime-chunk-max-height", 40).range(-2048, 2048).add();
+    public static final GameKey SLIME_SWAMP_MIN_Y = integer(MOB_SPAWNING, "slime-swamp-min-height", 50).range(-2048, 2048).add();
+    public static final GameKey SLIME_SWAMP_MAX_Y = integer(MOB_SPAWNING, "slime-swamp-max-height", 70).range(-2048, 2048).add();
+    /** -9999 = 바닐라(해수면-13 ~ 해수면). */
+    public static final GameKey WATER_ANIMAL_MIN_Y = integer(MOB_SPAWNING, "water-animal-min-height", -9999).range(-9999, 2048).add();
+    public static final GameKey WATER_ANIMAL_MAX_Y = integer(MOB_SPAWNING, "water-animal-max-height", -9999).range(-9999, 2048).add();
+    /** 참(바닐라) = 사라질 수 있는 몹은 모두 센다. 거짓(Paper 기본) = 자연 스폰·청크 생성으로 나온 몹만. */
+    public static final GameKey COUNT_ALL_MOBS = bool(MOB_SPAWNING, "count-all-mobs-for-spawning", true).add();
+    public static final GameKey SPAWNER_EGG_LOCK = bool(MOB_SPAWNING, "disable-spawner-spawn-egg-transformation", false).add();
+    public static final GameKey GOLEMS_IN_AIR = bool(MOB_SPAWNING, "iron-golems-can-spawn-in-air", false).add();
+    /** 번개가 해골마 함정이 될 확률(지역 난이도를 곱한다), -1 = 바닐라 0.01. */
+    public static final GameKey SKELETON_HORSE_CHANCE = number(MOB_SPAWNING, "skeleton-horse-thunder-chance", -1).range(-1, 1).add();
+
     // ------------------------------------------------------------------ patrols·wandering-trader
 
     private static final GameGroup PATROLS = group("pillager-patrols");
@@ -230,6 +266,10 @@ public final class GameKeys {
     /** 다음 순찰대까지의 틱(여기에 0~1199 가 더해진다). */
     public static final GameKey PATROL_DELAY = ticks(PATROLS, "spawn-delay", 12000).atLeast(1).add();
     public static final GameKey PATROL_START_DAY = integer(PATROLS, "start-day", 5).atLeast(0).add();
+
+    /** 순찰대 타이머·시작 날짜를 플레이어마다(Paper 처럼 플레이어를 먼저 고른다). */
+    public static final GameKey PATROL_DELAY_PER_PLAYER = bool(PATROLS, "spawn-delay-per-player", false).add();
+    public static final GameKey PATROL_START_PER_PLAYER = bool(PATROLS, "start-per-player", false).add();
 
     private static final GameGroup TRADER = group("wandering-trader");
 
@@ -427,6 +467,30 @@ public final class GameKeys {
     public static final GameKey KEEP_SPRINT_ON_ATTACK = bool(MISC, "disable-sprint-interruption-on-attack", false).add();
     public static final GameKey SHIELD_BLOCKING_DELAY = integer(MISC, "shield-blocking-delay", 5).range(0, 72000).add();
     public static final GameKey ABSOLUTE_PROJECTILE_VELOCITY = bool(MISC, "disable-relative-projectile-velocity", false).add();
+    public static final GameKey NO_UNLOADED_MOVE = bool(MISC, "prevent-moving-into-unloaded-chunks", false).add();
+    public static final GameKey SIGN_COMMAND_FAILURES = bool(MISC, "show-sign-click-command-failure-msgs-to-player", false).add();
+    public static final GameKey PATHFIND_ON_BLOCK_UPDATE = bool(MISC, "update-pathfinding-on-block-update", true).add();
+    /** 지역 난이도에 쓰는 청크 머문 시간을 이 값으로, -1 = 실제 시간. */
+    public static final GameKey FIXED_INHABITED_TIME = integer(MISC, "fixed-chunk-inhabited-time", -1).atLeast(-1).add();
+    /** 액자·그림이 붙어 있을 수 있는지 보는 주기. */
+    public static final GameKey HANGING_TICKS = ticks(MISC, "hanging-tick-frequency", 100).atLeast(1).add();
+    /** 한 틱에 움직이는 점화된 TNT 수(월드), -1 = 제한 없음. */
+    public static final GameKey MAX_TNT_PER_TICK = integer(MISC, "max-tnt-per-tick", -1).atLeast(-1).add();
+
+    // ------------------------------------------------------------------ entity-ticking: 갑옷 거치대·표지(marker)
+
+    private static final GameGroup ENTITY_TICKING = group("entity-ticking");
+
+    public static final GameKey ARMOR_STAND_TICK = bool(ENTITY_TICKING, "armor-stands", true).add();
+    public static final GameKey ARMOR_STAND_COLLISIONS = bool(ENTITY_TICKING, "armor-stand-collision-lookups", true).add();
+
+    // ------------------------------------------------------------------ sounds: 온 월드에 들리는 소리의 반경(블록), 0 = 온 월드
+
+    private static final GameGroup SOUNDS = group("global-sounds");
+
+    public static final GameKey WITHER_SOUND_RADIUS = integer(SOUNDS, "wither-spawn-radius", 0).atLeast(0).add();
+    public static final GameKey PORTAL_SOUND_RADIUS = integer(SOUNDS, "end-portal-radius", 0).atLeast(0).add();
+    public static final GameKey DRAGON_SOUND_RADIUS = integer(SOUNDS, "dragon-death-radius", 0).atLeast(0).add();
 
     static final java.util.Set<GameGroup> ACTIVATION_GROUPS = java.util.Set.of(ACTIVATION), HANDLE_GROUPS = java.util.Set.of(TRACKING, MERGING, COLLISIONS);
 

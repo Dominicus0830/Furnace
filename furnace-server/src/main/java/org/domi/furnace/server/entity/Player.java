@@ -3039,6 +3039,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
     private volatile org.domi.furnace.server.stats.PlayerStats stats;
 
     public org.domi.furnace.server.stats.PlayerStats stats() { return stats; }
+    /** furnace.yml pillager-patrols.spawn-delay-per-player: 이 플레이어의 남은 순찰대 타이머(순찰대 스포너가 도는 스레드만, 저장 안 함). */
+    public int patrolSpawnDelay;
 
     public void stats(org.domi.furnace.server.stats.PlayerStats s) { this.stats = s; }
 

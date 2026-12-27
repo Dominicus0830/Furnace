@@ -43,6 +43,8 @@ public class NearestAttackableTargetGoal extends TargetGoal {
     protected AABB getTargetSearchArea(double range) { return mob.boundingBox().inflate(range, 4.0, range); }
 
     protected void findTarget() {
+        // furnace.yml mobs.entities-target-with-follow-range: 만들 때 굳은 거리 대신 지금의 따라가기 거리
+        if (mob.level().game().bool(org.domi.furnace.server.config.game.GameKeys.TARGET_FOLLOW_RANGE)) targetConditions.range(getFollowDistance());
         if (targetType == Player.class) {
             target = mob.level().getNearestPlayer(targetConditions, mob, mob.x(), mob.eyeY(), mob.z());
         } else {

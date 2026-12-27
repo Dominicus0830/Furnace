@@ -641,6 +641,65 @@ class PaperConfigImportTest {
     }
 
     @Test
+    void paperMobAndSpawnBehavioursGoToFurnaceYml(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-world-defaults.yml", """
+                entities:
+                  behavior:
+                    should-remove-dragon: false
+                    experience-merge-max-value: -1
+                    mobs-can-always-pick-up-loot: {zombies: true, skeletons: false}
+                    phantoms-spawn-attempt-min-seconds: 30
+                    phantoms-spawn-attempt-max-seconds: 119
+                    door-breaking-difficulty:
+                      husk: [HARD]
+                      zombie: [NORMAL, HARD]
+                      vindicator: []
+                  sniffer: {hatch-time: default, boosted-hatch-time: 6000}
+                  spawning:
+                    count-all-mobs-for-spawning: false
+                    slime-spawn-height:
+                      slime-chunk: {maximum: 40.0}
+                      surface-biome: {minimum: 40.0, maximum: 70.0}
+                    skeleton-horse-thunder-spawn-chance: default
+                    wandering-trader: {spawn-chance-min: 40}
+                  armor-stands: {tick: false, do-collision-entity-lookups: true}
+                chunks:
+                  prevent-moving-into-unloaded-chunks: true
+                """);
+        write(dir, "spigot.yml", """
+                world-settings:
+                  default:
+                    max-tnt-per-tick: 100
+                    wither-spawn-sound-radius: 64
+                    hanging-tick-frequency: 100
+                    growth: {glowberry-modifier: 200}
+                """);
+        Result r = PaperConfigImport.analyzeAndApply(dir, dir.resolve("furnace.properties"), dir.resolve("report.md"));
+
+        var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, w -> fail(w));
+        GameValues world = s.holder("world").get();
+        int zombie = EntityType.registryId("minecraft:zombie"), vindicator = EntityType.registryId("minecraft:vindicator");
+        assertFalse(world.bool(GameKeys.SHOULD_REMOVE_DRAGON));
+        assertTrue(world.bool(GameKeys.ZOMBIES_ALWAYS_LOOT));
+        assertFalse(world.bool(GameKeys.SKELETONS_ALWAYS_LOOT));
+        assertEquals(30, world.i(GameKeys.PHANTOM_ATTEMPT_MIN));
+        assertEquals("normal", world.text(GameKeys.DOOR_BREAKING, zombie));
+        assertEquals("never", world.text(GameKeys.DOOR_BREAKING, vindicator));
+        assertEquals("default", world.text(GameKeys.DOOR_BREAKING, EntityType.registryId("minecraft:husk")));
+        assertEquals(24000, world.i(GameKeys.SNIFFER_HATCH));
+        assertEquals(6000, world.i(GameKeys.SNIFFER_BOOSTED_HATCH));
+        assertFalse(world.bool(GameKeys.COUNT_ALL_MOBS));
+        assertEquals(40, world.i(GameKeys.SLIME_SWAMP_MIN_Y));
+        assertEquals(40, world.i(GameKeys.TRADER_CHANCE_MIN));
+        assertFalse(world.bool(GameKeys.ARMOR_STAND_TICK));
+        assertTrue(world.bool(GameKeys.NO_UNLOADED_MOVE));
+        assertEquals(-1, world.i(GameKeys.MAX_TNT_PER_TICK), "Spigot 기본 100 은 옮기지 않는다");
+        assertEquals(64, world.i(GameKeys.WITHER_SOUND_RADIUS));
+        assertEquals(200, world.i(GameKeys.GLOW_BERRY_PERCENT));
+        assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.default.max-tnt-per-tick"));
+    }
+
+    @Test
     void paperWorldTimersAndEnvironmentGoToFurnaceYml(@TempDir Path dir) throws Exception {
         write(dir, "config/paper-world-defaults.yml", """
                 max-growth-height:

@@ -3,6 +3,7 @@ package org.domi.furnace.server.config;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -70,7 +71,7 @@ final class PaperGameImport {
         out.add(new String[] {b + "pillager-patrols.spawn-delay.ticks", "pillager-patrols.spawn-delay"});
         out.add(new String[] {b + "pillager-patrols.start.day", "pillager-patrols.start-day"});
         for (String k : new String[] {"spawn-chance-min", "spawn-chance-max", "spawn-chance-failure-increment", "spawn-day-length", "spawn-minute-length"}) {
-            out.add(new String[] {b + "wandering-trader." + k, "wandering-trader." + k});
+            out.add(new String[] {SPAWNING + "wandering-trader." + k, "wandering-trader." + k});
         }
         return out.toArray(new String[0][]);
     }
@@ -180,6 +181,20 @@ final class PaperGameImport {
             spigot(base, k, key, world, null, key.defaultValue());
         }
         spigot(base, "thunder-chance", GameKeys.THUNDER_CHANCE, world, null, 100_000);
+        spigot(base, "hanging-tick-frequency", GameKeys.HANGING_TICKS, world, null, 100);
+        spigot(base, "wither-spawn-sound-radius", GameKeys.WITHER_SOUND_RADIUS, world, null, 0);
+        spigot(base, "end-portal-sound-radius", GameKeys.PORTAL_SOUND_RADIUS, world, null, 0);
+        spigot(base, "dragon-death-sound-radius", GameKeys.DRAGON_SOUND_RADIUS, world, null, 0);
+        spigot(base, "growth.glowberry-modifier", GameKeys.GLOW_BERRY_PERCENT, world, null, 100);
+        Object tnt = a.val(SPIGOT, base + "max-tnt-per-tick");
+        if (tnt != null) {   // Spigot 기본 100 은 옮기지 않는다(바닐라는 제한이 없다)
+            Long n = Analyzer.asLong(tnt);
+            if (world == null && n != null && n == 100) {
+                a.keptDefault(SPIGOT, base + "max-tnt-per-tick", tnt, "furnace.yml " + GameKeys.MAX_TNT_PER_TICK.path(), "-1", Lang.t("paperimport.tnt-limit"));
+            } else {
+                put(SPIGOT, base + "max-tnt-per-tick", tnt, GameKeys.MAX_TNT_PER_TICK, world, null, tnt, -1, inherited("max-tnt-per-tick", world));
+            }
+        }
         for (String[] row : SEEDS) {
             Object v = a.val(SPIGOT, base + "seed-" + row[0]);
             if (v == null) continue;
@@ -266,9 +281,68 @@ final class PaperGameImport {
         for (String[] m : new String[][] {{"player", "players"}, {"animal", "animals"}, {"monster", "monsters"}, {"misc", "misc"},
                 {"display", "display"}, {"other", "other"}}) same("entities.tracking-range-y." + m[0], "entity-tracking-range.y-" + m[1]);
         altItems();
+        behaviours();
         growthAndTimers();
         saveLimits();
         environment();
+    }
+
+    /** 몹·스폰 동작과 청크·엔티티 틱 스위치. */
+    private void behaviours() {
+        String b = "entities.behavior.";
+        for (String k : new String[] {"allow-spider-world-border-climbing", "parrots-are-unaffected-by-player-movement", "should-remove-dragon",
+                "spawner-nerfed-mobs-should-jump", "experience-merge-max-value"}) same(b + k, "mobs." + k);
+        same(b + "mobs-can-always-pick-up-loot.zombies", "mobs.zombies-always-pick-up-loot");
+        same(b + "mobs-can-always-pick-up-loot.skeletons", "mobs.skeletons-always-pick-up-loot");
+        same("entities.entities-target-with-follow-range", "mobs.entities-target-with-follow-range");
+        same("entities.sniffer.hatch-time", "mobs.sniffer-hatch-ticks");
+        same("entities.sniffer.boosted-hatch-time", "mobs.sniffer-boosted-hatch-ticks");
+        doorBreaking(b + "door-breaking-difficulty");
+
+        paper(b + "phantoms-spawn-attempt-min-seconds", GameKeys.PHANTOM_ATTEMPT_MIN, 60);
+        paper(b + "phantoms-spawn-attempt-max-seconds", GameKeys.PHANTOM_ATTEMPT_MAX, 119);
+        paper(b + "pillager-patrols.spawn-delay.per-player", GameKeys.PATROL_DELAY_PER_PLAYER, false);
+        paper(b + "pillager-patrols.start.per-player", GameKeys.PATROL_START_PER_PLAYER, false);
+        for (String k : new String[] {"all-chunks-are-slime-chunks", "count-all-mobs-for-spawning", "iron-golems-can-spawn-in-air"}) {
+            same(SPAWNING + k, "mob-spawning." + k);
+        }
+        same(SPAWNING + "disable-mob-spawner-spawn-egg-transformation", "mob-spawning.disable-spawner-spawn-egg-transformation");
+        same(SPAWNING + "skeleton-horse-thunder-spawn-chance", "mob-spawning.skeleton-horse-thunder-chance");
+        same(SPAWNING + "slime-spawn-height.slime-chunk.maximum", "mob-spawning.slime-chunk-max-height");
+        same(SPAWNING + "slime-spawn-height.surface-biome.minimum", "mob-spawning.slime-swamp-min-height");
+        same(SPAWNING + "slime-spawn-height.surface-biome.maximum", "mob-spawning.slime-swamp-max-height");
+        same(SPAWNING + "wateranimal-spawn-height.minimum", "mob-spawning.water-animal-min-height");
+        same(SPAWNING + "wateranimal-spawn-height.maximum", "mob-spawning.water-animal-max-height");
+
+        same("entities.armor-stands.tick", "entity-ticking.armor-stands");
+        same("entities.armor-stands.do-collision-entity-lookups", "entity-ticking.armor-stand-collision-lookups");
+        same("chunks.fixed-chunk-inhabited-time", "misc.fixed-chunk-inhabited-time");
+        same("chunks.prevent-moving-into-unloaded-chunks", "misc.prevent-moving-into-unloaded-chunks");
+        same("misc.show-sign-click-command-failure-msgs-to-player", "misc.show-sign-click-command-failure-msgs-to-player");
+        same("misc.update-pathfinding-on-block-update", "misc.update-pathfinding-on-block-update");
+    }
+
+    /** door-breaking-difficulty.&lt;몹> 목록 → 가장 낮은 난이도 하나. 바닐라와 같은 몹은 적지 않는다. */
+    private void doorBreaking(String base) {
+        ConfigSection d = a.docs.get(PAPER);
+        ConfigSection types = d == null ? null : d.getSection(base);
+        if (types == null) return;
+        List<String> order = List.of("easy", "normal", "hard");
+        for (String type : types.keys(false)) {
+            String path = base + "." + type;
+            Object v = a.val(PAPER, path);
+            if (!(v instanceof List<?> list)) continue;
+            int min = order.size();   // 빈 목록 = 안 부순다
+            for (Object o : list) {
+                String name = String.valueOf(o).strip().toLowerCase(Locale.ROOT);
+                int i = name.equals("peaceful") ? 0 : order.indexOf(name);
+                if (i >= 0) min = Math.min(min, i);
+            }
+            String value = min < order.size() ? order.get(min) : "never";
+            String vanilla = type.endsWith("vindicator") ? "normal" : "hard";
+            if (value.equals(vanilla)) a.keptDefault(PAPER, path, v, "furnace.yml " + GameKeys.DOOR_BREAKING.path(), "default", Lang.t("paperimport.game-default"));
+            else put(PAPER, path, v, GameKeys.DOOR_BREAKING, null, type, value, null, null);
+        }
     }
 
     /** 자라는 키·몹 스폰 밝기·tick-rates·낚시. */
