@@ -3051,6 +3051,19 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
 
     /** 마지막으로 이 플레이어를 틱한 region(주인 판별용, 낡을 수 있다 — ownsPlayer 로 확인). */
     public volatile org.domi.furnace.server.world.Region ownerRegion;
+    /** region 에 한 번이라도 들어갔는가(접속해서 편입되기 전이면 거짓). */
+    private volatile boolean entered;
+
+    public void entered() { entered = true; }
+
+    /**
+     * 들어갔던 플레이어가 지금 어느 region 에서 다른 region 으로 옮겨지는 중이라 here(지금 스레드의 region)가 주인이 아닌가. 이때 칸을 바꾸는 일을 하면
+     * 플러그인 쓰기만 편입 뒤로 미뤄져 순서가 뒤집힌다. 접속 중·끊긴 뒤·엔딩 화면은 기다려도 들어올 region 이 없어 거짓.
+     */
+    public boolean inTransitFrom(org.domi.furnace.server.world.Region here) {
+        return entered && !disconnected && !wonGame && !here.ownsPlayer(this);
+    }
+
     private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> ownerTasks = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     /** 접속해서 스폰 청크를 기다리는 동안만 있는, 그만 기다리고 region 에 넣어 달라는 부탁(연결이 건다). 편입하면 null. */

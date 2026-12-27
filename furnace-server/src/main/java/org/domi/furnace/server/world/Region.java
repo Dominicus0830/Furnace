@@ -1803,6 +1803,10 @@ public final class Region {
     public void adopt(Player p) {
         world.assertOwns(this);
         players.put(p.entityId(), p);
+        // 다음 틱을 기다리지 않고 지금부터 이 region 이 주인이다 — 그 사이의 플러그인 칸 쓰기가 미뤄지면 뒤에 받은 창 클릭이 옛 칸을 옮긴다
+        p.currentLevel = level;
+        p.ownerRegion = this;
+        p.entered();
         p.retrackEntities();
         observedPlayers = players.size();
         world.playerAdopted(p);   // 멱등 — 접속 등록이 누락돼도 탭/가시성 기준 집합에 항상 포함

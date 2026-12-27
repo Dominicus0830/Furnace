@@ -82,6 +82,7 @@ class DeathQuitItemTest {
     void tearDown() throws Exception {
         host.eventsImpl().unregisterAll(plugin);
         if (ch != null) ch.close();
+        org.domi.furnace.server.entity.PlayerData.awaitPendingSaves(10, TimeUnit.SECONDS);   // region 이 닫히기 전에 — 닫힌 뒤에는 5초 한도를 기다린다
         host.close();
         sched.close();
         TestServers.drainIoPools();
