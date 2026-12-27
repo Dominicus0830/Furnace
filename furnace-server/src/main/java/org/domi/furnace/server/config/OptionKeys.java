@@ -4,7 +4,7 @@
 //   1. 새 옵션의 기본값은 바닐라와 같은 동작이다.
 //      예외: entity-activation-range.enabled(기본 켜짐 — Spigot·Paper 와 같다. 도미니코 결정 D11, 2026-11-14). 끄면 바닐라.
 //      예외: collisions.max-entity-collisions(기본 8)·entity-tracking-range.enabled·item-merge.always-into-ticking·collisions.skip-unpushable(기본 켜짐)·collisions.allow-player-cramming-damage(기본 꺼짐)
-//      — Paper 1.21.1 과 같다(결정 B3-1·T122-1, T-122). -1·false 면 바닐라.
+//      — Paper 1.20.1 과 같다(결정 B3-1·T122-1, T-122). -1·false 면 바닐라. merge-radius.item(2.5)·merge-radius.exp(3)도 Paper 값이다(바닐라 0.5·-1).
 //   2. 모든 새 옵션은 키로 ON/OFF 또는 수치를 바꿀 수 있다(코드 상수·-D 시스템 속성만으로 두지 않는다).
 //   3. 잘못된 값(true/false 가 아닌 글자, 범위 밖 수)은 조용히 넘기지 않고 기동 때 어느 키가 문제인지 알리며 멈춘다.
 //   4. 위험한 값(보안·바닐라와 다른 게임 속도 등)은 시작 로그에 경고한다 — {@link #audit}.
@@ -178,9 +178,9 @@ public final class OptionKeys {
         out.add(new Option(ear + "enabled", "ON/OFF", "true"));
         for (String[] k : EntityActivationSettings.INT_KEYS) out.add(new Option(ear + k[0], "number", k[1]));
         for (String[] k : EntityActivationSettings.BOOL_KEYS) out.add(new Option(ear + k[0], "ON/OFF", k[1]));
-        // 엔티티 손잡이(T-122) — 기본은 Paper 1.21.1 값. 밀기 상한·추적 거리는 바닐라와 다르다(B3-1 결정)
-        out.add(new Option(EntityHandleSettings.ITEM_MERGE, "number", "0.5"));
-        out.add(new Option(EntityHandleSettings.EXP_MERGE, "number", "-1"));
+        // 엔티티 손잡이(T-122) — 기본은 Paper 1.20.1 값. 합치기 반경·밀기 상한·추적 거리는 바닐라와 다르다(B3-1 결정)
+        out.add(new Option(EntityHandleSettings.ITEM_MERGE, "number", "2.5"));
+        out.add(new Option(EntityHandleSettings.EXP_MERGE, "number", "3"));
         out.add(new Option(EntityHandleSettings.MAX_COLLISIONS, "number", "8"));
         out.add(new Option(EntityHandleSettings.TRACKING + "enabled", "ON/OFF", "true"));
         for (String[] k : EntityHandleSettings.TRACKING_KEYS) {

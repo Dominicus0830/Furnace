@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """장면 대조의 견주기·월드 읽기 시험(서버 없이 몇 초). 실행: python3 tools/scene-diff/test_scene_diff.py"""
+import gzip
+import json
 import struct
 import sys
 import tempfile
@@ -10,6 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import compare  # noqa: E402
+import run      # noqa: E402
 import world    # noqa: E402
 
 
@@ -74,6 +77,21 @@ class WorldTest(unittest.TestCase):
         self.assertEqual(out['be/overworld/0,-64,0/id'], 'S:minecraft:chest')
         self.assertEqual(out['tick/overworld/fluid/1,-64,0/minecraft:water'], 'delay=5,priority=0')
         self.assertEqual(sum(k.startswith('block/') for k in out), 2)   # 공기는 적지 않는다
+
+    def test_scheduled_ticks_count_from_level_time(self):
+        def tick(kind, delay):
+            return compound(tag(8, 'i', string(kind)), tag(3, 'x', struct.pack('>i', 1)), tag(3, 'y', struct.pack('>i', -64)),
+                            tag(3, 'z', struct.pack('>i', 0)), tag(3, 't', struct.pack('>i', delay)), tag(3, 'p', struct.pack('>i', 0)))
+
+        root = compound(tag(4, 'LastUpdate', struct.pack('>q', 100)),
+                        tag(9, 'fluid_ticks', listing(10, [tick('minecraft:water', 5), tick('minecraft:lava', 2)])))
+        with tempfile.TemporaryDirectory() as tmp:
+            write_region(Path(tmp) / 'world' / 'region', 0, 0, root)
+            level = bytes([10]) + name('') + compound(tag(10, 'Data', compound(tag(4, 'Time', struct.pack('>q', 102)))))
+            (Path(tmp) / 'world' / 'level.dat').write_bytes(gzip.compress(level))
+            out = {}
+            world.observe_blocks(tmp, 'overworld', [[0, -64, 0, 15, -60, 15]], out)
+        self.assertEqual(out, {'stale/overworld/0,0': '1', 'tick/overworld/fluid/1,-64,0/minecraft:water': 'delay=3,priority=0'})
 
     def test_entities_named_by_tags(self):
         def entity(kind, x, *extra):
@@ -145,6 +163,25 @@ class CompareTest(unittest.TestCase):
         found = compare.diff(base, {'c': {'player/Health': 'f:20.0', 'player/Paper/LastSeen': 'l:1'}}, (), skipped)
         self.assertEqual(found, [])
         self.assertEqual([row[2] for row in skipped], ['player/Paper/LastSeen'])
+
+    def test_ticks_missing_from_an_unwritten_chunk(self):
+        tick = 'tick/overworld/block/-2,-60,18/minecraft:chest'
+        base = self.baseline(*[{'stale/overworld/-1,1': '1', 'a': '1'}] * 2)
+        skipped = []
+        self.assertEqual(compare.diff(base, {'c': {'a': '1', tick: 'delay=4,priority=0'}}, (), skipped), [])
+        self.assertEqual([row[2] for row in skipped], [tick])
+        other = 'tick/overworld/block/18,-60,18/minecraft:chest'   # 다른 청크는 그대로 견준다
+        self.assertEqual([d[1] for d in compare.diff(base, {'c': {'a': '1', other: 'delay=4,priority=0'}})], [other])
+
+    def test_late_vanilla_marks_time_dependent_differences(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / 'results' / '1.20.1' / 's'
+            folder.mkdir(parents=True)
+            for n, late in enumerate(({'a': '2', 'b': '5', 'c': '1'}, {'a': '1', 'b': '6', 'c': '1'}), 1):
+                (folder / f'late-{n}.json').write_text(json.dumps({'checkpoints': {'p': late}}))
+            found = {('p', key): ['1', '2', [1]] for key in 'abc'}
+            marks = run.late_marks(tmp, '1.20.1', {'name': 's'}, found)
+        self.assertEqual(marks, {('p', 'a'): '늦춘 바닐라와 같음', ('p', 'b'): '늦춘 바닐라도 다름'})   # c 는 시간 때문이 아니다
 
     def test_fourway(self):
         old_v = self.baseline(*[{'keep': '1', 'moved': '1', 'moved2': '1', 'old': '1', 'seed': '0'}] * 2)

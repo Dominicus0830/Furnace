@@ -63,6 +63,16 @@ public final class FlatText {
         }
     }
 
+    /** 저장된 이름 → 바닐라가 다시 적는 문자열(Component.fromJson → toJson). 읽을 수 없으면 이름 없음(Paper MCUtil.getBaseComponentFromNbt). */
+    public static String reserialized(String json) {
+        try {
+            Text t = JsonTextSerializer.json().deserialize(json);
+            return t == null ? null : t.toJson();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** 텍스트 → 바닐라 저장 문자열. */
     public static String stable(Text t) {
         return sorted(JsonParser.parseString(t.toJson())).toString();

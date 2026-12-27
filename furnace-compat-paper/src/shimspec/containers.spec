@@ -98,9 +98,12 @@ class net.minecraft.world.item.trading.Merchant
 # 레드스톤 가루 우클릭·쇠뇌 장전 소리가 읽는 Paper 필드(12-23)
 class net.minecraft.world.level.block.RedStoneWireBlock
   crossState:Lnet/minecraft/world/level/block/state/BlockState; => org.domi.furnace.compat.nms.NmsRedstoneCross.crossState pure
+  shouldSignal:Z => org.domi.furnace.compat.nms.NmsRedstoneWire.shouldSignal port write
+  turbo:Lcom/destroystokyo/paper/util/RedstoneWireTurbo; => org.domi.furnace.compat.nms.NmsRedstoneWire.turbo pure
 ref com.destroystokyo.paper.util.RedstoneWireTurbo
   <init>(Lnet/minecraft/world/level/block/RedStoneWireBlock;)V
   updateNeighborShapes
+  updateSurroundingRedstone
 ref net.minecraft.world.level.block.PressurePlateBlock$Sensitivity
   EVERYTHING
   MOBS

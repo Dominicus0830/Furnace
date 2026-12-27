@@ -111,6 +111,7 @@ class PlayerAppearanceSyncTest {
         var ch = new ConcurrentEmbeddedChannel();
         var p = new Player(5, UUID.randomUUID(), "P5", ch);
         p.vitals().env(env);
+        p.vitals().joinPackets();   // 접속 때 보낸 체력은 다시 싣지 않는다
         p.syncLivingFlags();
         assertNull(p.pairingData(), "기본값(스킨 0·오른손)은 보내지 않는다");
 

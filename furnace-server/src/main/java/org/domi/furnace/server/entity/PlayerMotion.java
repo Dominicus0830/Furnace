@@ -291,7 +291,8 @@ public final class PlayerMotion implements MotionBody {
         honeySlidePos = null;
         try {
             if (p.vehicle() != null) {
-                vx = vy = vz = 0.0;
+                vx = vz = 0.0;
+                vy = ridingFall();
                 onGround = false;
                 return;
             }
@@ -329,6 +330,15 @@ public final class PlayerMotion implements MotionBody {
             p.serverOnGround(onGround);
             publish();
         }
+    }
+
+    /**
+     * 탄 플레이어의 y 속도: 탈것이 rideTick 에서 0 으로 지운 뒤 doTick 의 travel 이 중력 한 번을 준다(-0.0784) — 탄 채로 쏜 화살·던진 것이 이 속도를
+     * 물려받는다. 배 위에서는 물에 닿지 않은 것으로 친다(updateInWaterStateAndDoWaterCurrentPushing).
+     */
+    private double ridingFall() {
+        boolean wet = p.wasTouchingWater && !(p.vehicle() instanceof org.domi.furnace.server.entity.Boat b && !b.isUnderWater());
+        return org.domi.furnace.server.entity.motion.Travel.fallFromRest(this, wet && !p.vitals().isFlying());
     }
 
     /** ElytraFlight.travel 이 부르는 단독 진입(시험·겉날개 한 걸음). */

@@ -105,4 +105,40 @@ class TickFreezeRegionTest {
             sched.close();
         }
     }
+
+    /** 바닐라 ServerLevel.tick: 얼어 있으면 runBlockEvents 도 쉰다 — 피스톤은 step 을 밟아야 늘어난다. */
+    @Test
+    void frozenRegionHoldsBlockEvents() throws Exception {
+        FurnaceSchedulerImpl sched = new FurnaceSchedulerImpl(50_000_000L, 1);
+        try {
+            ServerCore core = TestServers.core(tmp, sched);
+            World world = core.world();
+            world.setChunkForced(0, 0, true);
+            until(() -> world.loadedChunk(0, 0) != null, 10_000);
+            core.setTickFrozen(true);
+            world.startTicking();
+            var at = new org.domi.furnace.server.block.Pos(4, -60, 4);
+            int piston = org.domi.furnace.server.block.B.prop("facing").with(org.domi.furnace.server.block.B.defaultState("minecraft:piston"), "east");
+            state(world, r -> {
+                r.level().setBlock(at, piston, 3);
+                r.level().setBlock(new org.domi.furnace.server.block.Pos(3, -60, 4), org.domi.furnace.server.block.B.defaultState("minecraft:redstone_block"), 3);
+                return 0;
+            });
+            Thread.sleep(600);
+            assertEquals(piston, state(world, r -> r.level().getBlockState(at)), "얼어 있는 동안은 그대로");
+            assertTrue(core.stepTicks(1));
+            until(() -> state(world, r -> r.level().getBlockState(at)) != piston, 3_000);
+            assertNotEquals(piston, state(world, r -> r.level().getBlockState(at)));
+        } finally {
+            sched.close();
+        }
+    }
+
+    private static int state(World world, java.util.function.Function<Region, Integer> f) {
+        try {
+            return world.submitAtChunk(new ChunkPos(0, 0), f).get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
 }

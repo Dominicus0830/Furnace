@@ -27,6 +27,8 @@ class Level {
     public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("overworld"));
     public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_nether"));
     public static final ResourceKey<Level> END = ResourceKey.create(Registries.DIMENSION, new ResourceLocation("the_end"));
+    /** Paper: -Ddebug.entities=true 면 UUID 가 겹친 엔티티를 콘솔에 적는다. */
+    public static final boolean DEBUG_ENTITIES = Boolean.getBoolean("debug.entities");
 
     private final CraftWorld world;
 

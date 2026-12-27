@@ -106,6 +106,8 @@ public final class ShimControlProbe {
             Bukkit.setServer(CraftServer.INSTANCE);
             var tp = server.join("ControlProbe");
             server.tick(3);
+            // 번식 경험치 구슬 개수를 세므로 바닐라 값(구슬 합치기 없음)으로 — 서버 기본은 Paper 값(반경 3)
+            org.domi.furnace.server.config.EntityHandleSettings.install(org.domi.furnace.server.config.EntityHandleSettings.VANILLA);
             var loc = tp.player().location();
             at = new BlockPos((int) Math.floor(loc.x()) + 2, (int) Math.floor(loc.y()), (int) Math.floor(loc.z()) + 2);
             level = ((CraftWorld) Compat.player(tp.player()).getWorld()).getHandle();

@@ -137,6 +137,8 @@ public abstract non-sealed class Entity implements Rider {
     /** 플러그인이 정한 추적 거리(블록, -1 = 종류·설정 기본, 0 = 추적 안 함)와 갱신 간격(틱, 0 = 종류 기본). 저장 안 함, 주인 region 스레드만 쓴다. */
     public int pluginTrackingRange = -1;
     public int pluginTrackingInterval;
+    /** 플러그인이 추적 표에서 뺀 엔티티(바닐라 {@code ChunkMap.removeEntity} — 다시 넣을 때까지 아무에게도 보이지 않는다). 저장 안 함, 주인 region 스레드만 쓴다. */
+    public boolean pluginUntracked;
     /** Paper Cap Entity Collisions(T-122): 밀었거나 밀린 횟수. 상한이 꺼져 있으면(-1, 바닐라) 읽지도 쓰지도 않는다. 저장하지 않는다. */
     public int numCollisions;
     /** 비활성인데 20틱 면역 검사로 이번 틱만 돈다 — 제 속도로 움직이는 이동(move SELF)은 건너뛴다(Paper). */
@@ -2442,9 +2444,6 @@ public abstract non-sealed class Entity implements Rider {
     /** Paper getMaxAirSupply = maxAirTicks: 숨 쉬기·물속 공기 계산이 보는 최대 공기. */
     public final int maxAirSupplyNow() { return maxAirTicks >= 0 ? maxAirTicks : getMaxAirSupply(); }
 
-    /** 불러온 CustomName JSON 원문. 이름을 안 바꾸면 그대로 다시 쓴다(서식 손실 없음). */
-    private String customNameJson;
-
     public boolean hasCustomName() { return entityData.get(DATA_CUSTOM_NAME) != null; }
 
     /** 이 엔티티가 아이템으로 바뀔 때의 아이템 한 개(minecraft: 이름). 붙인 이름이 있으면 아이템도 그 이름을 갖는다. */
@@ -2457,7 +2456,6 @@ public abstract non-sealed class Entity implements Rider {
 
     /** setCustomName(null = 지움). */
     public void setCustomName(org.domi.furnace.api.text.Text name) {
-        customNameJson = name == null ? null : name.toJson();
         entityData.set(DATA_CUSTOM_NAME, name);
         onCustomNameChanged();
     }
@@ -2749,7 +2747,7 @@ public abstract non-sealed class Entity implements Rider {
         tag.putBoolean("Invulnerable", invulnerable);
         tag.putInt("PortalCooldown", portalCooldown);
         tag.putIntArray("UUID", uuidToInts(uuid));
-        if (hasCustomName()) tag.putString("CustomName", customNameJson != null ? customNameJson : getCustomName().toJson());
+        if (hasCustomName()) tag.putString("CustomName", getCustomName().toJson());
         if (isCustomNameVisible()) tag.putBoolean("CustomNameVisible", true);
         if (isSilent()) tag.putBoolean("Silent", true);
         if (isNoGravity()) tag.putBoolean("NoGravity", true);
@@ -2838,7 +2836,6 @@ public abstract non-sealed class Entity implements Rider {
             try {
                 var name = org.domi.furnace.api.text.serializer.JsonTextSerializer.json().deserialize(json);
                 entityData.set(DATA_CUSTOM_NAME, name);
-                customNameJson = name == null ? null : json;
                 onCustomNameChanged();
             } catch (RuntimeException ignored) {
                 // 바닐라: 경고만 남기고 이름 없이 계속

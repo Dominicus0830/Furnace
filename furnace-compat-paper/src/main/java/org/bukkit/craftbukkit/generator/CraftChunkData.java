@@ -25,6 +25,35 @@ public final class CraftChunkData implements ChunkGenerator.ChunkData {
         this.maxHeight = chunk.maxY() + 1;
     }
 
+    /** Paper 생성자: NMS 청크 하나. */
+    public CraftChunkData(org.bukkit.World world, net.minecraft.world.level.chunk.ChunkAccess access) {
+        this(world.getMinHeight(), world.getMaxHeight(), access);
+    }
+
+    CraftChunkData(int minHeight, int maxHeight, net.minecraft.world.level.chunk.ChunkAccess access) {
+        this.minHeight = minHeight;
+        this.maxHeight = maxHeight;
+        this.chunk = new org.domi.furnace.compat.nms.NmsGenerationChunk(access, minHeight, maxHeight);
+    }
+
+    /** Paper getHandle: 감싼 NMS 청크. 서버 생성기가 만든 것에는 NMS 청크가 없다. */
+    public net.minecraft.world.level.chunk.ChunkAccess getHandle() {
+        if (handle() instanceof org.domi.furnace.compat.nms.NmsGenerationChunk c) return c.access();
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftChunkData#getHandle", "the server's own generation chunk has no NMS chunk");
+    }
+
+    public net.minecraft.world.level.block.state.BlockState getTypeId(int x, int y, int z) {
+        return ((org.bukkit.craftbukkit.block.data.CraftBlockData) getBlockData(x, y, z)).getState();
+    }
+
+    public void setBlock(int x, int y, int z, net.minecraft.world.level.block.state.BlockState state) {
+        setBlock(x, y, z, org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state));
+    }
+
+    public void setRegion(int xMin, int yMin, int zMin, int xMax, int yMax, int zMax, net.minecraft.world.level.block.state.BlockState state) {
+        setRegion(xMin, yMin, zMin, xMax, yMax, zMax, org.bukkit.craftbukkit.block.data.CraftBlockData.fromData(state));
+    }
+
     public void breakLink() { chunk = null; }
 
     private GenerationChunk handle() {

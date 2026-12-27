@@ -14,10 +14,11 @@ const NOISE = new Set(['keep_alive', 'ping', 'ping_response', 'update_time', 'ma
   'player_info', 'playerlist_header', 'statistics', 'declare_commands', 'declare_recipes', 'tags', 'unlock_recipes', 'advancements',
   'custom_payload', 'server_data', 'set_ticking_state', 'step_tick', 'recipe_book_add', 'recipe_book_remove', 'recipe_book_settings'])
 const ENTITY_FIELDS = new Set(['entityId', 'entityIds', 'passengers', 'vehicleId', 'holdingEntityId', 'attachedEntityId',
-  'collectedEntityId', 'collectorEntityId', 'cameraId'])
+  'collectedEntityId', 'collectorEntityId', 'cameraId', 'playerId'])
 const VOLATILE = { sound_effect: ['seed'], entity_sound_effect: ['seed'], window_items: ['stateId'], set_slot: ['stateId'], position: ['teleportId'] }
 const NO_ITEM = { present: false }
 const FACES = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 }
+const replyDelay = Number(process.argv[2] || 0)   // 순간이동에 답하기까지 기다리는 밀리초(run.py --late-runs)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 let client = null
@@ -76,8 +77,9 @@ function onPacket (params, meta) {
     self.pos = { x: (relative(1) ? self.pos.x : 0) + params.x, y: (relative(2) ? self.pos.y : 0) + params.y, z: (relative(4) ? self.pos.z : 0) + params.z }
     self.yaw = (relative(8) ? self.yaw : 0) + params.yaw
     self.pitch = (relative(16) ? self.pitch : 0) + params.pitch
-    client.write('teleport_confirm', { teleportId: params.teleportId })
-    client.write('position_look', { ...self.pos, yaw: self.yaw, pitch: self.pitch, ...ground(false) })
+    const at = { ...self.pos, yaw: self.yaw, pitch: self.pitch, ...ground(false) }
+    const answer = () => { client.write('teleport_confirm', { teleportId: params.teleportId }); client.write('position_look', at) }
+    if (replyDelay) setTimeout(answer, replyDelay); else answer()
   }
   if (NOISE.has(name)) return
   const clean = scrub(params, '')

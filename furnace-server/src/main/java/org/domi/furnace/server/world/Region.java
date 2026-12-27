@@ -2052,6 +2052,8 @@ public final class Region {
         }
         for (Player sp : players.values()) {
             sp.sendTrackedVelocity();
+            // 바닐라 sendChanges 의 sendDirtyEntityData: 지난 틱 뒤로 바뀐 데이터를 몹·플레이어 틱보다 앞에서 보낸다(덤 틱 플레이어는 자기 몸통 뒤에)
+            if (!(sp instanceof org.domi.furnace.server.entity.DrivenPlayer d && d.body() != null)) sp.syncLivingFlags();
             sp.sendPendingKnockback();   // 바닐라 sendChanges: hurtMarked 면 지금 속도를 보낸다 — 몹 틱보다 앞(지난 틱 몹 넉백은 서버 travel 한 번을 거친 값)
         }
         if (level != null) {   // 바닐라 ServerLevel.tick: 블록·유체 예약 틱 → 청크 틱(무작위 틱) → 청크 변경 방송 → 블록 이벤트 → 엔티티
@@ -2163,10 +2165,8 @@ public final class Region {
             var itemHooks = org.domi.furnace.server.block.ItemBehaviorHooks.get();   // 같은 자리의 플러그인 아이템 동작 inventoryTick
             if (itemHooks != null) itemHooks.inventoryTick(p);
             if (p.takeXpDelay > 0) p.takeXpDelay--;
-            org.domi.furnace.server.entity.Consuming.tick(p, this);
             org.domi.furnace.server.entity.Tridents.tickSpin(meleeWorld, p, t -> meleeAttack(p, t));   // 급류 회전 공격
             p.tickArrowCount();    // 박힌 화살이 20 × (30 − 수) 틱마다 하나씩 빠진다
-            p.syncLivingFlags();   // 사용 중(먹기·활·방패) 플래그를 다른 사람에게
             org.domi.furnace.server.entity.PlayerLocationEffects.tick(p, level, groundOf(p));   // 영혼 가속·차가운 걸음
             p.syncEquipment();     // 든 아이템·방어구가 바뀌면 다른 사람에게(set_equipment)
             pushEntities(p);
@@ -2246,6 +2246,34 @@ public final class Region {
         if (!ownsPlayer(a) || !stopTracking(a, eid)) return;
         a.send(new RemoveEntities(java.util.List.of(eid)));
         a.holdTrack(eid, true, playerHoldKey(eid));
+    }
+
+    /**
+     * 플러그인이 플레이어를 추적 표에서 뺀다(바닐라 {@code ChunkMap.removeEntity}, 주인 스레드): 보던 플레이어 모두에게 지우고, 그 플레이어가 보던
+     * 엔티티·플레이어도 지우고, 청크 구독을 푼다. {@link #attachPlayerTracking} 이나 리스폰·차원 이동까지 그대로다.
+     */
+    public void detachPlayerTracking(Player p) {
+        if (!ownsPlayer(p) || p.pluginUntracked()) return;
+        p.pluginUntracked(true);
+        dropPlayerPairings(p);
+        dropChunkTracking(p);
+        if (level != null) level.playerUntracked(p);
+    }
+
+    /** {@link #detachPlayerTracking} 으로 뺀 플레이어를 다시 넣는다(바닐라 {@code ChunkMap.addEntity}): 새로 든 플레이어처럼 둘레를 처음부터 받는다. */
+    public void attachPlayerTracking(Player p) {
+        if (!ownsPlayer(p) || !p.pluginUntracked()) return;
+        p.pluginUntracked(false);
+        p.retrackEntities();
+    }
+
+    /** p 를 보던 플레이어와 p 가 보던 플레이어를 서로 지운다(붙잡지 않는다 — 다시 볼 수 있으면 다음 틱에 스폰한다). */
+    private void dropPlayerPairings(Player p) {
+        for (Player other : players.values()) {
+            if (other == p) continue;
+            if (stopTracking(other, p.entityId())) other.send(new RemoveEntities(java.util.List.of(p.entityId())));
+            if (stopTracking(p, other.entityId())) p.send(new RemoveEntities(java.util.List.of(other.entityId())));
+        }
     }
 
     /** 플레이어 대상 eid 의 청크 주변 플레이어 표지(이 region 의 플레이어 기준). 대상이 이 region 에 없으면 그 사실 자체가 표지다. */
@@ -3565,8 +3593,12 @@ public final class Region {
     }
 
     private void vitalsStep(Player p, PlayerVitals.Surroundings s, PlayerVitals.TickParts parts) {
+        vitalsStep(p, s, parts, null);
+    }
+
+    private void vitalsStep(Player p, PlayerVitals.Surroundings s, PlayerVitals.TickParts parts, Runnable useItem) {
         boolean removedBefore = p.vitals().removedAfterDeath();
-        p.vitals().tick(s, parts);
+        p.vitals().tick(s, parts, useItem);
         // LivingEntity.tickDeath: 죽고 20틱 뒤 remove(KILLED) → 차원 레벨 목록에서 빠진다(잠 비율·사라짐·스폰 판정에서 제외)
         if (!removedBefore && p.vitals().removedAfterDeath()) {
             p.dropPassengersOnRemoval();   // Entity.setRemoved: 위에 탄 것이 내린다
@@ -3679,7 +3711,7 @@ public final class Region {
         p.onClimbable = s.climbable() != null;
         if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조(효과 틱 직전)
         if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
-        vitalsStep(p, s, PlayerVitals.TickParts.FULL);
+        vitalsStep(p, s, PlayerVitals.TickParts.FULL, () -> org.domi.furnace.server.entity.Consuming.tick(p, this));
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
         p.moveCloak();
         awardTimeStats(p);

@@ -47,6 +47,20 @@ ref net.minecraft.world.level.gameevent.GameEventListener$DeliveryMode
 class net.minecraft.world.level.lighting.LightEngine
 ref net.minecraft.world.level.lighting.DataLayerStorageMap
 ref net.minecraft.world.level.lighting.LayerLightSectionStorage
+ref net.minecraft.world.level.lighting.BlockLightEngine
+  <init>(Lnet/minecraft/world/level/chunk/LightChunkGetter;)V
+  propagateLightSources(Lnet/minecraft/world/level/ChunkPos;)V
+ref net.minecraft.world.level.lighting.SkyLightEngine
+  <init>(Lnet/minecraft/world/level/chunk/LightChunkGetter;)V
+  propagateLightSources(Lnet/minecraft/world/level/ChunkPos;)V
+class net.minecraft.world.level.chunk.LightChunkGetter
+ref net.minecraft.util.thread.ProcessorMailbox
+  tell(Ljava/lang/Object;)V
+  run()V
+  close()V
+ref net.minecraft.server.level.ChunkTaskPriorityQueueSorter
+  close()V
+ref net.minecraft.server.level.ChunkTaskPriorityQueueSorter$Message
 # 예약 함수(PrimaryLevelData.getScheduledEvents, 2026-12-23) — 서버 큐의 보기(NmsScheduledEvents)
 ref net.minecraft.world.level.timers.TimerQueue
   <init>(Lnet/minecraft/world/level/timers/TimerCallbacks;)V
@@ -76,3 +90,6 @@ ref net.minecraft.world.level.portal.PortalForcer
 ref net.minecraft.world.level.gameevent.PositionSourceType
   fromNetwork
   toNetwork
+# 그림 종류 등록(2026-12-27) — BuiltInRegistries.bootStrap 을 다시 부를 때의 첫 일
+ref net.minecraft.world.entity.decoration.PaintingVariants
+  bootstrap(Lnet/minecraft/core/Registry;)Lnet/minecraft/world/entity/decoration/PaintingVariant;

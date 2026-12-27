@@ -629,7 +629,7 @@ public final class ServerCore {
                 if (rm != null) p.awardRecipes(ids, rm);
             }
 
-            public void giveExperience(int points) { p.runOnOwner(() -> p.vitals().giveExperiencePoints(points)); }
+            public void giveExperience(int points) { p.runOnOwnerOrNow(() -> p.vitals().giveExperiencePoints(points)); }   // 접속 첫 틱에 받은 보상은 바로 — 미루면 경험치 패킷이 한 번 더 간다
 
             /**
              * 바닐라 AdvancementRewards.grant 의 전리품: 표를 ADVANCEMENT_REWARD 문맥(this_entity = 플레이어, origin = 플레이어 위치)으로 굴려

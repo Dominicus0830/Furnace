@@ -1,4 +1,4 @@
-// 엔티티 손잡이 설정(T-122): 기본은 Paper 1.21.1 값, 잘못된 값은 키 이름과 함께 멈춤, 기동 경고, 키 표·바닐라 프리셋.
+// 엔티티 손잡이 설정(T-122): 기본은 Paper 1.20.1 값, 잘못된 값은 키 이름과 함께 멈춤, 기동 경고, 키 표·바닐라 프리셋.
 package org.domi.furnace.server.config;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,11 +20,11 @@ class EntityHandleSettingsTest {
     void defaultIsPaper() {
         var s = parse();
         assertEquals(EntityHandleSettings.DEFAULT, s);
-        assertEquals(0.5, s.itemMerge());
-        assertEquals(-1.0, s.expMerge());
+        assertEquals(2.5, s.itemMerge());
+        assertEquals(3.0, s.expMerge());
         assertEquals(8, s.maxEntityCollisions());
         assertTrue(s.trackingEnabled());
-        assertEquals(List.of(128, 96, 96, 96, 128, 64),
+        assertEquals(List.of(48, 48, 48, 32, 128, 64),
                 List.of(s.trackPlayers(), s.trackAnimals(), s.trackMonsters(), s.trackMisc(), s.trackDisplay(), s.trackOther()));
         assertTrue(s.itemMergeIntoTicking(), "T122-1: Paper 와 같게 켬");
         assertTrue(s.skipUnpushableCollisions(), "T122-1: Paper 와 같게 켬");
@@ -57,6 +57,8 @@ class EntityHandleSettingsTest {
         assertTrue(warns.get(0).contains("entity-tracking-range.enabled=true"), warns.get(0));
         warns.clear();
         Properties v = new Properties();
+        v.setProperty("merge-radius.item", "0.5");
+        v.setProperty("merge-radius.exp", "-1");
         v.setProperty("collisions.max-entity-collisions", "-1");
         v.setProperty("entity-tracking-range.enabled", "false");
         v.setProperty("item-merge.always-into-ticking", "false");

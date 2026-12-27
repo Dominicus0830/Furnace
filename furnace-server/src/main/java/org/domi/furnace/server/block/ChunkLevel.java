@@ -1386,6 +1386,14 @@ public abstract class ChunkLevel implements BlockLevel {
         c.add(local);
     }
 
+    /** Paper {@code ChunkHolder.needsBroadcastChanges}: 그 청크에 아직 보내지 않은 블록·빛 변경이 있는가. */
+    public boolean hasPendingChanges(int cx, int cz) {
+        if (lightChanges.containsKey((long) cx << 32 | (cz & 0xFFFFFFFFL))) return true;
+        long column = ((long) cx & 0x3FFFFF) << 42 | ((long) cz & 0x3FFFFF) << 20;   // markChanged 의 구역 키 — 아래 20비트가 구역 y
+        Long key = changed.ceilingKey(column);
+        return key != null && key <= (column | 0xFFFFF);
+    }
+
     /** 청크 키 → 바뀐 빛 섹션 표시(ChunkHolder.sectionLightChanged — {@link org.domi.furnace.server.light.LightMarks}, 번호 = 섹션 y − 맨 아래 빛 섹션). */
     private final java.util.HashMap<Long, long[]> lightChanges = new java.util.HashMap<>();
 
@@ -3505,6 +3513,7 @@ public abstract class ChunkLevel implements BlockLevel {
      * 거리는 추적을 시작할 때 한 번 정한다(바닐라·Paper 와 같다).
      */
     protected void startTracking(Entity e) {
+        if (e.pluginUntracked) return;
         int range = effectiveTrackingRange(e);
         if (range == 0) return;
         e.tracker = new EntityTracker(e, range);
@@ -3537,6 +3546,20 @@ public abstract class ChunkLevel implements BlockLevel {
             maxTrackRange = Math.max(maxTrackRange, range);
             e.tracker.updatePlayers(trackingPlayers(), viewers);
         }
+    }
+
+    /** 플러그인이 추적 표에서 뺀다(바닐라 {@code ChunkMap.removeEntity}): 보는 사람 모두에게 지우고 {@link #attachTracking} 까지 추적하지 않는다. 주인 region 스레드. */
+    public void detachTracking(Entity e) {
+        e.pluginUntracked = true;
+        if (e.tracker == null) return;
+        e.tracker.broadcastRemoved();
+        e.tracker = null;
+    }
+
+    /** {@link #detachTracking} 으로 뺀 엔티티를 추적 표에 다시 넣는다(바닐라 {@code ChunkMap.addEntity}). 이미 추적 중이면 그대로. 주인 region 스레드. */
+    public void attachTracking(Entity e) {
+        e.pluginUntracked = false;
+        if (e.tracker == null && !e.isRemoved() && entities.contains(e)) startTracking(e);
     }
 
     /** 플러그인의 엔티티별 갱신 간격(0 = 종류 기본). 주인 region 스레드. */

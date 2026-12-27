@@ -76,6 +76,14 @@ class ChunkHolder {
     /** 바닐라: 그 블록이 바뀌었다고 적어 둔다(틱 끝에 보낸다) — 서버의 같은 길({@link ServerChunkCache#blockChanged}). */
     public void blockChanged(net.minecraft.core.BlockPos pos) { level.getChunkSource().blockChanged(pos); }
 
+    /** Paper: 적어 둔 블록·빛 변경이 있는가(이번 틱 끝에 보낼 것). 그 청크를 가진 스레드에서 본다. 로드돼 있지 않으면 거짓. */
+    public final boolean needsBroadcastChanges() {
+        var w = level.getWorld().furnaceHandle();
+        if (!org.domi.furnace.compat.nms.NmsChunks.bridge().isLoaded(w, pos.x, pos.z)) return false;
+        return org.domi.furnace.compat.nms.NmsOwner.call(w, pos.getMinBlockX(), org.domi.furnace.compat.nms.NmsOwner.CHUNK_LEVEL, pos.getMinBlockZ(), "ChunkHolder#needsBroadcastChanges",
+                () -> org.domi.furnace.compat.nms.NmsChunks.bridge().pendingChangesNow(w, pos.x, pos.z));
+    }
+
     /** 바닐라: 적어 둔 변경을 이 청크를 받는 플레이어에게 보낸다. 서버가 틱마다 스스로 보내므로 할 일이 없다. */
     public void broadcastChanges(LevelChunk chunk) {}
 

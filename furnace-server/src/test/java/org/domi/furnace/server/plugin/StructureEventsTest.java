@@ -302,6 +302,6 @@ class StructureEventsTest {
         assertTrue(vanilla.stream().anyMatch(e -> e.getString("id").equals("minecraft:witch")), "바닐라 오두막에는 마녀가 있다");
         assertTrue(mobs.stream().noneMatch(e -> e.getString("id").equals("minecraft:witch")), "거절한 마녀는 없다");
         var cat = mobs.stream().filter(e -> e.getString("id").equals("minecraft:cat")).findFirst().orElseThrow();
-        assertEquals("\"changed\"", cat.getString("CustomName"));
+        assertEquals("{\"text\":\"changed\"}", cat.getString("CustomName"));
     }
 }

@@ -62,6 +62,7 @@ public final class ShimTickPartsProbe {
         part("tick parts", () -> at(server, level, here, () -> tickParts(level, here)));
         part("cloak", () -> cloak(server, level, player, here));
         part("wires", () -> at(server, level, here, () -> wires(level, here)));
+        part("redstone helper", () -> at(server, level, here, () -> turbo(level, here)));
     }
 
     /** 시간 측정이 꺼진 Paper 처럼: 시작·멈춤을 불러도 쌓이는 값이 없고, 기록은 그대로 내보내진다. */
@@ -200,5 +201,32 @@ public final class ShimTickPartsProbe {
                 level, new BlockPos(x + 1, y, z)));
         check("one wire away", 14, call(wire, wire.getClass(), "calculateTargetStrength", new Class<?>[] {net.minecraft.world.level.Level.class, BlockPos.class},
                 level, new BlockPos(x, y, z)));
+    }
+
+    /** Paper 의 Eigencraft 도우미를 플러그인이 직접 부르기: 물리 없이 0 으로 만든 가루가 다시 켜지고, 신호원이 사라지면 가루끼리 서로를 붙잡지 않고 모두 꺼진다. */
+    private static void turbo(ServerLevel level, ChunkPos here) {
+        CraftWorld w = level.getWorld();
+        int x = here.getMinBlockX() + 4, z = here.getMinBlockZ() + 4, y = 120;
+        for (int i = 0; i <= 6; i++) w.getBlockAt(x + i, y - 1, z).setType(Material.STONE);
+        BlockPos source = new BlockPos(x, y, z), first = source.east();
+        w.getBlockAt(x, y, z).setType(Material.REDSTONE_BLOCK);
+        for (int i = 1; i <= 5; i++) w.getBlockAt(x + i, y, z).setType(Material.REDSTONE_WIRE);
+        check("server powers", List.of(15, 14, 13, 12, 11), powers(level, first));
+        var wire = (net.minecraft.world.level.block.RedStoneWireBlock) net.minecraft.world.level.block.Blocks.REDSTONE_WIRE;
+        var turbo = new com.destroystokyo.paper.util.RedstoneWireTurbo(wire);
+        var power = net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER;
+        for (int i = 0; i < 5; i++) level.setBlock(first.east(i), level.getBlockState(first.east(i)).setValue(power, 0), 18);
+        check("wires off by hand", List.of(0, 0, 0, 0, 0), powers(level, first));
+        turbo.updateSurroundingRedstone(level, first, level.getBlockState(first), source);
+        check("helper powers the line", List.of(15, 14, 13, 12, 11), powers(level, first));
+        w.getBlockAt(x, y, z).setType(Material.STONE, false);
+        check("nothing updated yet", List.of(15, 14, 13, 12, 11), powers(level, first));
+        turbo.updateSurroundingRedstone(level, first, level.getBlockState(first), source);
+        check("helper turns the line off", List.of(0, 0, 0, 0, 0), powers(level, first));
+        check("wires signal again afterwards", true, wire.isSignalSource(level.getBlockState(first)));
+    }
+
+    private static List<Integer> powers(ServerLevel level, BlockPos first) {
+        return java.util.stream.IntStream.range(0, 5).mapToObj(i -> level.getBlockState(first.east(i)).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER)).toList();
     }
 }

@@ -7,6 +7,9 @@ package io.papermc.paper.util;
 public enum StacktraceDeobfuscator {
     INSTANCE;
 
+    /** Paper 필드: 클래스별 줄 번호 표(Spigot 이름 실행에서만 채워진다 — Furnace 는 비어 있다). */
+    private final java.util.Map<Class<?>, Object> lineMapCache = java.util.Collections.synchronizedMap(new java.util.HashMap<>());
+
     public void deobfuscateThrowable(final Throwable throwable) {
         if (!MappingEnvironment.reobf()) return;
     }

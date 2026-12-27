@@ -208,6 +208,17 @@ public class CraftScheduler implements BukkitScheduler {
 
     private int nextId() { return core().nextId(); }
 
+    /**
+     * Paper: 플러그인 없이 서버 이름으로 거는 작업({@code MCUtil.scheduleTask}). Furnace 의 예약은 늘 주인 플러그인이 있어야 하므로 부른 플러그인을 주인으로
+     * 삼는다 — 그 플러그인이 꺼지면 함께 취소된다(Paper 에서는 남아 돈다).
+     */
+    public BukkitTask scheduleInternalTask(Runnable run, int delay, String taskName) {
+        String caller = org.domi.furnace.compat.nms.NmsCaller.pluginName();
+        Plugin plugin = caller == null ? null : org.bukkit.Bukkit.getPluginManager().getPlugin(caller);
+        if (plugin == null) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("CraftScheduler#scheduleInternalTask", "no plugin on the calling stack to own the task");
+        return runTaskLater(plugin, run, delay);
+    }
+
     // ---- 핸들을 몸통에 넘기는 이름들 (Consumer<BukkitTask>)
 
     @Override

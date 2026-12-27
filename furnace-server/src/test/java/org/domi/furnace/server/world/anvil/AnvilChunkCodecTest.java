@@ -273,7 +273,7 @@ class AnvilChunkCodecTest {
         ChunkColumn back = codec.fromNbt(codec.toNbt(col, 0, 0));
 
         ChestBlockEntity c = back.chestAt(1, -60, 2);
-        assertEquals("\"Loot\"", c.customName);
+        assertEquals("{\"text\":\"Loot\"}", c.customName);
         assertEquals("key", c.lock);
         assertEquals(pdc.tags(), c.saveCustomOnly().getCompound("PublicBukkitValues").tags());
         var f = back.blockEntityAt(4, -60, 4);

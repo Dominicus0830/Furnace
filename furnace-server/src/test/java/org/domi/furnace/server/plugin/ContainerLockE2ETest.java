@@ -234,6 +234,8 @@ class ContainerLockE2ETest {
         settle();
         assertTrue(sent(OpenScreen.ID), "열쇠 이름을 든 아이템이면 열린다");
         assertFalse(lockedNotice());
+        // 바닐라 openMenu: 창 번호를 먼저 올리고 createMenu 가 잠겨 null 을 준다 — 막힌 시도도 번호를 하나 쓴다
+        assertEquals(2, out.stream().filter(k -> k.id() == OpenScreen.ID).findFirst().orElseThrow().body()[0]);
     }
 
     /** 관전자는 잠금 검사를 건너뛴다(canUnlock 의 isSpectator): 잠긴 통도 열리고 잠금 알림·소리가 없다(ServerPlayerGameMode.useItemOn 관전자 길). */
