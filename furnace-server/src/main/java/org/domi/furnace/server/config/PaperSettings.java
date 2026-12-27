@@ -16,12 +16,18 @@ import org.domi.furnace.server.i18n.Lang;
  * allowEnd: bukkit.yml settings.allow-end. false 면 엔드 차원을 켜지 않는다.
  * max*: spigot.yml settings.attribute.*.max — 명령·플러그인·저장 파일이 올릴 수 있는 속성 상한.
  * disable*Updates: paper-global.yml block-updates.* — 켜면 그 블록이 이웃에 반응해 모양을 바꾸지 않는다(리소스 팩 블록 플러그인용).
+ * allowPistonDuplication: paper-global.yml unsupported-settings. 끄면(Paper 기본) 피스톤이 옮길 블록을 옮기는 순간의 상태로 읽는다(TNT·카펫·레일 복제 막기).
+ * fixCureDiscount: 좀비 주민을 다시 치료해도 치료 평판이 쌓이지 않는다. phantoms*·insomniaStartTicks: paper-world-defaults.yml entities.behavior.*.
+ * resolveBookSelectors: paper-global.yml item-validation. 끄면 책의 선택자·점수 글을 풀지 않는다.
+ * movedTooQuicklyMultiplier·movedWronglyThreshold: spigot.yml settings.moved-*.
  */
 public record PaperSettings(String whitelistMessage, String serverFullMessage, String unknownCommandMessage,
                             String outdatedClientMessage, String outdatedServerMessage, String shutdownMessage, boolean allowEnd,
                             double maxHealth, double maxMovementSpeed, double maxAttackDamage,
                             boolean disableNoteblockUpdates, boolean disableTripwireUpdates, boolean disableChorusPlantUpdates,
-                            boolean disableMushroomBlockUpdates) {
+                            boolean disableMushroomBlockUpdates, boolean allowPistonDuplication, boolean fixCureDiscount,
+                            boolean phantomsSkipCreative, boolean phantomsOnlyInsomniacs, int insomniaStartTicks,
+                            boolean resolveBookSelectors, double movedTooQuicklyMultiplier, double movedWronglyThreshold) {
 
     public static final String WHITELIST = "messages.whitelist", SERVER_FULL = "messages.server-full",
             UNKNOWN_COMMAND = "messages.unknown-command", OUTDATED_CLIENT = "messages.outdated-client",
@@ -29,14 +35,22 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
             MAX_HEALTH = "attribute.max-health.max", MAX_MOVEMENT_SPEED = "attribute.movement-speed.max",
             MAX_ATTACK_DAMAGE = "attribute.attack-damage.max",
             NOTEBLOCK = "block-updates.disable-noteblock-updates", TRIPWIRE = "block-updates.disable-tripwire-updates",
-            CHORUS = "block-updates.disable-chorus-plant-updates", MUSHROOM = "block-updates.disable-mushroom-block-updates";
+            CHORUS = "block-updates.disable-chorus-plant-updates", MUSHROOM = "block-updates.disable-mushroom-block-updates",
+            PISTON_DUPE = "unsupported-settings.allow-piston-duplication",
+            CURE_DISCOUNT = "fixes.fix-curing-zombie-villager-discount-exploit",
+            PHANTOM_CREATIVE = "entities.behavior.phantoms-do-not-spawn-on-creative-players",
+            PHANTOM_INSOMNIA = "entities.behavior.phantoms-only-attack-insomniacs",
+            INSOMNIA_TICKS = "entities.behavior.player-insomnia-start-ticks",
+            BOOK_SELECTORS = "item-validation.resolve-selectors-in-books",
+            MOVED_TOO_QUICKLY = "moved-too-quickly-multiplier", MOVED_WRONGLY = "moved-wrongly-threshold";
 
-    /** 속성 상한으로 받는 가장 큰 값. */
+    /** 숫자 값(속성 상한·이동 검사)으로 받는 가장 큰 값. */
     private static final double LIMIT = 1.0e9;
 
     public static final PaperSettings DEFAULT = new PaperSettings("You are not whitelisted on this server!", "The server is full!",
             "Unknown command. Type \"/help\" for help.", "Outdated client! Please use {0}", "Outdated server! I'm still on {0}",
-            "Server closed", true, 2048, 2048, 2048, false, false, false, false);
+            "Server closed", true, 2048, 2048, 2048, false, false, false, false,
+            false, true, true, true, 72000, false, 10.0, 0.0625);
 
     private static volatile PaperSettings current = DEFAULT;
 
@@ -60,6 +74,12 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
             }
         }
         return LegacyTextSerializer.section().deserialize(s.toString());
+    }
+
+    /** Paper: 너무 빠른 이동으로 보는 거리²(속도² 를 뺀 값). base = 바닐라 한도, packets = 이번 틱 이동 패킷 수, speed = 걷기·날기 속도. */
+    public double movedTooQuicklyLimit(double base, int packets, double speed) {
+        double s = movedTooQuicklyMultiplier * packets * speed;
+        return Math.max(base, s * s);
     }
 
     public Text whitelistText() {
@@ -95,10 +115,17 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
                 text(p, UNKNOWN_COMMAND, d.unknownCommandMessage), text(p, OUTDATED_CLIENT, d.outdatedClientMessage),
                 text(p, OUTDATED_SERVER, d.outdatedServerMessage), text(p, SHUTDOWN, d.shutdownMessage),
                 OptionKeys.strictBool(p, ALLOW_END, d.allowEnd),
-                number(p, MAX_HEALTH, d.maxHealth), number(p, MAX_MOVEMENT_SPEED, d.maxMovementSpeed),
-                number(p, MAX_ATTACK_DAMAGE, d.maxAttackDamage),
+                number(p, MAX_HEALTH, d.maxHealth, 1, LIMIT), number(p, MAX_MOVEMENT_SPEED, d.maxMovementSpeed, 1, LIMIT),
+                number(p, MAX_ATTACK_DAMAGE, d.maxAttackDamage, 1, LIMIT),
                 OptionKeys.strictBool(p, NOTEBLOCK, d.disableNoteblockUpdates), OptionKeys.strictBool(p, TRIPWIRE, d.disableTripwireUpdates),
-                OptionKeys.strictBool(p, CHORUS, d.disableChorusPlantUpdates), OptionKeys.strictBool(p, MUSHROOM, d.disableMushroomBlockUpdates));
+                OptionKeys.strictBool(p, CHORUS, d.disableChorusPlantUpdates), OptionKeys.strictBool(p, MUSHROOM, d.disableMushroomBlockUpdates),
+                OptionKeys.strictBool(p, PISTON_DUPE, d.allowPistonDuplication), OptionKeys.strictBool(p, CURE_DISCOUNT, d.fixCureDiscount),
+                OptionKeys.strictBool(p, PHANTOM_CREATIVE, d.phantomsSkipCreative),
+                OptionKeys.strictBool(p, PHANTOM_INSOMNIA, d.phantomsOnlyInsomniacs),
+                (int) number(p, INSOMNIA_TICKS, d.insomniaStartTicks, 0, Integer.MAX_VALUE),
+                OptionKeys.strictBool(p, BOOK_SELECTORS, d.resolveBookSelectors),
+                number(p, MOVED_TOO_QUICKLY, d.movedTooQuicklyMultiplier, 0, LIMIT),
+                number(p, MOVED_WRONGLY, d.movedWronglyThreshold, 0, LIMIT));
     }
 
     private static String text(Properties p, String key, String def) {
@@ -106,7 +133,7 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
         return v == null ? def : v.strip();
     }
 
-    private static double number(Properties p, String key, double def) {
+    private static double number(Properties p, String key, double def, double min, double max) {
         String v = p.getProperty(key);
         if (v == null) return def;
         double n;
@@ -115,7 +142,7 @@ public record PaperSettings(String whitelistMessage, String serverFullMessage, S
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(Lang.t("cfg.not-number", key, v), e);
         }
-        if (!(n >= 1 && n <= LIMIT)) throw new IllegalArgumentException(Lang.t("cfg.out-of-range", key, v, 1, (long) LIMIT));
+        if (!(n >= min && n <= max)) throw new IllegalArgumentException(Lang.t("cfg.out-of-range", key, v, (long) min, (long) max));
         return n;
     }
 }

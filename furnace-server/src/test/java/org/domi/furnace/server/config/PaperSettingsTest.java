@@ -40,6 +40,9 @@ class PaperSettingsTest {
         assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("allow-end", "yes")));
         assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("attribute.max-health.max", "much")));
         assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("attribute.max-health.max", "0")));
+        assertThrows(IllegalArgumentException.class, () -> PaperSettings.from(props("moved-wrongly-threshold", "-1")));
+        assertEquals(0.0, PaperSettings.from(props("moved-too-quickly-multiplier", "0")).movedTooQuicklyMultiplier());
+        assertEquals(100.0, PaperSettings.from(props("moved-too-quickly-multiplier", "0")).movedTooQuicklyLimit(100, 4, 1), "0 이면 바닐라 바닥값만");
     }
 
     @Test

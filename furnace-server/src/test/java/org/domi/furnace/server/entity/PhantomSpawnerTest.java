@@ -78,6 +78,19 @@ class PhantomSpawnerTest {
         assertEquals(0, run(new Night(), player(2_000_000_000), false), "적대 몹 스폰이 꺼지면 안 난다");
     }
 
+    @Test
+    void creativePlayersGetNoPhantomsByDefault() {
+        var p = player(2_000_000_000);
+        p.vitals().loadGameTypes(null, GameMode.CREATIVE, false);
+        assertEquals(0, run(new Night(), p, true));
+        org.domi.furnace.server.config.PaperSettingsFixtures.install("entities.behavior.phantoms-do-not-spawn-on-creative-players", "false");
+        try {
+            assertTrue(run(new Night(), p, true) > 0);
+        } finally {
+            org.domi.furnace.server.config.PaperSettings.install(null);
+        }
+    }
+
     /** Paper PhantomPreSpawnEvent: 취소하면 그 한 마리를 건너뛰고, 그만두라고 하면 무리 전체를 멈춘다. */
     @Test
     void preSpawnEventCanSkipOrAbort() {

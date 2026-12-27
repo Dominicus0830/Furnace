@@ -687,7 +687,7 @@ public final class PaperConfigImport {
             }
         }
 
-        /** spigot.yml messages·settings.attribute, bukkit.yml settings.shutdown-message·allow-end, paper-global block-updates → 같은 뜻 키(PaperSettings). */
+        /** spigot.yml messages·settings.attribute, bukkit.yml settings.shutdown-message·allow-end, paper-global·paper-world-defaults 의 같은 뜻 값 → PaperSettings 키. */
         private void paperSettings() {
             PaperSettings d = PaperSettings.DEFAULT;
             text(SPIGOT, "messages.whitelist", PaperSettings.WHITELIST, d.whitelistMessage());
@@ -704,6 +704,14 @@ public final class PaperConfigImport {
             flag(PAPER_GLOBAL, PaperSettings.TRIPWIRE, PaperSettings.TRIPWIRE, d.disableTripwireUpdates());
             flag(PAPER_GLOBAL, PaperSettings.CHORUS, PaperSettings.CHORUS, d.disableChorusPlantUpdates());
             flag(PAPER_GLOBAL, PaperSettings.MUSHROOM, PaperSettings.MUSHROOM, d.disableMushroomBlockUpdates());
+            flag(PAPER_GLOBAL, PaperSettings.PISTON_DUPE, PaperSettings.PISTON_DUPE, d.allowPistonDuplication());
+            flag(PAPER_GLOBAL, PaperSettings.BOOK_SELECTORS, PaperSettings.BOOK_SELECTORS, d.resolveBookSelectors());
+            flag(PAPER_WORLD, PaperSettings.CURE_DISCOUNT, PaperSettings.CURE_DISCOUNT, d.fixCureDiscount());
+            flag(PAPER_WORLD, PaperSettings.PHANTOM_CREATIVE, PaperSettings.PHANTOM_CREATIVE, d.phantomsSkipCreative());
+            flag(PAPER_WORLD, PaperSettings.PHANTOM_INSOMNIA, PaperSettings.PHANTOM_INSOMNIA, d.phantomsOnlyInsomniacs());
+            number(PAPER_WORLD, PaperSettings.INSOMNIA_TICKS, PaperSettings.INSOMNIA_TICKS, d.insomniaStartTicks(), 0, Integer.MAX_VALUE);
+            number(SPIGOT, "settings.moved-too-quickly-multiplier", PaperSettings.MOVED_TOO_QUICKLY, d.movedTooQuicklyMultiplier(), 0, 1.0e9);
+            number(SPIGOT, "settings.moved-wrongly-threshold", PaperSettings.MOVED_WRONGLY, d.movedWronglyThreshold(), 0, 1.0e9);
         }
 
         private void text(String file, String key, String furnaceKey, String def) {
@@ -724,15 +732,19 @@ public final class PaperConfigImport {
         }
 
         private void attributeLimit(String key, String furnaceKey, double def) {
-            Object raw = val(SPIGOT, key);
+            number(SPIGOT, key, furnaceKey, def, 1, 1.0e9);
+        }
+
+        private void number(String file, String key, String furnaceKey, double def, double min, double max) {
+            Object raw = val(file, key);
             if (raw == null) return;
-            if (!(raw instanceof Number n) || !(n.doubleValue() >= 1 && n.doubleValue() <= 1.0e9)) {
-                manual(SPIGOT, key, raw, furnaceKey, Lang.t("paperimport.not-a-number"));
+            if (!(raw instanceof Number n) || !(n.doubleValue() >= min && n.doubleValue() <= max)) {
+                manual(file, key, raw, furnaceKey, Lang.t("paperimport.not-a-number"));
                 return;
             }
             String v = fmtNum(n.doubleValue());
-            if (n.doubleValue() == def) keptDefault(SPIGOT, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
-            else imp(SPIGOT, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
+            if (n.doubleValue() == def) keptDefault(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-as-furnace-default"));
+            else imp(file, key, raw, furnaceKey, v, Lang.t("paperimport.same-meaning"));
         }
 
         private void manualAndUnsupported() {

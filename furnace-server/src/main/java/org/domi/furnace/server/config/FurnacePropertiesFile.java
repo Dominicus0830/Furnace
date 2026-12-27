@@ -145,7 +145,15 @@ public final class FurnacePropertiesFile {
                 opt(PaperSettings.NOTEBLOCK, ps.disableNoteblockUpdates(), "cfg.help.block-updates.disable-noteblock-updates"),
                 opt(PaperSettings.TRIPWIRE, ps.disableTripwireUpdates(), "cfg.help.block-updates.disable-tripwire-updates"),
                 opt(PaperSettings.CHORUS, ps.disableChorusPlantUpdates(), "cfg.help.block-updates.disable-chorus-plant-updates"),
-                opt(PaperSettings.MUSHROOM, ps.disableMushroomBlockUpdates(), "cfg.help.block-updates.disable-mushroom-block-updates")
+                opt(PaperSettings.MUSHROOM, ps.disableMushroomBlockUpdates(), "cfg.help.block-updates.disable-mushroom-block-updates"),
+                opt(PaperSettings.PISTON_DUPE, ps.allowPistonDuplication(), "cfg.help.unsupported-settings.allow-piston-duplication"),
+                opt(PaperSettings.CURE_DISCOUNT, ps.fixCureDiscount(), "cfg.help.fixes.fix-curing-zombie-villager-discount-exploit"),
+                opt(PaperSettings.PHANTOM_CREATIVE, ps.phantomsSkipCreative(), "cfg.help.entities.behavior.phantoms-do-not-spawn-on-creative-players"),
+                opt(PaperSettings.PHANTOM_INSOMNIA, ps.phantomsOnlyInsomniacs(), "cfg.help.entities.behavior.phantoms-only-attack-insomniacs"),
+                opt(PaperSettings.INSOMNIA_TICKS, ps.insomniaStartTicks(), "cfg.help.entities.behavior.player-insomnia-start-ticks"),
+                opt(PaperSettings.BOOK_SELECTORS, ps.resolveBookSelectors(), "cfg.help.item-validation.resolve-selectors-in-books"),
+                opt(PaperSettings.MOVED_TOO_QUICKLY, (int) ps.movedTooQuicklyMultiplier(), "cfg.help.moved-too-quickly-multiplier"),
+                opt(PaperSettings.MOVED_WRONGLY, ps.movedWronglyThreshold(), "cfg.help.moved-wrongly-threshold")
         )));
         s.add(new Section(Lang.t("cfg.section.proxy"), List.of(
                 opt("velocity-secret", d.velocitySecret(), "cfg.help.velocity-secret"),

@@ -480,9 +480,14 @@ class PaperConfigImportTest {
                   attribute:
                     maxHealth:
                       max: 100000.0
+                  moved-too-quickly-multiplier: 20.0
+                  moved-wrongly-threshold: 0.0625
                 """);
         write(dir, "bukkit.yml", "settings:\n  allow-end: false\n  shutdown-message: \"Bye\\nnow\"\n");
-        write(dir, "config/paper-global.yml", "block-updates:\n  disable-noteblock-updates: true\n  disable-tripwire-updates: false\n");
+        write(dir, "config/paper-global.yml", "block-updates:\n  disable-noteblock-updates: true\n  disable-tripwire-updates: false\n"
+                + "unsupported-settings:\n  allow-piston-duplication: true\n");
+        write(dir, "config/paper-world-defaults.yml", "entities:\n  behavior:\n    player-insomnia-start-ticks: 24000\n"
+                + "fixes:\n  fix-curing-zombie-villager-discount-exploit: false\n");
         Result r = run(dir, new Properties());
         assertEquals("&c화이트리스트", r.toWrite().get("messages.whitelist"));
         assertEquals("100000", r.toWrite().get("attribute.max-health.max"));
@@ -491,6 +496,11 @@ class PaperConfigImportTest {
         assertEquals("true", r.toWrite().get("block-updates.disable-noteblock-updates"));
         assertFalse(r.toWrite().containsKey("messages.server-full"), "기본과 같은 값은 옮기지 않는다");
         assertFalse(r.toWrite().containsKey("block-updates.disable-tripwire-updates"));
+        assertEquals("20", r.toWrite().get("moved-too-quickly-multiplier"));
+        assertFalse(r.toWrite().containsKey("moved-wrongly-threshold"));
+        assertEquals("true", r.toWrite().get("unsupported-settings.allow-piston-duplication"));
+        assertEquals("24000", r.toWrite().get("entities.behavior.player-insomnia-start-ticks"));
+        assertEquals("false", r.toWrite().get("fixes.fix-curing-zombie-villager-discount-exploit"));
     }
 
     @Test
@@ -516,7 +526,7 @@ class PaperConfigImportTest {
         // 대응 없음
         assertTrue(has(r, Kind.UNSUPPORTED, "bukkit.yml", "spawn-limits.*"));
         assertTrue(has(r, Kind.UNSUPPORTED, "spigot.yml", "messages.restart"));
-        assertTrue(has(r, Kind.UNSUPPORTED, "paper-global.yml", "unsupported-settings.*"));
+        assertFalse(r.toWrite().containsKey("unsupported-settings.allow-piston-duplication"), "기본과 같은 값은 옮기지 않는다");
         assertTrue(has(r, Kind.UNSUPPORTED, "paper-world-defaults.yml", "anti-xray.enabled"));
         // 버전 표지는 무시
         assertTrue(has(r, Kind.IGNORED, "spigot.yml", "config-version"));

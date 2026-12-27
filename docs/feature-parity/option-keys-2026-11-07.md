@@ -107,6 +107,14 @@
 | `block-updates.disable-tripwire-updates` | ON/OFF | false | true\|false | 덫줄이 이어지거나 켜지지 않는다(paper-global.yml) |  |
 | `block-updates.disable-chorus-plant-updates` | ON/OFF | false | true\|false | 후렴 식물이 모양을 바꾸거나 부서지지 않는다(paper-global.yml) |  |
 | `block-updates.disable-mushroom-block-updates` | ON/OFF | false | true\|false | 버섯 블록이 모양을 바꾸지 않는다(paper-global.yml) |  |
+| `unsupported-settings.allow-piston-duplication` | ON/OFF | false | true\|false | 피스톤 복제 허용(paper-global.yml). 기본은 막음 |  |
+| `fixes.fix-curing-zombie-villager-discount-exploit` | ON/OFF | true | true\|false | 다시 치료해도 할인이 안 쌓임(paper-world-defaults.yml) |  |
+| `entities.behavior.phantoms-do-not-spawn-on-creative-players` | ON/OFF | true | true\|false | 창조 모드에게 팬텀 안 생김(paper-world-defaults.yml) |  |
+| `entities.behavior.phantoms-only-attack-insomniacs` | ON/OFF | true | true\|false | 잠 안 잔 사람만 겨눔(paper-world-defaults.yml) |  |
+| `entities.behavior.player-insomnia-start-ticks` | 수 | 72000 | 0~2147483647 | 팬텀이 오기 시작하는 잠 안 잔 틱(paper-world-defaults.yml) |  |
+| `item-validation.resolve-selectors-in-books` | ON/OFF | false | true\|false | 책 속 선택자·점수 풀기(paper-global.yml) |  |
+| `moved-too-quickly-multiplier` | 수 | 10 | 0~1.0e9 | 너무 빠른 이동 한도 배수(spigot.yml) |  |
+| `moved-wrongly-threshold` | 수 | 0.0625 | 0~1.0e9 | 어긋난 이동 한도, 거리²(spigot.yml) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |
 | `confirm-interrupt-seconds` | 수 | 5 | 1~60 | 두 번째 Ctrl+C 를 기다리는 초 |  |
 | `connection.read-timeout-seconds` | 수 | 30 | 1~3600 | 읽기 무응답 제한(초) |  |

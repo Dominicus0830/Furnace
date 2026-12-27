@@ -5,6 +5,7 @@ package org.domi.furnace.server.entity;
 
 import java.util.List;
 import java.util.Optional;
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.block.ChunkLevel;
 import org.domi.furnace.server.item.ItemContext;
@@ -310,6 +311,10 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
     public void onReputationEvent(ReputationEvent type, java.util.UUID u) {
         switch (type) {
             case ZOMBIE_VILLAGER_CURED -> {
+                if (PaperSettings.current().fixCureDiscount()) {   // Paper: 다시 치료해도 할인이 쌓이지 않게 앞 치료 평판을 지운다
+                    gossips.remove(u, org.domi.furnace.server.entity.gossip.GossipContainer.GossipType.MAJOR_POSITIVE);
+                    gossips.remove(u, org.domi.furnace.server.entity.gossip.GossipContainer.GossipType.MINOR_POSITIVE);
+                }
                 gossips.add(u, org.domi.furnace.server.entity.gossip.GossipContainer.GossipType.MAJOR_POSITIVE, 20);
                 gossips.add(u, org.domi.furnace.server.entity.gossip.GossipContainer.GossipType.MINOR_POSITIVE, 25);
             }
