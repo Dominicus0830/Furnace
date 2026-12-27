@@ -204,6 +204,9 @@ public final class PortSpec {
         public Kind rk() { return rval != null ? Kind.VALUE : renum != null ? Kind.ENUM : kindOf(ret); }
 
         public String text() { return (isStatic ? "static " : "") + name + desc; }
+
+        /** 월드 밖 엔티티도 받는 줄인가({@code detached=read}·{@code detached=write}). */
+        public boolean detached() { return flags.contains("detached=read") || flags.contains("detached=write"); }
     }
 
     public final String file;
@@ -461,7 +464,8 @@ public final class PortSpec {
                     problems.add(where + ": unknown check " + w.substring(6) + " (pure, pos, any, menu, entity, detached)");
                     return null;
                 }
-            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.equals("players") || w.startsWith("live=") || w.startsWith("inout=") || w.startsWith("null=") || w.startsWith("outside=")) flags.add(w);
+            } else if (w.equals("live") || w.equals("copy") || w.equals("same") || w.equals("menulock") || w.equals("write") || w.equals("hand") || w.equals("players") || w.startsWith("live=") || w.startsWith("inout=") || w.startsWith("null=") || w.startsWith("outside=")
+                    || w.equals("detached=read") || w.equals("detached=write")) flags.add(w);
             else {
                 problems.add(where + ": unknown word " + w);
                 return null;
@@ -541,6 +545,14 @@ public final class PortSpec {
         }
         if (m.flags().contains("players") && (recv != Recv.ENTITY || m.check() != Check.ENTITY || m.isStatic())) {
             problems.add(w + ": players only goes on instance check=entity lines of a kind=entity class");
+        }
+        if (m.detached()) {
+            if (recv != Recv.ENTITY || m.check() != Check.ENTITY || m.isStatic()) problems.add(w + ": detached=read|write only goes on instance check=entity lines of a kind=entity class");
+            if (m.flags().contains("detached=read") && m.flags().contains("detached=write")) problems.add(w + ": detached=read and detached=write exclude each other");
+            if (m.flags().contains("detached=read") && m.ret().equals("V")) problems.add(w + ": detached=read needs a return value (a void method changes something: detached=write)");
+            for (int i = 0; i < m.params().size(); i++) {
+                if (m.pk(i) == Kind.ENTITY_ARG) problems.add(w + ": detached=read|write takes no entity arguments (they belong to a world)");
+            }
         }
         if (recv == Recv.PLAYER && !PLAYER_SERVER.equals(cls.server())) problems.add(w + ": kind=player needs server class " + PLAYER_SERVER + ", not " + cls.server());
         // kind=item 되쓰기: 서버 정적 메서드가 새 서버 ItemStack 을 돌려주고 호환이 그 NMS 스택에 되쓴다 — 바닐라 반환이 없는(void) 멤버만

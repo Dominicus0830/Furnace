@@ -84,6 +84,8 @@ class net.minecraft.server.level.FullChunkStatus
   FULL
   BLOCK_TICKING
   ENTITY_TICKING
+# 플러그인이 임시 레벨에 붙이는 청크 공급원(2026-12-27, 땅 다시 만들기)의 생성자가 받는 형식
+ref net.minecraft.world.level.entity.ChunkStatusUpdateListener
 class net.minecraft.server.level.ServerChunkCache
 # 틱을 나눈 조각(2026-12-27): 이 레벨에서 틱을 받는 엔티티 목록(NmsEntityTickList)과 엔티티 저장소
 ref net.minecraft.world.level.entity.EntityTickList
@@ -246,6 +248,7 @@ ref net.minecraft.util.SortedArraySet
   iterator
   size()I
 class net.minecraft.server.level.ChunkMap
+  chunkGeneratorState:Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState; => org.domi.furnace.compat.nms.NmsLevelFields.chunkGeneratorState pure
   playerMap:Lnet/minecraft/server/level/PlayerMap; => org.domi.furnace.compat.nms.NmsServerFields.chunkMapPlayerMap pure
   playerMobDistanceMap:Lcom/destroystokyo/paper/util/misc/PlayerAreaMap; => org.domi.furnace.compat.nms.NmsPlayerAreaMaps.mobDistance read=any
   # 거리마다의 플레이어 표(2026-12-27): 서버가 유지하므로 읽을 때 지금 자리로 만든다

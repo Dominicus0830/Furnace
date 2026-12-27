@@ -368,4 +368,49 @@ class NmsRegenTest {
             }
         }
     }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.concurrent.CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, ?>> chunkFuture(Method future, Object source, int x, int z) {
+        try {
+            return (java.util.concurrent.CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, ?>>) future.invoke(source, x, z, ChunkStatus.FEATURES, true);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /**
+     * WorldEdit 의 //regen 꼴: 주 스레드(전역)에서 임시 레벨의 청크 미래를 여럿 만들고, 청크 공급원의 실행기로 다 될 때까지 기다린다.
+     * 미래는 null 로 끝나지 않아야 한다(WorldEdit 는 null 이 하나라도 있으면 끝없이 기다린다 — Paper 는 null 을 주지 않는다).
+     */
+    @Test
+    void globalThreadCanWaitForScratchChunks() throws Exception {
+        try (FurnaceTestServer server = FurnaceTestServer.builder().failFast(false).multiWorld(true).start()) {
+            Bukkit.setServer(CraftServer.INSTANCE);
+            World orig = new WorldCreator("OrigW").seed(31L).createWorld();
+            Class<?> regenClass = pluginClass();
+            Object regen = regenClass.getConstructor().newInstance();
+            ServerLevel fresh = (ServerLevel) regenClass.getMethod("init", World.class, Long.class).invoke(regen, orig, null);
+            try {
+                Method future = net.minecraft.server.level.ServerChunkCache.class.getDeclaredMethod("getChunkFutureMainThread", int.class, int.class, ChunkStatus.class, boolean.class);
+                future.setAccessible(true);
+                var chunks = org.domi.furnace.api.Furnace.server().scheduler().global().submit(() -> {
+                    try (var primary = org.domi.furnace.compat.thread.PrimaryThread.enter()) {   // 콘솔 명령처럼
+                    var source = fresh.getChunkSource();
+                    fresh.getBlockState(new BlockPos(0, 70, 0));   // 이 구간이 임시 월드의 region 을 쥔다
+                    var list = new java.util.ArrayList<java.util.concurrent.CompletableFuture<ChunkAccess>>();
+                    for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+                        list.add(chunkFuture(future, source, x, z).thenApply(e -> e.left().orElse(null)));
+                    }
+                    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+                    source.mainThreadProcessor.managedBlock(() -> list.stream().allMatch(java.util.concurrent.CompletableFuture::isDone) || System.nanoTime() > deadline);
+                    return list.stream().map(f -> f.getNow(null)).toList();
+                    }
+                }).get(120, TimeUnit.SECONDS);
+                assertEquals(0, chunks.stream().filter(java.util.Objects::isNull).count(), "null 로 끝나거나 안 끝난 미래");
+                for (ChunkAccess c : chunks) assertTrue(c.getStatus().isOrAfter(ChunkStatus.FEATURES));
+            } finally {
+                regenClass.getMethod("cleanup").invoke(regen);
+            }
+        }
+    }
 }

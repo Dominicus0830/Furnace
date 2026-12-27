@@ -78,7 +78,7 @@ public final class NmsChunkLoads {
                     else stored(level, x, z).whenComplete((c2, e2) -> { if (e2 != null) out.completeExceptionally(e2); else out.complete(c2); });   // 그 사이 내렸다
                 });
             } else {
-                onPrimary(() -> {
+                onPrimary(level, () -> {
                     try {
                         out.complete(s.view() == null ? new FurnaceUngeneratedChunk(w, x, z)
                                 : new ImposterProtoChunk(LevelChunk.furnaceStored(level, x, z, s.view()), false));
@@ -219,6 +219,15 @@ public final class NmsChunkLoads {
                 task.run();
             }
         });
+    }
+
+    /** 바닐라처럼 그 레벨의 청크 공급원 실행기에서 돌린다 — 그 실행기로 기다리는 쪽(managedBlock)이 스스로 돌릴 수 있다. */
+    private static CompletableFuture<Void> onPrimary(ServerLevel level, Runnable task) {
+        try {
+            return CompletableFuture.runAsync(task, level.getChunkSource().mainThreadProcessor);
+        } catch (RuntimeException stopping) {
+            return CompletableFuture.failedFuture(stopping);
+        }
     }
 
     private static World world(ServerLevel level) { return level.getWorld().furnaceHandle(); }
