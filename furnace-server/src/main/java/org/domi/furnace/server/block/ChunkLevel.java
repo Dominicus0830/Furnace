@@ -3558,6 +3558,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (e.tracker != null) {
                 e.tracker.broadcastRemoved();
                 e.tracker = null;
+                entities.trackingChanged(e);
             }
         } else if (e.tracker == null) {
             startTracking(e);
@@ -3574,6 +3575,7 @@ public abstract class ChunkLevel implements BlockLevel {
         if (e.tracker == null) return;
         e.tracker.broadcastRemoved();
         e.tracker = null;
+        entities.trackingChanged(e);
     }
 
     /** {@link #detachTracking} 으로 뺀 엔티티를 추적 표에 다시 넣는다(바닐라 {@code ChunkMap.addEntity}). 이미 추적 중이면 그대로. 주인 region 스레드. */
@@ -3620,6 +3622,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (e.tracker != null) {
                 e.tracker.broadcastRemoved();
                 e.tracker = null;
+                entities.trackingChanged(e);
             }
         }
         if (e.worldKnown) {   // 넣은 적 없는 것(스폰 이벤트에서 지움)은 알리지 않는다
@@ -3894,9 +3897,9 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /**
-     * 후보 길: (a) 역색인 가운데 추적 거리 밖으로 나간 것 + (b) 추적 거리 안 청크 열의 구역 중 지난 판정에서 달라질 수 있는 것
-     * ({@link org.domi.furnace.server.entity.EntityStore.Section#unchangedFor})의 엔티티를 틱 목록 순서로 늘어놓아 updatePlayer.
-     * 사람과 엔티티가 함께 몰린 곳에서는 거의 모든 구역이 "모두 보임" 그대로라 사람 × 엔티티 대신 사람 × 구역만 본다.
+     * 후보 길: updatePlayer 가 무엇이든 바꿀 수 있는 엔티티만({@link org.domi.furnace.server.entity.EntityStore.Section#changesFor}) 틱 목록 순서로 늘어놓아 updatePlayer.
+     * 구역마다 "누가 무엇을 보는가"를 비트로 들고 있어, 사람과 엔티티가 함께 몰린 곳에서도 거리 비교 몇 번과 비트 비교로 끝나고 엔티티 객체는 바뀌는 것만 만진다.
+     * 추적 거리가 닿는 열 밖에 남은 보던 엔티티는, 열이 적으면 모든 열을 보고 많으면 역색인에서 찾는다.
      * 끊긴 플레이어이거나 범위가 너무 넓으면(좌표가 유한하지 않거나 열이 아주 많음) 아무것도 하지 않고 거짓 — 부른 쪽이 전체를 훑는다.
      */
     public boolean playerMovedCandidates(Player p) {
@@ -3913,51 +3916,45 @@ public abstract class ChunkLevel implements BlockLevel {
             viewRulesVersion = rules;
             entities.forgetAllSeen();
         }
-        int slot = entities.trackSlot(p);
+        int slot = entities.trackSlot(p), viewBlocks = vd * 16;
+        boolean blind = p.chunkUntracked();
+        java.util.function.Consumer<org.domi.furnace.server.entity.EntityStore.Section> each = s -> s.changesFor(slot, px, pz, viewBlocks, blind, candidateSink);
         candN = 0;
-        SeenList list = seenIndex.get(p);
-        if (list != null) {   // 범위 안의 것은 열 훑기가 맡으니 목록에 남기고, 밖의 것만 떼어 후보로
-            int m = 0;
-            for (int i = 0; i < list.size; i++) {
-                Entity e = list.items[i];
-                if (e.tracker == null || e.isRemoved() || !entities.holds(e)) continue;
-                int ecx = e.chunkX(), ecz = e.chunkZ();
-                if (ecx >= cx0 && ecx <= cx1 && ecz >= cz0 && ecz <= cz1) list.items[m++] = e;
-                else addCandidate(e);
+        int outside = 0;
+        if (entities.columnCount() <= 2 * (cx1 - cx0 + 1) * (cz1 - cz0 + 1)) {
+            entities.forEachSection(each);
+        } else {
+            SeenList list = seenIndex.get(p);
+            if (list != null) {   // 범위 안의 것은 열 훑기가 맡으니 목록에 남기고, 밖의 것만 떼어 후보로
+                int m = 0;
+                for (int i = 0; i < list.size; i++) {
+                    Entity e = list.items[i];
+                    if (e.tracker == null || e.isRemoved() || !entities.holds(e)) continue;
+                    int ecx = e.chunkX(), ecz = e.chunkZ();
+                    if (ecx >= cx0 && ecx <= cx1 && ecz >= cz0 && ecz <= cz1) list.items[m++] = e;
+                    else addCandidate(e);
+                }
+                java.util.Arrays.fill(list.items, m, list.size, null);
+                list.size = m;
             }
-            java.util.Arrays.fill(list.items, m, list.size, null);
-            list.size = m;
+            outside = candN;
+            entities.forEachSectionInColumns(cx0, cx1, cz0, cz1, each);
         }
-        int outside = candN;
-        passSections.clear();
-        entities.forEachSectionInColumns(cx0, cx1, cz0, cz1, new java.util.function.Consumer<>() {
-            @Override
-            public void accept(org.domi.furnace.server.entity.EntityStore.Section s) {
-                if (s.unchangedFor(slot, px, pz, vd * 16)) return;
-                s.beginPass();
-                passSections.add(s);
-                s.forEach(candidateSink);
-            }
-        });
         Entity[] buf = candBuf;
         int n = entities.orderAndDedupe(buf, candN);
         candN = 0;
         if (VERIFY_TRACK_CANDIDATES && !candidatesComplete(p, buf, n)) throw new AssertionError("tracking candidates are missing an entity: " + p);
-        boolean done = false, clean = true;
         try {
             long mods = entities.modCount();
             for (int i = 0; i < n; i++) {
                 Entity e = buf[i];
                 if (e.tracker != null && !e.isRemoved()) {
-                    int before = entities.viewChanges();
-                    boolean sees = e.tracker.updatePlayer(p, viewers);
-                    if (entities.viewChanges() - before > 1) clean = false;   // 이 쌍 말고도 바뀌었다(처리기) — 센 것을 믿지 않는다
-                    if (e.tracker != null) entities.passed(e, sees);
+                    e.tracker.updatePlayer(p, viewers);
+                    entities.judged(e, slot);
                 }
                 // 판정 도중 처리기(플러그인 PlayerTrackEntityEvent·onStartSeenBy)가 엔티티를 넣고 빼거나 옮겼거나 p 를 옮겼으면
                 // 미리 정한 후보가 더는 맞지 않는다 — 옛 길처럼 이 엔티티 뒤(틱 목록 순서)를 모두 돈다
                 if (entities.modCount() != mods || p.x() != px || p.z() != pz || viewDistanceFor(p) != vd) {
-                    clean = false;
                     long after = org.domi.furnace.server.entity.EntityStore.orderKey(e);
                     for (Entity x : entities.all()) {
                         if (org.domi.furnace.server.entity.EntityStore.orderKey(x) <= after) continue;
@@ -3966,22 +3963,17 @@ public abstract class ChunkLevel implements BlockLevel {
                     break;
                 }
             }
-            if (clean) for (int i = 0; i < passSections.size(); i++) passSections.get(i).endPass(slot);
-            done = true;
         } finally {
             // 떼어 냈던 범위 밖 엔티티 가운데 아직 보는 것(처리기가 p 를 옮겼거나 도중 예외)은 색인에 돌려놓는다
-            if (outside > 0 && !(done && clean)) for (int i = 0; i < n; i++) {
+            if (outside > 0) for (int i = 0; i < n; i++) {
                 Entity e = buf[i];
                 if (e.tracker != null && e.tracker.isSeenBy(p)) noteSeen(p, e);
             }
             java.util.Arrays.fill(buf, 0, n, null);
-            passSections.clear();
         }
         return true;
     }
 
-    /** 이번 판정에서 엔티티를 하나씩 다시 보는 구역. */
-    private final java.util.ArrayList<org.domi.furnace.server.entity.EntityStore.Section> passSections = new java.util.ArrayList<>();
     private int viewRulesVersion = org.domi.furnace.server.entity.view.EntityViewRules.version();
 
     /** 시야 32 청크(512 블록) × 2 를 넉넉히 넘는 열 수 — 이보다 넓으면 전체 훑기. */
