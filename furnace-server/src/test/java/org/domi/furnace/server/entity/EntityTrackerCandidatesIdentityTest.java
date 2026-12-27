@@ -51,6 +51,11 @@ class EntityTrackerCandidatesIdentityTest {
         return new Scene(r.nextLong(), 40 + r.nextInt(220), 2 + r.nextInt(6), 150 + r.nextInt(150), spread, false);
     }
 
+    /** 붐비는 곳: 구역 하나에 수십~수백이 들고 플레이어가 추적 거리 언저리를 오간다(구역 거울의 낱말이 여럿, 줄도 여럿). */
+    private static Scene crowd(SplittableRandom r) {
+        return new Scene(r.nextLong(), 300 + r.nextInt(500), 3 + r.nextInt(12), 120 + r.nextInt(80), 20 + r.nextInt(50), r.nextInt(3) == 0);
+    }
+
     /** 절반은 PlayerTrackEntityEvent 처리기(판정 도중 월드를 바꾼다)가 가끔 켜지는 장면. */
     private static Scene sceneWithListener(SplittableRandom r) {
         Scene s = scene(r);
@@ -74,8 +79,16 @@ class EntityTrackerCandidatesIdentityTest {
                 .check(s -> run(s, Mode.FULL), s -> run(s, Mode.ADAPTIVE));
     }
 
+    @Test
+    void crowdedCandidatesMatchFullScan() {
+        Differential.<Scene, List<String>>of("tracker-candidates-crowd", EntityTrackerCandidatesIdentityTest::crowd)
+                .seed(0x7017_0003L).iterations(25).describe(Scene::summary)
+                .check(s -> run(s, Mode.FULL), s -> run(s, Mode.CANDIDATES));
+    }
+
     /** 장면 하나를 돌려 걸음마다 "플레이어별 새 패킷 해시 + 엔티티별 보는 사람 목록" 줄을 돌려준다. */
     static List<String> run(Scene s, Mode mode) {
+        org.domi.furnace.server.entity.view.EntityViewRules.clearForTest();
         SplittableRandom r = new SplittableRandom(s.seed);
         Sim sim = new Sim(mode);
         // 플레이어
@@ -116,6 +129,21 @@ class EntityTrackerCandidatesIdentityTest {
             } else if (op < 40) {   // 판정 없이 옮김(다음 판정까지 보던 것이 멀리 남는다)
                 Player p = pick(r, players);
                 if (p != null) p.applyMove(rc(r, s.spread), -60, rc(r, s.spread), 0, 0, true);
+            } else if (op < 41) {   // 플러그인이 추적 거리를 바꾼다(0 이면 추적을 멈춘다)
+                Entity e = sim.anyEntity(r);
+                int blocks = r.nextInt(4) * 40 - 1;
+                if (e != null) ((Level) e.level()).setTrackingRange(e, blocks);
+            } else if (op < 42) {   // 플러그인이 추적 표에서 뺐다가 다시 넣는다
+                Entity e = sim.anyEntity(r);
+                if (e != null && e.tracker != null) ((Level) e.level()).detachTracking(e);
+                else if (e != null) ((Level) e.level()).attachTracking(e);
+            } else if (op < 43) {   // 플러그인이 숨기거나 다시 보인다 — 보임은 다음 판정 때 바뀐다
+                Entity e = sim.anyEntity(r);
+                Player p = pick(r, players);
+                if (e != null && p != null) {
+                    if (org.domi.furnace.server.entity.view.EntityViewRules.canSee(p, e.uuid())) org.domi.furnace.server.entity.view.EntityViewRules.hide(s, p, e.uuid(), null, false);
+                    else org.domi.furnace.server.entity.view.EntityViewRules.show(s, p, e.uuid(), null, false);
+                }
             } else if (op < 44) {   // 시야 바꿈(판정은 다음 이동 때)
                 Player p = pick(r, players);
                 if (p != null) p.viewDistance(2 + r.nextInt(11));
@@ -196,6 +224,7 @@ class EntityTrackerCandidatesIdentityTest {
             out.add(line.append(" seen=").append(Long.toHexString(h.value())).append(" exc=").append(sim.exceptions).toString());
         }
         for (EmbeddedChannel ch : chans.values()) ch.finishAndReleaseAll();
+        org.domi.furnace.server.entity.view.EntityViewRules.clearForTest();
         return out;
     }
 
