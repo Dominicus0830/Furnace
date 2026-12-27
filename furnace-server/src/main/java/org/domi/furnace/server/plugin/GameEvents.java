@@ -99,6 +99,19 @@ public interface GameEvents {
     /** PlayerCriticalHitEvent: 치명타면 배율, 아니면 NaN. 처리기가 없으면 바닐라 그대로. */
     default float criticalHit(Player p, org.domi.furnace.server.entity.Targetable target, boolean vanilla) { return vanilla ? 1.5F : Float.NaN; }
 
+    // ---- 플러그인이 넣은 마법 부여의 전투 효과. 바닐라 EnchantmentHelper 가 부르는 자리에서만 온다.
+
+    default int enchantProtection(org.domi.furnace.api.internal.CustomEnchantment e, int level, String damageType,
+            org.domi.furnace.server.entity.Rider causing, org.domi.furnace.server.entity.Rider direct) { return 0; }
+
+    /** doPostHurt(맞은 쪽, 때린 쪽). */
+    default void enchantPostHurt(org.domi.furnace.api.internal.CustomEnchantment e, int level, org.domi.furnace.server.entity.Targetable user,
+            org.domi.furnace.server.entity.Targetable attacker) {}
+
+    /** doPostAttack(때린 쪽, 맞은 쪽). */
+    default void enchantPostAttack(org.domi.furnace.api.internal.CustomEnchantment e, int level, org.domi.furnace.server.entity.Targetable user,
+            org.domi.furnace.server.entity.Targetable target) {}
+
     default boolean wantsDeathDrops() { return false; }
 
     /** DeathDropsSpawnedEvent: 죽으면서 월드에 나온 아이템 개체. 죽은 자리를 가진 region 스레드. */

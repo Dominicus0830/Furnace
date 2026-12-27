@@ -742,6 +742,36 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
+    public int enchantProtection(org.domi.furnace.api.internal.CustomEnchantment e, int level, String damageType,
+                                 org.domi.furnace.server.entity.Rider causing, org.domi.furnace.server.entity.Rider direct) {
+        String type = damageType.indexOf(':') < 0 ? "minecraft:" + damageType : damageType;
+        return e.damageProtection(level, new org.domi.furnace.api.internal.EntityOverrides.Hurt(type, 0.0F, riderHandle(causing), riderHandle(direct), null, null));
+    }
+
+    @Override
+    public void enchantPostHurt(org.domi.furnace.api.internal.CustomEnchantment e, int level, org.domi.furnace.server.entity.Targetable user,
+                                org.domi.furnace.server.entity.Targetable attacker) {
+        var u = combatHandle(user);
+        var a = combatHandle(attacker);
+        if (u != null && a != null) e.postHurt(u, a, level);
+    }
+
+    @Override
+    public void enchantPostAttack(org.domi.furnace.api.internal.CustomEnchantment e, int level, org.domi.furnace.server.entity.Targetable user,
+                                  org.domi.furnace.server.entity.Targetable target) {
+        var u = combatHandle(user);
+        var t = combatHandle(target);
+        if (u != null && t != null) e.postAttack(u, t, level);
+    }
+
+    /** 근접 공격의 감싼 대상(생물이 아닌 것)은 그 엔티티. 드래곤 몸 조각은 손잡이가 없어 null. */
+    private org.domi.furnace.api.entity.Entity combatHandle(org.domi.furnace.server.entity.Targetable t) {
+        if (t instanceof org.domi.furnace.server.entity.PlayerMelee.Raw r) return EntityHandle.of(host, r.entity());
+        if (t instanceof org.domi.furnace.server.entity.EntityTarget w) return EntityHandle.of(host, w.entity());
+        return handleOf(t);
+    }
+
+    @Override
     public boolean wantsDeathDrops() { return wDeathDrops.on(); }
 
     @Override

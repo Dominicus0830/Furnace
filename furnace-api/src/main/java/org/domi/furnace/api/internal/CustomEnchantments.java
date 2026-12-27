@@ -20,6 +20,12 @@ public final class CustomEnchantments {
     /** 지금 목록(바뀌지 않는 사본). */
     public static List<CustomEnchantment> all() { return all; }
 
+    /** 그 이름의 것, 없으면(바닐라·모르는 것·null) null. */
+    public static CustomEnchantment get(String id) {
+        for (CustomEnchantment e : all) if (e.id().equals(id)) return e;
+        return null;
+    }
+
     /** 시험용: 모두 뺀다. */
     public static synchronized void clear() { all = List.of(); }
 }

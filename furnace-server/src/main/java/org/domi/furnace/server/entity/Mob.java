@@ -794,7 +794,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
         ItemStack weapon = getItemBySlot(EquipmentSlot.MAINHAND);
         float damage = (float) attributeValue(Attribute.ATTACK_DAMAGE);
         float kb = (float) attributeValue(Attribute.ATTACK_KNOCKBACK) + Enchants.level("minecraft:knockback", this);
-        damage += PlayerMelee.enchantDamageBonus(weapon, t);
+        if (PlayerMelee.isLiving(t)) damage += PlayerMelee.enchantDamageBonus(weapon, t);   // 바닐라: 생물이 아니면 묻지 않는다
         int fire = Enchants.level("minecraft:fire_aspect", this);
         if (fire > 0) PlayerMelee.ignite(level, this, t, 4.0F * fire);
         boolean hurt = t.hurtByMob(mobAttack(), damage, this);
@@ -816,7 +816,7 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** doEnchantDamageEffects(this, target): 맞은 쪽 장비의 가시, 이어서 내 무기의 살충 감속. */
     protected final void enchantDamageEffects(Targetable t) {
         EnchantEffects.doPostHurt(level, t, this);
-        EnchantEffects.doPostDamage(this, t);
+        EnchantEffects.doPostDamage(level, this, t);
     }
 
     /** Mob.getMaxFallDistance: 대상이 없으면 3, 있으면 체력과 난이도에 따라. */

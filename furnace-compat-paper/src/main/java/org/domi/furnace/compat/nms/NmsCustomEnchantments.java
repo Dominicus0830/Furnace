@@ -2,10 +2,13 @@ package org.domi.furnace.compat.nms;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.domi.furnace.api.internal.CustomEnchantment;
 import org.domi.furnace.api.internal.CustomEnchantments;
+import org.domi.furnace.api.internal.EntityOverrides;
 import org.domi.furnace.api.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,6 +79,47 @@ final class NmsCustomEnchantments implements CustomEnchantment {
             Enchantment o = NmsEnchantments.find(other);
             return o != null && value.isCompatibleWith(o);
         }, false);
+    }
+
+    // ---- 전투 효과: 바닐라 자리에서 플러그인 객체의 같은 메서드를 부른다. 던지면(다른 구역 엔티티를 고치려 한 것 포함) 한 번 경고하고 그 효과만 빠진다.
+
+    @Override
+    public float damageBonus(int level, int mobType) {
+        return ask(() -> value.getDamageBonus(level, MobTypes.ALL[mobType]), 0.0F);
+    }
+
+    @Override
+    public int damageProtection(int level, EntityOverrides.Hurt source) {
+        return ask(() -> value.getDamageProtection(level, NmsEntityOverrides.sourceOf(source)), 0);
+    }
+
+    @Override
+    public void postAttack(org.domi.furnace.api.entity.Entity user, org.domi.furnace.api.entity.Entity target, int level) {
+        ask(() -> {
+            value.doPostAttack((LivingEntity) NmsEntityOverrides.nms(user), NmsEntityOverrides.nms(target), level);
+            return null;
+        }, null);
+    }
+
+    @Override
+    public void postHurt(org.domi.furnace.api.entity.Entity user, org.domi.furnace.api.entity.Entity attacker, int level) {
+        ask(() -> {
+            value.doPostHurt((LivingEntity) NmsEntityOverrides.nms(user), NmsEntityOverrides.nms(attacker), level);
+            return null;
+        }, null);
+    }
+
+    /** 서버 MobType 순서(0 없음 …)의 바닐라 값. 껍데기 MobType 은 컴파일 때 상수가 없어 실행 때 읽는다. */
+    private static final class MobTypes {
+        static final MobType[] ALL = {of("UNDEFINED"), of("UNDEAD"), of("ARTHROPOD"), of("ILLAGER"), of("WATER")};
+
+        private static MobType of(String name) {
+            try {
+                return (MobType) MobType.class.getField(name).get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new LinkageError("net.minecraft.world.entity.MobType." + name, e);
+            }
+        }
     }
 
     @Override

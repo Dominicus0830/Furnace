@@ -41,4 +41,18 @@ public interface CustomEnchantment {
 
     /** /enchant 결과 같은 채팅에 나오는 이름(바닐라 getFullname). */
     Text fullName(int level);
+
+    // ---- 전투 효과(바닐라 {@code Enchantment} 의 같은 이름 메서드). 맞은 region 의 스레드에서, 바닐라와 같은 때·순서로 부른다.
+
+    /** getDamageBonus. mobType: 0 없음, 1 언데드, 2 절지, 3 우민, 4 수생. */
+    default float damageBonus(int level, int mobType) { return 0.0F; }
+
+    /** getDamageProtection. */
+    default int damageProtection(int level, EntityOverrides.Hurt source) { return 0; }
+
+    /** doPostAttack(때린 쪽, 맞은 쪽, 단계). */
+    default void postAttack(org.domi.furnace.api.entity.Entity user, org.domi.furnace.api.entity.Entity target, int level) {}
+
+    /** doPostHurt(맞은 쪽, 때린 쪽, 단계). */
+    default void postHurt(org.domi.furnace.api.entity.Entity user, org.domi.furnace.api.entity.Entity attacker, int level) {}
 }

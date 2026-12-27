@@ -318,7 +318,7 @@ public class EnderDragon extends Mob implements Enemy {
     /** Entity.doEnchantDamageEffects(this, 맞은 쪽). */
     private void doEnchantDamageEffects(Targetable t) {
         EnchantEffects.doPostHurt(level, t, this);
-        EnchantEffects.doPostDamage(this, t);
+        EnchantEffects.doPostDamage(level, this, t);
     }
 
     /** 머리·목에 닿은 것에 10 피해. */
