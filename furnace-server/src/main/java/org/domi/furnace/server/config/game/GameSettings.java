@@ -207,7 +207,7 @@ public final class GameSettings {
         if (type == null && k.typedOnly) throw new IllegalArgumentException(Lang.t("game.edit.needs-type", path, k.scope.section()));
         if (type != null) {
             if (k.scope == null) throw new IllegalArgumentException(Lang.t("game.edit.no-types", path));
-            if (Selector.type(k.scope, type).ids(k.scope).isEmpty()) throw new IllegalArgumentException(Lang.t("game.edit.unknown-type", type));
+            if ((k.scope != TypeScope.ITEM || org.domi.furnace.server.item.ItemContext.installed()) && Selector.type(k.scope, type).ids(k.scope).isEmpty()) throw new IllegalArgumentException(Lang.t("game.edit.unknown-type", type));
         }
         return new GameLayer.Slot(world, k.group, k, type);
     }
@@ -226,6 +226,44 @@ public final class GameSettings {
             List<String> p = existing(t, s);
             return world == null && type == null ? GameFile.set(t, p, s.key() == null ? "true" : GameFile.DEFAULT) : GameFile.remove(t, p);
         });
+    }
+
+    /** 한꺼번에 적을 값 하나: "묶음.키", 월드(null = 전체), 종류(null = 바탕값), 값. */
+    public record Edit(String key, String world, String type, Object value) {}
+
+    /** {@link #importInto} 의 결과. refused 는 적지 못한 값과 까닭. */
+    public record Imported(List<Edit> written, List<Edit> kept, Map<Edit, String> refused) {}
+
+    /**
+     * 서버가 설정을 읽기 전에(다른 서버 설정 가져오기) 파일에 값 여러 개를 적는다. 파일이 없으면 모든 키와 설명이 든 파일로 만든다.
+     * 이미 적혀 있는 자리는 사람이 정한 것이라 그대로 두고 kept 로 알린다. 아이템 이름은 아이템 표를 아직 못 읽는 때라 여기서 확인하지 않는다(읽을 때 모르는 이름을 알린다).
+     */
+    public static Imported importInto(Path file, List<Edit> edits) throws IOException {
+        Imported r = new Imported(new ArrayList<>(), new ArrayList<>(), new LinkedHashMap<>());
+        String before = Files.exists(file) ? GameFile.read(file) : "", text = before.isBlank() ? GameFile.create(Lang.language()) : before;
+        try {
+            for (Edit e : edits) {
+                try {
+                    GameLayer.Slot s = slot(e.key(), e.world(), e.type());
+                    Object v = s.key() == null ? GameLayer.switchValue(e.value()) : s.key().parse(e.value());
+                    List<String> path = existing(text, s);
+                    Object old = ConfigFormat.YAML.parse(text).getAt(path);
+                    if (old != null && !old.equals(GameFile.DEFAULT) && !(s.key() == null && old.equals(true))) {
+                        r.kept().add(e);
+                        continue;
+                    }
+                    text = GameFile.set(text, path, GameFile.quoteValue(v));
+                    r.written().add(e);
+                } catch (IllegalArgumentException | IllegalStateException x) {
+                    r.refused().put(e, x.getMessage());
+                }
+            }
+            ConfigFormat.YAML.parse(text);
+        } catch (ConfigParseException e) {
+            throw new IOException(syntax(file, e), e);
+        }
+        if (!r.written().isEmpty()) GameFile.write(file, text);
+        return r;
     }
 
     /** 종류 이름을 다르게 적어 둔 같은 줄(zombie · minecraft:zombie)이 있으면 그 줄을 고친다. */
