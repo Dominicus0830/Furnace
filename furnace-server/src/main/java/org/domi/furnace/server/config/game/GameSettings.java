@@ -368,6 +368,17 @@ public final class GameSettings {
         return out;
     }
 
+    /** 기본값과 다르게 적힌 자리가 있는가. furnace.properties 는 처음부터 기본값을 적어 두므로 적혀 있는 것만으로는 바꾼 것이 아니다. */
+    public synchronized boolean changed(GameKey k) {
+        for (GameLayer l : new GameLayer[] {plugin, fileLayer, properties}) {
+            for (GameLayer.Entry e : l.entries.values()) {
+                if (e.slot().key() != k) continue;
+                if (e.type() == null ? !e.value().equals(k.def) : e.type().ids(k.scope).stream().anyMatch(id -> !e.value().equals(k.defaultFor(id)))) return true;
+            }
+        }
+        return false;
+    }
+
     /** 묶음 스위치가 그 월드(null = 전체)에서 켜져 있는가. */
     public synchronized boolean on(GameGroup g, String world) { return resolver().on(g, world); }
 

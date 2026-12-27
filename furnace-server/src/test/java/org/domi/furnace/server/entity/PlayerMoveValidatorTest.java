@@ -70,7 +70,7 @@ class PlayerMoveValidatorTest {
     }
 
     @Test
-    void movedTooQuickly_thresholdIsHundredTimesPacketCount() {
+    void movedTooQuickly_thresholdFollowsPaperMultiplier() {
         var l = new Level();
         // 한 패킷: 10.0 블록 → 100 > 100 거짓(허용), 10.5 블록 → 110.25 > 100 참(되돌림)
         var a = player(0.5, -60, 0.5, GameMode.SURVIVAL);
@@ -80,13 +80,13 @@ class PlayerMoveValidatorTest {
         tick(b, l);
         assertFalse(PlayerMoveValidator.handle(l, b, pos(11.0, -60, 0.5), true), "10.5² = 110.25 > 100");
         assertEquals(0.5, b.x(), 1e-12, "서버 위치로 되돌아간다");
-        // 한 틱에 패킷이 늘면 상한이 패킷 수 배: 2번째 12² = 144 ≤ 200, 3번째 17² = 289 ≤ 300, 4번째 21² = 441 > 400
+        // Paper: 한 틱에 패킷이 늘면 한도는 (배수 10 × 패킷 수 × 걷기 1)²: 2번째 400, 3번째 900, 4번째 1600
         var c = player(0.5, -60, 0.5, GameMode.SURVIVAL);
         tick(c, l);
         assertTrue(PlayerMoveValidator.handle(l, c, pos(1.5, -60, 0.5), true));
-        assertTrue(PlayerMoveValidator.handle(l, c, pos(12.5, -60, 0.5), true));
-        assertTrue(PlayerMoveValidator.handle(l, c, pos(17.5, -60, 0.5), true));
-        assertFalse(PlayerMoveValidator.handle(l, c, pos(21.5, -60, 0.5), true));
+        assertTrue(PlayerMoveValidator.handle(l, c, pos(20.5, -60, 0.5), true));
+        assertTrue(PlayerMoveValidator.handle(l, c, pos(30.5, -60, 0.5), true));
+        assertFalse(PlayerMoveValidator.handle(l, c, pos(41.5, -60, 0.5), true));
     }
 
     @Test

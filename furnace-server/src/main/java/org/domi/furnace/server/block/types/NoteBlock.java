@@ -16,6 +16,7 @@ import org.domi.furnace.server.block.Hit;
 import org.domi.furnace.server.block.InteractionResult;
 import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
+import org.domi.furnace.server.config.PaperSettings;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.entity.ItemStack;
 
@@ -87,6 +88,9 @@ public class NoteBlock extends BlockBehavior {
 
     public NoteBlock(int block) { super(block); }
 
+    /** paper-global block-updates.disable-noteblock-updates: 켜면 악기·신호에 반응하지 않고 눌러도 음이 바뀌지 않는다. */
+    private static boolean updatesOff() { return PaperSettings.current().disableNoteblockUpdates(); }
+
     private static Instrument instrument(int state) { return Instrument.byName(INSTRUMENT.valueName(state)); }
 
     private int setInstrument(BlockLevel level, Pos pos, int state) {
@@ -97,15 +101,17 @@ public class NoteBlock extends BlockBehavior {
     }
 
     @Override
-    public int getStateForPlacement(PlaceContext ctx) { return setInstrument(ctx.level(), ctx.clickedPos(), defaultState()); }
+    public int getStateForPlacement(PlaceContext ctx) { return updatesOff() ? defaultState() : setInstrument(ctx.level(), ctx.clickedPos(), defaultState()); }
 
     @Override
     public int updateShape(int state, int dir, int neighborState, BlockLevel level, Pos pos, Pos neighborPos) {
+        if (updatesOff()) return state;
         return Dir.axis(dir) == Dir.AXIS_Y ? setInstrument(level, pos, state) : super.updateShape(state, dir, neighborState, level, pos, neighborPos);
     }
 
     @Override
     public void neighborChanged(int state, BlockLevel level, Pos pos, int sourceBlock, Pos sourcePos, boolean moved) {
+        if (updatesOff()) return;
         boolean signal = level.hasNeighborSignal(pos);
         if (signal != POWERED.is(state)) {
             if (signal) playNote(null, state, level, pos);
@@ -123,7 +129,7 @@ public class NoteBlock extends BlockBehavior {
     @Override
     public InteractionResult use(int state, BlockLevel level, Pos pos, BlockActor player, int hand, Hit hit) {
         if (B.holdsTag(player.itemInHand(hand), "minecraft:noteblock_top_instruments") && hit.face() == Dir.UP) return InteractionResult.PASS;
-        int s = NOTE.cycle(state);
+        int s = updatesOff() ? state : NOTE.cycle(state);
         level.setBlock(pos, s, 3);
         playNote(player, s, level, pos);
         player.awardStat("minecraft:tune_noteblock");

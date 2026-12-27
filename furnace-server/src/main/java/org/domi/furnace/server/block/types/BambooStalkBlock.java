@@ -11,6 +11,7 @@ import org.domi.furnace.server.block.PlaceContext;
 import org.domi.furnace.server.block.Pos;
 import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
+import org.domi.furnace.server.config.game.GameKeys;
 
 @VanillaPort("net.minecraft.world.level.block.BambooStalkBlock")
 public class BambooStalkBlock extends BlockBehavior implements BonemealableBlock {
@@ -47,7 +48,7 @@ public class BambooStalkBlock extends BlockBehavior implements BonemealableBlock
         if (STAGE.intValue(state) != 0) return;
         if (random.nextFloat() < (100 / (100.0f * 3)) && level.isEmptyBlock(pos.above()) && level.getRawBrightness(pos.above(), 0) >= 9) {
             int height = heightBelow(level, pos) + 1;
-            if (height < 16) growBamboo(state, level, pos, random, height);
+            if (height < maxHeight(level)) growBamboo(state, level, pos, random, height);
         }
     }
 
@@ -68,7 +69,7 @@ public class BambooStalkBlock extends BlockBehavior implements BonemealableBlock
     @Override
     public boolean isValidBonemealTarget(BlockLevel level, Pos pos, int state) {
         int above = heightAbove(level, pos), below = heightBelow(level, pos);
-        return above + below + 1 < 16 && STAGE.intValue(level.getBlockState(pos.above(above))) != 1;
+        return above + below + 1 < maxHeight(level) && STAGE.intValue(level.getBlockState(pos.above(above))) != 1;
     }
 
     @Override
@@ -78,11 +79,11 @@ public class BambooStalkBlock extends BlockBehavior implements BonemealableBlock
     public void performBonemeal(BlockLevel level, RandomSource random, Pos pos, int state) {
         int above = heightAbove(level, pos), below = heightBelow(level, pos);
         int height = above + below + 1;
-        int n = 1 + random.nextInt(2);
+        int n = 1 + random.nextInt(2), max = maxHeight(level);
         for (int i = 0; i < n; i++) {
             Pos top = pos.above(above);
             int ts = level.getBlockState(top);
-            if (height >= 16 || STAGE.intValue(ts) == 1 || !level.isEmptyBlock(top.above())) return;
+            if (height >= max || STAGE.intValue(ts) == 1 || !level.isEmptyBlock(top.above())) return;
             growBamboo(ts, level, top, random, height);
             above++;
             height++;
@@ -117,21 +118,24 @@ public class BambooStalkBlock extends BlockBehavior implements BonemealableBlock
             }
         }
         int age = AGE.intValue(state) != 1 && !B.is(s2, BAMBOO) ? 0 : 1;
-        int stage = (height < 11 || !(random.nextFloat() < 0.25F)) && height != 15 ? 0 : 1;
+        int stage = (height < level.game().i(GameKeys.BAMBOO_MIN_HEIGHT) || !(random.nextFloat() < 0.25F)) && height != maxHeight(level) - 1 ? 0 : 1;
         level.setBlock(pos.above(), STAGE.withInt(LEAVES.with(AGE.withInt(defaultState(), age), leaves), stage), 3);
     }
 
-    /** getHeightAboveUpToMax: 위로 이어진 대나무 수(16 까지). */
+    /** 저절로 자라는 가장 큰 키(바닐라 16). */
+    private static int maxHeight(BlockLevel level) { return level.game().i(GameKeys.BAMBOO_MAX_HEIGHT); }
+
+    /** getHeightAboveUpToMax: 위로 이어진 대나무 수(가장 큰 키까지). */
     protected int heightAbove(BlockLevel level, Pos pos) {
-        int i = 0;
-        while (i < 16 && B.is(level.getBlockState(pos.above(i + 1)), BAMBOO)) i++;
+        int i = 0, max = maxHeight(level);
+        while (i < max && B.is(level.getBlockState(pos.above(i + 1)), BAMBOO)) i++;
         return i;
     }
 
     /** getHeightBelowUpToMax. */
     protected int heightBelow(BlockLevel level, Pos pos) {
-        int i = 0;
-        while (i < 16 && B.is(level.getBlockState(pos.below(i + 1)), BAMBOO)) i++;
+        int i = 0, max = maxHeight(level);
+        while (i < max && B.is(level.getBlockState(pos.below(i + 1)), BAMBOO)) i++;
         return i;
     }
 

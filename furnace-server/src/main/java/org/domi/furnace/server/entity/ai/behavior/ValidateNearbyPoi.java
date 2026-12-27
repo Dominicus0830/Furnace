@@ -21,6 +21,8 @@ public final class ValidateNearbyPoi {
         return new OneShot<>() {
             @Override
             protected boolean trigger(ChunkLevel level, Mob mob, long time) {
+                int every = level.game().i(org.domi.furnace.server.config.game.GameKeys.VILLAGER_POI_CHECK);
+                if (every > 1 && (time + mob.id()) % every != 0) return false;
                 if (!present(mob, memory)) return false;
                 GlobalPos g = mob.getBrain().getMemory(memory).get();
                 Pos pos = g.pos();
