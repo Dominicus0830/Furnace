@@ -846,6 +846,20 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return out;
     }
 
+    /** Paper CraftWorld: 이 월드의 플레이어에게 보낸다. */
+    @Override
+    public void sendPluginMessage(org.bukkit.plugin.Plugin source, String channel, byte[] message) {
+        org.bukkit.plugin.messaging.StandardMessenger.validatePluginMessage(org.bukkit.Bukkit.getMessenger(), source, channel, message);
+        for (Player player : getPlayers()) player.sendPluginMessage(source, channel, message);
+    }
+
+    @Override
+    public java.util.Set<String> getListeningPluginChannels() {
+        java.util.Set<String> result = new java.util.HashSet<>();
+        for (Player player : getPlayers()) result.addAll(player.getListeningPluginChannels());
+        return result;
+    }
+
     // ---- 시간·날씨·스폰·폴더(T-141) — Paper CraftWorld 와 같은 계산. 쓰기는 이 월드에만 듣는다.
 
     private static final java.util.Set<String> WARNED_DISTANCE = java.util.concurrent.ConcurrentHashMap.newKeySet();

@@ -13,7 +13,7 @@ org/bukkit/craftbukkit/CraftRegistry 3 3b09b5766c0c0b68
 org/bukkit/craftbukkit/CraftServer 204 3b5c37d21d6bcd28
 org/bukkit/craftbukkit/CraftServer$5 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftSoundGroup 7 7c4c6bfa0a421b8c
-org/bukkit/craftbukkit/CraftWorld 332 3b912272208101cc
+org/bukkit/craftbukkit/CraftWorld 334 ed4d5269ba88ef61
 org/bukkit/craftbukkit/CraftWorld$1 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorld$4 0 e3b0c44298fc1c14
 org/bukkit/craftbukkit/CraftWorldBorder 21 743b69b39b24ebc8

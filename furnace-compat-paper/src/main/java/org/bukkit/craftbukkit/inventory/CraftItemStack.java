@@ -271,6 +271,8 @@ public final class CraftItemStack extends ItemStack {
         var slot = (Mirror) furnaceSlot();
         String key = type.getKey().toString();
         if (slot.get().type().equals(key)) return;
+        // 목록에 없는 아이템은 AIR 로 읽히므로 setType(getType()) 이 지우지 않게 한다(Paper: 지금 종류와 같으면 그대로)
+        if (type == Material.AIR && !slot.get().isEmpty() && org.domi.furnace.compat.paper.CompatItems.unlisted(slot.get().type())) return;
         setData(null);
         if (slot.backing() != null) {
             // 칸에 묶인 것은 칸을 고친다
