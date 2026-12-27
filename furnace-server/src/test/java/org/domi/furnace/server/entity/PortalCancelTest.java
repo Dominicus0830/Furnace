@@ -221,4 +221,19 @@ class PortalCancelTest {
         assertNotNull(rect);
         assertEquals(6, seen.stream().filter(b -> B.is(b.state(), "minecraft:nether_portal")).count());
     }
+
+    /** 설 땅이 없으면 허공에 발판을 깔고 만든다 — 공기를 먼저 놓은 칸도 문은 틀 다음에 놓아야 틀의 이웃 갱신에 지워지지 않는다. */
+    @Test
+    void portalOnFloatingPlatformKeepsItsPortalBlocks() {
+        for (int axis : new int[] {Dir.AXIS_X, Dir.AXIS_Z}) {
+            var level = new DimensionTestLevel(NetherPortalBlock.OVERWORLD);
+            for (int x = -20; x <= 20; x++) for (int z = -20; z <= 20; z++) for (int y = level.minBuildHeight(); y <= -60; y++) level.setBlock(new Pos(x, y, z), 0, 2);
+            var rect = org.domi.furnace.server.block.types.PortalForcer.createPortal(level, new Pos(0, 0, 0), axis, null);
+            assertEquals(new Pos(0, 70, 0), rect.minCorner());
+            for (int i = 0; i < 2; i++) for (int y = 70; y < 73; y++) {
+                var p = axis == Dir.AXIS_X ? new Pos(i, y, 0) : new Pos(0, y, i);
+                assertTrue(B.is(level.getBlockState(p), "minecraft:nether_portal"), "축 " + axis + " 문 " + p);
+            }
+        }
+    }
 }

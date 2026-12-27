@@ -320,12 +320,15 @@ public class WalkNodeEvaluator extends NodeEvaluator {
         return t;
     }
 
+    private static final java.util.function.IntPredicate DANGEROUS = s -> dangerOfState(s) != null;
+
     public static PathType checkNeighbourBlocks(PathfindingContext ctx, int x, int y, int z, PathType def) {
+        if (!ctx.level().maybeDangerousAround(x, y, z, DANGEROUS)) return def;   // 둘레 구역에 그런 블록이 하나도 없다(대부분) — 24칸을 읽지 않는다
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     if (dx != 0 || dz != 0) {
-                        PathType t = dangerOfState(ctx.getBlockState(new Pos(x + dx, y + dy, z + dz)));
+                        PathType t = dangerOfState(ctx.getBlockState(x + dx, y + dy, z + dz));
                         if (t != null) return t;
                     }
                 }
@@ -358,7 +361,7 @@ public class WalkNodeEvaluator extends NodeEvaluator {
     }
 
     /** WalkNodeEvaluator.getBlockPathTypeRaw(level, pos): 칸 하나의 블록으로 정해지는 종류. */
-    public static PathType getPathTypeFromState(PathfindingContext ctx, Pos pos) { return pathTypeOfState(ctx.getBlockState(pos)); }
+    public static PathType getPathTypeFromState(PathfindingContext ctx, Pos pos) { return ctx.getPathTypeFromState(pos.x(), pos.y(), pos.z()); }
 
     /**
      * 결과는 블록 상태 하나로만 정해진다(태그·유체·LAND 길찾기 가능 여부 모두 상태의 성질) — 상태별로 한 번만 계산해 둔다.

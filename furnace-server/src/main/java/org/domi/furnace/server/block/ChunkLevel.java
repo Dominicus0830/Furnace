@@ -569,6 +569,19 @@ public abstract class ChunkLevel implements BlockLevel {
         return null;
     }
 
+    /** (x, y, z) 를 둘러싼 3×3×3 칸에 p 를 만족하는 블록이 있을 수도 있는가(구역 팔레트만 본다). 거짓이면 확실히 없다. p 는 {@link org.domi.furnace.server.world.ChunkSection#maybeDangerous} 의 것 하나. */
+    public final boolean maybeDangerousAround(int x, int y, int z, java.util.function.IntPredicate p) {
+        int min = minBuildHeight(), y0 = Math.max(y - 1, min) - min >> 4, y1 = Math.min(y + 1, maxBuildHeight() - 1) - min >> 4;
+        for (int cx = x - 1 >> 4, cx1 = x + 1 >> 4; cx <= cx1; cx++) {
+            for (int cz = z - 1 >> 4, cz1 = z + 1 >> 4; cz <= cz1; cz++) {
+                ChunkColumn c = chunk(cx, cz);
+                if (c == null) continue;   // void_air
+                for (int s = y0; s <= y1; s++) if (c.sectionForRead(s).maybeDangerous(p)) return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public int getBlockState(Pos pos) {
         if (isOutsideBuildHeight(pos.y())) return blocks.defaultState("minecraft:void_air");

@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 import java.util.function.LongFunction;
 import org.domi.furnace.server.entity.EntityView;
+import org.domi.furnace.server.entity.PlayerTrack;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.entity.Player;
 import org.domi.furnace.server.entity.PlayerVitals;
@@ -2206,11 +2207,12 @@ public final class Region {
             java.util.Set<Integer> here = new java.util.HashSet<>(candidates.length * 2);
             int n = 0;
             for (Player p : players.values()) {
-                Shown s = new Shown(EntityView.of(p), world.onlinePlayer(p.entityId()) == null);
+                Shown s = new Shown(p, world.onlinePlayer(p.entityId()) == null);
                 candidates[n++] = s;
                 here.add(s.id);
             }
-            for (Player p : players.values()) updateVisibility(p, candidates, here);
+            Integer[] ids = visibleIds(candidates);
+            for (Player p : players.values()) updateVisibility(p, candidates, ids, here);
             syncPlayerPassengers();
             if (++latencyCounter >= LATENCY_BROADCAST_TICKS) {
                 latencyCounter = 0;
@@ -2236,8 +2238,8 @@ public final class Region {
         if (tickHook != null) gameEvents.regionTickEnd(tickHook, System.nanoTime() - tickHookStart);
     }
 
-    private void startTracking(Player a, int eid, double[] last) {
-        a.tracked().put(eid, last);
+    private void startTracking(Player a, int eid, PlayerTrack t) {
+        a.track(eid, t);
         world.addTracker(eid, a);
     }
 
@@ -2288,7 +2290,7 @@ public final class Region {
     }
 
     private boolean stopTracking(Player a, int eid) {
-        if (a.tracked().remove(eid) == null) return false;
+        if (!a.untrack(eid)) return false;
         world.removeTracker(eid, a);
         untracked(a, world.onlinePlayer(eid));
         return true;
@@ -4286,7 +4288,7 @@ public final class Region {
         for (Integer eid : p.tracked().keySet()) world.removeTracker(eid, p);
         untrackedAll(p);
         p.leaveBehind(p.tracked().keySet());   // 지우라는 패킷은 부활 패킷과의 바닐라 순서에 맞춰 연결이, 같은 레벨이면 adopt 가 보낸다
-        p.tracked().clear();
+        p.untrackAll();
         p.missingTicks().clear();
         for (Player other : players.values()) {
             if (stopTracking(other, p.entityId())) other.send(new RemoveEntities(java.util.List.of(p.entityId())));
@@ -4869,7 +4871,7 @@ public final class Region {
         for (Player v : viewers) {   // 새 프로필로 다시 등록
             v.listed().put(eid, new Player.Listed(t.uuid(), st.generation(), ln.generation()));
             v.send(new PlayerInfoUpdate(java.util.List.of(tabEntry(t, st, ln, st.profile().id()))));
-            if (v != t && seesPlayerEntity(v, tv, playerTrackRange(v))) spawnPlayerFor(v, tv);
+            if (v != t && seesPlayerEntity(v, tv, playerTrackRange(v))) spawnPlayerFor(v, tv, new PlayerTrack.Pose(tv));
             world.levelServices().gameEvents().playerShowPlayer(v, t);
         }
         t.refreshAfterProfileChange();
@@ -4909,21 +4911,24 @@ public final class Region {
         final Integer id;
         /** 이미 퇴장 처리된 플레이어 — (재)스폰하지 않는다. */
         final boolean gone;
-        final int head;
-        private double fromX, fromY, fromZ, fromYaw, fromPitch;
+        /** 지금 모습. 지난번에 알린 것과 같으면 그 객체 그대로다. */
+        final PlayerTrack.Pose pose;
+        private PlayerTrack.Pose from;
         private org.domi.furnace.server.net.protocol.Packet move, turn;
 
-        Shown(EntityView view, boolean gone) {
-            this.view = view;
-            this.id = view.entityId();
+        Shown(Player p, boolean gone) {
+            this.view = EntityView.of(p);
+            this.id = p.entityId();
             this.gone = gone;
-            this.head = headRotp(view.yaw());
+            PlayerTrack.Pose was = p.shownPose;
+            this.pose = was != null && was.at(view) ? was : new PlayerTrack.Pose(view);
+            p.shownPose = pose;
         }
 
         /** 마지막에 보낸 값 last 에서 지금 모습으로 가는 패킷(바뀐 것이 있을 때만 부른다). */
-        org.domi.furnace.server.net.protocol.Packet move(double[] last) {
-            if (move == null || fromX != last[0] || fromY != last[1] || fromZ != last[2] || fromYaw != last[3] || fromPitch != last[4]) {
-                fromX = last[0]; fromY = last[1]; fromZ = last[2]; fromYaw = last[3]; fromPitch = last[4];
+        org.domi.furnace.server.net.protocol.Packet move(PlayerTrack.Pose last) {
+            if (from != last) {
+                from = last;
                 move = movePacket(view, last);
             }
             return move;
@@ -4935,47 +4940,66 @@ public final class Region {
         }
     }
 
-    private void updateVisibility(Player a, Shown[] candidates, java.util.Set<Integer> here) {
+    /** candidates 의 번호 배열 — 지난 틱과 같은 사람·같은 차례면 같은 배열({@link Player#trackRow} 의 열쇠). */
+    private Integer[] visibleIds(Shown[] candidates) {
+        Integer[] ids = shownIds;
+        boolean same = ids.length == candidates.length;
+        for (int i = 0; same && i < ids.length; i++) same = ids[i].equals(candidates[i].id);
+        if (same) return ids;
+        ids = new Integer[candidates.length];
+        for (int i = 0; i < ids.length; i++) ids[i] = candidates[i].id;
+        return shownIds = ids;
+    }
+
+    private Integer[] shownIds = {};
+
+    private void updateVisibility(Player a, Shown[] candidates, Integer[] ids, java.util.Set<Integer> here) {
         syncTabList(a);
         double range = playerTrackRange(a);
-        Map<Integer, double[]> tracked = a.tracked();
+        PlayerTrack[] row = a.trackRow(ids);
+        int version = a.trackedVersion();
         // 움직임은 모았다가 이벤트 루프 작업 하나로 보낸다. 다른 패킷을 보내기 전에는 먼저 비워 차례를 지킨다.
         List<org.domi.furnace.server.net.protocol.Packet> moves = new ArrayList<>();
         int present = 0;   // 후보 가운데 이 관찰자가 추적 중인 수
         // 바닐라 ChunkMap.removeEntity → TrackedEntity.removePlayer: 죽고 20틱 뒤 추적에서 빠진 관찰자는 보던 플레이어를 모두 잃고 새로 보지 못한다
-        for (Shown s : candidates) {
+        for (int i = 0; i < candidates.length; i++) {
+            Shown s = candidates[i];
             EntityView b = s.view;
             if (b.entityId() == a.entityId()) continue;
-            double[] last = tracked.get(s.id);
+            PlayerTrack last = row[i];
             if (s.gone) {
                 if (last != null) present++;
                 continue;
             }
             boolean near = seesPlayerEntity(a, b, range);
-            if (near && last != null && ((int) last[5] != b.generation() || (long) last[7] != org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid()))) {
+            if (near && last != null && (last.generation != b.generation() || last.epoch != org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid()))) {
                 // 리스폰(바닐라: 옛 ServerPlayer 제거 + 새 ServerPlayer 추가) 또는 플러그인 변장이 바뀜 — 지웠다 다시 스폰한다.
                 moves = flushMoves(a, moves);
                 a.send(new RemoveEntities(java.util.List.of(s.id)));
                 stopTracking(a, b.entityId());
-                last = null;
+                version = a.trackRowChanged(ids, i, version);
+                last = row[i];
             }
             if (near && last == null) {
                 if (!a.listed().containsKey(s.id)) continue;   // syncTabList가 올리지 않은(퇴장 경합) 대상은 스폰 안 함
                 if (a.trackHeld(b.entityId(), true, () -> playerHoldKey(b.entityId()))) continue;   // 플러그인 removePlayer — 주변이 바뀔 때까지(Paper)
                 if (world.onlinePlayer(b.entityId()) == null) continue;   // 틱이 도는 사이 퇴장했다
                 moves = flushMoves(a, moves);
-                spawnPlayerFor(a, b);
+                spawnPlayerFor(a, b, s.pose);
+                version = a.trackRowChanged(ids, i, version);
                 present++;
             } else if (!near && last != null) {
                 moves = flushMoves(a, moves);
                 a.send(new RemoveEntities(java.util.List.of(s.id)));
                 stopTracking(a, b.entityId());
+                version = a.trackRowChanged(ids, i, version);
             } else if (near) {
                 addMoves(s, last, moves);
                 present++;
             }
         }
         flushMoves(a, moves);
+        Map<Integer, PlayerTrack> tracked = a.tracked();
         // 추적 중인 플레이어가 모두 후보에 있으면(보통) 아래에서 할 일이 없다
         if (present == tracked.size() && a.missingTicks().isEmpty()) return;
         // 후보서 완전히 사라진 엔티티: grace 틱 후 despawn. 탭은 건드리지 않는다.
@@ -5039,10 +5063,10 @@ public final class Region {
      */
     public void sendPlayerChanges(Player b) {
         if (!isOwnerThread()) return;
-        Shown v = new Shown(EntityView.of(b), false);
+        Shown v = new Shown(b, false);
         for (Player a : players.values()) {
             if (a == b) continue;
-            double[] last = a.tracked().get(v.id);
+            PlayerTrack last = a.tracked().get(v.id);
             if (last == null) continue;
             List<org.domi.furnace.server.net.protocol.Packet> moves = new ArrayList<>(2);
             addMoves(v, last, moves);
@@ -5050,12 +5074,12 @@ public final class Region {
         }
     }
 
-    private void spawnPlayerFor(Player a, EntityView b) {
+    /** pose 는 b 의 모습. */
+    private void spawnPlayerFor(Player a, EntityView b, PlayerTrack.Pose pose) {
         Player shown = world.onlinePlayer(b.entityId());
         // Paper TrackedEntity.updatePlayer: PlayerTrackEntityEvent 가 취소되면 추적은 하되 스폰 묶음을 보내지 않는다
         if (shown == null || world.levelServices().gameEvents().playerTrackEntity(a, shown)) a.sendBundle(playerPairing(world, b));
-        startTracking(a, b.entityId(), new double[]{b.x(), b.y(), b.z(), b.yaw(), b.pitch(), b.generation(), headRotp(b.yaw()),
-                org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())});
+        startTracking(a, b.entityId(), new PlayerTrack(pose, b.generation(), org.domi.furnace.server.entity.view.EntityViewRules.epochFor(a, b.uuid())));
         if (shown != null && shown.ownerRegion == this) shown.motion().velocityShown();
     }
 
@@ -5073,20 +5097,18 @@ public final class Region {
     }
 
     /** 마지막에 보낸 값에서 바뀐 것이 있으면 움직임·머리 각도 패킷을 더하고 last 를 지금 값으로 고친다. */
-    private static void addMoves(Shown s, double[] last, List<org.domi.furnace.server.net.protocol.Packet> out) {
-        EntityView b = s.view;
-        if (b.x() == last[0] && b.y() == last[1] && b.z() == last[2] && b.yaw() == last[3] && b.pitch() == last[4]) return;
+    private static void addMoves(Shown s, PlayerTrack t, List<org.domi.furnace.server.net.protocol.Packet> out) {
+        PlayerTrack.Pose last = t.sent;
+        if (last == s.pose) return;
+        t.sent = s.pose;
+        if (last.at(s.view)) return;
         out.add(s.move(last));
         // 바닐라 ServerEntity.sendChanges: 머리 각도(256분할 내림 값)가 바뀌었을 때만 RotateHead 를 보낸다(이동만 했으면 보내지 않음)
-        if (s.head != (int) last[6]) {
-            out.add(s.turn());
-            last[6] = s.head;
-        }
-        last[0] = b.x(); last[1] = b.y(); last[2] = b.z(); last[3] = b.yaw(); last[4] = b.pitch();
+        if (s.pose.head != last.head) out.add(s.turn());
     }
 
-    private static org.domi.furnace.server.net.protocol.Packet movePacket(EntityView b, double[] last) {
-        double ddx = b.x() - last[0], ddy = b.y() - last[1], ddz = b.z() - last[2];
+    private static org.domi.furnace.server.net.protocol.Packet movePacket(EntityView b, PlayerTrack.Pose last) {
+        double ddx = b.x() - last.x, ddy = b.y() - last.y, ddz = b.z() - last.z;
         if (!fitsDelta(ddx) || !fitsDelta(ddy) || !fitsDelta(ddz)) {
             return new TeleportEntity(b.entityId(), b.x(), b.y(), b.z(), b.yaw(), b.pitch(), b.onGround());
         }
@@ -5097,10 +5119,5 @@ public final class Region {
             return new MoveEntityPosRot(b.entityId(), sdx, sdy, sdz, b.yaw(), b.pitch(), b.onGround());
         }
         return new MoveEntityRot(b.entityId(), b.yaw(), b.pitch(), b.onGround());
-    }
-
-    /** 바닐라 yHeadRotp: Mth.floor(yHeadRot * 256 / 360). 플레이어는 머리 yaw = 몸통 yaw 로 보낸다. */
-    static int headRotp(float yaw) {
-        return (int) Math.floor(yaw * 256.0f / 360.0f);
     }
 }
