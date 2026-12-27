@@ -92,8 +92,8 @@ public record ChunkSnapshot(int chunkX, int chunkZ, long[] heightmap, long[] wor
         /** 블록 저장소 읽기 사본(펼친 배열만 가진 섹션이면 null). 고치지 않는다. */
         PaletteStorage packed() { return blockSrc; }
 
-        /** 한 가지 블록뿐인 섹션인가(저장 꼴 기준 — 바닐라가 비트 없이 보내는 섹션). */
-        boolean uniform() { return blockSrc != null && blockSrc.singleValueOr(-1) >= 0; }
+        /** 이 블록 하나뿐인 섹션인가(저장 꼴 기준 — 바닐라가 비트 없이 보내는 섹션). */
+        boolean uniform(int state) { return blockSrc != null && blockSrc.singleValueOr(-1) == state; }
 
         /** 그런 블록이 있을 수도 있는가. false 면 확실히 없다. */
         boolean mayHaveBlock(java.util.function.IntPredicate p) { return blockSrc == null || blockSrc.maybeHas(p); }

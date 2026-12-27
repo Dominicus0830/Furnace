@@ -11,7 +11,7 @@ import org.domi.furnace.server.world.gen.NoiseWorldSource;
 
 /**
  * 월드 하나의 설정을 상태별 표로 풀어 놓은 것(불변, 아무 스레드). 가리는 칸은 Paper 1.20.1 과 같다: 가릴 블록이고 여섯 이웃이 모두 막힌 블록인 칸.
- * 세계 바닥·천장 층과 한 가지 블록뿐인 섹션은 그대로 둔다.
+ * 세계 바닥·천장 층과 공기뿐인 섹션은 그대로 둔다.
  *
  * <p>칸을 하나씩 보지 않고 섹션마다 "막힘"·"가릴 것" 비트 4096개를 만들어 long 64개로 한꺼번에 센다. 이웃 청크는 맞닿은 한 겹(면)의 막힘 비트만
  * 주인 region 스레드에서 떠서 넘기므로 직렬화 풀은 살아 있는 청크를 읽지 않는다.
@@ -191,7 +191,7 @@ public final class AntiXray {
         int ready = -2;   // t.here 에 비트가 들어 있는 섹션 번호(t.above 는 그 위 섹션)
         for (int si = 0; si <= top; si++) {
             ChunkSnapshot.Section s = secs[si];
-            if (s.uniform() || !s.mayHaveBlock(hidden)) continue;
+            if (s.uniform(StateIds.AIR) || !s.mayHaveBlock(hidden)) continue;
             // 앞 섹션을 볼 때 센 것을 이어 쓴다(바로 이어지지 않으면 다시 센다)
             if (ready == si - 1) {
                 long[] b = t.below, h = t.hide;

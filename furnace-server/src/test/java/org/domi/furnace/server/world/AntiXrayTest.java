@@ -7,7 +7,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufInputStream;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -191,8 +190,8 @@ class AntiXrayTest {
                 int layer = -1;
                 for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
                     int wx = cp.x() * 16 + x, wz = cp.z() * 16 + z, real = real(wx, y, wz), got = d.at(x, y, z);
-                    boolean uniform = w.loadedChunk(cp.x(), cp.z()).sectionForRead((y - MIN_Y) >> 4).uniformBlock() >= 0;
-                    boolean hide = y < (s.maxBlockHeight() >> 4 << 4) && !uniform && names.contains(reg.nameOf(real).substring(10))
+                    boolean allAir = w.loadedChunk(cp.x(), cp.z()).sectionForRead((y - MIN_Y) >> 4).uniformBlock() == id("air");
+                    boolean hide = y < (s.maxBlockHeight() >> 4 << 4) && !allAir && names.contains(reg.nameOf(real).substring(10))
                             && enclosed(wx, y, wz, s.lavaObscures(), missingSolid);
                     String where = wx + "," + y + "," + wz + " " + reg.nameOf(real) + " → " + reg.nameOf(got);
                     if (!hide) {
@@ -327,13 +326,13 @@ class AntiXrayTest {
     /** 플레이어 화면: 받은 청크에 블록 변경을 차례로 얹은 것. */
     private final Map<ChunkPos, Decoded> view = new HashMap<>();
 
-    private void drain(EmbeddedChannel ch) throws Exception {
-        List<PacketTape.Packet> got = at(C00, r -> {
-            PacketTape tape = new PacketTape();
-            tape.drain(ch, PacketTape.Wire.PLAIN);
-            return new ArrayList<>(tape.packets());
-        });
-        for (var p : got) {
+    private void drain(EmbeddedChannel ch) throws Exception { at(C00, r -> { receive(ch); return null; }); }
+
+    /** 받은 것을 화면에 얹는다. 주인 스레드에서만. */
+    private void receive(EmbeddedChannel ch) {
+        PacketTape tape = new PacketTape();
+        tape.drain(ch, PacketTape.Wire.PLAIN);
+        for (var p : tape.packets()) {
             ByteBuf b = Unpooled.wrappedBuffer(p.body());
             if (p.id() == LevelChunkWithLight.ID) {
                 Decoded d = decode(p.body());
@@ -362,8 +361,9 @@ class AntiXrayTest {
     }
 
     /** 뚫린 칸에 맞닿은 칸은 화면에 진짜로 보여야 한다(받은 이웃 청크 사이만). 돌려주는 값: 아직 가려진 칸 수. */
-    private int checkView() throws Exception {
+    private int checkView(EmbeddedChannel ch) throws Exception {
         return at(C00, r -> {
+            receive(ch);   // 비우고 견주는 사이에 틱이 돌면(용암이 흐름) 아직 안 읽은 변경이 가짜로 보인다
             int fake = 0;
             for (Decoded d : view.values()) {
                 for (int y = MIN_Y; y < 70; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
@@ -408,7 +408,7 @@ class AntiXrayTest {
         w.startTicking();
         settle(ch);
         assertTrue(view.size() > 20, "받은 청크 " + view.size());
-        assertTrue(checkView() > 1000);
+        assertTrue(checkView(ch) > 1000);
         Random rnd = new Random(7);
         for (int step = 0; step < 6; step++) {
             double px = 8.5 + step * 16;   // 걸어가며 새 청크를 받는다(시야 끝 청크의 이웃이 나중에 올라온다)
@@ -427,12 +427,12 @@ class AntiXrayTest {
                 });
             }
             settle(ch);
-            checkView();
+            checkView(ch);
         }
         // 끄면 남은 가짜가 모두 진짜로 바뀐다
         w.antiXray(AntiXraySettings.DEFAULT).get(30, TimeUnit.SECONDS);
         settle(ch);
-        assertEquals(0, checkView());
+        assertEquals(0, checkView(ch));
     }
 
     @Test
@@ -462,7 +462,7 @@ class AntiXrayTest {
         w.startTicking();
         settle(ch);
         assertTrue(view.size() > 20);
-        assertEquals(0, checkView());
+        assertEquals(0, checkView(ch));
         bypass = false;
         assertTrue(decode(body(C00, false)).at(1, 1, 1) >= 0);
         check(C00, body(C00, false), on, false);
