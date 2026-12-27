@@ -137,12 +137,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public Environment getEnvironment() {
-        return switch (handle.environment()) {
-            case NORMAL -> Environment.NORMAL;
-            case NETHER -> Environment.NETHER;
-            case THE_END -> Environment.THE_END;
-            case CUSTOM -> Environment.CUSTOM;   // 데이터 팩이 더한 차원(loadWorld0 의 dimension -999)
-        };
+        return org.domi.furnace.compat.paper.WorldEnums.environment(handle.environment());
     }
 
     @Override
@@ -556,11 +551,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         check(fluidCollisionMode != null, "FluidCollisionMode cannot be null");
         if (maxDistance < 0.0D) return null;
         org.bukkit.util.Vector dir = direction.clone().normalize().multiply(maxDistance);
-        var fluid = switch (fluidCollisionMode) {
-            case ALWAYS -> org.domi.furnace.api.world.FluidPick.ANY;
-            case SOURCE_ONLY -> org.domi.furnace.api.world.FluidPick.SOURCE_ONLY;
-            case NEVER -> org.domi.furnace.api.world.FluidPick.NONE;
-        };
+        var fluid = org.domi.furnace.compat.paper.WorldEnums.fluidPick(fluidCollisionMode);
         var hit = handle.rayTraceBlocksNow(start.getX(), start.getY(), start.getZ(), start.getX() + dir.getX(), start.getY() + dir.getY(), start.getZ() + dir.getZ(), fluid, ignorePassableBlocks, null);
         if (hit.isEmpty()) return null;
         var h = hit.get();
@@ -799,16 +790,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     /** Paper CraftSpawnCategory#toNMS — Bukkit 종류 → Furnace 스폰 종류(MISC 는 한도가 없다). */
     private static org.domi.furnace.api.worldgen.SpawnCategory limitCategory(org.bukkit.entity.SpawnCategory c) {
         if (c == null) throw new IllegalArgumentException("SpawnCategory cannot be null");
-        return switch (c) {
-            case MONSTER -> org.domi.furnace.api.worldgen.SpawnCategory.MONSTER;
-            case ANIMAL -> org.domi.furnace.api.worldgen.SpawnCategory.CREATURE;
-            case WATER_ANIMAL -> org.domi.furnace.api.worldgen.SpawnCategory.WATER_CREATURE;
-            case WATER_AMBIENT -> org.domi.furnace.api.worldgen.SpawnCategory.WATER_AMBIENT;
-            case WATER_UNDERGROUND_CREATURE -> org.domi.furnace.api.worldgen.SpawnCategory.UNDERGROUND_WATER_CREATURE;
-            case AMBIENT -> org.domi.furnace.api.worldgen.SpawnCategory.AMBIENT;
-            case AXOLOTL -> org.domi.furnace.api.worldgen.SpawnCategory.AXOLOTLS;
-            default -> throw new IllegalArgumentException("SpawnCategory." + c + " are not supported");
-        };
+        return org.domi.furnace.compat.paper.WorldEnums.spawnCategory(c);
     }
 
     @Override
@@ -1155,31 +1137,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     /** CraftRegionAccessor#generateTree 의 TreeType → TreeFeatures 표(CHORUS_PLANT 는 따로). 플러그인 월드는 늘 "보통 월드"라 균류는 planted. */
     public static String treeFeature(org.bukkit.TreeType type) {   // 호환 모듈 전용(시험이 표를 확인한다)
-        return switch (type) {
-            case BIG_TREE -> "minecraft:fancy_oak";
-            case BIRCH -> "minecraft:birch";
-            case REDWOOD -> "minecraft:spruce";
-            case TALL_REDWOOD -> "minecraft:pine";
-            case JUNGLE -> "minecraft:mega_jungle_tree";
-            case SMALL_JUNGLE -> "minecraft:jungle_tree_no_vine";
-            case COCOA_TREE -> "minecraft:jungle_tree";
-            case JUNGLE_BUSH -> "minecraft:jungle_bush";
-            case RED_MUSHROOM -> "minecraft:huge_red_mushroom";
-            case BROWN_MUSHROOM -> "minecraft:huge_brown_mushroom";
-            case SWAMP -> "minecraft:swamp_oak";
-            case ACACIA -> "minecraft:acacia";
-            case DARK_OAK -> "minecraft:dark_oak";
-            case MEGA_REDWOOD -> "minecraft:mega_spruce";
-            case TALL_BIRCH -> "minecraft:super_birch_bees_0002";
-            case CHORUS_PLANT -> null;
-            case CRIMSON_FUNGUS -> "minecraft:crimson_fungus_planted";
-            case WARPED_FUNGUS -> "minecraft:warped_fungus_planted";
-            case AZALEA -> "minecraft:azalea_tree";
-            case MANGROVE -> "minecraft:mangrove";
-            case TALL_MANGROVE -> "minecraft:tall_mangrove";
-            case CHERRY -> "minecraft:cherry";
-            case TREE -> "minecraft:oak";
-        };
+        return org.domi.furnace.compat.paper.WorldEnums.treeFeature(type);
     }
 
     @Override
@@ -1502,13 +1460,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     @SuppressWarnings("removal")
     public int getHighestBlockYAt(int x, int z, com.destroystokyo.paper.HeightmapType heightmap) {
-        return getHighestBlockYAt(x, z, switch (heightmap) {
-            case ANY -> org.bukkit.HeightMap.WORLD_SURFACE;
-            case SOLID -> org.bukkit.HeightMap.OCEAN_FLOOR;
-            case SOLID_OR_LIQUID -> org.bukkit.HeightMap.MOTION_BLOCKING;
-            case SOLID_OR_LIQUID_NO_LEAVES -> org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES;
-            case LIGHT_BLOCKING -> throw new UnsupportedOperationException();
-        });
+        return getHighestBlockYAt(x, z, org.domi.furnace.compat.paper.WorldEnums.heightMap(heightmap));
     }
 
     @Override
