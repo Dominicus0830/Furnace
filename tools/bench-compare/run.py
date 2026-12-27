@@ -298,6 +298,8 @@ def align_configs(server, rundir, args):
         patch(g, r'(spark:\n\s+enable-immediately: false\n\s+enabled:) true', r'\1 false')
     if server == 'paper-tuned':
         patch(g, r'(^\s+worker-threads:).*$', r'\1 ' + str(len(cpu_list(args.server_cpus))))
+        # Furnace 는 Netty 기본값(코어 수의 2배)으로 네트워크 스레드를 쓴다 — 조절한 Paper 만 같은 수로 맞춰 그 차이가 얼마나 섞이는지 본다
+        patch(rundir / 'spigot.yml', r'(netty-threads:).*$', r'\1 ' + str(2 * len(cpu_list(args.server_cpus))))
     patch(rundir / 'spigot.yml', r'(max-tnt-per-tick:).*$', r'\1 0')
     patch(rundir / 'spigot.yml', r'(timeout-time:).*$', r'\1 600')
     patch(rundir / 'bukkit.yml', r'(connection-throttle:).*$', r'\1 -1')
