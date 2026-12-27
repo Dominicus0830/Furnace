@@ -123,6 +123,12 @@ public interface ChunkInternals {
      */
     default int noiseBiome(World world, int quartX, int quartY, int quartZ) { throw new UnsupportedOperationException("noiseBiome"); }
 
+    /** 플러그인이 바꾸기 전의 바닐라 바이옴 원천이 그 quart 칸에 정하는 바이옴 번호. */
+    default int vanillaNoiseBiome(World world, int quartX, int quartY, int quartZ) { throw new UnsupportedOperationException("vanillaNoiseBiome"); }
+
+    /** 바닐라 바이옴 원천이 낼 수 있는 바이옴 번호. */
+    default java.util.Set<Integer> vanillaBiomeIds(World world) { throw new UnsupportedOperationException("vanillaBiomeIds"); }
+
     /**
      * 하이트맵의 첫 빈 칸 y(바닐라 Heightmap.getFirstAvailable, 곧 가장 높은 해당 블록 y + 1).
      * heightmap 은 바닐라 직렬화 키(WORLD_SURFACE·OCEAN_FLOOR·MOTION_BLOCKING·MOTION_BLOCKING_NO_LEAVES)다.

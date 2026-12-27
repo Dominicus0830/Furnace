@@ -1249,6 +1249,9 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public org.bukkit.block.Biome getComputedBiome(int x, int y, int z) { return bukkitBiome(computedBiomeKey(x, y, z)); }
 
+    @Override
+    public org.bukkit.generator.BiomeProvider vanillaBiomeProvider() { return new org.domi.furnace.compat.paper.VanillaBiomeProvider(getName()); }
+
     /** 흔든 바이옴 키(CraftBlock 도 쓴다). */
     public String computedBiomeKey(int x, int y, int z) {
         return loading(x, z, () -> handle.computedBiomeNow(new BlockPos(x, y, z)), "computed biome");

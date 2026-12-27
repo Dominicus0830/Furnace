@@ -83,6 +83,23 @@ final class ChunkInternalsImpl implements ChunkInternals {
         return handle(world).handle().worldSource().noiseBiome(quartX, quartY, quartZ);
     }
 
+    private org.domi.furnace.server.world.gen.WorldSource vanillaSource(org.domi.furnace.api.world.World world) {
+        var source = handle(world).handle().worldSource();
+        return source instanceof org.domi.furnace.server.world.gen.NoiseWorldSource n ? n.vanillaBiomeSource() : source;
+    }
+
+    @Override
+    public int vanillaNoiseBiome(org.domi.furnace.api.world.World world, int quartX, int quartY, int quartZ) {
+        return vanillaSource(world).noiseBiome(quartX, quartY, quartZ);
+    }
+
+    @Override
+    public java.util.Set<Integer> vanillaBiomeIds(org.domi.furnace.api.world.World world) {
+        var source = vanillaSource(world);
+        if (source instanceof org.domi.furnace.server.world.gen.NoiseWorldSource n) return n.possibleBiomeIds();
+        return java.util.Set.of(source.noiseBiome(0, 0, 0));   // 평지·디버그: 바이옴 하나
+    }
+
     @Override
     public int minY(org.domi.furnace.api.world.World world) { return handle(world).handle().dimensionType().minY(); }
 
