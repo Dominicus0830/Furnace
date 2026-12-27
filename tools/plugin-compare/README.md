@@ -16,7 +16,8 @@ BOT_MODULES=../bot-test node compare.js scenarios/essentials.json \
   --plugins /path/plugins --out /tmp/cmp
 ```
 결과는 `/tmp/cmp/<시나리오>/` 의 `diff.txt`(차이), `paper.json`·`furnace.json`(원자료), `paper.log`·`furnace.log`(서버 로그).
-`--serial` 은 두 서버를 차례로 돌린다. `--port`(기본 25701)와 그다음 번호를 쓴다.
+`--serial` 은 두 서버를 차례로 돌린다. `--furnace` 를 빼면 Paper 쪽만 돌려 `paper.json`·`paper.log` 만 남긴다(각본 점검용).
+플러그인 jar 는 `python3 -I tools/compat/fetch-sample-plugins.py <폴더> 100 <판> --scenarios tools/plugin-compare/scenarios` 로 받으면 `<폴더>/by-slug` 에 각본 이름으로 놓인다. `--port`(기본 25701)와 그다음 번호를 쓴다.
 
 ## 시나리오
 ```json
