@@ -11,9 +11,18 @@ import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.item.ItemTools;
+import org.domi.furnace.server.config.PaperSettingsFixtures;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class WrittenBookResolveTest {
+    @BeforeEach
+    void resolveSelectors() { PaperSettingsFixtures.install("item-validation.resolve-selectors-in-books", "true"); }
+
+    @AfterEach
+    void restoreSettings() { org.domi.furnace.server.config.PaperSettings.install(null); }
+
     static final class Lvl extends BlockPlacementTest.TestLevel {
         boolean fail;
         @Override protected LevelServices services() {
@@ -51,6 +60,17 @@ class WrittenBookResolveTest {
         u.hands[0] = b;
         ItemUse.useItem(level, u, 0);
         assertSame(b, u.hands[0]);
+    }
+
+    @Test
+    void byDefaultSelectorsStayUnresolved() {
+        org.domi.furnace.server.config.PaperSettings.install(null);
+        Lvl level = new Lvl();
+        ItemUseTest.User u = new ItemUseTest.User();
+        ItemStack b = book(false, "{\"selector\":\"@p\"}");
+        u.hands[0] = b;
+        ItemUse.useItem(level, u, 0);
+        assertSame(b, u.hands[0], "Paper 기본: 풀지도 표시하지도 않는다");
     }
 
     @Test

@@ -122,7 +122,7 @@ class PlayerAdmitEventTest {
         });
         on(PlayerQuitEvent.class, e -> seen.add("quit"));
         try (TestClient c = hello("Guest")) {
-            assertTrue(Types.readString(c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT), 262144).contains("multiplayer.disconnect.server_full"));
+            assertTrue(Types.readString(c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT), 262144).contains("The server is full!"));
         }
         try (TestClient c = hello("Nope")) {
             assertTrue(Types.readString(c.await(PacketIds.LOGIN_CLIENTBOUND_LOGIN_DISCONNECT), 262144).contains("not today"), "로그인 단계의 끊기 패킷으로 알린다");

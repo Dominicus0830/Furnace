@@ -136,9 +136,9 @@ class PreLoginEventsTest {
         assertTrue(refusal("Alex").contains("members only"), "화이트리스트가 꺼져 있어도 막을 수 있다");
         core.lists().setUsingWhiteList(true);
         act[0] = e -> {};
-        assertTrue(refusal("Alex").contains("multiplayer.disconnect.not_whitelisted"));
+        assertTrue(refusal("Alex").contains("You are not whitelisted on this server!"));
         act[0] = e -> e.kickMessage(null);
-        assertTrue(refusal("Alex").contains("multiplayer.disconnect.not_whitelisted"), "문구를 비우면 기본 문구");
+        assertTrue(refusal("Alex").contains("You are not whitelisted on this server!"), "문구를 비우면 기본 문구");
         act[0] = e -> e.setWhitelisted(true);
         try (TestClient c = hello("Alex")) {
             c.await(PacketIds.LOGIN_CLIENTBOUND_GAME_PROFILE);

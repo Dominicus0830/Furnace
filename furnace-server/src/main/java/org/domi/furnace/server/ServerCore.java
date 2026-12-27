@@ -1352,6 +1352,11 @@ public final class ServerCore {
         return scheduler.global() instanceof org.domi.furnace.server.sched.GlobalThread g ? g.thread() : null;
     }
 
+    private final java.util.List<Runnable> globalTickTasks = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** 전역 틱마다 부를 일(호환 계층의 설정 값 맞추기). */
+    public void onGlobalTick(Runnable task) { globalTickTasks.add(task); }
+
     public void scheduledTick() {
         long t0 = System.nanoTime();
         globalBeat = t0;   // 워치독이 보는 전역 틱 박동
@@ -1361,6 +1366,9 @@ public final class ServerCore {
         try {
             sampleActiveTps(t0);
             if (events().hasSubscribers(org.domi.furnace.api.event.server.ServerTickStartEvent.class)) events().call(new org.domi.furnace.api.event.server.ServerTickStartEvent(tickNo));
+            for (Runnable task : globalTickTasks) {
+                try { task.run(); } catch (RuntimeException e) { log.debug("전역 틱 작업 오류", e); }
+            }
             scheduledTick0();
         } finally {
             long took = System.nanoTime() - t0;
