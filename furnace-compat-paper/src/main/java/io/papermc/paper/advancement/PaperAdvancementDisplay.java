@@ -16,10 +16,13 @@ import org.domi.furnace.compat.paper.CompatItems;
 public final class PaperAdvancementDisplay implements AdvancementDisplay {
 
     private final net.minecraft.advancements.DisplayInfo info;
+    private final java.util.function.Supplier<net.minecraft.advancements.DisplayInfo> nms;
     private volatile Advancements.Display display;
 
-    public PaperAdvancementDisplay(Advancements.Display handle) {
+    /** 서버 과제의 표시 정보. {@code nms} 는 같은 과제의 바닐라 표시 정보를 {@link #handle()} 이 불릴 때 찾는다. */
+    public PaperAdvancementDisplay(Advancements.Display handle, java.util.function.Supplier<net.minecraft.advancements.DisplayInfo> nms) {
         this.info = null;
+        this.nms = java.util.Objects.requireNonNull(nms, "nms");
         this.display = java.util.Objects.requireNonNull(handle, "handle");
     }
 
@@ -29,6 +32,7 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
      */
     public PaperAdvancementDisplay(net.minecraft.advancements.DisplayInfo info) {
         this.info = java.util.Objects.requireNonNull(info, "info");
+        this.nms = null;
     }
 
     /** 표시 정보(서버 값 또는 바닐라 DisplayInfo 를 옮긴 값). */
@@ -38,11 +42,8 @@ public final class PaperAdvancementDisplay implements AdvancementDisplay {
         return d;
     }
 
-    /** Paper {@code handle()}: 쥔 바닐라 표시 정보. 서버 값으로 만든 객체는 바닐라 객체가 없다(빈 값을 주지 않고 알린다). */
-    public net.minecraft.advancements.DisplayInfo handle() {
-        if (info == null) throw org.domi.furnace.compat.nms.NmsShell.unsupported("io.papermc.paper.advancement.PaperAdvancementDisplay#handle()Lnet/minecraft/advancements/DisplayInfo;");
-        return info;
-    }
+    /** Paper {@code handle()}: 쥔 바닐라 표시 정보(서버 과제면 NMS 과제 목록에 있는 같은 과제의 것). */
+    public net.minecraft.advancements.DisplayInfo handle() { return info != null ? info : nms.get(); }
 
     private static Advancements.Display convert(net.minecraft.advancements.DisplayInfo info) {
         return new Advancements.Display(

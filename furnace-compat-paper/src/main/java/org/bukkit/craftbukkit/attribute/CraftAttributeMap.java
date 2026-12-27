@@ -30,15 +30,42 @@ public class CraftAttributeMap implements org.bukkit.attribute.Attributable {
             Map.entry("generic.armorToughness", "generic.armor_toughness"));
 
     private final org.bukkit.attribute.Attributable owner;
+    /** 플러그인이 건넨 NMS 속성 지도(Paper 생성자). 엔티티의 것이면 null. */
+    private final net.minecraft.world.entity.ai.attributes.AttributeMap handle;
 
     /** 그 엔티티의 속성 지도. */
-    public CraftAttributeMap(org.bukkit.attribute.Attributable owner) { this.owner = owner; }
+    public CraftAttributeMap(org.bukkit.attribute.Attributable owner) {
+        this.owner = owner;
+        this.handle = null;
+    }
+
+    /** Paper 생성자: NMS 속성 지도를 그대로 감싼다. */
+    public CraftAttributeMap(net.minecraft.world.entity.ai.attributes.AttributeMap handle) {
+        this.owner = null;
+        this.handle = handle;
+    }
 
     @Override
-    public org.bukkit.attribute.AttributeInstance getAttribute(Attribute attribute) { return owner.getAttribute(attribute); }
+    public org.bukkit.attribute.AttributeInstance getAttribute(Attribute attribute) {
+        if (handle == null) return owner.getAttribute(attribute);
+        com.google.common.base.Preconditions.checkArgument(attribute != null, "attribute");
+        var nms = handle.getInstance(nms(attribute));
+        return nms == null ? null : new CraftAttributeInstance(nms, attribute);
+    }
 
     @Override
-    public void registerAttribute(Attribute attribute) { owner.registerAttribute(attribute); }
+    public void registerAttribute(Attribute attribute) {
+        if (handle == null) {
+            owner.registerAttribute(attribute);
+            return;
+        }
+        com.google.common.base.Preconditions.checkArgument(attribute != null, "attribute");
+        handle.registerAttribute(nms(attribute));
+    }
+
+    private static net.minecraft.world.entity.ai.attributes.Attribute nms(Attribute attribute) {
+        return net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.get(CraftNamespacedKey.toMinecraft(attribute.getKey()));
+    }
 
     /** 지금 이름으로. 고친 뒤에도 대문자·공백이 있으면(키가 될 수 없으면) null. */
     public static String convertIfNeeded(String nms) {

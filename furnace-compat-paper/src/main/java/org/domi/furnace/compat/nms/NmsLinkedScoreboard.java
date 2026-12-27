@@ -43,6 +43,23 @@ public final class NmsLinkedScoreboard extends ServerScoreboard {
     final ScoreboardInternals.Board board;
 
     /** 서버 점수판에 이어진 NMS 객체의 서버 손잡이. 플러그인이 따로 만든 객체는 서버에 없으니 거절한다. */
+    /** Paper CraftScoreboardManager.setPlayerBoard 의 화면 바꾸기: 예전 표시 칸 0~2 의 목표와 팀을 지우고 새 점수판 전부를 보낸다. */
+    public static void swapView(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.scores.Scoreboard from, net.minecraft.world.scores.Scoreboard to) {
+        java.util.Set<Objective> removed = new java.util.HashSet<>();
+        for (int i = 0; i < 3; i++) {
+            Objective o = from.getDisplayObjective(i);
+            if (o != null && removed.add(o)) player.connection.send(NmsShellCalls.construct(
+                    net.minecraft.network.protocol.game.ClientboundSetObjectivePacket.class, java.lang.invoke.MethodType.methodType(void.class, Objective.class, int.class), o, 1));
+        }
+        for (PlayerTeam team : from.getPlayerTeams()) {
+            var packet = net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket.class;
+            player.connection.send((net.minecraft.network.protocol.Packet<?>) NmsShellCalls.invokeStatic(packet, "createRemovePacket", java.lang.invoke.MethodType.methodType(packet, PlayerTeam.class), team));
+        }
+        NmsShellCalls.invoke(net.minecraft.server.players.PlayerList.class, "updateEntireScoreboard",
+                java.lang.invoke.MethodType.methodType(void.class, ServerScoreboard.class, net.minecraft.server.level.ServerPlayer.class),
+                MinecraftServer.getServer().getPlayerList(), to, player);
+    }
+
     public static ScoreboardInternals.Board handleOf(net.minecraft.world.scores.Scoreboard scoreboard) {
         if (scoreboard instanceof NmsLinkedScoreboard x) return x.board;
         throw new UnsupportedNmsCall("CraftScoreboard#<init>", "only a scoreboard taken from the server can be wrapped");

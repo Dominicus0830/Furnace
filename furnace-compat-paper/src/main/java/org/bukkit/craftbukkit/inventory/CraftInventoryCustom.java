@@ -105,7 +105,7 @@ public class CraftInventoryCustom extends CraftInventory {
             case ENCHANTING -> MenuType.ENCHANTING;
             case BREWING -> MenuType.BREWING;
             case ANVIL -> MenuType.ANVIL;
-            case SMITHING -> MenuType.SMITHING;
+            case SMITHING, SMITHING_NEW -> MenuType.SMITHING;
             case BEACON -> MenuType.BEACON;
             case LOOM -> MenuType.LOOM;
             case CARTOGRAPHY -> MenuType.CARTOGRAPHY;

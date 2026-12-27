@@ -12,6 +12,9 @@ public class HandlerList {
 
     private static final List<HandlerList> ALL = new CopyOnWriteArrayList<>();
 
+    /** Paper: 처리기 목록을 만든 이벤트 클래스 이름들(/paper dumplisteners 가 이름으로 읽는다). */
+    private static final java.util.Set<String> EVENT_TYPES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private final EnumMap<EventPriority, ArrayList<RegisteredListener>> handlerslots = new EnumMap<>(EventPriority.class);
     private volatile RegisteredListener[] handlers;
     /** 지금 등록돼 있는 처리기(객체 동일성) — 이벤트 다리가 "그 사이 해제됐는가"를 목록 훑기 없이 본다. */
@@ -22,6 +25,10 @@ public class HandlerList {
 
     public HandlerList() {
         for (EventPriority p : EventPriority.values()) handlerslots.put(p, new ArrayList<>());
+        // Paper 와 같다: 목록은 이벤트 클래스의 정적 초기화에서 만들어지니, 부른 쪽에서 가장 가까운 이벤트 클래스가 이 목록의 주인이다
+        StackWalker.getInstance(java.util.EnumSet.of(StackWalker.Option.RETAIN_CLASS_REFERENCE), 4)
+                .walk(s -> s.map(StackWalker.StackFrame::getDeclaringClass).filter(Event.class::isAssignableFrom).findFirst())
+                .ifPresent(c -> EVENT_TYPES.add(c.getName()));
         ALL.add(this);
     }
 

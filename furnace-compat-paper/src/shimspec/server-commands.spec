@@ -285,13 +285,31 @@ ref net.minecraft.server.dedicated.DedicatedServerSettings
   getProperties
 # 관리자·차단·IP 차단·허용 목록(2026-12-17): PlayerList 목록 필드가 서버 목록을 비추는 Paper 목록 객체를 준다(NmsStoredLists).
 ref net.minecraft.server.players.StoredUserEntry
+  getUser
 ref net.minecraft.server.players.StoredUserList
+  add
+  get
+  remove(Ljava/lang/Object;)V
+  getUserList
+  getEntries
   load()V
   save()V
   getFile()Ljava/io/File;
 ref net.minecraft.server.players.ServerOpList
 ref net.minecraft.server.players.UserBanList
+  isBanned
 ref net.minecraft.server.players.IpBanList
+  isBanned(Ljava/lang/String;)Z
+# 차단 목록 한 줄(CraftIpBanEntry·CraftProfileBanEntry 의 Paper 생성자, 12-27)
+ref net.minecraft.server.players.BanListEntry
+  getCreated
+  getSource
+  getExpires
+  getReason
+ref net.minecraft.server.players.IpBanListEntry
+  <init>(Ljava/lang/String;Ljava/util/Date;Ljava/lang/String;Ljava/util/Date;Ljava/lang/String;)V
+ref net.minecraft.server.players.UserBanListEntry
+  <init>(Lcom/mojang/authlib/GameProfile;Ljava/util/Date;Ljava/lang/String;Ljava/util/Date;Ljava/lang/String;)V
 ref net.minecraft.server.players.UserWhiteList
 # 접속 검사(2026-12-23): PlayerList.canPlayerLogin 이 읽는 연결과 거절할 때 부르는 끊기. 생성자(2026-12-24)는 접속이 로그인 단계에 들어설 때 Connection 이 쓴다
 class net.minecraft.server.network.ServerLoginPacketListenerImpl

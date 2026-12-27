@@ -14,7 +14,12 @@ public class CraftResultInventory extends CraftInventory {
 
     /** Paper: 플러그인이 만든 재료 칸과 결과 칸. */
     public CraftResultInventory(net.minecraft.world.Container inventory, net.minecraft.world.Container resultInventory) {
-        this(new org.domi.furnace.compat.nms.NmsContainerInventory(inventory, resultInventory), org.bukkit.event.inventory.InventoryType.CHEST, inventory::getOwner);
+        this(inventory, resultInventory, org.bukkit.event.inventory.InventoryType.CHEST);
+    }
+
+    /** 위와 같되 창 종류를 정한다(Paper getType 은 하위 클래스를 보고 정한다). */
+    protected CraftResultInventory(net.minecraft.world.Container inventory, net.minecraft.world.Container resultInventory, org.bukkit.event.inventory.InventoryType type) {
+        this(new org.domi.furnace.compat.nms.NmsContainerInventory(inventory, resultInventory), type, inventory::getOwner);
     }
 
     /** Paper: 재료 칸만(결과 칸 — 맨 뒤 — 은 다른 컨테이너). */

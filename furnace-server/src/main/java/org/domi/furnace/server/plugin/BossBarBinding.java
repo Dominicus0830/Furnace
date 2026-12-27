@@ -10,11 +10,12 @@ final class BossBarBinding implements BossBar.Listener {
 
     private final Player p;
     private final BossBar bar;
-    private final UUID uuid = UUID.randomUUID();
+    private final UUID uuid;
 
     BossBarBinding(Player p, BossBar bar) {
         this.p = p;
         this.bar = bar;
+        this.uuid = bar.uuid();   // 바닐라 ServerBossEvent 처럼 막대마다 하나
     }
 
     private static int flags(BossBar bar) {

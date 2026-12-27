@@ -28,6 +28,19 @@ public final class NmsBeehive {
 
     private NmsBeehive() {}
 
+    /** Paper {@code CapturedBlockState.checkTreeBlockHack} 의 몸통: 그 칸이 벌집이면 새 벌 2~3 마리를 넣는다. */
+    public static void fillFromTree(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var random = level.getRandom();
+        if (!(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BeehiveBlockEntity hive)) return;
+        int count = 2 + random.nextInt(2);
+        for (int i = 0; i < count; i++) {
+            var bee = new net.minecraft.world.entity.animal.Bee(net.minecraft.world.entity.EntityType.BEE, level);
+            NmsShellCalls.invoke(net.minecraft.world.level.block.entity.BeehiveBlockEntity.class, "addOccupantWithPresetTicks",
+                    java.lang.invoke.MethodType.methodType(void.class, net.minecraft.world.entity.Entity.class, boolean.class, int.class),
+                    hive, bee, false, random.nextInt(599));
+        }
+    }
+
     private static final String STORED = "BeehiveBlockEntity#stored";
 
     /** 서버 벌 → 묶인 Paper BeeData(서버 벌이 버려지면 같이 사라진다). */
