@@ -44,6 +44,14 @@ class CraftServerSideMembersTest {
             call(bans, bans.getClass(), "pardon", new Class<?>[] {com.mojang.authlib.GameProfile.class}, profile);
             assertNull(bans.getBanEntry(profile));
 
+            var world = (org.bukkit.craftbukkit.CraftWorld) p.getWorld();
+            assertSame(Compat.blockMetadata(), world.getBlockMetadata());
+            assertEquals(p.getListeningPluginChannels(), world.getListeningPluginChannels());
+            var view = p.openInventory(org.bukkit.Bukkit.createInventory(null, 9));
+            var craftView = (org.bukkit.craftbukkit.inventory.CraftInventoryView) view;
+            assertTrue(craftView.isInTop(8));
+            assertFalse(craftView.isInTop(9));
+
             var offline = craft.getOfflinePlayer(UUID.randomUUID());
             assertSame(craft, call(offline, "getServer"));
             assertNull(call(offline, "getData"));   // 저장 파일이 없는 플레이어

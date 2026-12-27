@@ -29,6 +29,24 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     /** 호환 모듈 전용(Compat 캐시가 만든다). */
     public CraftWorld(org.domi.furnace.api.world.World handle) { this.handle = handle; }
 
+    /** Paper {@code getBlockMetadata}: 블록 메타데이터 저장소({@code CraftBlock} 이 쓰는 것과 같은 객체). */
+    public org.bukkit.craftbukkit.metadata.BlockMetadataStore getBlockMetadata() { return Compat.blockMetadata(); }
+
+    /** 이 월드의 플레이어 모두에게 보낸다(Paper 와 같이 검사 뒤 {@code Player#sendPluginMessage}). */
+    @Override
+    public void sendPluginMessage(org.bukkit.plugin.Plugin source, String channel, byte[] message) {
+        org.bukkit.plugin.messaging.StandardMessenger.validatePluginMessage(Compat.messenger(), source, channel, message);
+        for (org.bukkit.entity.Player player : getPlayers()) player.sendPluginMessage(source, channel, message);
+    }
+
+    /** 이 월드 플레이어들이 알린 채널의 합. */
+    @Override
+    public java.util.Set<String> getListeningPluginChannels() {
+        java.util.Set<String> result = new java.util.HashSet<>();
+        for (org.bukkit.entity.Player player : getPlayers()) result.addAll(player.getListeningPluginChannels());
+        return result;
+    }
+
     private volatile org.bukkit.persistence.PersistentDataContainer pdc;
 
     @Override
