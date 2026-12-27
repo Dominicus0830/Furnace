@@ -41,8 +41,16 @@ public final class CompatInventories {
 
     /** 창 종류별 위쪽 인벤토리가 이벤트에서 받는 값: 제작 레시피·결과 칸 쓰기, 모루 상태, 마법 부여 제안. */
     record Extras(EventInventories.CompatRecipe recipe, boolean resultWritable, ItemStack resultOverride, EventInventories.AnvilState anvil,
-                  org.bukkit.enchantments.EnchantmentOffer[] offers) {
-        static final Extras NONE = new Extras(null, false, null, null, null);
+                  org.bukkit.enchantments.EnchantmentOffer[] offers, org.domi.furnace.api.inventory.Inventory live) {
+        static final Extras NONE = new Extras(null, false, null, null, null, null);
+
+        Extras(EventInventories.CompatRecipe recipe, boolean resultWritable, ItemStack resultOverride, EventInventories.AnvilState anvil,
+               org.bukkit.enchantments.EnchantmentOffer[] offers) {
+            this(recipe, resultWritable, resultOverride, anvil, offers, null);
+        }
+
+        /** 창이 붙기 전(InventoryOpenEvent)에 쓸 칸. */
+        static Extras opening(org.domi.furnace.api.inventory.Inventory live) { return new Extras(null, false, null, null, null, live); }
     }
 
     static CraftInventoryView view(org.domi.furnace.api.entity.Player fp, InventorySnapshot snap, org.domi.furnace.api.menu.Menu menu, ItemStack cursor,
@@ -64,7 +72,7 @@ public final class CompatInventories {
                                                  Extras extras, org.domi.furnace.api.inventory.MerchantLink merchant) {
         java.util.function.IntPredicate writable = extras.resultWritable() ? i -> i == 0 : i -> false;
         // 제작 창의 2×2·3×3 사본처럼 내용을 아는 이벤트 창은, 사본에 못 쓰는 칸을 지금 창에 쓴다
-        var cells = live != null ? live : SnapshotInventory.slots(key, contents, top, writable, () -> liveTop(p, key));
+        var cells = live != null ? live : SnapshotInventory.slots(key, contents, top, writable, extras.live() != null ? extras::live : () -> liveTop(p, key));
         var plain = new org.bukkit.craftbukkit.inventory.CraftInventory(cells, type, () -> null);   // 종류별 클래스가 없는 창 — Paper 처럼 CraftInventory 그대로
         org.bukkit.inventory.Inventory topInventory = switch (type) {
             case MERCHANT -> null;

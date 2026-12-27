@@ -89,6 +89,13 @@ class StorageMenuSafetyTest {
                         }
                     }
                 }
+                @EventHandler public void open(InventoryOpenEvent e) {
+                    if (e.getInventory() == a || e.getInventory() == b) return;
+                    try {
+                        e.getInventory().setItem(7, new ItemStack(Material.EMERALD, 3));   // 열릴 때 상자를 채우는 플러그인
+                        log("filled=" + e.getInventory().getItem(7).getAmount());
+                    } catch (Throwable t) { MenuProbe.failure = t; }
+                }
                 @EventHandler public void drag(InventoryDragEvent e) {
                     if (e.getInventory() != a && e.getInventory() != b) return;
                     log("drag=" + e.getRawSlots());
@@ -154,6 +161,7 @@ class StorageMenuSafetyTest {
             server.tick(2);
             tp.command("gui chest"); tp.sync(); server.tick(5); tp.sync();
             assertNull(MenuProbe.failure);
+            assertTrue(MenuProbe.LOG.contains("filled=3"), MenuProbe.LOG.toString());
             click(tp, 13, 0, 0);
             server.tick(2);
             tp.sync();

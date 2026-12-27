@@ -752,7 +752,7 @@ final class Mappings {
                 });
         EventBridge.reg(org.domi.furnace.api.event.inventory.InventoryOpenEvent.class, org.bukkit.event.inventory.InventoryOpenEvent.class,
                 f -> new org.bukkit.event.inventory.InventoryOpenEvent(CompatInventories.eventView(f.player(), () -> CompatInventories.view(f.player(), f.inventory(), f.menu(),
-                        org.domi.furnace.api.item.ItemStack.EMPTY))),
+                        org.domi.furnace.api.item.ItemStack.EMPTY, CompatInventories.Extras.opening(f.openingTop())))),
                 (f, b) -> f.titleOverride(b.titleOverride() == null ? null : AdventureBridge.text(b.titleOverride())));   // Paper 제목 덮개
         EventBridge.reg(org.domi.furnace.api.event.inventory.TradeSelectEvent.class, org.bukkit.event.inventory.TradeSelectEvent.class,
                 f -> new org.bukkit.event.inventory.TradeSelectEvent(CompatInventories.view(f.player(), f.inventory(), null,

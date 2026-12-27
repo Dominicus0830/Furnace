@@ -1388,7 +1388,10 @@ public final class PluginGameEvents implements GameEvents {
     @Override
     public org.domi.furnace.api.text.Text inventoryOpen(Player p, AbstractContainerMenu menu, org.domi.furnace.api.text.Text title) {
         if (!wInventoryOpen.on()) return title;
-        var e = bus().call(new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu)));
+        var event = new InventoryOpenEvent(host.player(p), snap(menu), pluginMenu(menu));
+        int top = menu.slots.size() - 36;   // 아래 36칸은 여는 사람의 인벤토리
+        if (top > 0 && pluginMenu(menu) == null) event.openingTop(new OpeningTopInventory(menu, top, items()));
+        var e = bus().call(event);
         if (e.isCancelled()) return null;
         return e.titleOverride() != null ? e.titleOverride() : title;
     }
