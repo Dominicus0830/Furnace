@@ -99,6 +99,26 @@ class ChunkColumnImportSectionTest {
         assertTrue(col.sectionForRead(7).maybeDangerous(danger), "칸 쓰기로 선인장이 생겼다");
     }
 
+    /** 무작위 틱이 칸을 읽지 않고 넘기는 덩어리 비트도 들여오기·칸 쓰기 뒤 새 블록을 따른다. */
+    @Test
+    void randomTickCellsFollowNewBlocks() {
+        org.domi.furnace.server.block.BlockBehaviors.ofBlock(0);   // 무작위 틱 표를 섹션에 건다
+        ChunkColumn col = column();
+        int grass = Blocks.get().defaultState("minecraft:grass_block");
+        assertEquals(0L, col.randomTickCells(7));
+        assertTrue(col.randomTickCellsKnown(7), "기억한 답");
+        int[] states = new int[4096];
+        states[cell(2, 5, 3)] = grass;
+        col.importSection(7, states, null, null);
+        assertFalse(col.randomTickCellsKnown(7), "통째로 바뀌면 모름");
+        assertEquals(ChunkSection.tickCell(cell(2, 5, 3)), col.randomTickCells(7), "들여온 잔디");
+        col.setBlock(9, col.minY() + 7 * 16 + 14, 1, grass);
+        assertTrue(col.randomTickCellsKnown(7));
+        assertEquals(ChunkSection.tickCell(cell(2, 5, 3)) | ChunkSection.tickCell(cell(9, 14, 1)), col.randomTickCells(7), "칸 쓰기로 생긴 잔디");
+        col.importSection(7, new int[4096], null, null);
+        assertEquals(0L, col.randomTickCells(7), "다시 비었다");
+    }
+
     /** 블록과 개수를 함께 들여오면 개수는 넘긴 값(FAWE 가 필드에 둔 값 — 음수 포함). */
     @Test
     void statesWithCountsTakeGivenCounts() {
