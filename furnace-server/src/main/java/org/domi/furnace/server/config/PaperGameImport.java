@@ -282,6 +282,7 @@ final class PaperGameImport {
                 {"display", "display"}, {"other", "other"}}) same("entities.tracking-range-y." + m[0], "entity-tracking-range.y-" + m[1]);
         altItems();
         behaviours();
+        featureSeeds();
         growthAndTimers();
         saveLimits();
         environment();
@@ -323,6 +324,20 @@ final class PaperGameImport {
     }
 
     /** door-breaking-difficulty.&lt;몹> 목록 → 가장 낮은 난이도 하나. 바닐라와 같은 몹은 적지 않는다. */
+    /** paper feature-seeds.features(configured feature 이름: 씨앗) → seeds.features. */
+    private void featureSeeds() {
+        ConfigSection d = a.docs.get(PAPER);
+        ConfigSection features = d == null ? null : d.getSection("feature-seeds.features");
+        if (features == null) return;
+        StringBuilder out = new StringBuilder();
+        for (String name : features.keys(false)) {
+            if (!(a.val(PAPER, "feature-seeds.features." + name) instanceof Number n)) continue;
+            if (!out.isEmpty()) out.append(',');
+            out.append(name).append('=').append(n.longValue());
+        }
+        if (!out.isEmpty()) put(PAPER, "feature-seeds.features", out.toString(), GameKeys.FEATURE_SEEDS, null, null, out.toString(), null, null);
+    }
+
     private void doorBreaking(String base) {
         ConfigSection d = a.docs.get(PAPER);
         ConfigSection types = d == null ? null : d.getSection(base);

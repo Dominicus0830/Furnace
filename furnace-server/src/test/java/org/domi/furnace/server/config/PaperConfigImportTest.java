@@ -712,6 +712,20 @@ class PaperConfigImportTest {
     }
 
     @Test
+    void paperFeatureSeedsGoToFurnaceYml(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-world-defaults.yml", """
+                feature-seeds:
+                  generate-random-seeds-for-all-features: false
+                  features:
+                    minecraft:ore_diamond: 12345
+                    ore_iron: -7
+                """);
+        PaperConfigImport.analyzeAndApply(dir, dir.resolve("furnace.properties"), dir.resolve("report.md"));
+        var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, w -> fail(w));
+        assertEquals("minecraft:ore_diamond=12345,ore_iron=-7", s.holder("world").get().text(GameKeys.FEATURE_SEEDS));
+    }
+
+    @Test
     void paperMobAndSpawnBehavioursGoToFurnaceYml(@TempDir Path dir) throws Exception {
         write(dir, "config/paper-world-defaults.yml", """
                 entities:
