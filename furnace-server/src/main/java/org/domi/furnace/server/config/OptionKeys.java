@@ -131,6 +131,8 @@ public final class OptionKeys {
             new Option(PaperSettings.FORCED_STATS, "text", ""),
             new Option(PaperSettings.ALT_LUCK, "ON/OFF", "false"),
             new Option(PaperSettings.MINIMUM_API, "text", "none"),
+            new Option(PaperSettings.TAB_COMPLETE, "ON/OFF", "true"),
+            new Option(PaperSettings.DISABLED_ADVANCEMENTS, "text", ""),
             new Option("confirm-interrupt", "ON/OFF", "false"),
             new Option("confirm-interrupt-seconds", "number", "5"),
             // 접속 방어(N2)
@@ -143,6 +145,7 @@ public final class OptionKeys {
             new Option("connection.bytes-burst", "number", "33554432"),
             new Option("limits.tab-spam", "number", "500"),
             new Option("limits.recipe-spam", "number", "20"),
+            new Option("limits.packet-overrides", "string", ""),
             new Option("limits.book.page-bytes", "number", "2560"),
             new Option("limits.book.total-percent", "number", "98"),
             new Option("limits.item.display-name", "number", "0"),

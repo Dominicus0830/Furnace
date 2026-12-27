@@ -462,6 +462,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         return false;
     }
 
+    private java.util.Map<Integer, TokenBucket> ruleBuckets;
+
+    /** limits.packet-overrides 의 그 패킷 제한. 넘었으면 거짓(kick 규칙이면 끊기까지 한다). */
+    private boolean allowedByRule(ChannelHandlerContext ctx, int packetId, ConnectionLimits.PacketRule rule) {
+        if (rule == null) return true;
+        if (ruleBuckets == null) ruleBuckets = new java.util.HashMap<>();
+        var bucket = ruleBuckets.computeIfAbsent(packetId, id -> new TokenBucket(Math.max(1, rule.rate() * rule.interval()), rule.rate()));
+        if (bucket.tryAcquire(1)) return true;
+        if (rule.kick()) {
+            log.warn(Lang.t("net.rate-exceeded", loggableAddress(ctx), state));
+            dropInput = handedOver;
+            kick(ctx, Text.text("Too many packets"), org.domi.furnace.api.net.QuitReason.ERRONEOUS_STATE);
+        }
+        return false;
+    }
+
     // 이벤트 루프 전용. 한도는 접속 설정에서 온다(0 = 끔)
     private TokenBucket byteBucket, tabBucket, recipeBucket;
     private boolean bookEdited;
@@ -571,6 +587,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** play 패킷: 플러그인 패킷 리스너(붙어 있으면)를 거친 뒤 처리한다 — 취소면 버리고, 바뀌었으면 바뀐 프레임을 처리한다. */
     private void dispatchPlay(ChannelHandlerContext ctx, int packetId, ByteBuf frame, boolean fromPlugin) {
+        var rules = limits().packetRules();
+        if (!fromPlugin && !rules.isEmpty() && !allowedByRule(ctx, packetId, rules.get(packetId))) return;
         PacketTap tap = ctx.channel().attr(PacketTap.KEY).get();
         if (tap == null) {
             handlePlay(ctx, packetId, frame);
@@ -2879,7 +2897,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             case PacketIds.PLAY_SERVERBOUND_COMMAND_SUGGESTION -> {
                 int transaction = Types.readVarInt(frame);
                 String text = Types.readString(frame, 32500);
-                if (allowSuggestion(ctx, text)) handleCommandSuggestion(transaction, text);
+                if (allowSuggestion(ctx, text) && org.domi.furnace.server.config.PaperSettings.current().tabComplete()) handleCommandSuggestion(transaction, text);
             }
             case PacketIds.PLAY_SERVERBOUND_EDIT_BOOK -> { // edit_book: 칸(VarInt), 쪽 목록(최대 200, 각 8192자), 제목(Optional, 128자) — 바닐라는 쪽을 앞의 100개만 쓴다
                 int slot = Types.readVarInt(frame);

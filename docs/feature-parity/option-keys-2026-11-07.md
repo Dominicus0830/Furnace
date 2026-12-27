@@ -143,6 +143,8 @@
 | `stats.forced-stats` | 글 | (빈 값) | 글자 | 접속할 때 덮는 통계. 예: minecraft:time_since_rest=0 (쉼표로 여러 개) |  |
 | `misc.use-alternative-luck-formula` | ON/OFF | false | true\|false | 전리품 행운 계산을 Paper 의 다른 식으로 한다 |  |
 | `minimum-api` | 글 | none | 글자 | 이보다 낮은 api-version 플러그인은 켜지 않는다(예: 1.13). none = 모두 켠다 |  |
+| `commands.tab-complete` | ON/OFF | true | true\|false | 명령 목록·자동완성을 접속자에게 보낸다(Spigot `commands.tab-complete`, 음수 = 끔) |  |
+| `advancements.disabled` | 글 | (빈 값) | 글자 | 읽지 않을 발전 과제: 이름·네임스페이스·`*`, 쉼표(Spigot `advancements.disabled`) |  |
 | `log-villager-deaths` | ON/OFF | true | true\|false | 주민 죽음 기록(spigot.yml) |  |
 | `log-named-deaths` | ON/OFF | true | true\|false | 이름 붙은 개체 죽음 기록(spigot.yml) |  |
 | `confirm-interrupt` | ON/OFF | false | true|false | 콘솔 Ctrl+C 를 두 번 눌러야 종료 |  |
@@ -154,6 +156,7 @@
 | `limits.use-window-ms` | 수 | 300 | 0~60000 | 이 밀리초 안에 온 우클릭 요청이 9개를 넘으면 버림(Paper `spam-limiter.incoming-packet-threshold`, 0 = 바닐라, 제한 없음) |  |
 | `limits.tab-spam` | 수 | 500 | 0~1000000 | 자동완성 요청을 모아 받아 주는 수, 1초에 20개씩 다시 참(Paper `spam-limiter.tab-spam-limit`, 0 = 바닐라). 관리자는 빼 준다 |  |
 | `limits.recipe-spam` | 수 | 20 | 0~1000000 | 조합법 놓기 요청을 모아 받아 주는 수, 1초에 20개씩 다시 참(Paper `spam-limiter.recipe-spam-limit`, 0 = 바닐라) |  |
+| `limits.packet-overrides` | 글 | 빈 값 | `이름=초당개수/초/drop·kick`, 쉼표 | 패킷 하나마다의 속도 제한(Paper `packet-limiter.overrides`) |  |
 | `limits.book.page-bytes` | 수 | 2560 | 0~1000000 | 고친 책의 크기를 재는 한 쪽 바이트(Paper `item-validation.book-size.page-max`, 0 = 바닐라) |  |
 | `limits.book.total-percent` | 수 | 98 | 30~100 | 쪽마다 더 허용하는 비율(Paper `item-validation.book-size.total-multiplier` 0.98) |  |
 | `connection.bytes-per-second` | 수 | 8388608 | 0 이상 | 접속 하나가 1초에 보낼 수 있는 바이트, 압축을 푼 뒤(0 = 바닐라, 제한 없음) |  |

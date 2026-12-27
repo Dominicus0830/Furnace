@@ -195,7 +195,9 @@ public final class FurnacePropertiesFile {
                 opt(PaperSettings.USER_CACHE_ON_STOP, ps.userCacheOnStopOnly(), "cfg.help.save-user-cache-on-stop-only"),
                 opt(PaperSettings.FORCED_STATS, ps.forcedStats(), "cfg.help.stats.forced-stats"),
                 opt(PaperSettings.ALT_LUCK, ps.alternativeLuck(), "cfg.help.misc.use-alternative-luck-formula"),
-                opt(PaperSettings.MINIMUM_API, ps.minimumApi(), "cfg.help.minimum-api")
+                opt(PaperSettings.MINIMUM_API, ps.minimumApi(), "cfg.help.minimum-api"),
+                opt(PaperSettings.TAB_COMPLETE, ps.tabComplete(), "cfg.help.commands.tab-complete"),
+                opt(PaperSettings.DISABLED_ADVANCEMENTS, ps.disabledAdvancements(), "cfg.help.advancements.disabled")
         )));
         s.add(new Section(text("cfg.section.proxy"), List.of(
                 opt("velocity-secret", d.velocitySecret(), "cfg.help.velocity-secret"),
@@ -298,6 +300,7 @@ public final class FurnacePropertiesFile {
         l.add(opt("limits.use-window-ms", c.useWindowMs(), "cfg.help.limits.use-window-ms"));
         l.add(opt("limits.tab-spam", c.tabSpam(), "cfg.help.limits.tab-spam"));
         l.add(opt("limits.recipe-spam", c.recipeSpam(), "cfg.help.limits.recipe-spam"));
+        l.add(opt("limits.packet-overrides", "", "cfg.help.limits.packet-overrides"));
         l.add(opt("limits.book.page-bytes", c.bookPageBytes(), "cfg.help.limits.book.page-bytes"));
         l.add(opt("limits.book.total-percent", c.bookTotalPercent(), "cfg.help.limits.book.total-percent"));
         l.add(opt("connection.bytes-per-second", c.bytesPerSecond(), "cfg.help.connection.bytes-per-second"));

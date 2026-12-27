@@ -775,6 +775,13 @@ public final class PaperConfigImport {
             number(SPIGOT, "settings.user-cache-size", PaperSettings.USER_CACHE_SIZE, d.userCacheSize(), 0, Integer.MAX_VALUE);
             flag(SPIGOT, "settings.save-user-cache-on-stop-only", PaperSettings.USER_CACHE_ON_STOP, d.userCacheOnStopOnly());
             forcedStats();
+            flag(SPIGOT, "commands.send-namespaced", "commands.send-namespaced", true);
+            Object tab = val(SPIGOT, "commands.tab-complete");
+            if (tab instanceof Number n) {
+                if (n.intValue() < 0) imp(SPIGOT, "commands.tab-complete", n, PaperSettings.TAB_COMPLETE, "false", Lang.t("paperimport.same-meaning"));
+                else keptDefault(SPIGOT, "commands.tab-complete", n, PaperSettings.TAB_COMPLETE, "true", Lang.t("paperimport.same-as-furnace-default"));
+            }
+            commaList(SPIGOT, "advancements.disabled", PaperSettings.DISABLED_ADVANCEMENTS, d.disabledAdvancements());
             flag(PAPER_GLOBAL, PaperSettings.ALT_LUCK, PaperSettings.ALT_LUCK, d.alternativeLuck());
         }
 
@@ -803,6 +810,44 @@ public final class PaperConfigImport {
                 out = out.replace("<" + TAG_NAMES.get(i) + ">", "&" + TAG_CODES.charAt(i)).replace("</" + TAG_NAMES.get(i) + ">", "&r");
             }
             return out.indexOf('<') < 0 ? out : null;
+        }
+
+        /** paper-global packet-limiter: overrides 의 패킷별 규칙 → limits.packet-overrides. Paper 기본 규칙 둘은 옮기지 않는다. */
+        private void packetOverrides() {
+            String all = "packet-limiter.all-packets.";
+            ConfigSection doc = docs.get(PAPER_GLOBAL);
+            if (doc == null) return;
+            if (packetRule(all, "KICK", 7.0, 500.0)) {
+                for (String leaf : new String[] {"action", "interval", "max-packet-rate"}) {
+                    Object v = val(PAPER_GLOBAL, all + leaf);
+                    if (v != null) keptDefault(PAPER_GLOBAL, all + leaf, v, "connection.play.packets-per-second", "200", Lang.t("paperimport.same-as-furnace-default"));
+                }
+            }
+            if (!(doc.get("packet-limiter.overrides") instanceof ConfigSection overrides)) return;
+            StringBuilder out = new StringBuilder();
+            for (String name : overrides.keys(false)) {
+                String base = "packet-limiter.overrides." + name + ".";
+                if (!(doc.get(base + "interval") instanceof Number interval && doc.get(base + "max-packet-rate") instanceof Number rate)
+                        || !(interval.doubleValue() > 0 && rate.doubleValue() > 0)
+                        || org.domi.furnace.server.net.ConnectionLimits.packetId(name) < 0) continue;   // 아래 packet-limiter 묶음이 직접 확인으로 남긴다
+                String action = "DROP".equalsIgnoreCase(String.valueOf(val(PAPER_GLOBAL, base + "action"))) ? "drop" : "kick";
+                val(PAPER_GLOBAL, base + "interval");
+                val(PAPER_GLOBAL, base + "max-packet-rate");
+                String rule = name + "=" + fmtNum(rate.doubleValue()) + "/" + fmtNum(interval.doubleValue()) + "/" + action;
+                if (name.equals("ServerboundPlaceRecipePacket") && packetRule(base, "DROP", 4.0, 5.0)) {
+                    keptDefault(PAPER_GLOBAL, base + "max-packet-rate", rate, "limits.packet-overrides", "", Lang.t("paperimport.place-recipe-default"));
+                    continue;
+                }
+                if (!out.isEmpty()) out.append(',');
+                out.append(rule);
+            }
+            if (!out.isEmpty()) imp(PAPER_GLOBAL, "packet-limiter.overrides", out.toString(), "limits.packet-overrides", out.toString(), Lang.t("paperimport.same-meaning"));
+        }
+
+        private boolean packetRule(String base, String action, double interval, double rate) {
+            ConfigSection doc = docs.get(PAPER_GLOBAL);
+            return doc.get(base + "interval") instanceof Number i && doc.get(base + "max-packet-rate") instanceof Number r
+                    && i.doubleValue() == interval && r.doubleValue() == rate && action.equalsIgnoreCase(String.valueOf(doc.get(base + "action")));
         }
 
         /** spigot.yml stats.forced-stats 칸(이름: 값) → "이름=값,…". */
@@ -895,6 +940,7 @@ public final class PaperConfigImport {
                         Lang.t("paperimport.chunk-loading-basic-player-max-chunk-send-rate"));
                 }
             }
+            packetOverrides();
             group(Kind.MANUAL, PAPER_GLOBAL, "packet-limiter", Lang.t("paperimport.packet-limiter"),
                     Lang.t("paperimport.packet-limiter-2"));
             useWindow();

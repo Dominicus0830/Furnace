@@ -665,6 +665,9 @@ class PaperConfigImportTest {
                   save-user-cache-on-stop-only: true
                 stats:
                   forced-stats: {"minecraft:jump": 3, "minecraft:damage_dealt": 0}
+                commands: {tab-complete: -1, send-namespaced: false}
+                advancements:
+                  disabled: ["minecraft:story/root", "custom"]
                 """);
         write(dir, "bukkit.yml", """
                 settings: {warn-on-overload: false, query-plugins: true, minimum-api: "1.16"}
@@ -682,11 +685,30 @@ class PaperConfigImportTest {
         assertEquals("minecraft:jump=3,minecraft:damage_dealt=0", w.get("stats.forced-stats"));
         assertEquals("false", w.get("warn-on-overload"));
         assertEquals("1.16", w.get("minimum-api"));
+        assertEquals("false", w.get("commands.tab-complete"));
+        assertEquals("false", w.get("commands.send-namespaced"));
+        assertEquals("minecraft:story/root,custom", w.get("advancements.disabled"));
         for (String kept : new String[] {"messages.kick.connection-throttle", "misc.compression-level", "netty-threads",
                 "commands.suggest-player-names-when-null-tab-completions", "query.plugins"}) {
             assertFalse(w.containsKey(kept), kept);
         }
         assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "messages.kick.flying-player"));
+    }
+
+    @Test
+    void paperPacketOverridesGoToProperties(@TempDir Path dir) throws Exception {
+        write(dir, "config/paper-global.yml", """
+                packet-limiter:
+                  all-packets: {action: KICK, interval: 7.0, max-packet-rate: 500.0}
+                  overrides:
+                    ServerboundPlaceRecipePacket: {action: DROP, interval: 4.0, max-packet-rate: 5.0}
+                    ServerboundCommandSuggestionPacket: {action: DROP, interval: 2.0, max-packet-rate: 10.0}
+                    ServerboundChatCommandPacket: {action: KICK, interval: 1.0, max-packet-rate: 3.5}
+                """);
+        Result r = run(dir, new Properties());
+        assertEquals("ServerboundCommandSuggestionPacket=10/2/drop,ServerboundChatCommandPacket=3.5/1/kick",
+                r.toWrite().get("limits.packet-overrides"));
+        assertTrue(of(r, Kind.MANUAL).isEmpty(), () -> of(r, Kind.MANUAL).toString());
     }
 
     @Test
