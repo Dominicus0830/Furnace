@@ -50,8 +50,6 @@ class CraftBridgeTest {
             "org/bukkit/craftbukkit/structure/CraftStructure", "org/bukkit/craftbukkit/advancement/CraftAdvancementDisplay",
             "org/bukkit/craftbukkit/boss/CraftBossBar",
             "org/bukkit/craftbukkit/generator/CraftChunkData",
-            "org/bukkit/craftbukkit/inventory/trim/CraftTrimMaterial",
-            "org/bukkit/craftbukkit/inventory/trim/CraftTrimPattern",
             "org/bukkit/craftbukkit/tag/CraftTag");
     /**
      * 던지는 몸통이 남아도 되는 자리(줄어들 목록이 아님): Craft 인터페이스 {@code CraftEnemy} 자기 선언 — 합치기가 추상 메서드에 던지는 몸통을 주지만,

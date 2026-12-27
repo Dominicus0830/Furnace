@@ -20,6 +20,11 @@ public class SimpleHelpMap implements HelpMap {
     private final Map<String, HelpTopic> helpTopics = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<Class<?>, HelpTopicFactory<?>> factories = new ConcurrentHashMap<>();
 
+    public SimpleHelpMap() {}
+
+    /** Paper SimpleHelpMap(server). */
+    public SimpleHelpMap(org.bukkit.craftbukkit.CraftServer server) {}
+
     @Override
     public synchronized HelpTopic getHelpTopic(String topicName) {
         if (topicName == null) return null;

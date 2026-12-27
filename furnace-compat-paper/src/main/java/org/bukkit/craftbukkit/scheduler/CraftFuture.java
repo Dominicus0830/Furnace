@@ -15,6 +15,10 @@ class CraftFuture<T> extends CraftTask implements Future<T> {
         this.result = result;
     }
 
+    /** Paper CraftFuture#cancel0: 도는 중이거나 끝났으면 false. */
+    @Override
+    boolean cancel0() { return result.cancel(false); }
+
     @Override
     public boolean cancel(boolean mayInterruptIfRunning) { return result.cancel(mayInterruptIfRunning); }
 

@@ -29,6 +29,9 @@ public final class CraftScoreboardManager implements ScoreboardManager {
         return CraftScoreboard.of(bridge().newBoard());
     }
 
+    /** Paper: 점수판을 통계·처치 점수가 오르는 목록에 올린다. Furnace 의 점수판은 만들 때 이미 올라 있다. */
+    public void registerScoreboardForVanilla(CraftScoreboard scoreboard) { Preconditions.checkArgument(scoreboard != null, "scoreboard cannot be null"); }
+
     /** 플레이어가 보는 점수판(따로 단 것이 없으면 주 점수판). */
     public CraftScoreboard getPlayerBoard(org.bukkit.craftbukkit.entity.CraftPlayer player) { return CraftScoreboard.of(bridge().playerBoard(player.getUniqueId())); }
 

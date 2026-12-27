@@ -63,6 +63,9 @@ public class CraftInventoryView extends InventoryView {
         return slot < 0 ? null : CraftItemStack.asCraftMirror(container.getSlot(slot).getItem());
     }
 
+    /** Paper {@code isInTop}: 그 칸 번호가 위쪽 인벤토리 안인가. */
+    public boolean isInTop(int rawSlot) { return rawSlot < top.getSize(); }
+
     @Override
     public Inventory getTopInventory() { return top; }
 

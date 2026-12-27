@@ -25,6 +25,15 @@ public class CraftEnchantment extends Enchantment {
         this.vanilla = vanilla;
     }
 
+    /** Paper CraftEnchantment(NMS 마법 부여). */
+    private CraftEnchantment(net.minecraft.world.item.enchantment.Enchantment handle) { this(vanillaOf(handle)); }
+
+    private static VanillaEnchantment vanillaOf(net.minecraft.world.item.enchantment.Enchantment handle) {
+        var key = org.domi.furnace.compat.nms.NmsEnchantments.registry().getKey(handle);
+        for (VanillaEnchantment v : VanillaEnchantment.values()) if (key != null && key.getPath().equals(v.name())) return v;
+        throw new IllegalStateException("no Bukkit enchantment for " + handle);
+    }
+
     /** Enchantment 의 정적 초기화가 한 번 부른다. */
     public static void registerVanilla() {
         for (VanillaEnchantment v : VanillaEnchantment.values()) Enchantment.registerEnchantment(new CraftEnchantment(v));

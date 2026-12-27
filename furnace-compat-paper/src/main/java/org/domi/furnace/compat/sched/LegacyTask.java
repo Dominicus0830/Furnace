@@ -21,6 +21,9 @@ public interface LegacyTask {
     /** 다음에 돌 스케줄러 틱. */
     long nextRunTick();
 
+    /** 다음에 돌 틱을 바꾼다(Paper CraftTask#setNextRun). 대기 중이면 새 차례로 다시 선다. */
+    void nextRunTick(long tick);
+
     /** 만든 때({@link System#nanoTime}). */
     long createdAtNanos();
 
