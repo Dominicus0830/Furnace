@@ -59,6 +59,15 @@ public final class GameKeys {
     /** 그 몹만의 상한(청크 289 칸당), -1 이면 묶음 상한만. */
     public static final GameKey SPAWN_MOB_LIMIT = integer(MOB_SPAWNING, "mob-limit", -1).range(-1, SpawnConfig.MAX_CAP).onlyBy(TypeScope.MOB).add();
 
+    // ------------------------------------------------------------------ chunk-mob-limit: 한 청크에 모이는 몹
+
+    private static final GameGroup CHUNK_LIMIT = group("chunk-mob-limit");
+
+    /** 한 청크에 몹이 이만큼 있으면 더 태어나지 않는다, -1 이면 제한 없음. */
+    public static final GameKey CHUNK_MOBS = integer(CHUNK_LIMIT, "all-mobs", -1).atLeast(-1).add();
+    /** 같은 종류의 몹이 이만큼 있으면 그 종류는 더 태어나지 않는다, -1 이면 제한 없음. */
+    public static final GameKey CHUNK_SAME_MOB = integer(CHUNK_LIMIT, "same-mob", -1).atLeast(-1).by(TypeScope.MOB).add();
+
     // ------------------------------------------------------------------ mob-despawn: 멀어진 몹이 사라지기
 
     private static final GameGroup MOB_DESPAWN = group("mob-despawn");

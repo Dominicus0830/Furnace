@@ -319,6 +319,7 @@ public final class NaturalSpawner {
                 }
                 if (chance < 100.0 && rnd.nextDouble() * 100.0 >= chance) continue;   // furnace.yml chance-percent(안 정했으면 난수를 쓰지 않는다)
                 if (state != null && !state.roomForType(data.type())) continue;
+                if (!ChunkMobLimit.hasRoom(level, data.type(), px, pz)) continue;
                 var pre = level.gameEvents().preCreatureSpawn(level.dimension(), x, y, z, data.type(), "NATURAL");   // Paper: 자리 검사보다 앞
                 if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.ABORT) return;
                 if (pre == org.domi.furnace.server.plugin.GameEvents.PreSpawn.SKIP) continue;

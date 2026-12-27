@@ -211,4 +211,29 @@ class SpawnPolicySpawnTest {
         for (int i = 0; i < 20000 && !skeleton.isRemoved(); i++) skeleton.checkDespawn();
         assertFalse(skeleton.isRemoved(), "-1 은 안 사라짐");
     }
+
+    @Test
+    void chunkMobLimitStopsNewMobsOnly() {
+        var level = configured(true, "chunk-mob-limit: {all-mobs: 3}\n");
+        spawn(level, null, false, true, 900);
+        for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) {
+            long n = level.entities().inChunk(cx, cz).stream().filter(e -> e instanceof Mob && e.vehicle() == null && !e.isVehicle()).count();
+            assertTrue(n <= 3, "청크 " + cx + "," + cz + ": " + n);
+        }
+        // 번식: 소가 둘인 청크에 same-mob 2 면 새끼가 태어나지 않고, 3 이면 태어난다
+        for (int limit = 2; limit <= 3; limit++) {
+            var farm = configured(false, "chunk-mob-limit: {by-mob: {cow: {same-mob: " + limit + "}}}\n");
+            Animal a = (Animal) Entities.create(farm, "minecraft:cow"), b = (Animal) Entities.create(farm, "minecraft:cow");
+            a.setPos(4.5, -60, 4.5);
+            b.setPos(5.5, -60, 4.5);
+            farm.addFreshEntity(a);
+            farm.addFreshEntity(b);
+            a.spawnChildFromBreeding(farm, b);
+            assertEquals(limit, count(farm.entities().tickSnapshot(), "minecraft:cow"));
+            // 직접 넣는 것(명령·플러그인·옮겨 온 몹)은 막지 않는다
+            Entity c = Entities.create(farm, "minecraft:cow");
+            c.setPos(6.5, -60, 4.5);
+            assertTrue(farm.addFreshEntity(c));
+        }
+    }
 }
