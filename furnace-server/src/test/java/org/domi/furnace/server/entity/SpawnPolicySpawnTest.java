@@ -28,6 +28,9 @@ class SpawnPolicySpawnTest {
         Player player;
         long day = 1000;
         boolean dark;
+        org.domi.furnace.server.config.game.GameValues game = org.domi.furnace.server.config.game.GameValues.DEFAULT;
+
+        @Override public org.domi.furnace.server.config.game.GameValues game() { return game; }
 
         @Override public int getSkyLight(Pos pos) { return dark ? 0 : super.getSkyLight(pos); }
         @Override public int getBlockLight(Pos pos) { return dark ? 0 : super.getBlockLight(pos); }
@@ -148,5 +151,64 @@ class SpawnPolicySpawnTest {
         // spawn-monsters=false 쪽도 같은 루프: 동물만 난다
         var nm = spawn(arena(true), new WorldSpawnPolicy(), true, false, 600);
         for (Entity e : nm) assertTrue(EntityMeta.category(e.type().name()).isFriendly(), e.type().name());
+    }
+
+    private static Arena configured(boolean night, String yaml) {
+        var level = arena(night);
+        level.game = org.domi.furnace.server.config.game.GameTest.values(yaml);
+        return level;
+    }
+
+    private static long count(List<Entity> mobs, String type) { return mobs.stream().filter(e -> e.type().name().equals(type)).count(); }
+
+    @Test
+    void gameSettingsLimitAndInterval() {
+        assertTrue(spawn(configured(false, "mob-spawning: {by-category: {creature: {limit: 0}}}\n"), null, true, false, 600).isEmpty(), "limit 0");
+        assertTrue(spawn(configured(false, "mob-spawning: {by-category: {creature: {interval-ticks: 0}}}\n"), null, true, false, 600).isEmpty(), "interval 0");
+        assertFalse(spawn(configured(false, "mob-spawning: {enabled: false, by-category: {creature: {limit: 0}}}\n"), null, true, false, 600).isEmpty(), "꺼진 묶음은 바닐라");
+        var plugin = new WorldSpawnPolicy();
+        plugin.setCap(MobCategory.CREATURE, 10);
+        assertFalse(spawn(configured(false, "mob-spawning: {by-category: {creature: {limit: 0}}}\n"), plugin, true, false, 600).isEmpty(), "플러그인 값이 이긴다");
+    }
+
+    @Test
+    void gameSettingsPerMobChanceAndLimit() {
+        var mobs = spawn(configured(true, "mob-spawning: {by-mob: {'*': {chance-percent: 0}, spider: {chance-percent: 100}}}\n"), null, false, true, 600);
+        assertFalse(mobs.isEmpty(), "거미는 난다");
+        // 거미 위 스켈레톤(마무리 때 태우는 기수)은 스폰 루프가 고른 것이 아니다
+        for (Entity e : mobs) if (e.vehicle() == null) assertEquals("minecraft:spider", e.type().name());
+        var limited = spawn(configured(true, "mob-spawning: {by-mob: {zombie: {mob-limit: 2}}}\n"), null, false, true, 900);
+        assertTrue(count(limited, "minecraft:zombie") <= 2, "좀비는 2마리까지: " + count(limited, "minecraft:zombie"));
+        assertTrue(limited.size() > 10, "다른 몬스터는 그대로 난다: " + limited.size());
+    }
+
+    @Test
+    void gameSettingsMinimumPlayerDistance() {
+        // 돌리는 청크는 플레이어에서 가장 멀어도 60칸 안이다
+        assertTrue(spawn(configured(true, "mob-spawning: {min-player-distance: 100}\n"), null, false, true, 300).isEmpty());
+        var level = configured(true, "mob-spawning: {min-player-distance: 4, min-spawn-point-distance: 0}\n");
+        var mobs = spawn(level, null, false, true, 600);
+        assertTrue(mobs.stream().anyMatch(e -> Math.hypot(e.x() - 8.5, e.z() - 8.5) < 24), "24칸 안에도 난다");
+    }
+
+    @Test
+    void gameSettingsDespawnDistances() {
+        var level = arena(false);
+        level.player.applyMove(8.5, -60, 8.5, 0, 0, true);
+        Mob z = (Mob) Entities.create(level, "minecraft:zombie");
+        z.setPos(8.5 + 60, -60, 8.5);
+        z.checkDespawn();
+        assertFalse(z.isRemoved(), "바닐라 128");
+        level.game = org.domi.furnace.server.config.game.GameTest.values("mob-despawn: {by-mob: {zombie: {hard-distance: 50}}}\n");
+        Mob skeleton = (Mob) Entities.create(level, "minecraft:skeleton");
+        skeleton.setPos(8.5 + 60, -60, 8.5);
+        skeleton.checkDespawn();
+        assertFalse(skeleton.isRemoved(), "다른 몹은 그대로");
+        z.checkDespawn();
+        assertTrue(z.isRemoved(), "도는 중에 바꿔도 바로 먹는다");
+        level.game = org.domi.furnace.server.config.game.GameTest.values("mob-despawn: {hard-distance: -1, soft-distance: -1}\n");
+        skeleton.setPos(8.5 + 500, -60, 8.5);
+        for (int i = 0; i < 20000 && !skeleton.isRemoved(); i++) skeleton.checkDespawn();
+        assertFalse(skeleton.isRemoved(), "-1 은 안 사라짐");
     }
 }

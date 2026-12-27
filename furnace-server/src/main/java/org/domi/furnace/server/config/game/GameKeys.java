@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.Map;
 import org.domi.furnace.server.config.game.GameKey.Builder;
 import org.domi.furnace.server.config.game.GameKey.Kind;
+import org.domi.furnace.server.entity.EntityType;
+import org.domi.furnace.server.entity.spawn.EntityMeta;
+import org.domi.furnace.server.entity.spawn.MobCategory;
+import org.domi.furnace.server.entity.spawn.SpawnConfig;
 
 public final class GameKeys {
 
@@ -31,6 +35,70 @@ public final class GameKeys {
 
     /** 떨어진 아이템이 사라지는 나이(틱), -1 이면 사라지지 않는다. */
     public static final GameKey ITEM_DESPAWN = ticks(ITEMS, "despawn-ticks", 6000).atLeast(-1).by(TypeScope.ITEM).add();
+
+    // ------------------------------------------------------------------ mob-spawning: 자연 스폰
+
+    private static final GameGroup MOB_SPAWNING = group("mob-spawning");
+
+    /** 몹 묶음의 월드 상한(청크 289 칸당 마릿수). 0 이면 새로 스폰하지 않는다. -1 은 바닐라 값. */
+    public static final GameKey SPAWN_LIMIT = integer(MOB_SPAWNING, "limit", -1).range(-1, SpawnConfig.MAX_CAP).onlyBy(TypeScope.CATEGORY)
+            .typeDefault(i -> category(i).max()).legacyTyped("spawn.limit.").add();
+    /** 플레이어 한 명 둘레(128칸)의 상한. */
+    public static final GameKey SPAWN_PLAYER_LIMIT = integer(MOB_SPAWNING, "player-limit", -1).range(-1, SpawnConfig.MAX_CAP).onlyBy(TypeScope.CATEGORY)
+            .typeDefault(i -> category(i).max()).legacyTyped("spawn.player-limit.").add();
+    /** 스폰을 시도하는 주기. 0 이면 시도하지 않는다. */
+    public static final GameKey SPAWN_INTERVAL = ticks(MOB_SPAWNING, "interval-ticks", 1).atLeast(0).onlyBy(TypeScope.CATEGORY)
+            .typeDefault(i -> category(i).isPersistent() ? 400 : 1).add();
+    /** 플레이어·월드 스폰 지점에서 이보다 가까우면 스폰하지 않는다(칸). */
+    public static final GameKey SPAWN_MIN_DISTANCE = number(MOB_SPAWNING, "min-player-distance", 24).range(0, 128).by(TypeScope.CATEGORY).add();
+    public static final GameKey SPAWN_POINT_DISTANCE = number(MOB_SPAWNING, "min-spawn-point-distance", 24).range(0, 10_000).add();
+    /** 플레이어에서 이 청크 수 안에서만 스폰한다(Spigot mob-spawn-range). */
+    public static final GameKey SPAWN_RANGE = integer(MOB_SPAWNING, "range-chunks", 8).range(1, 8).add();
+    /** 그 몹이 뽑혔을 때 실제로 스폰할 확률(%). */
+    public static final GameKey SPAWN_CHANCE = number(MOB_SPAWNING, "chance-percent", 100).range(0, 100).onlyBy(TypeScope.MOB).add();
+    /** 그 몹만의 상한(청크 289 칸당), -1 이면 묶음 상한만. */
+    public static final GameKey SPAWN_MOB_LIMIT = integer(MOB_SPAWNING, "mob-limit", -1).range(-1, SpawnConfig.MAX_CAP).onlyBy(TypeScope.MOB).add();
+
+    // ------------------------------------------------------------------ mob-despawn: 멀어진 몹이 사라지기
+
+    private static final GameGroup MOB_DESPAWN = group("mob-despawn");
+
+    /** 가장 가까운 플레이어가 이보다 멀면 바로 사라진다(칸), -1 이면 거리로는 바로 사라지지 않는다. */
+    public static final GameKey DESPAWN_HARD = integer(MOB_DESPAWN, "hard-distance", 128).atLeast(-1).by(TypeScope.MOB)
+            .typeDefault(i -> EntityMeta.category(EntityType.registryName(i)).despawnDistance()).add();
+    /** 이보다 멀고 한동안 가만히 있었으면 가끔 사라진다, -1 이면 그러지 않는다. */
+    public static final GameKey DESPAWN_SOFT = integer(MOB_DESPAWN, "soft-distance", MobCategory.NO_DESPAWN_DISTANCE).atLeast(-1).by(TypeScope.MOB).add();
+    /** 그 "한동안"의 틱. */
+    public static final GameKey DESPAWN_IDLE = ticks(MOB_DESPAWN, "idle-ticks", 600).atLeast(0).by(TypeScope.MOB).add();
+
+    private static MobCategory category(int ordinal) { return MobCategory.values()[ordinal]; }
+
+    // ------------------------------------------------------------------ projectiles: 화살·삼지창
+
+    private static final GameGroup PROJECTILES = group("projectiles");
+
+    /** 박힌(또는 오래 난) 화살이 사라지기까지의 틱. */
+    public static final GameKey ARROW_DESPAWN = ticks(PROJECTILES, "arrow-despawn-ticks", 1200).atLeast(-1).add();
+    /** 줍지 못하는 화살(크리에이티브로 쏜 것), -2 = arrow-despawn-ticks 와 같다. */
+    public static final GameKey CREATIVE_ARROW_DESPAWN = ticks(PROJECTILES, "creative-arrow-despawn-ticks", -2).atLeast(-2).add();
+    /** 사람이 쏘지 않은 화살(몹·발사기), -2 = arrow-despawn-ticks 와 같다. */
+    public static final GameKey MOB_ARROW_DESPAWN = ticks(PROJECTILES, "non-player-arrow-despawn-ticks", -2).atLeast(-2).add();
+    public static final GameKey TRIDENT_DESPAWN = ticks(PROJECTILES, "trident-despawn-ticks", 1200).atLeast(-1).add();
+
+    // ------------------------------------------------------------------ hoppers: 호퍼(깔때기)
+
+    private static final GameGroup HOPPERS = group("hoppers");
+
+    /** 하나 옮긴 뒤 쉬는 틱. */
+    public static final GameKey HOPPER_TRANSFER = ticks(HOPPERS, "transfer-ticks", 8).atLeast(1).add();
+    /** 한 번에 옮기는 수(호퍼 수레가 위 용기에서 꺼내는 수도). */
+    public static final GameKey HOPPER_AMOUNT = integer(HOPPERS, "transfer-amount", 1).range(1, 64).add();
+    /** 옮길 것이 없었을 때 다시 보기까지의 틱. */
+    public static final GameKey HOPPER_CHECK = ticks(HOPPERS, "check-ticks", 1).atLeast(1).add();
+    /** 옮길 때 플러그인에 알리는가. */
+    public static final GameKey HOPPER_MOVE_EVENT = bool(HOPPERS, "move-event", true).add();
+    /** 꽉 찬 블록 속의 수레를 찾지 않는가. */
+    public static final GameKey HOPPER_IGNORE_OCCLUDED = bool(HOPPERS, "ignore-occluding-blocks", false).add();
 
     // ------------------------------------------------------------------ 만들기
 

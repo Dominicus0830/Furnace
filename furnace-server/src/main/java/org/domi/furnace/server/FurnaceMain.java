@@ -149,7 +149,7 @@ public final class FurnaceMain {
                 org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties")), org.domi.furnace.server.config.JvmCheck.KEY, true)) {
             org.domi.furnace.server.config.JvmCheck.run(log::warn);
         }
-        org.domi.furnace.server.entity.spawn.SpawnConfig.install(org.domi.furnace.server.entity.spawn.SpawnConfig.load(Path.of("furnace.properties"), log::warn));   // spawn.limit.* / spawn.player-limit.*
+        org.domi.furnace.server.entity.spawn.SpawnConfig.check(org.domi.furnace.server.config.FurnaceProps.read(Path.of("furnace.properties")), log::warn);   // spawn.limit.* / spawn.player-limit.*
         if (!org.domi.furnace.server.world.anvil.Compression.configure(props.regionFileCompression)) {
             log.error("Invalid `region-file-compression` value `{}` in server.properties. Please use one of: deflate, gzip, lz4, none, zstd",
                     props.regionFileCompression);
