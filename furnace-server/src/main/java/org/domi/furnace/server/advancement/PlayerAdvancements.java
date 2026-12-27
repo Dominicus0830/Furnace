@@ -339,7 +339,8 @@ public final class PlayerAdvancements {
 
     /** 바닐라 AdvancementRewards.grant: 경험치 → 전리품 → 레시피 → 함수. */
     private void grantRewards(Advancement.Rewards r) {
-        host.giveExperience(r.experience());
+        if (r.experience() == 0 && triggering > 0) emptyReward = true;
+        else host.giveExperience(r.experience());
         for (String table : r.loot()) host.giveLoot(table);
         if (!r.recipes().isEmpty()) host.awardRecipes(r.recipes());
         if (r.function() != null) host.runFunction(r.function());
@@ -411,11 +412,27 @@ public final class PlayerAdvancements {
                 }
             }
         }
-        for (Listener l : hits) {
-            Advancement a = manager.get(l.advancement);
-            if (a != null) award(a, l.criterion);
+        if (hits.isEmpty()) return;
+        synchronized (this) { triggering++; }
+        try {
+            for (Listener l : hits) {
+                Advancement a = manager.get(l.advancement);
+                if (a != null) award(a, l.criterion);
+            }
+        } finally {
+            boolean resend;
+            synchronized (this) {
+                resend = --triggering == 0 && emptyReward;
+                if (resend) emptyReward = false;
+            }
+            if (resend) host.giveExperience(0);
         }
     }
+
+    // 경험치 0 짜리 보상(조합법 발전 과제 대부분)은 경험치 패킷을 다시 보내게 할 뿐이다. 바닐라는 한 틱 안에서 다 달성해 패킷이 하나이므로,
+    // 다른 스레드에서 하나씩 맡겨 두 틱에 갈리지 않게 사건 하나가 끝날 때 한 번만 준다.
+    private int triggering;
+    private boolean emptyReward;
 
     /** 사건과 맞고 player 조건도 맞나(플레이어 문맥은 처음 필요할 때 한 번만 만든다). */
     private boolean accepts(Criterion c, Object event, LootContext[] ctx) {
