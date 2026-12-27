@@ -213,11 +213,16 @@ public final class OptionKeys {
 
     /** 모르는 키와 가장 비슷한 키(편집 거리 3 이하), 없으면 null. */
     public static String suggest(String key) {
-        String best = null;
-        int bestD = 4;
         List<String> pool = new ArrayList<>(keys());
         pool.addAll(Config.VANILLA_KEYS);
         for (String p : PREFIXES) pool.add(p + "<name>");
+        return closest(key, pool);
+    }
+
+    /** 가장 비슷한 이름(글자 셋까지 다른 것), 없으면 null. */
+    public static String closest(String key, java.util.Collection<String> pool) {
+        String best = null;
+        int bestD = 4;
         for (String cand : pool) {
             int d = distance(key.toLowerCase(Locale.ROOT), cand.toLowerCase(Locale.ROOT));
             if (d < bestD) {

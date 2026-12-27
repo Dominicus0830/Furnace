@@ -41,6 +41,9 @@ public interface World {
      */
     default <T> void setGameRule(GameRule<T> rule, T value) { throw new UnsupportedOperationException("setGameRule"); }
 
+    /** 이 월드에 적용되는 furnace.yml 게임 설정(읽기·바꾸기). 아무 스레드. */
+    default WorldSettings settings() { throw new UnsupportedOperationException("settings"); }
+
     /** 지금 로드된 청크 수(근사, 진단용). */
     int loadedChunkCount();
 

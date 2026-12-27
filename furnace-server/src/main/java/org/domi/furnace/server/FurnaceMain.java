@@ -316,6 +316,9 @@ public final class FurnaceMain {
         if (!org.domi.furnace.server.item.ItemContext.installed()) {
             org.domi.furnace.server.item.ItemContext.install(new org.domi.furnace.server.data.TagRegistries(bootRegistries));
         }
+        // 게임 규칙 설정(furnace.yml): 아이템·블록·몹 이름을 확인하므로 레지스트리 뒤, 월드를 만들기 전.
+        org.domi.furnace.server.config.game.GameSettings.install(org.domi.furnace.server.config.game.GameSettings.load(Path.of("furnace.yml"),
+                org.domi.furnace.server.config.FurnaceProps.read(furnaceProps), log::info, log::warn));
         // 이 아래는 모두 팩까지 넣은 레지스트리를 쓴다 — 팩 바이옴이 청크 저장·전송과 생성기에서 같은 번호여야 한다.
         final RegistrySet registries = dataPacks != null ? dataPacks.dynamicRegistries().registries() : bootRegistries;
         // 데이터 팩이 더한 차원(팩에 없으면 level.dat 에 적힌 것) — 기본 차원 뒤에 띄운다
@@ -604,6 +607,7 @@ public final class FurnaceMain {
                 log.error(Lang.t("world.autoload-failed", name), cause);
             }
         }
+        for (String w : org.domi.furnace.server.config.game.GameSettings.current().unknownWorlds(core.worlds().stream().map(core::worldName).toList())) log.warn(Lang.t("game.warn.unknown-world", w));
         // 바닐라에 없는 명령 — 바닐라 트리 대조 대상(BuiltinCommands)과 따로 등록한다
         org.domi.furnace.server.command.builtin.FurnaceCommands.register(core.commands().getDispatcher(), core.plugins());
         org.domi.furnace.server.command.builtin.FurnaceAdminCommands.register(core.commands().getDispatcher());
