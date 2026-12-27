@@ -12,6 +12,11 @@ import java.util.Properties;
 import org.domi.furnace.server.config.PaperConfigImport.Entry;
 import org.domi.furnace.server.config.PaperConfigImport.Kind;
 import org.domi.furnace.server.config.PaperConfigImport.Result;
+import org.domi.furnace.server.config.game.GameKeys;
+import org.domi.furnace.server.config.game.GameSettings;
+import org.domi.furnace.server.config.game.GameValues;
+import org.domi.furnace.server.entity.spawn.MobCategory;
+import org.domi.furnace.server.item.ItemContext;
 import org.domi.furnace.server.net.ConnectionLimits;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -273,7 +278,7 @@ class PaperConfigImportTest {
         assertEquals("16", r.toWrite().get("entity-activation-range.flying-monsters"), "flying-monsters 키 없는 Spigot 파일: 가스트·팬텀은 misc 범위(Spigot 기본 16)");
         assertFalse(r.toWrite().containsKey("entity-activation-range.monsters"), "기본과 같은 값은 옮기지 않는다");
         assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.default.entity-activation-range.monsters"));
-        assertTrue(has(r, Kind.MANUAL, "spigot.yml", "world-settings.nether.entity-activation-range.monsters"), "월드별 값은 수동 안내");
+        assertTrue(has(r, Kind.IMPORTED, "spigot.yml", "world-settings.nether.entity-activation-range.monsters"), "월드별 값은 furnace.yml 로");
     }
 
     /** 엔티티 손잡이(T-122): Paper 1.20.1 기본(2.5·3.0·48/48/48/32)은 Furnace 기본이라 안 옮기고, 바꾼 값만 옮긴다. */
@@ -306,7 +311,7 @@ class PaperConfigImportTest {
         assertFalse(r.toWrite().containsKey("entity-tracking-range.animals"), "Paper 기본과 같다");
         assertFalse(r.toWrite().containsKey("entity-tracking-range.misc"), "Paper 기본과 같다");
         assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.default.entity-tracking-range.display"));
-        assertTrue(has(r, Kind.MANUAL, "spigot.yml", "world-settings.nether.entity-tracking-range.players"), "월드별 값은 수동 안내");
+        assertTrue(has(r, Kind.IMPORTED, "spigot.yml", "world-settings.nether.entity-tracking-range.players"), "월드별 값은 furnace.yml 로");
     }
 
     @Test
@@ -505,6 +510,87 @@ class PaperConfigImportTest {
     }
 
     @Test
+    void gameValuesGoToFurnaceYml(@TempDir Path dir) throws Exception {
+        write(dir, "bukkit.yml", """
+                spawn-limits:
+                  monsters: 40
+                  animals: 10
+                  ambient: 3
+                ticks-per:
+                  animal-spawns: 200
+                  monster-spawns: -1
+                """);
+        write(dir, "spigot.yml", """
+                world-settings:
+                  default:
+                    item-despawn-rate: 3000
+                    arrow-despawn-rate: 600
+                    hopper-amount: 1
+                    ticks-per:
+                      hopper-transfer: 16
+                    mob-spawn-range: 12
+                    growth:
+                      wheat-modifier: 200
+                      sapling-modifier: 50
+                      cactus-modifier: 100
+                    entity-activation-range:
+                      animals: 16
+                  world_nether:
+                    item-despawn-rate: 3000
+                    mob-spawn-range: 4
+                    merge-radius:
+                      item: 4.0
+                    entity-activation-range:
+                      animals: 16
+                      monsters: 48
+                """);
+        write(dir, "config/paper-world-defaults.yml", """
+                entities:
+                  spawning:
+                    spawn-limits:
+                      monster: 30
+                      creature: -1
+                    despawn-ranges:
+                      monster: {hard: 96, soft: 32}
+                    creative-arrow-despawn-rate: default
+                    non-player-arrow-despawn-rate: 100
+                    alt-item-despawn-rate:
+                      enabled: true
+                      items: {cobblestone: 300}
+                hopper:
+                  disable-move-event: true
+                  ignore-occluding-blocks: false
+                """);
+        write(dir, "furnace.yml", "hoppers:\n  transfer-ticks: 20\n");
+        Result r = PaperConfigImport.analyzeAndApply(dir, dir.resolve("furnace.properties"), dir.resolve("report.md"));
+
+        var s = GameSettings.load(dir.resolve("furnace.yml"), new Properties(), x -> {}, w -> fail(w));
+        GameValues world = s.holder("world").get(), nether = s.holder("world_nether").get();
+        int monster = MobCategory.MONSTER.ordinal(), creature = MobCategory.CREATURE.ordinal(), ambient = MobCategory.AMBIENT.ordinal();
+        assertEquals(30, world.i(GameKeys.SPAWN_LIMIT, monster), "Paper 월드 값이 bukkit.yml 보다 먼저다");
+        assertEquals(3, world.i(GameKeys.SPAWN_LIMIT, ambient));
+        assertEquals(200, world.i(GameKeys.SPAWN_INTERVAL, creature));
+        assertEquals(1, world.i(GameKeys.SPAWN_INTERVAL, monster));
+        int stone = ItemContext.id("minecraft:item", "minecraft:stone"), cobble = ItemContext.id("minecraft:item", "minecraft:cobblestone");
+        assertEquals(3000, world.i(GameKeys.ITEM_DESPAWN, stone));
+        assertEquals(300, nether.i(GameKeys.ITEM_DESPAWN, cobble));
+        assertEquals(600, world.i(GameKeys.ARROW_DESPAWN));
+        assertEquals(100, world.i(GameKeys.MOB_ARROW_DESPAWN));
+        assertEquals(20, world.i(GameKeys.HOPPER_TRANSFER), "furnace.yml 에 이미 정한 값은 그대로");
+        assertFalse(world.bool(GameKeys.HOPPER_MOVE_EVENT));
+        assertEquals(8, world.i(GameKeys.SPAWN_RANGE), "12 는 8 로 줄이면 바닐라와 같다");
+        assertEquals(4, nether.i(GameKeys.SPAWN_RANGE));
+        assertTrue(has(r, Kind.KEPT, "spigot.yml", "world-settings.default.ticks-per.hopper-transfer"));
+        assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.world_nether.item-despawn-rate"), "default 칸과 같은 월드 값");
+        assertTrue(has(r, Kind.DEFAULT, "spigot.yml", "world-settings.world_nether.entity-activation-range.animals"));
+        assertTrue(has(r, Kind.IMPORTED, "spigot.yml", "world-settings.world_nether.entity-activation-range.monsters"));
+        assertTrue(has(r, Kind.IMPORTED, "spigot.yml", "world-settings.world_nether.merge-radius.item"));
+        String yml = Files.readString(dir.resolve("furnace.yml"));
+        assertTrue(yml.contains("minecraft:wheat") || yml.contains("wheat"), yml);
+        assertTrue(of(r, Kind.IGNORED).stream().noneMatch(e -> e.target().startsWith("furnace.yml")), () -> of(r, Kind.IGNORED).toString());
+    }
+
+    @Test
     void levelNameComesFromServerProperties(@TempDir Path dir) throws Exception {
         assertEquals("world", PaperConfigImport.levelName(dir));
         write(dir, "server.properties", "level-name=survival\n");
@@ -525,7 +611,7 @@ class PaperConfigImportTest {
         assertTrue(has(r, Kind.MANUAL, "paper-global.yml", "proxies.bungee-cord.online-mode"));
         assertTrue(of(r, Kind.MANUAL).stream().anyMatch(e -> e.key().startsWith("packet-limiter")));
         // 대응 없음
-        assertTrue(has(r, Kind.UNSUPPORTED, "bukkit.yml", "spawn-limits.*"));
+        assertTrue(has(r, Kind.DEFAULT, "bukkit.yml", "spawn-limits.monsters"), "바닐라와 같은 상한은 적지 않는다");
         assertTrue(has(r, Kind.UNSUPPORTED, "spigot.yml", "messages.restart"));
         assertFalse(r.toWrite().containsKey("unsupported-settings.allow-piston-duplication"), "기본과 같은 값은 옮기지 않는다");
         assertTrue(has(r, Kind.UNSUPPORTED, "paper-world-defaults.yml", "anti-xray.enabled"));
