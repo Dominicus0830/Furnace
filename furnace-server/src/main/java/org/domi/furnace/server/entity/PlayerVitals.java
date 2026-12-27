@@ -1176,6 +1176,7 @@ public class PlayerVitals {
 
     /** silentDeath: 무적 창 안의 피해로 죽었으면 죽는 소리를 내지 않는다(Paper LivingEntity.silentDeath). */
     void die(DamageType type, Rider causing, Rider direct, org.domi.furnace.server.entity.damage.DeathSource killing, boolean silentDeath) {
+        player.settleOwnerTasks();   // 죽기 전에 부른 칸 쓰기부터 — 떨어뜨릴 목록은 그 뒤의 칸으로 뜬다
         // 주인 스레드가 아니면 밀린 작업(entity_die·구슬)이 다음 주인 틱에 돌므로, 죽은 순간의 위치·레벨·경험치량·피해 정보는 지금 떠서 넘긴다(그 사이 리스폰해도 안전).
         final Death death = new Death(type.key(), causing, direct, baseExperienceReward(), player.currentLevel, player.x(), player.y(), player.z());
         boolean showMessages = env.gameRule(player.dimension(), "showDeathMessages");

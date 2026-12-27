@@ -68,6 +68,7 @@ class NmsContainerWrapTest {
     void craftingGridOfInventoryMenuIsLiveAndUpdatesTheResult() {
         var tp = server.join("GridProbe");
         server.tick(3);
+        server.awaitPlayersTicking();   // region 에서 한 번 틱돌기 전에는 창 다시 셈하기가 다음 틱으로 밀린다
         ServerPlayer p = ((org.bukkit.craftbukkit.entity.CraftPlayer) Compat.player(tp.player())).getHandle();
         InventoryMenu menu = (InventoryMenu) org.domi.furnace.compat.nms.gen.FieldRedirects.get$Player$inventoryMenu(p);
         var grid = menu.getCraftSlots();

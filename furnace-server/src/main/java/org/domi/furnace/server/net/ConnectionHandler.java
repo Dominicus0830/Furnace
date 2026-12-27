@@ -3141,7 +3141,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     break;
                 }
                 Player actor = player;
-                if (actor != null) world.runAt(actor.x(), actor.z(), r -> {
+                if (actor != null) onLine(actor, r -> {   // 플러그인의 왼쪽 클릭 처리기가 인벤토리를 바꿀 수 있다 — 인벤토리 줄(A04)
+                    if (immobile(actor)) return;   // Paper handleAnimate
                     r.swingLeftClick(actor, hand);   // 플러그인 LEFT_CLICK_AIR(Spigot: 휘두르기 앞, 취소해도 휘두르기는 보인다)
                     if (!r.armSwing(actor, hand)) return;   // Paper PlayerArmSwingEvent 취소 — 휘두르기를 보내지 않는다
                     actor.swing(hand, false);
@@ -3672,11 +3673,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     /**
      * 블록 파괴 요청(player_action 0 시작·1 취소·2 완료 — 바닐라 handlePlayerAction → ServerPlayerGameMode.handleBlockBreakAction → ack).
      * 거리·높이·스폰 보호·게임 모드 판정과 서바이벌 진행도 검증·드롭은 그 플레이어의 region 에서(BlockBreaking).
+     * 인벤토리 줄에서 돈다(A04): 도구 내구도와 플러그인의 왼쪽 클릭 처리기(상점 표지판 등)가 인벤토리를 바꾼다 — 퇴장 저장 뒤에 돌면 안 된다.
      */
     private void handleBlockBreak(Player actor, int status, int bx, int by, int bz, int face, int seq) {
         org.domi.furnace.server.ServerCore core = login.core;
         var pos = new org.domi.furnace.server.block.Pos(bx, by, bz);
-        world.runAtRequested(bx, bz, actor.x(), actor.z(), region -> {
+        onBlockLine(actor, bx, bz, region -> {
             // 이미 로드된 청크만 — 임의 좌표 요청이 청크를 새로 생성(수백 ms)시키지 못하게 한다.
             if (by >= world.dimensionType().minY() && by < world.dimensionType().maxY() && region.chunkLoaded(ChunkPos.ofBlock(bx, bz))) {
                 boolean mayInteract = core == null || core.mayInteract(actor, bx, bz);
@@ -5214,6 +5216,34 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         inventoryLine.submit(p, region -> p.isDisconnected() ? null : task.apply(region));
     }
 
+    /**
+     * 블록 (bx, bz) 를 만지는 패킷을 인벤토리 줄에서: 그 칸의 주인이 지금 region 이거나 없으면(플레이어 칸 region 이 "로드 안 된 칸"으로 본다) 바로,
+     * 다른 region 이면 그쪽으로 넘기고 끝날 때까지 줄을 멈춘다 — 뒤에 받은 패킷과 퇴장 저장이 앞지르지 않게. 끊긴 뒤 꺼낸 것은 버리고(바닐라),
+     * 큐에서 기다리는 사이 죽었거나 자는 플레이어의 것도 버린다(Paper isImmobile — ack 도 없다). 죽을 때 뜬 목록과 인벤토리가 어긋나지 않게 한다.
+     */
+    private void onBlockLine(Player p, int bx, int bz, java.util.function.Consumer<org.domi.furnace.server.world.Region> task) {
+        onBlockLine(p, bx, bz, task, task);
+    }
+
+    /** onBlockLine 과 같되, 플레이어와 같은 region 에서 바로 돌 때(here)와 다른 region 으로 넘길 때(away)의 작업이 다르다. */
+    private void onBlockLine(Player p, int bx, int bz, java.util.function.Consumer<org.domi.furnace.server.world.Region> hereTask,
+                             java.util.function.Consumer<org.domi.furnace.server.world.Region> awayTask) {
+        inventoryLine.submit(p, here -> {
+            if (p.isDisconnected() || immobile(p)) return null;
+            var owner = world.regionizer().ownerOf(bx >> 4, bz >> 4);
+            if (owner == null || owner == here) {
+                hereTask.accept(here);
+                return null;
+            }
+            return forwardToBlockRegion(bx, bz, region -> {
+                if (!p.isDisconnected() && !immobile(p)) awayTask.accept(region);
+            });
+        });
+    }
+
+    /** Paper Player#isImmobile: 죽었거나 자는 중이면 손으로 하는 패킷을 처리하지 않는다. */
+    private static boolean immobile(Player p) { return p.vitals().isDeadOrDying() || p.isSleeping(); }
+
     /** 블록 (bx, bz) 의 region 으로 넘기고, 그 작업이 끝나면 완료되는 Future 를 돌려준다(내린 월드면 null — 줄을 멈추지 않는다). */
     private java.util.concurrent.CompletableFuture<Void> forwardToBlockRegion(int bx, int bz, java.util.function.Consumer<org.domi.furnace.server.world.Region> task) {
         java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
@@ -6318,10 +6348,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         });
     }
 
-    /** 바닐라 updateSignText: 그 칸 region 스레드에서, 청크가 있고 표지판이면 글을 바꾼다(거르기 없음). */
+    /** 바닐라 updateSignText: 그 칸 region 스레드에서, 청크가 있고 표지판이면 글을 바꾼다(거르기 없음). 표지판을 놓은 설치와 같은 줄에서. */
     private void handleSignUpdate(Player actor, int[] bp, boolean front, java.util.List<String> lines) {
         var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
-        world.runAtRequested(bp[0], bp[2], actor.x(), actor.z(), region -> {
+        onBlockLine(actor, bp[0], bp[2], region -> {
             var level = region.level();
             if (!level.hasChunkAt(pos)) return;
             if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.SignBlockEntity sign) {
@@ -6350,7 +6380,6 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         var pos = new org.domi.furnace.server.block.Pos(bp[0], bp[1], bp[2]);
         var hit = new org.domi.furnace.server.block.Hit(pos, face, bp[0] + (double) cx, bp[1] + (double) cy, bp[2] + (double) cz, inside);
         java.util.function.Consumer<org.domi.furnace.server.world.Region> use = region -> {
-            if (actor.isDisconnected()) return;   // 끊긴 뒤 큐에서 꺼낸 패킷은 버린다(바닐라) — 퇴장 저장 뒤에 월드만 바뀌지 않게(A04-02)
             final int heldSlot = 36 + inv.selected();
             final int handSlot = hand == 0 ? heldSlot : 45;
             final ItemStack main = inv.get(heldSlot), off = inv.get(45);
@@ -6473,20 +6502,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 inv.replace(slot, expect, now);
             }
         };
-        // 인벤토리 줄에서(A04-01): 클릭한 칸의 주인이 지금 region 이거나 없으면(플레이어 칸 region 이 "로드 안 된 칸"으로 본다) 바로,
-        // 다른 region 이면 그쪽으로 넘기고 끝날 때까지 줄을 멈춘다 — 뒤에 받은 버리기·창 클릭이 이 설치를 앞지르지 않게.
         final float yaw = iyaw, pitch = ipitch;
         final int moveSeq = actor.movesPushed();
-        inventoryLine.submit(actor, here -> {
-            if (actor.isDisconnected()) return null;
-            World w = world;
-            var owner = w.regionizer().ownerOf(bp[0] >> 4, bp[2] >> 4);
-            if (owner == null || owner == here) {
-                actor.withPacketLook(yaw, pitch, moveSeq, () -> use.accept(here));
-                return null;
-            }
-            return forwardToBlockRegion(bp[0], bp[2], use);
-        });
+        // 인벤토리 줄에서(A04-01) — 뒤에 받은 버리기·창 클릭이 이 설치를 앞지르지 않게. 다른 region 으로 넘어간 설치는 플레이어를 돌리지 않는다
+        onBlockLine(actor, bp[0], bp[2], here -> actor.withPacketLook(yaw, pitch, moveSeq, () -> use.accept(here)), use);
     }
 
     /**
@@ -6792,7 +6811,10 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             try {
                 synchronized (deaths) { quitSaved = true; }   // 이 뒤의 죽음은 떨구지 않는다
                 settleDeath(r);   // 앞선 죽음은 떨구고 비운 뒤에 뜬다
+                if (r != null) lastOwnerTasks(p);   // 다른 region 의 처리기가 끊긴 뒤에 넣은 쓰기까지
+                p.sealItems();
                 writePlayerSnapshot(p, w, sx, sy, sz, syaw, spitch, seq);
+                if (r != null) lastOwnerTasks(p);   // 뜨는 사이에 들어온 쓰기는 거절로 끝낸다 — 기다리는 쪽이 매달리지 않게
             } finally {
                 quitSave.release();
             }
@@ -6811,6 +6833,15 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             log.warn(Lang.t("net.quit-save-timeout", QUIT_SAVE_LINE_TIMEOUT_MS, p.name()));
             save.accept(null);
         });
+    }
+
+    /** 남은 플레이어 쓰기를 마저 돌린다. 하나가 던져도 퇴장 저장은 한다. */
+    private static void lastOwnerTasks(Player p) {
+        try {
+            p.runOwnerTasks();
+        } catch (Throwable t) {
+            log.warn(Lang.t("net.inventory-row-failed", p.name()), t);
+        }
     }
 
     /**

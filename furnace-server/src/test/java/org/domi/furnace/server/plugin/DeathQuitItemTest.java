@@ -272,6 +272,45 @@ class DeathQuitItemTest {
         assertTrue(p.inventory().get(6).isEmpty(), "옮긴 칸은 비어 있다");
     }
 
+    /** 다른 스레드의 플러그인이 칸을 옮긴 직후(쓰기가 region 을 기다리는 사이) 죽는다: 옮긴 뒤의 목록이 떨어지고, 뒤늦게 되살아나지 않는다. */
+    @Test
+    void queuedPluginWritesApplyBeforeDeath() throws Exception {
+        tick(1);
+        p.inventory().set(HOT0, B.stack("minecraft:diamond", 64));
+        var inv = host.player(p).inventory();
+        CountDownLatch release = holdRegion();
+        core.world().runAtChunk(p.chunkPos(), r -> p.vitals().setHealth(0));
+        var item = inv.get(0).join();
+        var worn = inv.set(39, item);
+        var emptied = inv.set(0, org.domi.furnace.api.item.ItemStack.EMPTY);
+        release.countDown();
+        settle();
+        worn.get(5, TimeUnit.SECONDS);
+        emptied.get(5, TimeUnit.SECONDS);
+        assertEquals(0, invCount("minecraft:diamond"), "인벤토리");
+        assertEquals(64, floorCount("minecraft:diamond"), "바닥");
+    }
+
+    /** 명령(전역 스레드)이 바꾼 칸은 Paper 처럼 돌아오기 전에 적용된다. */
+    @Test
+    void commandWritesApplyBeforeReturning() throws Exception {
+        tick(1);
+        p.inventory().set(HOT0, B.stack("minecraft:diamond", 64));
+        var inv = host.player(p).inventory();
+        var done = new java.util.concurrent.CompletableFuture<Boolean>();
+        sched.global().execute(() -> {
+            try (var borrow = org.domi.furnace.server.world.RegionBorrow.open()) {
+                boolean now = inv.set(39, inv.get(0).join()).isDone();
+                now &= inv.set(0, org.domi.furnace.api.item.ItemStack.EMPTY).isDone();
+                done.complete(now && p.inventory().get(HOT0).isEmpty());
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        });
+        assertTrue(done.get(10, TimeUnit.SECONDS), "바로 적용");
+        assertEquals(64, invCount("minecraft:diamond"));
+    }
+
     // ------------------------------------------------------------------ 되살리기
 
     /** 바닐라 Player.remove: 커서와 인벤토리 창의 제작 격자는 되살아날 때 떨어진다 — 죽음을 넘겨 지니지 못한다. */
