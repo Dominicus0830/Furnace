@@ -163,6 +163,9 @@ final class CustomEntityHooks extends EntityHooks implements CustomEntity {
         return h != null ? h.behavior.dismountsUnderwater(h) : dismountsUnderwaterDefault();
     }
 
+    @Override
+    public boolean canChangeDimensions() { return (Boolean) e.defaultCall(CAN_CHANGE_DIMENSIONS, List.of()); }   // 사용자 엔티티 종류는 걸지 않는다(mask)
+
     // ------------------------------------------------------------------ 공개 손잡이
 
     @Override public CustomEntityType type() { return reg.type; }

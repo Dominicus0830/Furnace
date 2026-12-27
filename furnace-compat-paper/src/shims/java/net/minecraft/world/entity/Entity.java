@@ -986,6 +986,11 @@ class Entity {
     /** 바닐라 {@code handleNetherPortal()}: 월드의 엔티티면 서버의 기본 포털 처리 한 번. 월드 밖은 UnsupportedNmsCall. */
     protected void handleNetherPortal() { furnaceDefaultCall("Entity#handleNetherPortal", org.domi.furnace.api.internal.EntityOverrides.HANDLE_PORTAL); }
 
+    /** 바닐라 {@code canChangeDimensions()}: 탄 것도 태운 것도 없이 살아 있다. 플러그인 재정의의 {@code super} 도 여기로 온다. */
+    public boolean canChangeDimensions() {
+        return (Boolean) furnaceDefaultCall("Entity#canChangeDimensions", org.domi.furnace.api.internal.EntityOverrides.CAN_CHANGE_DIMENSIONS);
+    }
+
     /** 바닐라 {@code saveWithoutId(tag)}: "id" 없는 저장 NBT 를 tag 에 넣고 tag 를 돌려준다(/data get entity 와 같은 내용). */
     public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");

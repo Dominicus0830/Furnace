@@ -642,6 +642,7 @@ public abstract non-sealed class Entity implements Rider {
             case EntityHooks.RIDE_TICK -> { noArgs(hook, args); rideTick(); return null; }
             case EntityHooks.HANDLE_PORTAL -> { noArgs(hook, args); handlePortal(); return null; }
             case EntityHooks.DISMOUNTS_UNDERWATER -> { noArgs(hook, args); return dismountsUnderwater(); }
+            case EntityHooks.CAN_CHANGE_DIMENSIONS -> { noArgs(hook, args); return canUsePortal(false); }
             case EntityHooks.MOVE -> {
                 if (args.size() != 4) throw new IllegalArgumentException("move takes a mover and dx, dy, dz: " + args);
                 int mover = (Integer) args.get(0);
@@ -744,6 +745,12 @@ public abstract non-sealed class Entity implements Rider {
     /** 차원문에 들 수 있는가(Paper canChangeDimensions): 탄 것도 태운 것도 없이 살아 있다. allowPassengers 는 탄 채도 허용. */
     public boolean canUsePortal(boolean allowPassengers) { return (allowPassengers || vehicle == null && passengers.isEmpty()) && isAlive(); }
 
+    /** 바닐라가 {@code canChangeDimensions()} 를 묻는 자리(차원문 셋)의 입구: 플러그인 하위 클래스가 재정의했으면 그것(GSit 좌석은 늘 거짓). */
+    public final boolean canUsePortalEntry() {
+        var o = overrides;
+        return o != null && o.has(EntityHooks.CAN_CHANGE_DIMENSIONS) ? o.canChangeDimensions() : canUsePortal(false);
+    }
+
     /** handleInsidePortal: 대기 중이면 대기만 다시 채우고, 같은 포털이면 들어온 위치·이번 틱 표시를 갱신, 아니면 새로 시작. */
     public void setAsInsidePortal(Portal portal, Pos pos) {
         if (isOnPortalCooldown()) {
@@ -809,7 +816,7 @@ public abstract non-sealed class Entity implements Rider {
         endPortalEntry = null;
         endPortal = null;
         final int cause = org.domi.furnace.server.plugin.GameEvents.PORTAL_END;
-        if (askingArrival || isRemoved() || !canUsePortal(false) || !level.gameEvents().entityPortalEnter(this, pos, cause)) return;
+        if (askingArrival || isRemoved() || !canUsePortalEntry() || !level.gameEvents().entityPortalEnter(this, pos, cause)) return;
         var travel = level.dimensionTravel();
         if (travel == null) {
             changeDimensionHere(portal.getPortalDestination(level, this, pos));
