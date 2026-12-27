@@ -22,7 +22,7 @@ public final class GameKey {
     final TypeScope scope;
     final IntFunction<Object> typeDefault;
     final boolean typedOnly, live;
-    final String legacy, legacyTyped;
+    final String legacy, legacyTyped, help;
     final boolean legacyWorlds;
 
     GameKey(int index, Builder b) {
@@ -41,6 +41,7 @@ public final class GameKey {
         this.legacy = b.legacy;
         this.legacyTyped = b.legacyTyped;
         this.legacyWorlds = b.legacyWorlds;
+        this.help = b.help;
     }
 
     /** "묶음.이름" — 명령·플러그인 API·오류 문구가 쓰는 이름. */
@@ -69,14 +70,14 @@ public final class GameKey {
     public Object defaultFor(int typeId) { return typeDefault == null ? def : typeDefault.apply(typeId); }
 
     /** 설명 문구 키(furnace-lang). */
-    public String helpKey() { return "game.help." + path(); }
+    public String helpKey() { return help != null ? help : "game.help." + path(); }
 
     /** 범위를 사람에게 보일 글(글자·목록이면 빈 글). */
     public String range(String lang) {
         return switch (kind) {
             case BOOL -> "true, false";
             case CHOICE -> String.join(", ", choices);
-            case INT, TICKS, DOUBLE -> max >= (kind == Kind.DOUBLE ? Double.MAX_VALUE : Integer.MAX_VALUE)
+            case INT, TICKS, DOUBLE -> min <= Integer.MIN_VALUE ? "" : max >= (kind == Kind.DOUBLE ? Double.MAX_VALUE : Integer.MAX_VALUE)
                     ? Lang.in(lang, "game.range.min", show(num(min))) : Lang.in(lang, "game.range.between", show(num(min)), show(num(max)));
             case TEXT, LIST -> "";
         };
@@ -163,7 +164,7 @@ public final class GameKey {
         TypeScope scope;
         IntFunction<Object> typeDefault;
         boolean typedOnly, legacyWorlds, live = true;
-        String legacy, legacyTyped;
+        String legacy, legacyTyped, help;
 
         Builder(GameGroup group, String name, Kind kind, Object def) {
             this.group = group;
@@ -199,6 +200,9 @@ public final class GameKey {
 
         /** furnace.properties 의 "<접두><종류>" 키. */
         Builder legacyTyped(String prefix) { legacyTyped = prefix; return this; }
+
+        /** 설명 문구가 이미 있으면 그 키(furnace.properties 에서 온 설정). */
+        Builder help(String langKey) { help = langKey; return this; }
 
         GameKey add() { return GameKeys.add(this); }
     }

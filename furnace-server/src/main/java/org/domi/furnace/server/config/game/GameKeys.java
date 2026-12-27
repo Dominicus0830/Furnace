@@ -14,6 +14,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.domi.furnace.server.config.EntityActivationSettings;
+import org.domi.furnace.server.config.EntityHandleSettings;
 import org.domi.furnace.server.config.game.GameKey.Builder;
 import org.domi.furnace.server.config.game.GameKey.Kind;
 import org.domi.furnace.server.entity.EntityType;
@@ -120,6 +122,54 @@ public final class GameKeys {
 
     /** 식물이 아닌 블록이 저절로 바뀌는 속도(%). */
     public static final GameKey CHANGE_SPEED = number(BLOCK_CHANGES, "speed-percent", 100).range(0, 10_000).by(TypeScope.CHANGING).add();
+
+    // ------------------------------------------------------------------ 엔티티 활성 범위·추적 거리·합치기·밀기: furnace.properties 의 같은 키를 월드별로
+    // 푸는 코드는 GameValues.activation()·handles() 하나뿐이다. 이름은 옛 키의 점을 - 로 바꾼 것.
+
+    private static final GameGroup ACTIVATION = feature("entity-activation-range");
+
+    static {
+        String p = EntityActivationSettings.PREFIX;
+        bool(ACTIVATION, "enabled", EntityActivationSettings.DEFAULT.enabled()).legacy(p + "enabled").help("cfg.help.entity-activation-range.enabled").add();
+        for (String[] k : EntityActivationSettings.INT_KEYS) integer(ACTIVATION, k[0].replace('.', '-'), Integer.parseInt(k[1])).legacy(p + k[0]).help(k[2]).add();
+        for (String[] k : EntityActivationSettings.BOOL_KEYS) bool(ACTIVATION, k[0], Boolean.parseBoolean(k[1])).legacy(p + k[0]).help(k[2]).add();
+    }
+
+    /** 그 종류만의 활성 범위(칸), 0 = 늘 활성, -1 = 위의 묶음 값. */
+    public static final GameKey ACTIVATION_RANGE = integer(ACTIVATION, "range", -1).atLeast(-1).onlyBy(TypeScope.MOB).add();
+
+    private static final GameGroup TRACKING = feature("entity-tracking-range");
+
+    static {
+        String p = EntityHandleSettings.TRACKING;
+        bool(TRACKING, "enabled", EntityHandleSettings.DEFAULT.trackingEnabled()).legacy(p + "enabled").help("cfg.help.entity-tracking-range.enabled").add();
+        for (String[] k : EntityHandleSettings.TRACKING_KEYS) integer(TRACKING, k[0], Integer.parseInt(k[1])).atLeast(0).legacy(p + k[0]).help(k[2]).add();
+    }
+
+    /** 그 종류만의 추적 거리(칸), 0 = 안 보냄, -1 = 위의 묶음 값. */
+    public static final GameKey TRACKING_RANGE = integer(TRACKING, "range", -1).atLeast(-1).onlyBy(TypeScope.MOB).add();
+
+    private static final GameGroup MERGING = group("merge-radius");
+
+    static {
+        number(MERGING, "item", EntityHandleSettings.DEFAULT.itemMerge()).atLeast(0).legacy(EntityHandleSettings.ITEM_MERGE).help("cfg.help.merge-radius.item").add();
+        number(MERGING, "exp", EntityHandleSettings.DEFAULT.expMerge()).legacy(EntityHandleSettings.EXP_MERGE).help("cfg.help.merge-radius.exp").add();
+        bool(MERGING, "items-into-ticking", EntityHandleSettings.DEFAULT.itemMergeIntoTicking()).legacy(EntityHandleSettings.ITEM_MERGE_INTO_TICKING)
+                .help("cfg.help.item-merge.always-into-ticking").add();
+    }
+
+    private static final GameGroup COLLISIONS = group("collisions");
+
+    static {
+        integer(COLLISIONS, "max-entity-collisions", EntityHandleSettings.DEFAULT.maxEntityCollisions()).atLeast(EntityHandleSettings.UNLIMITED)
+                .legacy(EntityHandleSettings.MAX_COLLISIONS).help("cfg.help.collisions.max-entity-collisions").add();
+        bool(COLLISIONS, "skip-unpushable", EntityHandleSettings.DEFAULT.skipUnpushableCollisions()).legacy(EntityHandleSettings.SKIP_UNPUSHABLE)
+                .help("cfg.help.collisions.skip-unpushable").add();
+        bool(COLLISIONS, "allow-player-cramming-damage", EntityHandleSettings.DEFAULT.allowPlayerCrammingDamage()).legacy(EntityHandleSettings.PLAYER_CRAMMING)
+                .help("cfg.help.collisions.allow-player-cramming-damage").add();
+    }
+
+    static final java.util.Set<GameGroup> ACTIVATION_GROUPS = java.util.Set.of(ACTIVATION), HANDLE_GROUPS = java.util.Set.of(TRACKING, MERGING, COLLISIONS);
 
     // ------------------------------------------------------------------ 만들기
 

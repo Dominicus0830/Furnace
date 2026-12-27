@@ -372,7 +372,7 @@ public final class RegionLevel extends ChunkLevel {
 
     /** 엔티티 활성 범위(설정이 켜져 있을 때만 일한다): 이 region 의 플레이어 둘레(Folia 처럼 region 단위). */
     private void activateRange(Iterable<Player> regionPlayers) {
-        if (!org.domi.furnace.server.config.EntityActivationSettings.current().enabled()) {
+        if (!game().activation().enabled()) {
             activation().off();
             return;
         }
@@ -454,6 +454,7 @@ public final class RegionLevel extends ChunkLevel {
         // 엔티티 판정은 이 region 이 가진 로드된 청크만
         java.util.function.LongPredicate entityTick = k -> chunk((int) (k >> 32), (int) k) != null && entityTicking.test(k);
         java.util.function.LongPredicate entitySection = k -> chunk((int) (k >> 32), (int) k) != null && entitySectionTicking.test(k);
+        followTrackingSettings();
         trackEntities(entityTick, inRegion);   // 바닐라 ChunkMap.tick — 청크 틱 끝 방송 뒤
         if (!frozen) runDueBlockEvents(blockEventTicking);
         runEntityTasks();   // 플러그인 EntityScheduler — /tick freeze 중에도 돈다(플러그인 논리는 게임 틱 정지와 무관)

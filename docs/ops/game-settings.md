@@ -20,6 +20,7 @@ worlds:
 ```
 
 - 이기는 순서: 종류별 > 월드별 > 전체. 종류별끼리는 월드 안에 적은 것, 정확한 이름, 별표, `#묶음` 순이다.
+- `entity-activation-range`·`entity-tracking-range` 의 `enabled` 는 기능 자체를 켜고 끄는 스위치다. 이 네 묶음은 `furnace.properties` 의 같은 키를 이어받는다.
 - 같은 자리면 플러그인 > `furnace.yml` > `furnace.properties` 다. 두 파일에 다르게 적었으면 켤 때 알린다.
 - `##` 줄은 Furnace 가 서버 언어로 단 설명이다. 언어를 바꾸면 이 줄만 바뀐다. `#` 주석과 값은 건드리지 않는다. `##` 줄을 지우면 다시 달지 않는다.
 - 값이 틀리면 켤 때는 줄 번호와 이유를 모두 알리고 멈추고, 다시 읽을 때는 그 값만 옛 값을 지킨다.
@@ -33,6 +34,9 @@ worlds:
 | `mob-despawn` | 바로 사라지는 거리, 가끔 사라지는 거리와 기다리는 시간 | 몹 |
 | `projectiles` | 화살(크리에이티브·사람이 쏘지 않은 것 따로)·삼지창이 사라지는 시간 | |
 | `hoppers` | 옮기는 속도·개수, 빈 호퍼가 다시 보는 간격, 이동 이벤트 | |
+| `entity-activation-range` | 플레이어에게서 먼 엔티티를 쉬게 하는 거리(`enabled: false` = 바닐라처럼 쉬지 않음) | 몹(`range`) |
+| `entity-tracking-range` | 엔티티가 보이는 거리(`enabled: false` = 바닐라 거리) | 몹(`range`) |
+| `merge-radius`, `collisions` | 아이템·경험치가 합쳐지는 거리, 몹끼리 미는 수 | |
 | `growth` | 식물이 자라는 속도(%) | 자라는 블록 |
 | `block-changes` | 풀 번짐·구리 녹슮·얼음 녹음 같은 변화 속도(%) | 바뀌는 블록 |
 
