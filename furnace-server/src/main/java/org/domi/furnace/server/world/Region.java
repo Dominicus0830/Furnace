@@ -2919,6 +2919,15 @@ public final class Region {
         return naturalSpawningAllowed(cx, cz) && readyLevel(cx, cz) >= 3;
     }
 
+    /**
+     * 그 청크가 BLOCK_TICKING 단계인가(키 x << 32 | z): 티켓 레벨 ≤ 32(시야 + 1, 시뮬레이션 거리와 무관)이고 둘레 1 청크가 FULL. 바닐라는 이 단계에
+     * 오를 때 LevelChunk.postProcessGeneration 을 돌린다.
+     */
+    boolean postProcessing(long key) {
+        int cx = (int) (key >> 32), cz = (int) key;
+        return (playerViewWithin(cx, cz, 1) || ticking31Within(cx, cz, 1) || world.blockTicketed(cx, cz)) && readyLevel(cx, cz) >= 2;
+    }
+
     // ------------------------------------------------------------------ 청크 단계 오르기(바닐라 ChunkMap.prepareTickingChunk·prepareEntityTickingChunk)
 
     /**

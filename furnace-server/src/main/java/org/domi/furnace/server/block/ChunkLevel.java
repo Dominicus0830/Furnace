@@ -40,8 +40,7 @@ public abstract class ChunkLevel implements BlockLevel {
     private final BlockTicks blockTicks = new BlockTicks();
     private final BlockTicks fluidTicks = new BlockTicks();
     /** 새로 만든 청크의 후처리 유체 칸(LevelChunk.postProcessGeneration) — 그 청크가 처음 틱 범위에 들 때 어느 예약보다 먼저, 그 자리에서 한 번 흘린다. */
-    private final BlockTicks postFluids = new BlockTicks();
-    private long postFluidOrder;
+    private final PostFluidCells postFluids = new PostFluidCells();
     /** 후처리 유체 칸을 fluid_ticks 에 적을 때의 t — 바닐라가 읽어도 가장 먼저 도는, 진짜 예약에는 나오지 않는 값. */
     public static final int POST_PROCESS_T = -2_000_000_000;
     private long subTickCount;
@@ -953,7 +952,7 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 그 청크에 예약이 있는가. */
     public boolean hasChunkTicks(int chunkX, int chunkZ) {
-        return blockTicks.hasChunkTicks(chunkX, chunkZ) || fluidTicks.hasChunkTicks(chunkX, chunkZ) || postFluids.hasChunkTicks(chunkX, chunkZ);
+        return blockTicks.hasChunkTicks(chunkX, chunkZ) || fluidTicks.hasChunkTicks(chunkX, chunkZ) || postFluids.count(ChunkPredicateMemo.chunkKey(chunkX, chunkZ)) > 0;
     }
 
     /**
@@ -963,10 +962,11 @@ public abstract class ChunkLevel implements BlockLevel {
     public void saveChunkTicks(int chunkX, int chunkZ, org.domi.furnace.server.net.io.nbt.NbtCompound root, boolean remove) {
         var bt = remove ? blockTicks.removeChunk(chunkX, chunkZ) : blockTicks.chunkTicks(chunkX, chunkZ);
         var ft = remove ? fluidTicks.removeChunk(chunkX, chunkZ) : fluidTicks.chunkTicks(chunkX, chunkZ);
-        var post = remove ? postFluids.removeChunk(chunkX, chunkZ) : postFluids.chunkTicks(chunkX, chunkZ);
+        var post = postFluids.cells(chunkX, chunkZ, levelTime + POST_PROCESS_T);
+        if (remove) postFluids.removeChunk(chunkX, chunkZ);
         if (!post.isEmpty()) {
             var all = new java.util.ArrayList<BlockTicks.Scheduled>(post.size() + ft.size());
-            for (var s : post) all.add(new BlockTicks.Scheduled(s.pos(), s.type(), levelTime + POST_PROCESS_T, 0, s.subTickOrder()));
+            all.addAll(post);
             all.addAll(ft);
             ft = all;
         }
@@ -1024,7 +1024,7 @@ public abstract class ChunkLevel implements BlockLevel {
                 Pos p = new Pos(e.getIntOr0("x"), e.getIntOr0("y"), e.getIntOr0("z"));
                 if (p.x() >> 4 != chunkX || p.z() >> 4 != chunkZ) continue;
                 if (fluid && e.getIntOr0("t") == POST_PROCESS_T) {
-                    postFluids.schedule(p, type, 0, 0, postFluidOrder++);
+                    postFluids.add(p, type);
                     continue;
                 }
                 read.add(new Object[] {p, type, e.getIntOr0("t"), Math.max(-3, Math.min(3, e.getIntOr0("p")))});
@@ -1076,7 +1076,7 @@ public abstract class ChunkLevel implements BlockLevel {
             if (Fluids.type(f) == type) FluidTicker.tick(this, pos, f);
         };
         // 바닐라는 청크가 틱을 받기 직전에 후처리를 끝낸다 — 받침 모래·자갈이 떨어지기 전에 흘러야 무한 수원이 같은 자리에 생긴다
-        if (postFluids.size() != 0) postFluids.tick(0L, Integer.MAX_VALUE, chunkTicking, flow);
+        if (!postFluids.isEmpty()) postFluids.run(chunkTicking == null ? null : postProcessRange(chunkTicking), flow);
         handlingTick = true;
         blockTicks.tick(now, 65536, chunkTicking, (pos, type) -> {
             int s = getBlockState(pos);
@@ -1090,6 +1090,15 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     public BlockTicks blockTicks() { return blockTicks; }
+
+    /**
+     * 후처리 유체 칸을 흘릴 청크. 바닐라는 청크가 BLOCK_TICKING 단계에 오를 때 흘리고, 그 단계는 시야가 정한다(시뮬레이션 거리와 무관) — 레벨이
+     * 범위를 아는 {@link org.domi.furnace.server.world.RegionLevel} 이 바꾼다.
+     */
+    protected java.util.function.LongPredicate postProcessRange(java.util.function.LongPredicate chunkTicking) { return chunkTicking; }
+
+    /** 그 청크(키 x << 32 | z)에 남은 후처리 유체 칸 수. */
+    protected int postFluidCount(long chunkKey) { return postFluids.count(chunkKey); }
 
     // ------------------------------------------------------------------ 무작위 틱·날씨(바닐라 ServerLevel.tickChunk)
 
@@ -1297,8 +1306,7 @@ public abstract class ChunkLevel implements BlockLevel {
         long offset = levelTime - other.levelTime;
         other.blockTicks.moveTo(blockTicks, k -> true, offset);
         other.fluidTicks.moveTo(fluidTicks, k -> true, offset);
-        other.postFluids.moveTo(postFluids, k -> true, 0);
-        postFluidOrder = Math.max(postFluidOrder, other.postFluidOrder);
+        other.postFluids.moveTo(postFluids, k -> true);
         subTickCount = Math.max(subTickCount, other.subTickCount);
         for (var e : other.changed.entrySet()) changed.computeIfAbsent(e.getKey(), k -> new SectionChanges()).addAll(e.getValue());
         other.changed.clear();
@@ -1342,8 +1350,7 @@ public abstract class ChunkLevel implements BlockLevel {
         java.util.function.LongPredicate byChunk = key -> inTarget.test((int) (key >> 32), (int) key);   // ChunkPredicateMemo.chunkKey
         blockTicks.moveTo(target.blockTicks, byChunk, 0);
         fluidTicks.moveTo(target.fluidTicks, byChunk, 0);
-        postFluids.moveTo(target.postFluids, byChunk, 0);
-        target.postFluidOrder = postFluidOrder;
+        postFluids.moveTo(target.postFluids, byChunk);
         lastChanged = null;
         var it = changed.entrySet().iterator();
         while (it.hasNext()) {
