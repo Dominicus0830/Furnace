@@ -44,6 +44,13 @@ final class PaperGameImport {
     private static final String[] HUNGER = {"jump-walk-exhaustion", "jump-sprint-exhaustion", "combat-exhaustion", "regen-exhaustion",
             "swim-multiplier", "sprint-multiplier", "other-multiplier"};
 
+    /** spigot.yml seed-&lt;이름>(furnace.yml seeds.&lt;이름>)과 Spigot 기본값(mineshaft·stronghold 는 "default"). */
+    private static final String[][] SEEDS = {{"village", "10387312"}, {"desert", "14357617"}, {"igloo", "14357618"}, {"jungle", "14357619"},
+            {"swamp", "14357620"}, {"monument", "10387313"}, {"shipwreck", "165745295"}, {"ocean", "14357621"}, {"outpost", "165745296"},
+            {"endcity", "10387313"}, {"slime", "987234911"}, {"nether", "30084232"}, {"mansion", "10387319"}, {"fossil", "14357921"},
+            {"portal", "34222645"}, {"ancientcity", "20083232"}, {"trailruins", "83469867"}, {"buriedtreasure", "10387320"},
+            {"mineshaft", null}, {"stronghold", null}};
+
     private final Analyzer a;
     /** 이미 옮기기로 한 자리(키·종류·월드) — 앞선 규칙이 이긴다. */
     private final Set<String> taken = new HashSet<>();
@@ -145,6 +152,13 @@ final class PaperGameImport {
             spigot(base, "hunger." + k, key, world, null, key.defaultValue());
         }
         spigot(base, "thunder-chance", GameKeys.THUNDER_CHANCE, world, null, 100_000);
+        for (String[] row : SEEDS) {
+            Object v = a.val(SPIGOT, base + "seed-" + row[0]);
+            if (v == null) continue;
+            GameKey key = GameKeys.byPath("seeds." + row[0]);
+            if (isDefaultWord(v)) a.keptDefault(SPIGOT, base + "seed-" + row[0], v, "furnace.yml " + key.path(), "-1", Lang.t("paperimport.game-default"));
+            else put(SPIGOT, base + "seed-" + row[0], v, key, world, null, v, row[1] == null ? null : Integer.valueOf(row[1]), inherited("seed-" + row[0], world));
+        }
         if (world != null) worldRanges(base, world);
     }
 

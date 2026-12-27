@@ -527,6 +527,9 @@ class PaperConfigImportTest {
                     arrow-despawn-rate: 600
                     hopper-amount: 1
                     thunder-chance: 5000
+                    seed-village: 999
+                    seed-igloo: 14357618
+                    seed-stronghold: default
                     hunger:
                       combat-exhaustion: 0.0
                       swim-multiplier: 0.01
@@ -596,6 +599,8 @@ class PaperConfigImportTest {
         assertEquals(0.01, world.d(GameKeys.SWIM_EXHAUSTION));
         assertEquals(5000, nether.i(GameKeys.THUNDER_CHANCE));
         assertEquals(60, world.i(GameKeys.FIRE_TICK_DELAY));
+        assertEquals(999, nether.i(GameKeys.SEED_VILLAGE));
+        assertEquals(-1, world.i(GameKeys.SEED_IGLOO), "Spigot 기본 시드는 적지 않는다");
         String yml = Files.readString(dir.resolve("furnace.yml"));
         assertTrue(yml.contains("minecraft:wheat") || yml.contains("wheat"), yml);
         assertTrue(of(r, Kind.IGNORED).stream().noneMatch(e -> e.target().startsWith("furnace.yml")), () -> of(r, Kind.IGNORED).toString());

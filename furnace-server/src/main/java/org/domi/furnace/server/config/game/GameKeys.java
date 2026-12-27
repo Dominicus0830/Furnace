@@ -166,6 +166,34 @@ public final class GameKeys {
     /** 불이 다음에 움직이기까지의 틱(여기에 0~9 가 더해진다). */
     public static final GameKey FIRE_TICK_DELAY = ticks(ENVIRONMENT, "fire-tick-delay", 30).atLeast(1).add();
 
+    // ------------------------------------------------------------------ seeds: 구조물·슬라임 청크 시드(Spigot seed-*). -1 = 바닐라(데이터 팩) 값
+
+    private static final GameGroup SEEDS = group("seeds");
+
+    public static final GameKey SEED_VILLAGE = seed("village");
+    public static final GameKey SEED_DESERT = seed("desert");
+    public static final GameKey SEED_IGLOO = seed("igloo");
+    public static final GameKey SEED_JUNGLE = seed("jungle");
+    public static final GameKey SEED_SWAMP = seed("swamp");
+    public static final GameKey SEED_OUTPOST = seed("outpost");
+    public static final GameKey SEED_MONUMENT = seed("monument");
+    public static final GameKey SEED_MANSION = seed("mansion");
+    public static final GameKey SEED_SHIPWRECK = seed("shipwreck");
+    public static final GameKey SEED_OCEAN = seed("ocean");
+    public static final GameKey SEED_PORTAL = seed("portal");
+    public static final GameKey SEED_NETHER = seed("nether");
+    public static final GameKey SEED_FOSSIL = seed("fossil");
+    public static final GameKey SEED_ENDCITY = seed("endcity");
+    public static final GameKey SEED_ANCIENT_CITY = seed("ancientcity");
+    public static final GameKey SEED_TRAIL_RUINS = seed("trailruins");
+    public static final GameKey SEED_BURIED_TREASURE = seed("buriedtreasure");
+    public static final GameKey SEED_MINESHAFT = seed("mineshaft");
+    public static final GameKey SEED_STRONGHOLD = seed("stronghold");
+    public static final GameKey SEED_SLIME = seed("slime");
+
+    /** 새로 만드는 청크에만 보이므로 다시 켜야 적용된다. */
+    private static GameKey seed(String name) { return integer(SEEDS, name, -1).atLeast(-1).restart().add(); }
+
     // ------------------------------------------------------------------ 엔티티 활성 범위·추적 거리·합치기·밀기: furnace.properties 의 같은 키를 월드별로
     // 푸는 코드는 GameValues.activation()·handles() 하나뿐이다. 이름은 옛 키의 점을 - 로 바꾼 것.
 

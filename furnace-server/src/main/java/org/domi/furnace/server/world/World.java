@@ -1683,6 +1683,8 @@ public final class World {
     public void gameHolder(org.domi.furnace.server.config.game.GameSettings.Holder h) {
         gameHolder = h;
         gameChanged();
+        var noise = org.domi.furnace.server.world.gen.NoiseWorldSource.of(worldSource);
+        if (noise != null) noise.structureEngine().seeds(h.get());   // 시드는 재시작 뒤 적용(켤 때 한 번)
     }
 
     /** furnace.yml 값이 바뀌었다(다시 읽기·명령·플러그인): 풀어서 들고 있는 것을 새로 만든다. 아무 스레드. */
