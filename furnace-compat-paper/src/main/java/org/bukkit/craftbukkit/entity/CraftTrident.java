@@ -5,6 +5,9 @@ public class CraftTrident extends org.bukkit.craftbukkit.entity.CraftArrow imple
 
     public CraftTrident(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftTrident(server, entity)}. */
+    public CraftTrident(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.ThrownTrident entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
     @Override public int getLoyaltyLevel() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), P, org.domi.furnace.api.entity.ProjectileState::tridentLoyalty, 0, "Trident#getLoyaltyLevel"); }

@@ -13,6 +13,9 @@ public class CraftHanging extends org.bukkit.craftbukkit.entity.CraftEntity impl
 
     public CraftHanging(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftHanging(server, entity)}. */
+    public CraftHanging(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.decoration.HangingEntity entity) { super(server, entity); }
+
     @Override
     public BlockFace getAttachedFace() { return getFacing().getOppositeFace(); }
 

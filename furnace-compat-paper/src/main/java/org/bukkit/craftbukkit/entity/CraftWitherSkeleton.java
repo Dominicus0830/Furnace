@@ -5,5 +5,8 @@ public class CraftWitherSkeleton extends org.bukkit.craftbukkit.entity.CraftAbst
 
     public CraftWitherSkeleton(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftWitherSkeleton(server, entity)}. */
+    public CraftWitherSkeleton(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.WitherSkeleton entity) { super(server, entity); }
+
     @Override public org.bukkit.entity.Skeleton.SkeletonType getSkeletonType() { return org.bukkit.entity.Skeleton.SkeletonType.WITHER; }
 }

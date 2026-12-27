@@ -9,6 +9,9 @@ public class CraftFox extends org.bukkit.craftbukkit.entity.CraftAnimals impleme
 
     public CraftFox(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftFox(server, entity)}. */
+    public CraftFox(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Fox entity) { super(server, entity); }
+
     @Override
     public boolean isSitting() { return org.domi.furnace.compat.paper.EntityStates.read(furnaceHandle(), org.domi.furnace.api.entity.MobState.class, org.domi.furnace.api.entity.MobState::sitting, false, "Fox#isSitting"); }
 

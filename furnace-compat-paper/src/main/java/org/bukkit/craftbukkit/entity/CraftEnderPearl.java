@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftEnderPearl extends org.bukkit.craftbukkit.entity.CraftThrowableProjectile implements org.bukkit.entity.EnderPearl {
 
     public CraftEnderPearl(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftEnderPearl(server, entity)}. */
+    public CraftEnderPearl(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.ThrownEnderpearl entity) { super(server, entity); }
 }

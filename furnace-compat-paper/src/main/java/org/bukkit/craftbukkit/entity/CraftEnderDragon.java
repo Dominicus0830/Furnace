@@ -5,6 +5,9 @@ public class CraftEnderDragon extends org.bukkit.craftbukkit.entity.CraftMob imp
 
     public CraftEnderDragon(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftEnderDragon(server, entity)}. */
+    public CraftEnderDragon(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.boss.enderdragon.EnderDragon entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.MobState> M = org.domi.furnace.api.entity.MobState.class;
 
     private volatile java.util.Set<org.bukkit.entity.ComplexEntityPart> parts;

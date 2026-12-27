@@ -45,6 +45,8 @@ public final class CompoundContainer implements Container {
 
     @Override public boolean stillValid(MenuPlayer player) { return first.stillValid(player) && second.stillValid(player); }
 
+    @Override public boolean stillPresent(MenuPlayer player) { return first.stillPresent(player) && second.stillPresent(player); }
+
     @Override public void startOpen(MenuPlayer player) {
         first.startOpen(player);
         second.startOpen(player);

@@ -5,10 +5,8 @@ public class PaperSchoolableFish extends org.bukkit.craftbukkit.entity.CraftFish
 
     public PaperSchoolableFish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
-    /** Paper {@code PaperSchoolableFish(server, entity)}: 같은 물고기를 가리키는 Bukkit 객체. */
-    public PaperSchoolableFish(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.AbstractSchoolingFish entity) {
-        this((org.domi.furnace.api.entity.Mob) ((org.bukkit.craftbukkit.entity.CraftEntity) entity.getBukkitEntity()).furnaceHandle());
-    }
+    /** Paper {@code PaperSchoolableFish(server, entity)}. */
+    public PaperSchoolableFish(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.AbstractSchoolingFish entity) { super(server, entity); }
 
     private static final Class<org.domi.furnace.api.entity.MobState> S = org.domi.furnace.api.entity.MobState.class;
 

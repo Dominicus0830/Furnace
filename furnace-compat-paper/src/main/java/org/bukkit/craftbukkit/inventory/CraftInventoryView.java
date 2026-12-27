@@ -83,7 +83,7 @@ public class CraftInventoryView extends InventoryView {
     @Override
     public String getTitle() {
         if (container != null) return retitled != null ? retitled : title;
-        if (!(top instanceof CraftInventoryCustom m) || !(player instanceof CraftPlayer cp)) return title;
+        if (!(top instanceof CraftInventoryCustom m) || !(player instanceof CraftPlayer cp)) return retitled != null ? retitled : title;
         org.domi.furnace.api.text.Text shown = cp.furnaceHandle().menuTitle(m.menu());
         if (shown == null || shown == m.menu().title()) return m.titleText();
         String raw = m.retitledRaw(player.getUniqueId(), shown);
@@ -113,13 +113,11 @@ public class CraftInventoryView extends InventoryView {
             retitled = title;
             return;
         }
-        if (top instanceof CraftInventoryCustom m && player instanceof CraftPlayer cp) {
-            org.domi.furnace.api.text.Text t = Compat.text(title);
-            m.retitled(player.getUniqueId(), t, title);   // getTitle 이 서식 문자열을 그대로 돌려주게(Text 를 거치면 §r 이 붙는 등 달라진다)
-            cp.furnaceHandle().retitleMenu(t);
-            return;
-        }
-        throw new UnsupportedFeature("InventoryView#setTitle", "only the window of an inventory made by a plugin (createInventory) can change its title");
+        if (!(player instanceof CraftPlayer cp)) throw new IllegalArgumentException("NPCs are not currently supported for this function");
+        org.domi.furnace.api.text.Text t = Compat.text(title);
+        if (top instanceof CraftInventoryCustom m) m.retitled(player.getUniqueId(), t, title);   // getTitle 이 서식 문자열을 그대로 돌려주게(Text 를 거치면 §r 이 붙는 등 달라진다)
+        else retitled = title;
+        cp.furnaceHandle().retitleMenu(t);
     }
 
     @Override

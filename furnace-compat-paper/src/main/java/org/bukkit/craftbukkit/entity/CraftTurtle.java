@@ -9,6 +9,9 @@ public class CraftTurtle extends org.bukkit.craftbukkit.entity.CraftAnimals impl
 
     public CraftTurtle(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftTurtle(server, entity)}. */
+    public CraftTurtle(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.Turtle entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     private org.bukkit.Location at(org.domi.furnace.api.world.BlockPos p) { return p == null ? null : new org.bukkit.Location(getWorld(), p.x(), p.y(), p.z()); }

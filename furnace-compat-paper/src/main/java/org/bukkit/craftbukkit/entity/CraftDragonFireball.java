@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftDragonFireball extends org.bukkit.craftbukkit.entity.CraftFireball implements org.bukkit.entity.DragonFireball {
 
     public CraftDragonFireball(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftDragonFireball(server, entity)}. */
+    public CraftDragonFireball(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.DragonFireball entity) { super(server, entity); }
 }

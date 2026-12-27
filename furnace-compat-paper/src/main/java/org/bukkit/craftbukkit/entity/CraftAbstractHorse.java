@@ -5,6 +5,9 @@ public abstract class CraftAbstractHorse extends org.bukkit.craftbukkit.entity.C
 
     protected CraftAbstractHorse(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftAbstractHorse(server, entity)}. */
+    public CraftAbstractHorse(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.horse.AbstractHorse entity) { super(server, entity); }
+
     @Override
     public boolean isTamed() { return org.domi.furnace.compat.paper.EntityReads.tamed(furnaceHandle()); }
 

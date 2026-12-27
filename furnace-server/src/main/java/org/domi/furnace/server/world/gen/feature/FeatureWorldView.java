@@ -514,6 +514,75 @@ public final class FeatureWorldView implements org.domi.furnace.server.world.blo
         return col.wgOceanFloorHeight(worldX - cx * 16, worldZ - cz * 16);
     }
 
+    /** 플러그인 장식 영역의 바이옴 바꾸기: 그 칸이 든 4×4×4 바이옴 칸을 이 view 가 읽는 배열과 청크 섹션에 함께 적는다. 쓰기 범위 밖이면 false. */
+    public boolean setBiome(int worldX, int worldY, int worldZ, int biomeId) {
+        int nx = Math.floorDiv(worldX, 16), nz = Math.floorDiv(worldZ, 16);
+        ChunkColumn c;
+        int[] ids;
+        if (gridCols != null) {
+            if (!inWriteRange(nx, nz) || cell(nx, nz) == null) return false;
+            c = cell(nx, nz);
+            ids = biomeIdsGrid[gridIndex(nx, nz)];
+        } else {
+            if (!inCenterChunk(worldX, worldZ)) return false;
+            c = col;
+            ids = biomeIds;
+        }
+        int qy = clampQuartY(Math.floorDiv(worldY - minY, 4)), qx = (worldX - nx * 16) >> 2, qz = (worldZ - nz * 16) >> 2;
+        c.setBiome(qx, qy, qz, biomeId);
+        if (ids != null) ids[(qy * 4 + qz) * 4 + qx] = biomeId;
+        return true;
+    }
+
+    /** 그 칸이 쓰기 범위 안이면 그 청크(아니면 null). */
+    private ChunkColumn writable(int worldX, int worldZ) {
+        int nx = Math.floorDiv(worldX, 16), nz = Math.floorDiv(worldZ, 16);
+        if (gridCols == null) return inCenterChunk(worldX, worldZ) ? col : null;
+        return inWriteRange(nx, nz) ? cell(nx, nz) : null;
+    }
+
+    /** 플러그인 장식 영역의 블록 예약 틱(바닐라 ProtoChunkTicks). */
+    public boolean scheduleBlockTick(int worldX, int worldY, int worldZ) {
+        ChunkColumn c = writable(worldX, worldZ);
+        if (c == null || !inWorldY(worldY)) return false;
+        c.scheduleGeneratedBlockTick(worldX & 15, worldY, worldZ & 15, c.getBlock(worldX & 15, worldY, worldZ & 15));
+        return true;
+    }
+
+    /** 쓰기 범위 청크에 담긴 생성 엔티티를 꺼낸다. */
+    public java.util.List<org.domi.furnace.server.net.io.nbt.NbtCompound> takeGeneratedEntities() {
+        java.util.List<org.domi.furnace.server.net.io.nbt.NbtCompound> out = new java.util.ArrayList<>();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                ChunkColumn c = writable((cx + dx) << 4, (cz + dz) << 4);
+                if (c == null) continue;
+                out.addAll(c.generatedEntities());
+                c.clearGeneratedEntities();
+            }
+        }
+        return out;
+    }
+
+    /** 이 view 가 가진 청크의 사본 위에 놓아 보는 view(원본은 바뀌지 않는다). 쓴 칸은 writes 에 쌓인다. */
+    public FeatureWorldView dryRun(long worldSeed, java.util.List<long[]> writes) {
+        int radius = Math.max(1, gridReadRadius);
+        int size = 2 * radius + 1;
+        ChunkColumn[] copy = new ChunkColumn[size * size];
+        int[][] ids = new int[size * size][];
+        java.util.function.IntConsumer fill = i -> {
+            if (copy[i] != null) return;
+            int nx = cx + (i % size) - radius, nz = cz + (i / size) - radius;
+            if (!hasCell(nx, nz)) return;
+            ChunkColumn from = gridCols == null ? col : cell(nx, nz);
+            if (from == null) return;
+            copy[i] = from.copy();
+            int[] b = gridCols == null ? biomeIds : biomeIdsGrid[gridIndex(nx, nz)];
+            ids[i] = b == null ? null : b.clone();
+        };
+        fill.accept(radius * size + radius);
+        return lazyLiveGrid(copy, ids, cx, cz, radius, worldSeed, fill, writes, new java.util.ArrayList<>());
+    }
+
     public int getBiomeId(int worldX, int worldY, int worldZ) {
         if (gridCols != null) return getGridBiomeId(worldX, worldY, worldZ);
         int qx = (worldX - cx * 16) >> 2;

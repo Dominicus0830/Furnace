@@ -9,6 +9,9 @@ public class CraftGoat extends org.bukkit.craftbukkit.entity.CraftAnimals implem
 
     public CraftGoat(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 
+    /** Paper {@code CraftGoat(server, entity)}. */
+    public CraftGoat(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.animal.goat.Goat entity) { super(server, entity); }
+
     private static final Class<MobState> M = MobState.class;
 
     @Override public boolean hasLeftHorn() { return EntityStates.read(furnaceHandle(), M, MobState::goatLeftHorn, true, "Goat#hasLeftHorn"); }

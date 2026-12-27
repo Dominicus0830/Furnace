@@ -19,6 +19,9 @@ public class CraftMinecartCommand extends org.bukkit.craftbukkit.entity.CraftMin
 
     public CraftMinecartCommand(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftMinecartCommand(server, entity)}. */
+    public CraftMinecartCommand(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.vehicle.MinecartCommandBlock entity) { super(server, entity); }
+
     private Text nameText() { return EntityStates.read(furnaceHandle(), V, VehicleState::minecartCommandName, AT, "CommandMinecart#getName"); }
 
     @Override

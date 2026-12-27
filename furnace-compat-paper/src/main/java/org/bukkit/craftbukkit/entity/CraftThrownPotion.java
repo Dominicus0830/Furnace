@@ -5,6 +5,9 @@ public class CraftThrownPotion extends org.bukkit.craftbukkit.entity.CraftThrowa
 
     public CraftThrownPotion(org.domi.furnace.api.entity.Entity handle) { super(handle); }
 
+    /** Paper {@code CraftThrownPotion(server, entity)}. */
+    public CraftThrownPotion(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.ThrownPotion entity) { super(server, entity); }
+
     private static final Class<org.domi.furnace.api.entity.ProjectileState> P = org.domi.furnace.api.entity.ProjectileState.class;
 
     @Override

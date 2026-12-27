@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftThrownExpBottle extends org.bukkit.craftbukkit.entity.CraftThrowableProjectile implements org.bukkit.entity.ThrownExpBottle {
 
     public CraftThrownExpBottle(org.domi.furnace.api.entity.Entity handle) { super(handle); }
+
+    /** Paper {@code CraftThrownExpBottle(server, entity)}. */
+    public CraftThrownExpBottle(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.projectile.ThrownExperienceBottle entity) { super(server, entity); }
 }

@@ -5,4 +5,7 @@ package org.bukkit.craftbukkit.entity;
 public class CraftSilverfish extends org.bukkit.craftbukkit.entity.CraftMonster implements org.bukkit.entity.Silverfish {
 
     public CraftSilverfish(org.domi.furnace.api.entity.Mob handle) { super(handle); }
+
+    /** Paper {@code CraftSilverfish(server, entity)}. */
+    public CraftSilverfish(org.bukkit.craftbukkit.CraftServer server, net.minecraft.world.entity.monster.Silverfish entity) { super(server, entity); }
 }
