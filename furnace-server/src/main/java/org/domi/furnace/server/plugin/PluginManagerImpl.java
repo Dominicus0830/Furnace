@@ -197,6 +197,7 @@ public final class PluginManagerImpl implements PluginManager {
 
     /** "[접두어] 메시지" 로 서버 로그(slf4j)에 쓰는 JUL 로거. */
     static java.util.logging.Logger pluginLogger(PluginDescription d) {
+        org.domi.furnace.server.log.ConsolePrefixConverter.registerPlugin(d.name());
         return new PluginLogger(d.name(), "[" + d.logPrefix() + "] ", LoggerFactory.getLogger(d.name()));
     }
 

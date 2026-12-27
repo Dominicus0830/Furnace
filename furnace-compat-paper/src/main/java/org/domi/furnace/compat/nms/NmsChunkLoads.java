@@ -213,7 +213,7 @@ public final class NmsChunkLoads {
     }
 
     /** 전역 스레드의 주 스레드 구간에서 돌린다. */
-    private static CompletableFuture<Void> onPrimary(Runnable task) {
+    static CompletableFuture<Void> onPrimary(Runnable task) {
         return Furnace.server().scheduler().global().execute(() -> {
             try (var primary = PrimaryThread.enter()) {
                 task.run();

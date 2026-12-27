@@ -17,6 +17,7 @@ PROPS = dict(line.split('=', 1) for line in (HERE.parents[1] / 'gradle' / 'minec
 MC, PACK_FORMAT = PROPS['mc.version'], PROPS['mc.packFormat.data']
 # 판마다 마지막 빌드: (Paper 빌드, sha256, Purpur 빌드, md5)
 BUILDS = {
+    '1.20.1': (196, '234a9b32098100c6fc116664d64e36ccdb58b5b649af0f80bcccb08b0255eaea', 2062, '59bbff70cc394c053a71baccc428063b'),
     '1.21.1': (133, '39bd8c00b9e18de91dcabd3cc3dcfa5328685a53b7187a2f63280c22e2d287b9', 2329, 'dc0026462cac76c869335feb43388a76'),
     '1.21.3': (83, '87e973e1d338e869e7fdbc4b8fadc1579d7bb0246a0e0cf6e5700ace6c8bc17e', 2358, '7212e71081f6e1560d9b09a2aa316a4f'),
     '1.21.4': (232, '5ee4f542f628a14c644410b08c94ea42e772ef4d29fe92973636b6813d4eaffc', 2416, 'e3832b46efa4a2a56d31bc7ce26df6f0'),
@@ -293,7 +294,8 @@ def align_configs(server, rundir, args):
     g = rundir / 'config' / 'paper-global.yml'
     patch(g, r'(player-max-chunk-load-rate:).*$', r'\1 -1.0')
     patch(g, r'(player-max-chunk-send-rate:).*$', r'\1 -1.0')
-    patch(g, r'(spark:\n\s+enable-immediately: false\n\s+enabled:) true', r'\1 false')
+    if re.search(r'^spark:', g.read_text(), re.M):   # 1.20.1 빌드에는 spark 가 안 실려 있다
+        patch(g, r'(spark:\n\s+enable-immediately: false\n\s+enabled:) true', r'\1 false')
     if server == 'paper-tuned':
         patch(g, r'(^\s+worker-threads:).*$', r'\1 ' + str(len(cpu_list(args.server_cpus))))
     patch(rundir / 'spigot.yml', r'(max-tnt-per-tick:).*$', r'\1 0')
@@ -329,10 +331,10 @@ def make_run(args, server, name, world='new', view=10, datapack=None, extra=None
                 shutil.copytree(work / 'master' / w, rundir / w, ignore=shutil.ignore_patterns('session.lock', 'uid.dat'))
     if datapack:
         dp = rundir / 'world' / 'datapacks' / 'bench'
-        (dp / 'data' / 'bench' / 'function').mkdir(parents=True)
+        (dp / 'data' / 'bench' / 'functions').mkdir(parents=True)
         (dp / 'pack.mcmeta').write_text('{"pack":{"pack_format":%s,"description":"bench"}}' % PACK_FORMAT)
         for fname, lines in datapack.items():
-            (dp / 'data' / 'bench' / 'function' / f'{fname}.mcfunction').write_text('\n'.join(lines) + '\n')
+            (dp / 'data' / 'bench' / 'functions' / f'{fname}.mcfunction').write_text('\n'.join(lines) + '\n')
     return rundir
 
 
@@ -587,7 +589,7 @@ def scene_tnt(c, side):
         return int(srv.sync()[1].group(1))
 
     def work():
-        srv.send(f'summon minecraft:tnt 0.5 {-60 + side} 0.5 {{fuse:10}}')
+        srv.send(f'summon minecraft:tnt 0.5 {-60 + side} 0.5 {{Fuse:10}}')
         end, last, changed_t, changed_g = time.monotonic() + 1200, None, 0, 0
         while time.monotonic() < end:
             time.sleep(0.5)
@@ -656,7 +658,7 @@ def scene_hoppers(c):
         x, z = -48 + (i % 32) * 3, -48 + (i // 32) * 3
         lines += [f'setblock {x + 1} -60 {z} minecraft:hopper[facing=south]', f'setblock {x + 1} -60 {z + 1} minecraft:hopper[facing=west]',
                   f'setblock {x} -60 {z + 1} minecraft:hopper[facing=north]',
-                  f'setblock {x} -60 {z} minecraft:hopper[facing=east]{{Items:[{{Slot:0b,id:"minecraft:cobblestone",count:64}}]}}']
+                  f'setblock {x} -60 {z} minecraft:hopper[facing=east]{{Items:[{{Slot:0b,id:"minecraft:cobblestone",Count:64b}}]}}']
     srv, b = flat_stage(c, c.n(10), pos=(0, -45, 0), datapack={'hoppers': lines})
     srv.run('function bench:hoppers', r'Executed|Running', 900); srv.sync()
     warm_up(c)
@@ -696,7 +698,7 @@ def scene_sand(c):
 
 def scene_items(c):
     count = c.n(20000, 200)
-    lines = [f'summon minecraft:item {i % 142 - 71 + 0.5} -60 {i // 142 - 71 + 0.5} {{Item:{{id:"minecraft:{("cobblestone", "dirt", "oak_log", "sand")[(i % 2) + 2 * ((i // 142) % 2)]}",count:1}},Age:0}}'
+    lines = [f'summon minecraft:item {i % 142 - 71 + 0.5} -60 {i // 142 - 71 + 0.5} {{Item:{{id:"minecraft:{("cobblestone", "dirt", "oak_log", "sand")[(i % 2) + 2 * ((i // 142) % 2)]}",Count:1b}},Age:0}}'
              for i in range(count)]
     srv, b = flat_stage(c, c.n(10), pos=(0, -30, 0), datapack={'items': lines}, box=80)
     srv.run('function bench:items', r'Executed|Running', 900); srv.sync()
@@ -780,6 +782,8 @@ def cmd_setup(args):
     if not (BOT_DIR / 'node_modules').exists():
         subprocess.run(['npm', 'install', '--no-audit', '--no-fund'], cwd=BOT_DIR, check=True)
     for kind in ('furnace', 'paper', 'purpur'):     # 첫 기동: 바닐라 jar 내려받기·변환·설정 파일 만들기
+        if not (work / 'jars' / f'{kind}.jar').exists():   # --furnace-jar 없이 준비하면 Paper·Purpur 만
+            continue
         tmpl = work / 'templates' / kind
         shutil.rmtree(tmpl, ignore_errors=True); tmpl.mkdir(parents=True)
         shutil.copy2(work / 'jars' / f'{kind}.jar', tmpl / 'server.jar')

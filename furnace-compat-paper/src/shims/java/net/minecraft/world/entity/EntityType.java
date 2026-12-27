@@ -21,6 +21,24 @@ class EntityType {
 
     private EntityType(ResourceLocation key) { this.key = key == null ? DEFAULT_KEY : key; }
 
+    /**
+     * 바닐라·Paper 생성자. 서버가 뜬 뒤에는 ENTITY_TYPE 레지스트리가 얼어 있어 Paper 도 {@code createIntrusiveHolder} 에서
+     * "This registry can't create intrusive holders" 로 던진다 — 같은 레지스트리 호출로 같은 예외. 새 종류는 Furnace API 의 사용자 엔티티로 만든다.
+     */
+    public EntityType(EntityFactory<T> factory, MobCategory category, boolean serialize, boolean summon, boolean fireImmune, boolean canSpawnFarFromPlayer,
+            com.google.common.collect.ImmutableSet<net.minecraft.world.level.block.Block> immuneTo, EntityDimensions dimensions, int clientTrackingRange, int updateInterval,
+            net.minecraft.world.flag.FeatureFlagSet requiredFeatures, String id) {
+        this(DEFAULT_KEY);
+        net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.createIntrusiveHolder(this);
+        throw new IllegalStateException("entity types come from the server entity type table; a new entity type cannot be made");
+    }
+
+    // Paper 시간 측정 칸(이름이 "tick" 등): 꺼진 시간 측정에서는 재지 않는다.
+    public final co.aikar.timings.Timing tickTimer = co.aikar.timings.NullTimingHandler.NULL;
+    public final co.aikar.timings.Timing inactiveTickTimer = co.aikar.timings.NullTimingHandler.NULL;
+    public final co.aikar.timings.Timing passengerTickTimer = co.aikar.timings.NullTimingHandler.NULL;
+    public final co.aikar.timings.Timing passengerInactiveTickTimer = co.aikar.timings.NullTimingHandler.NULL;
+
     /** 바닐라 {@code EntityType.EntityFactory}: 그 종류의 새 엔티티(만들 수 없는 종류는 null). */
     @FunctionalInterface
     public interface EntityFactory<T extends net.minecraft.world.entity.Entity> {

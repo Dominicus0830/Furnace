@@ -67,7 +67,9 @@ class ServerChunkCache {
             try {
                 org.domi.furnace.api.Furnace.server().scheduler().global().execute(() -> {
                     waiting.decrementAndGet();
-                    task.run();
+                    try (var main = org.domi.furnace.compat.thread.PrimaryThread.enter()) {
+                        task.run();
+                    }
                 });
             } catch (RuntimeException e) {
                 waiting.decrementAndGet();

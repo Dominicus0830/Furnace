@@ -1,0 +1,8 @@
+{"name": "simplescore", "plugins": ["simplescore"], "steps": [
+  {"chat": "/simplescore", "wait": 2500},
+  {"console": "give Tester stone 3", "wait": 3000},
+  {"chat": "/simplescore reload", "wait": 3000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/simplescore toggle", "wait": 3000},
+  {"chat": "/simplescore toggle", "wait": 3000}
+]}

@@ -110,6 +110,19 @@ public final class PrimaryThread {
         return Scope.INSTANCE;
     }
 
+    /**
+     * 작업을 {@link #enter()} 표시 안에서 돌리는 것으로 감싼다 — Paper 의 "주 스레드 실행기"(MinecraftServer·청크 실행기·MCUtil)에 맡긴 일이 전역
+     * 스레드에서 돌 때 주 스레드처럼 남의 region 청크를 만질 수 있게(Dynmap 의 청크 직렬화).
+     */
+    public static Runnable marked(Runnable task) {
+        java.util.Objects.requireNonNull(task, "task");
+        return () -> {
+            try (Scope ignored = enter()) {
+                task.run();
+            }
+        };
+    }
+
     /** 네트워크 스레드에서: {@link #enter()} 표시를 잠깐 가리고 작업을 돌린다(표시 없이 돌아야 하는 처리기용). 전역 스레드의 빌림 구간은 건드리지 않는다. */
     public static void withoutMark(Runnable task) {
         int[] d = DEPTH.get();

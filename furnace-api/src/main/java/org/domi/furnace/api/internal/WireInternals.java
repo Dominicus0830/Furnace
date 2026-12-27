@@ -33,6 +33,12 @@ public interface WireInternals {
      */
     void verify(java.util.UUID id, String name, java.util.List<String[]> properties, java.net.SocketAddress address);
 
+    /** 이 접속의 바이트가 암호로 오가는가. */
+    boolean encrypted();
+
+    /** 이 접속의 암호를 켠다(AES/CFB8 — NMS {@code Connection#setupEncryption}). 이미 켜져 있으면 아무것도 하지 않는다. */
+    void encrypt(javax.crypto.SecretKey secret) throws java.security.GeneralSecurityException;
+
     /** 서버가 지금 쓰고 있는 패킷을 플러그인이 버렸다. */
     void dropped();
 }

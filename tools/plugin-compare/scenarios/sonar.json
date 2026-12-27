@@ -1,0 +1,10 @@
+{"name": "sonar", "plugins": ["sonar"], "steps": [
+  {"chat": "/sonar", "wait": 3000},
+  {"chat": "/sonar stats", "wait": 3000},
+  {"chat": "/sonar verbose", "wait": 3000},
+  {"chat": "/sonar verbose", "wait": 2000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/sonar verified size", "wait": 3000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/sonar reload", "wait": 5000}
+]}

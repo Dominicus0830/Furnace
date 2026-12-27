@@ -1,0 +1,11 @@
+{"name": "axafkzone", "plugins": ["axafkzone"], "setup": ["op Tester", "gamemode creative Tester"], "steps": [
+  {"chat": "/axafkzone", "wait": 3000},
+  {"chat": "/axafkzone list", "wait": 3000},
+  {"chat": "/axafkzone selection", "wait": 3000},
+  {"hold": 0},
+  {"dig": [2, -61, 2], "wait": 1500},
+  {"useBlock": [5, -61, 5], "wait": 1500},
+  {"chat": "/axafkzone create z1", "wait": 3500},
+  {"console": "tp Tester 3.5 -60 3.5", "wait": 8000},
+  {"console": "tp Tester 20.5 -60 20.5", "wait": 3000}
+]}

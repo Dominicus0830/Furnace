@@ -1,0 +1,20 @@
+{"name": "simpleclaimsystem", "plugins": ["simpleclaimsystem"], "steps": [
+  {"chat": "/claim", "wait": 5000},
+  {"chat": "/claim list", "wait": 3000},
+  {"close": true},
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"console": "setblock 3 -60 0 stone"},
+  {"console": "setblock 4 -60 1 chest"},
+  {"dig": [3, -60, 0], "bot": "Victim", "wait": 3000},
+  {"useBlock": [4, -60, 1], "bot": "Victim", "wait": 2500},
+  {"chat": "/claim add Claim-1 Victim", "wait": 3000},
+  {"useBlock": [4, -60, 1], "bot": "Victim", "wait": 2500},
+  {"quit": "Victim", "wait": 2000},
+  {"chat": "/claim settings Claim-1", "wait": 3000},
+  {"close": true},
+  {"restart": true, "wait": 2000},
+  {"chat": "/claims", "wait": 3000},
+  {"close": true},
+  {"chat": "/unclaim", "wait": 3000}
+]}

@@ -1,0 +1,11 @@
+{"name": "tpa", "plugins": ["tpa.66666"], "steps": [
+  {"join": "Guest", "wait": 3000},
+  {"console": "tp Guest 20.5 -60 20.5"},
+  {"chat": "/tpa Guest", "wait": 3000},
+  {"chat": "/tpaccept", "wait": 7000, "bot": "Guest"},
+  {"chat": "/back", "wait": 6000},
+  {"chat": "/tpahere Guest", "wait": 3000},
+  {"chat": "/tpdeny", "wait": 3000, "bot": "Guest"},
+  {"chat": "/tpa Guest", "wait": 3000},
+  {"chat": "/tpcancel", "wait": 3000}
+]}

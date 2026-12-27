@@ -908,7 +908,9 @@ public final class Region {
                 if (world.warnNewerChunkOnce(key)) {
                     org.slf4j.LoggerFactory.getLogger(Region.class).error(Lang.t("world.chunk-not-loaded-newer", cp, newer.getMessage()));
                 }
-            } else if (!(root instanceof java.util.concurrent.CancellationException)) {   // 시야 밖이 돼 취소된 미리 불러오기는 실패가 아니다
+            } else if (!(root instanceof java.util.concurrent.CancellationException)   // 시야 밖이 돼 취소된 미리 불러오기는 실패가 아니다
+                    // 끄는 중에 빛 계산 풀이 먼저 닫혀 거절된 미리 불러오기도 실패가 아니다(올리지 않은 청크라 잃는 것이 없다)
+                    && !(root instanceof java.util.concurrent.RejectedExecutionException && world.lightPreExecutor() instanceof java.util.concurrent.ExecutorService pre && pre.isShutdown())) {
                 org.slf4j.LoggerFactory.getLogger(Region.class).warn(Lang.t("world.chunk-load-failed", cp), err);
             }
             rz().release(this, cp.x(), cp.z());
@@ -2169,6 +2171,7 @@ public final class Region {
             broadcastInventory(p);
             }
             if (players.get(p.entityId()) != p) continue;
+            if (p.takeChunkResend()) dropChunkTracking(p);   // 부활: 구독을 비워 새 플레이어처럼 다시 받는다
             if (handoffChunk(p) != null) {
                 // 텔레포트 등으로 다른 region(또는 아무도 없는 곳)에 섰다 → 그 청크 주인에게 넘긴다
                 players.remove(p.entityId());
@@ -2858,6 +2861,12 @@ public final class Region {
             blockEntities += col.blockEntities().size();
         }
         return new int[] {chunks, blockEntities};
+    }
+
+    /** 바닐라 runBlockEvents 를 틱 밖에서 한 번(플러그인). 이 region 스레드에서만. */
+    public void runBlockEventsNow() {
+        world.assertOwns(this);
+        level.runDueBlockEvents(this::blockEventTicking);
     }
 
     /** 이 region 구역에 로드된 청크마다 {x, z, {@link #fullChunkStatus}} 를 이어 붙인 배열. 이 region 스레드에서만. */
@@ -3602,12 +3611,20 @@ public final class Region {
             case "doTick" -> {
                 org.domi.furnace.server.entity.PlayerSleeping.tick(p, owned);
                 vitalsStep(p, surroundings(p), PlayerVitals.TickParts.FOOD);
+                p.moveCloak();
                 awardTimeStats(p);
                 p.tickAttackStrength();
                 p.tickCooldowns();
                 if (world.probe() != null) org.domi.furnace.server.entity.PlayerPose.update(p, owned, world.probe(), blocks);
                 p.tickBodyRotation(0.0, 0.0);
             }
+            case "jumpFromGround" -> {
+                p.motion().jumpFromGround(owned);
+                p.vitals().jumped(p.sprinting());
+            }
+            case "moveCloak" -> p.moveCloak();
+            case "tickEndPortal" -> tickEndPortal(p);
+            case "retireScheduler" -> p.apiTasks().retire();
             default -> throw new IllegalArgumentException("unknown tick method " + method);
         }
     }
@@ -3660,6 +3677,7 @@ public final class Region {
         if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level, s.inWater());   // Entity.baseTick 의 불: 물에서 꺼짐·20틱마다 1 피해·용암
         vitalsStep(p, s, PlayerVitals.TickParts.FULL);
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
+        p.moveCloak();
         awardTimeStats(p);
         var adv = p.advancements();
         if (adv != null) {

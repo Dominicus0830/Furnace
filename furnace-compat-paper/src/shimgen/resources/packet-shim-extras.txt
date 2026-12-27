@@ -39,6 +39,8 @@ public ClientboundAnimatePacket(net.minecraft.world.entity.Entity entity, int ac
 //@get getStats java.util.Map<net.minecraft.stats.Stat<?>, Integer>
 
 @@ net.minecraft.network.protocol.game.ClientboundTabListPacket
+//@public header
+//@public footer
 // Paper 필드: 둘 다 채우면 바닐라 글 대신 이것을 보낸다.
 public net.kyori.adventure.text.Component adventure$header, adventure$footer;
 //@value header adventure() ? io.papermc.paper.adventure.PaperAdventure.asVanilla(adventure$header) : header
@@ -387,3 +389,19 @@ ActionType() {
     };
 }
 
+@@ net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
+//@public blockState
+
+@@ net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket
+//@public pos
+
+@@ net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket
+//@public identifier
+//@public data
+
+@@ net.minecraft.network.protocol.game.ServerboundResourcePackPacket
+//@public action
+
+@@ net.minecraft.network.protocol.handshake.ClientIntentionPacket
+//@public hostName
+//@public port

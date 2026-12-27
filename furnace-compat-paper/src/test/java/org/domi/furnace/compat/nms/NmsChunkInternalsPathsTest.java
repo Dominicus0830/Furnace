@@ -146,6 +146,20 @@ class NmsChunkInternalsPathsTest {
         });
     }
 
+    /**
+     * Dynmap 1.20.x(AsyncChunkProvider120): 렌더러 스레드가 청크 직렬화를 서버 실행기에 맡긴다. Paper 의 주 스레드처럼 region 청크의 예약 틱까지
+     * 읽어야 한다 — 전역 스레드에서 빌림 구간 없이 돌면 ThreadOwnershipException 으로 지도를 하나도 못 그렸다.
+     */
+    @Test
+    void serverExecutorTasksCanSerializeRegionChunks() throws Exception {
+        LevelChunk chunk = level.getChunk(cx, cz);
+        var viaServer = MinecraftServer.getServer().submit(() -> ChunkSerializer.write(level, chunk));
+        var viaChunkSource = CompletableFuture.supplyAsync(() -> ChunkSerializer.write(level, chunk), level.getChunkSource().mainThreadProcessor);
+        for (int i = 0; i < 100 && !(viaServer.isDone() && viaChunkSource.isDone()); i++) server.tick(1);
+        assertEquals(cx, viaServer.get(10, TimeUnit.SECONDS).getInt("xPos"));
+        assertEquals(cz, viaChunkSource.get(10, TimeUnit.SECONDS).getInt("zPos"));
+    }
+
     // ---- AxGraves
 
     /** AxGraves BlockSetterImpl(1.21 R1): 비동기 스레드에서 청크 섹션·하이트맵을 직접 쓰고, 받는 플레이어를 찾고, 마무리를 서버에 맡긴다. */

@@ -79,6 +79,28 @@ class ServerLevel {
     private final boolean debug;
     private volatile net.minecraft.world.RandomSequences randomSequences;
     private final net.minecraft.world.entity.ai.village.poi.PoiManager poiManager;
+    /** Paper: 이 레벨의 엔티티 지역 파일. 서버 저장에 묶여 있다. */
+    private final EntityRegionFileStorage entityStorage;
+
+    /** Paper: 엔티티 지역 파일. 청크 자리가 다른 데이터를 쓰려 하면 거절한다. */
+    private static final class EntityRegionFileStorage extends net.minecraft.world.level.chunk.storage.RegionFileStorage {
+
+        public EntityRegionFileStorage(java.nio.file.Path folder, boolean sync) { super(folder, sync); }
+
+        @Override
+        protected void write(net.minecraft.world.level.ChunkPos pos, net.minecraft.nbt.CompoundTag tag) throws java.io.IOException {
+            net.minecraft.world.level.ChunkPos written = null;
+            if (tag != null) {
+                int[] at = tag.getIntArray("Position");
+                written = new net.minecraft.world.level.ChunkPos(at[0], at[1]);
+            }
+            if (written != null && !pos.equals(written)) {
+                throw new IllegalArgumentException("Entity chunk coordinate and serialized data do not have matching coordinates, trying to serialize coordinate "
+                        + pos + " but compound says coordinate is " + written + " for world: " + this);
+            }
+            super.write(pos, tag);
+        }
+    }
 
     /** 바닐라: 이 레벨의 관심 지점 저장소(NMS shim 5d — 서버 POI 를 바꾸는 보기, 아무 스레드). */
     public net.minecraft.world.entity.ai.village.poi.PoiManager getPoiManager() { return poiManager; }
@@ -93,6 +115,7 @@ class ServerLevel {
         this.debug = false;
         // 저장 폴더(convertable)를 정한 뒤에
         this.poiManager = net.minecraft.world.entity.ai.village.poi.PoiManager.furnaceFor(this);
+        this.entityStorage = org.domi.furnace.compat.nms.NmsLevelStorages.entityStorage(this, EntityRegionFileStorage::new);
         this.chunkSource = new ServerChunkCache(this);
     }
 
@@ -127,6 +150,7 @@ class ServerLevel {
         this.randomSequences = randomSequences;
         this.scratchBiomeProvider = opened[2];
         this.poiManager = net.minecraft.world.entity.ai.village.poi.PoiManager.furnaceFor(this);
+        this.entityStorage = org.domi.furnace.compat.nms.NmsLevelStorages.entityStorage(this, EntityRegionFileStorage::new);
         this.chunkSource = new ServerChunkCache(this);
         getWorld().bindScratch(this);
         if (opened[1] instanceof org.bukkit.craftbukkit.generator.CraftWorldInfo info) org.domi.furnace.compat.paper.BukkitBiomeProviders.bind(info, getWorld());
@@ -633,4 +657,52 @@ class ServerLevel {
         }
         return null;
     }
+
+    /** Paper: 이 월드의 틱·불러오기(보는 거리 + 1)·보내기 거리. 보내기 거리는 월드마다 따로 두지 않아 -1(불러오기 거리를 따른다). */
+    public io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.ViewDistances getViewDistances() {
+        return new io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.ViewDistances(getWorld().getSimulationDistance(), getWorld().getViewDistance() + 1, -1);
+    }
+
+    /** Paper: 거리 셋을 읽어 바꾼 값을 쓴다. 바뀐 것만 서버에 정한다. */
+    private void updateViewDistance(java.util.function.Function<io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.ViewDistances,
+            io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader.ViewDistances> update) {
+        var now = getViewDistances();
+        var next = update.apply(now);
+        if (next.tickViewDistance() != now.tickViewDistance()) setTickViewDistance(next.tickViewDistance());
+        if (next.loadViewDistance() != now.loadViewDistance()) setLoadViewDistance(next.loadViewDistance());
+        if (next.sendViewDistance() != now.sendViewDistance()) setSendViewDistance(next.sendViewDistance());
+    }
+
+    /** Paper: 플레이어 둘레의 청크 불러오기. 서버가 하는 일을 보여 주는 것(레벨마다 하나). */
+    public final io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader playerChunkLoader = new io.papermc.paper.chunk.system.RegionizedPlayerChunkLoader(this);
+
+    // ------------------------------------------------------------------ 틱을 나눈 조각(플러그인이 하나씩 부르는 것)
+
+    /** Paper: 지금 틱하고 있는 엔티티({@link #tickNonPassenger}). 서버 자신의 틱은 여러 스레드가 함께 돌아 여기에 적지 않는다. */
+    static final java.util.concurrent.atomic.AtomicReference<Entity> currentlyTickingEntity = new java.util.concurrent.atomic.AtomicReference<>();
+
+    private volatile org.domi.furnace.compat.nms.NmsEntityTickList furnaceEntityTickList;
+
+    /** 호환 모듈 전용: 바닐라 entityTickList 필드가 주는, 틱을 받는 엔티티의 보기(처음 부를 때 만든다). */
+    public synchronized net.minecraft.world.level.entity.EntityTickList furnaceEntityTickList() {
+        if (furnaceEntityTickList == null) furnaceEntityTickList = new org.domi.furnace.compat.nms.NmsEntityTickList(this);
+        return furnaceEntityTickList;
+    }
+
+    /** 바닐라: 이 레벨의 틱을 도는 중인가 — 부른 스레드가 이 월드의 틱을 돌고 있으면 참. */
+    public boolean isHandlingTick() { return org.domi.furnace.compat.nms.NmsLevels.bridge().tickingHere(getWorld().furnaceHandle()); }
+
+    /** 바닐라: 날씨 한 틱(하늘빛 있는 차원). 네더·엔드는 오버월드의 날씨를 함께 쓰므로 아무 일도 하지 않는다. */
+    private void advanceWeatherCycle() { org.domi.furnace.compat.nms.NmsLevels.bridge().advanceWeather(getWorld().furnaceHandle()); }
+
+    /** 바닐라: 시간 한 틱(게임 시각 → 예약된 함수 → 하루 시각). 네더·엔드는 오버월드의 시간을 함께 쓰므로 아무 일도 하지 않는다. */
+    protected void tickTime() { org.domi.furnace.compat.nms.NmsLevels.bridge().advanceTime(getWorld().furnaceHandle()); }
+
+    /** 바닐라: 특수 스포너(팬텀·순찰·고양이·포위·상인) 한 틱. */
+    public void tickCustomSpawners(boolean spawnMonsters, boolean spawnAnimals) {
+        org.domi.furnace.compat.nms.NmsLevels.bridge().tickDimensionSpawners(getWorld().furnaceHandle(), spawnMonsters, spawnAnimals);
+    }
+
+    /** 바닐라: 기다리는 블록 이벤트(피스톤·상자·종) 처리. 부른 스레드가 맡지 않은 곳의 것은 그곳의 다음 차례에 처리된다. */
+    private void runBlockEvents() { org.domi.furnace.compat.nms.NmsLevels.bridge().runBlockEvents(getWorld().furnaceHandle()); }
 }

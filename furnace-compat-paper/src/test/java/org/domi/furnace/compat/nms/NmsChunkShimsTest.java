@@ -73,6 +73,26 @@ class NmsChunkShimsTest {
     int truth(int x, int y, int z) { return server.internals().world().regionizer().ownerOf(x >> 4, z >> 4).getBlock(x, y, z); }
 
     @Test
+    void chunkPdcIsReadableFromPluginThreads() throws Exception {
+        var chunk = level.getWorld().getChunkAt(cx, cz);
+        var key = new org.bukkit.NamespacedKey("furnace", "offthread");
+        on(() -> {
+            chunk.getPersistentDataContainer().set(key, org.bukkit.persistence.PersistentDataType.STRING, "v");
+            return null;
+        });
+        var read = new java.util.concurrent.CompletableFuture<String>();
+        new Thread(() -> {
+            try {
+                read.complete(chunk.getPersistentDataContainer().get(key, org.bukkit.persistence.PersistentDataType.STRING));
+            } catch (Throwable t) {
+                read.completeExceptionally(t);
+            }
+        }, "plugin-render").start();
+        for (int i = 0; i < 200 && !read.isDone(); i++) server.tick(1);
+        assertEquals("v", read.get(5, java.util.concurrent.TimeUnit.SECONDS));
+    }
+
+    @Test
     void heightAccessorMatchesDimension() {
         assertEquals(-64, level.getMinBuildHeight());
         assertEquals(384, level.getHeight());

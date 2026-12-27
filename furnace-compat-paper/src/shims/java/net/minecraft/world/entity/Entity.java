@@ -303,6 +303,7 @@ class Entity {
         if (d != null) {
             d.removed = true;
             d.onRemoved(reason.destroy, reason != RemovalReason.UNLOADED_TO_CHUNK);
+            if (d.callback != null) d.callback.onRemove(reason);
             return;
         }
         var h = f();
@@ -499,6 +500,12 @@ class Entity {
     }
 
     /** 바닐라 isPassenger: 탈것이 있는가. */
+    /** 저장 파일에 들어갈 엔티티인가(지워진 것·탄 것·플레이어를 태운 것은 아니다). */
+    public boolean shouldBeSaved() { return paperShouldBeSaved(); }
+
+    @org.domi.furnace.compat.nms.NmsPaperBody("shouldBeSaved")
+    private boolean paperShouldBeSaved() { throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Entity#shouldBeSaved", "needs the full shells"); }
+
     public boolean isPassenger() {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#isPassenger");
         Detached d = detached;
@@ -1043,10 +1050,12 @@ class Entity {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setPosRaw");
         Detached d = detached;
         if (d != null) {   // 아직 월드에 없는 엔티티: 자리만 기억하고 넣을 때 옮긴다(FancyNpcs 의 플레이어 아닌 NPC)
+            boolean moved = d.x != x || d.y != y || d.z != z;
             d.x = x;
             d.y = y;
             d.z = z;
             d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPos(x, y, z));
+            if (moved && d.callback != null) d.callback.onMove();
             return;
         }
         furnaceEdit("Entity#setPosRaw", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SetPosRaw(x, y, z, force));
@@ -1998,7 +2007,9 @@ class Entity {
     /** 아직 월드에 없는 엔티티의 상태. 바닐라 생성자처럼 자리 0,0,0·방향 0 에서 시작한다. 한 스레드가 만들고 넣는다(FAWE 동기 작업). */
     private static final class Detached implements org.domi.furnace.compat.nms.DetachedEntityHandle.Backing {
         final EntityType<?> type;
-        final Level level;
+        volatile Level level;
+        /** 바닐라 levelCallback(월드에 넣기 전까지 플러그인 몫). null 은 바닐라의 NULL(아무 일 없음). */
+        net.minecraft.world.level.entity.EntityInLevelCallback callback;
         final java.util.List<org.domi.furnace.api.internal.ChunkInternals.EntityOp> ops = new java.util.ArrayList<>();
         double x, y, z;
         float yRot, xRot, yHeadRot;
@@ -2437,5 +2448,46 @@ class Entity {
                 dropConsumer.accept(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(stack));
             }
         }
+    }
+
+    /** 호환 모듈 전용({@link org.domi.furnace.compat.nms.NmsLevelCallback}). */
+    public net.minecraft.world.level.entity.EntityInLevelCallback furnaceLevelCallback() {
+        Detached d = detached;
+        if (d != null) return d.callback != null ? d.callback : org.domi.furnace.compat.nms.NmsLevelCallback.none();
+        return new org.domi.furnace.compat.nms.NmsLevelCallback(this);
+    }
+
+    /**
+     * 바닐라 {@code setLevelCallback}: 월드 밖 엔티티의 칸. 월드에 있는 엔티티는 서버가 자리·지움을 따라가므로 읽은 보기를 되돌려 놓는 것만 받는다
+     * (움직임·지움을 알고 싶으면 EntityMoveEvent·EntityRemoveFromWorldEvent).
+     */
+    public void setLevelCallback(net.minecraft.world.level.entity.EntityInLevelCallback callback) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setLevelCallback");
+        Detached d = detached;
+        if (d != null) d.callback = callback;
+        else if (!new org.domi.furnace.compat.nms.NmsLevelCallback(this).equals(callback)) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Entity#setLevelCallback", "the server tracks an entity that is in a world - listen to EntityMoveEvent or EntityRemoveFromWorldEvent");
+        }
+    }
+
+    /** 바닐라 {@code setLevel}: 월드 밖 엔티티가 들어갈 레벨. 월드에 있는 엔티티는 지금 레벨만 받는다(옮기려면 teleportTo·changeDimension). */
+    public void setLevel(Level level) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#setLevel");
+        Detached d = detached;
+        if (d != null) d.level = level;
+        else if (level != level()) throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("Entity#setLevel", "the entity is in another world - move it with teleportTo or changeDimension");
+    }
+
+    /** Paper {@code tickEndPortal}: 앞서 닿은 엔드 차원문으로 떠난다(닿은 적이 없으면 아무 일 없다). 월드 밖 엔티티는 닿을 문이 없다. */
+    public void tickEndPortal() {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#tickEndPortal");
+        if (detached == null) furnaceVirtualCall("tickEndPortal");
+    }
+
+    /** Paper {@code retireScheduler}: 이 엔티티의 작업 대기열을 닫고 남은 작업의 retired 를 부른다. */
+    public final void retireScheduler() {
+        Detached d = detached;
+        if (d != null) d.tasks.retire();
+        else furnaceVirtualCall("retireScheduler");
     }
 }

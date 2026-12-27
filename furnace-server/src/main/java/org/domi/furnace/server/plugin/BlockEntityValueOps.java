@@ -93,6 +93,7 @@ final class BlockEntityValueOps {
                 int id = (Integer) NamedBlockEntityFields.raw(as(be, BrewingStandBlockEntity.class, key), "ingredientItem");
                 yield id < 0 ? null : ItemContext.name("minecraft:item", id);
             }
+            case "BrewingStandBlockEntity#tickedGameTime" -> as(be, BrewingStandBlockEntity.class, key).tickedGameTime();
             case "BrewingStandBlockEntity#lastPotionCount" -> {
                 boolean[] a = (boolean[]) NamedBlockEntityFields.raw(as(be, BrewingStandBlockEntity.class, key), "lastPotionCount");
                 yield a == null ? null : a.clone();
@@ -191,6 +192,7 @@ final class BlockEntityValueOps {
                 if (id == null) throw new IllegalArgumentException("unknown item " + value);
                 NamedBlockEntityFields.setRaw(as(be, BrewingStandBlockEntity.class, key), "ingredientItem", (int) id);
             }
+            case "BrewingStandBlockEntity#tickedGameTime" -> as(be, BrewingStandBlockEntity.class, key).tickedGameTime((Long) value);
             case "BrewingStandBlockEntity#lastPotionCount" -> NamedBlockEntityFields.setRaw(as(be, BrewingStandBlockEntity.class, key), "lastPotionCount",
                     value == null ? null : ((boolean[]) value).clone());
             default -> {

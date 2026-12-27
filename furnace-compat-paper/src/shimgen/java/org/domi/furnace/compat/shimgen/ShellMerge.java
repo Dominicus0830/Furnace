@@ -302,7 +302,7 @@ final class ShellMerge {
                 continue;
             }
             if (!isCtor && (methodInherited(own, key, (m.access() & Opcodes.ACC_ABSTRACT) == 0) || methodInherited(own, key) && handSubtypesImplement(n, key) && !(n.startsWith("net/minecraft/") && copiedSubtypeNeeds(n, key)))
-                    && !ServerVirtuals.staysShell(n, key) && !packetBody(n, key, m.access())) {
+                    && !packetBody(n, key, m.access())) {
                 skip("method already resolves through a supertype", what);
                 continue;
             }
@@ -586,9 +586,8 @@ final class ShellMerge {
         Type ret = Type.getReturnType(m.desc());
         if (ret.getSort() != Type.OBJECT) return null;
         String narrow = ret.getInternalName();
-        // 바닐라 형(net/minecraft)으로 좁히는 것만(핸들 접근자 — shim 객체는 바닐라 클래스라 맞는지 시험이 본다). API·CraftBukkit 형으로 좁히는 것(예: 블록
-        // 상태의 getInventory()ChiseledBookshelfInventory)은 Furnace 가 그 형의 객체를 아직 주지 않아 다리가 늘 던질 것이다 — 살아 있다고 세지 않게 껍데기로 둔다(d 칸)
-        if (!narrow.startsWith("net/minecraft/") || !available(narrow)) return null;
+        // 바닐라 형(핸들 접근자)과 API·CraftBukkit 형(예: CraftInventoryCrafting.getItem 의 CraftItemStack). 상위가 준 객체가 그 형이 아니면 껍데기 문구로 던진다.
+        if (!narrow.startsWith("net/minecraft/") && !narrow.startsWith("org/bukkit/") || !available(narrow)) return null;
         String prefix = m.name() + m.desc().substring(0, m.desc().indexOf(')') + 1);
         for (String s = own.superName(); s != null; ) {
             Decl d = decl(s);

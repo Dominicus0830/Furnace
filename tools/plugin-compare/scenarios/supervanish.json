@@ -1,0 +1,13 @@
+{"name": "supervanish", "plugins": ["supervanish"], "steps": [
+  {"join": "Victim", "wait": 3000},
+  {"console": "tp Victim 2.5 -60 0.5"},
+  {"chat": "/list", "wait": 2000, "bot": "Victim"},
+  {"chat": "/sv", "wait": 3000},
+  {"chat": "/list", "wait": 2500, "bot": "Victim"},
+  {"chat": "/sv list", "wait": 2500},
+  {"quit": "Victim", "wait": 2000},
+  {"join": "Victim", "wait": 3000},
+  {"chat": "/list", "wait": 2500, "bot": "Victim"},
+  {"chat": "/sv", "wait": 3000},
+  {"chat": "/list", "wait": 2500, "bot": "Victim"}
+]}

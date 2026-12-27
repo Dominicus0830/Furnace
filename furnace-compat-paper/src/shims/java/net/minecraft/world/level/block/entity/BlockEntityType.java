@@ -59,7 +59,7 @@ class BlockEntityType {
      * 바닐라(Paper 는 공개): 이 종류의 블록 엔티티를 갖는 블록들. Furnace 는 서버 블록 표에서 처음 읽을 때 채운다(블록 레지스트리 차례 — Paper 는 종류를
      * 정의할 때 적은 차례다). 바닐라 ImmutableSet 처럼 고칠 수 없다.
      */
-    public final java.util.Set<net.minecraft.world.level.block.Block> validBlocks = new ValidBlocks();
+    public final java.util.Set<net.minecraft.world.level.block.Block> validBlocks;
 
     @SuppressWarnings("unchecked")
     private static <T extends BlockEntity> BlockEntityType<T> typed(String key) { return (BlockEntityType<T>) furnaceTyped(new ResourceLocation(key)); }
@@ -68,7 +68,31 @@ class BlockEntityType {
     public static BlockEntityType<?> furnaceTyped(ResourceLocation key) { return BY_KEY.computeIfAbsent(key.toString(), k -> new BlockEntityType<>(key)); }
 
     /** 이 모듈 전용. */
-    public BlockEntityType(ResourceLocation id) { this.id = id; }
+    @SuppressWarnings("unchecked")
+    public BlockEntityType(ResourceLocation id) {
+        this.id = id;
+        this.factory = (pos, state) -> (T) org.domi.furnace.compat.nms.NmsBlockEntityClasses.create(id.toString(), pos, state);
+        this.validBlocks = new ValidBlocks();
+        this.dataType = null;
+    }
+
+    /** 바닐라 생성자: 등록하지 않은 종류. 바닐라에서도 등록은 서버가 뜨기 전에만 된다(등록하면 얼린 레지스트리 예외). */
+    public BlockEntityType(BlockEntitySupplier<? extends T> factory, java.util.Set<net.minecraft.world.level.block.Block> blocks, com.mojang.datafixers.types.Type<?> type) {
+        this.id = null;
+        this.factory = factory;
+        this.validBlocks = blocks;
+        this.dataType = type;
+    }
+
+    /** 바닐라 {@code BlockEntitySupplier}: 그 종류의 새 블록 엔티티. */
+    @FunctionalInterface
+    interface BlockEntitySupplier<T extends BlockEntity> {
+        T create(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state);
+    }
+
+    private final BlockEntitySupplier<? extends T> factory;
+    /** 바닐라는 옛 저장 형식 변환표의 종류를 담지만 읽는 곳이 없다. 서버의 종류는 null(바닐라도 변환표가 없으면 null 이다). */
+    private final com.mojang.datafixers.types.Type<?> dataType;
 
     private final class ValidBlocks extends java.util.AbstractSet<net.minecraft.world.level.block.Block> {
         private volatile java.util.Set<net.minecraft.world.level.block.Block> blocks;
@@ -98,7 +122,7 @@ class BlockEntityType {
 
     /** 바닐라 create: 이 종류 클래스의 떨어진 블록 엔티티(상태가 그 종류의 블록이 아니어도 만든다). */
     public BlockEntity create(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        return org.domi.furnace.compat.nms.NmsBlockEntityClasses.create(id.toString(), pos, state);
+        return factory.create(pos, state);
     }
 
     /** 바닐라: 레지스트리 이름(없으면 null). */
@@ -118,6 +142,7 @@ class BlockEntityType {
 
     /** 바닐라 isValid: 그 블록 상태의 블록이 이 종류의 블록인가(서버 표 기준, N2b-6). */
     public boolean isValid(net.minecraft.world.level.block.state.BlockState state) {
+        if (id == null) return validBlocks.contains(state.getBlock());
         return id.toString().equals(org.domi.furnace.compat.nms.NmsBlockStates.bridge().blockEntityType(state.furnaceStateId()));
     }
 

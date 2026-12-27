@@ -1,0 +1,18 @@
+{"name": "ultimate-teams", "plugins": ["ultimate-teams"], "steps": [
+  {"chat": "/team create alpha", "wait": 3000},
+  {"chat": "/team info", "wait": 2500},
+  {"chat": "/team sethome", "wait": 2500},
+  {"console": "tp Tester 20.5 -60 20.5"},
+  {"chat": "/team home", "wait": 7000},
+  {"join": "Guest", "wait": 3000},
+  {"chat": "/team invite Guest", "wait": 2500},
+  {"chat": "/team accept", "wait": 3000, "bot": "Guest"},
+  {"chat": "/team chat hi", "wait": 2000},
+  {"chat": "/team list", "wait": 2500},
+  {"close": true},
+  {"chat": "/team friendlyfire", "wait": 2500},
+  {"quit": "Guest", "wait": 2000},
+  {"restart": true, "wait": 2000},
+  {"chat": "/team info", "wait": 3000},
+  {"chat": "/team disband", "wait": 3000}
+]}

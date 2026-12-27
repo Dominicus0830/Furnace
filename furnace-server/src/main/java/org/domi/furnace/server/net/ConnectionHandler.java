@@ -724,6 +724,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     private void beginLogin(ChannelHandlerContext ctx, Handshake hs) {
         state = ConnectionState.LOGIN;
+        // Paper: 버전·포워딩 검사보다 먼저. 프록시(Velocity·BungeeCord) 뒤에서는 모두 같은 주소라 제한하지 않는다(CraftServer#getConnectionThrottle = -1)
+        if (!login.bungeecord && login.velocity == null && clientAddress(ctx) instanceof java.net.InetSocketAddress isa
+                && login.throttle.tooSoon(isa.getAddress(), System.currentTimeMillis(), login.limits().reconnectThrottle())) {
+            disconnect(ctx, Text.text(ReconnectThrottle.KICK));
+            return;
+        }
         int protocolVersion = hs.protocolVersion();
         if (protocolVersion != PROTOCOL_VERSION) {
             String key = protocolVersion < 754 ? "multiplayer.disconnect.outdated_client" : "multiplayer.disconnect.incompatible";
@@ -1268,13 +1274,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             byte[] token = org.domi.furnace.server.net.auth.Crypt.decryptUsingKey(priv, resp.verifyToken());
             if (!java.util.Arrays.equals(verifyToken, token)) throw new IllegalStateException("Protocol error");
             javax.crypto.SecretKey secret = org.domi.furnace.server.net.auth.Crypt.decryptByteToSecretKey(priv, resp.sharedSecret());
-            javax.crypto.Cipher decrypt = org.domi.furnace.server.net.auth.Crypt.getCipher(javax.crypto.Cipher.DECRYPT_MODE, secret);
-            javax.crypto.Cipher encrypt = org.domi.furnace.server.net.auth.Crypt.getCipher(javax.crypto.Cipher.ENCRYPT_MODE, secret);
             serverIdHash = org.domi.furnace.server.net.auth.Crypt.serverIdHash("", keys.getPublic(), secret);
             loginPhase = LoginPhase.AUTHENTICATING;
-            // 암호는 가장 바깥: 수신은 프레임 분리 전에 풀고, 송신은 프레임(·압축) 뒤에 감싼다.
-            ctx.pipeline().addBefore("frameDecoder", "decrypt", new org.domi.furnace.server.net.auth.CipherDecoder(decrypt));
-            ctx.pipeline().addBefore("frameDecoder", "encrypt", new org.domi.furnace.server.net.auth.CipherEncoder(encrypt));
+            WireAccess.encrypt(ctx.channel(), secret);
         } catch (java.security.GeneralSecurityException | RuntimeException e) {
             protocolError(ctx, "Protocol error");
             return;
@@ -5900,6 +5902,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         send(ctx, new org.domi.furnace.server.net.protocol.play.Respawn(world.dimensionType().typeKey(), world.dimension(), hashedSeed,
                 vitals.gameMode().id(), prev == null ? -1 : prev.id(), world.isDebugLevel(), world.isFlatLevel(),
                 vitals.lastDeathDimension(), vitals.lastDeathPos(), 0, (byte) 0));
+        p.resendAllChunks();
         sendViewDistances(ctx, core);
         // 서버가 정한 위치로 텔레포트 — 확인 전까지 클라 이동은 받지 않는다.
         p.clearMoves();

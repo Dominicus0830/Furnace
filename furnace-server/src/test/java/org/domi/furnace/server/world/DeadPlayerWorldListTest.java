@@ -222,6 +222,20 @@ class DeadPlayerWorldListTest {
     }
 
     @Test
+    void quickRespawnSendsTheViewAgain() throws Exception {
+        tick(3);
+        drain(chNear);
+        near.vitals().kill();
+        tick(2);   // 20틱 전이라 추적은 남아 있다
+        near.vitals().respawn();
+        w.playerRespawned(near);
+        near.resendAllChunks();   // ConnectionHandler.finishRespawn 이 Respawn 패킷 뒤에 부른다
+        tick(2);
+        assertFalse(near.loadedChunks().isEmpty());
+        assertTrue(drain(chNear).contains(SetCenterChunk.ID), "시야를 처음부터 다시 보낸다");
+    }
+
+    @Test
     void untrackedDeadPlayerHoldsNoTicketAndSeesNoPlayers() throws Exception {
         tick(3);
         assertFalse(near.tracked().isEmpty(), "죽기 전: 다른 플레이어를 보고 있다");

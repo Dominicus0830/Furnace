@@ -1,0 +1,12 @@
+{"name": "minertrack", "plugins": ["minertrack"], "steps": [
+  {"console": "fill 2 -60 -1 2 -59 1 diamond_ore"},
+  {"console": "give Tester netherite_pickaxe"},
+  {"hold": 0},
+  {"dig": [2, -60, 0], "wait": 2500},
+  {"dig": [2, -59, 0], "wait": 2500},
+  {"dig": [2, -60, 1], "wait": 2500},
+  {"chat": "/mtrack help", "wait": 3000},
+  {"chat": "/mtrack check Tester", "wait": 3000},
+  {"chat": "/mtrack verbose", "wait": 3000},
+  {"chat": "/mtrack reload", "wait": 4000}
+]}

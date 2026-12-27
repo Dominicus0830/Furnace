@@ -81,7 +81,14 @@ public final class CraftServer implements Server {
         }
     }
 
+    // Paper 와 같은 이름의 필드: 플러그인이 형으로 찾거나(TinyProtocol 의 MinecraftServer 필드) 이름으로 읽는다(lamp 의 warningState)
+    protected DedicatedServer console;
+    private org.bukkit.Warning.WarningState warningState = org.bukkit.Warning.WarningState.value(System.getProperty("furnace.compat.deprecated-verbose"));
+
     private CraftServer() {}
+
+    /** NMS 서버 객체의 정적 초기화가 {@link #INSTANCE} 를 읽으므로 생성자가 아니라 첫 플러그인을 만들 때 채운다. */
+    public void furnaceBindConsole() { console = DedicatedServer.INSTANCE; }
 
     static {
         io.papermc.paper.brigadier.PaperBrigadierProviderImpl.install();
@@ -898,7 +905,7 @@ public final class CraftServer implements Server {
 
     @Override
     public org.bukkit.Warning.WarningState getWarningState() {
-        return org.bukkit.Warning.WarningState.value(System.getProperty("furnace.compat.deprecated-verbose"));
+        return warningState;
     }
 
     @Override
@@ -1220,7 +1227,7 @@ public final class CraftServer implements Server {
 
     // Furnace 는 bukkit.yml 이 없어 settings.* 는 Paper 기본값이다.
     @Override
-    public String getUpdateFolder() { return "update"; }
+    public String getUpdateFolder() { return f().pluginUpdateFolder(); }
 
     @Override
     public java.io.File getUpdateFolderFile() { return new java.io.File(getPluginsFolder(), getUpdateFolder()); }
@@ -1355,7 +1362,7 @@ public final class CraftServer implements Server {
     }
 
     @Override
-    public long getConnectionThrottle() { return 4000L; }
+    public long getConnectionThrottle() { return f().connectionThrottleMillis(); }
 
     private static boolean validForLimits(org.bukkit.entity.SpawnCategory c) { return c != org.bukkit.entity.SpawnCategory.MISC; }
 

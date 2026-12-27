@@ -729,6 +729,7 @@ class net.minecraft.world.entity.animal.Pig  owner=org.domi.furnace.compat.nms.N
 class net.minecraft.world.entity.monster.Strider  owner=org.domi.furnace.compat.nms.NmsEntityOwner
   steering => org.domi.furnace.compat.nms.NmsEntityFields.steering read=owner
   temptGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.striderTemptGoal read=owner write
+  panicGoal => org.domi.furnace.compat.nms.NmsEntityServerFields.striderPanicGoal read=owner write
 # 보기의 상위(껍데기 ItemBasedSteering 의 Paper 몸통을 쓰고 공개 메서드·필드를 서버에 묶는다)
 ref net.minecraft.world.entity.ItemBasedSteering
   <init>(Lnet/minecraft/network/syncher/SynchedEntityData;Lnet/minecraft/network/syncher/EntityDataAccessor;Lnet/minecraft/network/syncher/EntityDataAccessor;)V

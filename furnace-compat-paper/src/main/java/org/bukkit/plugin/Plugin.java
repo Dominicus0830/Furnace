@@ -194,14 +194,14 @@ public interface Plugin extends TabExecutor {
     // Paper start - Adventure component logger
     @NotNull
     default net.kyori.adventure.text.logger.slf4j.ComponentLogger getComponentLogger() {
-        return net.kyori.adventure.text.logger.slf4j.ComponentLogger.logger(getLogger().getName());
+        return net.kyori.adventure.text.logger.slf4j.ComponentLogger.logger(getName());
     }
     // Paper end
 
     // Paper start - Add SLF4J/Log4J loggers
     @NotNull
     default org.slf4j.Logger getSLF4JLogger() {
-        return org.slf4j.LoggerFactory.getLogger(getLogger().getName());
+        return org.slf4j.LoggerFactory.getLogger(getName());   // Paper: 로거 이름 = 플러그인 이름(줄 앞 [이름])
     }
 
     /**
@@ -210,7 +210,7 @@ public interface Plugin extends TabExecutor {
     @Deprecated
     @NotNull
     default org.apache.logging.log4j.Logger getLog4JLogger() {
-        return org.apache.logging.log4j.LogManager.getLogger(getLogger().getName());
+        return org.apache.logging.log4j.LogManager.getLogger(getName());
     }
     // Paper end
 

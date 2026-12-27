@@ -6,3 +6,9 @@ ref net.minecraft.network.PacketSendListener
 # 표지판 글(2026-12-23): ServerGamePacketListenerImpl#updateSignText 의 인자
 ref net.minecraft.server.network.FilteredText
   raw()Ljava/lang/String;
+# Connection#setupEncryption 이 던지는 예외(2026-12-27)
+ref net.minecraft.util.CryptException
+  <init>(Ljava/lang/Throwable;)V
+# Connection#tick 이 처리자를 한 번 돌린다
+class net.minecraft.network.TickablePacketListener
+  tick

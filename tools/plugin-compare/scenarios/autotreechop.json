@@ -1,0 +1,16 @@
+{"name": "autotreechop", "plugins": ["autotreechop"], "steps": [
+  {"console": "setblock 2 -60 0 oak_log"},
+  {"console": "setblock 2 -59 0 oak_log"},
+  {"console": "setblock 2 -58 0 oak_log"},
+  {"console": "setblock 2 -57 0 oak_log"},
+  {"console": "fill 1 -56 -1 3 -56 1 oak_leaves", "wait": 1500},
+  {"console": "setblock 2 -55 0 oak_leaves"},
+  {"console": "give Tester diamond_axe"},
+  {"hold": 0},
+  {"chat": "/atc", "wait": 2500},
+  {"chat": "/atc enable", "wait": 2500},
+  {"dig": [2, -60, 0], "wait": 5000},
+  {"chat": "/atc usage", "wait": 2500},
+  {"chat": "/atc disable", "wait": 2500},
+  {"chat": "/atc about", "wait": 2500}
+]}

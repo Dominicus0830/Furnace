@@ -115,6 +115,22 @@ class GoalSelector {
 
     public boolean inactiveTick() { return furnaceLoose != null ? furnaceLoose.inactiveTick() : NmsGoals.on(furnaceMob, "GoalSelector#inactiveTick", g -> g.inactiveTick(furnaceTargets)); }
 
+    /** Paper/바닐라 {@code setNewGoalRate}: 쉬는 몹이 새 목표를 몇 번에 한 번 고를지. */
+    public void setNewGoalRate(int rate) {
+        if (furnaceLoose != null) {
+            furnaceLoose.newGoalRate(rate);
+            return;
+        }
+        String what = "GoalSelector#setNewGoalRate";
+        NmsGoals.onMob(furnaceMob, what, g -> {
+            g.setNewGoalRate(furnaceTargets, rate);
+            return null;
+        }, box -> box.locked(what, g -> {
+            g.setNewGoalRate(furnaceTargets, rate);
+            return null;
+        }));
+    }
+
     public boolean hasTasks() {
         if (furnaceLoose != null) return furnaceLoose.hasTasks();
         String what = "GoalSelector#hasTasks";

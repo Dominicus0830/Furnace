@@ -59,4 +59,11 @@ class ServerPlayerGameMode {
             net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hitResult) {
         return org.domi.furnace.compat.nms.NmsInteract.useItemOn(player, world, stack, hand, hitResult);
     }
+
+    /** 바닐라 {@code setLevel}: 게임 모드가 일하는 레벨 — 플레이어가 있는 레벨이다(다른 레벨로는 플레이어를 옮겨야 한다). */
+    public void setLevel(ServerLevel level) {
+        if (level != player.serverLevel()) {
+            throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("ServerPlayerGameMode#setLevel", "the player is in another world - move the player with teleportTo");
+        }
+    }
 }

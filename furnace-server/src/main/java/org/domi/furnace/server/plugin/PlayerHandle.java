@@ -494,6 +494,9 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public Locale locale() { return p.javaLocale(); }
 
+    @Override
+    public String clientLanguage() { return p.locale(); }
+
     // ------------------------------------------------------------------ 플레이어별 거리(T-141 E4c, Paper Moonrise ViewDistanceHolder)
 
     private static final org.slf4j.Logger DIST_LOG = org.slf4j.LoggerFactory.getLogger("Furnace");
@@ -502,17 +505,17 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     @Override
     public int clientViewDistance() { return p.clientViewDistance(); }
 
-    /** Paper CraftPlayer#getViewDistance = ChunkSystem.getLoadViewDistance(player) − 1 = (불러오는 거리 − 1) − 1. Furnace 는 서버 시야 거리 + 1 보다 멀리 불러오지 않는다. */
+    /** Paper CraftPlayer#getViewDistance = 불러오는 거리 − 1. Furnace 는 서버 시야 거리 + 1 보다 멀리 불러오지 않는다. */
     @Override
     public int viewDistance() {
         var d = core().playerDistances(p);
-        return Math.min(d.load(), core().viewDistance() + 1) - 2;
+        return Math.min(d.load(), core().viewDistance() + 1) - 1;
     }
 
     @Override
     public void setViewDistance(int chunks) {
         synchronized (p.distanceLock) {
-            p.apiDistances(p.apiTickDistance(), chunks + 1, p.apiSendDistance());
+            p.apiDistances(p.apiTickDistance(), chunks < 0 ? -1 : chunks + 1, p.apiSendDistance());
         }
         warnAbove("view", chunks, core().viewDistance(), Lang.t("player.setting-view-distance"));
         core().applyPlayerDistances(p, false);
@@ -540,7 +543,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
     }
 
     @Override
-    public int simulationDistance() { return Math.min(core().simulationDistance(), core().viewDistance() + 1); }   // Paper lastTickDistance(플레이어 값 없음) = World#getSimulationDistance
+    public int simulationDistance() { return core().simulationDistance(); }   // Paper lastTickDistance(플레이어 값 없음) = World#getSimulationDistance
 
     @Override
     public void setSimulationDistance(int chunks) {
@@ -1658,7 +1661,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         if (rm == null || p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(0));
         var ids = recipeIds(keys);
         RegionFuture<Integer> f = new RegionFuture<>();
-        p.runOnOwner(() -> {
+        onOwnerNow(() -> {
             try {
                 f.complete(p.awardRecipes(ids, rm));
             } catch (Throwable t) {
@@ -1666,6 +1669,15 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
             }
         });
         return f;
+    }
+
+    /**
+     * 주인 region 이 없거나(접속 중) 지금 빌릴 수 있으면 바로, 아니면 주인 스레드에서. Paper 는 부른 자리에서 바꾸고 플러그인은 그 수를 바로 받는다
+     * (접속 이벤트에서 조합법을 알려 주는 플러그인이 끝나지 않은 결과를 기다리다 실패하지 않게).
+     */
+    private void onOwnerNow(Runnable work) {
+        if (p.ownerRegion != null) org.domi.furnace.server.world.RegionBorrow.claim(() -> p.ownerRegion);
+        p.runOnOwnerOrNow(work);
     }
 
     @Override public boolean recipeBookOpen(int type) { return type >= 0 && type < org.domi.furnace.server.recipe.RecipeBook.TYPES && p.recipeBook().isOpen(type); }
@@ -1706,7 +1718,7 @@ public final class PlayerHandle implements org.domi.furnace.api.entity.Player {
         if (p.isDisconnected()) return RegionFuture.wrap(java.util.concurrent.CompletableFuture.completedFuture(0));
         var ids = recipeIds(keys);
         RegionFuture<Integer> f = new RegionFuture<>();
-        p.runOnOwner(() -> {
+        onOwnerNow(() -> {
             try {
                 f.complete(p.resetRecipes(ids));
             } catch (Throwable t) {

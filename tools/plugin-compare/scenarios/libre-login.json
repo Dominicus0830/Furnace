@@ -1,0 +1,11 @@
+{"name": "libre-login", "plugins": ["libre-login"], "setup": ["op Tester"], "steps": [
+  {"move": "forward", "ms": 800, "wait": 1500},
+  {"chat": "/register passw0rd passw0rd", "wait": 4000},
+  {"move": "forward", "ms": 800, "wait": 1500},
+  {"restart": true, "wait": 2000},
+  {"move": "forward", "ms": 800, "wait": 1500},
+  {"chat": "/login wrongpw", "wait": 4000},
+  {"chat": "/login passw0rd", "wait": 4000},
+  {"chat": "/changepassword passw0rd newpassw0rd", "wait": 4000},
+  {"move": "forward", "ms": 600, "wait": 1500}
+]}

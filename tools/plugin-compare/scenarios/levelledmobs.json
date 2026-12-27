@@ -1,0 +1,10 @@
+{"name": "levelledmobs", "plugins": ["levelledmobs"], "steps": [
+  {"chat": "/lm info", "wait": 3000},
+  {"console": "summon zombie 3 -60 0 {NoAI:1b}", "wait": 3000},
+  {"console": "summon skeleton 3 -60 2 {NoAI:1b}", "wait": 3000},
+  {"console": "summon cow 3 -60 -2 {NoAI:1b}", "wait": 3000},
+  {"useEntity": "zombie", "attack": true, "wait": 2500},
+  {"console": "kill @e[type=zombie]", "wait": 3000},
+  {"chat": "/lm summon zombie 1 5", "wait": 3000},
+  {"chat": "/lm reload", "wait": 5000}
+]}

@@ -13,6 +13,7 @@ public enum MenuType {
     WORKBENCH("minecraft:crafting", 10), ENCHANTING("minecraft:enchantment", 2), BREWING("minecraft:brewing_stand", 5),
     ANVIL("minecraft:anvil", 3), SMITHING("minecraft:smithing", 4), BEACON("minecraft:beacon", 1), LOOM("minecraft:loom", 4),
     CARTOGRAPHY("minecraft:cartography_table", 3), GRINDSTONE("minecraft:grindstone", 3), STONECUTTER("minecraft:stonecutter", 2),
+    /** 셜커 상자 모양. 셜커 상자 아이템은 넣을 수 없다. */
     SHULKER_BOX("minecraft:shulker_box", 27),
     /** 플레이어 인벤토리 모양의 보관함: 41칸 가운데 앞 36칸이 9×4 로 보인다. */
     PLAYER("minecraft:generic_9x4", 41),

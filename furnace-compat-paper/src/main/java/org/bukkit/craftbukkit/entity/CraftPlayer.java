@@ -725,7 +725,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     public int getPing() { return handle.ping(); }
 
     @Override
-    public String getLocale() { return handle.locale() == null ? "en_us" : handle.locale().toString().toLowerCase(Locale.ROOT); }
+    public String getLocale() { return handle.locale() == null ? "en_us" : handle.clientLanguage(); }   // Paper: 클라이언트가 보낸 글자 그대로
 
     @Override
     public int getClientViewDistance() { return handle.clientViewDistance(); }
@@ -733,21 +733,21 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
     @Override
     public int getViewDistance() { return handle.viewDistance(); }
 
-    /** Paper: 불러오는 거리를 값 + 1 로(검사 없음). */
+    /** Paper: 불러오는 거리를 값 + 1 로. -1 은 정하지 않음, 1~32 밖은 예외. */
     @Override
-    public void setViewDistance(int viewDistance) { handle.setViewDistance(viewDistance); }
+    public void setViewDistance(int viewDistance) { getHandle().setLoadViewDistance(viewDistance < 0 ? viewDistance : viewDistance + 1); }
 
     @Override
     public int getSimulationDistance() { return handle.simulationDistance(); }
 
     @Override
-    public void setSimulationDistance(int simulationDistance) { handle.setSimulationDistance(simulationDistance); }
+    public void setSimulationDistance(int simulationDistance) { getHandle().setTickViewDistance(simulationDistance); }
 
     @Override
     public int getSendViewDistance() { return handle.sendViewDistance(); }
 
     @Override
-    public void setSendViewDistance(int viewDistance) { handle.setSendViewDistance(viewDistance); }
+    public void setSendViewDistance(int viewDistance) { getHandle().setSendViewDistance(viewDistance); }
 
     @Override
     public Locale locale() { return handle.locale() == null ? Locale.US : handle.locale(); }   // Paper ServerPlayer.adventure$locale 기본값 Locale.US

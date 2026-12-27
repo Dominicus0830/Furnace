@@ -43,6 +43,8 @@ class net.minecraft.world.inventory.MerchantMenu = menu.MerchantMenu kind=menu
   getFutureTraderXp()I -> getFutureTraderXp check=menu
 class net.minecraft.world.inventory.AbstractFurnaceMenu = menu.FurnaceMenu kind=menu
   isLit()Z -> isLit check=menu
+  getBurnProgress()I -> getBurnProgress check=menu
+  getLitProgress()I -> getLitProgress check=menu
 # 창 묶음 2(2026-12-05): 짝 카드 바로 씀·서버 이름만 다른 것 — 원시형·String 인자
 class net.minecraft.world.inventory.BeaconMenu = menu.BeaconMenu kind=menu
   setData(II)V -> setData check=menu

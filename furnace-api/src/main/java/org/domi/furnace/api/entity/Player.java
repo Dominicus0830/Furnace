@@ -387,12 +387,15 @@ public interface Player extends CommandSender, LivingEntity, LivingValues {
     /** 클라이언트 언어(client_information). */
     Locale locale();
 
+    /** 클라이언트가 보낸 언어 글자 그대로(client_information, 예: {@code en_us}). {@link #locale()} 은 대소문자를 고쳐 읽는다. */
+    default String clientLanguage() { return locale().toString().toLowerCase(Locale.ROOT); }
+
     /** 클라이언트가 알린 렌더 거리(client_information, 2~32). 아직 모르면 32 다. */
     default int clientViewDistance() { throw new UnsupportedOperationException("clientViewDistance"); }
 
     /**
-     * 이 플레이어의 시야 거리. Paper 1.21.1 Player#getViewDistance 와 같은 값으로, 불러오는 거리 − 2 다.
-     * Paper 와 같으므로 기본은 서버 시야 거리 − 1 이다.
+     * 이 플레이어의 시야 거리. Paper 1.20.1 Player#getViewDistance 와 같은 값으로, 불러오는 거리 − 1 이다.
+     * 기본은 서버 시야 거리다.
      *
      * <p>플러그인 값이 없으면 서버 값에서 나온다. 거리 규칙은 docs/api/view-distance.md.
      */

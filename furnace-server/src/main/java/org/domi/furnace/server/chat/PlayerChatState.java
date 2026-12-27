@@ -66,6 +66,8 @@ public final class PlayerChatState {
         return true;
     }
 
+    public synchronized java.time.Instant lastChatTime() { return lastChatTimeStamp; }
+
     public int visibility() { return visibility; }
 
     public void visibility(int v) { this.visibility = v; }

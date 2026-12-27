@@ -233,6 +233,24 @@ final class LevelInternalsImpl implements LevelInternals {
     public void resetEmptyTime(World world) { world(world).resetEmptyTime(); }
 
     @Override
+    public void advanceWeather(World world) { host.core().advanceWeather(world(world)); }
+
+    @Override
+    public void advanceTime(World world) { host.core().advanceTime(world(world)); }
+
+    @Override
+    public void tickDimensionSpawners(World world, boolean spawnMonsters, boolean spawnAnimals) {
+        var spawners = world(world).dimensionSpawners();
+        if (spawners != null) spawners.tick(spawnMonsters, spawnAnimals);
+    }
+
+    @Override
+    public void runBlockEvents(World world) { world(world).forEachRegionOwnedNow(org.domi.furnace.server.world.Region::runBlockEventsNow); }
+
+    @Override
+    public boolean tickingHere(World world) { return world(world).tickingHere(); }
+
+    @Override
     public java.util.concurrent.CompletableFuture<int[]> chunkStages(World world) {
         List<int[]> parts = new ArrayList<>();
         var fs = world(world).forEachRegionOwnedNow(r -> {

@@ -1,0 +1,12 @@
+{"name": "silkspawners", "plugins": ["silkspawners"], "steps": [
+  {"console": "setblock 3 -60 0 spawner{SpawnData:{entity:{id:pig}},RequiredPlayerRange:0s}"},
+  {"console": "give Tester diamond_pickaxe{Enchantments:[{id:silk_touch,lvl:1}]}"},
+  {"hold": 0},
+  {"dig": [3, -60, 0], "wait": 4000},
+  {"move": "forward", "ms": 600, "wait": 2500},
+  {"chat": "/silkspawners give Tester zombie 1", "wait": 3000},
+  {"chat": "/silkspawners entities", "wait": 3000},
+  {"hold": 1},
+  {"place": [2, -61, 2], "wait": 3000},
+  {"chat": "/silkspawners version", "wait": 2500}
+]}
